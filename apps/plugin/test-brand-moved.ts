@@ -45,7 +45,8 @@
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
-import { fileAgrees, runApplyTheme, themePlans } from './src/apply-theme';
+import { dryWrite, fileAgrees, runApplyTheme, themePlans } from './src/apply-theme';
+import { NOT_COMPARED, unvouched } from './src/older-file';
 import { NS, brandMark, storedInput } from './src/persist-figma';
 import { EMISSION_KEY } from './src/theme-emission';
 import { COMING_KEY, HELD_KEY, readValues, wordFor } from './src/file-moved';
@@ -715,6 +716,97 @@ console.log('\na file last written before the stamp, or with an older saved bran
   const after = await send({ type: 'apply-theme', input: withHue(201) }, 'apply-result');
   ok(viaAgent?.ok === true && after?.ok === true, `#6804 older/an agent first: what an earlier Theme left behind isn't somebody else's afterwards (${viaAgent?.ok}, ${after?.ok}, ${JSON.stringify(after?.brandMoved)})`);
   done();
+  await settle(withHue(312));
+}
+
+/* ── an older file with two brands, and every place Theme writes (#6804) ── */
+console.log('\nan older file with two brands, and every place Theme writes in one');
+// `core` had a mode for each brand until the brand layer (#5356), and keeps it. Theme writes a primitive's one value in each, and the
+// record names the first alone. An older version also left a new font variable blank there.
+// THE WALK changes every value and style in a file by hand, asks the check, and then runs the real Theme: whatever it wrote over
+// had to be on the check's list. What Theme writes is read off the file, never from the plans or the dry run (docs/34).
+// Mutations: the dry run's places not asked about → `#6804 walk/…`, `#6804 two brands/…`; a value in a mode of `core` the record
+// doesn't name let by → `#6804 walk/two brands`; a link read in the leftover mode → `#6804 two brands/untouched`; the look
+// before the write made for the saved brand alone → `#6804 next/a density turned on`.
+{
+  const pair = structuredClone((EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3!) as BrandInput, house = structuredClone(base) as BrandInput;
+  const second = themePlans(pair).brandPlan[0]?.modes[1];
+  if (!second) throw new Error('premise: the example has a second brand');
+  const facesOf = (b: BrandInput) => themePlans(b).textPlan.map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle }));
+  const own = (c: any, m: string): void => c.setSharedPluginData(NS, 'modes:owned', JSON.stringify([...JSON.parse(c.getSharedPluginData(NS, 'modes:owned') || '[]'), m]));
+  const unstamp = (f: FileShim): void => { const d = (f as any).rootData as Map<string, string>; for (const k of [...d.keys()]) if (k.startsWith(`${NS}/${HELD_KEY}`) || k === `${NS}/${COMING_KEY}`) d.delete(k); };
+  /** The mode an older version left on `core`, as it left it. */
+  const leaveBrandMode = (f: FileShim): string => {
+    const c = f.collections.find((x: any) => x.name === 'core'), had = c.modes.find((m: any) => m.name === second)?.modeId, m = had ?? c.addMode(second);
+    if (!had) own(c, m);
+    for (const v of f.vars as any[]) if (v.variableCollectionId === c.id) v.valuesByMode[m] = /\/font\/typeface\//.test(v.name) ? '' : structuredClone(v.valuesByMode[c.modes[0].modeId]);
+    return m;
+  };
+  const leaveDark = (f: FileShim): string => { const c = f.collections.find((x: any) => x.name === 'size'), m = c.addMode('dark'); own(c, m); for (const v of f.vars as any[]) if (v.variableCollectionId === c.id) v.valuesByMode[m] = 3; return m; };
+  const dense = { modeLevers: { dark: { density: 'compact' } } } as object;
+  const J = (x: unknown): string => JSON.stringify(x);
+  const LOOKS = ['effects', 'paints', 'layoutGrids', 'lineHeight', 'letterSpacing', 'textCase', 'textDecoration', 'boundVariables'] as const;
+  const whole = (f: FileShim): string => J([f.collections.map((c: any) => [c.id, c.name, c.modes, [...c.data]]), f.vars.map((v: any) => [v.id, v.name, v.valuesByMode, v.scopes, v.description, v.codeSyntax, v.hiddenFromPublishing]), Object.values(f.styles).map((l) => l.map((x: any) => [x.id, x.name, x.description, ...LOOKS.map((k) => x[k])])), f.rootRecord()]);
+
+  for (const [name, brand, next, leave] of [
+    ['two brands', pair, pair, leaveBrandMode], ['two brands, another brand on screen', pair, { ...pair, density: 'compact' }, leaveBrandMode],
+    ['one brand', house, house, null], ['one brand, a density turned on', house, { ...house, ...dense }, leaveDark],
+  ] as [string, BrandInput, BrandInput, ((f: FileShim) => string) | null][]) {
+    const f = new FileShim();
+    f.faces = [...facesOf(brand), ...facesOf(next)];
+    if (!(await runApplyTheme(brand, f as any)).guarded.ok) throw new Error('premise: the older file was themed');
+    unstamp(f);
+    const left = leave?.(f);
+    const plans = themePlans(brand), ask = (): Promise<string[]> => unvouched(f as any, () => plans, (stand) => dryWrite({ input: next }, stand));
+    const before = whole(f), quiet = await ask();
+    ok(whole(f) === before, `#6804 walk/${name}, the dry run: nothing in the file is written`);
+    if (leave !== leaveDark) ok(quiet.length === 0, `#6804 walk/${name}, untouched: every place is vouched for (${quiet.slice(0, 3)})`);
+    const hand: Record<string, unknown> = { COLOR: { r: 1, g: 0, b: 0.42, a: 0.5 }, FLOAT: 987.5, TIMING: 98.5, STRING: 'by hand', EASING: { type: 'CUSTOM_SPRING', easingFunctionSpring: { bounce: 0.77 } } };
+    const values: [any, string, string][] = f.vars.flatMap((v: any) => Object.keys(v.valuesByMode).map((m) => { v.valuesByMode[m] = structuredClone(hand[v.resolvedType]); return [v, m, J(v.valuesByMode[m])] as [any, string, string]; }));
+    const looks = Object.values(f.styles).flat().map((x: any): [any, string] => {
+      if (x.effects) x.effects = x.effects.map((e: any) => ({ ...e, visible: false }));
+      if (x.paints) x.paints = x.paints.map((e: any) => ({ ...e, opacity: 0.4 }));
+      if (x.layoutGrids) x.layoutGrids = x.layoutGrids.map((e: any) => ({ ...e, count: 77 }));
+      if (x.lineHeight) x.lineHeight = { unit: 'PERCENT', value: 222 };
+      return [x, J(LOOKS.map((k) => x[k]))];
+    });
+    const asked = new Set(await ask());
+    if (!(await runApplyTheme(next, f as any)).guarded.ok) throw new Error('premise: Theme wrote over the edits');
+    const over = values.filter(([v, m, was]) => v.removed || J(v.valuesByMode[m]) !== was), overLooks = looks.filter(([x, was]) => J(LOOKS.map((k) => x[k])) !== was);
+    const missed = [...over.filter(([v, m]) => !asked.has(`${v.id}|${m}`)).map(([v, m]) => `${v.removed ? v.id : v.name}@${m}`), ...overLooks.filter(([x]) => !asked.has(x.id)).map(([x]) => x.name)];
+    const inLeft = over.filter(([, m]) => m === left).length;
+    ok(missed.length === 0 && over.length > 700 && overLooks.length > 60 && (!leave || inLeft > 5), `#6804 walk/${name}: each of ${over.length} values and ${overLooks.length} styles Theme wrote over was asked about, ${inLeft} of them in the mode left behind (${missed.length} missed: ${missed.slice(0, 3)})`);
+  }
+
+  // The same through the panel.
+  file.faces.push(...facesOf(pair));
+  const pressOn = async (input: BrandInput): Promise<any> => { await reopen(); return send({ type: 'apply-theme', input }, 'apply-result'); };
+  const twoBrand = async (): Promise<string> => { await settle(pair); const m = leaveBrandMode(file); unstamp(file); return m; };
+  for (const [name, re, to] of [['a color', /^pds3\/core\/palette\/primary\/600$/, { r: 1, g: 0, b: 0.42, a: 1 }], ['a size', /^pds3\/core\/dimension\/16$/, 77]] as const) {
+    const m = await twoBrand(), v = file.vars.find((x: any) => re.test(x.name) && m in x.valuesByMode);
+    v.valuesByMode[m] = to;
+    const r = await pressOn(pair);
+    ok(r?.ok === false && r?.brandMoved?.variables === true && J(v.valuesByMode[m]) === J(to), `#6804 two brands/${name} in the second brand's mode of core: it asks, and the edit stays (${r?.ok}, ${J(r?.brandMoved)})`);
+  }
+  await twoBrand();
+  const calm = await pressOn(pair);
+  ok(calm?.ok === true, `#6804 two brands/untouched: a font variable left blank in that mode doesn't make it ask (${calm?.ok}, ${J(calm?.brandMoved)})`);
+  // A mode the saved brand doesn't write, and the brand on screen does.
+  for (const [name, extra, stops] of [['a density turned on', dense, true], ['a color changed', { primary: { ...(house as any).primary, h: 20 } }, false]] as const) {
+    await settle(house);
+    const size = file.collections.find((x: any) => x.name === 'size'), was = size.modes.find((x: any) => x.name === 'dark');
+    const m = was?.modeId ?? leaveDark(file);
+    for (const v of file.vars as any[]) if (v.variableCollectionId === size.id) v.valuesByMode[m] = 3;
+    unstamp(file);
+    const r = await pressOn({ ...house, ...extra } as BrandInput), kept = file.vars.filter((v: any) => v.variableCollectionId === size.id && v.valuesByMode[m] === 3).length;
+    ok(stops ? r?.ok === false && !!r?.brandMoved && kept > 0 : r?.ok === true && kept > 0, `#6804 next/${name}: ${stops ? 'it would write a mode the last Theme left alone, so it asks' : 'a mode it leaves alone is no reason to ask, and keeps its values'} (${r?.ok}, ${J(r?.brandMoved)}, ${kept} kept)`);
+  }
+  // Q6804-2: what an engine update moves too, and a stamp doesn't compare.
+  await settle(house); unstamp(file);
+  const one = file.vars.find((v: any) => /radius\//.test(v.name));
+  one.description = 'By hand.'; one.scopes = ['ALL_SCOPES']; one.hiddenFromPublishing = !one.hiddenFromPublishing;
+  const meta = await pressOn(house);
+  ok(meta?.ok === true && [...NOT_COMPARED].sort().join() === 'codeSyntax,description,hiddenFromPublishing,name,scopes', `#6804 not compared/a description, scopes and publishing: left out by name, and nothing else is (${meta?.ok}, ${[...NOT_COMPARED]})`);
   await settle(withHue(312));
 }
 

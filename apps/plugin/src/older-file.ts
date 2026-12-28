@@ -7,6 +7,9 @@
  * and a print of each style. So the file is compared with that. It is put together again from what the file holds, never from
  * what today's engine would write, so an engine update, or a saved brand moved to a new value as the file opened, is no difference.
  *
+ * WHERE IT LOOKS: every value and style the record names, and every place this very write would change (`dry-run.ts`, the real
+ * writers over a stand-in), so none is missed for not being on a list. A place the record can't vouch for asks.
+ *
  * ONLY FOR A FILE NO STAMPING VERSION EVER WROTE: no stamp and no word for a brand on its way (`COMING_KEY`). Once there is a
  * word, a missing stamp is another window's write part-way. An older version clears the record before its first variable and
  * leaves it, whole, in the same step as the saved brand, so a record that reads goes with the saved brand.
@@ -27,11 +30,14 @@
  */
 import type { ThemePlans } from './apply-theme';
 import { COMING_KEY, HELD_KEY } from './file-moved';
-import { NS, canon } from './persist-figma';
+import { dryRun } from './dry-run';
+import { NS, canon, type SharedDataPort } from './persist-figma';
 import { availableStylesByFamily, fillMissingWeights, resolveCutPlan } from './preload-fonts';
+import { isMarkedOwned } from './provenance';
 import { unrenamed } from './prune-figma';
 import { fontPreloadApiOf, type ThemeHost } from './theme-ports';
 import { readRecord, stylePrint, valueOf, type ThemeRecord } from './theme-record';
+import { WRITTEN_KEY, type AnimationStyleNode } from './write-animation-styles';
 import { ownedModeIds, type VariablesApi } from './write-figma';
 
 type Obj = Record<string, any>;
@@ -80,70 +86,93 @@ const plainColor = ({ sourceColor: from, ...c }: Obj): Obj => {
 const byName = <T extends { name: string }>(list: readonly T[]): Map<string, T> =>
   new Map([...list].sort((a, b) => Number(a.name !== unrenamed(a.name)) - Number(b.name !== unrenamed(b.name))).map((x) => [unrenamed(x.name), x]));
 
-/** Whether every variable and style the file's record names still holds what the record says. `plansOf` is asked only for a
- *  file this is about: the plans of its saved brand, for the shape of a style's row and the names Theme writes now. */
-export const recordAgrees = async (host: ThemeHost, plansOf: () => ThemePlans | null, tick?: () => Promise<void>): Promise<boolean> => {
-  try {
-    const { root } = host;
-    if (root.getSharedPluginData(NS, HELD_KEY) || root.getSharedPluginData(NS, COMING_KEY)) return false;
-    const rec = readRecord(root), plans = rec && plansOf();
-    if (!rec || !plans) return false;
-    const fonts = await availableStylesByFamily(fontPreloadApiOf(host));
-    // A weight the family lacks, or spells its own way: what Theme writes in place of the planned cut.
-    const filled = fillMissingWeights(plans.textPlan, plans.fontPlan, fonts);
-    const cuts = resolveCutPlan([...filled.plans, ...plans.brandPlan], filled.text, fonts).plans;
-    return await valuesAgree(host, rec, plans, cuts, tick) && await stylesAgree(host, rec, plans, filled.text, tick);
-  } catch { return false; }
-};
+/** A file no stamping version ever wrote: no stamp, and no word for a brand on its way. */
+export const beforeStamps = (root: SharedDataPort): boolean => !root.getSharedPluginData(NS, HELD_KEY) && !root.getSharedPluginData(NS, COMING_KEY);
 
-const valuesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, cuts: ThemePlans['fontPlan'], tick?: () => Promise<void>): Promise<boolean> => {
+/** What a write may change without its being asked about, and the record can't vouch for (Q6804-2): an engine update moves each of
+ *  these too, and a stamp compares none. Nothing else is let by. */
+export const NOT_COMPARED: ReadonlySet<string> = new Set(['name', 'description', 'scopes', 'hiddenFromPublishing', 'codeSyntax']);
+
+/** The places in the file that the record can't vouch for, each by the variable's id and its mode's, or the style's id: none when the
+ *  file is as its last Theme left it, wherever this one writes. Every value and style the record names is compared, and so is every
+ *  place `write` would change (`dry-run.ts`), whether the record names it or not. `plansOf` is asked only for a file this is
+ *  about: the plans of its saved brand, for the shape of a style's row and the names Theme writes now. */
+export const unvouched = async (host: ThemeHost, plansOf: () => ThemePlans | null, write: (stand: ThemeHost) => Promise<unknown>, tick?: () => Promise<void>): Promise<string[]> => {
+  const rec = beforeStamps(host.root) ? readRecord(host.root) : null, plans = rec && plansOf();
+  if (!rec || !plans) return ['no record'];
+  const fonts = await availableStylesByFamily(fontPreloadApiOf(host));
+  // A weight the family lacks, or spells its own way: what Theme writes in place of the planned cut.
+  const filled = fillMissingWeights(plans.textPlan, plans.fontPlan, fonts);
+  const cuts = resolveCutPlan([...filled.plans, ...plans.brandPlan], filled.text, fonts).plans;
+  const values = await valuesAgree(host, rec, plans, cuts, tick), styles = await stylesAgree(host, rec, plans, filled.text, tick);
+  const would = await dryRun(host, write), odd = [...values.odd, ...styles.odd];
+  for (const { v, modeId } of would.values) if (!values.vouched(v, modeId)) odd.push(`${v.id}|${modeId}`);
+  for (const v of would.removed) for (const m of Object.keys(v.valuesByMode)) if (!values.vouched(v, m)) odd.push(`${v.id}|${m}`);
+  for (const { node, field, style } of would.fields) if (!NOT_COMPARED.has(field) && !(style && styles.vouched.has(node.id))) odd.push(node.id);
+  // Theme keeps an animation style a person changed, told by a record on the style. One with none it would write over.
+  const animations = (host as { getLocalCustomAnimationStylesAsync?(): Promise<AnimationStyleNode[]> }).getLocalCustomAnimationStylesAsync;
+  if (typeof animations === 'function') for (const s of await animations.call(host)) if (isMarkedOwned(s) && s.animationEntries.length && !s.getSharedPluginData?.(NS, WRITTEN_KEY)) odd.push(s.id);
+  return [...new Set(odd)];
+};
+export const recordAgrees = async (...a: Parameters<typeof unvouched>): Promise<boolean> => { try { return !(await unvouched(...a)).length; } catch { return false; } };
+
+const valuesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, cuts: ThemePlans['fontPlan'], tick?: () => Promise<void>): Promise<{ odd: string[]; vouched(v: Obj, modeId: string): boolean }> => {
   const cols = (await host.variables.getLocalVariableCollectionsAsync()) as Obj[];
   const vars = (await (host.variables as VariablesApi).getLocalVariablesAsync()) as unknown as Obj[];
-  const byId = new Map(vars.map((v) => [v.id as string, v])), colById = new Map(cols.map((c) => [c.id as string, c]));
-  const modeOf = (c: Obj, name: string): string | undefined => c.modes.find((m: Obj) => m.name === name)?.modeId;
-  /** What a variable comes to in a mode, through its links: a linked collection is read in the mode of the same name, or its first. */
-  const at = (v: Obj | undefined, mode: string, depth = 0): any => {
-    const c = v && colById.get(v.variableCollectionId);
-    if (!v || !c || depth > 9) return undefined;
-    const x = v.valuesByMode[modeOf(c, mode) ?? c.modes[0].modeId] as Obj;
-    const through = (y: any): any => (y?.type === 'VARIABLE_ALIAS' ? at(byId.get(y.id), mode, depth + 1) : y);
-    if (x && typeof x === 'object' && 'opacity' in x) { const rgb = through(x.color), a = through(x.opacity); return rgb && typeof a === 'number' ? { ...rgb, a: a / 100 } : undefined; }
-    return through(x);
-  };
-  const planned = new Map([...plans.fontPlan, ...plans.brandPlan].flatMap((p, i) => p.rows.map((r, j) => [r.name, { modes: p.modes, was: r.valuesByMode, now: cuts[i]!.rows[j]!.valuesByMode }] as const)));
-  const colByName = byName(cols as { name: string }[]) as Map<string, Obj>;
-  const known = new Set<string>();
+  const byId = new Map(vars.map((v) => [v.id as string, v])), colById = new Map(cols.map((c) => [c.id as string, c])), colByName = byName(cols as { name: string }[]) as Map<string, Obj>;
+  const modeOf = (c: Obj, name: string | undefined): string | undefined => c.modes.find((m: Obj) => m.name === name)?.modeId;
+  const odd: string[] = [], wrote = new Set<string>();
+  /** Each variable the record names, by id: its name there, its kind, its modes and its value in each. */
+  const recorded = new Map<string, { name: string; kind: string; modes: readonly string[]; want: readonly string[] }>();
   for (const [name, { m, r }] of rec.c) {
     const c = colByName.get(name);
     if (!c) continue;
+    wrote.add(c.id);
     const own = ownedModeIds(c as never), modes = new Set(m.flat());
-    if (c.modes.some((x: Obj) => !modes.has(x.name) && !own.includes(x.modeId))) return false;
+    for (const x of c.modes as Obj[]) if (!modes.has(x.name) && !own.includes(x.modeId)) odd.push(x.modeId);
     const mine = byName(vars.filter((v) => v.variableCollectionId === c.id) as { name: string }[] as any) as Map<string, any>;
-    for (const [n, [kind, list, ...want]] of Object.entries(r)) {
-      const v = mine.get(n);
-      if (!v) continue;   // gone: Theme puts back what it needs
-      known.add(v.id);
-      for (const [i, mode] of m[list]!.entries()) {
-        if (modeOf(c, mode) === undefined) continue;
-        const held = at(v, mode);
-        if (held === undefined) return false;
-        // The record keeps a curve alone, so the rest of the value must be as Theme writes one.
-        if (held?.easingFunctionCubicBezier && (held.type !== 'CUSTOM_CUBIC_BEZIER' || held.easingFunctionSpring)) return false;
-        if (sameValue(kind, want[i]!, valueOf(held)[1])) continue;
-        const p = planned.get(n), j = p?.modes.indexOf(mode) ?? -1;
-        if (!p || j < 0 || p.was[j] !== want[i] || p.now[j] !== held) return false;
-      }
-      await tick?.();
+    // One gone doesn't count: Theme puts back what it needs.
+    for (const [n, [kind, list, ...want]] of Object.entries(r)) { const v = mine.get(n); if (v) recorded.set(v.id, { name: n, kind, modes: m[list]!, want }); }
+  }
+  /** What a value comes to, through its links. A linked variable is read in the mode of the same name where the last Theme wrote it one,
+   *  else in the first it wrote: a mode left on the collection since can hold nothing. */
+  const comesTo = (x: any, mode: string, depth = 0): any => {
+    if (x?.type === 'VARIABLE_ALIAS') {
+      const v = byId.get(x.id), c = v && colById.get(v.variableCollectionId), names = v && recorded.get(v.id)?.modes;
+      return v && c && depth < 10 ? comesTo(v.valuesByMode[modeOf(c, names?.includes(mode) ? mode : names?.[0]) ?? c.modes[0].modeId], mode, depth + 1) : undefined;
     }
+    if (x && typeof x === 'object' && 'opacity' in x) { const rgb = comesTo(x.color, mode, depth), a = comesTo(x.opacity, mode, depth); return rgb && typeof a === 'number' ? { ...rgb, a: a / 100 } : undefined; }
+    return x;
+  };
+  const planned = new Map([...plans.fontPlan, ...plans.brandPlan].flatMap((p, i) => p.rows.map((r, j) => [r.name, { modes: p.modes, was: r.valuesByMode, now: cuts[i]!.rows[j]!.valuesByMode }] as const)));
+  /** Whether a value is the one the last Theme wrote there. In a mode of `core` the record doesn't name, that is the variable's one
+   *  value, which Theme writes in every mode of `core` it made (`write-figma.ts`). In any other, nothing says what it was. */
+  const vouched = (v: Obj, modeId: string): boolean => {
+    const r = recorded.get(v.id), mode = colById.get(v.variableCollectionId)?.modes.find((m: Obj) => m.modeId === modeId)?.name;
+    if (!r || mode === undefined) return false;
+    const named = r.modes.indexOf(mode), i = named < 0 && r.modes.length === 1 && r.name.split('/')[1] === 'core' ? 0 : named;
+    const held = i < 0 ? undefined : comesTo(v.valuesByMode[modeId], mode);
+    if (held === undefined) return false;
+    // The record keeps a curve alone, so the rest of the value must be as Theme writes one.
+    if (held?.easingFunctionCubicBezier && (held.type !== 'CUSTOM_CUBIC_BEZIER' || held.easingFunctionSpring)) return false;
+    if (sameValue(r.kind, r.want[i]!, valueOf(held)[1])) return true;
+    const p = planned.get(r.name), j = p?.modes.indexOf(r.modes[i]!) ?? -1;
+    return !!p && j >= 0 && p.was[j] === r.want[i] && p.now[j] === held;
+  };
+  for (const [id, { modes }] of recorded) {
+    const v = byId.get(id)!, c = colById.get(v.variableCollectionId)!;
+    for (const mode of modes) { const m = modeOf(c, mode); if (m !== undefined && !vouched(v, m)) odd.push(`${id}|${m}`); }
+    await tick?.();
   }
   // One of Theme's names today that the last Theme didn't write is somebody else's: this one would write over it.
   const names = new Set([...plans.colorPlan.palette, ...plans.colorPlan.color.create, ...plans.floatPlan.flatMap((p) => p.create as readonly { name: string }[]), ...[...plans.fontPlan, ...plans.motionPlan, ...plans.brandPlan].flatMap((p) => p.rows)].map((x) => x.name));
-  const wrote = new Set(rec.c.map(([n]) => colByName.get(n)?.id));
-  return !vars.some((v) => !known.has(v.id) && wrote.has(v.variableCollectionId) && names.has(v.name));
+  for (const v of vars) if (!recorded.has(v.id) && wrote.has(v.variableCollectionId) && names.has(v.name)) odd.push(v.id);
+  return { odd, vouched };
 };
 
 /** Each style's row put together again from what the file holds, in today's row's shape, and its print against the recorded one. */
-const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, filled: ThemePlans['textPlan'], tick?: () => Promise<void>): Promise<boolean> => {
+const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, filled: ThemePlans['textPlan'], tick?: () => Promise<void>): Promise<{ odd: string[]; vouched: ReadonlySet<string> }> => {
+  const odd: string[] = [], vouched = new Set<string>();
   const cols = new Map(((await host.variables.getLocalVariableCollectionsAsync()) as Obj[]).map((c) => [c.id, c.name]));
   const vars = new Map(((await (host.variables as VariablesApi).getLocalVariablesAsync()) as unknown as Obj[]).map((v) => [v.id, v]));
   const nameOf = (link: any): string | undefined => { const n = vars.get(link?.id)?.name; return n && unrenamed(n); };
@@ -192,15 +221,19 @@ const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans,
     ['grid', plans.gridPlan, await host.getLocalGridStylesAsync()], ['text', plans.textPlan, await host.getLocalTextStylesAsync()],
   ] as unknown as [keyof typeof rebuilt, Obj[], Obj[]][]) {
     const live = byName(list as { name: string }[]) as Map<string, Obj>, today = new Map(rows.map((r) => [r.name as string, r]));
-    for (const [name, print] of Object.entries(rec.s[kind] ?? {})) {
+    for (const [name, was] of Object.entries(rec.s[kind] ?? {})) {
       const s = live.get(name), row = today.get(name) ?? rows[0];
       if (!s || !row) continue;   // gone, or a kind Theme no longer writes
-      const now: Obj = { ...rebuilt[kind](s, row), name };
-      // In the row's own order, which the print was taken in.
-      if (stylePrint(Object.fromEntries([...new Set([...Object.keys(row), ...Object.keys(now)])].filter((k) => now[k] !== undefined).map((k) => [k, now[k]]))) !== print) return false;
+      let print = '';
+      try {
+        const now: Obj = { ...rebuilt[kind](s, row), name };
+        // In the row's own order, which the print was taken in.
+        print = stylePrint(Object.fromEntries([...new Set([...Object.keys(row), ...Object.keys(now)])].filter((k) => now[k] !== undefined).map((k) => [k, now[k]])));
+      } catch (e) { if (!(e instanceof Unknown)) throw e; }
+      if (print === was) vouched.add(s.id); else odd.push(s.id);
       await tick?.();
     }
-    for (const r of rows) if (live.has(r.name) && !(r.name in (rec.s[kind] ?? {}))) return false;
+    for (const r of rows) if (live.has(r.name) && !(r.name in (rec.s[kind] ?? {}))) odd.push(live.get(r.name)!.id);
   }
-  return true;
+  return { odd, vouched };
 };

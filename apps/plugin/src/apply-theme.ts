@@ -32,7 +32,7 @@ import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
 import { brandMark, markOf, pendingModeRenames, persistInput, restoreInput } from './persist-figma';
 import { heldAgrees, notedStyles, readValues, sayComing, stampHeld, writeNotes, type FileValues, type WriteNotes } from './file-moved';
-import { recordAgrees } from './older-file';
+import { beforeStamps, recordAgrees } from './older-file';
 import { beforeMoves, handModesOf, modeMovesOf, modeNamesOf, modeStyleRules, renameModes } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
@@ -79,11 +79,20 @@ export const plansOfTheme = (theme: Theme) => withSharedTree(() => {
 });
 export type ThemePlans = ReturnType<typeof themePlans>;
 
+/** The brand a Theme write is for, with its collision choices and its modes' earlier names. */
+export type ThemeWrite = { input: BrandInput; choices?: CollisionChoices; modesWere?: unknown };
 /** Whether the file's values are its saved brand's: by the stamp, or, for a file from before there was one, by the record of what
- *  its last Theme wrote (#6804, `older-file.ts`). The saved brand is read as every build reads it, repaired. */
-export const fileAgrees = async (host: ThemeHost, mark: string, now: FileValues | null, tick?: () => Promise<void>): Promise<boolean> =>
-  await heldAgrees(host.root, mark, now, tick)
-  || (!!now && !!mark && await recordAgrees(host, () => { const saved = restoreInput(host.root); return saved && themePlans(saved); }, tick));
+ *  its last Theme wrote, wherever `next` writes (#6804, `older-file.ts`). With no `next`, wherever the saved brand would, read
+ *  repaired, as every build reads it. */
+export const fileAgrees = async (host: ThemeHost, mark: string, now: FileValues | null, tick?: () => Promise<void>, next?: ThemeWrite): Promise<boolean> => {
+  if (await heldAgrees(host.root, mark, now, tick)) return true;
+  if (!now || !mark || !beforeStamps(host.root)) return false;
+  const saved = restoreInput(host.root), write = next ?? (saved && { input: saved });
+  return !!write && recordAgrees(host, () => saved && themePlans(saved), (stand) => dryWrite(write, stand, tick), tick);
+};
+/** One Theme write over the stand-in `dry-run.ts` gives it. It saves no version, and asks the file nothing. */
+export const dryWrite = ({ input, choices, modesWere }: ThemeWrite, stand: ThemeHost, tick: () => Promise<void> = async () => undefined): Promise<unknown> =>
+  runApplyTheme(input, stand, async (notes) => notes.start(null, false), { check: () => undefined, stage: async () => undefined, tick }, choices, modesWere);
 
 /** #3170 Q3170.5 A: Apply Theme's seven write stages, in the order `runApplyTheme` writes them. The panel's status strip
  *  counts them (n of 7) and names each (`apps/studio/src/state/status-strip.ts`). */
