@@ -52,6 +52,12 @@ Q-HE5 A).
 - **A variant moved out of its set is named, not held** (`loose`). Moving it out is what the row advises, and what lets the sets go on, so
   holding Link for it would never end. But what it nests is still merged away, so the check and the result name it, and say to
   detach that instance to keep it. One moved out once the run began holds Link until the next check, since nobody was shown it.
+- **Figma goes on listing the instances inside a deleted component** (JOB 181, live). It has no parent and is on no page. So a variant the
+  update itself had merged away read as one moved out of its set, and Link's row asked for something nobody can do. Everything that
+  counts, names, moves or waits for placed copies now reads them through `live-instances.ts`, which leaves those out: the slot and
+  nested carries, the combined sets, the icon and size counts, and the merges. One is left, since it is executor code and only miscounts (#6792). The test file lists them as Figma does.
+- **The panel never asks about a set whose updates are off,** so to `holders` it looked like one left out of the run, and the row said to
+  update both together. Its own switch is read now. The tests had only asked about every set at once.
 - **Each true thing is said whenever it is true** (`mergeNotes`). The check named what an update changes beside its set only where nothing
   made the set wait, so with Overwrite in the same run a moved-out variant changed unnamed. The wait, what changes beside it, and each
   reason a set holds another are now said side by side, in the check, at the merge, and where a run stopped. `table/each` crosses waiting,

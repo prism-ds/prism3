@@ -43,6 +43,7 @@
  *
  * Not executor code: `write-components.ts` does not import it, so it moves no `EXECUTOR_REVISION`.
  */
+import { inFile } from './live-instances';
 import { COMPONENT_RENAMES } from '@prism3/engine';
 import { brandIconNames, componentDefs, componentDescription, figmaAnatomyMembers, glyphInkBox, planSetProperties, standaloneComponentDescription, withIconFallbacks, type BrandIcons } from '@prism3/engine/components';
 import { byWhy } from '../../studio/src/state/update-scope';
@@ -206,9 +207,9 @@ const keepReason = async (c: Live): Promise<string | null> => {
   return status === 'UNPUBLISHED' ? null : status === 'CURRENT' || status === 'CHANGED' ? RETIRE_COPY.published : RETIRE_COPY.unknown;
 };
 
-/** Every instance of `c` in the file, or `null` when the host did not answer with a list. */
+/** Every instance of `c` in the file (`live-instances`), or `null` when the host did not answer with a list. */
 export const instancesOf = async (c: Live): Promise<Live[] | null> => {
-  try { const l = await c.getInstancesAsync?.(); return Array.isArray(l) ? (l as Live[]) : null; } catch { return null; }
+  try { const l = await c.getInstancesAsync?.(); return Array.isArray(l) ? inFile(l as Live[]) : null; } catch { return null; }
 };
 export const above = (x: Live): Live[] => { const out: Live[] = []; for (let p = x.parent; p && out.length < 1000; p = p.parent) out.push(p); return out; };
 /** The top layer each instance sits in and its page, each once: `Card on Cards`. */

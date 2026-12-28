@@ -198,7 +198,8 @@ export const chain = async (paged = false): Promise<{ nav: (n: string) => any; l
   for (const set of ['focus-ring', 'link', 'nav-item']) for (const m of page.children.find((n) => n.name === set)!.children as any[]) m.createInstance ??= () => found(set).find((x) => x.name === m.name).createInstance();
   const link = page.children.find((n) => n.name === 'link') as any;
   // As on a real file, a Link variant lists the instances other sets nest of it, so merging it re-points those too.
-  for (const m of [...link.children, ...(paged ? setOf().children : [])]) m.getInstancesAsync = async () => below(page).filter((n) => n.type === 'INSTANCE' && n._liveMain === m);
+  // A deleted component's are still among them (seen live, JOB 181): it has no parent and is on no page, and Figma lists what is in it.
+  for (const m of [...link.children, ...(paged ? setOf().children : [])]) m.getInstancesAsync = async () => [page, ...pages.filter((p) => p !== page), ...shim._removed].flatMap((n: any) => [n, ...below(n)]).filter((n: any, i, l) => n.type === 'INSTANCE' && n._liveMain === m && l.indexOf(n) === i);
   return { nav: (n) => setOf().children.find((m: Node) => m.name === n), links: link.children.filter((m: Node) => String(m.name).includes('selection=selected')) };
 };
 export const CHAIN = ['icon', 'focus-ring', 'link', 'nav-item'];

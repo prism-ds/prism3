@@ -43,6 +43,7 @@
  * of the set DANGLES, which, like a drawn fault, makes the member "to update" whatever its record says. Its blind spots are this module's (`anatomy-readback.ts` lists them). A member whose stamp
  * moved and that shows no field difference is listed as re-applied rather than left out.
  */
+import { instancesInFile } from './live-instances';
 import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets, setNameOf, sourceIdOf } from './build-deps';
@@ -970,6 +971,8 @@ type UseNode = { id?: unknown; name?: unknown; type?: unknown; description?: unk
  * A VARIANT MOVED OUT OF ITS SET IS ONE OF THOSE, BUT IT IS NAMED (`loose`): moving it out is how a person keeps it, and is what lets the sets
  * go on, so it can't hold them, and what it nests still follows.
  *
+ * ONE THAT IS NO LONGER IN THE FILE IS NONE OF THESE (`instancesInFile`): a variant an update merged away still nests what it did.
+ *
  * A run stopped after this set leaves only variants it was about to rewrite, so nobody's work, and the next run rewrites them.
  *
  * `refused`: the defs this update read and refused, which are no row of it. What can't be read holds it too.
@@ -1008,14 +1011,15 @@ export const holders = (rows: readonly Goer[], refused: ReadonlySet<string>, led
       // One the plan has again isn't deprecated any more: the update takes the mark off.
       const marked = (retainedOf(set).has(coordKey(String(c.name)) ?? '') || String(c.description ?? '').startsWith(DEPRECATED_MARK)) && !row?.p.states.some((x) => x.member === c!.name);
       if (readUpdatesOff(set) === 'designer' || marked) { frees.add(def); return; }
-      const why0 = !row ? (componentDefs.some((d) => d.id === sourceIdOf(def)) ? refused.has(def) ? 'line' : 'out' : 'name') : await stays(row) ?? (rewritten(row, String(c.name)) && !await row.changed?.(c) ? null : 'edited');
+      // The panel never asks about a set whose updates are off, so that one is no row either: its own switch says why.
+      const why0 = !row ? (componentDefs.some((d) => d.id === sourceIdOf(def)) ? refused.has(def) ? 'line' : readUpdatesOff(set) ? 'off' : 'out' : 'name') : await stays(row) ?? (rewritten(row, String(c.name)) && !await row.changed?.(c) ? null : 'edited');
       const layered = row?.p.handEdits.some((e) => e.member === c!.name && e.structural) && !row.p.merges?.some((mg) => mg.member === c!.name);
       const why = layered && (why0 === 'edited' || why0 === 'off') ? 'layer' : why0;
       if (why) hold(def, why);
     };
     for (const mg of r.p.merges ?? []) {
       let all: readonly unknown[] = [];
-      try { all = (await member(r, mg.member)?.getInstancesAsync?.()) ?? []; } catch { hold(UNREAD_SET, 'line'); }
+      try { all = await instancesInFile(member(r, mg.member)); } catch { hold(UNREAD_SET, 'line'); }
       for (const i of all) try { await read(i); } catch { hold(UNREAD_SET, 'line'); }
     }
     busy.delete(r);
@@ -1986,7 +1990,7 @@ const combineDue = async (host: UpdateHost, t: UpdateTarget, live: LiveSet, ledg
     let instances = 0, stay = 0, unbuilt = 0, own = 0;
     if (x.as === c!.aside) for (const m of await asideMembers(x.set, t.plans, [c!.axis, c!.own], breathe)) {
       const node = (x.set.children ?? []).find((k) => String((k as { id?: unknown }).id) === m.id) as { getInstancesAsync?(): Promise<unknown[]> };
-      const k = ((await node.getInstancesAsync?.()) ?? []).length;
+      const k = (await instancesInFile(node)).length;
       if (m.why === 'own') own += k; else if (m.why === 'unbuilt') unbuilt += k; else if (m.edited) stay += k; else instances += k;
     }
     if (marked && !instances) continue;

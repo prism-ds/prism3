@@ -16,11 +16,15 @@
  *   · a variant moved out not named, or not held once the run began (`loose`) → `moved out/…`; a layer added by hand given the wrong advice → `layer/advice`;
  *   · what an update changes left out where it also waits (`mergeNotes`) → `table/each`, `moved out/count and meanwhile`; counted by name, or a set turned off meanwhile let through → the latter;
  *   · nothing kept of a set that failed after its merges (`began`) → `moved out/failed`;
+ *   · a deleted component counted as there (`outOfFile`) → `deleted/each`, `deleted/readers`, `walk/5 to 10`; a set outside the run not asked whether Prism3 turned it off → `left out/each`, `walk/5 to 10`;
  *   · a set let go with nothing said (`freesLine`) → `left out/each`; a designer's own set asked too (`setBuiltByPrism3`) → `left out/a designer's own`;
  *   · Overwrite not counted → `overwrite/both`; a listed variant not compared whole (`changedSince` in `ownSince`) → `switched while saving/each`;
  *   · an earlier name taken for a person's edit (`recordLeft`) → `left/kept`; `turned` dropped → `turned/kept`.
  */
 import { ok, SMALL, SMALL_CUR, MED, below, page, screens, chain, place, CHAIN, runOf, red, row, setOf, state, wrote, note, during, clean, send, done, shim } from './merged-edits-world';
+import { readdirSync, readFileSync } from 'node:fs';
+import { instancesOf } from './src/icon-retire';
+import { moveInstances } from './src/set-combine';
 import { DEPRECATED_MARK } from './src/update-plan';
 import { baselineDiff, baselineOf, readBaseline, readLeft, recordLeft, snapshotMember, withRenamedMains, type Baseline, type SnapNode } from './src/member-baseline';
 
@@ -175,6 +179,7 @@ console.log('three deep, and a set whose updates are off');
     ['not ticked', () => undefined, { defs: ['icon', 'focus-ring', 'link'], row: "isn't part of this update" }],
     ['renamed by hand', () => { setOf().name = 'my nav'; }, { row: "isn't one it knows" }],
     ['updates off, by Prism3', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), { row: 'Turn them back on' }],
+    ['updates off, by Prism3, and not asked about, as the panel leaves it', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), { defs: ['icon', 'focus-ring', 'link'], row: 'Turn them back on' }],
     ['updates off, by somebody', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'designer'), { free: 'shows the one that stays' }],
     ['deprecated, that variant', (nav) => { const m = nav(MED); m.description = `${DEPRECATED_MARK} Prism3 no longer builds this variant.`; m.name = 'selection=mixed, size=medium'; }, { free: 'shows the one that stays' }],
     ['overwritten', () => undefined, { how: 'overwrite', free: '' }],
@@ -190,7 +195,7 @@ console.log('three deep, and a set whose updates are off');
     if (free === undefined ? gone || !kept || !at.includes("won't update as it is") || !line.includes('not updated') || !at.includes(says ?? '') || !line.includes(says ?? '') || (!set.children.some((m: any) => m.name.includes('orientation')) && was !== set.children.map((m: any) => linkIn(m)?.mainComponent?.name).join())
       : !gone || !at.includes(free) || !r.lines.some((x) => x.includes(free)) || line.includes('not updated')) wrong.push(`${why}: ${gone ? 'merged' : 'held'}, ${kept ? 'kept' : 'undone'} [${at}] [${line}]`);
   }
-  ok(REASONS.length === 15 && !wrong.length, `left out/each: for each of ${REASONS.length} reasons a set or a variant isn't rewritten, Link waits and the switch survives, or both the check and the result say what changes (${wrong.join('; ') || 'all'})`);
+  ok(REASONS.length === 16 && !wrong.length, `left out/each: for each of ${REASONS.length} reasons a set or a variant isn't rewritten, Link waits and the switch survives, or both the check and the result say what changes (${wrong.join('; ') || 'all'})`);
 }
 {
   // Stopped once Link is written: what is left was about to be rewritten, so it is nobody's work, and the next run does it.
@@ -264,6 +269,65 @@ console.log('three deep, and a set whose updates are off');
   const last = links[links.length - 1], from = last.remove; last.remove = function (this: any) { from.call(this); throw new Error('in remove: not now'); };
   const r = await runOf(CHAIN), said = r.lines.join(' ');
   ok(links.every((x) => x.removed) && said.includes('not now') && said.includes('link: Its update changed 1 component moved out of a set ("my nav item")'), `moved out/failed: where the update fails after its merges, the result still names what they changed (${said.slice(0, 400)})`);
+}
+{
+  // WHAT IS NO LONGER IN THE FILE HOLDS NOTHING AND IS NAMED NOWHERE (JOB 181). Figma goes on listing the Link inside it. One moved out, wherever it is, is.
+  const NAMED = 'Its update changes 1 component moved out of a set', wrong: string[] = [];
+  const out = (nav: (n: string) => any, to: any): any => { const m = nav(SMALL_CUR); to.appendChild(m); m.name = 'my nav item'; return m; };
+  const box = (type: string): any => { const f = Object.assign(shim.createFrame(), { type, name: 'my box' }); page.appendChild(f); return f; };
+  const spare = { ...page, children: [], parent: page.parent, name: 'Spare' } as any;
+  const CASES: [string, (nav: (n: string) => any) => void, boolean][] = [
+    ['moved out, onto the page', (nav) => { out(nav, page); }, true],
+    ['moved out, into a frame', (nav) => { out(nav, box('FRAME')); }, true],
+    ['moved out, into a section', (nav) => { out(nav, box('SECTION')); }, true],
+    ['moved out, then deleted', (nav) => { out(nav, page).remove(); }, false],
+    ['deleted with the frame it was in', (nav) => { const f = box('FRAME'); out(nav, f); f.remove(); }, false],
+    ['deleted with its page', (nav) => { out(nav, spare); spare.parent = null; spare.removed = true; shim._removed.push(spare); }, false],
+    ['a set deleted whole', () => { setOf().remove(); }, false],
+    ['a set turned off, then deleted', () => { const n = setOf(); n.setSharedPluginData('prism3', 'updatesOff', 'designer'); n.remove(); }, false],
+    ['a renamed set, deleted', () => { const n = setOf(); n.name = 'my nav'; n.remove(); }, false],
+  ];
+  for (const [what, make, named] of CASES) {
+    const { nav, links } = await chain(); make(nav);
+    const defs = setOf() ? CHAIN : ['icon', 'focus-ring', 'link'], r = await runOf(defs), at = rowOf(r.check, 'link').rebuilds ?? '', line = r.lines.filter((x) => x.startsWith('link: ')).join(' ');
+    if (!links.every((x) => x.removed) || (named ? !at.includes(NAMED) || !line.includes('"my nav item"') : !!at || /moved out|shows the one/.test(line))) wrong.push(`${what}: [${at}] [${line}]`);
+  }
+  ok(CASES.length === 9 && !wrong.length, `deleted/each: a component is named where it was moved out, and never once it is deleted, by itself or with what holds it (${wrong.join('; ') || `all ${CASES.length}`})`);
+  // Nor is it one of the instances any other step counts, names or moves.
+  const { nav } = await chain(), gone = nav(SMALL_CUR), link = linkIn(gone).mainComponent, stays = linkIn(nav(MED_CUR)); gone.remove();
+  link.getInstancesAsync = async () => [linkIn(gone), stays];
+  const to = linkSet().children[0], moved = await moveInstances([{ from: link, to }]), read = readdirSync(new URL('./src/', import.meta.url)).filter((f) => f.endsWith('.ts') && /\.getInstancesAsync\??\.?\(/.test(readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8')));
+  ok((await instancesOf(link))?.length === 1 && linkIn(gone).mainComponent.name === link.name && stays.mainComponent.name === to.name && to.name !== link.name && !moved.misses.length && read.join() === 'icon-retire.ts,keep-default.ts,live-instances.ts',
+    `deleted/readers: what counts an icon's or a size's uses, and what moves placed copies, leaves it out, and no other step asks Figma for the list itself (${read.join(', ')}; ${moved.misses.join('; ')})`);
+}
+{
+  // THE LIVE STEPS, 5 TO 10. After each, checked as the panel asks and over every set, nothing names a variant that wasn't touched, or is gone.
+  const wrong: string[] = [], swap = (m: any, a: string, b: string): void => { const l = linkIn(m); l.swapComponent(linkSet().children.find((x: any) => x.name === String(l.mainComponent.name).replace(a, b))); };
+  const out = (m: any, name: string): void => { page.appendChild(m); m.name = name; };
+  type Step = [string, (nav: (n: string) => any, links: any[]) => Promise<void> | void, string, readonly string[]];
+  const LINK_RED = 'selection=selected, size=medium, state=rest', STEPS: Step[] = [
+    ['5', async (nav) => { red(nav(SMALL)); red(nav(MED_CUR)); await runOf(CHAIN); out(nav(SMALL), 'moved small'); }, 'keep', [MED_CUR]],
+    ['6, moved out', (nav) => { red(nav(SMALL)); out(nav(SMALL), 'moved small'); }, 'keep', []],
+    ['6, Overwrite', (nav) => red(nav(SMALL)), 'overwrite', [SMALL]],
+    ['7', (nav) => { red(nav(SMALL)); swap(nav(SMALL_CUR), 'selection=selected', 'selection=unselected'); }, 'keep', [SMALL, SMALL_CUR]],
+    ['8', (nav) => { red(nav(SMALL)); swap(nav(MED), 'selection=unselected', 'selection=selected'); for (const m of setOf().children) m.name += ', mine=yes'; }, 'keep', []],
+    ['9', (nav) => { swap(nav(SMALL), 'selection=unselected', 'selection=selected'); out(nav(SMALL), 'my nav item'); }, 'keep', ['my nav item']],
+    ['9, detached', (nav) => { const m = nav(SMALL), l = linkIn(m); m.children.splice(m.children.indexOf(l), 1); out(m, 'my nav item'); }, 'keep', []],
+    ['9, Overwrite', (nav) => { swap(nav(SMALL), 'selection=unselected', 'selection=selected'); out(nav(SMALL), 'my nav item'); red(nav(SMALL_CUR)); }, 'overwrite', ['my nav item', SMALL_CUR]],
+    ['10', (_nav, links) => red(below(links.find((m) => String(m.name).includes('size=medium'))).find((n) => n.type === 'TEXT')), 'keep', [LINK_RED]],
+  ];
+  const NAMES = [MED, SMALL, MED_CUR, SMALL_CUR, 'my nav item', 'moved small', 'selection=selected, size=small, state=rest', LINK_RED];
+  for (const [step, make, how, may] of STEPS) {
+    const { nav, links } = await chain(); await make(nav, links);
+    const r = await runOf(CHAIN, how), later = [];
+    for (const defs of [['icon', 'focus-ring', 'link'], CHAIN]) later.push(await send({ type: 'update-check-request', defs }, ['update-check']));
+    const said = [...[r.check, ...later].flatMap((c) => c.sets.map((x: any) => x.rebuilds ?? '')), ...r.lines].join('\n').replaceAll(LINK_RED, may.includes(LINK_RED) ? '' : LINK_RED);
+    const odd = NAMES.filter((x) => !may.includes(x) && said.includes(x)), due = may.filter((x) => x !== LINK_RED && !said.includes(x));
+    // Once a step's update has gone through, only what still waits says anything; and an off set never reads as one left out by choice.
+    const still = /^(5|7|8|10)$/.test(step) ? /won't update as it is/ : /^$/, ends = later.map((c) => String(rowOf(c, 'link').rebuilds ?? ''));
+    if (odd.length || due.length || !still.test(ends[1]) || (step === '5' && !ends.every((x) => x.includes('Turn them back on')))) wrong.push(`${step}: named ${odd.join(' | ') || 'nothing odd'}, not named ${due.join(' | ') || 'none'} [${ends.join('] [')}]`);
+  }
+  ok(STEPS.length === 9 && !wrong.length, `walk/5 to 10: through each live step, no row or result names an untouched or a deleted variant (${wrong.join('; ') || 'all'})`);
 }
 {
   // A layer added by hand, which Overwrite keeps: the row says what does work, and it does.

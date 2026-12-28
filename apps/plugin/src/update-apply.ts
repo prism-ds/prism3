@@ -47,6 +47,7 @@
  * the nodes kept as hand edits, and its prototype reactions against the ones the plan gives it (#2466), unless they
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
+import { instancesInFile } from './live-instances';
 import { failureDetail, missesLine } from './apply-summary';
 import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetLayout, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
 import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
@@ -839,7 +840,7 @@ const takeOver = async (host: ApplyHost, t: UpdateTarget, live: LiveSet, out: Se
         const from = kidsOf(x.set).find((k) => idOf(k) === m.id) as OldMember | undefined;
         const to = m.to === null ? undefined : kidsOf(live).find((k) => coordKey(String(k.name ?? '')) === m.to) as OldMember | undefined;
         if (from && to && (!m.edited || out.handEdits === 'overwrite')) { pairs.push({ from, to }); continue; }
-        const stuck = (await from?.getInstancesAsync?.()) ?? [];
+        const stuck = await instancesInFile(from);
         left.push(...stuck);
         if (m.why === 'own') did.own = (did.own ?? 0) + stuck.length;
         else if (m.why === 'unbuilt') did.unbuilt = (did.unbuilt ?? 0) + stuck.length;
@@ -1023,7 +1024,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   for (const x of merging) {
     const { mg, gone, into } = x;
     x.own = await ownSince(t, mg, gone, into, opts.since, opts.ledger);
-    x.placed = (await gone.getInstancesAsync?.()) ?? [];
+    x.placed = await instancesInFile(gone);
   }
   // And the sets that nest this one, as they stand now.
   const { by, frees, loose } = merging.length ? await opts.around(preview) : { by: [], frees: [], loose: [] };
@@ -2019,7 +2020,7 @@ export const applyUpdate = async (
     if (mig || tmig || nmig) {
       const tick = opts.breathe && pacer(opts.breathe);
       for (const m of kidsOf(fresh) as (LiveNode & { getInstancesAsync?(): Promise<readonly unknown[]> })[]) {
-        const placed = ((await m.getInstancesAsync?.()) ?? []).map((i) => [i, stillSays(i, removed)] as const);
+        const placed = (await instancesInFile(m)).map((i) => [i, stillSays(i, removed)] as const);
         if (placed.length) edits.guard(m, () => placed.every(([i, same]) => isGone(i) || same()));
         await tick?.();
       }
