@@ -25,6 +25,8 @@ export const DOCS_ROW_COPY = {
   /** Under None, what is drawn stays: nothing keeps it up to date, so it is not called so. */
   drawn: (what: string): string => `${what} drawn`,
   noneKeeps: 'None keeps what is drawn until you remove it in Updates › Clean up.',
+  /** #4882, DRAFT: a cover under None that Clean up leaves. */
+  stays: 'Edited by hand, so Clean up leaves it.',
   /** Built before Prism3 kept a record, as Updates says of a component it can't judge yet. */
   unknown: (what: string): string => `${what} not checked yet. Check them in Updates.`,
   off: (what: string, n: number): string => `${what} left as ${n === 1 ? 'it is' : 'they are'}: updates are off`,
@@ -123,8 +125,7 @@ export const docsLines = (o: DocsOutput, r: DocsRow): DocsLine[] => {
   if (r.drawn.length) out.push(r.choice === 'none' ? { tone: 'none', text: c.drawn(count(o, r.drawn.length)) } : { tone: 'ok', text: c.upToDate(count(o, r.drawn.length)) });
   if (r.unknown?.length) out.push({ tone: 'none', text: c.unknown(count(o, r.unknown.length)) });
   if (r.off?.length) out.push({ tone: 'none', text: c.off(count(o, r.off.length), r.off.length) });
-  // Clean up doesn't offer a cover yet, so its row says nothing of it.
-  if (r.choice === 'none' && r.drawn.length && o !== 'cover') out.push({ tone: 'none', text: c.noneKeeps });
+  if (r.choice === 'none' && r.drawn.length) out.push({ tone: 'none', text: r.stays ? c.stays : c.noneKeeps });
   return out.length ? out : [{ tone: 'none', text: c.notDrawn }];
 };
 

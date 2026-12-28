@@ -28874,7 +28874,7 @@ console.log(`\n#4864 — Docs' choices that add are marked new, and the add noti
       ['Style guides back on None, a setting', 'docs-guides-choice-none', '["new","setting"]'],
       ['Style guides on All again, an add', 'docs-guides-choice-all', '["new","setting","new"]'],
       ['Usage on All, an add', 'docs-usage-choice-all', '["new","setting","new","new"]'],
-      ["Cover's switch, a setting", 'docs-cover-switch', '["new","setting","new","new","setting"]'],
+      ['Cover back on None, a setting', 'docs-cover-choice-none', '["new","setting","new","new","setting"]'],
     ];
     for (const [name, role, want] of presses) {
       step = name;
@@ -39427,7 +39427,7 @@ const COUNT_6014 = { type: 'panels-clean-result', ok: true, applied: false, draw
     await updatesClosed(page);
     // ── Clean up ──
     step = 'clean-up failed';
-    await postMsg(page, { type: 'doc-settings', settings: { panels: false, cover: false, styleGuide: null } });
+    await postMsg(page, { type: 'doc-settings', settings: { panels: false, cover: true, styleGuide: null } });
     await updatesOpen(page);
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
     await until('panels-clean');

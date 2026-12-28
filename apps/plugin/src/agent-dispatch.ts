@@ -101,7 +101,7 @@ export type AgentActions = {
    *  the ones due. */
   drawSpecs(def: string | undefined, scope: 'file' | 'due', sink: ActionSink): Promise<void>;
   /** #3137 Q3137.7 A: Clean up's usage panels: a count (`confirm` false), or the removal of the unedited ones. */
-  panelsClean(confirm: boolean, hold: readonly string[], of: 'specs' | 'tables' | undefined, previewHash: string | null | undefined, sink: ActionSink): Promise<void>;
+  panelsClean(confirm: boolean, hold: readonly string[], of: 'specs' | 'tables' | 'cover' | undefined, previewHash: string | null | undefined, sink: ActionSink): Promise<void>;
   /** #3394: color overrides, previewed (`previewHash` null) or written through `applyTheme`, this table's own entry. */
   setOverride(changes: readonly OverrideChange[], previewHash: string | null, sink: ActionSink): Promise<void>;
   /** #5329 (Q5316.1 A): every node write, as ONE operation, "Layer edits". `run` is the command's own write through the
