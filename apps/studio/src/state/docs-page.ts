@@ -144,3 +144,13 @@ export const docsFoot = (s: DocsState | null, setUp = true): DocsFoot => {
   const stale = s.guides.stale.length + s.specs.stale.length + s.cover.stale.length + usageSheetsOf(s.usage).length > 0;
   return { runs, text: runs.length ? c.due(runs.map((o) => DOCS_ROW_COPY.name[o]), stale) : quiet, waits: n ? c.waits(n) : null };
 };
+
+/**
+ * WHETHER DOCS OFFERS THE RECOMMENDED DOCS (#4882, PR 5; Q-DX3 A): only in a file with no docs and no choices, which is every
+ * row at None and nothing of any row drawn. A file with one row chosen, or a sheet drawn under None, keeps what it has and is
+ * offered nothing. Both are read: the record, which a press changes at once, and the host's state, which alone knows what is
+ * drawn. Nothing is offered until both have answered. `guides`: null until the file's tables are read.
+ */
+export const offersRecommended = (s: DocsState | null, rec: { readonly cover: boolean | null; readonly usage: OutputChoice; readonly specs?: OutputChoice }, guides: GuidesChoice | null): boolean =>
+  !!s && guides === 'none' && rec.cover !== true && rec.usage.choice === 'none' && (rec.specs?.choice ?? 'none') === 'none' &&
+  (['guides', 'usage', 'specs', 'cover'] as const).every((o) => !s[o].drawn.length && !s[o].toDraw.length && !s[o].stale.length);

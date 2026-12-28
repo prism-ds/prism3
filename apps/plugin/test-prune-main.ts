@@ -640,6 +640,15 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const again = await lines(with_({ density: 'compact' }));
   const KEPT = 'Kept modes you made, under new names, since Prism3 writes one with that name (dark→dark-2 on size and control). Layers set to them stay on them';
   ok(again.includes(KEPT) && !again.some((l) => /Leftover mode/.test(l) && /size/.test(l)), `#5279 main/apply says a person's dark was kept: one line (${JSON.stringify(again.filter((l) => /Kept modes/.test(l)))})`);
+  // #6782: and one Prism3 only presumes, from a file with no record of who made its modes, is not called theirs.
+  for (const c of [sizeOf(), control()]) {
+    for (const m of c.modes.slice(1)) c.removeMode(m.modeId);
+    const id = c.addMode('dark'), own = JSON.parse(c.getSharedPluginData('prism3', 'modes:owned'));
+    c.setSharedPluginData('prism3', 'modes:owned', JSON.stringify([...own, id])); c.setSharedPluginData('prism3', 'modes:presumed', JSON.stringify([id]));
+  }
+  const unsure = await lines(with_({ density: 'compact' }));
+  const RENAMED = "Renamed modes Prism3 writes again (dark→dark-2 on size and control). They are from before it kept track of its modes, so it can't tell who made them. Layers set to them stay on them, with the values they had";
+  ok(unsure.includes(RENAMED) && !unsure.some((l) => /you made/.test(l)), `#6782 main/apply doesn't say a person made a mode it only presumes (${JSON.stringify(unsure.filter((l) => /dark-2/.test(l)))})`);
   for (const c of [sizeOf(), control()]) for (const m of c.modes.slice(1)) c.removeMode(m.modeId);   // the next section reads the leftover lines
 }
 

@@ -132,6 +132,27 @@ console.log('\nretire — the same name in another collection is not Prism3\'s')
     `retire/other collection: a variable named ${name600} in another collection survives the re-apply, while Prism3's own is removed (${JSON.stringify(rw)})`);
 }
 
+console.log('\nretire — a weight a person set in their own core mode is kept');
+{
+  const faces = new Map<string, { family: string; style: string }>();
+  for (const b of [harbor, withEmphasis(harbor, 700)]) for (const r of themePlans(b).textPlan) faces.set(`${r.fontFamilyPrimary}|${r.fontStyle}`, { family: r.fontFamilyPrimary, style: r.fontStyle });
+  for (const set of [650, 600, 0]) {
+    const file = new FileShim();
+    file.faces = [...faces.values()];
+    await runApplyTheme(harbor, file as any);
+    const w600 = file.vars.find((v: any) => /\/core\/font\/weight\/600$/.test(v.name)), name = w600.name;
+    const core = file.collections.find((c: any) => c.id === w600.variableCollectionId), mine = core.addMode('kiosk');
+    for (const v of file.vars) if (v.variableCollectionId === core.id) v.valuesByMode[mine] = v.valuesByMode[core.modes[0].modeId];
+    // Their own roles no longer read it, so only the value itself can keep it.
+    for (const v of file.vars) if (v !== w600 && v.valuesByMode[mine]?.id === w600.id) v.valuesByMode[mine] = 500;
+    w600.setValueForMode(mine, set);
+    const second = await runApplyTheme(withEmphasis(harbor, 700), file as any);
+    const rw = second.guarded.ok ? second.guarded.result.rw : null;
+    ok(set === 650 ? file.vars.includes(w600) && !!rw?.kept.includes(name) : !file.vars.includes(w600) && !!rw?.removed.includes(name),
+      `#6782 retire/${set === 650 ? 'a value a person set is kept' : set ? 'one they left as it was is removed' : 'one an older run left blank is removed'} (${JSON.stringify(rw)})`);
+  }
+}
+
 console.log('\nretire — a weight variable someone aliases is kept');
 {
   const file = new FileShim();
