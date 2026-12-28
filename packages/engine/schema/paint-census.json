@@ -313,6 +313,18 @@
         "sha256": "209e0b6d5a67712c5a6735f1f97f627bf9c9e862122c1fa417a8c4ca4fbed338"
       }
     },
+    "card-row": {
+      "set": {
+        "members": 1,
+        "assignments": 1,
+        "sha256": "20d5b53e82fd522503149abf7671a981cbe6d50c20a60f10c6e2b1c284eb3611"
+      },
+      "grid": {
+        "members": 1,
+        "assignments": 1,
+        "sha256": "29415711ccc00b36819629bf9b81947e363873255d515d659eb4368a5d4d3179"
+      }
+    },
     "switch-control": {
       "set": {
         "members": 40,

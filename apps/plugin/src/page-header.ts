@@ -245,6 +245,12 @@ const headerSet = (api: PageHeaderApi): HNode | undefined => {
   return allSets.find((n) => n.name === SECTION_HEADER_SET) ?? allSets.find((n) => isTemplateSet(n.name, SECTION_HEADER_SET));
 };
 
+/** The size a new header starts at, `null` in a file with none to place: the room a block leaves over itself (#6802). */
+export const headerSize = (api: PageHeaderApi): { width: number; height: number } | null => {
+  const variant = headerSet(api)?.children?.find((c) => c.name === HEADER_VARIANT);
+  return variant ? { width: variant.width ?? 0, height: variant.height ?? 0 } : null;
+};
+
 /** Every instance and frame on the page, at any depth where the host can search, else its top level. */
 const allOn = (page: HeaderPage): readonly HNode[] => page.findAllWithCriteria
   ? (page.findAllWithCriteria({ types: ['INSTANCE', 'FRAME'] }) as readonly HNode[])

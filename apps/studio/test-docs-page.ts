@@ -44,7 +44,8 @@ is(bySheet(row({ drawn: ['t1', 't2', 't3', 't4'] }), of).drawn, ['color', 'type'
 is(docsLines('guides', bySheet(row({ drawn: ['t1', 't3'], stale: [{ id: 't2', why: ['values'] }] }), of)), [{ tone: 'due', text: '1 sheet out of date: token values changed' }, { tone: 'ok', text: '1 sheet up to date' }], 'sheets: one part out of date is the sheet');
 is(docsLines('guides', bySheet(row({ drawn: ['t1'], toDraw: ['t2', 't3'] }), of)), [{ tone: 'due', text: '1 sheet out of date: tokens were added or removed' }, { tone: 'due', text: '1 sheet to draw' }], 'sheets: a part missing is out of date, a whole one is to draw');
 is(docsLines('specs', row({ toDraw: ['a'], stale: [{ id: 'b', why: ['component'] }], failed: [{ id: 'a', reason: 'R' }, { id: 'b', reason: 'R' }] })), [{ tone: 'bad', text: 'Couldn’t draw 2 components: R' }], 'failed: said once, not again as due or to draw');
-is(docsLines('cover', row({ choice: 'none', drawn: ['cover'] })), [{ tone: 'none', text: 'Cover drawn' }], 'cover: under None it says nothing of Clean up, which does not offer it yet');
+is(docsLines('cover', row({ choice: 'none', drawn: ['cover'] })), [{ tone: 'none', text: 'Cover drawn' }, { tone: 'none', text: 'None keeps what is drawn until you remove it in Updates › Clean up.' }], 'cover: under None, as the other rows say');
+is(docsLines('cover', row({ choice: 'none', drawn: ['cover'], stays: true })), [{ tone: 'none', text: 'Cover drawn' }, { tone: 'none', text: 'Edited by hand, so Clean up leaves it.' }], 'cover: an edited one is said to stay');
 
 // ── what Chosen picks (#5410), in sheets ──
 const t = (key: string, group: string | undefined, page: string, drawn?: 'current' | 'changed'): any => ({ key, title: `T ${key}`, kind: 'color', page, rows: 1, ...(group ? { group } : {}), ...(drawn ? { drawn } : {}) });

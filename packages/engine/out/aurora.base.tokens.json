@@ -6869,6 +6869,11 @@
           "$type": "dimension",
           "$value": "{ads.space.200}",
           "$description": "grid xs margin — 16px (spacing-scale alias)"
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{ads.grid.xs.gutter}",
+          "$description": "grid xs card gap — 16px between the cards of a row (the gutter)"
         }
       },
       "sm": {
@@ -6886,6 +6891,11 @@
           "$type": "dimension",
           "$value": "{ads.space.300}",
           "$description": "grid sm margin — 24px (spacing-scale alias)"
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{ads.grid.sm.gutter}",
+          "$description": "grid sm card gap — 16px between the cards of a row (the gutter)"
         }
       },
       "md": {
@@ -6903,6 +6913,11 @@
           "$type": "dimension",
           "$value": "{ads.space.300}",
           "$description": "grid md margin — 24px (spacing-scale alias)"
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{ads.grid.md.gutter}",
+          "$description": "grid md card gap — 24px between the cards of a row (the gutter)"
         }
       },
       "lg": {
@@ -6920,6 +6935,11 @@
           "$type": "dimension",
           "$value": "{ads.space.400}",
           "$description": "grid lg margin — 32px (spacing-scale alias)"
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{ads.grid.lg.gutter}",
+          "$description": "grid lg card gap — 24px between the cards of a row (the gutter)"
         }
       },
       "xl": {
@@ -6937,6 +6957,11 @@
           "$type": "dimension",
           "$value": "{ads.space.600}",
           "$description": "grid xl margin — 48px (spacing-scale alias)"
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{ads.grid.xl.gutter}",
+          "$description": "grid xl card gap — 32px between the cards of a row (the gutter)"
         }
       },
       "2xl": {
@@ -6954,6 +6979,11 @@
           "$type": "dimension",
           "$value": "{ads.space.600}",
           "$description": "grid 2xl margin — 48px (spacing-scale alias)"
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{ads.grid.2xl.gutter}",
+          "$description": "grid 2xl card gap — 32px between the cards of a row (the gutter)"
         }
       }
     },

@@ -11,7 +11,7 @@ import type { ModeName, BuiltinModeName, ModeOverrides } from './modes';
 import type { MotionAxis, MotionPersonality } from './theme-motion';
 import type { TypeGroup, WeightRoleName, LineHeightKey, LetterSpacingKey, PerModeSizeGroup, Typography, TypographyInput } from './theme-type';
 import type { ShadowAxis } from './theme-shadow';
-import type { LayoutAxis } from './theme-layout';
+import type { CardGap, LayoutAxis } from './theme-layout';
 import type { GradientAxis, GradientInput } from './theme-gradient';
 
 /** The appearance modes the engine can generate. `light` is the required base; the rest
@@ -906,7 +906,10 @@ export type BrandInput = {
      *  The scale reaches down to `space/050`=4px (and `025`/`0`), which is how a 4px mobile gutter
      *  becomes reachable rather than flooring at the derived 16px. */
     gutterOverrides?: Record<string, number>;
-    marginOverrides?: Record<string, number> };
+    marginOverrides?: Record<string, number>;
+    /** The space between the cards of a Card row (#2934, Q571 A): `gutter` (the default) follows the page's gutter at each
+     *  breakpoint, and a spacing step's key is that step at every breakpoint. */
+    cardGap?: CardGap };
   /** Gradient axis lever — OPT-IN (off by default; most systems abstain and
    *  gradients are contextual). `true` ships one default brand gradient
    *  (primary.600→primary.350, linear); an explicit array ships exactly those;
@@ -989,7 +992,7 @@ export type BrandInputAuthored =
     brandColors?: { name: string; oklch: OKLCH | string; pins?: (OKLCH | string)[] }[];
     radiusScale?: number | string;
     shadow?: { softness?: number | string; tint?: { hue?: number; amount?: number } };
-    layout?: { breakpoints?: number[]; columns?: number; containerMax?: number | string; containerNarrow?: number | string; columnOverrides?: Record<string, number>; gutterOverrides?: Record<string, number>; marginOverrides?: Record<string, number> };
+    layout?: { breakpoints?: number[]; columns?: number; containerMax?: number | string; containerNarrow?: number | string; columnOverrides?: Record<string, number>; gutterOverrides?: Record<string, number>; marginOverrides?: Record<string, number>; cardGap?: CardGap };
     /** Cross-cutting brand traits, resolved by `vocabulary.ts`. Fills only levers left absent. */
     personality?: string[];
   };

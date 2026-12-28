@@ -4580,7 +4580,7 @@
         ],
         "keyboard": "Native text editing. Tab focuses the input; interactive affixes (clear / reveal) are separate tab stops with their own accessible names. Escape clears when clearable.",
         "focus": "`:focus-visible` draws the 2px focus edge in place of the border: from the field's outer edge, at its own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border's color), boundary ≥3:1 (1.4.11). It doesn't meet 2.4.13 (AAA). With the underline Field style, the line thickens to 2px and the shared focus ring sits 2px outside the field. `forwardRef` must reach the `<input>`, not the wrapper, so consumers can focus on load / focus the first invalid field on submit.",
-        "aria": "The host generates ids (useId) and stitches aria-describedby across helper + error, and sets aria-invalid on error — the consumer never hand-manages ids (the most frequent real accessibility failure). placeholder is not the accessible name. Error timing: validate on blur, re-validate on input after the first error, and on submit move focus to one place: the error summary where the form has one, otherwise the first invalid field. The message is read through aria-describedby when focus reaches the field, never through a live region on the field; the form's error summary is the only region that announces. While pending, aria-busy; the field stays focusable. Do not fire validation mid-IME-composition. Set dir=\"auto\" on the input while it holds a value, so content direction can differ from UI direction; an empty field follows the page."
+        "aria": "The host generates ids (useId) and stitches aria-describedby across helper + error, and sets aria-invalid on error — the consumer never hand-manages ids (the most frequent real accessibility failure). placeholder is not the accessible name. Error timing: validate on blur, re-validate on input after the first error, and on submit move focus to one place: the error summary where the form has one, otherwise the first invalid field. The message is read through aria-describedby when focus reaches the field, never through a live region on the field; the form's error summary is the only region that announces. While pending, aria-busy; the field stays focusable. Do not fire validation mid-IME-composition. Set dir=\"auto\" on the input while it holds a value, so content direction can differ from UI direction; an empty field follows the page. With it, put text-align: -webkit-match-parent and then text-align: match-parent on the input (Chrome reads the first), or English text and digits sit at the left on a right-to-left page."
       },
       "content": {
         "labelPattern": "Noun phrase, sentence case, ≤3 words, no trailing colon; never the placeholder (see field-label).",
@@ -4973,7 +4973,7 @@
         ],
         "keyboard": "Native multi-line editing with undo/redo, spellcheck and IME. Enter inserts a newline — that is the contract `aria-multiline` advertises and the default. `submitOnEnter` inverts it for composers, and then Shift+Enter inserts the newline, a real submit button still exists, and the swap is stated visibly near the field.",
         "focus": "`:focus-visible` draws Text field's 2px focus edge in place of the border: from the outer edge, at the field's own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border's color), boundary ≥3:1 (1.4.11). It doesn't meet 2.4.13 (AAA). With the underline Field style, the line thickens to 2px and the shared focus ring sits 2px outside the field. `forwardRef` must reach the `<textarea>` itself, not the wrapper. Auto-resize must not move the caret or scroll the viewport — the measurement is synchronous with input, and it must also run on programmatic value changes (a reset, or AI-inserted text), which is the common auto-grow bug.",
-        "aria": "The counter is the central problem and it is two nodes, not one: the visual counter is aria-hidden and updates instantly, while a separate visually-hidden node carries announcements. Two channels — the static limit folded into aria-describedby so tabbing in announces the ceiling, and a threshold-based polite live region that speaks only near the limit, updated after a pause in typing (per-keystroke counting makes the field unusable), and is assertive once, when the limit is first passed. Over-limit sets aria-invalid and is announced, never color-only. aria-busy while content streams. Preserve the native aria-multiline; do not reconstruct a textarea from contenteditable, which loses undo/redo, spellcheck, reliable IME and form submission. Set dir=\"auto\" while the field holds a value, so content direction can differ from UI direction; an empty field follows the page. Do not run counting or auto-grow measurement mid-IME-composition."
+        "aria": "The counter is the central problem and it is two nodes, not one: the visual counter is aria-hidden and updates instantly, while a separate visually-hidden node carries announcements. Two channels — the static limit folded into aria-describedby so tabbing in announces the ceiling, and a threshold-based polite live region that speaks only near the limit, updated after a pause in typing (per-keystroke counting makes the field unusable), and is assertive once, when the limit is first passed. Over-limit sets aria-invalid and is announced, never color-only. aria-busy while content streams. Preserve the native aria-multiline; do not reconstruct a textarea from contenteditable, which loses undo/redo, spellcheck, reliable IME and form submission. Set dir=\"auto\" while the field holds a value, so content direction can differ from UI direction; an empty field follows the page. With it, put text-align: -webkit-match-parent and then text-align: match-parent on the textarea (Chrome reads the first), or English text and digits sit at the left on a right-to-left page. Do not run counting or auto-grow measurement mid-IME-composition."
       },
       "content": {
         "labelPattern": "Noun phrase, sentence case, no trailing colon — the substrate discipline (see field-label).",
@@ -7104,6 +7104,224 @@
         }
       ]
     },
+    "card-row": {
+      "id": "card-row",
+      "name": "CardRow",
+      "aliases": [
+        "card-group",
+        "card-grid",
+        "card-collection",
+        "product-row",
+        "product-grid"
+      ],
+      "category": "layout",
+      "status": "draft",
+      "summary": "Cards of any kind in equal columns, with an optional title and a View all link.",
+      "description": "A row of cards in equal columns: products, articles, places. It takes any card, as many as you give it, and a full row starts a new one, so a short last row keeps its size. The cards grow with the page: two, three or four across on a desktop and never more, two on a tablet, and one or two on a phone. A title and a View all link sit above it, both optional. The space between the cards is the brand's own setting.",
+      "props": [
+        {
+          "name": "items",
+          "type": "node",
+          "required": true,
+          "description": "The cards, in order. Any card, all of one kind. There is no maximum."
+        },
+        {
+          "name": "columns",
+          "type": "enum: '2' | '3' | '4'",
+          "default": "3",
+          "required": false,
+          "values": [
+            "2",
+            "3",
+            "4"
+          ],
+          "description": "Cards across once the row has 1024px of space or more. A row with 768px or more shows two."
+        },
+        {
+          "name": "smallColumns",
+          "type": "enum: '1' | '2'",
+          "default": "1",
+          "required": false,
+          "values": [
+            "1",
+            "2"
+          ],
+          "description": "Cards across while the row has less than 768px of space, as on a phone. One gives text room; two suits product images."
+        },
+        {
+          "name": "title",
+          "type": "string | node",
+          "required": false,
+          "description": "The title above the cards. It names the list for assistive technology."
+        },
+        {
+          "name": "headingLevel",
+          "type": "enum: 2 | 3 | 4 | 5 | 6",
+          "default": "2",
+          "required": false,
+          "values": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "description": "The heading level of the title, matched to where the row sits in the page outline."
+        },
+        {
+          "name": "viewAll",
+          "type": "{ href: string; label?: string }",
+          "required": false,
+          "description": "A link at the end of the title line, to the full collection. Its label is View all, and assistive technology also reads the title after it. It needs a title."
+        },
+        {
+          "name": "aria-label",
+          "type": "string",
+          "required": false,
+          "description": "The name of the list when there is no title."
+        }
+      ],
+      "states": [],
+      "variants": {
+        "layout": {
+          "values": [
+            "grid"
+          ],
+          "kind": "authoring"
+        }
+      },
+      "accessibility": {
+        "role": "A list (`<ul>`) named by its title. Each card is a list item with its own content and link.",
+        "wcag": [
+          "1.3.1 Info and Relationships (the cards are a list, and the title is a real heading that names it)",
+          "1.3.2 Meaningful Sequence (the cards read in the order they are given, across and then down)",
+          "1.4.10 Reflow (targets: at 320px the row is one or two columns and never scrolls sideways)",
+          "2.4.3 Focus Order (focus moves to View all, then through the cards in order)",
+          "2.4.4 Link Purpose (View all is read with the title after it)"
+        ],
+        "keyboard": "Tab moves to View all, then through the cards in order. The row adds no keys of its own.",
+        "focus": "None of its own. The link and each card show their own focus ring, which the row never clips.",
+        "aria": "`aria-labelledby` on the list points at the title; with no title, `aria-label` names it. View all carries the title as visually hidden text, so it reads \"View all new arrivals\"."
+      },
+      "content": {
+        "labelPattern": "A title that names what the cards have in common, in a few words and sentence case: \"New arrivals\", \"More like this\"."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "region",
+          "required": true,
+          "part": "items",
+          "overflow": "grow"
+        },
+        "title": {
+          "kind": "text",
+          "required": false,
+          "part": "title",
+          "overflow": "wrap"
+        }
+      },
+      "docs": {
+        "usage": "Use it for a set of cards people browse: products, articles, places. To change how many cards sit side by side, select the card grid inside the row and set Columns: 2, 3 or 4 on a desktop, 2 on a tablet, 1 or 2 on a phone. To add a card, swap a placeholder for your own or duplicate one, so it keeps filling its column. Use a List for plain text items, and ChoiceTile.Group to pick one of several.",
+        "do": [
+          "Swap a placeholder for your card, or duplicate a card for more",
+          "Select the card grid and set Columns again for each screen size you draw",
+          "Use one kind of card in a row",
+          "Choose a number of cards that fills the last row where you can"
+        ],
+        "dont": [
+          "Drag a card in from Assets and leave it. It keeps its own width until you set it to Fill.",
+          "Put more than four cards across. On a wide screen the cards grow.",
+          "Mix cards with different jobs in one row. People compare what sits side by side.",
+          "Put View all on a row that already shows everything. The link would lead to the same cards."
+        ],
+        "implementation": [
+          "Render a `<ul>` as a CSS grid of equal columns that can shrink below their content, and take the gap across and down from `grid.md.card-gap` and its twin at each breakpoint",
+          "Set the 768 and 1024 steps with container queries on the space the row sits in, page margins included, never on the viewport",
+          "Let the row fill the page between its margins with no maximum width, and keep the same number of columns as it grows",
+          "Give the media in a card an `aspect-ratio`, so the cards scale with their columns",
+          "Never clip the row, so a card's focus ring and shadow show whole"
+        ],
+        "contentGuidelines": "Keep the title short. Write \"View all\" in full and let the hidden text add what: \"View all new arrivals\"."
+      },
+      "ai": {
+        "primaryPurpose": "Lay out cards of one kind in equal columns that adapt to the space, under an optional title and a View all link.",
+        "whenToUse": "A set of cards to browse, such as products, articles or places, where every card should be in view.",
+        "avoidWhen": "Plain text items (list), one choice among options (choice-tile-group), a group of images with nothing to read or open (image), or rows of data to compare.",
+        "commonPartners": [
+          "image",
+          "link",
+          "badge",
+          "button",
+          "skeleton"
+        ],
+        "triggerKeywords": [
+          "card row",
+          "card grid",
+          "product grid",
+          "product row",
+          "collection",
+          "related products",
+          "article cards",
+          "featured cards"
+        ],
+        "generationPriority": 2
+      },
+      "motion": {
+        "enter": "None of its own.",
+        "exit": "None of its own.",
+        "reduceMotion": "Nothing moves."
+      },
+      "composition": {
+        "composesWith": [
+          "image",
+          "link"
+        ],
+        "alternativeTo": [],
+        "supersedes": [],
+        "supersededBy": [],
+        "planned": [
+          "card"
+        ],
+        "replacesPatterns": [
+          "a frame of cards with a typed width each",
+          "a wrapping row whose last cards stretch"
+        ]
+      },
+      "syncBoundary": [
+        {
+          "class": "semantics",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "brand-setting",
+          "disposition": "CARRIED"
+        },
+        {
+          "class": "static-placeholder",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "localization",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        }
+      ]
+    },
     "switch-control": {
       "id": "switch-control",
       "name": "Switch.Control",
@@ -8332,7 +8550,8 @@
         "avoidWhen": "The picture is a symbol for an action or a concept (use Icon), it stands for a person or an organization (use Avatar), it is a decorative background (a CSS background, not a component), it is a wash over a photo for legibility (use Veil), or the space is a loading placeholder for content other than an image (use Skeleton).",
         "commonPartners": [
           "veil",
-          "list-item"
+          "list-item",
+          "card-row"
         ],
         "triggerKeywords": [
           "image",
@@ -11797,7 +12016,8 @@
           "breadcrumbs",
           "breadcrumb-item",
           "banner",
-          "step-item"
+          "step-item",
+          "card-row"
         ],
         "triggerKeywords": [
           "link",
@@ -12633,7 +12853,7 @@
         ],
         "keyboard": "Tab reaches the Show/Hide button on the label row, then the input. Enter or Space on the button shows or hides the password, and focus stays on the button. Tab order follows the visual order in left-to-right and right-to-left layouts.",
         "focus": "The input takes TextField's 2px focus edge, in place of its border. The button takes Button's own focus ring. Pressing the button never moves focus.",
-        "aria": "The host wires the label, aria-describedby and aria-invalid as TextField does. The button carries aria-controls naming the input and a name that changes (\"Show password\" / \"Hide password\"), not aria-pressed. Each change is announced once through the app's shared polite live region: \"Your password is shown\" / \"Your password is hidden\". While a modal dialog is open, use the dialog's message region, not the toast's. Clear the message when it no longer applies."
+        "aria": "The host wires the label, aria-describedby and aria-invalid as TextField does. The button carries aria-controls naming the input and a name that changes (\"Show password\" / \"Hide password\"), not aria-pressed. Each change is announced once through the app's shared polite live region: \"Your password is shown\" / \"Your password is hidden\". While a modal dialog is open, use the dialog's message region, not the toast's. Clear the message when it no longer applies. Set dir=\"auto\" on the input while it holds a value, so content direction can differ from UI direction; an empty field follows the page. With it, put text-align: -webkit-match-parent and then text-align: match-parent on the input (Chrome reads the first), or English text and digits sit at the left on a right-to-left page."
       },
       "content": {
         "labelPattern": "Noun phrase, sentence case, no trailing colon: \"Password\", \"New password\", \"Current password\".",
@@ -15018,7 +15238,7 @@
         ],
         "keyboard": "Tab reaches the input, then the clear button while the field holds a value. Enter submits the host's form. Escape empties the field, unless it is read-only. Enter or Space on the clear button empties the field and returns focus to the input.",
         "focus": "The input takes TextField's 2px focus edge, in place of its border. The clear button takes its own focus ring, and pressing it moves focus back to the input.",
-        "aria": "The host wires the label, aria-describedby and aria-invalid as TextField does. A hidden label stays in the DOM, visually hidden, never display: none. The clear button carries aria-label=\"Clear search\" and aria-controls naming the input; the cleared state is announced once through the app's shared polite live region: \"Search cleared\". While a modal dialog is open, use the dialog's message region, not the toast's. Clear the message when it no longer applies. While results load, aria-busy."
+        "aria": "The host wires the label, aria-describedby and aria-invalid as TextField does. A hidden label stays in the DOM, visually hidden, never display: none. The clear button carries aria-label=\"Clear search\" and aria-controls naming the input; the cleared state is announced once through the app's shared polite live region: \"Search cleared\". While a modal dialog is open, use the dialog's message region, not the toast's. Clear the message when it no longer applies. While results load, aria-busy. Set dir=\"auto\" on the input while it holds a value, so content direction can differ from UI direction; an empty field follows the page. With it, put text-align: -webkit-match-parent and then text-align: match-parent on the input (Chrome reads the first), or English text and digits sit at the left on a right-to-left page."
       },
       "content": {
         "labelPattern": "Noun phrase, sentence case, no trailing colon: \"Search\", \"Search products\", \"Filter orders\".",

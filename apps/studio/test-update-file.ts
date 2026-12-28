@@ -656,7 +656,7 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     && UPDATE_COPY.cleanSlideNote === 'A collection is removed as a whole. Keep it with its checkbox.',
     '#5198 s4 copy: the held line, the master, the foot and the slide-over, as the board draws them');
   // #5392: Pages, last (DRAFT).
-  ok(same(CLEAN_GROUPS.map((g) => UPDATE_COPY.cleanKind[g]), ['Styles', 'Variables', 'Modes', 'Canvas labels and backdrops', 'Usage', 'Specs', 'Style guides', 'Pages']),
+  ok(same(CLEAN_GROUPS.map((g) => UPDATE_COPY.cleanKind[g]), ['Styles', 'Variables', 'Modes', 'Canvas labels and backdrops', 'Usage', 'Specs', 'Style guides', 'Cover', 'Pages']),
     '#5198 s4 copy: the group labels in the board\'s order');
   // Holds: what is counted, and what each removal is told.
   const held = new Set(['style=text/Display/XL', 'furn=tag']);

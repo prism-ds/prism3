@@ -65,7 +65,7 @@ import { applySizePlan, resolveComponentSizes, type SizePlan } from './component
 // A raise moves this, the schema's `$id` and `format` const, and COMPONENT_SCHEMA_VERSION together, then records the
 // version: `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"`. Later rows live in
 // `schema/format-history.json` (#4458, #4330).
-export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/2.0';
+export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/2.1';
 /** The Specs schema version the projection is written against. `packages/tokens/package.json` pins the schema package
  *  `check-specs.mjs` validates with ([PIN]); `test.ts` holds this constant equal to that pin (#4145), so a bump of one
  *  without the other fails by name. */
@@ -257,7 +257,7 @@ export const exportComponentDefs = (defs: readonly ComponentDef[], opts: { brand
 //   the default member                  → default: configuration (each axis at its prop's default, else its first value) + elements + layout
 //   spec.redlines/type/colors rows      → variants: one Variant per row coordinate (`where` → configuration) that is
 //                                         not the default's, its parts' styles under elements
-//   padding*/gap/height/width/min*/max* → styles.padding (Sides) / itemSpacing / height / width / minHeight /
+//   padding*/gap/columnGap/height/width/min*/max* → styles.padding (Sides) / itemSpacing / height / width / minHeight /
 //                                         minWidth / maxWidth; a token → TokenReference {$token, $type: dimension},
 //                                         a literal or derived px → a number
 //   radius* / strokeWidth* (#3506)      → styles.cornerRadius / strokeWeight: a scalar when uniform, a Corners /
@@ -288,7 +288,7 @@ const dimension = (v: SpecValue, root: string | null): unknown =>
   'token' in v ? tokenRef(v.token, 'dimension', root, v.px) : 'px' in v ? v.px : undefined;
 
 const SIDE: Record<string, string> = { paddingTop: 'top', paddingRight: 'end', paddingBottom: 'bottom', paddingLeft: 'start' };
-const SCALAR: Record<string, string> = { gap: 'itemSpacing', height: 'height', minHeight: 'minHeight', width: 'width', minWidth: 'minWidth', maxWidth: 'maxWidth', radius: 'cornerRadius', strokeWidth: 'strokeWeight' };
+const SCALAR: Record<string, string> = { gap: 'itemSpacing', columnGap: 'itemSpacing', height: 'height', minHeight: 'minHeight', width: 'width', minWidth: 'minWidth', maxWidth: 'maxWidth', radius: 'cornerRadius', strokeWidth: 'strokeWeight' };
 // #3506: a corner or stroke side that differs from the others → Specs' `Corners` / `Sides` object, logical directions.
 const CORNER: Record<string, string> = { radiusTopLeft: 'topStart', radiusTopRight: 'topEnd', radiusBottomRight: 'bottomEnd', radiusBottomLeft: 'bottomStart' };
 const STROKE_SIDE: Record<string, string> = { strokeWidthTop: 'top', strokeWidthRight: 'end', strokeWidthBottom: 'bottom', strokeWidthLeft: 'start' };

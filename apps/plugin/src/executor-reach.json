@@ -89,6 +89,7 @@
     "107": ["skeleton"],
     "108": ["choice-tile-group"],
     "109": ["slider"],
-    "110": []
+    "110": [],
+    "111": ["card-row"]
   }
 }

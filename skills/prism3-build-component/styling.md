@@ -157,6 +157,7 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | `layout.columns` | value |  |
 | `layout.containerMax` | value |  |
 | `layout.containerNarrow` | value |  |
+| `layout.cardGap` | value | one token per breakpoint moves, `grid.<breakpoint>.card-gap`: a link to the page gutter, or to one spacing step. Card row binds it; no other component does |
 | `iconContrast` | value |  |
 | `disabledStrategy` | value |  |
 | `disabledMin` | value |  |

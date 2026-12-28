@@ -26,8 +26,8 @@ export type { Bezier, MotionPersonality, MotionAxis, MotionBrandOnly, MotionPres
 export { typefaceSlug, followedGroup, WEIGHT_ROLE_ORDER, TYPE_GROUPS, isItalicCut, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, lineHeightStepKey, letterSpacingStepKey, TYPE_WEIGHTS_DEFAULT, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, weightAvailability, TYPE_LINK_DEFAULT, TYPE_LINK_ALWAYS, TYPE_LINK_REQUIRED, UNDERLINE_BOUNDS, UNDERLINE_ON_DEFAULT, resolveUnderline, BODY_XS_DESCRIPTION, DISPLAY_VARIANTS, mobileEndpoint, HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, CAPTION_SIZE_FLOOR, BRAND_SIZE_GROUPS, derivedRungFor, shiftRung, brandLineHeights, brandLetterSpacings } from './theme-type';
 export type { FontFamilyBinding, Typeface, WeightRoleName, WeightRole, TypeGroup, FacePin, ScriptName, ScriptInput, TypeComposite, Typography, LineHeightKey, LetterSpacingKey, TypographyInput, LinkEntry, ResolvedUnderline, DisplayVariant, PerModeSizeGroup, BrandSizeGroup } from './theme-type';
 export type { ShadowLayer, ShadowStep, ShadowAxis } from './theme-shadow';
-export { CONTAINER_MIN_PX, DESKTOP_TYPE_FROM_PX, defaultTypeMode, gridGapLink, gridGapNotes } from './theme-layout';
-export type { Breakpoint, GridStep, LayoutAxis, GapLink, TypeMode } from './theme-layout';
+export { CARD_GAPS, CONTAINER_MIN_PX, DESKTOP_TYPE_FROM_PX, defaultTypeMode, gridGapLink, gridGapNotes } from './theme-layout';
+export type { Breakpoint, CardGap, GridStep, LayoutAxis, GapLink, TypeMode } from './theme-layout';
 export type { GradientStopInput, GradientInput, GradientStop, ResolvedGradient, GradientAxis } from './theme-gradient';
 export { brandTheme, PAGE_MIN_L } from './theme-brand';
 export { refLegacySpecsFrom, buildRamp, refLegacyThemeFrom } from './theme-ref-legacy';
