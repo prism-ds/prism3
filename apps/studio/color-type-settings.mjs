@@ -115,7 +115,8 @@ export const STAGES = [
   { place: 'color-interactive', state: 'solid hover, Hover picked', press: each('primary neutral destructive accent', (s) => [[`${at('int-pick')}[data-role="interactive.${s}.hover-fill.hover"]`], [`${at('step-picker-step')}[data-step="200"]`]]),
     shades: button(each('primary neutral destructive accent', (s) => `interactive.${s}.hover-fill.pressed`).join(' ')) },
 
-  { place: 'color-contrast', state: 'as it opens', settings: [
+  // #5484: the settings that measure contrast sit in a closed group, "How contrast is checked".
+  { place: 'color-contrast', state: 'as it opens', press: [[at('contrast-how-toggle')]], settings: [
     [`${C} › Strict interactive contrast`, at('strict-contrast-switch')], [`${C} › Subtle text and icons`, at('subtle-inks-switch')], [`${C} › Full contrast`, at('disabled-full-switch')],
     ...each('3 3.5 4 4.5', (v) => [[`${C} › Reduced contrast, ${v}:1`, at(`disabled-min-chips-${v}`)]]),
     [`${C} › Disabled colors, the way to them`, at('disabled-colors-link')]], shades: [[`${C} › Measured on`, at('surface-floor-pick')]] },
@@ -169,7 +170,9 @@ export const PARTS = { color: ['color-palettes', 'color-fills', 'color-contrast'
 /** Controls that set nothing: help, the ways around the page, and a picker's own parts. */
 const NOT_SETTINGS = [at('lever-info'), at('palettes-advanced'), at('type-advanced'), '.p3-jump-link', '.p3-next', at('step-picker') + ' *', at('value-picker') + ' *',
   at('changed-filters') + ' *', at('italic-reset'),
-  at('mode-line-back')];   // #5484: the filters only hide rows; Reset only takes a choice back; the mode line's button only changes the mode in view
+  at('mode-line-back'),   // #5484: the filters only hide rows; Reset only takes a choice back; the mode line's button only changes the mode in view
+  // #5484: Contrast's group opens and closes, two lines lead to another view or mode, and a fix sets a color its own row sets.
+  at('contrast-how-toggle'), at('contrast-near-link'), at('contrast-other-mode'), at('contrast-fix') + ' *'];
 const selectorsOf = (s) => [...(s.settings ?? []), ...(s.shades ?? [])].map(([, sel]) => sel.replace(/ option\[.*$/, ''));
 export const LISTED = [...new Set(STAGES.flatMap(selectorsOf)), ...NOT_SETTINGS];
 

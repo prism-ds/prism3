@@ -38,6 +38,11 @@ export type StepPickerOpts = {
    *  names the other surfaces the role sits on (a link's page tiers, #2990): a step is rated at its worst across
    *  `hex` and every one of them. */
   readonly against: { readonly hex: string; readonly name: string; readonly floor: number; readonly also?: readonly string[] } | null;
+  /** #5484: each step's ratio measured by the host, in place of `against`. A step is measured after the picker is on the
+   *  page, a slice at a time, so a slow measure never holds the panel; null when it has none. */
+  readonly rate?: (palette: string, step: string) => { readonly ratio: number; readonly below: boolean } | null;
+  /** The line over the steps, when `rate` measures them. */
+  readonly hint?: string;
   /** True when a step below the floor cannot be chosen (a link, #2990): it stays in the grid, marked and
    *  focusable, but `aria-disabled` and its click does nothing. Otherwise a below-floor step is marked only. */
   readonly blockBelow?: boolean;
@@ -77,9 +82,9 @@ export const stepPicker = (o: StepPickerOpts): { el: HTMLElement; focusCurrent: 
   close.append(glyph('x'), h('span', 'p3-btn-label', 'Close'));
   close.onclick = () => o.onClose();
   head.append(close);
-  const hint = h('p', 'p3-picker-hint', o.against
+  const hint = h('p', 'p3-picker-hint', o.hint ?? (o.against
     ? `Floor ${o.against.floor}:1 against ${o.against.name}${o.against.also?.length ? ' and the surfaces it sits on' : ''}. Each step shows its ratio before you choose.`
-    : 'No contrast floor on this role.');
+    : 'No contrast floor on this role.'));
 
   const tools = h('div', 'p3-picker-tools');
   const selWrap = h('label', 'p3-picker-pal');
@@ -101,7 +106,35 @@ export const stepPicker = (o: StepPickerOpts): { el: HTMLElement; focusCurrent: 
 
   const grid = hook(h('div', 'p3-picker-steps'), 'step-picker-steps');
   let buttons: HTMLButtonElement[] = [];
+  /** A step's ratio, its mark and its name. `pending` while the host has yet to measure it. */
+  const paint = (b: HTMLButtonElement, s: PickerStep, ratio: number | null, below: boolean, cur: boolean, pending = false): void => {
+    if (below) b.dataset.below = 'true';
+    const blocked = !!o.blockBelow && (below || pending);
+    if (blocked) b.setAttribute('aria-disabled', 'true');
+    else b.removeAttribute('aria-disabled');
+    b.setAttribute('aria-label', `${shown.palette} ${s.key}${ratio !== null ? `, ${fmtRatio(ratio)}` : ''}${below ? ', below floor' : ''}${blocked && below ? STEP_BLOCKED : ''}${cur ? ', current' : ''}`);
+    const r = b.querySelector('.p3-step-ratio')!;
+    r.textContent = ratio !== null ? fmtRatio(ratio) : pending ? '…' : '';
+    if (below) r.append(glyph('x'));
+  };
+  /** Measures the drawn steps in slices of about a frame, until a newer grid or a closed picker ends it. */
+  let drawn = 0;
+  const measure = (of: number, i: number): void => {
+    setTimeout(() => {
+      if (of !== drawn || !el.isConnected) return;
+      const until = performance.now() + 16;
+      do {
+        const s = shown.steps[i], b = buttons[i];
+        if (!s || !b) return;
+        const got = o.rate!(shown.palette, s.key);
+        paint(b, s, got?.ratio ?? null, got?.below ?? false, b.getAttribute('aria-pressed') === 'true');
+        i++;
+      } while (performance.now() < until);
+      measure(of, i);
+    }, 0);
+  };
   const drawSteps = (): void => {
+    drawn++;
     buttons = shown.steps.map((s) => {
       const ratio = o.against ? worstRatio(s.hex, o.against) : null;
       const below = !!o.against && ratio !== null && ratio + 1e-9 < o.against.floor;
@@ -110,30 +143,26 @@ export const stepPicker = (o: StepPickerOpts): { el: HTMLElement; focusCurrent: 
       b.type = 'button';
       b.dataset.step = s.key;
       b.dataset.palette = shown.palette;
-      if (below) b.dataset.below = 'true';
-      const blocked = below && !!o.blockBelow;
-      if (blocked) b.setAttribute('aria-disabled', 'true');
       b.setAttribute('aria-pressed', String(cur));
-      b.setAttribute('aria-label', `${shown.palette} ${s.key}${ratio !== null ? `, ${fmtRatio(ratio)}` : ''}${below ? ', below floor' : ''}${blocked ? STEP_BLOCKED : ''}${cur ? ', current' : ''}`);
       b.tabIndex = -1;
       const chip = h('span', 'p3-step-chip');
       chip.dataset.content = '';
       chip.style.background = s.hex;
       const key = h('span', 'p3-step-key', s.key);
       if (cur) key.append(pickedMark());
-      const r = h('span', 'p3-step-ratio', ratio !== null ? fmtRatio(ratio) : '');
-      if (below) r.append(glyph('x'));
-      b.append(chip, key, r);
+      b.append(chip, key, h('span', 'p3-step-ratio'));
+      paint(b, s, ratio, below, cur, !!o.rate);
       // #5186 (owner decision A): the step Auto already resolves to is a no-op while the role is on Auto. Picking it
       // writes nothing, so the row stays Auto and Return to Auto stays disabled, in every picker alike (a fill row
       // wrote an equal Override, a background row dropped its Auto label).
       const autoNow = cur && !o.overridden;
-      b.onclick = () => { if (!blocked && !autoNow) o.onPick(shown.palette, s.key); };
+      b.onclick = () => { if (b.getAttribute('aria-disabled') !== 'true' && !autoNow) o.onPick(shown.palette, s.key); };
       return b;
     });
     const start = buttons.find((b) => b.getAttribute('aria-pressed') === 'true') ?? buttons[0];
     if (start) start.tabIndex = 0;
     grid.replaceChildren(...buttons);
+    if (o.rate) measure(drawn, 0);
   };
   sel.onchange = () => { shown = o.palettes.find((p) => p.palette === sel.value) ?? shown; drawSteps(); };
 

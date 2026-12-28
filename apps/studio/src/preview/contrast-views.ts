@@ -61,6 +61,9 @@ let openRow: string | null = null;
 /** #5095 S2: All pairs on its Roles tab with no row open (the verdict's way in). */
 export const showRoles = (): void => { tab = 'roles'; openRow = null; };
 
+/** #5484: By ground, on the pairs near their floor. */
+export const showNear = (): void => { filter = 'near'; picked = null; };
+
 const fmt = (n: number): string => fmtRatio(n, { bare: true });
 const ltr = (n: HTMLElement): HTMLElement => { n.dir = 'ltr'; return n; };
 const MARK = { below: 'x', near: 'dash', pass: 'check' } as const;
