@@ -38,10 +38,13 @@ const DOCS = `http://127.0.0.1:${server.address().port}/docs/`;
 const browser = await chromium.launch();
 await boundEvaluates(browser, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check'), onUnwatched: (at) => ok(false, `test-docs-search-panel opened a page it never gave watchStalls, at ${at}`) });
 const errors = [];
-const open = async (path, width = 1280, more = {}) => {
+/** `before` runs on the page ahead of its first load: a `route` added to a page already loaded can miss that page's next
+ *  request, under load, though its `await` has returned (#6594). */
+const open = async (path, width = 1280, more = {}, before = null) => {
   const page = await (await browser.newContext({ viewport: { width, height: 900 }, ...more })).newPage();
   await watchStalls(page);
   page.on('pageerror', (e) => errors.push(`${path}: ${e.message}`));
+  if (before) await before(page);
   await page.goto(DOCS + path);
   return page;
 };
@@ -118,8 +121,7 @@ try {
   await missing.waitForSelector('.search-results a');
   ok(await missing.evaluate(() => document.querySelector('.search-results a').pathname) === '/docs/components/button.html', 'and from the page for an address nothing is at');
 
-  const offline = await open('guides/index.html');
-  await offline.route('**/search.json', (r) => r.abort());
+  const offline = await open('guides/index.html', 1280, {}, (p) => p.route('**/search.json', (r) => r.abort()));
   await offline.keyboard.press('/');
   await offline.waitForFunction(() => /couldn't load/.test(document.querySelector('.search-say').textContent), null, { timeout: 5000 }).catch(() => {});
   ok(/couldn't load/.test(await offline.textContent('.search-say')), 'it says so when the index can\'t be fetched', await offline.textContent('.search-say'));
