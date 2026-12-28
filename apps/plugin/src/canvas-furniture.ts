@@ -739,7 +739,7 @@ const drawFurnitureOnce = async (
  * from each set's furniture, and a label's width is its text's, which only the host knows once the label is drawn.
  * So the build places a new set with no furniture (`placeNewSet`, in the executor), draws the furniture, then calls
  * this: the set's own furniture is measured as its reach, and the set is placed again by the same rule against every
- * other node on its parent. The set and its furniture move together, by `x` only (but on a page with right-to-left sets, #5510), so nothing is redrawn and the
+ * other node on its parent. The set and its furniture move together, by `x` only, so nothing is redrawn and the
  * labels keep their place against the members. Returns how far they moved; 0 when the set has no furniture or is
  * already where the rule puts it.
  *
@@ -752,29 +752,28 @@ const drawFurnitureOnce = async (
  */
 export const seatNewSet = (set: XNode, defId: string, panelReach = 0): number => {
   const parent = set.parent as FurnitureParent | null | undefined;
-  if (!parent) return 0;
+  // A right-to-left set is seated once the run has drawn everything else on its page (`seatRtl`, `rtl-block.ts`).
+  if (!parent || isRtlName(defId)) return 0;
   const setId = String(set.id ?? '');
   const kids = parent.children as readonly XNode[];
   // By the set's id and its def, the pair `drawFurniture` tagged it with.
   const own = kids.filter((c) => { const t = c === set ? null : readTag(c); return !!t && t.set === setId && t.def === defId; });
-  const rest = kids.filter((c) => c !== set && !own.includes(c));
-  const below = rest.filter(isRtlNode), rtl = isRtlName(defId), apart = rtl || below.length > 0;
-  if (!own.length && !panelReach && !apart) return 0;
+  if (!own.length && !panelReach) return 0;
   const box = (c: XNode) => pageBox(c as Parameters<typeof pageBox>[0]);
-  const frame = box(set), size = [frame.height, frame.width] as const;
-  const drawn = own.map(box), reach = reachOf(frame, drawn);
-  const wide = { left: reach.left, right: Math.max(reach.right, panelReach) };
-  // THE RIGHT-TO-LEFT SETS HAVE A ROW OF THEIR OWN (#5510), under everything else on the page: a set is seated only among
-  // its own kind. The first of a kind starts that row, right-to-left at the page's left edge below the rest, left-to-right
-  // where the other row is, which `settleRtl` (`rtl-block.ts`) then moves down. With none on the page nothing here differs.
-  const mine = rest.filter((c) => below.includes(c) === rtl).map(box), others = rest.filter((c) => below.includes(c) !== rtl).map(box);
-  const left = Math.min(...others.map((o) => o.x)) + reach.left;
-  const at = mine.length || !others.length ? placeNewSet(mine, ...size, wide)
-    : rtl ? { x: left, y: Math.max(...others.map((o) => o.y + o.height)) + SET_GAP + frame.y - Math.min(frame.y, ...drawn.map((d) => d.y)) }
-      : { x: left, y: Math.min(...others.map((o) => o.y)) };
-  const dx = at ? at.x - frame.x : 0, dy = at && apart ? at.y - frame.y : 0;
-  if (!dx && !dy) return 0;
-  for (const c of [set, ...own]) { c.x = (c.x ?? 0) + dx; if (dy) c.y = (c.y ?? 0) + dy; }
+  const frame = box(set);
+  const reach = reachOf(frame, own.map(box));
+  // The right-to-left block counts as one box, as wide as its header, so the page's header over this set clears theirs
+  // (#6802). Theirs carries the header set's name and isn't the page's.
+  const others = kids.filter((c) => c !== set && !own.includes(c));
+  const block = others.filter(isRtlNode).map(box), rest = others.filter((c) => !isRtlNode(c)).map(box);
+  if (block.length) {
+    const x = Math.min(...block.map((b) => b.x)), y = Math.min(...block.map((b) => b.y));
+    rest.push({ x, y, width: Math.max(...block.map((b) => b.x + b.width)) - x, height: Math.max(...block.map((b) => b.y + b.height)) - y });
+  }
+  const at = placeNewSet(rest, frame.height, frame.width, { left: reach.left, right: Math.max(reach.right, panelReach) });
+  const dx = at ? at.x - frame.x : 0;
+  if (!dx) return 0;
+  for (const c of [set, ...own]) c.x = (c.x ?? 0) + dx;
   return dx;
 };
 
