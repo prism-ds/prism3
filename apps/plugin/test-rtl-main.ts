@@ -10,7 +10,7 @@
  *
  * Mutations, each failing by name: the script mode's check dropped, or `noArabicType` never sent → `A`; `prebuildDependencies` given the registry → `B built`; the page
  * taken from the set's own name → `B pages`; `scriptMode` not passed on → `B Arabic`; the header read from the page's component → `B header`;
- * `settleRtl` never moving → `B below` and `C`; `seatLoose` returning at once → `B below`; a set seated among every other → `C`; `ledgerNow` or `readPresent` reading the
+ * `seatRtl` never moving → `B below` and `C`; a set sent under everything → `C Checkbox`; `ledgerNow` or `readPresent` reading the
  * registry only → `D`; an unlisted set not named → `E`;
  * the build's own-set check dropped, `readPresent` reading the name alone, the update's check dropped → `G` (`isRtlNode` by name alone →
  * `test-page-header.ts` 7); the update's script mode unread or not passed on → `H`; `blockersAt` counting the block, `settleRtlAfterUpdate` never run, `rtlMoves` always true → `I`.
@@ -174,9 +174,12 @@ console.log('\nB. a right-to-left set first, on pages with nothing else');
 }
 
 console.log('\nC. the left-to-right set after it, and a second right-to-left set');
+/** No node of the block is over, or within 160 of, anything else on the page (#6802). */
 const layout = (name: string, ltr: string): void => {
   const page = pageNamed(name).children, block = page.filter(inBlock), rest = page.filter((n) => !inBlock(n)), set = setOf(ltr)!;
-  ok(rest.includes(set) && block.length > 1 && edge(block, 'top') >= edge(rest, 'bottom') + 160, `C ${name}: the right-to-left sets are under everything else (${edge(block, 'top')} under ${edge(rest, 'bottom')})`);
+  const box = (n: Node) => [Number(n.x), Number(n.y), Number(n.x) + Number(n.width), Number(n.y) + Number(n.height)] as const;
+  const near = block.flatMap((b) => rest.filter((r) => { const [a, c] = [box(b), box(r)]; return b.type === 'COMPONENT_SET' && r.type === 'COMPONENT_SET' && a[0] < c[2] + 160 && a[2] + 160 > c[0] && a[1] < c[3] + 160 && a[3] + 160 > c[1]; }).map((r) => `${b.name}/${r.name}`));
+  ok(rest.includes(set) && block.length > 1 && near.length === 0, `C ${name}: the right-to-left sets are clear of the others (${near.join() || 'clear'})`);
   ok(page.filter((n) => data(n, 'headerFor') === 'rtl').length === 1, `C ${name}: still one header over them`);
 };
 {
@@ -185,7 +188,9 @@ const layout = (name: string, ltr: string): void => {
   layout('Textarea', 'textarea');
   ok(clean(await build('checkbox-group')) && clean(await build('rtl/checkbox-group')) && clean(await build('rtl/text-field')), 'C the rest build clean');
   layout('Checkbox', 'checkbox-group');
-  const row = setOf('rtl/checkbox-row')!, group = setOf('rtl/checkbox-group')!;
+  const row = setOf('rtl/checkbox-row')!, group = setOf('rtl/checkbox-group')!, ltrRow = setOf('checkbox-row')!;
+  const gap = Number(row.y) - (Number(ltrRow.y) + Number(ltrRow.height));
+  ok(row.x === ltrRow.x && gap >= 160 && gap < 400, `C Checkbox: and go next to their component, not under the tallest set on the page (${row.x}, ${gap} below it)`);
   ok(row.y === group.y && Number(group.x) >= Number(row.x) + Number(row.width) + 160, `C Checkbox: the two right-to-left sets share a row, clear of each other (${row.x}+${row.width}, ${group.x})`);
 }
 
@@ -336,10 +341,12 @@ console.log('\nI. a usage panel as tall as it is in Figma, over the right-to-lef
   const h = await update(['checkbox-row']);
   ok(!panelOf() && top() === was && /"rtl\/checkbox-(row|group)" sits right of the set/.test(String(h?.lines?.join())), `I a set with its updates off holds the block still, and no panel lies on it (${top()})`);
   (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', '');
-  // A build, on the page that has only its right-to-left set so far: the new set takes the block's place.
+  // A build, on the page that has only its right-to-left set so far: that set stays, and the new one and its panel keep off it (#6802).
   const field = pageNamed('Text field'), only = field.children.every((n) => n.type !== 'COMPONENT_SET' || RTL.test(String(n.name)));
+  const stayed = JSON.stringify(field.children.filter(inBlock).map((n) => [n.name, n.x, n.y]));
   const b = await build('text-field'), at = field.children.filter(inBlock), over = field.children.filter((n) => !inBlock(n));
-  ok(only && over.some((n) => data(n, 'docPanel') && n.height === 2000) && !/No usage sheet/.test(String(b?.lines?.join())) && edge(at, 'top') >= edge(over, 'bottom') + 160, `I a build over a right-to-left set draws its panel too, and the block goes below it (${only}, ${edge(at, 'top')} under ${edge(over, 'bottom')})`);
+  ok(only && over.some((n) => data(n, 'docPanel') && n.height === 2000) && !/No usage sheet/.test(String(b?.lines?.join()))
+    && JSON.stringify(at.map((n) => [n.name, n.x, n.y])) === stayed && over.filter((n) => n.type === 'COMPONENT_SET' || data(n, 'docPanel')).every((n) => Number(n.x) >= Math.max(...at.map((r) => Number(r.x) + Number(r.width)))), `I a build beside a right-to-left set in the file leaves it where it is, and draws its panel clear of it (${only})`);
 }
 
 console.log('\nI2. Choice tile and its group (#6546)');

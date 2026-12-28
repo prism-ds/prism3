@@ -43,7 +43,8 @@
  */
 import { ensurePageHeader, pageHeaderCopy, pageHeaderNote, displayName, HEADER_GAP, SECTION_HEADER_SET } from './src/page-header';
 import type { HNode, HeaderPage, PageHeaderApi, HeaderCopy } from './src/page-header';
-import { headerOver, seatLoose, settleRtl, stoodOver } from './src/rtl-block';
+import { headerOver, seatRtl, settleRtl, stoodOver } from './src/rtl-block';
+import { seatNewSet } from './src/canvas-furniture';
 import { componentDefs } from '@prism3/engine/components';
 import { placeNewSet, SET_GAP, PAGE_HEADER_NAME, PAGE_HEADER_GAP } from './src/write-components';
 
@@ -358,36 +359,85 @@ console.log('6. a file whose header set is named _section-header');
     `6: a header from a \`_section-header\` duplicate counts as present; none added (got ${again.status}, ${instances} instances)`);
 }
 
-// ── 7. The right-to-left sets under a header of their own (#5510) ──
-// The words are the owner's (Q-RC9 A). Mutations: the block's header tagged like the page's, or its sets measured into the
-// page's header → `7: the page's own`; `settleRtl` returning at once → `7: the block`; a placed block moved anyway → `7: beside`;
-// `stood` ignored → `7: a person's backdrop`; read by id alone → `7: once it grows`; holding every node, not only those over the row → the same.
-console.log('7. the header over a page\'s right-to-left sets');
+// ── 7. The right-to-left sets under a header of their own (#5510), next to their component (#6802) ──
+// The words are the owner's (Q-RC9 A). Every position is worked by hand: sets sit 160 clear (`SET_GAP`), a header 80 over its
+// block and 160 clear of everything else. Mutations: the block's header tagged like the page's, or its sets measured into the
+// page's header → `7: the page's own`; the block sent under everything on the page → `7: a tall sheet`; `seatRtl` returning at
+// once → `7: under its component`; a set already in the file moved → `7: one in the file`; the header's room not kept →
+// `7: under its component`; `stood` ignored by `settleRtl` → `7: a person's backdrop`; read by id alone → `7: once it grows`.
+console.log('7. the header over a page\'s right-to-left sets, and where they go');
 {
-  const { api } = makeApi([makeHeaderSet()]);
-  const page = makePage('↳ Checkbox', [
-    { name: 'checkbox-row', x: 40, y: 0, width: 900, height: 600 },
-    { name: 'rtl/checkbox-row', x: 40, y: 700, width: 500, height: 200 }, { name: 'rtl/checkbox-group', x: 700, y: 700, width: 1800, height: 200 },
-  ]);
-  // Prism3's, by the mark on a variant. An unmarked set under such a name is a person's (review of #6521), so it's page content.
   const marked = (n: ShimNode): void => { (n as { getSharedPluginData?: unknown }).getSharedPluginData = (_ns: string, k: string) => (k === 'memberStamp' ? '1.0.0|0123456789abcdef|99' : ''); };
-  for (const n of page.children) { const v = { type: 'COMPONENT', name: 'size=small' } as ShimNode; marked(v); if (String(n.name).startsWith('rtl/')) n.children = [v]; }
+  type At = [name: string, x: number, y: number, width: number, height: number];
+  /** A page holding `nodes`, each with an id; a set under a right-to-left name is Prism3's, by the mark on a variant. */
+  const pageOf = (name: string, nodes: At[]): HeaderPage & { children: HNode[] } => {
+    const page = makePage(name, nodes.map(([n, x, y, width, height]) => ({ name: n, x, y, width, height })));
+    (page.children as unknown as ShimNode[]).forEach((n) => {
+      (n as { id?: string }).id = `${name}/${n.name}`;
+      if (String(n.name).startsWith('rtl/')) { const v = { type: 'COMPONENT', name: 'size=small' } as ShimNode; marked(v); n.children = [v]; }
+    });
+    return page;
+  };
+  const at = (page: { children: readonly HNode[] }, n: string): string => { const c = page.children.find((k) => k.name === n)!; return `${c.x},${c.y}`; };
+  const HEADER = { width: 1000, height: 200 };
+  /** The header set, its variants 120 tall, as Figma gives them a height. */
+  const headerSet120 = (): ShimNode => { const set = makeHeaderSet(); for (const v of set.children!) (v as { height?: number }).height = 120; return set; };
+  /** `rtl/select`, 500 by 200, as a run that just built it leaves it: far right of everything. */
+  const seated = (rest: At[]): string => {
+    const before = pageOf('↳ Select', rest), stood = stoodOver(before);
+    const page = pageOf('↳ Select', [...rest, ['rtl/select', 20000, 0, 500, 200]]);
+    seatRtl(page, stood, HEADER);
+    return at(page, 'rtl/select');
+  };
+  const select: At = ['select', 40, 0, 900, 600], pageHeader: At = ['Page header', 40, -280, 1000, 200], sheet: At = ['Select sheet', 40, 760, 900, 8000];
+  const neighbor: At = ['select-compact', 1100, 0, 600, 600];
+  const under = seated([select, pageHeader]);
+  ok(under === '40,1040', `7: under its component, its header 160 below it (${under})`);
+  const beside = seated([select, pageHeader, sheet]);
+  ok(beside === '1100,360', `7: a tall sheet below: right of its component, clear of the page's header, not under the sheet (${beside})`);
+  const other = seated([select, pageHeader, sheet, neighbor]);
+  ok(other === '-1120,0', `7: a neighbor to the right too: the nearest clear spot, left of its component (${other})`);
+  const full = seated([select, pageHeader, sheet, ['right', 1100, -500, 600, 9000], ['left', -1800, -500, 1640, 9000]]);
+  ok(full === '1860,0', `7: a full page: the nearest clear spot, past the neighbor (${full})`);
+
+  // One already in the file is somebody's to place, wherever it lies; a new one joins it.
+  const old: At[] = [select, ['rtl/select', 40, 300, 500, 200]];
+  const kept = pageOf('↳ Select', old), stoodKept = stoodOver(kept);
+  const joined = pageOf('↳ Select', [...old, ['rtl/text-field', 20000, 0, 500, 200]]);
+  seatRtl(joined, stoodKept, HEADER);
+  ok(at(joined, 'rtl/select') === '40,300' && at(joined, 'rtl/text-field') === '-620,300', `7: one in the file stays where it was put, and the new one goes beside it (${at(joined, 'rtl/select')}; ${at(joined, 'rtl/text-field')})`);
+
+  const { api } = makeApi([headerSet120()]);
+  const rows: At[] = [['checkbox-row', 40, 0, 900, 600]];
+  const stoodRows = stoodOver(pageOf('↳ Checkbox', rows));
+  const page = pageOf('↳ Checkbox', [...rows, ['rtl/checkbox-row', 20000, 0, 500, 200], ['rtl/checkbox-group', 30000, 0, 1800, 200]]);
   // A set with no header of its own falls back on the page's, so the arms below name it.
-  const own = headerOver('checkbox-row', page.name, componentDefs)!, rtl = headerOver('rtl/checkbox-row', page.name, componentDefs) ?? own;
+  const own = headerOver('checkbox-row', page.name, componentDefs)!, rtl = headerOver('rtl/checkbox-row', page.name, componentDefs, stoodRows) ?? own;
   ok(own.key !== rtl.key && rtl.key === headerOver('rtl/checkbox-group', page.name, componentDefs)?.key, '7: one header for all of them, apart from the page\'s');
   const a = await own.label(api, page), b = await rtl.label(api, page);
-  const [h1, h2] = await headersOn(page), set = (n: string) => page.children.find((c) => c.name === n)!;
+  const [h1, h2] = await headersOn(page);
   ok(a.status === 'placed' && a.width === 1000 && textOf(h1!, 'Title') === 'Checkbox' && h1!.y === -200, `7: the page's own header is measured over the left-to-right set alone (${JSON.stringify(a)})`);
   ok(b.status === 'placed' && textOf(h2!, 'Title') === 'Right to left' && textOf(h2!, 'Description') === 'For Arabic and other right-to-left pages.', `7: theirs says so in the owner's words (${textOf(h2!, 'Title')}: ${textOf(h2!, 'Description')})`);
-  ok(h2!.y === 760 && set('rtl/checkbox-row').y === 960 && set('rtl/checkbox-group').y === 960 && set('checkbox-row').y === 0, `7: the block moved down whole, its header 160 under the set above (${h2!.y}, ${set('rtl/checkbox-row').y}, ${set('rtl/checkbox-group').y})`);
+  ok(h2!.y === 760 && at(page, 'rtl/checkbox-row') === '40,960' && at(page, 'rtl/checkbox-group') === '700,960' && at(page, 'checkbox-row') === '40,0', `7: the run's sets share a row under their component, headed (${h2!.y}; ${at(page, 'rtl/checkbox-row')}; ${at(page, 'rtl/checkbox-group')})`);
   const again = [await own.label(api, page), await rtl.label(api, page)];
   ok(again.every((o) => o.status === 'present') && (await headersOn(page)).length === 2 && h2!.y === 760, `7: again, nothing is added and nothing moves (${again.map((o) => o.status).join()})`);
-  for (const n of page.children) if (n === h2 || String(n.name).startsWith('rtl/')) { n.x = (n.x ?? 0) + 3000; n.y = (n.y ?? 0) - 760; }
-  // A mirrored icon added to a page that has its icons: the executor puts it right of them all.
-  const icons = makePage('↳ Icons & assets', [{ name: 'icon/close', x: 40, y: 0, width: 24, height: 24 }, { name: '_rtl/icon/resize-grip', x: 900, y: 0, width: 24, height: 24 }]);
-  for (const n of icons.children) { (n as { type: string }).type = 'COMPONENT'; (n as { parent: unknown }).parent = icons; marked(n as ShimNode); }
-  seatLoose(icons, '_rtl/icon', ['_rtl/icon/resize-grip']);
-  ok(icons.children[1]!.x === 40 && icons.children[1]!.y === 184 && icons.children[0]!.y === 0, `7: a mirrored icon goes under the icons, at their left edge (${icons.children[1]!.x}, ${icons.children[1]!.y})`);
+
+  // A mirrored icon added to a page that has its icons.
+  const icons = pageOf('↳ Icons & assets', [['icon/close', 40, 0, 24, 24]]), stoodIcons = stoodOver(icons);
+  const withGrip = pageOf('↳ Icons & assets', [['icon/close', 40, 0, 24, 24], ['_rtl/icon/resize-grip', 900, 0, 24, 24]]);
+  for (const n of withGrip.children as unknown as ShimNode[]) { (n as { type: string }).type = 'COMPONENT'; (n as { parent: unknown }).parent = withGrip; marked(n); }
+  seatRtl(withGrip, stoodIcons, null);
+  ok(at(withGrip, '_rtl/icon/resize-grip') === '40,184' && at(withGrip, 'icon/close') === '40,0', `7: a mirrored icon goes under the icons, at their left edge (${at(withGrip, '_rtl/icon/resize-grip')})`);
+
+  // Where no component was there yet, the left-to-right set built next clears the block's header too.
+  const first = pageOf('↳ Select', [['rtl/select', 0, 0, 500, 200], ['select', 660, 0, 900, 600]]);
+  const [theirSet, ltr] = first.children as unknown as ShimNode[];
+  (ltr as { parent: unknown }).parent = first;
+  const wide = { type: 'INSTANCE', name: '_Section-header', x: 0, y: -280, width: 2000, height: 200, getSharedPluginData: (_ns: string, k: string) => (k === 'headerFor' ? 'rtl' : '') } as unknown as ShimNode;
+  (first.children as HNode[]).push(wide);
+  seatNewSet(ltr as never, 'select', 100);
+  ok(ltr!.x === 2160 && theirSet!.x === 0 && wide.x === 0, `7: a left-to-right set built after them sits 160 past their header (${ltr!.x})`);
+
   const theirs = makePage('↳ Select', [{ name: 'select', x: 40, y: 0, width: 900, height: 600 }, { name: 'rtl/select', x: 40, y: 300, width: 500, height: 200 }]);
   ok(settleRtl(theirs) === 0 && theirs.children[1]!.y === 300, `7: a person's own set under a right-to-left name isn't moved (${theirs.children[1]!.y})`);
   // A person's frame behind the row: it holds nothing up until something the run drew does.
@@ -396,17 +446,16 @@ console.log('7. the header over a page\'s right-to-left sets');
   const v = { type: 'COMPONENT', name: 'size=small' } as ShimNode, [back, above, below] = held.children as ShimNode[];
   marked(v); below!.children = [v];
   const stood = stoodOver(held);
-  ok([...stood.keys()].join() === 'held:0' && settleRtl(held, false, stood) === 0 && below!.y === 760, `7: a person's backdrop doesn't move the row off it (${below!.y})`);
+  ok([...stood.over.keys()].join() === 'held:0' && settleRtl(held, stood) === 0 && below!.y === 760, `7: a person's backdrop doesn't move the row off it (${below!.y})`);
   (above as { height: number }).height = 800;
-  ok(settleRtl(held, false, stood) === 200 && below!.y === 960 && back!.y === 700, `7: a set that grew into the row moves it 160 clear of the set, not of the backdrop (${below!.y})`);
+  ok(settleRtl(held, stood) === 200 && below!.y === 960 && back!.y === 700, `7: a set that grew into the row moves it 160 clear of the set, not of the backdrop (${below!.y})`);
   // The set reaches the row before a run, and then grows in it; a note of theirs lies where the row would land.
   (above as { height: number }).height = 1000;
   held.children.push({ ...back!, id: 'held:3', name: 'Our note', y: 1300, height: 100 } as ShimNode);
   const reached = stoodOver(held);
-  ok(settleRtl(held, false, reached) === 0, '7: a set that already reached the row, and has not changed, leaves it there');
+  ok(settleRtl(held, reached) === 0, '7: a set that already reached the row, and has not changed, leaves it there');
   (above as { height: number }).height = 1100;
-  ok(settleRtl(held, false, reached) === 600 && below!.y === 1560, `7: once it grows the row moves, and clears a person's note under it too (${below!.y})`);
-  ok(settleRtl(page) === 0 && h2!.y === 0, '7: beside the other sets, where a designer put it, the block stays');
+  ok(settleRtl(held, reached) === 600 && below!.y === 1560, `7: once it grows the row moves, and clears a person's note under it too (${below!.y})`);
 }
 
 console.log(`${failures === 0 ? '\npage-header: all assertions pass' : `\npage-header: ${failures} FAILED`} — ${executed} assertions executed`);
