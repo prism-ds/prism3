@@ -60958,12 +60958,22 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 }
 
 // ---- #6767: A TYPED VALUE KEEPS TO THE PAGE'S SIDE ----
-// `dir="auto"` alone starts an empty field, English text and digits at the left of a right-to-left page (measured in
-// Chromium), so each field's right-to-left entry asks for the alignment too. The four ids are typed here, not derived.
-for (const id of ['text-field', 'textarea', 'search-field', 'password-field']) {
-  const rtl = (componentDefs.find((d) => d.id === id)!.anatomy!.codeOnly as { class: string; description: string }[]).filter((c) => c.class === 'right-to-left').map((c) => c.description).join(' ');
-  ok(/`text-align: -webkit-match-parent` and then `text-align: match-parent`/.test(rtl) && /with `dir="auto"`, which the field does not mirror/.test(rtl),
-    `#6767 ${id} right to left: the typed value sits at the page's start side, and reads by its own content`);
+// `dir="auto"` alone puts English text and digits at the left of a right-to-left page (measured in Chromium), so each
+// field asks for the alignment too, where a developer reads it: the component's page and `components.ai.json`. A
+// codeOnly entry reaches neither. SUBJECT: the generated files and the guide, read from disk; the ids are typed here.
+{
+  const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
+  const entries = Object.values(ai.components);
+  const plain = (t: string): string => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
+  for (const [id, element] of [['text-field', 'input'], ['textarea', 'textarea'], ['search-field', 'input'], ['password-field', 'input']]) {
+    const phrases = ['Set dir="auto"', `text-align: -webkit-match-parent and then text-align: match-parent on the ${element}`];
+    const page = plain(readFileSync(resolve(HERE, `./out/components/${id}.md`), 'utf8')), entry = plain(JSON.stringify(entries.find((c) => c.id === id) ?? ''));
+    const missing = [...(phrases.every((x) => page.includes(x)) ? [] : ['page']), ...(phrases.every((x) => entry.includes(x)) ? [] : ['.ai.json'])];
+    ok(missing.length === 0, `#6767 ${id}: its page and .ai.json ask for dir="auto" and the two text-align lines (missing: ${missing.join(', ') || 'none'})`);
+  }
+  const guide = plain(readFileSync(resolve(HERE, '../../docs/public/guides/design-right-to-left.md'), 'utf8'));
+  ok(guide.includes('They also need text-align: match-parent with -webkit-match-parent before it, or English text and digits sit at the left.'),
+    '#6767 the right-to-left guide gives the two lines, and what goes wrong without them');
 }
 
 // ---- #5556 (owner decisions 2026-12-21): THE SIZES SETTING, `componentSizes` (component-sizes.ts) ----
