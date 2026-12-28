@@ -301,10 +301,13 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   const offerGo = hook(h('button', 'p3-btn p3-btn-primary', DOCS_COPY.offer), 'docs-offer-add');
   offerGo.type = 'button';
   offer.append(offerTitle, h('p', 'p3-sub p3-lsec-desc', DOCS_COPY.offerDesc), offerGo);
-  page.append(offer);
+  // In the page only while it is offered: a hidden card would still be one of the page's cards.
+  const offerAt = document.createComment('');
+  page.append(offerAt);
   paints.push(() => {
     const cat = catalog(), rec = known(), off = lend.off();
-    offer.hidden = !(cat && lend.read() && offersRecommended(lend.state.read()?.state ?? null, { cover: rec.cover, usage: usageOf(rec), specs: rec.specs }, guidesChoiceOf(cat, readSaved(rec.styleGuide)).choice));
+    const offered = !!cat && !!lend.read() && offersRecommended(lend.state.read()?.state ?? null, { cover: rec.cover, usage: usageOf(rec), specs: rec.specs }, guidesChoiceOf(cat, readSaved(rec.styleGuide)).choice);
+    if (offered && !offer.isConnected) offerAt.before(offer); else if (!offered) offer.remove();
     offerGo.disabled = off !== null;
     if (off) offerGo.title = off; else offerGo.removeAttribute('title');
   });
