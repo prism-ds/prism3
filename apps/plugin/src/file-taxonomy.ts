@@ -259,6 +259,8 @@ export const STANDALONE_NESTED: Readonly<Record<string, string>> = {
   // Skeleton: its own page (#4109, provisional and held for the owner). Image nests it for its loading state (#4113,
   // OD-I4 A); a designer places skeletons in any layout.
   skeleton: 'Skeleton page (#4109); nested by Image for its loading state since #4113',
+  // Image: its own page (#4113). Card row nests it for its placeholder cards; a designer places images anywhere.
+  image: 'Image page (#4113); nested by Card row as its placeholder cards since #2934',
 };
 
 /**

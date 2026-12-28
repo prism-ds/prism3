@@ -1018,7 +1018,7 @@
     },
     {
       "key": "layout.cardGap",
-      "group": "layout",
+      "group": "form",
       "kind": "value",
       "label": "Space between cards",
       "control": "enum",

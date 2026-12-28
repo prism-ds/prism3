@@ -96,7 +96,6 @@ Write to the length given; past it, the last column says what the component does
 ## Related components
 
 - **Built from:** `image`, `link`
-- **Instead, consider:** `list`, `choice-tile-group`
 - **Often used with:** `badge`, `button`, `skeleton`
 - **Replaces:**
   - a frame of cards with a typed width each
@@ -104,17 +103,17 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
-- Render a `<ul>` as a CSS grid with `repeat(var(--columns), minmax(0, 1fr))`, and take the gap across and down from `grid.<breakpoint>.card-gap`
+- Render a `<ul>` as a CSS grid of equal columns that can shrink below their content, and take the gap across and down from `grid.md.card-gap` and its twin at each breakpoint
 - Set the 768 and 1024 steps with container queries on the space the row sits in, page margins included, never on the viewport
 - Let the row fill the page between its margins with no maximum width, and keep the same number of columns as it grows
 - Give the media in a card an `aspect-ratio`, so the cards scale with their columns
-- Leave `overflow` alone, so a card's focus ring and shadow show whole
+- Never clip the row, so a card's focus ring and shadow show whole
 
 ### Props
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `items` | slot | — | yes | The cards, in order. Any card, all of one kind. There is no maximum. |
+| `items` | node | — | yes | The cards, in order. Any card, all of one kind. There is no maximum. |
 | `columns` | enum: '2' \| '3' \| '4' | `3` | no | Cards across once the row has 1024px of space or more. A row with 768px or more shows two. |
 | `smallColumns` | enum: '1' \| '2' | `1` | no | Cards across while the row has less than 768px of space, as on a phone. One gives text room; two suits product images. |
 | `title` | string \| node | — | no | The title above the cards. It names the list for assistive technology. |

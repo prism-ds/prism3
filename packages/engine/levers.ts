@@ -365,7 +365,7 @@ export const leverManifest: Lever[] = [
     description: 'A narrower width for long text, so lines stay a readable length.' },
   // #2934 (owner decision Q571 A, 2026-10-22): a brand setting, starting at the page's gutter. The label is the owner's; the
   // options and the words are DRAFT. Its home in the Studio is Components › Card row (Q578).
-  { key: 'layout.cardGap', group: 'layout', kind: 'value', label: 'Space between cards', control: 'enum', default: 'gutter',
+  { key: 'layout.cardGap', group: 'form', kind: 'value', label: 'Space between cards', control: 'enum', default: 'gutter',
     options: enumOpts(['gutter', 'Page gutter'], ['0', 'None'], ['050', '4px'], ['100', '8px'], ['150', '12px'], ['200', '16px'], ['300', '24px'], ['400', '32px']),
     tip: 'The space between the cards of a row, across and down. It starts at the page gutter.',
     description: 'The space between the cards of a row, across and down. Page gutter follows the grid at each breakpoint, which keeps the cards on the page columns. A set space is the same at every breakpoint.' },

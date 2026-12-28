@@ -939,7 +939,16 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "category": "layout",
     "summary": "Cards of any kind in equal columns, with an optional title and a View all link.",
     "unit": "variants",
-    "spacing": [],
+    "spacing": [
+      {
+        "key": "title-gap",
+        "ref": "space.250"
+      },
+      {
+        "key": "gap",
+        "ref": "space.200"
+      }
+    ],
     "page": "Card row",
     "section": "Components",
     "glyph": null,

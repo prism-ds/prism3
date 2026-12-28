@@ -523,7 +523,7 @@
     },
     "card-row": {
       "members": 1,
-      "sha256": "b6cfe47a05666d81a4010a324bed6178b75b609a91d1235be3edcd6bc75d2b8d",
+      "sha256": "f7cdb90ce92dd777582b007b07c1d75be045c39b8bff6eb6c5d0a3ef52cc0f9e",
       "properties": [
         "items:SLOT",
         "title:BOOLEAN",

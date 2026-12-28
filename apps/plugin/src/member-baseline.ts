@@ -480,6 +480,7 @@ export const liveLayer = (raw: unknown, isRoot = false): SnapNode => {
   const n = raw as LiveNode;
   const out: SnapNode = { name: isRoot ? String(n.name ?? '') : layerPart(n), type: String(n.type ?? '') };
   for (const k of readsOf(out.type)) { let v: unknown; try { v = plain(n[k]); } catch { continue; } if (v !== undefined) out[k] = v; }
+  Object.assign(out, gridFields(n));
   stand(out, n, isRoot);
   return out;
 };

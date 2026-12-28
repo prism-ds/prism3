@@ -46,7 +46,7 @@ export const cardRow: ComponentDef = {
     'A row of cards in equal columns: products, articles, places. It takes any card, as many as you give it, and a full row starts a new one, so a short last row keeps its size. The cards grow with the page: two, three or four across on a desktop and never more, two on a tablet, and one or two on a phone. A title and a View all link sit above it, both optional. The space between the cards is the brand\'s own setting.',
 
   props: [
-    { name: 'items', type: 'slot', required: true, description: 'The cards, in order. Any card, all of one kind. There is no maximum.' },
+    { name: 'items', type: 'node', required: true, description: 'The cards, in order. Any card, all of one kind. There is no maximum.' },
     { name: 'columns', type: "enum: '2' | '3' | '4'", values: ['2', '3', '4'], default: '3', required: false, description: 'Cards across once the row has 1024px of space or more. A row with 768px or more shows two.' },
     { name: 'smallColumns', type: "enum: '1' | '2'", values: ['1', '2'], default: '1', required: false, description: 'Cards across while the row has less than 768px of space, as on a phone. One gives text room; two suits product images.' },
     { name: 'title', type: 'string | node', required: false, description: 'The title above the cards. It names the list for assistive technology.' },
@@ -60,6 +60,9 @@ export const cardRow: ComponentDef = {
   variants: { layout: ['grid'] },
   axisKinds: { layout: 'authoring' },
 
+  // The title line follows the brand's density. The space between cards does not: the brand picked it.
+  densitySpacing: ['title-gap', 'gap'],
+
   // The title at the heaviest title weight the brand ships.
   typeWeight: { group: 'title', intent: 'bold' },
   paintKeys: ['{slot}'],
@@ -68,7 +71,7 @@ export const cardRow: ComponentDef = {
     'label': 'color.text.primary',
     'title-type': 'type.title.lg.strong',
     // THE SPACE BETWEEN CARDS (Q571 A): the brand's setting, the page's gutter until it is set. One path per breakpoint in
-    // code, one variable in Figma, so the gap moves with the page's own mode. Never on `densitySpacing`: the brand picked it.
+    // code, one variable in Figma, so the gap moves with the page's own mode.
     'card-gap': 'grid.md.card-gap',
     // The title line, as drawn: 20 between the title and what ends the line, 16 down to the cards.
     'title-gap': 'space.250',
@@ -122,7 +125,7 @@ export const cardRow: ComponentDef = {
         note: 'The link to the full collection: a Link, always underlined.',
       },
       items: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
@@ -156,7 +159,7 @@ export const cardRow: ComponentDef = {
         class: 'responsive-layout',
         disposition: 'lowered',
         description:
-          'columns — not projected: Figma can\'t make a slot a grid, and a Columns variant changes nothing once the slot is filled, so a designer sets Columns on the card grid. In code it is `grid-template-columns: repeat(var(--columns), minmax(0, 1fr))` at the largest step, never more than 4 however wide the row gets: the cards grow.',
+          'the number across — Figma can\'t make a slot a grid, and a Columns variant changes nothing once the slot is filled, so a designer sets Columns on the card grid. In code it is `grid-template-columns: repeat(var(--columns), minmax(0, 1fr))` at the largest step, never more than 4 however wide the row gets: the cards grow.',
       },
       {
         class: 'responsive-layout',
@@ -243,11 +246,11 @@ export const cardRow: ComponentDef = {
       'Put View all on a row that already shows everything. The link would lead to the same cards.',
     ],
     implementation: [
-      'Render a `<ul>` as a CSS grid with `repeat(var(--columns), minmax(0, 1fr))`, and take the gap across and down from `grid.<breakpoint>.card-gap`',
+      'Render a `<ul>` as a CSS grid of equal columns that can shrink below their content, and take the gap across and down from `grid.md.card-gap` and its twin at each breakpoint',
       'Set the 768 and 1024 steps with container queries on the space the row sits in, page margins included, never on the viewport',
       'Let the row fill the page between its margins with no maximum width, and keep the same number of columns as it grows',
       'Give the media in a card an `aspect-ratio`, so the cards scale with their columns',
-      'Leave `overflow` alone, so a card\'s focus ring and shadow show whole',
+      'Never clip the row, so a card\'s focus ring and shadow show whole',
     ],
     contentGuidelines: 'Keep the title short. Write "View all" in full and let the hidden text add what: "View all new arrivals".',
   },
@@ -263,7 +266,7 @@ export const cardRow: ComponentDef = {
 
   composition: {
     composesWith: ['image', 'link'],
-    alternativeTo: ['list', 'choice-tile-group'],
+    alternativeTo: [],
     replacesPatterns: ['a frame of cards with a typed width each', 'a wrapping row whose last cards stretch'],
     supersededBy: [],
     planned: ['card'],

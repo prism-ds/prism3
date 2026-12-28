@@ -3151,6 +3151,7 @@ const writeComponentSet = async (
     // it lets the next row's cards overlap its own. Read back. Lockstep with the paste executor.
     if (n.gridColumns && !(ex && during?.theirs(ex))) {
       for (const r of (node.gridRowSizes ?? []) as { type: unknown }[]) r.type = 'HUG';
+      if (ex) during?.wrote(ex);
       if (!((node.gridRowSizes ?? []) as { type: unknown }[]).every((r) => r.type === 'HUG')) misses.push(`${n.name}.gridRowSizes -> DISCARDED (a row that does not hug lets the next one overlap it)`);
     }
     // #5890: every pass below places children built above, with waits since. One somebody changed meanwhile stays where they put it.

@@ -2568,7 +2568,7 @@
         },
         {
           "id": "card-row",
-          "type": "slot"
+          "type": "node"
         },
         {
           "id": "checkbox-group",
@@ -2616,6 +2616,7 @@
         }
       ],
       "types": [
+        "node",
         "slot"
       ],
       "valueSets": []

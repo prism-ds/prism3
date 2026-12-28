@@ -130,7 +130,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `isExternal` | link | boolean | — |
 | `isInactive` | 10 components | boolean | — |
 | `isPending` | 16 components | boolean | — |
-| `items` | 14 components | slot | — |
+| `items` | 14 components | node; slot | — |
 | `itemsAfterCollapse` | breadcrumbs | number | — |
 | `itemsBeforeCollapse` | breadcrumbs | number | — |
 | `kind` | breadcrumb-item, tooltip | enum: 'ancestor' \| 'current' \| 'overflow'; enum: 'description' \| 'label' | [ancestor, current, overflow] in breadcrumb-item; [description, label] in tooltip |

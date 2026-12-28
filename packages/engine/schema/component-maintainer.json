@@ -2660,7 +2660,7 @@
         {
           "class": "responsive-layout",
           "disposition": "LOWERED",
-          "description": "columns — not projected: Figma can't make a slot a grid, and a Columns variant changes nothing once the slot is filled, so a designer sets Columns on the card grid. In code it is `grid-template-columns: repeat(var(--columns), minmax(0, 1fr))` at the largest step, never more than 4 however wide the row gets: the cards grow."
+          "description": "the number across — Figma can't make a slot a grid, and a Columns variant changes nothing once the slot is filled, so a designer sets Columns on the card grid. In code it is `grid-template-columns: repeat(var(--columns), minmax(0, 1fr))` at the largest step, never more than 4 however wide the row gets: the cards grow."
         },
         {
           "class": "responsive-layout",
@@ -2738,6 +2738,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.alternativeTo",
           "reason": "empty"
         },
         {

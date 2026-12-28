@@ -861,11 +861,13 @@ export type AnatomyPlan = {
  * belongs on this list; a consumer that compares a plan name against a ROOTED name will find nothing and
  * report every binding missing — which is loud only if that consumer counts what it *did* resolve, which
  * is the lesson of the fourth.
+ *
+ * A page-grid token is one path per breakpoint in code (`grid.md.card-gap`) and one variable with a mode per breakpoint in
+ * Figma (`grid/card-gap`, #2934), so a def names the `md` path, which every brand has, and the breakpoint drops here. The
+ * pattern is written inside: the agent paste lifts this function alone.
  */
-export const figmaVarName = (ref: string): string => ref.replace(LAYOUT_REF, 'grid.').replace(/\./g, '/');
-/** A page-grid token is one path per breakpoint in code (`grid.md.card-gap`) and one variable with a mode per breakpoint in
- *  Figma (`grid/card-gap`, #2934), so a def names the `md` path, which every brand has, and the breakpoint drops here. */
-const LAYOUT_REF = /^grid\.(?:xs|sm|md|lg|xl|2xl|3xl)\./;
+export const figmaVarName = (ref: string): string => ref.replace(/^grid\.(?:xs|sm|md|lg|xl|2xl|3xl)\./, 'grid.').replace(/\./g, '/');
+
 
 /** Composite type ref → the emitted Figma TEXT STYLE name. Note the asymmetry with
  *  `figmaVarName`: text styles drop the `type.` root (`type.label.md.emphasis` →

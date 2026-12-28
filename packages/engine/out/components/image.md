@@ -86,7 +86,7 @@ The frame holds no copy. Alt text describes the function, not the picture: a sho
 
 - **Built from:** `skeleton`
 - **Instead, consider:** `icon`, `avatar`
-- **Often used with:** `veil`, `list-item`
+- **Often used with:** `veil`, `list-item`, `card-row`
 - **Replaces:**
   - a bare `<img>` with no reserved box, which shifts the layout when the file loads
   - a hand-drawn rectangle with a fixed width and height standing in for an image, which breaks its ratio the moment it is resized
