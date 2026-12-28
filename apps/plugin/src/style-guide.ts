@@ -124,6 +124,7 @@ export type SgContract = readonly {
 
 export type { SwatchType, ValueFormat, StyleGuideOptions, DimensionDisplay, FontDisplay } from './messages';
 import { prism3Built } from './canvas-furniture';
+import { readPlaced, type PlacedReaders } from './style-guide-placed';
 import { OVERVIEW_ID, OVERVIEW_WORDS, overviewTables, type OverviewPart } from './style-guide-overview';
 import type { SwatchType, StyleGuideOptions, ValueFormat, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideKind, StyleGuideCatalogTable, DocsWhy, DocsEdited } from './messages'; import { failureDetail } from './host-detail'; import { readRecord, shareRecords, writeRecord } from './file-record';   // #4253
 import { formatPx, trimNum } from './format-px';
@@ -239,6 +240,8 @@ export interface SgRow {
   /** The row's own collection, when it is not the table's (#2353: the focus ring's widths in the Border width table).
    *  Its cells' mode IDs are that collection's, and its specimens pin that collection. */
   collectionId?: string;
+  /** On the Overview's palette rows: the title of the table the row is borrowed from, which its ramp is captioned with. */
+  family?: string;
 }
 
 export interface SgTable {
@@ -1909,10 +1912,10 @@ const IN_GROUP_KEY = 'prism3-style-guide-in-group';
  *  that the page was given one, so a card a designer deleted isn't drawn again. */
 const CARD_KEY = 'prism3-style-guide-card';
 const PART_KEY = 'prism3-style-guide-part';
-/** `PART_KEY` on a component instance the Overview sheet placed: what is inside it, and its size, are its component's. */
+/** `PART_KEY` on a component instance the Overview sheet placed, which is read against its component (`readPlaced`). */
 const LIVE_PART = 'live';
 const isLive = (n: SgNode): boolean => n.type === 'INSTANCE' && readRecord(n, PART_KEY) === LIVE_PART;
-/** Whether a table places components, so a print of it and a search for notes leave what is inside them to their components. */
+/** Whether a table places components, so a print of it and a search for notes read them against their components. */
 const placesComponents = (f: SgNode): boolean => readRecord(f, TABLE_KEY).startsWith('overview|');
 /** The header text a run wrote, so the next run can tell its own words from a designer's. */
 const TITLE_KEY = 'prism3-style-guide-title';
@@ -2189,6 +2192,32 @@ const tracksOf = (v: unknown): string => (Array.isArray(v)
 const measuredFrom = (n: SgNode): string =>
   [...MEASURED_FROM.map((k) => stable(read(n, k))), tracksOf(read(n, 'gridColumnSizes')), tracksOf(read(n, 'gridRowSizes'))].join('|');
 
+/** How a placed component's layers are read (`readPlaced`): as a print reads any layer. A text hugs on what it resizes to. */
+const PLACED: PlacedReaders = {
+  stable: (v) => stable(v),
+  look: (n) => [n.type === 'TEXT' ? boundTypeKey(n, true) : '', paintsKey(n.fills), paintsKey(n.strokes), ...FINGERPRINT_FIELDS.map((k) => stable(read(n, k)))],
+  fixed: (n, axis) => {
+    const fit = n.type === 'TEXT' ? read(n, 'textAutoResize') : null;
+    return fit !== 'WIDTH_AND_HEIGHT' && !(fit === 'HEIGHT' && axis === 'h') && sizingOf(n, axis) === 'FIXED';
+  },
+};
+/** The components the In use card takes, and the set of one among `sets`: the one of the name that Prism3 built. A person's
+ *  own `button` is theirs, and two can't be told apart. */
+const CARD_SETS = ['button', 'badge', 'divider'] as const;
+const prism3Set = (sets: readonly SgNode[], id: string): SgNode | null => {
+  const hits = sets.filter((n) => n.name === id && !n.removed && prism3Built(n as unknown as Parameters<typeof prism3Built>[0]));
+  return hits.length === 1 ? hits[0] : null;
+};
+/** On the In use section: which of those sets the file had when it was drawn. */
+const CARD_SETS_KEY = 'prism3-style-guide-card-sets';
+const cardSets = (sets: readonly SgNode[]): string[] => CARD_SETS.filter((id) => !!prism3Set(sets, id));
+/** Whether a person put a note, lock or the like on a component the sheet placed, or in it (`carriesNotes` leaves those to
+ *  here: it can't ask for the component). True where that can't be told. */
+const notedPlaced = async (f: SgNode): Promise<boolean> => {
+  if (!placesComponents(f)) return false;
+  for (const n of (f.findAll?.((k) => isLive(k as SgNode)) ?? []) as SgNode[]) if ((await readPlaced(n, PLACED)).noted) return true;
+  return false;
+};
 /** AN INSTANCE READ AS ITSELF (#4488, #6119): its name, whether it shows, its width, its component properties (its variant and
  *  its words), each layer in it that differs from its component, with the fields Figma lists and the paints they hold, and each
  *  layer's pinned modes and variables, which Figma's list leaves out (`NodeChangeProperty` names neither). A
@@ -2246,9 +2275,14 @@ export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; ov
   const fromFont = opts.measured ? fontMeasure() : null;
   const walk = async (n: SgNode, depth: number, inHeader = false): Promise<void> => {
     if (titled && readRecord(n, NAME_CELL_KEY)) return;
-    // A component it placed: a rebuild of the component is not an edit to the sheet. A swap of its variant or words is.
-    if (opts.live && isLive(n)) { parts.push([depth, LIVE_PART, n.name, n.visible === false ? 'hidden' : '', stable(read(n, 'componentProperties'))].join('\u241f')); return; }
-    // What hugs such a component takes its size.
+    // A component it placed is read against its component: what a person changed, and nothing the component brings. Where
+    // that can't be told, the print never matches again, and the section is kept.
+    if (opts.live && isLive(n)) {
+      const r = await readPlaced(n, PLACED);
+      parts.push([depth, LIVE_PART, ...r.edits, ...(r.known ? [] : [`unknown ${Math.random()}`])].join('\u241f'));
+      return;
+    }
+    // What hugs such a component takes its size, on the axis it hugs.
     const holds = !!opts.live && !!n.findOne?.((k) => isLive(k as SgNode));
     const whole = opts.instances && n.type === 'INSTANCE' ? instanceKey(n) : null;
     if (whole !== null) { parts.push(`${depth}\u241f${whole}`); return; }
@@ -2259,8 +2293,8 @@ export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; ov
     // not a designer's edit.
     const bv = opts.instances ? read(n, 'boundVariables') : null;
     const axes = { w: !!boundOf(bv, 'width') || !!fromFont?.(n, 'w'), h: !!boundOf(bv, 'height') || !!fromFont?.(n, 'h') };
-    const w = holds || axes.w || (titled && (depth === 0 || part === 'table' || header)) ? '' : Math.round(n.width ?? 0);
-    const h = holds || axes.h ? '' : Math.round(n.height ?? 0);
+    const w = (holds && sizingOf(n, 'w') === 'HUG') || axes.w || (titled && (depth === 0 || part === 'table' || header)) ? '' : Math.round(n.width ?? 0);
+    const h = (holds && sizingOf(n, 'h') === 'HUG') || axes.h ? '' : Math.round(n.height ?? 0);
     const modes = n.explicitVariableModes && typeof n.explicitVariableModes === 'object'
       ? Object.entries(n.explicitVariableModes as Record<string, unknown>).map(([k, v]) => `${k}=${String(v)}`).sort().join(',') : '';
     const fields = FINGERPRINT_FIELDS.map((k) => boundOf(bv, k === 'cornerRadius' ? 'topLeftRadius' : k) ?? stable(read(n, k)));
@@ -2472,9 +2506,14 @@ const DRAWN_ON: ReadonlySet<string> = new Set([PRIMITIVE_PAGE, SEMANTIC_PAGE, GR
  */
 export const behindSections = async (pages: readonly SgPage[], tick: () => Promise<void> = async () => undefined): Promise<Set<string>> => {
   const out = new Set<string>();
+  /** Whether a component the card takes has been built since the section was drawn. */
+  const builtSince = (f: SgNode): boolean => {
+    const sets = pages.flatMap((p) => ((p as { findAllWithCriteria?(c: { types: string[] }): readonly unknown[] }).findAllWithCriteria?.({ types: ['COMPONENT_SET'] }) ?? []) as readonly SgNode[]), had = readRecord(f, CARD_SETS_KEY).split(',');
+    return cardSets(sets).some((id) => !had.includes(id));
+  };
   for (const p of pages.filter((x) => DRAWN_ON.has(x.name))) for (const f of (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [LOOK_KEY] } }) ?? framesIn(p)) as readonly SgNode[]) {
     const key = readRecord(f, TABLE_KEY);
-    if (!key || !isSheetLook(f) || readRecord(f, LOOK_KEY) === lookOf(key) || !markedOwn(f, MARK_KEY)) continue;
+    if (!key || !isSheetLook(f) || !markedOwn(f, MARK_KEY) || (readRecord(f, LOOK_KEY) === lookOf(key) && !(key.endsWith('|use') && builtSince(f)))) continue;
     // Without the hidden rows a run closed partway left in it: the next run takes those out, and nobody changed the rest.
     if (await tablePrint(f, false) === readRecord(f, PRINT_KEY)) out.add(key);
     await tick();
@@ -2553,10 +2592,11 @@ const carriesNotes = (f: SgNode, alone = false): boolean => {
   const live = !alone && placesComponents(f);
   const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
   const has = (n: SgNode, inside: boolean): boolean => {
+    if (live && isLive(n)) return false;
     const x = n as unknown as Record<string, unknown>;
     return some(x.annotations) || some(x.reactions) || some(x.exportSettings) || !!x.devStatus || x.locked === true || !!x.hyperlink || some(x.dashPattern) || x.isMask === true
       || (!inside && !!x.rotation) || (n.type === 'TEXT' && !x.textStyleId && x.textDecoration !== undefined && x.textDecoration !== 'NONE')
-      || (!alone && !(live && isLive(n)) && ((n.children ?? []) as SgNode[]).some((c) => has(c, inside || n.type === 'INSTANCE')));
+      || (!alone && ((n.children ?? []) as SgNode[]).some((c) => has(c, inside || n.type === 'INSTANCE')));
   };
   try { return has(f, false); } catch { return true; }
 };
@@ -2584,7 +2624,7 @@ const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' 
   if (!print) return 'unrecorded';
   const where = whereLeft(f, p);
   if (where) return where;
-  return (await tablePrintMatches(f, print)) && !carriesNotes(f) ? 'unedited' : 'edited';
+  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) ? 'unedited' : 'edited';
 };
 /** Whether a row's name in `f` is a designer's own. The print leaves names out (owner decision 15), so a table edited only
  *  there reads as unedited; removing it would lose the words, which a rerun keeps. Read from the cells and the record, which
@@ -3064,10 +3104,9 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     style: (n, kind, row) => setStyle(n, kind, row, placeOf(row)),
     role: (name) => { const v = byTail(roles, name); return v ? colorPaint(v.id) : PLACEHOLDER_PAINT; },
     live: async (id, axes, label) => {
-      // One set of the name that Prism3 built: a person's own `button` is theirs, and two can't be told apart.
-      const sets = allSets.filter((n) => n.name === id && !n.removed && prism3Built(n as unknown as Parameters<typeof prism3Built>[0]));
-      if (sets.length !== 1) return null;
-      const members = (sets[0].children ?? []) as SgNode[], usual = (sets[0] as { defaultVariant?: SgNode }).defaultVariant ?? members[0];
+      const set = prism3Set(allSets, id);
+      if (!set) return null;
+      const members = (set.children ?? []) as SgNode[], usual = (set as { defaultVariant?: SgNode }).defaultVariant ?? members[0];
       const of = (n: SgNode): Record<string, string> => Object.fromEntries(String(n.name).split(', ').map((p) => p.split('=') as [string, string]));
       const want = { ...of(usual), ...Object.fromEntries(Object.entries(axes).filter(([k]) => k in of(usual))) };
       const member = members.find((m) => Object.entries(want).every(([k, v]) => of(m)[k] === v));
@@ -3124,9 +3163,11 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const had = sheetsOn(p).find((n) => readRecord(n, GROUP_KEY) === t.group);
     if (had) return had;
     // A sheet that comes before every one there, as the Overview does in an older file, starts where the row does: the row
-    // is laid from its first sheet, so one left below the page would take the others down to it (#4488).
-    const first = sheetsOn(p)[0], leads = !!first && groupAt(first) && STYLE_GUIDE_GROUPS.findIndex((x) => x.id === t.group) < rankOf(first);
-    const at = leads ? { x: num(first.x), y: num(first.y) } : belowPage(p);
+    // is laid from its first sheet, so one left below the page would take the others down to it (#4488). The row starts
+    // beside the card, or else at the first sheet still where Prism3 put it, whatever a person has moved.
+    const there = sheetsOn(p), card = cardOn(p), rank = STYLE_GUIDE_GROUPS.findIndex((x) => x.id === t.group);
+    const placed = there.find(groupAt), start = card && groupAt(card) ? { x: num(card.x) + CARD_STEP, y: num(card.y) } : placed ? { x: num(placed.x), y: num(placed.y) } : null;
+    const at = (there.length && there.every((g) => rank < rankOf(g)) && start) || belowPage(p);
     const { frame: f } = await sheet.build(t.group!, tablesOf(t.group!));
     const title = styleGuideGroup(t.group!)!.title;
     f.name = groupName(t.group!, title);
@@ -3178,6 +3219,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const after = snapshotOf(t);
     writeRecord(wrap, ROWS_KEY, JSON.stringify(after));
     writeRecord(wrap, MARK_KEY, `${String(page.id)}|${String(wrap.id)}`);
+    if (t.overview === 'use') writeRecord(wrap, CARD_SETS_KEY, cardSets(allSets).join(','));
     writeRecord(wrap, PRINT_KEY, await during('record', () => tablePrint(wrap!)));
     // A section whose old rows waited for this one is whole now.
     for (const w of sheet.settled) { sheet.settled.delete(w); writeRecord(w, PRINT_KEY, await tablePrint(w)); }
@@ -3368,7 +3410,9 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     }
     let x = lead ? num(lead.x) + num(lead.width) + SHEET_GAP : 0;
     for (const g of rest) {
-      if ((newGroups.has(g) || groupAt(g)) && placeAt(g, x, num(lead.y), unplaced)) writeRecord(g, GROUP_AT_KEY, `${x},${num(lead.y)}`);
+      // A sheet a person moved holds no place in the row, so the others don't land on it where it now stands.
+      if (!newGroups.has(g) && !groupAt(g)) continue;
+      if (placeAt(g, x, num(lead.y), unplaced)) writeRecord(g, GROUP_AT_KEY, `${x},${num(lead.y)}`);
       x += num(g.width) + SHEET_GAP;
     }
   };

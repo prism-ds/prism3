@@ -18,8 +18,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXAMPLE_BRANDS_JSON, brandTheme, parseDesignMd, resolveAllModes, type BrandInput } from '@prism3/engine';
-import { DocsHost, arabicFiles, standInComponents, themedFile, wholeFile } from './docs-shim';
-import { ensureDocsParts } from './src/docs-parts';
+import { DocsHost, animationsOf, arabicFiles, standInComponents, themedFile, wholeFile } from './docs-shim';
+import { ensureDocsParts, headerPart } from './src/docs-parts';
 import { behindSections, catalogFor, readCatalog, runStyleGuide, untouchedTables } from './src/style-guide';
 import type { StyleGuideOptions } from './src/messages';
 
@@ -85,8 +85,10 @@ const shapes = (sheet: Any, title: string): { caption: string; shape: Any }[] =>
   eq([spaces[0].caption, spaces.at(-1)!.caption], ['2', '96'], '1: space from 2 to 96, the steps under 2 left out');
   eq([bound(f, spaces[0].shape, 'width'), bound(f, spaces[0].shape, 'height')], ['hds/space/025', 'hds/space/025'], '1: a space is a square bound to its step');
   const corners = shapes(sheet, 'shape');
-  eq([corners.map((x) => x.caption).slice(0, 3), corners.filter((x) => x.caption.includes('/')).length], [['none', 'sm', 'md'], 0], '1: the corners of the radius scale, not the control’s names for them');
-  eq(bound(f, corners[2].shape, 'topLeftRadius'), 'hds/radius/md', '1: each bound to its variable');
+  eq([corners.map((x) => x.caption).slice(0, 3), corners.filter((x) => x.caption.includes('/')).length], [['none', 'hairline', 'sm'], 0], '1: the corners of the radius scale, not the control’s names for them');
+  const radii = corners.map((x) => Number(Object.values(f.host.vars.find((v) => v.id === x.shape.boundVariables.topLeftRadius.id)!.valuesByMode)[0]));
+  eq(radii, [...radii].sort((a, b) => a - b), '1: from square to round, by their values');
+  eq(bound(f, corners.find((x) => x.caption === 'md')!.shape, 'topLeftRadius'), 'hds/radius/md', '1: each bound to its variable');
   const depth = shapes(sheet, 'depth');
   eq([depth.map((x) => x.caption), depth[0].shape.effectStyleId === f.host.effects.find((e) => e.name === 'shadow/xs')!.id], [['xs', 'sm', 'md', 'lg', 'xl', '2xl', 'inset'], true], '1: each shadow of the light page, by its style');
   const bars = shapes(sheet, 'motion');
@@ -112,17 +114,6 @@ const shapes = (sheet: Any, title: string): { caption: string; shape: Any }[] =>
   eq(texts(light).filter((t) => ['New', 'Book a seat', 'Timetable'].includes(t)), ['New', 'Book a seat', 'Timetable'], '2: with their own words');
   eq([bound(f, light, 'topLeftRadius'), painted(f, light.fills), painted(f, inverse.fills)], ['hds/radius/lg', 'hds/color/foreground/raised', 'hds/color/inverse/background/secondary'], '2: the card’s corners and grounds are the brand’s');
 
-  // A component rebuilt at another size, or a layer in it locked by its builder, is no edit to the sheet.
-  const inUse = async (): Promise<boolean> => (await untouchedTables(f.host.pages)).some((t) => t.name === 'Style guide — Overview, in use');
-  ok(await inUse(), '4: a section just drawn is as Prism3 left it');
-  const button = all(light).find((n) => n.type === 'INSTANCE' && n.mainComponent?.parent === sets.button);
-  button.resize(200, 60); button.children[0].locked = true;
-  light.resize(440, 500);
-  ok(await inUse(), '4: a component that grew, and what hugs it, is no edit');
-  button.children[0].locked = false;
-  const title = all(light).find((n) => n.type === 'TEXT' && n.characters === 'Evening ferry');
-  title.characters = 'Morning ferry';
-  ok(!(await inUse()), '4: a word a person retyped is one');
 }
 {
   const f = harbor();
@@ -132,6 +123,89 @@ const shapes = (sheet: Any, title: string): { caption: string; shape: Any }[] =>
   await run(f);
   const cards = shapes(sheetOf(f), 'in use').map((x) => x.shape);
   eq([all(cards[0]).filter((n) => n.name === 'Buttons').length, texts(cards[0])], [0, ['Evening ferry', 'Leaves the north pier at 18:40, every day until March.']], '2: a set Prism3 didn’t build stays out, and the card stands without one');
+}
+
+// ── 2b. Edit by edit: what a person does to a component or a box that holds it counts; what the component brings doesn't ──
+{
+  /** A drawn In use section, and whether Clean up would offer it as unchanged once `edit` has been done. */
+  const offered = async (edit: (c: { light: Any; button: Any; layer: Any; section: Any; sets: Record<string, Any>; main: Any; f: File }) => void): Promise<boolean> => {
+    const f = harbor(), sets = standInComponents(f.host, f.fc);
+    await run(f);
+    const light = shapes(sheetOf(f), 'in use')[0].shape;
+    const button = all(light).find((n) => n.type === 'INSTANCE' && n.mainComponent?.parent === sets.button);
+    const section = sectionsOf(sheetOf(f))[0];
+    edit({ light, button, layer: button.children[0], section, sets, main: button.mainComponent, f });
+    return (await untouchedTables(f.host.pages)).some((t) => t.name === 'Style guide — Overview, in use');
+  };
+  ok(await offered(() => undefined), '6: a section just drawn is as Prism3 left it');
+  const red = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+  const mine: [string, Parameters<typeof offered>[0]][] = [
+    ['the card resized', ({ light }) => light.resize(700, light.height)],
+    ['the section resized', ({ section }) => section.resize(900, section.height)],
+    ['a placed button filled red', ({ button }) => { button.fills = red; }],
+    ['a placed button at 30% opacity', ({ button }) => { button.opacity = 0.3; }],
+    ['a note on a layer inside a button', ({ layer }) => { layer.annotations = [{ label: 'Ours' }]; }],
+    ['a note on a placed button', ({ button }) => { button.annotations = [{ label: 'Ours' }]; }],
+    ['a layer inside a button locked', ({ layer }) => { layer.locked = true; }],
+    ['a layer inside a button filled red', ({ layer }) => { layer.fills = red; }],
+    ['a layer inside a button hidden', ({ layer }) => { layer.visible = false; }],
+    ['a layer inside a button set to another mode', ({ layer, f }) => { const c = f.host.cols.find((x) => x.name === 'color')!; layer.setExplicitVariableModeForCollection(c, c.modes[1].modeId); }],
+    ['a button given a width of its own', ({ button }) => { button.layoutSizingHorizontal = 'FIXED'; button.resize(240, button.height); }],
+    ['a button’s words retyped', ({ layer }) => { layer.characters = 'Pay now'; }],
+    ['a button swapped to another variant', ({ button, sets }) => button._asInstance(sets.button.children.find((m: Any) => m.name === 'appearance=outline, size=medium, surface=default, state=rest'), button.componentProperties)],
+    ['a button moved out of the line', ({ button }) => button.remove()],
+    ['a button whose component can’t be read', ({ button }) => button._asInstance(null, button.componentProperties)],
+  ];
+  for (const [what, edit] of mine) ok(!(await offered(edit)), `6: ${what} is kept`);
+  /** The same change to the component's layer and to the placed one, as a rebuild of the component reaches both. */
+  const theirs: [string, Parameters<typeof offered>[0]][] = [
+    ['a rebuilt label color', ({ layer, main }) => { main.children[0].fills = red; layer.fills = red; }],
+    ['a layer its builder locked', ({ layer, main }) => { main.children[0].locked = true; layer.locked = true; }],
+    ['a note its builder left', ({ layer, main }) => { main.children[0].annotations = [{ label: 'Theirs' }]; layer.annotations = [{ label: 'Theirs' }]; }],
+    ['a rebuilt height, and what hugs it', ({ button, main, light, section }) => { main.layoutSizingVertical = 'HUG'; button.resize(button.width, 60); light.resize(light.width, 500); light.parent.resize(light.parent.width, 600); section.resize(section.width, 900); }],
+    ['a new variant axis', ({ sets }) => { for (const m of sets.button.children) m.name = `${m.name}, tone=plain`; }],
+  ];
+  for (const [what, edit] of theirs) ok(await offered(edit), `6: ${what} is no edit`);
+  const f = harbor();
+  standInComponents(f.host, f.fc);
+  await run(f);
+  const light = shapes(sheetOf(f), 'in use')[0].shape;
+  eq(light.effectStyleId, f.host.effects.find((e) => e.name === 'shadow/md')!.id, '6: the card casts the brand’s shadow');
+  eq(f.host.styles.find((s) => s.id === all(light).find((n) => n.type === 'TEXT' && n.characters === 'Evening ferry').textStyleId)?.name, 'title/xl/strong', '6: its title is in the title style');
+}
+{
+  // Components built after the sheet: the section is due, and the run places them.
+  const f = harbor();
+  await run(f);
+  eq(await due(f), [], '7: without components the sheet is current');
+  standInComponents(f.host, f.fc);
+  eq(await due(f), ['Overview, in use'], '7: once they are built, In use is due');
+  await run(f);
+  eq([await due(f), all(sheetOf(f)).filter((n) => n.name === 'Buttons').length], [[], 2], '7: and the run places them');
+}
+{
+  // A sheet a person dragged away stays where it is, and nothing else moves down for the Overview.
+  const f = harbor();
+  await run(f, { tables: ['Text', 'Text styles'] });
+  for (const n of f.sem.children) n.resize(n.width, 3000);
+  const color = f.sem.children.find((n: Any) => n.name === 'Style guide — Color');
+  color.x = 5000; color.y = 900;
+  await run(f);
+  const at = (name: string): [number, number] => { const n = f.sem.children.find((x: Any) => x.name === name); return [n.x, n.y]; };
+  eq([at('How to read these'), at('Style guide — Overview'), at('Style guide — Type'), at('Style guide — Color')], [[0, 0], [760, 0], [3160, 0], [5000, 900]], '7: with a sheet moved by hand, no sheet moves down, and that one stays where it was put');
+}
+{
+  // Ten tabs fit one line of a 1720 sheet: the gap between them closes up, by what the tabs themselves measure.
+  const f = harbor();
+  await ensureDocsParts(f.host.api, f.fc, [headerPart]);
+  const main = f.fc.children.find((n: Any) => n.name === '_Docs-header');
+  // Widths as Figma would measure them; this host has no layout.
+  for (const t of all(main).filter((n) => /^Tab \d+$/.test(n.name))) t.resize(130, 27);
+  f.host.animations = animationsOf(brandTheme(f.input));
+  await run(f, {});
+  const gapOn = (name: string): number => named(f.sem.children.find((n: Any) => n.name === name), 'Tabs')[0].itemSpacing;
+  eq([gapOn('Style guide — Color'), gapOn('Style guide — Motion'), gapOn('Style guide — Overview')], [28, 28, 72], '8: ten tabs of 130 on a 1720 sheet close up to 28, and keep the part’s 72 where they fit');
+  eq(named(f.host.pages.find((p: Any) => p.name === PRIM).children.find((n: Any) => n.name === 'Style guide — Palettes'), 'Tabs')[0].itemSpacing, 72, '8: and a page of three keeps it');
 }
 
 // ── 3. Chosen, left out, an older file ────────────────────────────────────────────────────────────────────────────
@@ -203,6 +277,9 @@ for (const [what, modes] of [['one mode', ['light']], ['dark first', ['dark', 'l
   const input = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3, f = fileOf(await themedFile(input), input), r = await run(f);
   eq([r.tables.filter((t) => t.status !== 'created'), r.unbound], [[], 0], '5: an added brand: drawn, everything bound');
   const layer = new Set(f.host.vars.filter((v) => (v as Any).hiddenFromPublishing && f.host.cols.find((c) => c.id === v.variableCollectionId)?.name === 'brand').map((v) => v.id));
+  const ramps = shapes(sheetOf(f), 'palette');
+  const palettes = await (async () => { await run(f, { types: ['color'] }); return all(f.host.pages.find((p: Any) => p.name === PRIM)).filter((n) => /^Style guide — Brand/.test(n.name)).map((n) => n.name.replace('Style guide — ', '')); })();
+  eq([ramps.filter((x) => /brand b/i.test(x.caption)).map((x) => x.caption).filter((c) => !palettes.includes(c)), ramps.filter((x) => /brand b (primary|accent)/i.test(x.caption)).map((x) => x.shape.children[0].height)], [[], [160, 160]], '5: an added brand: each ramp named as its palette is, its brand colors as tall as the first brand’s');
   eq(all(sheetOf(f)).filter((n) => (n.fills ?? []).some?.((p: Any) => layer.has(p.boundVariables?.color?.id))).length, 0, '5: an added brand: nothing is bound to a brand’s own copy');
 }
 {

@@ -71,10 +71,10 @@ export const overviewTables = (tables: readonly SgTable[], catalog: SgCatalog, p
     ...voices(styles?.rows ?? []).filter((v) => v.name === 'Title').map((v): SgRow => ({ ...v.row, collectionId: styles!.collectionId }))]);
   // Every solid palette: a see-through one is a scale of one color, and the base table's black and white are no family.
   add('palette', 'palette', tables.filter((t) => t.type === 'color' && t.kind === 'primitive' && !t.rows.some((r) => r.display === 'transparency'))
-    .flatMap((t) => t.rows.map((r): SgRow => ({ ...r, collectionId: r.collectionId ?? t.collectionId }))));
+    .flatMap((t) => t.rows.map((r): SgRow => ({ ...r, collectionId: r.collectionId ?? t.collectionId, family: t.title }))));
   add('type', 'type', voices(styles?.rows ?? []).map((v): SgRow => ({ ...v.row, collectionId: styles!.collectionId })), styles?.modes);
   add('space', 'space', rowsOf('dimension', (r, t) => /(^|\/)space$/.test(t.key.split('|')[2]) && (r.cells[0]?.num ?? 0) > 1));
-  add('shape', 'shape', radius);
+  add('shape', 'shape', [...radius].sort((a, b) => (a.cells[0]?.num ?? 0) - (b.cells[0]?.num ?? 0)));
   add('depth', 'depth', shadows);
   // How long a movement lasts, shortest first. A loop's time (`spin`, `sweep`) is one turn of it, and no movement's length.
   add('motion', 'motion', catalog.variables.flatMap((v): SgRow[] => {

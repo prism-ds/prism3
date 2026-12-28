@@ -346,7 +346,7 @@ const overviewBlocks = (t: SgTable): Block[] => {
     case 'palette': {
       const by = new Map<string, SgRow[]>();
       for (const r of t.rows) { if (!by.has(family(r))) by.set(family(r), []); by.get(family(r))!.push(r); }
-      return [block({ stage: [...by].map(([f, rows]) => ({ kind: 'ramp', row: rows[0], rows, caption: cased(f.replace(/[-_]/g, ' ')) })) })];
+      return [block({ stage: [...by].map(([f, rows]) => ({ kind: 'ramp', row: rows[0], rows, caption: rows[0].family ?? f })) })];
     }
     case 'type': return [block({ rows: [
       ...(t.rows.some((r) => arabicOf(r).length) ? [{ part: 'specimen', type: 'scripts-head', words: { Name: '', 'Value 1': 'Latin', 'Value 2': 'Arabic' }, of: { id: 'scripts-head', slots: ['latin', 'arabic'] } } as Line] : []),
@@ -619,7 +619,22 @@ export const sheetWriter = (h: SheetHost) => {
     if (notes) await texts(notes, notesOf(id, tables));
     const kept = !laid && await relay(sheet);
     headWords(sheet, title, id, brand, tabs, tables);
+    await fitTabs(sheet);
     return kept;
+  };
+  /** A header's tabs on one line: the gap between them is the part's own where they fit at it, and closes up where they
+   *  don't, by what the tabs measure in the brand's font. Where even the gap inside a tab wouldn't do, they wrap as before. */
+  const fitTabs = async (sheet: SgNode): Promise<void> => {
+    const header = kids(sheet).find((n) => h.part(n) === 'group-header');
+    const barOf = (n: SgNode | null | undefined): SgNode | null => (n?.findOne?.((k) => k.name === 'Tabs') as SgNode | null | undefined) ?? null;
+    const bar = barOf(header), main = header?.type === 'INSTANCE' ? await header.getMainComponentAsync?.() as SgNode | null | undefined : null, its = barOf(main);
+    if (!bar || !its) return;
+    const shown = kids(bar).filter((t) => t.visible !== false), row = bar.parent as SgNode, usual = Number(its.itemSpacing) || 0;
+    const room = Number(sheet.width) - (Number(row.paddingLeft) || 0) - (Number(row.paddingRight) || 0);
+    const fit = shown.length > 1 ? Math.floor((room - shown.reduce((n, t) => n + Number(t.width), 0)) / (shown.length - 1)) : usual;
+    const gap = fit < usual && fit >= (Number(shown[0]?.itemSpacing) || 0) ? fit : usual;
+    // A host that keeps the gap leaves the tabs to wrap.
+    if (bar.itemSpacing !== gap) try { bar.itemSpacing = gap; } catch { /* wraps */ }
   };
   const headWords = (sheet: SgNode, title: string, id: string, brand: string, tabs: readonly string[], tables: readonly SgTable[]): void => {
     const header = kids(sheet).find((n) => h.part(n) === 'group-header');
@@ -651,7 +666,7 @@ export const sheetWriter = (h: SheetHost) => {
   };
   /** A palette in one line, each step a part of it bound to its variable, the brand's own colors taller. */
   const rampOf = ({ row, rows = [] }: Shape, place: (f: SgNode) => void): void => {
-    const f = h.createFrame(), tall = /\/(primary|accent|secondary)[^/]*\/[^/]+$/.test(row.name) ? RAMP.brand : RAMP.plain;
+    const f = h.createFrame(), tall = /(\/|-)(primary|accent|secondary)[^/]*\/[^/]+$/.test(row.name) ? RAMP.brand : RAMP.plain;
     f.name = 'Shape';
     f.fills = [];
     place(f);
