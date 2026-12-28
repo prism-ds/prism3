@@ -597,9 +597,10 @@ const stopTheme = async (next: ThemeWrite, sink: ActionSink): Promise<FileValues
   const ours = !!was && [mark, markAsRead(mark)].some((m) => m === was.mark || m === markOf(input));
   if (was && ours && await heldAgrees(figma.root, mark, values, handBack())) return go();
   // #6832: or a version from before the stamps came back under this panel, and its own record shows it. Known from here, so the look
-  // after the version is saved only asks whether anything moved since.
-  if (was && ours && was.data !== now.data && beforeStamps(figma.root) && await fileAgrees(figma, mark, values, handBack(), next)) {
-    if (stillAt(now)) { fileSeen = { ...now, sure: true }; reaches = { next, was: fileSeen }; }
+  // after the version is saved only asks whether anything moved since: not after an Undo reset, which takes back what a load showed. A panel
+  // that never could tell whose the values are asks the record too, since the version can come back with the same stamp, word and record.
+  if (was && ours && (was.data !== now.data || !was.sure) && beforeStamps(figma.root) && await fileAgrees(figma, mark, values, handBack(), next)) {
+    if (!undone && stillAt(now)) { fileSeen = { ...now, sure: true }; reaches = { next, was: fileSeen }; }
     return go();
   }
   fileTold = { ...now, sure: true, replace: true };

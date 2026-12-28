@@ -8,6 +8,10 @@
 
 **Why not use the record at every look.** The record holds what a link comes to, not the link, so it can't see a link taken off with its color kept. An open panel can. So the record is asked only when what Theme left in the file (`themeData`: stamp, word, record index) isn't what the panel last saw. A hand edit moves none of that. A restore or an undo does. `#6832 not restored/…` holds it.
 
+**What a load showed can be taken back.** Once the record vouches for the file, the panel knows it, so the look after the version saves sees what the record can't, such as a link taken off. That must not happen after an Undo reset pressed during the run, or the next Update file writes the brand on screen over the restored one with no question (the review of #6833). `applyTheme`'s own two notes of the file already skipped then.
+
+**A panel that opened on a change it couldn't vouch for** asks the record again at each press, since restoring the version from before the change brings back the same stamp, word and record.
+
 **What still asks.** A color or a style changed by hand after the restore, or while the version saves. A restored version with another brand than the one on screen. One with no whole record (Q6804-1).
 
 **Assumed, not seen.** That Figma keeps the panel open through a restore, and brings the root's plugin data back with the values. The read-only script on #6832 shows both.
