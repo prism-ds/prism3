@@ -81,7 +81,7 @@ import { cause, runCause, CAUSE_WHAT } from './causes';
 import { ensureFurnitureTemplates } from './furniture-templates';
 import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, LISTED_WAIT_MS, type DocBlockApi, type DocBlockResult } from './doc-block';
-import { coverDue, coverIsWork, coverLine, drawCover, editedCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
+import { coverDue, coverIsWork, coverLine, drawCover, editedCover, holdsCover, removableCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 import { readFacts, targetOf, type FactsHost } from './component-facts';
 import { coordinate } from './component-facts-model';
 import { varsById } from './drawn';
@@ -2554,11 +2554,13 @@ const docsState = async (seq: number, edits: boolean): Promise<void> => {
     // The theme's variables and styles, across turns: a newer request or a write ends the read where it is.
     const cat = await readStyleGuideCatalog(read, () => { if (over()) throw OVER; });
     if (over()) return busy();
+    const stays = !docs.cover && holdsCover(root) && !(await removableCover(root, figma));
+    if (over()) return busy();
     const rows: DocsState = {
       guides: guidesRow(cat, guidesNow()),
       usage: waits.length ? { ...usageNow, waits } : usageNow,
       specs: specsDocsRow(docs.specs ?? NONE_KEPT, specs),
-      cover: coverRow(!!docs.cover, cover, setUp),
+      cover: coverRow(!!docs.cover, cover, setUp, stays),
     };
     const outputs = ['guides', 'usage', 'specs', 'cover'] as const;
     const state = Object.fromEntries(outputs.map((o) => { const failed = docsFailed.of(o, rows[o]); return [o, failed.length ? { ...rows[o], failed } : rows[o]]; })) as unknown as DocsState;
@@ -3816,8 +3818,31 @@ const tablesClean = async (confirm: boolean, previewHash: string | null, sink: A
     sink.post({ type: 'panels-clean-result', of, ok: false, applied: confirm, drawn: 0, removable: 0, uncounted: true, removed: gone, kept: 0, error: (e as Error)?.message ?? String(e), ...(missed ? { failed: missed } : {}) });
   }
 };
-const panelsClean = async (confirm: boolean, hold: readonly string[], which: 'specs' | 'tables' | undefined, previewHash: string | null | undefined, sink: ActionSink): Promise<void> => {
+/** #4882 (Q-DX9 A): Clean up's cover, while Docs › Cover is None: the one frame `removableCover` gives, read again after the
+ *  version is saved. The panel's alone: an agent's `panels-clean` takes no `cover`. */
+const coverClean = async (confirm: boolean, sink: ActionSink): Promise<void> => {
+  const of = 'cover' as const;
+  let removed = 0;
+  try {
+    const root = figma.root as unknown as CoverRoot;
+    await figma.root.children.find((p) => p.name.trim() === TAXONOMY.cover)?.loadAsync?.();
+    legacyHasCover = holdsCover(root);
+    const off = (): boolean => docSettingsNow().cover === false;
+    if (confirm && !off()) throw new Error('this file keeps a cover. Set Docs › Cover to None first');
+    if (confirm && await removableCover(root, figma)) {
+      await saveVersion(figma, { run: 'panels', specs: false, cover: true });
+      const frame = await removableCover(root, figma);
+      if (frame) { frame.remove?.(); removed = 1; }
+    }
+    const drawn = holdsCover(root) ? 1 : 0, left = off() ? await removableCover(root, figma) : null;
+    sink.post({ type: 'panels-clean-result', of, ok: true, applied: confirm, drawn, removable: left ? 1 : 0, removed, kept: confirm ? drawn : 0, sets: left ? [{ set: String((left as { id?: unknown }).id ?? ''), name: 'Cover', n: 1 }] : [] });
+  } catch (e) {
+    sink.post({ type: 'panels-clean-result', of, ok: false, applied: confirm, drawn: 0, removable: 0, uncounted: true, removed, kept: 0, error: (e as Error)?.message ?? String(e) });
+  }
+};
+const panelsClean = async (confirm: boolean, hold: readonly string[], which: 'specs' | 'tables' | 'cover' | undefined, previewHash: string | null | undefined, sink: ActionSink): Promise<void> => {
   if (which === 'tables') return tablesClean(confirm, previewHash ?? null, sink);
+  if (which === 'cover') return coverClean(confirm, sink);
   const specs = which === 'specs';
   const kind = specs ? SPECS : undefined, of = specs ? { of: 'specs' as const } : {};
   let r: Awaited<ReturnType<typeof removeUneditedPanels>> | null = null;
@@ -4519,7 +4544,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.
-      void ACTIONS.panelsClean(msg.confirm === true, msg.hold ?? [], msg.of === 'specs' ? 'specs' : undefined, undefined, uiSink);
+      void ACTIONS.panelsClean(msg.confirm === true, msg.hold ?? [], msg.of === 'specs' || msg.of === 'cover' ? msg.of : undefined, undefined, uiSink);
       return;
     case 'agent-stop':
       // #4992 S5 (B9): a person's Stop on the agent's run out now, by its id; only a run with a safe place to stop. A style

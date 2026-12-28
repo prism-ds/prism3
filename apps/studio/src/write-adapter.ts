@@ -173,7 +173,7 @@ export type HostMessage =
   // #5198 slice 2: `themeDetail`, what Theme would change (the value record against the panel's brand), or null.
   | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; brands?: readonly string[]; themeFonts?: readonly string[]; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; specs?: readonly string[]; cover?: 'missing' | 'stale' }
   // #3137 Q3137.7 A — Clean up's usage panels: a count (`applied` false) or a removal's outcome.
-  | { kind: 'panels-clean-result'; of?: 'specs'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null;
+  | { kind: 'panels-clean-result'; of?: 'specs' | 'cover'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null;
       /** #6015: how many a removal couldn't take; and whether the counts are no reading at all. */
       failed?: number; uncounted?: true;
       /** #5198 slice 4: the removable panels by set (`PanelSet`), absent from an older host. */
@@ -390,7 +390,7 @@ export interface HostCommit {
   postAgentStop(id: string): void;
   /** #3137 Q3137.7 A: Clean up's usage panels: count them (`confirm` false) or remove the unedited ones (`panels-clean`).
    *  Figma only; inert on the web. */
-  postPanelsClean(confirm: boolean, hold?: readonly string[], specs?: boolean): void;
+  postPanelsClean(confirm: boolean, hold?: readonly string[], of?: 'specs' | 'cover'): void;
   /** #2909: update `defs` in place under the check's hash (`update-sets`). Figma only; inert on the web. */
   postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>,
     /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean,
@@ -1003,7 +1003,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'panels-clean-result': (m) => {
     const n = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
     const sets = panelSetsOf(m.sets);
-    return { kind: 'panels-clean-result', ...(m.of === 'specs' ? { of: 'specs' as const } : {}), applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null, ...(n(m.failed) ? { failed: n(m.failed) } : {}), ...(m.uncounted === true ? { uncounted: true as const } : {}),
+    return { kind: 'panels-clean-result', ...(m.of === 'specs' || m.of === 'cover' ? { of: m.of } : {}), applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null, ...(n(m.failed) ? { failed: n(m.failed) } : {}), ...(m.uncounted === true ? { uncounted: true as const } : {}),
       ...(sets ? { sets } : {}) };
   },
   // #3129 Q833 A. An answer with no queue list is dropped: the panel's own `add-queue` request shares the type and carries
@@ -1188,8 +1188,8 @@ const figmaCommit = (): HostCommit => ({
   postAgentStop(id) {
     post({ type: 'agent-stop', id });
   },
-  postPanelsClean(confirm, hold, specs) {
-    post({ type: 'panels-clean', confirm, ...(confirm && hold?.length ? { hold: [...hold] } : {}), ...(specs ? { of: 'specs' } : {}) });
+  postPanelsClean(confirm, hold, of) {
+    post({ type: 'panels-clean', confirm, ...(confirm && hold?.length ? { hold: [...hold] } : {}), ...(of ? { of } : {}) });
   },
   saveDocSettings(settings, add) {
     post({ type: 'doc-settings-save', settings, ...(add ? { add } : {}) });

@@ -5,8 +5,8 @@
  *
  * A ROW IS THE SAME THINGS, ALWAYS: its name; its state in this file, from the host (`docs-state`, worded in
  * `state/docs-page.ts`); and the choice None, All or Chosen (#5410). Chosen opens one list with a search, the same for sheets
- * and for components. Style guides keeps its options behind Options. One row isn't there yet: Cover keeps its add and its
- * switch until build brief PR 7.
+ * and for components. Style guides keeps its options behind Options. Cover is one frame, so its choice is None or Cover
+ * (Q-DX9 A); Clean up offers the drawn one while it is None.
  *
  * A FILE WITH NO DOCS is offered the recommended ones (Q-DX3 A): one press chooses All style guides, All usage and the cover,
  * and leaves specs at None (`offersRecommended`). Nothing is chosen until then.
@@ -106,8 +106,10 @@ export const DOCS_COPY = {
   offer: 'Add recommended docs',
   /** #4762 (owner decision, 2026-12-02: line B, approved as written). */
   notSetUp: 'This file isn’t set up yet. The first Update file sets it up.',
-  /** #5414, DRAFT for the owner: the add, until Cover is a row like the others (build brief PR 7). */
-  coverAdd: 'Add cover to file',
+  /** #4882 (Q-DX9 A), DRAFT for the owner: the Cover row's two choices, and what it says on None. About this library is
+   *  drawn on that page whatever the choice (#5414, 2026-12-22), so the line says so. */
+  coverChoice: { none: 'None', all: 'Cover' },
+  coverNone: 'Update file draws no cover, and leaves the file thumbnail alone. It still draws “About this library” on the Cover page.',
   /** #4365 PR 3, DRAFT for the owner: the sheet for any one component, on the Specs row. */
   sheetDesc: 'Or select any component in Figma, even one Prism3 didn’t make, and draw one sheet with its status, properties and specs.',
   sheetDraw: 'Draw sheet for selection',
@@ -188,7 +190,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   const say = (el: HTMLElement, text: string): void => { if (el.textContent !== text) el.textContent = text; el.hidden = !text; };
 
   /** A row's card: its name, what it is, and its state in this file. */
-  const row = (o: DocsOutput): { readonly card: HTMLElement; readonly headRow: HTMLElement } => {
+  const row = (o: DocsOutput): { readonly card: HTMLElement; readonly headRow: HTMLElement; readonly desc: HTMLElement } => {
     const card = hook(h('section', 'p3-docs-card'), `docs-${o}`);
     const title = h('h2', 'p3-lsec-title', DOCS_ROW_COPY.name[o]);
     title.id = `p3-docs-${o}-h`;
@@ -196,7 +198,8 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     const headRow = h('div', 'p3-docs-cardrow');
     headRow.append(title);
     const list = hook(h('ul', 'p3-docs-state'), `docs-${o}-state`);
-    card.append(headRow, h('p', 'p3-sub p3-lsec-desc', DOCS_COPY.desc[o]), list);
+    const desc = h('p', 'p3-sub p3-lsec-desc', DOCS_COPY.desc[o]);
+    card.append(headRow, desc, list);
     page.append(card);
     let said = '';
     paints.push(() => {
@@ -228,7 +231,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
         return li;
       }));
     });
-    return { card, headRow };
+    return { card, headRow, desc };
   };
 
   /** #5410: the file's choice for one output, and under Chosen the one list, with a search. Saved as it changes. */
@@ -404,22 +407,16 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     });
   }
 
-  // ── Cover ── (#5414: an add, then a switch, until it is a row like the others, build brief PR 7)
+  // ── Cover ── (Q-DX9 A: the same choice as the other rows, of one thing)
   {
-    const { card, headRow } = row('cover');
-    const set = (v: boolean): void => saveWith({ cover: v }, v ? 'new' : undefined);
-    const sw = switchEl('docs-cover-switch', DOCS_ROW_COPY.name.cover, set);
-    const add = hook(h('button', 'p3-btn p3-btn-page', DOCS_COPY.coverAdd), 'docs-cover-add');
-    add.type = 'button';
-    add.onclick = () => { if (!add.disabled) set(true); };
-    headRow.append(sw.el);
-    card.append(add);
+    const { card, desc } = row('cover');
+    const seg = segment('docs-cover-choice', DOCS_COPY.choiceName(DOCS_ROW_COPY.name.cover), (['none', 'all'] as const).map((v) => [v, DOCS_COPY.coverChoice[v]] as const), null,
+      (v) => { saveWith({ cover: v === 'all' }, v === 'all' ? 'new' : undefined); paintAll(); });
+    card.append(seg.el);
     paints.push(() => {
-      const on = known().cover, off = lend.off();
-      sw.set(on === true);
-      sw.el.hidden = on !== true;
-      add.hidden = on === true;
-      for (const b of [sw.el, add]) { b.disabled = lend.read() === null || on === null || off !== null; if (off) b.title = off; else b.removeAttribute('title'); }
+      const on = lend.read() ? known().cover : null;
+      seg.paint(on === null ? null : on ? 'all' : 'none', lend.off() ?? (on === null ? '' : null));
+      say(desc, on === false ? DOCS_COPY.coverNone : DOCS_COPY.desc.cover);
     });
   }
 

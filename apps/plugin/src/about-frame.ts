@@ -111,7 +111,7 @@ const ABOUT_FIELDS = [
 ] as const;
 const read = (n: ANode, k: string): unknown => { try { return (n as Record<string, unknown>)[k]; } catch { return undefined; } };
 /** A value as text: `figma.mixed` by that word, numbers to 4 places, keys sorted. */
-const plain = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => (typeof x === 'symbol' ? 'mixed' : typeof x === 'number' ? Math.round(x * 1e4) / 1e4
+export const plain = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => (typeof x === 'symbol' ? 'mixed' : typeof x === 'number' ? Math.round(x * 1e4) / 1e4
   : x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x)) ?? '';
 const listsOf = (n: ANode): { listOptions?: { type?: unknown }; indentation?: unknown }[] => {
   try { return (n as { getStyledTextSegments?(f: string[]): [] }).getStyledTextSegments?.(['listOptions', 'indentation']) ?? []; } catch { return []; }

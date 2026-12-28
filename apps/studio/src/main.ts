@@ -2368,13 +2368,13 @@ const documentationLend: DocumentationLend = {
 };
 /** #3137 Q3137.7 A: count the drawn usage panels, or remove the unedited ones (`panels-clean`). A removal waits while a
  *  write is out or after a failed restore; a count is a read. */
-const panelsClean = (confirm: boolean, hold?: readonly string[], specs = false): void => {
-  const slot = specs ? 'specsClean' : 'panelsClean';
+const panelsClean = (confirm: boolean, hold?: readonly string[], of?: 'specs' | 'cover'): void => {
+  const slot = of === 'specs' ? 'specsClean' : of === 'cover' ? 'coverClean' : 'panelsClean';
   if (!commit.isFigma || host[slot].busy) return;
   if (confirm && (updateRun || restoreFailure)) return;
   setHost({ [slot]: { ...host[slot], busy: confirm ? 'remove' : 'count', verdict: null, unread: null } });
   invalidate('host:update');
-  commit.postPanelsClean(confirm, hold, specs);
+  commit.postPanelsClean(confirm, hold, of);
 };
 
 // ---- Update file (#2909 IA v2 phase 1) ------------------------------------------------------------------
@@ -2780,7 +2780,7 @@ const updateFileLend: UpdateFileLend = {
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,
     rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, runNow: runNowOf,
-    panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, specsKept: host.docSettings?.specs ?? null, leads: host.specLeads, specsClean: host.specsClean, updatesOffError: host.updatesOffError,
+    panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, specsKept: host.docSettings?.specs ?? null, leads: host.specLeads, specsClean: host.specsClean, coverKept: host.docSettings?.cover ?? null, coverClean: host.coverClean, updatesOffError: host.updatesOffError,
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
     // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
     guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesRunOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)).size : null,
@@ -2804,7 +2804,7 @@ const updateFileLend: UpdateFileLend = {
   }),
   stopAgent: (id) => { if (id === 'own:styleguide') commit.cancelStyleGuide(); else if (id === 'own:components') stopSets(); else if (id === 'own:remap') commit.stopRemap(); else commit.postAgentStop(id); },
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
-  panelsClean: (confirm, hold, specs) => panelsClean(confirm, hold, specs),
+  panelsClean: (confirm, hold, of) => panelsClean(confirm, hold, of),
   queueSets,
   // Asked as the Updates drawer opens: a refused brand's card, if it was dismissed, comes back, since that is what it blocks.
   check: (theme) => { if (restoreFailure) { frame?.cards.recall('file-brand-refused'); frame?.cards.recall('file-brand-unreadable'); } askFileSets(theme); },

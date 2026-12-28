@@ -624,31 +624,40 @@ console.log('\nthe retired tables, in Update file › Clean up (Q668 A, Q412 A)'
   await page.close();
 }
 
-// ── #5414, #2977: the Cover's add and its switch ──────────────────────────────────────────────────
-// Until Cover is a row like the others (build brief PR 7). EXPECTED typed here. MUTATIONS: the add saving nothing → `#5414
-// panel: the add`; the switch drawn before the add → `#5414 panel: none`; a null answer drawn as off → `#5414 panel: not read yet`.
-console.log('\nthe Cover add and its switch (#2977, #5414)');
+// ── #4882 (Q-DX9 A), #5414, #2977: Cover is None or Cover ────────────────────────────────────────────
+// The same choice as the other rows, of one thing. EXPECTED typed here. MUTATIONS: the choice saving nothing → `Q-DX9 panel:
+// Cover`; a null answer drawn as None → `#5414 panel: Q-DX9 not read yet`; `coverNone` never shown → `Q-DX9 panel: None`.
+console.log('\nCover is None or Cover (#4882, #2977, #5414)');
 {
   const { page, errors } = await openPage(1280, 820, { panels: true, cover: true, styleGuide: SAVED });
-  await press(page, 'docs-cover-switch');
+  const coverRow = () => page.evaluate(() => ({ choice: [...document.querySelectorAll('[data-p3="docs-cover-choice"] [role="radio"]')].map((b) => `${b.textContent}${b.getAttribute('aria-checked') === 'true' ? '*' : ''}${b.disabled ? ' off' : ''}`),
+    desc: document.querySelector('[data-p3="docs-cover"] .p3-lsec-desc')?.textContent ?? null, others: document.querySelectorAll('[data-p3="docs-cover"] button, [data-p3="docs-cover"] [role="switch"]').length }));
+  const KEEPS = 'The brand’s name and Prism3 version, on the Cover page. Update file keeps it current, and makes it the thumbnail unless you set your own.';
+  const NONE = 'Update file draws no cover, and leaves the file thumbnail alone. It still draws “About this library” on the Cover page.';
+  ok(canon(await coverRow()) === canon({ choice: ['None', 'Cover*'], desc: KEEPS, others: 2 }), `Q-DX9 panel: kept: the row is the choice alone, on Cover (${JSON.stringify(await coverRow())})`);
+  await press(page, 'docs-cover-choice-none');
   await posted(page, 'doc-settings-save', 1);
   let st = await read(page);
-  ok(canon(lastSave(st)) === canon({ panels: true, cover: false, styleGuide: null }), `#2977, #5817: the cover switch saves the cover off, panels as the file now has them, and says nothing of the style guides (${JSON.stringify(lastSave(st))})`);
-  const coverRow = () => page.evaluate(() => { const seen = (n) => !!n && n.checkVisibility(); const a = document.querySelector('[data-p3="docs-cover-add"]'); const s = document.querySelector('[data-p3="docs-cover-switch"]');
-    return { add: seen(a) ? a.textContent : null, off: !!a?.disabled, sw: seen(s) ? s.getAttribute('aria-checked') : null }; });
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: false, styleGuide: null }), `#2977, #5817: None saves the cover off, panels as the file now has them, and says nothing of the style guides (${JSON.stringify(lastSave(st))})`);
   await post(page, { type: 'doc-settings', settings: { panels: true, cover: false, styleGuide: SAVED } });
-  await until(page, 'the cover add drawn', () => !!document.querySelector('[data-p3="docs-cover-add"]')?.checkVisibility());
-  ok(canon(await coverRow()) === canon({ add: 'Add cover to file', off: false, sw: null }), `#5414 panel: none: with no cover added, the row offers the add and no switch (${JSON.stringify(await coverRow())})`);
-  await press(page, 'docs-cover-add');
+  await settle(page);
+  ok(canon(await coverRow()) === canon({ choice: ['None*', 'Cover'], desc: NONE, others: 2 }), `Q-DX9 panel: None: the row says what Update file does and leaves (${JSON.stringify(await coverRow())})`);
+  const onCover = () => page.evaluate(() => document.activeElement?.dataset?.p3 ?? null);
+  // #6678: the switch this replaces dropped focus to the page as it turned off. Arrows move the choice and keep focus.
+  await page.locator('[data-p3="docs-cover-choice-none"]').focus();
+  await page.keyboard.press('ArrowRight');
   await posted(page, 'doc-settings-save', 2);
   st = await read(page);
-  ok(canon(lastSave(st)) === canon({ panels: true, cover: true, styleGuide: null }) && sentOf(st, 'doc-settings-save').at(-1)?.add === 'new', `#5414 panel: the add saves the cover added, with the add notice (${JSON.stringify(sentOf(st, 'doc-settings-save').at(-1))})`);
-  await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: SAVED } });
-  await until(page, 'the cover switch back', () => !!document.querySelector('[data-p3="docs-cover-switch"]')?.checkVisibility());
-  ok(canon(await coverRow()) === canon({ add: null, off: false, sw: 'true' }), `#5414 panel: added, the switch is back, on, and the add is gone (${JSON.stringify(await coverRow())})`);
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: true, styleGuide: null }) && sentOf(st, 'doc-settings-save').at(-1)?.add === 'new', `#5414 panel: Q-DX9 Cover: it saves the cover added, with the add notice (${JSON.stringify(sentOf(st, 'doc-settings-save').at(-1))})`);
+  ok(await onCover() === 'docs-cover-choice-all', `#6678: from the keyboard, focus stays on the choice (${await onCover()})`);
+  await page.keyboard.press('ArrowLeft');
+  await posted(page, 'doc-settings-save', 3);
+  ok(await onCover() === 'docs-cover-choice-none', `#6678: and as the cover is turned off (${await onCover()})`);
+  for (const cover of [false, true]) await post(page, { type: 'doc-settings', settings: { panels: true, cover, styleGuide: SAVED } });
   await post(page, { type: 'doc-settings', settings: { panels: true, cover: null, styleGuide: SAVED } });
-  await until(page, 'the undecided cover drawn', () => document.querySelector('[data-p3="docs-cover-add"]')?.disabled === true);
-  ok((await coverRow()).off, `#5414 panel: not read yet: until the file has been read, the add waits (${JSON.stringify(await coverRow())})`);
+  await settle(page);
+  ok(canon((await coverRow()).choice) === canon(['None off', 'Cover off']), `#5414 panel: Q-DX9 not read yet: until the file has been read, neither is chosen and both wait (${JSON.stringify(await coverRow())})`);
+  await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: SAVED } });
   // #5415 (owner decision 2026-12-22): Update file lists a Cover row only once a cover is added.
   const openUpdates = async (cover) => {
     const n = sentOf(await read(page), 'file-sets-request').length;
@@ -691,13 +700,13 @@ console.log('\ntwo saves before the host answers (#2995)');
   const { page, errors } = await openPage(1280, 820, { panels: false, cover: true, styleGuide: SAVED });
   await press(page, 'docs-usage-choice-all');
   await posted(page, 'doc-settings-save', 1);
-  await press(page, 'docs-cover-switch');
+  await press(page, 'docs-cover-choice-none');
   await posted(page, 'doc-settings-save', 2);
   const st = await read(page);
   ok(canon(lastSave(st)) === canon({ panels: true, cover: false, styleGuide: null }), `#2995: the second save keeps the first change, usage on and cover off (${JSON.stringify(lastSave(st))})`);
   await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: SAVED } });
   await settle(page);
-  ok(await page.locator('[data-p3="docs-cover-add"]').isVisible() && !(await page.locator('[data-p3="docs-cover-switch"]').isVisible()), "#2995: the first save's answer does not turn the cover back on");
+  ok(canon((await read(page)).rows.cover.choice) === canon(['None*', 'Cover']), "#2995: the first save's answer does not turn the cover back on");
   await post(page, { type: 'doc-settings', settings: { panels: true, cover: false, styleGuide: SAVED } });
   await settle(page);
   ok(canon((await read(page)).rows.usage.choice) === canon(['None', 'All*', 'Chosen']), '#2995: once both are answered, usage is still on All');
@@ -782,6 +791,8 @@ console.log('\nNone, All or Chosen, for specs and usage (#5410, #5411, #5416)');
   await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
   await posted(page, 'panels-clean', 1);
   await post(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 0, removable: 0, removed: 0, kept: 0, sets: [] });
+  // The record's cover is None too, so its count is out: Remove waits for every count.
+  await post(page, { type: 'panels-clean-result', of: 'cover', ok: true, applied: false, drawn: 0, removable: 0, removed: 0, kept: 0, sets: [] });
   await post(page, { type: 'panels-clean-result', of: 'specs', ok: true, applied: false, drawn: 3, removable: 2, removed: 0, kept: 0, sets: [{ set: '7:1', name: 'Badge', n: 1 }, { set: '7:2', name: 'Divider', n: 1 }] });
   await until(page, 'the specs listed in Clean up', () => document.querySelectorAll('[data-p3="clean-row-specs"]').length === 2);
   st = await read(page);
@@ -793,6 +804,50 @@ console.log('\nNone, All or Chosen, for specs and usage (#5410, #5411, #5416)');
   await until(page, 'the removal posted', () => window.__sent.some((m) => m.type === 'panels-clean' && m.confirm === true));
   st = await read(page);
   ok(canon(sentOf(st, 'panels-clean').filter((m) => m.confirm === true)) === canon([{ type: 'panels-clean', confirm: true, hold: ['7:2'], of: 'specs' }]), `#5411 clean: Remove takes Badge's spec and holds Divider's (${JSON.stringify(sentOf(st, 'panels-clean').filter((m) => m.confirm === true))})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
+// ── #4882 (Q-DX9 A): Clean up offers a cover that is set to None ─────────────────────────────────
+// The host's count is planted as `main.ts` posts it (`test-update-cover.ts` holds what it posts). EXPECTED typed here.
+// MUTATIONS: the row starting ticked → `Q-DX9 clean: unticked`; `coverOff` always false → `Q-DX9 clean: asked`; the removal
+// left out of `advance` → `Q-DX9 clean: Remove`.
+console.log('\nClean up offers a cover set to None (#4882)');
+{
+  const { page, errors } = await openPage(1280, 820, { panels: false, cover: false, styleGuide: null, specs: { choice: 'chosen', list: [] } });
+  await hooks.click(page.locator('[data-p3="update-file"]'));
+  await posted(page, 'file-sets-request', 1);
+  await post(page, { type: 'file-sets', present: [], setUp: true, queued: [], due: {} });
+  await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
+  await until(page, 'the cover counted', () => window.__sent.some((m) => m.type === 'panels-clean' && m.of === 'cover'));
+  await post(page, { type: 'prune-result', ok: true, applied: false, count: 0, summary: 'Nothing stale.', previewHash: 'x', groups: { styles: [], variables: [], collections: [], modes: [], furniture: [] } });
+  // The record's usage sheets are off too, so their count is out as well.
+  await post(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 0, removable: 0, removed: 0, kept: 0, sets: [] });
+  await post(page, { type: 'panels-clean-result', of: 'cover', ok: true, applied: false, drawn: 1, removable: 1, removed: 0, kept: 0, sets: [{ set: '5:1', name: 'Cover', n: 1 }] });
+  await until(page, 'the cover listed in Clean up', () => !!document.querySelector('[data-p3="clean-row-cover"], [data-p3="update-left-row"][data-id="cover"]'));
+  const list = () => page.evaluate(() => { const g = document.querySelector('[data-p3="clean-group-cover"]'); const r = g?.querySelector('.p3-upd-qrow'); const b = r?.querySelector('[role="checkbox"]');
+    return { name: r?.querySelector('.p3-upd-setname')?.textContent ?? null, line: r?.querySelector('[data-p3="clean-row-line"]')?.textContent ?? null, word: r?.querySelector('[data-p3="clean-row-word"]')?.textContent ?? null, ticked: b?.getAttribute('aria-checked') ?? null,
+      remove: document.querySelector('[data-p3="clean-prune-confirm"]')?.disabled ?? null }; });
+  let st = await read(page);
+  ok(canon(sentOf(st, 'panels-clean').filter((m) => m.of === 'cover')) === canon([{ type: 'panels-clean', confirm: false, of: 'cover' }]) && !sentOf(st, 'panels-clean').some((m) => m.confirm), `Q-DX9 clean: asked: opening Clean up asks for the cover once, and removes nothing (${JSON.stringify(sentOf(st, 'panels-clean'))})`);
+  ok(canon(await list()) === canon({ name: 'Cover', line: 'Cover · set to None in Docs', word: 'Set to None', ticked: 'false', remove: true }), `Q-DX9 clean: unticked: the cover is listed, and Remove waits for a tick (${JSON.stringify(await list())})`);
+  // The master stands for the rows with no reason to start unticked, so it never ticks the cover (mutation: `plain` taking
+  // the unticked row → `Q-DX9 clean: master`).
+  await post(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 1, removable: 1, removed: 0, kept: 0, sets: [{ set: '7:1', name: 'Badge', n: 1 }] });
+  await until(page, 'a usage row beside the cover', () => !!document.querySelector('[data-p3="clean-group-panels"]'));
+  const master = async () => { await hooks.click(page.locator('[data-p3="clean-master"]')); await settle(page); return [(await list()).ticked, await page.locator('[data-p3="clean-group-panels"] [data-p3="clean-pick"]').getAttribute('aria-checked')]; };
+  const offAll = await master(), onAll = await master();
+  ok(canon([offAll, onAll]) === canon([['false', 'false'], ['false', 'true']]), `Q-DX9 clean: master: it unticks and ticks the other rows, never the cover (${JSON.stringify([offAll, onAll])})`);
+  await master();
+  await hooks.click(page.locator('[data-p3="clean-group-cover"] [data-p3="clean-pick"]'));
+  ok((await list()).ticked === 'true' && (await list()).remove === false, `Q-DX9 clean: ticked, Remove takes it (${JSON.stringify(await list())})`);
+  await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
+  await until(page, 'the removal posted', () => window.__sent.some((m) => m.type === 'panels-clean' && m.confirm === true));
+  st = await read(page);
+  ok(canon(sentOf(st, 'panels-clean').filter((m) => m.confirm === true)) === canon([{ type: 'panels-clean', confirm: true, of: 'cover' }]) && !sentOf(st, 'prune').some((m) => m.confirm), `Q-DX9 clean: Remove: the cover's removal is posted, and nothing else's (${JSON.stringify(st.sent.filter((m) => m.confirm === true))})`);
+  await post(page, { type: 'panels-clean-result', of: 'cover', ok: true, applied: true, drawn: 0, removable: 0, removed: 1, kept: 0, sets: [] });
+  await until(page, 'the cover gone from Clean up', () => !document.querySelector('[data-p3="clean-group-cover"]'));
+  ok(true, 'Q-DX9 clean: once removed, it is no longer offered');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
@@ -1344,7 +1399,7 @@ const openOffer = async (record = NO_DOCS, state = EMPTY, cat = CAT, w = 1280, h
   await press(page, 'docs-guides-choice-none');
   await press(page, 'docs-usage-choice-none');
   ok(await offered(page) === null, 'Q-DX3 A back: with the cover still added, nothing is offered');
-  await press(page, 'docs-cover-switch');
+  await press(page, 'docs-cover-choice-none');
   await posted(page, 'doc-settings-save', 4);
   await answer(page, EMPTY);
   ok(canon(await offered(page)) === canon(OFFER), `Q-DX3 A back: every row set back, the offer returns (${JSON.stringify(await offered(page))})`);
