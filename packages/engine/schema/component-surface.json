@@ -417,7 +417,7 @@
     },
     "text-field": {
       "members": 84,
-      "sha256": "8aeeaad211b59464d3979a5c7c911573f7406addd32e70efc1452423e9ad4fb9",
+      "sha256": "83919defe796fb903b3e948e0df3894c37401783ddd48edf9bbe8c622b599f10",
       "properties": [
         "entered text:TEXT",
         "leading icon:BOOLEAN",
@@ -428,7 +428,7 @@
     },
     "textarea": {
       "members": 336,
-      "sha256": "28a9c069c4ebccc8d253126d4b876bcaf5d3f602c2ffc530af4a736adda5810f",
+      "sha256": "75e3cb419a1a0d747b2d0fd628e13a75796b5c7aebb921b620022ff0f16a9575",
       "properties": [
         "entered text:TEXT",
         "placeholder:TEXT",
@@ -873,7 +873,7 @@
     },
     "search-field": {
       "members": 84,
-      "sha256": "354413470feb82a2e1db42b69f245d21bddb4ebc4632afc52ed07edceeb2f897",
+      "sha256": "48da86250a70326c5f2890f5b4d40d3736bf4edac21547ee5caf6cadead7dfec",
       "properties": [
         "entered text:TEXT",
         "label:BOOLEAN",
