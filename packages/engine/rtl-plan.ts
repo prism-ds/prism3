@@ -9,7 +9,7 @@
  *
  *    - `rtl/<component>`   a component a brand can list, whether it listed it or another listed one nests it.
  *    - `_rtl/<component>`  a part they need, which Figma leaves out of a published library: Field label, Field message,
- *                          and an icon that has to be drawn mirrored (Textarea's resize grip).
+ *                          Switch control, and an icon that has to be drawn mirrored (Textarea's resize grip).
  *
  *  Four steps per set: project the brand's own definition, cut the states and the footer, mirror, then rename and point
  *  each nested instance at the right-to-left set of what it holds. Whatever has none (Checkbox control, the other
@@ -140,8 +140,9 @@ export type RtlSet = {
 
 /** The components a brand may list, by id. A list, so an inherited key (`constructor`) finds nothing. */
 const LISTED: readonly string[] = Object.keys(RTL_CHOICES);
-/** The parts a listed component nests that are built whole, hidden, and never listed themselves. */
-const RTL_PARTS: readonly string[] = ['field-label', 'field-message'];
+/** The parts a listed component nests that are hidden, and never listed themselves. Switch control is one because its
+ *  thumb sits at a side (#6818): Checkbox control and Radio control look the same from either side, and are used as is. */
+const RTL_PARTS: readonly string[] = ['field-label', 'field-message', 'switch-control'];
 
 /**
  * The right-to-left sets for the components in `ids`, with everything they need, nested sets before the sets that hold
@@ -174,8 +175,8 @@ export const rtlSets = (ids: readonly string[] | undefined, defs: readonly Compo
     if (sets.has(id)) return name;
     const def = defOf(id), parts = def.anatomy?.parts ?? {};
     const cut = Object.entries(RTL_CHOICES[id]?.cut ?? {});
-    const plans = figmaAnatomySet(def, opts).filter((p) => hidden
-      || ((p.coord.state === undefined || RTL_STATES.includes(p.coord.state)) && cut.every(([axis, values]) => values.includes(p.coord[axis]!))));
+    const plans = figmaAnatomySet(def, opts).filter((p) => (p.coord.state === undefined || RTL_STATES.includes(p.coord.state))
+      && cut.every(([axis, values]) => values.includes(p.coord[axis]!)));
     const unstated = unstatedParts(def, plans);
     if (unstated.length) throw new Error(`rtlSets: '${id}' can't be built right to left yet; its ${unstated.join(', ')} ${unstated.length > 1 ? "don't" : "doesn't"} say how to mirror`);
     const point = (n: RtlNodePlan): RtlNodePlan => {

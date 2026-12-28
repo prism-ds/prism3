@@ -6074,7 +6074,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
     await hooks.click(q('language-arabic'));
     await hooks.need(page, '[data-p3="rtl-set"]');
     const start = await rows();
-    ok(Object.keys(start).length === 12 && Object.values(start).every((x) => /^off: \d+ variants$/.test(x)) && start['Textarea'] === 'off: 72 variants' && await posted(0) === '', `${where}: Arabic on lists twelve, none ticked and none queued (${JSON.stringify(start)})`);
+    ok(Object.keys(start).length === 13 && Object.values(start).every((x) => /^off: \d+ variants$/.test(x)) && start['Textarea'] === 'off: 72 variants' && await posted(0) === '', `${where}: Arabic on lists thirteen, none ticked and none queued (${JSON.stringify(start)})`);
     ok(await q('rtl-none').isDisabled() && !await q('rtl-all').isDisabled(), `${where}: Deselect all waits for a tick`);
     const hint = await page.evaluate(() => document.querySelector('[data-p3="lever-rtl-components"] .p3-state').textContent);
     ok(hint === (host === 'figma' ? 'Each one you tick is added to Updates. Update file builds it.' : 'The Figma plugin builds these. Your choices are saved in the brand’s design.md.'), `${where}: the last line says who builds them (${hint})`);
@@ -6088,8 +6088,8 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
     if (host === 'web') {
       ok(await posted(0) === '' && JSON.stringify((await persisted(page))?.rtlComponents) === '["checkbox-group"]', `${where}: the web keeps the choice and queues nothing (${JSON.stringify((await persisted(page))?.rtlComponents)})`);
       await hooks.click(q('rtl-all'));
-      ok((await persisted(page)).rtlComponents.length === 9 && Object.values(await rows()).every((x) => x.startsWith('on')) && await page.evaluate(() => document.activeElement?.dataset.p3) === 'rtl-none', `${where}: Select all ticks all twelve, stores nine, and focus moves to Deselect all`);
-      ok(await line() === 'Right-to-left components: 12 of 12', `${where}: Components says how many (${await line()})`);
+      ok((await persisted(page)).rtlComponents.length === 10 && Object.values(await rows()).every((x) => x.startsWith('on')) && await page.evaluate(() => document.activeElement?.dataset.p3) === 'rtl-none', `${where}: Select all ticks all thirteen, stores ten, and focus moves to Deselect all`);
+      ok(await line() === 'Right-to-left components: 13 of 13', `${where}: Components says how many (${await line()})`);
       await goPlace(page, 'brand');
       await hooks.click(q('rtl-none'));
       ok((await persisted(page)).rtlComponents === undefined && await page.evaluate(() => document.activeElement?.dataset.p3) === 'rtl-all', `${where}: Deselect all takes the setting away`);
@@ -6114,7 +6114,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       await hooks.click(rowOf('select'));
       await posted(1);
       ok((await rows())['Select'] === 'off: In this file. Update file leaves it as it is.', `${where}: unticked, a built one says it stays`);
-      ok(await line() === 'Right-to-left components: 2 of 12', `${where}: Components says how many (${await line()})`);
+      ok(await line() === 'Right-to-left components: 2 of 13', `${where}: Components says how many (${await line()})`);
       await goPlace(page, 'brand');
       await hooks.click(q('language-arabic'));
       ok(await page.evaluate(() => document.querySelector('[data-p3="language-off-stays"]')?.textContent) === 'The 2 components already in this file stay. Update file leaves them as they are.', `${where}: turning Arabic off says the built ones stay`);
@@ -6137,7 +6137,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       await rowOf('textarea').focus();
       await page.keyboard.press('Space');
       const off = await page.evaluate(() => { const n = document.getElementById('p3-rtl-textarea'); return { rows: document.querySelectorAll('[data-p3="rtl-set"][aria-disabled="true"]').length, all: document.querySelector('[data-p3="rtl-all"]').disabled, title: n.title }; });
-      ok(off.rows === 12 && off.all && !!off.title && await posted(0) === '' && (await rows())['Textarea'] === 'off, held: 72 variants', `${where}: while a write runs every box waits, and says why (${JSON.stringify(off)})`);
+      ok(off.rows === 13 && off.all && !!off.title && await posted(0) === '' && (await rows())['Textarea'] === 'off, held: 72 variants', `${where}: while a write runs every box waits, and says why (${JSON.stringify(off)})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {

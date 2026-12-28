@@ -62,6 +62,8 @@ export type HostMessage =
       look?: true;
       /** #4067: the sets the applied update wrote to, its headline's count; absent when the host did not say. */
       sets?: number;
+      /** #6801: the run only drew usage sheets: how many components'. */ usage?: number;
+      /** #6801: the Docs outputs the run was to draw and didn't, in whole or in part. */ missed?: readonly ('usage' | 'cover')[];
       /** #6419: how each set the applied update reached went; absent when the host did not say. */
       results?: readonly SetResult[] }
   /** #6419: a named version was saved, before the writes it covers. */
@@ -109,7 +111,7 @@ export type HostMessage =
   | { kind: 'style-guide-progress'; done: number; total: number; throttled: boolean }
   // #3170 part 2 — how far a run the panel started has got, for the status strip (`state/status-strip.ts`). Non-terminal,
   // like `component-progress`: never a verdict.
-  | { kind: 'run-progress'; run: 'read' | 'update' | 'apply-theme' | 'capture' | 'adopt'; phase: 'check' | 'work' | 'finish'; item: string | null; done: number; total: number; throttled: boolean }
+  | { kind: 'run-progress'; run: 'read' | 'update' | 'apply-theme' | 'capture' | 'adopt' | 'specs'; phase: 'check' | 'work' | 'finish' | 'draw'; item: string | null; done: number; total: number; throttled: boolean }
   // #1521 — a prune preview (`applied: false`, `count` = what would be removed) or its outcome
   // (`applied: true`, `count` = what was removed). The UI reads `count` on a preview to decide
   // whether to open its confirm dialog, and `applied` to tell a preview from a verdict.
@@ -383,7 +385,7 @@ export interface HostCommit {
   postUpdateStop(): void;
   /** #6722: Update file's run `n` starts or has ended (`update-run`), so all it writes is one undo step. Figma only; inert
    *  on the web. */
-  postUpdateRun(n: number, on: boolean): void;
+  postUpdateRun(n: number, on: boolean, about?: { readonly steps: readonly string[]; readonly docs: boolean }): void;
   /** #4992 S5 (board B9): a person's Stop on the agent's run `id` (`agent-stop`). Figma only; inert on the web. */
   postAgentStop(id: string): void;
   /** #3137 Q3137.7 A: Clean up's usage panels: count them (`confirm` false) or remove the unedited ones (`panels-clean`).
@@ -786,7 +788,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'component-result': (m) => ({ ...verdict('component-result', m, '✓ built', '✗ build failed'), completed: m.completed === true, lines: linesOf(m.lines), causes: causesOf(m.causes), ...(linesOf(m.alsoBuilt) ? { alsoBuilt: linesOf(m.alsoBuilt)! } : {}) }),
   'component-update-result': (m) => ({ ...verdict('component-update-result', m, '✓ checked', '✗ check failed'), lines: linesOf(m.lines),   // #2265
     publish: typeof m.publish === 'string' && m.publish ? m.publish : null, causes: causesOf(m.causes), completed: m.completed === true, ...(m.look === true ? { look: true as const } : {}),
-    ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}), ...(Array.isArray(m.results) ? { results: resultsOf(m.results) } : {}) }),   // #2858, #3326, #3711, #4067
+    ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}), ...(typeof m.usage === 'number' && Number.isInteger(m.usage) && m.usage >= 0 ? { usage: m.usage } : {}), ...(Array.isArray(m.missed) && m.missed.length ? { missed: m.missed.filter((x): x is 'usage' | 'cover' => x === 'usage' || x === 'cover') } : {}), ...(Array.isArray(m.results) ? { results: resultsOf(m.results) } : {}) }),   // #2858, #3326, #3711, #4067
   'version-saved': (m) => (typeof m.title === 'string' && m.title ? { kind: 'version-saved', title: m.title } : null),   // #6419
   'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}) }),   // #1558
   // #3394: the plugin always sends a headline; one that arrives without falls back to the summary's first words.
@@ -887,8 +889,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // #3170. Validated and dropped when unusable, for the `component-progress` reason above: a reading that says nothing
   // usable leaves the strip on the last one.
   'run-progress': (m) => {
-    const run = m.run === 'read' || m.run === 'update' || m.run === 'apply-theme' || m.run === 'capture' || m.run === 'adopt' ? m.run : null;
-    const phase = m.phase === 'check' || m.phase === 'work' || m.phase === 'finish' ? m.phase : null;
+    const run = m.run === 'read' || m.run === 'update' || m.run === 'apply-theme' || m.run === 'capture' || m.run === 'adopt' || m.run === 'specs' ? m.run : null;
+    const phase = m.phase === 'check' || m.phase === 'work' || m.phase === 'finish' || m.phase === 'draw' ? m.phase : null;
     const done = count(m.done);
     const total = count(m.total);
     if (!run || !phase || done === null || total === null || done > total) return null;
@@ -1179,8 +1181,8 @@ const figmaCommit = (): HostCommit => ({
   postUpdateStop() {
     post({ type: 'update-stop' });
   },
-  postUpdateRun(n, on) {
-    post({ type: 'update-run', n, on });
+  postUpdateRun(n, on, about) {
+    post({ type: 'update-run', n, on, ...(about ? { steps: [...about.steps], ...(about.docs ? { docs: true } : {}) } : {}) });
   },
   postAgentStop(id) {
     post({ type: 'agent-stop', id });
