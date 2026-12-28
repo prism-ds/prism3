@@ -616,7 +616,7 @@ section('update — the dry run and the baseline capture reach their handlers, r
   ok(ra.ok === true && up?.mode === 'preview' && Array.isArray(up.sets) && up.sets.length === 0 && (up.missing?.length ?? 0) >= 1,
     `update/all: with a def it checks that set, and reports it missing when the file lacks it (${up?.missing?.length})`);
   const hash = (up as { previewHash?: unknown } | undefined)?.previewHash;
-  ok(typeof hash === 'string' && /^[0-9a-f]{8}$/.test(hash), `update/hash: the check's result carries the previewHash a confirm must echo (${String(hash)})`);
+  ok(typeof hash === 'string' && /^[0-9a-f]{16}$/.test(hash), `update/hash: the check's result carries the previewHash a confirm must echo (${String(hash)})`);
   // #2265 PR 2 — the apply. Without the check's hash it is refused before any handler runs.
   calls.length = 0;
   const ap = await send('update-components', { confirm: true });

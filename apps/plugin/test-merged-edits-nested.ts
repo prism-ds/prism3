@@ -26,7 +26,7 @@ import { ok, SMALL, SMALL_CUR, MED, below, page, screens, chain, place, CHAIN, r
 import { readdirSync, readFileSync } from 'node:fs';
 import { instancesOf } from './src/icon-retire';
 import { moveInstances } from './src/set-combine';
-import { recheckHolds } from '../studio/src/state/update-file';
+import { seenOf } from '../studio/src/state/update-file';
 import { DEPRECATED_MARK } from './src/update-plan';
 import { baselineDiff, baselineOf, faceMark, faceOf, readBaseline, readLeft, recordLeft, snapshotMember, withRenamedMains, type Baseline, type SnapNode } from './src/member-baseline';
 
@@ -527,8 +527,9 @@ const calm = (before: File, was: [string, string], after: File, now: [string, st
 }
 console.log('held back, through the check Studio makes before it writes (#6824)');
 {
-  // Studio checks every set, a person or a refusal holds one back, and Studio checks the rest again before it writes (`recheckHolds`). A set that reads
-  // otherwise there ends the whole run, so nothing that only comes from which sets were asked about may move it.
+  // Studio checks every set, a person or a refusal holds one back, and Studio checks the rest again before it writes (`seenOf`). A set that reads
+  // otherwise there is left, and what counts on it waits, so nothing that only comes from which sets were asked about may move it.
+  const same = (defs: string[], first: any, again: any): boolean => { const was = seenOf(defs, first.sets, again.sets); return again.sets.every((x: any) => was[x.def]?.[0] === x.hash); };
   const AGAIN = 'orientation=horizontal, selection=unselected, expansion=none, state=rest', check = (defs: string[]): Promise<any> => send({ type: 'update-check-request', defs }, ['update-check']);
   const HELD: [string, string, (nav: (n: string) => any) => void, string][] = [
     ['one another waits for, over an edit', 'nav-item', (nav) => red(nav(SMALL)), "isn't part of this update"],
@@ -544,15 +545,15 @@ console.log('held back, through the check Studio makes before it writes (#6824)'
   const wrong: string[] = [];
   for (const [what, back, make, why] of HELD) {
     const { nav, links } = await chain(); make(nav);
-    const first = await check(CHAIN), rest = CHAIN.filter((d) => d !== back), again = await check(rest), refused = again.refused.map((x: any) => x.def);
-    const holds = recheckHolds(rest, first.sets, again.sets, refused), moved = again.sets.filter((x: any) => x.hash !== rowOf(first, x.def)?.hash).map((x: any) => x.def);
-    const res = await send({ type: 'update-sets', defs: rest, previewHash: again.previewHash, handEdits: 'keep' }, ['component-update-result']), line = lineOf(res, 'link');
+    const first = await check(CHAIN), rest = CHAIN.filter((d) => d !== back), again = await check(rest);
+    const holds = same(rest, first, again), moved = again.sets.filter((x: any) => x.hash !== rowOf(first, x.def)?.hash).map((x: any) => x.def);
+    const res = await send({ type: 'update-sets', defs: rest, previewHash: again.previewHash, handEdits: 'keep', seen: seenOf(rest, first.sets, again.sets) }, ['component-update-result']), line = lineOf(res, 'link');
     const waits = links.every((m) => !m.removed) && line.includes('not updated') && line.includes(why);
     const went = [...(back === 'icon' ? [] : ['icon: 1 updated in place']), 'focus-ring: already up to date'].every((x) => res.lines.some((l: string) => l.startsWith(x)));
     if (!holds || !went || !waits) wrong.push(`${what}: ${holds ? 'goes on' : `stops over ${moved.join()}`} [${line}] ${res.headline}`);
   }
   ok(HELD.length === 9 && !wrong.length, `held back/each: with one set held back for each of ${HELD.length} reasons, the rest read as they did, the run goes on, and Link waits where it must (${wrong.join('; ') || 'all'})`);
-  // The other direction: what really changed between the two checks still stops it.
+  // The other direction: what really changed between the two checks still shows.
   const REAL: [string, string[], (nav: (n: string) => any, links: any[]) => void][] = [
     ['the nav item edited', CHAIN, (nav) => red(nav(SMALL))],
     ['the Link in one switched', CHAIN, (nav) => { const l = linkIn(nav(MED)); l.swapComponent(linkSet().children.find((x: any) => x.name === String(l.mainComponent.name).replace('selection=unselected', 'selection=selected'))); }],
@@ -564,8 +565,8 @@ console.log('held back, through the check Studio makes before it writes (#6824)'
   for (const [what, defs, change] of REAL) {
     const { nav, links } = await chain(), first = await check(CHAIN); change(nav, links);
     const again = await check(defs);
-    if (recheckHolds(defs, first.sets, again.sets, again.refused.map((x: any) => x.def))) missed.push(what);
+    if (same(defs, first, again)) missed.push(what);
   }
-  ok(REAL.length === 5 && !missed.length, `held back/real: each of ${REAL.length} real changes between the two checks still stops the run (${missed.join('; ') || 'all'})`);
+  ok(REAL.length === 5 && !missed.length, `held back/real: each of ${REAL.length} real changes between the two checks still reads as one (${missed.join('; ') || 'all'})`);
 }
 done();

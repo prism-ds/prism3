@@ -302,6 +302,12 @@ export type UiToMain =
   | { type: 'update-sets'; defs: string[]; previewHash: string; handEdits: 'keep' | 'overwrite' | 'accept'; input?: BrandInput;
       /** #3421 (Q39 A): a set listed under Kept edits, by def, with the choice made for it there, over `handEdits`. */
       sets?: Record<string, 'keep' | 'overwrite' | 'accept'>;
+      /** #6824: each set as the person's check read it, by def: its `hash`, and the last check's `drawn`. One that isn't so any more waits
+       *  by itself, named, and the rest are written. Absent, any change refuses the whole update. */
+      seen?: Record<string, readonly [string, string]>;
+      /** #6824: the sets that check couldn't update, by def, so they aren't in this run: one that waits for such a set says so, rather
+       *  than to update both together. */
+      blocked?: string[];
       /** #4100: the icons, by node id, ticked to remove once nothing uses them. Absent unless the person ticked it. */
       retire?: string[];
       /** #5556: the sets, by def, ticked to remove their turned-off sizes once nothing uses them. Absent unless ticked. */
@@ -329,7 +335,9 @@ export type UiToMain =
 export type CheckedSet = {
   /** `hash`: the set's own share of the check's hash (`SetPreview.previewHash`), so an update of fewer sets than were
    *  checked can tell the file moved under one of them since. */
-  def: string; hash: string; members: number; update: number; add: number; drop: number; handEdited: number; noBaseline: number;
+  /** `drawn` (#6824): the set's place in the file and what is due around it. The write compares it with the last check's alone, since a
+   *  run's own earlier steps can move it. */
+  def: string; hash: string; drawn: string; members: number; update: number; add: number; drop: number; handEdited: number; noBaseline: number;
   /** #6631 — which hand edits those are (`editsPrintOf`), so a choice made over them is told from one made over others. */
   edits: string;
   blocked: boolean; upToDate: boolean;

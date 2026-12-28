@@ -78,7 +78,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
 import { displayNameOf, groupsOf, toggleSets } from '../studio/src/state/component-groups';
-import { badgeCount, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, panelSetsOf, panelsFirstOf, queuedOf, recheckHolds, runOrderOf, stepsOf, updateDefsOf, type FileSets } from '../studio/src/state/update-file';
+import { badgeCount, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, panelSetsOf, panelsFirstOf, queuedOf, seenOf, runOrderOf, stepsOf, updateDefsOf, type FileSets } from '../studio/src/state/update-file';
 import { panelFamily, readPanelTag, type PNode } from './src/doc-panel';
 import { catalogWith, writtenBy } from './run-builds';
 import { leafForDef } from './src/file-taxonomy';
@@ -344,9 +344,10 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
     `#4900 panels-only: each waiting panel's specimen is its own set: Tag's shows Tag, not the swap's Badge default (${shown})`);
   // The update step: checked again (the sets step moved the file), held against what was reviewed, then applied.
   const again = await send({ type: 'update-check-request', defs: updatable }, ['update-check']);
-  ok(!!again && recheckHolds(updatable, answered?.sets ?? [], again.sets ?? []),
+  const seen = seenOf(updatable, answered?.sets ?? [], again?.sets ?? []);
+  ok(!!again && updatable.length > 0 && updatable.every((d) => seen[d]?.[0] === again.sets.find((c: any) => c.def === d)?.hash),
     `#4809 panels-only: the update's check again reads Link and Focus Ring as reviewed (${JSON.stringify((again?.sets ?? []).map((c: any) => [c.def, c.hash, (answered?.sets ?? []).find((x: any) => x.def === c.def)?.hash]))})`);
-  const u = await send({ type: 'update-sets', defs: updatable, previewHash: again?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+  const u = await send({ type: 'update-sets', defs: updatable, previewHash: again?.previewHash, handEdits: 'keep', seen }, ['component-update-result']);
   const lines: string[] = Array.isArray(u?.lines) ? u.lines : [];
   ok(u?.type === 'component-update-result' && u.ok === true && !lines.some((l) => l.startsWith('No usage sheets drawn')),
     `#4809 panels-only: the update draws the panels, with no "No usage sheets drawn" line (${said(u)} ${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);

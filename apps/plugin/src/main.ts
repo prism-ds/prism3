@@ -133,6 +133,7 @@ import type { ActionSink, AgentActions } from './agent-dispatch';
 import { AGENT_COMMANDS, failedResult } from './agent-protocol';
 import { dropFor as dropViewsFor, dropViews, keepView, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } from './member-views';
 import { breakingOf, type CheckProgress } from './update-plan';
+import { WHY, type Reason } from './update-reasons';
 import { isRetired, retireNames } from './icon-retire';
 import { sizesLeftOut, sizesOfferOf } from './size-removal';
 import { locateSets, previewUpdate, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf, recordLateLinks, hasScriptMode, notPrism3s, WAITS_FOR_THEME } from './update-plan';
@@ -2826,7 +2827,7 @@ const seatSet = async (setId: string, defId: string): Promise<void> => {
 /** #4237: the brand's levers are worked out once for the run (`materializerFor`), not once a def, and the thread is
  *  handed back once about `PACE_MS` of projection has run (#3170's cadence), where every set's projection was one turn:
  *  the Update check and apply held the thread 470–620 ms on a full library before their first page read. */
-const updateTargets = async (defId: string | readonly string[] | undefined, input?: BrandInput, tick: () => Promise<void> = handBack()): Promise<{ targets: UpdateTarget[]; unknown: string | null; refused: { def: string; reason: string }[]; panels: OutputChoice; badBrand?: BuildBrand['refused'] }> => {
+const updateTargets = async (defId: string | readonly string[] | undefined, input?: BrandInput, tick: () => Promise<void> = handBack()): Promise<{ targets: UpdateTarget[]; unknown: string | null; refused: { def: string; reason: Reason }[]; panels: OutputChoice; badBrand?: BuildBrand['refused'] }> => {
   const { input: brandInput, refused: badBrand } = brandToBuild(input);
   if (badBrand) return { targets: [], unknown: null, refused: [], panels: NONE_KEPT, badBrand };
   // #2909: the panel's Update file names a list, the sets its checklist ticked, in catalog order.
@@ -2836,7 +2837,7 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
   const unknownId = ids?.find((id) => !cat.find(id));
   if (unknownId !== undefined) return { targets: [], unknown: unknownId, refused: [], panels: NONE_KEPT };
   const targets: UpdateTarget[] = [];
-  const refused: { def: string; reason: string }[] = [];
+  const refused: { def: string; reason: Reason }[] = [];
   // #2909, #4809: a set's usage panel rides its update only while usage panels are added in this file.
   // #5411: and each one already drawn outside Chosen, by the read's census taken again, so one deleted since stays
   // gone, and a panel whose set is gone counts for none.
@@ -2857,7 +2858,7 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
       // #5556: read against its component's own sizes for a right-to-left set (#5510).
       const sizes = await sizesLeftOut(componentDefs.find((x) => x.id === sourceIdOf(d.id))!, sizing, plans, tick);
       targets.push({ def: d.id, plans: cat.whole(d, plans), ...(script ? { scriptMode: script } : {}), ...(sizes ? { sizes } : {}), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(leadsPanel(d.id) && keeps(panels, d.id) ? { doc: { def: d, names: defName, rtl: hasRtl(cat) } } : {}) });
-    } catch (e) { refused.push({ def: d.id, reason: `the engine could not plan it (${failureDetail(e)})` }); }
+    } catch (e) { refused.push({ def: d.id, reason: WHY.noPlan(failureDetail(e)) }); }
     if (Array.isArray(log)) log.push({ stage: 'target', ms: 0, def: d.id });
   }
   return { targets, unknown: null, refused, panels };
@@ -4429,7 +4430,7 @@ onUiMessage((msg: UiToMain) => {
       // agent's confirmed `update-components` is: the same action.
       // #3421 (Q39 A): a Kept edits set's own choice rides `sets` (`UpdateChoices.sets`), over the one for every set.
       void ACTIONS.updateComponents(msg.defs, msg.previewHash, { handEdits: msg.handEdits, ...(keptChoices(msg.sets) ? { sets: keptChoices(msg.sets) } : {}),
-        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(Array.isArray(msg.dropSizes) ? { dropSizes: msg.dropSizes.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}) }, msg.input, uiSink);
+        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(Array.isArray(msg.dropSizes) ? { dropSizes: msg.dropSizes.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}), ...(msg.seen ? { seen: msg.seen } : {}), ...(msg.blocked ? { blocked: msg.blocked } : {}) }, msg.input, uiSink);
       return;
     case 'update-run':
       // #6722: one press of Update file, from its start to its end, is one undo step.

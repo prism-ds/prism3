@@ -48,7 +48,7 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { UPDATE_COPY, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, templateAlsoOf, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
+import { UPDATE_COPY, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, seenOf, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, templateAlsoOf, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
 import { DOCS_ROW_COPY, bySheet, docsDue, docsLines, sheetsBy, type DocsLast } from './state/docs-page';
 import type { DocsOutput, DocsState } from '../../plugin/src/messages';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
@@ -2460,8 +2460,6 @@ let updateReviewed: readonly CheckedSetView[] = [];
 let updatePhase: 'recheck' | 'apply' | null = null;
 /** #6631: the hand-edit choices the last run dropped, made over other edits than its check again read. */
 let updateDropped: ReadonlyMap<string, DroppedChoice> = new Map();
-/** The update of fewer sets than were checked, checked again: each set must hash as the person reviewed it. */
-const UPDATE_MOVED = 'A set changed in the file since the check. Open Update file again to see what changes now.';
 /** #3308 (Q3308.4 A): the `cover` step is the in-place update over no sets. Its check and its apply read and write only
  *  what the file owes beyond its sets, the cover and About this library first; the apply's finish draws both. */
 const COVER_UPDATE: NonNullable<UpdateRun['update']> = { defs: [], previewHash: '', handEdits: 'keep' };
@@ -2473,9 +2471,10 @@ const inPlaceOf = (step: StepKey | null): NonNullable<UpdateRun['update']> | nul
 const panelBrand = (theme: boolean): BrandInput | undefined => brandFor(theme, posted());
 /** Whether the run out (or the one that just ended, `steps`) writes the theme. */
 const runTheme = (steps: readonly StepKey[] | undefined): boolean => !!steps?.includes('theme');
-const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string): void => {
+/** `now`: the last check of the sets it updates, where that isn't the one the person reviewed. */
+const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string, now = updateReviewed): void => {
   updatePhase = 'apply';
-  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover, u.dropSizes);
+  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover, u.dropSizes, seenOf(u.defs, updateReviewed, now), updateReviewed.filter((c) => c.blocked && !u.defs.includes(c.def)).map((c) => c.def));
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */
@@ -2578,15 +2577,14 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
     const u = inPlaceOf(step)!;
     // #6014: Stop pressed while the sets were checked again. The host's own words for a Stop before the first write.
     if (updateRun!.stopping) { updatePhase = null; endStep(false, '⚠ stopped before writing: nothing updated'); return; }
-    // #3421: a set reviewed as blocked only by Theme's variables and styles reads otherwise now that Theme wrote them.
     // #6758: one it can't read any more is sent with the rest, and the update leaves it, named with why.
     const unread = (m.refused ?? []).map((x) => x.def);
-    const same = !m.error && recheckHolds(u.defs, updateReviewed, m.sets, unread);
-    if (!same) { updatePhase = null; endStep(false, m.error ? UPDATE_COPY.checkError(m.error, leftOutOf(updateRun!, setName), true) : UPDATE_MOVED); return; }
+    if (m.error) { updatePhase = null; endStep(false, UPDATE_COPY.checkError(m.error, leftOutOf(updateRun!, setName), true)); return; }
     // #6631: a set Theme unblocked can have been edited meanwhile, and no choice is sent over edits it wasn't made for.
     const held = choicesHeld(Object.fromEntries(Object.entries(u.sets ?? {}).filter(([id]) => !unread.includes(id))), updateReviewed, m.sets);
     if (step === 'update') updateDropped = held.dropped;
-    postUpdate({ ...u, sets: held.sets }, m.previewHash);
+    // #6824: one changed since the person's check is the plugin's to leave, by name, and the rest go on.
+    postUpdate({ ...u, sets: held.sets }, m.previewHash, m.sets);
     return;
   }
   // #3711 (Q-UF3 A): an update that wrote every set, some left to check, did all it was asked: the run goes on (`warn`),

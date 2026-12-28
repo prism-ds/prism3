@@ -15,6 +15,7 @@
 import { DOC_PANEL_KEY, DOC_PANEL_NS, findDocBlock, panelUnedited, UNPRINTED, type PanelApi, type PNode } from './doc-panel';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, tagIsOwn } from './spec-tag';
 import { failureDetail } from './host-detail';
+import { WHY, type Reason } from './update-reasons';
 
 type Root = Pick<PanelApi, 'root'>;
 
@@ -68,12 +69,12 @@ const named = (n: PNode, tag: { id?: string }): string => {
  *  was edited, so any edited one that still has them holds List item, one kept aside or duplicated too. A banner on a panel is
  *  read itself, since Prism3 types nothing on it. One that can't be read holds the set too, on a line of its own with the reason,
  *  and the rest are still read (#6758). DRAFT wording. */
-export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: () => Promise<void>): Promise<string[]> => {
+export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: () => Promise<void>): Promise<Reason[]> => {
   const own = new Map(((set as PNode).children ?? []).flatMap((m) => { const t = ownText(m, GOES[def]); return t ? [[String(m.id), t] as const] : []; }));
   if (!own.size) return [];
-  const sets: string[] = [], panels: string[] = [], unread: string[] = [];
+  const sets: string[] = [], panels: string[] = [], unread: Reason[] = [];
   const edited = async (name: () => string, read: () => Promise<boolean>): Promise<boolean> => {
-    try { return await read(); } catch (e) { unread.push(`It waits for ${name()}, because Prism3 couldn't read it (${failureDetail(e)})`); return false; }
+    try { return await read(); } catch (e) { unread.push(WHY.unreadIn(name(), failureDetail(e))); return false; }
   };
   const look = async (n: PNode, ns: string, key: string, read: (tag: Tag) => Promise<boolean>): Promise<void> => {
     let tag: Tag | null = null;
@@ -84,7 +85,7 @@ export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: 
       await look(n, ns, key, () => itemEdited(n, own));
       await breathe?.();
     }
-    return [...unread, ...(panels.length ? [`It waits, because it would lose text edited by hand on the banners in ${some(panels)}. Reset that text, then run Update file again`] : [])];
+    return [...unread, ...(panels.length ? [WHY.losesBanners(some(panels))] : [])];
   }
   const list = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).filter((s) => s.name === 'list');
   for (const s of [...list, findDocBlock(api)]) for (const m of s?.children ?? []) if (await edited(() => `${s!.name}: ${m.name}`, () => itemEdited(m, own))) sets.push(`${s!.name}: ${m.name}`);
@@ -96,7 +97,7 @@ export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: 
   }
   return [
     ...unread,
-    ...(sets.length ? [`It waits, because it would lose text edited by hand on the items in ${some(sets)}. Reset that text, then run Update file again`] : []),
-    ...(panels.length ? [`It waits, because it would lose lines on ${panels.length === 1 ? 'a sheet' : 'sheets'} edited by hand: ${some(panels)}. Copy the words you need, delete ${panels.length === 1 ? 'that sheet' : 'those sheets'}, then run Update file again`] : []),
+    ...(sets.length ? [WHY.losesItems(some(sets))] : []),
+    ...(panels.length ? [WHY.losesLines(panels.length, some(panels))] : []),
   ];
 };

@@ -14,7 +14,7 @@
  * THE RUN is Update file's, from its own rules (`apps/studio/src/state/update-file.ts`): the due read ticks both, the
  * scoped check reads both as blocked by variables the file lacks, the update step takes them (`updateDefsOf`), the
  * Theme step writes the variables (modelled: the shim's variable names are a live set, `liveVars`; what Apply Theme
- * writes is `test-readback-parity.ts`'s subject), the step checks again (`recheckFirst`, `recheckHolds`), the apply
+ * writes is `test-readback-parity.ts`'s subject), the step checks again (`recheckFirst`, `seenOf`), the apply
  * runs with the check's hash, and the ledger is recorded as `main.ts` records it (`ledgerAfter`). Then the check.
  *
  * INDEPENDENCE (docs/34): what is held is read off the shim's own nodes and the ledger as `dueOf` reads it. The
@@ -50,7 +50,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import type { BrandInput } from '@prism3/engine';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
 import { displayNameOf } from '../studio/src/state/component-groups';
-import { blockedDueOf, checkScopeOf, defaultTicks, type LiveDue, dueSetsOf, keptChoicesOf, keptSetsOf, recheckFirst, recheckHolds, stepsOf, updateDefsOf, UPDATE_COPY, type FileSets } from '../studio/src/state/update-file';
+import { blockedDueOf, checkScopeOf, defaultTicks, type LiveDue, dueSetsOf, keptChoicesOf, keptSetsOf, recheckFirst, seenOf, stepsOf, updateDefsOf, UPDATE_COPY, type FileSets } from '../studio/src/state/update-file';
 import { leafForDef } from './src/file-taxonomy';
 
 let failed = 0;
@@ -158,9 +158,9 @@ ok(defs.length === 2 && steps.join(',') === 'theme,update',
 const ROW_NEST = 'Can’t update yet — it needs Icon, which this file doesn’t have. Add Icon on Components first.';
 const ROW_NEST_NO_THEME = 'Can’t update yet — it needs Icon, which this file doesn’t have. Add Icon on Components first. 1 more reason.';
 const nameOf = (id: string): string => displayNameOf(catalog, id);
-// Its other reasons are all variables Theme writes, so with Theme ticked none is counted. Its first is a shape Studio's
-// copy does not know, so it reads the one fixed line (#3721, D3721.1 b).
-const ROW_DRY = 'Can’t update yet — the check gave a reason Studio doesn’t recognize. Report it with Report a problem.';
+// Its other reasons are all variables Theme writes, so with Theme ticked none is counted. Its first is a fault of
+// Prism3's own, which no person can put right (#6824).
+const ROW_DRY = 'Can’t update yet — Prism3 couldn’t plan its update. The fault is Prism3’s, not your file’s. Report it with Report a problem.';
 const ROW_AFTER_THEME = 'Updated after Theme — Theme writes the variables and styles it binds first';
 {
   const lacking = { ...host, root: { ...host.root, findAllWithCriteria: (c: { types: string[] }) => host.root.findAllWithCriteria(c).filter((n) => String((n as { name?: unknown }).name) !== 'icon/close') } } as unknown as ApplyHost;
@@ -193,8 +193,9 @@ if (steps.includes('update')) {
   ok(recheckFirst(defs, scope, { sets: seen }), 'order/checked again: the update step checks its sets again after Theme');
   const check1 = await previewUpdate(host, targetsOf(defs));
   const now1 = check1.sets.map((p, i) => checkedSetOf(p, defs[i]));
-  ok(recheckHolds(defs, seen, now1) && now1.every((c) => !c.blocked), `order/unblocked: after Theme each set reads unblocked, and the run goes on (${JSON.stringify(now1.map((c) => [c.def, c.blocked]))})`);
-  applied = await applyUpdate(host, api, targetsOf(defs), previewHashOf(check1), { choices: { handEdits: ticks.handEdits, sets: keptChoicesOf(ticks, defs) } });
+  const held = seenOf(defs, seen, now1);
+  ok(now1.every((c) => held[c.def]?.[0] === c.hash) && now1.every((c) => !c.blocked), `order/unblocked: after Theme each set reads unblocked, and the run goes on (${JSON.stringify(now1.map((c) => [c.def, c.blocked]))})`);
+  applied = await applyUpdate(host, api, targetsOf(defs), previewHashOf(check1), { choices: { handEdits: ticks.handEdits, sets: keptChoicesOf(ticks, defs), seen: held } });
   recordSets(root, ledgerAfter(applied.outcomes, (id) => { const e = now(id); return e ? { ...e, print: printOf(plansNow.get(id as typeof IDS[number])!) } : null; }));
 }
 const verdict = applied ? applyVerdict(applied) : null;
