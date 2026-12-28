@@ -31074,7 +31074,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     await closeIt();
     await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, id: 'added' } });
     await setHost((h) => { h.due = { button: { state: 'current' } }; h.queued = ['badge', 'tag']; h.theme = true; });
-    await page.evaluate(() => { window.__built = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'build-components') window.__built.push(m.def); if (m?.type === 'add-queue' && m.ids) window.__h.post({ type: 'add-queue', queued: [...window.__h.queued] }); }); });
+    await page.evaluate(() => { window.__built = []; window.__answered = 0; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'build-components') window.__built.push(m.def); if (m?.type === 'add-queue' && m.ids) { window.__h.post({ type: 'add-queue', queued: [...window.__h.queued] }); window.__answered++; } }); });
     await openIt();
     await click('[data-p3="update-master"]'); await pRest(page);
     if ((await pRead(page)).on.length) { await click('[data-p3="update-master"]'); await pRest(page); }
@@ -31087,6 +31087,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     await themeApplied();
     await page.waitForFunction(() => window.__built.includes('badge'), null, WAIT);
     await setHost((h) => { h.queued = ['tag']; h.post({ type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 's', lines: ['built'] }); });
+    // The run's last queue write is answered, and the answer drawn, with the drawer still closed.
+    await page.waitForFunction(() => window.__answered > 0, null, WAIT);
+    await settle(page);
     await settle(page);
     await setHost((h) => { h.due.badge = { state: 'due', reason: 'definition' }; });
     // The run's receipt is what the drawer opens on.
