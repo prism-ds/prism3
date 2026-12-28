@@ -85,7 +85,7 @@ import { coverDue, coverIsWork, coverLine, drawCover, editedCover, holdsCover, t
 import { readFacts, targetOf, type FactsHost } from './component-facts';
 import { coordinate } from './component-facts-model';
 import { varsById } from './drawn';
-import { readRecords } from './component-records';
+import { definitionOf, readRecords } from './component-records';
 import { SheetStopped, drawSheet, writtenFor, type SheetApi } from './component-sheet';
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelBehind, SPEC_PANEL_PRINT, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
@@ -3117,6 +3117,24 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'due', outer
   }
 };
 
+/**
+ * THE SAME COMPONENT IN THE OTHER DIRECTION, in this file (#5510): `rtl/text-field` for `text-field`, and back. Only one Prism3 built
+ * counts. Its own page first, where Prism3 puts it. `every`: then the others, for one somebody has moved.
+ */
+const otherWay = async (target: unknown, every: boolean): Promise<unknown> => {
+  type Found = { type: string; name: string; parent?: unknown };
+  const t = target as Found, id = (n: Found): string => { const at = setNameOf(n.name); return currentDefId(sourceIdOf(at)) + n.name.slice(at.length); }, want = id(t), turned = isRtlName(t.name);
+  const is = (n: Found): boolean => n.type === t.type && isRtlName(n.name) !== turned && id(n) === want && prism3Built(n as never);
+  let page: Found | undefined = t;
+  while (page && page.type !== 'PAGE') page = page.parent as Found | undefined;
+  const find = (at: unknown): unknown => (at as { findAllWithCriteria(c: { types: string[] }): Found[] }).findAllWithCriteria({ types: [t.type] }).find(is) ?? null;
+  if (page) await (page as { loadAsync?(): Promise<void> }).loadAsync?.();
+  const here = page ? find(page) : null;
+  if (here || !every) return here;
+  await loadPagesYielding();
+  return find(figma.root);
+};
+
 /** #4365 PR 3: the plans the panel owes, by the read each answers. */
 const sheetPlans = new Map<number, (m: Extract<UiToMain, { type: 'sheet-plan' }>) => void>();
 let sheetReads = 0;
@@ -3143,28 +3161,40 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     if (picked.length !== 1) return no(picked.length ? 'Select one component, then draw its sheet.' : 'Select a component, or a copy of one, then draw its sheet.');
     const target = await targetOf(picked[0]);
     if (typeof target === 'string') return no(`${target}.`);
-    const pause = handBack(), facts = await readFacts(target.target, figma as unknown as FactsHost, { from: target.from, pause });
+    const pause = handBack();
+    // A right-to-left set is on its component's own sheet (#5510, Q-RC17 A), where the file has that component.
+    const picksTurned = isRtlName(String((target.target as { name?: unknown }).name)), own = picksTurned ? await otherWay(target.target, true) : null;
+    if (own) { target.target = own; target.from = undefined; }
+    const facts = await readFacts(target.target, figma as unknown as FactsHost, { from: target.from, pause });
     if (!facts.members.length) return no('Figma gives no variants for this component.');
     let brand: BrandInput | null | undefined;
     try { brand = restoreInput(figma.root); } catch { brand = undefined; }
-    const sets = brand === undefined ? null : setsFor(brand);
-    const records = await readRecords(target.target, (id) => sets?.project(sets.find(id)!) ?? null, { pause, vars: await varsById(figma) });
+    // A right-to-left set read by itself has its plans whether or not the brand still lists it.
+    const alone = picksTurned && !own ? sourceIdOf(setNameOf(facts.name)) : '', add = brand && alone in RTL_CHOICES && !brand.rtlComponents?.includes(alone) ? { ...brand, rtlComponents: [...brand.rtlComponents ?? [], alone] } as BrandInput : brand;
+    const sets = add === undefined ? null : setsFor(add);
+    // Only a brand with a right-to-left script has the section, and any other file isn't searched. A component off the list of those a
+    // brand can have has a set beside it or none, so no other page is loaded to look for one.
+    const def = facts.remote || !Object.keys(brand?.typography?.scripts ?? {}).length ? null : definitionOf(target.target);
+    const turned = def && !isRtlName(def) ? await otherWay(target.target, def in RTL_CHOICES) as ComponentSetNode | null : null;
+    const records = await readRecords(target.target, (id) => { const d = sets?.find(id); return d ? sets!.project(d) : null; }, { pause, vars: await varsById(figma) });
     const written = await writtenFor(page as never, { id: facts.id, name: facts.name, ...(facts.key ? { key: facts.key } : {}) });
     const id = ++sheetReads;
     const answer = await new Promise<Extract<UiToMain, { type: 'sheet-plan' }> | null>((resolve) => {
       sheetPlans.set(id, resolve);
       setTimeout(() => resolve(null), SHEET_PLAN_MS);
-      postToUi({ type: 'sheet-facts', id, facts, records, written, ...(readDocSettings(figma.root).sheetLeaveOut ? { leaveOut: true } : {}), ...(brand === undefined ? {} : { brand }) });
+      postToUi({ type: 'sheet-facts', id, facts, records, written, ...(readDocSettings(figma.root).sheetLeaveOut ? { leaveOut: true } : {}), ...(brand === undefined ? {} : { brand }), ...(turned?.type === 'COMPONENT_SET' ? { turned: { name: turned.name, members: turned.children.map((c) => c.name) } } : {}) });
     });
     sheetPlans.delete(id);
     if (!answer?.plan) return no('The panel could not lay the sheet out.');
     await saveVersion(figma, { run: 'specs', sets: [{ set: facts.name, name: facts.name }] });
     const parts = fileComponentsPageFor(figma as unknown as Parameters<typeof fileComponentsPageFor>[0]);
     await (parts.page as { loadAsync?(): Promise<void> }).loadAsync?.();
+    const script = turned && (await figma.variables.getLocalVariableCollectionsAsync()).find((c) => c.name === SCRIPT_COLLECTION), modeId = script && turned.explicitVariableModes[script.id];
     const want = target.target as { type: string; children?: readonly SceneNode[] }, same = (a: Record<string, string>, b: Record<string, string>): boolean => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => b[k] === v);
     const o = await drawSheet(figma as unknown as SheetApi, page as never, parts.page as never, answer.plan, {
       member: (name) => (want.type === 'COMPONENT' ? want : want.children?.find((c) => same(coordinate(c.name), coordinate(name)))) as never,
       variable: async (v) => (await figma.variables.getVariableByIdAsync(v)) as never, pause, left: () => { left = true; },
+      ...(turned ? { turned: { member: (name: string) => turned.children.find((c) => c.name === name) as never, ...(script && modeId ? { pin: { collection: script, modeId } } : {}) } } : {}),
     });
     // Somebody may have moved the sheet to another page, or gone to one: then Figma may refuse this, and the sheet is drawn all the same.
     if (o.sheet) try { page.selection = [o.sheet as unknown as SceneNode]; figma.viewport.scrollAndZoomIntoView([o.sheet as unknown as SceneNode]); } catch { /* it stands, and the result says so */ }
@@ -3178,7 +3208,7 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
       ...(bare ? ['This file holds no Prism3 brand, so the sheet is in plain colors and type.'] : []),
       ...(lacks.length ? [`Drawn without ${lacks.slice(0, 3).join(', ')}${lacks.length > 3 ? ` and ${lacks.length - 3} more` : ''}.`] : []),
     ];
-    const said = o.replaced > 1 ? `Replaced ${o.replaced} sheets for the selected component with one.` : o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', carried = o.written ? [`${o.written} section${o.written === 1 ? '' : 's'} somebody wrote ${o.written === 1 ? 'is' : 'are'} on it as written.`] : [], headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
+    const said = o.replaced > 1 ? `Replaced ${o.replaced} sheets for the selected component with one.` : o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', carried = [...(own ? ['It covers both directions.'] : []), ...(o.written ? [`${o.written} section${o.written === 1 ? '' : 's'} somebody wrote ${o.written === 1 ? 'is' : 'are'} on it as written.`] : [])], headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
     postVerdict({ type: 'component-update-result', ok: !items.length, completed: true, headline, summary: [said, ...carried, ...items].join(' '), lines: [said, ...carried, ...items], causes: items.length ? [{ ...runCause(headline, ''), reasons: items }] : [] }, sink);
   } catch (e) {
     if (e instanceof SheetStopped) return e.how === 'deleted' ? no(gone) : notWhole();

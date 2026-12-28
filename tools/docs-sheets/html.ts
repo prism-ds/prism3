@@ -49,6 +49,8 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
         `letter-spacing:${ls?.unit === 'PERCENT' ? `${ls.value / 100}em` : `${ls?.value ?? 0}px`}`, `color:${color(n, shown(n.fills)[0])}`, grows || stretch ? (wraps ? 'white-space:pre-wrap' : '') : wraps ? `white-space:pre-wrap;width:${n.width}px` : 'white-space:pre', ...(n.characters === '' ? ['min-height:1lh'] : []), ...(n.textAlignHorizontal === 'RIGHT' ? ['text-align:right'] : []));
       return `<div${id(n)} style="${esc(s.join(';'))}">${esc(n.characters)}</div>`;
     }
+    // A glyph: its paths, on the artboard they were drawn on (`both-ways.ts`).
+    if (n._own._art) return `<svg style="${esc([...s, `width:${n.width}px`, `height:${n.height}px`].join(';'))}" viewBox="0 0 ${n._own._art.join(' ')}">${(n.children as Any[]).map((v) => `<path d="${esc(v.vectorPaths.map((p: Any) => p.data).join(' '))}" fill="${color(v, shown(v.fills)[0])}" opacity="${v.opacity ?? 1}"/>`).join('')}</svg>`;
     const bound = (k: string): Any => (n.boundVariables?.[k] ? valueAt(n, n.boundVariables[k].id) : undefined);
     const fills = shown(n.fills), layer = (p: Any): string => {
       if (!p.gradientStops) return `linear-gradient(${color(n, p)},${color(n, p)})`;
