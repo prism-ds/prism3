@@ -153,7 +153,7 @@ const shapes = (sheet: Any, title: string): { caption: string; shape: Any }[] =>
   // make room beside it: none moves down.
   const f = harbor();
   await run(f, { tables: ['Text', 'Background'] });
-  const where = (): Record<string, [number, number]> => Object.fromEntries(f.sem.children.map((n: Any): [string, [number, number]] => [n.name.replace('Style guide — ', ''), [n.x, n.y]]).sort((a: [string, unknown], b: [string, unknown]) => a[0].localeCompare(b[0])));
+  const where = (): Record<string, [number, number]> => Object.fromEntries(f.sem.children.map((n: Any): [string, [number, number]] => [n.name.replace('Style guide — ', ''), [n.x, n.y]]).sort((a: [string, unknown], b: [string, unknown]) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)));
   // Heights as Figma would lay them out; this host has no layout.
   for (const n of f.sem.children) n.resize(n.width, 3000);
   eq(where(), { Color: [760, 0], 'How to read these': [0, 0] }, '3: an older file holds the card and its sheets');
