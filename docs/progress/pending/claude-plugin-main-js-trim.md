@@ -1,7 +1,0 @@
-## (2026-12-22) — The plugin's main thread stops bundling brand-setting help text, 26 KB (#5710)
-
-**What changed.** `packages/engine/levers.ts` holds every brand setting's label, tip, help text, range and default. The iframe draws them; the main thread reads only an option's label, for the notices Apply gives when Field style, Search field style or Tag style changes. `apps/plugin/slim-lever-manifest.mjs`, an esbuild step on the main bundle only, keeps each lever's `key` and `options`. `release/main.js` goes from 2,496,096 to 2,469,829 B, 40,171 B under its 2,510,000 B ceiling, which doesn't move.
-
-**How it was shown to lose nothing.** Parsed, each of the three `main.js` files equals its base with those fields deleted from that one list, and both UI files are the same apart from the build stamp. `test-lever-manifest-slim.ts` compares the three notices for every pair of settings and fails, by name, on a new main-thread reader of the manifest. `lint-bundle-prose.ts` arm D reads the built files.
-
-**Tried and dropped, and the trap in it.** Prop descriptions are 110 KB of the same bundle and nothing there draws them. Removing them left every Figma description, usage panel, spec panel and member stamp identical, but changed the as-built ledger's entry for every set: `entryFor` hashes the whole definition. At an unchanged engine version a different hash reads as due, so Update file would have listed every set in an existing file. Any trim of a definition field has this problem unless it ships with an engine version bump. The options are on #5710.

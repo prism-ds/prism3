@@ -1,4 +1,0 @@
----
-engine: minor
----
-Nine more component definitions carry a content model (#5072, batch 2, the stacked rows and the lists that hold them): Checkbox row, Radio row, Switch row, List item, Checkbox group, Radio group, List, Menu group and Menu. Each says what its content props hold and what happens when the content does not fit. Every text wraps. The row labels and the list item text can hold a link, so they are the first to use the `richText` kind. A menu's items scroll; the other lists state no overflow. A length budget is set only where the definition's own prose states one: a list item (1 sentence) and a menu group's heading (2 words). The model ships in `components.ai.json`, the component-defs export and each component's "What it holds" table, and the definitions still to model fall from 34 to 25. The component contract, the token contract and the executor are unchanged.

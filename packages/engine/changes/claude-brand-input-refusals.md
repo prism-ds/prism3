@@ -1,4 +1,0 @@
----
-engine: minor
----
-**A brand input the engine can't use is refused by name (#4031, #4032, #4095, #4538, #4542, #4543, #5537).** These used to build something else without saying so. A `surfaces` tier that isn't white, black, a step or (on the inverse band) a palette and step now fails the schema, as do a breakpoint override on a name that isn't a breakpoint, a blank font name and a minimum viewport of 0 or below in the build. An override on a breakpoint the brand doesn't have still builds, and the decisions log says it isn't used. A standard design.md with a line such as `--- note ---` in its front matter is refused by line, where every group after that line was dropped, and an empty type style is refused by name. Adding a brand no longer names `typography.weights` as dropped when the two brands ship the same roles in another order. No token name or value moves for a brand that was read as written.

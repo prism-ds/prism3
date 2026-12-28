@@ -2557,7 +2557,7 @@ const checkSets = async (defs: readonly string[], input?: BrandInput, seq?: numb
     }));
     postToUi({ type: 'update-check', ...of, ...check });
   } catch (e) {
-    postToUi({ type: 'update-check', ...of, previewHash: '', missing: [], refused: [], sets: [], error: (e as Error)?.message ?? String(e) });
+    postToUi({ type: 'update-check', ...of, previewHash: '', missing: [], refused: [], sets: [], error: failureDetail(e) });   // #6758: a run's second check ends in Activity, so in the form a report cuts
   }
 };
 /** #5622: the hashes the checks have given since the plugin opened, so a confirm's refusal says "the file changed" only of

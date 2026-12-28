@@ -1,5 +1,0 @@
-## (2026-12-19) — Studio: after "Unpair icons from text", all 31 icon rows edit (#2588)
-
-**What changed.** `lockedTo` no longer keeps a fixed set of 19 icon rows locked once icons are unpaired. Paired stays the default and locks every row to its text twin, as before. Unpaired, a row edits unless nothing else is wrong with it, and a row that holds its own override still shows it with Return to Auto in either state.
-
-**Why / what a diff cannot show.** Owner decisions Q271.1 A (2026-10-13) and Q5 A on #5052 (2026-12-19): ship alone, not paired with #1966. The check the issue asked for held: the engine keeps an explicit icon override over the text it would carry (`withIconTwins`, #2020) for all 31 rows in Light and Dark, so no engine change was owed. The carry itself is unchanged, so an unpaired row with no override of its own can still move when its text moves; `test-fills-input.ts` §6b now holds that the engine carries exactly those 19, and the new arms hold that each row is editable and that its write wins. The smoke suite's lock arms moved with it.

@@ -47,7 +47,7 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, templateAlsoOf, themeDueOf, type RunNow, type StepKey, type DroppedChoice, type UpdateRun } from './state/update-file';
+import { UPDATE_COPY, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, templateAlsoOf, themeDueOf, type RunNow, type StepKey, type DroppedChoice, type UpdateRun } from './state/update-file';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
 import type { BarActions, BarView, ExportRow, ExportView } from './shell/bar';
 import { errorStrip, type ErrorStrip } from './shell/notices';
@@ -2485,10 +2485,12 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
     // #6014: Stop pressed while the sets were checked again. The host's own words for a Stop before the first write.
     if (updateRun!.stopping) { updatePhase = null; endStep(false, '⚠ stopped before writing: nothing updated'); return; }
     // #3421: a set reviewed as blocked only by Theme's variables and styles reads otherwise now that Theme wrote them.
-    const same = !m.error && recheckHolds(u.defs, updateReviewed, m.sets);
-    if (!same) { updatePhase = null; endStep(false, m.error ?? UPDATE_MOVED); return; }
+    // #6758: one it can't read any more is sent with the rest, and the update leaves it, named with why.
+    const unread = (m.refused ?? []).map((x) => x.def);
+    const same = !m.error && recheckHolds(u.defs, updateReviewed, m.sets, unread);
+    if (!same) { updatePhase = null; endStep(false, m.error ? UPDATE_COPY.checkError(m.error, leftOutOf(updateRun!, setName), true) : UPDATE_MOVED); return; }
     // #6631: a set Theme unblocked can have been edited meanwhile, and no choice is sent over edits it wasn't made for.
-    const held = choicesHeld(u.sets, updateReviewed, m.sets);
+    const held = choicesHeld(Object.fromEntries(Object.entries(u.sets ?? {}).filter(([id]) => !unread.includes(id))), updateReviewed, m.sets);
     if (step === 'update') updateDropped = held.dropped;
     postUpdate({ ...u, sets: held.sets }, m.previewHash);
     return;

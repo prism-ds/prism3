@@ -1,4 +1,0 @@
----
-engine: minor
----
-A file with a second brand binds its shadows through the `brand` collection (#5278, docs/47 §3 step 5). Each layer of every effect style in `shadow/*` and `shadow-dark/*` binds its color and blur to two hidden, unscoped twins, `brand/<light|dark>/shadow/<step>/<layer>/{color,blur}`, which hold each brand's own layer, so one effect style follows the brand switch. An added brand's `shadow-<internal mode>/*` effect-style set is no longer emitted. Apply Theme, the paste path and the CLI materialiser bind each field with `setBoundVariableForEffect`, and the orphan rule keeps a twin an effect style binds. The prism3 example's emission gains 52 shadow twins and its light and dark shadows bind them (`brand.*.json`, `shadow-styles.json`); every one-brand file is byte-identical. `CONTRACT_VERSION` is unchanged: no DTCG name moves, and `brand/*` is Figma only.

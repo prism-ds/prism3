@@ -1,4 +1,0 @@
----
-engine: patch
----
-In the plugin, Update file keeps what somebody changes on a component while it runs (#5890). Each variant is read again right before it is written. One that changed since the check is left as it is and named in the result, and the next check offers it again. An edit made while a variant is being written, or after, stays on it and is named, and the next check counts it as a hand edit. That covers a layer added, changed or deleted, a prototype link, a component property's default, and an undo, and it holds under Overwrite too, since nobody was shown the edit. An instance on a page whose text the update carries over keeps what was typed meanwhile. A variant somebody else adds while an update or a build runs is not added a second time (#5894). A set somebody copied a variant in, so that Figma can't read its properties, is refused by name and the run goes on. No set is redrawn for this, and no emitted artifact changes.

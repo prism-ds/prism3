@@ -1,4 +1,0 @@
----
-engine: minor
----
-Plugin: Flush Icon Button's three sets build on the Icon button page, after Icon Button's three, instead of a page of their own under Subcomponents (#5391, owner decision 2026-12-14). The def stays its own component (Q283.3 A). On a file built before, Update and Set up file move the three sets, and their labels and usage panel, to `↳ Icon button` through the page-move path (#2989), moved and never rebuilt. The old `↳ Flush Icon Button` page is never deleted. A former page left holding only its own page header now counts as empty and is named "safe to delete", for this page and the earlier moves alike (owner decision on #5391). The Studio's list shows the flush sets in Icon button's family row. The executor is unchanged, and no emitted token or projected component surface moves.

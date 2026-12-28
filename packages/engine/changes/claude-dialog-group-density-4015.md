@@ -1,4 +1,0 @@
----
-engine: minor
----
-**Dialog and Button group spacing follows density, and Badge records why its padding does not** (#4015). On a compact or spacious brand, Dialog's padding and gaps and Button group's gap now move one step on the spacing scale, as Button, Banner and Toast already do. A centered dialog's padding is 20px at compact and 32px at spacious; a row of buttons is spaced 8px and 16px. At the default density nothing changes and nothing comes due. On a compact or spacious brand, all 64 Dialog members and all 3 Button group members come due, and a Popover's footer takes the new gap through the Button group it nests. A placed dialog keeps its text, its body content, its buttons, its switches and its width. Badge is unchanged at every density. No token, variant or prop is added or renamed.

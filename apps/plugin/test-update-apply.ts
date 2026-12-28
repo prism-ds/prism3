@@ -10577,9 +10577,11 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     const bareArrow = putA('selection=unselected, size=medium', ON, DOWN);
     const { pre: preA, res: resA } = await confirm(a, [target]);
     const linesA = previewVerdict(preA).lines;
+    // The check ends with the release notes, whose own lines name `expansion`'s values (0.241.0's say "collapsed").
+    const NOTE = /^(Breaking|New|Fix): /;
     ok(applyVerdict(resA).headline.startsWith('✓') && mainName(current) === 'orientation=horizontal, selection=selected, expansion=collapsed, state=rest' && labelOf(current) === 'Shop'
       && mainName(bareArrow) === 'orientation=horizontal, selection=unselected, expansion=collapsed, state=rest' && resA.outcomes[0]?.carriedNest?.lost.length === 0
-      && linesA.includes(`"Shop": keeps its label.`) && !linesA.some((l) => l.includes('nothing to carry') || l.includes('collapsed')),
+      && linesA.includes(`"Shop": keeps its label.`) && !linesA.some((l) => !NOTE.test(l) && (l.includes('nothing to carry') || l.includes('collapsed'))),
       `nav-item menu arrow carry/kept: ${applyVerdict(resA).headline}; the current item and one with no label of its own both keep the down arrow, and no line says otherwise (${mainName(current)}; ${mainName(bareArrow)})`);
     const again = await confirm(a, [target]);
     ok(await settled(a) && !again.res.outcomes.some((x) => x.updated.length || x.carriedNest) && mainName(current).includes('expansion=collapsed'),

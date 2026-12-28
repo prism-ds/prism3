@@ -1,5 +1,0 @@
-## (2026-12-17) — Checkbox.Row documents the consent label with inline links (#3057)
-
-**What changed.** The Checkbox.Row usage text, its do list and its code guidance now state the pattern for a consent line with inline links: the links stay inside the label. In Figma the link style is a text-style override on the link words of the label text, and replacing the label text can reset it. In code the label holds real links (`<a href>`), a click on a link follows it without toggling the box, and the label's accessible name reads the whole sentence. The label's code-only entry carries the same Figma caveat.
-
-**Why / what a diff cannot show.** Owner decision 2026-12-17, option 1: a documented pattern and no schema change, so there is no rich-label or trailing slot and `label` stays a `node`. The issue said "supplement", but the spec supplement exists for Button only (`SUPPLEMENT_DEFS`), so the def's usage and code text is the one place the pattern lives and the usage panel and docs page draw it from there. The arm in `test.ts` holds literals from the decision (no new slot, the override and its caveat named, a real link named), not a read of the def.
