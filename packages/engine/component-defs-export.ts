@@ -65,7 +65,7 @@ import { applySizePlan, resolveComponentSizes, type SizePlan } from './component
 // A raise moves this, the schema's `$id` and `format` const, and COMPONENT_SCHEMA_VERSION together, then records the
 // version: `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"`. Later rows live in
 // `schema/format-history.json` (#4458, #4330).
-export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/2.0';
+export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/2.1';
 /** The Specs schema version the projection is written against. `packages/tokens/package.json` pins the schema package
  *  `check-specs.mjs` validates with ([PIN]); `test.ts` holds this constant equal to that pin (#4145), so a bump of one
  *  without the other fails by name. */
@@ -271,7 +271,7 @@ export const exportComponentDefs = (defs: readonly ComponentDef[], opts: { brand
 //   OMITTED (kept in the Prism3 export): accessibility, content, docs, ai (incl. avoidWhen), motion (the def's prose and
 //   the spec's `motion` bindings, #3506: Specs has no motion key), the spec's `focusRing` (#3506), `hitTarget` (#3917), composition
 //   (relationships), aliases/category/status/summary/description, axis kinds beyond the prop extension, nesting rules
-//   (follows/exposes/when/where), Figma component properties, rowGap, buildWidth/buildHeight, computed values,
+//   (follows/exposes/when/where), Figma component properties, columnGap, rowGap, buildWidth/buildHeight, computed values,
 //   gradients, the provider `literal` record, brand settings. Specs `metadata` is omitted: it requires a Figma
 //   `source` node, and this projection comes from the definition, not a file.
 

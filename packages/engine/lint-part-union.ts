@@ -80,6 +80,7 @@ const ADMITS: Readonly<Record<string, readonly Kind[]>> = {
   padding: ['box'],
   gap: ['box'],
   rowGap: ['box'],
+  grid: ['box'],
   overlap: ['box'],
   height: ['box', 'slot', 'nest'],
   radius: ['box'],

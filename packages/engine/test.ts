@@ -42,6 +42,7 @@ import { SLIDER_STOPS, TRAITS, TRAIT_OPPOSITES, resolveVocabulary } from './voca
 import { leverManifest, leverGroups, buildLeverManifest, identityFields } from './levers';
 import { previewSpec, previewTokenRefs, buildPreviewSpec } from './preview';
 import { resolvePreview, previewSpecFor } from './resolve-preview';
+import { drawPicture } from './picture-draw';
 import { exampleBrands, exampleBrandsJson, EXAMPLE_DESCRIPTIONS, EXAMPLE_IDS } from './emit-brandinput';
 import { brandMaterializer, exportComponentDefs, toSpecsComponents } from './component-defs-export';
 import { getComponent } from './mcp-components';
@@ -10775,6 +10776,47 @@ arm: {
       `tag contrast (synthetic brands): the tint exists in all ${cells} of 12 synthetic brand × mode cells, the selected label clears 4.5:1 and the check 3:1 on it${bad.length ? ` — ${bad.join('; ')}` : ''}`);
   }
   for (const st of ['', '.hover', '.pressed']) measureTag(`selected outline against the page${st}`, ref(`selected.border${st}`), [], 3);
+
+  // ---- CARD ROW (#2934) ----
+  // Every expected value is typed from the owner's decisions on #2934, never read off the def. Mutations, each failing here by
+  // name: `grid.columns` to 4 → "grid in the slot"; `gap` rebound to `space.300` → "gap follows"; `carousel` added to the
+  // aliases, or `clipsContent` on the container → "no doors closed"; the default of `smallColumns` to 2 → "columns";
+  // `tree.ts` linking the default to a spacing step → "default is the gutter".
+  {
+    const row = componentDefs.find((d) => d.id === 'card-row')!;
+    const parts = row.anatomy!.parts;
+    const GRID = 'Card grid: set Columns here';
+    const members = figmaAnatomySet(row);
+    const slot = members[0]!.root.children.find((c) => c.name === 'items')!, grid = slot.children[0]!;
+    ok(members.length === 1 && slot.type === 'CONTENT_SLOT' && slot.layoutMode === 'VERTICAL' && slot.children.length === 1 && grid.name === GRID && grid.layoutMode === 'GRID' && grid.gridColumns === 3
+      && grid.children.length === 3 && grid.children.every((c) => c.type === 'NESTED_INSTANCE' && c.instanceSizing?.layoutSizingHorizontal === 'FILL') && slot.slotSettings === undefined,
+    `#2934 card-row grid in the slot (Q-CA7 A): one member, whose slot holds a grid of 3 columns with 3 placeholder cards set to Fill, and no limit on the cards (${members.length}, ${grid.name}, ${grid.layoutMode}, ${grid.gridColumns})`);
+    ok(grid.bound.gridColumnGap === 'grid/card-gap' && grid.bound.gridRowGap === 'grid/card-gap' && !('itemSpacing' in grid.bound) && !row.densitySpacing?.length,
+      `#2934 card-row gap follows the brand setting, across and down, at every density (${JSON.stringify(grid.bound)})`);
+    const prop = (n: string) => row.props.find((p) => p.name === n);
+    ok(JSON.stringify([prop('columns')?.values, prop('columns')?.default, prop('smallColumns')?.values, prop('smallColumns')?.default]) === JSON.stringify([['2', '3', '4'], '3', ['1', '2'], '1']),
+      '#2934 card-row columns (Q-CR2 A, Q-CR5 A, Q-CR6 A): 2, 3 or 4 on a desktop and never more, 1 or 2 on a phone, starting at 1');
+    const ids = [...(row.aliases ?? []), ...(row.ai?.triggerKeywords ?? []), ...row.props.map((p) => p.name), ...Object.keys(parts)].join(' ');
+    ok(!/carousel|scroll|slide|paging|previous|next|dots/i.test(ids) && Object.values(parts).every((p) => !p.clipsContent) && !prop('items')?.maxItems,
+      '#2934 card-row no doors closed: it is not found as a carousel, has no scroll or paging of its own, clips nothing and sets no most cards');
+    const errs = (name: string, patch: Record<string, unknown>): string => validateComponentDef({ ...row, anatomy: { ...row.anatomy!, parts: { ...parts, [name]: { ...parts[name], ...patch } } } } as ComponentDef).errors.join(' | ');
+    ok(!validateComponentDef(row).errors.length && /Figma refuses as a grid/.test(errs('items', { grid: { columns: 3 }, gap: 'card-gap', rowGap: 'card-gap' })) && /whole number of columns/.test(errs(GRID, { grid: { columns: 0 } }))
+      && /without 'rowGap'/.test(errs(GRID, { rowGap: undefined })) && /fills its column already/.test(errs('firstCard', { grow: true })) && /hugs down/.test(errs(GRID, { layout: { ...parts[GRID]!.layout, sizing: { x: 'fill', y: 'fill' } } })),
+    '#2934 a grid is refused on the slot itself, with no columns, with one gap, with a child that grows and when it does not hug down');
+    ok(/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/.test(drawPicture(members[0]!.root as never)), '#2934 card-row picture: three equal columns');
+
+    const brand = (cardGap?: string): BrandInput => ({ ...exampleBrands()['prism3'], ...(cardGap ? { layout: { cardGap } } : {}) }) as BrandInput;
+    const gaps = (b: BrandInput): [string, string, number][] => {
+      const t = brandTheme(b), { tree } = buildTree(t), root = Object.keys(tree)[0]!;
+      const vars = buildFigmaLayout(t).map((f) => f.variables.find((v) => v.name.endsWith('grid/card-gap'))!);
+      return Object.entries(tree[root].grid as Record<string, any>).map(([, g], i) => [String(g['card-gap'].$value).replace(`{${root}.`, '').replace('}', ''), String((vars[i]!.alias as { name: string } | null)?.name).replace(`${root}/`, ''), Number(vars[i]!.value)]);
+    };
+    ok(JSON.stringify(gaps(brand())) === JSON.stringify([['grid.sm.gutter', 'grid/gutter', 16], ['grid.md.gutter', 'grid/gutter', 16], ['grid.lg.gutter', 'grid/gutter', 24], ['grid.xl.gutter', 'grid/gutter', 24], ['grid.2xl.gutter', 'grid/gutter', 32]]),
+      `#2934 space between cards, the default is the gutter (Q571 A): each breakpoint links to its own gutter, in code and in Figma (${JSON.stringify(gaps(brand()))})`);
+    ok(gaps(brand('050')).every(([code, fig, px]) => code === 'space.050' && fig === 'space/050' && px === 4), `#2934 space between cards, set: 4px is the spacing step 050 at every breakpoint (${JSON.stringify(gaps(brand('050'))[0])})`);
+    const refuses = (v: string): boolean => { try { brandTheme(brand(v)); return false; } catch (e) { return /layout\.cardGap/.test((e as Error).message); } };
+    ok(refuses('075') && refuses('12px'), '#2934 space between cards refuses a value it does not offer');
+  }
 
   // ---- CHOICE TILE AND ITS GROUP (#3102) ----
   // Every expected value is typed from the approved page and the owner's decisions of 2026-12-22, never read off the defs.
@@ -40952,7 +40994,7 @@ arm: {
     && cs.files.has('./cs/x.component-contracts.json') && cs.files.has('./cs/x.component-defs.specs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-contracts.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.0' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.1' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.

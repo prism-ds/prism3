@@ -69,7 +69,7 @@ export type SpecValue =
   | { source: 'computed'; rule: string };
 
 /** The redline properties, in reading order. Figma's bound keys map onto them in `GEOMETRY`. */
-export const SPEC_PROPERTIES = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'gap', 'rowGap', 'height', 'minHeight', 'width', 'minWidth', 'maxWidth', 'buildWidth', 'buildHeight',
+export const SPEC_PROPERTIES = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'gap', 'columnGap', 'rowGap', 'height', 'minHeight', 'width', 'minWidth', 'maxWidth', 'buildWidth', 'buildHeight',
   // #3506 (owner Q142 A on #3408): the corner and the stroke. One value when every corner (side) binds the same token, else
   // one per corner (side): a part whose top and bottom corners differ (`radiusEdges`), or whose sides differ (`strokeEdges`).
   'radius', 'radiusTopLeft', 'radiusTopRight', 'radiusBottomRight', 'radiusBottomLeft',
@@ -133,15 +133,16 @@ export type ComponentSpec = {
 
 // ---- names ------------------------------------------------------------------------------------
 
-/** A plan's Figma variable name → its token ref (`figmaVarName`, inverted). */
-export const refOfVar = (name: string): string => name.replace(/\//g, '.');
+/** A plan's Figma variable name → its token ref (`figmaVarName`, inverted). The page grid's one variable per name comes back
+ *  as the `md` path a def writes (#2934). */
+export const refOfVar = (name: string): string => name.replace(/^grid\//, 'grid/md/').replace(/\//g, '.');
 /** A plan's text style name → its token ref (`figmaTextStyleName`, inverted). */
 export const refOfStyle = (name: string): string => `type.${name.replace(/\//g, '.')}`;
 
 /** Figma's bound keys → the redline property each one is. The corners and stroke sides are `CORNERS` and `SIDES`, below. */
 export const GEOMETRY: Readonly<Record<string, SpecProperty>> = {
   paddingTop: 'paddingTop', paddingRight: 'paddingRight', paddingBottom: 'paddingBottom', paddingLeft: 'paddingLeft',
-  itemSpacing: 'gap', counterAxisSpacing: 'rowGap',
+  itemSpacing: 'gap', counterAxisSpacing: 'rowGap', gridColumnGap: 'columnGap', gridRowGap: 'rowGap',
   height: 'height', minHeight: 'minHeight', width: 'width', minWidth: 'minWidth', maxWidth: 'maxWidth',
 };
 
@@ -509,7 +510,7 @@ const valueText = (v: SpecValue): string =>
   'token' in v ? `${code(v.token)}${v.px === undefined ? '' : ` · ${v.px}px`}` : !('px' in v) ? `computed: ${v.rule}` : `${v.px}px (${v.source}${'rule' in v ? `: ${v.rule}` : ''})`;
 const LABEL: Record<SpecProperty, string> = {
   paddingTop: 'padding top', paddingRight: 'padding right', paddingBottom: 'padding bottom', paddingLeft: 'padding left',
-  gap: 'gap', rowGap: 'row gap', height: 'height', minHeight: 'min height', width: 'width', minWidth: 'min width',
+  gap: 'gap', columnGap: 'column gap', rowGap: 'row gap', height: 'height', minHeight: 'min height', width: 'width', minWidth: 'min width',
   maxWidth: 'max width', buildWidth: 'build width', buildHeight: 'build height',
   radius: 'radius', radiusTopLeft: 'top-left radius', radiusTopRight: 'top-right radius', radiusBottomRight: 'bottom-right radius', radiusBottomLeft: 'bottom-left radius',
   strokeWidth: 'stroke', strokeWidthTop: 'top stroke', strokeWidthRight: 'right stroke', strokeWidthBottom: 'bottom stroke', strokeWidthLeft: 'left stroke',
@@ -544,7 +545,7 @@ export const renderSpecsMarkdown = (spec: ComponentSpec | undefined, hidden: Ret
       const cell = (k: SpecProperty) => (v[k] ? valueText(v[k]!) : '—');
       const sides = (['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const).map((k) => (v[k] ? valueText(v[k]!) : '—'));
       const padding = sides.every((x) => x === '—') ? '—' : sides.every((x) => x === sides[0]) ? sides[0] : sides.join(' / ');
-      const other = (['rowGap', 'minHeight', 'maxWidth', 'buildWidth', 'buildHeight', 'radius', 'radiusTopLeft', 'radiusTopRight', 'radiusBottomRight', 'radiusBottomLeft', 'strokeWidth', 'strokeWidthTop', 'strokeWidthRight', 'strokeWidthBottom', 'strokeWidthLeft'] as const).filter((k) => v[k]).map((k) => `${LABEL[k]} ${valueText(v[k]!)}`).join('; ') || '—';
+      const other = (['columnGap', 'rowGap', 'minHeight', 'maxWidth', 'buildWidth', 'buildHeight', 'radius', 'radiusTopLeft', 'radiusTopRight', 'radiusBottomRight', 'radiusBottomLeft', 'strokeWidth', 'strokeWidthTop', 'strokeWidthRight', 'strokeWidthBottom', 'strokeWidthLeft'] as const).filter((k) => v[k]).map((k) => `${LABEL[k]} ${valueText(v[k]!)}`).join('; ') || '—';
       out.push(`| ${code(p.part)} | ${padding} | ${cell('gap')} | ${cell('height')} | ${cell('width')} | ${cell('minWidth')} | ${other} |`);
     }
     out.push('');

@@ -6,11 +6,11 @@ The findings list where one name takes several value sets, and where two names r
 
 Generated from the component definitions and the emission by `packages/engine/emit-analysis-reports.ts`; `regen.ts --check` fails when this page is stale. The same data for agents: [props-vocabulary.json](props-vocabulary.json). All reports: [index](index.md).
 
-## Findings (30)
+## Findings (31)
 
 ### synonyms
 
-- **title and heading** — title is declared by accordion, banner, dialog, popover, title; heading by menu-group
+- **title and heading** — title is declared by accordion, banner, card-row, dialog, popover, title; heading by menu-group
 - **description and helpText** — description is declared by dialog, menu-item; helpText by card-number-field, checkbox-group, checkbox-row, choice-tile, choice-tile-group, code-input, counter, number-input, password-field, radio-group, radio-row, search-field, select, slider, switch-row, text-field, textarea
 - **intent and tone** — intent is declared by menu-item, toast; tone by badge, banner, flush-icon-button, icon, link
 - **intent and kind** — intent is declared by menu-item, toast; kind by breadcrumb-item, tooltip
@@ -27,6 +27,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 
 - **prop announce** — announce takes 2 value sets — [auto, none] in banner; [end, milestones, none] in progress
 - **prop appearance** — appearance takes 4 value sets — [filled, ghost, outline] in icon-button, icon-button-destructive, icon-button-neutral; [filled, outline, text] in button, button-destructive, button-neutral; [ghost, outline] in counter, toggle-icon-button; [outline, text] in toggle-button
+- **prop columns** — columns takes 2 value sets — [1, 2, 3, 4] in choice-tile-group; [2, 3, 4] in card-row
 - **prop emphasis** — emphasis takes 3 value sets — [bold, subtle] in divider; [bold, subtle, surface] in badge; [primary, secondary] in field-label
 - **prop inputMode** — inputMode takes 2 value sets — [decimal, email, numeric, search, tel, text, url] in text-field; [numeric, text] in code-input
 - **prop inset** — inset takes 2 value sets — [default, flush] in button, button-destructive, button-neutral; [inset, middle-inset, none] in divider
@@ -57,7 +58,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `animation` | skeleton | enum: 'pulse' \| 'shimmer' \| 'none' | [none, pulse, shimmer] in skeleton |
 | `announce` | banner, progress | enum: 'auto' \| 'none'; enum: 'milestones' \| 'end' \| 'none' | [auto, none] in banner; [end, milestones, none] in progress |
 | `appearance` | 9 components | enum: 'filled' \| 'outline' \| 'ghost'; enum: 'filled' \| 'outline' \| 'text'; enum: 'outline' \| 'ghost'; enum: 'outline' \| 'text' | [filled, ghost, outline] in icon-button, icon-button-destructive, icon-button-neutral; [filled, outline, text] in button, button-destructive, button-neutral; [ghost, outline] in counter, toggle-icon-button; [outline, text] in toggle-button |
-| `aria-label` | 13 components | string | — |
+| `aria-label` | 14 components | string | — |
 | `aria-labelledby` | flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, toggle-icon-button | string | — |
 | `arrow` | popover, tooltip | boolean | — |
 | `asChild` | link, nav-item | boolean | — |
@@ -72,7 +73,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `closeDelay` | tooltip | number | — |
 | `closeOnSelect` | menu-item | boolean | — |
 | `collapse` | breadcrumbs | enum: 'expand' | [expand] in breadcrumbs |
-| `columns` | choice-tile-group | enum: '1' \| '2' \| '3' \| '4' | [1, 2, 3, 4] in choice-tile-group |
+| `columns` | card-row, choice-tile-group | enum: '1' \| '2' \| '3' \| '4'; enum: '2' \| '3' \| '4' | [1, 2, 3, 4] in choice-tile-group; [2, 3, 4] in card-row |
 | `connector` | step-item | boolean | — |
 | `count` | nav-item, pagination, tab-item | number | — |
 | `current` | nav-item, pagination-item | boolean | — |
@@ -107,7 +108,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `getInitials` | avatar | function | — |
 | `getStatusText` | pagination | function | — |
 | `heading` | menu-group | string | — |
-| `headingLevel` | accordion, banner | enum: 2 \| 3 \| 4 \| 5 \| 6 | [2, 3, 4, 5, 6] in accordion, banner |
+| `headingLevel` | accordion, banner, card-row | enum: 2 \| 3 \| 4 \| 5 \| 6 | [2, 3, 4, 5, 6] in accordion, banner, card-row |
 | `height` | image, skeleton | number; string | — |
 | `helpText` | 17 components | node; string \| node | — |
 | `hideLabel` | code-input, counter, search-field, select, slider | boolean | — |
@@ -129,7 +130,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `isExternal` | link | boolean | — |
 | `isInactive` | 10 components | boolean | — |
 | `isPending` | 16 components | boolean | — |
-| `items` | 13 components | slot | — |
+| `items` | 14 components | slot | — |
 | `itemsAfterCollapse` | breadcrumbs | number | — |
 | `itemsBeforeCollapse` | breadcrumbs | number | — |
 | `kind` | breadcrumb-item, tooltip | enum: 'ancestor' \| 'current' \| 'overflow'; enum: 'description' \| 'label' | [ancestor, current, overflow] in breadcrumb-item; [description, label] in tooltip |
@@ -216,6 +217,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `siblingCount` | pagination | number | — |
 | `size` | 60 components | enum: '2x-small' \| 'x-small' \| 'small' \| 'medium' \| 'large'; enum: 'small' \| 'medium'; enum: 'small' \| 'medium' \| 'large'; enum: 'small' \| 'medium' \| 'large' \| 'x-large'; enum: 'x-small' \| 'small' \| 'medium' \| 'large'; enum: 'x-small' \| 'small' \| 'medium' \| 'large' \| 'x-large' | [large, medium, small] in 42 components; [medium, small] in 9 components; [large, medium, small, x-small] in link, list, list-item, title; [2x-small, large, medium, small, x-small] in icon, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar |
 | `sizes` | image | string | — |
+| `smallColumns` | card-row | enum: '1' \| '2' | [1, 2] in card-row |
 | `spellCheck` | textarea | boolean | — |
 | `src` | avatar, image | string | — |
 | `srcSet` | avatar, image | string | — |
@@ -229,7 +231,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `surface` | 10 components | enum: 'default' \| 'inverse' | [default, inverse] in 10 components |
 | `textValue` | menu-item | string | — |
 | `thumbLabels` | slider | [string, string] | — |
-| `title` | accordion, banner, dialog, popover, title | node; string; string \| node | — |
+| `title` | accordion, banner, card-row, dialog, popover, title | node; string; string \| node | — |
 | `tone` | badge, banner, flush-icon-button, icon, link | enum: 'info' \| 'success' \| 'warning' \| 'danger' \| 'neutral'; enum: 'inherit' \| a semantic ink token; enum: 'interactive' \| 'neutral'; enum: 'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger'; enum: 'neutral' \| 'primary' | [danger, info, neutral, success, warning] in badge, banner; [9 values] in icon; [interactive, neutral] in link; [neutral, primary] in flush-icon-button |
 | `trailingIcon` | link, search-field, text-field | slot | — |
 | `trailingVisual` | button, button-destructive, button-neutral | slot | — |
@@ -238,6 +240,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `validationMessage` | 12 components | string; string \| node | — |
 | `value` | 27 components | enum: 'dark' \| 'light'; number; number \| [number, number]; number \| null; string; string \| string[]; string[] | [dark, light] in veil |
 | `valueText` | progress | string \| (value: number) => string | — |
+| `viewAll` | card-row | { href: string; label?: string } | — |
 | `warningPrefix` | field-message | string | — |
 | `weight` | field-label, link, title | enum: 'emphasis' \| 'default'; enum: 'regular' \| 'bold' | [bold, regular] in field-label, title; [default, emphasis] in link |
 | `width` | code-input, image, segmented-control, skeleton | enum: 'auto' \| 'full'; number; string | [auto, full] in code-input, segmented-control |

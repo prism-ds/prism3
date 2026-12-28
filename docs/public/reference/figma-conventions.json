@@ -250,6 +250,12 @@
             ]
           },
           {
+            "name": "↳ Card row",
+            "components": [
+              "card-row"
+            ]
+          },
+          {
             "name": "↳ Menu",
             "components": [
               "menu-item",
@@ -2018,6 +2024,38 @@
           }
         ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/choice-tile-group.md"
+      },
+      {
+        "id": "card-row",
+        "name": "CardRow",
+        "figmaName": "card-row",
+        "kind": "component set",
+        "page": "↳ Card row",
+        "section": "Components",
+        "members": 1,
+        "variantProperties": [
+          {
+            "name": "layout",
+            "values": [
+              "grid"
+            ]
+          }
+        ],
+        "properties": [
+          {
+            "name": "title",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ title text",
+            "type": "TEXT"
+          },
+          {
+            "name": "↳ view all",
+            "type": "BOOLEAN"
+          }
+        ],
+        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/card-row.md"
       },
       {
         "id": "switch-control",
@@ -4523,6 +4561,10 @@
         "preferred": [
           "choice-tile"
         ]
+      },
+      {
+        "component": "card-row",
+        "property": "items"
       },
       {
         "component": "tag-group",

@@ -48,6 +48,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { refOfVar } from './component-specs';
 import { drawnAxisValues, expandKey, type ComponentDef, type PartDef } from './component-schema';
 import { applyOutlineInteraction, applyWeightIntent, figmaAnatomySet, type FigmaNodePlan } from './anatomy-figma';
 import { parseDesignMd } from './design-md';
@@ -98,7 +99,7 @@ const universe = (() => {
 
 /** A plan names a token in one of three Figma namespaces; each maps back to one dotted path. */
 const refOfPlanName = (name: string, ns: 'var' | 'text' | 'effect'): string => {
-  const dotted = name.replace(/\//g, '.');
+  const dotted = refOfVar(name);
   const candidates = ns === 'text' ? [`type.${dotted}`, dotted] : ns === 'effect' ? [dotted, `shadow.${dotted}`] : [dotted];
   const hit = candidates.find((c) => universe.has(c));
   if (!hit) throw new Error(`analysis reports: the projection binds "${name}" and no emitted token is named ${candidates.join(' or ')}`);
@@ -180,7 +181,7 @@ export const keysNotDrawnPerKey = (def: ComponentDef): Set<string> => {
     // in px) refuses the probe's name by throwing: the projection uses it, so it is drawn.
     try { for (const plan of figmaAnatomySet({ ...def, tokens: { ...def.tokens, [k]: probe } })) planNames(plan.root, names); }
     catch (err) { if (PROBE_REFUSED.test((err as Error).message)) continue; throw err; }
-    if (![...names].some((n) => n.replace(/\//g, '.') === probe)) dropped.add(k);
+    if (![...names].some((n) => refOfVar(n) === probe)) dropped.add(k);
   }
   return dropped;
 };
@@ -195,7 +196,7 @@ export const keysNotDrawn = (def: ComponentDef): { dropped: Set<string>; via: 'o
   const names = new Set<string>();
   try { for (const plan of figmaAnatomySet({ ...def, tokens })) planNames(plan.root, names); }
   catch (err) { if (PROBE_REFUSED.test((err as Error).message)) return { dropped: keysNotDrawnPerKey(def), via: 'per key' }; throw err; }
-  const bound = new Set([...names].map((n) => n.replace(/\//g, '.')));
+  const bound = new Set([...names].map(refOfVar));
   return { dropped: new Set(shared.filter((k) => !bound.has(`zz-report-probe.${k}`))), via: 'one pass' };
 };
 

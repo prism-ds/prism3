@@ -1621,12 +1621,21 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
     const leaf = dimLeaf(px, `${head} (off-scale: on neither the spacing scale nor the dimension grid)`);
     return { ...leaf, $extensions: { prism3: { ...leaf.$extensions.prism3, offScale: true, ...fig } } };
   };
+  // #2934 (Q571 A): the space between the cards of a Card row. It links to the gutter itself, so a gutter changed later
+  // moves both; a brand that picks a spacing step links to that step at every breakpoint.
+  const cardGap = (bp: string, gutterPx: number): Token => {
+    const own = ly.cardGap === 'gutter' ? undefined : must(theme.dims.space.find((s) => s.key === ly.cardGap), `the spacing step '${ly.cardGap}'`);
+    const px = own?.px ?? gutterPx;
+    return dimAlias(own ? `${root}.space.${own.key}` : `${root}.grid.${bp}.gutter`, `grid ${bp} card gap — ${px}px between the cards of a row (${own ? 'spacing-scale alias' : 'the gutter'})`,
+      { px, figma: { collection: 'layout', mode: bp, variable: 'grid.card-gap' } });
+  };
   const grid: Record<string, any> = {};
   for (const g of ly.grid) {
     grid[g.bp] = {
       columns: { $type: 'number', $value: g.columns, $description: `grid ${g.bp} — ${g.columns} columns`, $extensions: { prism3: { generated: true, figma: { collection: 'layout', mode: g.bp, variable: 'grid.columns' } } } },
       gutter: gridSpaceAlias(g.gutterPx, g.bp, 'gutter'),
       margin: gridSpaceAlias(g.marginPx, g.bp, 'margin'),
+      'card-gap': cardGap(g.bp, g.gutterPx),
     };
   }
   const container = {

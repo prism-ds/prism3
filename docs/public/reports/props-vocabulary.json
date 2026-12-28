@@ -391,6 +391,10 @@
           "type": "string"
         },
         {
+          "id": "card-row",
+          "type": "string"
+        },
+        {
           "id": "checkbox-control",
           "type": "string"
         },
@@ -765,6 +769,16 @@
     "columns": {
       "components": [
         {
+          "id": "card-row",
+          "type": "enum: '2' | '3' | '4'",
+          "default": "3",
+          "values": [
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        {
           "id": "choice-tile-group",
           "type": "enum: '1' | '2' | '3' | '4'",
           "default": "3",
@@ -777,7 +791,8 @@
         }
       ],
       "types": [
-        "enum: '1' | '2' | '3' | '4'"
+        "enum: '1' | '2' | '3' | '4'",
+        "enum: '2' | '3' | '4'"
       ],
       "valueSets": [
         {
@@ -789,6 +804,16 @@
           ],
           "components": [
             "choice-tile-group"
+          ]
+        },
+        {
+          "values": [
+            "2",
+            "3",
+            "4"
+          ],
+          "components": [
+            "card-row"
           ]
         }
       ]
@@ -1728,6 +1753,18 @@
             "5",
             "6"
           ]
+        },
+        {
+          "id": "card-row",
+          "type": "enum: 2 | 3 | 4 | 5 | 6",
+          "default": "2",
+          "values": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ]
         }
       ],
       "types": [
@@ -1744,7 +1781,8 @@
           ],
           "components": [
             "accordion",
-            "banner"
+            "banner",
+            "card-row"
           ]
         }
       ]
@@ -2526,6 +2564,10 @@
         },
         {
           "id": "button-group",
+          "type": "slot"
+        },
+        {
+          "id": "card-row",
           "type": "slot"
         },
         {
@@ -5913,6 +5955,33 @@
       ],
       "valueSets": []
     },
+    "smallColumns": {
+      "components": [
+        {
+          "id": "card-row",
+          "type": "enum: '1' | '2'",
+          "default": "1",
+          "values": [
+            "1",
+            "2"
+          ]
+        }
+      ],
+      "types": [
+        "enum: '1' | '2'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "1",
+            "2"
+          ],
+          "components": [
+            "card-row"
+          ]
+        }
+      ]
+    },
     "spellCheck": {
       "components": [
         {
@@ -6394,6 +6463,10 @@
         {
           "id": "banner",
           "type": "node"
+        },
+        {
+          "id": "card-row",
+          "type": "string | node"
         },
         {
           "id": "dialog",
@@ -7339,6 +7412,18 @@
       ],
       "valueSets": []
     },
+    "viewAll": {
+      "components": [
+        {
+          "id": "card-row",
+          "type": "{ href: string; label?: string }"
+        }
+      ],
+      "types": [
+        "{ href: string; label?: string }"
+      ],
+      "valueSets": []
+    },
     "warningPrefix": {
       "components": [
         {
@@ -7554,6 +7639,15 @@
         "toggle-icon-button"
       ],
       "detail": "appearance takes 4 value sets — [filled, ghost, outline] in icon-button, icon-button-destructive, icon-button-neutral; [filled, outline, text] in button, button-destructive, button-neutral; [ghost, outline] in counter, toggle-icon-button; [outline, text] in toggle-button"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop columns",
+      "components": [
+        "card-row",
+        "choice-tile-group"
+      ],
+      "detail": "columns takes 2 value sets — [1, 2, 3, 4] in choice-tile-group; [2, 3, 4] in card-row"
     },
     {
       "kind": "value sets",
@@ -7816,12 +7910,13 @@
       "components": [
         "accordion",
         "banner",
+        "card-row",
         "dialog",
         "menu-group",
         "popover",
         "title"
       ],
-      "detail": "title is declared by accordion, banner, dialog, popover, title; heading by menu-group"
+      "detail": "title is declared by accordion, banner, card-row, dialog, popover, title; heading by menu-group"
     },
     {
       "kind": "synonyms",

@@ -779,6 +779,7 @@ export const buildFigmaMotion = (theme: Theme): FigmaCollectionFile[] => {
 //   breakpoint/{name}   — FLOAT, the min-width threshold (mode-invariant).
 //   grid/columns        — FLOAT, per-mode count. No scope (no count scope exists).
 //   grid/gutter,margin  — FLOAT, PER-MODE alias into `space/*`. Scope: GAP.
+//   grid/card-gap       — FLOAT, an alias of `grid/gutter`, or of the brand's own `space/*` step (#2934). Scope: GAP.
 //   container/max,narrow,min — FLOAT, viewport-invariant. Scope: WIDTH_HEIGHT.
 // No `container/fluid`: the token layer dropped it (#2434 — `100%` is no DTCG `dimension` unit).
 // ---------------------------------------------------------------------------
@@ -828,9 +829,9 @@ export const buildFigmaLayout = (theme: Theme): FigmaCollectionFile[] => {
   };
   const gridDescription = {
     columns: figmaGridVarDescription('columns', perBreakpoint((m) => gridNode[m].columns.$value as number, '')),
-    ...Object.fromEntries((['gutter', 'margin'] as const).map((key) => [key,
+    ...Object.fromEntries((['gutter', 'margin', 'card-gap'] as const).map((key) => [key,
       figmaGridVarDescription(key, perBreakpoint((m) => pxFromValue(tree, gridNode[m][key].$value), 'px'))])),
-  } as Record<'columns' | 'gutter' | 'margin', string>;
+  } as Record<'columns' | 'gutter' | 'margin' | 'card-gap', string>;
 
   return modes.map((mode) => {
     const variables: FigmaVar[] = [];
@@ -861,7 +862,7 @@ export const buildFigmaLayout = (theme: Theme): FigmaCollectionFile[] => {
       value: g.columns.$value as number,
       alias: null,
     });
-    for (const key of ['gutter', 'margin'] as const) {
+    for (const key of ['gutter', 'margin', 'card-gap'] as const) {
       const leaf = g[key];
       const isAlias = typeof leaf.$value === 'string' && /^\{.+\}$/.test(leaf.$value);
       variables.push({
@@ -870,7 +871,7 @@ export const buildFigmaLayout = (theme: Theme): FigmaCollectionFile[] => {
         scopes: LAYOUT_GAP_SCOPES,
         description: gridDescription[key],
         value: pxFromValue(tree, leaf.$value),
-        alias: isAlias ? { type: 'VARIABLE_ALIAS', name: aliasFigName(leaf.$value) } : null,
+        alias: isAlias ? { type: 'VARIABLE_ALIAS', name: key === 'card-gap' && leaf.$value.endsWith('.gutter}') ? ns('grid/gutter') : aliasFigName(leaf.$value) } : null,
       });
     }
 

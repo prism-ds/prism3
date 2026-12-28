@@ -934,6 +934,24 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ]
   },
   {
+    "id": "card-row",
+    "name": "CardRow",
+    "category": "layout",
+    "summary": "Cards of any kind in equal columns, with an optional title and a View all link.",
+    "unit": "variants",
+    "spacing": [],
+    "page": "Card row",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 1,
+    "nests": [
+      "link",
+      "image"
+    ]
+  },
+  {
     "id": "switch-control",
     "name": "Switch.Control",
     "category": "form",

@@ -1017,6 +1017,50 @@
       }
     },
     {
+      "key": "layout.cardGap",
+      "group": "layout",
+      "kind": "value",
+      "label": "Space between cards",
+      "control": "enum",
+      "default": "gutter",
+      "options": [
+        {
+          "value": "gutter",
+          "label": "Page gutter"
+        },
+        {
+          "value": "0",
+          "label": "None"
+        },
+        {
+          "value": "050",
+          "label": "4px"
+        },
+        {
+          "value": "100",
+          "label": "8px"
+        },
+        {
+          "value": "150",
+          "label": "12px"
+        },
+        {
+          "value": "200",
+          "label": "16px"
+        },
+        {
+          "value": "300",
+          "label": "24px"
+        },
+        {
+          "value": "400",
+          "label": "32px"
+        }
+      ],
+      "tip": "The space between the cards of a row, across and down. It starts at the page gutter.",
+      "description": "The space between the cards of a row, across and down. Page gutter follows the grid at each breakpoint, which keeps the cards on the page columns. A set space is the same at every breakpoint."
+    },
+    {
       "key": "iconContrast",
       "group": "advanced",
       "kind": "value",

@@ -317,6 +317,8 @@ const EXPECT_ANATOMY = [
   'title',
   // #3102: the choice tile and its group.
   'choice-tile', 'choice-tile-group',
+  // #2934: the card row, a title line over a grid, painting nothing but the title.
+  'card-row',
 ];
 const EXPECT_PAINTERS = [
   'focus-ring', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive',
