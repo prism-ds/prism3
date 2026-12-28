@@ -1,0 +1,135 @@
+/**
+ * A COMPONENT'S USAGE ON ITS PAGE (#846, #4488 PR 6): when its sheets are drawn, where, and what becomes of the ones before.
+ * What they say is `usage-plan.ts`, how they look `usage-sheet.ts`, where they stand `sheet-place.ts`, and how a hand edit is told
+ * from Prism3's own drawing `doc-panel.ts`.
+ *
+ * ONE FRAME PER FAMILY, under the family's lead set (#2927), tagged as the panel before it was, so everything that finds,
+ * counts, moves or removes a component's usage asks the same layer it always did.
+ *
+ * AN EARLIER DRAWING, a panel of the look before or a sheet, goes once the new one stands: removed while it still holds what
+ * was drawn, else kept whole in Earlier docs with everything somebody did to it (Q4488.6 A). A draw that is refused leaves the
+ * set what it had (#5898).
+ */
+import { componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, PANEL_FORMAT, earlierPanels, ownPanel, panelFamily, panelModes, panelPrint, panelUnedited, readPanelTag, setIds, wholeDraw, writePanelTag, type HasRtl, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases } from './doc-panel';
+import { nameCopies, nameLeft, removeOwn } from './spec-tag';
+import { ownSpecsOf } from './spec-panel';
+import { linkedDefs, planUsage, type UsagePlan } from './usage-plan';
+import { drawUsage, usageExamples } from './usage-sheet';
+import { SHEET_CLEAR, settleEarlier, sheetMisplaced, sheetSpot } from './sheet-place';
+import { keepEarlier } from './earlier-docs';
+import { markAnchor } from './set-moved';
+import { fileComponentsPageOf } from './file-setup';
+import { brandNameOf, savedBrand } from './cover-frame';
+import { fnv } from './style-guide';
+import type { DocsPartsApi, DocsPartsPage } from './docs-parts';
+
+/** The variants a frame's examples were drawn from, and their captions: a size added, removed or resized makes it due. */
+export const DOC_PANEL_SHOWS = 'docPanelShows';
+const showsKey = (set: PNode, plan: UsagePlan): string => fnv(JSON.stringify(usageExamples(set, plan)), false);
+/** The page the shared parts stand on; null in a file never set up, which draws no sheets. */
+export const partsPageOf = (api: Pick<PanelApi, 'root'>): DocsPartsPage | null => fileComponentsPageOf(api as unknown as Parameters<typeof fileComponentsPageOf>[0]) as unknown as DocsPartsPage | null;
+/** THE SETS THE ROWS LINK TO (#2970 item 3): each def the plan names, by its one set in the file. */
+export const usageLinks = (api: Pick<PanelApi, 'root'>, plan: UsagePlan): Record<string, string> => {
+  const want = new Set(linkedDefs(plan)), out: Record<string, string> = {};
+  const sets = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).filter((n) => n.type === 'COMPONENT_SET' && !n.removed && want.has(String(n.name)));
+  for (const d of [...want].sort()) { const hit = sets.filter((n) => n.name === d); if (hit.length === 1 && hit[0].id) out[d] = String(hit[0].id); }
+  return out;
+};
+
+/** THE DRY RUN'S CHECK: 1 when an update would draw the set's sheets. Due when there are none, or they were drawn from another
+ *  plan, link to sets that are gone, show variants that changed, or are out of their set's place. */
+export const docPanelDue = (api: Pick<PanelApi, 'root'>, set: PNode, plan: UsagePlan): number => {
+  if (!set.parent || !partsPageOf(api)) return 0;
+  const live = earlierPanels(api, set, plan.def);
+  if (live.length !== 1) return 1;
+  const p = live[0], data = (k: string): string => p.getSharedPluginData?.(DOC_PANEL_NS, k) ?? '';
+  return readPanelTag(p)?.set === String(set.id) && data(DOC_PANEL_PLAN) === `${PANEL_FORMAT}:${plan.hash}` && data(DOC_PANEL_LINKS) === JSON.stringify(usageLinks(api, plan))
+    && data(DOC_PANEL_SHOWS) === showsKey(set, plan) && !sheetMisplaced(set, p) ? 0 : 1;
+};
+
+export type UsageDrawOptions = { names?: (id: string) => string; releases?: PanelReleases; rtl?: HasRtl };
+/** Draw the usage of `def`'s family under `def`'s set. Only the family's lead draws one: for any other member this returns at once,
+ *  having drawn and removed nothing. */
+export const drawDocPanel = (host: PanelApi, set: PNode, def: ComponentDef, opts: UsageDrawOptions = {}): Promise<PanelOutcome> =>
+  wholeDraw(host, (api, made) => draw(api, set, def, opts, made));
+const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDrawOptions, made: PNode[]): Promise<PanelOutcome> => {
+  const out: PanelOutcome = { def: def.id, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [], grounds: [] };
+  const fam = panelFamily(def.id);
+  if (fam && fam.lead !== def.id) return out;
+  const parent = set.parent as PanelParent | null | undefined, parts = partsPageOf(api);
+  if (!parent || typeof parent.insertChild !== 'function') { out.skipped.push(`No usage sheets for ${def.id}: the set has no parent to place them on`); return out; }
+  if (!parts) { out.missing = ['File Components']; return out; }
+  const { modes, pin } = await panelModes(api);
+  const plan = planUsage(def, { modes, names: opts.names, releases: opts.releases, rtl: opts.rtl }), links = usageLinks(api, plan);
+  // Read before anything is made, and left exactly as they are if the new ones can't be drawn. Its specs too, while they are
+  // where they were drawn: a copy of one beside the set is the designer's, and stays where they put it.
+  const specs = ownSpecsOf(api, set);
+  const edited: PNode[] = [], unedited: PNode[] = [];
+  for (const p of earlierPanels(api, set, def.id)) (await panelUnedited(api, p) ? unedited : edited).push(p);
+
+  const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand: brandNameOf(savedBrand(api.root)) }, made);
+  const frame = d.frame, kids = (): readonly PNode[] => parent.children as readonly PNode[];
+  Object.assign(out, { misses: d.misses, grounds: d.grounds });
+  parent.appendChild(frame);
+  const kept = kids().filter((c) => readPanelTag(c)?.state === 'kept'), own = new Set<PNode>([frame, ...unedited, ...edited, ...kept]);
+  // Where the last sheets stood, unless they were a panel beside the set.
+  const old = unedited.find((p) => p.parent === parent && !sheetMisplaced(set, p));
+  const size = (): { width: number; height: number } => ({ width: Number(frame.width ?? 0), height: Number(frame.height ?? 0) });
+  const put = (): void => { const at = sheetSpot(set, size(), own, old && { x: Number(old.x), y: Number(old.y), width: Number(old.width), height: Number(old.height) }); frame.x = at.x; frame.y = at.y; };
+  put();
+  out.marked = await d.mark();
+  // The numbers grow their examples' room, so the place is asked for again at the sheets' final height.
+  put();
+
+  const family = fam && fam.members.length > 1 ? { family: fam.page } : {};
+  writePanelTag(frame, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'live', ...family });
+  frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINKS, JSON.stringify(links));
+  frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_SHOWS, showsKey(set, plan));
+  frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(frame));
+  // The first earlier one goes while the new one can still be taken back. From then on nothing here throws.
+  const clear = (p: PNode | undefined): void => { if (p) { removeOwn(p, DOC_PANEL_KEY); out.replaced++; } };
+  clear(unedited.shift());
+  out.drawn = true;
+  out.sections = plan.sheets.flatMap((s) => s.sections.map((x) => x.id));
+  markAnchor(set, 'panel', frame);
+  try {
+    unedited.forEach(clear);
+    // The set's specs follow on the right, level with it (Q4488.3 A).
+    for (const sp of specs) { sp.x = Number(frame.x) + Number(frame.width) + SHEET_CLEAR; sp.y = Number(frame.y); }
+    for (const e of [...edited, ...kept.filter((k) => readPanelTag(k)?.def === def.id)]) {
+      const fresh = edited.includes(e);
+      if (fresh) {
+        nameCopies(e, DOC_PANEL_KEY);
+        if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? `${def.name} usage`} (edited)`;
+        writePanelTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept', ...family });
+      }
+      // One they moved to another page stays there.
+      if (e.parent === parent) await keepEarlier(api, parent, e);
+      if (fresh) out.kept.push(String(e.name));
+    }
+    settleEarlier(parent);
+    // #5977: what is left with no id is a copy or an original nobody can tell from one, so it is named here.
+    nameCopies(frame, DOC_PANEL_KEY);
+    nameLeft(parent, def.id, setIds(api), DOC_PANEL_KEY);
+    // Last: until it is written the sheets read as due, so the next update finishes what is left.
+    frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PLAN, `${PANEL_FORMAT}:${plan.hash}`);
+  } catch { out.skipped.push(`The new usage sheets for ${def.id} are drawn, but Figma refused the last step. Run Update file again`); }
+  out.misses = [...new Set(out.misses)];
+  return out;
+};
+
+/** Before a set is built on `page`: its def's unedited sheets whose set is gone come off, as its labels do. An edited one stays. */
+export const clearOrphanPanels = async (api: Pick<PanelApi, 'root'>, page: unknown, defId: string): Promise<number> => {
+  const kids = (((page as PanelParent).children ?? []) as readonly PNode[]).slice();
+  const present = new Set([...setIds(api), ...kids.flatMap((k) => (k.type === 'COMPONENT_SET' && !k.removed ? [String(k.id)] : []))]);
+  let n = 0;
+  for (const p of kids) {
+    const t = p.removed ? null : readPanelTag(p);
+    if (t?.state === 'live' && t.def === defId && !present.has(t.set) && ownPanel(p, t, true) && await panelUnedited(api, p)) { removeOwn(p, DOC_PANEL_KEY); n++; }
+  }
+  nameLeft(page, defId, present, DOC_PANEL_KEY);
+  return n;
+};
+/** A def by id, for a caller with only its name. */
+export const usagePlanOf = (id: string, opts: UsageDrawOptions = {}): UsagePlan | null => { const d = componentDefs.find((x) => x.id === id); return d ? planUsage(d, opts) : null; };

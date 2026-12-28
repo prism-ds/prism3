@@ -55,8 +55,8 @@ import { SET_GAP, STAMP_KEY, placeNewSet, pageBox, reachOf } from './write-compo
 import { builtByPrism3, earlierLone, readBaseline } from './member-baseline';
 import { readUpdatesOff } from './updates-off';
 import { LABEL_COLUMN_KEY, labelColumns, readLabelColumn } from './label-columns';
-import { DOC_BLOCK_SET } from './doc-block';
-import { panelItems, templateItems, type PanelOutcome } from './doc-panel';
+import { panelItems, type PanelOutcome } from './doc-panel';
+import { isSheetNode } from './sheet-place';
 import type { Cause } from './messages';
 import { cause, mergeCauses, CAUSE_WHAT } from './causes';
 import { BACKDROP_PAD, SCRIM_DEF, SCRIM_BACKDROPS } from './scrim-backdrops';
@@ -743,33 +743,31 @@ const drawFurnitureOnce = async (
  * labels keep their place against the members. Returns how far they moved; 0 when the set has no furniture or is
  * already where the rule puts it.
  *
- * ROOM FOR ITS USAGE PANEL (#846): `panelReach` is how far the panel the build draws next reaches right of the frame
- * (`docPanelReach`, 0 when the file cannot draw one), so the set is seated where the panel fits too. The panel is drawn
- * after this, beside the set where it now sits.
+ * NO ROOM FOR SHEETS (#4488, Q4488.3 A): they go under the sets and make way for them, so a new set is seated as though the
+ * page held none, and `settleSheets` then moves any it reached.
  *
  * ONLY FOR A SET THIS RUN CREATED (`ComponentApplyResult.placed`). A set that was already there is the designer's to
  * place; Update's re-spacing (`respaceSets`) is the only thing that moves it.
  */
-export const seatNewSet = (set: XNode, defId: string, panelReach = 0): number => {
+export const seatNewSet = (set: XNode, defId: string): number => {
   const parent = set.parent as FurnitureParent | null | undefined;
   if (!parent) return 0;
   const setId = String(set.id ?? '');
   const kids = parent.children as readonly XNode[];
   // By the set's id and its def, the pair `drawFurniture` tagged it with.
   const own = kids.filter((c) => { const t = c === set ? null : readTag(c); return !!t && t.set === setId && t.def === defId; });
-  const rest = kids.filter((c) => c !== set && !own.includes(c));
+  const rest = kids.filter((c) => c !== set && !own.includes(c) && !isSheetNode(c));
   const below = rest.filter(isRtlNode), rtl = isRtlName(defId), apart = rtl || below.length > 0;
-  if (!own.length && !panelReach && !apart) return 0;
+  if (!own.length && !apart) return 0;
   const box = (c: XNode) => pageBox(c as Parameters<typeof pageBox>[0]);
   const frame = box(set), size = [frame.height, frame.width] as const;
   const drawn = own.map(box), reach = reachOf(frame, drawn);
-  const wide = { left: reach.left, right: Math.max(reach.right, panelReach) };
   // THE RIGHT-TO-LEFT SETS HAVE A ROW OF THEIR OWN (#5510), under everything else on the page: a set is seated only among
   // its own kind. The first of a kind starts that row, right-to-left at the page's left edge below the rest, left-to-right
   // where the other row is, which `settleRtl` (`rtl-block.ts`) then moves down. With none on the page nothing here differs.
   const mine = rest.filter((c) => below.includes(c) === rtl).map(box), others = rest.filter((c) => below.includes(c) !== rtl).map(box);
   const left = Math.min(...others.map((o) => o.x)) + reach.left;
-  const at = mine.length || !others.length ? placeNewSet(mine, ...size, wide)
+  const at = mine.length || !others.length ? placeNewSet(mine, ...size, reach)
     : rtl ? { x: left, y: Math.max(...others.map((o) => o.y + o.height)) + SET_GAP + frame.y - Math.min(frame.y, ...drawn.map((d) => d.y)) }
       : { x: left, y: Math.min(...others.map((o) => o.y)) };
   const dx = at ? at.x - frame.x : 0, dy = at && apart ? at.y - frame.y : 0;
@@ -908,34 +906,19 @@ export const templatesLine = (outcomes: readonly FurnitureOutcome[], action: 'bu
   return [setUp, scrim].filter(Boolean).join('. ');
 };
 
-/** What the file holds of what `_Doc-block` is built from (#3467 Q5 A): whether the theme is in the file, and the def
- *  ids of the four sets it lacks (`DOC_BLOCK_DEFS` order). Read by the caller, which has the host. */
-export type DocBlockFix = { readonly theme: boolean; readonly lacks: readonly string[] };
-
-/**
- * THE USAGE-PANEL LINE (#3467 Q2 A, Q5 A), once per run when a set's usage panel found no `_Doc-block`: what is missing,
- * then the fix that works on this file, from `fix`. With no theme, the theme first; with sets missing, those sets, then
- * Set up file; with everything in the file, Set up file alone. Empty when no set lacked the template. `fix` null reads as
- * everything in the file. DRAFT wording, held for the owner's sign-off (Q5 A).
- */
-export const docBlockParts = (outcomes: readonly FurnitureOutcome[], action: 'build' | 'update', fix: DocBlockFix | null): [string, string] | null => {
-  if (!outcomes.some((o) => o.missing?.includes(DOC_BLOCK_SET))) return null;
-  // #4184: Update file by its whole name, never the short "update".
-  const again = action === 'build' ? 'build again' : 'run Update file again';
-  const head = `No usage sheets drawn: this file has no ${DOC_BLOCK_SET} component`;
-  if (fix && !fix.theme) return [`${head}, and it is built from the theme`, `Run Update file with Theme ticked, then ${again}`];
-  if (fix?.lacks.length) return [head, `Build ${fix.lacks.join(', ')}, then run Set up file and ${again}`];
-  return [head, `Run Set up file, then ${again}`];
-};
+/** THE USAGE-SHEETS LINE (#3467, #4488), once per run when a set's sheets found no File Components page to keep their shared
+ *  parts on: what is missing and the fix. DRAFT wording. */
+export const docBlockParts = (outcomes: readonly FurnitureOutcome[], action: 'build' | 'update'): [string, string] | null =>
+  outcomes.some((o) => o.panel?.missing?.length) ? ['No usage sheets drawn: this file has no File Components page', `Run Set up file, then ${action === 'build' ? 'build again' : 'run Update file again'}`] : null;
 /** The usage-panel line as one sentence for a verdict's summary and lines. */
-export const docBlockLine = (outcomes: readonly FurnitureOutcome[], action: 'build' | 'update', fix: DocBlockFix | null): string => {
-  const p = docBlockParts(outcomes, action, fix);
+export const docBlockLine = (outcomes: readonly FurnitureOutcome[], action: 'build' | 'update'): string => {
+  const p = docBlockParts(outcomes, action);
   return p ? `${p[0]}. ${p[1]}` : '';
 };
 /** The usage-panel line as the run's one note (#3390's `note` kind): said under Notes, never counted, and the run stays
  *  clean. The run's own, so `subject` is null. */
-export const docBlockNotes = (outcomes: readonly FurnitureOutcome[], action: 'build' | 'update', fix: DocBlockFix | null): Cause[] => {
-  const p = docBlockParts(outcomes, action, fix);
+export const docBlockNotes = (outcomes: readonly FurnitureOutcome[], action: 'build' | 'update'): Cause[] => {
+  const p = docBlockParts(outcomes, action);
   return p ? [cause('note', null, `${p[0]}.`, [`${p[1]}.`])] : [];
 };
 
@@ -950,7 +933,6 @@ export const furnitureItems = (outcomes: readonly FurnitureOutcome[], action: 'b
     if (o.backdropBinding === 'no-variable') parts.push(`The inverse backdrop for ${o.def} is not bound yet: run Update file with Theme ticked, then build again`);
     parts.push(...panelItems(o.panel));
   }
-  parts.push(...templateItems(outcomes.map((o) => o.panel)));   // #5270: the shared template, once for the run
   return parts;
 };
 
@@ -990,9 +972,9 @@ export const templateCauses = (outcomes: readonly FurnitureOutcome[], action: 'b
  *
  * #6016: a build whose labels Figma refused is a warning by the same rule. An update counts them itself (#4954).
  */
-export const withTemplateWarning = <V extends { ok: boolean; headline: string; causes?: Cause[] }>(verdict: V, outcomes: readonly FurnitureOutcome[], action: 'build' | 'update', fix: DocBlockFix | null = null): V => {
+export const withTemplateWarning = <V extends { ok: boolean; headline: string; causes?: Cause[] }>(verdict: V, outcomes: readonly FurnitureOutcome[], action: 'build' | 'update'): V => {
   // #3467 Q2 A: a missing `_Doc-block` is a note. It rides the verdict as it is, `ok` and headline untouched.
-  const notes = docBlockNotes(outcomes, action, fix);
+  const notes = docBlockNotes(outcomes, action);
   const noted = notes.length ? { ...verdict, causes: mergeCauses(verdict.causes, notes) } : verdict;
   const refused = action === 'build' ? outcomes.filter((o) => o.refused) : [];
   return refused.length || outcomes.some((o) => warnMissingOf(o).length)

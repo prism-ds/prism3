@@ -29,7 +29,7 @@
  *     .4 the needing set's name dropped from the held name (`neededBy` returning the name alone) → `Q3306.4 A: …`.
  *     .5 the badge counting needed sets (`badgeParts.add` + the needed names) → `Q3306.5 A: the badge counts chosen …`.
  *     Also adds (owner's calls on the review, A and B): a private part named (`alsoAddsOf` without its `isPrivate`
- *        filter) → `Also adds (owner, A and B): one line …`; the `_Doc-block` sets dropped from it → the same arm.
+ *        filter) → `Also adds (owner, A and B): one line …`.
  *     Review nits: `rootsOf` without `isPrivate` → `Q3306.1 A: a private part is never a root, even where nothing nests it`;
  *        `neededOf` without its `buildable` skip → `Q3306.3 A: a nested set that can't be built is not needed …`.
  *     Select all (owner, A): `selectAllOf` skipping needed sets → `Q3306.3, Select all A: Select all queues a needed set …`.
@@ -72,7 +72,7 @@ const TAG_STYLE_PARTS = reach('tagStyle');
 const DIALOG_TITLE_TYPE_KEYS = reach('dialogTitleSize');
 const BANNER_STYLE_FILL_KEYS = reach('bannerStyle');
 import { currentOf, positionOf, record, runVerdict, startRun, stopRun, RUN_COPY } from './src/state/build-queue';
-import { alsoAddsOf, badgeParts, panelsAlsoOf, panelsFirstOf, queuedOf, UPDATE_COPY } from './src/state/update-file';
+import { alsoAddsOf, badgeParts, queuedOf, templateAlsoOf, UPDATE_COPY } from './src/state/update-file';
 
 let failed = 0;
 let executed = 0;
@@ -373,8 +373,8 @@ const forDialog = neededOf(catalog, ['dialog'], []);
 ok(JSON.stringify(forDialog.get('scrim')) === '["dialog"]' && !catalog.find((e) => e.id === 'dialog')!.nests.includes('scrim'),
   `#6744 needed: Dialog needs Scrim, and doesn't list it among what it contains (${JSON.stringify(forDialog.get('scrim'))})`);
 ok(neededOf(catalog, ['dialog', 'button'], []).has('scrim') && !neededOf(catalog, ['button'], []).has('scrim'), '#6744 others: Scrim comes with Dialog among other sets, and with none of the others');
-ok(!neededOf(catalog, ['dialog'], ['scrim']).has('scrim') && !alsoAddsOf(catalog, { present: ['scrim'] }, ['dialog'], false).includes('Scrim'), '#6744 held: a file that has Scrim is offered no second one');
-ok(alsoAddsOf(catalog, { present: [] }, ['dialog'], false).includes('Scrim') && GROUPS_COPY.neededBy('Scrim', heldBy(catalog, ['scrim'], new Set(['dialog']), []) ?? []) === 'Scrim, needed by dialog',
+ok(!neededOf(catalog, ['dialog'], ['scrim']).has('scrim') && !alsoAddsOf(catalog, { present: ['scrim'] }, ['dialog']).includes('Scrim'), '#6744 held: a file that has Scrim is offered no second one');
+ok(alsoAddsOf(catalog, { present: [] }, ['dialog']).includes('Scrim') && GROUPS_COPY.neededBy('Scrim', heldBy(catalog, ['scrim'], new Set(['dialog']), []) ?? []) === 'Scrim, needed by dialog',
   '#6744 words: Also adds names Scrim, and its held box reads "needed by" Dialog');
 // A person unticks Scrim while Dialog is ticked: a held box writes nothing; one they had ticked themselves is taken out of the
 // queue and stays held, since Dialog still needs it; and unticking Dialog lets it go.
@@ -384,35 +384,20 @@ ok(heldTick.ids.length === 0 && JSON.stringify(ownTick) === JSON.stringify({ ids
   && heldBy(catalog, ['scrim'], apply(afterOwn, toggleSets(catalog, ['dialog'], afterOwn, [])), []) === null,
   `#6744 untick: Scrim can't be unticked away from a ticked Dialog, and goes with it (${JSON.stringify([heldTick, ownTick, [...afterOwn]])})`);
 
-const also = alsoAddsOf(catalog, { present: has }, sampleQueue, true);
+const also = alsoAddsOf(catalog, { present: has }, sampleQueue);
 ok(bp.add === 3 && queuedOf(catalog, { present: has }, sampleQueue).length === 3 && JSON.stringify(also) === JSON.stringify(['Button', 'Spinner'])
-  && UPDATE_COPY.alsoAdds(also) === 'Also adds: Button, Spinner.' && alsoAddsOf(catalog, { present: has }, ['tag'], true).length === 0,
+  && UPDATE_COPY.alsoAdds(also) === 'Also adds: Button, Spinner.' && alsoAddsOf(catalog, { present: has }, ['tag']).length === 0,
   `Q3306.5 A: the badge counts the 3 chosen sets, matching To add's rows; the Also line names the needed ones ("${UPDATE_COPY.alsoAdds(also)}"), and there is none when nothing is needed (badge ${bp.add})`);
-// Owner's calls on the review: ONE "Also adds" line for everything built alongside the picks, the needed sets and #3308's
-// `_Doc-block` sets together, each once (Spinner is both), in Components' order; a private part (Accordion's indicator,
-// needed by Accordion) is built but never named. Panels off: the `_Doc-block` sets drop out.
-const dbFile = { present: has, docBlockLacks: ['tag', 'divider', 'list-item', 'spinner'] };
-const dbQueue = ['button-group', 'tag', 'accordion'];
-const allAlso = alsoAddsOf(catalog, dbFile, dbQueue, true);
-ok(JSON.stringify(allAlso) === JSON.stringify(['Button', 'Divider', 'List Item', 'Spinner', 'Title']) && UPDATE_COPY.alsoAdds(allAlso) === 'Also adds: Button, Divider, List Item, Spinner, Title.'
+// Owner's calls on the review (A, B): ONE line for everything built alongside the picks, each once, in Components' order; a private
+// part (Accordion's indicator, needed by Accordion) is built but never named. #5412: a specs sheet's template is made from four sets,
+// and the Specs row names the ones the file lacks, with the Title List Item nests, less what the run lists as its own.
+const dbQueue = ['button-group', 'tag', 'accordion'], allAlso = alsoAddsOf(catalog, { present: has }, dbQueue);
+ok(JSON.stringify(allAlso) === JSON.stringify(['Button', 'Divider', 'Spinner']) && UPDATE_COPY.alsoAdds(allAlso) === 'Also adds: Button, Divider, Spinner.'
   && neededOf(catalog, new Set(dbQueue), has).has('_accordion-indicator'),
-  `Also adds (owner, A and B): one line, the needed sets and the _Doc-block sets together, each once, no private part ("${UPDATE_COPY.alsoAdds(allAlso)}")`);
-ok(JSON.stringify(alsoAddsOf(catalog, dbFile, dbQueue, false)) === JSON.stringify(['Button', 'Divider', 'Spinner']),
-  `Also adds: with the panels off, only the needed sets (${JSON.stringify(alsoAddsOf(catalog, dbFile, dbQueue, false))})`);
-// #4809 (owner decision A, 2026-12-03): a PANELS-ONLY run in a new file (nothing queued, the update drawing Link's
-// panel, none of `_Doc-block`'s four sets present) names the sets its sets step builds first under the Usage panels
-// group, in To add's own line, the four in Components' order, worded as To add's line for a queued Link. None once the file has the template
-// (`panelsFirstOf` null), and none with a queue (To add's line names them). MUTATION: `panelsAlsoOf` returning [] →
-// `#4809 A: a panels-only run in a new file …`.
-const PF = { present: has, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
-const pfFirst = panelsFirstOf(catalog, { docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, [], true, ['link']);
-const pfAlso = panelsAlsoOf(catalog, PF, pfFirst, []);
-ok(UPDATE_COPY.alsoAdds(pfAlso) === 'Also adds: Tag, Badge, Divider, List Item, Title.'
-  && UPDATE_COPY.alsoAdds(pfAlso) === UPDATE_COPY.alsoAdds(alsoAddsOf(catalog, { present: has, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, ['link'], true)),
-  `#4809 A: a panels-only run in a new file names the template's four sets in To add's "Also adds" line ("${UPDATE_COPY.alsoAdds(pfAlso)}")`);
-const pfHeld = panelsFirstOf(catalog, {}, [], true, ['link']);
-ok(pfHeld === null && panelsAlsoOf(catalog, PF, pfHeld, []).length === 0 && panelsAlsoOf(catalog, PF, pfFirst, ['button']).length === 0,
-  `#4809 A: no line once the file has _Doc-block, or with a queue, whose To add line names them`);
+  `Also adds (owner, A and B): one line, each needed set once, no private part ("${UPDATE_COPY.alsoAdds(allAlso)}")`);
+const SF = { present: has, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, forSpecs = templateAlsoOf(catalog, SF, []);
+ok(JSON.stringify(forSpecs) === JSON.stringify(['tag', 'badge', 'divider', 'list-item', 'title']) && JSON.stringify(templateAlsoOf(catalog, SF, ['tag', 'title'])) === JSON.stringify(['badge', 'divider', 'list-item'])
+  && !templateAlsoOf(catalog, { present: has }, []).length, `#5412 Also adds, for specs: the four sets and Title, less the run's own, and none once the file has _Doc-block (${forSpecs.join(', ')})`);
 
 // Q3306.6 A: an on family box takes out only the sets chosen in it; a set a chosen set elsewhere needs stays held.
 const icons = ['icon', 'provider-logo'];

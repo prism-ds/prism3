@@ -7,7 +7,7 @@
  *   npx tsx apps/plugin/test-usage-sheet.ts
  *
  * Mutations, each failing the line named:
- *   leave out `note(overview, W.changed, …)`                    → `words/<def>`, every component
+ *   leave out `note(overview, W.changed, …)`                    → `words/<def>`, and when it last changed
  *   cut Avoid when to two sentences                             → `words/…`
  *   leave the stage's mode pin out                              → `draw/Light and Dark`
  *   fill a sheet white                                          → `draw/the brand's page`
@@ -21,11 +21,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
-import { componentDefs } from '@prism3/engine/components';
+import { componentDefs, docSections, type DocSection } from '@prism3/engine/components';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
-import { DOC_BLOCK_DEFS, ensureDocBlock } from './src/doc-block';
-import { codeRuns, drawDocPanel, leadsPanel, linkLine, panelModes, planDocPanel, wholeDraw } from './src/doc-panel';
+import { codeRuns, firstSentences, leadsPanel, panelModes, plain, wholeDraw } from './src/doc-panel';
 import { badgePart, ensureDocsParts, headerPart, rowPart, sectionPart, stagePart, textPart } from './src/docs-parts';
 import { linkedDefs, planUsage, type UsagePlan } from './src/usage-plan';
 import { drawUsage, memberFor, usageExamples, type UsageContext } from './src/usage-sheet';
@@ -47,18 +46,19 @@ const texts = (n: Any): string[] => layers(n).filter((x) => x.type === 'TEXT').m
 const leads = componentDefs.filter((d) => leadsPanel(d.id));
 
 // ── what they say ──
-/** Every sentence of an example-free panel block, as the panel writes it. */
-const panelWords = (id: string): string[] => {
-  const p = planDocPanel(def(id), { modes: ['light', 'dark'], names });
-  return [p.title, p.lede, ...(p.family ?? []).flatMap((f) => [f.name, f.note ?? '']), ...p.changed.map((l) => l.replace('Last changed in ', '')),
-    // Its drawing's own labels, the chips and the captions have examples in their place.
-    ...p.sections.filter((s) => s.id !== 'styles' && s.id !== 'theming').flatMap((s) => s.blocks).flatMap((b) => (
-      b.type === 'Paragraph' ? [b.text.replace(/^In RTL: ./, '').replace("Don't items", 'Don’t items')] : b.type === 'Field' ? [b.text] : b.type === 'Do-Dont' ? [...b.do, ...b.dont] : b.type === 'Links' ? b.items.map(linkLine) : []))].filter(Boolean);
-};
+/** What the docs page says that the sheets keep, by the cuts typed here: two sentences for a purpose, a use, a pattern and the
+ *  guidelines, one for a part and an accessibility row, all of Avoid when, and four Do and four Don't items. */
+const modelWords = (id: string): string[] => docSections(def(id)).sections.flatMap((s: DocSection): string[] => (
+  s.id === 'overview' ? s.fields.map((f) => (f.label === 'Avoid when' ? plain(f.text[0]) : firstSentences(f.text[0], 2)))
+    : s.id === 'anatomy' ? s.parts.filter((p) => !/\d$/.test(p.id)).map((p) => firstSentences(p.caption ?? '', 1))
+      : s.id === 'usage' ? [firstSentences(s.usage ?? '', 2), ...s.do.slice(0, 4).map(plain), ...s.dont.slice(0, 4).map(plain)]
+        : s.id === 'accessibility' ? s.fields.map((f) => firstSentences(f.text[0], 1))
+          : s.id === 'content' ? [firstSentences(s.guidelines ?? '', 2), ...s.patterns.map((f) => firstSentences(f.text[0], 2))] : [])).filter(Boolean);
 const planWords = (p: UsagePlan): string => p.sheets.flatMap((s) => [p.title, p.lede, ...s.notes.map((n) => n.text.join(' ')), ...s.sections.flatMap((x) => [x.line, ...(x.doDont ? [...x.doDont.do, ...x.doDont.dont] : []), ...x.rows.flatMap((r) => [r.name, r.text ?? '', ...(r.links ?? []).map((l) => l.name)])])]).join('\n');
 for (const d of leads) {
   const p = planUsage(d, { modes: ['light', 'dark'], names }), all = planWords(p);
-  is(panelWords(d.id).filter((w) => !all.includes(w)), [], `words/${d.id}: every word its panel holds is on a sheet`);
+  is(modelWords(d.id).filter((w) => !all.includes(w)), [], `words/${d.id}: what its docs say is on a sheet`);
+  ok(p.sheets[0].notes.some((n) => n.title === 'Last changed'), `words/${d.id}: and when it last changed`);
 }
 {
   const p = planUsage(def('button'), { modes: ['light', 'dark'], names, rtl: (id) => id === 'button' });
@@ -163,29 +163,34 @@ const colorOf = (n: Any, h = F.host): string | undefined => h.vars.find((v) => v
   }
 }
 
-// ── what they cost, beside today's panel in the same file model ──
+// ── what they cost, beside the panel they took the place of ──
+/** Each component's panel as the last release drew it into this host: its layers, then its writes and reads (#6811). */
+const PANEL: Record<string, [number, number]> = {
+  'focus-ring': [429, 23926], button: [911, 89868], 'wallet-button': [665, 35781], 'sign-in-button': [685, 39228], 'icon-button': [776, 46088],
+  'toggle-button': [700, 40550], 'field-label': [623, 32458], 'field-message': [466, 32323], 'text-field': [829, 67583], textarea: [884, 144408],
+  'checkbox-row': [636, 34888], 'radio-row': [643, 35065], 'choice-tile-group': [1014, 93007], 'switch-row': [636, 34554], select: [777, 52949],
+  veil: [522, 27680], image: [534, 32332], badge: [818, 46668], avatar: [680, 41506], tag: [804, 52891],
+  tabs: [621, 33357], divider: [688, 38506], accordion: [969, 70019], list: [536, 30298], 'segmented-control': [549, 32099],
+  link: [868, 49637], dialog: [865, 74746], 'password-field': [876, 78923], toast: [540, 36749], breadcrumbs: [682, 37852],
+  counter: [734, 44875], pagination: [917, 65304], progress: [1010, 74058], 'search-field': [829, 67547], 'card-number-field': [833, 67750],
+  'number-input': [926, 80411], banner: [720, 48279], slider: [1131, 158423], 'code-input': [689, 42935], 'page-nav': [503, 27162],
+  skeleton: [584, 37279], popover: [522, 33972], steps: [594, 32446], menu: [500, 26311], title: [623, 32489],
+  tooltip: [500, 33104],
+};
 {
-  const O = fileOf('harbor'), lib = O.host.page('Library');
-  for (const id of DOC_BLOCK_DEFS) setInDocs(O.host, lib, id, O.brand);
-  await ensureDocBlock(O.host.api, O.parts);
-  O.host.current = O.page;
-  const sum = { sheets: [0, 0], panel: [0, 0] }, over: string[] = [], missed: string[] = [];
+  const over: string[] = [], missed: string[] = [], sum = [0, 0];
   for (const x of leads) {
     const s = setInDocs(F.host, F.page, x.id, F.brand), a = F.host.writes + F.host.reads, d = await drawUsage(F.host.api, F.parts, s, planUsage(x, { modes, names }), ctx());
     await d.mark();
-    const calls = F.host.writes + F.host.reads - a, n = layers(d.frame).length;
+    const calls = F.host.writes + F.host.reads - a, n = layers(d.frame).length, [pn, was] = PANEL[x.id] ?? [900, 60000];
     if (d.misses.length) missed.push(`${x.id}: ${d.misses.join('; ')}`);
     s.remove(); (d.frame as Any).remove();
-    const t = setInDocs(O.host, O.page, x.id, O.brand), b = O.host.writes + O.host.reads;
-    await drawDocPanel(O.host.api, t, x, { names });
-    const was = O.host.writes + O.host.reads - b, panel = O.page.children.find((k: Any) => k.name.endsWith(' usage')), pn = layers(panel).length;
-    panel.remove(); t.remove();
     if (n > pn || calls > was) over.push(`${x.id}: ${n} layers and ${calls} calls, over ${pn} and ${was}`);
-    sum.sheets[0] += n; sum.sheets[1] += calls; sum.panel[0] += pn; sum.panel[1] += was;
+    sum[0] += n; sum[1] += calls;
   }
   is(missed, [], `every/all ${leads.length} components draw with nothing missed`);
-  is(over, [], 'cost/no component’s sheets take more layers or more calls to Figma than its panel');
-  console.log(`    ${leads.length} components: sheets ${sum.sheets[0]} layers, ${sum.sheets[1]} calls; panels ${sum.panel[0]} layers, ${sum.panel[1]} calls`);
+  is(over, [], 'cost/no component’s sheets take more layers or more calls to Figma than its panel did');
+  console.log(`    ${leads.length} components: ${sum[0]} layers, ${sum[1]} calls`);
 }
 
 console.log(failed ? `\n${failed} FAILED of ${count}` : `\n✅ ALL PASS — ${count} assertions executed`);

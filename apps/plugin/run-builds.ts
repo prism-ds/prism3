@@ -5,7 +5,7 @@
  *   npx tsx apps/plugin/run-builds.ts < runs.json      each run `{ brand, file, sent }`; prints `{ runs, names }`, what each
  * writes and what the panel calls every set
  *
- * What a set needs is `missingDependencies` over the plans the plugin builds, and the usage panel template's sets are
+ * What a set needs is `missingDependencies` over the plans the plugin builds, and the spec template's sets are
  * `DOC_BLOCK_DEFS`. The order around them is `buildComponents`' and `specTemplate`'s, which sit in `main.ts` and can't be
  * imported, so `test-update-doc-block.ts` holds this to what the real `main.ts` builds.
  *
@@ -24,9 +24,9 @@ import { RTL_CATALOG_DATA } from '../studio/src/state/rtl-catalog-data';
 import { displayNameOf } from '../studio/src/state/component-groups';
 
 /** A message a run posts, as far as it says what is written. */
-export type Sent = { readonly type: string; readonly def?: string; readonly docBlock?: boolean; readonly defs?: readonly string[] };
-/** `template`: the file holds `_Doc-block`. `panels`: usage panels are added in Docs. */
-export type RunFile = { readonly present: readonly string[]; readonly template: boolean; readonly panels: boolean };
+export type Sent = { readonly type: string; readonly def?: string; readonly defs?: readonly string[] };
+/** `template`: the file holds `_Doc-block`, which a spec is drawn from. */
+export type RunFile = { readonly present: readonly string[]; readonly template: boolean };
 export type Written = { readonly id: string; readonly by: string };
 
 export const catalogWith = (brand: BrandInput | null): Catalog => {
@@ -49,7 +49,7 @@ export const writtenBy = (cat: Catalog, file: RunFile, sent: readonly Sent[]): W
     withNeeds(cat.find(id)!, by);
   };
   for (const m of sent) {
-    if (m.type === 'build-components' && m.def) build(m.def, m.docBlock === true && file.panels, `build ${m.def}`);
+    if (m.type === 'build-components' && m.def) build(m.def, false, `build ${m.def}`);
     else if (m.type === 'update-sets') for (const id of m.defs ?? []) land(id, 'update');
     else if (m.type === 'draw-specs' && !template) { const lacks = DOC_BLOCK_DEFS.filter((id) => !has.has(id)); if (lacks.length) build(lacks[0], true, 'draw-specs'); template = true; }
   }

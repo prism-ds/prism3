@@ -172,7 +172,7 @@ export type HostMessage =
   // #5198 slice 2: `themeDetail`, what Theme would change (the value record against the panel's brand), or null.
   | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; brands?: readonly string[]; themeFonts?: readonly string[]; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; specs?: readonly string[]; cover?: 'missing' | 'stale' }
   // #3137 Q3137.7 A — Clean up's usage panels: a count (`applied` false) or a removal's outcome.
-  | { kind: 'panels-clean-result'; of?: 'specs'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null;
+  | { kind: 'panels-clean-result'; of?: 'specs' | 'earlier'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null;
       /** #6015: how many a removal couldn't take; and whether the counts are no reading at all. */
       failed?: number; uncounted?: true;
       /** #5198 slice 4: the removable panels by set (`PanelSet`), absent from an older host. */
@@ -270,8 +270,7 @@ export interface HostCommit {
    *  argument here would put a curation taxonomy on the wire before anyone has chosen one. The
    *  difference is that "which def" has an answer `componentDefs` already holds, and "which variants"
    *  does not — see `messages.ts`. */
-  /** `docBlock` (#3308 Q3308.3 A): Update file's sets step asks the build to make `_Doc-block` first when it can. */
-  postComponents(def?: string, docBlock?: boolean): void;
+  postComponents(def?: string): void;
   /** Ask the host to scaffold the file's PAGE structure (#1558; Figma only, no-op on web, which has no
    *  page taxonomy to lay). Carries no argument — the taxonomy is a config compiled into the main bundle
    *  (`file-taxonomy.ts`), so there is nothing for the UI to send (see `messages.ts` `file-setup`). Its
@@ -389,7 +388,7 @@ export interface HostCommit {
   postAgentStop(id: string): void;
   /** #3137 Q3137.7 A: Clean up's usage panels: count them (`confirm` false) or remove the unedited ones (`panels-clean`).
    *  Figma only; inert on the web. */
-  postPanelsClean(confirm: boolean, hold?: readonly string[], specs?: boolean): void;
+  postPanelsClean(confirm: boolean, hold?: readonly string[], of?: 'specs' | 'earlier'): void;
   /** #2909: update `defs` in place under the check's hash (`update-sets`). Figma only; inert on the web. */
   postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>,
     /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean,
@@ -1002,7 +1001,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'panels-clean-result': (m) => {
     const n = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
     const sets = panelSetsOf(m.sets);
-    return { kind: 'panels-clean-result', ...(m.of === 'specs' ? { of: 'specs' as const } : {}), applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null, ...(n(m.failed) ? { failed: n(m.failed) } : {}), ...(m.uncounted === true ? { uncounted: true as const } : {}),
+    return { kind: 'panels-clean-result', ...(m.of === 'specs' || m.of === 'earlier' ? { of: m.of as 'specs' | 'earlier' } : {}), applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null, ...(n(m.failed) ? { failed: n(m.failed) } : {}), ...(m.uncounted === true ? { uncounted: true as const } : {}),
       ...(sets ? { sets } : {}) };
   },
   // #3129 Q833 A. An answer with no queue list is dropped: the panel's own `add-queue` request shares the type and carries
@@ -1074,14 +1073,13 @@ const figmaCommit = (): HostCommit => ({
     if (modesWere) msg.modesWere = modesWere;
     post(msg);
   },
-  postComponents(def, docBlock) {
+  postComponents(def) {
     // `def` omitted from the message when the caller omitted it, rather than sent as `undefined`: the
     // main thread distinguishes absent (means Button) from present, and `postMessage` structured-clones,
     // so an explicit `undefined` would arrive as a present key holding nothing.
     // A typed local, not a spread: a conditional spread escapes the excess-property check, so a renamed
     // `def` in `messages.ts` would compile and post a build with no def.
     const msg: Extract<UiToMain, { type: 'build-components' }> = def ? { type: 'build-components', def } : { type: 'build-components' };
-    if (docBlock) msg.docBlock = true;
     post(msg);
   },
   postFileSetup(holdCover) {
@@ -1187,8 +1185,8 @@ const figmaCommit = (): HostCommit => ({
   postAgentStop(id) {
     post({ type: 'agent-stop', id });
   },
-  postPanelsClean(confirm, hold, specs) {
-    post({ type: 'panels-clean', confirm, ...(confirm && hold?.length ? { hold: [...hold] } : {}), ...(specs ? { of: 'specs' } : {}) });
+  postPanelsClean(confirm, hold, of) {
+    post({ type: 'panels-clean', confirm, ...(confirm && hold?.length ? { hold: [...hold] } : {}), ...(of ? { of } : {}) });
   },
   saveDocSettings(settings, add) {
     post({ type: 'doc-settings-save', settings, ...(add ? { add } : {}) });

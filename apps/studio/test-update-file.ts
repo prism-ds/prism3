@@ -42,7 +42,7 @@
  * answer overtaken by a newer request never shows`.
  */
 import { readFileSync } from 'node:fs';
-import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, NO_PICKS, pickedOf, picksAfter, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, NO_PICKS, pickedOf, picksAfter, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -102,7 +102,7 @@ ok(same(stepsOf(defaultTicks(CAT, FRESH, null, null, 2), FRESH, []), ['setup', '
 }
 // #4100: icons ticked for removal make the update step, with no set to update; the tick is for one list of icons. Literals.
 // (mutations: `|| retire` dropped from `stepsOf` → `#4100 steps`; `retireKey` a constant → `#4100 key`)
-ok(same(stepsOf({ ...t1, theme: false }, SET_UP, [], false, true), ['update']) && same(stepsOf({ ...t1, theme: false }, SET_UP, []), []), '#4100 steps: icons ticked run the update step alone; unticked, nothing runs');
+ok(same(stepsOf({ ...t1, theme: false }, SET_UP, [], true), ['update']) && same(stepsOf({ ...t1, theme: false }, SET_UP, []), []), '#4100 steps: icons ticked run the update step alone; unticked, nothing runs');
 ok(retireKey({ offer: [{ id: '1:2' }, { id: '1:1' }] }) === '1:1 1:2' && retireKey({ offer: [{ id: '1:1' }] }) === '1:1' && retireKey({ offer: [] }) === null && retireKey(null) === null, '#4100 key: one key per list of icons, whatever its order, and none for an empty offer');
 ok(same(stepsOf(t1, SET_UP, []), ['theme']), 'steps: a set-up file with the defaults and an empty queue writes the theme only');
 // #3467 (Q3 A, Q4 A): a set-up file whose read lists something Set up file owns offers it, unticked; it runs first when
@@ -578,28 +578,6 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     `#4809 b Clean up panel count: "N usage sheets already in this file.", singular at one (${UPDATE_COPY.cleanPanels(4)} / ${UPDATE_COPY.cleanPanels(1)})`);
 }
 
-// #4809 (JOB 124, the owner's Mac check step 5): a run whose update draws the Usage panels group in a file with no
-// `_Doc-block` builds the template's lacking sets FIRST, in its sets step, before the update. With a queue, the queue in
-// its run order (its first build makes the template); with none, the lacking sets in catalog order. Else no change: no
-// panel set in the update, the panels not added, or nothing lacking. Literals typed here.
-// MUTATION: `panelsFirstOf` gated on a queue again → `#4809 panels first: nothing queued …`.
-{
-  const CATB = [entry('button'), entry('tag'), entry('badge'), entry('link'), entry('divider')] as unknown as Catalog;
-  const lacks = { docBlockLacks: ['divider', 'badge', 'tag'] };
-  ok(same(panelsFirstOf(CATB, lacks, [], true, ['link']), ['tag', 'badge', 'divider']),
-    `#4809 panels first: nothing queued, the update draws Link's panel, no _Doc-block: the sets step builds Tag, Badge, Divider (${JSON.stringify(panelsFirstOf(CATB, lacks, [], true, ['link']))})`);
-  ok(same(panelsFirstOf(CATB, lacks, ['button', 'badge'], true, ['link']), ['badge', 'button']),
-    `#4809 panels first: with a queue, the queue in its run order, a template set first (${JSON.stringify(panelsFirstOf(CATB, lacks, ['button', 'badge'], true, ['link']))})`);
-  ok(panelsFirstOf(CATB, lacks, [], true, []) === null && panelsFirstOf(CATB, lacks, [], false, ['link']) === null
-    && panelsFirstOf(CATB, { docBlockLacks: [] }, [], true, ['link']) === null && panelsFirstOf(CATB, {}, [], true, ['link']) === null,
-    '#4809 panels first: no panel set in the update, panels not added, nothing lacking, or the template in the file: no change');
-  const t = { setup: false, theme: false, guides: false, panels: true, update: new Set(['link']), handEdits: 'keep' as const, kept: new Map() };
-  ok(same(stepsOf(t, SET_UP, ['tag'], true), ['sets', 'update']) && same(stepsOf({ ...t, theme: true }, SET_UP, ['tag'], true), ['theme', 'sets', 'update']),
-    `#4809 panels first: steps: the sets step goes before the update, after Theme (${stepsOf({ ...t, theme: true }, SET_UP, ['tag'], true).join(', ')})`);
-  ok(same(stepsOf(t, SET_UP, ['tag']), ['update', 'sets']) && same(stepsOf(t, SET_UP, [], true), ['update']),
-    `#4809 panels first: steps: otherwise the update goes first, as before; with nothing to build, no sets step (${stepsOf(t, SET_UP, ['tag']).join(', ')})`);
-}
-
 // #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up's
 // checkbox list. A style per row, a collection per row in Variables (plan-owned or stranded), a mode per row, a set per row
 // for its canvas labels and for its usage panels (named by the host), a retired table per row. EXPECTED: the board's strings,
@@ -617,6 +595,14 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
   const panels = { drawn: 6, removable: 4, sets: [{ set: '1:2', name: 'Checkbox', n: 3 }, { set: '1:9', name: 'Slider', n: 1 }] };
   const items = cleanItemsOf({ groups, panels, tables: [{ id: '9:1', name: 'Elevation' }], setName: (id) => id[0].toUpperCase() + id.slice(1) });
   const at = (key: string) => items.find((x) => x.key === key);
+  {
+    // #4488 (Q4488.6 A): what somebody edited, kept in Earlier docs: a row for each drawing, saying why it starts unticked, taken only
+    // when ticked, and by its own layer. (mutations: the row with no `why` → `earlier rows`; a held one sent → `earlier removal`)
+    const kept = cleanItemsOf({ groups: null, panels: null, tables: [], setName: String, earlier: { sets: [{ set: '7:1', name: 'Button usage (edited)', n: 1 }, { set: '7:2', name: 'Tag usage (edited)', n: 1 }] } });
+    ok(same(kept.map((x) => [x.key, x.group, x.name, x.n, x.why]), [['earlier=7:1', 'earlier', 'Button usage (edited)', 1, 'edited'], ['earlier=7:2', 'earlier', 'Tag usage (edited)', 1, 'edited']]), `#4488 earlier rows: one for each drawing, each with a reason to start unticked (${JSON.stringify(kept)})`);
+    ok(cleanRemovalOf(kept, new Set(kept.map((x) => x.key))).earlier === null && same(cleanRemovalOf(kept, new Set(['earlier=7:2'])).earlier, ['7:2']) && cleanRemovalOf(kept, new Set(['earlier=7:2'])).panels === null,
+      '#4488 earlier removal: none while all are unticked; one ticked leaves the other, and no usage sheet in use is in it');
+  }
   ok(same(items.map((x) => [x.group, x.name, x.n]), [['styles', 'shadow/elevated-3', 1], ['styles', 'Display/XL', 1], ['variables', 'color', 2], ['variables', 'space', 1],
     ['variables', 'old-motion', 3], ['modes', 'wireframe', 1], ['furniture', 'Button', 2], ['furniture', 'Tag', 1], ['panels', 'Checkbox', 3], ['panels', 'Slider', 1], ['tables', 'Elevation', 1]]),
     `#5198 s4 rows: in the board's groups and order, each with what Remove takes for it (${JSON.stringify(items.map((x) => [x.group, x.name, x.n]))})`);
@@ -656,7 +642,7 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     && UPDATE_COPY.cleanSlideNote === 'A collection is removed as a whole. Keep it with its checkbox.',
     '#5198 s4 copy: the held line, the master, the foot and the slide-over, as the board draws them');
   // #5392: Pages, last (DRAFT).
-  ok(same(CLEAN_GROUPS.map((g) => UPDATE_COPY.cleanKind[g]), ['Styles', 'Variables', 'Modes', 'Canvas labels and backdrops', 'Usage', 'Specs', 'Style guides', 'Pages']),
+  ok(same(CLEAN_GROUPS.map((g) => UPDATE_COPY.cleanKind[g]), ['Styles', 'Variables', 'Modes', 'Canvas labels and backdrops', 'Usage', 'Specs', 'Style guides', 'Earlier docs', 'Pages']),
     '#5198 s4 copy: the group labels in the board\'s order');
   // Holds: what is counted, and what each removal is told.
   const held = new Set(['style=text/Display/XL', 'furn=tag']);

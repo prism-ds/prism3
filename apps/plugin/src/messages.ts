@@ -84,11 +84,7 @@ export type UiToMain =
    *  An UNKNOWN or UNBUILDABLE id is answered with a failed `component-result`, not a throw: the UI
    *  offers only ids it derived from `componentDefs`, so a bad one means the two sides disagree about the
    *  catalogue, and the designer needs to be told that rather than watch a build never answer. */
-  | { type: 'build-components'; def?: string;
-      /** #3308 (Q3308.3 A): Update file's sets step asks it. While usage panels are added in this file (#4809) and it has
-       *  no `_Doc-block`, the build first makes the sets the template is built from that the file lacks, then the
-       *  template, so this set and each of those gets its usage panel. Absent, the build is as it was. */
-      docBlock?: true }
+  | { type: 'build-components'; def?: string }
   /** Scaffold the file's PAGE structure (#1554) — the first page-creation action.
    *
    *  A SEPARATE ACTION FROM `build-components`, not a flag on it, for the same reason `build-components`
@@ -318,7 +314,7 @@ export type UiToMain =
    *  the live panels and how many still hold what was drawn; `confirm: true` re-reads the file and removes those, never a
    *  panel edited by hand. A preview writes nothing and is never refused; a removal runs under the prune's guard, as the
    *  agent's `panels-clean`. Answered with one `panels-clean-result`. */
-  | { type: 'panels-clean'; confirm: boolean; /** #5411: the specs, not the usage panels. */ of?: 'specs';
+  | { type: 'panels-clean'; confirm: boolean; /** #5411: the specs, not the usage sheets; #4488: the usage drawings in Earlier docs. */ of?: 'specs' | 'earlier';
       /** #5198 slice 4: a removal leaves the panels of these sets (by set id), the Usage panels rows Clean up held. */
       hold?: string[] };
 
@@ -939,7 +935,7 @@ export type MainToUi =
       /** #3129 Q833 A: the add queue, minus the sets the file holds and the sets the engine cannot build (`add-queue.ts`),
        *  in the order the root lists its keys. */
       queued: string[];
-      /** #3308 (Q3308.3 A): on a full read of a file with no `_Doc-block`, the sets the template is built from that the
+      /** #5412: on a full read of a file with no `_Doc-block`, which a specs sheet is drawn from, the sets the template is built from that the
        *  file lacks (none when it holds them all). Absent when the file holds the template, and on the ledger's read. */
       docBlockLacks?: string[];
       /** #5510 (owner decision Q-RC11 A): the file has no Arabic type yet, so without Theme each queued right-to-left set
@@ -991,7 +987,7 @@ export type MainToUi =
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */
-  | { type: 'panels-clean-result'; of?: 'specs' | 'tables'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
+  | { type: 'panels-clean-result'; of?: 'specs' | 'tables' | 'earlier'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
       /** #6015: how many a removal tried and could not remove. */ failed?: number;
       /** #6015: `drawn` and `removable` are not a reading: the file could not be counted. */ uncounted?: true;
       /** #5198 slice 4: the removable panels by set: the set's id, its name as the file holds it, and how many panels a

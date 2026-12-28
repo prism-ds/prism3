@@ -223,9 +223,8 @@ console.log('\nF. the usage panel that names a set');
   persistInput(root as never, brand);
   // The run before may still hold the file, and a save is refused while one does.
   for (let i = 0; i < 50 && (await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']))?.settings?.panels !== true; i++) await new Promise((res) => realTimeout(res, 20));
-  const parts = await send({ type: 'build-components', def: 'link', docBlock: true }, ['component-result']);
   const id = String((setOf('textarea') as any).id);
-  ok(clean(parts) && !!pages.flatMap((p) => p.children).find((n) => n.name === '_Doc-block'), `F fixture: the file holds what a usage panel is drawn from (${said(parts)})`);
+ok(pages.some((p) => p.name === '\u21b3 File Components'), 'F fixture: the file has the page the sheets\' shared parts go on');
   const hash = async (): Promise<string> => (await send({ type: 'update-check-request', defs: ['textarea'] }, ['update-check']))?.previewHash;
   const run = async (): Promise<any> => send({ type: 'update-sets', defs: ['textarea'], previewHash: await hash(), handEdits: 'keep' }, ['component-update-result']);
   const u = await run();
@@ -318,28 +317,26 @@ console.log('\nH. an update in a file with no Arabic type');
   ok(set.children.length === n + 1 && set.explicitVariableModes?.['VC:script'] === 'MODE:arabic', `H and the set is updated once the type is there, in Arabic (${set.children.length}, ${JSON.stringify(set.explicitVariableModes)})`);
 }
 
-console.log('\nI. a usage panel as tall as it is in Figma, over the right-to-left sets');
+console.log('\nI. usage sheets as tall as they are in Figma, and the right-to-left sets');
 {
   panelHeight = 2000;
   const page = pageNamed('Checkbox'), panelOf = (): Node | undefined => page.children.find((n) => /"state":"live"/.test(data(n, 'docPanel')));
   drop(panelOf());
   const top = (): number => edge(page.children.filter(inBlock), 'top');
   const was = top();
+  const blockEnd = (): number => edge(page.children.filter(inBlock), 'bottom');
   const u = await update(['checkbox-row']);
-  ok(!!panelOf() && top() >= Number(panelOf()!.y) + 2000 + 160, `I an update draws the panel, and the block goes below it (${panelOf() ? 'drawn' : 'none'}, ${was} to ${top()})`);
-  ok((u?.lines ?? []).includes('rtl/checkbox-row: the set moved to its place on the page.'), `I and says it moved (${JSON.stringify(u?.lines?.slice(0, 3))})`);
-  const down = top() - was;
-  // Its room beside the set is made now, so with the block back where it was, the block alone is in the way.
-  drop(panelOf());
-  for (const n of page.children.filter(inBlock)) n.y = Number(n.y) - down;
+  ok(!!panelOf() && top() === was && Number(panelOf()!.y) >= blockEnd() + 160 && !(u?.lines ?? []).some((l: string) => l.startsWith('rtl/')), `I an update draws the sheets below the block, which stays next to its component (${panelOf()?.y} under ${blockEnd()}, ${was} to ${top()})`);
+  // The same with the block's updates off, and with the sheets left where the block now is: they make way, and it stays.
   (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', 'designer');
-  const h = await update(['checkbox-row']);
-  ok(!panelOf() && top() === was && /"rtl\/checkbox-(row|group)" sits right of the set/.test(String(h?.lines?.join())), `I a set with its updates off holds the block still, and no panel lies on it (${top()})`);
+  (panelOf() as any).y = was;
+  await update(['checkbox-row']);
+  ok(!!panelOf() && top() === was && Number(panelOf()!.y) >= blockEnd() + 160, `I sheets a right-to-left set reaches make way for it, its updates off or on (${panelOf()?.y} under ${blockEnd()})`);
   (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', '');
-  // A build, on the page that has only its right-to-left set so far: the new set takes the block's place.
+  // A build, on the page that has only its right-to-left set so far: the new set takes the block's place, and the sheets go under both.
   const field = pageNamed('Text field'), only = field.children.every((n) => n.type !== 'COMPONENT_SET' || RTL.test(String(n.name)));
-  const b = await build('text-field'), at = field.children.filter(inBlock), over = field.children.filter((n) => !inBlock(n));
-  ok(only && over.some((n) => data(n, 'docPanel') && n.height === 2000) && !/No usage sheet/.test(String(b?.lines?.join())) && edge(at, 'top') >= edge(over, 'bottom') + 160, `I a build over a right-to-left set draws its panel too, and the block goes below it (${only}, ${edge(at, 'top')} under ${edge(over, 'bottom')})`);
+  const b = await build('text-field'), at = field.children.filter(inBlock), sheets = field.children.find((n) => data(n, 'docPanel') && n.height === 2000)!, over = field.children.filter((n) => !inBlock(n) && n !== sheets);
+  ok(only && !!sheets && !/No usage sheet/.test(String(b?.lines?.join())) && edge(at, 'top') >= edge(over, 'bottom') + 160 && Number(sheets.y) >= edge(at, 'bottom') + 160, `I a build over a right-to-left set puts the block under it and its sheets under the block (${only}, ${edge(over, 'bottom')}, ${edge(at, 'top')} to ${edge(at, 'bottom')}, ${sheets?.y})`);
 }
 
 console.log('\nI2. Choice tile and its group (#6546)');

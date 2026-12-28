@@ -5,6 +5,7 @@
  */
 import { SET_GAP, pageBox } from './write-components';
 import { isRtlName, isRtlNode, RTL_HEADER, rtlMoves, seatNewSet, type XNode } from './canvas-furniture';
+import { isSheetNode, settleSheets } from './sheet-place';
 import { ensureHeaderOver, headerFor, type HeaderPage, type HNode, type PageHeaderApi, type PageHeaderOutcome } from './page-header';
 
 /** The header's words (owner decision Q-RC9 A, 2026-12-24). */
@@ -16,7 +17,7 @@ export const headerOver = (defId: string, pageName: string, defs: Parameters<typ
   const own = isRtlName(defId)
     ? { key: `${pageName}\u0000${RTL_HEADER}`, label: (api: PageHeaderApi, page: HeaderPage) => ensureHeaderOver(api, page, RTL_HEADER, RTL_HEADER_COPY, () => (page.children as readonly HNode[]).filter((n) => isRtlNode(n as XNode))) }
     : headerFor(defId, pageName, defs, (n) => isRtlNode(n as XNode));
-  return own && { key: own.key, label: async (api, page): Promise<PageHeaderOutcome> => { const o = await own.label(api, page); settleRtl(page, o.status === 'placed', stood); return o; } };
+  return own && { key: own.key, label: async (api, page): Promise<PageHeaderOutcome> => { const o = await own.label(api, page); settleRtl(page, o.status === 'placed', stood); try { settleSheets(page); } catch { /* the next update moves them */ } return o; } };
 };
 
 /** SEAT WHAT A DEF BUILT AS COMPONENTS OF THEIR OWN (`names`): a mirrored icon in the block's row, as a set is; and the first
@@ -43,7 +44,8 @@ export const stoodOver = (page: { readonly children: readonly unknown[] }): Stoo
 };
 
 /**
- * MOVE THE BLOCK DOWN, WHOLE, UNTIL NOTHING ELSE ON THE PAGE IS UNDER IT, `SET_GAP` clear. `room` is for a run
+ * MOVE THE BLOCK DOWN, WHOLE, UNTIL NOTHING ELSE ON THE PAGE IS UNDER IT, `SET_GAP` clear. Not for a sheet: those make way for
+ * the block, as they do for every set (`settleSheets`). `room` is for a run
  * that just drew a header: the block then goes under everything. Without it only a real overlap moves the block, so one a
  * designer placed stays there, and so does one over something in `stood` that hasn't moved or changed size since.
  */
@@ -51,7 +53,7 @@ export const settleRtl = (page: { readonly children: readonly unknown[] }, room 
   const shown = (page.children as readonly XNode[]).filter((n) => n.visible !== false);
   const block = shown.filter(isRtlNode), mine = block.map(boxOf);
   const still = (n: XNode): boolean => { const was = stood?.get(n.id ?? ''), b = boxOf(n); return !!was && was.x === b.x && was.y === b.y && was.width === b.width && was.height === b.height; };
-  const rest = shown.filter((n) => !block.includes(n) && (room || !still(n))).map(boxOf);
+  const rest = shown.filter((n) => !block.includes(n) && !isSheetNode(n) && (room || !still(n))).map(boxOf);
   // From the block's own top, which is its header's.
   const top = Math.min(...mine.map((b) => b.y));
   let dy = 0;

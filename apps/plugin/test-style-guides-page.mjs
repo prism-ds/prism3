@@ -788,11 +788,22 @@ console.log('\nNone, All or Chosen, for specs and usage (#5410, #5411, #5416)');
   ok(sentOf(st, 'panels-clean').filter((m) => m.of === 'specs').length === 1 && sentOf(st, 'panels-clean').every((m) => m.confirm !== true), `#5411 clean: opening Clean up asks for the specs' count once, and removes nothing (${JSON.stringify(sentOf(st, 'panels-clean'))}; ${n} reads)`);
   const list = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="clean-row-specs"]')].map((r) => [r.querySelector('.p3-upd-setname')?.textContent, r.querySelector('[data-p3="clean-row-line"]')?.textContent, r.querySelector('[data-p3="clean-row-word"]')?.textContent]), note: document.querySelector('[data-p3="clean-specs-keep"]')?.textContent ?? null }));
   ok(canon(list) === canon({ rows: [['Badge', 'Specs sheet · set to None in Docs', 'Set to None'], ['Divider', 'Specs sheet · set to None in Docs', 'Set to None']], note: 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.' }), `#5411 clean: each unedited spec is a row, and the edited one is said to stay (${JSON.stringify(list)})`);
+  // #4488 (Q4488.6 A): what somebody edited, in Earlier docs, is asked for once whatever Docs keeps, and each drawing starts
+  // unticked. (mutation: the count not asked for as the tab opens → this arm)
+  await post(page, { type: 'panels-clean-result', of: 'earlier', ok: true, applied: false, drawn: 1, removable: 1, removed: 0, kept: 0, sets: [{ set: '8:1', name: 'Badge usage (edited)', n: 1 }] });
+  await until(page, 'Earlier docs listed in Clean up', () => !!document.querySelector('[data-p3="clean-group-earlier"] [data-id="earlier=8:1"]'));
+  const early = await page.evaluate(() => { const r = document.querySelector('[data-p3="clean-group-earlier"] [data-id="earlier=8:1"]'); return { name: r.querySelector('.p3-upd-setname')?.textContent, line: r.querySelector('[data-p3="clean-row-line"]')?.textContent, why: r.querySelector('[data-p3="clean-row-why"]')?.textContent, on: r.querySelector('[data-p3="clean-pick"]')?.getAttribute('aria-checked') }; });
+  ok(sentOf(st, 'panels-clean').filter((m) => m.of === 'earlier').length === 1 && early.name === 'Badge usage (edited)' && early.on === 'false', `#4488 clean: the edited drawing is listed once, unticked (${JSON.stringify(early)})`);
+  await hooks.click(page.locator('[data-p3="clean-group-earlier"] [data-p3="clean-pick"]'));
   await hooks.click(page.locator('[data-p3="clean-row-specs"] [data-p3="clean-pick"]').nth(1));
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
   await until(page, 'the removal posted', () => window.__sent.some((m) => m.type === 'panels-clean' && m.confirm === true));
   st = await read(page);
   ok(canon(sentOf(st, 'panels-clean').filter((m) => m.confirm === true)) === canon([{ type: 'panels-clean', confirm: true, hold: ['7:2'], of: 'specs' }]), `#5411 clean: Remove takes Badge's spec and holds Divider's (${JSON.stringify(sentOf(st, 'panels-clean').filter((m) => m.confirm === true))})`);
+  await post(page, { type: 'panels-clean-result', of: 'specs', ok: true, applied: true, drawn: 1, removable: 0, removed: 1, kept: 0, sets: [] });
+  await until(page, 'the edited drawing\'s removal posted', () => window.__sent.some((m) => m.type === 'panels-clean' && m.of === 'earlier' && m.confirm === true));
+  st = await read(page);
+  ok(canon(sentOf(st, 'panels-clean').filter((m) => m.of === 'earlier').at(-1)) === canon({ type: 'panels-clean', confirm: true, of: 'earlier' }), `#4488 clean: ticked, Remove takes it after the specs (${JSON.stringify(sentOf(st, 'panels-clean').at(-1))})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }

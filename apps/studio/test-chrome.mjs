@@ -4524,11 +4524,9 @@ for (const host of ['web', 'figma']) {
         const rfS = rfC?.steps?.find((x) => x.name === 'To add');
         ok(JSON.stringify(rfW1) === '["build-components"]' && JSON.stringify(rfW2) === '["build-components"]' && !rfU.busy && rfC?.state !== 'running' && rfS?.mark === 'bad' && (rfS?.lines ?? []).includes(REFUSED_WORDS) && !rfD.order.includes('components'),
           `${where}: #3128: a set the host refuses ends the run: Update file is free and its row stops, its To add step failed with the host's words, and no Build set row is drawn for it (posted ${JSON.stringify(rfW1)} then ${JSON.stringify(rfW2)}, Update file ${JSON.stringify(rfU)}, row ${JSON.stringify(rfC ?? null)}, rows ${JSON.stringify(rfD.order)})`);
-        // #3308 (Q3308.3 A): usage panels on a first run. With Documentation's panels on and a file with no `_Doc-block`
-        // (`docBlockLacks`), To add lists the sets the run also builds for it, and the sets step posts the queued Badge
-        // first, asking each build to make the template first (`docBlock`). With the panels off, no line and the queue's
-        // own order (#3311). The theme is unticked, so the first write is the sets step's.
-        // (mutations: `postCurrent` not asking → `#3308: … posts`; `runOrderOf` keeping the queue's order → the same arm)
+        // #4488: usage sheets need no other set, so usage kept or not, To add names what a queued set nests and nothing more, and the
+        // sets step posts the queue in its order (`docBlockLacks` is the specs' alone). The theme is unticked, so the first write
+        // is the sets step's. (mutation: the lacking sets named for usage → `#3308, #3306: panels on`)
         for (const panels of [true, false]) {
           await updatesClosed(page);
           await postMsg(page, { type: 'doc-settings', settings: { panels, cover: true, styleGuide: null } });
@@ -4538,10 +4536,8 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, { type: 'file-sets', ...lacks });
           await openComps(page, WAIT);
           await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
-          // Owner's call on #3306's review (A): ONE "Also adds" line, so every line under the dialog is read, not the first.
-          // #4992 S1 (board B1): the sets a queued set nests sit under its own row ("+ …"); the group's one Also adds line keeps
-          // the _Doc-block sets alone.
-          const dbAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-add-also"], [data-p3="update-drawer"] [data-p3="update-add-needs"]')].map((n) => n.textContent));
+          // #4992 S1 (board B1): the sets a queued set nests sit under its own row ("+ …").
+          const dbAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-specs-also"], [data-p3="update-drawer"] [data-p3="update-add-needs"]')].map((n) => n.textContent));
           await settleWrites(page);
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
           await updatesClosed(page);
@@ -4551,15 +4547,13 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built 1', summary: 'built', lines: ['built'] });
           await settle(page);
           const dbU = await updBtn();
-          const want = panels
-            ? { also: ['+ Focus ring, Icon', 'Also adds: Tag, Divider, List Item, Title.'], posts: [{ type: 'build-components', def: 'badge', docBlock: true }, { type: 'build-components', def: 'link', docBlock: true }] }
-            : { also: ['+ Focus ring, Icon'], posts: [{ type: 'build-components', def: 'link', docBlock: true }, { type: 'build-components', def: 'badge', docBlock: true }] };
+          const want = { also: ['+ Focus ring, Icon'], posts: [{ type: 'build-components', def: 'link' }, { type: 'build-components', def: 'badge' }] };
           ok(JSON.stringify(dbAlso) === JSON.stringify(want.also) && canon([...dbW1, ...dbW2]) === canon(want.posts) && !dbU.busy,
-            `${where}: #3308, #3306: panels ${panels ? 'on' : 'off'}, a file with no _Doc-block: Link's row names the sets it needs${panels ? " and the group's Also adds line the _Doc-block sets" : ", and no Also adds line"}, and the sets step posts ${panels ? 'the queued Badge first' : 'the queue in its order'}, each asking for the template first (also ${JSON.stringify(dbAlso)}, posted ${JSON.stringify([...dbW1, ...dbW2])}, Update file ${JSON.stringify(dbU)})`);
+            `${where}: #3308, #3306: panels ${panels ? 'on' : 'off'}, a file with no _Doc-block: Link's row names the sets it needs, with no Also adds line, and the sets step posts the queue in its order (also ${JSON.stringify(dbAlso)}, posted ${JSON.stringify([...dbW1, ...dbW2])}, Update file ${JSON.stringify(dbU)})`);
         }
-        // #3359: a queued set an earlier build in the run already made is not posted again. Panels on, no `_Doc-block`, and
-        // Badge, Tag and Link queued: the run posts Tag first (`runOrderOf`), and Tag's build answers that it built Badge first
-        // (`alsoBuilt`, as the plugin sends it), so the run posts Link next, never Badge, and ends at Link's result.
+        // #3359: a queued set an earlier build in the run already made is not posted again. Tag, Badge and Link queued: the run
+        // posts Tag first, whose build answers that it built Badge too (`alsoBuilt`, as the plugin sends it), so the run posts Link
+        // next, never Badge, and ends at Link's result.
         // (mutations: `runAfterResult` not passing `m.alsoBuilt` to `record` → this arm, by name)
         {
           await updatesClosed(page);
@@ -4574,7 +4568,7 @@ for (const host of ['web', 'figma']) {
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
           await updatesClosed(page);
           const abW1 = (await takeWrites(page, 1, 'build-components')).filter((m) => m.type === 'build-components');
-          await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built 1', summary: 'built', lines: ['built'], alsoBuilt: ['badge', 'list-item', 'divider'] });
+          await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built 1', summary: 'built', lines: ['built'], alsoBuilt: ['icon', 'focus-ring', 'badge'] });
           const abW2 = (await takeWrites(page, 1, 'build-components')).filter((m) => m.type === 'build-components');
           await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built 1', summary: 'built', lines: ['built'] });
           await settle(page);
@@ -10136,7 +10130,6 @@ for (const host of ['web', 'figma']) {
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/docs-sheets/draw.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
     'tools/docs-sheets/component-sheet.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
-    'tools/docs-sheets/usage.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
   };
   // #4657: a file that launches a browser where `boundEvaluates` cannot reach (the engine does not import from apps/)
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s
@@ -23340,9 +23333,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
 //     flat section that splits (`split` false in its flat branch) → `3129 figma … Q3306.1 A, Q3306.2 A, Q3306.5 A:
 //     Buttons splits …`; the held marking dropped (`box()`'s `aria-disabled` line) → `3129 figma … Q3306.2 A, Q3306.4 A:
 //     a needed set is ticked and held …`; the Also line not drawn → `3129 figma … Q3306.5 A: To add's one Also adds
-//     line …`; the line split in two again (the needed sets and #3308's `_Doc-block` sets each drawn on its own
-//     `update-add-also`, against the owner's call A on the review) → `figma … #3308, #3306: panels on …` (section 10;
-//     this section's fixture has no `_Doc-block` sets, so its arm reads one line either way).
+//     line …`.
 //     The click guard on a held box is belt and braces: the model writes nothing for it (`toggleSets`), which
 //     `test-component-groups.ts` holds by name, so removing the guard alone leaves this arm green;
 //   · R6: Due drawn as an item of its own again → `3129 figma … R6: one Components section …`;
@@ -23746,7 +23737,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
         removeAll: document.querySelector('[data-p3="update-group-components"] > .p3-upd-grouphead [data-p3="update-more"]')?.getAttribute('aria-label') ?? null,
         removeAllBtn: [...document.querySelectorAll('[data-p3="update-remove-all"]')].filter((x) => !x.closest('[role="menu"]')).length,
         line: document.querySelector('[data-p3="update-add-line"]')?.textContent ?? null,
-        also: [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-add-also"], [data-p3="update-drawer"] [data-p3="update-add-needs"]')].map((n) => [n.closest('.p3-upd-qrow')?.dataset.id ?? null, n.textContent]),
+        also: [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-specs-also"], [data-p3="update-drawer"] [data-p3="update-add-needs"]')].map((n) => [n.closest('.p3-upd-qrow')?.dataset.id ?? null, n.textContent]),
         due: [...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])')].map((b) => [b.dataset.id, b.querySelector('.p3-upd-setname')?.textContent ?? null, (b.getAttribute('data-p3') === 'update-due-row' ? 'true' : 'false')]),
         dueLine: null,
         overflow: [...document.querySelectorAll('[data-p3="update-add-row"]')].filter((r) => r.scrollWidth > r.clientWidth + 1).length,
@@ -23760,7 +23751,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: #5198 slice 1: the Queue's groups: Theme, Components, Docs, each titled at one level (${JSON.stringify({ groups: u.groups, level: u.level, subtitles: u.subtitles })})`);
     ok(JSON.stringify(u.rows) === JSON.stringify(S_ORDER), `${where}: Q833 A: To add lists the queue in Components' order, with its names (${JSON.stringify(u.rows)})`);
     // #4992 S1 (board B1): the sets a chosen one needs sit under its own row, "+ …", out of their family too: Dialog and
-    // Banner need Flush icon button, Dialog Scrim (#6744), and Banner Link and Title (S_NEEDED). No Also adds line: the file holds _Doc-block.
+    // Banner need Flush icon button, Dialog Scrim (#6744), and Banner Link and Title (S_NEEDED).
     ok(JSON.stringify(u.also) === JSON.stringify([['dialog', '+ Flush icon button, Scrim'], ['banner', '+ Link, Flush icon button, Title']]),
       `${where}: Q3306.5 A, #4992 S1: each chosen set's row names the sets it needs, out of their family too, while the badge counts the chosen ones (${JSON.stringify(u.also)})`);
     ok(u.ticks === S_ORDER.length && u.removes.length === 0 && JSON.stringify(u.mores) === JSON.stringify(S_ORDER.map(([, n]) => `More actions for ${n}`)) && u.removeAll === 'More actions for Components' && u.removeAllBtn === 0,
@@ -23893,7 +23884,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
   let step = 'the template file';
   try {
     await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['file-sets-request', 'update-check-request', 'panels-clean', 'prune', 'style-guide-cleanup'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
-    const lastOf = (type) => page.evaluate((t) => window.__q.filter((m) => m.type === t).at(-1) ?? null, type);
+    // The count of Earlier docs, asked for whatever Docs keeps (#4488), is `apps/plugin/test-style-guides-page.mjs`'s.
+    const lastOf = (type) => page.evaluate((t) => window.__q.filter((m) => m.type === t && m.of !== 'earlier').at(-1) ?? null, type);
     await postMsg(page, P_DOCS(true));
     await postMsg(page, P_TEMPLATE);
     await page.waitForFunction(() => document.querySelector('[data-p3="update-badge"]')?.textContent === '1', null, { timeout: 5000 }).catch(() => {});
@@ -23926,7 +23918,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     });
     ok(JSON.stringify(g.subgroups) === '["update-group-docs"]' && JSON.stringify(g.subtitles) === '["Theme","Docs 1"]' && JSON.stringify(g.tick) === '["true","Usage | 8 components | Usage | true"]',
       `${where}: Q3137.1 A, #5198 slice 1: Usage is one row under Docs, "8 components", with its checkbox, checked (${JSON.stringify({ subgroups: g.subgroups, subtitles: g.subtitles, tick: g.tick })})`);
-    ok(g.line === 'No component in this file has its usage sheet yet. Each is drawn beside its component, and components move apart to make room. No variant changes.' && g.saves && g.go === false,
+    ok(g.line === 'No component in this file has its usage sheet yet. Each is drawn under its component. No component moves and no variant changes.' && g.saves && g.go === false,
       `${where}: the all-missing line (DRAFT); the foot's line ends "Saves a version first." (#5867); Update file can run (${JSON.stringify({ line: g.line, saves: g.saves, go: g.go })})`);
     ok(JSON.stringify(g.show) === '["Show the 8 components","false"]' && !g.listShown && g.targets.every((t) => t >= 24),
       `${where}: Q3137.5 A: past six, the names sit under "Show the 8 components", closed; the checkbox and the disclosure are targets of at least 24px (${JSON.stringify({ show: g.show, listShown: g.listShown, targets: g.targets })})`);
@@ -23951,14 +23943,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     const wk = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="update-panels-row"]')].filter((r) => r.checkVisibility()).map((r) => r.dataset.id),
       show: !!document.querySelector('[data-p3="update-panels-show"]'), line: document.querySelector('[data-p3="update-panels-line"]')?.textContent ?? null,
       tick: document.querySelector('[data-p3="update-panels-count"]')?.textContent ?? null,
-      also: document.querySelectorAll('[data-p3="update-panels-also"]').length,
+      also: document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-specs-also"]').length,
       subgroups: [...document.querySelectorAll('[data-p3="update-body"] > [data-p3^="update-group-"]')].map((n) => n.getAttribute('data-p3')) }));
     hooks.absent(ok, { seen: g.show[0] !== null, state: 'the disclosure drawn on the template file' }, !wk.show && JSON.stringify(wk.rows) === '["badge","tag"]',
       `${where}: Q3137.5 A: up to six names show inline, with no disclosure, and the Due set is left out of the group (${JSON.stringify(wk.rows)})`);
     ok(JSON.stringify(wk.subgroups) === '["update-group-components","update-group-docs"]' && wk.tick === '2 components'
-      && wk.line === '2 components in this file have no usage sheet. Each is drawn beside its component, and components move apart to make room. No variant changes.'
+      && wk.line === '2 components in this file have no usage sheet. Each is drawn under its component. No component moves and no variant changes.'
       && wk.also === 0,
-      `${where}: Q3137.1 A: after Due, the group counts its own sets (DRAFT), and a file with _Doc-block has no "Also adds" line (#4809 A) (${JSON.stringify(wk)})`);
+      `${where}: Q3137.1 A: after Due, the group counts its own sets (DRAFT), with no "Also adds" line (${JSON.stringify(wk)})`);
     await page.keyboard.press('Escape');
     step = 'Docs, panels added';
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
@@ -23978,7 +23970,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
     await settle(page);
     const onClean = await page.evaluate(() => ({ item: !!document.querySelector('[data-p3="clean-row-panels"]'), lead: !!document.querySelector('[data-p3="update-body"] .p3-upd-lead') }));
-    hooks.absent(ok, { seen: onClean.lead, state: 'Clean up drawn' }, !onClean.item && !(await lastOf('panels-clean')), `${where}: Q3137.7 A: with panels added, Clean up offers no panels and asks for no count`);
+    hooks.absent(ok, { seen: onClean.lead, state: 'Clean up drawn' }, !onClean.item && !(await lastOf('panels-clean')), `${where}: Q3137.7 A: with panels added, Clean up offers no usage sheets and asks for no count of them`);
     await page.keyboard.press('Escape');
     step = 'panels not added: Clean up';
     // Over a Theme place, which the chrome's measure reads beside the dialog.
@@ -23988,7 +23980,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await hooks.click(page.locator('[data-p3="update-file"]'));
     await postMsg(page, { ...P_TEMPLATE, unpaneled: undefined, panelLeads: undefined, addablePanels: 8 });
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
-    await page.waitForFunction(() => window.__q.some((m) => m.type === 'panels-clean'), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'panels-clean' && !m.of), null, { timeout: 5000 }).catch(() => {});
     const count = await lastOf('panels-clean');
     // #5198 slice 4: the host names each set its panels are drawn for; one Usage panels row per set.
     const SETS = [{ set: 's1', name: 'Checkbox', n: 20 }, { set: 's2', name: 'Slider', n: 10 }];
@@ -24010,7 +24002,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     const mc = await measure(page, `${where} / Clean up, panels`, 'figma', w);
     check(mc, `${where} / Clean up, panels`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-prune-confirm"]'] });
     await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
-    await page.waitForFunction(() => window.__q.filter((m) => m.type === 'panels-clean').length >= 2, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => window.__q.filter((m) => m.type === 'panels-clean' && !m.of).length >= 2, null, { timeout: 5000 }).catch(() => {});
     ok(canon(await lastOf('panels-clean')) === canon({ type: 'panels-clean', confirm: true }) && !(await lastOf('prune'))?.confirm, `${where}: Q3137.7 A: Remove posts the panels' removal, holding nothing, and no prune with nothing stale`);
     await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2, sets: [] });
     await settle(page);
@@ -24198,13 +24190,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// #4809 (JOB 124, the owner's Mac check step 5): A PANELS-ONLY RUN IN A FILE WITH NO `_Doc-block`. Usage panels added, the
-// file holding Link and Focus Ring with no panel and none of `_Doc-block`'s four sets, nothing queued. Update file's Go
-// posts the template's first lacking set, asking for `_Doc-block` first (#3308's `docBlock`), BEFORE any update; a build
-// that made the other three as well ends the sets step, and the update then checks Link and Focus Ring again (that build
-// moved the file) and applies with that check's hash. Before the fix, Go posted the update alone, and no run built the
-// template. Once, at the figma host's wide tier: the run is the same at every width. MUTATION: `panelsFirstOf` gated on a
-// queue again (`apps/studio/src/state/update-file.ts`) → `3137 panels first: Go builds …`.
+// #4809 (JOB 124, the owner's Mac check step 5): A USAGE-ONLY RUN IN A FILE WITH NO `_Doc-block`. Usage added, the file holding
+// Link and Focus Ring with no sheets, nothing queued. Usage sheets need no other set (#4488), so Update file's Go posts the
+// update alone, with the check's hash, and names no set it adds. Once, at the figma host's wide tier: the run is the same at
+// every width. MUTATION: the lacking sets built first again → `3137 panels first: Go updates …`.
 {
   const where = '3137 panels first';
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
@@ -24222,31 +24211,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await postMsg(page, checkOf(['focus-ring', 'link']));
     step = 'Go';
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
-    // #4809 (owner decision A, 2026-12-03): the Usage panels group names the four sets the run builds first, in To add's
-    // own "Also adds" words (#4992 S1: a line of the Usage panels row under Docs). MUTATION: the line not drawn →
-    // `3137 panels first: A: the Usage panels group says …`.
     await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-panels"]'), null, { timeout: 5000 }).catch(() => {});
-    const pAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-row-panels"] [data-p3="update-panels-also"]')].map((n) => ({ text: n.textContent, cls: n.className })));
-    ok(canon(pAlso) === canon([{ text: 'Also adds: Tag, Badge, Divider, List Item, Title.', cls: 'p3-sub p3-upd-setline' }]),
-      `${where}: A: the Usage panels group says "Also adds: Tag, Badge, Divider, List Item, Title.", as To add's line reads (${JSON.stringify(pAlso)})`);
+    const pAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-specs-also"]')].map((n) => n.textContent));
+    ok(!pAlso.length, `${where}: the Usage row names no set it adds (${JSON.stringify(pAlso)})`);
     await page.evaluate(() => { window.__q = []; });
     await hooks.click(page.locator('[data-p3="update-go"]'));
     await updatesClosed(page);
     await page.waitForFunction(() => window.__q.length > 0, null, { timeout: 5000 }).catch(() => {});
-    const went = await page.evaluate(() => window.__q.map((m) => ({ type: m.type, def: m.def ?? null, docBlock: m.docBlock ?? null })));
-    ok(canon(went) === canon([{ type: 'build-components', def: 'badge', docBlock: true }]),
-      `${where}: Go builds _Doc-block's first lacking set, asking for the template first, before any update (${JSON.stringify(went)})`);
-    step = 'the build answers';
-    await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built 50 variants', summary: 'built', lines: ['Built _Doc-block'], alsoBuilt: ['tag', 'list-item', 'divider'] });
-    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
-    const again = await page.evaluate(() => window.__q.filter((m) => m.type !== 'file-sets-request').map((m) => ({ type: m.type, defs: m.defs ?? null, def: m.def ?? null })));
-    ok(canon(again) === canon([{ type: 'build-components', def: 'badge', defs: null }, { type: 'update-check-request', def: null, defs: ['focus-ring', 'link'] }]),
-      `${where}: the build that made the other three ends the sets step, and the update checks Link and Focus Ring again (${JSON.stringify(again)})`);
-    await postMsg(page, { ...checkOf(['focus-ring', 'link']), previewHash: 'H-4809-again' });
-    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
-    const upd = await page.evaluate(() => window.__q.find((m) => m.type === 'update-sets') ?? null);
-    ok(canon(upd?.defs) === canon(['focus-ring', 'link']) && upd?.previewHash === 'H-4809-again',
-      `${where}: the update applies to Link and Focus Ring with the second check's hash (${JSON.stringify(upd && { defs: upd.defs, previewHash: upd.previewHash })})`);
+    const went = await page.evaluate(() => window.__q.map((m) => ({ type: m.type, defs: m.defs ?? null, previewHash: m.previewHash ?? null })));
+    const hash = checkOf(['focus-ring', 'link']).previewHash;
+    ok(!!hash && canon(went) === canon([{ type: 'update-sets', defs: ['focus-ring', 'link'], previewHash: hash }]), `${where}: #4809, #4488: Go updates Link and Focus Ring with the check's hash, and builds nothing (${JSON.stringify(went)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -30767,8 +30741,7 @@ const CASES = [
   { name: 'a set the check found, unticked, is not sent for its usage panel', file: { due: { button: DUE, tag: NEW }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: ['tag'], sent: ['update button'] },
   { name: 'nor with its hand edits set to Overwrite first', file: { due: { button: DUE, tag: NEW }, hands: ['tag'], extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [['tag', 'overwrite'], 'tag'], sent: ['update button'] },
   { name: 'ticked, it is sent once, with its choice', file: { due: { button: DUE, tag: NEW }, hands: ['tag'], extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [['tag', 'overwrite']], sent: ['update button,tag {"tag":"overwrite"}'] },
-  { name: 'ticked, in a file that lacks the usage panel template, the template is built first', file: { due: { button: DUE, tag: NEW }, extra: { unpaneled: ['tag'], panelLeads: 2, docBlockLacks: ['badge', 'list-item', 'divider'] } }, act: [], sent: ['build badge', 'build divider', 'build list-item', 'update button,tag'] },
-  { name: 'unticked there, nothing is built for it', file: { due: { button: DUE, tag: NEW }, extra: { unpaneled: ['tag'], panelLeads: 2, docBlockLacks: ['badge', 'list-item', 'divider'] } }, act: ['tag'], sent: ['update button'] },
+  { name: 'ticked, in a file with no _Doc-block, nothing is built for its usage', file: { due: { button: DUE, tag: NEW }, extra: { unpaneled: ['tag'], panelLeads: 2, docBlockLacks: ['badge', 'list-item', 'divider'] } }, act: [], sent: ['update button,tag'] },
   { name: 'the list cleared, then Usage panels ticked: only a set nothing else lists is sent for a panel', file: { due: { button: DUE, tag: NEW, badge: CUR }, extra: { unpaneled: ['tag', 'badge'], panelLeads: 3 } }, act: ['master', 'panels'], sent: ['update badge'] },
   // Usage panels.
   { name: 'Usage panels unticked sends no set for a panel', file: { due: { button: DUE, tag: CUR }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: ['panels'], sent: ['update button'] },
@@ -30780,13 +30753,10 @@ const CASES = [
   // Queued.
   { name: 'a queued set, unticked, is not built', file: { due: { button: DUE }, queued: ['badge', 'divider'] }, act: ['badge'], sent: ['update button', 'build divider'] },
   { name: 'a queued set, unticked, that a ticked one nests is named on that row', file: { due: { button: DUE }, queued: ['icon', 'tag'] }, act: ['icon'], rows: [['[data-id="tag"] [data-p3="update-add-needs"]', '+ Focus ring, Icon']], sent: ['update button', 'build tag'] },
-  { name: 'a queued set, unticked, that the usage panel template needs is named under Usage panels', file: { due: { button: CUR, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon, Title.']], sent: ['build badge', 'build tag', 'build divider', 'build list-item', 'update link'] },
-  { name: 'and with Usage panels unticked too, it is not built', file: { due: { button: DUE, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge', 'panels'], sent: ['update button'] },
-  // What the template's own sets nest: Tag nests Icon and Focus ring, List item Icon.
-  { name: 'a queued set, unticked, that only the template\'s sets nest is named under the sets to add', file: { due: { button: CUR }, queued: ['icon', 'divider'], extra: { docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-add-also"]', 'Also adds: Tag, Badge, List Item, Focus ring, Icon, Title.']], sent: ['build divider'] },
-  { name: 'and under Usage panels, with nothing to add', file: { due: { button: CUR, link: CUR }, queued: ['icon'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon, Title.']], sent: ['build badge', 'build tag', 'build divider', 'build list-item', 'update link'] },
-  { name: 'and under Specs', file: { due: { button: CUR }, queued: ['icon'], extra: { specs: ['button'], docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-specs-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon, Title.']], sent: ['draw-specs'] },
-  { name: 'Usage panels unticked, with a ticked set the check found: the template isn\'t built for it, and its row promises no sheet', file: { due: { avatar: NEW, tag: CUR }, queued: ['divider'], extra: { unpaneled: ['avatar'], panelLeads: 2, docBlockLacks: ['divider'] } }, act: ['divider', 'panels'], rows: [['[data-id="avatar"] [data-p3="update-due-panel"]', null]], sent: ['update avatar'] },
+  // A specs sheet's template is made from four sets, and what those nest: Tag nests Icon and Focus ring, List item Icon.
+  { name: 'a queued set, unticked, that the specs template needs is not built for usage', file: { due: { button: CUR, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge'], rows: [['[data-p3="update-drawer"] [data-p3="update-specs-also"]', null]], sent: ['update link'] },
+  { name: 'and is named under Specs', file: { due: { button: CUR }, queued: ['icon'], extra: { specs: ['button'], docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-specs-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon, Title.']], sent: ['draw-specs'] },
+  { name: 'Usage panels unticked, with a ticked set the check found: nothing is built for it, and its update draws its sheet', file: { due: { avatar: NEW, tag: CUR }, queued: ['divider'], extra: { unpaneled: ['avatar'], panelLeads: 2, docBlockLacks: ['divider'] } }, act: ['divider', 'panels'], rows: [['[data-id="avatar"] [data-p3="update-due-panel"]', '+ usage sheet']], sent: ['update avatar'] },
   { name: 'a queued part, unticked, that a ticked set nests is named on that row', file: { due: { button: DUE, 'focus-ring': CUR, 'text-field': CUR, 'field-message': CUR, 'field-label': CUR }, queued: ['slider', '_slider-thumb'] }, act: ['_slider-thumb'], rows: [['[data-id="slider"] [data-p3="update-add-needs"]', '+ Slider Thumb']], sent: ['update button', 'build slider'] },
   // Found after a clear.
   { name: 'a set the check finds after the list is cleared arrives unticked', file: { due: { button: DUE, tag: NEW } }, act: ['master', 'unrecorded', 'button'], rows: [['[data-id="tag"] [aria-checked="false"] ', '']], sent: ['update button'] },
@@ -30870,8 +30840,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
 // second reading against the file's own brand; usage panels on or off in Docs, sets without one, the template there or not; specs; a cover; a new
 // file; right-to-left copies, with Arabic type or none. Pressed: any row's checkbox, the box over the list, a hand-edit choice, the check of unrecorded sets.
 // Not drawn: a set that's in the file with a part missing; a run that's stopped or fails; the file moving under the open list
-// (section 6631); an agent's write. Mutations it fails: the lines naming the template's sets without what those nest; `first` without
-// `t2.panels`; a private part with a row not named; an untick ignored (`runQueue`); a found set left on Usage panels' list.
+// (section 6631); an agent's write. Mutations it fails: the lines naming the template's sets without what those nest; a private part with a row not named; an untick ignored (`runQueue`); a found set left on Usage panels' list.
 if (runs('6631-any')) {
 console.log(`\n#6631 — in any state of the list, what is written is ticked or named\n${'='.repeat(78)}`);
 const SEEDS = { light: 6631, dark: 1366 }, OPENINGS = 60;
@@ -30894,7 +30863,7 @@ await Promise.all([['light', 1280], ['dark', 380]].map(async ([theme, w]) => {
     window.addEventListener('message', (e) => {
       const m = e.data?.pluginMessage;
       if (!says[m?.type]) return;
-      H.sent.push({ type: m.type, def: m.def, defs: m.defs, docBlock: m.docBlock });
+      H.sent.push({ type: m.type, def: m.def, defs: m.defs });
       setTimeout(() => H.post({ type: says[m.type], ok: true, completed: true, headline: '✓ done', summary: 's', lines: ['done'], ...(m.type === 'update-sets' ? { sets: m.defs.length, results: m.defs.map((def) => ({ def, did: 'updated' })) } : {}) }), 0);
     });
   });
@@ -30947,12 +30916,12 @@ await Promise.all([['light', 1280], ['dark', 380]].map(async ([theme, w]) => {
         const said = (hook) => [...D.querySelectorAll(`[data-p3="${hook}"]`)].filter((x) => { const r = x.closest('.p3-upd-pick'); return !r || inRun(r); }).flatMap((x) => x.textContent.replace(/^(\+ |Also adds: )/, '').replace(/\.$/, '').split(', '));
         const nameOf = (r) => r.querySelector('.p3-upd-setname').textContent;
         return { ticked: rows.filter(inRun).map((r) => r.dataset.id), out: rows.filter((r) => !inRun(r) && r.querySelector('[role="checkbox"], select')).map((r) => r.dataset.id), boxOut: rows.filter((r) => r.querySelector('[role="checkbox"][aria-checked="false"]')).map((r) => r.dataset.id), names: Object.fromEntries(rows.map((r) => [r.dataset.id, nameOf(r)])),
-          said: Object.fromEntries(['update-add-needs', 'update-add-also', 'update-panels-also', 'update-specs-also', 'update-panels-row'].map((x) => [x, said(x)])), go: D.querySelector('[data-p3="update-go"]')?.disabled === false };
+          said: Object.fromEntries(['update-add-needs', 'update-specs-also', 'update-panels-row'].map((x) => [x, said(x)])), go: D.querySelector('[data-p3="update-go"]')?.disabled === false };
       });
       if (seen.go) {
         await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
         await page.waitForFunction(() => document.querySelector('[data-p3="update-receipt-done"]'), null, WAIT);
-        all.push({ where: `${where} opening ${n}`, seen, brand: rtl ? RTL_INPUT : BOOT_INPUT, file: { present, template, panels }, acts, sent: await page.evaluate(() => window.__h.sent), state: file });
+        all.push({ where: `${where} opening ${n}`, seen, brand: rtl ? RTL_INPUT : BOOT_INPUT, file: { present, template }, acts, sent: await page.evaluate(() => window.__h.sent), state: file });
         await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
       }
     } catch (e) { ok(false, `${where} opening ${n}: stopped at ${step} after ${acts.join(', ')} — ${stopped(e)}`); }
@@ -30976,7 +30945,7 @@ for (const [i, run] of all.entries()) {
 }
 ok(faults.length === 0, `6631 any: every set a run writes is ticked or named, over ${all.length} runs (${faults.length} not)${faults.length ? `:\n      ${faults.slice(0, 6).join('\n      ')}` : ''}`);
 // Floors, so a driver that stops reaching a way in can't pass by finding nothing. A fixed seed gives the same counts each time.
-const FLOORS = { ticked: 150, untickedNamed: 15, 'update-add-needs': 80, 'update-add-also': 60, 'update-panels-also': 15, 'update-specs-also': 15, 'update-panels-row': 20 };
+const FLOORS = { ticked: 150, untickedNamed: 15, 'update-add-needs': 80, 'update-specs-also': 15, 'update-panels-row': 20 };
 ok(all.length >= 80 && Object.entries(FLOORS).every(([k, n]) => how[k] >= n), `6631 any: the runs reach every way a set is ticked or named (${JSON.stringify(how)})`);
 } // 6631-any
 // #6631 with #6646: NO BRAND, THEN ONE. The host's answer that the file has no brand can land after the person has edited the

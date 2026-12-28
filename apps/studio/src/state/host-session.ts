@@ -155,6 +155,8 @@ export interface HostSession {
   readonly specLeads: readonly string[];
   /** #5411: `panelsClean`'s, for the specs. */
   readonly specsClean: HostSession['panelsClean'];
+  /** #4488: and for the usage drawings in Earlier docs. */
+  readonly earlierClean: HostSession['panelsClean'];
   /** #3394: the agent link's last `set-override` write this session: its verdict. A preview leaves it. Never `pending`: the
    *  panel sends none, and an agent's running row is `agentRun`'s. */
   readonly overrideState: ActionState;
@@ -361,7 +363,7 @@ export const initialHostSession = (): HostSession => ({
   sheetState: null,
   manifestExport: null,
   specLeads: [],
-  specsClean: { busy: false, count: null, verdict: null },
+  specsClean: { busy: false, count: null, verdict: null }, earlierClean: { busy: false, count: null, verdict: null },
   overrideState: null,
   layerEditsState: null,
   remapState: null,
@@ -427,7 +429,7 @@ const unclean = (op: 'prune' | 'styleguide', s: HostSession, why: string): Parti
   if (op === 'styleguide') return s.styleGuideCleanup === 'pending' ? { styleGuideCleanup: { ok: false, summary: why } } : {};
   const slot = (c: HostSession['panelsClean']): HostSession['panelsClean'] => ({ ...c, busy: false, verdict: { removed: 0, kept: 0, error: why } });
   return { ...(s.pruneBusy === 'delete' ? { pruneBusy: false, pruneVerdict: { ok: false, applied: false, count: 0, summary: why } } : {}),
-    ...(s.panelsClean.busy === 'remove' ? { panelsClean: slot(s.panelsClean) } : {}), ...(s.specsClean.busy === 'remove' ? { specsClean: slot(s.specsClean) } : {}) };
+    ...(s.panelsClean.busy === 'remove' ? { panelsClean: slot(s.panelsClean) } : {}), ...(s.specsClean.busy === 'remove' ? { specsClean: slot(s.specsClean) } : {}), ...(s.earlierClean.busy === 'remove' ? { earlierClean: slot(s.earlierClean) } : {}) };
 };
 
 /** The session with the agent's run marked settled, when `m` is that run's verdict. */
@@ -637,7 +639,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'panels-clean-result':
       // #3137 Q3137.7 A: a count, or a removal's outcome with the count after it.
       {
-        const slot = m.of === 'specs' ? 'specsClean' : 'panelsClean';
+        const slot = m.of === 'specs' ? 'specsClean' : m.of === 'earlier' ? 'earlierClean' : 'panelsClean';
         // #6015: a removal that threw counted nothing, so the last count stands and its rows stay; one that got some of
         // them out first has no count that is true.
         const count = !m.error || (m.applied && !m.uncounted) ? { drawn: m.drawn, removable: m.removable, ...(m.sets ? { sets: m.sets } : {}) } : m.removed ? null : s[slot].count;
@@ -753,7 +755,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'refused': {
       if (next === prev) return [];
       // #6015: Clean up's tab, whose removal the refusal ended.
-      if (next.panelsClean !== prev.panelsClean || next.specsClean !== prev.specsClean || next.styleGuideCleanup !== prev.styleGuideCleanup) return ['host', 'host:update', 'host:sgpage'];
+      if (next.panelsClean !== prev.panelsClean || next.specsClean !== prev.specsClean || next.earlierClean !== prev.earlierClean || next.styleGuideCleanup !== prev.styleGuideCleanup) return ['host', 'host:update', 'host:sgpage'];
       const page: HostTopic | null = next.componentState !== prev.componentState ? 'host:components'
         : next.fileSetupState !== prev.fileSetupState ? 'host:filesetup' : next.styleGuideState !== prev.styleGuideState ? 'host:styleguide' : null;
       return page ? ['host', page] : ['host'];
