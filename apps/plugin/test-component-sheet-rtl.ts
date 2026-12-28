@@ -20,6 +20,7 @@
  *   say nothing of a box packed at its end                    → `rows/Button group`
  *   read a nested component at its default variant             → `rows/Dialog`
  *   drop the parts that never flip                            → `rows/Card number field`, `every/70`
+ *   read a part that always flips as never flipping           → `rows/Pagination item`
  *   read every text as starting at the left                  → `rows/Progress`
  *   leave the alignment out of what code sets                 → `rows/Text field`
  *   list the right-to-left row in its left-to-right order     → `built/`
@@ -102,6 +103,8 @@ is(moves('steps'), ['. step1, step2, step3 when orientation=horizontal', 'items 
 is(moves('slider').filter((m) => m.includes('/track')), ['field/control/track spaceStart, thumbMin, bar, thumb, spaceEnd', 'field/control/track/bar corners when type=single'], 'rows/Slider: the handles trade sides in every state, a range at rest and disabled too, and the bar\'s round corners swap');
 is(moves('nav-item').find((m) => m.includes('stroke')), '. stroke when orientation=vertical and selection=selected', 'rows/Nav item: its line changes sides, only down a list and selected');
 is(table(plan(await read('toggle-button', LISTS), LISTS), 'What moves')?.[2], ['Whole component, padding, leading icon true', 'Left and right differ', 'Left and right swap'], 'rows/Toggle button: a swapped padding, by the name its property has in Figma');
+
+is(table(plan(await read('pagination-item', LISTS), LISTS), 'What flips')?.slice(1), [['previousGlyph', 'Flips'], ['gapGlyph', 'Never'], ['nextGlyph', 'Flips']], 'rows/Pagination item: its two arrows always flip, and the dots between never do (#6791)');
 
 console.log('\nevery component\n');
 const defOf = (id: string) => componentDefs.find((d) => d.id === id), specs = componentDefs.map((d) => [d.id, rtlSpec(d, componentDefs)] as const);
