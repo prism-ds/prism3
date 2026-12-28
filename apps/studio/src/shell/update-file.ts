@@ -188,7 +188,9 @@ export type UpdateFileLend = {
     readonly ended?: RunEnd | null;
     /** #6801: what Docs' Update file is about to draw, by row, and (#4882, Q-DX7 A) why a row of the last one did not. */
     readonly docs?: { readonly due: () => readonly { readonly output: 'guides' | 'usage' | 'specs' | 'cover'; readonly name: string; readonly what: string }[];
-      readonly why: (output: 'guides' | 'usage' | 'specs' | 'cover') => string | null };
+      readonly why: (output: 'guides' | 'usage' | 'specs' | 'cover') => string | null;
+      /** #6801: the last run was to draw this row and didn't, whatever its step's verdict let it go on. */
+      readonly missed: (output: 'guides' | 'usage' | 'specs' | 'cover') => boolean };
     /** #4992 S5 (boards B8–B10): the agent's write out now, or null (and on the web). */
     readonly agent?: AgentRunView | null;
     /** #5823: a person's write out now that is not Update file's run, or null. */
@@ -937,6 +939,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const setOf = (x: PlanRow): SetResult | null => (x.key.startsWith('due=') ? end?.reading.results?.find((r) => x.ids.includes(r.def)) ?? null : null);
     const toneOf = (x: PlanRow, was: RowRunState): RowTone | 'skip' => {
       const own = setOf(x);
+      // #6801: a Docs row left undrawn is failed, though its step went on.
+      const out = lastDocs ? outputOf(x.key) : null;
+      if (out && lend.read().docs?.missed(out)) return 'bad';
       if (own) return own.did === 'failed' ? 'bad' : own.did === 'check' ? 'warn' : 'ok';
       if (x.step === 'sets') { const b = x.ids.map((id) => end?.built(id) ?? null); return b.includes('bad') ? 'bad' : b.includes('warn') ? 'warn' : b.length && b.every((v) => v === 'ok') ? 'ok' : 'skip'; }
       const st = stepOfRow(x);
@@ -1026,7 +1031,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       }
       body.push(grp);
     }
-    if (rc.docs && tones.some((x) => x === 'bad' || x === 'skip')) body.push(btn('p3-btn p3-btn-page p3-upd-again', 'update-receipt-retry', 'receipt-retry', UPDATE_COPY.retry, () => { opener?.(true); }));
+    if (rc.docs && tones.some((x) => x === 'bad' || x === 'skip')) {
+      const again = btn('p3-btn p3-btn-page p3-upd-again', 'update-receipt-retry', 'receipt-retry', UPDATE_COPY.retry, () => { opener?.(true); });
+      // Off while another write holds the file, as Docs' own button is.
+      const now = lend.read();
+      again.disabled = !!now.off || !!now.agent || !!now.own;
+      body.push(again);
+    }
     if (activity) body.push(btn('p3-btn p3-btn-ghost p3-upd-again', 'update-receipt-history', 'receipt-history', UPDATE_COPY.receiptHistory, () => { activity.expand('update'); tab = 'history'; paint(); focusTab(); }));
     const done = btn('p3-btn p3-btn-primary p3-upd-go', 'update-receipt-done', 'receipt-done', UPDATE_COPY.receiptDone, () => { receipt = null; refocus = 'tab=queue'; paint(); });
     return { body, foot: footOf([], [done]) };

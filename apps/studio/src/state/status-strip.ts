@@ -27,7 +27,7 @@
  * Every string is a DRAFT under the voice standard (`docs/voice-standard.md`), in `STRIP_COPY`.
  */
 import { toastLine } from './messages';
-import type { StepKey } from './update-file';
+import { docsMissed, type StepKey } from './update-file';
 
 /** How long the panel waits, hearing nothing from the run, before it says it is still working (Q3170.5 A). */
 export const SILENCE_MS = 3000;
@@ -168,6 +168,8 @@ export const STRIP_COPY = {
   drawingSpecs: (name: string): string => `Drawing specs for ${name}`,
   usageDrawn: (n: number): string => `Usage drawn for ${n} component${n === 1 ? '' : 's'}`,
   docsDrawn: 'Docs drawn',
+  /** #6801, DRAFT: a Docs run that went through every row and left something undrawn. */
+  docsShort: 'Some docs weren’t drawn',
   /** #4882 (Q-DX7 A), DRAFT: how a Docs run that ended short went, row by row. */
   docsCounts: (drawn: number, failed: number, notRun: number): string => `${drawn} drawn, ${failed} failed, ${notRun} not run`,
   step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating components', sets: 'Adding sets', guides: 'Style guides', specs: 'Specs',
@@ -303,7 +305,7 @@ export const stripView = (x: {
 };
 
 /** One step's result, as Update file's run records it (`StepResult`). */
-type Result = { readonly step: StepKey; readonly ok: boolean; readonly headline: string; readonly warn?: true; readonly sets?: number; readonly usage?: number };
+type Result = { readonly step: StepKey; readonly ok: boolean; readonly headline: string; readonly warn?: true; readonly sets?: number; readonly usage?: number; readonly missed?: readonly ('usage' | 'cover')[] };
 
 /** Update file's run's result once it has ended (#3170; Activity draws it since #4859). `stopped`: the person asked it to stop. The update's
  *  count is the run's (`StripRun.updated`): a reading of `finish` with fewer sets done than ticked is the host's stop at a
@@ -326,9 +328,10 @@ export const stripVerdict = (x: {
   // #3308: a step that did all it was asked with problems (`warn`) did not stop the run, so it is not where it stopped.
   const failed = x.results.find((r) => !r.ok && !r.warn);
   const u = !x.docs && x.results.some((r) => r.step === 'update') ? x.run.updated : null;
-  // #4882 (Q-DX7 A): a Docs run that ended short counts its rows drawn, failed and not run apart.
-  const failures = x.results.filter((r) => !r.ok && !r.warn && !/^⚠\s*stopped\b/iu.test(r.headline)).length;
-  const tally = STRIP_COPY.docsCounts(x.results.filter((r) => r.ok || r.warn).length, failures, x.steps.length - x.results.length);
+  // #4882 (Q-DX7 A): a Docs run that ended short counts its rows drawn, failed and not run apart. A row is failed where its
+  // step failed, or (#6801) where a step that went on said it left that row's drawing undone.
+  const missed = x.docs ? docsMissed(x.results) : new Set<string>();
+  const tally = STRIP_COPY.docsCounts(x.results.length - missed.size, missed.size, x.steps.length - x.results.length);
   const halted = !!u && u.finished && u.done < u.total;
   const last = x.results[x.results.length - 1];
   const stepName = (k: StepKey): string => (x.docs && k === 'update' ? STRIP_COPY.usage : STRIP_COPY.stopName[k]);
@@ -357,13 +360,14 @@ export const stripVerdict = (x: {
   // #6016: these two are warned when part or all of what their word names was refused, so their own headline stands for it.
   const partly = (r: Result): boolean => !!r.warn && (r.step === 'setup' || r.step === 'cover');
   const said = (h: string): string => h.replace(/^[✓✗⚠]\s*(.)/u, (_m, c: string) => c.toUpperCase());
-  const words = x.results.map((r) => (partly(r) ? said(r.headline) : r.step === 'update' && r.usage ? STRIP_COPY.usageDrawn(r.usage) : r.step === 'update' ? ((x.icons || x.edits) && !(r.sets ?? u?.done) ? said(r.headline) : STRIP_COPY.updated(r.sets ?? u?.done ?? 0)) : STRIP_COPY.done[r.step]));
+  const words = x.results.map((r) => (partly(r) ? said(r.headline) : r.step === 'update' && r.usage !== undefined ? STRIP_COPY.usageDrawn(r.usage) : r.step === 'update' ? ((x.icons || x.edits) && !(r.sets ?? u?.done) ? said(r.headline) : STRIP_COPY.updated(r.sets ?? u?.done ?? 0)) : STRIP_COPY.done[r.step]));
   // #3308: each step that had problems says so in its own headline, after the steps; the line is then a warning.
   const problems = x.results.some((r) => r.warn);
   const warned = x.results.filter((r) => r.warn && !partly(r)).map((r) => `${r.headline.replace(/^[✓✗⚠]\s*/, '')}. `).join('');
   // #6801: a set that only got its usage sheet was not updated.
-  const wrote = x.results.reduce((k, r) => k + (r.step === 'update' && !r.usage ? r.sets ?? u?.done ?? 0 : 0), 0);
+  const wrote = x.results.reduce((k, r) => k + (r.step === 'update' && r.usage === undefined ? r.sets ?? u?.done ?? 0 : 0), 0);
   const whole = x.docs ? STRIP_COPY.docsDrawn : STRIP_COPY.fileUpdated;
+  if (missed.size) return { tone: 'warn', what: STRIP_COPY.docsShort, say: toastLine('run-finished', STRIP_COPY.docsShort, 0, clock), stopped: false, n: tally, sub: `${warned}${STRIP_COPY.details}` };
   const what = words.length === 1 && !(x.edits && wrote) ? words[0] : whole;
   return { tone: problems ? 'warn' : 'ok', what, say: toastLine('run-finished', wrote ? whole : what, wrote, clock, wrote ? x.edits : 0), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
 };

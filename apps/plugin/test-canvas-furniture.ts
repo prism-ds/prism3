@@ -1581,6 +1581,19 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
     const alone = applyVerdict({ outcomes: [{ ...base, def: 'tag', set: 'tag', updated: [] }, left], refused: [], missing: [] } as never);
     ok(alone.headline === '⚠ 1 to draw' && alone.lines[1] === 'button: 1 backdrop to draw.',
       `#4954 headline alone: nothing written and one set still to draw reads "⚠ 1 to draw", never up to date (${alone.headline}; ${alone.lines[1]})`);
+    // #6801 (review of #6816): A RUN WHOSE ONLY SET WORK WAS USAGE SHEETS counts the sheets drawn and names what was missed,
+    // and only that run does. Outcomes written out by hand. Mutations, each failing by name: an undrawn sheet counted as
+    // drawn → `#6801 sheets one missed`; a halted run counted as sheets → `#6801 sheets halted`.
+    const sheet = { ...base, updated: [] as string[], furniture: { labels: 0, backdrops: 0, clear: 0, panels: 1 } };
+    const none = { ...base, updated: [] as string[], furniture: { labels: 0, backdrops: 0, clear: 0 }, undrawn: { labels: 0, backdrops: 0, clear: 0, panels: 1 } };
+    const usageOfRun = (r: object): unknown => { const v = applyVerdict({ refused: [], missing: [], ...r } as never); return [v.ok, v.completed, v.usage ?? null, v.missed ?? null, v.headline]; };
+    const says = (got: unknown, want: unknown, label: string): void => ok(JSON.stringify(got) === JSON.stringify(want), `${label} (${JSON.stringify(got)})`);
+    says(usageOfRun({ outcomes: [{ ...sheet, def: 'tag', set: 'tag' }, { ...sheet, def: 'badge', set: 'badge' }] }), [true, true, 2, null, '✓ usage drawn for 2 components'], '#6801 sheets all drawn: two drawn, none missed');
+    says(usageOfRun({ outcomes: [{ ...sheet, def: 'tag', set: 'tag' }, { ...none, def: 'badge', set: 'badge' }] }), [false, true, 1, ['usage'], '⚠ 1 to draw'], '#6801 sheets one missed: one drawn, usage named as missed');
+    says(usageOfRun({ outcomes: [{ ...none, def: 'badge', set: 'badge' }] }), [false, true, 0, ['usage'], '⚠ 1 to draw'], '#6801 sheets none drawn: still a sheets run, none drawn');
+    says((usageOfRun({ outcomes: [{ ...sheet, def: 'tag', set: 'tag' }], halted: { after: 'tag', done: 1, total: 2, left: ['badge'], leftDefs: ['badge'] } }) as unknown[]).slice(2, 4), [null, null], '#6801 sheets halted: a run stopped inside the update is not a sheets run');
+    says((usageOfRun({ outcomes: [{ ...sheet, def: 'tag', set: 'tag', updated: ['a=1'] }] }) as unknown[]).slice(2, 4), [null, null], '#6801 sheets beside a write: a set updated is not a sheets run');
+    says((usageOfRun({ outcomes: [], cover: { did: 'none', skipped: 'not updated, Figma refused the write (locked)', fontMisses: [], refused: true } }) as unknown[]).slice(0, 4), [false, true, null, ['cover']], '#6801 cover refused: the cover is named as missed');
     // #4954 review B2: the tone the panel gives these verdicts, through the studio's own functions, fed as `main.ts`'s
     // `endStep(m.ok, m.headline, m.completed, true, m.sets)` feeds them. A run with a set left to draw is a warning that
     // goes on (`completed`), as a run with a set to check is, never a check mark. Expected values typed here. Mutation:

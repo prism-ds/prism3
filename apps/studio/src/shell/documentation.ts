@@ -209,8 +209,10 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
         : !r.state ? [{ tone: 'bad' as const, text: r.error ?? DOCS_COPY.stateError }]
         // A read that failed keeps the state before it, and says so.
         : [...docsLines(o, o === 'guides' && cat ? bySheet(r.state.guides, sheetsBy(cat.tables)) : r.state[o], lend.update.run() ? null : lend.update.last()), ...(r.error ? [{ tone: 'bad' as const, text: r.error }] : [])];
+      // #4882: Try again is Update file, so it is off whenever the foot's button is for another write.
+      const off = (): void => { for (const b of list.querySelectorAll('button')) b.disabled = !!lend.off() || !!lend.update.run() || lend.update.busy(); };
       const now = JSON.stringify(lines);
-      if (now === said) return;
+      if (now === said) { off(); return; }
       said = now;
       list.replaceChildren(...lines.map((l) => {
         const li = h('li', 'p3-docs-line');
@@ -230,6 +232,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
         }
         return li;
       }));
+      off();
     });
     return { card, headRow, desc };
   };

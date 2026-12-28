@@ -2285,12 +2285,20 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const moved = r.outcomes.reduce((k, o) => k + (o.moved ?? 0), 0);
   const setsMoved = r.outcomes.filter((o) => o.setMoved).length + (r.rode?.length ?? 0);
   const furnished = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.furniture)).length;
-  // #6801: a run whose every write was a usage sheet changed no component, and says so rather than counting sets updated.
-  const written0 = r.outcomes.filter(wroteTo);
-  const sheetsOnly = !!written0.length && !r.outcomes.some((o) => o.refused || o.stopped) && !r.halted && !r.failed
-    && written0.every((o) => !!o.furniture?.panels && !o.furniture.labels && !o.furniture.backdrops && !o.furniture.clear
-      && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.combined && !o.sizesRemoved && !o.described && !o.moved && !o.setMoved && !o.undrawn)
+  // #6801: a run whose only set work was usage sheets changed no component, and says so rather than counting sets updated:
+  // how many it drew, and (review of #6816) whether one it was to draw is still to draw, which is never counted as drawn.
+  const worked = r.outcomes.filter(wroteTo);
+  const bare = (f: FurnitureDue | undefined): boolean => !f?.labels && !f?.backdrops && !f?.clear;
+  const sheetsOnly = !!worked.length && !r.outcomes.some((o) => o.refused || o.stopped) && !r.halted && !r.failed
+    && worked.every((o) => (!!o.furniture?.panels || !!o.undrawn?.panels) && bare(o.furniture) && bare(o.undrawn)
+      && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.combined && !o.sizesRemoved && !o.described && !o.moved && !o.setMoved)
     && !r.rode?.length && !r.reordered?.length && !r.relocated?.length && !r.relocatedTables?.length && !r.headers?.length && !r.canvas?.length && !r.icons?.removed.length;
+  const sheets = worked.filter((o) => o.furniture?.panels).length;
+  // What Docs was to draw and didn't, which the panel counts as failed even where the run goes on: a usage sheet, the cover.
+  const missed = [
+    ...(r.outcomes.some((o) => !o.refused && !o.stopped && o.undrawn?.panels) ? ['usage' as const] : []),
+    ...(r.cover?.did === 'none' && r.cover.skipped ? ['cover' as const] : []),
+  ];
   // #4954: the sets whose draw left part of what was due undrawn (`settle`, `drawnOfDue`).
   const toDraw = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.undrawn)).length;
   // The sets written beside it: a member or the set itself, not the furniture alone, which `wroteTo` also counts.
@@ -2496,7 +2504,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
                       // count and words are the panel's own for the same run (`STRIP_COPY.updated` over this verdict's `sets`).
                       : described ? `✓ ${n(written, 'set')} updated`
                       // DRAFT wording for the owner (#2803, Q379 A): a run whose only work was the canvas furniture.
-                      : sheetsOnly ? `✓ usage drawn for ${n(written0.length, 'component')}`
+                      : sheetsOnly ? `✓ usage drawn for ${n(sheets, 'component')}`
                       : furnished ? `✓ labels and usage drawn for ${n(furnished, 'set')}`
                         // DRAFT wording for the owner (#4100): a run whose only set work was the icon delete.
                         : icons ? `✓ ${RETIRE_COPY.head(icons.removed.length)}`
@@ -2530,7 +2538,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const head = !framesClause ? headMark : /^⚠ (already up to date|No changes found)$/u.test(headMark) ? `⚠ ${framesClause}` : `${headMark} · ${framesClause}`;
   // #4100: icons removed beside other work are never left out of the headline.
   const iconClause = icons?.removed.length && !headline.includes(RETIRE_COPY.head(icons.removed.length)) ? ` · ${RETIRE_COPY.head(icons.removed.length)}` : '';
-  return { ok, completed, headline: `${head}${unplacedClause}${canvasClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breaking}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), ...(sheetsOnly ? { usage: written0.length } : {}), sets: written,
+  return { ok, completed, headline: `${head}${unplacedClause}${canvasClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breaking}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), ...(sheetsOnly ? { usage: sheets } : {}), ...(missed.length ? { missed } : {}), sets: written,
     // #5866: a clean run that still leaves something to look at, so the panel does not let it go with a toast.
     ...(held || whole || breaking ? { look: true as const } : {}), results: setResults(r) };
 };

@@ -47,7 +47,7 @@ is(docsLines('specs', row({ toDraw: ['a'], stale: [{ id: 'b', why: ['component']
 is(docsLines('cover', row({ choice: 'none', drawn: ['cover'] })), [{ tone: 'none', text: 'Cover drawn' }, { tone: 'none', text: 'None keeps what is drawn until you remove it in Updates › Clean up.' }], 'cover: under None, as the other rows say');
 is(docsLines('cover', row({ choice: 'none', drawn: ['cover'], stays: true })), [{ tone: 'none', text: 'Cover drawn' }, { tone: 'none', text: 'Edited by hand, so Clean up leaves it.' }], 'cover: an edited one is said to stay');
 // #4882 (Q-DX7 A): how the last run went, on a row that still owes something, and on none that doesn't.
-const last = { by: 'failure', at: 'guides', drawn: 1, failed: 1, notRun: 1, why: { guides: 'the page is locked' }, skipped: ['specs'] } as const;
+const last = { by: 'failure', at: 'guides', drawn: 1, failed: 1, notRun: 1, why: { guides: 'the page is locked' }, skipped: ['specs'], missed: ['guides'] } as const;
 is(docsLines('guides', row({ drawn: ['a'], toDraw: ['b', 'c'] }), last), [{ tone: 'bad', retry: true, text: 'Couldn’t draw 2 of 3 sheets: the page is locked. The one drawn stays.' }, { tone: 'ok', text: '1 sheet up to date' }], 'last: the run’s own reason, where the host kept none');
 is(docsLines('specs', row({ toDraw: ['a'] }), last), [{ tone: 'none', retry: true, text: 'Not run: the last run stopped at Style guides.' }, { tone: 'due', text: '1 component to draw' }], 'last: a row never run says so');
 is(docsLines('specs', row({ drawn: ['a'] }), last), [{ tone: 'ok', text: '1 component up to date' }], 'last: a row that owes nothing says nothing of it');

@@ -1560,6 +1560,35 @@ const toCover = async (page) => {
   await page.close();
 }
 {
+  // ONE SHEET OF TWO NOT DRAWN (review of #6816): the host's verdict is a warning that goes on, and the result says so: never
+  // "Docs drawn", the usage row Failed with its reason, counted as failed, and Try again, which waits while another write runs.
+  const { page, errors } = await openFoot(1280, 820);
+  await startDocs(page);
+  await toGuides(page, { type: 'component-update-result', ok: false, completed: true, headline: '⚠ 1 to draw', summary: 'badge: 1 usage sheet to draw.', lines: ['badge: 1 usage sheet to draw.'], sets: 2, usage: 1, missed: ['usage'] });
+  await post(page, { type: 'style-guide-result', ok: true, headline: '✓ style guide: 6 tables', summary: '6 tables drawn' });
+  await toCover(page);
+  await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ Cover drawn', summary: 'Cover.', lines: ['Cover.'], sets: 0 });
+  await until(page, 'the receipt', () => !!document.querySelector('[data-p3="update-receipt"]'));
+  const AFTER = { ...FOOT_DOCS, guides: { ...N, choice: 'all', drawn: ALL_KEYS }, usage: { ...N, choice: 'all', drawn: ['tag', 'divider'], toDraw: ['badge'], failed: [{ id: 'badge', reason: '"Notes" is in the way' }] }, cover: { ...N, choice: 'all', drawn: ['cover'] } };
+  await answer(page, AFTER);
+  const rc = await receiptNow(page);
+  const why = 'Couldn’t draw 1 of 3 components: "Notes" is in the way. The 2 drawn stay.';
+  ok(rc.verdict === 'Some docs weren’t drawn' && /^2 drawn, 1 failed, 0 not run/.test(rc.sub) && rc.rows.includes(`Usage: Failed | ${why}`) && rc.retry && !/sets? updated/.test(rc.all),
+    `#6801 missed: a sheet not drawn fails its row and the result (${JSON.stringify({ verdict: rc.verdict, sub: rc.sub, rows: rc.rows, retry: rc.retry })})`);
+  await page.keyboard.press('Escape');
+  await settle(page);
+  await answer(page, AFTER);
+  const at = () => page.evaluate(() => ({ foot: document.querySelector('[data-p3="docs-foot-line"]').textContent, row: document.querySelector('[data-p3="docs-usage-retry"]')?.disabled ?? null }));
+  let d = await at();
+  ok(d.foot === 'Last run: 2 drawn, 1 failed, 0 not run.' && d.row === false, `#6801 missed foot: the run went on, so it didn't stop at any row (${JSON.stringify(d)})`);
+  await post(page, { type: 'agent-started', id: 'm1', cmd: 'build-components', busy: true });
+  await until(page, 'the button off', () => document.querySelector('[data-p3="docs-update"]')?.disabled === true);
+  d = await at();
+  ok(d.row === true, `#4882 retry busy: a row's Try again is off while another write holds the file (${JSON.stringify(d)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+{
   // STOPPED BY THE PERSON: the rows it never ran say so, and the receipt's Try again starts the run again from there.
   const { page, errors } = await openFoot(1280, 820);
   await startDocs(page);

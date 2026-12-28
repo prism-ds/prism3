@@ -688,6 +688,8 @@ export type MainToUi =
     sets?: number;
     /** #6801: set when the run only drew usage sheets: how many components'. No component changed. */
     usage?: number;
+    /** #6801: the Docs outputs the run was to draw and didn't, in whole or in part. */
+    missed?: ('usage' | 'cover')[];
     /** #6419: how each set the applied update reached went (`setResults`). Absent from every other verdict of this kind. */
     results?: SetResult[] }
   /** Result of a `file-setup` scaffold (#1554) — the same `{ok, headline, summary}` shape as

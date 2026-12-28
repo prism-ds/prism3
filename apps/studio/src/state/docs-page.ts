@@ -37,6 +37,7 @@ export const DOCS_ROW_COPY = {
   notRunAfter: (row: string): string => `Not run: the last run stopped at ${row}.`,
   retry: 'Try again',
   retryName: (row: string): string => `Try again: ${row}`,
+  lastRun: (drawn: number, failed: number, notRun: number): string => `Last run: ${drawn} drawn, ${failed} failed, ${notRun} not run.`,
   stopped: (row: string, drawn: number, failed: number, notRun: number): string => `Stopped at ${row}: ${drawn} drawn, ${failed} failed, ${notRun} not run.`,
   failedRun: (why: string): string => `The last run ended before it drew any: ${why}`,
   why: {
@@ -68,7 +69,9 @@ export type DocsLine = { readonly tone: 'ok' | 'due' | 'bad' | 'none'; readonly 
 /** #4882 (Q-DX7 A): how Docs' last Update file went, when it ended short: the row it ended at, its rows drawn, failed and not
  *  run, why each failed row did (the run's own words, for a failure the host keeps no item of), and the rows it never ran. */
 export type DocsLast = { readonly by: 'person' | 'failure'; readonly at: DocsOutput; readonly drawn: number; readonly failed: number; readonly notRun: number;
-  readonly why: Readonly<Partial<Record<DocsOutput, string>>>; readonly skipped: readonly DocsOutput[] };
+  readonly why: Readonly<Partial<Record<DocsOutput, string>>>; readonly skipped: readonly DocsOutput[];
+  /** The rows it was to draw and didn't; `through`: it went on past every one, so it stopped at none (#6801). */
+  readonly missed: readonly DocsOutput[]; readonly through?: true };
 /** What a row still owes a run; a usage sheet that waits for its component is Updates' to draw. */
 const owedOf = (r: DocsRow): number => r.toDraw.length + r.stale.filter((s) => !r.waits?.includes(s.id)).length;
 
@@ -169,9 +172,9 @@ export const docsFoot = (s: DocsState | null, setUp = true, last: DocsLast | nul
   const quiet = order.every((o) => (s[o].choice ?? 'none') === 'none') ? c.none : n || order.some((o) => s[o].unknown?.length) ? c.nothing : c.current;
   const stale = s.guides.stale.length + s.specs.stale.length + s.cover.stale.length + usageSheetsOf(s.usage).length > 0;
   // #4882 (Q-DX7 A): while a row the last run failed or never ran is still owed, the foot says how that run went.
-  const short = !!last && runs.some((o) => last.skipped.includes(o) || !!last.why[o]);
+  const short = !!last && runs.some((o) => last.skipped.includes(o) || last.missed.includes(o));
   const due = c.due(runs.map((o) => DOCS_ROW_COPY.name[o]), stale);
-  return { runs, text: short ? DOCS_ROW_COPY.stopped(DOCS_ROW_COPY.name[last!.at], last!.drawn, last!.failed, last!.notRun) : runs.length ? due : quiet, waits: n ? c.waits(n) : null };
+  return { runs, text: short ? last!.through ? DOCS_ROW_COPY.lastRun(last!.drawn, last!.failed, last!.notRun) : DOCS_ROW_COPY.stopped(DOCS_ROW_COPY.name[last!.at], last!.drawn, last!.failed, last!.notRun) : runs.length ? due : quiet, waits: n ? c.waits(n) : null };
 };
 
 /**

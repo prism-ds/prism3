@@ -386,7 +386,7 @@ export type RunNow = {
 export type StepResult = { readonly step: StepKey; readonly ok: boolean; readonly headline: string;
   /** #3308: not clean, but the step did all it was asked: every queued set was built, some with problems. The run goes
    *  on to the next step; the verdict line says the step had problems. Never set with `ok`. #4067 `sets`: the update step's sets written to, its verdict's count. */
-  readonly warn?: true; readonly sets?: number; /** #6801: it only drew usage sheets, how many components'. */ readonly usage?: number };
+  readonly warn?: true; readonly sets?: number; /** #6801: it only drew usage sheets, how many components'. */ readonly usage?: number; /** #6801: Docs outputs it was to draw and didn't. */ readonly missed?: readonly ('usage' | 'cover')[] };
 export type UpdateRun = {
   readonly steps: readonly StepKey[];
   /** The sets the `sets` step builds: the add queue, in Components' order (#3129). */
@@ -411,6 +411,21 @@ export type UpdateRun = {
 export const startUpdate = (steps: readonly StepKey[], sets: readonly string[], update: UpdateRun['update'] = null, holdCover = false, docs = false): UpdateRun =>
   ({ steps: [...steps], sets: [...sets], update, ...(holdCover ? { holdCover: true as const } : {}), ...(docs ? { docs: true as const } : {}), results: [], stopping: false, done: steps.length === 0 });
 
+/** #4882 (Q-DX7 A): whether a step ended short of what it was to do; a Stop heard before it wrote anything is no failure. */
+export const stepFailed = (x: StepResult): boolean => !x.ok && !x.warn && !/^⚠\s*stopped\b/iu.test(x.headline);
+/** #6801: the Docs outputs a run was to draw and didn't: a step that failed, and what a step that went on said it missed. A
+ *  later step that draws an output again settles it (the cover's own step, after an update that drew it too). */
+export const docsMissed = (results: readonly StepResult[]): ReadonlySet<'guides' | 'usage' | 'specs' | 'cover'> => {
+  const OF = { update: 'usage', guides: 'guides', specs: 'specs', cover: 'cover' } as const;
+  const out = new Set<'guides' | 'usage' | 'specs' | 'cover'>();
+  for (const x of results) {
+    const own = OF[x.step as keyof typeof OF];
+    if (own) { if (stepFailed(x) || x.missed?.includes(own as 'usage' | 'cover')) out.add(own); else out.delete(own); }
+    for (const o of x.missed ?? []) if (o !== own) out.add(o);
+  }
+  return out;
+};
+
 /** #6758: what a run that ends on the step it is on leaves undone, as a person reads it: that step's sets, and each step after it.
  *  The sets it was to add are named, unless they were added first (`setsFirst`). */
 export const leftOutOf = (r: UpdateRun, nameOf: (id: string) => string): string[] =>
@@ -423,11 +438,11 @@ export const stepOf = (r: UpdateRun): StepKey | null => (r.done ? null : r.steps
  *  not `ok` but did all it was asked (`warn`, #3308: every set built, some with problems) is not a failure: the run goes on. */
 /** #6419: a run's edits kept, over every set's result. */
 export const editsKeptIn = (rs: readonly SetResult[] | null | undefined): number => (rs ?? []).reduce((n, r) => n + (r.edits ?? 0), 0);
-export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null): UpdateRun => {
+export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null): UpdateRun => {
   const step = stepOf(r);
   if (!step) return r;
   const w = !ok && warn;
-  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage ? { usage } : {}) }];
+  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage !== null ? { usage } : {}), ...(missed?.length ? { missed } : {}) }];
   return { ...r, results, done: (!ok && !w) || r.stopping || results.length >= r.steps.length };
 };
 
