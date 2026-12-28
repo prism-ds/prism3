@@ -25,6 +25,7 @@
  * MEASURED ON THE SHIM, NOT ON A REAL HOST: the read of a nested instance's `componentProperties`, and `setProperties`
  * on a placed instance after its set changed. JOB 134's step 3, re-run on a fresh copy, is that probe.
  */
+import { instancesInFile } from './live-instances';
 import type { ComponentRename } from '@prism3/engine'; import { failureDetail } from './host-detail';
 import { changedLine, changedSince, refusedLine, type LoadFaces } from './slot-carry';
 
@@ -109,7 +110,7 @@ const instancesOf = async (set: NestNode, breathe?: () => Promise<void>): Promis
   let k = 0;
   for (const m of set.children ?? []) {
     if (breathe && ++k % 24 === 0) await breathe();
-    const list = m.getInstancesAsync ? await m.getInstancesAsync() : [];
+    const list = await instancesInFile(m);
     for (const i of list) { const id = String(i.id); if (!seen.has(id)) { seen.add(id); out.push(i); } }
   }
   return out;

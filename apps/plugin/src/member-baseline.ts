@@ -54,7 +54,8 @@
  * on every member that nests it. Where both records hold it, `baselineDiff` compares this hash in place of the node's.
  * Beside the node hashes for `reactions`' reason: the node hashes are unchanged, so `v` holds, and a record written
  * before it existed holds no `own` and is compared whole, as it always was. One limit stays: the main is named by name
- * (v3), so a RENAME of the nested component still moves the host's hash.
+ * (v3), so a RENAME of the nested component still moves the host's hash; the check reads it back through the rename ledger
+ * (`withRenamedMains`).
  *
  * AND EACH NODE THAT HOLDS A BOUND PAINT, WITH THAT PAINT'S OPACITY LEFT OUT (#3527), as one hash per node beside the
  * nodes' (`Baseline.tint`). A bound paint's opacity is the host's, not the designer's: the executor stores the
@@ -135,7 +136,8 @@
  * #1516); a genuine member whose id moved names no other member. v1 records carry no id, so they read as no
  * record, and `capture-baseline` records them again.
  */
-import { layerPart } from '@prism3/engine/components';
+import { COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, keptAxisValue, renameCoordinate, sourceIdOf, type ComponentRename } from '@prism3/engine';
+import { componentDefs, figmaAnatomyMembers, layerPart, planComponentName } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH, readReactions, reactionsSignature, type ReadReaction } from './reactions';
 
@@ -532,7 +534,13 @@ export const snapshotMember = async (root: unknown, forLook = false): Promise<Sn
       // the verify after the build had painted it. Their type and fills only, copied now, and NON-ENUMERABLE as `parent`
       // is: the record hashes the snapshot's own keys, so no record moves.
       const insides = instanceInsides(n);
+      let turned = true;   // where the host won't say, too
+      try { turned = Math.abs(Number(n.rotation ?? 0)) > 0.001 || !['PASS_THROUGH', 'NORMAL'].includes(String(n.blendMode ?? 'NORMAL')); } catch { /* as above */ }
+      Object.defineProperty(out, 'turned', { enumerable: false, value: turned });
+      Object.defineProperty(out, 'main', { enumerable: false, value: live });
       Object.defineProperty(out, 'findAll', { enumerable: false, value: (f: (x: SnapNode) => boolean): SnapNode[] => insides.filter(f) });
+      // #5896: what is set on the layers inside, read when asked. Not enumerable either, so no record holds it.
+      Object.defineProperty(out, 'inside', { enumerable: false, value: () => insideOf(n, live) });
       return out;
     }
     let kids: unknown[] = [];
@@ -570,9 +578,18 @@ export const overStyle = (n: unknown): string => {
   } catch { return 'unread'; }
 };
 
+/** THE FIELDS PRISM3 LEAVES AT FIGMA'S DEFAULT (#5709), so any other value is a person's: `by-hand.ts` reads them, and `faceOf`. */
+export const BLANK = ['annotations', 'devStatus', 'exportSettings', 'locked', 'isMask', 'layoutGrids', 'explicitVariableModes', 'cornerSmoothing', 'dashPattern',
+  'fillStyleId', 'strokeStyleId', 'variableWidthStrokeProperties', 'itemReverseZIndex', 'animations', 'animationStyles', 'hyperlink', 'openTypeFeatures'];
+export const DEFAULT: Record<string, string> = { blendMode: 'PASS_THROUGH', strokeCap: 'NONE', strokeJoin: 'MITER', counterAxisAlignContent: 'AUTO', textTruncation: 'DISABLED', leadingTrim: 'NONE' };
+/** On a text with no text style, whose style would hold these. Over a style, `overStyle` reads them. */
+export const UNSTYLED: Record<string, unknown> = { textCase: 'ORIGINAL', textDecoration: 'NONE', paragraphSpacing: 0, listSpacing: 0 };
+/** #5896: what no record holds and Prism3 may leave at any value, so only a like variant can say whether it was changed. */
+export const UNHELD = ['overflowDirection', 'guides', 'strokesIncludedInLayout', 'textCase', 'maxLines', 'paragraphIndent', 'textWrapStyle', 'hangingPunctuation', 'hangingList', 'strokeMiterLimit', 'maskType',
+  'constrainProportions', 'handleMirroring', 'numberOfFixedChildren', 'overlayPositionType', 'overlayBackground', 'overlayBackgroundInteraction', 'gridStyleId'];
 /** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
  *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
-export const faceOf = (node: unknown, inside?: Set<string>, root = true): string => {
+export const faceOf = (node: unknown, inside?: Set<string>, root = true, only?: (n: LiveNode, k: string) => boolean): string => {
   const n = node as LiveNode;
   // `inside` (#5556): into instances too, each layer by id, so a text typed in one or a nested swap shows. A reference it
   // holds, as `layer|field|property id`, is passed over ONCE and taken out of it, since the build wires one layer of a name.
@@ -585,9 +602,90 @@ export const faceOf = (node: unknown, inside?: Set<string>, root = true): string
   };
   let kids: readonly unknown[] = [];
   try { if ((inside || n.type !== 'INSTANCE') && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
-  const keys = [...SNAP_KEYS, 'name', 'type', 'description', 'documentationLinks', 'reactions', 'rotation', 'blendMode', ...(inside ? ['id'] : [])];
-  return JSON.stringify([(inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', ...(n.layoutMode === 'GRID' ? [gridFields(n)] : []), kids.map((c) => faceOf(c, inside, false))]);
+  const keys = [...SNAP_KEYS, 'name', 'type', 'description', 'documentationLinks', 'reactions', 'rotation', 'blendMode',
+    // #5896: and the rest of what a person can set that the record doesn't hold.
+    ...BLANK, ...Object.keys(DEFAULT), ...Object.keys(UNSTYLED), ...UNHELD.filter((k) => !(k in UNSTYLED) && !(SNAP_KEYS as readonly string[]).includes(k)),
+    ...(inside ? ['id'] : [])];
+  return JSON.stringify([(only ? keys.filter((k) => only(n, k)) : inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '',
+    // A grid's own fields (#2934), where `only` asks for a box's: not on a nested instance, which an earlier set in the run redraws.
+    ...(n.layoutMode === 'GRID' && (!only || only(n, 'gridColumnCount')) ? [gridFields(n)] : []), kids.map((c) => faceOf(c, inside, false, only))]);
 };
+
+/** #5896: WHAT IS SET ON THE LAYERS INSIDE AN INSTANCE, by the layer's path in it and the field, off the host's own list
+ *  (`InstanceNode.overrides`). The record holds none of it. EVERY FIELD THE HOST LISTS IS HELD, BY VALUE, so the caller has one
+ *  question to ask of two variants: is it the same? Only what is shown to be nobody's edit is left out: a value the nested
+ *  component's own layer has too (`main`), which is how a text's size and style differ by the size nested, a measure Figma works
+ *  out, and what no one sees (`UNSEEN`). A swap lists no field, so it is told by the ids of the layers the swapped one holds. */
+const UNSEEN = new Set(['parent', 'pluginData', 'expanded', 'autoRename']);
+/** A field that is set and can't be read: the same as nothing, not even as itself. */
+export const UNREAD = 'unread';
+/** The host won't list what is set in the instance at all. As with a field it won't say on any layer, that is no edit. */
+export const UNLISTED_INSIDE = 'the list of what is set in it';
+/** What Figma works out: a side that hugs, fills or follows its parent, and a place, which nobody can move inside an instance. */
+const workedOut = (x: LiveNode, f: string): boolean => {
+  if (f === 'x' || f === 'y' || f === 'relativeTransform') return true;
+  const side = f === 'width' ? 'horizontal' : f === 'height' ? 'vertical' : null;
+  if (!side) return false;
+  const sizing = String(x[side === 'horizontal' ? 'layoutSizingHorizontal' : 'layoutSizingVertical']);
+  return sizing === 'HUG' || sizing === 'FILL' || /^(STRETCH|SCALE)$/.test(String((x.constraints as Record<string, unknown> | undefined)?.[side]));
+};
+const layersIn = (n: unknown): LiveNode[] => { const all = (n as { findAll?(f: (x: LiveNode) => boolean): LiveNode[] } | null)?.findAll?.(() => true); return Array.isArray(all) ? all : []; };
+const lastId = (n: LiveNode): string => String(n.id ?? '').replace(/^.*;/, '');
+/** One listed field as entries, each under its own key: a binding or a property apart from the others beside it. */
+const valuesOf = (x: LiveNode, listed: string): [string, string][] => {
+  const f = listed === 'stokeTopWeight' ? 'strokeTopWeight' : listed;   // Figma's own spelling
+  const say = (v: unknown): string => (v === undefined ? UNREAD : JSON.stringify(v, (_k, y) => round(y)));
+  const runs = (keys: string[]): string => say((x as { getStyledTextSegments?(k: string[]): unknown }).getStyledTextSegments?.(keys));
+  try {
+    if (f === 'styledTextSegments') return [[f, runs(['fontName', 'fontSize', 'fills', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight', 'hyperlink', 'textStyleId', 'textStyleOverrides'])]];
+    const v = x[f];
+    if (typeof v === 'symbol') return [[f, runs([f])]];
+    if (f === 'boundVariables') return Object.entries((v ?? {}) as Record<string, unknown>).map(([k, b]) => [`${f}.${k}`, say(plain(b))]);
+    if (f === 'componentProperties') return Object.entries((v ?? {}) as Record<string, { value?: unknown }>).map(([k, p]) => [`${f}.${propId(k)}`, say(p?.value)]);
+    // A color bound to a variable is that variable at its opacity: its own value is Figma's reading of it.
+    if (Array.isArray(v) && (f === 'fills' || f === 'strokes')) return [[f, say(v.map((p) => (boundIdOf(p) ? paintSig(p) : plain(p))))]];
+    return [[f, say(plain(v))]];
+  } catch { return [[f, UNREAD]]; }
+};
+export const insideOf = (n: LiveNode, main: unknown): Map<string, string> => {
+  const out = new Map<string, string>();
+  let list: unknown;
+  try { list = n.overrides; } catch { return new Map([[UNLISTED_INSIDE, 'not said']]); }
+  if (!Array.isArray(list)) return out;
+  try {
+    const fields = new Map((list as { id: string; overriddenFields: string[] }[]).map((o) => [String(o.id), o.overriddenFields] as const));
+    const own = `I${String(n.id)};`, ofMain = new Map(layersIn(main).map((x) => [String(x.id).replace(/^I/, ''), x] as const));
+    const kids = (x: LiveNode): string => ((x.children ?? []) as LiveNode[]).map(lastId).join();
+    const met = new Map<string, number>();
+    for (const x of layersIn(n)) {
+      let path = String(x.name);
+      for (let up = x.parent as LiveNode | undefined; up && up.id !== n.id; up = up.parent as LiveNode | undefined) path = `${String(up.name)}/${path}`;
+      const k = (met.get(path) ?? 0) + 1; met.set(path, k);
+      if (k > 1) path += `#${k}`;
+      const twin = ofMain.get(String(x.id).replace(own, ''));
+      if (x.type === 'INSTANCE' && twin && kids(x) !== kids(twin)) out.set(`${path}: component`, kids(x));
+      for (const f of fields.get(String(x.id)) ?? []) {
+        if (UNSEEN.has(f) || workedOut(x, f)) continue;
+        const theirs = new Map(twin ? valuesOf(twin, f) : []);
+        for (const [at, v] of valuesOf(x, f)) if (v === UNREAD || theirs.get(at) !== v) out.set(`${path}: ${at}`, v);
+        // A binding the nested component has, taken off here.
+        for (const at of theirs.keys()) if (f === 'boundVariables' && !(at.slice(f.length + 1) in ((x.boundVariables ?? {}) as object))) out.set(`${path}: ${at}`, 'none');
+      }
+    }
+  } catch { out.set('a layer', UNREAD); }   // it holds something, and nobody can say what
+  return out;
+};
+/** The same over a variant: every nested component's, under its path. */
+export const setInsides = (snap: SnapNode): Map<string, string> => new Map([...nodesByPath(snap)].flatMap(([p, n]) =>
+  [...(n.inside as (() => Map<string, string>) | undefined)?.() ?? []].map(([k, v]) => [`${p} › ${k}`, v] as const)));
+
+/** What a person set on a merging variant and its layers, short: the check keeps it for one they edited (#5896), so an edit
+ *  made since is told apart. Its measures are left out, and all but a few fields of a nested instance: an earlier set in the
+ *  same run resizes and redraws those. What is set inside one is held as `setInsides` reads it off `snap`. */
+export const faceMark = (node: unknown, snap: SnapNode): string => fnv(faceOf(node, undefined, true, SET_BY_HAND) + JSON.stringify([...setInsides(snap)]));
+const MEASURED = new Set(['x', 'y', 'width', 'height']);
+const ON_NESTED = new Set(['type', 'visible', 'rotation', 'annotations', 'exportSettings', 'devStatus', 'isMask', 'locked', 'explicitVariableModes']);
+const SET_BY_HAND = (n: LiveNode, k: string): boolean => (n.type === 'INSTANCE' ? ON_NESTED.has(k) : !MEASURED.has(k));
 
 // ---- the hash -------------------------------------------------------------------------------------------
 
@@ -791,6 +889,15 @@ const decodeDigest = (s: string): Map<string, string> => {
   return out;
 };
 
+/** The fields that differ at a path, or `null` where either record holds no field digest there. */
+const fieldsAt = (stored: Baseline, now: Baseline, p: string): string[] | null => {
+  const digests = stored.fv === FIELDS_V && now.fv === FIELDS_V;
+  const a = digests ? stored.fields?.[p] : undefined, b = digests ? now.fields?.[p] : undefined;
+  if (a === undefined || b === undefined) return null;
+  const x = decodeDigest(a), y = decodeDigest(b);
+  return [...new Set([...x.keys(), ...y.keys()])].filter((k) => x.get(k) !== y.get(k)).sort();
+};
+
 /** Which check flagged a path: the hash `baselineDiff` compared there, or the path's being added or removed. */
 export type CauseVia = 'ink' | 'words' | 'inst' | 'own' | 'tint' | 'nodes' | 'art' | 'reactions' | 'added' | 'removed';
 /** One flagged path and why: the comparison that flagged it, and the fields that differ from the record (`null` where
@@ -804,13 +911,6 @@ export type HandEditCause = { path: string; via: CauseVia; fields: string[] | nu
  */
 export const handEditCauses = (stored: Baseline, now: Baseline): HandEditCause[] => {
   const d = baselineDiff(stored, now);
-  const digests = stored.fv === FIELDS_V && now.fv === FIELDS_V;
-  const fieldsAt = (p: string): string[] | null => {
-    const a = digests ? stored.fields?.[p] : undefined, b = digests ? now.fields?.[p] : undefined;
-    if (a === undefined || b === undefined) return null;
-    const x = decodeDigest(a), y = decodeDigest(b);
-    return [...new Set([...x.keys(), ...y.keys()])].filter((k) => x.get(k) !== y.get(k)).sort();
-  };
   const viaOf = (p: string): CauseVia => {
     if (p === REACTIONS_PATH) return 'reactions';
     if (inkDiffers(stored, now, p)) return 'ink';
@@ -821,7 +921,7 @@ export const handEditCauses = (stored: Baseline, now: Baseline): HandEditCause[]
     return now.nodes[p] !== stored.nodes[p] ? 'nodes' : 'art';
   };
   return [
-    ...d.changed.map((p) => ({ path: p, via: viaOf(p), fields: p === REACTIONS_PATH ? null : fieldsAt(p) })),
+    ...d.changed.map((p) => ({ path: p, via: viaOf(p), fields: p === REACTIONS_PATH ? null : fieldsAt(stored, now, p) })),
     ...d.added.map((p) => ({ path: p, via: 'added' as const, fields: null })),
     ...d.removed.map((p) => ({ path: p, via: 'removed' as const, fields: null })),
   ];
@@ -972,6 +1072,15 @@ const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
 const artDiffers = (stored: Baseline, now: Baseline, p: string): boolean =>
   stored.art?.[p] !== undefined && now.art?.[p] !== undefined && now.art[p] !== stored.art[p];
 
+/** #5896: does the record at `p` show a layer built with the `keys` fields of `n`? By its whole hash, or, where another field
+ *  was edited since, by its field digest. A record with neither can't show it, so it doesn't. */
+export const builtWith = (stored: Baseline, p: string, n: SnapNode, keys: readonly string[]): boolean => {
+  if (stored.nodes[p] === undefined) return false;
+  const alone = baselineOf(n), at = { ...alone, nodes: { [p]: alone.nodes['.'] } };
+  for (const k of ['own', 'tint', 'inst', 'art', 'fields'] as const) if (alone[k]) at[k] = { [p]: alone[k]!['.'] };
+  return !hashDiffers(stored, at, p) || fieldsAt(stored, at, p)?.some((f) => keys.includes(f)) === false;
+};
+
 /** The paths whose hash differs between a stored baseline and a current one, and the paths present in
  *  only one of them. A child a designer added appears as `added`; one they deleted, as `removed`. */
 export const baselineDiff = (stored: Baseline, now: Baseline): { changed: string[]; added: string[]; removed: string[] } => {
@@ -1045,7 +1154,8 @@ export const recordLinks = (node: unknown, snap: SnapNode, to: (link: string) =>
 
 /** #5890: write `snap` as how an update left a member, with a person's edits left as edits (`asEdited`) against `was`. */
 export const recordLeft = (node: unknown, snap: SnapNode, was: Baseline | null, e: Edits | null): void => {
-  const n = node as DataNode, now = baselineOf(snap), record = e ? asEdited(now, was, e) : now;
+  // A hash that differs only by a nested component's earlier name can't stand for the edit: it reads as none (`withRenamedMains`).
+  const n = node as DataNode, now = baselineOf(snap), record = e ? asEdited(now, withRenamedMains(was, now, snap), e) : now;
   // A member with no as-built record is brought to the plan unasked, so an edit found on it gives it one.
   if (e && !readBaseline(node)) { markUnproven(node); n.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...record, ...(n.id ? { id: String(n.id) } : {}) })); }
   n.setSharedPluginData?.(NS, LEFT_KEY, JSON.stringify(record));
@@ -1218,6 +1328,107 @@ export const withLateLinks = (stored: Baseline, now: Baseline, snap: SnapNode, l
     for (const k of ['nodes', 'own', 'tint', 'inst', ...(stored.fv === now.fv ? ['fields' as const] : [])] as const)
       if (now[k]?.[p] !== undefined) next[k] = { ...(out[k] ?? {}), [p]: now[k]![p] };
     out = next as Baseline;
+  }
+  return out;
+};
+
+/**
+ * A NESTED COMPONENT PRISM3 RENAMED OR MERGED SINCE THE RECORD (#5896, #6339). The record holds which component an instance is of by
+ * its NAME, so an update of the nested set moved the hash of every variant around it that wasn't written in the same run, and each
+ * read as edited by hand.
+ *
+ * READ BACK WHEN ASKED, NEVER WRITTEN DOWN, so it holds after a run that stopped anywhere, in a file an older build updated, and however
+ * often the nested set updated in between.
+ *
+ * THE RULE: A RECORDED NAME IS PRISM3'S OWN CHANGE ONLY WHERE PRISM3 WOULD HAVE PUT IT EXACTLY WHERE THE INSTANCE STANDS (`landsOn`), by the
+ * rename ledger and today's definition of that set, and nothing read from the file. An untouched instance ends there, and an
+ * update takes it nowhere else, so nothing is lost where the two agree. Everything else is a person's change: another variant, an option
+ * they renamed or added, a set not updated to today's names yet. THE FILE CAN ONLY SAY NO: where it still has a component under
+ * the recorded name, somebody switched from the one to the other (`stillThere`).
+ *
+ * So it can fail only toward an edit that isn't one, which costs a wait. It failed the other way twice while it read the file's
+ * defaults, and took an option a person had renamed for one Prism3 had added.
+ *
+ * Only an `inst` record (#4070) is read this way: it holds what was set on the instance, and nothing its main hands it.
+ */
+type Main = { name?: string; parent?: { name?: string; type?: string } | null };
+type Was = { id: string; pairs: [string, string][] };
+const spelled = (w: Was): string => (w.pairs.length === 1 && w.pairs[0][0] === '' ? `${w.id}/${w.pairs[0][1]}` : `${w.id}/${w.pairs.map(([a, v]) => `${a}=${v}`).join(', ')}`);
+/** Today's options of a set, each with the value a variant from before it took: Prism3's own definition, never the file's. */
+const plannedAxes = new Map<string, [string, string][] | null>();
+const planned = (id: string, ledger: readonly ComponentRename[]): [string, string][] | null => {
+  const at = sourceIdOf(id);
+  if (!plannedAxes.has(at)) {
+    const def = componentDefs.find((d) => d.id === at), first = def?.figmaProperties && figmaAnatomyMembers(def, {})[Symbol.iterator]().next().value;
+    plannedAxes.set(at, first ? coordPairs(planComponentName(first)) : null);
+  }
+  return plannedAxes.get(at)!?.map(([a, v]) => [a, keptAxisValue(id, a, ledger) ?? v]) ?? null;
+};
+/** Where Prism3 puts a component it once called `w`, or null where that isn't its to say. */
+const landsOn = (w: Was, ledger: readonly ComponentRename[]): string | null => {
+  const def = currentDefId(w.id, ledger), mine = ledger.filter((r) => r.def === sourceIdOf(def));
+  if (mine.some((r) => r.kind === 'value' && r.reused && w.pairs.some(([, v]) => v === r.from))) return null;
+  const lone = w.pairs[0][0] === '', value = lone && mine.find((r) => r.kind === 'value') as { axis: string } | undefined;
+  if (lone) return `${def}/${value ? renameCoordinate(def, `${value.axis}=${w.pairs[0][1]}`, ledger).key.slice(value.axis.length + 1) : w.pairs[0][1]}`;
+  const plan = planned(def, ledger), at = new Map(coordPairs(renameCoordinate(def, coordKey(spelled({ id: '', pairs: w.pairs }).slice(1)) ?? '', ledger).key));
+  if (!plan) return null;
+  for (const r of mine) {
+    if (r.kind === 'merge' && at.has(r.axis)) { if (![r.into, ...r.gone].includes(at.get(r.axis)!)) return null; at.delete(r.axis); }
+    if (r.kind === 'combine' && !at.has(r.axis) && w.id === def) at.set(r.axis, r.own);
+  }
+  for (const [a, v] of plan) if (!at.has(a)) at.set(a, v);
+  return at.size === plan.length ? `${def}/${coordKey([...at].map(([a, v]) => `${a}=${v}`).join(', '))}` : null;
+};
+/** The names worth trying for `m`: the ledger read backwards, in every order an option can have stood. Only `landsOn` says which count. */
+const formerNames = (m: Main, ledger: readonly ComponentRename[]): Was[] => {
+  const name = m.name ?? '', set = m.parent?.type === 'COMPONENT_SET' ? m.parent.name ?? '' : null, cut = name.indexOf('/');
+  const all: Was[] = [], seen = new Set<string>();
+  const add = (id: string, pairs: [string, string][]): void => { const k = spelled({ id, pairs }); if (all.length < 2000 && !seen.has(k)) { seen.add(k); all.push({ id, pairs }); } };
+  if (set === null && cut < 0) return [];
+  add(set ?? name.slice(0, cut), set === null ? [['', name.slice(cut + 1)]] : coordPairs(name));
+  const plan = new Map(set === null ? [] : planned(set, ledger) ?? []);
+  for (let i = 0; i < all.length; i++) {
+    const { id, pairs } = all[i], at = (axis: string): number => (set === null ? 0 : pairs.findIndex(([a]) => a === axis)), without = (n: number): [string, string][] => pairs.filter((_p, j) => j !== n);
+    for (const was of formerDefIds(id, ledger)) add(was, pairs);
+    for (const r of ledger) {
+      if (r.def !== sourceIdOf(id)) continue;
+      if (r.kind === 'value' && at(r.axis) >= 0 && pairs[at(r.axis)][1] === r.to) add(id, pairs.map(([a, v], j) => [a, j === at(r.axis) ? r.from : v]));
+      else if (set === null) continue;
+      else if (r.kind === 'axis' && at(r.to) >= 0) add(id, pairs.map(([a, v]) => [a === r.to ? r.from : a, v]));
+      else if (r.kind === 'merge' && at(r.axis) < 0) for (const v of [r.into, ...r.gone]) for (let n = 0; n <= pairs.length; n++) add(id, [...pairs.slice(0, n), [r.axis, v], ...pairs.slice(n)]);
+      else if (r.kind === 'move' && Object.entries(r.to).every(([a, v]) => pairs[at(a)]?.[1] === v)) add(id, pairs.flatMap(([a, v]): [string, string][] => (a === r.axis ? [[a, r.from]] : a in r.to ? [] : [[a, v]])));
+      else if (r.kind === 'combine' && at(r.axis) >= 0) add(id, without(at(r.axis)));
+    }
+    for (const [n, [a, v]] of pairs.entries()) if (pairs.length > 1 && v === plan.get(a)) add(id, without(n));
+  }
+  return all.slice(1);
+};
+type Up = { name?: unknown; type?: unknown; parent?: unknown; children?: readonly { name?: unknown }[]; findAllWithCriteria?(c: { types: string[] }): readonly { name?: unknown }[] };
+/** Every component's name in the file, read again after two seconds: only a path about to be read back asks. */
+const fileNames = new WeakMap<object, { at: number; names: Set<string> }>();
+/** Does the file still hold a component, or its set, under this earlier name? Throws where it can't say. */
+const stillThere = (live: Up, w: Was): boolean => {
+  const set = live.parent as Up;
+  if (set.type === 'COMPONENT_SET' && set.name === w.id) { const k = coordKey(spelled(w).slice(w.id.length + 1)); return set.children!.some((c) => coordKey(String(c.name)) === k); }
+  let root = live;
+  while (root.parent) root = root.parent as Up;
+  let read = fileNames.get(root);
+  if (!read || Date.now() - read.at > 2000) fileNames.set(root, read = { names: new Set(root.findAllWithCriteria!({ types: ['COMPONENT', 'COMPONENT_SET'] }).map((n) => String(n.name))), at: Date.now() });
+  return read.names.has(set.type === 'COMPONENT_SET' ? w.id : spelled(w));
+};
+/** The record, with each nested component Prism3 renamed since read under its name now. Pure; `stored` itself where none is. An
+ *  instance turned or blended is passed over: no hash holds that, and a record may be keeping it as an edit (#5890). */
+export const withRenamedMains = <B extends Baseline | null | undefined>(stored: B, now: Baseline, snap: SnapNode, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): B => {
+  let out = stored;
+  if (stored) for (const [p, n] of nodesByPath(snap)) {
+    const was = stored.inst?.[p];
+    if (n.type !== 'INSTANCE' || was === undefined || now.inst?.[p] === undefined || n.turned || !hashDiffers(stored, now, p) || inkDiffers(stored, now, p)) continue;
+    const under = [instSignature(n), instTwin(n)].flatMap((s) => (s === null ? [] : [JSON.parse(s) as Record<string, unknown>]));
+    const m = n.mainComponent as Main ?? {}, set = m.parent?.type === 'COMPONENT_SET', here = set ? `${m.parent!.name}/${coordKey(m.name ?? '')}` : m.name;
+    try {
+      const is = formerNames(m, ledger).find((w) => under.some((s) => fnv(JSON.stringify({ ...s, main: spelled(w) })) === was) && landsOn(w, ledger) === here && !stillThere(n.main as Up, w));
+      if (is) out = { ...out, inst: { ...out!.inst, [p]: now.inst[p] } } as B;
+    } catch { /* the file can't say, so it stays an edit */ }
   }
   return out;
 };

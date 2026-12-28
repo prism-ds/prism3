@@ -2350,6 +2350,8 @@ const documentationLend: DocumentationLend = {
       hostChanged();
       commit.postDrawSheet();
     },
+    pick: () => host.sheetPick,
+    watch: (on) => commit.watchSheetPick(on),
   },
   askLeads: () => commit.requestDocsLeads(),
   // #4882 (Q-DX2 A): the button at the foot. Update file is the one write, so it starts there; `run` here says how that goes.

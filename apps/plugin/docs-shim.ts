@@ -251,6 +251,8 @@ export class DocsHost {
           if (ref.visible && ref.visible in p) n._own.visible = p[ref.visible];
           if (ref.mainComponent && ref.mainComponent in p) host.swapIn(n, String(p[ref.mainComponent]));
         } });
+        // Figma lists a set property among what the instance overrides, by the one field that holds them all.
+        if (type === 'INSTANCE' && Object.keys(p).some((k) => raw.componentProperties[k].type !== 'VARIANT')) raw._over.add('componentProperties');
         raw.componentProperties = Object.fromEntries(Object.entries(raw.componentProperties).map(([k, d]: Any) => [k, k in p ? { ...d, value: p[k] } : d]));
       },
     };

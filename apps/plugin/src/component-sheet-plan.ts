@@ -254,7 +254,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   for (const a of AUTHORED) if (!blank.includes(a) || !(ctx.ours || ctx.leaveOut)) sections.push({ id: `author-${a.id}`, title: a.title, line: a.line, tables: [], author: { id: a.id, mark: SHEET_WORDS.author } });
   if (ctx.ours) add('absent', 'Not on this sheet', 'Prism3\'s definition has these.', plain(blank.map((a) => [a.title, 'On its usage sheet'])));
   else if (ctx.leaveOut && blank.length) sections.push({ id: 'absent', title: 'Not on this sheet', line: SHEET_WORDS.left(blank.length), tables: [] });
-  const unread = [...r.unread, ...(r.missing ? [] : ['Which variants are missing: Figma may not give a library\'s whole list here'])];
+  const unread = [...r.unread, ...(r.missing ? [] : ['Which variants are missing: Figma gives only this one here, and not its set'])];
   add('unread', 'Couldn\'t be read', 'Left blank rather than guessed.', plain([...unread.slice(0, UNREAD_LISTED).map((u, i): [string, string] => [String(i + 1), u]), ...(unread.length > UNREAD_LISTED ? [['And more', `${unread.length - UNREAD_LISTED} others like these`] as [string, string]] : [])]));
   add('limits', 'What a file can\'t show', 'True of every sheet read from a design file.', plain([
     ...(spec ? [] : Object.values(CANNOT_KNOW).slice(0, 4).map((t): [string, string] => ['Not in a file', t])), ...NOT_READ.map((t): [string, string] => ['Not listed here', t])]));

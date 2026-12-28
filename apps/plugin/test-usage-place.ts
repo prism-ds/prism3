@@ -10,6 +10,7 @@
  *   leave the brand's name out of what a frame shows (`showsKey`)   → `renamed brand/…`
  *   leave an edited one where it was                                → `edited/…`, in Earlier docs
  *   skip every set-aside drawing in the search, or take only this component's → `set aside before/…`
+ *   an example not named as one (`specimen`, `usage-sheet.ts`)      → `merged/…`
  *   take one from another page or a group                           → `edited/one on another page`, `edited/and so does one in a group`
  *   skip every sheet of the set's own in the search               → `place/two specs sheets nobody can tell apart`
  *   ask for the usage frame's place alone, not the row's            → `place/with a specs sheet`
@@ -172,6 +173,15 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   e._own.height = 5000;
   settleEarlier(f.page, stood);
   is(e.y, under.y + 600 + 160, 'earlier/and so does somebody’s own work it has grown onto');
+}
+{
+  // An update merges a variant away and adds a property (#5960), so each example is of another variant and lists another property.
+  // Nobody touched the sheets, so they are replaced, never set aside.
+  const f = await file('text-field'); await f.draw();
+  const shown = f.sheets().findAll((n: Any) => n.type === 'INSTANCE' && ['Example', 'Numbered'].includes(n.parent.name)), last = f.set.children.at(-1);
+  for (const i of shown) i._asInstance(last, { ...Object.fromEntries(Object.entries(i.componentProperties).filter(([, v]: Any) => v.type !== 'VARIANT')), 'New part#9:9': { type: 'BOOLEAN', value: false } });
+  const real = shown.length > 5 && shown.some((i: Any) => i._over.has('componentProperties')), o = await f.draw();
+  is([real, o.replaced, o.kept, f.page.children.some(isEarlierDocs)], [true, 1, [], false], 'merged/sheets whose examples an update moved aren’t read as edited');
 }
 {
   // The set renamed by the designer, its sheets there: found by the set's id.

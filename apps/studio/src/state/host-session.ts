@@ -19,6 +19,7 @@
  * `main.ts`, as whole-object reassignments of the one `HostSession` value.
  */
 import type { OutputChoice } from '../../../plugin/src/output-choice';
+import type { SheetPick } from '../../../plugin/src/component-sheet-model';
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import type { BrandMoved, IconOfferView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
 import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups, DocsState } from '../../../plugin/src/messages';
@@ -153,6 +154,8 @@ export interface HostSession {
   readonly manifestExport: 'pending' | 'done' | 'empty' | 'error' | null;
   /** #5410: every component Docs can keep a spec or a usage panel for, as the host named them. */
   readonly specLeads: readonly string[];
+  /** #4882 (PR 11): the component selected in Figma, as Docs' strip says it; null until the host has answered. */
+  readonly sheetPick: SheetPick | null;
   /** #5411: `panelsClean`'s, for the specs. */
   readonly specsClean: HostSession['panelsClean'];
   /** #4488: and for the usage drawings in Earlier docs. */
@@ -365,6 +368,7 @@ export const initialHostSession = (): HostSession => ({
   sheetState: null,
   manifestExport: null,
   specLeads: [],
+  sheetPick: null,
   specsClean: { busy: false, count: null, verdict: null }, earlierClean: { busy: false, count: null, verdict: null },
   coverClean: { busy: false, count: null, verdict: null },
   overrideState: null,
@@ -607,6 +611,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: 0, summary: m.summary, ...(m.groups?.kept ? { kept: m.groups.kept } : {}) } };
     case 'component-manifest':
       return { ...s, manifestExport: m.text ? 'done' : m.error ? 'error' : 'empty' };
+    case 'sheet-pick':
+      return { ...s, sheetPick: m.pick };
     case 'docs-leads':
       return s.specLeads.join() === m.leads.join() ? s : { ...s, specLeads: m.leads };
     // #4808: Reset's read is the brand session's, not the host's (`main.ts` resets with it), so the session is unchanged.
@@ -737,6 +743,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'docs-state': return next === prev ? [] : ['host:docstate'];
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
     case 'docs-leads': return next === prev ? [] : ['host'];
+    case 'sheet-pick': return ['host'];
     case 'kept-edits': case 'edits-kept': case 'version-saved': return [];
     case 'saved-input': return [];   // #4808: the reset `main.ts` runs with it tells the store's own topics
     case 'file-sets': return ['host:update', 'host:components'];

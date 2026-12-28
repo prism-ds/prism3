@@ -61,3 +61,10 @@ export interface SheetRead {
 }
 /** The component's set in the other direction, where the file has one: its name and its variants'. */
 export interface TurnedSet { name: string; members: string[] }
+/** What Docs' strip says of the selection (#4882, PR 11), read by `sheet-pick.ts`. */
+export type SheetPick = {
+  /** The one component selected, or a copy of it. Null: nothing, several things, or no component. */
+  picked: { name: string; /** A Prism3 build stamped it. */ ours: boolean; library: boolean; /** This page has its sheet. */ drawn: boolean } | null;
+  /** How many components have a sheet on this page. */
+  sheets: number;
+};

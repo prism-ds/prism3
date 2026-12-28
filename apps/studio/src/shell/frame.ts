@@ -68,6 +68,7 @@ import { aboutFoot, modeControl, modeLabel, verdictButton, type TokenList } from
 import { mountActivity, type ActivityLend } from './activity';
 import { mountBar, type BarLend } from './bar';
 import { mountHome, type HomeView } from './home';
+import { mountLibraryDocs } from './library-docs';
 import { THEME_CHOICES, onThemeChange, setThemePref, themeChoice } from './theme';
 import { mountPalettesLevers } from '../domains/color-palettes';
 import { PALETTES_LIGHT_NOTE_ID, mountPalettesPreview } from '../preview/palettes';
@@ -521,7 +522,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   menuPage.tabIndex = -1;
   // #2879: the homes, in the `home` layout in place of the tab row and the two panes. Mounted once, so the plugin's agent
   // link finds its slot as the frame mounts, and painted from the view `main.ts` lends.
-  const home = mountHome(opts.startBrand);
+  const docsLend = opts.documentation;
+  const home = mountHome(opts.startBrand, PRISM3_HOST === 'figma' && docsLend ? (at, cl) => mountLibraryDocs(at, docsLend, cl) : null);
   let homeView: HomeView | null = null;
   // S12: the window layer, last, so a window is drawn over the drawer too. It is appended once more below, after the
   // drawer's and the other windows' layers, so it is last in the DOM as well as in paint (#5210).
@@ -1102,7 +1104,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     const same = JSON.stringify(v) === JSON.stringify(homeView);
     if (same) return;
     homeView = v;
-    if (v) home.paint(v);
+    home.paint(v);
     render();
   };
 
