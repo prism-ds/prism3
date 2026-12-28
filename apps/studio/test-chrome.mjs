@@ -25898,7 +25898,7 @@ if (runs('3298')) {
  *  Page navigation options (#3345) holds its one lever, Current page indicator. */
 const RHYTHM_BLOCKS = {
   'shared-options': 2, 'button-options': 8, 'field-options': 2, 'search-options': 1, 'tag-options': 1,
-  'dialog-options': 2, 'banner-options': 1, 'link-options': 1, 'radio-options': 1, 'page-nav-options': 1,
+  'dialog-options': 2, 'banner-options': 1, 'card-row-options': 1, 'link-options': 1, 'radio-options': 1, 'page-nav-options': 1,
 };
 /** The places, in the order a designer meets them, each with the literal floors of setting rows and of row pairs it must
  *  show (per host, theme and width), the counts measured when this landed. Color › Fills has rows and no pair: each of its
