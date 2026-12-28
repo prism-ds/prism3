@@ -181,7 +181,8 @@ for (const id of run.ids) {
   const causes: any[] = Array.isArray(r?.causes) ? r.causes : [];
   ok(r?.type === 'component-result' && r.completed === true && r.ok === true && String(r.headline).startsWith('✓'),
     `sets/${id}: answered by a component-result that completed, clean (${said(r)})`);
-  ok(!lines.some((l) => l.startsWith('No usage') || l.startsWith('⚠')) && !causes.length, `#3467 sets/${id}: no line about usage and no cause (${JSON.stringify([lines.filter((l) => l.startsWith('No usage')), causes])})`);
+  ok(!lines.some((l) => l.startsWith('No usage') || l.startsWith('⚠')), `sets/${id}: no line about usage (${JSON.stringify(lines.filter((l) => l.startsWith('No usage') || l.startsWith('⚠')))})`);
+  ok(!causes.length, `#3467 sets/${id}: no cause, a note or a problem (${JSON.stringify(causes)})`);
 }
 // Checkbox.Row, posted before Checkbox.Group (which nests it), is built once: no member is found already present. The
 // owner's "built twice" (#3308 item 3) is #3320's fix.

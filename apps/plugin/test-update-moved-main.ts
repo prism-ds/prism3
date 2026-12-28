@@ -24,7 +24,7 @@
  *   · the mark records the set's own position instead of the anchor's offset (`markAnchor`, `anchorMoved`) →
  *     `moved/together`, `moved/recount`, `moved/due`, `mark/moved`;
  *   · a moved set read as due for its panel format, not `moved` (`dueOf`) → `moved/recount`, `moved/due`;
- *   · the panel half of the mark not read (`movedSetsOf`) → `mark/moved`.
+ *   · the panel half of the mark not read (`movedSetsOf`) → `mark/moved`; read with usage off → `mark/usage off`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -239,8 +239,9 @@ ok(IDS.every((id) => f2?.due?.[id]?.state === 'current'), `moved/settled: after 
   const set = (x: number, y: number, on: unknown = parent): MarkNode => ({ id: 'S:1', x, y, width: 300, parent: on, getSharedPluginData: () => marked });
   const read = (s: MarkNode, panels = true): Promise<string[]> => movedSetsOf(new Map([['button', s]]), async () => ({ id: 'F:1', x: 500, y: 460, parent }), panels);
   const at = await read(set(500, 0)), off = await read(set(900, 40)), away = await read(set(500, 0, other)), panelsOff = await read(set(900, 40), false);
-  ok(at.length === 0 && off.join() === 'button' && away.join() === 'button' && panelsOff.length === 0,
-    `mark/moved: a set over its sheets reads in place; one dragged from them, or to another parent, reads moved; with usage off nothing is read (${JSON.stringify({ at, off, away, panelsOff })})`);
+  ok(at.length === 0 && off.join() === 'button' && away.join() === 'button',
+    `mark/moved: a set over its sheets reads in place; one dragged from them, or to another parent, reads moved (${JSON.stringify({ at, off, away })})`);
+  ok(panelsOff.length === 0, `mark/usage off: with Docs › Usage on None the sheets aren't read, so a set dragged from them isn't due for good (${JSON.stringify(panelsOff)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
