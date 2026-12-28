@@ -108,7 +108,7 @@ export const unvouched = async (host: ThemeHost, plansOf: () => ThemePlans | nul
   const would = await dryRun(host, write), odd = [...values.odd, ...styles.odd];
   for (const { v, modeId } of would.values) if (!values.vouched(v, modeId)) odd.push(`${v.id}|${modeId}`);
   for (const v of would.removed) for (const m of Object.keys(v.valuesByMode)) if (!values.vouched(v, m)) odd.push(`${v.id}|${m}`);
-  for (const { node, field, style } of would.fields) if (!NOT_COMPARED.has(field) && !(style && styles.vouched.has(node.id))) odd.push(node.id);
+  for (const { on, field, style } of would.fields) if (!NOT_COMPARED.has(field) && !(style && styles.vouched.has(on.id))) odd.push(on.id);
   // Theme keeps an animation style a person changed, told by a record on the style. One with none it would write over.
   const animations = (host as { getLocalCustomAnimationStylesAsync?(): Promise<AnimationStyleNode[]> }).getLocalCustomAnimationStylesAsync;
   if (typeof animations === 'function') for (const s of await animations.call(host)) if (isMarkedOwned(s) && s.animationEntries.length && !s.getSharedPluginData?.(NS, WRITTEN_KEY)) odd.push(s.id);
