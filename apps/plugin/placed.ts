@@ -1,0 +1,89 @@
+/**
+ * A PLACED COMPONENT, LAID OUT (#6199): what Figma draws when a designer puts a built component on a page, types in it and
+ * resizes it. The stand-in (`component-shim.ts`) measures a component as built; an instance there has no layers of its own to
+ * type in. `placed` reads a built node into plain boxes, each instance opened into its main's layers with the sizing its host
+ * set on them, and `lay` gives every box a width and a height.
+ *
+ * THE RULES are Figma's auto layout, across and then down: a layer that hugs is as wide as what is in it and never narrower,
+ * whatever it sits in; one that fills takes what its parent has left; a text wraps only where it fills. `test-long-text.ts`
+ * holds them to the numbers a script read in real Figma on 2026-12-27 (#6199), so this isn't the only word on them.
+ *
+ * LIMITS: lines are counted by width, not broken at words. A fill inside a hug throws, since Figma never holds one.
+ */
+import type { Node } from './component-shim';
+
+export type Box = {
+  name: string; kind: 'box' | 'text' | 'leaf'; dir: 'row' | 'column'; x: 'hug' | 'fill' | 'fixed'; hidden: boolean;
+  /** The width of a fixed box, or a text on one line. */ w: number;
+  /** A text's one line, or a leaf's height. */ h: number;
+  padX: number; padY: number; padL: number; padT: number; gap: number; minW: number; minH: number; align: string; justify: string; kids: Box[];
+};
+export type Laid = { box: Box; x: number; y: number; w: number; h: number; kids: Laid[] };
+
+const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
+const bound = (n: Node, k: string): number => (n.boundVariables as Record<string, { value?: number }> | undefined)?.[k]?.value ?? num(n[k]);
+const horizontal = (n: Node): boolean => n.layoutMode === 'HORIZONTAL';
+const fixedAcross = (n: Node, as: Node = n): boolean => (n.type === 'TEXT' ? n.textAutoResize === 'HEIGHT' : (horizontal(as) ? n.primaryAxisSizingMode : n.counterAxisSizingMode) === 'FIXED');
+
+/** The boxes of a built node. `sized`: the sizing its host set on its layers, when it is inside an instance. */
+export const placed = (n: Node, sized: Record<string, string> = {}, up?: Node): Box => {
+  const main = n.type === 'INSTANCE' ? (n._liveMain as Node | undefined) : undefined, from = main ?? n;
+  const fills = !!up && fixedAcross(n, from) && (up.layoutMode === 'VERTICAL' ? n.layoutAlign === 'STRETCH' : n.layoutGrow === 1);
+  const set = sized[String(n.name)];
+  const x = set ? (set.toLowerCase() as Box['x']) : fills ? 'fill' : fixedAcross(n, from) ? 'fixed' : 'hug';
+  const base = { name: String(n.name), x, hidden: n.visible === false, w: num(n.width), h: num(n.height), minW: bound(from, 'minWidth'), minH: bound(from, 'minHeight') };
+  const flat = { dir: 'row' as const, padX: 0, padY: 0, padL: 0, padT: 0, gap: 0, align: 'MIN', justify: 'MIN', kids: [] };
+  if (n.type === 'TEXT') return { ...base, ...flat, kind: 'text', w: num(n.width) };
+  // Pinned to a size of its own, or with nothing laid out in it: a leaf.
+  const pinned = (n.boundVariables as Record<string, unknown> | undefined)?.height || (n.boundVariables as Record<string, unknown> | undefined)?.width;
+  if ((n.type === 'INSTANCE' && (!main || pinned)) || !from.layoutMode) return { ...base, ...flat, kind: 'leaf', x: x === 'fill' ? 'fill' : 'fixed' };
+  const inside = n.type === 'INSTANCE' ? ((n._sized ?? {}) as Record<string, string>) : sized;
+  return { ...base, kind: 'box', dir: horizontal(from) ? 'row' : 'column', padX: bound(from, 'paddingLeft') + bound(from, 'paddingRight'), padY: bound(from, 'paddingTop') + bound(from, 'paddingBottom'), padL: bound(from, 'paddingLeft'), padT: bound(from, 'paddingTop'),
+    gap: bound(from, 'itemSpacing'), align: String(from.counterAxisAlignItems ?? 'MIN'), justify: String(from.primaryAxisAlignItems ?? 'MIN'),
+    kids: ((from.children as Node[] | undefined) ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE').map((c) => placed(c, inside, from)) };
+};
+export const find = (b: Box, name: string): Box => { const f = (x: Box): Box | undefined => (x.name === name ? x : x.kids.map(f).find(Boolean)); const r = f(b); if (!r) throw new Error(`no '${name}' in ${b.name}`); return r; };
+export const at = (l: Laid, name: string): Laid => { const f = (x: Laid): Laid | undefined => (x.box.name === name ? x : x.kids.map(f).find(Boolean)); const r = f(l); if (!r) throw new Error(`no '${name}' laid out in ${l.box.name}`); return r; };
+
+const shown = (b: Box): Box[] => b.kids.filter((k) => !k.hidden);
+const gaps = (b: Box): number => Math.max(0, shown(b).length - 1) * b.gap;
+/** How wide a box is when nothing gives it a width. */
+export const hugs = (b: Box): number => {
+  if (b.kind !== 'box' || b.x === 'fixed') return Math.max(b.minW, b.w);
+  const kids = shown(b);
+  if (kids.some((k) => k.x === 'fill')) throw new Error(`'${b.name}' hugs, and '${kids.find((k) => k.x === 'fill')!.name}' inside it fills: Figma never holds that`);
+  return Math.max(b.minW, b.padX + (b.dir === 'column' ? Math.max(0, ...kids.map(hugs)) : kids.reduce((a, k) => a + hugs(k), 0) + gaps(b)));
+};
+/** A box at `width`, or at the width it hugs: everything in it, placed from its own top left. */
+export const lay = (b: Box, width?: number): Laid => {
+  const w = width ?? hugs(b);
+  if (b.kind === 'text') return { box: b, x: 0, y: 0, w, h: (width === undefined || w <= 0 ? 1 : Math.max(1, Math.ceil(b.w / w))) * b.h, kids: [] };
+  if (b.kind === 'leaf') return { box: b, x: 0, y: 0, w, h: b.h, kids: [] };
+  const kids = shown(b), inner = w - b.padX, fillers = kids.filter((k) => k.x === 'fill').length;
+  const left = inner - gaps(b) - kids.filter((k) => k.x !== 'fill').reduce((a, k) => a + hugs(k), 0);
+  const laid = kids.map((k) => (k.x === 'fill' ? lay(k, Math.max(k.minW, b.dir === 'column' ? inner : left / fillers)) : lay(k)));
+  const row = b.dir === 'row', used = laid.reduce((a, k) => a + (row ? k.w : k.h), 0) + gaps(b);
+  const h = Math.max(b.minH, b.padY + (row ? Math.max(0, ...laid.map((k) => k.h)) : used));
+  const part = (how: string, slack: number): number => (how === 'CENTER' ? slack / 2 : how === 'MAX' ? slack : 0);
+  const spread = row && b.justify === 'SPACE_BETWEEN' && laid.length > 1 ? Math.max(0, inner - used) / (laid.length - 1) : 0;
+  let along = part(b.justify, (row ? inner : h - b.padY) - used);
+  for (const k of laid) {
+    const across = part(b.align, row ? h - b.padY - k.h : inner - k.w);
+    k.x = b.padL + (row ? along : across); k.y = b.padT + (row ? across : along);
+    along += (row ? k.w : k.h) + b.gap + spread;
+  }
+  return { box: b, x: 0, y: 0, w, h, kids: laid };
+};
+/** Every text whose edge is outside the root, by path, with how far. */
+export const spills = (l: Laid): string[] => {
+  const out: string[] = [];
+  const walk = (x: Laid, ox: number, path: string): void => {
+    for (const k of x.kids) {
+      const left = ox + k.x, right = left + k.w, over = Math.max(right - l.w, -left), here = `${path}/${k.box.name}`;
+      if (k.box.kind === 'text' && over > 0.5) out.push(`${here} by ${Math.round(over)}`);
+      walk(k, left, here);
+    }
+  };
+  walk(l, 0, l.box.name);
+  return out;
+};

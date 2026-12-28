@@ -23,7 +23,7 @@ Shown on the default member: size `medium`, status `default`.
 1. **Content** — The control and the label, side by side and top-aligned. The row centers this box in its minimum height, and the control stays beside the label's first line.
 2. **Control** — The checkbox, centered on the label's first line; it follows the row's size, status and selection.
 3. **Text stack** — The label and the helper text under it, starting at the label's edge. Its top inset keeps the label's first line centered on the control.
-4. **Label** — The accessible name, and part of what a person clicks; the row is as wide as its label.
+4. **Label** — The accessible name, and part of what a person clicks. The row is as wide as its label, and in a group a long label wraps at the group's width.
 5. **Description** (optional) — The optional helper text under the label, in the muted text color, one type step smaller and starting at the label's edge. Hidden by default.
 
 ## Styles

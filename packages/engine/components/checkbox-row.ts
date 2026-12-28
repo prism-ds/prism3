@@ -453,12 +453,12 @@ export const checkboxRow: ComponentDef = {
         type: 'size.{size}.text',
         // HUGS ITS TEXT (#4473, owner decision A), as Switch.Row's label does, so the row is as wide as the label. It
         // used to FILL the row and wrap (#1424), which needed the row's 320 build width and held a placed row at 320.
-        // In code a long label still wraps at its container's width (`codeOnly`).
+        // A group fills these layers on the rows it holds (`nestFill`, #6199), so there a long label wraps.
         // Maintainer detail, out of the reader caption (#3610): The accessible name AND the second half of the hit
         // target. Rich content in code (a consent line carries a link); a plain text node in Figma, where a nested
-        // link cannot exist. It hugs its text in Figma (#4473); in code it wraps at its
+        // link cannot exist. Placed alone, it hugs its text in Figma (#4473); in code it wraps at its
         // container's width.
-        note: 'The accessible name, and part of what a person clicks; the row is as wide as its label.',
+        note: 'The accessible name, and part of what a person clicks. The row is as wide as its label, and in a group a long label wraps at the group\'s width.',
       },
       // THE HELPER TEXT (#3153, owner Q853 A). Helper text under the label: one type step below it, in the muted
       // ink, starting at the label's edge (it is the text column's second child), a small fixed gap above it. Hidden
@@ -514,7 +514,7 @@ export const checkboxRow: ComponentDef = {
         class: 'localization',
         disposition: 'lowered',
         description:
-          'text expansion — labels run 150-200% longer in German or Russian (brief §9). In code the label wraps at its container\'s width and the control stays on the first line (#1201), so a long label does not break the row. In Figma the row hugs its label (#4473) and a label does not wrap; the Figma members carry the English placeholder only.',
+          'text expansion — labels run 150-200% longer in German or Russian (brief §9). In code the label wraps at its container\'s width and the control stays on the first line (#1201), so a long label does not break the row. In Figma a row placed alone hugs its label (#4473), which stays on one line; in a Checkbox.Group it wraps at the group\'s width (#6199). The Figma members carry the English placeholder only.',
       },
     ],
   },
@@ -580,7 +580,7 @@ export const checkboxRow: ComponentDef = {
   },
 
   // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The label prop is rich content (it can hold a link), so `richText`. Both wrap in code and
-  // hug one line in the design file (#4473), admitted in the overflow arm. No length is stated, so no budget.
+  // in a Checkbox.Group in the design file (#6199); a row placed alone hugs one line there (#4473), admitted in the overflow arm. No length is stated, so no budget.
   contentModel: {
     label: { kind: 'richText', overflow: 'wrap' },
     helpText: { kind: 'text', overflow: 'wrap' },

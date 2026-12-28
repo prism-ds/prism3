@@ -686,6 +686,7 @@ const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
   swapTarget: ['component', instanceOf], nestTarget: ['component', instanceOf], nestVariant: ['variant'],
   nestExpose: ['exposed properties', (to) => to.replace(/^.*\[(.*)\]\)$/, '$1')], nestOverrides: ['nested properties'],
   nestTextInk: ['text color', (to) => said(to.replace(/^the text inside bound to /, ''))],
+  nestFill: ['width of the text inside', () => 'fill container'],
   nestTexts: ['nested text', (to) => list(parsed(to.replace(/^[^{]*/, '')))],
   slotPreferred: ['preferred components', (to) => list(parsed(to))], slotPreferredWhenBuilt: ['preferred components', (to) => list(parsed(to.replace(/^[^[]*(\[.*\]).*$/, '$1')))],
   slotSettings: ['slot limits', (to) => { const v = parsed(to) as { minChildren?: number; maxChildren?: number; allowPreferredValuesOnly?: boolean; displayEmptyByDefault?: boolean };

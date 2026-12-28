@@ -243,6 +243,9 @@ export const checkboxGroup: ComponentDef = {
       // container, so it keeps its natural width above the filled rows. The rows are nested INSTANCES, which
       // is exactly why the executor applies `layoutAlign` from the PARENT (a placement property, not a design
       // override) — see `PartDef.crossAxisFill`.
+      //
+      // `nestFill: true` (#6199, owner answer 2026-12-24) — and the layers inside each row fill too, so a long label or helper
+      // text wraps at the group's width, whatever a designer makes it. A row placed alone still hugs (#4473).
       // THE ITEMS SLOT (#2649, owner decision Q307 A). A native Figma slot (#2417) holding the rows: three by
       // default, and a designer adds, removes and reorders rows on an instance in place, where the group used to
       // carry eight fixed rows behind Figma-only booleans (#2344, the "hidden nested instances" pattern). In code it
@@ -258,13 +261,14 @@ export const checkboxGroup: ComponentDef = {
         gap: 'gap',
         crossAxisFill: true,
         children: ['row1', 'row2', 'row3'],
-        note: 'The items: a native slot holding the Checkbox.Row instances, three by default. A designer adds, removes and reorders rows in place.',
+        note: 'The items: a native slot holding the Checkbox.Row instances, three by default. A designer adds, removes and reorders rows in place. Duplicate a row to add one: the copy\'s long label wraps at the group\'s width too.',
       },
       row1: {
         kind: 'nest',
         nests: 'checkbox-row',
         nesting: { kind: 'nest-fixed', variant: { size: 'medium', status: 'default' }, follow: ['size', 'status'] },
         crossAxisFill: true,
+        nestFill: true,
         note: 'The first Checkbox.Row — always present. Nests the labeled row (which nests the control), following the group\'s size and status. Fills the group\'s width. Its checked state is derived from the group\'s value array, not wired here.',
       },
       row2: {
@@ -272,6 +276,7 @@ export const checkboxGroup: ComponentDef = {
         nests: 'checkbox-row',
         nesting: { kind: 'nest-fixed', variant: { size: 'medium', status: 'default' }, follow: ['size', 'status'] },
         crossAxisFill: true,
+        nestFill: true,
         note: 'The second default item: a Checkbox.Row, the same nest configuration as the first, including the group-width fill.',
       },
       row3: {
@@ -279,6 +284,7 @@ export const checkboxGroup: ComponentDef = {
         nests: 'checkbox-row',
         nesting: { kind: 'nest-fixed', variant: { size: 'medium', status: 'default' }, follow: ['size', 'status'] },
         crossAxisFill: true,
+        nestFill: true,
         note: 'The third default item: a Checkbox.Row, the same nest configuration as the first, including the group-width fill.',
       },
       // THE GROUP'S MESSAGE (owner Q354, #2751): an in-flow instance of `field-message` under the options, the
