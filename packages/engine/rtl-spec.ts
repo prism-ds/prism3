@@ -8,7 +8,7 @@
  *
  *  ONLY WHAT SHOWS, AND ONLY WHERE. The mirror swaps start and end on every box that says so, seen or not. A row is here only
  *  where a person can see the difference, and `when` names the variants if it isn't all that have the part:
- *    - order: two parts drawn the same, with no words, trade places unseen (Divider's lines, a range Slider's handles at rest).
+ *    - order: two shapes drawn the same trade places unseen (Divider's lines). Two components never do (a range Slider's handles).
  *    - side: a box as wide as what's in it has no side to start at. A component on its own is that wide, unless it has a
  *      width of its own or another component stretches it (Checkbox row in its group; never Tooltip).
  *  A row inside a row that both reverse is one row, since that is how it reads: `leadingVisual, entry, trailingVisual`.
@@ -93,9 +93,10 @@ export const rtlSpec = (def: ComponentDef, catalog: readonly ComponentDef[]): Rt
       const root = (all.find((p) => Object.entries(n.nestVariant ?? {}).every(([a, v]) => coordOf(p)[a] === v)) ?? all[0])?.root;
       const start = (n: RtlNodePlan): RtlSide | null => {
         if (n.type === 'TEXT') return words(n);
-        // A box its one child fills starts where that child does.
+        if (n.type === 'NESTED_INSTANCE') return nestSide(n);
+        // A box its one child fills starts where that child does, and so does a column every child of which fills it.
         const flow = flowOf(n), fills = n.layoutMode === 'VERTICAL' ? flow[0]?.layoutAlign === 'STRETCH' : !!flow[0]?.layoutGrow;
-        if (flow.length === 1 && fills) return start(flow[0]!);
+        if (flow.length && fills && (flow.length === 1 || (n.layoutMode === 'VERTICAL' && flow.every((c) => c.layoutAlign === 'STRETCH')))) return start(flow[0]!);
         if (d!.anatomy!.parts[n.name]?.mirror !== 'reverses') return null;
         // Beside a child that takes the rest of the row, only one before it sits at a side.
         return n.layoutMode === 'HORIZONTAL' && flow.some((c) => c.layoutGrow) ? (packs(n) === 'left' && !fills ? 'left' : null) : packs(n);
@@ -108,9 +109,9 @@ export const rtlSpec = (def: ComponentDef, catalog: readonly ComponentDef[]): Rt
   const stretched = catalog.some((d) => Object.values(d.anatomy?.parts ?? {}).some((p) => p.nests === def.id && (p.crossAxisFill || p.grow)));
   /** A row's parts in order, a row inside it that reverses too read as its own parts. */
   const read = (n: RtlNodePlan): RtlNodePlan[] => flowOf(n).flatMap((c) => (c.layoutMode === 'HORIZONTAL' && reverses(c) && flowOf(c).length ? read(c) : [c]));
-  /** What a part looks like: its own drawing where it holds no words and nothing somebody swaps, else its name. */
-  const plain = (n: RtlNodePlan): boolean => (n.type === 'FRAME' || n.type === 'GLYPH' || (n.type === 'NESTED_INSTANCE' && wordless(n.nestTarget))) && n.children.every(plain);
-  const wordless = (id?: string): boolean => { const d = catalog.find((x) => x.id === id); return !!d && !Object.values(d.anatomy?.parts ?? {}).some((p) => p.kind === 'text' || p.kind === 'slot' || (p.nests && p.nests !== 'focus-ring')); };
+  /** What a part looks like: its own drawing where it is only lines and shapes, else its name. A nested component is always its
+   *  name: a Slider's two handles are drawn alike, and each has a value of its own. */
+  const plain = (n: RtlNodePlan): boolean => (n.type === 'FRAME' || n.type === 'GLYPH') && n.children.every(plain);
   const looks = (n: RtlNodePlan): string => (plain(n) ? JSON.stringify(n, (k, v: unknown) => (k === 'name' ? undefined : v)) : n.name);
 
   // Each row by its part and what it says, with the members it's true of; and for each part, every member that has it.

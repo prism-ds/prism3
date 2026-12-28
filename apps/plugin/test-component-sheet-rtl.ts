@@ -12,6 +12,8 @@
  *   name only the components the brand's own list has         → `gate/brought by a group`
  *   give every component on its own a side to start at        → `rows/Tooltip`, `seen/all`
  *   list two parts that look the same as trading places       → `rows/Divider`, `seen/all`
+ *   count two handles drawn alike as one shape                → `rows/Slider`, `seen/every box`
+ *   leave out List item's marker, or Menu group's heading     → `seen/every box`
  *   leave `when` off a row                                    → `rows/Steps`, `seen/all`
  *   leave the swapped sides out                               → `rows/Slider`, `rows/Nav item`, `rows/Toggle button`
  *   list a row that reverses inside another one by itself      → `rows/Text field`
@@ -24,10 +26,10 @@
  */
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
-import { componentDefs, rtlSets, rtlSpec, type RtlNodePlan } from '@prism3/engine/components';
+import { componentDefs, rtlSets, rtlSpec, type RtlMove, type RtlNodePlan } from '@prism3/engine/components';
 import { DocsHost } from './docs-shim';
 import { hostOf } from './read-compare';
-import { holds, moved, shows, visible } from './rtl-visible';
+import { holds, shows, unsaid, visible, type Variant } from './rtl-visible';
 import { foreignChip } from './sheet-fixture';
 import { buildSet, plansFor } from './sheet-harness';
 import { SWAP_TARGET } from './src/build-deps';
@@ -97,7 +99,7 @@ is(moves('tooltip'), ['. bubble, startGlyph when placement=start', '. endGlyph, 
 is(moves('divider'), ['. padding when inset=inset'], 'rows/Divider: its two lines look the same, so trading places is no row; the inset swaps');
 is(moves('checkbox-row')[1], '. left', 'rows/Checkbox row: a group stretches it, so it has a side to start at');
 is(moves('steps'), ['. step1, step2, step3 when orientation=horizontal', 'items left when orientation=vertical'], 'rows/Steps: in order across, and starting at a side down');
-is(moves('slider').filter((m) => m.includes('/track')), ['field/control/track spaceStart, thumbMin, bar, thumb, spaceEnd when type=single or type=range and state=hover/pressed/focus-visible', 'field/control/track/bar corners when type=single'], 'rows/Slider: two handles at rest look the same, and the bar\'s round corners swap');
+is(moves('slider').filter((m) => m.includes('/track')), ['field/control/track spaceStart, thumbMin, bar, thumb, spaceEnd', 'field/control/track/bar corners when type=single'], 'rows/Slider: the handles trade sides in every state, a range at rest and disabled too, and the bar\'s round corners swap');
 is(moves('nav-item').find((m) => m.includes('stroke')), '. stroke when orientation=vertical and selection=selected', 'rows/Nav item: its line changes sides, only down a list and selected');
 is(table(plan(await read('toggle-button', LISTS), LISTS), 'What moves')?.[2], ['Whole component, padding, leading icon true', 'Left and right differ', 'Left and right swap'], 'rows/Toggle button: a swapped padding, by the name its property has in Figma');
 
@@ -110,22 +112,26 @@ is(specs.filter(([, s]) => s?.typing).map(([id, s]) => `${id} ${s!.typing}`).sor
 
 console.log('\nevery row, against where things land\n');
 {
-  const { variants } = visible(componentDefs), wrong: string[] = [], still: string[] = [];
+  const { variants } = visible(componentDefs), wrong: string[] = [], missing = new Map<string, number>();
   let all = 0, checked = 0;
+  const of = (m: RtlMove, v: Variant): boolean => !m.when || m.when.some((b) => Object.entries(b).every(([a, x]) => x.includes(v.coord[a]!)));
   for (const [id, spec] of specs) {
     if (!spec) continue;
     const vs = variants(defOf(id)!);
     for (const m of spec.moves) {
       all++;
-      const inside = vs.filter((v) => !m.when || m.when.some((b) => Object.entries(b).every(([a, x]) => x.includes(v.coord[a]!))));
+      const inside = vs.filter((v) => of(m, v));
       const seen = inside.map((v) => shows(v, m)), out = vs.filter((v) => !inside.includes(v) && (m.how !== 'order' || holds(v, m.ltr)) && shows(v, m));
       checked += vs.length;
       if (seen.includes(false) || !seen.includes(true) || out.length) wrong.push(`${id}: ${m.part || '.'} ${m.how} (${seen.filter((x) => x === false).length} of ${inside.length} don't show it, and ${out.length} it leaves out do)`);
     }
-    if (vs.some(moved) !== spec.moves.length > 0) still.push(id);
+    for (const v of vs) for (const part of unsaid(v, spec.moves.filter((m) => of(m, v)))) { const k = `${id}: ${part || '.'}`; missing.set(k, (missing.get(k) ?? 0) + 1); }
   }
+  // The check itself: with any one row left out, it has to say so.
+  const quiet = specs.flatMap(([id, spec]) => { if (!spec) return []; const vs = variants(defOf(id)!); return spec.moves.filter((m) => !vs.some((v) => unsaid(v, spec.moves.filter((x) => x !== m && of(x, v))).length)).map((m) => `${id}: ${m.part || '.'} ${m.how}`); });
+  is(quiet, [], `seen/each row left out by itself is missed (${all})`);
   is(wrong, [], `seen/all ${all} rows are something that moves, in every variant they name and in no other (${checked} looked at)`);
-  is(still, [], 'seen/a component has rows where something in it moves, and none where nothing does');
+  is([...missing].map(([part, n]) => `${part} in ${n}`), [], 'seen/every box: nothing moves in any variant without a row that says so');
 }
 
 console.log('\nagainst the sets the engine builds\n');

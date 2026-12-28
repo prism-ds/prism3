@@ -6,10 +6,10 @@
 
 **Only what shows, and only where.** The mirror swaps start and end on every box that says so, seen or not. A row is on the sheet only where a person can see the difference, and it names the variants if it isn't all that have the part.
 - A row inside a row that reverses too is one row, as the approved drawing had it.
-- A component as wide as its content has no side to start at, unless another component stretches it (Checkbox row in its group). Two parts drawn the same, such as Divider's lines, trade places unseen.
+- A component as wide as its content has no side to start at, unless another component stretches it (Checkbox row in its group). Two shapes drawn the same, such as Divider's lines, trade places unseen. Two components never do: a range Slider's handles are drawn alike, and each has a value.
 - A nested part says which side its content starts at, read at the variant it's nested at.
-- The first review found a wrong row on Tooltip and on Divider. The rule was wrong, not two cases: 206 rows became 197, and 65 of them now name their variants, up from 31.
-- `rtl-visible.ts` is the check: a small layout of its own that places every variant both ways. It holds each row to what moved, in every variant the row names and in none it leaves out.
+- The first review found a wrong row on Tooltip and on Divider. The rule was wrong, not two cases: 206 rows became 200, and 64 of them name their variants, up from 31.
+- `rtl-visible.ts` is the check: a small layout of its own that places every variant both ways. It holds each row to what moved, in every variant the row names and in none it leaves out, and it finds what moves with no row. Its first form missed two dropped rows, so the test now leaves out each row in turn and has to notice. That found Slider's number fields, which had none.
 
 **A set that a ticked group brings is named too.** The brand stores only `checkbox-group`, and the engine also builds `rtl/checkbox-row`. The sheet reads what each group brings from the Languages list's own data.
 
