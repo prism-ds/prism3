@@ -11,6 +11,7 @@
  *   leave an edited one where it was                                → `edited/…`, in Earlier docs
  *   skip every set-aside drawing in the search, or take only this component's → `set aside before/…`
  *   take one from another page or a group                           → `edited/one on another page`, `edited/and so does one in a group`
+ *   skip every sheet of the set's own in the search               → `place/two specs sheets nobody can tell apart`
  *   ask for the usage frame's place alone, not the row's            → `place/with a specs sheet`
  *   leave `settleEarlier` out, or move it for anything on it        → `earlier/…`
  *   don't look for what is in the way                               → `place/…`
@@ -202,6 +203,12 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   box(f, 'Sticky', 5000, 2000, 200, 200);
   await f.draw();
   is([at(f.sheets()), at(s)], [[100, 1660], [100 + W + 80, 1660]], 'place/a note laid on the specs doesn’t move the row');
+}
+{
+  // Two specs sheets from before a sheet named itself (#5897), neither where Prism3 puts one: either may be the designer's copy.
+  const f = await file(), two = [[1100, 900], [9000, 900]].map(([x, y]) => { const s = box(f, 'Divider specs', x, y, 1520, 1000); s.setSharedPluginData('prism3', 'specPanel', JSON.stringify({ v: 1, def: 'divider', set: String(f.set.id), state: 'live' })); return s; });
+  await f.draw();
+  is([two.map(at), at(f.sheets())], [[[1100, 900], [9000, 900]], [100, 2060]], 'place/two specs sheets nobody can tell apart: neither moves, and the sheets go below the one in their way');
 }
 {
   // A set grows, and a neighbor moves onto the sheets.
