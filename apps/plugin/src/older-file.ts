@@ -15,12 +15,19 @@
  * the last one didn't touch it (a renamed token, a brand taken out). WHAT STILL ASKS: a value that isn't the recorded one, a
  * mode a person added, one of today's names the record lacks, a file with no whole record, and anything that doesn't read.
  *
- * WHAT IT CAN'T SEE: the record holds what a link resolves to, not the link, so one pointed elsewhere at the same value reads
- * as unchanged. A hand-edited animation style isn't compared: Theme keeps those (`write-animation-styles.ts`).
+ * A FIELD THE RECORD DOESN'T HAVE (a gradient's opacity, a style's paragraph spacing) is unchanged only at the value Figma gives a
+ * new one (`NEW`). One nobody here has heard of asks.
+ *
+ * WHAT IT CAN'T SEE. The record holds what a link resolves to, not the link, so one pointed elsewhere at the same value reads as
+ * unchanged. It has no description, scope, code name or publishing setting, which an engine update moves too, and Figma gives a
+ * variable font's axes for every style with nothing to tell a hand-set one by: a stamp compares none of those either. A mode,
+ * variable or style another window has just added reads as left over until that window's word arrives, its first write, which the
+ * looks before and after the version is saved both ask for. A hand-edited animation style isn't compared: Theme keeps those
+ * (`write-animation-styles.ts`).
  */
 import type { ThemePlans } from './apply-theme';
 import { COMING_KEY, HELD_KEY } from './file-moved';
-import { NS } from './persist-figma';
+import { NS, canon } from './persist-figma';
 import { availableStylesByFamily, fillMissingWeights, resolveCutPlan } from './preload-fonts';
 import { unrenamed } from './prune-figma';
 import { fontPreloadApiOf, type ThemeHost } from './theme-ports';
@@ -34,6 +41,7 @@ const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-4 * Math.m
 const NUM = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 const sameValue = (kind: string, want: string, held: string): boolean => {
   if (want === held) return true;
+  if (want[0] === '{' && held[0] === '{') return canon(kept(JSON.parse(want), JSON.parse(held))) === canon(JSON.parse(want));   // a spring, whatever order its fields come in
   if (kind === 'c') return false;
   const a = want.match(NUM) ?? [], b = held.match(NUM) ?? [];
   return a.length > 0 && a.length === b.length && want.replace(NUM, '#') === held.replace(NUM, '#') && a.every((x, i) => near(+x, +b[i]!));
@@ -46,6 +54,27 @@ const kept = (was: unknown, held: unknown, f32 = false): unknown => {
   if (!held || typeof held !== 'object') return held;
   const w = (was && typeof was === 'object' ? was : {}) as Obj;
   return Object.fromEntries([...Object.keys(w).filter((k) => k in held), ...Object.keys(held).filter((k) => !(k in w))].map((k) => [k, kept(w[k], (held as Obj)[k], f32)]));
+};
+/** What Figma gives each field Theme's rows don't carry, on a style nobody touched: its typings' own list (`plugin-api.d.ts`), by
+ *  effect, paint, layout grid and text style. A gradient stop has none. */
+const NEW: Readonly<Record<'effect' | 'paint' | 'stop' | 'grid' | 'text', Obj>> = {
+  effect: { showShadowBehindNode: false, visible: true, blendMode: 'NORMAL', spread: 0 },
+  paint: { visible: true, opacity: 1, blendMode: 'NORMAL' },
+  stop: {},
+  grid: { visible: true },
+  text: { leadingTrim: 'NONE', paragraphIndent: 0, paragraphSpacing: 0, listSpacing: 0, textWrapStyle: 'AUTO', hangingPunctuation: false, hangingList: false },
+};
+/** Thrown for a field that isn't the recorded one's and isn't as Figma gives it: the file can't be vouched for. */
+class Unknown extends Error {}
+/** `held` as the row carries it. A field the row lacks, known or not, stops here unless it holds the value Figma gives a new one. */
+const carried = (held: Obj, row: Obj, fresh: Obj): Obj => {
+  for (const [k, v] of Object.entries(held)) if (!(k in row) && v !== undefined && v !== fresh[k]) throw new Unknown(k);
+  return Object.fromEntries(Object.entries(held).filter(([k]) => k in row));
+};
+/** A color without the space it was picked in, which Figma may give back: Theme picks none, so any but this same sRGB one is a person's. */
+const plainColor = ({ sourceColor: from, ...c }: Obj): Obj => {
+  if (from && !(from.space === 'SRGB' && ['r', 'g', 'b'].every((k) => near(from[k], c[k])))) throw new Unknown('sourceColor');
+  return c;
 };
 /** Later ones win, so one a Rename wrote (`… (Prism3)`) stands for the name it was asked for (`prune-figma.ts`). */
 const byName = <T extends { name: string }>(list: readonly T[]): Map<string, T> =>
@@ -98,6 +127,8 @@ const valuesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans,
         if (modeOf(c, mode) === undefined) continue;
         const held = at(v, mode);
         if (held === undefined) return false;
+        // The record keeps a curve alone, so the rest of the value must be as Theme writes one.
+        if (held?.easingFunctionCubicBezier && (held.type !== 'CUSTOM_CUBIC_BEZIER' || held.easingFunctionSpring)) return false;
         if (sameValue(kind, want[i]!, valueOf(held)[1])) continue;
         const p = planned.get(n), j = p?.modes.indexOf(mode) ?? -1;
         if (!p || j < 0 || p.was[j] !== want[i] || p.now[j] !== held) return false;
@@ -117,19 +148,33 @@ const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans,
   const vars = new Map(((await (host.variables as VariablesApi).getLocalVariablesAsync()) as unknown as Obj[]).map((v) => [v.id, v]));
   const nameOf = (link: any): string | undefined => { const n = vars.get(link?.id)?.name; return n && unrenamed(n); };
   const fill = new Map(filled.map((r) => [r.name, r.fontStyle]));
-  const pct = (was: unknown, u: Obj | undefined): unknown => (u?.unit === 'PERCENT' ? kept(was, typeof was === 'number' && near(was, u.value * 100) ? was : u.value) : u?.unit === 'AUTO' ? 'AUTO' : u);
+  const pct = (was: unknown, u: Obj | undefined): unknown => (u?.unit === 'PERCENT' ? kept(was, u.value) : u?.unit === 'AUTO' ? 'AUTO' : u);
   const rebuilt = {
     effect: (s: Obj, row: Obj): Obj => ({ effects: s.effects.map((e: Obj, i: number) => {
       const was = row.effects[i] ?? row.effects[0], { boundVariables, ...plain } = e, links = Object.entries(boundVariables ?? {});
-      const out = kept(was, Object.fromEntries(Object.entries(plain).filter(([k]) => k in was))) as Obj;
-      if (out.color) out.color = kept(was.color, e.color, true);
+      const out = kept(was, carried(plain, was, NEW.effect)) as Obj;
+      if (out.color) out.color = kept(was.color, plainColor(e.color), true);
       return links.length ? { ...out, boundVariables: kept(was.boundVariables, Object.fromEntries(links.map(([k, x]) => [k, { type: 'VARIABLE_ALIAS', name: nameOf(x) }]))) } : out;
     }) }),
-    paint: ({ paints }: Obj, row: Obj): Obj => (paints.length !== 1 ? {} : { paintType: paints[0].type, gradientTransform: kept(row.gradientTransform, paints[0].gradientTransform),
-      stops: paints[0].gradientStops.map((x: Obj, i: number) => ({ position: kept(row.stops[i]?.position, x.position), color: kept(row.stops[i]?.color, x.color), alias: nameOf(x.boundVariables?.color) ?? null })) }),
-    grid: (s: Obj, row: Obj): Obj => ({ layoutGrids: kept(row.layoutGrids, s.layoutGrids) }),
+    paint: ({ paints }: Obj, row: Obj): Obj => {
+      if (paints.length !== 1) throw new Unknown('paints');
+      const { type, gradientTransform, gradientStops, ...rest } = paints[0];
+      carried(rest, {}, NEW.paint);
+      return { paintType: type, gradientTransform: kept(row.gradientTransform, gradientTransform), stops: gradientStops.map(({ position, color, boundVariables, ...more }: Obj, i: number) => {
+        carried(more, {}, NEW.stop);
+        return { position: kept(row.stops[i]?.position, position), color: kept(row.stops[i]?.color, plainColor(color)), alias: nameOf(boundVariables?.color) ?? null };
+      }) };
+    },
+    grid: (s: Obj, row: Obj): Obj => ({ layoutGrids: s.layoutGrids.map(({ boundVariables, ...g }: Obj, i: number) => {
+      if (Object.keys(boundVariables ?? {}).length) throw new Unknown('boundVariables');
+      if (g.alignment === 'STRETCH') delete g.sectionSize;   // Figma ignores it there
+      const was = row.layoutGrids[i] ?? row.layoutGrids[0];
+      return kept(was, carried(g, was, NEW.grid));
+    }) }),
     text: (s: Obj, row: Obj): Obj => {
       const link = s.boundVariables ?? {};
+      for (const [k, v] of Object.entries(NEW.text)) if (s[k] !== undefined && s[k] !== v) throw new Unknown(k);
+      for (const k of Object.keys(link)) if (link[k] && !(`${k}Var` in row)) throw new Unknown(k);
       return {
         fontFamilyVar: nameOf(link.fontFamily) ?? '', fontFamilyPrimary: s.fontName.family, fontStyleVar: nameOf(link.fontStyle) ?? '',
         fontStyle: s.fontName.style === fill.get(row.name) || s.fontName.style.replace(/ /g, '') === row.fontStyle.replace(/ /g, '') ? row.fontStyle : s.fontName.style,
