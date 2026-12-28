@@ -325,6 +325,10 @@ export const seenOf = (defs: readonly string[], reviewed: readonly CheckedSetVie
     const was = reviewed.find((c) => c.def === id), is = now.find((c) => c.def === id);
     return was && is ? [[id, [was.themeBlocked ? is.hash : was.hash, is.drawn ?? ''] as const] as const] : [];
   }));
+/** #6824: the sets under Can't update that the update leaves out, the ones the check couldn't read included, so a set that waits for one
+ *  says so rather than to update both together. */
+export const blockedOut = (defs: readonly string[], reviewed: readonly CheckedSetView[], refused: readonly string[]): string[] =>
+  [...reviewed.filter((c) => c.blocked).map((c) => c.def), ...refused].filter((d) => !defs.includes(d));
 /** #6631: the run's choices less any made over other hand edits than its check again reads. A set Theme unblocked is
  *  held to that check (`seenOf`), so only its edits made since are looked for. A dropped choice is Keep's: the edits
  *  stay, and the set's row says so once the run ends. */

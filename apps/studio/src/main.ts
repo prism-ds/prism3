@@ -48,7 +48,7 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { UPDATE_COPY, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, seenOf, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, templateAlsoOf, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
+import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, seenOf, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, templateAlsoOf, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
 import { DOCS_ROW_COPY, bySheet, docsDue, docsLines, sheetsBy, type DocsLast } from './state/docs-page';
 import type { DocsOutput, DocsState } from '../../plugin/src/messages';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
@@ -2457,6 +2457,8 @@ let guidesDrawn: string[] = [];
 /** Q2909.8 A: what the person reviewed, set by set, and where the `update` step is: checking fewer sets again, or
  *  waiting on the update's verdict. */
 let updateReviewed: readonly CheckedSetView[] = [];
+/** #6824: and the ones that check couldn't read. */
+let updateRefused: readonly string[] = [];
 let updatePhase: 'recheck' | 'apply' | null = null;
 /** #6631: the hand-edit choices the last run dropped, made over other edits than its check again read. */
 let updateDropped: ReadonlyMap<string, DroppedChoice> = new Map();
@@ -2474,7 +2476,7 @@ const runTheme = (steps: readonly StepKey[] | undefined): boolean => !!steps?.in
 /** `now`: the last check of the sets it updates, where that isn't the one the person reviewed. */
 const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string, now = updateReviewed): void => {
   updatePhase = 'apply';
-  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover, u.dropSizes, seenOf(u.defs, updateReviewed, now), updateReviewed.filter((c) => c.blocked && !u.defs.includes(c.def)).map((c) => c.def));
+  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover, u.dropSizes, seenOf(u.defs, updateReviewed, now), blockedOut(u.defs, updateReviewed, updateRefused));
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */
@@ -2839,6 +2841,7 @@ const updateFileLend: UpdateFileLend = {
   run: (steps, sets, update, holdCover, docs) => {
     if (updateRun || restoreFailure || noBrand()) return;
     updateReviewed = update?.checked ?? [];
+    updateRefused = update?.refused ?? [];
     updateDropped = new Map();
     beginRun(startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover, docs));
     startStep();

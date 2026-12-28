@@ -3101,7 +3101,7 @@ export const waitsFor = (merges: SetPreview['merges']): string => {
 /** #5896, DRAFT: why a set waits for the ones that use it, or ''. */
 const HELD: Record<HeldBy['why'], (set: string) => string> = {
   edited: (x) => `It merges away variants that ${x} still uses, and ${x} waits for a variant that was edited by hand, or that Prism3 can't check for hand edits. Update ${x} first, or in the same run with Overwrite`,
-  line: (x) => `It merges away variants that ${x} still uses, and ${x} can't be updated as it is. Its own line says why`,
+  line: (x) => `It merges away variants that ${x} still uses, and ${x} can't be updated as it is. Its row in Updates says why`,
   off: (x) => `It merges away variants that ${x} still uses, and Prism3 turned ${x}'s updates off around edits made by hand. Turn them back on and choose Overwrite for ${x}. To let this set go on without it, turn ${x}'s updates on, then off again`,
   out: (x) => `It merges away variants that ${x} still uses, and ${x} isn't part of this update. Update both together`,
   name: (x) => `It merges away variants that "${x}" still uses, a set that holds variants Prism3 built and isn't one it knows. If you renamed Prism3's set, give it back its own name. If you made this one, detach what those variants nest first`,

@@ -25,6 +25,9 @@ check. None had.
   set, such as the cover, still refuses the whole update. An agent's confirm is held to the whole check, as before.
 - A set that waits no longer ends the run, so the steps after the update go on. A set not written for a reason nobody can name still ends it,
   which is what #3711 decided.
+- **Nobody is told to update two sets together when one can't be.** #5960's repeated step 8 saw that in History. The panel now sends the sets
+  under Can't update with the run, the ones its check couldn't read included, so Link says that nav-item can't be updated. That sentence ended
+  "Its own line says why", and History has no line for a set that wasn't in the run, so it points to its row in Updates.
 - **One list of reasons** (`update-reasons.ts`). Only that file can make a `Reason`, so a sentence written anywhere else doesn't compile, and
   a test in Studio reads the list and fails by name on one with no words.
 

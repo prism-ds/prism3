@@ -170,11 +170,11 @@ console.log('three deep, and a set whose updates are off');
   type Reason = [string, (nav: (n: string) => any) => void, { defs?: string[]; how?: string; free?: string; row?: string }];
   const add = (x: string): void => { for (const m of setOf().children) m.name += x; };
   const REASONS: Reason[] = [
-    ['refused, over an option somebody added', () => add(', mine=yes'), { row: 'Its own line says why' }],
-    ['refused, over an option somebody renamed', () => { for (const m of setOf().children) m.name = m.name.replace('size=', 'scale='); }, { row: 'Its own line says why' }],
-    ['refused, a variant there twice', () => { const c = shim.createComponentFromNode(shim.createFrame()); c.name = MED; setOf().appendChild(c); }, { row: 'Its own line says why' }],
+    ['refused, over an option somebody added', () => add(', mine=yes'), { row: 'Its row in Updates says why' }],
+    ['refused, over an option somebody renamed', () => { for (const m of setOf().children) m.name = m.name.replace('size=', 'scale='); }, { row: 'Its row in Updates says why' }],
+    ['refused, a variant there twice', () => { const c = shim.createComponentFromNode(shim.createFrame()); c.name = MED; setOf().appendChild(c); }, { row: 'Its row in Updates says why' }],
     ["unreadable, the set's properties", () => { Object.defineProperty(setOf(), 'componentPropertyDefinitions', { configurable: true, get: () => { throw new Error('Component set has existing errors'); } }); }, {}],
-    ...['description', 'id'].map((k): Reason => [`refused, its ${k} can't be read`, () => { Object.defineProperty(setOf(), k, { configurable: true, get: () => { throw new Error(`in get_${k}: not now`); } }); }, { row: 'Its own line says why' }]),
+    ...['description', 'id'].map((k): Reason => [`refused, its ${k} can't be read`, () => { Object.defineProperty(setOf(), k, { configurable: true, get: () => { throw new Error(`in get_${k}: not now`); } }); }, { row: 'Its row in Updates says why' }]),
     ['waiting, over an edit of its own', (nav) => red(nav(SMALL)), { row: 'edited by hand' }],
     ['updated, with that variant kept', () => undefined, { row: 'edited by hand' }],
     ['updated, accepting its edits', () => undefined, { how: 'accept', row: 'edited by hand' }],

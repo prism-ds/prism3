@@ -19,10 +19,11 @@
  *   · the set's place not compared (`drawnOf`) → `changed/each`; what a merge changes beside its set out of the hash (`frees`) → `changed/updates turned off`;
  *   · what a changed set would add counted as there (`changed` not given to the check) → `changed/what it adds`;
  *   · a change to the file itself let through (`fileHashOf`) → `changed/the file`;
+ *   · the sets the check couldn't read not sent with them (`blockedOut`) → `waits/one the check can't read`;
  *   · a set that waits ending the run (`completed`) → `waits/…`; the blocked sets not sent → `waits/…`.
  */
 import { ok, MED, SMALL, below, page, pages, chain, CHAIN, send, setOf, shim, red, done, note } from './merged-edits-world';
-import { seenOf, blockedReason } from '../studio/src/state/update-file';
+import { seenOf, blockedOut, blockedReason } from '../studio/src/state/update-file';
 
 const linkSet = (): any => (shim.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as any[]).find((n) => n.name === 'link');
 const linkIn = (m: any): any => below(m).find((n) => n.name === 'link');
@@ -48,7 +49,7 @@ const press = async (o: { between?: () => void; last?: () => void; out?: string[
   o.between?.();
   const again = o.exact ? c : await send({ type: 'update-check-request', defs: go }, ['update-check']);
   o.last?.();
-  const res = await send({ type: 'update-sets', defs: go, previewHash: again.previewHash, handEdits: 'keep', seen: seenOf(go, rows as never, again.sets), blocked: rows.filter((s) => s.blocked).map((s) => s.def) }, ['component-update-result']);
+  const res = await send({ type: 'update-sets', defs: go, previewHash: again.previewHash, handEdits: 'keep', seen: seenOf(go, rows as never, again.sets), blocked: blockedOut(go, rows as never, (c.refused ?? []).map((x: any) => x.def)) }, ['component-update-result']);
   return { rows, go, again, res, lines: res?.lines ?? [], ids: setOf()?.children.map((m: any) => m.id) ?? [] };
 };
 const lineOf = (r: Run, def: string): string => String(r.lines.find((l) => l.startsWith(`${def}: `)) ?? '');
@@ -91,6 +92,13 @@ for (const [what, edit, words] of EDITS) {
   switchLink();
   const was = l.mainComponent.id, r = await press();
   ok(!rowOf(r, 'nav-item')?.blocked && iconDone(r) && linkLeft() && l.mainComponent.id === was && r.res.completed === true && !saysChanged(r).length, `fine/a nested Link switched: alone it stops nothing, and the switch is kept (${r.res?.headline})`);
+}
+/* ── ONE THE CHECK COULDN'T READ IS UNDER CAN'T UPDATE TOO, AND NOBODY CAN UPDATE BOTH TOGETHER ── */
+{
+  await chain();
+  Object.defineProperty(setOf(), 'description', { configurable: true, get: () => { throw new Error('in get_description: not now'); } });
+  const r = await press(), line = lineOf(r, 'link');
+  ok(!rowOf(r, 'nav-item') && iconDone(r) && linkLeft() && line.includes("nav-item can't be updated as it is. Its row in Updates says why") && !/together/.test(line), `waits/one the check can't read: Link says so, and never to update both together (${line.slice(0, 170)})`);
 }
 /* ── NOTHING CHANGED, SO NOTHING SAYS SO ── */
 {
