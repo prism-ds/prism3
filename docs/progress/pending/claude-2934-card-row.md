@@ -10,3 +10,5 @@
 - The as-built record reads a grid's fields on a grid alone, so no other layer's record moved.
 
 **Held for the owner.** The names, the copy, the title style, the placeholder card, where `smallColumns` lives and the borrowed tile drawing, all listed on the PR. Not tried in Figma: a space that differs from the gutter, two across on a phone, and an Image placeholder filling a column.
+
+**A gate that had to learn something.** `lint-push-base.ts` replays a fold about component numbers from today's tree. This is the first PR since the last release to add a guaranteed token name, so the tree owed a token bump that belongs to a different fold, and the replay failed on it. `settleStamps` now settles that bump as it already settled pending deprecations (#4165).
