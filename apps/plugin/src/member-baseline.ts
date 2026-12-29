@@ -787,11 +787,18 @@ const TYPE = ['textStyle', 'fontSize', 'lineHeight', 'fontName', 'letterSpacing'
 export const linkSig = (refs: Record<string, string> | null | undefined): [string, string][] => Object.entries(refs ?? {}).filter(([k]) => k !== 'slotContentId').sort(([a], [b]) => (a < b ? -1 : 1));
 /** #5890: a layer's signature in the parts `run-edits.ts` compares apart. A slot's own content link is left out: Figma merges
  *  the variants' slot properties, which re-points it with no edit. */
-export const layerSig = (n: SnapNode): { own: unknown; type: unknown; place: unknown; links: unknown; driven: unknown } => {
+export const layerSig = (n: SnapNode): { own: unknown; type: unknown; place: unknown[]; links: unknown; driven: unknown } => {
   const { kids: _k, main: _m, refs: _r, ...sig } = signatureOf({ name: n.name, type: n.type, ...Object.fromEntries([...readsOf(n.type), ...GRID_KEYS].map((k) => [k, n[k]])) }, true);
   const take = (keys: readonly string[]): unknown[] => keys.map((k) => { const v = sig[k]; delete sig[k]; return v ?? null; });
   const place = take(PLACE), type = take(TYPE), driven = take(['visible', 'props']);
   return { own: [sig, n.at!.extra], type, place, driven, links: linkSig(n.componentPropertyReferences as Record<string, string> | null | undefined) };
+};
+
+/** #6864: a layer's `place` with the fill or hug Figma works out left out: it lays out no hidden layer, so that moves when one is hidden. */
+export const placeUnlaid = (place: readonly unknown[]): unknown[] => place.filter((_, i) => !PLACE[i].startsWith('layoutSizing'));
+/** #6864: what an instance's main component has itself, read as `ownSignature` reads the instance. Empty where it can't be read. */
+export const mainSignature = (n: SnapNode): Record<string, unknown> => {
+  try { return n.main ? signatureOf(liveLayer(n.main, true), true) : {}; } catch { return {}; }
 };
 
 /** THE SIGNATURE WITH EACH BOUND PAINT'S OPACITY LEFT OUT (#3527), or `null` for a node that holds no bound paint. */

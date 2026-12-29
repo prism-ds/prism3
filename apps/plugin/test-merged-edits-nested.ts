@@ -200,6 +200,28 @@ console.log('three deep, and a set whose updates are off');
   ok(REASONS.length === 16 && !wrong.length, `left out/each: for each of ${REASONS.length} reasons a set or a variant isn't rewritten, Link waits and the switch survives, or both the check and the result say what changes (${wrong.join('; ') || 'all'})`);
 }
 {
+  // #6823: Link waits for nav item's edited variant. Each row says which sets Overwrite must be chosen for, and the words it ends.
+  const { nav } = await chain();
+  red(nav(SMALL));
+  const r = await runOf(CHAIN), link = rowOf(r.check, 'link'), item = rowOf(r.check, 'nav-item');
+  const ends = (x: any): string => `${x.overwriteEnds?.needs?.join()}:${String(x.rebuilds ?? '').includes(x.overwriteEnds?.line ?? '\u0000')}`;
+  ok(ends(link) === 'nav-item:true' && ends(item) === 'nav-item:true', `overwrite/ends: Link's wait and nav item's both end with Overwrite on nav item (${ends(link)}; ${ends(item)})`);
+}
+{
+  // #6823 (review of #6867): Link waits for nav item, which waits for page nav too. Overwrite on nav item alone ends neither.
+  const { nav } = await chain(true), pageNav = page.children.find((n) => n.name === 'page-nav') as any;
+  red(nav(SMALL)); red(pageNav.children.find((m: any) => String(m.name).includes('size=small')));
+  const r = await runOf([...CHAIN, 'page-nav']), needs = [...rowOf(r.check, 'link').overwriteEnds?.needs ?? []].sort().join();
+  ok(needs === 'nav-item,page-nav', `overwrite/two deep: Link's wait ends only with Overwrite on nav item and on page nav (${needs}; ${rowOf(r.check, 'link').rebuilds})`);
+}
+{
+  // A wait Overwrite can't end keeps its line: a layer added by hand to a variant that stays, which Overwrite keeps too.
+  const { nav } = await chain();
+  note(nav(MED_CUR));
+  const r = await runOf(CHAIN), link = rowOf(r.check, 'link');
+  ok(String(link.rebuilds ?? '').includes('a layer added or removed by hand') && !link.overwriteEnds, `overwrite/not ended: where Overwrite can't end the wait, no choice takes the line (${JSON.stringify(link.overwriteEnds ?? null)}; ${link.rebuilds})`);
+}
+{
   // Stopped once Link is written: what is left was about to be rewritten, so it is nobody's work, and the next run does it.
   const { nav, links } = await chain();
   const from = links[0].remove; links[0].remove = function (this: any) { from.call(this); (shim.ui as any).onmessage({ type: 'update-stop' }); };
@@ -219,7 +241,8 @@ console.log('three deep, and a set whose updates are off');
     if (detached) { const l = linkIn(m); m.children.splice(m.children.indexOf(l), 1); note(m); }
     const r = await runOf(CHAIN), at = rowOf(r.check, 'link').rebuilds ?? '', line = r.lines.filter((x) => x.includes('my nav item')).join();
     const named = at.includes('Its update changes 1 component moved out of a set ("my nav item")') && at.includes('detach that instance first') && line.startsWith('link: Its update changed 1 component moved out of a set ("my nav item")');
-    if (!told || !links.every((x) => x.removed) || m.removed || (detached ? !!at || !!line : !named)) says.push(`${what}: ${told} [${at}] [${line}]`);
+    const carried = (r.res?.results ?? []).flatMap((x: any) => x.loose ?? []).join();
+    if (!told || !links.every((x) => x.removed) || m.removed || (detached ? !!at || !!line : !named) || carried !== (detached ? '' : 'my nav item') || (!detached && r.res?.look !== true)) says.push(`${what}: ${told} [${at}] [${line}] carried [${carried}]`);
   }
   ok(!says.length, `moved out/named: a variant moved out whose Link still changes is named in the check and in the result, and one whose Link was detached isn't touched (${says.join('; ') || 'all 3'})`);
   // Moved out while the version saves: nobody was shown it.
