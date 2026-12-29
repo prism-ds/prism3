@@ -35,6 +35,7 @@
  * `… set up: no part`; the style-guide run given no `buildCells`, or the update's `templateNow` dropped -> `… everything due`; `tagIsOwn` answering true -> `copy, tagged with an id: …`; `surelyOwn` answering
  * true -> `copy, tagged from before: …`.
  */
+import { answerSheets } from './sheet-answer';
 import { catalogWith, writtenBy } from './run-builds';
 import { parseCommand } from './src/agent-protocol';
 import { makeShim } from './component-shim';
@@ -181,6 +182,7 @@ const live = (read: (n: unknown) => { state: string; def: string } | null): Reco
   Object.fromEntries(onPages().flatMap((n) => { const t = read(n); return t?.state === 'live' ? [[t.def, n] as const] : []; }));
 const specs = (): Record<string, Node> => live(readSpecTag as never);
 const usagePanels = (): Record<string, Node> => live((n) => readPanelTag(n as PNode) as never);
+answerSheets(shim.ui);
 const names = (o: Record<string, unknown>): string => Object.keys(o).sort().join(',');
 const fileRead = async (): Promise<any> => send({ type: 'file-sets-request' }, ['file-sets']);
 const build = async (id: string): Promise<void> => { const r = await send({ type: 'build-components', def: id }, ['component-result']); ok(r?.completed === true, `fixture: ${id} is built (${said(r)})`); };
@@ -245,12 +247,12 @@ await build('divider');
   const d = await drawDue();
   // (Its verdict carries notes here: the shim's instances have no layers to write the text on, as in `test-build-completed.ts` 8a.)
   ok(d?.completed === true && names(specs()) === 'badge', `chosen: the step draws Badge's spec, in a file with no usage panels (${said(d)}; ${names(specs())}; ${JSON.stringify(d?.lines).slice(0, 600)})`);
-  ok(setNamed('_Doc-block') && names(usagePanels()) === '' && record()?.panels === false, `chosen: #5412 the template is built and no usage panel is added (${names(usagePanels())})`);
+  ok(!setNamed('_Doc-block') && names(usagePanels()) === '' && record()?.panels === false, `chosen: #4488 no template is built for it, and no usage sheet is added (${names(usagePanels())})`);
   const after = await fileRead();
   ok(after?.specs === undefined, 'chosen: with it drawn, Update file lists no specs');
   // `run-builds.ts` tells Updates' random check (Chrome section 6631-any) what this step builds. It has to say what `main.ts` did.
-  const says = writtenBy(catalogWith(null), { present: f?.present, template: false, panels: false }, [{ type: 'draw-specs' }]).map((x) => x.id);
-  ok(says.length > 0 && eq([...(f?.present ?? []), ...says].sort(), [...(after?.present ?? [])].sort()), `chosen: #6631 run-builds.ts says what the step built (${says.join(', ')}; the file held ${f?.present}, and holds ${after?.present})`);
+  const says = writtenBy(catalogWith(null), { present: f?.present, panels: false }, [{ type: 'draw-specs' }]).map((x) => x.id);
+  ok(!says.length && eq([...(f?.present ?? []), ...says].sort(), [...(after?.present ?? [])].sort()), `chosen: #6631 run-builds.ts says what the step built (${says.join(', ')}; the file held ${f?.present}, and holds ${after?.present})`);
 }
 const stood = { x: specs().badge?.x, y: specs().badge?.y };
 
@@ -258,13 +260,13 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
 {
   const v = (await agent('docs-select', { output: 'specs', choice: 'all' })).verdict;
   const f = await fileRead();
-  ok(eq(v?.settings?.specs, { choice: 'all', list: ['badge'] }) && eq([...(f?.specs ?? [])].sort(), ['divider', 'focus-ring', 'tag', 'title']), `all: the picks are remembered, and every other component in the file is due (${JSON.stringify(f?.specs)})`);
+  ok(eq(v?.settings?.specs, { choice: 'all', list: ['badge'] }) && eq([...(f?.specs ?? [])].sort(), ['divider']), `all: the picks are remembered, and every other component in the file is due (${JSON.stringify(f?.specs)})`);
   await drawDue();
   await build('link');
   const later = (await fileRead())?.specs;
-  ok(eq(later, ['link']), `all: a set built later is due too (${JSON.stringify(later)})`);
+  ok(eq([...(later ?? [])].sort(), ['focus-ring', 'link']), `all: a set built later is due too (${JSON.stringify(later)})`);
   await drawDue();
-  ok(names(specs()) === 'badge,divider,focus-ring,link,tag,title' && (await fileRead())?.specs === undefined, `all: every one is drawn (${names(specs())})`);
+  ok(names(specs()) === 'badge,divider,focus-ring,link' && (await fileRead())?.specs === undefined, `all: every one is drawn (${names(specs())})`);
 }
 
 /* -- 4. none again, and back -- */
@@ -287,7 +289,7 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   ok(eq(c?.settings?.specs, { choice: 'chosen', list: ['badge'] }) && (await fileRead())?.specs === undefined, `back to Chosen: the picks return, and the edited spec counts as Badge's (${JSON.stringify(c?.settings?.specs)})`);
   await agent('docs-select', { output: 'specs', choice: 'all' });
   await drawDue();
-  ok(['divider', 'link', 'tag'].every((id) => specs()[id]) && specs().badge === edited && wordsIn(edited, 'Ask before using this one') && onPages().includes(own),
+  ok(['divider', 'link'].every((id) => specs()[id]) && specs().badge === edited && wordsIn(edited, 'Ask before using this one') && onPages().includes(own),
     `back to All: the removed specs are drawn again, and the edited one is the same layer (${names(specs())})`);
 }
 
@@ -319,6 +321,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   ok(names(usagePanels()) === 'badge' && p?.x === stood.x && Number(p?.y) >= Number(stood.y) && onPages().every((n) => n === p as never || n.parent !== (p as any).parent || apart(n as never, p as never)), `#5412 the usage sheets drawn later take the spec's place under the set, on nothing (${p?.x},${p?.y} vs ${stood.x},${stood.y})`);
   ok(s.x === Number(p?.x) + Number(p?.width) + 80 && s.y === p?.y, `#5412 the spec moves beside them (${s.x} vs ${Number(p?.x) + Number(p?.width)} + 80)`);
   await build('avatar');
+  await build('tag');
   ok(names(usagePanels()) === 'badge' && !(await fileRead())?.unpaneled?.length, `usage: under Chosen, a set built later gets no panel and none is listed (${names(usagePanels())})`);
   await agent('docs-select', { output: 'usage-panels', choice: 'all' });
   const due = (await fileRead())?.unpaneled ?? [];
@@ -586,8 +589,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
 
 /* -- 7. All components, in a new file's first run -- */
 {
-  // The template and the sets it is made from are built by the same run, and All keeps them too. (mutation: the targets not
-  // picked again after `specTemplate` → `first run: nothing is left`)
+  // A specs sheet adds no set to the file. (mutation: `buildComponents` called from `drawSpecs` → `first run: nothing is left`)
   freshFile();
   await send({ type: 'file-setup' }, ['file-setup-result']);
   await build('badge');
@@ -595,22 +597,22 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   await agent('docs-select', { output: 'specs', choice: 'all' });
   ok(eq((await fileRead())?.specs, ['badge', 'divider']) && !setNamed('_Doc-block'), 'first run: Badge and Divider are listed, with no template in the file');
   await drawDue();
-  ok(names(specs()) === 'badge,divider,focus-ring,tag,title' && (await fileRead())?.specs === undefined, `first run: nothing is left to draw after it (${names(specs())})`);
+  ok(names(specs()) === 'badge,divider' && (await fileRead())?.specs === undefined, `first run: nothing is left to draw after it (${names(specs())})`);
   // One component taken out under All leaves every other chosen, those not in the file yet included. (mutation: `withPicked`
   // starting from an empty list under All → `All less one`)
   const less = (await agent('docs-select', { output: 'specs', remove: ['badge'] })).verdict?.settings?.specs;
   ok(less?.choice === 'chosen' && !less.list.includes('badge') && ['avatar', 'divider', 'focus-ring', 'link', 'tag'].every((id) => less.list.includes(id)), `All less one: every other component stays chosen (${less?.list?.length} of them)`);
   // A spec Figma refuses: the command's last answer says it wasn't drawn. (mutation: the update's own verdict posted last
   // whatever the specs did → `not drawn: …`)
-  (specs().tag as any).remove();
+  (specs().divider as any).remove();
   const seen = (await agent('update-file')).data?.updateFile, v = await on({ createFrame: () => { throw new Error('in createFrame: refused'); } }, async () => (await agent('update-file', { confirm: true, previewHash: seen?.previewHash })).verdict);
-  ok(eq(seen?.groups?.specs, ['tag']) && v?.ok === false && !specs().tag && /No specs sheet for tag: Figma refused the write/.test(String(v?.summary)), `not drawn: an agent's Update file ends on the spec it couldn't draw (${said(v)})`);
+  ok(eq(seen?.groups?.specs, ['divider']) && v?.ok === false && !specs().divider && /No specs sheet for divider: Figma refused the write/.test(String(v?.summary)), `not drawn: an agent's Update file ends on the spec it couldn't draw (${said(v)})`);
 }
 
 /* -- 7b. a spec draw Figma refuses partway (#5821) -- */
 {
   // Badge's spec is behind, and one frame after another is refused while it is drawn again: early, halfway and later. Every page then holds exactly the layers it held, the earlier spec included, and the run
-  // names the refusal. (mutations: `drawSpecPanel`'s catch removing nothing → every `refused:` check; the replaced spec removed
+  // names the refusal. (mutations: `drawSheet`'s catch removing nothing → every `refused:` check; the replaced spec removed
   // before the new one is tagged → `refused: as it is tagged`)
   freshFile();
   await send({ type: 'file-setup' }, ['file-setup-result']);
@@ -633,15 +635,20 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
     ok(/Figma refused the write \(.*in createFrame: refused/.test(String(r?.summary)) && ids() === before && specs().badge === was, `refused: at frame ${at}, every page is as it was (${said(r)}; ${onPages().filter((n) => !before.split(' ').includes(String(n.id))).map((n) => n.name).slice(0, 4).join(', ') || 'nothing left'})`);
   }
   {
-    // The tag is the draw's last write but one.
-    let tagged = 0, r: any;
-    g.figma = facade(shim, { createFrame: () => {
+    // The tag is written before the spec it replaces goes.
+    let tagged = 0;
+    const refuse = (key: string): void => { tagged = 0; g.figma = facade(shim, { createFrame: () => {
       const f = shim.createFrame(), set = f.setSharedPluginData.bind(f);
-      f.setSharedPluginData = (ns: string, k: string, v: string) => { if (k === 'specPanelPlan') { tagged++; throw new Error('in setSharedPluginData: refused'); } set(ns, k, v); };
+      f.setSharedPluginData = (ns: string, k: string, v: string) => { if (k === key) { tagged++; throw new Error('in setSharedPluginData: refused'); } set(ns, k, v); };
       return f;
-    } });
-    try { r = await drawDue(); } finally { g.figma = shim; }
+    } }); };
+    refuse('specPanel');
+    let r: any; try { r = await drawDue(); } finally { g.figma = shim; }
     ok(tagged === 1 && ids() === before && specs().badge === was, `refused: as it is tagged, every page is as it was (${said(r)}; ${names(specs())})`);
+    // And what it was drawn from last of all: the new one stands, and is still due.
+    refuse('specPanelPlan');
+    try { r = await drawDue(); } finally { g.figma = shim; }
+    ok(tagged === 1 && specs().badge !== was && names(specs()) === 'badge' && eq((await fileRead())?.specs, ['badge']) && String(r?.summary).includes('The new specs sheet for badge is drawn, but Figma refused the last step. Run Update file again'), `refused: at the last write, one sheet stands, still due, and the run says so (${said(r)}; ${names(specs())})`);
   }
   const { r, n } = await refusing(0);
   ok(n > FRAMES && (r?.ok || r?.completed) && specs().badge !== was && !onPages().includes(was) && (await fileRead())?.specs === undefined, `refused: the next run draws it, and nothing is due after (${said(r)}; ${n} frames)`);
@@ -697,19 +704,13 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   await update(OFF);
   ok(names(usagePanels()) === 'badge,divider,tag', `updates off: turned back on, the next update draws them (${names(usagePanels())})`);
 
-  // SET UP FILE AND `_Doc-block`. (mutations: `docBlockKept` reading the usage panels alone → `setup, specs kept`; Set up file
-  // skipping one that is there while nothing is kept → `setup, nothing kept`)
+  // SET UP FILE BUILDS NO `_Doc-block`, whatever Docs keeps (#4488). (mutation: `ensureDocBlock` called again → this)
   freshFile();
   await setup();
   for (const id of ['focus-ring', 'list-item', 'badge', 'divider', 'tag']) await build(id);
   await agent('docs-select', { output: 'specs', add: ['badge'] });
   await setup();
-  ok(setNamed('_Doc-block'), 'setup, specs kept: with a spec kept and no usage panel, Set up file builds _Doc-block');
-  await agent('docs-select', { output: 'specs', choice: 'none' });
-  const pad = (onPages().find((n) => n.name === '_Doc-block')!.children as Node[])[0].children![0] as any;
-  pad.layoutSizingHorizontal = 'FIXED';
-  await setup();
-  ok(pad.name === 'top-padding' && pad.layoutSizingHorizontal === 'FILL' && onPages().filter((n) => n.name === '_Doc-block').length === 1, `setup, nothing kept: Set up file still repairs the _Doc-block it finds (${pad.name}: ${pad.layoutSizingHorizontal})`);
+  ok(!setNamed('_Doc-block'), 'setup, specs kept: Set up file builds no _Doc-block');
 }
 
 /* -- 8. the cover, style guides, usage panels and specs in one Update, by a person and by an agent -- */
@@ -761,8 +762,10 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
     return v?.ok || v?.completed ? [] : [said(v)];
   };
   const SET_IDS = ['badge', 'divider', 'focus-ring', 'tag', 'title'];   // Title comes with List item, which nests it (#2456)
+  // A specs sheet is for a set, and is listed under its family's lead (#4488 PR 7): List item's under List, whose own set isn't here.
+  const SPEC_LEADS = ['badge', 'divider', 'focus-ring', 'list', 'tag', 'title'], SPEC_SETS = ['badge', 'divider', 'focus-ring', 'list-item', 'tag', 'title'];
   /** The parts only Docs' drawings use: the panels' and specs' blocks, and the parts their sheets are drawn from (#5826, #4488). */
-  const DOCS_PARTS = ['_Doc-block', '_Docs-header', '_Docs-section', '_Docs-text', '_Docs-specimen', '_Docs-row', '_Docs-stage', '_Docs-example'];
+  const DOCS_PARTS = ['_Docs-header', '_Docs-section', '_Docs-text', '_Docs-specimen', '_Docs-row', '_Docs-stage', '_Docs-example'];
   for (const [who, run] of [['person', person], ['agent', byAgent]] as const) for (const age of ['new', 'older'] as const) {
     const at = `together, ${who}, ${age} file`;
     freshFile();
@@ -785,12 +788,12 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
     const r0 = record();
     ok(r0.coverAdded === true && r0.panelsAdded === true && r0.usage?.choice === 'all' && r0.specs?.choice === 'all' && r0.styleGuide?.choice === 'all', `${at}: other saves: each choice is kept through the saves after it (${JSON.stringify({ ...r0, styleGuide: r0.styleGuide?.choice })})`);
     const all4 = await listed(), g = await groups();
-    ok(eq(all4.rows, { cover: 'missing', guides: GUIDES, panels: SET_IDS, specs: SET_IDS }) && eq({ cover: g.cover, guides: g.guides, panels: [...g.panels].sort(), specs: [...g.specs].sort() }, all4.rows),
+    ok(eq(all4.rows, { cover: 'missing', guides: GUIDES, panels: SET_IDS, specs: SPEC_LEADS }) && eq({ cover: g.cover, guides: g.guides, panels: [...g.panels].sort(), specs: [...g.specs].sort() }, all4.rows),
       `${at}: everything due: all four are listed, the panel's and an agent's lists the same (${JSON.stringify(all4.rows)})`);
     ok(eq(all4.steps, ['update', 'guides', 'specs', 'cover']), `${at}: steps: the run goes panels, style guides, specs, cover (${all4.steps.join(', ')})`);
     const bad = await run(), left = (await listed()).rows;
     ok(DOCS_PARTS.every((n) => onPages().filter((x) => /^COMPONENT/.test(String(x.type)) && x.name === n).length === 1), `${at}: everything due: the run builds each part it draws from, once (${DOCS_PARTS.filter((n) => !setNamed(n)).join(', ') || 'none missing'})`);
-    ok(!bad.length && covers().length === 1 && eq(Object.keys(guides()).sort(), [...GUIDES].sort()) && names(usagePanels()) === SET_IDS.join(',') && names(specs()) === SET_IDS.join(',') && eq(left, { cover: null, guides: [], panels: [], specs: [] }),
+    ok(!bad.length && covers().length === 1 && eq(Object.keys(guides()).sort(), [...GUIDES].sort()) && names(usagePanels()) === SET_IDS.join(',') && names(specs()) === SPEC_SETS.join(',') && eq(left, { cover: null, guides: [], panels: [], specs: [] }),
       `${at}: everything due: one run draws all four and leaves nothing listed (${JSON.stringify({ bad, left, covers: covers().length, guides: Object.keys(guides()), panels: names(usagePanels()), specs: names(specs()) })})`);
 
     // A designer's work on each, and a frame of their own.
@@ -808,7 +811,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
       // (Not Badge: an update of a set draws its edited usage panel again beside the edited one, as it did before #5804.)
       await update(['divider']);
       const rec = record();
-      ok(rec.coverAdded === true && rec.specs?.choice === 'chosen' && [...rec.specs.list].sort().join(',') === SET_IDS.join(',') && rec.panelsAdded === true, `${at}: settled: one update keeps the cover, the specs and the usage panels it had (${JSON.stringify(rec)})`);
+      ok(rec.coverAdded === true && rec.specs?.choice === 'chosen' && [...rec.specs.list].sort().join(',') === SPEC_LEADS.join(',') && rec.panelsAdded === true, `${at}: settled: one update keeps the cover, the specs and the usage panels it had (${JSON.stringify(rec)})`);
     }
     const before = onPages().length, idle = await run();
     ok(!idle.length && held() && onPages().length === before && covers().length === 1, `${at}: nothing due: a run draws nothing, and every edited drawing is the same layer (${JSON.stringify(idle)}; ${before} then ${onPages().length} layers)`);
@@ -817,7 +820,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
     for (const p of [spec, specs().tag] as any[]) p.setSharedPluginData('prism3', 'specPanelPlan', 'an-older-plan');
     const again = (await listed()).rows, bad2 = await run(), left2 = (await listed()).rows;
     ok(eq(again.panels, ['divider']) && eq(again.specs, ['badge', 'divider', 'tag']) && eq(again.guides, [GUIDES[1]]), `${at}: due again: what was deleted and what is behind are listed (${JSON.stringify(again)})`);
-    ok(!bad2.length && held() && specs().badge !== spec && String(spec.name).endsWith(' (edited)') && usagePanels().badge === panel && covers().length === 1 && covers()[0] === cover && names(specs()) === SET_IDS.join(',') && names(usagePanels()) === SET_IDS.join(',') && !left2.specs.length && !left2.panels.length && !left2.guides.length,
+    ok(!bad2.length && held() && specs().badge !== spec && String(spec.name).endsWith(' (edited)') && usagePanels().badge === panel && covers().length === 1 && covers()[0] === cover && names(specs()) === SPEC_SETS.join(',') && names(usagePanels()) === SET_IDS.join(',') && !left2.specs.length && !left2.panels.length && !left2.guides.length,
       `${at}: due again: one run draws them, and a designer's edited drawings are kept (${JSON.stringify({ bad2, left2, spec: spec.name, panel: panel.name })})`);
     // A cover deleted by hand is drawn again beside the rest's saved choices.
     (cover as any).remove();
@@ -1035,19 +1038,21 @@ for (const tags of ['with an id', 'from before'] as const) {
     // #4488 (Q4488.6 A): the edited usage is in the page's one Earlier docs, whole, and Clean up counts it whatever Docs keeps. It
     // goes only when asked for, once a version is saved, and the frame goes with the last one. EXPECTED typed here. (mutations:
     // `keepEarlier` not called → `earlier: kept`; `dropEarlier` not called → `earlier: removed`; every drawing taken, whatever `take` names → `earlier: held` and `earlier: since`)
-    const mine = kept.find((n) => tagIn(n, 'docPanel'))! as any, frames = (): any[] => onPages().filter((n) => n.name === 'Earlier docs');
+    const mine = kept.find((n) => tagIn(n, 'docPanel'))! as any, spec = kept.find((n) => tagIn(n, 'specPanel'))! as any, frames = (): any[] => onPages().filter((n) => n.name === 'Earlier docs');
     const ask = async (more: object = {}): Promise<any> => send({ type: 'panels-clean', of: 'earlier', confirm: false, ...more }, ['panels-clean-result']);
     const count = await ask();
-    ok(frames().length === 1 && mine.parent === frames()[0] && wordsIn(mine, 'Our own docPanel words') && eq(count?.sets, [{ set: mine.id, name: 'Badge usage (edited)', n: 1 }]), `earlier: kept: the edited usage is in one Earlier docs frame, its words in it, and Clean up counts it (${JSON.stringify(count?.sets)})`);
+    ok(frames().length === 1 && mine.parent === frames()[0] && wordsIn(mine, 'Our own docPanel words') && spec.parent === frames()[0] && eq(count?.sets, [{ set: mine.id, name: 'Badge usage (edited)', n: 1 }, { set: spec.id, name: 'Badge specs (edited)', n: 1 }]), `earlier: kept: the edited usage and specs are in one Earlier docs frame, the words in it, and Clean up counts it (${JSON.stringify(count?.sets)})`);
     // Asked for by name alone: one the list never held, set aside by a run since, is left whoever asks for the others.
     const held = await ask({ confirm: true, hold: [] });
-    ok(held?.removed === 0 && onPages().includes(mine) && held?.sets?.length === 1, `earlier: held: one that isn't asked for by name stays, and is still listed (${held?.removed})`);
+    ok(held?.removed === 0 && onPages().includes(mine) && onPages().includes(spec) && held?.sets?.length === 2, `earlier: held: one that isn't asked for by name stays, and is still listed (${held?.removed})`);
     const later = shim.createFrame() as any; later.name = 'Badge usage (edited) 2'; frames()[0].appendChild(later);
     later.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def: 'badge', set: set().id, state: 'kept', id: String(later.id) }));
     const first = await ask({ confirm: true, take: [later.id] });
-    ok(first?.removed === 1 && onPages().includes(mine) && !onPages().includes(later) && eq(first?.sets?.map((x: any) => x.set), [mine.id]), `earlier: since: of two, only the one ticked goes, and the other is listed (${JSON.stringify([first?.removed, first?.sets])})`);
-    const before = shim._versions.length, sheets = own('docPanel')[0], gone = await ask({ confirm: true, take: [mine.id] });
-    ok(gone?.removed === 1 && !onPages().includes(mine) && !frames().length && shim._versions.length === before + 1 && onPages().includes(sheets) && s.stay(), `earlier: removed: once ticked, it goes with its frame, after a version is saved; the sheets in use and the copies stay (${gone?.removed}, ${frames().length})`);
+    ok(first?.removed === 1 && onPages().includes(mine) && !onPages().includes(later) && eq(first?.sets?.map((x: any) => x.set), [mine.id, spec.id]), `earlier: since: of three, only the one ticked goes, and the others are listed (${JSON.stringify([first?.removed, first?.sets])})`);
+    const usage = await ask({ confirm: true, take: [mine.id] });
+    ok(usage?.removed === 1 && !onPages().includes(mine) && spec.parent === frames()[0], `earlier: specs: the edited specs stay when only the usage is ticked (${usage?.removed})`);
+    const before = shim._versions.length, sheets = own('docPanel')[0], gone = await ask({ confirm: true, take: [spec.id] });
+    ok(gone?.removed === 1 && !onPages().includes(spec) && !frames().length && shim._versions.length === before + 1 && onPages().includes(sheets) && s.stay(), `earlier: removed: once ticked, it goes with its frame, after a version is saved; the sheets in use and the copies stay (${gone?.removed}, ${frames().length})`);
     // An agent's Clean up never lists or takes one.
     const asked = parseCommand({ v: 1, id: 'a1', cmd: 'panels-clean', args: { of: 'earlier' }, issuedAt: new Date().toISOString() });
     ok(!asked.ok && /panels-clean takes args\.of/.test(JSON.stringify(asked)), `earlier: an agent is refused it (${JSON.stringify(asked).slice(0, 200)})`);

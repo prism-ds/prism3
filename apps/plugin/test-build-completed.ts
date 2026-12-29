@@ -91,6 +91,7 @@
  * the `manifest-export` case posting nothing → `manifest/export`; `noteManifest` reading no key off the host (`keyOf`
  * answering `null` for a live set) → `manifest/key published` (owner decision Q2 A).
  */
+import { answerSheets } from './sheet-answer';
 import { EXECUTOR_REACH } from './src/executor-reach';
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -234,6 +235,7 @@ const { ACTIONS: TABLE } = await import('./src/main');
 // `settled` awaits every one still pending.
 const pending = new Set<Promise<void>>();
 let writesSeen = 0;
+answerSheets(shim.ui);
 for (const k of ['applyTheme', 'buildComponents', 'updateComponents', 'drawSpecs'] as const) {
   const fn = TABLE[k] as (...a: unknown[]) => Promise<void>;
   (TABLE as Record<string, unknown>)[k] = (...a: unknown[]): Promise<void> => {
@@ -561,11 +563,6 @@ ok(made.built.includes('_Label'), `fixture: Set up file's template builder makes
 // And with the File Components page Set up file makes, where the sheets' shared parts go.
 componentsPage.name = '↳ File Components';
 (shim as unknown as { createComponent: unknown }).createComponent = templatesApi.createComponent;
-// And a `_Doc-block`, one Heading variant, for the specs drawn below: this host has no Tag, List.Item or Divider for the whole one.
-const block = shim.createComponentFromNode(shim.createFrame());
-block.name = 'Type=Heading, Size=sm';
-componentsPage.appendChild(block);
-shim.combineAsVariants([block], componentsPage).name = '_Doc-block';
 const withTemplates = await build('badge');
 ok(!!withTemplates && withTemplates.ok === true && String(withTemplates.headline).startsWith('✓')
   && !(withTemplates.lines as string[]).some((l) => l.startsWith('No canvas labels') || l.startsWith('No usage sheets')),
@@ -1186,16 +1183,18 @@ shim.currentPage = pageOfSet('badge')!;
 const drew = await askRun({ type: 'draw-specs' }, 'component-update-result');
 shim.currentPage = shownPage;
 const specDefs = (): string[] => { const walk = (n: any): any[] => [n, ...((n.children ?? []) as any[]).flatMap(walk)]; return [...new Set(pages.flatMap((p) => p.children.flatMap(walk)).map((n) => readSpecTag(n)?.def).filter((d): d is string => !!d))].sort(); };
-ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. drew 1 specs sheet/.test(String(drew.headline)),
-  `specs/due: Update file's step draws the one spec the file keeps, ${LEVER_DEF}, not Badge, whose page is open ("${drew?.headline}": ${String(drew?.summary ?? '').slice(0, 160)}; tagged ${JSON.stringify(specDefs())})`);
+ok(JSON.stringify(specDefs()) === JSON.stringify(['switch-control', LEVER_DEF]) && !!drew && /^. drew 2 specs sheets/.test(String(drew.headline)),
+  `specs/due: Update file's step draws the one component the file keeps specs for, ${LEVER_DEF}, a sheet for each of its two sets, not Badge, whose page is open ("${drew?.headline}": ${String(drew?.summary ?? '').slice(0, 160)}; tagged ${JSON.stringify(specDefs())})`);
 
 // 8a. #3404 Q90 A: section 8's run drew its one panel, but with a note, so it is not ok, and its headline says so with ⚠,
 //     not ✓; Q89 A: its cause's kind follows that mark, `warn`. Literal, the note as the fixture words it. Mutation: the
 //     ✓ put back for a run with a note → `causes/draw specs noted`.
 {
-  const note = "Parts of the specs sheet for switch-row were not written (color/border/secondary; _Doc-block has no Type=Heading, Size=lg variant; _Doc-block has no Type=Paragraph, Size=md variant; …)";
-  ok(drew?.ok === false && drew?.headline === '⚠ drew 1 specs sheet'
-    && JSON.stringify(drew?.causes) === JSON.stringify([{ kind: 'warn', subject: null, what: 'drew 1 specs sheet', reasons: [note] }]),
+  // (This host gives an instance no component properties, so each header's words are named as not written, and lays nothing out.)
+  const TABS = '_Docs-header has no Tab 1 name; _Docs-header has no Tab 2 name; _Docs-header has no Tab 3 name', NONE = '_Docs-header has no Path; _Docs-header has no Here; _Docs-header has no Brand';
+  const notes = (id: string, lacks: string): string[] => [`1 of the values or measurements on the specs sheet for ${id} could not be drawn`, `Parts of the specs sheet for ${id} were not written (${lacks}; …)`];
+  ok(drew?.ok === false && drew?.headline === '⚠ drew 2 specs sheets'
+    && JSON.stringify(drew?.causes) === JSON.stringify([{ kind: 'warn', subject: null, what: 'drew 2 specs sheets', reasons: [...notes('switch-row', TABS), ...notes('switch-control', NONE)] }]),
     `causes/draw specs noted: every panel drawn with a note reads ⚠, and its cause is a warning, the note its reason (${JSON.stringify({ ok: drew?.ok, headline: drew?.headline, causes: drew?.causes })})`);
 }
 
@@ -1208,7 +1207,7 @@ ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. d
 {
   const none = await askRun({ type: 'draw-specs' }, 'component-update-result');
   ok(none?.ok === false && none?.headline === '✗ no sets to spec'
-    && JSON.stringify(none?.causes) === JSON.stringify([{ kind: 'bad', subject: null, what: 'no sets to spec', reasons: ["No family's lead set is in this file."] }]),
+    && JSON.stringify(none?.causes) === JSON.stringify([{ kind: 'bad', subject: null, what: 'no sets to spec', reasons: ["No component set with specs is in this file."] }]),
     `causes/draw specs none: with nothing due, the verdict's cause is the run's own, the summary its reason (${JSON.stringify({ headline: none?.headline, causes: none?.causes })})`);
   keepSpecs(LEVER_DEF, 'badge');
   const realFrame = shim.createFrame;
@@ -1235,10 +1234,11 @@ ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. d
   host.insertChild = () => { throw new Error('in insertChild: refused'); };
   const some = (await runAction((sink) => ACTIONS.drawSpecs(undefined, 'file', sink as never))).posts.find((m) => m?.type === 'component-update-result');
   [host.appendChild, host.insertChild] = [app, ins];
-  const parts = (id: string): string => `Parts of the specs sheet for ${id} were not written (color/border/secondary; _Doc-block has no Type=Heading, Size=lg variant; _Doc-block has no Type=Paragraph, Size=md variant; …)`;
-  const someWant = [{ kind: 'warn', subject: null, what: 'drew 3 of 4 specs sheets',
-    reasons: [parts('focus-ring'), parts('switch-row'), 'No specs sheet for badge: Figma refused the write (Error: in appendChild: refused)', parts('divider')] }];
-  ok(some?.ok === false && some?.headline === '⚠ drew 3 of 4 specs sheets' && JSON.stringify(some?.causes) === JSON.stringify(someWant),
+  const TABS = '_Docs-header has no Tab 1 name; _Docs-header has no Tab 2 name; _Docs-header has no Tab 3 name', NONE = '_Docs-header has no Path; _Docs-header has no Here; _Docs-header has no Brand';
+  const parts = (id: string, lacks: string): string[] => [`1 of the values or measurements on the specs sheet for ${id} could not be drawn`, `Parts of the specs sheet for ${id} were not written (${lacks}; …)`];
+  const someWant = [{ kind: 'warn', subject: null, what: 'drew 4 of 5 specs sheets',
+    reasons: [...parts('focus-ring', TABS), ...parts('switch-row', TABS), ...parts('switch-control', NONE), 'No specs sheet for badge: Figma refused the write (Error: in appendChild: refused)', ...parts('divider', NONE)] }];
+  ok(some?.ok === false && some?.headline === '⚠ drew 4 of 5 specs sheets' && JSON.stringify(some?.causes) === JSON.stringify(someWant),
     `causes/draw specs some: a run that drew some panels is a warning, as its ⚠ headline, its items the reasons (${JSON.stringify({ headline: some?.headline, causes: some?.causes })})`);
   const find = root.findAllWithCriteria;
   root.findAllWithCriteria = () => { throw new Error('the file could not be read'); };

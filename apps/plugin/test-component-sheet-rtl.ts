@@ -285,10 +285,12 @@ console.log('\nfrom the selection, through main.ts\n');
   await import('./src/main');
   const run = async (at: Any, brand: BrandInput): Promise<{ v: Any; asked: Any; sheet: Any; said: string }> => {
     persistInput(fig.root, brand); posts.length = 0; sel = [at];
-    for (const n of [...page.children]) n.remove();
+    // A component of this file has its sheet under it, whichever page is open; any other's is drawn on the open page.
+    const all = (): Any[] => [page, ...h.pages.filter((p) => p !== page && p.name !== '↳ File Components')].flatMap((p) => p.children), sheets = (): Any[] => all().filter((n: Any) => / specs/.test(n.name));
+    for (const n of [...page.children, ...sheets()]) if (!n.removed) n.remove();
     fig.ui.onmessage({ type: 'draw-sheet' });
     for (let i = 0; i < 8000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x));
-    const sheet = page.children.find((n: Any) => / specs/.test(n.name));
+    const sheet = sheets()[0];
     return { v: posts.find((p) => p.type === 'component-update-result'), asked: posts.find((p) => p.type === 'sheet-facts'), sheet, said: sheet ? wordsIn(sheet).join('\n') : '' };
   };
   const own = await run(b.ltr, b.brand);

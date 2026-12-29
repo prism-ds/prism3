@@ -72,7 +72,7 @@ const TAG_STYLE_PARTS = reach('tagStyle');
 const DIALOG_TITLE_TYPE_KEYS = reach('dialogTitleSize');
 const BANNER_STYLE_FILL_KEYS = reach('bannerStyle');
 import { currentOf, positionOf, record, runVerdict, startRun, stopRun, RUN_COPY } from './src/state/build-queue';
-import { alsoAddsOf, badgeParts, queuedOf, templateAlsoOf, UPDATE_COPY } from './src/state/update-file';
+import { alsoAddsOf, badgeParts, queuedOf, UPDATE_COPY } from './src/state/update-file';
 
 let failed = 0;
 let executed = 0;
@@ -390,15 +390,12 @@ ok(bp.add === 3 && queuedOf(catalog, { present: has }, sampleQueue).length === 3
   && UPDATE_COPY.alsoAdds(also) === 'Also adds: Button, Spinner.' && alsoAddsOf(catalog, { present: has }, ['tag']).length === 0,
   `Q3306.5 A: the badge counts the 3 chosen sets, matching To add's rows; the Also line names the needed ones ("${UPDATE_COPY.alsoAdds(also)}"), and there is none when nothing is needed (badge ${bp.add})`);
 // Owner's calls on the review (A, B): ONE line for everything built alongside the picks, each once, in Components' order; a private
-// part (Accordion's indicator, needed by Accordion) is built but never named. #5412: a specs sheet's template is made from four sets,
-// and the Specs row names the ones the file lacks, with the Title List Item nests, less what the run lists as its own.
+// part (Accordion's indicator, needed by Accordion) is built but never named. A sheet of usage or specs needs no
+// other set (#4488).
 const dbQueue = ['button-group', 'tag', 'accordion'], allAlso = alsoAddsOf(catalog, { present: has }, dbQueue);
 ok(JSON.stringify(allAlso) === JSON.stringify(['Button', 'Divider', 'Spinner']) && UPDATE_COPY.alsoAdds(allAlso) === 'Also adds: Button, Divider, Spinner.'
   && neededOf(catalog, new Set(dbQueue), has).has('_accordion-indicator'),
   `Also adds (owner, A and B): one line, each needed set once, no private part ("${UPDATE_COPY.alsoAdds(allAlso)}")`);
-const SF = { present: has, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, forSpecs = templateAlsoOf(catalog, SF, []);
-ok(JSON.stringify(forSpecs) === JSON.stringify(['tag', 'badge', 'divider', 'list-item', 'title']) && JSON.stringify(templateAlsoOf(catalog, SF, ['tag', 'title'])) === JSON.stringify(['badge', 'divider', 'list-item'])
-  && !templateAlsoOf(catalog, { present: has }, []).length, `#5412 Also adds, for specs: the four sets and Title, less the run's own, and none once the file has _Doc-block (${forSpecs.join(', ')})`);
 
 // Q3306.6 A: an on family box takes out only the sets chosen in it; a set a chosen set elsewhere needs stays held.
 const icons = ['icon', 'provider-logo'];

@@ -311,7 +311,7 @@ Subcomponents
   ↳ Image Placeholder · ↳ Focus Ring · ↳ Field Label · ↳ Field Message · ↳ Spinner
 ───
 Sandbox
-  ↳ File Components     (holds _Section-header, _Headings, _Label, _inverse-backdrop, _Doc-block — plugin-only template assets)
+  ↳ File Components     (holds _Section-header, _Headings, _Label, _inverse-backdrop — plugin-only template assets)
 ```
 
 Rules, all enforced in the config + `test-file-setup.ts`:
@@ -404,6 +404,24 @@ components, by family lead (`src/output-choice.ts`, kept in the Docs record, `sr
 `docs-select` and every draw read it. A record from before the choice reads as Chosen with the specs the file holds, settled by
 the file's next in-place update or specs draw. A spec with no usage sheets under its set takes their place (#5412); a draw the choice leaves out is
 refused (#5416). `test-docs-choices.ts` holds it.
+
+**Specs sheets (#4365, #4488 PR 7, #6803).** One sheet for each set, 2200 wide, from the shared Docs parts, and one way to draw it:
+`specSheet` in `src/main.ts` reads the component (`src/component-facts.ts`, `src/component-records.ts`), the panel plans the sheet
+(`src/component-sheet-plan.ts`), and `src/component-sheet.ts` draws it. Update file, an agent's `draw-specs` and **Draw sheet for
+selection** all go through it.
+
+- **A set of this file with a definition** gets its sheet in the row under it, 80 right of the usage sheets (`src/spec-panel.ts`). The
+  row is one box: where something is in its way, the whole row goes under it, so a sheet is never refused for its place. One drawn from
+  the selection is kept up to date like any other.
+- **Any other component,** somebody's own or a library's, gets its sheet on the open page, clear of what is there. Nothing keeps it up to
+  date, counts it or offers to remove it.
+- **When** (`specKey`): none drawn, an earlier look, or another definition, brand or build of the set. It reads each variant's stamp and no
+  layer, so a hand edit to the set doesn't make its sheet due.
+- **Counting:** Docs and Update file count components, a family as one (`specsRow` in `src/docs-state.ts`).
+- **What was there before** goes only once the new sheet stands. One somebody changed goes whole into Earlier docs, a frame somebody wrote
+  in moves to the new sheet, and a copy somebody made is left alone.
+
+`test-spec-place.ts` holds these, and `test-component-sheet.ts` what a sheet says and how it is drawn.
 
 **What each Docs output is in the file (#4882).** `docs-state-request` is answered by `docs-state`: a row each for the style
 guides, usage, specs and the cover, saying what is drawn, to draw, out of date and why, and why its last draw failed

@@ -69,8 +69,6 @@ export type FileSets = { readonly present: readonly string[]; readonly setUp: bo
   /** #3110: one of the host's own reads after open (the ledger's, then the file's against the stored brand), not an
    *  answer to the panel's request. */
   readonly atOpen?: boolean;
-  /** #5412: the file has no `_Doc-block`, which a specs sheet is drawn from, and these are the sets it is built from that the file lacks. */
-  readonly docBlockLacks?: readonly string[];
   /** #5510: the file has no Arabic type yet, and the right-to-left sets of the brand it was measured against (`waitsForTheme`). */
   readonly noArabicType?: true;
   readonly rtlSets?: readonly string[];
@@ -102,13 +100,6 @@ export const queuedOf = (catalog: Catalog, f: Pick<FileSets, 'present'> | null, 
  *  adds (`adding`), each component Docs keeps a spec for, so a component built now gets its spec in the same run. */
 export const specRunOf = (f: Pick<FileSets, 'specs'> | null, kept: OutputChoice | null, leads: readonly string[], adding: readonly string[]): string[] =>
   [...new Set([...(f?.specs ?? []), ...(kept ? adding.filter((id) => leads.includes(id) && keeps(kept, id)) : [])])];
-/** #6631: every set a build of `_Doc-block` adds that the run doesn't list as its own (`queued`): the ones the template is made
- *  from that the file lacks, and the ones those nest. In Components' list order. A private part is built but never named. */
-export const templateAlsoOf = (catalog: Catalog, f: TemplateFile | null, queued: readonly string[]): string[] => {
-  const lacks = f?.docBlockLacks ?? [];
-  return inListOrder(catalog, new Set([...lacks, ...neededOf(catalog, lacks, f?.present ?? []).keys()])).filter((id) => !queued.includes(id) && !isPrivate(id));
-};
-type TemplateFile = Pick<FileSets, 'docBlockLacks'> & Partial<Pick<FileSets, 'present'>>;
 /** #3306 Q3306.5 A: To add's "Also adds" names: the sets the queued ones nest (`neededOf`, derived on read, never stored) that the
  *  file lacks. Each set once, as Components names it, in its list order. A private `_` part is still built but never named here
  *  (owner, B). The badge does not count these, and the `sets` step does not list them. */
@@ -809,7 +800,7 @@ export const UPDATE_COPY = {
     return `Couldn’t remove these ${what}: ${why}. Nothing was changed.`;
   },
   cleanUncounted: (what: string, why: string): string => `Couldn’t read the ${what} in this file: ${why.replace(/\.$/, '')}.`,
-  cleanWhat: { panels: 'usage sheets', specs: 'specs sheets', tables: 'style guides', earlier: 'earlier usage sheets', cover: 'cover' },
+  cleanWhat: { panels: 'usage sheets', specs: 'specs sheets', tables: 'style guides', earlier: 'earlier sheets', cover: 'cover' },
   /** #6010, DRAFT: nothing to remove, with what stays named under it. */
   cleanNothing: 'Nothing to remove.',
   /** #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up's

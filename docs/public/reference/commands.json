@@ -1426,7 +1426,7 @@
         "args": "{ def?: string }",
         "description": "Draw the specs of the components Docs › Specs keeps, beside the usage sheets or, with none, in their place. No `def` means every kept component whose set is in the file; a `def` draws that one. With Specs on None, or for a component the choice leaves out, it is refused and says how to add it: `docs-select`.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.draw-specs",
-        "writes": "Canvas frames only: a specs sheet beside each family's usage sheets, replacing its earlier unedited one and keeping an edited one aside as \"(edited)\". Never a component set, a variable or a style.",
+        "writes": "Canvas frames, and the parts they are drawn from: a specs sheet under each set of a component, right of its usage sheets, replacing its earlier unedited one and keeping an edited one in the page's \"Earlier docs\" frame. Never a component set, a variable or a style.",
         "refuses": [
           {
             "message": "draw-specs takes args.def: a component def id, or no def for every family in the file",
@@ -1440,7 +1440,7 @@
         "args": "Record<string, never>",
         "description": "The page scaffold + the two template assets. No payload.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.file-setup",
-        "writes": "The page structure (cover, dividers, section pages) and the helper components on ↳ File Components; _Doc-block only once badge, tag, list-item, divider and the theme are in the file. Idempotent. The cover is drawn only from a saved brand, and apply-theme does not draw it: run file-setup again after apply-theme.",
+        "writes": "The page structure (cover, dividers, section pages) and the helper components on ↳ File Components. Idempotent. The cover is drawn only from a saved brand, and apply-theme does not draw it: run file-setup again after apply-theme.",
         "refuses": [],
         "devOnly": false
       },

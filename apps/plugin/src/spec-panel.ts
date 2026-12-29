@@ -1,330 +1,55 @@
 /**
- * THE SPEC PANEL BESIDE EACH USAGE PANEL (#2830 phase 2; owner's answers 2026-10-24: Q2830.1 B, Q2830.2–.7 A; the color
- * table's layout, Q2830.8 A, and its value column, Q2830.9 A, built on the 2026-10-25 wireframe's recommendations,
- * pending the owner's answers) — the family's spec sheet, drawn on its page from `_Doc-block` instances: anatomy,
- * redlines per size labeled `variable · px`, colors per state per part, and nesting.
+ * A COMPONENT'S SPECS SHEET IN ITS OWN FILE (#4488 PR 7, #6803): which set it is for, where it stands, when it's due, and what becomes
+ * of the one before it. What it says is `component-sheet-plan.ts` and how it's drawn `component-sheet.ts`, the one drawing there is:
+ * Update file's Specs step, an agent and the selection all come here (`main.ts` `specSheet`).
  *
- * ONE SOURCE. The panel reads the engine's spec model (`component-specs.ts` `componentSpec`, phase 1), the same model
- * `out/components/specs.json` and each component's Markdown page render, and `test:roundtrip` reads back against the
- * built set. Nothing here decides a token a second time: every name on the panel is the model's, in its Figma spelling.
+ * ONE SHEET FOR EACH SET. It carries the tag the panel before it had (`spec-tag.ts`), so everything that finds, counts, moves or removes
+ * a component's specs asks the same layer it always did. A component Prism3 didn't build, and any component of a library, has no set of
+ * ours here: its sheet has no such tag, stands where it was drawn, and is nobody's but the person's who drew it.
  *
- * WHAT IT SHOWS, per set of the family (Q2830.2 A: one panel per family, a section per set):
- *   - Anatomy: each part the plans build, numbered as the usage panel numbers it (`anatomyMarks`, Q2830.4 A), with its
- *     layer path, its kind and the members that hold it. A part the usage panel does not number (the root, a
- *     structural frame) is listed without one. Then the code-only states, named.
- *   - Spacing and size: per size, the member at rest in the default appearance, without and with a leading visual
- *     where the set has one (the member choice carried from 2026-10-19, confirmed at QA), as a live specimen with
- *     redlines over it. A redline's label is the model's token in its Figma spelling and the px the specimen holds in
- *     the file (`space/200 · 16`); a value the build writes as a number is labeled derived or literal. The size's other
- *     values (icon sizes, a caret) and its text styles follow as rows.
- *   - Color: one table per value of every axis the colors move on but state (Q2830.5 A): rest in full, each other state
- *     only what changes from rest. One row per binding in four fixed columns (Q2830.8 A, `COLOR_COLUMNS`): state, part
- *     and role, the variable's name whole on one line, and its value, a swatch bound to the variable (so it follows the
- *     frame's mode) with the hex the file resolves for the panel when it is drawn (Q2830.9 A).
- *   - Nesting and properties: each nested instance, swap slot and placed instance, then the set's properties.
+ * WHERE (Q4488.3 A). In the row under its set, right of the usage sheets, or in their place where there are none (#5412). The row is one
+ * box: where something of ours or somebody's is in the way, the whole row goes under it. So a sheet is never refused for its place,
+ * whatever Prism3 put there in the same run, and nobody's work is covered or moved.
  *
- * PLACED FROM THE HOST, LABELED FROM THE PLAN (the furniture rule). The plan holds bindings, not coordinates, so a
- * redline is drawn where the laid-out specimen puts its part (`absoluteBoundingBox`) and labeled from the model. Its px
- * is read off the specimen in the file, so it is what the file shows in the frame's mode, not the engine's default brand.
+ * WHEN IT'S DUE (`specKey`): none drawn, drawn in an earlier look, or drawn from another definition, brand or build of the set. It is
+ * asked at each read of the file, so it reads each variant's stamp and no layer: a change by hand to the set isn't seen here.
  *
- * WHERE (Q2830.1 B): its own column, `SPEC_WIDTH` (880) wide, `SPEC_GAP` right of the family's live usage panel and
- * top-aligned with it. With no live usage panel, in that panel's place (#5412). Update reserves the
- * column for every lead set whether or not specs are drawn (`PANEL_REACH`), so every set moved once, on the first Update
- * after this, and drawing specs never needs the row spaced again. Never on top of anything: a node where the panel goes
- * keeps it from being drawn, and the run names the node. The set's own labels never block it.
- *
- * NO NAME WRAPS. The columns are sized from the widest string any set's panel writes, measured in the default brand's
- * body/sm (Inter 14): the longest variable, `color/inverse/interactive/destructive/overlay/pressed`, is 351px of the
- * variable column's 368. A brand's own body/sm can be wider, so the draw measures each string in the template's face as
- * it writes it, and names any wider than its column in the run's result (`test-doc-panel.ts` `specs/no wrap`).
- *
- * WHEN (#4876, superseding Q2830.3 A): on request, `draw-specs`, and in Update file's Specs step, for the components Docs ›
- * Specs keeps (`output-choice.ts`). Build and the in-place update never draw one, and never write into one: a
- * live panel is furniture of its set, so it moves with the set when Update spaces the row (`update-plan.ts`
- * `pageViews`, `update-apply.ts` `respaceLive`), and a usage panel redrawn further right pushes it right (`doc-panel.ts`).
- *
- * HAND EDITS ARE KEPT (#846's Q406.9 A rule, #2956's posture). A panel records what it holds when drawn (the usage
- * panel's print, `panelPrint`) and the plan it was drawn from. A run replaces an earlier panel of the set that still
- * holds what was written; one that does not was edited, so it is kept, renamed "(edited)", moved below everything in
- * the spec column (under the fresh panel, never into the usage panel's column), and named in the run's result. A kept
- * panel is never touched again, except to move it out of the way.
- *
- * NEVER THROWS FOR A MISSING TEMPLATE. A file without `_Doc-block` draws no panel and keeps any it has.
- *
- * HELD FOR THE OWNER: `SPEC_GAP`, the redline geometry, `REDLINE` (the spec magenta, Q from 2026-10-19), the color
- * table (Q2830.8, Q2830.9), and every sentence this file writes (DRAFT wording, Q2830.7).
+ * WHAT WAS THERE BEFORE. Prism3's own, untouched, goes once the new one stands. One somebody changed goes whole into Earlier docs
+ * (Q4488.6 A), the older look's included. A copy somebody made is theirs and stays (`ownSpec`).
  */
-import type { RedlineMark } from './component-sheet-model';
-import { fontLoader, tailFinder } from './host-lookups';
-import { componentSpec, partsBuiltHidden, specMaterialize, type ComponentSpec, type SpecValue, docSections, type ComponentDef, componentDefs, figmaTextStyleName, figmaVarName } from '@prism3/engine/components';
+import { currentDefId } from '@prism3/engine';
+import { componentSpec, type ComponentDef, componentDefs } from '@prism3/engine/components';
 import { fnv } from './style-guide';
-import { SHEET_CLEAR, sheetSpot } from './sheet-place';
-import { USAGE_WIDTH } from './usage-sheet';
-import { readTag } from './canvas-furniture';
-import { CAPTION, DOC_BLOCK_SET, SPECIMEN, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
-import {
-  PANEL_PAD, PANEL_WIDTH, SECTION_GAP, SPEC_WIDTH, anatomyMarks, findDocBlock, overlaps,
-  panelFamily, panelPrint, panelSpot, ownPanel, printMatches, readPanelTag, rerecordPrint, setIds, wholeDraw, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
-} from './doc-panel';
+import { SHEET_CLEAR, earlierBox, settleEarlier, sheetSpot } from './sheet-place';
+import { keepEarlier } from './earlier-docs';
+import { markAnchor } from './set-moved';
+import { USAGE_WIDTH, SPECS_TAB, usageTabs } from './usage-sheet';
+import { DOC_PANEL_NS, DOC_PANEL_PRINT, ownPanel, panelFamily, panelPrint, panelSpot, panelUnedited, readPanelTag, rerecordPrint, setIds, type PNode, type PanelApi, type PanelParent } from './doc-panel';
+import { SHEET_KEY, SPEC_PANEL_PRINT, looseSheets, sheetUntouched, writtenOn, type SheetPlace } from './component-sheet';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, nameCopies, nameLeft, removeOwn, surelyOwn, type SpecTag } from './spec-tag';
+import { STAMP_KEY } from './write-components';
+import type { Box } from './part-markers';
 
-/** What the panel held when it was drawn, and the plan it was drawn from. Shared, so another tool can read them. */
-export const SPEC_PANEL_PRINT = 'specPanelPrint';
+export { SPEC_PANEL_PRINT };
+/** The least of a sheet, to ask where a row starts. */
+const SHEET_FIRST_PLACE = [{ x: 0, y: 0, width: 880, height: 1 }] as const;
+/** What it was drawn from (`specKey`). Shared, so another tool can read it. */
 export const SPEC_PANEL_PLAN = 'specPanelPlan';
-/** On each section frame: the def and the block it draws, `<def>:<section>`. */
-export const SPEC_SECTION_KEY = 'specSection';
-/** THE TITLES (#2970 item 5, owner decision): the spec panel's title and each section's, in px, with their letter-spacing
- *  in percent. The tracking is the studio's: its 20px page titles take `ls-tightest` (−4%) and its 16px section titles
- *  `ls-tighter` (−3%), the default theme's values (`theme.ts` `LETTER_SPACINGS`). Written over the block's text style,
- *  whose face and weight (`title/…/strong`) stay. */
-export const TITLE_TYPE = { size: 18, tracking: -4 } as const;
-export const SECTION_TYPE = { size: 16, tracking: -3 } as const;
-/** Between an edited spec set aside and what is above it. */
-export const SPEC_GAP = 40;
-export { SPEC_WIDTH };
-/** The fixed spec magenta of every redline: not a brand color, so it reads apart from the component it measures. */
-export const REDLINE = { r: 216 / 255, g: 27 / 255, b: 96 / 255 } as const;
-/** A redline's label size, in px, and the room a label row takes. */
-export const REDLINE_TYPE = 10;
-const LABEL_ROW = 14;
-/** From the specimen to its first redline, and from a line to its label. */
-const LINE_GAP = 8;
-const TICK = 5;
-/** THE COLOR TABLE'S COLUMNS (Q2830.8 A), in px, and the gap between them: they fill the panel's 832 of content. Each is
- *  the widest string any set's panel puts in it, measured in Inter 14, plus a margin: state "Focus visible filled" 122,
- *  part and role "Chevron down glyph icon" 170, variable 351, value a swatch and "#000000 10%" 113. */
-export const COLOR_COLUMNS = { state: 128, part: 192, variable: 368, value: 120 } as const;
-export const COLOR_GAP = 8;
-const SWATCH = 12;
-const SWATCH_GAP = 6;
-const SIZE: DocBlockSize = 'sm';
-/** Up to this many members that bind no color of their own are named in the Color section; more are counted. */
-const BARE_NAMES = 5;
-/** Raise when the panel's layout moves without its plan moving, so every drawn panel reads as due again. 2: its own
- *  column beside the usage panel, and the color table in fixed columns (Q2830.1 B, Q2830.8 A). 3: every auto-layout frame
- *  and color cell hugs its height, so a value cell no longer clips to 1px and a row no longer keeps 100 (#4883). */
-const SPEC_FORMAT = 3;
-/** The border a box keeps where it draws none (#5637), and the line that says why it is there. */
-const TRANSPARENT_BORDER = 'color/border/transparent';
-const TRANSPARENT_BORDER_TEXT = `${TRANSPARENT_BORDER} wherever the box has no visible border. It holds the border's width, so the box keeps one size across its variants and states.`;
-
-/* ── the pure planner ──────────────────────────────────────────────────────────────────────────────────── */
-
-export type { RedlineMark };
-/** One color binding: the part's name, its role, and the variable in its Figma spelling. `dropped` marks a (part, role)
- *  bound at rest that this state leaves unbound (Q2994.1 A): its variable reads "none" and it draws no swatch. */
-export interface SpecBinding { part: string; role: string; variable: string; dropped?: true }
-export type SpecBlock =
-  | { type: 'Heading'; text: string }
-  | { type: 'Paragraph'; text: string }
-  | { type: 'Field'; label: string; text: string }
-  /** A specimen of the member at `where` (code axis → value), with its redlines. */
-  | { type: 'Redline'; where: Record<string, string>; caption: string; marks: RedlineMark[] }
-  /** A color table: each state's bindings, or `same` when nothing moves from rest. */
-  | { type: 'Colors'; title: string; rows: { state: string; bindings: SpecBinding[]; same?: boolean }[] };
-export interface SpecSection { id: 'anatomy' | 'spacing' | 'color' | 'nesting'; title: string; blocks: SpecBlock[] }
-export interface SpecDefPlan { def: string; name: string; members: number; axes: ComponentSpec['axes']; sections: SpecSection[] }
-export interface SpecPanelPlan { def: string; title: string; lede: string; defs: SpecDefPlan[]; hash: string }
-
-const sentence = (s: string): string => { const t = s.replace(/-/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
-/** A part path's leaf as a name: the usage panel's name for it when the def lists it, else the layer name in words. */
-const partNames = (def: ComponentDef): Map<string, string> => {
-  const a = docSections(def).sections.find((s) => s.id === 'anatomy');
-  return new Map(a && a.id === 'anatomy' ? a.parts.map((p) => [p.id, p.name]) : []);
-};
-const leafOf = (path: string): string => path.split('/').pop() ?? path;
-/** The path below the root, as the specimen holds it. */
-const below = (path: string): string[] => path.split('/').slice(1);
-const valueLabel = (v: SpecValue, what: string): { label: string; px?: number } =>
-  'token' in v ? { label: figmaVarName(v.token) } : !('px' in v) ? { label: `${what} · computed` } : { label: `${what} ${v.px} · ${v.source}`, px: v.px };
-
-/** The members a size's redlines show: every slot off, then the leading visual on where the set has one; every other
- *  key axis at its first value (the default member's). */
-const redlineCases = (spec: ComponentSpec): { size?: string; leading: boolean }[] => {
-  const sizes = spec.axes.find((a) => a.name === 'size')?.values ?? [undefined];
-  const hasLeading = spec.axes.some((a) => a.kind === 'slot' && a.name === 'leading');
-  return (sizes as (string | undefined)[]).flatMap((size) => [{ size, leading: false }, ...(hasLeading ? [{ size, leading: true }] : [])]);
-};
-
-/** The plan of one set's sections, from its spec model. */
-export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored): SpecDefPlan => {
-  const spec = componentSpec(authored, { def });
-  const names = partNames(authored);
-  const nameOf = (path: string): string => names.get(leafOf(path)) ?? sentence(leafOf(path).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase());
-  const a = docSections(authored).sections.find((s) => s.id === 'anatomy');
-  const numbers = new Map((a && a.id === 'anatomy' ? anatomyMarks(authored, a.parts.map((p) => p.id)) : []).map((m) => [m.part, m.n]));
-  const sections: SpecSection[] = [];
-
-  // ANATOMY (Q2830.4 A): the usage panel's numbers, as rows.
-  const anat: SpecBlock[] = [{ type: 'Paragraph', text: 'Numbers match the usage panel\'s Anatomy.' }];
-  const hidden = partsBuiltHidden(authored, def);
-  for (const p of spec.anatomy) {
-    const n = numbers.get(leafOf(p.part));
-    const inText = p.members === spec.members ? 'every member' : p.when ? Object.entries(p.when).map(([ax, vs]) => `${ax} ${vs.join(' or ')}`).join(', ') : `${p.members} of ${spec.members} members`;
-    const off = hidden.get(p.part);
-    anat.push({ type: 'Field', label: `${n ?? '·'}  ${nameOf(p.part)}`, text: `${below(p.part).join(' / ') || 'root'} · ${p.kind} · ${inText}${off ? `, hidden at ${off.axis} ${off.values.join(' or ')}` : ''}` });
-  }
-  if (spec.codeOnlyStates.length) anat.push({ type: 'Paragraph', text: `Code-only states, with no design-file member: ${spec.codeOnlyStates.join(', ')}.` });
-  sections.push({ id: 'anatomy', title: 'Anatomy', blocks: anat });
-
-  // SPACING AND SIZE: per size, without and with a leading visual.
-  const spacing: SpecBlock[] = [{ type: 'Paragraph', text: 'Each label reads variable · its px value in this file.' }];
-  const keyDefault = (ax: string): string | undefined => spec.axes.find((x) => x.name === ax)?.values[0];
-  for (const c of redlineCases(spec)) {
-    const want: Record<string, string> = {};
-    for (const ax of spec.redlineKey) {
-      const kind = spec.axes.find((x) => x.name === ax)?.kind;
-      want[ax] = ax === 'size' ? c.size! : kind === 'slot' ? String(ax === 'leading' && c.leading) : keyDefault(ax)!;
-    }
-    const row = spec.redlines.find((r) => Object.entries(want).every(([ax, v]) => r.where[ax] === v));
-    if (!row) continue;
-    const marks: RedlineMark[] = [];
-    const rest: SpecBlock[] = [];
-    for (const p of row.parts) {
-      const v = p.values;
-      const path = below(p.part);
-      // The root and any box a part pads are drawn; anything else a part holds is a row under the specimen.
-      const framed = !path.length || v.paddingLeft || v.paddingRight || v.paddingTop;
-      if (framed) {
-        for (const prop of ['paddingLeft', 'paddingRight', 'paddingTop', 'height', 'gap'] as const) if (v[prop]) marks.push({ path, prop, ...valueLabel(v[prop]!, prop) });
-        // A minimum says so, a bound one too: its variable's name alone would read as a set height (#1758).
-        if (v.minHeight) marks.push({ path, prop: 'minHeight', ...('token' in v.minHeight ? { label: `min height ${figmaVarName(v.minHeight.token)}` } : valueLabel(v.minHeight, 'min height')) });
-        if (v.minWidth) marks.push({ path, prop: 'minWidth', ...valueLabel(v.minWidth, 'min width') });
-        if (v.buildWidth) marks.push({ path, prop: 'buildWidth', ...valueLabel(v.buildWidth, 'build width') });
-      } else {
-        const vals = (['width', 'height', 'minHeight', 'gap', 'minWidth', 'buildWidth'] as const).filter((k) => v[k]).map((k) => `${k === 'minWidth' ? 'min width' : k === 'minHeight' ? 'min height' : k === 'buildWidth' ? 'build width' : k} ${'token' in v[k]! ? figmaVarName((v[k] as { token: string }).token) : valueLabel(v[k]!, '').label.trim()}`);
-        if (vals.length) rest.push({ type: 'Field', label: nameOf(p.part), text: vals.join(' · ') });
-      }
-    }
-    const tr = spec.type.find((r) => Object.entries(r.where).every(([ax, v]) => ax === 'size' ? v === c.size : v === keyDefault(ax)));
-    for (const t of tr?.parts ?? []) rest.push({ type: 'Field', label: nameOf(t.part), text: `text style ${figmaTextStyleName(t.textStyle)}` });
-    // The specimen: the default member at this size and slot case, at rest.
-    const where: Record<string, string> = {};
-    for (const ax of spec.axes) where[ax.name] = ax.name === 'size' ? c.size! : ax.kind === 'slot' ? String(ax.name === 'leading' && c.leading) : ax.name === 'state' ? (ax.values.includes('rest') ? 'rest' : ax.values[0]) : ax.values[0];
-    const caption = `${c.size ? sentence(c.size) : 'Every size'}${spec.axes.some((x) => x.name === 'leading') ? (c.leading ? ', with a leading visual' : ', no visuals') : ''}`;
-    spacing.push({ type: 'Redline', where, caption, marks }, ...(c.leading ? [] : rest));
-  }
-  sections.push({ id: 'spacing', title: 'Spacing and size', blocks: spacing });
-
-  // COLOR (Q2830.5 A): a table per value of the axes the colors move on but state.
-  const color: SpecBlock[] = [{ type: 'Paragraph', text: 'Each swatch is bound to the variable it names. Rest is shown in full; each other state shows what changes.' }];
-  const groupAxes = spec.colorKey.filter((ax) => ax !== 'state');
-  const groups = new Map<string, typeof spec.colors>();
-  for (const r of spec.colors) {
-    const k = groupAxes.map((ax) => `${ax} ${r.where[ax] ?? ''}`).join(', ');
-    groups.set(k, [...groups.get(k) ?? [], r]);
-  }
-  // THE TRANSPARENT BORDER (#5637, owner decision 2026-12-22) is listed because code draws it too: without it a box is a
-  // border's width smaller where it has no visible border. One line per box, under the intro, rather than a row in every
-  // state. The one row it does take is a state that loses a visible border, which would otherwise read "none".
-  const edges = [...new Set(spec.colors.flatMap((r) => r.parts.filter((p) => p.stroke && figmaVarName(p.stroke) === TRANSPARENT_BORDER).map((p) => nameOf(p.part))))];
-  color.push(...edges.map((part): SpecBlock => ({ type: 'Field', label: `${part} stroke`, text: TRANSPARENT_BORDER_TEXT })));
-  const bindingsOf = (r: (typeof spec.colors)[number]): SpecBinding[] => r.parts.flatMap((p) => (['fill', 'stroke', 'ink', 'icon'] as const)
-    .filter((role) => p[role] && figmaVarName(p[role]!) !== TRANSPARENT_BORDER).map((role): SpecBinding => ({ part: nameOf(p.part), role, variable: figmaVarName(p[role]!) }))
-    // A gradient names a variable per stop: a row each, so every name stays whole on its own line.
-    .concat((p.gradient ?? []).map((t, i): SpecBinding => ({ part: nameOf(p.part), role: `gradient stop ${i + 1}`, variable: figmaVarName(t) }))));
-  const bare: string[] = [];
-  for (const [k, rows] of groups) {
-    const rest = rows.find((r) => r.where.state === 'rest') ?? rows[0];
-    const restBindings = bindingsOf(rest);
-    const restKeys = new Set(restBindings.map((b) => JSON.stringify(b)));
-    const slot = (b: SpecBinding): string => `${b.part}\u0000${b.role}`;
-    const out = rows.map((r) => {
-      const all = bindingsOf(r);
-      const changed = r === rest ? all : all.filter((b) => !restKeys.has(JSON.stringify(b)));
-      // A (part, role) bound at rest and unbound here is a change too: a row reading "none" (Q2994.1 A).
-      const held = new Set(all.map(slot));
-      const clear = new Set(r.parts.filter((p) => p.stroke && figmaVarName(p.stroke) === TRANSPARENT_BORDER).map((p) => slot({ part: nameOf(p.part), role: 'stroke', variable: '' })));
-      const dropped = r === rest ? [] : restBindings.filter((b) => !held.has(slot(b)))
-        .map((b): SpecBinding => (clear.has(slot(b)) ? { part: b.part, role: b.role, variable: TRANSPARENT_BORDER } : { part: b.part, role: b.role, variable: 'none', dropped: true }));
-      const bindings = [...changed, ...dropped];
-      return { state: r.where.state ?? 'every state', bindings, ...(bindings.length ? {} : { same: true }) };
-    });
-    // NO TABLE FOR A MEMBER THAT BINDS NO COLOR (Q4883.1 B): its colors sit on nested instances, which have their own
-    // tables, so a table here would only say "Same as rest" with no rest to be the same as. It is named in one line below.
-    if (out.every((r) => !r.bindings.length)) { bare.push(k ? sentence(k) : 'Every member'); continue; }
-    color.push({ type: 'Colors', title: k ? sentence(k) : 'Every member', rows: out });
-  }
-  // The nested parts are named only where the set nests a component: a mark drawn in literal art nests none.
-  const nests = spec.nesting.some((n) => n.kind !== 'slot');
-  const theirs = nests ? '; their nested parts carry theirs, in their own tables' : '';
-  // A box with a transparent border does bind one, so there the line speaks of visible color.
-  const no = edges.length ? 'no visible color' : 'no color';
-  if (bare.length && bare.length === groups.size && !edges.length) color.splice(0, color.length, { type: 'Paragraph', text: `No member binds a color of its own${theirs}.` });
-  // A long list is counted, not named (owner, 2026-12-03): Provider logo's 75 names were a wall of text.
-  else if (bare.length > BARE_NAMES) color.splice(1, 0, { type: 'Paragraph', text: `${bare.length} members bind ${no} of their own${theirs}.` });
-  else if (bare.length) {
-    // Member names hold commas ("Path full, separator slash"), so a list of more than two is split by semicolons.
-    const list = bare.length === 1 ? bare[0] : `${bare.slice(0, -1).join(bare.length > 2 && bare.some((b) => b.includes(',')) ? '; ' : ', ')} and ${bare[bare.length - 1]}`;
-    color.splice(1, 0, { type: 'Paragraph', text: bare.length === 1
-      ? `${list} binds ${no} of its own${nests ? '; its nested parts carry theirs, in their own tables' : ''}.`
-      : `${list} bind ${no} of their own${theirs}.` });
-  }
-  if (spec.codeOnlyStates.length) color.push({ type: 'Paragraph', text: `No colors for ${spec.codeOnlyStates.join(', ')}: code-only, with no design-file member.` });
-  sections.push({ id: 'color', title: 'Color', blocks: color });
-
-  // NESTING AND PROPERTIES.
-  const nest: SpecBlock[] = [];
-  for (const n of spec.nesting) {
-    const text = n.kind === 'instance'
-      ? `nests ${n.component}${Object.keys(n.variant).length ? ` at ${Object.entries(n.variant).map(([ax, v]) => `${ax} ${v}`).join(', ')}` : ''}${n.follows.length ? `; follows ${n.follows.join(', ')}` : ''}${n.exposes.length ? `; exposes ${n.exposes.join(', ')}` : ''}`
-      : n.kind === 'swap' ? `swap slot, property ${n.property}${n.visibility ? `, shown by ${n.visibility}` : ''}`
-        : n.kind === 'fixed' ? `${n.components.join(', ')}, by member; not a swap`
-          : `slot${n.property ? `, property ${n.property}` : ''}`;
-    nest.push({ type: 'Field', label: nameOf(n.part), text });
-  }
-  if (spec.properties.length) nest.push({ type: 'Field', label: 'Properties', text: spec.properties.map((p) => `${p.name} (${p.type.toLowerCase().replace('_', ' ')}${p.default === undefined ? '' : `, default ${String(p.default)}`})`).join(', ') });
-  if (nest.length) sections.push({ id: 'nesting', title: 'Nesting and properties', blocks: nest });
-
-  return { def: authored.id, name: authored.name, members: spec.members, axes: spec.axes, sections };
-};
-
-/**
- * The spec panel for a family, from its lead: one `SpecDefPlan` per set of the family that builds one, the lead
- * first. `materialize` is the def as this file builds it (`materializeForBrand` with the file's brand), so the tokens
- * are the ones its sets bind; without one, the default brand's (`specMaterialize`), as the emitted model. Pure, so the whole content rule is checked with no host (`test-doc-panel.ts`).
- */
-export const planSpecPanel = (lead: ComponentDef, opts: { materialize?: (d: ComponentDef) => ComponentDef } = {}): SpecPanelPlan => {
-  const fam = panelFamily(lead.id);
-  const ids = fam ? [lead.id, ...fam.members.filter((m) => m !== lead.id)] : [lead.id];
-  const defs = ids.flatMap((id) => componentDefs.filter((d) => d.id === id && d.figmaProperties)).map((d) => planSpecDef(d, (opts.materialize ?? specMaterialize)(d)));
-  const body = {
-    def: lead.id,
-    title: `${lead.name} specs`,
-    lede: 'Each value is a variable unless it\'s marked derived (computed from others) or literal (a fixed number).',
-    defs,
-  };
-  const s = JSON.stringify(body);
-  return { ...body, hash: `${SPEC_FORMAT}:${fnv(s, false)}${fnv(s, true)}` };
-};
-
-/* ── the executor ──────────────────────────────────────────────────────────────────────────────────────── */
-
-export interface SpecApi extends PanelApi { createText(): PNode }
-
-/** What drawing did for one family. */
-export interface SpecOutcome {
-  def: string;
-  drawn: boolean;
-  /** The sets the drawn panel covers, by def id. */
-  sets: string[];
-  replaced: number;
-  kept: string[];
-  skipped: string[];
-  missing?: string[];
-  /** Redlines placed on the specimens. */
-  redlines?: number;
-  misses: string[];
-}
+/** Raise when the look or the words of every sheet change, so each drawn one reads as due again. 4: the sheet of the shared parts, in
+ *  place of the 880 panel (#4488). */
+const SPEC_FORMAT = 4;
+/** Where the look before put a spec: this far right of a usage frame. */
+const SPEC_GAP = 40;
 
 const writeTag = (n: PNode, t: SpecTag): void => n.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_KEY, JSON.stringify({ ...t, id: String(n.id ?? '') }));
 const allSpecPanels = (api: Pick<PanelApi, 'root'>): { node: PNode; tag: SpecTag }[] =>
   (api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: SPEC_PANEL_NS, keys: [SPEC_PANEL_KEY] } }) as readonly PNode[])
     .flatMap((node) => { const tag = readSpecTag(node); return tag && !node.removed ? [{ node, tag }] : []; });
-/** Where a drawn spec may stand: in its set's row, right of the usage sheets or where they were, or as the look before put it. */
+/** Where a spec from before a tag named its layer may stand: in its set's row, right of the usage sheets or where they were, or as the
+ *  look before put it. */
 const specSpots = (set: PNode): { x: number; y: number }[] => {
-  const u = liveUsagePanel(set), at = specSpot(set);
-  return u ? [at, { x: (u.x ?? 0) + (u.width ?? 0) + SPEC_GAP, y: u.y ?? 0 }] : [at, { x: at.x + USAGE_WIDTH + SHEET_CLEAR, y: at.y }, panelSpot(set)];
+  const u = liveUsagePanel(set), under = sheetSpot(set, SHEET_FIRST_PLACE, new Set()), beside = (by: number): { x: number; y: number } => ({ x: Number(u!.x) + Number(u!.width) + by, y: Number(u!.y) });
+  return u ? [beside(SHEET_CLEAR), beside(SPEC_GAP)] : [under, { x: under.x + USAGE_WIDTH + SHEET_CLEAR, y: under.y }, panelSpot(set)];
 };
 /** The live specs of `set` beside it that are surely Prism3's (`ownSpec`), wherever else in the file one has gone. */
 export const ownSpecsOf = (api: Pick<PanelApi, 'root'>, set: PNode): PNode[] => {
@@ -346,11 +71,11 @@ const earlierSpecPanels = (api: Pick<PanelApi, 'root'>, set: PNode, defId: strin
   return all.filter(({ node, tag }) => (tag.set === String(set.id ?? '') || (node.parent === set.parent && tag.def === defId && !present.has(tag.set)))
     && ownSpec(node, tag, !present.has(tag.set), all)).map((p) => p.node);
 };
-/** Whether a spec panel still holds what it was drawn with. One with no record reads as edited: the safe direction. */
-export const specPanelUnedited = async (n: PNode): Promise<boolean> => {
-  const print = n.getSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PRINT) ?? '';
-  return printMatches(n, print);
-};
+/** Whether a set's specs hold only what Prism3 drew: what Clean up may remove. A frame somebody wrote in is not. One with no record reads
+ *  as edited, the safe direction. */
+export const specPanelUnedited = async (n: PNode): Promise<boolean> => (await sheetUntouched(n)) && !(await writtenOn([n])).length;
+/** Whether one has a record to be held to. */
+export const specRecorded = (n: PNode): boolean => !!(n.getSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PRINT) || n.getSharedPluginData?.(SPEC_PANEL_NS, 'componentSheetPrint'));
 
 /** `set`'s live spec panels on its parent, recorded again in the current form where unedited (#4097, `rerecordPrint`): how
  *  many were written. Read off the set's parent, never a search of the file (`apply/no-walk`). */
@@ -366,508 +91,107 @@ export const rerecordSpecPanels = async (set: PNode): Promise<number> => {
 const liveUsagePanel = (set: PNode): PNode | undefined =>
   ((set.parent as PanelParent | null | undefined)?.children as readonly PNode[] | undefined ?? [])
     .find((c) => { const t = c.removed ? null : readPanelTag(c); return t?.state === 'live' && t.set === String(set.id ?? '') && ownPanel(c, t); });
-/** Where the spec goes (#4488, Q4488.3 A): in the row under its set, right of the usage sheets and level with them, or in their
- *  place with none (#5412, owner decision 2026-12-22, A). `size`: the spec's own, for a place clear of everything. */
-export const specSpot = (set: PNode, size = { width: SPEC_WIDTH, height: 1 }, skip: ReadonlySet<PNode> = new Set()): { x: number; y: number } => {
+const num = (v: unknown): number => Number(v ?? 0);
+const boxOf = (n: PNode): Box => ({ x: num(n.x), y: num(n.y), width: num(n.width), height: num(n.height) });
+
+/** A SET'S PLACE FOR ITS SHEET, with what the draw takes the place of (`gone`). The usage sheets move with it where the row has to. */
+const placeSpec = (set: PNode, sheet: PNode, gone: readonly PNode[]): { x: number; y: number } => {
+  const u = liveUsagePanel(set), left = u ? num(u.width) + SHEET_CLEAR : 0;
+  // The row as it stands: the usage sheets, and an earlier spec still in its place beside them. What somebody laid on it stays there.
+  const here = [...(u ? [u] : []), ...gone.filter((g) => g.parent === set.parent && Math.abs(num(g.x) - num(u?.x ?? set.x) - left) < 0.5 && (!u || Math.abs(num(g.y) - num(u.y)) < 0.5))].map(boxOf);
+  const row = [...(u ? [{ ...boxOf(u), x: 0, y: 0 }] : []), { ...boxOf(sheet), x: left, y: 0 }];
+  const at = sheetSpot(set, row, new Set([sheet, ...gone, ...(u ? [u] : [])]), here.length ? here : undefined);
+  if (u && (at.x !== u.x || at.y !== u.y)) { u.x = at.x; u.y = at.y; markAnchor(set, 'panel', u); }
+  return { x: at.x + left, y: at.y };
+};
+
+/** THE TAB. The usage sheets name the specs in their header only while there are some (Q4488.17 A), and that is no edit of them. One
+ *  somebody changed is left as it is. */
+const tabSpecs = async (api: Pick<PanelApi, 'root'>, set: PNode, on: boolean): Promise<void> => {
   const u = liveUsagePanel(set);
-  return u ? { x: (u.x ?? 0) + (u.width ?? 0) + SHEET_CLEAR, y: u.y ?? 0 } : sheetSpot(set, size, skip);
+  if (!u || !(await panelUnedited(api, u)) || !usageTabs(u, on)) return;
+  u.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(u));
+};
+/** After Clean up has removed specs: the sets on these pages with none left lose the tab. CAUGHT: a tab left on says a little too much. */
+export const untabSpecs = async (api: Pick<PanelApi, 'root'>, sets: readonly PNode[]): Promise<void> => {
+  for (const set of sets) try { if (!ownSpecsOf(api, set).length) await tabSpecs(api, set, false); } catch { /* as above */ }
 };
 
-const boxOf = (n: PNode): Box => ({ x: n.x ?? 0, y: n.y ?? 0, width: n.width ?? 0, height: n.height ?? 0 });
-export const rect = (n: PNode): Box => {
-  const r = n.absoluteBoundingBox;
-  if (r) return { x: r.x, y: r.y, width: r.width, height: r.height };
-  let x = 0, y = 0;
-  for (let q: PNode | undefined = n; q; q = q.parent as PNode | undefined) { x += q.x ?? 0; y += q.y ?? 0; }
-  return { x, y, width: n.width ?? 0, height: n.height ?? 0 };
+/** What a set's sheet is drawn from, in one line: the definition as this brand builds it, the brand's name, its right-to-left list, and
+ *  which build each variant of the set and of its right-to-left set came from. Its first part is the look. */
+export const specKey = (set: PNode, def: ComponentDef, of: { materialize: (d: ComponentDef) => ComponentDef; brand?: string; /** The brand's right-to-left list, where it has a script for one. */ rtl?: readonly string[] | null; turned?: PNode | null }): string => {
+  // `<engine>|<plan>|<revision>`: only the plan says the variant changed.
+  const built = (s: PNode | null | undefined): unknown => s && (s.children ?? []).map((m) => [m.name, (m.getSharedPluginData?.(SPEC_PANEL_NS, STAMP_KEY) ?? '').split('|')[1]]);
+  const s = JSON.stringify([componentSpec(def, { def: of.materialize(def) }), of.brand, of.rtl ?? null, String(set.name), built(set), built(of.turned)]);
+  return `${SPEC_FORMAT}:${fnv(s, false)}${fnv(s, true)}`;
 };
-const find = (n: PNode | undefined, name: string): PNode | undefined => {
-  for (const c of n?.children ?? []) { if (c.name === name) return c; const d = find(c, name); if (d) return d; }
-  return undefined;
-};
-const findText = (n: PNode | undefined, name: string): PNode | undefined =>
-  n?.type === 'TEXT' && n.name === name ? n : (n?.children ?? []).reduce<PNode | undefined>((f, c) => f ?? findText(c, name), undefined);
-export const locate = (root: PNode, path: readonly string[]): PNode | undefined => { let at: PNode | undefined = root; for (const s of path) at = find(at, s); return at; };
-const propKey = (n: PNode, name: string): string | undefined => Object.keys(n.componentProperties ?? {}).find((k) => k === name || k.startsWith(`${name}#`));
-const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : undefined);
-
-/** The hex `v` resolves to for `node`, in the node's mode (Q2830.9 A): `#RRGGBB`, and its alpha as a percent when below
- *  1 (`#FFFFFF 10%`). Undefined when the host cannot resolve it. */
-export const hexFor = (v: PanelVariable | undefined, node: PNode): string | undefined => {
-  let c: { r?: unknown; g?: unknown; b?: unknown; a?: unknown } | undefined;
-  try { c = (v as { resolveForConsumer?(n: unknown): { value?: unknown } } | undefined)?.resolveForConsumer?.(node)?.value as typeof c; } catch { return undefined; }
-  if (!c || typeof c.r !== 'number' || typeof c.g !== 'number' || typeof c.b !== 'number') return undefined;
-  const hex = `#${[c.r, c.g, c.b].map((x) => Math.round(Math.min(1, Math.max(0, x as number)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
-  const a = typeof c.a === 'number' ? Math.round(c.a * 100) : 100;
-  return a < 100 ? `${hex} ${a}%` : hex;
-};
-
-/** The member of `set` at `where` (code axis → value), read through each axis's Figma name. */
-const memberAt = (set: PNode, where: Record<string, string>, axes: ComponentSpec['axes']): PNode | undefined =>
-  (set.children ?? []).find((m) => {
-    const v = variantValues(m.name);
-    return axes.every((ax) => where[ax.name] === undefined || v[ax.figmaName] === undefined || v[ax.figmaName] === where[ax.name]);
-  });
-
-/**
- * Draw the spec panel for `def`'s family beside its usage panel, fresh: remove the set's earlier unedited spec panels,
- * keep aside the edited ones, and place a new one unless something sits there. Only the family's lead draws one; for
- * any other member this returns at once. Never throws for a missing template.
- *
- * A draw the host refuses leaves nothing (#5821, `wholeDraw`).
- */
-export const drawSpecPanel = (host: SpecApi, set: PNode, def: ComponentDef, opts: SpecDrawOptions = {}): Promise<SpecOutcome> =>
-  wholeDraw(host, (api, made) => drawSpec(api, set, def, opts, made));
-type SpecDrawOptions = { materialize?: (d: ComponentDef) => ComponentDef; sets?: (defId: string) => PNode | undefined };
-
-const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecDrawOptions, made: PNode[]): Promise<SpecOutcome> => {
-  const out: SpecOutcome = { def: def.id, drawn: false, sets: [], replaced: 0, kept: [], skipped: [], misses: [] };
-  const fam = panelFamily(def.id);
-  if (fam && fam.lead !== def.id) return out;
-  const parent = set.parent as PanelParent | null | undefined;
-  if (!parent || typeof parent.appendChild !== 'function') { out.skipped.push(`No specs sheet for ${def.id}: the set has no parent to place it on`); return out; }
-  const blocks = findDocBlock(api);
-  if (!blocks) { out.missing = [DOC_BLOCK_SET]; return out; }
-  const variant = (type: DocBlockType, size: DocBlockSize = SIZE): PNode | undefined => (blocks.children ?? []).find((m) => m.name === docBlockVariant(type, size));
-  const plan = planSpecPanel(def, { materialize: opts.materialize });
-  // The set each section documents: the lead's is `set`; a member's is found by its def id (its component name).
-  const setOf = (id: string): PNode | undefined => (id === def.id ? set : opts.sets?.(id)
-    ?? (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).find((n) => n.type === 'COMPONENT_SET' && !n.removed && n.name === id));
-
-  // THE EARLIER PANELS: read now, removed only once the fresh one lands, so a blocked or failed draw leaves the set's
-  // panel as it was.
-  const edited: PNode[] = [], unedited: PNode[] = [];
-  for (const p of earlierSpecPanels(api, set, def.id)) (await specPanelUnedited(p) ? unedited : edited).push(p);
-
-  const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
-  const byTail = tailFinder(vars);
-  const loadFont = fontLoader(api);
-  const paint = (tail: string, miss = true): unknown[] => {
-    const v = byTail(tail);
-    if (!v || !api.variables) { if (miss) out.misses.push(tail); return []; }
-    return [api.variables.setBoundVariableForPaint({ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 1, b: 1 } } as never, 'color', v as never)];
-  };
-  const magenta = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { ...REDLINE } }];
-  const frame = (name: string, dir: 'HORIZONTAL' | 'VERTICAL' | 'NONE', gap = 0): PNode => {
-    const f = api.createFrame();
-    f.name = name;
-    f.fills = [];
-    if (dir !== 'NONE') { f.layoutMode = dir; f.itemSpacing = gap; hugY(f); }
-    return f;
-  };
-  /** HUG ITS HEIGHT (#4883). An auto-layout frame the plugin creates keeps a fixed height unless told to hug, and a
-   *  `resize` fixes it again, so this comes after any resize: a row left fixed kept `createFrame`'s 100 under one line of
-   *  text, and the value cell, resized to 1 tall, clipped its swatch and hex to a row of dashes. */
-  const hugY = (n: PNode): void => { try { n.layoutSizingVertical = 'HUG'; } catch { /* outside auto layout */ } };
-  const fill = (n: PNode): void => { try { n.layoutSizingHorizontal = 'FILL'; } catch { /* outside auto layout */ } };
-  const write = async (n: PNode | undefined, text: string, what: string, type?: { size: number; tracking: number }): Promise<boolean> => {
-    if (!n) { out.misses.push(`${DOC_BLOCK_SET} has no ${what} layer`); return false; }
-    const f = n.fontName as { family?: unknown; style?: unknown } | undefined;
-    if (!f || typeof f.family !== 'string' || typeof f.style !== 'string') { out.misses.push(`${what}: mixed or unreadable font`); return false; }
-    try { await loadFont({ family: f.family, style: f.style }); } catch { out.misses.push(`${f.family} ${f.style} unavailable`); return false; }
-    n.characters = text;
-    if (type) { try { n.fontSize = type.size; n.letterSpacing = { value: type.tracking, unit: 'PERCENT' }; } catch { out.misses.push(`${what}: size not set`); } }
-    return true;
-  };
-  const block = (type: DocBlockType, size?: DocBlockSize): PNode | undefined => {
-    const i = variant(type, size)?.createInstance?.();
-    if (!i) out.misses.push(`${DOC_BLOCK_SET} has no ${docBlockVariant(type, size ?? SIZE)} variant`);
-    else made.push(i);
-    return i;
-  };
-  const setBool = (i: PNode, name: string, value: boolean): void => { const k = propKey(i, name); if (k) i.setProperties?.({ [k]: value }); };
-  // The redline labels' face: the Paragraph block's, so a client's restyle of the template reaches it.
-  const face = (() => {
-    const t = findText(variant('Paragraph'), 'text');
-    const f = t?.fontName as { family?: unknown; style?: unknown } | undefined;
-    return f && typeof f.family === 'string' && typeof f.style === 'string' ? { family: f.family, style: f.style } : undefined;
-  })();
-  let faceLoaded = false;
-  if (face) { try { await loadFont(face); faceLoaded = true; } catch { out.misses.push(`${face.family} ${face.style} unavailable`); } }
-
-  /** The hex cells, filled once the panel is on the page, where the swatch resolves in the panel's mode (Q2830.9 A). */
-  const hexes: { text: PNode | undefined; swatch: PNode; tail: string }[] = [];
-  // NO NAME WRAPS: each string a column holds, measured in the Paragraph block's face and size as the host lays it out,
-  // and any wider than its column named. Once per string; nothing measured without the template's face.
-  const body = findText(variant('Paragraph'), 'text');
-  const measured = new Map<string, number | undefined>();
-  const fits = async (text: string, width: number, col: string): Promise<void> => {
-    if (!faceLoaded || !face || !api.createText) return;
-    if (!measured.has(text)) {
-      let m: PNode | undefined;
-      try {
-        m = api.createText();
-        (m as { fontName?: unknown }).fontName = face;
-        // The cell's size and tracking, as its text style sets them, so a brand's wider body/sm is measured as drawn.
-        if (typeof body?.fontSize === 'number') m.fontSize = body.fontSize;
-        if (body?.letterSpacing && typeof body.letterSpacing === 'object') m.letterSpacing = body.letterSpacing;
-        (m as { textAutoResize?: unknown }).textAutoResize = 'WIDTH_AND_HEIGHT';
-        m.characters = text;
-        measured.set(text, num(m.width));
-      } catch { measured.set(text, undefined); }
-      m?.remove?.();
-    }
-    const w = measured.get(text);
-    if (w !== undefined && w > width) out.misses.push(`"${text}" is ${w}px, wider than its ${width}px ${col} column, so it wraps`);
-  };
-
-  const panel = frame(plan.title, 'VERTICAL', SECTION_GAP);
-  panel.paddingTop = PANEL_PAD; panel.paddingRight = PANEL_PAD; panel.paddingBottom = PANEL_PAD; panel.paddingLeft = PANEL_PAD;
-  panel.fills = paint('color/background/primary');
-  panel.strokes = paint('color/border/secondary');
-  panel.strokeWeight = 1;
-  panel.resize?.(SPEC_WIDTH, 1);
-  panel.layoutSizingHorizontal = 'FIXED';
-  panel.layoutSizingVertical = 'HUG';
-
-  const header = frame('header', 'VERTICAL', 8);
-  panel.appendChild?.(header); fill(header);
-  for (const [type, size, text] of [['Heading', 'lg', plan.title], ['Paragraph', 'md', plan.lede]] as const) {
-    const i = block(type, size);
-    if (!i) continue;
-    header.appendChild?.(i); fill(i);
-    await write(findText(i, 'text'), text, 'text', type === 'Heading' ? TITLE_TYPE : undefined);
-  }
-
-  /** The specimens to redline once the panel is laid out. */
-  const staged: { spec: PNode; stage?: PNode; marks: RedlineMark[] }[] = [];
-  const draw = async (into: PNode, b: SpecBlock, d: SpecDefPlan): Promise<void> => {
-    switch (b.type) {
-      case 'Heading': case 'Paragraph': {
-        const i = block(b.type, b.type === 'Heading' ? 'md' : SIZE);
-        if (!i) return;
-        into.appendChild?.(i); fill(i);
-        await write(findText(i, 'text'), b.text, 'text');
-        return;
-      }
-      case 'Field': {
-        const i = block('Field');
-        if (!i) return;
-        into.appendChild?.(i); fill(i);
-        await write(findText(find(i, 'row') ?? i, 'label'), b.label, 'label');
-        await write(findText(find(i, 'row') ?? i, 'text'), b.text, 'text');
-        return;
-      }
-      case 'Redline': {
-        const i = block('Specimen');
-        if (!i) return;
-        into.appendChild?.(i); fill(i);
-        const docSet = setOf(d.def);
-        const m = docSet ? memberAt(docSet, b.where, d.axes) : undefined;
-        const key = propKey(i, SPECIMEN);
-        if (key && m?.id) i.setProperties?.({ [key]: String(m.id) });
-        else out.misses.push(`No specimen for ${d.def} at ${Object.entries(b.where).map(([ax, v]) => `${ax}=${v}`).join(', ')}: ${key ? (docSet ? 'no such member' : 'no set in the file') : `${DOC_BLOCK_SET} has no ${SPECIMEN} property`}`);
-        await write(findText(i, 'caption'), b.caption, 'caption');
-        const spec = find(i, 'specimen');
-        if (spec && m) staged.push({ spec, stage: find(i, 'stage'), marks: b.marks });
-        return;
-      }
-      case 'Colors': {
-        // Q2830.8 A: one row per binding, in fixed columns. Every cell is a Paragraph block, so it takes the file's body/sm.
-        const table = frame(b.title, 'VERTICAL', 4);
-        into.appendChild?.(table); fill(table);
-        const t = block('Paragraph');
-        if (t) { table.appendChild?.(t); fill(t); await write(findText(t, 'text'), b.title, 'text'); }
-        const cell = async (row: PNode, col: keyof typeof COLOR_COLUMNS, text: string, width: number = COLOR_COLUMNS[col]): Promise<PNode | undefined> => {
-          const c = block('Paragraph');
-          if (!c) return undefined;
-          c.name = col;
-          row.appendChild?.(c);
-          try { c.layoutSizingHorizontal = 'FIXED'; } catch { /* kept */ }
-          c.resize?.(width, c.height ?? 1);
-          hugY(c);
-          await write(findText(c, 'text'), text, 'text');
-          if (text) await fits(text, width, col);
-          return c;
-        };
-        const header = frame('header', 'HORIZONTAL', COLOR_GAP);
-        table.appendChild?.(header); fill(header);
-        for (const [col, text] of [['state', 'State'], ['part', 'Part'], ['variable', 'Variable'], ['value', 'Value']] as const) await cell(header, col, text);
-        for (const r of b.rows) {
-          const lines = r.same ? [undefined] : r.bindings;
-          for (const [i, bind] of lines.entries()) {
-            const row = frame(bind ? `${r.state} ${bind.part} ${bind.role}` : r.state, 'HORIZONTAL', COLOR_GAP);
-            table.appendChild?.(row); fill(row);
-            // The state names its first row only; the rows under it are its other changes.
-            await cell(row, 'state', i === 0 ? sentence(r.state) : '');
-            if (!bind) { await cell(row, 'part', 'Same as rest', COLOR_COLUMNS.part + COLOR_GAP + COLOR_COLUMNS.variable + COLOR_GAP + COLOR_COLUMNS.value); continue; }
-            await cell(row, 'part', `${bind.part} ${bind.role}`);
-            await cell(row, 'variable', bind.variable);
-            // A dropped binding has no variable, so nothing to swatch: its value cell stays empty.
-            if (bind.dropped) { await cell(row, 'value', ''); continue; }
-            const value = frame('value', 'HORIZONTAL', SWATCH_GAP);
-            (value as PNode & { counterAxisAlignItems?: unknown }).counterAxisAlignItems = 'CENTER';
-            row.appendChild?.(value);
-            try { value.layoutSizingHorizontal = 'FIXED'; } catch { /* kept */ }
-            value.resize?.(COLOR_COLUMNS.value, 1);
-            hugY(value);
-            const sw = frame('swatch', 'NONE');
-            sw.resize?.(SWATCH, SWATCH);
-            sw.fills = paint(bind.variable);
-            sw.strokes = paint('color/border/secondary', false);
-            sw.strokeWeight = 1;
-            value.appendChild?.(sw);
-            const q = block('Paragraph');
-            if (q) { q.name = 'hex'; value.appendChild?.(q); try { q.layoutGrow = 1; } catch { /* kept */ } hugY(q); hexes.push({ text: findText(q, 'text'), swatch: sw, tail: bind.variable }); }
-          }
-        }
-        return;
-      }
-    }
-  };
-
-  for (const d of plan.defs) {
-    if (plan.defs.length > 1) {
-      const h = block('Heading', 'md');
-      if (h) { panel.appendChild?.(h); fill(h); await write(findText(h, 'text'), d.name, 'text', TITLE_TYPE); }
-    }
-    for (const s of d.sections) {
-      const div = block('Divider');
-      if (div) { panel.appendChild?.(div); fill(div); }
-      const sec = frame(s.title, 'VERTICAL', 8);
-      sec.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_SECTION_KEY, `${d.def}:${s.id}`);
-      panel.appendChild?.(sec); fill(sec);
-      const h = block('Heading', SIZE);
-      if (h) { sec.appendChild?.(h); fill(h); await write(findText(h, 'text'), s.title, 'text', SECTION_TYPE); }
-      for (const b of s.blocks) await draw(sec, b, d);
-    }
-    out.sets.push(d.def);
-  }
-
-  parent.appendChild(panel);
-  const at = specSpot(set, { width: panel.width ?? 0, height: panel.height ?? 0 }, new Set([panel, ...unedited, ...edited]));
-  panel.x = at.x;
-  panel.y = at.y;
-  // The hex cells, now the swatches resolve in the panel's mode. A variable the file lacks is named once, by `paint`.
-  for (const h of hexes) {
-    const v = byTail(h.tail);
-    const hex = hexFor(v, h.swatch);
-    await write(h.text, hex ?? '', 'hex');
-    if (hex) await fits(hex, COLOR_COLUMNS.value - SWATCH - SWATCH_GAP, 'value');
-    else if (v) out.misses.push(`no value for ${h.tail}`);
-  }
-  out.redlines = await drawRedlines(api, panel, staged, magenta, faceLoaded ? face : undefined, out);
-
-  // NOTHING UNDER IT: every node on the parent but the panels this draw replaces or moves and the set's own labels.
-  const kids = parent.children as readonly PNode[];
-  const kept = kids.filter((c) => readSpecTag(c)?.state === 'kept' && readSpecTag(c)?.def === def.id);
-  const movers = new Set<PNode>([panel, ...unedited, ...edited.filter((e) => e.parent === parent), ...kept]);
-  const hits = kids.filter((c) => !movers.has(c) && !c.removed && readTag(c as never)?.set !== String(set.id ?? '\u0000') && overlaps(boxOf(panel), boxOf(c)));
-  if (hits.length) {
-    panel.remove?.();
-    delete out.redlines;
-    out.sets = [];
-    out.skipped.push(`No specs sheet for ${def.id}: "${hits[0].name ?? 'a layer'}" sits where the sheet goes. Move it, then draw specs again`);
-    return out;
-  }
-
-  // Tagged before the panels it replaces go, so a write refused here leaves the set the spec it had (#5821).
-  writeTag(panel, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'live' });
-  panel.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PLAN, plan.hash);
-  panel.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PRINT, await panelPrint(panel));
-  for (const p of unedited) { removeOwn(p, SPEC_PANEL_KEY); out.replaced++; }
-  made.length = 0;   // finished: nothing after this takes it back
-  out.drawn = true;
-
-  const belowAll = (n: PNode): void => {
-    const x = panel.x ?? 0;
-    const col = (parent.children as readonly PNode[]).filter((c) => c !== n && !c.removed && (c.x ?? 0) < x + (n.width ?? 0) && x < (c.x ?? 0) + (c.width ?? 0));
-    n.x = x;
-    n.y = Math.max(...col.map((c) => (c.y ?? 0) + (c.height ?? 0))) + SPEC_GAP;
-  };
-  for (const e of edited) {
-    nameCopies(e, SPEC_PANEL_KEY);
-    if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? plan.title} (edited)`;
-    writeTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept' });
-    if (e.parent === parent) belowAll(e);
-    out.kept.push(String(e.name));
-  }
-  // #5977: as the usage panel's draw does.
-  nameCopies(panel, SPEC_PANEL_KEY);
-  nameLeft(parent, def.id, setIds(api), SPEC_PANEL_KEY);
-  for (const k of kept) if (overlaps(boxOf(panel), boxOf(k))) belowAll(k);
-  out.misses = [...new Set(out.misses)];
-  return out;
-};
-
-/**
- * THE REDLINES, once the panel has its layout: for each mark, a dimension line over the part the host laid out, with
- * its label, in one frame per mark over the panel (`redline <n>`). Padding and gap are measured below the specimen,
- * height to its right, padding top to its left, a width above it; a line that would touch another on the same side
- * moves one row out, and the stage's padding grows to hold every row. The px is read off the part in the specimen.
- * Returns how many were drawn.
- */
-export const drawRedlines = async (
-  api: Pick<SpecApi, 'createText' | 'createFrame'>, panel: PNode, staged: { spec: PNode; stage?: PNode; marks: RedlineMark[] }[], magenta: unknown[],
-  face: { family: string; style: string } | undefined, out: { misses: string[] },
-): Promise<number> => {
-  type Side = 'top' | 'bottom' | 'left' | 'right';
-  type Laid = { mark: RedlineMark; part: PNode; side: Side; text: string; tier: number; lo: number; hi: number };
-  const vertical = (n: PNode): boolean => (n as unknown as { layoutMode?: unknown }).layoutMode === 'VERTICAL';
-  // A gap is measured along its part's own direction: across the top for a row, down the left for a column.
-  const sideOf = (p: RedlineMark['prop'], n: PNode): Side => (p === 'gap' ? (vertical(n) ? 'left' : 'top') : p === 'paddingTop' ? 'left' : p === 'height' || p === 'minHeight' ? 'right' : p === 'minWidth' || p === 'buildWidth' ? 'top' : 'bottom');
-  const pxOf = (m: RedlineMark, n: PNode): number | undefined => {
-    if (m.px !== undefined) return m.px;
-    const r = n as unknown as Record<string, unknown>;
-    return num(m.prop === 'gap' ? r.itemSpacing : m.prop === 'height' ? rect(n).height : r[m.prop]);
-  };
-  const shown = (n: PNode): PNode[] => (n.children ?? []).filter((c) => c.visible !== false && c.layoutPositioning !== 'ABSOLUTE');
-  /** The span a mark measures, along its side's axis, from the boxes as laid out. */
-  const span = (m: RedlineMark, n: PNode, px: number): [number, number] | undefined => {
-    const B = rect(n);
-    switch (m.prop) {
-      case 'paddingLeft': return [B.x, B.x + px];
-      case 'paddingRight': return [B.x + B.width - px, B.x + B.width];
-      case 'paddingTop': return [B.y, B.y + px];
-      case 'height': return [B.y, B.y + B.height];
-      case 'minHeight': return [B.y, B.y + px];
-      case 'minWidth': case 'buildWidth': return [B.x, B.x + px];
-      case 'gap': { const k = shown(n); if (k.length < 2) return undefined; const a = rect(k[0]); return vertical(n) ? [a.y + a.height, a.y + a.height + px] : [a.x + a.width, a.x + a.width + px]; }
-    }
-  };
-  const all: { spec: PNode; stage?: PNode; laid: Laid[] }[] = [];
-  for (const s of staged) {
-    const laid: Laid[] = [];
-    for (const mark of s.marks) {
-      const part = locate(s.spec, mark.path);
-      if (!part) { out.misses.push(`redline ${mark.prop}: no ${mark.path.join('/') || 'root'} in the specimen`); continue; }
-      const px = pxOf(mark, part);
-      if (px === undefined || px <= 0) continue;
-      const sp = span(mark, part, px);
-      if (!sp) continue;
-      const text = mark.px !== undefined ? mark.label : `${mark.label} · ${px}`;
-      laid.push({ mark, part, side: sideOf(mark.prop, part), text, tier: 0, lo: sp[0], hi: sp[1] });
-    }
-    all.push({ spec: s.spec, stage: s.stage, laid });
-  }
-  const every = all.flatMap((a) => a.laid);
-  if (!every.length) return 0;
-  // A label needs a loaded face: without the template's, Figma refuses the text, so the redlines are left out and named.
-  if (!face) { out.misses.push('redlines: the template\'s text face could not be loaded'); return 0; }
-  // Labels are measured once written, so a tier knows how wide each one is.
-  const labels = new Map<Laid, PNode>();
-  for (const l of every) {
-    const t = api.createText();
-    (t as { fontName?: unknown }).fontName = face;
-    try { t.fontSize = REDLINE_TYPE; } catch { /* the default size */ }
-    t.characters = l.text;
-    t.fills = magenta;
-    t.name = 'label';
-    labels.set(l, t);
-  }
-  const widthOf = (l: Laid): number => labels.get(l)?.width ?? l.text.length * 6;
-  for (const { spec, stage, laid } of all) {
-    const rows: Record<Side, [number, number][][]> = { top: [], bottom: [], left: [], right: [] };
-    const tier = (side: Side, lo: number, hi: number): number => {
-      for (let t = 0; ; t++) {
-        const row = (rows[side][t] ??= []);
-        if (!row.some(([a, b]) => lo < b + 4 && a < hi + 4)) { row.push([lo, hi]); return t; }
-      }
-    };
-    for (const l of laid) {
-      const mid = (l.lo + l.hi) / 2, w = widthOf(l);
-      // Along a top or bottom row a label takes its width centered on the line; down a side it takes one label row.
-      l.tier = l.side === 'top' || l.side === 'bottom' ? tier(l.side, Math.min(l.lo, mid - w / 2), Math.max(l.hi, mid + w / 2)) : tier(l.side, l.lo, l.hi);
-    }
-    if (!stage) continue;
-    const deepest = (side: Side) => Math.max(-1, ...laid.filter((l) => l.side === side).map((l) => l.tier));
-    const sideW = (side: Side) => Math.max(0, ...laid.filter((l) => l.side === side).map((l) => widthOf(l)));
-    const need: Record<Side, number> = {
-      top: deepest('top') < 0 ? 0 : LINE_GAP + (deepest('top') + 1) * (LABEL_ROW + TICK),
-      bottom: deepest('bottom') < 0 ? 0 : LINE_GAP + (deepest('bottom') + 1) * (LABEL_ROW + TICK),
-      left: deepest('left') < 0 ? 0 : LINE_GAP + (deepest('left') + 1) * (TICK + 4 + sideW('left')),
-      right: deepest('right') < 0 ? 0 : LINE_GAP + (deepest('right') + 1) * (TICK + 4 + sideW('right')),
-    };
-    for (const [k, side] of [['paddingTop', 'top'], ['paddingBottom', 'bottom'], ['paddingLeft', 'left'], ['paddingRight', 'right']] as const) {
-      if (need[side] > Number(stage[k] ?? 0)) { try { stage[k] = Math.ceil(need[side]); } catch { out.misses.push(`the specimen's ${side} gutter could not grow`); } }
-    }
-    void spec;
-  }
-  // THE PLACES, from the boxes as now laid out, each relative to the panel.
-  const at = rect(panel);
-  let drawn = 0;
-  for (const { spec, laid } of all) {
-    const P = rect(spec);
-    for (const l of laid) {
-      const sp = span(l.mark, l.part, l.mark.px ?? pxOf(l.mark, l.part) ?? 0)!;
-      const label = labels.get(l)!;
-      const lw = widthOf(l), lh = label.height ?? LABEL_ROW;
-      const lines: Box[] = [];
-      let tx: number, ty: number;
-      if (l.side === 'top' || l.side === 'bottom') {
-        const y = l.side === 'bottom' ? P.y + P.height + LINE_GAP + l.tier * (LABEL_ROW + TICK) : P.y - LINE_GAP - l.tier * (LABEL_ROW + TICK);
-        lines.push({ x: sp[0], y, width: Math.max(1, sp[1] - sp[0]), height: 1 }, { x: sp[0], y: y - TICK / 2, width: 1, height: TICK }, { x: sp[1] - 1, y: y - TICK / 2, width: 1, height: TICK });
-        tx = (sp[0] + sp[1]) / 2 - lw / 2;
-        ty = l.side === 'bottom' ? y + TICK / 2 + 1 : y - TICK / 2 - lh - 1;
-      } else {
-        // Each tier one label's width further out, so two lines on one side never sit on each other.
-        const step = l.tier * (TICK + 4 + Math.max(0, ...laid.filter((o) => o.side === l.side).map((o) => widthOf(o))));
-        const x = l.side === 'left' ? P.x - LINE_GAP - step : P.x + P.width + LINE_GAP + step;
-        lines.push({ x, y: sp[0], width: 1, height: Math.max(1, sp[1] - sp[0]) }, { x: x - TICK / 2, y: sp[0], width: TICK, height: 1 }, { x: x - TICK / 2, y: sp[1] - 1, width: TICK, height: 1 });
-        tx = l.side === 'left' ? x - TICK - lw : x + TICK;
-        ty = (sp[0] + sp[1]) / 2 - lh / 2;
-      }
-      const boxes = [{ x: tx, y: ty, width: lw, height: lh }, ...lines];
-      const u = { x: Math.min(...boxes.map((b) => b.x)), y: Math.min(...boxes.map((b) => b.y)) };
-      const w = Math.max(...boxes.map((b) => b.x + b.width)) - u.x, h = Math.max(...boxes.map((b) => b.y + b.height)) - u.y;
-      const group = api.createFrame();
-      group.name = `redline ${l.mark.prop}`;
-      group.fills = [];
-      group.clipsContent = false;
-      panel.appendChild?.(group);
-      group.layoutPositioning = 'ABSOLUTE';
-      group.x = u.x - at.x;
-      group.y = u.y - at.y;
-      group.resize?.(w, h);
-      for (const b of lines) {
-        const f = api.createFrame();
-        f.name = 'line';
-        f.fills = magenta;
-        group.appendChild?.(f);
-        f.x = b.x - u.x;
-        f.y = b.y - u.y;
-        f.resize?.(Math.max(1, b.width), Math.max(1, b.height));
-      }
-      group.appendChild?.(label);
-      label.x = tx - u.x;
-      label.y = ty - u.y;
-      drawn++;
-    }
-  }
-  return drawn;
-};
-
-/** The run's clauses for a spec panel: each skip, each panel kept aside, and what could not be written. DRAFT wording. */
-export const specItems = (o: SpecOutcome | undefined): string[] => {
-  if (!o) return [];
-  const parts = [...o.skipped];
-  for (const k of o.kept) parts.push(`The specs sheet for ${o.def} was edited by hand, so it is kept as "${k}" below the new one`);
-  if (o.drawn && o.misses.length) parts.push(`Parts of the specs sheet for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
-  return parts;
-};
-
-/** Whether a live spec panel was drawn from an older plan than `plan`: the run's out-of-date line. */
-export const specPanelStale = (n: PNode, plan: SpecPanelPlan): boolean => specPanelBehind(n, plan) !== null;
-/** #4882: and why: `look`, drawn in another format (`SPEC_FORMAT`, the hash's first part); `component`, what it says changed. */
-export const specPanelBehind = (n: PNode, plan: SpecPanelPlan): 'look' | 'component' | null => {
+/** #4882: why a set's live spec is behind `key`, or null: `look`, drawn in an earlier look; `component`, what it says changed. */
+export const specPanelBehind = (n: PNode, key: string): 'look' | 'component' | null => {
   const was = n.getSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PLAN) ?? '';
-  return was === plan.hash ? null : was.split(':')[0] === plan.hash.split(':')[0] ? 'component' : 'look';
+  return was === key ? null : was.split(':')[0] === key.split(':')[0] ? 'component' : 'look';
 };
 
-/** The family leads whose sets are in the file, each with its set: what `draw-specs` with no def draws. */
+/** A sheet somebody edited, set aside. `moved`: it isn't beside its set any more, so it stays where it is and not in Earlier docs. */
+export interface KeptSpec { name: string; moved: boolean }
+/** What `drawSheet` does differently for a set of this file, and what comes after it. Read before anything is made. */
+export const homeOf = (api: Pick<PanelApi, 'root' | 'createFrame' | 'createText' | 'loadFontAsync'>, set: PNode, defId: string): { sheet: SheetPlace; finish: (sheet: PNode, key: string) => Promise<void>; kept: KeptSpec[] } => {
+  const parent = set.parent as PanelParent, kept: KeptSpec[] = [], tag = (n: PNode, state: SpecTag['state']): void => writeTag(n, { v: 1, def: defId, set: String(set.id), state });
+  const lead = panelFamily(defId)?.lead ?? defId;
+  const old = earlierSpecPanels(api, set, defId);
+  // Drawn from the selection before a sheet had its set's tag (#6803).
+  // Asked of the whole file, as `ownSpec` is: with two that can't be told apart, either may be somebody's copy.
+  const loose = looseSheets(api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: SPEC_PANEL_NS, keys: [SHEET_KEY] } }), { id: String(set.id) }).filter((n) => n.parent === parent && !readSpecTag(n));
+  const aside = async (e: PNode): Promise<void> => {
+    nameCopies(e, SPEC_PANEL_KEY);
+    if (!String(e.name).endsWith(' (edited)')) e.name = `${e.name} (edited)`;
+    tag(e, 'kept');
+    kept.push({ name: String(e.name), moved: e.parent !== parent });
+  };
+  return {
+    kept,
+    sheet: {
+      earlier: [...old, ...loose], aside,
+      place: (n, gone) => placeSpec(set, n, gone),
+      // Tagged before the ones it replaces go, so a write refused here leaves the set the spec it had (#5821).
+      claim: (n) => tag(n, 'live'),
+      tabs: usageTabNames(set),
+    },
+    finish: async (n, key) => {
+      const stood = earlierBox(parent);
+      // Into Earlier docs: what was just set aside, and the copies the look before left beside the set. One on another page stays there.
+      for (const k of (parent.children as readonly PNode[]).filter((c) => { const t = c.removed ? null : readSpecTag(c); return t?.state === 'kept' && (t.set === String(set.id) || t.def === lead && defId === lead); })) await keepEarlier(api as never, parent as never, k);
+      settleEarlier(parent, stood);
+      nameCopies(n, SPEC_PANEL_KEY);
+      nameLeft(parent, defId, setIds(api), SPEC_PANEL_KEY);
+      await tabSpecs(api, set, true);
+      // Last: until it is written the sheet reads as due, so the next update finishes what is left.
+      n.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PLAN, key);
+    },
+  };
+};
+/** The tabs of a set's sheets, the specs' last; none where it is alone. */
+const usageTabNames = (set: PNode): string[] => { const u = liveUsagePanel(set); return u ? [...(u.children ?? []).map((c) => String(c.name)), SPECS_TAB] : []; };
+
+/** THE SETS TO DRAW: every set of a family, by the component, the lead first. `onlyDef`'s family, or all in the file. */
 export const specTargets = (api: Pick<PanelApi, 'root'>, onlyDef?: string): { targets: { def: ComponentDef; set: PNode }[]; skipped: string[] } => {
   const sets = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).filter((n) => n.type === 'COMPONENT_SET' && !n.removed);
   const targets: { def: ComponentDef; set: PNode }[] = [], skipped: string[] = [];
-  for (const d of componentDefs) {
-    if (!d.figmaProperties || panelFamily(d.id)?.lead !== d.id) continue;
-    if (onlyDef !== undefined && panelFamily(onlyDef)?.lead !== d.id && onlyDef !== d.id) continue;
-    const hit = sets.filter((s) => s.name === d.id);
+  const lead = onlyDef === undefined ? undefined : specLead(onlyDef);
+  for (const d of componentDefs.filter((x) => specLead(x.id) === x.id && (lead === undefined || lead === x.id)).flatMap((x) => specFamily(x.id))) {
+    const hit = sets.filter((s) => currentDefId(String(s.name)) === d.id);
     if (hit.length === 1) targets.push({ def: d, set: hit[0] });
-    // Two sets of one name: which one the panel documents is not this command's call, as for Update.
+    // Two sets of one name: which one the sheet documents is not this command's call, as for Update.
     else if (hit.length > 1) skipped.push(`No specs sheet for ${d.id}: the file has ${hit.length} sets named ${d.id}`);
-    else if (onlyDef !== undefined) skipped.push(`No specs sheet for ${d.id}: its set is not in the file`);
+    else if (d.id === onlyDef) skipped.push(`No specs sheet for ${d.id}: its set is not in the file`);
   }
   return { targets, skipped };
+};
+/** The component Docs lists a set's specs under: its family's lead. */
+export const specLead = (id: string): string => panelFamily(id)?.lead ?? id;
+/** The definitions of a family that build a set, the lead first. Empty for one that isn't listed. */
+export const specFamily = (lead: string): ComponentDef[] => {
+  const fam = panelFamily(lead);
+  return fam ? [lead, ...fam.members.filter((m) => m !== lead)].flatMap((id) => componentDefs.filter((d) => d.id === id && d.figmaProperties && !d.figmaProperties.emitAsComponents)) : [];
 };
 
 /**
