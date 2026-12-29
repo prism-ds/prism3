@@ -37304,6 +37304,40 @@ for (const [host, w, theme] of [['figma', 1280, 'light'], ['figma', 760, 'dark']
     ok(false, `${where}: the review's three stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #6781 (owner, Q-PG.3 A): a brand added again says which colors in the file it changed, in one line. A brand added for
+// the first time has no such line. Its colors are changed by hand between the two adds. The line is typed here. MUTATION:
+// the line not drawn in `addedScreen` (`start-area.ts`) → `#6781 … again`, by name.
+for (const w of [380, 1280]) {
+  const where = `#6781 web light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 900, query: '?p3-test-hooks' });
+  let step = 'the first add';
+  const brief = '---\nid: quay\nname: Quay\nprimary: { l: 0.55, c: 0.12, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\nbrandColors:\n  - { name: accent, oklch: { l: 0.6, c: 0.1, h: 100 } }\n---\n';
+  const add = async () => {
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="brand-menu-add"]'), WAIT);
+    await hooks.need(page, '[data-p3="review-page"]', WAIT);
+    if (await page.locator('[data-p3="start-add-another"]').count()) await hooks.click(page.locator('[data-p3="start-add-another"]'), WAIT);
+    await openPaste(hooks, page);
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), brief);
+    await hooks.click(page.locator('[data-p3="start-import"]'), WAIT);
+    await hooks.need(page, '[data-p3="start-added"]', WAIT);
+    return page.evaluate(() => ({ added: document.querySelector('[data-p3="start-added"]')?.textContent ?? null,
+      changed: [...document.querySelectorAll('[data-p3="start-recolored"]')].map((n) => [n.textContent, n.getAttribute('role'), n.scrollWidth - n.clientWidth]) }));
+  };
+  try {
+    const first = await add();
+    ok(!!first.added && first.changed.length === 0, `${where} first: a brand added for the first time has no line about changed colors (${JSON.stringify(first)})`);
+    step = 'a change by hand';
+    await page.evaluate(() => { const b = JSON.parse(localStorage.getItem('prism3:brandInput')).input; window.__prism3TestEdit('brandColors', b.brandColors.map((c) => (c.name === 'quay-primary' || c.name === 'quay-accent' ? { ...c, oklch: { ...c.oklch, h: c.oklch.h + 40 } } : c))); });
+    step = 'the second add';
+    const again = await add();
+    ok(JSON.stringify(again.changed) === JSON.stringify([['These colors in the file changed to match Quay: quay-primary, quay-accent.', 'status', 0]]),
+      `${where} again: one line names the colors that changed, whole in its width (${JSON.stringify(again.changed)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5484-start
 
 if (runs('5484-options')) {

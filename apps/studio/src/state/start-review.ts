@@ -66,6 +66,8 @@ export const START_COPY = {
   // #5345 step 3, the add mode's ending. Every string here is new wording: DRAFT (#5345), asked about on the issue.
   addUse: 'Add to this file',
   addedLine: (name: string, modes: readonly string[]): string => `Added ${name} to this file as ${plural(modes.length, 'mode', 'modes')}: ${modes.join(', ')}.`,
+  // #6781 (owner, Q-PG.3 A): under the line above, only when the add changed a color the file held. DRAFT.
+  recoloredLine: (name: string, colors: readonly string[]): string => `${colors.length === 1 ? 'This color' : 'These colors'} in the file changed to match ${name}: ${colors.join(', ')}.`,
   droppedTitle: "A brand's modes can't hold these, so the file kept its own:",
   droppedRow: (field: string, kept: string): string => `${field} · ${kept}`,
   addAnother: 'Add another brand',
