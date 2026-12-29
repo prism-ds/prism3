@@ -84,7 +84,7 @@ const comesTo = (x: Layer, f: Side, s: Size): number => (s.pin === 'FIXED' ? s.b
 const isSize = (x: Layer, f: Side, s: Size): boolean => Math.abs(comesTo(x, f, s) - Number(x[f])) <= 0.5;
 /** What is in a slot, each layer by all it holds but its id and its place, and its size as `sizeOf` says it, so one that follows the instance's reads the same. */
 const NOT_SAID = new Set(['id', 'x', 'y', 'width', 'height', 'componentPropertyReferences']);
-const sizesIn = (c: Layer): unknown[] => [...(/^(GROUP|BOOLEAN_OPERATION)$/.test(String(c.type)) ? [] : (['width', 'height'] as const).map((f) => { if (flows(c, f)) return ''; const s = sizeOf(c, f); return [s.pin, Math.round(s.by * 100) / 100]; })), ((c.children ?? []) as Layer[]).map(sizesIn)];
+const sizesIn = (c: Layer): unknown[] => [...(/^(GROUP|BOOLEAN_OPERATION)$/.test(String(c.type)) ? [] : (['width', 'height'] as const).map((f) => { if (flows(c, f)) return ''; const s = sizeOf(c, f); return [s.pin, Math.round(s.by * 1000) / 1000]; })), ((c.children ?? []) as Layer[]).map(sizesIn)];
 const inSlot = (x: Layer): string => canon(((x.children ?? []) as Layer[]).map((c) => [faceOf(c, new Set(), false, (_n, k) => !NOT_SAID.has(k)), sizesIn(c)]));
 /** Whether a text a property fills has one look throughout, its component's own: then only its words differ, which are the property's. */
 const plainRun = (x: Layer, twin: Layer | undefined): boolean => {
