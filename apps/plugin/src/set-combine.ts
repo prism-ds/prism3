@@ -16,13 +16,14 @@
  *
  * WHAT CAN'T GO WITH IT KEEPS IT WHERE IT IS (#6846). One holding something Prism3 can't write is never swapped, and one Figma
  * wouldn't give a value back to is put back on its old variant, with everything on it. The old set stays in the file, so
- * neither has lost anything, and the run goes on. Only a value that can't be put back there either is a loss, and is named as one.
+ * neither has lost anything, and the run goes on. A BUTTON AND ITS COPIES GO TOGETHER OR STAY TOGETHER: the one in a card's
+ * component, and the one each placed card shows, so a copy never sits on one set while what it shows is on the other. Only a value that can't be put back there either is a loss, and is named as one.
  *
  * NOTHING IS REMOVED. The old set stays, for files that use the library.
  */
 import { instancesInFile } from './live-instances';
 import { failureDetail } from './host-detail';
-import { holdOn, putBack, type Carry } from './carry-overrides';
+import { copiedFrom, holdOn, putBack, type Carry, type Find } from './carry-overrides';
 
 type Prop = { type?: string; value?: unknown };
 export type PlacedNode = {
@@ -40,10 +41,14 @@ const differs = (a: number, b: number): boolean => Math.abs(a - b) > 0.5;
 
 const bare = (k: string): string => k.replace(/#[^#]*$/, '');
 const placedOf = (m: OldMember): Promise<PlacedNode[]> => instancesInFile(m);
-const nested = (i: PlacedNode): boolean => {
-  for (let q = i.parent as PlacedNode | null | undefined; q; q = q.parent as PlacedNode | null | undefined) if (q.type === 'INSTANCE') return true;
-  return false;
+/** How many instances deep `i` sits: what it is a copy of is always less deep, and goes first. */
+const depth = (i: PlacedNode): number => {
+  let k = 0;
+  for (let q = i.parent as PlacedNode | null | undefined; q; q = q.parent as PlacedNode | null | undefined) if (q.type === 'INSTANCE') k++;
+  return Math.max(k, copiedFrom(i.id).length);
 };
+/** The one a button and all its copies come from. */
+const family = (i: PlacedNode): string => copiedFrom(i.id).pop() ?? String(i.id);
 type Was = Carry & { i: PlacedNode; from: OldMember; props: Record<string, Prop>; w: number; h: number; resized: boolean };
 /** Put back on `i` what `w` says was set on it, and name what still differs. */
 const restore = async (i: PlacedNode, w: Was, moved?: ReadonlyMap<string, string>): Promise<string[]> => {
@@ -61,16 +66,23 @@ const restore = async (i: PlacedNode, w: Was, moved?: ReadonlyMap<string, string
   return [...[...Object.keys(off()), ...gone()].map(bare), ...(sized() ? [] : ['size']), ...lost];
 };
 
-/** What is set on every instance of each `from`, by id. One with a value Prism3 can't write says so in `stuck`, and so does the one
- *  it is a copy of: a copy inside a placed component (`I<placed>;<its id>`) follows that one, so the two stay together. */
+/** What is set on every instance of each `from`, by id, what each is a copy of first. One with a value Prism3 can't write says so in
+ *  `stuck`, and so do all it goes together with (`family`). */
 export const setOnPlaced = async (froms: readonly OldMember[], breathe?: () => Promise<void>): Promise<Map<string, Was>> => {
-  const was = new Map<string, Was>();
-  for (const from of froms) {
-    for (const i of await placedOf(from)) was.set(String(i.id), { ...await holdOn(i as never, from), i, from, props: JSON.parse(JSON.stringify(i.componentProperties ?? {})), w: Number(i.width), h: Number(i.height),
+  const all: { i: PlacedNode; from: OldMember }[] = [], was = new Map<string, Was>();
+  for (const from of froms) all.push(...(await placedOf(from)).map((i) => ({ i, from })));
+  all.sort((a, b) => depth(a.i) - depth(b.i));
+  const here = new Map(all.map(({ i }) => [String(i.id), i] as const));
+  const host = (globalThis as { figma?: { getNodeByIdAsync?: Find } }).figma;
+  const find: Find = async (id) => here.get(id) ?? await host?.getNodeByIdAsync?.(id) ?? null;
+  for (const [k, { i, from }] of all.entries()) {
+    was.set(String(i.id), { ...await holdOn(i as never, from, find), i, from, props: JSON.parse(JSON.stringify(i.componentProperties ?? {})), w: Number(i.width), h: Number(i.height),
       resized: differs(Number(i.width), Number(from.width)) || differs(Number(i.height), Number(from.height)) });
-    await breathe?.();
+    if (k % 20 === 19) await breathe?.();
   }
-  for (const [at, w] of was) if (w.stuck.length) for (const [id, o] of was) if (at.endsWith(`;${id}`)) o.stuck.push(...w.stuck);
+  const stuck = new Map<string, string[]>();
+  for (const w of was.values()) if (w.stuck.length) stuck.set(family(w.i), [...new Set([...stuck.get(family(w.i)) ?? [], ...w.stuck])]);
+  for (const w of was.values()) w.stuck = stuck.get(family(w.i)) ?? [];
   return was;
 };
 
@@ -80,34 +92,42 @@ export const setOnPlaced = async (froms: readonly OldMember[], breathe?: () => P
 export type Stayed = { i: PlacedNode; fields: string[]; refused: boolean };
 export const moveInstances = async (pairs: readonly { from: OldMember; to: OldMember }[], breathe?: () => Promise<void>): Promise<{ moved: number; stayed: Stayed[]; misses: string[] }> => {
   const misses: string[] = [], stayed: Stayed[] = [];
-  const ids = new Map(pairs.map(({ from, to }) => [String(from.id), String(to.id)] as const));
-  const was = await setOnPlaced(pairs.map((p) => p.from), breathe);
-  const kept = new Set<string>();
-  for (const [id, w] of was) if (w.stuck.length) { kept.add(id); stayed.push({ i: w.i, fields: [...new Set(w.stuck)], refused: false }); }
-  // The outer ones first: an instance nested in another follows its main by itself, unless a designer swapped it there.
-  for (const inner of [false, true]) for (const { from, to } of pairs) for (const i of await placedOf(from)) {
-    if (nested(i) !== inner || kept.has(String(i.id))) continue;
-    try { i.swapComponent!(to); } catch (e) { misses.push(`${saidInstance(i)} -> NOT MOVED, REFUSED (${failureDetail(e)})`); }
+  const ids = new Map(pairs.map(({ from, to }) => [String(from.id), String(to.id)] as const)), toOf = new Map(pairs.map(({ from, to }) => [from, to] as const));
+  const all = [...(await setOnPlaced(pairs.map((p) => p.from), breathe)).values()];
+  /** Whether `w` is on `m` now. A copy follows the one it is a copy of by itself, so Figma is asked again at each depth, and of
+   *  a component something was just swapped off or onto. */
+  const seen = new Map<OldMember, Set<string>>();
+  let deep = -1;
+  const on = async (w: Was, m: OldMember): Promise<boolean> => {
+    if (depth(w.i) !== deep) { seen.clear(); deep = depth(w.i); }
+    if (!seen.has(m)) seen.set(m, new Set((await placedOf(m)).map((i) => String(i.id))));
+    return seen.get(m)!.has(String(w.i.id));
+  };
+  /** The families that go back, and the fields that send them. */
+  const back = new Map<string, string[]>(), refused = new Set<string>();
+  for (const w of all) {
+    if (w.stuck.length || back.has(family(w.i)) || !await on(w, w.from)) continue;
+    try { w.i.swapComponent!(toOf.get(w.from)!); } catch (e) { refused.add(String(w.i.id)); back.set(family(w.i), []); misses.push(`${saidInstance(w.i)} -> NOT MOVED, REFUSED (${failureDetail(e)})`); }
   }
-  // And the outer ones first again, since a nested one shows what is put back on its main.
-  for (const inner of [false, true]) for (const { from, to } of pairs) {
-    const there = new Set((await placedOf(to)).map((i) => String(i.id)));
-    for (const [id, w] of was) {
-      if (w.from !== from || nested(w.i) !== inner) continue;
-      const on = there.has(id);
-      // One that can't move and followed its main anyway goes back too.
-      const lost = on && w.stuck.length ? w.stuck : await restore(w.i, w, on ? ids : undefined);
-      if (!lost.length) continue;
-      if (on) {
-        try { w.i.swapComponent!(from); } catch { /* read below */ }
-        const still = await restore(w.i, w);
-        if (!still.length) { if (!kept.has(id)) stayed.push({ i: w.i, fields: [...new Set(lost)], refused: true }); continue; }
-        misses.push(`${saidInstance(w.i)} -> override LOST: ${still.join(', ')}`);
-      } else misses.push(`${saidInstance(w.i)} -> override LOST: ${lost.join(', ')}`);
-    }
-    await breathe?.();
+  await breathe?.();
+  for (const w of all) {
+    if (w.stuck.length || back.has(family(w.i))) continue;
+    const lost = await restore(w.i, w, ids);
+    if (lost.length) back.set(family(w.i), [...new Set(lost)]);
+  }
+  await breathe?.();
+  seen.clear();
+  // What stays is whole: put on its old variant where it isn't, then read, and written where anything differs.
+  for (const w of all) {
+    const why = w.stuck.length ? w.stuck : back.get(family(w.i));
+    if (!why) continue;
+    if (!await on(w, w.from)) { try { w.i.swapComponent!(w.from); } catch { /* read next, and named */ } seen.delete(w.from); }
+    const still = [...await restore(w.i, w), ...(await on(w, w.from) ? [] : ['component'])];
+    if (still.length) misses.push(`${saidInstance(w.i)} -> override LOST: ${still.join(', ')}`);
+    else if (!refused.has(String(w.i.id))) stayed.push({ i: w.i, fields: why, refused: !w.stuck.length });
   }
   let moved = 0;
-  for (const { to } of pairs) moved += (await placedOf(to)).filter((i) => was.has(String(i.id))).length;
+  seen.clear();
+  for (const w of all) if (await on(w, toOf.get(w.from)!)) moved++;
   return { moved, stayed, misses };
 };

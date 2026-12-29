@@ -21,7 +21,8 @@
  * Mutations, each failing by name: `planDefault.set(cb.axis, cb.own)` dropped → `primary only/ids`; `locateSets`'s `aside`
  * test dropped → `all three/neutral ids`; the `moveInstances` write-back dropped → `all three/icons`; `takeOver`'s mark
  * dropped → `all three/kept`; `putBack` writing nothing → `carried/dropped, …`; its links not mapped → `carried/kept, own links`;
- * the swap back dropped from `moveInstances` → `refused/whole`; `stuck` not read → `can't be written/untouched`; `!p.combine` dropped from `noChanges` or the carry-only push → `stopped/finished`.
+ * `stuck` not shared by a family → `can't be written/untouched`; `back` kept by button, not family → `copies/B`, `copies/not moved`;
+ * what a copy inherits read neither way (`copiedFrom` in `listsOn`, and `LOOK`) → `copies/on its own variant`; the swap back dropped from `moveInstances` → `refused/whole`; `stuck` not read → `can't be written/untouched`; `!p.combine` dropped from `noChanges` or the carry-only push → `stopped/finished`.
  */
 import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, componentDefs, type AnatomyPlan } from '@prism3/engine/components';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
@@ -337,27 +338,34 @@ section('size — only a size a designer set is put back (#5629)');
  * until one is set on it, and listed by the host only then, as `InstanceNode.overrides` is. The swap is the host's: `keeps` says which
  * of the set fields it keeps, `refuses` which it won't take again, on the new set or on either. EXPECTED is typed here.
  */
-type Swap = { keeps?: (field: string) => boolean; refuses?: (field: string, onOld: boolean) => boolean };
+type Swap = { keeps?: (field: string) => boolean; refuses?: (field: string, onOld: boolean) => boolean; /** It can't be swapped. */ stays?: true };
 const RED = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }], BLUE = [{ type: 'SOLID', color: { r: 0, g: 0, b: 1 } }], INK = [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 } }];
-const dress = (w: File, i: any, set: Record<string, unknown>, how: Swap = {}): any => {
+const bareIdOf = (id: unknown): string => String(id).replace(/^I/, '');
+/** `of`: the button this one, in a placed card, is a copy of. It shows what is set there, which its own list leaves out, and follows its
+ *  swaps, until it is swapped itself: then what it showed is gone, the worst a host may do. */
+const dress = (w: File, i: any, set: Record<string, unknown>, how: Swap = {}, of?: any): any => {
+  let cut = !of;
+  const shown = (at: string, f: string): unknown => { const x = at === '' ? of : at === '.0' ? of.children[0] : of.children[0].children[0]; return x[f]; };
   const mine = new Map(Object.entries(set)), onOld = (): boolean => String(w.setOf(i.mainComponent)?.name) !== 'flush-icon-button' || !String(i.mainComponent.name).includes('tone=');
   const put = (k: string, v: unknown): void => { const f = k.split('|')[1]; if (how.refuses?.(f, onOld())) throw new Error(`in set_${f}: not allowed`); mine.set(k, v); };
   const layer = (o: any, at: string, own: (f: string) => unknown): any => {
-    for (const f of ['fills', 'opacity', 'arcData', 'explicitVariableModes', 'annotations']) Object.defineProperty(o, f, { configurable: true, enumerable: true, get: () => mine.get(`${at}|${f}`) ?? own(f), set: (v) => put(`${at}|${f}`, v) });
-    Object.defineProperty(o, 'reactions', { configurable: true, enumerable: true, get: () => mine.get(`${at}|reactions`) ?? own('reactions') });
+    for (const f of ['fills', 'opacity', 'arcData', 'explicitVariableModes', 'annotations']) Object.defineProperty(o, f, { configurable: true, enumerable: true, get: () => mine.get(`${at}|${f}`) ?? (cut ? own(f) : shown(at, f)), set: (v) => put(`${at}|${f}`, v) });
+    Object.defineProperty(o, 'reactions', { configurable: true, enumerable: true, get: () => mine.get(`${at}|reactions`) ?? (cut ? own('reactions') : shown(at, 'reactions')) });
     o.setReactionsAsync = async (v: unknown) => put(`${at}|reactions`, v);
     return o;
   };
   const BLANK: Record<string, unknown> = { fills: INK, opacity: 1, arcData: null, explicitVariableModes: {}, annotations: [], reactions: [] };
-  const shape = layer({ type: 'VECTOR', name: 'shape', id: `I${i.id};shape` }, '.0.0', (f) => BLANK[f]);
-  const glyph = layer({ type: 'INSTANCE', name: 'icon', id: `I${i.id};icon`, children: [shape], getMainComponentAsync: async () => ({ id: 'icon-main' }) }, '.0', (f) => BLANK[f]);
+  const shape = layer({ type: 'VECTOR', name: 'shape', id: `I${bareIdOf(i.id)};shape` }, '.0.0', (f) => BLANK[f]);
+  const glyph = layer({ type: 'INSTANCE', name: 'icon', id: `I${bareIdOf(i.id)};icon`, children: [shape], getMainComponentAsync: async () => ({ id: 'icon-main' }) }, '.0', (f) => BLANK[f]);
   const go = i.swapComponent;
   i.children = [glyph];
   i.findAll = (q: (n: unknown) => boolean) => [glyph, shape].filter(q);
   layer(i, '', (f) => (f === 'reactions' ? i.mainComponent.reactions ?? [] : BLANK[f]));
   const idAt: Record<string, string> = { '': i.id, '.0': glyph.id, '.0.0': shape.id };
   Object.defineProperty(i, 'overrides', { configurable: true, get: () => Object.entries(idAt).flatMap(([at, id]) => { const f = [...mine.keys()].filter((k) => k.startsWith(`${at}|`) && !/Modes|annotations/.test(k)).map((k) => k.split('|')[1]); return f.length ? [{ id, overriddenFields: f }] : []; }) });
-  i.swapComponent = function (c: Node) { go.call(this, c); for (const k of [...mine.keys()]) if (!how.keeps?.(k.split('|')[1])) mine.delete(k); };
+  i.getMainComponentAsync = async () => i.mainComponent;
+  if (of) { const goOf = of.swapComponent; of.swapComponent = function (c: Node) { const with_ = i.mainComponent === of.mainComponent; goOf.call(this, c); if (with_) { go.call(i, c); i.swaps--; for (const k of [...mine.keys()]) if (!how.keeps?.(k.split('|')[1])) mine.delete(k); } }; }
+  i.swapComponent = function (c: Node) { if (how.stays) throw new Error('locked'); go.call(this, c); cut = true; for (const k of [...mine.keys()]) if (!how.keeps?.(k.split('|')[1])) mine.delete(k); };
   return i;
 };
 const link = (to: string, trigger = 'ON_CLICK', navigation = 'NAVIGATE'): unknown => ({ trigger: { type: trigger }, actions: [{ type: 'NODE', destinationId: to, navigation, transition: null }] });
@@ -404,7 +412,7 @@ section('refused — a button Figma won\'t take a change on goes back as it was,
   ok(w.setOf(i.mainComponent)?.name === 'flush-icon-button-primary' && JSON.stringify(i.fills) === JSON.stringify(RED) && goes(i) === 'ON_CLICK>screen:2' && icon === 'icon-plus' && i.width === 32,
     `refused/whole: it is on its old variant with its color, link, icon and size (${i.mainComponent.name}; ${goes(i)}; ${icon}; ${i.width})`);
   ok(onNew(w, j) && JSON.stringify(j.fills) === JSON.stringify(BLUE), 'refused/others: the other button moved, with its color');
-  ok(v.ok && !said.includes('LOST') && said.includes('1 placed instance left on flush-icon-button-primary, since Figma wouldn’t take a change on it across') && said.includes(`(${i.id})`), `refused/said: the run isn't a failure, and the result names the button (${v.headline}; ${said.slice(0, 400)})`);
+  ok(v.ok && !said.includes('LOST') && said.includes('1 placed instance left on flush-icon-button-primary, since Figma wouldn’t move every change') && said.includes(`(${i.id})`), `refused/said: the run isn't a failure, and the result names the button (${v.headline}; ${said.slice(0, 400)})`);
   ok(!description(w.set('flush-icon-button-primary')).startsWith(DEPRECATED_MARK) && !said.includes('marked deprecated'), 'refused/tried again: the old set isn\'t marked done, and the result doesn\'t say it is');
   how.refuses = undefined;
   const second = await run(w, [FLUSH]);
@@ -424,8 +432,43 @@ section('can\'t be written — a button with a change Prism3 has no way to write
   ok(pre.sets[0].combine?.[0]?.instances === 1 && pre.sets[0].combine?.[0]?.held === 3, `can't be written/check: the check already says three stay and one moves (${JSON.stringify(pre.sets[0].combine?.[0])})`);
   ok([i, main, copy].every((x) => x.swaps === 0) && free.swaps === 1 && onNew(w, free), `can't be written/untouched: none of the three was swapped (${[i, main, copy, free].map((x) => x.swaps).join()})`);
   const v = applyVerdict(res);
-  ok(v.ok && v.lines.some((l) => l.includes('3 placed instances left on flush-icon-button-primary, with a change on it that Prism3 can’t move')), `can't be written/said: calm, and counted (${v.lines.join(' | ').slice(0, 300)})`);
+  ok(v.ok && v.lines.some((l) => l.includes('3 placed instances left on flush-icon-button-primary, with changes Prism3 can’t move')), `can't be written/said: calm, and counted (${v.lines.join(' | ').slice(0, 300)})`);
   ok(!(await previewUpdate(w.host, [FLUSH])).sets[0].combine, 'can\'t be written/settled: the next check lists nothing');
+}
+
+section('copies — a button in a card\'s component and its copy in a placed card go together, whole, or stay together, whole (#6846 review)');
+{
+  const pair = async (onMain: Record<string, unknown>, onCopy: Record<string, unknown>, how: { main?: Swap; copy?: Swap } = {}) => {
+    const w = await file(OLD_SETS), at = memberLike(w, 'flush-icon-button', REST);
+    // The copy is listed first: the order Figma lists them in is not one to count on.
+    const c = w.place('flush-icon-button', at, { parent: { type: 'FRAME', parent: { type: 'INSTANCE' } } });
+    const main = dress(w, w.place('flush-icon-button', at, { parent: { type: 'COMPONENT' } }), onMain, how.main);
+    c.id = `I9:9;${main.id}`;
+    const copy = dress(w, c, onCopy, how.copy, main);
+    const { pre, res } = await run(w, [FLUSH]), v = applyVerdict(res);
+    const old = (x: any): boolean => w.setOf(x.mainComponent)?.name === 'flush-icon-button-primary';
+    return { w, main, copy, due: pre.sets[0].combine?.[0], v, said: v.lines.join(' | '), old, news: [main, copy].map((x) => (old(x) ? 'old' : 'new')).join() };
+  };
+  const red = (x: any): boolean => JSON.stringify(x.fills) === JSON.stringify(RED), ARC = { startingAngle: 1 };
+  const plain = await pair({ '|fills': RED, '|reactions': [link('screen:2')] }, {});
+  ok(plain.news === 'new,new' && plain.v.ok && plain.copy.swaps === 0 && red(plain.main) && red(plain.copy) && goes(plain.copy) === 'ON_CLICK>screen:2' && !plain.copy.overrides.length,
+    `copies/both go: the copy follows, never swapped itself, and still shows what is set on its main (${plain.news}; ${plain.copy.swaps}; ${goes(plain.copy)})`);
+  const a = await pair({ '|fills': RED, '.0.0|arcData': ARC }, {});
+  ok(a.news === 'old,old' && red(a.copy) && a.copy.children[0].children[0].arcData === ARC && a.copy.swaps === 0 && a.due?.instances === 0 && a.due?.held === 2 && a.said.includes('2 placed instances left on flush-icon-button-primary'),
+    `copies/A, the main can't move: its copy stays too, red, and the check counts both (${a.news}; red ${red(a.copy)}; ${JSON.stringify(a.due)})`);
+  const b = await pair({ '|fills': RED }, { '|reactions': [link('screen:2')] }, { copy: { refuses: (f, onOld) => f === 'reactions' && !onOld } });
+  ok(b.news === 'old,old' && b.v.ok && red(b.main) && red(b.copy) && goes(b.copy) === 'ON_CLICK>screen:2' && !b.said.includes('LOST') && b.said.includes('2 placed instances left on flush-icon-button-primary, since Figma'),
+    `copies/B, the copy's link refused: both are back, the copy with its link and its main's red (${b.news}; red ${red(b.copy)}; ${goes(b.copy)})`);
+  const n = await pair({ '|fills': RED }, {}, { main: { stays: true } });
+  ok(n.news === 'old,old' && red(n.copy) && n.copy.swaps === 0 && n.said.includes('NOT MOVED'), `copies/not moved: a main Figma won't swap keeps its copy with it, red (${n.news}; ${n.copy.swaps})`);
+  // A copy that shows another variant than its main doesn't follow it, so it is swapped itself, and what it showed has to be held.
+  const w = await file(OLD_SETS), main = dress(w, w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST), { parent: { type: 'COMPONENT' } }), { '|fills': RED, '.0.0|fills': BLUE });
+  const c = w.place('flush-icon-button', memberLike(w, 'flush-icon-button', HOVER), { parent: { type: 'FRAME', parent: { type: 'INSTANCE' } } });
+  c.id = `I9:9;${main.id}`;
+  const copy = dress(w, c, {}, {}, main);
+  const { res } = await run(w, [FLUSH]);
+  ok(applyVerdict(res).ok && onNew(w, main) && onNew(w, copy) && String(copy.mainComponent.name).includes('state=hover') && copy.swaps === 1 && red(copy) && JSON.stringify(copy.children[0].children[0].fills) === JSON.stringify(BLUE),
+    `copies/on its own variant: swapped itself, it keeps the red and the icon's blue it showed (${copy.mainComponent.name}; ${JSON.stringify([copy.fills, copy.children[0].children[0].fills])})`);
 }
 
 section('added property — what a designer chose on their own property is not dropped (#6846)');

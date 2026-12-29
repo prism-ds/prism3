@@ -3072,8 +3072,8 @@ export const combineParts = (c: NonNullable<SetPreview['combine']>, move: string
     left('unbuilt', 'whose variant Prism3 does not build for this brand now'),
     left('own', 'on a variant Prism3 did not build'),
     // #6846, DRAFT.
-    left('held', 'with a change on it that Prism3 can’t move'),
-    left('refused', 'since Figma wouldn’t take a change on it across; the next update tries again'),
+    left('held', 'with changes Prism3 can’t move'),
+    left('refused', 'since Figma wouldn’t move every change; the next update tries again'),
     unmarked.length ? `${unmarked.map((x) => x.as).join(' and ')} kept, ${mark}` : '',
   ].filter(Boolean);
 };

@@ -9,6 +9,10 @@
  * somebody swapped, and a pinned mode or a note, which Figma's list has no name for. A layer is found again by its place, since
  * its id comes from the component. An override Figma lists for a layer the instance no longer shows has nothing to be held on.
  *
+ * WHAT A COPY INHERITS COUNTS. A button in a placed card shows what was set on the one in the card's component, and Figma's list
+ * for the copy leaves that out. So its lists are the ones of everything it is a copy of and is inside (`listsOn`), and how it
+ * looks is also read against its component, whatever any list says (`LOOK`).
+ *
  * A LINK TO A SIBLING is by node id, so one that goes to a variant of the old set goes to the same variant of the new one.
  *
  * WHAT CAN'T BE WRITTEN IS SAID FIRST (`stuck`), before anything moves, so the caller can leave the instance where it is.
@@ -64,13 +68,30 @@ const read = async (x: Layer, f: string): Promise<{ raw: unknown; said: string }
   } catch { return { raw: undefined, said: UNREAD }; }
 };
 
-/** What is set on `i`, whose component is `main`. */
-export const holdOn = async (i: Layer, main: unknown): Promise<Carry> => {
-  const at = places(i), twins = places((main ?? {}) as Layer), listed = new Map(((i.overrides ?? []) as { id: string; overriddenFields?: string[] }[]).map((o) => [String(o.id), o.overriddenFields ?? []]));
+/** How a layer looks and where it links: compared on a copy with its component's own, listed or not. */
+const LOOK = [...BOUND_IN, ...Object.keys(STYLES), ...SIDES.cornerRadius, ...SIDES.strokeWeight, 'opacity', 'visible', 'blendMode', 'reactions'];
+const bareId = (id: unknown): string => String(id).replace(/^I/, '');
+/** The ids of what a node inside a placed component is a copy of, nearest first: `I1:1;2:2;3:3` is one of `I2:2;3:3`, and that of `3:3`. */
+export const copiedFrom = (id: unknown): string[] => bareId(id).split(';').map((_, k, all) => all.slice(k)).slice(1).map((x) => (x.length > 1 ? `I${x.join(';')}` : x[0]));
+export type Find = (id: string) => Promise<unknown>;
+/** The fields listed for a layer of `i`, by `i` and by every instance it is inside or a copy of: a copy shows what was set on each. */
+const listsOn = async (i: Layer, find: Find): Promise<(x: Layer) => string[]> => {
+  const lists = new Map<string, Set<string>>();
+  for (const n of [i, ...await Promise.all(copiedFrom(i.id).map(find))] as (Layer | null)[]) for (let q = n; q; q = q.parent) {
+    for (const o of ((q.type === 'INSTANCE' && q.overrides) || []) as { id: string; overriddenFields?: string[] }[]) lists.set(bareId(o.id), new Set([...lists.get(bareId(o.id)) ?? [], ...o.overriddenFields ?? []]));
+  }
+  return (x) => [String(x.id), ...copiedFrom(x.id)].flatMap((id) => [...lists.get(bareId(id)) ?? []]);
+};
+
+/** What is set on `i`, whose component is `main`, or shows on it from what it is a copy of. */
+export const holdOn = async (i: Layer, main: unknown, find: Find): Promise<Carry> => {
+  const at = places(i), twins = places((main ?? {}) as Layer), listed = await listsOn(i, find), copy = copiedFrom(i.id).length > 0;
+  /** The nested instances showing another component than theirs in `main`: a layer in one has nothing there to be read against. */
+  const swapped: string[] = [];
   const held: Held[] = [], stuck: string[] = [];
   for (const [k, x] of at) {
     const twin = twins.get(k), fields = new Set<string>();
-    for (const said of listed.get(String(x.id)) ?? []) {
+    for (const said of new Set(listed(x))) {
       const f = said === 'stokeTopWeight' ? 'strokeTopWeight' : said === 'backgrounds' ? 'fills' : said === 'backgroundStyleId' ? 'fillStyleId' : said;   // Figma's own spelling, and its old names
       if (UNSEEN.has(f) || workedOut(x as never, f) || (k === '' && /^(componentProperties|width|height)$/.test(f))) continue;
       for (const g of typeof x[f] === 'symbol' && SIDES[f] ? SIDES[f] : [f, ...(f === 'boundVariables' ? BOUND_IN.filter((b) => Array.isArray(x[b])) : [])]) fields.add(g);
@@ -78,11 +99,13 @@ export const holdOn = async (i: Layer, main: unknown): Promise<Carry> => {
     const sure = new Set(fields);
     if (k !== '' && x.type === 'INSTANCE') fields.add('mainComponent');
     for (const f of ['explicitVariableModes', 'annotations']) if (f in x) fields.add(f);
+    if (copy && twin && twin.type !== undefined && !swapped.some((p) => k.startsWith(`${p}.`))) for (const f of LOOK) if (f in x) fields.add(f);
     for (const f of fields) {
       const { raw, said } = await read(x, f), its = twin ? (await read(twin, f)).said : null;
+      if (f === 'mainComponent' && said !== its) swapped.push(k);
       // Its component's own, so nobody set it: what isn't listed is let go, and what Prism3 can't write holds nothing back.
       if (said === its && (!sure.has(f) || !writable(f))) continue;
-      if (!sure.has(f) && (said === UNREAD || said === '{}' || said === '[]') && (its === null || its === said)) continue;
+      if (!sure.has(f) && (said === UNREAD || ((said === '{}' || said === '[]') && its === null))) continue;
       if (said === UNREAD || !writable(f)) stuck.push(f); else held.push({ at: k, name: String(x.name), type: String(x.type), field: f, raw, said });
     }
   }

@@ -112,7 +112,7 @@ Flush icon button used to be three components, one per color. It is now one, wit
 |---|---|
 | A neutral button, placed or inside another component | The same button, now named `flush-icon-button` with its tone on neutral. It looks the same. |
 | A primary button you placed | It moves to the combined component with its tone on primary. Its icon, size and everything else set on it go with it, such as a color or a prototype link. <!-- src: apps/plugin/src/set-combine.ts@"* WHAT IS CARRIED".."(`carry-overrides.ts`, #6846)."#47c50c43 --> |
-| A primary button with a change that can't go with it | It stays on the old component with everything on it, and the result names it. If Figma refused the change, the next update tries again. <!-- src: apps/plugin/src/set-combine.ts@"* WHAT CAN'T GO WITH IT".."and is named as one."#f4619ae5 --> |
+| A primary button with a change that can't go with it | It stays on the old component with everything on it, and so do its copies in placed components. The result names each. If Figma refused the change, the next update tries again. <!-- src: apps/plugin/src/set-combine.ts@"* WHAT CAN'T GO WITH IT".."and is named as one."#686e1cf2 --> |
 | A primary button whose variant was edited by hand | It stays on the old component and keeps its look, and the result names it. To move it, choose **Overwrite** on this first update: a later one doesn't offer to. |
 | A primary button in a size the brand turned off | It stays on the old component, named in the result. If the size is turned back on, the next update moves it. |
 | A primary button on a variant you added yourself | It stays on the old component, named in the result. |
