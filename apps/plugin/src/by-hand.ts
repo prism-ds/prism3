@@ -22,12 +22,14 @@ const DEFAULTS: Record<string, unknown> = { ...DEFAULT, ...UNSTYLED };
  *  angle on a host with no transform to read. */
 const MORE: Record<string, (n: N, root: boolean) => unknown> = {
   turn: (n) => { const t = n.relativeTransform as number[][] | undefined, off = t ? [t[0][0] - 1, t[0][1], t[1][0], t[1][1] - 1] : [Number(n.rotation ?? 0)]; return off.some((x) => Math.abs(x) > TURNED) && off; },
+  // #6823: a uniform width profile is a stroke of one width, which is no profile at all.
+  variableWidthStrokeProperties: (n) => { const w = n.variableWidthStrokeProperties as { widthProfile?: string } | null | undefined; return !!w && w.widthProfile !== 'UNIFORM' && w; },
   brush: (n) => { const b = n.complexStrokeProperties as { type?: string } | undefined; return !!b && b.type !== 'BASIC' && b; },
   bound: (n) => { const b = n.boundVariables as Record<string, unknown> | undefined; return (b?.visible || b?.characters) && [b.visible, b.characters]; },
   // The variant's own links are in its record.
   reactions: (n, root) => !root && n.type !== 'INSTANCE' && n.reactions,
 };
-const FIELDS = [...BLANK, ...Object.keys(DEFAULTS), ...Object.keys(MORE)];
+const FIELDS = [...new Set([...BLANK, ...Object.keys(DEFAULTS), ...Object.keys(MORE)])];
 /** What one field of a layer holds beyond Figma's default, or '' for nothing. A field the host won't say is something. */
 const heldAt = (n: N, k: string, root: boolean): string => {
   try {
@@ -41,6 +43,11 @@ const heldAt = (n: N, k: string, root: boolean): string => {
 export const setByHand = (node: unknown, root = true): boolean => {
   const n = node as N;
   try { return FIELDS.some((k) => heldAt(n, k, root)) || (n.type !== 'INSTANCE' && (n.children ?? []).some((c) => setByHand(c, false))); } catch { return true; }
+};
+
+/** #6823: what `setByHand` answered yes to, as `layer: field`, for the run log. */
+export const heldByHand = (node: unknown): string[] => {
+  try { return [...layersOf(node as N)].flatMap(([path, n]) => FIELDS.filter((k) => heldAt(n, k, !path)).map((k) => `${path.slice(1) || 'the component'}: ${k}`)); } catch { return ['its layers can\'t be read']; }
 };
 
 /** #5896: a paint's opacity where a variable gives its color. The record leaves it out, since Figma reads it off the variable:

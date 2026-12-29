@@ -295,6 +295,8 @@ accepts('style-guide-result with a malformed stopped leaves it off', { type: 'st
 {
   const base = { def: 'button', hash: 'h', members: 4, update: 2, add: 0, drop: 1, handEdited: 0, edits: '', noBaseline: 0, blocked: false, upToDate: false };
   // #6631: which hand edits a set holds. With no print, its count stands in, so a choice is never held to nothing.
+  // #6823 (mutation: `endsOf` answering `{}` → this arm)
+  accepts('update-check with the wait Overwrite ends', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, rebuilds: 'W.', overwriteEnds: { line: 'W.', needs: ['nav-item'] } }, { ...base, overwriteEnds: { line: 'W.', needs: [] } }] } as never, { kind: 'update-check', previewHash: 'H', missing: [], sets: [{ ...base, rebuilds: 'W.', overwriteEnds: { line: 'W.', needs: ['nav-item'] } }, base], error: null });
   accepts('update-check with no print of the hand edits reads their count', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, handEdited: 3, edits: 7 }] } as never, { kind: 'update-check', previewHash: 'H', missing: [], sets: [{ ...base, handEdited: 3, edits: '3' }], error: null });
   // #4100: the icon offer. A malformed one offers nothing: a delete is never offered on a guess. (mutation: `iconOfferOf`
   // passing `offer` through unchecked → `update-check with a malformed icon offer`)
