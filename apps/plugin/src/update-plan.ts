@@ -1611,7 +1611,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(adoptClears.length ? { adoptClears } : {}),
   };
   // THE PREVIEW HASH covers what the preview says AND the file state it was read from — each member's id,
-  // stamp and current node hashes — so a confirm (PR 2) can refuse an apply over a file that moved after
+  // stamp, current node hashes and hand edits — so a confirm (PR 2) can refuse an apply over a file that moved after
   // the preview even where the preview's own text would not have changed.
   const prints: unknown[] = [];
   const listed = new Map<string, string[]>();
@@ -1622,7 +1622,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     prints.push(...editsPrintOf(m, b, [...(countedOn.get(m.id) ?? (m.stamp ? pathsOf(editsOn(m, b, undefined, layerMap)) : [])), ...(listed.get(m.name) ?? [])]));
     return [m.id, m.name, m.stamp, b.nodes, b.reactions ?? null];
   });
-  const previewHash = fnv(JSON.stringify([body, fingerprint]));
+  // #6907: AND WHAT EACH HAND EDIT HOLDS NOW. A node's hash leaves out the drawing of its vectors, and the ink and words set inside a
+  // nested part, so one of those edited a second time read as the edit the person had chosen Overwrite for.
+  const previewHash = fnv(JSON.stringify([body, fingerprint, ...(prints.length ? [prints] : [])]));
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
   return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };

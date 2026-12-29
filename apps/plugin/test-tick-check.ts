@@ -21,15 +21,22 @@
  *   · the mode a set stands in not compared (`viewOf`) → `moved/the page's mode`;
  *   · a check that used a dropped read not started over (`checkScoped`) → `late/…`;
  *   · a write dropping nothing (`guarded`) → `moved/a write`;
+ *   · the hand edits left out of the hash (`dryRunSet`) → `apply/artwork…`, `apply/words…`;
  *   · the apply laid against a kept read (`applyUpdate`), and a write dropping nothing → `apply/…`. Either alone changes nothing: a
  *     write drops every kept read before the apply looks;
+ *   · one change in a batch let by for another's sake (`every` → `some`, `dropFor`) → `edit/one of two…`; any change to the document let by
+ *     (`documentData`) → `edit/the document itself…`;
+ *   · no look at the variables as a check ends (`checkScoped`) → `late/a variable`;
  *   · the check a tick replaces not stopped (`checkSets`, `over`) → `ticks/…`.
  */
-import { ok, chain, send, posted, setOf, shim, page, red, sharedData, done } from './merged-edits-world';
+import { ok, chain, fresh, plansOf, below, send, posted, setOf, shim, page, red, sharedData, done } from './merged-edits-world';
+import type { AnatomyPlan } from '@prism3/engine/components';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, serializeBrandInput } from '@prism3/engine';
+import { applyComponentPlan } from './src/write-components';
+import { writeBaseline } from './src/member-baseline';
 import { watchViews } from './src/member-views';
 import { checkScopeOf } from '../studio/src/state/update-scope';
-import { seenOf } from '../studio/src/state/update-file';
+import { choicesHeld, seenOf } from '../studio/src/state/update-file';
 
 type Any = any;
 const SETS = ['focus-ring', 'link', 'nav-item'];
@@ -100,13 +107,15 @@ const EDITS: [what: string, () => unknown, seen: boolean][] = [
   ['a variant deleted', () => { const m = setOf().children[1]; m.remove(); return { type: 'DELETE', id: m.id, origin: 'LOCAL', node: { removed: true, id: m.id, type: 'COMPONENT' } }; }, true],
   ['a layer added in a variant', () => { const f = shim.createFrame(); f.name = 'my note'; nav().appendChild(f); return { type: 'CREATE', id: f.id, origin: 'LOCAL', node: f }; }, true],
   ['a style changed, and the variant it colors', () => { red(nav()); return { type: 'STYLE_PROPERTY_CHANGE', id: 'S:1', origin: 'LOCAL', style: null, properties: ['paint'] }; }, true],
+  ['one of two in a batch, the other the queue', () => { red(nav()); return [change(shim.root, ['pluginData']), change(nav(), ['fills'])]; }, true],
+  ['the document itself, renamed', () => change(shim.root, ['name']), false],
   ['a frame beside the sets', () => change(frame(), ['width']), false],
 ];
 for (const [what, edit, seen] of EDITS) {
   const was = await opened();
   const e = edit();
   count();
-  figmaSays(e);
+  figmaSays(...(Array.isArray(e) ? e : [e]));
   const now = await check(), n = readNow(), fresh = await anew();
   ok(n === SETS.join(', ') && said(now) === said(fresh) && (!seen || said(now) !== said(was)), `edit/${what}: every set is read again, and the answer is a fresh read's (${n}; ${said(now) === said(was) ? 'as before' : 'changed'})`);
 }
@@ -165,15 +174,59 @@ for (const [what, move] of MOVED) {
   ok(told && n === SETS.join(', ') && said(now) !== said(was) && said(now) === said(await anew()), `late/heard once the sets were laid against their kept reads: the check starts over, and its answer has the edit (${n})`);
 }
 
-/* ── UPDATE FILE RESTS ON ITS OWN READ ── */
 {
-  // The edit is never heard, so the check's answer is the old one. The update reads the set itself.
+  // A variable's value moves once the check has begun on its kept reads, and the variant it sizes with it. Figma says nothing.
   const was = await opened();
-  red(nav());
-  const stale = await check(['nav-item']), fills = JSON.stringify(nav().fills), laid = readNow(), ids = setOf().children.map((m: Any) => m.id).join();
-  const res = await send({ type: 'update-sets', defs: ['nav-item'], previewHash: stale.previewHash, handEdits: 'overwrite', seen: seenOf(['nav-item'], stale.sets, stale.sets) }, ['component-update-result']);
-  ok(said({ ...stale, sets: 0 }) !== said(was) && laid === 'none' && readNow() === 'nav-item' && JSON.stringify(nav().fills) === fills && setOf().children.map((m: Any) => m.id).join() === ids && (res.lines ?? []).some((l: string) => l.startsWith('nav-item: ') && l.includes('changed in the file since the check')),
-    `apply/an edit nothing reported: the update reads the set itself and leaves it as it is, Overwrite chosen or not (${(res.lines ?? [])[0]})`);
+  const post = shim.ui.postMessage;
+  let told = false;
+  shim.ui.postMessage = (x: Any) => { post(x); if (!told && x?.type === 'update-check-progress' && x.done === SETS.length) { told = true; mine.valuesByMode = { 'm:0': 2 }; red(nav()); } };
+  const now = await check(), n = readNow();
+  shim.ui.postMessage = post;
+  ok(told && n === SETS.join(', ') && said(now) !== said(was), `late/a variable changed while a check uses its kept reads: the check starts over (${n})`);
+}
+
+/* ── UPDATE FILE RESTS ON ITS OWN READ. Overwrite was chosen over what the check showed, and an edit made since stays (#6907) ──
+   One for a layer's own fields, and one for each reading a record holds beside them: the drawing of its vectors, and, on a nested part, the ink on its
+   words and the words on what it nests. `first`: nothing was edited before. `again`: edited, Overwrite chosen, and edited again. A tick's
+   check then uses its kept reads, since Figma hasn't said a word of the last edit. `no tick`: Update file is pressed straight after it. */
+type Twice = { def: string; edit: (m: Any, n: 1 | 2) => void; holds: (m: Any) => string };
+/** What is set inside the nested part of the variant edited, listed on it as Figma lists it (`overrides`). The stand-in's own instance
+ *  lists only what is set on itself. */
+let set1: { of: Any; field: string } | null = null;
+const lists = (m: Any): boolean => {
+  const at = m.children.findIndex((n: Any) => n.type === 'INSTANCE');
+  if (at < 0) return false;
+  m.children[at] = new Proxy(m.children[at], { get: (t, k) => (k === 'overrides' ? (set1 ? [{ id: set1.of.id, overriddenFields: [set1.field] }] : []) : k === 'findAll' ? (f: (v: Any) => boolean) => (set1 ? [set1.of] : []).filter(f) : Reflect.get(t, k, t)), set: (t, k, v) => Reflect.set(t, k, v, t) });
+  return true;
+};
+const vector = (m: Any): Any => below(m).find((n) => n.type === 'VECTOR');
+const TWICE: Record<string, Twice> = {
+  'a layer recolored': { def: 'tooltip', edit: (m, n) => { below(m)[0]!.fills = [{ type: 'SOLID', color: { r: n / 4, g: 0, b: 0 }, opacity: 1, visible: true }]; }, holds: (m) => JSON.stringify(below(m)[0]!.fills) },
+  'artwork redrawn': { def: 'tooltip', edit: (m, n) => { vector(m).vectorPaths = [{ windingRule: 'NONZERO', data: `M 0 0 L ${n} ${n} Z` }]; }, holds: (m) => JSON.stringify(vector(m).vectorPaths) },
+  'words recolored in a nested part': { def: 'flush-icon-button', edit: (_m, n) => { set1 = { of: { id: 'I:t', type: 'TEXT', fills: [{ type: 'SOLID', color: { r: n / 4, g: 0, b: 0 } }] }, field: 'fills' }; }, holds: () => JSON.stringify(set1) },
+  'words typed on a part inside a nested part': { def: 'flush-icon-button', edit: (_m, n) => { set1 = { of: { id: 'I:i', type: 'INSTANCE', name: 'label', componentProperties: { 'label#1:0': { type: 'TEXT', value: `Mine ${n}` } } }, field: 'componentProperties' }; }, holds: () => JSON.stringify(set1) },
+};
+for (const [what, { def, edit, holds }] of Object.entries(TWICE)) for (const how of ['control', 'first', 'again', 'no tick'] as const) {
+  await fresh();
+  page.children.splice(0);
+  const plans = plansOf(def).slice(0, 4), older = JSON.parse(JSON.stringify(plans)) as AnatomyPlan[];
+  const loosen = (n: Any): void => { for (const k of Object.keys(n.bound ?? {})) n.bound[k] = 'space/0'; (n.children ?? []).forEach(loosen); };
+  older.forEach((p) => loosen(p.root));
+  await applyComponentPlan(older, shim as never);
+  const set = setNamed(def), m = set.children[0];
+  set.parent = page;
+  // A host that lists overrides, so the record holds that nothing is set inside.
+  set1 = null;
+  if (lists(m)) await writeBaseline(m);
+  if (how !== 'first') edit(m, 1);
+  const saw = await anew([def]);
+  if (how !== 'control') edit(m, 2);
+  const mine = holds(m), last = how === 'first' || how === 'again' ? await check([def]) : saw;
+  const { sets } = choicesHeld({ [def]: 'overwrite' }, saw.sets, last.sets);
+  const res = await send({ type: 'update-sets', defs: [def], previewHash: last.previewHash, handEdits: 'keep', sets, seen: seenOf([def], saw.sets, last.sets) }, ['component-update-result']);
+  const line = String((res.lines ?? []).find((l: string) => l.startsWith(`${def}: `)) ?? ''), left = line.includes('changed in the file since the check');
+  if (how === 'control') ok(saw.sets[0].handEdited === 1 && sets[def] === 'overwrite' && !left && /1 hand edit overwritten/.test(line), `apply/${what}, control: with no edit since, the choice stands and the update goes ahead (${line})`);
+  else ok(sets[def] === 'overwrite' && left && holds(m) === mine, `apply/${what}, ${how}: the last edit stays, and the set waits (${line.slice(0, 90)})`);
 }
 
 /* ── TICKS ONE AFTER ANOTHER ── */

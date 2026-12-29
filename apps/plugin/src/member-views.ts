@@ -10,10 +10,8 @@
  * WHAT DROPS THEM. Every read goes together, never one set's alone: a member of one set can hold an instance of another's,
  * and Figma doesn't report "an instance sublayer updated by a change to a main component".
  *   · Any document change Figma reports (`dropFor`): this person's, another's (`origin: 'REMOTE'`), an Undo's or a restored
- *     version's, wherever it is in the file (#6790; until then, one outside every component kept them). Figma lists three it
- *     doesn't report ("Special cases"). Two follow a change it does report, to a style or a main component. The third is one
- *     the plugin makes inside its own listener, which writes nothing. The one change let by is data a plugin left on the
- *     document itself (the queue, the agent link's mailbox): no read holds any of it.
+ *     version's, wherever it is in the file (#6790; until then, one outside every component kept them). The one change let by is
+ *     data a plugin left on the document itself (the queue, the agent link's mailbox): no read holds any of it.
  *   · A variable's value (#3364) or the file's saved brand (#6790), which no document change tells. Both are printed as a check
  *     starts, after each set read, and as a check that used a kept read ends (`notePrint`): a print that moved, or that can't be
  *     read, drops every read. After each set, so a value changed and put back while the sets are read leaves nothing read between.
@@ -23,8 +21,15 @@
  * FIGMA SENDS ITS CHANGES IN BATCHES, so one can land after a check has used a read it drops. That check starts over, and
  * uses no kept read the second time (`checkScoped`).
  *
- * Read again each time: how a member draws against the file's variables (`drawn`), and the set's publish status. THE APPLY
- * NEVER USES A KEPT READ: it reads each set itself before it writes, and leaves one that isn't as the check said.
+ * WHAT MAY MOVE WITH NOTHING DROPPED. Whether Figma reports every edit isn't known. The properties it lists for a change
+ * (`NodeChangeProperty`) have no variable bindings, `strokesIncludedInLayout`, `isExposedInstance`, `targetAspectRatio` or main
+ * component, and a read holds all of them. Nor is a value updated in another library's variables seen: only local ones are printed.
+ * A check can then show what was there before.
+ *
+ * So THE APPLY NEVER USES A KEPT READ: it reads each set itself before it writes, and leaves one whose hash isn't the check's. The hash
+ * holds every reading an edit is told by, the drawing, ink and words among them (#6907), so an edit no drop heard of still stands.
+ *
+ * Read again each time: how a member draws against the file's variables (`drawn`), and the set's publish status.
  *
  * Only sets are kept. A single-component def's read depends on the plans the brand projects (`readSingleView`).
  */

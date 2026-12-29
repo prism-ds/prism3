@@ -8,7 +8,9 @@
 
 **What drops a read** is one list, in `member-views.ts`. It is wider than #3313's: any change Figma reports, wherever it is, where a frame outside every component used to keep them. The one exception is data a plugin leaves on the document itself, which the agent link and the queue write. The saved brand joined the variables' print, and the print is taken after each set as well, so a value changed and put back mid-check leaves nothing read between. A change Figma sends late, after a check used a read, starts that check over.
 
-**Update file never rests on a kept read.** The apply reads each set itself before it writes, as it did, and leaves one that isn't as the check said. `apply/…` holds it with an edit nothing reported, and Overwrite chosen.
+**Update file never rests on a kept read,** and that alone wasn't enough. The apply reads each set itself and leaves one whose hash isn't the check's, but the hash left out redrawn artwork and the ink and words set inside a nested part. An Overwrite chosen for one such edit was then spent on a second, made since (#6907, on `main` too with no tick). The hash now holds every hand edit the check counts. Found in review.
+
+**Not every edit is known to be reported.** Figma's list of reported properties has no variable bindings and no main component, and a read holds both. A check can then show an old count. The hash is what protects the edit.
 
 **For whoever re-verifies.** The suite counts `layoutGrow` on a set's first variant. Its record, its opacity and its place are read by other parts of a check too, so they count more than reads.
 
