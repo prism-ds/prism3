@@ -507,8 +507,9 @@ export type DocsWhy = 'values' | 'tokens' | 'names' | 'look' | 'options' | 'word
 export type DocsStale = { readonly id: string; readonly why: readonly DocsWhy[] };
 /** Why an item could not be drawn; with no `id`, the whole output's run ended before any. */
 export type DocsFailure = { readonly id?: string; readonly reason: string };
-/** Something somebody edited by hand: the layer's id and name, the item it is or was, and whether it is a copy set aside. */
-export type DocsEdited = { readonly layer: string; readonly name: string; readonly id: string; readonly aside?: true };
+/** Something somebody edited by hand: the layer's id and name, the item it is or was, and whether it is a copy set aside. `unsure`: an
+ *  earlier build drew it without recording all its words, so it can't be told, and it is kept as an edited one is (#6881). */
+export type DocsEdited = { readonly layer: string; readonly name: string; readonly id: string; readonly aside?: true; readonly unsure?: true };
 /**
  * #4882: one output in this file (`docs-state.ts`). An item is a table key for the style guides, a component's id for usage
  * and specs, and `cover`. `drawn` are up to date (under None: drawn, and kept until Clean up); `toDraw` and `stale` are what

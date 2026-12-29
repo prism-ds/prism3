@@ -24031,7 +24031,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       group: !!document.querySelector('[data-p3="update-row-panels"]'), consequence: !!document.querySelector('[data-p3="clean-consequence"]') }));
     ok(canon(count) === canon({ type: 'panels-clean', confirm: false })
       && canon(cl.rows) === canon([['Checkbox', 'Usage sheet · set to None in Docs', 'Set to None'], ['Slider', 'Usage sheet · set to None in Docs', 'Set to None']])
-      && cl.note === 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.' && cl.rm === 'Remove 30 items' && cl.line === 'Removing 30 of 30 items. Saves a version first.',
+      && cl.note === 'Sheets edited by hand stay, and so do ones Prism3 can’t tell about. Choosing components in Docs draws the rest back.' && cl.rm === 'Remove 30 items' && cl.line === 'Removing 30 of 30 items. Saves a version first.',
       `${where}: Q3137.7 A, #5198 slice 4: with panels not added, Clean up counts the drawn panels as it opens, one Usage panels row per set, named as the host names it, and Remove counts the 30 it takes (${JSON.stringify({ count, ...cl })})`);
     // #4927 (owner decision (b), 2026-12-04): the consequence line speaks of styles and variables, so a Clean up holding
     // only usage panels has none. The arm below, with a Styles row, has it once. MUTATION: `cleanConsequenceOf` always
