@@ -40880,7 +40880,8 @@ console.log(`\n#6502 — a press counts when a progress message lands while it i
     await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
     step = 'let go away from Stop';
     const before = await row();
-    const tag = () => postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
+    // A third set follows Tag, so Stop still has something to skip there (#6714).
+    const tag = () => postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 3 });
     await through('[data-p3="update-stop"]', tag, { off: true });
     const after = await row(), label = await page.evaluate(() => document.querySelector('[data-p3="update-stop"]')?.innerText ?? null);
     ok(before === 'button' && after === 'tag' && /^Stop after/.test(label ?? ''), `${where}: #6502: a press let go away from Stop stops nothing, and what came meanwhile is drawn (the running row: ${before}, then ${after}; ${label})`);
@@ -40914,7 +40915,8 @@ for (const place of ['drawer', 'rail']) {
   try {
     const STOP = place === 'rail' ? '[data-p3="update-rail-stop"]' : '[data-p3="update-stop"]';
     const OTHERS = place === 'rail' ? ['update-expand'] : ['update-collapse', 'update-tab-queue', 'update-tab-history'];
-    const on = (item, done, i) => postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item, done, total: 2, fill: { done: i, total: 24 } });
+    // Three sets by the host's count, so Stop still has something to skip on Tag (#6714).
+    const on = (item, done, i) => postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item, done, total: 3, fill: { done: i, total: 24 } });
     const said = () => page.evaluate((q) => { const b = document.querySelector(q); return b ? b.getAttribute('aria-label') ?? b.innerText : null; }, STOP);
     await pHost(page, ['button', 'tag']);
     // Theme isn't due here. The panel's first count can be answered before this says so, so the one waited for is the next.
