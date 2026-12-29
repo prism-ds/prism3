@@ -23963,6 +23963,26 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       && wk.line === '2 components in this file have no usage sheet. Each is drawn under its component. No component moves and no variant changes.',
       `${where}: Q3137.1 A: after Due, the group counts its own sets (DRAFT) (${JSON.stringify(wk)})`);
     await page.keyboard.press('Escape');
+    // #6848: the only set in Usage is one the check blocks. It was counted in the foot, "Updating 1 of 1 changes", beside
+    // "Nothing to write: the queue is empty". MUTATION: `panelOut` without the check's blocked sets (`shell/update-file.ts`) →
+    // `#6848 usage blocked`.
+    step = 'a Usage set the check blocks';
+    await page.evaluate(() => { window.__q = []; });
+    const P_ONE = { ...P_WORKING, due: Object.fromEntries(W_SETS.map((id) => [id, { state: 'current' }])), unpaneled: ['badge'] };
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await postMsg(page, P_ONE);
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
+    const oneCheck = checkOf(['badge']);
+    await postMsg(page, { ...oneCheck, sets: [{ ...oneCheck.sets[0], blocked: true, reasons: ['Not in this file: icon/close. Build icon first, then run Update file again'] }] });
+    await countUnread(page);   // no recount answers here, and while one is out the foot says so instead
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-go-why"]'), null, { timeout: 5000 }).catch(() => {});
+    const bl = await page.evaluate(() => ({ usage: !!document.querySelector('[data-p3="update-row-panels"]'),
+      cant: [...document.querySelectorAll('[data-p3="update-blocked-row"]')].map((r) => r.dataset.id),
+      count: document.querySelector('[data-p3="update-count-line"]')?.textContent ?? null,
+      why: document.querySelector('[data-p3="update-go-why"]')?.textContent ?? null, last: document.querySelector('[data-p3="update-last-sets"]')?.textContent ?? null }));
+    ok(!bl.usage && JSON.stringify(bl.cant) === '["badge"]' && bl.count === null && bl.why === 'Nothing to write: Badge can’t be updated yet.' && bl.last === '10 sets up to date',
+      `${where}: #6848 usage blocked: it leaves Usage for Can't update, the foot counts no change and names it as why, and the last check calls no set out of date (${JSON.stringify(bl)})`);
+    await page.keyboard.press('Escape');
     step = 'Docs, panels added';
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
     await hooks.need(page, '[data-p3="docs-usage"]');

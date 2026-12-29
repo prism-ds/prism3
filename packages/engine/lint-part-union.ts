@@ -109,7 +109,7 @@ const ADMITS: Readonly<Record<string, readonly Kind[]>> = {
   gradient: ['box'],
   clipsContent: ['box'],
   scroll: ['box'],
-  minWidth: ['box'], leastHeight: ['box'], minHeightPx: ['box'],
+  minWidth: ['box'], maxWidth: ['box'], leastHeight: ['box'], minHeightPx: ['box'],
   placementWidth: ['box'],
   placementHeight: ['box'],
   directionWhen: ['box'],

@@ -377,7 +377,7 @@ export const exampleFloor = (def: ComponentDef | undefined, m: PNode | undefined
   // listed value at a width, so a fixed specimen at the member's width is right for each.
   // A `center` root is built at its width only at the member it names (#2518, #3211); every other member hugs as declared.
   const c = root.center;
-  const built = typeof root.placementWidth === 'number' || (!!b && (axisValue === undefined || axisValue in b.widths))
+  const built = typeof root.placementWidth === 'number' || (!!b && (axisValue === undefined || (axisValue in b.widths && b.widths[axisValue] !== 'hug')))
     || (!!c && typeof c.placementWidth === 'number' && v[c.axis] === c.value);
   if (built) return { built, width: Math.round(Number(m.width ?? 0)) };
   const min = root.minWidth;
