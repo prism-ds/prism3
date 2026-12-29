@@ -8,15 +8,15 @@ export const PRESET_SAYS: Readonly<Record<string, string>> = {
   press: 'A control pressed down', state: 'Hover and other small changes', move: 'A thumb, underline or pill changing place',
   crossfade: 'One thing replaced by another', expand: 'A panel opening in place',
   pop: 'Menus, popovers and tooltips', fade: 'Toasts, and content fading in', surface: 'Dialogs, sheets and panels',
-  reveal: 'Content arriving on view', settle: 'A moved thing coming to rest', draw: 'A line drawn on', step: 'A carousel advancing one item',
+  reveal: 'Content arriving on view', settle: 'A moved thing coming to rest', draw: 'A line drawn on and off', step: 'A carousel advancing one item',
 };
 
-/** The wall's groups, by what a person does, and the presets in each (Q-MO1 A). The last two of the second and third are the
+/** The wall's groups, by what a person does, and the presets in each (Q-MO1 A). `step`, `reveal`, `settle` and `draw` are the
  *  four no component uses (Q-MO6 A), which the wall holds back until one does. */
 export const PRESET_GROUPS: readonly { readonly title: string; readonly presets: readonly string[] }[] = [
   { title: 'Touch', presets: ['press', 'state', 'move'] },
-  { title: 'Change in place', presets: ['crossfade', 'expand', 'draw', 'step'] },
-  { title: 'Arrive and leave', presets: ['pop', 'fade', 'surface', 'reveal', 'settle'] },
+  { title: 'Change in place', presets: ['crossfade', 'expand', 'step'] },
+  { title: 'Arrive and leave', presets: ['pop', 'fade', 'surface', 'reveal', 'settle', 'draw'] },
 ];
 
 export const WALL_COPY = {

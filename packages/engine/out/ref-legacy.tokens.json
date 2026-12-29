@@ -19868,6 +19868,67 @@
                 "role": "composite"
               }
             }
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{refds.motion.duration.moderate}",
+              "$description": "preset draw exit duration — the moderate step",
+              "$extensions": {
+                "prism3": {
+                  "role": "preset",
+                  "aliasOf": "refds.motion.duration.moderate"
+                }
+              }
+            },
+            "easing": {
+              "$type": "cubicBezier",
+              "$value": "{refds.motion.easing-role.exit}",
+              "$description": "preset draw exit easing — the exit role (accelerate)",
+              "$extensions": {
+                "prism3": {
+                  "role": "preset",
+                  "aliasOf": "refds.motion.easing-role.exit"
+                }
+              }
+            },
+            "delay": {
+              "$type": "duration",
+              "$value": "{refds.motion.duration-ms.0}",
+              "$description": "preset draw exit delay — none, it starts at once",
+              "$extensions": {
+                "prism3": {
+                  "role": "preset",
+                  "aliasOf": "refds.motion.duration-ms.0"
+                }
+              }
+            },
+            "duration-reduced": {
+              "$type": "duration",
+              "$value": "{refds.motion.duration-reduced.moderate}",
+              "$description": "preset draw exit reduced duration — the moderate step's reduced twin, derived from the duration",
+              "$extensions": {
+                "prism3": {
+                  "role": "preset",
+                  "aliasOf": "refds.motion.duration-reduced.moderate",
+                  "derived": true
+                }
+              }
+            },
+            "transition": {
+              "$type": "transition",
+              "$value": {
+                "duration": "{refds.motion.preset.draw.exit.duration}",
+                "timingFunction": "{refds.motion.preset.draw.exit.easing}",
+                "delay": "{refds.motion.preset.draw.exit.delay}"
+              },
+              "$description": "preset draw exit — the moderate step on the exit role (accelerate), at once",
+              "$extensions": {
+                "prism3": {
+                  "role": "composite"
+                }
+              }
+            }
           }
         },
         "surface": {

@@ -4824,6 +4824,37 @@
               "delay": "{refds.motion.preset.draw.delay}"
             },
             "$description": "preset draw — the slow step on the default role (standard), at once"
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{refds.motion.duration.moderate}",
+              "$description": "preset draw exit duration — the moderate step"
+            },
+            "easing": {
+              "$type": "cubicBezier",
+              "$value": "{refds.motion.easing-role.exit}",
+              "$description": "preset draw exit easing — the exit role (accelerate)"
+            },
+            "delay": {
+              "$type": "duration",
+              "$value": "{refds.motion.duration-ms.0}",
+              "$description": "preset draw exit delay — none, it starts at once"
+            },
+            "duration-reduced": {
+              "$type": "duration",
+              "$value": "{refds.motion.duration-reduced.moderate}",
+              "$description": "preset draw exit reduced duration — the moderate step's reduced twin, derived from the duration"
+            },
+            "transition": {
+              "$type": "transition",
+              "$value": {
+                "duration": "{refds.motion.preset.draw.exit.duration}",
+                "timingFunction": "{refds.motion.preset.draw.exit.easing}",
+                "delay": "{refds.motion.preset.draw.exit.delay}"
+              },
+              "$description": "preset draw exit — the moderate step on the exit role (accelerate), at once"
+            }
           }
         },
         "surface": {

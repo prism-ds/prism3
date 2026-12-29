@@ -64,10 +64,10 @@ anyway: the brand's value may differ from the number asked for, and that's the p
 | "the color change on hover" | `motion.preset.state` (pattern `hover`) | A small state change on a control (R6). |
 | "feedback when I check it" | the Selection controls recipe: `motion.duration.fast`, `motion.easing-role.default` | A checkbox or radio changing state (R6). |
 | "the button squishes when I press it" | `motion.preset.press` (pattern `pressed`); it lets go on `motion.preset.state` (pattern `pressed/release`) | A control pressed down. |
-| "content comes into view" | `motion.preset.reveal` | Content arriving as it's shown. |
-| "draw the line on" | `motion.preset.draw` | A line or stroke drawn in place. |
-| "go to the next slide" | `motion.preset.step` | A carousel advancing one item. |
-| "it lands", "it settles into place" | `motion.preset.settle` | A moved thing coming to rest. |
+| "content comes into view" | `motion.preset.reveal` (pattern `reveal`) | Content arriving as it's shown. |
+| "draw the line on" | `motion.preset.draw` (pattern `draw/in`); it leaves on `motion.preset.draw.exit` (`draw/out`) | A line or stroke drawn in place, leaving by its other end. |
+| "go to the next slide" | `motion.preset.step` (pattern `step`) | A carousel advancing one item. |
+| "it lands", "it settles into place" | `motion.preset.settle` (pattern `settle`) | A moved thing coming to rest. |
 | "the items cascade in one after another" | `motion.stagger`, each item on `motion.preset.fade` | Siblings in reading order (R11), with a cap (`choreography.md`). |
 | "wait a moment before the tooltip shows" | `motion.delay.show` | The wait before a tooltip or a busy indicator, so a quick result shows nothing. |
 | "let me fling it and have it spring back" | `motion.spring.snappy` | Motion a person's hand starts (R4). |

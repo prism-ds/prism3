@@ -51,7 +51,13 @@ export const ANIMATION_STYLE_SWITCHES: {
   /** Can a Figma animation style carry a travel, from one place in a layout to another? No (owner decision Q-MF3 A on
    *  #2857, 2026-12-07; #4765): so a travel track has no entry, and its element is a style-guide row only. */
   travelEntries: boolean;
-} = { colorEntries: false, grain: 'element', travelEntries: false };
+  /** Can a Figma animation style draw a line on or off? Not settled (#1756 Q-MH2 A: "`draw` is probably a style guide
+   *  row"): so a draw track has no entry, and its pattern is a style-guide row only. */
+  drawEntries: boolean;
+} = { colorEntries: false, grain: 'element', travelEntries: false, drawEntries: false };
+
+/** Why a draw has no style. DRAFT copy, the owner's. */
+export const DRAW_GUIDE_ONLY_WHY = 'How a Figma animation style draws a line is not settled.';
 
 /** The patterns under "State/" in the picker (Q-PT19 A): changes of a control's state, not a component arriving. Typed:
  *  a new state pattern is named here on purpose. */
@@ -62,7 +68,7 @@ const GUIDE_ONLY_WHY = 'a state change, and no Figma animation entry carries a f
 export const TRAVEL_GUIDE_ONLY_WHY = 'A travel moves between two places in the layout, and no token holds that distance.';
 
 /** What an entry animates. The host maps each to one of its own animation kinds (`write-animation-styles.ts`). */
-export type AnimationEntryKind = 'opacity' | 'scale' | 'slide' | 'travel' | 'turn' | 'size' | 'color';
+export type AnimationEntryKind = 'opacity' | 'scale' | 'slide' | 'travel' | 'turn' | 'draw' | 'size' | 'color';
 
 export type AnimationEntryRow = {
   kind: AnimationEntryKind;
@@ -212,11 +218,13 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     // A travel has no entry (Q-MF3 A): its element is a style-guide row of its own, named as its style was.
     const travels = sw.travelEntries ? [] : [...new Set(p.tracks.filter((tr) => entryKind(tr) === 'travel').map((tr) => tr.element))];
     for (const el of travels) guideOnly.push({ pattern: p.name, ...(split ? { element: el } : {}), reduced: false, why: TRAVEL_GUIDE_ONLY_WHY });
+    const draws = !sw.drawEntries && p.tracks.some((tr) => entryKind(tr) === 'draw');
+    if (draws) guideOnly.push({ pattern: p.name, reduced: false, why: DRAW_GUIDE_ONLY_WHY });
     const say = (el: string | null, reduced: boolean): string =>
       el ? motionPlainWords(p, el, reduced) : elements.map((e) => motionPlainWords(p, e, reduced)).join(' ');
     let wrote = 0, wroteReduced = 0;
     for (const g of groups) {
-      const usable = g.tracks.filter((tr) => (sw.colorEntries || tr.property !== 'color') && (sw.travelEntries || entryKind(tr) !== 'travel'));
+      const usable = g.tracks.filter((tr) => (sw.colorEntries || tr.property !== 'color') && (sw.travelEntries || entryKind(tr) !== 'travel') && (sw.drawEntries || entryKind(tr) !== 'draw'));
       // A cross-fade is a style per side (#4761); every other group is one style, as before.
       const crossFade = p.half === 'change' && usable.some((tr) => tr.property === 'opacity');
       for (const side of crossFade ? CROSS_FADE_SIDES : [undefined]) {
@@ -237,8 +245,10 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     }
     const why = 'its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)';
     // A pattern whose travel is a row of its own already has its default row (Q-MF3 A); what is left of it is color.
-    if (!wrote && !travels.length) guideOnly.push({ pattern: p.name, reduced: false, why });
-    if (!wroteReduced) guideOnly.push({ pattern: p.name, reduced: true, why: wrote || travels.length ? "under reduced motion its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)" : why });
+    // A pattern left with no style because it only travels, or only draws, is told that: its cue is no color.
+    const unstyled = draws ? DRAW_GUIDE_ONLY_WHY : travels.length && p.tracks.every((tr) => entryKind(tr) === 'travel') ? TRAVEL_GUIDE_ONLY_WHY : undefined;
+    if (!wrote && !travels.length && !draws) guideOnly.push({ pattern: p.name, reduced: false, why });
+    if (!wroteReduced) guideOnly.push({ pattern: p.name, reduced: true, why: unstyled ?? (wrote || travels.length ? "under reduced motion its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)" : why) });
   }
   return { styles, guideOnly };
 };
@@ -258,6 +268,15 @@ export const animationGuideOnlyRows = (sw = ANIMATION_STYLE_SWITCHES): { pattern
         description: els.map((e) => motionPlainWords(p, e)).join(" "),
         reduced: els.map((e) => motionPlainWords(p, e, true)).join(" "),
         why: GUIDE_ONLY_WHY,
+      }];
+    }
+    if (!sw.drawEntries && p.tracks.some((tr) => entryKind(tr) === 'draw')) {
+      return [{
+        pattern: p.name,
+        name: animationStyleFolder(p.name, null),
+        description: els.map((e) => motionPlainWords(p, e)).join(' '),
+        reduced: els.map((e) => motionPlainWords(p, e, true)).join(' '),
+        why: DRAW_GUIDE_ONLY_WHY,
       }];
     }
     if (sw.travelEntries) return [];
