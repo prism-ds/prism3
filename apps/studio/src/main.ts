@@ -48,7 +48,7 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, seenOf, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
+import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, looseIn, seenOf, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
 import { DOCS_ROW_COPY, bySheet, docsDue, docsLines, sheetsBy, type DocsLast } from './state/docs-page';
 import type { DocsOutput, DocsState } from '../../plugin/src/messages';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
@@ -2493,7 +2493,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // #4859 (option C, replacing Q3170.6 A): the strip draws no result line. The run's words, tone and elapsed time go to
     // Activity's bar row and the run's row, and the strip goes when the run ends.
     const ended = Date.now();
-    const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName, icons: !!updateRun.update?.retire?.length, edits: editsKeptIn(activityRun?.results), docs: updateRun.docs }) : null;
+    const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName, icons: !!updateRun.update?.retire?.length, edits: editsKeptIn(activityRun?.results), loose: looseIn(activityRun?.results), docs: updateRun.docs }) : null;
     // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
     if (activityRun) {
       const worst = updateRun.results.some((x) => !x.ok && !x.warn) ? 'bad' : updateRun.results.some((x) => x.warn) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';

@@ -390,6 +390,11 @@ export const stepOf = (r: UpdateRun): StepKey | null => (r.done ? null : r.steps
  *  not `ok` but did all it was asked (`warn`, #3308: every set built, some with problems) is not a failure: the run goes on. */
 /** #6419: a run's edits kept, over every set's result. */
 export const editsKeptIn = (rs: readonly SetResult[] | null | undefined): number => (rs ?? []).reduce((n, r) => n + (r.edits ?? 0), 0);
+/** #6823: the components moved out of a set that a run changed, each once. */
+export const looseIn = (rs: readonly SetResult[] | null | undefined): string[] => [...new Set((rs ?? []).flatMap((r) => r.loose ?? []))];
+/** #6823: a row's notes, less the sentence that says it waits once Overwrite is chosen for every set the wait is on. */
+export const notesAfter = (c: CheckedSetView, overwritten: (def: string) => boolean): string =>
+  c.overwriteEnds?.needs.every(overwritten) ? (c.rebuilds ?? '').replace(c.overwriteEnds.line, '').replace(/ {2,}/g, ' ').trim() : c.rebuilds ?? '';
 export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0): UpdateRun => {
   const step = stepOf(r);
   if (!step) return r;

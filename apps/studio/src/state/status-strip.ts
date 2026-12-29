@@ -191,6 +191,8 @@ export const STRIP_COPY = {
   /** Each step's words once it is done, for the run's result. */
   done: { setup: 'File set up', theme: 'Theme applied', sets: 'Sets added', guides: 'Style guides drawn', specs: 'Specs drawn', cover: 'Cover page drawn' } as Record<Exclude<StepKey, 'update'>, string>,
   updated: (n: number): string => `${sets(n)} updated`,
+  /** #6823, DRAFT for the owner: said with the run's result, not only in the step's lines. */
+  changedOutside: (names: readonly string[]): string => `${names.length === 1 ? '1 component' : `${names.length} components`} moved out of a set changed: ${names.slice(0, 3).map((x) => `“${x}”`).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.`,
   fileUpdated: 'File updated',
   stoppedAfter: (what: string): string => `Stopped after ${what}`,
   stoppedAt: (what: string): string => `Stopped at ${what}`,
@@ -324,6 +326,8 @@ export const stripVerdict = (x: {
   readonly icons?: boolean;
   /** #6419: how many of a person's edits the run kept: it is then the file that was updated, never only a count of sets. */
   readonly edits?: number;
+  /** #6823: the components moved out of a set that the update changed, by name. */
+  readonly loose?: readonly string[];
   /** #6801: Docs' own run, said in Docs' words. */
   readonly docs?: boolean;
 }): StripVerdict => {
@@ -375,7 +379,8 @@ export const stripVerdict = (x: {
   const whole = x.docs ? STRIP_COPY.docsDrawn : STRIP_COPY.fileUpdated;
   if (missed.size) return { tone: 'warn', what: STRIP_COPY.docsShort, say: toastLine('run-finished', STRIP_COPY.docsShort, 0, clock), stopped: false, n: tally, sub: `${warned}${STRIP_COPY.details}` };
   const what = words.length === 1 && !(x.edits && wrote) ? words[0] : whole;
-  return { tone: problems ? 'warn' : 'ok', what, say: toastLine('run-finished', wrote ? whole : what, wrote, clock, wrote ? x.edits : 0), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
+  const moved = x.loose?.length ? `${STRIP_COPY.changedOutside(x.loose)} ` : '';
+  return { tone: problems ? 'warn' : 'ok', what, say: toastLine('run-finished', wrote ? whole : what, wrote, clock, wrote ? x.edits : 0), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${moved}${STRIP_COPY.details}` };
 };
 
 /** What `main.ts` lends the Updates drawer of the strip (#3170 part 2; #4992 S4): the strip now, from the run and the clock
