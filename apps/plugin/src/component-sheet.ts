@@ -377,7 +377,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       // Text on more than one line ends at a place its box doesn't give, and so do words in a wider box where Figma won't say
       // where they are drawn. Those get no line rather than a wrong one. Lines are counted by what is drawn, not by the box:
       // Textarea's reserves several whatever it holds (#6877).
-      const fs = Number(t?.fontSize), lh = t?.lineHeight as { unit?: string; value?: number } | undefined;
+      const fs = Number(t?.fontSize), lh = (t as { lineHeight?: { unit?: string; value?: number } } | undefined)?.lineHeight;
       const tall = lh?.unit === 'PIXELS' ? lh.value : lh?.unit === 'PERCENT' ? (Number(lh.value) / 100) * fs : undefined;
       if (!t || !box || !ink || !(box.width > 0) || t.visible === false || (tall ? ink.height > 1.25 * tall : box.height > 2.5 * fs)) { undrawn('typing'); try { caption.characters = at.without; } catch { /* no face */ } return; }
       const f = k.frame('Typing goes on here'), from = rect(n);
