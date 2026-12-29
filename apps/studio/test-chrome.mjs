@@ -25160,6 +25160,10 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
     // #5867: the same spinner in a running row, without its wait: each progress message redraws the row.
     ['rule', '.p3-upd-lead-mark > .p3-spin'], ['rule', '.p3-upd-lead-mark > .p3-spin::before'], ['reduced', '.p3-upd-lead-mark > .p3-spin::before'],
     ['reduced', '.p3-spin::before'], ['rule', '.p3-switch-knob'], ['reduced', '.p3-switch-knob'],
+    // #5844, #6779 (owner decisions, 2026-12-27): work with no known total moves, the chrome's bar and the closed drawer's
+    // ring, each held still under reduced motion; the ring of a run that ended stops.
+    ['rule', '.p3-op-prog:indeterminate'], ['reduced', '.p3-op-prog:indeterminate'],
+    ['rule', '.p3-upd-ring[data-unknown] .p3-upd-ringfill'], ['rule', '.p3-upd-ring[data-ended] .p3-upd-ringfill'], ['reduced', '.p3-upd-ring[data-unknown] .p3-upd-ringfill'],
     // #4992 S4: the Activity drawer's slide, its chevron, the 380 strip's shift and the bar row's unread dot went with the
     // drawer; History is a tab of the Updates drawer, which has no motion (#4992 S1 call 11).
     // Shift: a menu.
