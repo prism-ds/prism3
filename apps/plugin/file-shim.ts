@@ -13,6 +13,10 @@
 import { deadOnRemove } from './removal-shim';
 
 export type VarType = 'COLOR' | 'FLOAT' | 'STRING' | 'BOOLEAN' | 'TIMING' | 'EASING';
+/** An effect as Figma holds it: a drop shadow written without `showShadowBehindNode` reads back `true`, seen in real Figma (#6849).
+ *  Its typings say `false`. */
+const asFigmaHolds = (e: any): any => (e.type === 'DROP_SHADOW' && e.showShadowBehindNode === undefined ? { ...e, showShadowBehindNode: true } : e);
+
 export type FileShimOpts = { refuseSharedData?: boolean };
 
 /**
@@ -209,6 +213,10 @@ export class FileShim {
       /** #6010: the layers using it, which a suite sets in `styleConsumers`; none by default. */
       async getStyleConsumersAsync() { const c = shim.styleConsumers.get(this.id) ?? []; if (c instanceof Error) throw c; return c; },
     }, 'style', this.use);
+    if (kind === 'effect') {
+      let held: any[] = [];
+      Object.defineProperty(s, 'effects', { enumerable: true, configurable: true, get: () => held, set: (list: any[]) => { held = list.map(asFigmaHolds); } });
+    }
     this.styles[kind].push(s);
     return s;
   }
