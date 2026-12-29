@@ -40749,6 +40749,7 @@ arm: {
     ['motion/spring/gentle', spring(0.2), null, true],
     ['motion/spring/bouncy', spring(0.4), null, true],
     ['motion/spring/effects', spring(0), null, true],
+    ['motion/spring/soft', spring(0), null, true],
     ...([['state', 'default'], ['fade', 'enter'], ['crossfade', 'default'], ['move', 'default'], ['reveal', 'enter'], ['draw', 'default'],
       ['surface', 'enter'], ['expand', 'default'], ['step', 'default'], ['settle', 'enter'], ['pop', 'enter'], ['press', 'default']] as const).map(([p, role]): ERow => [
       `motion/preset/${p}/easing`, role === 'enter' ? bez(0, 0, 0.2, 1) : bez(0.2, 0, 0, 1), `motion/easing-role/${role}`, false]),
@@ -59175,9 +59176,9 @@ import { resolveHexAnchors } from './hex-anchors';
   // Every easing target compiles on an arriving preset, with the duration the spring rule pairs it with.
   const easingRefused = targets.easing.map((t) => [t.path, compileWith({ surface: { easing: t.path, duration: durationTargetsFor(m, t.path)[0]!.path } })])
     .filter(([, err]) => err).map(([p, err]) => `${p}: ${err}`);
-  ok(easingRefused.length === 0 && targets.easing.length === 4 + 6 + 4,
-    `#4571 every easing target the editor offers compiles, 4 roles + 6 curves + 4 springs (${targets.easing.length} offered; refused: ${easingRefused.join(' | ') || 'none'})`);
-  ok(targets.easing.map((t) => t.group).join(',') === [...Array(4).fill('role'), ...Array(6).fill('curve'), ...Array(4).fill('spring')].join(','),
+  ok(easingRefused.length === 0 && targets.easing.length === 4 + 6 + 5,
+    `#4571 every easing target the editor offers compiles, 4 roles + 6 curves + 5 springs (${targets.easing.length} offered; refused: ${easingRefused.join(' | ') || 'none'})`);
+  ok(targets.easing.map((t) => t.group).join(',') === [...Array(4).fill('role'), ...Array(6).fill('curve'), ...Array(5).fill('spring')].join(','),
     `#4571 easing targets list roles first, then curves, then springs (Q-ME1 A) (${targets.easing.map((t) => t.group).join(',')})`);
   const stepRefused = durationTargetsFor(m, 'easing-role.enter').map((t) => [t.path, compileWith({ fade: { duration: t.path } })]).filter(([, e]) => e);
   ok(stepRefused.length === 0 && durationTargetsFor(m, 'easing-role.enter').length === 9,
