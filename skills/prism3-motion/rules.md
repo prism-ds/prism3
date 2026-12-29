@@ -103,7 +103,7 @@ first few and let the rest arrive together, so a long list doesn't make the last
 fling, a long scroll to an anchor and a chain of delayed steps are off, or collapse to their end
 state, under `prefers-reduced-motion`. Parallax doesn't move. A flick doesn't coast or bounce: what was
 flicked lands at once on its nearest resting place, never between two. A dragged sheet still follows the
-finger, and finishes at once on release. An anchor jump lands at once, and a chained sequence shows its last step on the preset's
+finger, and takes its resting place at once on release, with no spring (R4's spring is off here). An anchor jump lands at once, and a chained sequence shows its last step on the preset's
 `.duration-reduced`. These are the motions most likely to trigger vestibular symptoms, and a fade
 can't stand in for them.
 *Grounding:* owner decision Q-MP17 A (#2857); KB `18-motion-foundations`, the reduce-motion contract;
@@ -121,8 +121,8 @@ R1 and R7.
 **R14. A length that follows distance is worked out in code, inside the brand's steps.** Where a longer
 move should take longer, such as a panel that can travel a little or a lot, compute the time in product
 code from the distance. The rate is that code's own. Its floor and its ceiling are two of the brand's
-duration steps, usually `motion.duration.fast` and `motion.duration.slow`, so the result keeps the brand's
-pace. Under reduced motion don't compute it: the move becomes its preset's short fade, and a long scroll
+duration steps, usually `motion.duration.fast` and `motion.duration.moderate`, so the result keeps the
+brand's pace. The ceiling goes past `moderate` only where the move replaces the whole screen (R6). Under reduced motion don't compute it: the move becomes its preset's short fade, and a long scroll
 lands at once (R12).
 *Grounding:* owner decision Q-MH9 A (#1756).
 

@@ -2043,7 +2043,7 @@ const RULE_PHRASES: RulePhrase[] = [
     [/A flick doesn't coast or bounce: what was\s+flicked lands at once on its nearest resting place, never between two\./],
     'owner decision Q-MH6 A (#1756)'),
   rulePhrase('motion: a length that follows distance keeps within the duration steps', 'prism3-motion', '## The rules',
-    [/\*\*R14\. A length that follows distance is worked out in code/, /floor and its ceiling are two of the brand's\s+duration steps/],
+    [/\*\*R14\. A length that follows distance is worked out in code/, /floor and its ceiling are two of the brand's\s+duration steps, usually `motion\.duration\.fast` and `motion\.duration\.moderate`/, /past `moderate` only where the move replaces the whole screen \(R6\)/],
     'owner decision Q-MH9 A (#1756)'),
   rulePhrase('motion: under reduced motion a slide becomes a fade in code', 'prism3-motion', '## A slide that becomes a fade',
     [/a slide still slides\. Swap the movement for a fade/],
