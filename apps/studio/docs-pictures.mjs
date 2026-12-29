@@ -71,6 +71,8 @@ const stage = (cells, { inverse = false, move = false, small = '', label, note =
   const drawn = cells.filter(([{ html }]) => html);
   const classes = ({ lost }) => {
     const list = ['light', 'dark'].filter((t) => lost[t]).map((t) => `${move ? 'no' : 'flip'}-${t}`);
+    // A patch is the inverse ground's color, so it would not help a drawing already on that ground.
+    if (inverse && !move && list.length) throw new Error(`docs-pictures: ${label} draws a mark that is lost on the inverse stage, with no other stage to take it`);
     return list.length ? ` class="${list.join(' ')}"` : '';
   };
   return drawn.length ? `<ul class="stage${inverse ? ' inverse' : ''}${drawn.length > 12 ? ' many' : ''}${small}" aria-label="${esc(label)}">${drawn.map(([pic, value]) => `<li${classes(pic)}><span class="pic" aria-hidden="true">${pic.html}</span><span>${value}${note}</span></li>`).join('')}</ul>` : '';

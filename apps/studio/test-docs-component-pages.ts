@@ -14,7 +14,7 @@
  * Mutations this fails by name: the Avoid when line not drawn → `button's page says all the engine says`; the Do list cut
  * at the first item → the same; a section moved → `button's page has the approved sections, in order`; a building block
  * given an address → the module stops; a category left out of
- * CATEGORIES → the module stops; no mark measured → `each bare mark is left off the grounds it doesn't show on`; Shop Pay's lead drawn at the first member → `Shop Pay's first example is its purple button`; a hide rule gone from `docs.css` → `docs.css hides a lost mark`; an axis left out of the examples → `button is drawn at every value it has`; every value in a row drawn as its first → `button's drawings in a row differ from each other, but for the matches listed here`; the inverse row drawn with the ordinary members → `button's inverse drawings differ from its pale ones`; the italic rule as it was before #6609 → `radio-control's page keeps the * in every name that has one`; no break points in a table → `button's specs tables can break a long token name`; a component filtered out of the pages → `<id> has a page and a specs page, titled with its name`; `|` split inside a cell → `button's tables are whole`.
+ * CATEGORIES → the module stops; no mark measured → `each bare mark is left off the grounds it doesn't show on`; Shop Pay's lead drawn at the first member → `Shop Pay's first example is its purple button`; a mark rule gone from `docs.css`, the dark theme's included, or moved → `docs.css hides and shows the marked drawings`; the lead stage's `move` off → `each bare mark is left off`; an axis left out of the examples → `button is drawn at every value it has`; every value in a row drawn as its first → `button's drawings in a row differ from each other, but for the matches listed here`; the inverse row drawn with the ordinary members → `button's inverse drawings differ from its pale ones`; the italic rule as it was before #6609 → `radio-control's page keeps the * in every name that has one`; no break points in a table → `button's specs tables can break a long token name`; a component filtered out of the pages → `<id> has a page and a specs page, titled with its name`; `|` split inside a cell → `button's tables are whole`.
  */
 import { readFileSync } from 'node:fs';
 import { createServer, get } from 'node:http';
@@ -89,6 +89,21 @@ const LOST: Record<string, string> = {
   'provider-logo logo / discover on inverse': 'light',
 };
 
+const PATCH = 'padding: 8px; border-radius: 4px; color: var(--on-inverse); background: var(--inverse);';
+const UNPATCH = 'padding: 0; color: inherit; background: none;';
+/** What a dark theme does to the marked drawings, under the selector that chooses it. */
+const darkRules = (at: string): string[] => [
+  `${at} .sec-b .stage li.no-light { display: grid; }`,
+  `${at} .sec-b .stage li.no-dark { display: none; }`,
+  `${at} .stage li.flip-light .pic { ${UNPATCH} }`,
+  `${at} .stage li.flip-dark .pic { ${PATCH} }`,
+];
+const MARK_RULES = [
+  '.sec-b .stage li.no-light { display: none; }',
+  `.stage li.flip-light .pic { ${PATCH} }`,
+  ...darkRules(':root:not([data-theme="light"])').map((r) => `@media (prefers-color-scheme: dark) ${r}`),
+  ...darkRules(':root[data-theme="dark"]'),
+];
 /** A drawing without the number the build puts on its ids, which differs between two drawings of one thing. */
 const unnumbered = (html: string): string => html.replace(/( id="[^"]+)-\d+"/g, '$1"').replace(/(url\(#[^)]+)-\d+\)/g, '$1)');
 /** Shown nowhere on the page, on purpose: the purpose line says again what the line under the title says. */
@@ -190,7 +205,6 @@ try {
       // The clear edge every button keeps is no paint of its own.
       const own = x.html.replace(/inset 0 0 0 [^;,"]*var\(--pv-color-border-transparent\)/g, '');
       const bare = !/(background|box-shadow):(?!;|")/.test(own.replace(/box-shadow:(?=;|&quot;|")/g, '')) && /<svg/.test(x.html) && (fills.size > 0 || gradient);
-      const got = x.marked.replace(/(no|flip)-/g, '');
       if (!bare) { if (x.marked) onGround.wrong.push(`${c.id} ${x.value}: paints its own ground, and is marked ${x.marked}`); continue; }
       const stageName = row.inverse ? 'inverse' : 'pale';
       const key = `${c.id} ${x.value} on ${stageName}`;
@@ -198,7 +212,9 @@ try {
       const want = one ? (['light', 'dark'] as const).filter((t) => ratio([...fills][0]!, GROUND[t][stageName]) < 1.5).join(' ') : LOST[key];
       if (one) onGround.one++;
       if (key in LOST) typed.add(key);
-      if (got !== (want ?? '')) onGround.wrong.push(`${key}: marked '${x.marked}', and is lost in '${want ?? ''}'`);
+      // The provider marks are left to their other stage (`no-`); a set with no second stage keeps them, on a patch (`flip-`).
+      const marked = (want ?? '').split(' ').filter(Boolean).map((t) => `${c.id === 'provider-logo' ? 'no' : 'flip'}-${t}`).join(' ');
+      if (x.marked !== marked) onGround.wrong.push(`${key}: marked '${x.marked}', and should be '${marked}'`);
     }
     if (c.id === 'provider-logo') {
       for (const t of ['light', 'dark']) {
@@ -246,9 +262,14 @@ try {
   ok(onGround.one >= 100 && onGround.wrong.length === 0, `each bare mark is left off the grounds it doesn't show on, and no other (${onGround.one} one-color drawings worked out here)`, onGround.wrong.slice(0, 6).join('\n      '));
   const untold = Object.keys(LOST).filter((k) => !typed.has(k));
   ok(untold.length === 0, 'every typed lost mark is on a page', untold.join(', '));
-  const style = readFileSync(join(DOCS, 'docs.css'), 'utf8');
-  const hides = ['.sec-b .stage li.no-light { display: none; }', ':root:not([data-theme="light"]) .sec-b .stage li.no-dark { display: none; }', ':root[data-theme="dark"] .sec-b .stage li.no-dark { display: none; }'].filter((r) => !style.includes(r));
-  ok(hides.length === 0, 'docs.css hides a lost mark, in the light theme and both dark ones', hides.join('\n      '));
+  // Every rule in `docs.css` that names a mark's class, in the file's order, each under its `@media`. The classes above do
+  // nothing without them, and in the dark theme the later rules undo the earlier ones.
+  const css = readFileSync(join(DOCS, 'docs.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/(@media[^{]*)\{((?:[^{}]*\{[^{}]*\})*)\s*\}|([^{}@]+\{[^{}]*\})/g)]
+    .flatMap(([, media, inside, plainRule]) => (media ? [...inside!.matchAll(/[^{}]+\{[^{}]*\}/g)].map((r) => `${media.trim()} ${r[0].trim()}`) : [plainRule!.trim()]))
+    .filter((r) => /\.(no|flip)-(light|dark)/.test(r));
+  const off = [...MARK_RULES.filter((r) => !rules.includes(r)).map((r) => `missing: ${r}`), ...rules.filter((r) => !MARK_RULES.includes(r)).map((r) => `not expected: ${r}`)];
+  ok(JSON.stringify(rules) === JSON.stringify(MARK_RULES), 'docs.css hides and shows the marked drawings in the light theme and both dark ones', off.join('\n      ') || 'the rules are in another order');
 
   const unread = Object.keys(SAME_IN_ROW).filter((k) => !matched.has(k));
   ok(unread.length === 0, 'every row listed with matching drawings is on a page', unread.join(', '));
