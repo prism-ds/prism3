@@ -40,14 +40,17 @@ const isBlockHeader = (n: XNode): boolean => n.getSharedPluginData?.(FURNITURE_N
 const notePlace = (n: XNode): void => (n as HNode).setSharedPluginData?.(FURNITURE_NS, PLACE_KEY, `${n.x},${n.y}`);
 const whereLeft = (n: XNode): boolean => n.getSharedPluginData?.(FURNITURE_NS, PLACE_KEY) === `${n.x},${n.y}`;
 
-/** MOVE THE HEADER TO ITS BLOCK (#6877): over it as a new one is placed, after somebody moved a set and an update redrew its labels. */
+/** MOVE THE HEADER TO ITS BLOCK (#6877): over it as a new one is placed, after somebody moved a set and an update redrew its labels.
+ *  It stays where anything but a sheet is in the way there: `settleRtl`, run next, would move the set out from under it. A copy
+ *  somebody made of it is theirs, and counts as neither the header nor the block. */
 const followHeader = (page: { readonly children: readonly unknown[] }): void => {
-  const kids = page.children as readonly XNode[], head = kids.find(isBlockHeader);
-  const block = kids.filter((n) => n !== head && n.visible !== false && isRtlNode(n));
-  if (!head || !whereLeft(head) || !block.length) return;
-  const at = union(block.map(boxOf));
-  head.x = at.x;
-  head.y = at.y - HEADER_GAP - boxOf(head).height;
+  const kids = page.children as readonly XNode[], head = kids.find((n) => isBlockHeader(n) && whereLeft(n));
+  const block = kids.filter((n) => !isBlockHeader(n) && n.visible !== false && isRtlNode(n));
+  if (!head || !block.length) return;
+  const at = union(block.map(boxOf)), box = boxOf(head), to = { ...box, x: at.x, y: at.y - HEADER_GAP - box.height };
+  if (kids.some((n) => n !== head && n.visible !== false && !isSheetNode(n) && meets(to, boxOf(n)))) return;
+  head.x = to.x;
+  head.y = to.y;
   notePlace(head);
 };
 

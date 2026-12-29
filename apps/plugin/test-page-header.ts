@@ -489,6 +489,24 @@ console.log('7. the header over a page\'s right-to-left sets, and where they go'
     ok(moved.x === -900 && moved.y === 720, `8: the header follows its moved set (${moved.x},${moved.y})`);
     ok(moved.data.headerAt === '-900,720', `8: and notes where it was put (${moved.data.headerAt})`);
     ok(kept.x === 40 && kept.y === -280, `8: a header a person moved stays (${kept.x},${kept.y})`);
+    // A note of theirs where the header would go: it stays, and so does the set they placed.
+    const busy = async (more: (head: ShimNode) => ShimNode, stood = false) => {
+      const page = pageOf('↳ Select', [['select', 660, 0, 900, 600], ['rtl/select', -900, 1000, 500, 200]]);
+      const head = { type: 'INSTANCE', name: '_Section-header', x: 0, y: -280, width: 500, height: 200, data: { headerFor: 'rtl', headerAt: '0,-280' } as Record<string, string>,
+        getSharedPluginData(_ns: string, k: string) { return this.data[k] ?? ''; }, setSharedPluginData(_ns: string, k: string, v: string) { this.data[k] = v; } };
+      const other = more(head as unknown as ShimNode);
+      (page.children as unknown[]).push(other, head);
+      settleRtlAfterUpdate(page, stood ? stoodOver(page) : undefined);
+      return `${at(page, 'rtl/select')} ${head.x},${head.y}`;
+    };
+    const note = () => ({ type: 'FRAME', name: 'Our note', x: -900, y: 800, width: 500, height: 100 }) as ShimNode;
+    for (const read of [false, true]) {
+      const got = await busy(note, read);
+      ok(got === '-900,1000 0,-280', `8: a note of theirs where the header would go: neither it nor their set moves (#6877, ${read ? 'as an update reads the page' : 'unread'}: ${got})`);
+    }
+    const copied = await busy((head) => ({ ...head, x: -2000, y: 2000 }) as ShimNode);
+    ok(copied === '-900,1000 -900,720', `8: a copy of the header, dragged away and listed first, doesn't pull the header after it (#6877: ${copied})`);
+
     // Moved down by the update to clear what grew over it, it is still Prism3's to move.
     const page = pageOf('↳ Select', [['select', 660, 0, 900, 900], ['rtl/select', 660, 760, 500, 200]]);
     const head = { type: 'INSTANCE', name: '_Section-header', x: 660, y: 480, width: 500, height: 200, data: { headerFor: 'rtl', headerAt: '660,480' } as Record<string, string>,
