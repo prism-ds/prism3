@@ -1692,6 +1692,7 @@ export const changedSets = (outcomes: readonly SetOutcome[]): string[] =>
  * here is named, never thrown: the sets are already written. The description's first sentence is "Prism3 updated <sets>.",
  * naming the sets the run changed; only a run that changed no set falls back to the version's title (#2914).
  */
+const localDate = (d: Date = new Date()): string => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
 const finishAbout = async (host: ApplyHost, api: ComponentsApi, preview: UpdatePreview, res: ApplyResult, today: string | undefined): Promise<void> => {
   if (!res.version && !res.aboutOnly) return;
   // THE LIBRARY COVER (#2859) first, so a cover drawn now is the thumbnail the About frame is placed beside. An edited
@@ -1708,7 +1709,7 @@ const finishAbout = async (host: ApplyHost, api: ComponentsApi, preview: UpdateP
   const coverOnly = !!res.aboutOnly && !aboutIsWork(preview.about);
   if (preview.about && !coverOnly && !res.outcomes.some((o) => o.stopped) && !res.halted) {
     try {
-      res.about = await drawAbout(api as unknown as AboutApi, host.root as AboutRoot, { updated: today ?? new Date().toISOString().slice(0, 10) });
+      res.about = await drawAbout(api as unknown as AboutApi, host.root as AboutRoot, { updated: today ?? localDate() });
     } catch (e) {
       res.about = { drawn: false, skipped: `Figma refused the write (${failureDetail(e)})`, fontMisses: [], refused: true };
     }
@@ -1735,7 +1736,7 @@ export const applyUpdate = async (
   previewHash: string,
   /** `ledger` is the engine's `COMPONENT_RENAMES` unless a test passes its own. */
   options: { descriptionOf?: (def: string) => string | undefined; descriptionForOf?: (def: string) => ((componentName: string) => string | undefined) | undefined; nameOf?: (def: string) => string | undefined; breathe?: () => Promise<void>; yieldTo?: (ms?: number) => Promise<void>; ledger?: readonly ComponentRename[]; choices?: UpdateChoices; furnish?: Furnish;
-    /** The run's date for the About frame, `YYYY-MM-DD`; today, UTC, unless a test passes its own. */
+    /** The run's date for the About frame, `YYYY-MM-DD`; today where the person is (#6819), unless a test passes its own. */
     today?: string;
     /** #3170: members per executor chunk, passed through to the build's pass (`ComponentApplyOptions.chunk`). */
     chunk?: number;
@@ -2125,7 +2126,8 @@ export const applyUpdate = async (
     });
     checked.delete(p);
     if (edits.told()) o.meanwhile = edits.told();
-    for (const [from, to] of renamesOf(t, p)) renamed.set(from, to);
+    // With the ones only put in the plan's order (#6864), or a set that nests one reads it as swapped.
+    for (const [from, to] of renamesOf(t, withOrderMoves(p, t, choiceFor(opts.choices, p.set), noRecordFor(opts.choices, p.set)))) renamed.set(from, to);
     // Kept as soon as the set's write returns (#3697 L1), so a throw in its fill below still reports what was written.
     res.outcomes.push(o);
     if (!o.refused && !o.stopped) describe(fresh, t, p, o);
@@ -2371,12 +2373,14 @@ const keptWhole = (o: SetOutcome): boolean => isIdle(o) && !isDue(o.meanwhile) &
 const editsLeftIn = (o: SetOutcome): number => (o.edits ?? 0) + (o.keptProperties?.length ?? 0);
 /** #6419: HOW EACH SET WENT, as data, so the panel's receipt never has to guess it from the step's own verdict. A set the run
  *  never reached is not in it. */
+/** #6823: the components somebody moved out of a set that this set's update changed. */
+const changedOutside = (o: SetOutcome): string[] => (o.refused || o.stopped ? [] : [...(o.loose ?? [])]);
 export const setResults = (r: ApplyResult): SetResult[] => r.refusedAll ? [] : [
   ...r.outcomes.map((o): SetResult => ({ def: o.def,
     did: o.refused || o.stopped ? 'failed' : o.off ? 'off' : keptWhole(o) ? 'left' : isIdle(o) ? 'failed'
       : o.identity.length || o.content.length || o.misses.length || o.carriedNest?.lost.length || o.sizesRefused || isDue(o.meanwhile) || furnitureDueCount(o.undrawn) ? 'check'
       : o.asPreviewed && !furnitureDueCount(o.furniture) ? 'current' : 'updated',
-    ...(editsLeftIn(o) ? { edits: editsLeftIn(o) } : {}), ...(o.turnedOff ? { turnedOff: true as const } : {}) })),
+    ...(editsLeftIn(o) ? { edits: editsLeftIn(o) } : {}), ...(o.turnedOff ? { turnedOff: true as const } : {}), ...(changedOutside(o).length ? { loose: changedOutside(o) } : {}) })),
   ...r.refused.map((x): SetResult => ({ def: x.def, did: 'failed' })),
 ];
 
@@ -2675,5 +2679,5 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const iconClause = icons?.removed.length && !headline.includes(RETIRE_COPY.head(icons.removed.length)) ? ` · ${RETIRE_COPY.head(icons.removed.length)}` : '';
   return { ok, completed, headline: `${head}${unplacedClause}${canvasClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breaking}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), ...(sheetsOnly ? { usage: sheets } : {}), ...(missed.length ? { missed } : {}), sets: written,
     // #5866: a clean run that still leaves something to look at, so the panel does not let it go with a toast.
-    ...(held || whole || breaking ? { look: true as const } : {}), results: setResults(r) };
+    ...(held || whole || breaking || r.outcomes.some((o) => changedOutside(o).length) ? { look: true as const } : {}), results: setResults(r) };
 };
