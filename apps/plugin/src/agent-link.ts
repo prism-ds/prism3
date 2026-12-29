@@ -379,8 +379,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
     timer = null;
     if (!state.on) return;
     void poll().catch(() => undefined).finally(() => {
-      // #5947: nor after a switch-on that was refused while this poll ran, which leaves no transport and starts none.
-      if (state.on && timer === null && (state.standby || state.transports.mailbox)) timer = deps.schedule(loop, MAILBOX.pollMs);
+      if (state.on && timer === null) timer = deps.schedule(loop, MAILBOX.pollMs);
     });
   };
 
@@ -403,15 +402,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
     const raw = readLink();
     const other = holderOf(raw);
     if (other !== null && other !== state.session) stand(raw, { on: true, since });
-    else {
-      // #5947: a file that refuses the switch-on's reads leaves nothing listening. Say so (the panel's "!"), and start no
-      // poll: the waiting entries were not retired, so a poll would run them. Off and on again tries afresh.
-      try { acquire({ on: true, since }); } catch {
-        stopBeat();
-        publish({ transports: { mailbox: false, bridge: state.transports.bridge } });
-        return;
-      }
-    }
+    else acquire({ on: true, since });
     timer = deps.schedule(loop, MAILBOX.pollMs);
   };
 

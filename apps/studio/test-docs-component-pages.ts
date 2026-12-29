@@ -14,7 +14,7 @@
  * Mutations this fails by name: the Avoid when line not drawn → `button's page says all the engine says`; the Do list cut
  * at the first item → the same; a section moved → `button's page has the approved sections, in order`; a building block
  * given an address → the module stops; a category left out of
- * CATEGORIES → the module stops; an axis left out of the examples → `button is drawn at every value it has`; every value in a row drawn as its first → `button's drawings in a row differ from each other, but for the matches listed here`; the inverse row drawn with the ordinary members → `button's inverse drawings differ from its pale ones`; the italic rule as it was before #6609 → `radio-control's page keeps the * in every name that has one`; no break points in a table → `button's specs tables can break a long token name`; a component filtered out of the pages → `<id> has a page and a specs page, titled with its name`; `|` split inside a cell → `button's tables are whole`.
+ * CATEGORIES → the module stops; no mark measured → `each bare mark is left off the grounds it doesn't show on`; Shop Pay's lead drawn at the first member → `Shop Pay's first example is its purple button`; a hide rule gone from `docs.css` → `docs.css hides a lost mark`; an axis left out of the examples → `button is drawn at every value it has`; every value in a row drawn as its first → `button's drawings in a row differ from each other, but for the matches listed here`; the inverse row drawn with the ordinary members → `button's inverse drawings differ from its pale ones`; the italic rule as it was before #6609 → `radio-control's page keeps the * in every name that has one`; no break points in a table → `button's specs tables can break a long token name`; a component filtered out of the pages → `<id> has a page and a specs page, titled with its name`; `|` split inside a cell → `button's tables are whole`.
  */
 import { readFileSync } from 'node:fs';
 import { createServer, get } from 'node:http';
@@ -24,7 +24,9 @@ import { fileURLToPath } from 'node:url';
 import { componentDefs } from '@prism3/engine/components';
 import { serveDocs } from './docs-route.mjs';
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../packages/engine/out/components');
+const HERE = dirname(fileURLToPath(import.meta.url));
+const OUT = join(HERE, '../../packages/engine/out/components');
+const DOCS = join(HERE, '../../docs/public');
 const SECTIONS = ['Examples', 'When to use', 'Anatomy', 'Styles', 'Usage', 'Content', 'Accessibility', 'Props', 'Related', 'Specs'];
 /** A component with nothing to vary has no Styles section. */
 const NO_STYLES = ['scrim'];
@@ -58,6 +60,35 @@ const SAME_IN_ROW: Record<string, string[][]> = {
 };
 /** A provider's mark keeps its own colors, so its drawing on the inverse ground is the one on the pale ground. */
 const SAME_ON_BOTH_GROUNDS = ['provider-logo'];
+/** The stages' colors, typed from `docs.css`, so a change there is looked at again here. */
+const GROUND = { light: { pale: '#f7f7f7', inverse: '#0d0d0e' }, dark: { pale: '#212223', inverse: '#f7f7f7' } };
+const ratio = (a: string, b: string): number => {
+  const lum = (hex: string): number => {
+    const h = hex.slice(1), full = h.length === 3 ? [...h].map((x) => x + x).join('') : h;
+    const [r, g, bl] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+};
+/** The marks in more than one color that are lost on a ground, and in which theme, read off the built pages by eye (#5983).
+ *  A multi-color bare mark not listed here shows on the ground it is drawn on in both themes. */
+const LOST: Record<string, string> = {
+  'provider-logo button / google-pay-black on pale': 'light',
+  'provider-logo button / paypal-gold on pale': 'dark',
+  'provider-logo button / paypal-silver on pale': 'dark',
+  'provider-logo button / paypal-white on pale': 'dark',
+  'provider-logo logo / affirm on pale': 'dark',
+  'provider-logo logo / amazon-pay on pale': 'dark',
+  'provider-logo logo / discover on pale': 'dark',
+  'provider-logo logo / paypal on pale': 'dark',
+  'provider-logo logo / paypal-wordmark on pale': 'dark',
+  'provider-logo button / google-pay-black on inverse': 'dark',
+  'provider-logo logo / affirm on inverse': 'light',
+  'provider-logo logo / amazon-pay on inverse': 'light',
+  'provider-logo logo / discover on inverse': 'light',
+};
+
 /** A drawing without the number the build puts on its ids, which differs between two drawings of one thing. */
 const unnumbered = (html: string): string => html.replace(/( id="[^"]+)-\d+"/g, '$1"').replace(/(url\(#[^)]+)-\d+\)/g, '$1)');
 /** Shown nowhere on the page, on purpose: the purpose line says again what the line under the title says. */
@@ -69,6 +100,8 @@ let executed = 0;
 let starred = 0;
 /** The rows of `SAME_IN_ROW` found on a page, so a row that is renamed or gone can't leave its entry unread. */
 const matched = new Set<string>();
+const onGround = { one: 0, wrong: [] as string[] };
+const typed = new Set<string>();
 const ok = (cond: boolean, label: string, detail = ''): void => {
   executed++;
   if (cond) console.log(`  ✓ ${label}`);
@@ -140,13 +173,44 @@ try {
 
     // The pictures (Q-DS2): every value the engine lists for the component, and every state its Figma set has, is drawn with
     // that value under it, and no picture is empty.
-    const stages = [...page.matchAll(/<ul class="stage([^"]*)"[^>]*>([\s\S]*?)<\/ul>/g)].map((x) => ({ inverse: x[1].includes('inverse'), label: / aria-label="([^"]*)"/.exec(x[0])?.[1] ?? '', cells: [...x[2].matchAll(/<li><span class="pic" aria-hidden="true">([\s\S]*?)<\/span><span>([^<]*)<\/span><\/li>/g)].map((y) => ({ html: y[1], value: y[2] })) }));
+    const stages = [...page.matchAll(/<ul class="stage([^"]*)"[^>]*>([\s\S]*?)<\/ul>/g)].map((x) => ({ inverse: x[1].includes('inverse'), label: / aria-label="([^"]*)"/.exec(x[0])?.[1] ?? '', cells: [...x[2].matchAll(/<li(?: class="([^"]*)")?><span class="pic" aria-hidden="true">([\s\S]*?)<\/span><span>([^<]*)<\/span><\/li>/g)].map((y) => ({ marked: y[1] ?? '', html: y[2], value: y[3] })) }));
     const cells = stages.flatMap((x) => x.cells), values = new Set(cells.map((x) => x.value.split(' / ').pop()));
     const codeOnly = new Set([...(/^Code-only states, with no design-file member: (.*)$/m.exec(readFileSync(join(OUT, `${c.id}.md`), 'utf8'))?.[1] ?? '').matchAll(/`([^`]+)`/g)].map((x) => x[1]));
     const listed = [...Object.entries(c.variants).filter(([k]) => !(NOT_PICTURED[c.id] ?? []).includes(k) && !NOT_PICTURED['*'].includes(k)).flatMap(([k, v]) => v.values.map((x) => [k, x])), ...(c.states.length > 1 && !(NOT_PICTURED[c.id] ?? []).includes('state') ? c.states.filter((x) => !codeOnly.has(x)).map((x) => ['state', x]) : [])];
     const undrawn = listed.filter(([, x]) => !values.has(String(x).split('/').pop() ?? '') && !(x === 'true' && values.has('with')) && !(x === 'false' && values.has('without')));
     ok(cells.length > 0 && cells.every((x) => /style="/.test(x.html)) && undrawn.length === 0, `${c.id} is drawn at every value it has (${cells.length} pictures)`, `not drawn: ${undrawn.map((x) => x.join('=')).slice(0, 8).join(', ')}`);
     ok((c.variants.surface?.values.includes('inverse') ?? false) === stages.some((x) => x.inverse && x.cells.every((y) => / inverse$|, inverse$/.test(y.value))) && page.includes("It isn't a coded component."), `${c.id} is shown on the inverse ground if it has one, and says it is a drawing`);
+
+    // Where each drawing is marked as not showing (#5983). A one-color bare mark is worked out here from its own fill and the
+    // stage's color; the rest are typed in LOST.
+    for (const row of stages) for (const x of row.cells) {
+      const fills = new Set([...x.html.matchAll(/ fill="(#[0-9a-fA-F]+)"/g)].map((f) => f[1].toLowerCase()));
+      // A mark with a gradient is in more than one color, whatever its flat fills.
+      const gradient = / fill="url\(/.test(x.html);
+      // The clear edge every button keeps is no paint of its own.
+      const own = x.html.replace(/inset 0 0 0 [^;,"]*var\(--pv-color-border-transparent\)/g, '');
+      const bare = !/(background|box-shadow):(?!;|")/.test(own.replace(/box-shadow:(?=;|&quot;|")/g, '')) && /<svg/.test(x.html) && (fills.size > 0 || gradient);
+      const got = x.marked.replace(/(no|flip)-/g, '');
+      if (!bare) { if (x.marked) onGround.wrong.push(`${c.id} ${x.value}: paints its own ground, and is marked ${x.marked}`); continue; }
+      const stageName = row.inverse ? 'inverse' : 'pale';
+      const key = `${c.id} ${x.value} on ${stageName}`;
+      const one = fills.size === 1 && !gradient;
+      const want = one ? (['light', 'dark'] as const).filter((t) => ratio([...fills][0]!, GROUND[t][stageName]) < 1.5).join(' ') : LOST[key];
+      if (one) onGround.one++;
+      if (key in LOST) typed.add(key);
+      if (got !== (want ?? '')) onGround.wrong.push(`${key}: marked '${x.marked}', and is lost in '${want ?? ''}'`);
+    }
+    if (c.id === 'provider-logo') {
+      for (const t of ['light', 'dark']) {
+        const seen = new Set(stages.flatMap((row) => row.cells.filter((x) => !x.marked.includes(`no-${t}`)).map((x) => x.value)));
+        const gone = [...new Set(cells.map((x) => x.value))].filter((v) => !seen.has(v));
+        ok(seen.size > 50 && gone.length === 0, `every provider mark shows on one of the two stages in the ${t} theme`, gone.join(', '));
+      }
+    }
+    if (c.id === 'wallet-button') {
+      const shop = stages[0]?.cells.find((x) => x.value === 'shop-pay')?.html ?? '';
+      ok(shop.includes('background:#5433eb'), "Shop Pay's first example is its purple button", shop.slice(0, 120));
+    }
 
     const wrong = stages.flatMap((row) => {
       const alike = new Map<string, string[]>();
@@ -178,6 +242,13 @@ try {
     ok((rail.match(/aria-current="page"/g) ?? []).length === 1 && rail.includes(`<a href="../components/${c.id}.html" aria-current="page">${c.name}</a>`) && (rail.match(/href="\.\.\/components\/[\w-]+\.html"/g) ?? []).length === group + 1,
       `${c.id} is the current page in the rail, with its group of ${group} open`);
   }
+
+  ok(onGround.one >= 100 && onGround.wrong.length === 0, `each bare mark is left off the grounds it doesn't show on, and no other (${onGround.one} one-color drawings worked out here)`, onGround.wrong.slice(0, 6).join('\n      '));
+  const untold = Object.keys(LOST).filter((k) => !typed.has(k));
+  ok(untold.length === 0, 'every typed lost mark is on a page', untold.join(', '));
+  const style = readFileSync(join(DOCS, 'docs.css'), 'utf8');
+  const hides = ['.sec-b .stage li.no-light { display: none; }', ':root:not([data-theme="light"]) .sec-b .stage li.no-dark { display: none; }', ':root[data-theme="dark"] .sec-b .stage li.no-dark { display: none; }'].filter((r) => !style.includes(r));
+  ok(hides.length === 0, 'docs.css hides a lost mark, in the light theme and both dark ones', hides.join('\n      '));
 
   const unread = Object.keys(SAME_IN_ROW).filter((k) => !matched.has(k));
   ok(unread.length === 0, 'every row listed with matching drawings is on a page', unread.join(', '));

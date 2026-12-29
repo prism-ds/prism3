@@ -5,8 +5,7 @@
  * tile above the foot's divider, over Minimize: its glyph in an outlined box while the link is off and a solid one while it is
  * on, with "Agent on" or "Agent off" under it. It is still a `role="switch"` button, `aria-checked` for on or off, with the same
  * hook (`agent-toggle`), and one press still posts `agent-link`. The pairing prompt opens beside it. While the desktop bridge
- * waits for its code, a "!" stays on the box, "Not now" pressed or not. The same "!" shows while the link is on and nothing
- * is listening (#5947, owner decision A, 2026-12-27), and the tooltip says which of the two it is. "Running" beside the switch (#2368) is gone: its line,
+ * waits for its code, a "!" stays on the box, "Not now" pressed or not. "Running" beside the switch (#2368) is gone: its line,
  * the warning that closing stops the run, is the tooltip and the description. The history below is kept as written.
  *
  * THE SWITCH SINCE #3083 (the owner's Q3083.5 B, Q3083.6 A and Q3083.7 B, 2026-10-28): the tile below became a bare
@@ -149,7 +148,7 @@ export const agentLinkWord = (s: AgentLinkState | null, bridgeBuilt = true): { r
   if (!s || !s.on) return null;
   if (s.inboxError) return { text: 'Error', error: true };
   if (s.standby && !s.transports.bridge) return { text: STANDBY_WORD, error: false };
-  if (nothingListens(s)) return { text: 'Not listening', error: true };
+  if (!s.transports.mailbox && !s.transports.bridge) return { text: 'Not listening', error: true };
   if (!bridgeBuilt) return { text: 'Listening · mailbox only', error: false };
   return { text: `Listening · ${s.transports.bridge ? 'bridge' : 'mailbox'}`, error: false };
 };
@@ -179,10 +178,6 @@ export const pairPromptText = (p: BridgePairing): { readonly line: string; reado
   return { line: PAIR_WORDS.line, error: null, busy: p === 'pairing' };
 };
 
-/** On, with no transport to receive a command, and not because another window holds the mailbox (#4539). Pure. */
-export const nothingListens = (s: AgentLinkState | null): boolean =>
-  !!s?.on && !s.standby && !s.transports.mailbox && !s.transports.bridge;
-
 /** The link's short status for the Activity drawer's bar row (#2213, the owner's AS1 A, 2026-10-06): nothing while the
  *  link is off; "Agent error" (the error ink) for an inbox error; "Agent not listening" (the error ink) while it is on
  *  with no transport listening; otherwise "Agent listening" (quiet). Pure. */
@@ -190,7 +185,7 @@ export const agentLinkShortStatus = (s: AgentLinkState | null): { readonly text:
   if (!s || !s.on) return null;
   if (s.inboxError) return { text: 'Agent error', error: true };
   if (s.standby && !s.transports.bridge) return { text: STANDBY_SHORT, error: false };
-  if (nothingListens(s)) return { text: 'Agent not listening', error: true };
+  if (!s.transports.mailbox && !s.transports.bridge) return { text: 'Agent not listening', error: true };
   return { text: 'Agent listening', error: false };
 };
 
@@ -222,9 +217,6 @@ export const agentStripText = (s: AgentLinkState | null, running: { readonly cmd
 export const agentSwitchName = (on: boolean): string => (on ? 'Agent on' : 'Agent off');
 /** #5866 (Q5866.8 A): the tooltip and the description while the desktop bridge waits for its code. */
 export const PAIR_NEEDED = 'Agent is on. The desktop bridge still needs its code.';
-/** #5947: the tooltip and the description while nothing is listening. Off and on again is a new switch-on, which reads the
- *  file again (`agent-link.ts` `setOn`). DRAFT wording, for the owner. */
-export const NOT_LISTENING_SAYS = 'On, but no agent can connect. Turn it off and on again.';
 
 /** The strip's line while the link is off: the product's name, nothing about the link. */
 export const STRIP_IDLE = 'Prism3';
@@ -286,8 +278,8 @@ export const mountAgentLink = (): void => {
   minMark.append(glyph('collapse'));
   minBtn.addEventListener('click', () => post({ type: 'minimize-ui', minimized: true }));
   // What the toggle has to add to its word: while an agent's command that writes the file runs, until its result is written
-  // (`nextAgentBusy`), the start notice's line, that closing stops it (#2368); else that nothing is listening (#5947), which
-  // outranks the next: else that the bridge still needs its code. Its tooltip and its description.
+  // (`nextAgentBusy`), the start notice's line, that closing stops it (#2368); else that the bridge still needs its code.
+  // Its tooltip and its description.
   const says = hook(h('span', 'p3-sr'), 'agent-says');
   says.id = 'p3-agent-says';
   let busy: AgentBusy = null;
@@ -296,9 +288,8 @@ export const mountAgentLink = (): void => {
   const renderSays = (): void => {
     const word = agentSwitchName(!!state?.on);
     const needed = codeNeeded && !!state?.on;
-    const deaf = nothingListens(state);
-    const line = busy ? agentStartLine(busy.cmd) : deaf ? NOT_LISTENING_SAYS : needed ? PAIR_NEEDED : '';
-    needs.hidden = !(needed || deaf);
+    const line = busy ? agentStartLine(busy.cmd) : needed ? PAIR_NEEDED : '';
+    needs.hidden = !needed;
     chipWord.textContent = word;
     chip.setAttribute('aria-label', word);
     chipTip.textContent = line || word;

@@ -12,6 +12,7 @@ import { buildSync } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bareMark, lostOn } from './docs-grounds.mjs';
 import { esc } from './docs-markdown.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -29,16 +30,30 @@ const source = engine.pictureSource(engine.brandMaterializer(input, theme));
 const used = new Set();
 let drawings = 0;
 /** One member. A value the set has only beside another, such as a flush button, which is a text button, is drawn on the
- *  first member that has both. */
-const picture = (id, coord) => {
-  const node = source.member(id, coord)
-    ?? Object.entries(source.axes(id)).filter(([a]) => !(a in coord)).flatMap(([a, values]) => values.map((v) => ({ ...coord, [a]: v }))).reduce((hit, at) => hit ?? source.member(id, at), null);
-  if (!node) return '';
-  const html = engine.drawPicture(node);
+ *  first member that has both. Where the set's usual member doesn't have the value, one that isn't a bare provider mark
+ *  comes first: Shop Pay has no black button, and is shown as its purple one, not as the mark alone (#6625 question 3). */
+const memberOf = (id, coord) => {
+  const exact = source.member(id, coord);
+  if (exact) return exact;
+  let first = null;
+  for (const at of Object.entries(source.axes(id)).filter(([a]) => !(a in coord)).flatMap(([a, values]) => values.map((v) => ({ ...coord, [a]: v })))) {
+    const node = source.member(id, at);
+    if (node && !bareMark(node)) return node;
+    first ??= node;
+  }
+  return first;
+};
+
+/** A drawing on one stage: its markup, and in which themes its mark is lost on that stage's ground. */
+const picture = (id, coord, stageName = 'pale') => {
+  const node = memberOf(id, coord);
+  if (!node) return { html: '' };
+  let html = engine.drawPicture(node);
   for (const name of engine.pictureVarNames(html)) used.add(name);
   // A provider's mark names its gradients, and a page draws a mark more than once: each drawing gets names of its own.
   const n = ++drawings;
-  return html.replace(/ id="([^"]+)"/g, ` id="$1-${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-${n})`);
+  html = html.replace(/ id="([^"]+)"/g, ` id="$1-${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-${n})`);
+  return { html, lost: lostOn(node, stageName) };
 };
 
 /** Sets built to cover a page, drawn as a small piece of one. */
@@ -47,10 +62,18 @@ const COVERS = { scrim: ' small', veil: ' small', image: ' photo' };
 const BOTH_GROUNDS = ['provider-logo'];
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-/** A stage: the examples side by side, each with its value under it. The picture is hidden from a screen reader, which gets the words. */
-const stage = (cells, { inverse = false, small = '', label, note = '' }) => {
-  const drawn = cells.filter(([html]) => html);
-  return drawn.length ? `<ul class="stage${inverse ? ' inverse' : ''}${drawn.length > 12 ? ' many' : ''}${small}" aria-label="${esc(label)}">${drawn.map(([html, value]) => `<li><span class="pic" aria-hidden="true">${html}</span><span>${value}${note}</span></li>`).join('')}</ul>` : '';
+/** A stage: the examples side by side, each with its value under it. The picture is hidden from a screen reader, which gets the words.
+ *
+ *  A mark lost on the stage's ground in a theme (`lostOn`) is not drawn on it there: `no-light`, `no-dark`, which
+ *  `docs.css` hides. Where the other ground's stage isn't on the page to show it, `move` is off and the drawing stays, on a
+ *  patch of the other ground: `flip-light`, `flip-dark`. */
+const stage = (cells, { inverse = false, move = false, small = '', label, note = '' }) => {
+  const drawn = cells.filter(([{ html }]) => html);
+  const classes = ({ lost }) => {
+    const list = ['light', 'dark'].filter((t) => lost[t]).map((t) => `${move ? 'no' : 'flip'}-${t}`);
+    return list.length ? ` class="${list.join(' ')}"` : '';
+  };
+  return drawn.length ? `<ul class="stage${inverse ? ' inverse' : ''}${drawn.length > 12 ? ' many' : ''}${small}" aria-label="${esc(label)}">${drawn.map(([pic, value]) => `<li${classes(pic)}><span class="pic" aria-hidden="true">${pic.html}</span><span>${value}${note}</span></li>`).join('')}</ul>` : '';
 };
 
 /** The Examples section's HTML for one component: the axis that makes it what it is first, on the pale ground and on the
@@ -64,13 +87,13 @@ export const examples = (id, name, word) => {
   const lead = rest.find(([a, values]) => !['size', 'state'].includes(a) && values.join() !== 'false,true');
   /** A value as a reader meets it: the last part of a path, and a slot that is on or off in words. */
   const say = (a, values, v) => (values.join() === 'false,true' ? word(v === 'true' ? 'with' : 'without') : esc(both ? v.replace('/', ' / ') : v.split('/').pop()));
-  const row = ([a, values], coord = {}) => values.map((v) => [picture(id, { ...coord, [a]: v }), say(a, values, v)]);
-  const first = lead ? (coord) => row(lead, coord) : (coord) => [[picture(id, coord), esc(name)]];
+  const row = ([a, values], coord = {}, stageName) => values.map((v) => [picture(id, { ...coord, [a]: v }, stageName), say(a, values, v)]);
+  const first = lead ? (coord, stageName) => row(lead, coord, stageName) : (coord, stageName) => [[picture(id, coord, stageName), esc(name)]];
   const label = (a) => `${name}: ${a}`;
   return [
-    stage(first({}), { small, label: label(lead ? lead[0] : name) }),
-    both ? stage(first({}), { inverse: true, label: label(word('inverse')) }) : '',
-    inverse ? stage(first({ surface: 'inverse' }), { inverse: true, label: label(word('inverse')), note: `, ${word('inverse')}` }) : '',
+    stage(first({}), { move: both, small, label: label(lead ? lead[0] : name) }),
+    both ? stage(first({}, 'inverse'), { inverse: true, move: true, label: label(word('inverse')) }) : '',
+    inverse ? stage(first({ surface: 'inverse' }, 'inverse'), { inverse: true, label: label(word('inverse')), note: `, ${word('inverse')}` }) : '',
     `<p class="note">${word('say')}</p>`,
     ...rest.filter((x) => x !== lead).flatMap(([a, values]) => [`<h3 id="examples-${a.replace(/\W+/g, '-')}">${esc(cap(a))}</h3>`, stage(row([a, values]), { small, label: label(a) })]),
   ].filter(Boolean).join('\n');
