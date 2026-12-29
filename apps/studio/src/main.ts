@@ -74,7 +74,7 @@ import {
 // itself lists it, from `preview/components.ts`; the Button options moved to `domains/components.ts`).
 import { componentCatalog, readRtlListedFrom } from './state/component-catalog';
 import { rtlListed } from './state/languages-input';
-import { currentOf, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
+import { currentOf, failedOf, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
 import { usageSheetsOf } from './state/docs-page';
 import { CAUSE_WHAT } from '../../plugin/src/causes';
 import { AGENT_RUN_WORDS } from '../../plugin/src/agent-run-notice';
@@ -2478,14 +2478,14 @@ const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string, no
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */
-const endStep = (ok: boolean, headline: string, warn = false, own = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null): void => {
+const endStep = (ok: boolean, headline: string, warn = false, own = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0): void => {
   if (!updateRun) return;
   const step = stepOf(updateRun);
   const steps = updateRun.steps;
   // #3326 PR 2: the step as Activity draws it. `own`: it ended on its operation's own verdict, so that reading is the step's.
   const reading = own && step ? activityReading().ops[OP_OF_STEP[step]] : null;
   if (activityRun) activityRun = { ...activityRun, ended: [...activityRun.ended, { ok, warn: !ok && warn, headline, reading: reading && reading.state !== 'running' && reading.state !== 'idle' ? reading : null }] };
-  updateRun = stepDone(updateRun, ok, headline, warn, sets, usage, missed);
+  updateRun = stepDone(updateRun, ok, headline, warn, sets, usage, missed, failed);
   if (!ok && !warn && step) updateStopped = { step, headline };
   if (stripRun) stripRun = stepEnded(stripRun, Date.now());
   if (updateRun.done) {
@@ -2597,7 +2597,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   // failed, or a stop that left sets unbuilt, still ends it.
   if (step === 'sets' && m.kind === 'component-result' && prev.componentState === 'pending' && !run) {
     const all = lastRun ? lastRun.run.results.length === lastRun.run.ids.length && lastRun.run.results.every((x) => x.result !== 'failed') : m.completed;
-    endStep(lastRun?.verdict.ok ?? m.ok, lastRun?.verdict.headline ?? m.headline, all, true);
+    endStep(lastRun?.verdict.ok ?? m.ok, lastRun?.verdict.headline ?? m.headline, all, true, null, null, null, lastRun ? failedOf(lastRun.run) : 0);
     return;
   }
   if (step === 'guides' && guidesWait && m.kind === 'style-guide-catalog') {

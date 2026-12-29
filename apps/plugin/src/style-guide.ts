@@ -46,6 +46,7 @@ import { within } from './agent-writes';
 import { overrideTypes } from './member-baseline';
 import { realYield } from './write-components';
 import { pacer } from './pace';
+import { withFaces } from './stand-in-faces';
 import { FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
 import type { YieldFn } from './write-components';
 
@@ -3250,7 +3251,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const arabic = (catalog.textStyles ?? []).find((s) => s.arabic)?.arabic?.modeId;
   if (specimens && arabic) {
     const col = [...collectionById.values()].find((c) => (c as SgCollection).name === SCRIPT_COLLECTION);
-    if (col) pinScript(specimens as unknown as Parameters<typeof pinScript>[0], col as { id: string }, arabic);
+    if (col) await withFaces((f) => api.loadFontAsync(f), () => pinScript(specimens as unknown as Parameters<typeof pinScript>[0], col as { id: string }, arabic));
   }
   /** `around`: the run's other tables, for a note whose row has moved to one of them (#6524). False where `t` is put off. */
   const drawTable = async (t: SgTable, around: Parameters<typeof drawSection>[2]): Promise<boolean> => {

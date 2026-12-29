@@ -43,7 +43,7 @@ face. When we do deviate, that deviation is itself a finding — tag it `[KB]` a
 One refused `setBoundVariable` used to end a whole component build, while its neighbour (`loadFontAsync`) was already a miss. Each call site had decided for itself, and nothing said which was right. The rule, decided on #982 and recorded above `applyComponentPlan` in `apps/plugin/src/write-components.ts`:
 
 - **A refused PROPERTY is a miss.** One write onto a node that exists (a variable binding, a text or effect style, a font load, `characters`, a component-property definition or reference). Record it, name the node and the field, and keep building the member.
-- **A refused STRUCTURE stops the member or set.** Creating or parenting a node, `createComponentFromNode`, `combineAsVariants`. It throws to the `applyComponentPlan` guard, which marks what was left behind (#913) and rethrows.
+- **A refused STRUCTURE stops the member or set.** Creating or parenting a node, `createComponentFromNode`, `combineAsVariants`. It throws to the `applyComponentPlan` guard, which takes back what the run made, marks what it can't (#913, #6873), and rethrows.
 - **The classifier** is one question: "does the node I am writing to still exist, whole, after this fails?" A property refusal leaves the node as it was; a structure refusal leaves a half-made one.
 
 A skill that adds a host call to the executor should classify it with that question before writing it, then pin it in `test-write-components.ts` with a `#982` arm:

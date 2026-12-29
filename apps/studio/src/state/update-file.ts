@@ -337,7 +337,8 @@ export type RunNow = {
 export type StepResult = { readonly step: StepKey; readonly ok: boolean; readonly headline: string;
   /** #3308: not clean, but the step did all it was asked: every queued set was built, some with problems. The run goes
    *  on to the next step; the verdict line says the step had problems. Never set with `ok`. #4067 `sets`: the update step's sets written to, its verdict's count. */
-  readonly warn?: true; readonly sets?: number; /** #6801: it only drew usage sheets, how many components'. */ readonly usage?: number; /** #6801: Docs outputs it was to draw and didn't. */ readonly missed?: readonly ('usage' | 'cover')[] };
+  readonly warn?: true; readonly sets?: number; /** #6801: it only drew usage sheets, how many components'. */ readonly usage?: number; /** #6801: Docs outputs it was to draw and didn't. */ readonly missed?: readonly ('usage' | 'cover')[];
+  /** #6873: of a To add step that tried every set, how many failed. */ readonly failed?: number };
 export type UpdateRun = {
   readonly steps: readonly StepKey[];
   /** The sets the `sets` step builds: the add queue, in Components' order (#3129). */
@@ -389,11 +390,11 @@ export const stepOf = (r: UpdateRun): StepKey | null => (r.done ? null : r.steps
  *  not `ok` but did all it was asked (`warn`, #3308: every set built, some with problems) is not a failure: the run goes on. */
 /** #6419: a run's edits kept, over every set's result. */
 export const editsKeptIn = (rs: readonly SetResult[] | null | undefined): number => (rs ?? []).reduce((n, r) => n + (r.edits ?? 0), 0);
-export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null): UpdateRun => {
+export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0): UpdateRun => {
   const step = stepOf(r);
   if (!step) return r;
   const w = !ok && warn;
-  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage !== null ? { usage } : {}), ...(missed?.length ? { missed } : {}) }];
+  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage !== null ? { usage } : {}), ...(missed?.length ? { missed } : {}), ...(step === 'sets' && failed ? { failed } : {}) }];
   return { ...r, results, done: (!ok && !w) || r.stopping || results.length >= r.steps.length };
 };
 

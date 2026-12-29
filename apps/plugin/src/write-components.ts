@@ -72,6 +72,7 @@ import { isGone, lookAt, type RunEdits } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
 import { bindGradientStops } from './write-styles';
 import type { VariableAlias, Rgba } from './write-styles';
+import { withFaces } from './stand-in-faces';
 import type { PartialWriteFacts } from './apply-summary'; import { errorClass, failureDetail } from './host-detail';   // #4253
 
 /** A Figma variable as this lane needs it: a name to index by, an id nothing here reads, and the
@@ -1789,16 +1790,15 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
 // nobody mistakes them for their own work; TWO are easy to miss entirely, and the next thing a designer
 // does is press the button again — on top of them.
 //
-// WHY MARK RATHER THAN DELETE, since deleting is the obvious repair. `figma.commitUndo()` is called
-// only before a write and after it (see the header), so the whole run is ONE undo entry and a single undo already
-// unwinds a partial write completely. A cleanup pass would therefore duplicate an unwind that exists,
-// spend hundreds of host calls on the least reliable code path available — a host that has just refused a
-// call — and destroy the evidence a designer or an agent needs to diagnose the failure. So the nodes stay
-// and become findable instead: one named frame, and a verdict that says the number out loud.
+// TAKEN BACK FIRST, MARKED WHERE THAT ISN'T SAFE (#6873). #913 marked everything, because one undo unwound a failed
+// build. An Update file run is now one undo step over many sets (#6722), so that undo takes the sets that built too, and
+// the frame stayed on the page after the next try built the set. So `clearPartialWrite` removes what this run made, and
+// what it can't remove, or what holds somebody else's layer, is gathered in one named frame with its count in the verdict.
+// The reason for the failure is in the verdict and History either way.
 //
 // TWO PROPERTIES THIS PATH MUST HAVE, both of them consequences of running after a refusal:
 //
-//   1. THE MARKING MUST NOT THROW, and must not mask the cause if it does. It is a write on the failure
+//   1. NEITHER THE CLEARING NOR THE MARKING MAY THROW, or mask the cause if it fails. It is a write on the failure
 //      path; a host that refused the last call may refuse this one. So every call here is guarded, the
 //      original error is what gets rethrown (never a wrapper around it), and the marking's own failure
 //      travels beside the cause rather than replacing it — `markError`, reported after it.
@@ -1815,6 +1815,8 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
  *  than this set — see that block's note on why. */
 type WriteTrail = {
   loose: Set<CompNode>;
+  /** Every node this run made, by id, so `clearPartialWrite` can tell a layer somebody else put in one (#6873). */
+  made: Set<string>;
   /** Members appended into a set that was already in the file, which is a partial write that is not
    *  loose. Counted so the verdict can name it; never marked, because it is where it belongs. */
   intoExistingSet: number;
@@ -1839,6 +1841,22 @@ const parkFrameName = (component: string, n: number): string =>
  *  The frame is named for the number of nodes it was ASKED to hold, before the appends run. A name written
  *  after the loop would be absent from a frame whose naming threw, and an unnamed frame is the litter this
  *  exists to prevent; the verdict carries the authoritative count either way. */
+/**
+ * TAKE BACK WHAT A FAILED BUILD MADE (#6873), before anything is marked. An Update file run builds many sets as one undo
+ * step (#6722), so undoing one set's leftovers takes the others with them, and a set that builds on the next try left the frame
+ * behind. A node goes only when this run made it and everything in it, so a layer an update moved into it, or one somebody
+ * put there, is kept, with what holds it, and marked as before. So is a node Figma won't remove. NEVER THROWS, as the marking doesn't.
+ */
+const clearPartialWrite = (trail: WriteTrail): void => {
+  const ours = (n: CompNode): boolean => trail.made.has(String(n.id)) && (n.type === 'INSTANCE' || (n.children ?? []).every(ours));
+  for (const n of [...trail.loose]) try {
+    // A handle Figma has replaced (#1574) says nothing about the node in the file.
+    if (!n.remove || (n as { removed?: boolean }).removed || !ours(n)) continue;
+    n.remove();
+    trail.loose.delete(n);
+  } catch { /* marked below */ }
+};
+
 const markPartialWrite = (api: ComponentsApi, trail: WriteTrail, dest: CompPageTarget): PartialWriteFacts => {
   const nodes = [...trail.loose];
   const facts: PartialWriteFacts = {
@@ -1932,14 +1950,15 @@ export const applyComponentPlan = async (
   // what every shim test exercises). Computed once here so the write path and the failure-park use the
   // same page.
   const dest: CompPageTarget = opts.targetPage ?? api.currentPage;
-  const trail: WriteTrail = { loose: new Set(), intoExistingSet: 0, component: '' };
+  const trail: WriteTrail = { loose: new Set(), made: new Set(), intoExistingSet: 0, component: '' };
   try {
     return await writeComponentSet(plans, api, opts, trail, dest);
   } catch (err) {
-    // MARK, THEN RETHROW THE ORIGINAL — in that order, and with the original object. Attached only when
+    // CLEAR, MARK WHAT IS LEFT, THEN RETHROW THE ORIGINAL — in that order, and with the original object. Attached only when
     // something actually reached the file, so `partialWriteOf` answering non-null means "there is a
     // partial write" rather than "a build failed"; the throw-before-anything-is-written case (
     // `planSetLayout` refusing an incoherent set) keeps the verdict it has always had.
+    clearPartialWrite(trail);
     const facts = markPartialWrite(api, trail, dest);
     if ((facts.loose > 0 || facts.intoExistingSet > 0) && typeof err === 'object' && err !== null)
       (err as Record<string, unknown>)[PARTIAL_WRITE] = facts;
@@ -2093,14 +2112,20 @@ const writeComponentSet = async (
   // then measured as it is. `inScript` puts the BOX a value is measured on in the mode and returns the way back to what it
   // had. The box and not the member: a member's tree is built detached, from the inside, so a row is measured before
   // anything above it exists. Nothing is awaited between the two, so no one can see or edit a box in a borrowed mode.
+  // Going in, and coming back, waits only where Figma refuses a face it stands in for the script's font (`withFaces`, #6873).
   // Lockstep with the paste executor (`payloadScriptMode`).
   const script = opts.scriptMode && await scriptModeOf(api, opts.scriptMode);
   if (opts.scriptMode && !script) misses.push(scriptModeMiss(opts.scriptMode));
-  const inScript = (box: Wr): (() => void) => {
-    if (!script) return () => {};
-    const had = box.explicitVariableModes?.[script.collection.id];
-    box.setExplicitVariableModeForCollection?.(script.collection, script.modeId);
-    return () => (had === undefined ? box.clearExplicitVariableModeForCollection?.(script.collection) : box.setExplicitVariableModeForCollection?.(script.collection, had));
+  const faced = <T,>(write: () => T): Promise<T> => withFaces(loadFace, write);
+  /** A mode is a PROPERTY (#982): refused for good, as where a face it needs isn't installed, it is one miss and the set goes on. */
+  const inMode = async (write: () => void): Promise<void> => {
+    try { await faced(write); }
+    catch (err) { const m = `${opts.scriptMode!.collection}.${opts.scriptMode!.mode} -> REFUSED (${errorClass(err)}: ${refusalOf(err)})`; if (!misses.includes(m)) misses.push(m); }
+  };
+  const inScript = async (box: Wr, at: NonNullable<typeof script>): Promise<() => Promise<void>> => {
+    const had = box.explicitVariableModes?.[at.collection.id];
+    await inMode(() => box.setExplicitVariableModeForCollection?.(at.collection, at.modeId));
+    return () => inMode(() => (had === undefined ? box.clearExplicitVariableModeForCollection?.(at.collection) : box.setExplicitVariableModeForCollection?.(at.collection, had)));
   };
   const styleByName = new Map((await api.getLocalTextStylesAsync()).map((s) => [s.name, s] as const));
   const effectByName = new Map((await api.getLocalEffectStylesAsync()).map((s) => [s.name, s] as const));
@@ -2189,7 +2214,7 @@ const writeComponentSet = async (
         continue;
       }
       let slot: Wr;
-      try { slot = wr(comp.createSlot()); }
+      try { slot = wr(comp.createSlot()); trail.made.add(String(slot.id)); }
       catch (err) { misses.push(`${member}/${sp.name}.slot -> REFUSED (${failureDetail(err)}; built as a plain frame)`); continue; }
       slot.name = sp.name;
       parent.insertChild?.(((parent.children ?? []) as Wr[]).indexOf(frame), slot);
@@ -2537,7 +2562,8 @@ const writeComponentSet = async (
     // LOOSE FROM THE MOMENT IT EXISTS (#913), one line for all six creation branches above. Figma parents
     // a created node to the current page immediately, so a node that exists is a node a designer can see —
     // and every line below this one can throw. A node the file already held is not loose: it is where it was.
-    if (!ex) trail.loose.add(node);
+    // A glyph's import comes with its vectors, which are this run's too.
+    if (!ex) { trail.loose.add(node); for (const x of n.glyphSvg === undefined ? [node] : [node, ...((node.findAll?.(() => true) ?? []) as CompNode[])]) trail.made.add(String(x.id)); }
     // The member's own name is its coordinate, which the update has already set; every other node is matched by
     // its name, so the write would change nothing.
     if (!ex) node.name = n.name;
@@ -3140,7 +3166,7 @@ const writeComponentSet = async (
       // paste like the ring inset: `minHeight` takes a number, not a variable. Lockstep with the paste
       // executor (`planToPluginJs`).
       if (c.minLines) {
-        const back = inScript(node);
+        const back = script && await inScript(node, script);
         const lh = kid.lineHeight;
         const fs = kid.fontSize;
         const line = lh && typeof lh === 'object'
@@ -3155,7 +3181,7 @@ const writeComponentSet = async (
           // (79.19999885559082 reads back 79.19999694824219), so `!==` reported every kept floor as discarded.
           if (!(typeof kid.minHeight === 'number' && Math.abs(kid.minHeight - want) <= MIN_HEIGHT_TOLERANCE)) misses.push(`${c.name}.minHeight -> DISCARDED (set ${want} for ${c.minLines} lines, reads ${String(kid.minHeight)})`);
         }
-        back();
+        if (back) await back();
       }
     }
     // IN PLACE, a child the plan no longer has is removed: the member then holds what the plan says, and the
@@ -3247,7 +3273,7 @@ const writeComponentSet = async (
     // #2456: a text cell that is no child of the row is the first child of one of its columns, and a text that is an
     // INSTANCE gives the line of the one text layer inside it.
     if (n.firstLine) {
-      const back = inScript(node);
+      const back = script && await inScript(node, script);
       const f = n.firstLine, v = byName.get(f.glyph), gc = byPart.get(f.glyphCell);
       const named = (p: Wr | undefined, k: string): Wr | undefined => ((p?.children ?? []) as Wr[]).find((x) => x.name === k);
       const col = n.children.find((c) => c.children[0]?.name === f.textCell);
@@ -3271,7 +3297,7 @@ const writeComponentSet = async (
         cell.paddingTop = pad;
         if (!(Math.abs((cell.paddingTop as number) - pad) <= 0.01)) misses.push(`${cell.name}.paddingTop -> DISCARDED (set ${pad} for the first line, reads ${cell.paddingTop})`);
       }
-      back();
+      if (back) await back();
     }
     // THE FOOT PIN (#2872, Link's current-page bar) — a box lifted out of the flow across this parent's bottom edge. In
     // two halves, for the ring's reason below: LIFTED here, before the ring's pass, so the ring is sized off a parent
@@ -3790,6 +3816,7 @@ const writeComponentSet = async (
         // converts in place, and adding first would then remove the node this run is holding.
         trail.loose.delete(root);
         trail.loose.add(comp);
+        trail.made.add(String(comp.id));
         comp.name = spec.name;
         // NATIVE SLOTS, NOW THAT THERE IS A COMPONENT TO MAKE THEM ON (#2417). See `toSlots`.
         await toSlots(comp, spec.root, parts, expose, spec.name);
@@ -4008,6 +4035,7 @@ const writeComponentSet = async (
     // any of the set-level calls below leaves that one object to gather rather than its members.
     for (const c of fresh) trail.loose.delete(c);
     trail.loose.add(set);
+    trail.made.add(String(set.id));
     wr(set).name = component;
     if (opts.description) writeDescription(set as unknown as Described, opts.description);
     // #865 ON THE SET, which is the half a per-node fix cannot reach. `combineAsVariants` returns a
@@ -4037,7 +4065,8 @@ const writeComponentSet = async (
     else if (!setBuiltByUs && now && !(d.getSharedPluginData?.(NS, DESCRIPTION_KEY) ?? '')) d.setSharedPluginData?.(NS, DESCRIPTION_KEY, DESCRIPTION_THEIRS);
   }
   if (!createdSet) for (const c of fresh) {
-    set.appendChild?.(c);
+    // A right-to-left set already stands in its script, so a member that joins it moves to the script's font (#6873).
+    if (script) await faced(() => set!.appendChild?.(c)); else set.appendChild?.(c);
     // INTO A SET THE FILE ALREADY HAD (#913). Not loose — it is exactly where a designer expects it — so
     // it is counted for the verdict and never moved. Marking these would tear this run's members out of
     // the designer's own set to make a point about a failure they can undo in one step.
@@ -4045,7 +4074,7 @@ const writeComponentSet = async (
     trail.intoExistingSet++;
   }
   // #5510: left in the script's mode, before the grid is measured, so the pitch is the drawn one.
-  if (script && wr(set).explicitVariableModes?.[script.collection.id] !== script.modeId) wr(set).setExplicitVariableModeForCollection?.(script.collection, script.modeId);
+  if (script && wr(set).explicitVariableModes?.[script.collection.id] !== script.modeId) await inMode(() => wr(set!).setExplicitVariableModeForCollection?.(script.collection, script.modeId));
   const members = [...(set.children ?? [])];
 
   // #1579 — THE PROVISIONAL REPORT, down before anything that can throw between here and the return.

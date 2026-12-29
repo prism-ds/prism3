@@ -113,6 +113,9 @@ export const record = (r: BuildRun, x: RunResult): BuildRun => {
 /** The queued sets a stop left with no result, in the queue's order (#3359: a set recorded out of order is not left). */
 export const leftOf = (r: BuildRun): string[] => r.ids.filter((id) => !r.results.some((x) => x.id === id));
 
+/** #6873: how many sets failed in a run that tried every one, or 0 where a stop left some unbuilt: that run did stop. */
+export const failedOf = (r: BuildRun): number => (leftOf(r).length ? 0 : r.results.filter((x) => x.result === 'failed').length);
+
 /** Stop after the current set (call 16 A). */
 export const stopRun = (r: BuildRun): BuildRun => (r.done ? r : { ...r, stopping: true });
 

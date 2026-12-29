@@ -2471,7 +2471,7 @@ ok(mixedThrew === '' && !mixedRun.misses.some((m) => /\.font ->/.test(m)),
   // ---- (c) THE ABORT — #1574's state (a), now a positive record rather than an absence ----------
   const abortPage: Page = { children: [] };
   let threw: unknown = null;
-  try { await run(grid, { ...fullFor(grid), page: abortPage, abortAfterCombine: true }); }
+  try { await run(grid, { ...fullFor(grid), page: abortPage, abortAfterCombine: true, refuse: { remove: true } }); }
   catch (err) { threw = err; }
   const parked = partialWriteOf(threw);
   ok(threw !== null && parked !== null && parked.parked > 0,
@@ -2776,9 +2776,9 @@ await refusedStructure('combineAsVariants', { combine: true });
 // =============================================================================================
 // A throw mid-build leaves what it already wrote in the designer's file: Figma parents a created node to
 // the current page the moment it exists, so the leftovers are objects on a canvas, not local variables.
-// #913's decision is to MARK them — gather them under one visibly labelled frame and name them in the
-// verdict — rather than delete them, because `figma.commitUndo()` is called nowhere in this plugin, so the
-// whole run is a single undo entry and the unwind already exists.
+// Since #6873 the run takes back what it made (the block after the marking's own failure), and #913's marking is for what it
+// can't: those nodes are gathered under one visibly labelled frame and named in the verdict. So every host in the #913
+// regimes below also refuses `remove`.
 //
 // WHAT IS READ HERE, AND WHY IT IS NOT THE TRAIL. The executor keeps bookkeeping (`WriteTrail.loose`) and
 // reports it in `PartialWriteFacts`. Asserting that against itself would be docs/34 shape 1, so every
@@ -2799,7 +2799,7 @@ await refusedStructure('combineAsVariants', { combine: true });
 const smallPage: Page = { children: [] };
 let smallErr: unknown = null;
 try {
-  await run(grid, { ...full(), page: smallPage, refuse: { createText: true } });
+  await run(grid, { ...full(), page: smallPage, refuse: { createText: true, remove: true } });
 } catch (e) { smallErr = e; }
 const smallFacts = partialWriteOf(smallErr);
 ok(smallErr !== null && (smallErr as Error).message.indexOf('The document is not editable') >= 0,
@@ -2839,7 +2839,7 @@ ok(partialWriteNote(smallFacts!).indexOf(String(smallFrame.name)) >= 0,
 const bigPage: Page = { children: [] };
 let bigErr: unknown = null;
 try {
-  await run(grid, { ...full(), page: bigPage, refuse: { combine: true } });
+  await run(grid, { ...full(), page: bigPage, refuse: { combine: true, remove: true } });
 } catch (e) { bigErr = e; }
 const bigFacts = partialWriteOf(bigErr);
 ok((bigErr as Error)?.message?.indexOf('combineAsVariants') >= 0,
@@ -2876,7 +2876,7 @@ ok(/^✗ failed, \d+ parked$/.test(partialWriteHeadline(smallFacts!)) && /^✗ f
 const cannotMarkPage: Page = { children: [] };
 let cannotMarkErr: unknown = null;
 try {
-  await run(grid, { ...full(), page: cannotMarkPage, refuse: { combine: true, createFrame: 'on-failure-path' } });
+  await run(grid, { ...full(), page: cannotMarkPage, refuse: { combine: true, createFrame: 'on-failure-path', remove: true } });
 } catch (e) { cannotMarkErr = e; }
 const cmFacts = partialWriteOf(cannotMarkErr);
 ok((cannotMarkErr as Error)?.message?.indexOf('combineAsVariants') >= 0,
@@ -2889,6 +2889,36 @@ ok(!cannotMarkPage.children.some((c) => String(c.name).startsWith('⚠ Prism3 pa
   '#913 reachable: no frame was made, so the assertions above are about the unparked path');
 ok(partialWriteNote(cmFacts!).indexOf('loose on this page') >= 0 && partialWriteNote(cmFacts!).indexOf(String(grid.length)) >= 0,
   '#913 the note tells the designer the nodes are loose and how many — the one thing it must never get wrong');
+
+// ---- #6873: A FAILED BUILD TAKES BACK WHAT IT MADE, AND NOTHING ELSE -------------------------
+// Read off the page, never off the executor's own record. Three failures: before anything is on the page as a member, at the
+// combine, and after the set exists. Then a combine that fails once somebody has put a layer of theirs in one variant: that
+// variant is kept whole and marked, and the rest go. Mutations: `clearPartialWrite` not called → `#6873 cleared`; `ours` answering
+// true → `#6873 kept`.
+for (const [what, host] of [['a text refused', { refuse: { createText: true } }], ['the combine refused', { refuse: { combine: true } }], ['stopped after the combine', { abortAfterCombine: true }]] as const) {
+  const pg: Page = { children: [] }, theirs = { type: 'FRAME', name: 'Mine', children: [] } as unknown as Node;
+  pg.children.push(theirs);
+  let err: unknown = null;
+  try { await run(grid, { ...full(), page: pg, identities: true, ...host }); } catch (e) { err = e; }
+  ok(err !== null && pg.children.length === 1 && pg.children[0] === theirs && partialWriteOf(err) === null,
+    `#6873 cleared, ${what}: the page holds only what was there before, and the verdict claims no leftovers (${JSON.stringify(pg.children.map((c) => c.name))}; ${(err as Error)?.message?.slice(0, 40)})`);
+}
+{
+  const pg: Page = { children: [] }, host = makeShim({ ...full(), page: pg, identities: true, refuse: { combine: true } }) as unknown as Parameters<typeof applyComponentPlan>[1] & { createFrame(): Node };
+  const mine: Node[] = [];
+  const api = Object.create(host, { combineAsVariants: { value: (members: Node[], parent: unknown) => {
+    const layer = host.createFrame();
+    layer.name = 'Mine';
+    (members[1]!.appendChild as (c: Node) => void)(layer);
+    mine.push(members[1]!, layer);
+    return (host.combineAsVariants as (m: unknown, p: unknown) => unknown)(members, parent);
+  } } }) as typeof host;
+  let err: unknown = null;
+  try { await applyComponentPlan(grid, api); } catch (e) { err = e; }
+  const [variant, layer] = mine, top = pg.children;
+  ok(top.length === 1 && String(top[0]!.name).startsWith('⚠ Prism3 partial build') && (top[0]!.children as Node[]).length === 1 && (top[0]!.children as Node[])[0] === variant && layer!.parent === variant && !layer!.removed && partialWriteOf(err)?.loose === 1,
+    `#6873 kept: a layer somebody put in a variant stays, in its variant, in the marked frame, and the other ${grid.length - 1} go (${JSON.stringify(top.map((c) => [c.name, (c.children as Node[]).length]))}; ${String((err as Error)?.message).slice(0, 80)})`);
+}
 
 // ---- AND NOTHING IS MARKED WHEN NOTHING FAILED ---------------------------------------------
 // The cost of this feature is a write on the failure path. It must be exactly zero on the success path:

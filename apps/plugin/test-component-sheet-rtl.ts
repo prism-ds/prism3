@@ -38,6 +38,7 @@
  *   leave the copy out of its script's mode                   → `drawn/the right-to-left copy is in the mode`
  *   leave the words, or the switches, as built                → `drawn/the sample words`, `drawn/the icons`
  *   set the words on the component                            → `drawn/nothing is set on either component`
+ *   leave the copy's font refusal unread                      → `drawn/a face Figma stands in` (#6873)
  */
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, brandTheme, type BrandInput } from '@prism3/engine';
@@ -226,6 +227,10 @@ is(rtl(plan(await read('slider', LISTS), LISTS))!.pair, undefined, 'pair/Slider 
   is([line.x, line.y, line.width, line.height, line.layoutPositioning], [497, 198, 2, 28, 'ABSOLUTE'], 'typing/after Arabic: the line is at the left end of the text');
   is(JSON.stringify([text.ltr, text.rtl].map((s) => s.findAll(() => true).map((n: Any) => [n.name, n._own, n._data, n.explicitVariableModes]))), before, 'drawn/nothing is set on either component');
   // What somebody does to the drawing is theirs, as anywhere on a sheet.
+  text.host.standIn = { mode: text.pin.modeId, face: 'Noto Sans|SemiBold' };
+  const stood = await drawBoth(text).catch((e: Error) => ({ drawn: e.message, undrawn: -1, sheet: null }));
+  text.host.standIn = null;
+  is([stood.drawn, stood.undrawn, text.host.loaded.has('Noto Sans|SemiBold')], [true, 0, true], 'drawn/a face Figma stands in for the Arabic font is loaded, and the copy is still in Arabic (#6873)');
   const again = await drawBoth(text);
   is([again.replaced, again.kept, text.page.children.length], [1, 0, 1], 'redraw/an untouched sheet is replaced where it stands');
   sides(again.sheet)[1].children[0].characters = 'My own words';

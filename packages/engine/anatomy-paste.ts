@@ -338,7 +338,9 @@ const hasTextAlign = (n: FigmaNodePlan): boolean => n.textAlignHorizontal !== un
  * not the member: a member's tree is built detached, from the inside, so a row is measured before anything above it exists.
  * `__scriptSet` leaves the finished SET in the mode, so it looks right on the canvas; an instance takes its type from the
  * page around it. A file without the mode is a miss, once, and everything is measured as it is.
- * Lockstep with the plugin executor (`scriptModeOf` in `write-components.ts`).
+ * Figma refuses a move into the script while a face it stands in for the script's font isn't loaded, and names it, so `__faced`
+ * loads what it names and tries again (#6873). One that can't be loaded is a miss, once, and the set stands without the mode.
+ * Lockstep with the plugin executor (`scriptModeOf` in `write-components.ts`, and `stand-in-faces.ts`).
  */
 const SCRIPT_MODE_SLOT = '/*__SCRIPT_MODE__*/';
 const payloadScriptMode = (at: ScriptModeRef): string => `const __sm=await(async()=>{
@@ -346,13 +348,30 @@ const payloadScriptMode = (at: ScriptModeRef): string => `const __sm=await(async
   if(!m)misses.push(${JSON.stringify(scriptModeMiss(at))});
   return m&&{c,id:m.modeId};
 })();
+const __faced=async(w)=>{
+  const tried=new Set();
+  for(;;){
+    try{return w();}catch(err){
+      const why=String(err&&err.message!=null?err.message:err),out=[];
+      if(/unloaded font/i.test(why)){
+        why.replace(/family: "([^"]+)", style: "([^"]+)"/g,(m,family,style)=>{out.push({family,style});return m;});
+        const told=out.map(f=>f.family+' '+f.style);
+        why.replace(/\{[^}]*\}/g,'').replace(/"([^"]+)"/g,(m,s)=>{const p=told.includes(s)?[]:s.split(' ');for(let i=p.length-1;i>0;i--)out.push({family:p.slice(0,i).join(' '),style:p.slice(i).join(' ')});return m;});
+      }
+      const next=out.filter(f=>!tried.has(f.family+'|'+f.style));
+      if(!next.length)throw err;
+      for(const f of next){tried.add(f.family+'|'+f.style);try{await figma.loadFontAsync(f);}catch(e){}}
+    }
+  }
+};
+const __mode=async(w)=>{try{await __faced(w);}catch(err){const m=${JSON.stringify(`${at.collection}.${at.mode}`)}+' -> REFUSED ('+__cls(err)+': '+(err&&err.message!=null?String(err.message):String(err))+')';if(!misses.includes(m))misses.push(m);}};
 let __had;
-const __on=(n)=>{if(!__sm)return;__had=(n.explicitVariableModes||{})[__sm.c.id];n.setExplicitVariableModeForCollection(__sm.c,__sm.id);};
-const __off=(n)=>{if(!__sm)return;if(__had===undefined)n.clearExplicitVariableModeForCollection(__sm.c);else n.setExplicitVariableModeForCollection(__sm.c,__had);};
-const __scriptSet=(s)=>{if(__sm&&(s.explicitVariableModes||{})[__sm.c.id]!==__sm.id)s.setExplicitVariableModeForCollection(__sm.c,__sm.id);};`;
+const __on=async(n)=>{if(!__sm)return;__had=(n.explicitVariableModes||{})[__sm.c.id];await __mode(()=>n.setExplicitVariableModeForCollection(__sm.c,__sm.id));};
+const __off=async(n)=>{if(!__sm)return;await __mode(()=>{if(__had===undefined)n.clearExplicitVariableModeForCollection(__sm.c);else n.setExplicitVariableModeForCollection(__sm.c,__had);});};
+const __scriptSet=async(s)=>{if(__sm&&(s.explicitVariableModes||{})[__sm.c.id]!==__sm.id)await __mode(()=>s.setExplicitVariableModeForCollection(__sm.c,__sm.id));};`;
 /** A splice that measures, between the two calls when the payload has a script mode. `when` is the splice's own test. */
 const measured = (js: string, when: string, node: string, mode: ScriptModeRef | undefined): string =>
-  (mode ? `if(${when})__on(${node});\n${js}\nif(${when})__off(${node});\n` : js);
+  (mode ? `if(${when})await __on(${node});\n${js}\nif(${when})await __off(${node});\n` : js);
 const FIRST_LINE_SLOT = '__FIRST_LINE__';
 const PAYLOAD_FIRST_LINE = `  if(n.firstLine){
     const f=n.firstLine,v=byName.get(f.glyph),gc=boxes.get(f.glyphCell),named=(p,k)=>p&&(p.children||[]).find(x=>x.name===k);
@@ -1959,7 +1978,7 @@ const REF_OVERRIDES_ALL=${JSON.stringify(last ? refOverrides : [])};
 ${payloadPreambleFor((slice.length ? slice : specs).some((x) => hasSwapNode(x.root)) || (last && props.some((p) => p.type === 'INSTANCE_SWAP')))}
 ${payloadBuildFor((slice.length ? slice : specs).map((x) => x.root), scriptMode)}
 ${index === 0 ? PAYLOAD_PLACE_FIRST : PAYLOAD_PLACE_LATER}
-${PAYLOAD_CHUNK_BODY.replace('__NOT_FOUND__', () => (index === 0 ? '' : PAYLOAD_NOT_FOUND)).replace('__COMBINE__', () => (index === 0 ? PAYLOAD_COMBINE : PAYLOAD_APPEND) + (scriptMode ? '\n__scriptSet(set);' : ''))}
+${PAYLOAD_CHUNK_BODY.replace('__NOT_FOUND__', () => (index === 0 ? '' : PAYLOAD_NOT_FOUND)).replace('__COMBINE__', () => (index === 0 ? PAYLOAD_COMBINE : scriptMode ? PAYLOAD_APPEND.replace('set.appendChild(c)', 'await __faced(()=>set.appendChild(c))') : PAYLOAD_APPEND) + (scriptMode ? '\nawait __scriptSet(set);' : ''))}
 ${last ? declarePropsFor(props) : PAYLOAD_PROPS_IDLE}
 ${last && hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${last && hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${last ? wireRefsFor(props) : ''}
 // RE-READ the definitions, because the read above happened BEFORE the properties existed.
