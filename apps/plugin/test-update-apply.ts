@@ -8278,7 +8278,7 @@ section('spinner sizes — the 16px Spinner is renamed 2x-small in place and an 
     const i = { type: 'INSTANCE', name, mainComponent: m, get width() { return Number(this.mainComponent.width); }, get height() { return Number(this.mainComponent.height); },
       resize() { /* the widths never differ here */ }, swapComponent(c: Node) { this.mainComponent = c as typeof m; } } as unknown as Node;
     const before = m.getInstancesAsync;
-    m.getInstancesAsync = async () => [...(before ? await before() : []), i];
+    m.getInstancesAsync = async () => [...(before ? await before() : []), i].filter((x) => x.mainComponent === m);
     return i;
   };
   const sizes = (w: SW): string => JSON.stringify(Object.fromEntries(w.comps().map((c) => [String(c.name), Number(c.width)]).sort()));
@@ -10237,11 +10237,11 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
   const placedOf = new Map<Node, Node[]>();
   const place = (n: string): Node => {
     const m = member(n);
-    const i = { type: 'INSTANCE', name: 'Dialog', mainComponent: m, width: Number(m.width), height: Number(m.height), _swaps: 0,
+    const i = { type: 'INSTANCE', id: `placed:${n}:${(placedOf.get(m) ?? []).length}`, name: 'Dialog', mainComponent: m, width: Number(m.width), height: Number(m.height), _swaps: 0,
       resize(x: number, y: number) { this.width = x; this.height = y; },
       swapComponent(c: Node) { this.mainComponent = c; this.width = Number(c.width); this.height = Number(c.height); this._swaps++; } } as unknown as Node;
     placedOf.set(m, [...(placedOf.get(m) ?? []), i]);
-    (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => placedOf.get(m) ?? [];
+    (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => (placedOf.get(m) ?? []).filter((x) => x.mainComponent === m);
     return i;
   };
   const s1 = place(SMALL), s2 = place(SMALL), l1 = place(LARGE), m1 = place(MED);
@@ -10330,11 +10330,11 @@ section('link selection — a Link built with the current-page axis updates in p
   const placedOf = new Map<Node, Node[]>();
   const place = (n: string): Node => {
     const m = member(n);
-    const i = { type: 'INSTANCE', name: 'Link', mainComponent: m, width: Number(m.width), height: Number(m.height), _swaps: 0,
+    const i = { type: 'INSTANCE', id: `placed:${n}:${(placedOf.get(m) ?? []).length}`, name: 'Link', mainComponent: m, width: Number(m.width), height: Number(m.height), _swaps: 0,
       resize(x: number, y: number) { this.width = x; this.height = y; },
       swapComponent(c: Node) { this.mainComponent = c; this.width = Number(c.width); this.height = Number(c.height); this._swaps++; } } as unknown as Node;
     placedOf.set(m, [...(placedOf.get(m) ?? []), i]);
-    (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => placedOf.get(m) ?? [];
+    (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => (placedOf.get(m) ?? []).filter((x) => x.mainComponent === m);
     return i;
   };
   const cur = place(SEL), plain = place(PLAIN);
@@ -10512,7 +10512,8 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
       } as unknown as Node;
       (link as { parent?: unknown }).parent = i;
       placedOf.set(m, [...(placedOf.get(m) ?? []), i]);
-      (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => placedOf.get(m) ?? [];
+      // One a swap moved is off this list, as in Figma. One switched by its own property stays on it here: no other member lists it.
+      (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => (placedOf.get(m) ?? []).filter((x) => x.mainComponent === m || !x._swaps);
       return i;
     };
   };
