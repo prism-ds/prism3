@@ -8,7 +8,7 @@
  * Mutations, each failing the line named:
  *   leave the set's tag off a sheet drawn from the selection (`claim`)     → `one kind/…`
  *   don't look for one drawn before it had a tag (`looseSheets`)           → `earlier build/…`
- *   take every earlier one for untouched (`sheetUntouched`)                → `edited/…`
+ *   take every earlier one for untouched (`sheetRead`)                → `edited/…`
  *   take a copy for Prism3's (`tagOf`)                                     → `copy/…`
  *   refuse a sheet whose place is taken, or look at the sheet alone        → `room/…`
  *   leave the specs out of the row a usage draw places                     → `room/usage drawn again…`
@@ -32,12 +32,12 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
-import { DOC_PANEL_NS, panelPrint, panelUnedited, readPanelTag } from './src/doc-panel';
+import { DOC_PANEL_NS, panelPrint, printV5, panelUnedited, readPanelTag } from './src/doc-panel';
 import { drawDocPanel } from './src/usage-draw';
 import { isEarlierDocs, settleSheets } from './src/sheet-place';
 import { earlierIn } from './src/earlier-docs';
 import { readSpecTag, SPEC_PANEL_KEY } from './src/spec-tag';
-import { SPEC_PANEL_PLAN, specPanelUnedited, SPEC_PANEL_PRINT } from './src/spec-panel';
+import { SPEC_PANEL_PLAN, specPanelRead, specPanelUnedited, SPEC_PANEL_PRINT } from './src/spec-panel';
 import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_FROM, SHEET_KEY, SHEET_PRINT } from './src/component-sheet';
 import { STAMP_KEY } from './src/write-components';
 import { persistInput } from './src/persist-figma';
@@ -367,5 +367,24 @@ console.log('\nits tab, and Clean up\n');
   ok(!!s.getSharedPluginData('prism3', SHEET_PRINT) && !!s.getSharedPluginData('prism3', SHEET_FROM) && !(await specPanelUnedited(s)), 'clean up/nor one with a note put in it');
 }
 
+{
+  // #6881: words typed on a row of the shared part, which Figma lists nowhere.
+  const retype = (n: Any): void => { const t = n.findAll((x: Any) => x.name === 'Value 1')[0]; host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = 'Our own words.'; };
+  const age = async (n: Any): Promise<void> => n.setSharedPluginData('prism3', SHEET_PRINT, await printV5(n));
+  const one = async (): Promise<[Any, Any]> => { const { divider } = await open('divider'); await select(divider); return [divider, sheets()[0]]; };
+  let [set, s] = await one();
+  const free = await specPanelUnedited(s); retype(s);
+  is([free, await specPanelUnedited(s)], [true, false], '#6881 specs/a reworded row is an edit, so Clean up leaves the sheet');
+  await select(set);
+  is([s.removed, s.name, words(s).includes('Our own words.')], [false, 'Divider specs (edited)', true], '#6881 specs/and the next draw keeps it, words and all');
+  [set, s] = await one(); await age(s);
+  is(await specPanelRead(s), 'unsure', '#6881 specs/one the build before drew can’t be told on its own');
+  await select(set);
+  is([s.removed, sheets().length], [true, 1], '#6881 specs/it says what the new sheet says, so it is replaced');
+  [set, s] = await one(); await age(s); retype(s);
+  const v = await select(set);
+  is([s.removed, s.name, words(s).includes('Our own words.')], [false, 'Divider specs (kept)', true], '#6881 specs/one that says something else is kept, and not called edited');
+  ok(JSON.stringify(v).includes('can’t tell whether anybody changed them'), `#6881 specs/and the run says why (${v?.summary})`);
+}
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);
 process.exit(failed ? 1 : 0);
