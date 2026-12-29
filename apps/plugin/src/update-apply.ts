@@ -2106,7 +2106,8 @@ export const applyUpdate = async (
     });
     checked.delete(p);
     if (edits.told()) o.meanwhile = edits.told();
-    for (const [from, to] of renamesOf(t, p)) renamed.set(from, to);
+    // With the ones only put in the plan's order (#6864), or a set that nests one reads it as swapped.
+    for (const [from, to] of renamesOf(t, withOrderMoves(p, t, choiceFor(opts.choices, p.set), noRecordFor(opts.choices, p.set)))) renamed.set(from, to);
     // Kept as soon as the set's write returns (#3697 L1), so a throw in its fill below still reports what was written.
     res.outcomes.push(o);
     if (!o.refused && !o.stopped) describe(fresh, t, p, o);
