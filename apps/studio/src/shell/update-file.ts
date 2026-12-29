@@ -298,7 +298,7 @@ type Receipt = { readonly groups: readonly { readonly title: string; readonly ro
   /** #6419: the row's line, its kept edits. */
   readonly note: string | null }[] }[];
   /** #6419: the edits the run kept, and the version it saved first. */
-  readonly edits: number; readonly version: string | null;
+  readonly edits: number; readonly version: string | null; /** #6883: the pages whose canvas color it set. */ readonly canvas: number;
   readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean;
   /** #5866 (Q5866.10 A): a toast says this run's end, so the button is left alone; and whether the person stopped it. */
   readonly toast: boolean; readonly stopped: boolean; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean };
@@ -988,7 +988,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const all = groups.flatMap((g) => g.rows);
     const worst: Kind = all.some((x) => x.tone === 'bad') ? 'bad' : all.some((x) => x.tone === 'warn' || x.tone === 'skip') ? 'warn' : 'ok';
     const u = end?.reading;
-    return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, version: u?.version ?? null,
+    return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, canvas: u?.canvas ?? 0, version: u?.version ?? null,
       done: all.filter((x) => x.tone === 'ok' || x.tone === 'warn').length, total: all.length, seen: false,
       // A stopped run that also left something to look at is said twice: by the toast, and by the button.
       toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped, docs: lastDocs };
@@ -1017,7 +1017,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const title = hook(h('h3', 'p3-upd-receipt-title'), 'update-receipt-verdict');
     title.append(mark, h('span', undefined, rc.verdict));
     const tones = rc.groups.flatMap((g) => g.rows).map((x) => x.tone);
-    head.append(title, hook(h('p', 'p3-sub', rc.docs ? UPDATE_COPY.docsSub(rc.done, tones.filter((x) => x === 'bad').length, tones.filter((x) => x === 'skip').length, rc.took) : UPDATE_COPY.receiptSub(rc.done, rc.total, rc.took, rc.edits)), 'update-receipt-sub'));
+    head.append(title, hook(h('p', 'p3-sub', rc.docs ? UPDATE_COPY.docsSub(rc.done, tones.filter((x) => x === 'bad').length, tones.filter((x) => x === 'skip').length, rc.took, rc.canvas) : UPDATE_COPY.receiptSub(rc.done, rc.total, rc.took, rc.edits, rc.canvas)), 'update-receipt-sub'));
     if (rc.version) head.append(hook(h('p', 'p3-sub', versionWords(rc.version)), 'update-receipt-version'));
     const body: HTMLElement[] = [head];
     // #5867: the receipt's rows are the run's: the status in the checkbox's place, the tile, the name, the word at the end.
