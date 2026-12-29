@@ -215,9 +215,9 @@ console.log('three deep, and a set whose updates are off');
   ok(needs === 'nav-item,page-nav', `overwrite/two deep: Link's wait ends only with Overwrite on nav item and on page nav (${needs}; ${rowOf(r.check, 'link').rebuilds})`);
 }
 {
-  // A wait Overwrite can't end keeps its line: a layer added to nav item's variant, which Overwrite keeps too.
+  // A wait Overwrite can't end keeps its line: a layer added by hand to a variant that stays, which Overwrite keeps too.
   const { nav } = await chain();
-  note(nav(SMALL));
+  note(nav(MED_CUR));
   const r = await runOf(CHAIN), link = rowOf(r.check, 'link');
   ok(String(link.rebuilds ?? '').includes('a layer added or removed by hand') && !link.overwriteEnds, `overwrite/not ended: where Overwrite can't end the wait, no choice takes the line (${JSON.stringify(link.overwriteEnds ?? null)}; ${link.rebuilds})`);
 }
