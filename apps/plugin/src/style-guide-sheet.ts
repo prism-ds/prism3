@@ -772,12 +772,14 @@ export const sheetWriter = (h: SheetHost) => {
   const drawnSoFar: Drawn[] = [], given = new Set<string>();
   /** A note whose token's row is in a section still to come, where that one's own notes wait for this section in turn. The old
    *  block it is on stays beside the new ones until it is written there, so a run that ends between the two loses nothing. */
-  let waiting: { c: Carried; block: SgNode; wrap: SgNode }[] = [];
+  let waiting: { c: Carried; block: SgNode; wrap: SgNode; /** Whether somebody has typed on it since it was drawn. */ typed(): boolean; /** Its section's frame in Earlier docs. */ aside(unsure: boolean): Promise<SgNode>; /** The heading it gave to the new block. */ heading(): SgNode | undefined }[] = [];
   /** The old blocks now in Earlier docs, which stay there. */
   const keptAside = new Set<SgNode>();
   /** The sections a block that waited has since gone from. */
   const settled = new Set<SgNode>();
   const notKept: NotKept[] = [];
+  /** Give a block kept aside a copy of its heading, which is on the new one. */
+  const headTo = (block: SgNode, heading: SgNode): void => { const c = heading.removed ? undefined : (heading as { clone?(): SgNode }).clone?.(); if (c) block.insertChild?.(0, h.made(c)); };
   /** Draw a table's blocks into its section, in place of the ones there. Each new block is filled hidden, and the old ones
    *  go only once every new one is done, so a draw that fails leaves the old rows. Notes and links on the old rows are
    *  written onto the new ones before that (#6524). `next`: the tables still to draw; `refused`: the ones Figma refused;
@@ -956,7 +958,7 @@ export const sheetWriter = (h: SheetHost) => {
       for (const { c, block } of carried) {
         const there = [...all, ...drawnSoFar], to = sameRow(all, c) ?? sameRow(drawnSoFar, c);
         if (to) gone.push(...await writeCarried(to, c, given));
-        else if (!sameRow(there, { shown: c.shown }) && rowIn(next, c.shown)) later.push({ c, block, wrap });
+        else if (!sameRow(there, { shown: c.shown }) && rowIn(next, c.shown)) later.push({ c, block, wrap, aside, typed: () => typedOn(block, said.get(block)!, h.part, h.hash), heading: () => moved.find((m) => m.from === block)?.heading });
         else gone.push(...allOf(c, goneWith(c, !!sameRow(there, { shown: c.shown }))));
       }
       if (carried.length) h.spent.notes = (h.spent.notes ?? 0) + Date.now() - at;
@@ -976,7 +978,7 @@ export const sheetWriter = (h: SheetHost) => {
       const into = unsure || old.some((b) => typedOn(b, said.get(b)!, h.part, h.hash) || retyped(b)) ? await aside(unsure) : null;
       // The new section has the heading that was there, so the kept one gets a copy of it.
       if (into) {
-        for (const { heading, from } of moved) { const c = (heading as { clone?(): SgNode }).clone?.(); if (c) from.insertChild?.(0, h.made(c)); }
+        for (const { heading, from } of moved) headTo(from, heading);
       } else lost.push(...gone); // Kept aside, a note that finds no new row is still on its old one.
       for (const f of blocks) { f.visible = true; h.record(f, 'table'); }
       // THE SWAP: the new rows are whole and showing, so the old ones go. Once one has, the new ones are the section.
@@ -991,7 +993,17 @@ export const sheetWriter = (h: SheetHost) => {
       // A block kept for a note that is written now goes, once no other note on it waits.
       const done = waiting.filter((x) => taken.has(x.c));
       waiting = [...waiting.filter((x) => !taken.has(x.c)), ...later];
-      for (const x of done) if (!x.block.removed && !keptAside.has(x.block) && !waiting.some((w) => w.block === x.block)) { x.block.remove?.(); settled.add(x.wrap); }
+      for (const x of done) if (!x.block.removed && !keptAside.has(x.block) && !waiting.some((w) => w.block === x.block)) {
+        // It stood on its sheet while it waited, so somebody may have typed on it since its section was asked (#6896).
+        if (x.typed()) {
+          const f = await x.aside(false), heading = x.heading();
+          if (heading) headTo(x.block, heading);
+          f.appendChild?.(x.block);
+          keptAside.add(x.block);
+          h.whole();
+        } else x.block.remove?.();
+        settled.add(x.wrap);
+      }
     } catch (e) {
       if (swapped) throw e;
       // Refused: the rows that were there get their headings back. The caller takes the new ones out, but for one someone put

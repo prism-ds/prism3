@@ -3071,6 +3071,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // A sheet is its group's frame, and each of its tables a section in it, both marked `LOOK_KEY`. The section carries the
   // same marks a table does, so a rerun, a drag out of the sheet, a hand edit and Clean up read it the same way.
   const swapped = { removed: 0, kept: [] as string[] };
+  /** The frames made in Earlier docs for sections somebody typed on. */
+  const asides: SgNode[] = [];
   /** The groups this run took a table of the look before out of. */
   const emptied = new Set<SgNode>();
   /** The tables of the look before the sheets on `p` that a run draws as `key` now. */
@@ -3226,18 +3228,17 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       if (wrote && wrap.name === `Style guide — ${wrote}`) wrap.name = `Style guide — ${t.title}`;
     }
     const was = (() => { try { return JSON.parse(readRecord(wrap, ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
-    // #6896: the rows somebody typed on, whole, in a frame of their own in Earlier docs. Said once a row is in it, whatever Figma refuses after.
-    const aside: SgNode[] = [], section = wrap;
+    // #6896: the rows somebody typed on, whole, in a frame of their own in Earlier docs.
+    const section = wrap;
     const keepRows = async (unsure: boolean): Promise<SgNode> => {
       const f = sheet.asideOf();
       f.name = `${String(section.name)}${unsure ? ASIDE.unsure : ASIDE.edited}`;
       writeRecord(f, EARLIER_KEY, t.key);
       await keepEarlier(f, page);
-      aside.push(f);
+      asides.push(f);
       return f;
     };
-    try { if (!await sheet.section(wrap, t, { ...around, names: was, aside: keepRows })) return false; }
-    finally { for (const f of aside) if (!f.removed && f.children?.length) swapped.kept.push(String(f.name)); }
+    if (!await sheet.section(wrap, t, { ...around, names: was, aside: keepRows })) return false;
     writeRecord(wrap, TITLE_KEY, t.title);
     writeRecord(wrap, LOOK_KEY, lookOf(t.key));
     const after = snapshotOf(t);
@@ -3309,6 +3310,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     await yieldTo();
     if (queue.length && run.stop?.()) { stopped = { done, total: plan.tables.length }; break; }
   }
+  // Said for each one with a row in it, whatever Figma refused after.
+  for (const f of asides) if (!f.removed && f.children?.length) swapped.kept.push(String(f.name));
   // A STOPPED run is a partial one: like a run filtered to named tables, it judges no superseded table and re-flows
   // only around what it drew. Every write after the stop would be one the designer asked not to happen.
   const partial = !!options.tables || !!stopped;

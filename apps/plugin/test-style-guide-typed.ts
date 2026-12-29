@@ -6,6 +6,7 @@
  *
  *   typed/…     on each text of a row, a shape's caption, a row somebody added, a head: the section is kept whole in Earlier docs,
  *               "(edited)", with the words, and a new one is drawn. The run says so. A later run makes no second copy.
+ *   waits/…     on an old block that stays on its sheet until a note on it is written elsewhere, before the run and during it.
  *   carried/…   notes, links and a retyped heading are on the new section as before, and on the kept one.
  *   untouched/… a section nobody typed on leaves no copy, whatever moved: values, names, order, modes, a note, a color, a heading.
  *   earlier/…   one an earlier version drew, with no record of its words: no copy while it reads as drawn; else kept, "(kept)".
@@ -113,6 +114,44 @@ for (const layer of ['Name', 'Value 1', 'From 1', 'Value 2']) for (const [what, 
   let waits = 0;
   await run(f, TEXT, { yieldTo: async () => { if (++waits === 1) t.characters = MINE; } });
   ok(waits > 0 && !t.removed && t.characters === MINE && kept(f).length === 1, '#6896 typed/while the section is being drawn: kept in Earlier docs');
+}
+
+{
+  // Two rows with notes swap sections, so the first section's old block stays on the sheet until the second is drawn.
+  const o = { tables: ['Text', 'Icon'] };
+  const start = async (): Promise<{ f: File; t: Any; block: Any }> => {
+    const f = file(/color\/(text|icon)\//);
+    await run(f, o);
+    for (const s of ['Text', 'Icon']) row(section(f, s), 'secondary').annotations = [{ label: `On ${s}` }];
+    const [a, b] = ['text/secondary', 'icon/secondary'].map((x) => variable(f, x));
+    a.name = a.name.replace('/text/', '/icon/'); b.name = b.name.replace('/icon/', '/text/');
+    const t = named(row(section(f, 'Text'), 'text/primary'), 'Value 1');
+    return { f, t, block: section(f, 'Text').children[0] };
+  };
+  const right = (f: File, t: Any, block: Any): unknown[] => [!t.removed && t.characters, kept(f).map((k) => k.name), kept(f).some((k) => k.children.includes(block)), block.removed ? 0 : block.findAll((n: Any) => n.name === 'Title').length, section(f, 'Text').children.length];
+  const RIGHT = [MINE, ['Style guide — Text (edited)'], true, 1, 1], SAYS = ['1 table you changed by hand is kept in Earlier docs, at the bottom of the page: Style guide — Text (edited)'];
+  {
+    const { f, t, block } = await start();
+    t.characters = MINE;
+    const r = await run(f, o);
+    eq([right(f, t, block), lines(r)], [RIGHT, SAYS], '#6896 waits/typed before the run, on a block whose note waits: whole in Earlier docs, and it stays there');
+  }
+  // How many yields there are while the old block waits beside the new one, then a run typed on at each.
+  const waitsIn = async (at: number): Promise<{ n: number; got: unknown[]; said: string[]; next: unknown[] }> => {
+    const { f, t, block } = await start();
+    let n = 0;
+    const r = await run(f, o, { yieldTo: async () => { const on = section(f, 'Text').children.filter((b: Any) => b.visible); if (on.length > 1 && on.includes(block) && ++n === at) t.characters = MINE; } });
+    const got = right(f, t, block), said = lines(r);
+    const again = lines(await run(f, o));
+    return { n, got, said, next: [again, kept(f).length] };
+  };
+  const { n, got: none } = await waitsIn(-1);
+  ok(n > 1 && JSON.stringify(none.slice(0, 2)) === '[false,[]]', `waits/nobody types: the old block goes, with no copy (${n} yields while it waits)`);
+  for (let at = 1; at <= n; at++) {
+    const x = await waitsIn(at);
+    eq([x.got, x.said], [RIGHT, SAYS], `#6896 waits/typed at yield ${at} of ${n} while its note waits: whole in Earlier docs, and the run says so`);
+    eq(x.next, [[], 1], `waits/typed at yield ${at}: the next run makes no second copy`);
+  }
 }
 
 // -- carried ---------------------------------------------------------------------------------------------------------------

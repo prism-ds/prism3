@@ -218,7 +218,7 @@ Owner decision A. Words typed on a row went with it when its section was drawn a
 - **What counts is words** (`style-guide-typed.ts`): on any text of a row, a shape's caption or a head, on a row somebody copied, in a text of their own, and on the heading of a group that is gone. Each block records what each of its rows said when it was drawn, and a row that says something else was typed on. A color, a lock, or a row moved or deleted leaves no copy: the section's print reads those too, and some of what it reads moves with nobody touching the section, which would leave a copy at every update.
 - **A heading, notes and links go to the new section** as before (#6524), and are on the kept one too. A note whose row is gone is on the kept one, so the run doesn't name it as lost.
 - **Drawn by an earlier version,** a section has no record of its words. It is drawn in place while its whole print still matches, and otherwise kept, named "(kept)", since what changed can't be told. Its new version has the record, so this happens once.
-- **Asked last,** after the new rows are done, so words typed meanwhile count. A run Figma refuses leaves the old rows in place or in Earlier docs, never gone.
+- **Asked last,** after the new rows are done, so words typed meanwhile count. An old block that stays on its sheet until a note on it is written elsewhere is asked again before it goes. A run Figma refuses leaves the old rows in place or in Earlier docs, never gone.
 
 "(kept)" and the run's line for it are DRAFT.
 
