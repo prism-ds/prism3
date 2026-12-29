@@ -383,8 +383,13 @@ console.log('\nits tab, and Clean up\n');
   is([s.removed, sheets().length], [true, 1], '#6881 specs/it says what the new sheet says, so it is replaced');
   [set, s] = await one(); await age(s); retype(s);
   const v = await select(set);
-  is([s.removed, s.name, words(s).includes('Our own words.')], [false, 'Divider specs (kept)', true], '#6881 specs/one that says something else is kept, and not called edited');
+  is(s.removed ? 'removed' : [s.removed, s.name, words(s).includes('Our own words.')], [false, 'Divider specs (kept)', true], '#6881 specs/one that says something else is kept, and not called edited');
   ok(JSON.stringify(v).includes('can’t tell whether anybody changed them'), `#6881 specs/and the run says why (${v?.summary})`);
+  // Drawing the specs puts their tab on the usage sheets and prints those again: never on ones that can't be told.
+  const { divider } = await open('divider'), u = await usage(divider);
+  u.setSharedPluginData(DOC_PANEL_NS, 'docPanelPrint', await printV5(u)); retype(u);
+  const was = u.getSharedPluginData(DOC_PANEL_NS, 'docPanelPrint'); await select(divider);
+  is([sheets().length, u.getSharedPluginData(DOC_PANEL_NS, 'docPanelPrint') === was], [1, true], '#6881 specs/drawing them doesn’t record a reworded usage sheet of the build before as Prism3’s');
 }
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);
 process.exit(failed ? 1 : 0);

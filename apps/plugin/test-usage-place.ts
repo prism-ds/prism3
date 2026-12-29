@@ -29,7 +29,7 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
-import { DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelItems, panelPrint, printV5, readPanelTag, rerecordDocPanels, usageModes, writePanelTag } from './src/doc-panel';
+import { DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelItems, panelPrint, printV5, readPanelTag, recordBarePrints, rerecordDocPanels, usageModes, writePanelTag } from './src/doc-panel';
 import { docPanelDue, drawDocPanel } from './src/usage-draw';
 import { planUsage } from './src/usage-plan';
 import { earlierBox, isEarlierDocs, settleEarlier, settleSheets } from './src/sheet-place';
@@ -353,6 +353,8 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   // One that can't be told isn't recorded again as drawn, so its words are never taken for Prism3's.
   f0 = await file(); await f0.draw(); const left = f0.sheets(); await age(left); typed(left);
   is([await rerecordDocPanels(f0.set), left.getSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PRINT).slice(0, 2)], [0, '5:'], '#6881 earlier build/an update doesn’t record it as Prism3’s');
+  await recordBarePrints({ root: f0.api.root } as Any);
+  is(left.getSharedPluginData(DOC_PANEL_NS, 'docPanelBare'), '', '#6881 earlier build/nor does List item’s update');
 }
 {
   // #6881: what a copy shows, over layers typed by hand in Figma's shape: a variant is listed among the properties, and a nested
@@ -364,12 +366,13 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
     const inner = (label: string): Any => ({ id: 'n', type: 'INSTANCE', name: 'badge', componentProperties: props({ 'Label#2:0': ['TEXT', label], State: ['VARIANT', 'on'] }), children: [text('b', label, { componentPropertyReferences: { characters: 'Label#2:0' } })] });
     const main: Any = { type: 'COMPONENT', name: 'Type=x', parent: set, children: [text('a', 'Fixed'), inner('Beta')] };
     const copy: Any = { id: 'c', type: 'INSTANCE', name, overrides: [{ id: 'c', overriddenFields: ['height', 'width'] }], getMainComponentAsync: async () => main,
-      componentProperties: props({ Type: ['VARIANT', variant], 'Name#1:0': ['TEXT', 'Name'], 'Icon#1:1': ['INSTANCE_SWAP', '9:2'] }), children: [text('a', over.text ?? 'Fixed'), inner(nested)] };
+      componentProperties: props({ Type: ['VARIANT', variant], 'Name#1:0': ['TEXT', 'Name'], 'Icon#1:1': ['INSTANCE_SWAP', '9:2'] }), children: [text('a', over.text ?? 'Fixed', { visible: !over.hidden }), inner(nested)] };
     const sheet: Any = { type: 'FRAME', children: [copy] };
     return shownOn(sheet, await mainsOf(sheet)).map((s) => [s.what, s.value, s.listed]);
   };
   is(await look('_Docs-row', 'Beta', 'plain'), [], '#6881 shows/a copy as its component has it shows nothing of its own');
   is(await look('_Docs-row', 'Mine', 'head', { text: 'Reworded' }), [['Type', '"head"', false], ['text', '"Reworded"', false], ['Label#2:0', '"Mine"', false]], '#6881 shows/a part’s variant, a text tied to no property, and a word in a copy inside it');
+  is(await look('_Docs-row', 'Beta', 'plain', { hidden: true }), [['visible', 'false', false]], '#6881 shows/a layer somebody hid');
   is(await look('Button', 'Beta', 'head'), [], '#6881 shows/which variant a documented component’s copy shows is the set’s');
 }
 console.log(failed ? `\n${failed} FAILED of ${count}` : `\n✅ ALL PASS — ${count} assertions executed`);
