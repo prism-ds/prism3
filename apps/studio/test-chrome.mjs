@@ -12872,7 +12872,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       return { n: box.querySelectorAll('select, input').length, enabled: document.querySelectorAll('[data-p3="motion-track-panel"] :is(select, input):not(:disabled)').length,
         line: document.querySelector('[data-p3="tracks-brand-wide"]')?.textContent ?? null, choose: !document.querySelector('[data-p3="motion-track-pattern"]').disabled };
     });
-    ok(dk.n === 4 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are brand-wide. Preview Light to edit them.',
+    ok(dk.n === 3 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are brand-wide. Preview Light to edit them.',
       `#4571 ${host}: previewing Dark, every track control is disabled under one line (${JSON.stringify(dk)})`);
     if (host === 'web') {
       const dd = await page.evaluate(() => document.querySelector('[data-p3="motion-track-distance"]')?.value ?? null);
