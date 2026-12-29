@@ -635,7 +635,7 @@ section('page canvas — the pages still on the earlier white: listed by the dry
   const halted = await applyUpdate(s.host, s.w.api as any, targets, previewHashOf(await previewUpdate(s.host, targets)), { stop: () => ++asked > 2 });
   ok(halted.halted?.moved === true && halted.canvas?.length === 2 && !(await previewUpdate(s.host, targets)).canvas, `canvas/stopped: a stop after it keeps the canvas and says the file was changed (${JSON.stringify({ halted: halted.halted, canvas: halted.canvas })})`);
   // #6883: beside anything else the run says, too. Mutations: `paintedClause` dropped → `beside`; `painted` dropped → both.
-  const beside = applyVerdict(halted);
+  const beside = applyVerdict({ ...halted, halted: { ...halted.halted!, total: 1, left: [TAG], leftDefs: [TAG] } });
   ok(done.canvas === 2 && beside.canvas === 2 && beside.headline.endsWith(' · 2 pages recolored'), `#6883 canvas/beside: a verdict that leads with something else says it as well, and carries the count (${done.canvas}, ${beside.canvas}; ${beside.headline})`);
 }
 
