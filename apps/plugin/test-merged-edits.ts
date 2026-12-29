@@ -231,7 +231,7 @@ console.log('what Figma itself puts on every layer');
   // The two live failures: untouched variants read as edited. The stand-in gives most of these fields no value at all, so here
   // each one in turn holds a value no build wrote, or can't be read, on every variant of both sets, as a real file's may.
   const some = [1], HOST: [string, unknown][] = [['annotations', some], ['devStatus', { type: 'X' }], ['exportSettings', some], ['locked', true], ['isMask', true], ['layoutGrids', some], ['explicitVariableModes', { a: '1' }], ['cornerSmoothing', 0.6], ['dashPattern', some],
-    ['fillStyleId', 'S:x'], ['strokeStyleId', 'S:x'], ['variableWidthStrokeProperties', { widthProfile: 'UNIFORM' }], ['itemReverseZIndex', true], ['animations', { a: 1 }], ['animationStyles', some], ['hyperlink', { type: 'X' }], ['openTypeFeatures', { CALT: true }],
+    ['fillStyleId', 'S:x'], ['strokeStyleId', 'S:x'], ['variableWidthStrokeProperties', { widthProfile: 'TAPER' }], ['itemReverseZIndex', true], ['animations', { a: 1 }], ['animationStyles', some], ['hyperlink', { type: 'X' }], ['openTypeFeatures', { CALT: true }],
     ['blendMode', 'OTHER'], ['strokeCap', 'OTHER'], ['strokeJoin', 'OTHER'], ['counterAxisAlignContent', 'OTHER'], ['textTruncation', 'OTHER'], ['leadingTrim', 'OTHER'], ['relativeTransform', [[-1, 0, 3], [0, 1, 4]]], ['rotation', 5], ['complexStrokeProperties', { type: 'BRUSH' }]];
   const { links } = await chain();
   // Link's current-page variants held a bar, a layer the ones that stay don't have.

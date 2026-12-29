@@ -49,7 +49,7 @@ import { brandIconNames, componentDefs, componentDescription, figmaAnatomyMember
 import { byWhy } from '../../studio/src/state/update-scope';
 import { failureDetail } from './apply-summary';
 import { SWAP_TARGET, sourceIdOf } from './build-deps';
-import { setByHand } from './by-hand';
+import { heldByHand, setByHand } from './by-hand';
 import { STAMP_SHAPE, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, faceOf, markUnproven, readBaseline, snapshotMember, upgradeRecord } from './member-baseline';
 import { NS } from './persist-figma';
 import { ownDescription } from './update-plan';
@@ -135,6 +135,9 @@ const writtenByPrism3 = (name: string): string[] => {
   return [standaloneComponentDescription(def, PREFIX + (RENAMED.get(v) ?? v)), componentDescription(def)];
 };
 
+/** #6823: what made an icon read as edited, in the run log: the result says only that it did. */
+const logEdited = (c: Live, what: readonly string[]): string => { console.log(`[prism3] icons: ${c.name} reads as edited by hand (${what.slice(0, 8).join('; ')})`); return RETIRE_COPY.edited; };
+
 /** Why the icon's as-built record keeps it, or `null`. */
 const recordReason = async (c: Live): Promise<string | null> => {
   const rec = readBaseline(c);
@@ -147,7 +150,7 @@ const recordReason = async (c: Live): Promise<string | null> => {
   if (c.getSharedPluginData?.(NS, UNPROVEN_KEY) || rec.unproven?.length || Object.keys(now.art ?? {}).some((p) => rec.art?.[p] === undefined) || (snap.reactions?.length && rec.reactions === undefined)) return RETIRE_COPY.early;
   const d = baselineDiff(upgradeRecord(rec, snap).record, now);
   // A marker says an update stopped inside it, so its differences are not all the designer's: kept either way.
-  if (d.changed.length + d.added.length + d.removed.length || c.getSharedPluginData?.(NS, UPDATING_KEY)) return RETIRE_COPY.edited;
+  if (d.changed.length + d.added.length + d.removed.length || c.getSharedPluginData?.(NS, UPDATING_KEY)) return logEdited(c, [...d.changed.map((p) => `changed ${p}`), ...d.added.map((p) => `added ${p}`), ...d.removed.map((p) => `removed ${p}`), ...(c.getSharedPluginData?.(NS, UPDATING_KEY) ? ['an update stopped inside it'] : [])]);
   // The whole hash, which holds the bound paints' opacity `baselineDiff` leaves out as the theme's.
   if (Object.keys(now.nodes).some((p) => now.nodes[p] !== rec.nodes[p])) return RETIRE_COPY.opacity;
   return null;
@@ -190,7 +193,10 @@ const asDrawn = (c: Live): boolean => {
 };
 /** What the record has no field for, or `null`. Awaits nothing, so the delete asks it again in the turn that removes. */
 const unrecorded = (c: Live): string | null => {
-  try { if (setByHand(c) || Object.keys(c.componentPropertyDefinitions ?? {}).length || c.documentationLinks?.length) return RETIRE_COPY.edited; } catch { return RETIRE_COPY.edited; }
+  try {
+    if (setByHand(c)) return logEdited(c, heldByHand(c));
+    if (Object.keys(c.componentPropertyDefinitions ?? {}).length || c.documentationLinks?.length) return logEdited(c, ['a component property or a link']);
+  } catch { return RETIRE_COPY.edited; }
   return asDrawn(c) ? null : RETIRE_COPY.early;
 };
 
@@ -200,7 +206,7 @@ const keepReason = async (c: Live): Promise<string | null> => {
   if (why) return why;
   // The description under the deprecation marks, against the one Prism3 recorded.
   const text = ownDescription(String(c.description ?? ''));
-  if (!descriptionIsOurs({ description: text, getSharedPluginData: (a, b) => c.getSharedPluginData?.(a, b) ?? '' })) return RETIRE_COPY.edited;
+  if (!descriptionIsOurs({ description: text, getSharedPluginData: (a, b) => c.getSharedPluginData?.(a, b) ?? '' })) return logEdited(c, ['its description']);
   if (text && !c.getSharedPluginData?.(NS, DESCRIPTION_KEY) && !writtenByPrism3(c.name).includes(text)) return RETIRE_COPY.note;
   let status: unknown;
   try { status = await c.getPublishStatusAsync?.(); } catch { status = undefined; }
