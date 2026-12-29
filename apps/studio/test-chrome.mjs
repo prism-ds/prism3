@@ -12619,13 +12619,13 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(surf?.source === 'follows enter' && surf.shown[0] === 'duration.moderate · 300ms' && surf.shown[2] === 'None',
       `${where}: surface follows enter, and its duration shows its token and the ms it resolves to (${JSON.stringify(surf)})`);
     ok(rows.every((r) => !r.reset && r.advisory === 0), `${where}: an untouched brand draws no reset and no advisory`);
-    // The pickers list everything the engine accepts (Q-ME1 A): 4 roles, 6 curves and 4 springs; the nine steps; no
+    // The pickers list everything the engine accepts (Q-ME1 A): 4 roles, 6 curves and 5 springs; the nine steps; no
     // delay and the four delay steps.
     await hooks.click(page.locator(presetPick('surface', 'own', 'easing')));
     await hooks.need(page, '[data-p3="value-picker"]');
     const ez = await pickerValues(page);
-    ok(ez.length === 14 && ez.slice(0, 4).every((v) => v.path.startsWith('easing-role.')) && ez.slice(4, 10).every((v) => v.path.startsWith('easing.')) && ez.slice(10).every((v) => v.path.startsWith('spring.')),
-      `${where}: the easing picker lists 4 roles, then 6 curves, then 4 springs (${ez.map((v) => v.path).join(', ')})`);
+    ok(ez.length === 15 && ez.slice(0, 4).every((v) => v.path.startsWith('easing-role.')) && ez.slice(4, 10).every((v) => v.path.startsWith('easing.')) && ez.slice(10).every((v) => v.path.startsWith('spring.')),
+      `${where}: the easing picker lists 4 roles, then 6 curves, then 5 springs (${ez.map((v) => v.path).join(', ')})`);
     await page.keyboard.press('Escape');
     await hooks.click(page.locator(presetPick('surface', 'own', 'duration')));
     await hooks.need(page, '[data-p3="value-picker"]');

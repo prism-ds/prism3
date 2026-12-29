@@ -69,7 +69,7 @@ const UNNAMED: [string, RegExp, number][] = [
   ['grid', /^pds3\/grid\//, 4],
   ['font style', /^pds3\/core\/font\/style\//, 12],
   ['fluid font', /^pds3\/font-fluid\//, 11],
-  ['spring', /^pds3\/motion\/spring\//, 4],
+  ['spring', /^pds3\/motion\/spring\//, 5],
 ];
 const isTwin = (n: string): boolean => n.startsWith('pds3/brand/');
 const isUnnamed = (n: string): boolean => UNNAMED.some(([, re]) => re.test(n));
@@ -99,7 +99,7 @@ const main = async () => {
     ok(strays.length === 0 && wrong.length === 0 && withWeb > 0,
       `#4741 prism3: every shipped variable holds its own name as its WEB code syntax, and the only ones without are the unnamed families${strays.length ? ` — ${strays.length} others have none: ${strays.slice(0, 3).join('; ')}` : ''}${wrong.length ? ` — ${wrong.length} differ: ${wrong.slice(0, 3).join('; ')}` : ''}`);
     // The unnamed families, by family (#4667's progress note): the layout grid's 3, the 12 font cut names, the 11 fluid
-    // sizes, the 4 springs (14 and 21 until #5205 decision 3).
+    // sizes, the 5 springs (14 and 21 until #5205 decision 3).
     const fam = (re: RegExp) => none.filter((n) => re.test(n)).length;
     ok(UNNAMED.every(([, re, want]) => fam(re) === want),
       `#4741 prism3: the unnamed families hold none, by family (${UNNAMED.map(([label, re, want]) => `${label} ${fam(re)} of ${want}`).join(', ')})`);
