@@ -1,0 +1,19 @@
+## (2026-12-29) — Docs: unbound specimens no longer fail Style guides or stop the run (#6865)
+
+A first draw on a machine without every font weight drew all 58 tables with 6 specimens unbound. The
+style-guide verdict was `ok: false` for that, Update file takes a step that is not `ok` as failed, and a
+failed step ends the run. So Style guides read Failed with no reason, Specs and Cover never ran, and the
+row then said "13 sheets up to date" beside a foot saying "1 failed".
+
+Now, where every table asked for is drawn and the only shortfall is unbound specimens, the result carries
+`short`: a sentence saying how many and which fonts Figma couldn't load (DRAFT words). The panel ends the
+step with problems instead of failed: the run goes on, the receipt row reads "With problems" with that
+sentence, Docs' row shows it under "up to date", and the foot names no failure. A failed or skipped table
+is still a failure. `ok` stays false, so an agent's `style-guide` result reads as before.
+
+Not fixed here: installing the fonts later does not make Update file draw those sheets again, since it
+compares rows, not bindings. And a Docs run's Usage part runs the ordinary in-place update on each set
+whose sheet is due, so it writes any variant that update finds different (noted on #6865).
+
+Gates: `test-style-guides-page.mjs` ("#6865 goes on", "row and foot", "receipt") and
+`test-style-guide-foundations.ts` ("7: #6865 why"). Bundle: +1,480 B `main.js`, +751 B `ui.html`.
