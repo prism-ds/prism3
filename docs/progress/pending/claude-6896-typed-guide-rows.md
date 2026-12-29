@@ -13,4 +13,4 @@ new section, as it did.
 
 **Traps.** A row costs 15 more reads each way (161 to 191 on a redraw); `docs-shim.ts` counted Figma's own search as reads, which it no
 longer does. Two tests in `test-style-guide-notes.ts` duplicated a row without its words, which Figma's Duplicate never does, and now copy them.
-`EXECUTOR_REVISION` goes to 118 because `style-guide.ts` changed; no set draws differently.
+`EXECUTOR_REVISION` goes to 119 because `style-guide.ts` changed; no set draws differently.
