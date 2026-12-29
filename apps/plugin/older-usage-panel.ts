@@ -15,7 +15,8 @@ import { isRtlNode, readTag, rtlMoves } from './src/canvas-furniture';
 import { readSpecTag, nameCopies, nameLeft, removeOwn } from './src/spec-tag';
 import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, specimenShows, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './src/doc-block';
 import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, NON_TEXT_FLOOR, PANEL_DO_ITEMS, PANEL_FULL_ROWS, PANEL_GAP, PANEL_MODES, PANEL_OMITS, PANEL_PAD, PANEL_WIDTH, SECTION_GAP, anatomyEntry, anatomyMarks, codeRuns, earlierPanels, familyRef, findDocBlock, firstSentences, fixedInk, groundCaption, groundExample, groundIn, hasPanel, lastChangedFor, nameInFamily, overlaps, ownPanel, ownerSet, panelFamily, panelPrint, panelSpot, panelUnedited, plain, prism3Set, readPanelTag, setIds, wholeDraw, type HasRtl, type LinkItem, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases, type PanelTag } from './src/doc-panel';
-import { MARK_DISC, MARK_GAP, MARK_SEP, anatomyMembers, boxOn, containerSides, find, leftBlocks, leftColumns, partMarkers, reveal, showable, shownParts, type AnatomyMark, type Box, type MarkedSpecimen } from './older-part-markers';
+import { MARK_DISC, MARK_GAP, MARK_SEP, anatomyMembers, boxOn, find, reveal, showable, type AnatomyMark, type Box } from './src/part-markers';
+import { containerSides, leftBlocks, leftColumns, partMarkers, shownParts, type MarkedSpecimen } from './older-part-markers';
 
 const SPEC_GAP = PANEL_GAP;
 const notDrawn = (set: PNode, defId: string): string => (hasPanel(set) ? `The usage sheet for ${defId} stays as it was` : `No usage sheet for ${defId}`);

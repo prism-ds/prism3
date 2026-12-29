@@ -1,111 +1,16 @@
 /**
- * THE NUMBERED MARKERS ON A COMPONENT'S PARTS (#2916, #3773): which members show the parts, where each number goes and the
- * drawing of it. The usage panel (`doc-panel.ts`) and the usage sheets (`usage-sheet.ts`) both draw with this, so a part has
- * one number in one look. Everything here is placed from the boxes the host lays out.
+ * WHERE THE LAST RELEASE'S PANEL PUT ITS NUMBERS (#6847): the placing `src/part-markers.ts` had until the sheets got their own, for
+ * `older-usage-panel.ts`, which draws that panel for the tests that put a real one on a page. A fixture, and in no bundle.
  */
-import { LABEL_INK } from './src/furniture-templates';
-import { REGULAR, SEMIBOLD, solid } from './src/file-components';
+import { solid } from './src/file-components';
 import type { PNode, PanelApi } from './src/doc-panel';
+import { LEADER, MARK_CORNER, MARK_DISC, MARK_DOT, MARK_GAP, MARK_INK, MARK_SEP, boxOn, locate, partMarkers as shared, type AnatomyMark, type Box } from './src/part-markers';
 
-/** THE PART MARKER (#3773, owner decision B): a disc this many px across, drawn by the panel itself, never an instance of
- *  the brand's Badge, so it never reads as the component it marks. The width rule's left gutter is one disc wide. */
-export const MARK_DISC = 20;
-/** The dot that ends each leader on its part's edge (#3773), in px across. */
-export const MARK_DOT = 4;
-/** How far above its bottom edge the outermost container's leader lands (#3773): near its bottom corner. */
-export const MARK_CORNER = 8;
-/** THE MARKERS' INK (#3773): `_Label`'s, a literal color, not a token, so it never moves with the brand it annotates. The
- *  disc and every leader and dot are `MARK_INK`, the numeral `MARK_NUMERAL`. */
-export const MARK_INK = LABEL_INK;
-export const MARK_NUMERAL = '#FFFFFF';
-/** THE ANATOMY MARKERS' GEOMETRY (#2916, #2927; HELD FOR THE OWNER): the shortest leader, and its gap from the
- *  specimen's edge; the space between two markers. */
-export const MARK_GAP = 8;
-export const MARK_SEP = 4;
-/** The width of a leader. */
-export const LEADER = 1;
-/**
- * ONE NUMBERED ENTRY OF THE ANATOMY (#2916, #2927): its number, the part it marks, and that part's path below the
- * def's root, by part id (empty for the root itself: the specimen is the root). `container` marks a part that holds
- * another marked part, the root among them (Q551 A on Q5): its leader comes in from the left gutter to its left edge
- * (#3773; a bracket along that edge before). `parts`
- * counts the repeats merged into it (Q4): siblings with the same nest settings are one entry, marked on the first.
- */
-export interface AnatomyMark { n: number; part: string; path: string[]; container: boolean; parts: number; run: string[] }
-
-/** A box on the set's parent. */
-export interface Box { x: number; y: number; width: number; height: number }
-
-/** The descendant named `name`, depth first. */
-export const find = (n: PNode | undefined, name: string): PNode | undefined => {
-  for (const c of n?.children ?? []) { if (c.name === name) return c; const d = find(c, name); if (d) return d; }
-  return undefined;
-};
-/** The node at `path` below `root`, one part at a time, each found depth first below the last: so a part inside a slot
- *  or a nested instance is reached, and a part's name inside a nested component of another part's is not taken for it
- *  (#2916). The root itself for an empty path. */
-export const locate = (root: PNode, path: readonly string[]): PNode | undefined => {
-  let at: PNode | undefined = root;
-  for (const step of path) at = find(at, step);
-  return at;
-};
 /** `n` and its ancestors up to `root`, `root` included. */
 const chain = (n: PNode, root: PNode): PNode[] => {
   const out: PNode[] = [];
   for (let q: PNode | undefined = n; q; q = q === root ? undefined : q.parent as PNode | undefined) out.push(q);
   return out;
-};
-/** Whether `member` holds the part at `path`, shown or behind a boolean that shows it. */
-export const showable = (member: PNode, path: readonly string[]): boolean => {
-  const n = locate(member, path);
-  return !!n && chain(n, member).every((q) => q.visible !== false || !!q.componentPropertyReferences?.visible);
-};
-/** Show the part at `path` in the specimen, turning on each boolean that hides it on the instance that owns the layer.
- *  True when the part is then shown. `refused` is told where Figma would not turn one on. */
-export const reveal = (specimen: PNode, path: readonly string[], refused: () => void): boolean => {
-  const n = locate(specimen, path);
-  if (!n) return false;
-  const up = chain(n, specimen);
-  up.forEach((q, i) => {
-    const key = q.visible === false ? q.componentPropertyReferences?.visible : undefined;
-    const owner = key ? up.slice(i + 1).find((a) => a.type === 'INSTANCE') : undefined;
-    if (key && owner && key in (owner.componentProperties ?? {})) { try { owner.setProperties?.({ [key]: true }); } catch { refused(); } }
-  });
-  return up.every((q) => q.visible !== false);
-};
-
-/**
- * THE MEMBERS THE ANATOMY SHOWS (#2916, Q551 A on Q3): the set's default first, with the marks whose parts it holds, then
- * for what is left the member that holds the most of it, and so on. The selection `markSpecimens` draws, read off the set
- * alone, so the panel's width is known before anything is drawn.
- */
-export const anatomyMembers = (set: PNode, marks: readonly AnatomyMark[]): { member: PNode; marks: AnatomyMark[] }[] => {
-  const all = set.children ?? [];
-  const out: { member: PNode; marks: AnatomyMark[] }[] = [];
-  let left = [...marks];
-  for (let m: PNode | undefined = all[0]; m; ) {
-    const at: PNode = m;
-    const here = left.filter((x) => showable(at, x.path));
-    if (!here.length && out.length) break;
-    out.push({ member: at, marks: here });
-    left = left.filter((x) => !here.includes(x));
-    let best: PNode | undefined, most = 0;
-    for (const c of all) {
-      if (out.some((o) => o.member === c)) continue;
-      const n = left.filter((x) => showable(c, x.path)).length;
-      if (n > most) { best = c; most = n; }
-    }
-    m = best;
-  }
-  return out;
-};
-/** A node's box on the canvas as the host lays it out, or its offsets summed up its parents where the host gives none. */
-export const boxOn = (n: PNode): Box => {
-  const r = n.absoluteBoundingBox;
-  if (r) return { x: r.x, y: r.y, width: r.width, height: r.height };
-  let x = 0, y = 0;
-  for (let q: PNode | undefined = n; q; q = q.parent as PNode | undefined) { x += q.x ?? 0; y += q.y ?? 0; }
-  return { x, y, width: n.width ?? 0, height: n.height ?? 0 };
 };
 /**
  * THE LEFT GUTTER'S DISCS (#3773, owner decision B), pure on the containers' heights so the width rule and the draw
@@ -192,45 +97,7 @@ export interface MarkerPlace { into(a: MarkedSpecimen): PNode; left?: Map<PNode,
 /** The markers' drawing over one host: the disc and the numeral's face it loads (`markFace`, before the first `disc`), and
  *  every marker on a drawing's specimens. */
 export const partMarkers = (api: Pick<PanelApi, 'createFrame' | 'createText' | 'loadFontAsync'>, misses: string[]) => {
-  /** The numeral's face for every part disc, the specimen's markers and the parts list's alike: Inter Semi Bold, else
-   *  Regular, loaded once. A host with neither draws each disc without its numeral. The miss line's wording is APPROVED
-   *  (owner decision Q-BK4 A, 2026-11-17). */
-  let face: { family: string; style: string } | null | undefined;
-  const markFace = async (): Promise<void> => {
-    if (face !== undefined) return;
-    face = null;
-    for (const f of [SEMIBOLD, REGULAR]) {
-      try { await api.loadFontAsync(f); face = f; break; } catch { /* the next face */ }
-    }
-    if (face !== SEMIBOLD) misses.push(`${SEMIBOLD.family} ${SEMIBOLD.style} unavailable for the part markers${face ? `: used ${face.family} ${face.style}` : ''}`);
-  };
-  /** THE PART DISC (#3773 B): `MARK_DISC` across, filled `MARK_INK`, its numeral `MARK_NUMERAL`. The one drawing of a
-   *  part's number: each specimen marker is one, and so is each parts-list entry's (#2927, Q2927-R1 A). Call
-   *  `markFace` first. */
-  const disc = (n: number): PNode => {
-    const d = api.createFrame();
-    d.name = 'marker';
-    d.fills = solid(MARK_INK);
-    d.cornerRadius = MARK_DISC / 2;
-    d.resize?.(MARK_DISC, MARK_DISC);
-    const t = api.createText();
-    t.name = 'count';
-    d.appendChild?.(t);
-    if (face) {
-      t.fontName = { ...face };
-      t.characters = String(n);
-    }
-    t.fontSize = 12;
-    t.fills = solid(MARK_NUMERAL);
-    t.textAutoResize = 'NONE';
-    t.textAlignHorizontal = 'CENTER';
-    t.textAlignVertical = 'CENTER';
-    t.resize?.(MARK_DISC, MARK_DISC);
-    t.x = 0;
-    t.y = 0;
-    return d;
-  };
-
+  const { markFace, disc } = shared(api, misses);
   /**
    * THE PART MARKERS (#2916, Q551 A on Q3–Q5; #3773, owner decision B), once the panel has its layout: a numbered disc per
    * mark in `_Label`'s ink (`MARK_INK`), over the panel, placed from the boxes the host lays out (`absoluteBoundingBox`),

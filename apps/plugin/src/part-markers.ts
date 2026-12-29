@@ -1,14 +1,13 @@
 /**
- * THE NUMBERED MARKERS ON A COMPONENT'S PARTS (#2916, #3773): which members show the parts, where each number goes and the
- * drawing of it. The usage panel (`doc-panel.ts`) and the usage sheets (`usage-sheet.ts`) both draw with this, so a part has
- * one number in one look. Everything here is placed from the boxes the host lays out.
+ * THE NUMBERED MARKERS ON A COMPONENT'S PARTS (#2916, #3773, #6847): which members show the parts, where each number goes and the
+ * drawing of it, for the usage sheets (`usage-sheet.ts`). Everything here is placed from the boxes the host lays out.
  */
 import { LABEL_INK } from './furniture-templates';
 import { REGULAR, SEMIBOLD, solid } from './file-components';
 import type { PNode, PanelApi } from './doc-panel';
 
-/** THE PART MARKER (#3773, owner decision B): a disc this many px across, drawn by the panel itself, never an instance of
- *  the brand's Badge, so it never reads as the component it marks. The width rule's left gutter is one disc wide. */
+/** THE PART MARKER (#3773, owner decision B): a disc this many px across, drawn by the plugin itself, never an instance of
+ *  the brand's Badge, so it never reads as the component it marks. */
 export const MARK_DISC = 20;
 /** The dot that ends each leader on its part's edge (#3773), in px across. */
 export const MARK_DOT = 4;

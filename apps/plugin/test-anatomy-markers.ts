@@ -11,7 +11,7 @@
  *   end a leader at a text's box and not at its words (`wordsOf` giving the box)   → `clear/dialog`: 4 points at empty space
  *   never turn a leader                                                            → `clear/counter`, `route/turns`
  *   leave the right gutter's room out                                              → `clear/dialog`: its disc is outside its frame
- *   `USAGE_FORMAT` left at 1                                                       → `due/…`
+ *   `USAGE_FORMAT` left at 1                                                       → `#6847 due/…` in `test-usage-place.ts`
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -119,7 +119,7 @@ for (const [brand, advance] of [['harbor', 0.5], ['aurora', 0.62]] as const) {
     set.remove(); frame.remove();
   }
 }
-// Written when 45 components had one: one added since is asked too, without this line moving.
+// Written when 47 components had one: one added since is asked too, without this line moving.
 ok(asked >= 90, `every/each component with an Anatomy is asked, in both brands (${asked})`);
 is([...nothing].filter((x) => !DRAWS_NOTHING.has(x)), [], 'every/the parts that draw nothing are the ones known');
 // A turn is for a part with no straight way in, so it stays rare.
