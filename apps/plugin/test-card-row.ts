@@ -12,7 +12,7 @@
  *   · the card's width not set to Fill → `cards fill`;
  *   · the executor releasing the cards' lock again (`if (!lockOfMain)` dropped) → `#6882 shape`;
  *   · an update not giving it back (`backToMainsLock` not called) → `#6882 older/updated`;
- *   · its `removeOverrides` dropped, or its field check → `#6882 older/swapped later`, `#6882 older/picture kept`;
+ *   · its `removeOverrides` dropped, or its field check → `#6882 older/swapped later`, `#6882 older/inner edit kept`;
  *   · the kept card's repair dropped, or its height check → `#6882 older/edited card`, `#6882 older/height kept`;
  *   · the grid moved onto the slot itself → the definition's own check refuses it (`packages/engine/test.ts`, #2934).
  */
@@ -134,7 +134,7 @@ const main = async (): Promise<void> => {
   }
   for (const [name, edit, first, reads] of [
     ['edited card', (c) => { c.opacity = 0.5; }, '304x228', (c) => c.opacity === 0.5 && c.layoutSizingHorizontal === 'FILL'],
-    ['picture kept', (c) => { c.editInside('icon', { fills: ['mine'] }); }, '304x228', (c) => c.overrides.some((o: { id: string }) => o.id.endsWith(';icon'))],
+    ['inner edit kept', (c) => { c.editInside('icon', { cornerRadius: 12 }); }, '304x228', (c) => c.overrides.some((o: { id: string }) => o.id.endsWith(';icon'))],
     ['height kept', (c) => { c.resize(304, 400); c.layoutSizingHorizontal = 'FILL'; }, '304x400', (c) => !c.targetAspectRatio],
   ] as [string, (c: any) => void, string, (c: any) => boolean][]) {
     const w = await build(24, { older: true }), c = cardsOf(w)[0];
