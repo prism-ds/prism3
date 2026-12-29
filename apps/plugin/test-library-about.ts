@@ -52,7 +52,8 @@ import { makeShim, type Node } from './component-shim';
 import { previewUpdate, previewVerdict } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 import { aboutContent, countsLine, lastChangedIn, lastChangedLines, publishDescription, whatChanged, RELEASES, type ReleaseIndex } from './src/library-about';
-import { aboutDue, aboutDueLine, aboutIsWork, drawAbout, ABOUT_NS, ABOUT_KEY, type AboutApi } from './src/about-frame';
+import { aboutDue, aboutLine, aboutPrint, aboutDueLine, aboutIsWork, drawAbout, ABOUT_NS, ABOUT_KEY, type AboutApi } from './src/about-frame';
+import { mainsOf } from './src/shown-words';
 import { brandFile } from './docs-shim';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -435,6 +436,18 @@ section('sheet — a Docs sheet, drawn from the shared parts on the brand\'s pag
     if (!(was as { edited?: true }).edited || r.kept !== 'About this library (edited)' || old.removed || old.name !== r.kept || one(x) === old) lost.push(`${name} (${JSON.stringify(was)})`);
   }
   ok(!lost.length, `#4882 kept edits: each of ${EDITS.length} edits keeps the sheet aside, renamed (lost: ${lost.join(', ') || 'none'})`);
+
+  // #6881: a sheet the build before drew, whose print never read its rows' words. Its record says what they were.
+  for (const [what, edit, want] of [['untouched', () => undefined, undefined], ['a row\'s words', EDITS[0][1], 'About this library (kept)'], ['the change list', EDITS[2][1], 'About this library (edited)']] as [string, (s: any) => void, string | undefined][]) {
+    const x = file();
+    await draw(x);
+    const s = one(x), rec = JSON.parse(s.getSharedPluginData(ABOUT_NS, ABOUT_KEY));
+    s.setSharedPluginData(ABOUT_NS, ABOUT_KEY, JSON.stringify({ ...rec, print: await aboutPrint(s, await mainsOf(s), '4:') }));
+    edit(s);
+    const was = await due(x), line = aboutDueLine(was), r = await draw(x, '2026-10-21');
+    ok(r.kept === want && s.removed === !want && (want?.endsWith('(kept)') ? line.includes('can’t tell') && aboutLine(r).includes('can’t tell') && !aboutLine(r).includes('Your edited copy') : !want ? line === '' : line.includes('edited by hand')),
+      `#6881 earlier build, ${what}: ${want ? `kept as "${want}"` : 'known by its record, so replaced'} (${JSON.stringify([was, r.kept, line])})`);
+  }
 
   // A frame an earlier build drew: the same engine, no design on its record.
   const u = file();

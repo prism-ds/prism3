@@ -762,7 +762,7 @@ console.log('\nNone, All or Chosen, for specs and usage (#5410, #5411, #5416)');
   await page.close();
 }
 // #6891: SPECS IS ONE ROW FOR EVERY SHEET, so a run of nothing else counts the sheets, open or closed. Read off a real run, it said
-// "0 of 1 done" for 14 minutes. Beside other rows the count is the rows', and the bar moves through this one. MUTATIONS: the rows always counted (`runRowsOf`) → `#6891 count`; `part` left at 0 → `#6891 beside`.
+// "0 of 1 done" for 14 minutes. Beside other rows the count is the rows', and the bar moves through this one. MUTATIONS: the rows always counted (`runRowsOf`), or by the minimized strip (`stripRun`) → `#6891 count`; `part` left at 0 → `#6891 beside`.
 console.log('\nhow far a run of Specs has got (#6891)');
 {
   const record = { panels: false, cover: false, styleGuide: null, specs: { choice: 'all', list: [] } };
@@ -788,6 +788,10 @@ console.log('\nhow far a run of Specs has got (#6891)');
   await until(page, 'the closed drawer', () => !!document.querySelector('[data-p3="update-rail-ring"]'));
   let r = await now();
   ok(canon(r.ring) === canon(['49 of 50 done', '98 100']), `#6891 count: so does the closed drawer (${JSON.stringify(r)})`);
+  await post(page, { type: 'ui-minimized', minimized: true });
+  await until(page, 'the minimized strip', () => document.querySelector('[data-p3="agent-strip"]')?.hidden === false);
+  const strip = await page.evaluate(() => document.querySelector('[data-p3="agent-strip-text"]')?.textContent ?? null);
+  ok(strip === 'Updating · 49 of 50 · Specs', `#6891 count: and the minimized strip (${JSON.stringify(strip)})`);
   await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 50 specs sheets', summary: 'Drew 50 of 50.', lines: ['Drew 50 of 50.'] });
   await until(page, 'the run ended', () => !/updating/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''));
   await page.close();
@@ -852,7 +856,7 @@ console.log('\nhow far a run of Specs has got (#6891)');
   st = await read(page);
   ok(sentOf(st, 'panels-clean').filter((m) => m.of === 'specs').length === 1 && sentOf(st, 'panels-clean').every((m) => m.confirm !== true), `#5411 clean: opening Clean up asks for the specs' count once, and removes nothing (${JSON.stringify(sentOf(st, 'panels-clean'))}; ${n} reads)`);
   const list = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="clean-row-specs"]')].map((r) => [r.querySelector('.p3-upd-setname')?.textContent, r.querySelector('[data-p3="clean-row-line"]')?.textContent, r.querySelector('[data-p3="clean-row-word"]')?.textContent]), note: document.querySelector('[data-p3="clean-specs-keep"]')?.textContent ?? null }));
-  ok(canon(list) === canon({ rows: [['Badge', 'Specs sheet · set to None in Docs', 'Set to None'], ['Divider', 'Specs sheet · set to None in Docs', 'Set to None']], note: 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.' }), `#5411 clean: each unedited spec is a row, and the edited one is said to stay (${JSON.stringify(list)})`);
+  ok(canon(list) === canon({ rows: [['Badge', 'Specs sheet · set to None in Docs', 'Set to None'], ['Divider', 'Specs sheet · set to None in Docs', 'Set to None']], note: 'Sheets edited by hand stay, and so do ones Prism3 can’t tell about. Choosing components in Docs draws the rest back.' }), `#5411 clean: each unedited spec is a row, and the edited one is said to stay (${JSON.stringify(list)})`);
   // #4488 (Q4488.6 A): what somebody edited, in Earlier docs, is asked for once whatever Docs keeps, and each drawing starts
   // unticked. (mutation: the count not asked for as the tab opens → this arm)
   await post(page, { type: 'panels-clean-result', of: 'earlier', ok: true, applied: false, drawn: 1, removable: 1, removed: 0, kept: 0, sets: [{ set: '8:1', name: 'Badge usage (edited)', n: 1 }] });

@@ -8,7 +8,7 @@
  * Mutations, each failing the line named:
  *   leave the set's tag off a sheet drawn from the selection (`claim`)     → `one kind/…`
  *   don't look for one drawn before it had a tag (`looseSheets`)           → `earlier build/…`
- *   take every earlier one for untouched (`sheetUntouched`)                → `edited/…`
+ *   take every earlier one for untouched (`sheetRead`)                → `edited/…`
  *   take a copy for Prism3's (`tagOf`)                                     → `copy/…`
  *   refuse a sheet whose place is taken, or look at the sheet alone        → `room/…`
  *   leave the specs out of the row a usage draw places                     → `room/usage drawn again…`
@@ -23,8 +23,11 @@
  *   say every edited one is in Earlier docs                                → `edited/and the run doesn’t say…`
  *   take somebody's own set for Prism3's (`hasHome`)                       → `own set/…`
  *   leave the right-to-left set out of `specKey`                           → `due/so does a right-to-left set…`
- *   load every page again for each sheet (`specSheet`)                     → `#6891 pages/…`
- *   read a layer's type at each field of its print (`printView`)           → `#6891 reads/…`
+ *   load every page again for each sheet (`specSheet`)                     → `#6891 pages/three sheets walk…`
+ *   remember a walk that failed (`specRun`)                                → `#6891 pages/one page that won’t load…`
+ *   don't load a page added since the walk (`specSheet`)                   → `#6891 pages/a page added since…`
+ *   read a layer's type at each field of its print (`printView`)           → `#6891 reads/a print reads…`
+ *   look for a title cell under each layer of a print (`ownView`)          → `#6891 reads/and looks for nothing…`
  */
 import './fast-yield';
 import { readFileSync } from 'node:fs';
@@ -34,12 +37,12 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
-import { DOC_PANEL_NS, panelPrint, panelUnedited, readPanelTag } from './src/doc-panel';
+import { DOC_PANEL_NS, panelPrint, printV5, panelUnedited, readPanelTag } from './src/doc-panel';
 import { drawDocPanel } from './src/usage-draw';
 import { isEarlierDocs, settleSheets } from './src/sheet-place';
 import { earlierIn } from './src/earlier-docs';
 import { readSpecTag, SPEC_PANEL_KEY } from './src/spec-tag';
-import { SPEC_PANEL_PLAN, specPanelUnedited, SPEC_PANEL_PRINT } from './src/spec-panel';
+import { SPEC_PANEL_PLAN, specPanelRead, specPanelUnedited, SPEC_PANEL_PRINT } from './src/spec-panel';
 import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_FROM, SHEET_KEY, SHEET_PRINT } from './src/component-sheet';
 import { STAMP_KEY } from './src/write-components';
 import { persistInput } from './src/persist-figma';
@@ -249,14 +252,19 @@ console.log('\nits place\n');
 
 {
   // #6891: a real run of 50 sheets took 14 minutes. Loading a page hands the thread back, so the walk is the run's, not each sheet's.
-  const walks = async (...ids: string[]): Promise<number> => {
+  let adds = 0;
+  const walks = async (refuse: number, drawn: number, ...ids: string[]): Promise<number> => {
     await open(...ids); keep({ choice: 'all', list: [] }); await settle();
-    let n = 0; Object.defineProperty(host.pages[2], 'loadAsync', { configurable: true, value: async () => { n++; } });
-    const v = await update();
-    is([v?.completed, sheets().length], [true, ids.length], `#6891 pages/fixture: ${ids.length} drawn`);
+    let n = 0; adds = 0;
+    Object.defineProperty(host.pages[2], 'loadAsync', { configurable: true, value: async () => { if (++n === refuse) throw new Error('in loadAsync: The page was removed'); } });
+    const plain = fig.loadAllPagesAsync; fig.loadAllPagesAsync = async () => { adds++; };
+    const v = await update(); fig.loadAllPagesAsync = plain;
+    is([v?.lines[0], sheets().length], [`Drew ${drawn} of ${ids.length}.`, drawn], `#6891 pages/${refuse ? 'one page that won’t load once costs its own sheet, not the run' : `fixture: ${drawn} drawn`}`);
     return n;
   };
-  const one = await walks('divider'), three = await walks('divider', 'tag', 'badge');
+  const one = await walks(0, 1, 'divider'), alone = adds, three = await walks(0, 3, 'divider', 'tag', 'badge');
+  ok(adds === alone + 2, `#6891 pages/a page added since the walk is loaded before each sheet (${alone}, ${adds})`);
+  await walks(one, 2, 'divider', 'tag', 'badge');   // the last walk a run makes is the sheets' own
   ok(one > 0 && three === one, `#6891 pages/three sheets walk the file's pages no more often than one does (${one}, ${three})`);
   // What one more text costs a print, in reads of the host: each field once, and nothing looked for under a layer.
   const cost = async (texts: number): Promise<number> => {
@@ -265,6 +273,9 @@ console.log('\nits place\n');
   };
   const each = await cost(11) - await cost(10);
   ok(each > 20 && each < 60, `#6891 reads/a print reads a text's fields once each (${each})`);
+  let looked = 0; const f = host.node('FRAME'), find = f.findOne; Object.defineProperty(f, 'findOne', { configurable: true, value: (p: Any) => { looked++; return find(p); } });
+  await panelPrint(f);
+  ok(looked === 0, `#6891 reads/and looks for nothing under a layer (${looked})`);
 }
 
 console.log('\na redraw that is bigger, and what was laid on the last one\n');
@@ -389,5 +400,29 @@ console.log('\nits tab, and Clean up\n');
   ok(!!s.getSharedPluginData('prism3', SHEET_PRINT) && !!s.getSharedPluginData('prism3', SHEET_FROM) && !(await specPanelUnedited(s)), 'clean up/nor one with a note put in it');
 }
 
+{
+  // #6881: words typed on a row of the shared part, which Figma lists nowhere.
+  const retype = (n: Any): void => { const t = n.findAll((x: Any) => x.name === 'Value 1')[0]; host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = 'Our own words.'; };
+  const age = async (n: Any): Promise<void> => n.setSharedPluginData('prism3', SHEET_PRINT, await printV5(n));
+  const one = async (): Promise<[Any, Any]> => { const { divider } = await open('divider'); await select(divider); return [divider, sheets()[0]]; };
+  let [set, s] = await one();
+  const free = await specPanelUnedited(s); retype(s);
+  is([free, await specPanelUnedited(s)], [true, false], '#6881 specs/a reworded row is an edit, so Clean up leaves the sheet');
+  await select(set);
+  is([s.removed, s.name, words(s).includes('Our own words.')], [false, 'Divider specs (edited)', true], '#6881 specs/and the next draw keeps it, words and all');
+  [set, s] = await one(); await age(s);
+  is(await specPanelRead(s), 'unsure', '#6881 specs/one the build before drew can’t be told on its own');
+  await select(set);
+  is([s.removed, sheets().length], [true, 1], '#6881 specs/it says what the new sheet says, so it is replaced');
+  [set, s] = await one(); await age(s); retype(s);
+  const v = await select(set);
+  is(s.removed ? 'removed' : [s.removed, s.name, words(s).includes('Our own words.')], [false, 'Divider specs (kept)', true], '#6881 specs/one that says something else is kept, and not called edited');
+  ok(JSON.stringify(v).includes('can’t tell whether anybody changed them'), `#6881 specs/and the run says why (${v?.summary})`);
+  // Drawing the specs puts their tab on the usage sheets and prints those again: never on ones that can't be told.
+  const { divider } = await open('divider'), u = await usage(divider);
+  u.setSharedPluginData(DOC_PANEL_NS, 'docPanelPrint', await printV5(u)); retype(u);
+  const was = u.getSharedPluginData(DOC_PANEL_NS, 'docPanelPrint'); await select(divider);
+  is([sheets().length, u.getSharedPluginData(DOC_PANEL_NS, 'docPanelPrint') === was], [1, true], '#6881 specs/drawing them doesn’t record a reworded usage sheet of the build before as Prism3’s');
+}
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);
 process.exit(failed ? 1 : 0);

@@ -20,7 +20,8 @@
  */
 import type { DocsEdited, PanelSet } from './messages';
 import { SPEC_PANEL_KEY, nameCopies, removeOwn } from './spec-tag';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, DOC_PANEL_PRINT, leadsPanel, ownPanel, panelUnedited, readPanelTag, type PanelApi, type PanelTag, type PNode } from './doc-panel';
+import type { Reading } from './shown-words';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, DOC_PANEL_PRINT, leadsPanel, ownPanel, panelRead, panelUnedited, readPanelTag, type PanelApi, type PanelTag, type PNode } from './doc-panel';
 
 /** The root as the census reads it: the document search `allPanels` runs. */
 export type CensusRoot = Pick<PanelApi, 'root'>['root'];
@@ -81,20 +82,21 @@ export const panelsCleanCount = async (api: Pick<PanelApi, 'root'> & SetLookup, 
 };
 
 /** #4882: the panels of `kind` among `nodes` that somebody edited, and the ones set aside. A copy of a designer's is neither, nor
- *  one with no record of what it held. */
-export const editedPanels = async (api: Pick<PanelApi, 'root'>, nodes: readonly PNode[], kind: { read(n: PNode): { def: string; state: string } | null; recorded(n: PNode): boolean } & Pick<PanelKind, 'unedited'>, tick: () => Promise<void>): Promise<DocsEdited[]> => {
+ *  one with no record of what it held. `unsure`: it can't be told from one somebody edited (#6881). */
+export const editedPanels = async (api: Pick<PanelApi, 'root'>, nodes: readonly PNode[], kind: { read(n: PNode): { def: string; state: string } | null; recorded(n: PNode): boolean; reads(n: PNode): Promise<Reading> }, tick: () => Promise<void>): Promise<DocsEdited[]> => {
   const out: DocsEdited[] = [];
   for (const n of nodes) {
     const tag = n.removed ? null : kind.read(n);
     if (!tag) continue;
     const aside = tag.state === 'kept';
-    if (aside || (kind.recorded(n) && !(await kind.unedited(api, n)))) out.push({ layer: String(n.id ?? ''), name: String(n.name ?? ''), id: tag.def, ...(aside ? { aside: true as const } : {}) });
+    const was = aside ? 'edited' : kind.recorded(n) ? await kind.reads(n) : 'same';
+    if (was !== 'same') out.push({ layer: String(n.id ?? ''), name: String(n.name ?? ''), id: tag.def, ...(aside ? { aside: true as const } : {}), ...(was === 'unsure' ? { unsure: true as const } : {}) });
     await tick();
   }
   return out;
 };
 /** The usage panels, as `editedPanels` reads them. */
-export const USAGE_EDITS = { read: readPanelTag, recorded: (n: PNode): boolean => !!n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT), unedited: panelUnedited };
+export const USAGE_EDITS = { read: readPanelTag, recorded: (n: PNode): boolean => !!n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT), reads: panelRead };
 
 /** Remove the live panels that still hold what was drawn, re-read now. A panel edited by hand is never removed. Answers
  *  how many were removed, how many edited ones stayed, and the misses (a node the host refused to remove). #5198 slice
