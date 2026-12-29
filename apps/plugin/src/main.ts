@@ -3122,10 +3122,10 @@ let sheetReads = 0;
 /** How long the panel has to plan a sheet. It answers in about a second; this is for a panel that never does. */
 const SHEET_PLAN_MS = 60_000;
 /** What the sheets of one run share: the file's brand (undefined where it can't be read), and what is read from it once. */
-interface SpecRun { readonly brand: BrandInput | null | undefined; readonly pause: () => Promise<void>; readonly sets: () => ReturnType<typeof setsFor> | null; readonly vars: () => ReturnType<typeof varsById>; readonly materialize: () => ReturnType<typeof materializerFor> }
+interface SpecRun { readonly brand: BrandInput | null | undefined; readonly pause: () => Promise<void>; /** Every page loaded, a page a turn. */ readonly pages: () => Promise<void>; readonly sets: () => ReturnType<typeof setsFor> | null; readonly vars: () => ReturnType<typeof varsById>; readonly materialize: () => ReturnType<typeof materializerFor> }
 const specRun = (brand: BrandInput | null | undefined): SpecRun => {
   const once = <T>(f: () => T): (() => T) => { let v: { v: T } | null = null; return () => (v ??= { v: f() }).v; };
-  return { brand, pause: handBack(), sets: once(() => (brand === undefined ? null : setsFor(brand))), vars: once(() => varsById(figma)), materialize: once(() => materializerFor(brand ?? null)) };
+  return { brand, pause: handBack(), pages: once(() => loadPagesYielding()), sets: once(() => (brand === undefined ? null : setsFor(brand))), vars: once(() => varsById(figma)), materialize: once(() => materializerFor(brand ?? null)) };
 };
 /**
  * ONE COMPONENT'S SPECS SHEET, READ, PLANNED AND DRAWN (#4365 PR 3, #4488 PR 7), for the selection, Update file and an agent alike. This
@@ -3150,7 +3150,9 @@ const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant
   const records = await readRecords(node, (id) => { const d = sets?.find(id); return d ? sets!.project(d) : null; }, { pause, vars: await run.vars() });
   // Its place in this file, if it has one: every page is loaded to find a sheet of it that somebody moved.
   const homeDef = def && !isRtlName(def) && facts.kind === 'set' && hasHome(node, brand) ? componentDefs.find((d) => d.id === def) : undefined;
-  if (homeDef) await loadPagesYielding();
+  // Page by page once a run, not once a sheet: each page hands the thread back, and Figma takes far longer to return it once a sheet
+  // has been drawn (#6891). The plain call still loads a page somebody has added since.
+  if (homeDef) { await run.pages(); await figma.loadAllPagesAsync(); }
   const set = homeDef ? node as PNode : null, home = set && homeOf(figma as unknown as PanelApi, set, homeDef!.id), page = (set ? set.parent : figma.currentPage) as unknown as Parameters<typeof drawSheet>[1];
   const tag = { id: facts.id, name: facts.name, ...(facts.key ? { key: facts.key } : {}) };
   const written = await writtenOn(home?.sheet.earlier ?? sheetsOf(page.children, tag));

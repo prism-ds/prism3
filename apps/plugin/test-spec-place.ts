@@ -23,6 +23,8 @@
  *   say every edited one is in Earlier docs                                → `edited/and the run doesn’t say…`
  *   take somebody's own set for Prism3's (`hasHome`)                       → `own set/…`
  *   leave the right-to-left set out of `specKey`                           → `due/so does a right-to-left set…`
+ *   load every page again for each sheet (`specSheet`)                     → `#6891 pages/…`
+ *   read a layer's type at each field of its print (`printView`)           → `#6891 reads/…`
  */
 import './fast-yield';
 import { readFileSync } from 'node:fs';
@@ -243,6 +245,26 @@ console.log('\nits place\n');
   await select(divider);
   const now = sheets().find((n) => n !== theirs)!;
   is([copy.removed, now.y >= copy.y + copy.height + 160 || now.y + now.height + 80 <= copy.y], [false, true], 'copy/one in the way of the next sheet is never covered');
+}
+
+{
+  // #6891: a real run of 50 sheets took 14 minutes. Loading a page hands the thread back, so the walk is the run's, not each sheet's.
+  const walks = async (...ids: string[]): Promise<number> => {
+    await open(...ids); keep({ choice: 'all', list: [] }); await settle();
+    let n = 0; Object.defineProperty(host.pages[2], 'loadAsync', { configurable: true, value: async () => { n++; } });
+    const v = await update();
+    is([v?.completed, sheets().length], [true, ids.length], `#6891 pages/fixture: ${ids.length} drawn`);
+    return n;
+  };
+  const one = await walks('divider'), three = await walks('divider', 'tag', 'badge');
+  ok(one > 0 && three === one, `#6891 pages/three sheets walk the file's pages no more often than one does (${one}, ${three})`);
+  // What one more text costs a print, in reads of the host: each field once, and nothing looked for under a layer.
+  const cost = async (texts: number): Promise<number> => {
+    const f = host.node('FRAME'); for (let i = 0; i < texts; i++) { const t = host.node('TEXT'); f._kids.push(t); t._setParent(f); }
+    const was = host.reads; await panelPrint(f); return host.reads - was;
+  };
+  const each = await cost(11) - await cost(10);
+  ok(each > 20 && each < 60, `#6891 reads/a print reads a text's fields once each (${each})`);
 }
 
 console.log('\na redraw that is bigger, and what was laid on the last one\n');

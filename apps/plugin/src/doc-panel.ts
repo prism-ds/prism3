@@ -502,7 +502,8 @@ const printView = (n: SgNode): SgNode => new Proxy({}, {
     const t = n as object, own = n as unknown as PNode;
     if (k === 'width' || k === 'height') return 0;
     if (k === 'getMainComponentAsync' || k === 'mainComponent') return undefined;
-    const specimen = own.type === 'INSTANCE' && own.name === 'specimen';
+    // Asked only where it matters: every read crosses into Figma, and a print makes about forty a layer (#6891).
+    const specimen = (k === 'children' || k === 'componentProperties') && own.type === 'INSTANCE' && own.name === 'specimen';
     if (k === 'children') return specimen ? [] : ((own.children ?? []) as unknown as SgNode[]).map(printView);
     if (specimen && k === 'componentProperties') return undefined;
     const v = Reflect.get(t, k, t) as unknown;
@@ -597,6 +598,9 @@ const ownView = (n: SgNode, spec: (c: PNode) => SgNode = (c) => printView(c as u
         return ovr ? instanceView(c, ovr, spec, bare) : printView(c as unknown as SgNode);
       });
     }
+    // What a print looks for with it is a style guide's title cell, which nothing read here holds, and looking asks Figma for
+    // every layer under this one, those in each copy too (#6891).
+    if (k === 'findOne') return undefined;
     return Reflect.get(printView(n), k);
   },
 }) as SgNode;

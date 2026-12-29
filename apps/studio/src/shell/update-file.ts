@@ -286,6 +286,8 @@ const coverOff = (r: { readonly coverKept?: boolean | null }): boolean => r.cove
 type RowTone = 'ok' | 'warn' | 'bad';
 /** #4992 S2: the run's rows as they stand now, in their groups, how many are done, and the row running, if one is. */
 type RunRows = { readonly groups: readonly { readonly title: string; readonly rows: readonly { readonly row: PlanRow; readonly state: RowRunState; readonly tone: RowTone }[] }[]; readonly done: number; readonly total: number; readonly running: PlanRow | null;
+  /** #6891: the count said: the rows, or the sheets where Specs is the run's only row. `part` is how far the running row is, 0 to 1, for the bar. */
+  readonly count: { readonly done: number; readonly total: number; readonly part: number };
   /** #5207: the rows held and the sets that can't update, for the foot. */
   readonly held: number; readonly blocked: number };
 /** #4992 S4 (board B4): the Done receipt: the rows the run checked out, each with how it went (`skip`: never reached),
@@ -837,7 +839,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const drawn = groups.map((g) => ({ title: g.title, rows: g.rows.map((row) => { const state = row.out ? 'waiting' : stateOf(row); return { row, state, tone: state === 'done' ? toneOf(row) : 'ok' as RowTone }; }) }));
     const every = drawn.flatMap((g) => g.rows);
     const all = every.filter((x) => !x.row.out);
-    return { groups: drawn, done: all.filter((x) => x.state === 'done').length, total: all.length, running: all.find((x) => x.state === 'running')?.row ?? null,
+    const done = all.filter((x) => x.state === 'done').length, running = all.find((x) => x.state === 'running')?.row ?? null;
+    // #6891: Specs is one row for every sheet it draws, so a run of nothing else counts the sheets, and any other run moves
+    // its bar through the row. #6801: Docs' rows are few and long too, so its bar moves through each.
+    const specs = running?.step === 'specs', sub = running && (specs || run.docs) && now?.fill && now.fill.total > 0 ? { done: Math.min(now.fill.done, now.fill.total), total: now.fill.total } : null;
+    const count = sub && specs && all.length === 1 ? { ...sub, part: 0 } : { done, total: all.length, part: sub ? sub.done / sub.total : 0 };
+    return { groups: drawn, done, total: all.length, running, count,
       held: every.filter((x) => x.row.out === 'held').length, blocked: every.filter((x) => x.row.out === 'blocked').length };
   };
   /** #4992 S2: the run's rows, as the last repaint read them (the button and the drawer read the same). */
@@ -867,12 +874,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const now = r.runNow();
     const rr = rows ?? runRowsOf(r, run, now);
     const bar = hook(h('progress', 'p3-op-prog p3-upd-runbar'), 'update-run-bar') as HTMLProgressElement;
-    bar.max = Math.max(rr.total, 1);
-    // #6801: Docs' rows are few and long, so the bar also moves through the one running.
-    bar.value = rr.done + (run.docs && rr.running && now?.fill && now.fill.total > 0 ? Math.min(now.fill.done / now.fill.total, 1) : 0);
-    bar.setAttribute('aria-label', UPDATE_COPY.runDone(rr.done, rr.total));
+    bar.max = Math.max(rr.count.total, 1);
+    bar.value = rr.count.done + rr.count.part;
+    bar.setAttribute('aria-label', UPDATE_COPY.runDone(rr.count.done, rr.count.total));
     const count = hook(h('p', 'p3-sub p3-upd-runtext'), 'update-run-done');
-    count.append(UPDATE_COPY.runDone(rr.done, rr.total), ' · ', hook(h('span', undefined, now?.clock ?? ''), 'update-run-clock'));
+    count.append(UPDATE_COPY.runDone(rr.count.done, rr.count.total), ' · ', hook(h('span', undefined, now?.clock ?? ''), 'update-run-clock'));
     // What the step says (the update's check before its first write, Apply Theme's stage, a build's phase, the table), on the
     // same line, so nothing under it moves as it changes; but not a set the update is on, which its row already says.
     // The throttling note rides a build's phase too; it has its own line under this one, so it is said once.
@@ -912,7 +918,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         el.append(lead, tile, main);
         if (!x.out) {
           const word = state === 'done' ? (tone !== 'ok' ? UPDATE_COPY.rowTone[tone] : UPDATE_COPY.rowState.done)
-            : state === 'running' ? (run.docs ? UPDATE_COPY.drawing(now?.fill ?? null) : x.step === 'sets' && now?.fill && now.fill.total > 0 ? UPDATE_COPY.runVariants(Math.min(now.fill.done, now.fill.total), now.fill.total) : UPDATE_COPY.runState.updating)
+            : state === 'running' ? (run.docs || x.step === 'specs' ? UPDATE_COPY.drawing(now?.fill ?? null) : x.step === 'sets' && now?.fill && now.fill.total > 0 ? UPDATE_COPY.runVariants(Math.min(now.fill.done, now.fill.total), now.fill.total) : UPDATE_COPY.runState.updating)
               : UPDATE_COPY.rowState.waiting;
           const tag = hook(h('span', 'p3-upd-word', word), 'update-run-state');
           tag.dataset.state = state;
@@ -2453,12 +2459,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const say = v?.kind === 'running' ? v.still ?? '' : v?.kind === 'reading' ? v.what : '';
     if (status.textContent !== say) status.textContent = say;
     // #5866: while a run goes only the button's name says so, on every page: the rail draws it.
-    if (rows) button.setAttribute('aria-label', [UPDATE_COPY.runName(rows.done, rows.total), historyWords(inName)].filter(Boolean).join(', '));
+    if (rows) button.setAttribute('aria-label', [UPDATE_COPY.runName(rows.count.done, rows.count.total), historyWords(inName)].filter(Boolean).join(', '));
     // #4992 S5 (B8): an agent's write: named for the run; History's own count of it is not said twice.
     if (ag) button.setAttribute('aria-label', [UPDATE_COPY.agentName(ag.title), historyWords({ ...inName, running: 0 })].filter(Boolean).join(', '));
     // #4992 S3 (board B11): the minimized strip says how many rows are done, and the row running now.
     // #5190: the read after open too, in the words and count the drawer's head gives it.
-    const stripLine = rows ? UPDATE_COPY.stripRun(rows.done, rows.total, rows.running?.name ?? null) : rv && !ag ? (rv.n ? `${rv.what} · ${rv.n}` : rv.what) : null;
+    const stripLine = rows ? UPDATE_COPY.stripRun(rows.count.done, rows.count.total, rows.running?.name ?? null) : rv && !ag ? (rv.n ? `${rv.what} · ${rv.n}` : rv.what) : null;
     if (stripLine !== runLine) { runLine = stripLine; runSink?.(stripLine); }
     if ((open || railed) && (r.run || solo)) { if (clock === null) clock = setInterval(tick, TICK_MS); }
     else if (clock !== null) { clearInterval(clock); clock = null; }
@@ -2665,7 +2671,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const paintRail = (r: ReturnType<UpdateFileLend['read']>, rr: RunRows | null, rd: Extract<StripView, { kind: 'reading' }> | null = null, solo: AgentRunView | null = null): void => {
     const run = r.run;
     const now = rr ? r.runNow() : null;
-    const ringOf = rr ? { done: rr.done, total: rr.total } : solo?.progress && solo.progress.total > 0 ? { done: Math.min(solo.progress.done, solo.progress.total), total: solo.progress.total } : rd?.read && rd.read.done > 0 ? rd.read : null;
+    const ringOf = rr ? rr.count : solo?.progress && solo.progress.total > 0 ? { done: Math.min(solo.progress.done, solo.progress.total), total: solo.progress.total } : rd?.read && rd.read.done > 0 ? rd.read : null;
     const active = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement) ? document.activeElement : null;
     const focused = active?.dataset.key ?? null;
     let rail: HTMLElement = hook(h('section', 'p3-upd-rail'), 'update-rail');
