@@ -1721,6 +1721,8 @@ export interface StyleGuideResult {
   kept: { name: string; reason: KeepReason }[];
   /** Swatches drawn with nothing bound: the member has no node that carries a fill (or, for border, a stroke). */
   unbound: number;
+  /** #6865: of those, the specimens whose font Figma couldn't load, and each such font. Absent when none. */
+  noFont?: { specimens: number; fonts: string[] };
   notes: string[];
   /** Named, recoverable misses: fonts, a header set, a variant approximated, a node with nothing to bind. */
   misses: string[];
@@ -2866,6 +2868,9 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const missAt = (m: Map<string, string[]>, what: string, where: string): void => { if (!m.has(what)) m.set(what, []); m.get(what)!.push(where); };
   /** Specimens the host would not bind, by what they are ("type=radius", "font size"). */
   const unboundSpec = new Map<string, string[]>();
+  /** #6865: the unbound specimens whose font didn't load, and those fonts. */
+  const noFont = new Set<string>();
+  let noFontSpecimens = 0;
   /** Bind `field` on `node` to the variable; false where there is no node or variable, or the host refuses. */
   const bindTo = (node: SgNode | null | undefined, field: string, variable: unknown): boolean => {
     if (!node?.setBoundVariable || !variable) return false;
@@ -2883,12 +2888,14 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const loosen = (text: SgNode, field: string): void => { if (boundOf(read(text, 'boundVariables'), field)) try { text.setBoundVariable?.(field, null); } catch { /* read back below */ } };
   /** Set a sample in the row's text style, or in the one property its variable is for; a miss is named by where it is. */
   const setType = async (text: SgNode | null | undefined, row: SgRow, spec: SgSpecimen, cell: SgCell, where: string): Promise<void> => {
-    let bound = true, what = 'text-style';
+    let bound = true, what = 'text-style', lacked: string | null = null;
+    /** `ensureFont`, keeping the font that didn't load. */
+    const load = async (f: unknown): Promise<boolean> => { const got = await ensureFont(f); if (!got && f) lacked = fontKeyOf(f as { family: string; style: string }); return got; };
     if (spec.kind === 'style') {
       const st = styleById.get(row.variableId);
       bound = false;
       // Arabic is the same style in the script's mode, whose font is another.
-      if (text && st && await ensureFont(st.fontName) && (!cell.script || await ensureFont({ family: cell.str, style: cell.face }))) {
+      if (text && st && await load(st.fontName) && (!cell.script || await load({ family: cell.str, style: cell.face }))) {
         try {
           if (text.setTextStyleIdAsync) await text.setTextStyleIdAsync(st.id);
           else text.textStyleId = st.id;
@@ -2917,9 +2924,12 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       const needs = spec.bind === 'fontFamily' && cell.str && typeof font.style === 'string' ? { family: cell.str, style: font.style }
         : spec.bind === 'fontWeight' && typeof cell.num === 'number' && typeof font.family === 'string' ? { family: font.family, style: weightName(cell.num) ?? 'Regular' }
         : null;
-      bound = (!needs || await ensureFont(needs)) && bindTo(text, spec.bind, variable);
+      bound = (!needs || await load(needs)) && bindTo(text, spec.bind, variable);
     }
-    if (!bound || !text || !shows(text, spec, cell)) missAt(unboundSpec, what, where);
+    if (!bound || !text || !shows(text, spec, cell)) {
+      missAt(unboundSpec, what, where);
+      if (lacked) { noFont.add(lacked); noFontSpecimens++; }
+    }
   };
   /** Put the row's effect or paint style on a node. */
   const setStyle = async (n: SgNode, kind: 'effect' | 'gradient', row: SgRow, where: string): Promise<void> => {
@@ -3636,7 +3646,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // to their style"), never the internal kind key. The older kinds' wording is approved and stays as it was.
   const plainStyle: Readonly<Record<string, string>> = { 'effect-style': 'effect style', 'gradient-style': 'gradient style', 'animation-style': 'animation style' };
   for (const [what, ws] of unboundSpec) { const n = ws.length; misses.push(`${n} ${plainStyle[what] ?? `${what} specimen`}${plural(n, ' is', 's are')} not bound to ${plural(n, 'its', 'their')} ${what.endsWith('-style') ? 'style' : 'variable'} (${placesOf(ws)})`); }
-  return { tables: out, stale, replaced, deleted, kept, unbound, notes, misses, unmatched: plan.unmatched, ...(relocated.length ? { relocated } : {}),
+  return { tables: out, stale, replaced, deleted, kept, unbound, ...(noFontSpecimens ? { noFont: { specimens: noFontSpecimens, fonts: [...noFont] } } : {}), notes, misses, unmatched: plan.unmatched, ...(relocated.length ? { relocated } : {}),
     groups: { drawn: groupsDrawn, removed: groupsRemoved}, retired, ...(swapped.removed || swapped.kept.length ? { swapped } : {}), ...(stopped ? { stopped } : {}), ...(notKept.length ? { notKept } : {}) };
 };
 
@@ -3691,7 +3701,7 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
 
 /** The verdict line for the panel and the agent result. `lines` is the summary's items (#2177), the same parts it joins
  *  with `. `, one line each in the Activity drawer. */
-export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline: string; summary: string; lines: string[] } => {
+export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline: string; summary: string; lines: string[]; short?: string } => {
   const made = r.tables.filter((t) => t.status === 'created');
   const upd = r.tables.filter((t): t is Extract<TableOutcome, { status: 'updated' }> => t.status === 'updated');
   const skipped = r.tables.filter((t): t is Extract<TableOutcome, { status: 'skipped' }> => t.status === 'skipped');
@@ -3751,6 +3761,11 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
   if (offered) parts.push(`${tables(offered)} Prism3 no longer draws can be removed on the Style guides page, once you confirm`);
   parts.push(...r.notes, ...r.misses);
   const drawn = made.length + upd.length;
+  const noun = r.misses.some((m) => / specimens? (is|are) not (bound|sized|drawn)/.test(m)) || r.noFont ? 'specimens' : 'swatches';
+  // #6865: every table asked for is drawn and the only shortfall is unbound specimens: said in plain words, and no failure,
+  // so Update file goes on. DRAFT.
+  const short = r.unbound && drawn && !failed.length && !skipped.length && !r.unmatched.length ? unboundWhy(r, noun) : undefined;
+  if (short) parts.unshift(short);
   // A partial run is not a pass: a skipped table is a page the designer expected and does not have, and an
   // unbound swatch is a specimen that does not show its token, so the pill says so and the detail opens on it.
   // Every form fits the 24-char pill at any count below 1000.
@@ -3761,10 +3776,21 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
     : failed.length ? `⚠ ${drawn} drawn, ${failed.length} failed`
     : skipped.length ? `⚠ ${drawn} drawn, ${skipped.length} skipped`
     : r.unmatched.length ? `⚠ ${drawn} drawn, ${r.unmatched.length} not found`
-    : r.unbound ? `⚠ ${r.unbound} ${r.misses.some((m) => / specimens? (is|are) not (bound|sized|drawn)/.test(m)) ? 'specimens' : 'swatches'} unbound`
+    : r.unbound ? `⚠ ${r.unbound} ${noun} unbound`
     : r.deleted.length ? `✓ ${tables(drawn)}, ${r.deleted.length} deleted` : `✓ style guide: ${tables(drawn)}`;
   const items = parts.join('. ') ? parts : ['Nothing to draw: this file has no variables or text styles of the types this run covers'];
-  return { ok, headline: headline.length > 24 ? (ok ? '✓ style guide written' : '⚠ style guide partial') : headline, summary: items.join('. '), lines: items };
+  return { ok, headline: headline.length > 24 ? (ok ? '✓ style guide written' : '⚠ style guide partial') : headline, summary: items.join('. '), lines: items, ...(short ? { short } : {}) };
+};
+
+/** #6865: why specimens are unbound, in a sentence without its period. A font Figma couldn't load is named. DRAFT. */
+const unboundWhy = (r: StyleGuideResult, noun: 'specimens' | 'swatches'): string => {
+  const n = r.unbound, one = n === 1, what = one ? noun.slice(0, -1) : noun;
+  const unboundTo = `${n} ${what} ${one ? 'isn’t bound to its token' : 'aren’t bound to their tokens'}`;
+  if (!r.noFont) return `The sheets are drawn, but ${unboundTo}`;
+  const { specimens, fonts } = r.noFont;
+  const named = fonts.length > 3 ? `${fonts.slice(0, 3).join(', ')} and ${fonts.length - 3} more` : fonts.length > 1 ? `${fonts.slice(0, -1).join(', ')} and ${fonts[fonts.length - 1]}` : fonts[0];
+  return specimens === n ? `The sheets are drawn, but ${unboundTo} because Figma can’t load ${named}`
+    : `The sheets are drawn, but ${unboundTo}, ${specimens} of them because Figma can’t load ${named}`;
 };
 
 // ── The Build style guides page (UI redesign S11.2) ───────────────────────────────────────────────────

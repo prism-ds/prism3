@@ -81,6 +81,8 @@ export type HostMessage =
   | { kind: 'layer-edits-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null }
   // #259 — the outcome of a `style-guide` run, its own slot.
   | { kind: 'style-guide-result'; ok: boolean; headline: string; summary: string; stopped?: { done: number; total: number }; lines: readonly string[] | null;
+    /** #6865: why specimens are unbound, when that is all the run fell short of; Update file goes on. */
+    short?: string;
     /** The cleanup offer (Q412 A, #2816): the tables the generator no longer draws that the run left, empty when none. */
     retired: readonly { id: string; name: string; unrecorded?: true }[] }
   // Q412 A — the confirmed cleanup's outcome: the tables removed, by node id.
@@ -814,7 +816,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const st = m.stopped && typeof m.stopped === 'object' ? tableReading(m.stopped as { done?: unknown; total?: unknown }) : null;
     // Q412 A: an offer entry that is not an id and a name is dropped; a malformed list offers nothing.
     const retired = offered(m.retired);
-    return { ...verdict('style-guide-result', m, '✓ style guide written', '✗ style guide failed'), ...(st ? { stopped: st } : {}), lines: linesOf(m.lines), retired };
+    return { ...verdict('style-guide-result', m, '✓ style guide written', '✗ style guide failed'), ...(st ? { stopped: st } : {}), ...(typeof m.short === 'string' ? { short: m.short } : {}), lines: linesOf(m.lines), retired };
   },
   'style-guide-cleanup-result': (m) => ({   // Q412 A
     kind: 'style-guide-cleanup-result', ok: !!m.ok, summary: String(m.summary ?? ''),

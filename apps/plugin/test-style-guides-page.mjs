@@ -1653,6 +1653,40 @@ console.log('\nat 380, and in forced colors');
   await page.close();
 }
 
+// ── #6865: unbound specimens fail no row and stop none ────────────────────────────────────────────
+// The sheets are drawn and six specimens are unbound, for fonts the machine lacks. The host's answer is typed here as it
+// posts it. MUTATIONS, each failing by name: the step ended without `warn` (`endStep`, `main.ts`) → `#6865 goes on`; the row's
+// tone not read off `noted` → `#6865 receipt`; `noted` left out of `docsEnded` → `#6865 row and foot`.
+console.log('\nSheets drawn with specimens unbound (#6865)');
+{
+  const WHY = 'The sheets are drawn, but 6 specimens aren’t bound to their tokens because Figma can’t load Brand Bold';
+  const DOCS = { guides: { ...N, choice: 'all', toDraw: ALL_KEYS }, usage: N, specs: { ...N, choice: 'all', toDraw: ['badge'] }, cover: N };
+  const { page, errors } = await openFoot(1280, 820, DOCS);
+  await post(page, { type: 'doc-settings', settings: { panels: false, cover: null, styleGuide: { choice: 'all', list: [], added: [] }, specs: { choice: 'all', list: [] } } });
+  await pressFoot(page, { type: 'file-sets', present: ['badge'], setUp: true, queued: [], due: { badge: { state: 'current' } }, specs: ['badge'] });
+  await posted(page, 'style-guide-catalog-request', 1).catch(() => {});
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await posted(page, 'style-guide', 1);
+  await post(page, { type: 'style-guide-result', ok: false, headline: '⚠ 6 specimens unbound', summary: `${WHY}. 4 tables created`, lines: [WHY, '4 tables created'], short: WHY });
+  const went = await posted(page, 'draw-specs', 1).then(() => true, () => false);
+  ok(went, '#6865 goes on: after sheets drawn with specimens unbound, the run draws the specs');
+  if (went) {
+    await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 1 specs sheet', summary: 'Drew 1 of 1.', lines: ['Drew 1 of 1.'] });
+    await until(page, 'the run over', () => !!document.querySelector('[data-p3="docs-update"]')?.checkVisibility());
+    await answer(page, { guides: { ...N, choice: 'all', drawn: ALL_KEYS }, usage: N, specs: { ...N, choice: 'all', drawn: ['badge'] }, cover: N });
+    const rows = await page.evaluate(() => ({ foot: document.querySelector('[data-p3="docs-foot-line"]').textContent, docs: document.querySelector('[data-p3="documentation"]').textContent }));
+    ok(rows.foot === 'Docs are up to date.' && rows.docs.includes(`sheets up to date`) && rows.docs.includes(`${WHY}.`) && !/Couldn’t draw|Not run|failed/.test(rows.docs),
+      `#6865 row and foot: Style guides reads up to date and says why specimens are unbound, and the foot names no failure (${JSON.stringify(rows)})`);
+    if (!await page.locator('[data-p3="update-drawer"]').count()) await hooks.click(page.locator('[data-p3="update-file"]'));
+    await until(page, 'the receipt', () => !!document.querySelector('[data-p3="update-receipt-done"]'));
+    const r = await page.evaluate(() => ({ sub: document.querySelector('[data-p3="update-receipt-sub"]').textContent, rows: [...document.querySelectorAll('[data-p3="update-receipt-row"]')].map((x) => [x.querySelector('[data-p3="update-receipt-word"]').textContent, x.querySelector('[data-p3="update-receipt-note"]')?.textContent ?? null]) }));
+    ok(canon(r.rows) === canon([['With problems', `${WHY}.`], ['Drawn', null]]) && /^2 drawn, 0 failed, 0 not run/.test(r.sub),
+      `#6865 receipt: Style guides reads With problems with the reason, Specs reads Drawn, and nothing is counted failed (${JSON.stringify(r)})`);
+  }
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
 console.log(`\n${failed === 0 ? '✅' : '❌'} ${executed - failed} of ${executed} Documentation › Style guides assertions pass`);
 if (failed) { console.error(`\n${failed} failing:`); for (const f of failures) console.error(`  · ${f}`); }
 process.exit(failed === 0 ? 0 : 1);
