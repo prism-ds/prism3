@@ -32,7 +32,7 @@ import type { Box } from './part-markers';
 
 export { SPEC_PANEL_PRINT };
 /** The least of a sheet, to ask where a row starts. */
-const SHEET_FIRST_PLACE = { width: 880, height: 1 } as const;
+const SHEET_FIRST_PLACE = [{ x: 0, y: 0, width: 880, height: 1 }] as const;
 /** What it was drawn from (`specKey`). Shared, so another tool can read it. */
 export const SPEC_PANEL_PLAN = 'specPanelPlan';
 /** Raise when the look or the words of every sheet change, so each drawn one reads as due again. 4: the sheet of the shared parts, in
@@ -99,8 +99,8 @@ const placeSpec = (set: PNode, sheet: PNode, gone: readonly PNode[]): { x: numbe
   const u = liveUsagePanel(set), left = u ? num(u.width) + SHEET_CLEAR : 0;
   // The row as it stands: the usage sheets, and an earlier spec still in its place beside them. What somebody laid on it stays there.
   const here = [...(u ? [u] : []), ...gone.filter((g) => g.parent === set.parent && Math.abs(num(g.x) - num(u?.x ?? set.x) - left) < 0.5 && (!u || Math.abs(num(g.y) - num(u.y)) < 0.5))].map(boxOf);
-  const was = here.length ? { x: here[0].x, y: here[0].y, width: Math.max(...here.map((b) => b.x + b.width)) - here[0].x, height: Math.max(...here.map((b) => b.height)) } : undefined;
-  const at = sheetSpot(set, { width: left + num(sheet.width), height: Math.max(num(u?.height), num(sheet.height)) }, new Set([sheet, ...gone, ...(u ? [u] : [])]), was);
+  const row = [...(u ? [{ ...boxOf(u), x: 0, y: 0 }] : []), { ...boxOf(sheet), x: left, y: 0 }];
+  const at = sheetSpot(set, row, new Set([sheet, ...gone, ...(u ? [u] : [])]), here.length ? here : undefined);
   if (u && (at.x !== u.x || at.y !== u.y)) { u.x = at.x; u.y = at.y; markAnchor(set, 'panel', u); }
   return { x: at.x + left, y: at.y };
 };
@@ -131,18 +131,21 @@ export const specPanelBehind = (n: PNode, key: string): 'look' | 'component' | n
   return was === key ? null : was.split(':')[0] === key.split(':')[0] ? 'component' : 'look';
 };
 
+/** A sheet somebody edited, set aside. `moved`: it isn't beside its set any more, so it stays where it is and not in Earlier docs. */
+export interface KeptSpec { name: string; moved: boolean }
 /** What `drawSheet` does differently for a set of this file, and what comes after it. Read before anything is made. */
-export const homeOf = (api: Pick<PanelApi, 'root' | 'createFrame' | 'createText' | 'loadFontAsync'>, set: PNode, defId: string): { sheet: SheetPlace; finish: (sheet: PNode, key: string) => Promise<void>; kept: string[] } => {
-  const parent = set.parent as PanelParent, kept: string[] = [], tag = (n: PNode, state: SpecTag['state']): void => writeTag(n, { v: 1, def: defId, set: String(set.id), state });
+export const homeOf = (api: Pick<PanelApi, 'root' | 'createFrame' | 'createText' | 'loadFontAsync'>, set: PNode, defId: string): { sheet: SheetPlace; finish: (sheet: PNode, key: string) => Promise<void>; kept: KeptSpec[] } => {
+  const parent = set.parent as PanelParent, kept: KeptSpec[] = [], tag = (n: PNode, state: SpecTag['state']): void => writeTag(n, { v: 1, def: defId, set: String(set.id), state });
   const lead = panelFamily(defId)?.lead ?? defId;
   const old = earlierSpecPanels(api, set, defId);
   // Drawn from the selection before a sheet had its set's tag (#6803).
-  const loose = looseSheets(parent.children, { id: String(set.id) }).filter((n) => !readSpecTag(n));
+  // Asked of the whole file, as `ownSpec` is: with two that can't be told apart, either may be somebody's copy.
+  const loose = looseSheets(api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: SPEC_PANEL_NS, keys: [SHEET_KEY] } }), { id: String(set.id) }).filter((n) => n.parent === parent && !readSpecTag(n));
   const aside = async (e: PNode): Promise<void> => {
     nameCopies(e, SPEC_PANEL_KEY);
     if (!String(e.name).endsWith(' (edited)')) e.name = `${e.name} (edited)`;
     tag(e, 'kept');
-    kept.push(String(e.name));
+    kept.push({ name: String(e.name), moved: e.parent !== parent });
   };
   return {
     kept,

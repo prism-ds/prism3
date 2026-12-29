@@ -40,6 +40,8 @@ import { SECTION_W, SHEET_PAD, ensureDocsParts, followWidth, headerPart, kitOf, 
 import { panelPrint, printMatches, type PNode, type PanelVariable } from './doc-panel';
 import { placeClear } from './file-components';
 import { facade } from './host-facade';
+import type { Box } from './part-markers';
+import { coversMore, takeOrder } from './sheet-place';
 import { REDLINE, drawRedlines, hexFor, locate, rect, type SpecApi } from './spec-redlines';
 import { SPEC_PANEL_KEY, removeOwn } from './spec-tag';
 
@@ -78,6 +80,7 @@ const tagOf = (n: PNode): Tag | null => { try { const t = JSON.parse(n.getShared
 /** One component from two files is one component: by its key where both have one, else by its id. */
 export const sameComponent = (a: Tag, b: Tag): boolean => (a.key && b.key ? a.key === b.key : a.id === b.id);
 
+const boxOf = (n: PNode): Box => ({ x: Number(n.x ?? 0), y: Number(n.y ?? 0), width: Number(n.width ?? 0), height: Number(n.height ?? 0) });
 const dataOf = (n: PNode, k: string): string => n.getSharedPluginData?.(SHEET_NS, k) ?? '';
 const authorOf = (n: PNode): string => dataOf(n, AUTHOR_KEY);
 /** A sheet without its author frames, as its print reads it. The proxy's target is a plain object, as `printView`'s is. */
@@ -111,11 +114,11 @@ const writingOn = async (sheet: PNode): Promise<{ id: string; frame: PNode }[]> 
 };
 type Home = { into: PartNode; fresh: PartNode; mark: string; filled: boolean };
 type SheetPage = DocsPartsPage & { readonly children: readonly unknown[] };
-/** Prism3's sheets of one component among `nodes`. Of several from before a sheet named its own layer, any may be a copy somebody made, so
- *  none is taken for Prism3's. */
+/** Prism3's sheets of one component among `nodes`. One from before a sheet named its own layer may be a copy somebody made, so it is taken
+ *  for Prism3's only where it is the only one. */
 export const sheetsOf = (nodes: readonly unknown[], of: Tag): PNode[] => {
-  const all = (nodes as readonly PNode[]).flatMap((n) => { const t = n.removed ? null : tagOf(n); return t && sameComponent(t, of) ? [{ n, t }] : []; }), old = all.filter((x) => x.t.at === undefined);
-  return all.filter((x) => x.t.at !== undefined || old.length < 2).map((x) => x.n);
+  const all = (nodes as readonly PNode[]).flatMap((n) => { const t = n.removed ? null : tagOf(n); return t && sameComponent(t, of) ? [{ n, t }] : []; });
+  return all.filter((x) => x.t.at !== undefined || all.length < 2).map((x) => x.n);
 };
 /** The components with a finished sheet on this page, each once. */
 export const sheetsHere = (page: { readonly children: readonly unknown[] }): Tag[] => (page.children as readonly PNode[]).reduce<Tag[]>((all, n) => {
@@ -526,21 +529,24 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
   };
   const stay: { id: string; frame: PNode }[] = [], edited: PNode[] = [];
   // Refused here, the set keeps the sheet it had, and this one goes unless somebody has changed or moved it.
-  try { on.claim?.(n); } catch (e) { if (!touched && !written.size && !moved()) takeBack(false); throw e; }
+  try { on.claim?.(n); if (!moved()) takeOrder(page, n, read.map((x) => x.e).filter(stands)); } catch (e) { if (!touched && !written.size && !moved()) takeBack(false); throw e; }
   // Its own place, asked while the ones it replaces still say where they were.
   const own = on.place && !moved() ? on.place(n, read.map((x) => x.e)) : null;
+  const were: Box[] = [];
   for (const { e, same, theirs } of read) {
     if (!stands(e)) continue;
     if (same && theirs.every((t) => home(t.id))) {
       for (const t of theirs) settle(t.id, t.frame);
-      if (onPage(e)) at ??= { x: e.x ?? 0, y: e.y ?? 0 }; removeOwn(e, SPEC_PANEL_KEY); out.replaced++;
+      if (onPage(e)) { at ??= { x: e.x ?? 0, y: e.y ?? 0 }; were.push(boxOf(e)); } removeOwn(e, SPEC_PANEL_KEY); out.replaced++;
     } else { out.kept++; edited.push(e); stay.push(...theirs); }
   }
   // Copied from a sheet that stays, and only where nothing written has the place already: a copy at each redraw would pile up.
   const free = new Set([...homes].filter(([id, h]) => !h.filled && home(id) && !written.has(id)).map(([id]) => id));
   for (const t of stay) if (free.has(t.id) && !t.frame.removed) { const c = (t.frame as unknown as { clone?(): PNode }).clone?.(); if (c) settle(t.id, c); }
-  // In the place of the sheet it replaced. One somebody has moved already stays where they put it.
-  const to = own ?? at;
+  // In the place of the sheet it replaced, unless it would cover more there of what is on the page: then it stays where it was drawn,
+  // clear of everything. One somebody has moved already stays where they put it.
+  const there = at && { ...boxOf(n), ...at }, clear = there && !(page.children as readonly PNode[]).some((c) => c !== n && !c.removed && c.visible !== false && coversMore([there], were, boxOf(c)));
+  const to = own ?? (clear ? at : null);
   if (to && !moved()) { n.x = to.x; n.y = to.y; }
   if (on.aside) for (const e of edited) if (stands(e)) await on.aside(e);
   n.setSharedPluginData?.(SHEET_NS, SHEET_FROM, plan.print);

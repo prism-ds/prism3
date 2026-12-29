@@ -86,7 +86,7 @@ import { coordinate } from './component-facts-model';
 import { varsById } from './drawn';
 import { definitionOf, readRecords } from './component-records';
 import { SHEET_KEY, SheetStopped, drawSheet, looseSheets, sheetsOf, writtenOn, type SheetApi, type SheetPlace, type SheetResult } from './component-sheet';
-import { clearOrphanSpecPanels, homeOf, ownSpec, specFamily, specKey, specLead, specPanelBehind, specPanelUnedited, specRecorded, specTargets, untabSpecs } from './spec-panel';
+import { clearOrphanSpecPanels, homeOf, ownSpec, specFamily, specKey, specLead, specPanelBehind, specPanelUnedited, specRecorded, specTargets, untabSpecs, type KeptSpec } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { coverRow, docsFailures, guidesRow, reasonIn, specsRow as specsDocsRow, usageRow, usageWaits, type SpecState } from './docs-state';
 import { USAGE_EDITS, editedPanels, livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
@@ -3030,8 +3030,8 @@ const specsRefusal = (kept: OutputChoice, lead: string | undefined): string | nu
   lead !== undefined && !keeps(kept, lead) ? `This file doesn't keep specs for ${lead}. Add it with docs-select {"output":"specs","add":["${lead}"]}, or in Docs › Specs, then draw specs again.`
     : kept.choice === 'none' ? 'This file keeps no specs: Docs › Specs is set to None. Choose components with docs-select {"output":"specs","add":[…]}, or in Docs › Specs, then draw specs again.' : null;
 /** The run's clauses for one drawn sheet. DRAFT wording. */
-const specItems = (def: string, o: SheetResult, kept: readonly string[]): string[] => [
-  ...kept.map((k) => `The specs sheet for ${def} was edited by hand, so it is kept as "${k}" in Earlier docs`),
+const specItems = (def: string, o: SheetResult, kept: readonly KeptSpec[]): string[] => [
+  ...kept.map((k) => `The specs sheet for ${def} was edited by hand, so it is kept as "${k.name}"${k.moved ? ', where somebody moved it' : ' in Earlier docs'}`),
   ...(o.undrawn ? [`${o.undrawn} of the values or measurements on the specs sheet for ${def} could not be drawn`] : []),
   ...(o.misses.length ? [`Parts of the specs sheet for ${def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`] : []),
 ];
@@ -3131,7 +3131,7 @@ const specRun = (brand: BrandInput | null | undefined): SpecRun => {
  * definition gets it in its place under the set (`homeOf`), whichever page is open. Any other component's is drawn on the open page,
  * clear of what is there. Answers with why there is none, or with what was drawn. DRAFT wording.
  */
-const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; kept: readonly string[]; late: boolean }> => {
+const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; kept: readonly KeptSpec[]; late: boolean }> => {
   const { pause, brand } = run;
   // A right-to-left set Prism3 built here is on its component's own sheet (#5510, Q-RC17 A), where the file has that component. Somebody's own
   // set of that name, or a library's, is another component than this file's, so it gets its own.
@@ -3215,7 +3215,7 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     // A file with no brand lacks every color and style the parts bind: one fact, said once.
     const bare = o.misses.includes('color/background/primary'), lacks = o.misses.filter((m) => !(bare && /^color\/| text style$/.test(m)));
     const items = [
-      ...(kept.length ? ['An earlier sheet was edited by hand, so it is kept in Earlier docs.'] : o.kept ? ['An earlier sheet was edited by hand, so it is kept as it is.'] : []),
+      ...(kept.length ? [...new Set(kept.map((k) => `An earlier sheet was edited by hand, so it is kept ${k.moved ? 'where somebody moved it' : 'in Earlier docs'}.`))] : o.kept ? ['An earlier sheet was edited by hand, so it is kept as it is.'] : []),
       ...(late ? ['It is drawn, but Figma refused the last step. Draw it again.'] : []),
       ...(o.undrawn ? [`${o.undrawn} of its values or measurements could not be drawn.`] : []),
       ...(parts.created ? [`Added the page "${parts.page.name}" for the parts sheets are made from.`] : []),

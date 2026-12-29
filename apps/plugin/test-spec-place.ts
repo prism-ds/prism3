@@ -17,6 +17,12 @@
  *   leave what was set aside where it is (`finish`)                         → `edited/…`
  *   count what somebody wrote as Prism3's to remove (`specPanelUnedited`)  → `clean up/…`
  *   leave the tab on, or off (`tabSpecs`)                                  → `tabs/…`
+ *   leave out of a bigger sheet's way only what the last one didn't touch (`coversMore`) → `bigger/…`
+ *   leave a new sheet on top of what was laid on the last one (`takeOrder`) → `laid on/…`
+ *   ask only the set's own page for older ones (`homeOf`)                  → `copy/of two on two pages…`
+ *   say every edited one is in Earlier docs                                → `edited/and the run doesn’t say…`
+ *   take somebody's own set for Prism3's (`hasHome`)                       → `own set/…`
+ *   leave the right-to-left set out of `specKey`                           → `due/so does a right-to-left set…`
  */
 import './fast-yield';
 import { readFileSync } from 'node:fs';
@@ -172,6 +178,24 @@ console.log('\nwhat was there before\n');
   is([one.removed, two.removed, sheets().length], [false, false, 3], 'copy/of two sheets from before a sheet named its own layer, neither is removed');
 }
 
+{
+  // The same two, one on another page: asked of the whole file, so neither is removed whichever page is drawn on.
+  const { divider } = await open('divider'), one = await olderSheet(divider), two = one.clone(), notes = host.pages.find((p: Any) => p.name === 'Notes')!; notes.appendChild(two);
+  keep({ choice: 'all', list: [] }); await settle(); await update();
+  is([one.removed, two.removed, sheets().length], [false, false, 2], 'copy/of two on two pages, neither is removed');
+  two.remove(); await select(divider);
+  is([one.removed, sheets().length], [false, 2], 'copy/and with one of them gone, the other is still not taken for Prism3’s');
+}
+{
+  // An edited sheet somebody moved to another page.
+  const { divider } = await open('divider'); await select(divider);
+  const s = sheets()[0], notes = host.pages.find((p: Any) => p.name === 'Notes')!; s.findAll((n: Any) => n.type === 'TEXT' && n.name === 'Text')[0].characters = 'Reworded by hand'; notes.appendChild(s);
+  keep(CHOSEN('divider')); await settle(); s.setSharedPluginData('prism3', SPEC_PANEL_PLAN, '4:0000');
+  const v = await update();
+  is([s.parent === notes, readSpecTag(s)?.state, page.children.some(isEarlierDocs)], [true, 'kept', false], 'edited/one moved to another page stays there');
+  ok(String(v?.summary).includes('is kept as "Divider specs (edited)", where somebody moved it') && !String(v?.summary).includes('Earlier docs'), `edited/and the run doesn’t say it is in Earlier docs (${v?.summary})`);
+}
+
 console.log('\nits place\n');
 {
   const { divider, tag } = await open('divider', 'tag');
@@ -221,6 +245,52 @@ console.log('\nits place\n');
   is([copy.removed, now.y >= copy.y + copy.height + 160 || now.y + now.height + 80 <= copy.y], [false, true], 'copy/one in the way of the next sheet is never covered');
 }
 
+console.log('\na redraw that is bigger, and what was laid on the last one\n');
+/** Whether `a` covers any of `b`. */
+const over = (a: Any, b: Any): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+/** What `run` draws is `high`; what is there keeps its size. */
+const taller = async (kind: 'usage' | 'specs', high: number, run: () => Promise<unknown>): Promise<void> => {
+  const was = SIZE[kind];
+  for (const n of page.children) if (n._own && / (usage|specs)$/.test(n.name)) for (const k of ['width', 'height']) Object.defineProperty(n._own, k, { configurable: true, enumerable: true, writable: true, value: n[k] });
+  SIZE[kind] = [was[0], high];
+  try { await run(); } finally { SIZE[kind] = was; }
+};
+const above = (a: Any, b: Any): boolean => page.children.indexOf(a) > page.children.indexOf(b);
+{
+  // EXPECTED by hand: below the board, 160 under it.
+  const { divider } = await open('divider'), panel = await olderSpec(divider); Object.assign(panel._own, { x: 100, y: 760 });
+  const board = box('Our board', 960, 800, 900, 900);
+  keep(CHOSEN('divider')); await settle(); await update();
+  is([panel.removed, at(board), at(sheets()[0]), over(sheets()[0], board)], [true, [960, 800], [100, 1860], false], 'bigger/an 880 panel’s place is taken by a wider sheet: a frame that only met the panel’s edge is not covered');
+}
+{
+  const { divider } = await open('divider'); await select(divider);
+  const note = box('Our note', 400, 1000, 200, 200), board = box('Our board', 200, 4740, 900, 900);
+  await select(divider);
+  is([at(sheets()[0]), above(note, sheets()[0]), above(board, sheets()[0])], [[100, 760], true, true], 'laid on/the next sheet takes the same place, under what somebody laid on the last one');
+  sheets()[0].setSharedPluginData('prism3', SPEC_PANEL_PLAN, '4:0000');
+  await taller('specs', 6000, async () => { await update(); is([at(sheets()[0]), over(sheets()[0], board), at(board)], [[100, 5800], false, [200, 4740]], 'bigger/a sheet that grows goes below a frame it would cover more of'); });
+}
+{
+  // Usage by the same rule.
+  const { divider } = await open('divider'), u = await usage(divider), note = box('Our note', 400, 1000, 200, 200);
+  const next = await usage(divider);
+  is([u.removed, at(next), above(note, next)], [true, [100, 760], true], 'laid on/usage too');
+  const board = box('Our board', 200, 3740, 900, 900);
+  await taller('usage', 5000, async () => { const big = await usage(divider); is([at(big), over(big, board)], [[100, 4800], false], 'bigger/usage too'); });
+}
+{
+  // Somebody's own set that has a component's name, in a file with no brand: its sheet stands on the page and is nobody's row.
+  const { button } = await open('button'); store = new Map(); for (const m of button.children) m.setSharedPluginData('prism3', STAMP_KEY, '');
+  await select(button);
+  const s = sheets()[0];
+  is([sheets().length, readSpecTag(s), await row()], [1, null, { drawn: [], toDraw: [], stale: [] }], 'own set/named button in a file with no brand: its sheet is not counted as Prism3’s');
+  const start = at(s), board = box('Our board', s.x + 200, s.y + 4000 - 20, 900, 900);
+  await select(button);
+  is([at(sheets()[0]), above(board, sheets()[0])], [start, true], 'own set/drawn again, it is in the same place, under what met it');
+  await taller('specs', 6000, async () => { await select(button); is([sheets().length, over(sheets()[0], board)], [1, false], 'bigger/one with no row moves clear of a frame it would cover more of'); });
+}
+
 console.log('\na family, and when a sheet is due\n');
 {
   const s = await open('toggle-button', 'toggle-icon-button');
@@ -253,6 +323,19 @@ console.log('\na family, and when a sheet is due\n');
   ok(words(sheets()[0]).includes('Northwind Test'), 'due/and the sheet then has it');
   sheets()[0].remove();
   is(await row(), { drawn: [], toDraw: [], stale: [] }, 'due/one deleted that nobody picked doesn’t come back');
+}
+
+{
+  // The right-to-left set is on its component's sheet, so a new build of it is a reason too.
+  const rtl = { ...HARBOR, typography: { ...HARBOR.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['checkbox-group'] } as BrandInput;
+  const s = await open('checkbox-group'), set = s['checkbox-group']; persistInput(root, rtl);
+  const turned = setInDocs(host, page, 'checkbox-group', HARBOR, (_, i) => i < 6);
+  Object.assign(turned._own, { name: 'rtl/checkbox-group', x: 100, y: 9000, width: 900, height: 400 });
+  for (const m of turned.children) m.setSharedPluginData('prism3', STAMP_KEY, '1.0.0|0123456789abcdef|1');
+  await select(set);
+  is((await row()).stale, [], 'due/fixture: a sheet with its right-to-left set is up to date');
+  turned.children[0].setSharedPluginData('prism3', STAMP_KEY, '1.0.1|fedcba9876543210|2');
+  is((await row()).stale, [{ id: 'checkbox-row', why: ['component'] }], 'due/so does a right-to-left set built again, under the component Docs lists it with');
 }
 
 console.log('\nits tab, and Clean up\n');
