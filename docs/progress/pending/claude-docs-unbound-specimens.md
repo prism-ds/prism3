@@ -15,5 +15,8 @@ Not fixed here: installing the fonts later does not make Update file draw those 
 compares rows, not bindings. And a Docs run's Usage part runs the ordinary in-place update on each set
 whose sheet is due, so it writes any variant that update finds different (noted on #6865).
 
+`EXECUTOR_REVISION` 116 → 117, because `style-guide.ts` changed (`lint-executor-revision`): members built before
+this read as needing a re-apply.
+
 Gates: `test-style-guides-page.mjs` ("#6865 goes on", "row and foot", "receipt") and
 `test-style-guide-foundations.ts` ("7: #6865 why"). Bundle: +1,480 B `main.js`, +751 B `ui.html`.
