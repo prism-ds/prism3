@@ -21,11 +21,17 @@ const ok = (cond: boolean, label: string): void => {
   else { failed++; console.error(`  ✗ ${label}`); }
 };
 
-/** A file whose reads of the inbox can be refused, and the link over it. `due` holds the delays of the timers waiting. */
+/** A file whose reads of the inbox can be refused, and the link over it. `timers` holds the timers still waiting, and
+ *  `due()` their delays. `gate.hold`, while set, keeps a command running until it resolves. */
 const world = () => {
   const data = new Map<string, string>();
   const file = { refused: false };
-  const due: number[] = [];
+  const timers = new Map<number, { fn: () => void; ms: number }>();
+  let next = 0;
+  const due = (): number[] => [...timers.values()].map((t) => t.ms);
+  /** Fire the waiting poll, if there is one. */
+  const tick = (): void => { for (const [id, t] of [...timers]) if (t.ms === MAILBOX.pollMs) { timers.delete(id); t.fn(); } };
+  const gate: { hold: Promise<void> | null } = { hold: null };
   const ran: string[] = [];
   let told: AgentLinkState | null = null;
   const link = createAgentLink({
@@ -36,18 +42,19 @@ const world = () => {
     dispatch: async (raw) => {
       const { id, cmd } = raw as { id: string; cmd: string };
       ran.push(id);
+      await gate.hold;
       return { v: 1, id, cmd, ok: true, startedAt: '2026-12-28T09:00:00.000Z', finishedAt: '2026-12-28T09:00:00.000Z', engineVersion: 'x', transport: 'mailbox', fileName: null } as AgentResult;
     },
     engineVersion: 'x',
     build: 'x',
     session: 'this-window',
-    schedule: (_fn, ms) => due.push(ms),
-    cancel: () => undefined,
+    schedule: (fn, ms) => { timers.set(++next, { fn, ms }); return next; },
+    cancel: (h) => { timers.delete(h as number); },
     onState: (s) => { told = s; },
   });
   const record = (): AgentLinkState | null => JSON.parse(data.get(MAILBOX.link) || 'null');
   const send = (id: string): void => { data.set(MAILBOX.inbox, JSON.stringify([{ v: 1, id, cmd: 'status', args: {}, issuedAt: '2026-12-28T09:00:00.000Z' }])); };
-  return { link, data, file, due, ran, record, send, told: () => told };
+  return { link, data, file, due, tick, gate, ran, record, send, told: () => told };
 };
 const shown = (s: AgentLinkState | null) => s && { on: s.on, standby: s.standby, transports: s.transports };
 const NOBODY = JSON.stringify({ on: true, standby: false, transports: { mailbox: false, bridge: false } });
@@ -59,7 +66,7 @@ let threw = false;
 try { w.link.setOn(true); } catch { threw = true; }
 ok(!threw && JSON.stringify(shown(w.told())) === NOBODY, `refused: the panel is told the link is on and nothing is listening, and the switch-on does not throw (${threw} ${JSON.stringify(shown(w.told()))})`);
 ok(JSON.stringify(shown(w.record())) === NOBODY, `refused: the file's link record says the same, so an agent does not wait on it (${JSON.stringify(shown(w.record()))})`);
-ok(w.due.length === 0, `refused: no poll and no heartbeat is scheduled, so nothing that waited is run (${JSON.stringify(w.due)})`);
+ok(w.due().length === 0, `refused: no poll and no heartbeat is scheduled, so nothing that waited is run (${JSON.stringify(w.due())})`);
 
 const toggle = (): void => { try { w.link.setOn(false); w.link.setOn(true); } catch { /* read by the next line */ } };
 toggle();
@@ -75,6 +82,29 @@ ok(waited?.error?.code === 'stale' && w.ran.length === 0, `off and on: the reque
 w.send('after');
 await w.link.poll();
 ok(JSON.stringify(w.ran) === JSON.stringify(['after']), `off and on: a request sent afterwards is run (${JSON.stringify(w.ran)})`);
+
+// Off and on while a command from before is still running, and the switch-on is refused: the poll that started that
+// command must not start another when it ends (the review's finding on #6840).
+const settle = () => new Promise<void>((r) => setTimeout(r, 0));
+const m = world();
+m.link.setOn(true);
+let release = (): void => undefined;
+m.gate.hold = new Promise<void>((r) => { release = r; });
+m.send('long');
+m.tick();
+await settle();
+m.link.setOn(false);
+m.file.refused = true;
+try { m.link.setOn(true); } catch { /* read below */ }
+m.file.refused = false;
+m.send('waiting');
+release();
+await settle();
+ok(JSON.stringify(m.ran) === JSON.stringify(['long']) && m.due().length === 0, `mid-command: the running command's poll schedules no other after a refused switch-on (${JSON.stringify([m.ran, m.due()])})`);
+m.gate.hold = null;
+m.tick();
+await settle();
+ok(JSON.stringify(m.ran) === JSON.stringify(['long']) && JSON.stringify(shown(m.told())) === NOBODY, `mid-command: the waiting request is not run while the panel says nothing is listening (${JSON.stringify([m.ran, shown(m.told())])})`);
 
 console.log(`\n${failed ? '✗' : '✓'} ${executed - failed}/${executed} assertions passed`);
 process.exit(failed ? 1 : 0);
