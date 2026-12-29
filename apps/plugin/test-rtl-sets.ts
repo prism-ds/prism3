@@ -273,6 +273,19 @@ console.log('\nG. the faces Figma stands in for the Arabic font (#6873)');
   let left = 1;
   const once = await withFaces(async (x) => { asked.push(`${x.family}|${x.style}`); }, () => { if (left-- > 0) throw new Error('in x: unloaded font "Noto Sans Semi Bold". Please call figma.loadFontAsync({ family: "Noto Sans", style: "Semi Bold" }) and await the returned promise first.'); return 'done'; });
   ok(once === 'done' && asked.join() === 'Noto Sans|Semi Bold', `G the face in Figma's advice is the one asked for (${asked.join()})`);
+  // A quoted name alone, with a style of two words: every place the family can end is tried, and one is real.
+  const splits: string[] = [];
+  let had = false;
+  const quoted = await withFaces(async (x) => { splits.push(`${x.family}|${x.style}`); if (`${x.family}|${x.style}` !== 'Noto Sans|Semi Bold') throw new Error('no such font'); had = true; }, () => { if (!had) throw new Error('in x: unloaded font "Noto Sans Semi Bold"'); return 'done'; }).catch((e: Error) => e.message);
+  ok(quoted === 'done', `G a font named with no advice, whose style is two words, is found (${quoted}; ${splits.join()})`);
+  // THE PASTE'S LATER CHUNKS each run by themselves, so the variants one adds join an Arabic set with no font loaded.
+  {
+    const f3 = await open(strict), field = set('rtl/text-field');
+    for (const name of ['_rtl/field-label', '_rtl/field-message']) await pluginDraws(f3, set(name));
+    const chunks = planSetChunks(field.plans, undefined, ARABIC).map((c) => c.js);
+    const got = await said(async () => { const out: string[] = []; for (const js of chunks) { f3.shim._forgetFonts(); out.push(...(await new AsyncFunction('figma', js)(f3.shim)).misses ?? []); } return out; });
+    ok(chunks.length > 1 && got === 'built' && membersOf(f3, field).length === 36, `G paste: each later chunk joins the Arabic set (${chunks.length} chunks; ${got.slice(0, 200)}; ${membersOf(f3, field).length})`);
+  }
   const none = await said(() => withFaces(async () => { throw new Error('not installed'); }, () => { throw new Error('in x: unloaded font "Gone Regular"'); }));
   const other = await said(() => withFaces(async () => undefined, () => { throw new Error('in x: "Some layer" is locked'); }));
   ok(none === 'in x: unloaded font "Gone Regular"' && other === 'in x: "Some layer" is locked', `G a face that won't load, and any other refusal, end as Figma said them (${none} / ${other})`);

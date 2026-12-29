@@ -786,6 +786,8 @@ export const UPDATE_COPY = {
   /** #5016 (owner decision 2026-12-06: yes; the words approved by the owner, 2026-12-07): a due row whose update also draws the set's usage panel. */
   duePanel: '+ usage sheet',
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,
+  /** #6873, DRAFT: To add tried every set, so it stopped at none of them. */
+  setsFailed: (n: number, headline: string): string => `${plural(n)} ${n === 1 ? 'wasn’t' : 'weren’t'} added in the last update: ${headline}`,
   /** #6140 (Q-HE7 A; DRAFT words): the lead, the word after a name, and the line that says why a row starts unticked. */
   cleanLead: 'Things Prism3 wrote earlier and no longer writes. Anything that may be yours, or that other files may use, starts unticked.',
   cleanWhy: { edited: 'Edited', published: 'Published', unchecked: 'Not checked' },

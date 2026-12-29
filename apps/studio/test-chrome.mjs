@@ -4634,6 +4634,12 @@ for (const host of ['web', 'figma']) {
         const pfS = await page.evaluate(() => document.querySelector('[data-p3="update-unseen"]')?.textContent ?? null);
         ok(!pfU.busy && pfC?.verdict === '1 set wasn’t added' && pfC?.kind === 'bad' && pfS === 'Failed',
           `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, History's run row reads "1 set wasn’t added" as a failure, and the button says "Failed" (Update file ${JSON.stringify(pfU)}, button ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
+        // #6873: and the Queue, opened next, says the same of it. Mutation: `failed` left out of `updateStopped` → this arm.
+        await updatesOpen(page);
+        await hooks.need(page, '[data-p3="update-stopped"]', WAIT);
+        const pfSaid = await page.evaluate(() => document.querySelector('[data-p3="update-stopped"]').textContent);
+        ok(pfSaid.includes('1 set wasn’t added in the last update: Built 1 of 2 sets') && !pfSaid.includes('stopped at'), `${where}: #6873: the Queue says how many weren't added, never that the update stopped at To add (${JSON.stringify(pfSaid)})`);
+        await updatesClosed(page);
         // #4476 (#4506 review, should-fix 3): THE THROTTLE NOTE AT ITS THREE CALL SITES, read as drawn. One Update file run on a
         // fresh file, one set queued, Style guides ticked: its build and its style guide each get a reading with
         // `throttled`, as `main.ts` posts one once its hand-backs read as throttled. Read through the reducer into what is

@@ -2388,7 +2388,7 @@ const panelsClean = (confirm: boolean, hold?: readonly string[], of?: 'specs' | 
 /** The run out now, or null. */
 let updateRun: UpdateRun | null = null;
 /** The last run that ended on a failed step, with that step's words, until the next run starts. */
-let updateStopped: { readonly step: StepKey; readonly headline: string } | null = null;
+let updateStopped: { readonly step: StepKey; readonly headline: string; readonly failed?: number } | null = null;
 /** #4882 (Q-DX7 A): how Docs' last Update file went, when it ended short; null after one that drew everything it was to. */
 let docsLast: DocsLast | null = null;
 const OUTPUT_OF_STEP: Partial<Record<StepKey, DocsOutput>> = { update: 'usage', guides: 'guides', specs: 'specs', cover: 'cover' };
@@ -2486,7 +2486,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
   const reading = own && step ? activityReading().ops[OP_OF_STEP[step]] : null;
   if (activityRun) activityRun = { ...activityRun, ended: [...activityRun.ended, { ok, warn: !ok && warn, headline, reading: reading && reading.state !== 'running' && reading.state !== 'idle' ? reading : null }] };
   updateRun = stepDone(updateRun, ok, headline, warn, sets, usage, missed, failed);
-  if (!ok && !warn && step) updateStopped = { step, headline };
+  if (!ok && !warn && step) updateStopped = { step, headline, ...(failed ? { failed } : {}) };
   if (stripRun) stripRun = stepEnded(stripRun, Date.now());
   if (updateRun.done) {
     const n = activityRuns;

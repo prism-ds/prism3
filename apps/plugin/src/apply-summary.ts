@@ -225,10 +225,15 @@ export const partialWriteHeadline = (f: PartialWriteFacts): string => {
  * ONE UNDO STEP IS THE CLAIM, and it rests on a measured fact rather than on Figma's documentation:
  * `figma.commitUndo()` is called only as a write starts (`guarded`, `main.ts`, #4158) and after its last write (#6717),
  * never during one, so a whole run collapses into a single undo entry of its own and one undo unwinds the entire partial
- * build, and nothing from an earlier run or a later edit. In an Update file run it takes back the run's other parts too (#6722). So the executor takes back
- * what it made first (#6873), and this speaks for what it couldn't.
+ * build, and nothing from an earlier run or a later edit. In an Update file run it takes back the run's other parts too (#6722). So the executor first
+ * takes back what still reads as it made it (#6873), and this speaks for the rest.
  */
 export const partialWriteItem = (f: PartialWriteFacts): string => {
+  const left = leftInFile(f);
+  return left && `${left}. One undo removes the whole build.`;
+};
+/** The same with no advice on undo, for an Update file run, whose one undo takes back its other sets too (#6873). */
+export const leftInFile = (f: PartialWriteFacts): string => {
   const parts: string[] = [];
   if (f.loose > 0)
     parts.push(
@@ -241,8 +246,7 @@ export const partialWriteItem = (f: PartialWriteFacts): string => {
   if (f.intoExistingSet > 0)
     parts.push(`${f.intoExistingSet} member${f.intoExistingSet === 1 ? '' : 's'} had already been added to the set that was in the file, where ${f.intoExistingSet === 1 ? 'it remains' : 'they remain'}`);
   if (f.markError) parts.push(`marking the leftovers also failed (${f.markError})`);
-  if (parts.length === 0) return '';
-  return `${parts.join('; ')}. One undo removes the whole build.`;
+  return parts.join('; ');
 };
 /**
  * #2412 (Q293 A): the one deletion Apply makes, so it is always said. Wording is owner decision Q302,

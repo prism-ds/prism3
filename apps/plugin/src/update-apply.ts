@@ -48,10 +48,10 @@
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
 import { instancesInFile } from './live-instances';
-import { failureDetail, missesLine } from './apply-summary';
+import { failureDetail, leftInFile, missesLine } from './apply-summary';
 import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetLayout, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
 import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
-import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
+import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, partialWriteOf, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
 import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceMark, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
@@ -1398,7 +1398,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   } catch (err) {
     recordMade(live, t.plans, defsBefore, leftover);
     leftOut();
-    out.stopped = failureDetail(err);
+    // #6873: what it couldn't take back, and where it is.
+    const facts = partialWriteOf(err), left = facts ? leftInFile(facts) : '';
+    out.stopped = `${failureDetail(err)}${left ? ` — ${left}` : ''}`;
     try { await recordAgain(); } catch { /* the stop is the failure to report */ }
     // A STOPPED SET COUNTS THE MEMBERS IT FINISHED (#3449). The pass returned nothing, so they are read off the host: a
     // member is finished when it ends with its planned stamp and no in-progress marker. Every member this update

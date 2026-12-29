@@ -72,6 +72,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 // #1605 — the brand materialization `main.ts` projects through, plus Ref Legacy's real input and emitted styles.
 import { materializeForBrand, materializerFor } from './src/brand-def';
 import { prebuildDependencies, missingDependencies, DependencyBuildError, SWAP_TARGET as PLUGIN_SWAP_TARGET, labelAfterBuilds } from './src/build-deps';
+import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan, CHUNK, partialWriteOf, buildReportJson, REF_BACKOFF_MS } from './src/write-components';
 import { refsNote } from './src/apply-summary';
 import { searchComponents } from './src/component-search';
@@ -2776,8 +2777,8 @@ await refusedStructure('combineAsVariants', { combine: true });
 // =============================================================================================
 // A throw mid-build leaves what it already wrote in the designer's file: Figma parents a created node to
 // the current page the moment it exists, so the leftovers are objects on a canvas, not local variables.
-// Since #6873 the run takes back what it made (the block after the marking's own failure), and #913's marking is for what it
-// can't: those nodes are gathered under one visibly labelled frame and named in the verdict. So every host in the #913
+// Since #6873 the run takes back what still reads as it made it (the block after the marking's own failure), and #913's marking
+// is for the rest: those nodes are gathered under one visibly labelled frame and named in the verdict. So every host in the #913
 // regimes below also refuses `remove`.
 //
 // WHAT IS READ HERE, AND WHY IT IS NOT THE TRAIL. The executor keeps bookkeeping (`WriteTrail.loose`) and
@@ -2890,12 +2891,12 @@ ok(!cannotMarkPage.children.some((c) => String(c.name).startsWith('⚠ Prism3 pa
 ok(partialWriteNote(cmFacts!).indexOf('loose on this page') >= 0 && partialWriteNote(cmFacts!).indexOf(String(grid.length)) >= 0,
   '#913 the note tells the designer the nodes are loose and how many — the one thing it must never get wrong');
 
-// ---- #6873: A FAILED BUILD TAKES BACK WHAT IT MADE, AND NOTHING ELSE -------------------------
-// Read off the page, never off the executor's own record. Three failures: before anything is on the page as a member, at the
-// combine, and after the set exists. Then a combine that fails once somebody has put a layer of theirs in one variant: that
-// variant is kept whole and marked, and the rest go. Mutations: `clearPartialWrite` not called → `#6873 cleared`; `ours` answering
-// true → `#6873 kept`.
-for (const [what, host] of [['a text refused', { refuse: { createText: true } }], ['the combine refused', { refuse: { combine: true } }], ['stopped after the combine', { abortAfterCombine: true }]] as const) {
+// ---- #6873: A FAILED BUILD TAKES BACK WHAT IS STILL AS IT MADE IT, AND NOTHING ELSE ----------
+// Read off the page, never off the executor's own record. FIRST a build that fails with nobody touching it: nothing is left. THEN
+// one a person has worked in, by the time the combine is refused: that variant stays whole, in the marked frame, and the
+// rest go. Mutations: `clearPartialWrite` not called → `#6873 cleared`; `stillAsMade` answering true → each `#6873 kept`; its `inside`
+// not compared → `#6873 kept, a layer in a nested instance`; `used` never filled → `#6873 kept, an instance of one placed`.
+for (const [what, host] of [['the combine refused', { refuse: { combine: true } }], ['stopped after the combine', { abortAfterCombine: true }]] as const) {
   const pg: Page = { children: [] }, theirs = { type: 'FRAME', name: 'Mine', children: [] } as unknown as Node;
   pg.children.push(theirs);
   let err: unknown = null;
@@ -2904,20 +2905,31 @@ for (const [what, host] of [['a text refused', { refuse: { createText: true } }]
     `#6873 cleared, ${what}: the page holds only what was there before, and the verdict claims no leftovers (${JSON.stringify(pg.children.map((c) => c.name))}; ${(err as Error)?.message?.slice(0, 40)})`);
 }
 {
-  const pg: Page = { children: [] }, host = makeShim({ ...full(), page: pg, identities: true, refuse: { combine: true } }) as unknown as Parameters<typeof applyComponentPlan>[1] & { createFrame(): Node };
-  const mine: Node[] = [];
-  const api = Object.create(host, { combineAsVariants: { value: (members: Node[], parent: unknown) => {
-    const layer = host.createFrame();
-    layer.name = 'Mine';
-    (members[1]!.appendChild as (c: Node) => void)(layer);
-    mine.push(members[1]!, layer);
-    return (host.combineAsVariants as (m: unknown, p: unknown) => unknown)(members, parent);
-  } } }) as typeof host;
-  let err: unknown = null;
-  try { await applyComponentPlan(grid, api); } catch (e) { err = e; }
-  const [variant, layer] = mine, top = pg.children;
-  ok(top.length === 1 && String(top[0]!.name).startsWith('⚠ Prism3 partial build') && (top[0]!.children as Node[]).length === 1 && (top[0]!.children as Node[])[0] === variant && layer!.parent === variant && !layer!.removed && partialWriteOf(err)?.loose === 1,
-    `#6873 kept: a layer somebody put in a variant stays, in its variant, in the marked frame, and the other ${grid.length - 1} go (${JSON.stringify(top.map((c) => [c.name, (c.children as Node[]).length]))}; ${String((err as Error)?.message).slice(0, 80)})`);
+  const dialog = figmaAnatomySet(componentDefs.find((d) => d.id === 'dialog')!, { swapTarget: SWAP_TARGET }).slice(0, 4);
+  const all = (n: Node): Node[] => [n, ...((n.children as Node[] | undefined) ?? []).flatMap(all)], add = (into: Node, layer: Node): void => { layer.parent = into; (into.children as Node[]).push(layer); };
+  type Api = Parameters<typeof applyComponentPlan>[1] & { createFrame(): Node };
+  const mine = (api: Api): Node => { const f = api.createFrame(); f.name = 'Mine'; return f; };
+  const cases: [string, readonly AnatomyPlan[], (variant: Node, api: Api, pg: Page) => () => boolean][] = [
+    ['a layer added', grid, (v, api) => { const f = mine(api); (v.appendChild as (c: Node) => void)(f); return () => f.parent === v && !f.removed; }],
+    ['words changed', grid, (v) => { const t = all(v).find((n) => n.type === 'TEXT')!; t.characters = 'My words'; return () => t.characters === 'My words' && !t.removed; }],
+    ['a layer in a nested instance', dialog, (v, api, pg) => { const f = mine(api), i = all(v).find((n) => n.type === 'INSTANCE')!; pg.children.splice(pg.children.indexOf(f), 1); add(i, f); return () => f.parent === i && !i.removed; }],
+    ['an instance of one placed', grid, (v) => { Object.defineProperty(v, 'getInstancesAsync', { value: async () => [{ name: 'placed' }] }); return () => !v.removed; }],
+    ['instances that can’t be read', grid, (v) => { Object.defineProperty(v, 'getInstancesAsync', { value: async () => { throw new Error('no'); } }); return () => !v.removed; }],
+  ];
+  for (const [what, plans, act] of cases) {
+    const pg: Page = { children: [] }, host = makeShim({ ...fullFor(plans as AnatomyPlan[]), page: pg, identities: true, refuse: { combine: true } }) as unknown as Api;
+    let variant: Node | undefined, still = (): boolean => false;
+    const api = Object.create(host, { combineAsVariants: { value: (members: Node[], parent: unknown) => {
+      variant = members[1]!;
+      still = act(variant, host, pg);
+      return (host.combineAsVariants as (m: unknown, p: unknown) => unknown)(members, parent);
+    } } }) as Api;
+    let err: unknown = null;
+    try { await applyComponentPlan(plans as AnatomyPlan[], api); } catch (e) { err = e; }
+    const top = pg.children, held = (top[0]?.children as Node[] | undefined) ?? [];
+    ok(top.length === 1 && String(top[0]!.name).startsWith('⚠ Prism3 partial build') && held.length === 1 && held[0] === variant && !variant!.removed && still() && partialWriteOf(err)?.loose === 1,
+      `#6873 kept, ${what}: that variant stays whole in the marked frame, and the other ${plans.length - 1} go (${JSON.stringify(top.map((c) => [c.name, (c.children as Node[]).length]))}; ${String((err as Error)?.message).slice(0, 60)})`);
+  }
 }
 
 // ---- AND NOTHING IS MARKED WHEN NOTHING FAILED ---------------------------------------------

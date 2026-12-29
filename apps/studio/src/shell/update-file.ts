@@ -121,7 +121,7 @@ export type UpdateFileLend = {
     /** The run that is out, or null. */
     readonly run: UpdateRun | null;
     /** The last run that ended on a failed step, with the step and its words, until the next run; else null. */
-    readonly stopped: { readonly step: StepKey; readonly headline: string } | null;
+    readonly stopped: { readonly step: StepKey; readonly headline: string; /** #6873: To add tried every set, and this many failed. */ readonly failed?: number } | null;
     /** Why Update file cannot run now (the file's brand did not restore), or null. */
     readonly off: string | null;
     /** #6646: no brand is chosen (`none`), or the host hasn't said yet (`reading`): the Queue lists and runs nothing. */
@@ -1184,7 +1184,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #3712 (Q-UD2): in the boxed warning, with its glyph, not in danger ink.
     if (r.stopped) {
       const warn = hook(h('div', 'p3-sg-note p3-sg-warn p3-upd-warn'), 'update-stopped');
-      warn.append(glyph('warn'), h('span', 'p3-sg-warn-text', UPDATE_COPY.stopped(STEP_TITLE[r.stopped.step], unmarked(r.stopped.headline))));
+      warn.append(glyph('warn'), h('span', 'p3-sg-warn-text', r.stopped.failed ? UPDATE_COPY.setsFailed(r.stopped.failed, unmarked(r.stopped.headline)) : UPDATE_COPY.stopped(STEP_TITLE[r.stopped.step], unmarked(r.stopped.headline))));
       body.push(warn);
     }
     if (fresh) body.push(h('p', 'p3-sub p3-upd-lead', UPDATE_COPY.leadFresh));

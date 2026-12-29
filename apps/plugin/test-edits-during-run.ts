@@ -470,6 +470,23 @@ for (const at of ['before it is built', 'after it is built'] as const) {
   ok(w.page.children.filter((c) => c.type === 'COMPONENT').length === 0, `added ${at}/nothing left over: the one this run built isn't left on the page`);
 }
 {
+  // #6873: THE UPDATE FAILS WITH ITS NEW VARIANTS BUILT and not yet in the set, and somebody has changed one. That one stays, in the
+  // marked frame, the result names it, and the others go. Mutations: `stillAsMade` answering true → `failed/kept`; `report` dropped → `failed/named`.
+  const w = await world(plansWas.slice(0, 7));
+  const planned = (await previewUpdate(w.host, [target])).sets[0].adds;
+  let mine: Layer | undefined;
+  const { lines, r } = await run(w, { at: 10, edit: () => {
+    mine = w.page.children.find((c) => c.type === 'COMPONENT' && c.name === planned[1]) as unknown as Layer;
+    (text(mine) as any).characters = 'My words'; mine.strokes = RED;
+    throw new Error('Figma stopped here');
+  } });
+  const tops = w.page.children.filter((c) => c.type !== 'COMPONENT_SET') as unknown as Layer[], frame = tops[0];
+  ok(tops.length === 1 && frame.children.length === 1 && frame.children[0] === mine && red(mine!) && (text(mine!) as any).characters === 'My words' && w.set.children.length === 7,
+    `failed/kept: a new variant somebody changed stays as they left it, in the marked frame, and the two nobody touched go (${tops.map((t) => `${t.name}: ${t.children.length}`).join('; ')})`);
+  const stopped = String(r.outcomes[0].stopped);
+  ok(line(lines, planned[1]).length > 0 && stopped.includes('Figma stopped here') && stopped.includes(frame?.name) && !/undo removes/.test(stopped), `failed/named: the result names the variant, and the frame it is in (${line(lines, planned[1])}; ${stopped})`);
+}
+{
   const w = await world();
   const page = w.page, api = w.api;
   w.set.remove(); page.children.splice(0);

@@ -273,6 +273,15 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
     const x = stripVerdict({ results: run.results, steps, stopped: stop, run: startStripRun(0), now: 78_000, nameOf: (id) => id });
     return [x.tone, x.what, x.n, x.sub];
   };
+  // An update that finished before them is still said. Mutation: `u` dropped from the line → `#6873 updated`.
+  {
+    const steps = ['update', 'sets', 'guides'] as const;
+    let u: StripRun = startStripRun(0);
+    u = stepEnded(withReading(u, { run: 'update', phase: 'finish', item: null, done: 5, total: 5 }, 1), 2);
+    const run = stepDone(stepDone(startUpdate(steps, ['card', 'text', 'select']), true, '✓ Updated 5 sets', false, 5), false, 'Built 2 of 3 sets', false, null, null, null, 1);
+    const x = stripVerdict({ results: run.results, steps, stopped: false, run: u, now: 78_000, nameOf: (id) => id });
+    ok(x.what === '1 set wasn’t added' && x.sub === '5 sets updated. Built 2 of 3 sets. Not run: Style guides. Details in History.', `#6873 updated: the sets the update finished are still counted (${J([x.what, x.sub])})`);
+  }
   const one = end(['failed', 'ok', 'ok'], []), two = end(['failed', 'ok', 'failed'], ['guides', 'specs']), stopped = end(['failed', 'ok'], [], true);
   ok(J(one) === J(['bad', '1 set wasn’t added', '1:18', 'Built 2 of 3 sets. Details in History.']), `#6873 title: a run that tried every set says how many weren't added (${J(one)})`);
   ok(J(two) === J(['bad', '2 sets weren’t added', '1:18', 'Built 1 of 3 sets. Not run: Style guides, Specs. Details in History.']), `#6873 title: and which steps didn't run after them (${J(two)})`);
