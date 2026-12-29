@@ -23,7 +23,7 @@
  *
  * Mutations this fails by name: a hidden layer filled without being shown → `groups/…`; one the row's switch hides, and fixed,
  * taken for a person's → `older/mended`, or by the read-back → `read-back`; one hidden by hand filled → `older/hidden by hand`; a height that write
- * fixed left as it is → `older/height`; `nestFill` off a group's rows, or not written by the executor → `groups/…`; written innermost
+ * fixed left as it is, or mended by a second fill → `older/height`; one set by hand freed → `older/height by hand`; `nestFill` off a group's rows, or not written by the executor → `groups/…`; written innermost
  * first → `older/…`; a row built filled → `alone/short`; a hand-set width written over → `older/by hand`.
  */
 import type { ComponentDef } from '@prism3/engine/components';
@@ -294,28 +294,31 @@ ok(stale.length === 0, `#6199 long text: every label listed as one line still is
     const again = await update();
     ok(again.pre.counts.current === 6 && !again.pre.handEdits.length, `#6199 older/second run, ${id}: all 6 read current, with no hand edit (${JSON.stringify(again.pre.counts)})`);
     // A set updated by the build before #6855: the helper text was filled while hidden, which left it fixed. The next update mends it,
-    // still hidden, and leaves a helper text somebody turned on in the set and gave a width.
-    const all18 = members().flatMap(inside), shown = all18[4]!, rest = all18.filter((x) => x !== shown);
-    for (const x of all18) Object.assign(x._sized as object, { description: 'FIXED', 'description/h': 'FIXED' });
+    // still hidden, and leaves a helper text somebody turned on in the set and gave a width, and one dragged to a width and turned off.
+    const all18 = members().flatMap(inside), shown = all18[4]!, dragged = all18[8]!, rest = all18.filter((x) => x !== shown && x !== dragged);
+    for (const x of all18) Object.assign(x._sized as object, { description: 'FIXED', 'description/h': 'NONE', 'description/s': 'yes' });
     (rest[0]!._sized as Record<string, string>).description = 'FILL';   // as the Mac found one: as wide as its row, and still one line tall (#6859)
     const tall = (): string => { const g = placed(members()[0]!); type(find(g, 'row1'), 'description', LONG + LONG); find(find(g, 'row1'), 'description').h = 15; const d = at(lay(g, 200), 'description'); return `${lines(d)} of ${Math.ceil((LONG.length * 12) / d.w)}`; }, stuck = tall();
     put(shown, 'help', true);
+    Object.assign(dragged._sized as object, { 'description/h': 'HEIGHT', 'description/s': '' });
+    (all18[10]!._sized as Record<string, string>)['label/h'] = 'NONE';   // and a label that fills, at a height somebody set
     const cut = layer(all18[7]!, 'label');   // and in the set, a label somebody gave a width and then hid
     cut.layoutSizingHorizontal = 'FIXED'; cut.visible = false;
     const asId = (x: string): string => x.replace(/^[A-Z]+:/, '');
     const ports = { varName: asId, textStyleName: asId, effectStyleName: asId, styleName: asId } as unknown as ReadPorts;
     const off = (of: unknown[]) => diffAnatomy(now, of as HostNode[], planComponentName, ports).filter((d) => d.field === 'nestFill');
     const said = off(members()), copy = off(await Promise.all(members().map((m) => snapshotMember(m))));   // the layers, and the copy a run reads
-    ok(said.length === 17 && said.filter((d) => d.actual === 'description FIXED').length === 16 && said.filter((d) => d.actual === 'description FILL, its height FIXED').length === 1 && JSON.stringify(copy) === JSON.stringify(said),
-      `#6855 read-back, ${id}: a helper text left hidden and fixed, in width or in height alone, is named on 17 rows, and not on the one shown, on the layers and on the copy a run reads (${said.length}, ${copy.length}; ${[...new Set(said.map((d) => d.actual))].join(' | ')})`);
+    ok(said.length === 16 && said.every((d) => d.actual === 'description textAutoResize NONE') && JSON.stringify(copy) === JSON.stringify(said),
+      `#6855 read-back, ${id}: a helper text left hidden at a fixed size is named on 16 rows, and not on the one shown or the one dragged, on the layers and on the copy a run reads (${said.length}, ${copy.length}; ${[...new Set(said.map((d) => d.actual))].join(' | ')})`);
     const later = now.map((p) => { const q = structuredClone(p); for (const n of nodesOf(q.root)) if (n.name === 'items') n.bound = { ...n.bound, itemSpacing: 'space/050' }; return q; });
     const mend = [{ def: id, plans: later }], mended = await applyUpdate(host, api, mend, previewHashOf(await previewUpdate(host, mend)));
     const read = (x: Kid): string => { const d = layer(x, 'description'); return `${String(d.layoutSizingHorizontal)}${d.visible === false ? ' hidden' : ' shown'}`; };
-    ok(mended.outcomes[0]?.def === id && rest.every((x) => read(x) === 'FILL hidden') && read(shown) === 'FIXED shown',
-      `#6855 older/mended, ${id}: helper text left fixed by a fill while hidden is filled and hidden again, and one shown with a width of its own is kept (${[...new Set(rest.map(read))].join(' | ')}; ${read(shown)}; ${applyVerdict(mended).lines.join(' | ').slice(0, 200)})`);
+    ok(mended.outcomes[0]?.def === id && rest.every((x) => read(x) === 'FILL hidden') && read(shown) === 'FIXED shown' && read(dragged) === 'FIXED hidden',
+      `#6855 older/mended, ${id}: helper text left fixed by a fill while hidden is filled and hidden again, and one shown, or dragged and then hidden, with a width of its own is kept (${[...new Set(rest.map(read))].join(' | ')}; ${read(shown)}; ${read(dragged)}; ${applyVerdict(mended).lines.join(' | ').slice(0, 200)})`);
     const mendedTall = tall();
-    ok(stuck.startsWith('1 of ') && !stuck.endsWith(' 1') && mendedTall.split(' of ')[0] === mendedTall.split(' of ')[1] && rest.every((x) => layer(x, 'description').layoutSizingVertical === 'HUG'),
+    ok(stuck.startsWith('1 of ') && !stuck.endsWith(' 1') && mendedTall.split(' of ')[0] === mendedTall.split(' of ')[1] && rest.every((x) => layer(x, 'description').textAutoResize === 'HEIGHT'),
       `#6859 older/height, ${id}: helper text left one line tall is as tall as its lines after the update, so it runs over nothing (lines shown: ${stuck}, then ${mendedTall})`);
+    ok(layer(all18[10]!, 'label').textAutoResize === 'NONE' && layer(all18[10]!, 'label').layoutSizingHorizontal === 'FILL', `#6859 older/height by hand, ${id}: a label at a height somebody set keeps it (${String(layer(all18[10]!, 'label').textAutoResize)})`);
     ok(cut.layoutSizingHorizontal === 'FIXED' && cut.visible === false, `#6855 older/hidden by hand, ${id}: a label somebody gave a width and then hid keeps both (${String(cut.layoutSizingHorizontal)}, ${cut.visible === false ? 'hidden' : 'shown'})`);
   }
 }

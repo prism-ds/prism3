@@ -41,7 +41,7 @@ export const placed = (n: Node, sized: Record<string, string> = {}, up?: Node): 
   const x = set ? (set.toLowerCase() as Box['x']) : fills ? 'fill' : fixedAcross(n, from) ? 'fixed' : 'hug';
   const base = { name: String(n.name), x, hidden: n.visible === false, w: num(n.width), h: num(n.height), minW: bound(from, 'minWidth'), minH: bound(from, 'minHeight') };
   const flat = { dir: 'row' as const, padX: 0, padY: 0, padL: 0, padT: 0, gap: 0, align: 'MIN', justify: 'MIN', kids: [] };
-  if (n.type === 'TEXT') return { ...base, ...flat, kind: 'text', w: num(n.width), ...(sized[`${String(n.name)}/h`] === 'FIXED' ? { tall: true } : {}), ...(typeof n.maxWidth === 'number' ? { maxW: n.maxWidth } : {}) };
+  if (n.type === 'TEXT') return { ...base, ...flat, kind: 'text', w: num(n.width), ...(sized[`${String(n.name)}/h`] === 'NONE' ? { tall: true } : {}), ...(typeof n.maxWidth === 'number' ? { maxW: n.maxWidth } : {}) };
   // Pinned to a size of its own, or with nothing laid out in it: a leaf.
   const pinned = (n.boundVariables as Record<string, unknown> | undefined)?.height || (n.boundVariables as Record<string, unknown> | undefined)?.width;
   if ((n.type === 'INSTANCE' && (!main || pinned)) || !from.layoutMode) return { ...base, ...flat, kind: 'leaf', x: x === 'fill' ? 'fill' : 'fixed' };

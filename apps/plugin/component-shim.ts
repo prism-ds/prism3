@@ -2057,8 +2057,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
             // #6199 — THE BOXES AND TEXTS IT LAYS OUT, each with a width sizing of its own, as Figma's sublayers have: the main's until
             // one is written here (`_sized`, by layer name, which a swap to another main keeps). A FILL written inside a layer that
             // hugs freezes that layer (FIXED), as the host does. So does one written on a HIDDEN layer, which the host doesn't lay out:
-            // the helper text in the Checkbox and Radio groups' masters stayed a fixed width (real Figma, 2026-12-28, #6855). It fixes a text's height too (`<name>/h`), which a later fill doesn't move:
-            // read from the right-to-left Checkbox group, whose helper text filled the width and stayed 20 tall (2026-12-29, #6859). A live main gives its own layers; a catalog name, those of the def
+            // the helper text in the Checkbox and Radio groups' masters stayed a fixed width (real Figma, 2026-12-28, #6855). A text is
+            // left FIXED/NONE by it (`<name>/h`). A fill after that, shown, moves the width and not the NONE; `HEIGHT` alone, hidden,
+            // makes it fill (`<name>/s`: a fill was asked for), as a script read in real Figma on 2026-12-29 (#6855). A live main gives its own layers; a catalog name, those of the def
             // it names, and only where some host fills them, so no other reader meets a layer it did not before.
             const sized = (inst._sized ??= {}) as Record<string, string>;
             Object.defineProperty(inst, '_sized', { configurable: true, enumerable: false, writable: true, value: sized });
@@ -2075,15 +2076,26 @@ export const makeShim = (opts: ShimOpts = {}) => {
                 .flatMap((c) => [{ name: c, type: a!.parts[c]!.kind === 'text' ? 'TEXT' : 'FRAME', up, own: 'HUG' }, ...down(c, c)]);
               return a ? down(a.root, null) : [];
             };
-            const withSizing = (t: Node, l: Laid): Node => Object.defineProperty(l.type !== 'TEXT' ? t : Object.defineProperty(t, 'layoutSizingVertical', { configurable: true, enumerable: false,
-              get: () => sized[`${l.name}/h`] ?? 'HUG', set: (v: string) => { sized[`${l.name}/h`] = v === 'HUG' && t.visible === false ? 'FIXED' : v; } }), 'layoutSizingHorizontal', { configurable: true, enumerable: false,
-              get: () => sized[l.name] ?? l.own,
-              set: (v: string) => {
-                sized[l.name] = v === 'FILL' && t.visible === false ? 'FIXED' : v;
-                if (l.type === 'TEXT' && v === 'FILL' && t.visible === false) sized[`${l.name}/h`] = 'FIXED';
-                const up = laidOut().find((x) => x.name === l.up);
-                if (v === 'FILL' && up && (sized[up.name] ?? up.own) === 'HUG') sized[up.name] = 'FIXED';
-              } });
+            const withSizing = (t: Node, l: Laid): Node => {
+              const size = `${l.name}/h`, asked = `${l.name}/s`;
+              if (l.type === 'TEXT') Object.defineProperty(t, 'textAutoResize', { configurable: true, enumerable: false,
+                get: () => sized[size] ?? ((sized[l.name] ?? l.own) === 'HUG' ? 'WIDTH_AND_HEIGHT' : 'HEIGHT'),
+                set: (v: string) => {
+                  const fn = t.fontName as FontName | undefined;
+                  if (fn && !loadedFonts.has(fontKey(fn))) throw new Error(`in set_textAutoResize: Cannot write to node with unloaded font "${fn.family} ${fn.style}".`);
+                  sized[size] = v;
+                  if (v === 'HEIGHT' && sized[asked]) sized[l.name] = 'FILL';
+                } });
+              return Object.defineProperty(t, 'layoutSizingHorizontal', { configurable: true, enumerable: false,
+                get: () => sized[l.name] ?? l.own,
+                set: (v: string) => {
+                  const frozen = v === 'FILL' && t.visible === false;
+                  sized[l.name] = frozen ? 'FIXED' : v;
+                  if (l.type === 'TEXT' && frozen) { sized[size] = 'NONE'; sized[asked] = 'yes'; }
+                  const up = laidOut().find((x) => x.name === l.up);
+                  if (v === 'FILL' && up && (sized[up.name] ?? up.own) === 'HUG') sized[up.name] = 'FIXED';
+                } });
+            };
             const layersOf = (): Node[] => {
               const texts = textsOf(), all = laidOut();
               const missing = all.filter((l) => l.type !== 'TEXT' || !texts.some((t) => t.name === l.name));
