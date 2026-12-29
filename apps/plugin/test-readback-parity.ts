@@ -265,6 +265,8 @@ const effectShape = (s: any, nameOf: (alias: any) => string | null) => ({
   name: s.name, description: s.description ?? '',
   effects: (s.effects ?? []).map((e: any) => {
     const { boundVariables, ...plain } = e;
+    // Figma's own value on a drop shadow written without it (#6849, `file-shim.ts`). A `false` was written, so it is compared.
+    if (plain.showShadowBehindNode === true) delete plain.showShadowBehindNode;
     return { ...plain, binds: Object.fromEntries(Object.entries(boundVariables ?? {}).map(([field, a]) => [field, nameOf(a)]).sort()) };
   }),
 });
