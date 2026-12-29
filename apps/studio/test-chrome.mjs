@@ -4636,6 +4636,7 @@ for (const host of ['web', 'figma']) {
           `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, History's run row reads "1 set wasn’t added" as a failure, and the button says "Failed" (Update file ${JSON.stringify(pfU)}, button ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
         // #6873: and the Queue, opened next, says the same of it. Mutation: `failed` left out of `updateStopped` → this arm.
         await updatesOpen(page);
+        await postMsg(page, { type: 'file-sets', present: ['badge'], setUp: true, queued: ['tag'] });
         await hooks.need(page, '[data-p3="update-stopped"]', WAIT);
         const pfSaid = await page.evaluate(() => document.querySelector('[data-p3="update-stopped"]').textContent);
         ok(pfSaid.includes('1 set wasn’t added in the last update: Built 1 of 2 sets') && !pfSaid.includes('stopped at'), `${where}: #6873: the Queue says how many weren't added, never that the update stopped at To add (${JSON.stringify(pfSaid)})`);
