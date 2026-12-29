@@ -445,7 +445,9 @@ Dark, and to the inverse ground where the set has it.
   (`panelPrint`, `src/doc-panel.ts`). One somebody edited is moved whole, renamed "(edited)", into the page's one "Earlier docs" frame
   (`src/earlier-docs.ts`), which Clean up offers to remove, unticked. The print reads what each part's copy shows (`src/shown-words.ts`),
   because Figma doesn't list a part's words in `overrides`. A sheet an earlier build printed without them is replaced only where it
-  shows what the new one does; otherwise it can't be told, and is kept, named "(kept)" (#6881). A panel from before the sheets is treated the same.
+  shows what the new one does; otherwise it can't be told, and is kept, named "(kept)" (#6881). Words typed on an example count too
+  (#6886). Each earlier sheet is read again as it is removed, and a new one somebody worked on while it was drawn (`src/draw-watch.ts`)
+  gets no print of its own, so the next draw keeps it (#6887). A panel from before the sheets is treated the same.
 - **The tag** is still `prism3`/`docPanel`, never `furniture`, because the labels' clear removes what it finds.
 
 A taxonomy page's sets share one pair of sheets, under its lead's set (`lead` in `src/file-taxonomy.ts`: Button, and the Row for

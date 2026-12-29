@@ -21,7 +21,8 @@ import { keepEarlier } from './earlier-docs';
 import { markAnchor } from './set-moved';
 import { fileComponentsPageOf } from './file-setup';
 import { brandNameOf, savedBrand } from './cover-frame';
-import { asideName, mainsOf, showSame } from './shown-words';
+import { TOUCHED, watchDraw, type DrawWatch } from './draw-watch';
+import { asideName, mainsOf, recordExamples, showSame, type Reading } from './shown-words';
 import { fnv, type SgNode } from './style-guide';
 import type { DocsPartsApi, DocsPartsPage } from './docs-parts';
 
@@ -54,8 +55,26 @@ export type UsageDrawOptions = { names?: (id: string) => string; releases?: Pane
 /** Draw the usage of `def`'s family under `def`'s set. Only the family's lead draws one: for any other member this returns at once,
  *  having drawn and removed nothing. */
 export const drawDocPanel = (host: PanelApi, set: PNode, def: ComponentDef, opts: UsageDrawOptions = {}): Promise<PanelOutcome> =>
-  wholeDraw(host, (api, made) => draw(api, set, def, opts, made));
-const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDrawOptions, made: PNode[]): Promise<PanelOutcome> => {
+  wholeDraw(host, async (api, made) => {
+    const w = watchDraw();
+    try { return await draw(api, set, def, opts, made, w); } catch (e) { await leaveTheirs(w, made, set, def, e); throw e; }
+  });
+/** A draw that stops partway takes back what it made (`wholeDraw`), but not a sheet somebody has already worked on (#6887): that stays,
+ *  set aside as an edited one is, and what stopped the draw says so. DRAFT wording. */
+const leaveTheirs = async (w: DrawWatch, made: PNode[], set: PNode, def: ComponentDef, e: unknown): Promise<void> => {
+  const n = w.root;
+  let theirs = false;
+  try { theirs = await w.changed(made, true); } catch { theirs = !!n && !n.removed; }
+  if (!n || !theirs) return;
+  const inIt = (x: PNode | null | undefined): boolean => !!x && (x === n || String(x.id) === String(n.id) || inIt(x.parent as PNode | null));
+  made.splice(0, made.length, ...made.filter((x) => !x.removed && !inIt(x)));
+  try {
+    n.name = asideName(String(n.name ?? `${def.name} usage`), 'edited');
+    writePanelTag(n, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept' });
+    if (e instanceof Error) e.message += `. Somebody had changed the new sheet already, so it is kept as "${n.name}"`;
+  } catch { /* it stands, under the name it had */ }
+};
+const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDrawOptions, made: PNode[], w: DrawWatch): Promise<PanelOutcome> => {
   const out: PanelOutcome = { def: def.id, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [], grounds: [] };
   const fam = panelFamily(def.id);
   if (fam && fam.lead !== def.id) return out;
@@ -71,7 +90,7 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   const unsure = new Set<PNode>();
   for (const p of earlierPanels(api, set, def.id)) { const was = await panelRead(p); (was === 'same' ? unedited : edited).push(p); if (was === 'unsure') unsure.add(p); }
 
-  const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand, specs: specs.length > 0 }, made);
+  const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand, specs: specs.length > 0 }, made, w);
   const frame = d.frame, kids = (): readonly PNode[] => parent.children as readonly PNode[];
   Object.assign(out, { misses: d.misses, grounds: d.grounds });
   // One an earlier build drew, whose words its print never read (#6881): where it shows what the new one does, nothing on it is anybody's.
@@ -100,15 +119,27 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   writePanelTag(frame, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'live', ...family });
   frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINKS, JSON.stringify(links));
   frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_SHOWS, showsKey(set, plan, brand));
-  frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(frame));
+  // Figma is asked for every component first, so nobody can change a sheet between its reading and what follows from it (#6887).
+  const all = new Map([...await mainsOf(...unedited.filter((p) => !p.removed)), ...w.mains]);
+  // The new one, where somebody worked on it while it was drawn, is theirs from here on: the next draw keeps it.
+  if (await w.changed(made)) frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, TOUCHED);
+  else { recordExamples(frame); frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(frame, false, all)); }
   // The first earlier one goes while the new one can still be taken back. From then on nothing here throws.
-  const clear = (p: PNode | undefined): void => { if (p) { removeOwn(p, DOC_PANEL_KEY); out.replaced++; } };
-  clear(unedited.shift());
+  // Each is read again as it goes: it stood there, open to anybody, through the whole draw.
+  const clear = async (p: PNode | undefined): Promise<void> => {
+    if (!p || p.removed) return;
+    let was: Reading = 'edited';
+    try { was = await panelRead(p, all); if (was === 'unsure' && showSame(p as unknown as SgNode, frame as unknown as SgNode, all)) was = 'same'; } catch { /* one that can't be read is kept */ }
+    if (was === 'same') { removeOwn(p, DOC_PANEL_KEY); out.replaced++; return; }
+    edited.push(p);
+    if (was === 'unsure') unsure.add(p);
+  };
+  await clear(unedited.shift());
   out.drawn = true;
   out.sections = plan.sheets.flatMap((s) => s.sections.map((x) => x.id));
   markAnchor(set, 'panel', frame);
   try {
-    unedited.forEach(clear);
+    for (const p of unedited) await clear(p);
     let right = Number(frame.x) + Number(frame.width);
     for (const sp of specs) { sp.x = right + SHEET_CLEAR; sp.y = Number(frame.y); right = Number(sp.x) + Number(sp.width); }
     const stood = earlierBox(parent);
