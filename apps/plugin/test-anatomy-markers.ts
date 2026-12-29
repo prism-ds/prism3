@@ -7,11 +7,12 @@
  *   npx tsx apps/plugin/test-anatomy-markers.ts
  *
  * Mutations, each failing the line named:
- *   take the first place asked for, whatever is in the way (`crossed * 1e6` → 0)   → `clear/dialog`, `clear/text-field`, …; `route/…`
- *   end a leader at a text's box and not at its words (`wordsOf` giving the box)   → `clear/dialog`: 4 points at empty space
- *   never turn a leader                                                            → `clear/counter`, `route/turns`
- *   leave the right gutter's room out                                              → `clear/dialog`: its disc is outside its frame
- *   `USAGE_FORMAT` left at 1                                                       → `#6847 due/…` in `test-usage-place.ts`
+ *   nothing drawn is in a leader's way (`others` empty)                 → `clear/dialog`, `clear/text-field`, …; `route/…`
+ *   end a leader at a text's box and not at its words (`wordsOf`)       → `clear/text-field`: 8 points at empty space
+ *   never turn a leader                                                 → `clear/counter`, `clear/slider`, `route/turns`
+ *   leave the other markers out of what is in the way                   → `clear/card-row`: 6 meets the marker of part 7
+ *   leave the right gutter's room out                                   → `clear/choice-tile-group`: its disc is outside its frame
+ *   `USAGE_FORMAT` left at 1                                            → `#6847 due/…` in `test-usage-place.ts`
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
