@@ -2760,7 +2760,9 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     if (!writes) postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, holding);
     else {
       const hash = !updates.length || recheckFirst(updates, scope, check) ? (await checkScoped(updates, undefined)).check.previewHash : check.previewHash;
-      await updateComponents(updates, hash, choices, undefined, holding);
+      // #6714: a Stop on the last set still skips style guide tables after the first, so the panel is told more follows.
+      const more = (guides?.keys.length ?? 0) > 1;
+      await updateComponents(updates, hash, choices, undefined, more ? { ...holding, post: (m) => holding.post(m.type === 'run-progress' ? { ...m, more: true } : m) } : holding);
     }
     const did = last as Extract<MainToUi, { type: 'component-update-result' }> | null;
     let on = !writes || !!did?.ok || !!did?.completed;
@@ -4158,7 +4160,7 @@ const dispatch = createDispatcher({
   actions: ACTIONS,
   fileName: () => figma.root.name,
   // Streamed to the panel, which forwards them to the desktop bridge for the commands it delivered.
-  onProgress: (id, progress, item) => postToUi({ type: 'agent-progress', id, progress, ...(item ? { item } : {}) }),
+  onProgress: (id, progress, item, last) => postToUi({ type: 'agent-progress', id, progress, ...(item ? { item } : {}), ...(last ? { last } : {}) }),
   onLog: (id, line) => postToUi({ type: 'agent-log', id, line }),
   // The Activity drawer's agent rows (UI redesign S11): when a command starts, and when it has ended.
   // #2087: a build names its set (no def builds Button, as `buildComponents` does), so the Components page records its verdict.

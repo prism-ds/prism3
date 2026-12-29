@@ -220,6 +220,8 @@ section('runner, Read-back, an agent, and the size bound');
   await e.send({ type: 'history-keep', run: run(6, { op: 'layeredits', agent: true, verdict: 'Edited 3 layers' }) });
   ok(stored(file)?.runs?.[0]?.op === 'layeredits' && stored(file)?.runs?.[0]?.verdict === 'Edited 3 layers',
     `#5176 layeredits: a Layer edits run is kept (${JSON.stringify(stored(file)?.runs?.[0]?.op)})`);
+  await e.send({ type: 'history-keep', run: run(7, { op: 'update', verdict: 'Cover page drawn', canvas: 38 }) });
+  ok((stored(file)?.runs?.[0] as { canvas?: number } | undefined)?.canvas === 38, `#6883 canvas: how many pages an update recolored is kept with it (${JSON.stringify(stored(file)?.runs?.[0])})`);
 
   const big = new Map<string, string>();
   const f = await launch(big, { name: 'Ana Lopez' });

@@ -65,6 +65,7 @@ export type HostMessage =
       sets?: number;
       /** #6801: the run only drew usage sheets: how many components'. */ usage?: number;
       /** #6801: the Docs outputs the run was to draw and didn't, in whole or in part. */ missed?: readonly ('usage' | 'cover')[];
+      /** #6883: how many pages' canvas color the run set. */ canvas?: number;
       /** #6419: how each set the applied update reached went; absent when the host did not say. */
       results?: readonly SetResult[] }
   /** #6419: a named version was saved, before the writes it covers. */
@@ -126,7 +127,7 @@ export type HostMessage =
       writes?: true }
   // A style guide's reading arrives as phase `table` (#1778): `done` of `total` tables drawn.
   // #5823: an update's or Apply Theme's (#4656) arrives as its run's name, an update's with the set it is on (`item`).
-  | { kind: 'agent-progress'; id: string; phase: 'build' | 'wire' | 'retry' | 'table' | 'update' | 'apply-theme'; done: number; total: number; item?: string }
+  | { kind: 'agent-progress'; id: string; phase: 'build' | 'wire' | 'retry' | 'table' | 'update' | 'apply-theme'; done: number; total: number; item?: string; last?: true | 'usage' }
   | { kind: 'agent-finished'; id: string }
   // #1957: a write the main thread declined because a run of the same operation was already going. Not a
   // verdict, so it is its own kind: `cmd` is the operation's agent-command name, `agent` whose request it was.
@@ -779,6 +780,7 @@ const docsStateOf = (v: unknown): DocsState | null => {
       ...(r.unknown ? { unknown: ids(r.unknown) } : {}), ...(r.off ? { off: ids(r.off) } : {}), ...(r.waits ? { waits: ids(r.waits) } : {}),
       ...(r.failed ? { failed: rows(r.failed).flatMap((y) => (str(y.reason) ? [{ ...(str(y.id) ? { id: y.id } : {}), reason: y.reason }] : [])) } : {}),
       ...(Array.isArray(r.edited) ? { edited: rows(r.edited).flatMap((y) => (str(y.layer) && str(y.id) ? [{ layer: y.layer, name: str(y.name) ? y.name : '', id: y.id, ...(y.aside === true ? { aside: true as const } : {}) }] : [])) } : {}),
+      ...(r.stays === true ? { stays: true as const } : {}),
     };
   };
   const guides = rowOf(o.guides), usage = rowOf(o.usage), specs = rowOf(o.specs), cover = rowOf(o.cover);
@@ -803,7 +805,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'component-result': (m) => ({ ...verdict('component-result', m, '✓ built', '✗ build failed'), completed: m.completed === true, lines: linesOf(m.lines), causes: causesOf(m.causes), ...(linesOf(m.alsoBuilt) ? { alsoBuilt: linesOf(m.alsoBuilt)! } : {}) }),
   'component-update-result': (m) => ({ ...verdict('component-update-result', m, '✓ checked', '✗ check failed'), lines: linesOf(m.lines),   // #2265
     publish: typeof m.publish === 'string' && m.publish ? m.publish : null, causes: causesOf(m.causes), completed: m.completed === true, ...(m.look === true ? { look: true as const } : {}),
-    ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}), ...(typeof m.usage === 'number' && Number.isInteger(m.usage) && m.usage >= 0 ? { usage: m.usage } : {}), ...(Array.isArray(m.missed) && m.missed.length ? { missed: m.missed.filter((x): x is 'usage' | 'cover' => x === 'usage' || x === 'cover') } : {}), ...(Array.isArray(m.results) ? { results: resultsOf(m.results) } : {}) }),   // #2858, #3326, #3711, #4067
+    ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}), ...(typeof m.usage === 'number' && Number.isInteger(m.usage) && m.usage >= 0 ? { usage: m.usage } : {}), ...(Array.isArray(m.missed) && m.missed.length ? { missed: m.missed.filter((x): x is 'usage' | 'cover' => x === 'usage' || x === 'cover') } : {}), ...(typeof m.canvas === 'number' && Number.isInteger(m.canvas) && m.canvas > 0 ? { canvas: m.canvas } : {}), ...(Array.isArray(m.results) ? { results: resultsOf(m.results) } : {}) }),   // #2858, #3326, #3711, #4067
   'version-saved': (m) => (typeof m.title === 'string' && m.title ? { kind: 'version-saved', title: m.title } : null),   // #6419
   'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}) }),   // #1558
   // #3394: the plugin always sends a headline; one that arrives without falls back to the summary's first words.
@@ -1058,7 +1060,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     // #5823: an update's sets and Apply Theme's stages count as a style guide's tables do.
     const run = raw && (raw.phase === 'update' || raw.phase === 'apply-theme') ? tableReading(raw) : null;
     const p = t ? { phase: 'table' as const, ...t } : run ? { phase: raw!.phase as 'update' | 'apply-theme', ...run } : raw ? progressReading(raw) : null;
-    return p && isId(m.id) ? { kind: 'agent-progress', id: m.id, ...p, ...(run && isId(m.item) ? { item: m.item } : {}) } : null;
+    return p && isId(m.id) ? { kind: 'agent-progress', id: m.id, ...p, ...(run && isId(m.item) ? { item: m.item } : {}), ...(run && (m.last === true || m.last === 'usage') ? { last: m.last } : {}) } : null;
   },
   'agent-log': null,
   'agent-started': (m) => (isId(m.id) && typeof m.cmd === 'string'
