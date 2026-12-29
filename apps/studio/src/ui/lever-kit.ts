@@ -466,8 +466,10 @@ export const redrawKept = (root: HTMLElement, redraw: () => void): void => {
 export const setText = (n: Node, t: string): void => { if (n.textContent !== t) n.textContent = t; };
 
 /** A color field (concept v6's): the native picker, the hex as text, and the OKLCH readout. The picker
- *  writes as it moves; the text writes on Enter or blur, and a value that is not a hex is put back. */
-export const colorField = (id: string, label: string, role: string, onPick: (hex: string) => void): {
+ *  writes as it moves; the text writes on Enter or blur, and a value that is not a hex is put back. A row that names
+ *  its color (an added brand color, #6787) hands its name field as `name`: it sits before the hex, and there is no
+ *  readout. */
+export const colorField = (id: string, label: string, role: string, onPick: (hex: string) => void, name?: HTMLElement): {
   el: HTMLElement; picker: HTMLInputElement; set: (hex: string, meta: string) => void;
 } => {
   const el = h('div', 'p3-colorfield');
@@ -479,9 +481,10 @@ export const colorField = (id: string, label: string, role: string, onPick: (hex
   const text = hook(h('input', 'p3-hex-input'), `${role}-hex`);
   text.type = 'text';
   text.spellcheck = false;
+  if (name) text.size = 7;   // `#rrggbb`: the name keeps the rest of the row
   text.setAttribute('aria-label', `${label} hex`);
   const meta = h('span', 'p3-colorfield-meta');
-  el.append(picker, text, meta);
+  el.append(...(name ? [picker, name, text] : [picker, text, meta]));
   let cur = '';
   const pick = perFrame(picker, onPick);
   picker.addEventListener('input', () => { text.value = picker.value; pick(picker.value); });
