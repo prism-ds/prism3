@@ -1806,7 +1806,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
   let copies = 0;
   // Tag's panel, drawn while List item had a text of its own. `alone`: the first run updates List item by itself, and Tag's set
   // comes due after it. EXPECTED is typed: one panel where it was, no "(edited)", every line of the plan on it.
-  const run = async (label: string, o: { edit?: (old: N) => void; later?: (old: N) => void; alone?: boolean; twice?: boolean; then?: (old: N, p: N) => void; last?: (old: N, p: N) => void } = {}) => {
+  const run = async (label: string, o: { edit?: (old: N) => void; later?: (old: N) => void; alone?: boolean; twice?: boolean; then?: (old: N, p: N) => void; last?: (old: N, p: N) => void; saving?: (old: N) => void } = {}) => {
     titledItems = false;
     const waits: string[] = [];
     const p = page(`↳ item title ${label}`), q = page(`↳ item title ${label} list`);
@@ -1821,7 +1821,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
     for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24, createInstance: () => mk('INSTANCE', name) }));
     for (const m of set.children) members.set(String(m.id), m);
     const panels = host([p, q]);
-    const uh = fixHostMethods({ ...api, root: fixHostMethods({ ...(api.root as object), children: (panels.root as unknown as { children: unknown[] }).children, findAllWithCriteria: (c: never) => labelHost(panels).root.findAllWithCriteria(c) }) }) as unknown as UpdateHost & PanelApi & FurnitureApi;
+    const uh = fixHostMethods({ ...api, saveVersionHistoryAsync: async (t: string) => { const v = await (api as { saveVersionHistoryAsync(t: string): Promise<unknown> }).saveVersionHistoryAsync(t); o.saving?.(old); return v; }, root: fixHostMethods({ ...(api.root as object), children: (panels.root as unknown as { children: unknown[] }).children, findAllWithCriteria: (c: never) => labelHost(panels).root.findAllWithCriteria(c) }) }) as unknown as UpdateHost & PanelApi & FurnitureApi;
     const d = componentDefs.find((x) => x.id === 'tag')!;
     await drawOlderPanel(uh, set, d, { names });
     const old = panelsOn(p)[0], at = { x: Number(old.x), y: Number(old.y) }, key = firstLineKey(uh);
@@ -1832,7 +1832,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
     o.edit?.(old);
     const tag: UpdateTarget = { def: 'tag', plans: plansOf('tag'), doc: { def: d, names } }, item: UpdateTarget = { def: 'list-item', plans: plansOf('list-item') };
     const template = labelHost(panels).root.findAllWithCriteria({ types: ['COMPONENT_SET'] } as never) as unknown as N[];
-    let rows = 0, gone = 0, held = '';
+    let rows = 0, gone = 0, held = '', completed = false;
     const titled = (): number => items.children.filter((m) => walk(m).some((c) => c.type === 'INSTANCE' && c.name === 'title')).length;
     const apply = async (targets: UpdateTarget[]) => {
       const pre = await previewUpdate(uh, targets);
@@ -1843,6 +1843,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
       if (!res.outcomes.length || res.refusedAll) throw new Error(`premise: the update ran (${JSON.stringify(res.refusedAll ?? null)})`);
       settle();
       held = res.outcomes.find((x) => x.def === 'list-item')?.refused ?? '';
+      completed = applyVerdict(res).completed;
       waits.push(held);
       return pre.sets.find((x) => x.set === 'tag')?.furniture?.panels;
     };
@@ -1854,7 +1855,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
     const mid = titled();
     if (o.last) { o.last(old, p); await apply([item, tag]); }
     const all = panelsOn(p), now = all.filter((n) => tagOf(n).state === 'live');
-    return { first, held, waits, mid, page: p, all, old, at, due, rows, gone, titled: titled(), want: want.length, key: [key, firstLineKey(uh)], now, left: lost(now[0]), kept: all.filter((n) => tagOf(n).state === 'kept'), again: (await previewUpdate(uh, [tag])).sets[0].furniture?.panels ?? 0 };
+    return { first, held, completed, waits, mid, page: p, all, old, at, due, rows, gone, titled: titled(), want: want.length, key: [key, firstLineKey(uh)], now, left: lost(now[0]), kept: all.filter((n) => tagOf(n).state === 'kept'), again: (await previewUpdate(uh, [tag])).sets[0].furniture?.panels ?? 0 };
   };
   const what = (x: Awaited<ReturnType<typeof run>>): string => `due ${x.due}, ${x.titled} variants titled, ${x.rows} rows rebuilt, ${x.gone} of ${x.want} lines lost, ${x.left} missing after, ${x.again} due after; panels ${x.all.map((n) => n.name).join(' | ')}`;
   const inPlace = (x: Awaited<ReturnType<typeof run>>): boolean => x.all.length === 1 && x.now.length === 1 && x.now[0] !== x.old && x.old.removed === true && !String(x.now[0].name).endsWith('(edited)');
@@ -1879,6 +1880,9 @@ section('item title/… — List item rebuilt around a nested Title drops every 
     ok(c.first.titled === 0 && c.held.startsWith('It waits, because it would lose lines on a sheet edited by hand: "') && c.held.includes(`"${c.old.name}"`) && c.kept.length === 1 && c.kept[0] === c.old && c.first.left === off && stays(c.old) && c.now.length === 1 && c.left === 0,
       `item title/edited before, ${label}: two runs leave List item as it was and name the copy kept aside, the edit and every other line still on it, beside a fresh one`, `${what(c)}; ${c.first.left} lines gone from the copy; ${c.held || 'not held'}`);
   }
+  // #6824: edited once the check had read it, as the version saves: List item waits, and the run it is in goes on. Mutation: `waits` left off that refusal.
+  const s = await run('edited while the version saves', { saving: (old) => { inRow(old).characters = 'Our own rule'; } });
+  ok(s.first.titled === 0 && s.held.startsWith('It waits, because it would lose lines on a sheet edited by hand: "') && s.completed, `item title/edited while the version saves: List item waits, and the run goes on`, `${what(s)}; ${s.held || 'not held'}; completed ${s.completed}`);
   const d = await run('edited, then deleted', { edit: (old) => { inRow(old).characters = 'Our own rule'; }, then: (old) => old.remove!() });
   ok(d.first.titled === 0 && d.titled === 12 && d.held === '' && d.all.length === 1 && d.now.length === 1 && d.left === 0 && d.again === 0,
     `item title/edited, then deleted: once the copy is gone, one Update gives List item its Title and draws the panel again with every line`, `${what(d)}; ${d.held || 'not held'}`);

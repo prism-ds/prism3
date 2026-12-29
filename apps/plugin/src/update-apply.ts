@@ -59,7 +59,8 @@ import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGo
 import { drivenIn, freedIn, stillSays, type Driven, type Removed } from './freed-words';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, setPageCanvas, stripNestPrefix } from './file-setup';
-import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
+import { FORMER_PAGES, TAXONOMY } from './file-taxonomy';
+import { emptiedLine, pageMovesDue, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
 import { unplacedMiss } from './style-guide';
 import { blockHeadersLines, placeBlockHeaders, type BlockHeaderApi, type BlockHeaderDue } from './page-header';
 import { settleRtlAfterUpdate, stoodOver, type Stood } from './rtl-block';
@@ -70,7 +71,8 @@ import { editsHeld, waitsOnEdits } from './item-edits';
 import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView } from './update-plan';
+import { WHY, type Reason } from './update-reasons';
+import { drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView } from './update-plan';
 import { moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -105,16 +107,32 @@ const fnv = (s: string): string => {
 };
 
 /** The one hash a confirm echoes: every set's own hash, and what was missing or refused. */
-export const previewHashOf = (r: UpdatePreview): string =>
+export const previewHashOf = (r: UpdatePreview): string => setsHashOf(r) + fileHashOf(r);
+/** What of it is about the sets. */
+const setsHashOf = (r: UpdatePreview): string =>
   // A set's move (#2542), the page list (#2568) and the set's blockers are in the hash, so a set or a page someone moves,
   // or a font or variable that comes or goes (#2601), between the check and the confirm refuses the apply.
-  fnv(JSON.stringify([r.sets.map((s) => [s.set, s.previewHash, ...(s.setMove ? [s.setMove] : []), ...(s.blockers.length ? [s.blockers] : []), ...(s.furniture ? [s.furniture] : [])]), r.missing, r.refused, ...(r.pages ? [r.pages] : []),
+  fnv(JSON.stringify([r.sets.map((s) => [s.set, s.previewHash, ...(s.setMove ? [s.setMove] : []), ...(s.blockers.length ? [s.blockers] : []), ...(s.furniture ? [s.furniture] : []), ...(s.heldBy || s.frees || s.loose ? [[s.heldBy, s.frees, s.loose]] : [])]), r.missing, r.refused,
+    // #6414: the sets that move along with a panel, only when there are any.
+    ...(r.rides ? [{ rides: r.rides }] : []),
+    // #2989: the sets to move to their pages, the same way.
+    ...(r.pageMoves ? [{ pageMoves: r.pageMoves }] : [])]));
+/** #6824: the page plan with a place for the sets in `moves` alone, so `relocateSets` makes no other move, one that came due since the
+ *  check (`due`) included. Sets that go to one component's page (`home`) all stay where one of them must. */
+const onlyMoving = (moves: readonly PageMove[], due: readonly PageMove[]): typeof TAXONOMY => {
+  const homeOf = (def: string): string => moveOwner(def), listed = (m: PageMove): boolean => moves.some((x) => x.set === m.set && x.from === m.from);
+  const goes = new Set(moves.map((m) => homeOf(m.set)));
+  for (const m of due) if (!listed(m)) goes.delete(homeOf(m.set));
+  const stays = new Set(FORMER_PAGES.flatMap((f) => f.defs.map(homeOf)).filter((d) => !goes.has(d)));
+  return { ...TAXONOMY, sections: TAXONOMY.sections.map((s) => ({ ...s, leaves: s.leaves.map((l) => ({ ...l, defs: l.defs.filter((d) => !stays.has(d)) })) })) };
+};
+/** And what is about the file: a change here refuses the whole update (#6824). */
+const fileHashOf = (r: UpdatePreview): string =>
+  fnv(JSON.stringify([...(r.pages ? [r.pages] : []),
+    // The sets on a former page that this update doesn't cover. One it does is held to its own hash, which names its page.
+    ...(r.movesBeside ? [{ movesBeside: r.movesBeside }] : []),
     // #6692: the pages whose canvas is still white, only when there are any.
     ...(r.canvas ? [{ canvas: r.canvas }] : []),
-    // #6414: the sets that move along with a panel, the same way.
-    ...(r.rides ? [{ rides: r.rides }] : []),
-    // #2989: the sets to move to their pages, only when there are any, so a file with none hashes as it did before.
-    ...(r.pageMoves ? [{ pageMoves: r.pageMoves }] : []),
     // #3171: the style-guide tables to move, the same way.
     ...(r.tableMoves ? [{ tableMoves: r.tableMoves }] : []),
     // #3172: the block headers, the same way.
@@ -155,6 +173,10 @@ export type UpdateChoices = {
   dropSizes?: readonly string[];
   /** #5415 — the panel's Cover row is held, so this run leaves the cover as it is. The panel's alone, as `retire` is. */
   holdCover?: boolean;
+  /** #6824: each set as the person's check read it, and the ones it couldn't update, which aren't in the run. The panel's alone
+   *  (`update-sets`). */
+  seen?: Readonly<Record<string, readonly [hash: string, drawn: string]>>;
+  blocked?: readonly string[];
 };
 const choiceFor = (c: UpdateChoices | undefined, set: string): HandEditChoice => c?.sets?.[set]?.handEdits ?? c?.handEdits ?? 'keep';
 const noRecordFor = (c: UpdateChoices | undefined, set: string): NoRecordChoice => c?.sets?.[set]?.noBaseline ?? c?.noBaseline ?? 'update';
@@ -207,6 +229,8 @@ export type SetOutcome = {
   set: string;
   /** Why the set was not touched, when it was not. */
   refused?: string;
+  /** #6824 — refused before anything in it was written, for a reason its line gives: the rest of the run goes on past it. */
+  waits?: true;
   updated: string[];
   added: number;
   /** #5895 — the properties this run removed, and the ones it kept because nothing shows Prism3 made them. Absent when none. */
@@ -1033,9 +1057,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const shown = [...preview.loose ?? []];
   for (const x of [...frees.filter((f) => !preview.frees?.includes(f)), ...loose.filter((l) => { const i = shown.indexOf(l); if (i >= 0) shown.splice(i, 1); return i < 0; })]) by.push({ set: x, why: 'since' });
   // A copy of a variant under its own name is all it takes for Figma to stop reading the set's properties. Before any write.
-  try { void live.componentPropertyDefinitions; } catch { out.refused = UNREADABLE_MEANWHILE; return out; }
+  try { void live.componentPropertyDefinitions; } catch { out.refused = UNREADABLE_MEANWHILE; out.waits = true; return out; }
   const why = [waitsFor(merging.flatMap((x) => (x.own || faceOf(x.gone, NONE) !== x.was ? [{ ...x.mg, own: true as const }] : []))), waitsWith(by)].filter(Boolean).join('. ');
-  if (why) { out.refused = why; return out; }
+  if (why) { out.refused = why; out.waits = true; return out; }
   if (frees.length) out.frees = frees;
   if (loose.length) out.loose = loose;
   if (frees.length + loose.length) opts.began?.(out);   // a throw from here on still says what the merges changed
@@ -1721,9 +1745,23 @@ export const applyUpdate = async (
   const stood = new Map<string, Stood | null>();
   const opts = { ...options, reread, stood };
   const views = new Map<SetPreview, HostSetView>();
-  const preview = await previewUpdate(host, targets, opts.breathe, opts.ledger, undefined, undefined, undefined, (p, view) => views.set(p, { ...view, definitions: view.definitions && JSON.parse(JSON.stringify(view.definitions)) }));
+  // #6824: a set that isn't as its check read it waits by itself, and the check is made again without it, so what counted on it waits too.
+  const seen = opts.choices?.seen, changed = new Map<string, Reason>(), differs = new Set<string>();
+  let preview: UpdatePreview;
+  for (;;) {
+    preview = await previewUpdate(host, targets, opts.breathe, opts.ledger, undefined, undefined, undefined, (p, view) => views.set(p, { ...view, definitions: view.definitions && JSON.parse(JSON.stringify(view.definitions)) }), changed);
+    const sets = preview.sets, was = changed.size;
+    if (seen) for (const t of targets) {
+      const p = sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)), then = seen[t.def];
+      if (p && (then?.[0] !== p.previewHash || then[1] !== drawnOf(p))) differs.add(t.def);
+      if (!p || p.updatesOff || changed.has(t.def)) continue;
+      // One that can't be updated has nothing due around it, so only its own content is compared: its line gives the real reason.
+      if (!then || then[0] !== p.previewHash || (!p.blockers.length && then[1] !== drawnOf(p))) changed.set(t.def, WHY.changed());
+    }
+    if (changed.size === was) break;
+  }
   const res: ApplyResult = { outcomes: [], missing: preview.missing, refused: preview.refused };
-  if (previewHashOf(preview) !== previewHash) {
+  if (seen ? !previewHash.endsWith(fileHashOf(preview)) : previewHashOf(preview) !== previewHash) {
     res.refusedAll = staleRefusal(previewHash, options.issued);
     return res;
   }
@@ -1737,7 +1775,7 @@ export const applyUpdate = async (
   const ready: { t: UpdateTarget; p: SetPreview; live: LiveSet; stampOnly?: boolean; carryOnly?: boolean; descOnly?: boolean }[] = [];
   const furnishing: (SetPreview & { def: string })[] = [];
   // #5896: every set of the run with the choice made for it, so a set waits for one it is used in only where that one is left.
-  const goers: Goer[] = [], refusedDefs = new Set(preview.refused.map((x) => x.def));
+  const goers: Goer[] = [], refusedDefs = new Set([...preview.refused.map((x) => x.def), ...(opts.choices?.blocked ?? [])]);
   for (const t of ordered) {
     const p = t.single ? undefined : preview.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)), set = p && await liveFor(host, t, p.set, opts.ledger);
     if (p && set) goers.push({ p, set, overwrite: choiceFor(opts.choices, p.set) === 'overwrite' });
@@ -1755,7 +1793,7 @@ export const applyUpdate = async (
     const own = choiceFor(opts.choices, p.set) === 'overwrite' ? '' : waitsFor(p.merges);
     const goer = p.merges && goers.find((g) => g.p === p);
     const why = preflight(p) ?? ([own, goer ? waitsWith((await heldNow(goer)).by) : ''].filter(Boolean).join('. ') || null);
-    if (why) { res.outcomes.push({ def: t.def, set: p.set, refused: why, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] }); continue; }
+    if (why) { res.outcomes.push({ def: t.def, set: p.set, refused: why, waits: true, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] }); continue; }
     // Nothing for the build's pass to do. `noBaseline` counts (#2364): a set whose members all lack a record reads no
     // `update`, and was called already up to date. A member from an earlier plugin (`revisionUnknown`) does not (#2379):
     // it takes only the current stamp, so a set of nothing else is stamped and never built over.
@@ -1833,7 +1871,23 @@ export const applyUpdate = async (
   // THE PAGE CANVAS (#6692) is work of its own the same way.
   const painting = !!preview.canvas?.length && !!host.root.children;
   // THE SETS ON A FORMER PAGE (#2989) are work of their own too, on a host that can make and move pages.
-  const relocate = !!preview.pageMoves?.length && !!host.root.children && typeof (host as unknown as { createPage?: unknown }).createPage === 'function'
+  // #6824: A PAGE MOVE IS MADE ONLY IF THE CHECK LISTED IT, AND ITS OWNER IS STILL WHAT THE CHECK READ. Any other set stays, whatever the
+  // reason: refused, waiting, its updates turned off, or not as it was read. `stays` is the one list of those, and `stillAsRead` adds to it
+  // right before the move. A set outside the run is held by the file's half of the hash.
+  const stays = new Set([...refusedDefs, ...differs, ...res.outcomes.filter((o) => o.refused).map((o) => o.def)]);
+  const movable = (): PageMove[] => (preview.pageMoves ?? []).filter((m) => !stays.has(moveOwner(m.set, opts.ledger)));
+  const stillAsRead = async (): Promise<void> => {
+    const owners = targets.filter((t) => movable().some((m) => moveOwner(m.set, opts.ledger) === t.def));
+    if (!owners.length) return;
+    await reread([], true);
+    const now = await previewUpdate(host, owners, opts.breathe, opts.ledger);   // a set's hash says whether its updates are off, too
+    for (const t of owners) {
+      const [was, is] = [preview, now].map((r) => r.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)));
+      if (!was || !is || is.previewHash !== was.previewHash || is.place !== was.place) stays.add(t.def);
+    }
+  };
+  const relocating = movable();
+  const relocate = !!relocating.length && !!host.root.children && typeof (host as unknown as { createPage?: unknown }).createPage === 'function'
     && typeof (host as unknown as { loadAllPagesAsync?: unknown }).loadAllPagesAsync === 'function';
   // THE STYLE-GUIDE TABLES ON A FORMER PAGE (#3171) too, on a host that can load its pages.
   const retable = !!preview.tableMoves?.length && !!host.root.children && typeof (host as unknown as { loadAllPagesAsync?: unknown }).loadAllPagesAsync === 'function';
@@ -1868,7 +1922,7 @@ export const applyUpdate = async (
   if (opts.stop?.()) { halt(0); return res; }
   // A NAMED VERSION, ONCE, BEFORE THE FIRST WRITE (Q7), for all of it: the sets updated or moved, then the page order.
   // Refused or unavailable, nothing is written.
-  const setIds = [...new Set([...ready.map((x) => x.p.set), ...moving.map((p) => p.set), ...furnishing.map((p) => p.set), ...(relocate ? preview.pageMoves!.map((m) => m.set) : [])])];
+  const setIds = [...new Set([...ready.map((x) => x.p.set), ...moving.map((p) => p.set), ...furnishing.map((p) => p.set), ...(relocate ? relocating.map((m) => m.set) : [])])];
   try {
     // #6801: only usage sheets to draw: the version says that, not that sets were updated.
     const usage = !ready.length && !moving.length && !reorder && !painting && !relocate && !retable && !headering && !retiring && !!furnishing.length
@@ -1901,7 +1955,10 @@ export const applyUpdate = async (
   // THE SETS ON A FORMER PAGE MOVE NEXT (#2989), before any set is written, so each set below is updated, furnished and
   // re-spaced on the page it now belongs on. Moved, never rebuilt: every id, instance and hand edit comes with it.
   if (relocate) {
-    const r = await relocateSets(host as unknown as Parameters<typeof relocateSets>[0]);
+    const pages = host as unknown as Parameters<typeof relocateSets>[0];
+    await pages.loadAllPagesAsync();
+    await stillAsRead();
+    const r = await relocateSets(pages, onlyMoving(movable(), pageMovesDue(pages.root.children)));
     if (r.moved.length) res.relocated = r.moved;
     if (r.emptied.length) res.emptied = r.emptied;
     // #3177: sets moved between pages, and pages made: the whole file is read again, a page per turn.
@@ -1954,7 +2011,7 @@ export const applyUpdate = async (
     if (!held.length) { if (p.set === 'list-item') await recordBarePrints(panels, opts.breathe); }
     else {
       ready.splice(ready.indexOf(at), 1);
-      res.outcomes.push({ def: t.def, set: p.set, refused: held.join('; '), updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] });
+      res.outcomes.push({ def: t.def, set: p.set, refused: held.join('; '), waits: true, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] });
     }
   }
   // #5892: a carry loads the fonts of what it writes, each face once a run. The line for an instance Figma refused ends
@@ -2512,7 +2569,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const refusedFrames = [...(r.cover?.refused ? [[COVER_NAME, coverLine(r.cover)]] : []), ...(r.about?.refused ? [[ABOUT_NAME, aboutLine(r.about)]] : [])];
   for (const [, line] of refusedFrames) causes.push(cause('warn', null, CAUSE_WHAT.updated, [line]));
   // #4067 (DRAFT wording for the owner): the sets to check, by name, so the headline's count names what it counts.
-  const completedRun = !stopped && !r.halted && !refused;
+  // #6824: a set that waits is left on purpose, so it doesn't end the run, as one not written for no reason known here does.
+  const waiting = r.outcomes.filter((o) => o.refused && o.waits).length + r.refused.length;
+  const completedRun = !stopped && !r.halted && refused === waiting;
   if (completedRun && failed.length) lines.push(`To check: ${failed.map((o) => o.set).join(', ')}. The lines above say what differs on each.`);
   if (r.version) lines.push(`Saved a version first: "${r.version}".`);
   else if (r.aboutOnly && (r.about?.drawn || coverDid(r.cover))) lines.push(coverPageOnlyLine({ about: !!r.about?.drawn, cover: coverDid(r.cover) }, true));
@@ -2525,7 +2584,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const headline = stopped ? `✗ update stopped at ${stopped.set}`
     : r.halted ? haltedHeadline(r.halted)
     // A set not updated stops the run, so it heads the verdict over any set to check beside it.
-    : refused ? `✗ ${n(refused, 'set')} not updated`
+    : refused ? `${refused === waiting ? '⚠' : '✗'} ${n(refused, 'set')} not updated`
       : failed.length ? `⚠ Updated ${n(written, 'set')} · ${failed.length} to check`
         // #4954 (owner decision Q2 A, 2026-12-05): a set with furniture still to draw is never "up to date", and never a
         // bare ✓ over sets written beside it: appended to the sets written as "· N to check" is, alone otherwise.

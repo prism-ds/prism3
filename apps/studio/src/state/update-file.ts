@@ -265,19 +265,21 @@ export const retireKey = (r: { readonly offer: readonly { readonly id: string }[
 export const sizesOfferFor = <O extends { readonly def: string }>(r: { readonly offer: readonly O[] } | null | undefined, defs: readonly string[]): O[] => (r?.offer ?? []).filter((x) => defs.includes(x.def));
 export const sizesKey = (offer: readonly { readonly def: string; readonly sizes: readonly string[]; readonly variants: number }[]): string | null => (offer.length ? offer.map((x) => `${x.def}=${x.sizes.join()}=${x.variants}`).join(' ') : null);
 
-/** #3421: the run's check again, before its update applies: each set must read as the person reviewed it, apart from a
- *  set reviewed as blocked only by Theme's variables and styles, which Theme has written since, so it reads otherwise
- *  now. That set's check is the one the apply echoes. #6758: one the check can't read now (`refused`) hasn't changed that
- *  anybody can say: the apply leaves it as it is and names it with its reason, and the rest go on. */
-export const recheckHolds = (defs: readonly string[], reviewed: readonly CheckedSetView[], now: readonly CheckedSetView[], refused: readonly string[] = []): boolean =>
-  defs.every((id) => {
-    if (refused.includes(id)) return true;
-    const was = reviewed.find((c) => c.def === id);
-    const is = now.find((c) => c.def === id);
-    return !!was && !!is && (was.hash === is.hash || !!was.themeBlocked);
-  });
-/** #6631: the run's choices less any made over other hand edits than its check again reads. Only a set Theme unblocked can
- *  read otherwise there (`recheckHolds`), so only its edits made since are looked for. A dropped choice is Keep's: the edits
+/** #6824: each set the update writes as the person's check read it, for the plugin to hold it to: one that isn't so any more
+ *  waits by itself, and the rest go on. `now` is the last check, which for fewer sets than were reviewed is one of its own.
+ *  #3421: a set reviewed as blocked only by Theme's variables and styles reads otherwise once Theme wrote them, so it is held to
+ *  `now`. One either check couldn't read has no entry, and waits. */
+export const seenOf = (defs: readonly string[], reviewed: readonly CheckedSetView[], now: readonly CheckedSetView[]): Record<string, readonly [hash: string, drawn: string]> =>
+  Object.fromEntries(defs.flatMap((id) => {
+    const was = reviewed.find((c) => c.def === id), is = now.find((c) => c.def === id);
+    return was && is ? [[id, [was.themeBlocked ? is.hash : was.hash, is.drawn ?? ''] as const] as const] : [];
+  }));
+/** #6824: the sets under Can't update that the update leaves out, the ones the check couldn't read included, so a set that waits for one
+ *  says so rather than to update both together. */
+export const blockedOut = (defs: readonly string[], reviewed: readonly CheckedSetView[], refused: readonly string[]): string[] =>
+  [...reviewed.filter((c) => c.blocked).map((c) => c.def), ...refused].filter((d) => !defs.includes(d));
+/** #6631: the run's choices less any made over other hand edits than its check again reads. A set Theme unblocked is
+ *  held to that check (`seenOf`), so only its edits made since are looked for. A dropped choice is Keep's: the edits
  *  stay, and the set's row says so once the run ends. */
 export const choicesHeld = (sets: Readonly<Record<string, HandEditChoice>> | undefined, reviewed: readonly CheckedSetView[], now: readonly CheckedSetView[]): { readonly sets: Record<string, HandEditChoice>; readonly dropped: ReadonlyMap<string, DroppedChoice> } => {
   const kept: Record<string, HandEditChoice> = {}, dropped = new Map<string, DroppedChoice>();
@@ -885,7 +887,7 @@ const listCount = (list: string): number => { const parts = list.split(', '); co
 const s_ = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 /** #3713: the blocker lines Theme's run clears (the variables and the text and effect styles it writes), matched by the
  *  same words `blockedWhy` reads them by. With Theme ticked they no longer block, so the row skips them. */
-const THEME_CLEARS = /^(?:\d+ variables? Prism3 binds (?:is|are) not in this file|(?:text|effect) styles? not in this file: )/;
+const THEME_CLEARS = /^(?:Waits for Theme: |\d+ variables? Prism3 binds (?:is|are) not in this file|(?:text|effect) styles? not in this file: )/;
 /** #3713: one of the check's blocker lines (`update-plan.ts`, `fileBlockers` and `setRefusal`) in plain words, as the
  *  clause after "Can’t update yet —", with the step that clears it where Studio or Figma offers one. The words are the
  *  owner's (#3721, D3721.1–.6, 2026-11-12), except the unknown-shape line, which is DRAFT, and #5008's verb: since the
@@ -914,7 +916,7 @@ export const blockedWhy = (line: string, nameOf: (id: string) => string = (id) =
     return { why: `its properties change, and ${s_(Number(m[1]), 'variant', 'variants')} not built by Prism3 would be left behind.`, next: 'Remove the extra variants in Figma, or send it with Report a problem.' };
   if ((m = line.match(/^renaming (.+) would give it the name of another member \((.+)\)$/)))
     return { why: `renaming ${m[1]} would clash with ${m[2]}.`, next: 'Rename or remove one of them in Figma.' };
-  if ((m = line.match(/^(\d+) variants share the coordinate (\S+)/)))
+  if ((m = line.match(/^(\d+) variants share the coordinate (.+?) \(/)))
     return { why: `${m[1]} variants share one name, ${m[2]}.`, next: 'Rename or remove the extra one in Figma.' };
   if (/^the variants disagree on the axis list/.test(line))
     return { why: 'its variants don’t all have the same properties.', next: 'Fix the variant names in Figma.' };
@@ -922,6 +924,29 @@ export const blockedWhy = (line: string, nameOf: (id: string) => string = (id) =
   // `update-plan.ts`), with what clears it after, so they are said as they come.
   if ((m = line.replace("Prism3 couldn't", 'Prism3 couldn’t').match(/^It (waits(?:,| for )[\s\S]+?)(?:\. ((?:Reset|Copy) [\s\S]+))?$/)))
     return { why: `it ${m[1]}.`, next: m[2] ? `${m[2]}.` : null };
+  // #6824, DRAFT: the rest of the plugin's list (`update-reasons.ts`), each read by `test-update-reasons.ts`.
+  if ((m = line.match(/^the set has a variant property named "(.+)" that Prism3 didn't make/)))
+    return { why: `it has a variant property named "${m[1]}" that Prism3 didn’t make, and an update would remove it.`, next: 'Remove that property in Figma, or turn this set’s updates off to keep it.' };
+  if ((m = line.match(/^the set has a variant property named "(.+)", and Prism3's own "(.+)" is missing/)))
+    return { why: `it has a variant property named "${m[1]}", and Prism3’s own "${m[2]}" is missing.`, next: 'If it was renamed, rename it back in Figma. Or turn this set’s updates off to keep it.' };
+  if ((m = line.match(/^the set has a property named "(.+)" that Prism3 didn't make/)))
+    return { why: `it has a property named "${m[1]}" that Prism3 didn’t make, and Prism3 uses that name.`, next: 'Rename yours in Figma.' };
+  if ((m = line.match(/^Prism3 needs a property named "(.+)", and the set has one of another type/)))
+    return { why: `it needs a property named "${m[1]}", and it has one of another type.`, next: 'Rename or delete that one in Figma.' };
+  if (/^the set's property definitions could not be read/.test(line))
+    return { why: 'Figma can’t read its properties.', next: 'Fix the variant names in Figma.' };
+  if ((m = line.match(/^The set named (.+) isn't one Prism3 built/)))
+    return { why: `Prism3 didn’t build the set named ${m[1]}.`, next: 'Rename that set to have Prism3 build its own.' };
+  if (/^It changed in the file since the check/.test(line))
+    return { why: 'it changed in the file since the check.', next: 'Open Update file again to see what changes now.' };
+  if (/^Waits for Theme: /.test(line))
+    return { why: 'this file has no Arabic type yet.', next: 'Add Theme to this update to write it.' };
+  if ((m = line.match(/^It nests (.+), which this file holds as an earlier component\./)))
+    return { why: `it nests ${setNames(m[1], nameOf)}, which this file holds as an earlier component.`, next: `Update ${setNames(m[1], nameOf)} in the same run.` };
+  if ((m = line.match(/^(.+) is part of this component now, and its updates are off/)))
+    return { why: `${nameOf(m[1])} is part of it now, and its updates are off.`, next: `Turn ${nameOf(m[1])}’s updates on first.` };
+  if (/^(?:Prism3 names a variant that is not|Prism3's properties for this set contradict|Prism3 couldn't follow its own|the engine could not plan it)/.test(line))
+    return { why: 'Prism3 couldn’t plan its update. The fault is Prism3’s, not your file’s.', next: 'Report it with Report a problem.' };
   // DRAFT (D3721.1 b: the decision is the owner's, these words are not yet): Report a problem is the control's own name.
   return { why: 'the check gave a reason Studio doesn’t recognize.', next: 'Report it with Report a problem.' };
 };

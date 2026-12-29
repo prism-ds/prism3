@@ -220,7 +220,8 @@ export type SizesOfferView = { readonly offer: readonly { readonly def: string; 
 export type IconOfferView = { readonly offer: readonly { readonly id: string; readonly name: string }[]; readonly kept: readonly { readonly name: string; readonly why: string }[] };
 /** A set as the scoped check reads it (#2909, `CheckedSet` in `apps/plugin/src/messages.ts`). */
 export type CheckedSetView = {
-  readonly def: string; readonly hash: string; readonly members: number; readonly update: number; readonly add: number; readonly drop: number;
+  /** #6824: `drawn` is its place in the file and what is due around it. */
+  readonly def: string; readonly hash: string; readonly drawn?: string; readonly members: number; readonly update: number; readonly add: number; readonly drop: number;
   readonly handEdited: number; readonly noBaseline: number; readonly blocked: boolean; readonly upToDate: boolean;
   /** #6631 — which hand edits those are, as one print: a choice made over them holds only while it reads the same. */
   readonly edits: string;
@@ -399,7 +400,9 @@ export interface HostCommit {
   /** #2909: update `defs` in place under the check's hash (`update-sets`). Figma only; inert on the web. */
   postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>,
     /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean,
-    /** #5556: the sets ticked to remove their turned-off sizes, by def. */ dropSizes?: readonly string[]): void;
+    /** #5556: the sets ticked to remove their turned-off sizes, by def. */ dropSizes?: readonly string[],
+    /** #6824: each set as the person's check read it, by def (`seenOf`), so one changed since waits by itself. */ seen?: Readonly<Record<string, readonly [string, string]>>,
+    /** #6824: the sets that check couldn't update, by def. */ blocked?: readonly string[]): void;
   /** Register a callback for host→UI notifications: the result of an `apply-theme` write, the #109
    *  read-back seed summary, the #131 knob-rehydration (the persisted `BrandInput`, typed `unknown`
    *  here to keep this DOM layer free of the engine type import) or its #480 loud refusal when the
@@ -679,7 +682,7 @@ const checkedSet = (x: unknown): CheckedSetView[] => {
   const n = (['members', 'update', 'add', 'drop', 'handEdited', 'noBaseline'] as const).map((k) => count(c[k]));
   if (n.some((v) => v === null)) return [];
   const [members, update, add, drop, handEdited, noBaseline] = n as number[];
-  return [{ def: c.def, hash: c.hash, members, update, add, drop, handEdited, edits: str(c.edits) ? c.edits : `${handEdited}`, noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
+  return [{ def: c.def, hash: c.hash, ...(str(c.drawn) ? { drawn: c.drawn } : {}), members, update, add, drop, handEdited, edits: str(c.edits) ? c.edits : `${handEdited}`, noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
     ...(c.blocked && Array.isArray(c.reasons) && c.reasons.some(str) ? { reasons: (c.reasons as unknown[]).filter(str) } : {}), ...(str(c.breaks) ? { breaks: c.breaks } : {}), ...(str(c.rebuilds) ? { rebuilds: c.rebuilds } : {}),
     ...changesOf(c.changes) }];
 };
@@ -1185,8 +1188,8 @@ const figmaCommit = (): HostCommit => ({
   requestUpdateCheck(defs, input, seq) {
     post({ type: 'update-check-request', defs: [...defs], input: input as ApplyTheme['input'], seq });
   },
-  postUpdateSets(defs, previewHash, handEdits, input, sets, retire, holdCover, dropSizes) {
-    post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}), ...(dropSizes?.length ? { dropSizes: [...dropSizes] } : {}), ...(holdCover ? { holdCover: true } : {}) });
+  postUpdateSets(defs, previewHash, handEdits, input, sets, retire, holdCover, dropSizes, seen, blocked) {
+    post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}), ...(dropSizes?.length ? { dropSizes: [...dropSizes] } : {}), ...(holdCover ? { holdCover: true } : {}), ...(seen ? { seen: { ...seen } } : {}), ...(blocked?.length ? { blocked: [...blocked] } : {}) });
   },
   postUpdateStop() {
     post({ type: 'update-stop' });

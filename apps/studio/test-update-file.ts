@@ -42,7 +42,7 @@
  * answer overtaken by a newer request never shows`.
  */
 import { readFileSync } from 'node:fs';
-import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, NO_PICKS, cleared, pickedOf, picksAfter, ticksUsed, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, seenOf, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, NO_PICKS, cleared, pickedOf, picksAfter, ticksUsed, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -325,12 +325,12 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
     const got = [at(['theme', 'update', 'sets', 'guides'], 1), at(['theme', 'sets', 'update', 'guides'], 2)];
     ok(same(got, [['BUTTON', 'BADGE', 'AVATAR', UPDATE_COPY.guides], ['BUTTON', 'BADGE', UPDATE_COPY.guides]]), `#6758 left out: the sets to add are named, unless they were added first (${JSON.stringify(got)})`);
   }
-  // A set the second check can't read is no set that changed: the rest are held to what was reviewed, as before.
-  // (mutation: `refused` ignored → this arm)
+  // #6824: what the update is held to, set by set: the person's own check, with its place from the last one. One either check couldn't
+  // read has no entry, so the plugin leaves it. (mutation: the last check's hash sent for every set → this arm)
   {
-    const was = [{ def: 'button', hash: 'a' }, { def: 'badge', hash: 'b' }] as never;
-    const got = [recheckHolds(['button', 'badge'], was, [{ def: 'button', hash: 'a' }] as never, ['badge']), recheckHolds(['button', 'badge'], was, [{ def: 'button', hash: 'z' }] as never, ['badge']), recheckHolds(['button', 'badge'], was, [{ def: 'button', hash: 'a' }] as never)];
-    ok(same(got, [true, false, false]), `#6758 second check, one unread: it doesn't read as changed, and another that did still does (${JSON.stringify(got)})`);
+    const was = [{ def: 'button', hash: 'a', drawn: '1' }, { def: 'badge', hash: 'b', drawn: '1' }] as never;
+    const got = seenOf(['button', 'badge'], was, [{ def: 'button', hash: 'z', drawn: '2' }] as never);
+    ok(same(got, { button: ['a', '2'] }), `#6824 held to: the hash the person reviewed, never the last check's, and no entry for a set it couldn't read (${JSON.stringify(got)})`);
   }
   ok(same(updateDefsOf(tp, check, ['badge', 'divider']), ['button', 'badge']),
     'Q3137.2 A update: the panel sets join the ticked Due sets in the update step, less one the check blocked');
@@ -379,9 +379,8 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
   ok(same(updateDefsOf({ ...tk, theme: true }, tb, []), ['button']) && same(updateDefsOf({ ...tk, theme: false }, tb, []), []),
     '#3421 order: a set blocked only by Theme\'s variables rides a run with Theme, and not one without');
   ok(recheckFirst(['button'], ['button'], tb), '#3421 order: such a set is checked again after Theme, not applied under the check\'s hash');
-  ok(recheckHolds(['button'], [{ def: 'button', hash: 'a', themeBlocked: true }] as never, [{ def: 'button', hash: 'b' }] as never)
-    && !recheckHolds(['button'], [{ def: 'button', hash: 'a' }] as never, [{ def: 'button', hash: 'b' }] as never),
-    '#3421 order: after Theme a theme-blocked set may read otherwise; any other set must read as reviewed');
+  ok(same(seenOf(['button'], [{ def: 'button', hash: 'a', drawn: '1', themeBlocked: true }] as never, [{ def: 'button', hash: 'b', drawn: '2' }] as never), { button: ['b', '2'] }),
+    '#3421 order: after Theme a theme-blocked set may read otherwise, so it is held to the check after it');
   ok(UPDATE_COPY.keptLine({ members: 12, changes: ['border → color/x'] }) === '12 variants keep out 1 of Prism3’s values: border → color/x',
     'Q39 A copy: a Kept edits set\'s line names its members and each change held back');
 }
@@ -415,8 +414,9 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
     ['2 variants share the coordinate size=medium (1:2, 1:3) — the set is refused rather than one picked', 'Can’t update yet — 2 variants share one name, size=medium. Rename or remove the extra one in Figma.'],
     ["the variants disagree on the axis list ([size] vs [size,tone]), so Figma cannot read the set's properties (#1780)", 'Can’t update yet — its variants don’t all have the same properties. Fix the variant names in Figma.'],
     // D3721.1 b: a shape not known here gets one fixed line and Report a problem, never the engine's words.
-    ["the set's property definitions could not be read", 'Can’t update yet — the check gave a reason Studio doesn’t recognize. Report it with Report a problem.'],
-    ['Prism3 names a variant that is not a coordinate: x (#1234)', 'Can’t update yet — the check gave a reason Studio doesn’t recognize. Report it with Report a problem.'],
+    ["the set's property definitions could not be read", 'Can’t update yet — Figma can’t read its properties. Fix the variant names in Figma.'],
+    ['Prism3 names a variant that is not a coordinate: x (#1234)', 'Can’t update yet — Prism3 couldn’t plan its update. The fault is Prism3’s, not your file’s. Report it with Report a problem.'],
+    ['a reason that is not on the plugin’s list', 'Can’t update yet — the check gave a reason Studio doesn’t recognize. Report it with Report a problem.'],
   ];
   for (const [line, want] of cases) ok(B([line]) === want, `#3713 reason: "${line.slice(0, 40)}…" reads "${want}" (got "${B([line])}")`);
   ok(B(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'fonts: A B will not load, so text could not be written']) === 'Can’t update yet — it needs 3 variables this file doesn’t have. Add Theme to this update to write them. 2 more reasons.',
@@ -443,7 +443,7 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
   ] as const) ok(blockedReason([line]) === said, `#6758 waits: the row gives the reason (got "${blockedReason([line])}")`);
   // Each "It waits" line the plugin's source writes, whatever it fills in, is one the row reads. (mutation: a reworded one → this arm)
   {
-    const src = ['item-edits.ts', 'update-plan.ts'].map((f) => readFileSync(new URL(`../plugin/src/${f}`, import.meta.url), 'utf8')).join('\n');
+    const src = ['update-reasons.ts'].map((f) => readFileSync(new URL(`../plugin/src/${f}`, import.meta.url), 'utf8')).join('\n');
     const lines = [...src.matchAll(/`(It waits(?:[^`$]|\$\{(?:[^{}`]|`[^`]*`)*\})*)`/g)].map((m) => m[1].replace(/\$\{(?:[^{}`]|`[^`]*`)*\}/g, 'x'));
     const lost = lines.filter((l) => /doesn’t recognize/.test(blockedReason([l])));
     ok(lines.length >= 3 && !lost.length, `#6758 waits: every such line in the plugin's source is read (${lines.length} lines; not read ${JSON.stringify(lost)})`);

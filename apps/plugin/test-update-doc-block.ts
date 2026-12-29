@@ -43,7 +43,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
 import { groupsOf, toggleSets } from '../studio/src/state/component-groups';
-import { badgeCount, checkScopeOf, defaultTicks, dueSetsOf, panelSetsOf, queuedOf, recheckHolds, stepsOf, updateDefsOf, type FileSets } from '../studio/src/state/update-file';
+import { badgeCount, checkScopeOf, defaultTicks, dueSetsOf, panelSetsOf, queuedOf, seenOf, stepsOf, updateDefsOf, type FileSets } from '../studio/src/state/update-file';
 import { panelFamily, readPanelTag, type PNode } from './src/doc-panel';
 import { catalogWith, writtenBy } from './run-builds';
 import { leafForDef } from './src/file-taxonomy';
@@ -257,9 +257,10 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   // The update step: checked again, held against what was reviewed, then applied. This host reads the sets it built as another's, so
   // what the update draws is `#4928 drawn`'s to hold.
   const again = await send({ type: 'update-check-request', defs: updatable }, ['update-check']);
-  ok(!!again && recheckHolds(updatable, answered?.sets ?? [], again.sets ?? []),
+  const seen = seenOf(updatable, answered?.sets ?? [], again?.sets ?? []);
+  ok(!!again && updatable.length > 0 && updatable.every((d) => seen[d]?.[0] === again.sets.find((c: any) => c.def === d)?.hash),
     `#4809 panels-only: the update's check again reads Link and Focus Ring as reviewed (${JSON.stringify((again?.sets ?? []).map((c: any) => [c.def, c.hash, (answered?.sets ?? []).find((x: any) => x.def === c.def)?.hash]))})`);
-  const u = await send({ type: 'update-sets', defs: updatable, previewHash: again?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+  const u = await send({ type: 'update-sets', defs: updatable, previewHash: again?.previewHash, handEdits: 'keep', seen }, ['component-update-result']);
   const lines: string[] = Array.isArray(u?.lines) ? u.lines : [];
   ok(u?.type === 'component-update-result' && u.ok === true && !lines.some((l) => l.startsWith('No usage sheets drawn'))
     && !['badge', 'tag', 'list-item', 'divider', '_Doc-block'].some(setNamed), `#4809 panels-only: the update runs, says nothing of a page or set the sheets lack, and adds no set and no _Doc-block (${said(u)})`);
