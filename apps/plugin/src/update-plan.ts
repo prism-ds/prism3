@@ -43,6 +43,7 @@
  * of the set DANGLES, which, like a drawn fault, makes the member "to update" whatever its record says. Its blind spots are this module's (`anatomy-readback.ts` lists them). A member whose stamp
  * moved and that shows no field difference is listed as re-applied rather than left out.
  */
+import { setOnPlaced, type OldMember } from './set-combine';
 import { instancesInFile } from './live-instances';
 import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
@@ -278,7 +279,7 @@ export type SetPreview = {
   /** #5629 — the old sets a combined set leaves in the file (the ledger's `combine`), while there is work on one: placed
    *  instances to move here (`instances`), and those that stay because someone edited their variant by hand (`stay`). Each
    *  is kept, named `as`, and marked deprecated. In the set's `previewHash`. Absent when none is due. */
-  combine?: { set: string; as: string; instances: number; stay: number; unbuilt?: number; own?: number; marked?: true }[];
+  combine?: { set: string; as: string; instances: number; stay: number; unbuilt?: number; own?: number; held?: number; refused?: number; marked?: true }[];
   /** #2831 — what this update breaks for library consumers (`breakingOf`). Absent for a set that is not published, or
    *  where nothing breaks. */
   breaking?: Breaking[];
@@ -1996,14 +1997,18 @@ const combineDue = async (host: UpdateHost, t: UpdateTarget, live: LiveSet, ledg
     const marked = x.name === x.as && markedOnce(String((x.set as { description?: unknown }).description ?? ''));
     if (marked && x.as !== c!.aside) continue;
     let instances = 0, stay = 0, unbuilt = 0, own = 0;
+    const go: OldMember[] = [];
     if (x.as === c!.aside) for (const m of await asideMembers(x.set, t.plans, [c!.axis, c!.own], breathe)) {
       const node = (x.set.children ?? []).find((k) => String((k as { id?: unknown }).id) === m.id) as { getInstancesAsync?(): Promise<unknown[]> };
       const k = (await instancesInFile(node)).length;
-      if (m.why === 'own') own += k; else if (m.why === 'unbuilt') unbuilt += k; else if (m.edited) stay += k; else instances += k;
+      if (m.why === 'own') own += k; else if (m.why === 'unbuilt') unbuilt += k; else if (m.edited) stay += k; else if (k) go.push(node as OldMember);
     }
+    // #6846: one with something on it Prism3 can't write stays, so it is never counted as one to move.
+    const set = [...(await setOnPlaced(go, breathe)).values()], held = set.filter((w) => w.stuck.length).length;
+    instances = set.length - held;
     if (marked && !instances) continue;
     if (readUpdatesOff(x.set)) { if (x.as === c!.aside) off.push(x.name); continue; }
-    due.push({ set: x.name, as: x.as, instances, stay, ...(unbuilt ? { unbuilt } : {}), ...(own ? { own } : {}), ...(marked ? { marked: true as const } : {}) });
+    due.push({ set: x.name, as: x.as, instances, stay, ...(unbuilt ? { unbuilt } : {}), ...(own ? { own } : {}), ...(held ? { held } : {}), ...(marked ? { marked: true as const } : {}) });
   }
   return { due, off };
 };
@@ -3083,16 +3088,19 @@ export const furnitureParts = (d: FurnitureDue | undefined, draw: string, clear:
 /** #5629 — a combined set's old sets, as the check lists them and as the update did them. DRAFT wording. */
 export const combineParts = (c: NonNullable<SetPreview['combine']>, move: string, mark: string): string[] => {
   const moves = c.reduce((k, x) => k + x.instances, 0);
-  const left = (key: 'stay' | 'unbuilt' | 'own', why: string): string => {
+  const left = (key: 'stay' | 'unbuilt' | 'own' | 'held' | 'refused', why: string): string => {
     const k = c.reduce((sum, x) => sum + (x[key] ?? 0), 0);
     return k ? `${n(k, 'placed instance')} left on ${c.find((x) => x[key])!.as}, ${why}` : '';
   };
-  const unmarked = c.filter((x) => !x.marked);
+  const unmarked = c.filter((x) => !x.marked && !x.refused);
   return [
     moves ? `${n(moves, 'placed instance')} of ${c.find((x) => x.instances)!.as} ${move}` : '',
     left('stay', 'whose variant was edited by hand'),
     left('unbuilt', 'whose variant Prism3 does not build for this brand now'),
     left('own', 'on a variant Prism3 did not build'),
+    // #6846, DRAFT.
+    left('held', 'with changes Prism3 can’t move'),
+    left('refused', 'since Figma wouldn’t move every change; the next update tries again'),
     unmarked.length ? `${unmarked.map((x) => x.as).join(' and ')} kept, ${mark}` : '',
   ].filter(Boolean);
 };

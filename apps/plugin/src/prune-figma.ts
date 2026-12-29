@@ -679,16 +679,19 @@ export const pruneWhy = async (plan: PrunePlan, styles: FileStyles, planned: Sty
   for (const g of plan.modes) { const why = seen(await statusOf('collection', g.collection)); for (const m of g.modes) out[`mode=${g.collection}/${m.name}`] = why; }
   return out;
 };
+/** #6846: and each empty former page, by its row. A page is told by its name and by being empty, and neither says who made it. */
+export const pagesWhy = (pages: readonly string[]): Record<string, PruneWhy> => Object.fromEntries(pages.map((p) => [`page=${p}`, { w: 'unchecked' as const }]));
 /** The hold a delete runs with: what the person held, and each item with a `why` nobody ticked (`also`). */
-export const holdWith = (hold: PruneHold, plan: PrunePlan, why: Readonly<Record<string, PruneWhy>>): { hold: PruneHold; kept: string[] } => {
+export const holdWith = (hold: PruneHold, plan: PrunePlan, why: Readonly<Record<string, PruneWhy>>, emptyPages: readonly string[] = []): { hold: PruneHold; kept: string[] } => {
   const also = new Set(hold.also ?? []);
   const left = (k: string): boolean => k in why && !also.has(k);
   const styles = plan.styles.flatMap((g) => g.names.filter((n) => left(`style=${g.kind}/${n}`)).map((name) => ({ kind: g.kind as string, name })));
   const collections = [...plan.variables.map((g) => g.collection), ...plan.collections].filter((c) => left(`col=${c}`));
   const modes = plan.modes.flatMap((g) => g.modes.filter((m) => left(`mode=${g.collection}/${m.name}`)).map((m) => ({ collection: g.collection, mode: m.name })));
-  return { hold: { ...hold, styles: [...(hold.styles ?? []), ...styles], collections: [...(hold.collections ?? []), ...collections], modes: [...(hold.modes ?? []), ...modes] },
+  const pages = emptyPages.filter((p) => left(`page=${p}`));
+  return { hold: { ...hold, pages: [...(hold.pages ?? []), ...pages], styles: [...(hold.styles ?? []), ...styles], collections: [...(hold.collections ?? []), ...collections], modes: [...(hold.modes ?? []), ...modes] },
     // Each with its kind, as a style, a collection and a mode can share a name.
-    kept: [...styles.map((s) => `${s.kind} style ${s.name}`), ...collections.map((c) => plan.collections.includes(c) ? `collection ${c}` : `variables in ${c}`), ...modes.map((m) => `${m.collection} mode ${m.mode}`)] };
+    kept: [...styles.map((s) => `${s.kind} style ${s.name}`), ...collections.map((c) => plan.collections.includes(c) ? `collection ${c}` : `variables in ${c}`), ...modes.map((m) => `${m.collection} mode ${m.mode}`), ...pages.map((p) => `page ${p.replace(/^↳ /, '')}`)] };
 };
 
 /** Total items a prune plan would remove — the count shown to the designer before they confirm. */

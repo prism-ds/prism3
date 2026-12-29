@@ -39,7 +39,7 @@ import { tellFigma, tellFigmaDev, type NoticeId } from './notices';
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, keepUsedByKeptModes, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, keptNote, keptStyleLines, type ModePinNode, holdPrunePlan, holdWith, pruneWhy, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
+import { computePrunePlan, keepUsedByKeptModes, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, keptNote, keptStyleLines, type ModePinNode, holdPrunePlan, holdWith, pruneWhy, pagesWhy, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import { isMarkedOwned } from './provenance';
 import type { FileStyle, PruneInput, PruneApi, PrunePlan, FileStyles, StyleKind } from './prune-figma';
 import { darkHasOwnType, typeLeftBehind, isRefusal, rootOf, SCRIPT_COLLECTION } from '@prism3/engine/figma';
@@ -1035,13 +1035,13 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
 
     // #6140, #6415: what may be somebody's, read again for the delete, so an item published or copied since is kept too.
     const liveStyles: Record<string, () => Promise<BaseStyle[]>> = { text: () => figma.getLocalTextStylesAsync(), effect: () => figma.getLocalEffectStylesAsync(), paint: () => figma.getLocalPaintStylesAsync(), grid: () => figma.getLocalGridStylesAsync() };
-    const why = await pruneWhy(plan, styles, plannedStyles, async (of, name, kind) => {
+    const why = { ...pagesWhy(emptyPages), ...await pruneWhy(plan, styles, plannedStyles, async (of, name, kind) => {
       try {
         const l: readonly { getPublishStatusAsync(): Promise<string> }[] = of === 'style' ? (await liveStyles[kind!]()).filter((s) => s.name === name) : cols.filter((c) => c.name === name);
         const got = await Promise.all(l.map((x) => x.getPublishStatusAsync()));
         return got.find((s) => s !== 'UNPUBLISHED') ?? got[0] ?? null;
       } catch { return null; }
-    });
+    }) };
     const hash = prunePreviewHashOf(plan, [...staleFurn.map((f) => f.node.id), ...emptyPages.map((p) => `page:${p}`),
       // A reason that changed since the check, such as an item published after it, is one the person never saw.
       ...Object.entries(why).map(([k, y]) => `why:${k}:${y.w}`)]);
@@ -1075,7 +1075,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     if (refusal) { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: refusal }); return; }
     // An agent's confirm sends no hold, and so ticks none of them: a person does, in the panel, which is why only the agent's
     // result names what stayed.
-    const asked = holdWith(hold, plan, why);
+    const asked = holdWith(hold, plan, why, emptyPages);
     const keptNow = sink !== uiSink && asked.kept.length ? ` ${PRUNE_COPY.keptAsks(asked.kept)}` : '';
     try { await saveVersion(figma, { run: 'prune' }); }
     catch (e) { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: PRUNE_COPY.noVersion(failureDetail(e)) }); return; }
@@ -1095,7 +1095,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     const heldFurn = new Set(hold.furniture ?? []);
     const furnRemoved = pruneFurniture(tagged.filter((t) => !heldFurn.has(t.tag.def)).map((t) => t.node as unknown as XNode), setParent, counts.failed);
     // #5392: last, each page read again as it goes; the page open in Figma stays, named.
-    const pages = removeEmptyFormerPages(figma.root.children, figma.currentPage, hold.pages ?? []);
+    const pages = removeEmptyFormerPages(figma.root.children, figma.currentPage, asked.hold.pages ?? []);
     const removed = res.variables + res.collections + res.modes + res.styles;
     sink.data({ pruneApplied: { ...res, furniture: furnRemoved, pages: pages.removed } });
     // With no variable, style or mode removed or failed, the furniture and the pages speak alone, as the furniture did

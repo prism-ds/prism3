@@ -383,7 +383,7 @@ export type PruneGroups = {
   /** #6010: what is stale and stays because layers use it, one sentence each. Never a row: nothing here is removed. */
   kept?: string[];
   /** #6140, #6415 (Q-HE7 A): the rows that start unticked, by the row's key (`style=<kind>/<name>`, `col=<collection>`,
-   *  `mode=<collection>/<mode>`), each with why. */
+   *  `mode=<collection>/<mode>`, `page=<full name>`, #6846), each with why. */
   why?: Record<string, PruneWhy>;
 };
 /** Why a stale item may be a person's, or in use where Prism3 can't see. `edited`: renamed, or a copy (`of`: what it was copied
