@@ -1,0 +1,5 @@
+## (2026-12-29) — The Usage row and the update's foot count what the file holds and what the run will do (#6848)
+
+**What changed.** Two of #6848's three lines. The Usage row no longer says no component has a usage sheet while some do: under Docs' Chosen, `panelLeads` now counts the sheets drawn outside the list too. A Usage set the check blocks leaves the Usage row for Can't update, as a refused one already did, so it is not counted as a change no step runs; and with Theme in the run, a Usage set only Theme blocks is drawn after Theme, as a due set is. No new words.
+
+**Why / what a diff cannot show.** The foot's two lines disagreed because the count read the row's tick and the button read the sets the run would send. The third line, search-field's 84 bindings, is not wording: it is #5636, and nothing here touches it. A set blocked only for its sheet is current, so "Last check" does not count it as out of date; that also changes the count for a Usage set refused for sharing its name (#5011), which was counted.
