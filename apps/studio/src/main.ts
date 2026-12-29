@@ -878,7 +878,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
 
 /** Style guide (Preview → Style guide) — the resolved system composed in situ: every color role in
  *  context, on light and inverse surfaces, driven by the global mode picker. The semantic token path is
- *  the label (a `.tpill`); the resolved primitive + hex + contrast reveal on hover. Reuses the doc-26
+ *  the label (a `.tpill`); the resolved primitive and hex show under it (#5811). Reuses the doc-26
  *  shell (`palSection`/`subHead`/`tokenPillBadged`); only the specimen layout is new (`sg-*`). */
 const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void => {
   // The five color sections (Background, Foreground, Text color, Border, Icon), their cards, the ground and
@@ -894,8 +894,6 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
     paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
   });
   const { paint } = c;
-  // With `badges: false` a chip is the pill alone, exactly the node this page drew before the lift.
-  const sgPill = (k: string, label?: string, m: string = cur): HTMLElement => c.chip(k, label, m)[0];
 
   // Which surface the specimens are previewed ON (`SG_SURFACES`, shared): "show me this system on our page /
   // on our second tier / on our dark hero band", not a brightness switch. A manual light/dark toggle was
@@ -926,7 +924,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   row.append(sw, caret(sel));
   // The resolved path uses the same token pill as every other path on the page, underneath rather
   // than trailing the control — it describes the selection, so it reads as a caption to it.
-  stack.append(row, sgPill(surf.key));
+  stack.append(row, ...c.chip(surf.key));
   // Sentence case, like every other `pfield` label in the app. `.pfk` uppercases it, so the casing is
   // invisible in the rendered view — but the string is what the next reader copies, and doc 29 §2b
   // states the rule (#504 review).

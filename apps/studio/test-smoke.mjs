@@ -2451,6 +2451,13 @@ for (const brand of BRANDS) {
     // emitted face, in this mode. The radius sample follows it, before Background (owner decision D18 B, S7).
     ok(sg.sections[0]?.name === 'Type sample' && sg.sections[0]?.shared === 'type-sample' && sg.sections[1]?.name === 'Radius and shadow sample' && sg.sections[2]?.name === 'Background',
       `${where}: the Style guide's first section is the type sample (data-sg-section="type-sample"), then the radius sample, then Background — drew ${sg.sections.slice(0, 3).map((x) => `${x.name} [${x.shared}]`).join(', ')}`);
+    // #5811: and Brand's swatches say their primitive and hex, for the mode in view (the Text color section's second
+    // column, its opposite), with no hover value left on any pill.
+    const other = { light: 'dark', dark: 'light', 'hc-light': 'hc-dark', 'hc-dark': 'hc-light' }[mode];
+    const offIdB = offIdentities(sg.idents, emission, (i) => (i.col === 1 ? (modes.includes(other) ? other : modes.find((m) => m !== mode) ?? mode) : mode));
+    ok(sg.idents.length >= 100 && offIdB.length === 0, `${where}: every swatch's identity line prints the primitive and the emitted hex of its mode, as a copy button (${sg.idents.length} lines)${offIdB.length ? ` — ${offIdB.slice(0, 3).join(' | ')}` : ''}`);
+    const tips = await page.locator('[data-p3="preview-body"] [data-p3="brand-style-guide"] [data-sgtip]').count();
+    ok(tips === 0, `${where}: no pill reveals its value on hover (${tips})`);
     checkTypeSample(`${brand.toLowerCase()} / Style guide / ${mode}`, await readTypeSample(page, '[data-p3="preview-body"] [data-p3="brand-style-guide"]'), typeOracle, mode);
     // D18 B's shadow half (S9.2): the radius sample's panel draws the emitted `shadow.sm` (the preview spec's Card binding)
     // for this mode, layer by layer: its color and alpha, offsets, blur and spread, read from the COMPUTED style and
@@ -2690,10 +2697,12 @@ for (const brand of BRANDS) {
       ok(!!sx && sx.root && sx.ground === page0, `${cw}: section ${name} is a specimen root on the emission's background.primary ${page0}${!sx ? ' — not drawn' : !sx.root ? ' — not a specimen root' : sx.ground !== page0 ? ` — on ${sx.ground}` : ''}`);
     }
     checkSharedMarkers(cw, con, EXPECT_CONTRAST_MARKER);
-    // #5585: the owner put Contrast's tiles in a later change, so its sections keep the chips they had: a pill that is no button
-    // and says what it resolves to on hover, and the ratio badge at its own 10.5px, with no identity line.
-    const conChips = await page.evaluate((sel) => { const h = document.querySelector(sel); const pills = [...h.querySelectorAll('[data-p3="token-pill"]')]; return { pills: pills.length, changed: pills.filter((p) => p.tagName !== 'SPAN' || !/ · #[0-9a-f]{6}/i.test(p.dataset.sgtip ?? '')).length, sizes: [...new Set([...h.querySelectorAll('[data-p3="ratio-badge"]')].map((b) => getComputedStyle(b).fontSize))] }; }, SG_CONTRAST);
-    ok(con.idents.length === 0 && conChips.pills >= 60 && conChips.changed === 0 && JSON.stringify(conChips.sizes) === '["10.5px"]', `${cw}: its sections keep their own chips, with no identity line — ${con.idents.length} lines, ${JSON.stringify(conChips)}`);
+    // #5811 (owner decision A, 2026-12-27): Contrast's swatches carry the identity line too, and no pill reveals a value on
+    // hover. The hex and primitive are the committed emission's for the mode in view (`offIdentities`), never the renderer's.
+    const offIdC = offIdentities(con.idents, emission, () => mode);
+    ok(con.idents.length >= 60 && offIdC.length === 0, `${cw}: every swatch's identity line prints the primitive and hex the emission has in ${mode}, as a copy button (${con.idents.length} lines)${offIdC.length ? ` — ${offIdC.slice(0, 3).join(' | ')}` : ''}`);
+    const conChips = await page.evaluate((sel) => { const h = document.querySelector(sel); const pills = [...h.querySelectorAll('[data-p3="token-pill"]')]; return { pills: pills.length, changed: pills.filter((p) => p.tagName !== 'BUTTON' || p.hasAttribute('data-sgtip')).length }; }, SG_CONTRAST);
+    ok(conChips.pills >= 60 && conChips.changed === 0, `${cw}: every token pill is a copy button with no hover value — ${JSON.stringify(conChips)}`);
     const offCon = [];
     for (const n of con.paint) {
       const want = emission?.role(n.role, mode)?.hex;
