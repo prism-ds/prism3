@@ -24,7 +24,7 @@
  *   · a nested instance's properties held only where listed → `nested property/kept`; the rest moved where one is stuck → `one stuck/none moved`;
  *   · `SITS` emptied → `fills/its copy can't`.
  */
-import { CHAIN, chain, ok, row, runOf, SMALL, SMALL_CUR, MED, RED, below, during, fresh, run, screens, setOf, state, wrote, clean, done } from './merged-edits-world';
+import { CHAIN, chain, ok, row, runOf, SMALL, SMALL_CUR, MED, RED, below, shim, during, fresh, run, screens, setOf, state, wrote, clean, done } from './merged-edits-world';
 import { cantMove, moveInstances, type OldMember } from './src/set-combine';
 import { reduceFailure } from '../studio/src/state/report';
 
@@ -124,6 +124,16 @@ for (const keeps of [true, false]) {
   const i = make(small, { [`${text}|fontSize`]: 31 }, { keeps: () => keeps, refuses: (f) => f === 'fontSize' }), was = state(), r = await run('keep');
   ok(i.at(text).fontSize === 31 && (keeps ? i.mainComponent === med && clean() : i.swaps === 0 && state() === was && line(r).includes('1 placed instance')),
     `text/${keeps ? 'kept, moved' : 'dropped, untouched'}: a text size Figma won't take from Prism3, with no font loaded, goes only where Figma keeps it (${i.at(text).fontSize}; ${line(r)})`);
+}
+{
+  // #6823 with #6851: the set waits for an edit, which Overwrite ends, and for a placed instance, which it doesn't. Its row keeps the line.
+  const { small } = await reset();
+  const bar = shim.createFrame(); bar.name = 'bar';
+  const at = `.${small.children.length}`; small.appendChild(bar);
+  const i = make(small, { [`${at}|fills`]: BLUE }), r = await run('keep'), set = r.check?.sets?.find((x: any) => x.def === 'nav-item');
+  ok(row(r).includes('placed instance') && row(r).includes('edited by hand') && !set?.overwriteEnds, `stays/no choice ends it: a set that also waits for a placed instance keeps its line under Overwrite (${JSON.stringify(set?.overwriteEnds ?? null)}; ${row(r)})`);
+  const over = await run('overwrite');
+  ok(i.swaps === 0 && small.removed !== true && line(over).includes('1 placed instance'), `stays/overwrite: and Overwrite leaves it where it is (${line(over)})`);
 }
 {
   const { small, med, text } = await reset();

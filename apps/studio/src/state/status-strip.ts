@@ -63,6 +63,8 @@ export type StripRun = {
   readonly updated: { readonly done: number; readonly total: number; readonly finished: boolean } | null;
   /** #6801: the usage sheet being drawn and how many are done, kept apart from the update's own count. */
   readonly drawing?: RunReading | null;
+  /** #6714: the cover step's apply has said it is finishing, past its last Stop read. */
+  readonly coverPast?: boolean;
   /** #4476: some reading of this run said the host is throttling it. Kept to the run's end, so the note explains a slow
    *  run to a designer who comes back to the window. */
   readonly throttled?: boolean;
@@ -83,9 +85,14 @@ export const withThrottleNote = (line: string, throttled: boolean | undefined): 
 /** The run after it was heard from without a reading of its own (a build's or a style guide's progress, a step's start). */
 export const heard = (r: StripRun, now: number, throttled = false): StripRun => ({ ...r, heardAt: now, throttled: !!r.throttled || throttled });
 
+/** #3308: a reading from the cover step's apply. It is heard, never kept: its count is not the update's, which `stepEnded`
+ *  would take it for. #6714: only that it is finishing is. */
+export const coverHeard = (r: StripRun, phase: RunReading['phase'], now: number, throttled = false): StripRun =>
+  ({ ...heard(r, now, throttled), ...(phase === 'finish' ? { coverPast: true } : {}) });
+
 /** The run as a step ends and the next starts: the update's count is kept for the verdict, the step's reading goes. */
 export const stepEnded = (r: StripRun, now: number): StripRun => ({
-  ...r, heardAt: now, reading: null, drawing: null,
+  ...r, heardAt: now, reading: null, drawing: null, coverPast: false,
   updated: r.reading?.run === 'update' ? { done: r.reading.done, total: r.reading.total, finished: r.reading.phase === 'finish' } : r.updated,
 });
 
@@ -197,6 +204,8 @@ export const STRIP_COPY = {
   /** Each step's words once it is done, for the run's result. */
   done: { setup: 'File set up', theme: 'Theme applied', sets: 'Sets added', guides: 'Style guides drawn', specs: 'Specs drawn', cover: 'Cover page drawn' } as Record<Exclude<StepKey, 'update'>, string>,
   updated: (n: number): string => `${sets(n)} updated`,
+  /** #6823, DRAFT for the owner: said with the run's result, not only in the step's lines. */
+  changedOutside: (names: readonly string[]): string => `${names.length === 1 ? '1 component' : `${names.length} components`} moved out of a set changed: ${names.slice(0, 3).map((x) => `“${x}”`).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.`,
   fileUpdated: 'File updated',
   stoppedAfter: (what: string): string => `Stopped after ${what}`,
   stoppedAt: (what: string): string => `Stopped at ${what}`,
@@ -293,15 +302,15 @@ export const stripView = (x: {
     }
     // #6714: whether Stop would still skip anything. It is read between steps, between sets and before the update's first
     // write. The update and the cover are both the host's in-place apply, so they are out of work only once its readings
-    // say so: on the last set, finishing, or drawing usage sheets, which reads no Stop. Every other step is never
-    // interrupted, and the build queue is out of work on its last set.
+    // say so: the update on its last set, finishing, or drawing usage sheets, which reads no Stop; the cover once it is
+    // finishing. Every other step is never interrupted, and the build queue is out of work on its last set.
     let last: string | null = null;
     if (step.ends && !step.stopping) {
-      if (step.step === 'update' || step.step === 'cover') {
+      if (step.step === 'update') {
         if (run.drawing) last = STRIP_COPY.lastItem(stopOn);
         else if (r?.run === 'update' && r.phase === 'work' && r.done + 1 >= r.total) last = STRIP_COPY.lastItem(stopOn);
-        else if (r?.run === 'update' && r.phase === 'finish') last = step.step === 'cover' ? STRIP_COPY.lastItem(stopOn) : STRIP_COPY.lastFinishing;
-      } else if (step.step !== 'sets' || (step.queue && step.queue.at >= step.queue.of)) last = STRIP_COPY.lastItem(stopOn);
+        else if (r?.run === 'update' && r.phase === 'finish') last = STRIP_COPY.lastFinishing;
+      } else if (step.step === 'cover' ? run.coverPast : step.step !== 'sets' || (step.queue && step.queue.at >= step.queue.of)) last = STRIP_COPY.lastItem(stopOn);
     }
     // #4476: a throttled run says why it is slow, in place of "Still working on…", which it explains.
     // #5621: and once it has said nothing for a minute, how long ago it last moved.
@@ -341,6 +350,8 @@ export const stripVerdict = (x: {
   readonly icons?: boolean;
   /** #6419: how many of a person's edits the run kept: it is then the file that was updated, never only a count of sets. */
   readonly edits?: number;
+  /** #6823: the components moved out of a set that the update changed, by name. */
+  readonly loose?: readonly string[];
   /** #6801: Docs' own run, said in Docs' words. */
   readonly docs?: boolean;
 }): StripVerdict => {
@@ -389,7 +400,8 @@ export const stripVerdict = (x: {
   const whole = x.docs ? STRIP_COPY.docsDrawn : STRIP_COPY.fileUpdated;
   if (missed.size) return { tone: 'warn', what: STRIP_COPY.docsShort, say: toastLine('run-finished', STRIP_COPY.docsShort, 0, clock), stopped: false, n: tally, sub: `${warned}${STRIP_COPY.details}` };
   const what = words.length === 1 && !(x.edits && wrote) ? words[0] : whole;
-  return { tone: problems ? 'warn' : 'ok', what, say: toastLine('run-finished', wrote ? whole : what, wrote, clock, wrote ? x.edits : 0), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
+  const moved = x.loose?.length ? `${STRIP_COPY.changedOutside(x.loose)} ` : '';
+  return { tone: problems ? 'warn' : 'ok', what, say: toastLine('run-finished', wrote ? whole : what, wrote, clock, wrote ? x.edits : 0), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${moved}${STRIP_COPY.details}` };
 };
 
 /** What `main.ts` lends the Updates drawer of the strip (#3170 part 2; #4992 S4): the strip now, from the run and the clock

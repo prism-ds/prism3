@@ -28,8 +28,9 @@
  * from the set being written (`done + 1`) → `run/fill`; the check given a count → `run/check`; `rowState` reading every
  * seen set Updated → `rows/updating`; `stripVerdict` reading a stop the person asked for as a failure → `verdict/stopped`.
  */
-import { agentHeard, elapsed, heard, readHeard, rowState, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, type StripRun } from './src/state/status-strip';
-import { endsRun, startUpdate, stepDone } from './src/state/update-file';
+import { agentHeard, coverHeard, elapsed, heard, readHeard, rowState, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, type StripRun } from './src/state/status-strip';
+import { endsRun, looseIn, notesAfter } from './src/state/update-file';
+import { startUpdate, stepDone } from './src/state/update-file';
 
 let failed = 0;
 let executed = 0;
@@ -112,6 +113,14 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   const ended = stepEnded(fin, T0 + 112_000);
   const line = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓ updated 300 in place' }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf });
   ok(J(drawn(line)) === J({ tone: 'ok', what: '12 sets updated', n: '1:52', sub: 'Details in History.' }), `verdict/done: "12 sets updated · 1:52" (${J(line)})`);
+  // #6823: what the update changed outside its set is said with the result. Mutations: `loose` not read by `stripVerdict` →
+  // `verdict/moved out`; `looseIn` answering [] → `verdict/moved out: each once`.
+  const moved = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓', sets: 5 }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf, loose: ['my nav item'] });
+  ok(moved.tone === 'ok' && moved.what === '5 sets updated' && 'sub' in moved && moved.sub === '1 component moved out of a set changed: “my nav item”. Details in History.', `#6823 verdict/moved out: named under the result (${J(moved)})`);
+  ok(J(looseIn([{ def: 'link', did: 'updated', loose: ['a', 'b'] }, { def: 'nav-item', did: 'updated', loose: ['a'] }, { def: 'tag', did: 'current' }])) === J(['a', 'b']), '#6823 verdict/moved out: each once');
+  const waits = { rebuilds: 'Layer rebuilt. This set won\'t update as it is. X. Its update changes 1 component.', overwriteEnds: { line: 'This set won\'t update as it is. X.', needs: ['nav-item'] } } as unknown as Parameters<typeof notesAfter>[0];
+  ok(notesAfter(waits, () => false) === waits.rebuilds && notesAfter(waits, (d) => d === 'nav-item') === 'Layer rebuilt. Its update changes 1 component.',
+    `#6823 row/overwrite: the wait goes once Overwrite is chosen, and the other notes stay (${notesAfter(waits, () => true)})`);
   // #6419: a run that kept a person's edits says the file was updated, and its toast how many it kept; one that wrote no set
   // for them says so in its own headline, never "0 sets updated". Mutation: `edits` not read → both, by name.
   const kept = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓ updated 300 in place', sets: 12 }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf, edits: 2 });
@@ -295,9 +304,14 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   is(on('update', draw(0)), ['Stop after Usage', false, null], 'last/sheets with a step to follow');
   // The cover step is the host's apply over no sets: a Stop still skips the cover until it says it is finishing.
   // MUTATION: `cover` left among the steps Stop never interrupts → `last/cover check`.
-  is(on('cover', null, { ends: true }), ['Stop after Cover', false, null], 'last/cover being checked');
-  is(on('cover', { run: 'update', phase: 'check', item: null, done: 0, total: 0 }, { ends: true }), ['Stop after Cover', false, null], 'last/cover check');
-  is(on('cover', { run: 'update', phase: 'finish', item: null, done: 0, total: 0 }, { ends: true }), ['Stop after Cover', true, 'Cover is the last item'], 'last/cover finishing');
+  // The panel keeps none of the cover's readings (`coverHeard`, what `stripHears` calls), only that it is finishing.
+  const cover = (phase: 'check' | 'finish') => coverHeard(startStripRun(T0), phase, T0);
+  const stopOf = (run: StripRun): string => { const v = stripView({ read: null, run, step: { step: 'cover', stopping: false, queue: null, ends: true }, now: T0, nameOf }); return v.kind === 'running' ? J([v.stop.label, v.stop.disabled, v.stop.last]) : v.kind; };
+  is(stopOf(startStripRun(T0)), ['Stop after Cover', false, null], 'last/cover being checked');
+  is(stopOf(cover('check')), ['Stop after Cover', false, null], 'last/cover check');
+  is(stopOf(cover('finish')), ['Stop after Cover', true, 'Cover is the last item'], 'last/cover finishing');
+  const kept = stepEnded(cover('finish'), T0);
+  ok(kept.updated === null && !kept.coverPast, `last/cover leaves no count: the step's end takes no update count from it, and the mark goes (${J([kept.updated, kept.coverPast])})`);
 }
 
 // #6714: which step ends a run, as a Stop sees it. MUTATIONS, each by name: the `retire` clause dropped → `ends/icons

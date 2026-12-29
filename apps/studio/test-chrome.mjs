@@ -4492,6 +4492,15 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, { type: 'update-check', previewHash: 'H-3308', missing: [], refused: [], sets: [] });
           const cv4 = await takeCv('update-sets', 1);
           const cvRun = await updBtn();
+          // #6714: the rail's Stop stays available on the cover until the host says it is finishing, then rests, saying why.
+          // MUTATION: `stripHears` hearing the cover's reading without keeping that it finishes (`heard`) → this arm.
+          const cvStop = () => page.evaluate(() => { const b = document.querySelector('[data-p3="update-rail-stop"]'); return b ? [b.getAttribute('aria-disabled') === 'true', b.title] : null; });
+          const stop0 = await cvStop();
+          await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 0, total: 0 });
+          await settle(page);
+          const stop1 = await cvStop();
+          ok(stop0?.[0] === false && JSON.stringify(stop1) === '[true,"Cover is the last item"]',
+            `${where}: #6714: on the cover step Stop is available until the host says it is finishing, then "Cover is the last item" (${JSON.stringify([stop0, stop1])})`);
           await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ About this library drawn', summary: 'Cover: drawn. About this library: drawn on the Cover page.', lines: ['Cover: drawn.', 'About this library: drawn on the Cover page.'] });
           await settle(page);
           const cvEnd = await updBtn();
