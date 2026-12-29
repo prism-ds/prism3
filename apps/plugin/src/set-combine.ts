@@ -20,10 +20,17 @@
  * component, and the one each placed card shows, so a copy never sits on one set while what it shows is on the other. Only a value that can't be put back there either is a loss, and is named as one.
  *
  * NOTHING IS REMOVED. The old set stays, for files that use the library.
+ *
+ * TWO VARIANTS OF ONE SET THAT MERGE (#6851) move their instances here too, and there the old variant IS removed after (`update-apply.ts`), so one
+ * instance that stays keeps its whole set waiting. What can't go is therefore looked for before anything moves: `cantMove` reads each
+ * instance, and in the update also moves A COPY of it, taken away again, and compares. A copy inside another instance can't be
+ * tried that way, so one with something Prism3 can't write stays. The width is put back whether or not a designer set it, since a merged size set nothing else,
+ * unless Figma works it out (`workedOut`).
  */
 import { instancesInFile } from './live-instances';
 import { failureDetail } from './host-detail';
 import { copiedFrom, holdOn, putBack, type Carry, type Find } from './carry-overrides';
+import { workedOut } from './member-baseline';
 
 type Prop = { type?: string; value?: unknown };
 export type PlacedNode = {
@@ -31,6 +38,7 @@ export type PlacedNode = {
   componentProperties?: Record<string, Prop>;
   overrides?: readonly { overriddenFields?: readonly string[] }[];
   swapComponent?(c: unknown): void; resize?(w: number, h: number): void; setProperties?(p: Record<string, unknown>): void;
+  clone?(): PlacedNode & { remove?(): void };
 };
 export type OldMember = { id?: unknown; parent?: { componentPropertyDefinitions?: Record<string, { defaultValue?: unknown }> } | null; width?: unknown; height?: unknown; getInstancesAsync?(): Promise<PlacedNode[]> };
 
@@ -49,7 +57,7 @@ const depth = (i: PlacedNode): number => {
 };
 /** The one a button and all its copies come from. */
 const family = (i: PlacedNode): string => copiedFrom(i.id).pop() ?? String(i.id);
-type Was = Carry & { i: PlacedNode; from: OldMember; props: Record<string, Prop>; w: number; h: number; resized: boolean };
+type Was = Carry & { i: PlacedNode; from: OldMember; props: Record<string, Prop>; /** The sides to put back. */ size: { width?: number; height?: number } };
 /** Put back on `i` what `w` says was set on it, and name what still differs. */
 const restore = async (i: PlacedNode, w: Was, moved?: ReadonlyMap<string, string>): Promise<string[]> => {
   const off = (): Record<string, unknown> => Object.fromEntries(Object.entries(i.componentProperties ?? {}).flatMap(([k, p]) => {
@@ -59,16 +67,16 @@ const restore = async (i: PlacedNode, w: Was, moved?: ReadonlyMap<string, string
   // One the new set has no place for, such as a property a designer added to the old set, unless it is at its default.
   const defaults = (): Record<string, { defaultValue?: unknown }> => { try { return w.from.parent?.componentPropertyDefinitions ?? {}; } catch { return {}; } };
   const gone = (): string[] => Object.entries(w.props).filter(([o, x]) => x.type !== 'VARIANT' && x.value !== defaults()[o]?.defaultValue && !Object.entries(i.componentProperties ?? {}).some(([k, p]) => bare(k) === bare(o) && p.type === x.type)).map(([o]) => o);
-  const sized = (): boolean => !w.resized || !(differs(Number(i.width), w.w) || differs(Number(i.height), w.h));
+  const sized = (): boolean => !(['width', 'height'] as const).some((k) => w.size[k] !== undefined && differs(Number(i[k]), w.size[k]!));
   try { const back = off(); if (Object.keys(back).length) i.setProperties!(back); } catch { /* read again below, and named */ }
   const lost = await putBack(i as never, w, moved);
-  try { if (!sized()) i.resize?.(w.w, w.h); } catch { /* as above */ }
+  try { if (!sized()) i.resize?.(w.size.width ?? Number(i.width), w.size.height ?? Number(i.height)); } catch { /* as above */ }
   return [...[...Object.keys(off()), ...gone()].map(bare), ...(sized() ? [] : ['size']), ...lost];
 };
 
 /** What is set on every instance of each `from`, by id, what each is a copy of first. One with a value Prism3 can't write says so in
- *  `stuck`, and so do all it goes together with (`family`). */
-export const setOnPlaced = async (froms: readonly OldMember[], breathe?: () => Promise<void>): Promise<Map<string, Was>> => {
+ *  `stuck`, and so do all it goes together with (`family`). `into`: the variant each merges into, where they are of one set. */
+export const setOnPlaced = async (froms: readonly OldMember[], breathe?: () => Promise<void>, into?: ReadonlyMap<OldMember, OldMember>): Promise<Map<string, Was>> => {
   const all: { i: PlacedNode; from: OldMember }[] = [], was = new Map<string, Was>();
   for (const from of froms) all.push(...(await placedOf(from)).map((i) => ({ i, from })));
   all.sort((a, b) => depth(a.i) - depth(b.i));
@@ -76,8 +84,13 @@ export const setOnPlaced = async (froms: readonly OldMember[], breathe?: () => P
   const host = (globalThis as { figma?: { getNodeByIdAsync?: Find } }).figma;
   const find: Find = async (id) => here.get(id) ?? await host?.getNodeByIdAsync?.(id) ?? null;
   for (const [k, { i, from }] of all.entries()) {
-    was.set(String(i.id), { ...await holdOn(i as never, from, find), i, from, props: JSON.parse(JSON.stringify(i.componentProperties ?? {})), w: Number(i.width), h: Number(i.height),
-      resized: differs(Number(i.width), Number(from.width)) || differs(Number(i.height), Number(from.height)) });
+    const width = Number(i.width), height = Number(i.height), w = differs(width, Number(from.width)), h = differs(height, Number(from.height));
+    const hold = await holdOn(i as never, from, find, into?.get(from));
+    // What a copy only shows from the one it is a copy of comes along with that one.
+    const of = into && copiedFrom(i.id).map((id) => was.get(id)).find(Boolean);
+    if (into && copiedFrom(i.id).length) hold.stuck.push(...hold.held.filter((x) => x.risk && !(of?.from === from && of.held.some((y) => y.at === x.at && y.field === x.field && y.said === x.said))).map((x) => x.field));
+    was.set(String(i.id), { ...hold, i, from, props: JSON.parse(JSON.stringify(i.componentProperties ?? {})),
+      size: !into ? (w || h ? { width, height } : {}) : { ...(Number.isFinite(width) && !workedOut(i as never, 'width') ? { width } : {}), ...(h && !workedOut(i as never, 'height') ? { height } : {}) } });
     if (k % 20 === 19) await breathe?.();
   }
   const stuck = new Map<string, string[]>();
@@ -86,14 +99,38 @@ export const setOnPlaced = async (froms: readonly OldMember[], breathe?: () => P
   return was;
 };
 
+type Pair = { from: OldMember; to: OldMember };
+const mapsOf = (pairs: readonly Pair[]) => ({ ids: new Map(pairs.map(({ from, to }) => [String(from.id), String(to.id)] as const)), toOf: new Map(pairs.map(({ from, to }) => [from, to] as const)) });
+/** How an instance sits in what holds it, which a copy beside it doesn't share, and a swap doesn't touch. */
+const SITS = new Set(['layoutPositioning', 'layoutAlign', 'layoutGrow', 'constraints']);
+/** #6851: each instance that can't go with its variant into the one that stays, and all it goes together with. `attempt`: also move a copy of each
+ *  that has something set on it, which writes to the file, so the check leaves it out. */
+export const cantMove = async (pairs: readonly Pair[], attempt: boolean, breathe?: () => Promise<void>): Promise<PlacedNode[]> => {
+  const { ids, toOf } = mapsOf(pairs), all = [...(await setOnPlaced(pairs.map((p) => p.from), breathe, toOf)).values()];
+  const no = new Set(all.filter((w) => w.stuck.length).map((w) => family(w.i)));
+  for (const w of attempt ? all : []) {
+    if (!w.held.length || copiedFrom(w.i.id).length || no.has(family(w.i))) continue;
+    let copy: ReturnType<NonNullable<PlacedNode['clone']>> | undefined;
+    if (!w.i.clone && !w.held.some((h) => h.risk)) continue;
+    try {
+      copy = w.i.clone!();
+      copy.swapComponent!(toOf.get(w.from)!);
+      if ((await restore(copy, w, ids)).some((f) => !SITS.has(f))) no.add(family(w.i));
+    } catch { no.add(family(w.i)); } finally { copy?.remove?.(); }
+    await breathe?.();
+  }
+  return all.filter((w) => no.has(family(w.i))).map((w) => w.i);
+};
+
 /** Move every instance of each pair's `from` onto its `to`. `moved` counts them; `stayed` holds each left on its old variant with
  *  everything on it, the fields that kept it there, and whether Figma refused them (another run may move it); `misses` names each
- *  that could not move or lost something. */
+ *  that could not move or lost something. `merge`: they are variants of one set, so where one can't go, none is moved. */
 export type Stayed = { i: PlacedNode; fields: string[]; refused: boolean };
-export const moveInstances = async (pairs: readonly { from: OldMember; to: OldMember }[], breathe?: () => Promise<void>): Promise<{ moved: number; stayed: Stayed[]; misses: string[] }> => {
+export const moveInstances = async (pairs: readonly Pair[], breathe?: () => Promise<void>, merge = false): Promise<{ moved: number; stayed: Stayed[]; misses: string[] }> => {
   const misses: string[] = [], stayed: Stayed[] = [];
-  const ids = new Map(pairs.map(({ from, to }) => [String(from.id), String(to.id)] as const)), toOf = new Map(pairs.map(({ from, to }) => [from, to] as const));
-  const all = [...(await setOnPlaced(pairs.map((p) => p.from), breathe)).values()];
+  const { ids, toOf } = mapsOf(pairs);
+  const all = [...(await setOnPlaced(pairs.map((p) => p.from), breathe, merge ? toOf : undefined)).values()];
+  if (merge && all.some((w) => w.stuck.length)) return { moved: 0, stayed: all.filter((w) => w.stuck.length).map((w) => ({ i: w.i, fields: w.stuck, refused: false })), misses };
   /** Whether `w` is on `m` now. A copy follows the one it is a copy of by itself, so Figma is asked again at each depth, and of
    *  a component something was just swapped off or onto. */
   const seen = new Map<OldMember, Set<string>>();
