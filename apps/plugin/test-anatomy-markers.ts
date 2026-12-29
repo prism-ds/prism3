@@ -142,6 +142,11 @@ ok(turned > 0 && turned <= numbers * 0.04, `every/a leader turns only where noth
   const round: Thing[] = [{ box: b(100, 110, 400, 20), text: true }, { box: b(100, 160, 100, 20) }, { box: b(400, 160, 100, 20) }, { box: b(100, 220, 400, 40) }];
   is(at(b(280, 160, 40, 20), round), ['left', 45, 200, 60, true], 'route/turns: a part with others on every side is reached through the space between them');
   is(at(b(280, 160, 40, 20), [{ box: b(100, 100, 400, 58) }, { box: b(100, 160, 178, 20) }, { box: b(322, 160, 178, 20) }, { box: b(100, 182, 400, 118) }]).pop(), false, 'route/nothing clear: it says so');
+  // Banner's content and text column share one box beside its icon, and the second one's line used to run through the icon (#5047).
+  {
+    const icon = b(116, 116, 24, 24), text = b(152, 116, 300, 52), pair = routeMarks(b(100, 100, 400, 84), [{ land: text, container: true }, { land: text, container: true }], [{ box: icon }, { box: b(152, 116, 200, 52), text: true }]);
+    ok(pair.every((r) => r.clear && (r.side !== 'left' || r.at >= 44)) && pair[0].side === 'left' && pair[1].side === 'right', 'route/#5047 two parts that share a box beside an icon: one from the left, under the icon, and one from the right', JSON.stringify(pair));
+  }
   is(at(b(120, 260, 360, 20), [], { drawn: [b(120, 260, 100, 20), b(380, 260, 100, 20)] })[1], 116, 'route/a row with a space in its middle: on what is drawn, and not on the space');
 }
 console.log(`    ${asked} drawings, ${numbers} numbers, ${turned} with a turn`);
