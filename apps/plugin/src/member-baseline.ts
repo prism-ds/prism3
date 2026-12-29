@@ -899,6 +899,7 @@ const unlikeMain = (out: SnapNode, n: LiveNode, main: LiveNode): Unlike | null =
   try {
     const bare = (x: SnapNode): Record<string, unknown> => signatureOf({ ...x, textStyleName: undefined, effectStyleName: undefined }, true);
     const mine = bare(out), its = bare(liveLayer(main, true)), said = signatureOf(out, true);
+    if (!('visible' in its)) return null;   // a component that can't be read has nothing to compare with
     const keys = Object.keys(mine).filter((k) => k !== 'props' && !HOST_KEYS.has(k) && !PLACE.includes(k) && JSON.stringify(mine[k]) !== JSON.stringify(its[k]));
     return { look: Object.fromEntries(keys.map((k) => [k, said[k]])), inside: shownInside(n, main) };
   } catch { return null; }

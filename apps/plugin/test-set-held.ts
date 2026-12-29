@@ -126,11 +126,20 @@ for (const lists of ['text', 'none', 'listed'] as const) for (const older of [fa
   ok(e.counts.handEdited === 1 && named(e, w.members()[0], 'step1'), `#6900 older/nested changed, typed: and a typed number still is (${JSON.stringify(e.counts)})`);
 }
 
+/** The stand-in answers a part's component with its name alone. Here it is the live one, as Figma gives it, and the variant is recorded over it. */
+const liveMain = async (w: { page: Page }, m: Kid, part: string): Promise<Kid> => {
+  const step = under(m, part)!, of = await (step.getMainComponentAsync as () => Promise<Kid>)();
+  const main = (w.page.children.find((n) => n.name === 'step-item') as Kid).children!.find((c) => c.name === of.name)!;
+  Object.defineProperty(step, 'getMainComponentAsync', { configurable: true, value: async () => main });
+  await writeBaseline(m);
+  return main;
+};
 /* ── what else is set on a part in a slot, where the list says nothing ─────────────────────────────────── */
 for (const older of [false, true]) {
   const w = await world('steps', 'empty');
-  if (older) w.age();
   const m = w.members()[0];
+  await liveMain(w, m, 'step1');
+  if (older) w.age();
   const before = await w.check();
   under(m, 'step1')!.opacity = 0.4;
   const r = await w.check();
@@ -139,13 +148,11 @@ for (const older of [false, true]) {
 {
   // The stand-in gives an instance no layers, so the step gets its component's here, as Figma shows them: each reads its twin live.
   const w = await world('steps', 'none');
-  const m = w.members()[0], step = under(m, 'step1')!, of = (await (step.getMainComponentAsync as () => Promise<Kid>)());
-  const main = (w.page.children.find((n) => n.name === 'step-item') as Kid).children!.find((c) => c.name === of.name)!;
-  Object.defineProperty(step, 'getMainComponentAsync', { configurable: true, value: async () => main });
+  const m = w.members()[0], step = under(m, 'step1')!, main = await liveMain(w, m, 'step1');
   const own = new Map<unknown, Record<string, unknown>>();
   const twin = (x: Kid): Kid => new Proxy(x, { get: (t, k) => { const mine = own.get(t); return mine && k in mine ? mine[k as string] : k === 'children' ? t.children?.map(twin) : k === 'id' ? `I${String(step.id)};${String(t.id)}` : Reflect.get(t, k); } });
   Object.defineProperty(step, 'children', { configurable: true, get: () => main.children!.map(twin) });
-  await writeBaseline(m);   // the step's component is the live one from here, so the variant is recorded over it
+  await writeBaseline(m);
   const before = await w.check();
   const layer = main.children![0];
   own.set(layer, { opacity: 0.2 });

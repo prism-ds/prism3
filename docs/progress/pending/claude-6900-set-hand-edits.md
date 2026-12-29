@@ -25,3 +25,6 @@ looked for again at its place. The count also left out copies whose slot has row
 
 **The trap for whoever re-verifies.** `test-nested-switch.ts` passed because its stand-in lists no overrides at all, which compares a part whole, and `figmaInstances` always
 lists `componentProperties`. `test-set-held.ts` runs each arm on both other answers. On `main` it gives the live report: 4 current, 0 edited, the number put back.
+
+**A component that can't be read** gives nothing to compare a part's look with, so no look is recorded. The first version took each of its missing fields for a difference, and a
+nested set merged by an update then read as an edit on what nests it (`test-merged-edits-nested`, `default moved/each`).
