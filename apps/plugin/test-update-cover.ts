@@ -227,6 +227,12 @@ const coverRun = async (extra: object = {}): Promise<any> => {
     `run: the run ends with the cover and About this library on the Cover page (${(coverPage()?.children ?? []).map((n) => n.name).join(', ') || 'empty'})`);
   ok(await rowOf() === null, '#5415 drawn: once the cover is drawn, its row goes');
   ok(mark !== '', '#6692 canvas: a run that only draws the cover marks the page, so a white set on it later stays');
+  // #6883: the same step with Cover still on the earlier white. Mutation: `painted` left off `applyVerdict` → by name.
+  mark = '';
+  Object.assign(coverPage()!, { backgrounds: [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 1, b: 1 } }] });
+  const white = await send({ type: 'update-check-request', defs: [], input: brand }, ['update-check']);
+  const ran = await send({ type: 'update-sets', defs: [], previewHash: white?.previewHash, handEdits: 'keep', input: brand }, ['component-update-result']);
+  ok(ran?.canvas === 1 && ran.ok === true && String(ran.headline).includes('1 page recolored') && apply.canvas === undefined, `#6883 canvas: a run of the cover step alone that sets a page's canvas color posts how many, and one that sets none doesn't (${ran?.canvas}; ${said(ran)})`);
 }
 
 /* ── 2b. part of it refused (#6016) ───────────────────────────────────────────────────────────────────────────── */

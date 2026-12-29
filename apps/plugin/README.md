@@ -325,6 +325,7 @@ Rules, all enforced in the config + `test-file-setup.ts`:
   plugin data (`prism3` / `pageCanvas`) when it is made or an update has been over it, and a marked page is never
   recolored, so white set by hand stays too. In a file from before the mark, white set by hand before its first update
   can't be told from Prism3's own and is recolored that once. A divider has no canvas.
+  A run's result counts the pages it recolored, wherever the panel says it (#6883).
 - **Figma's own empty "Page 1" goes** (#6686), last, once Prism3's pages are there. It is the only page a setup or a build
   deletes: it must have that name in English, no layer and no guide, and not be the only page. A canvas
   color someone chose doesn't keep it, and neither does a pinned comment, which a plugin can't read. A component build does the

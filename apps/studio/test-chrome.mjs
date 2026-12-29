@@ -33751,7 +33751,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'version-saved', title: 'Saved before Prism3 drew style guides' });
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 2, total: 2 });
-    await postMsg(page, { type: 'component-update-result', ok: true, completed: true, look: true, headline: '✓ updated 23 in place', summary: 'done', lines: ['done'], sets: 1,
+    await postMsg(page, { type: 'component-update-result', ok: true, completed: true, look: true, headline: '✓ updated 23 in place', summary: 'done', lines: ['done'], sets: 1, canvas: 38,
       results: [{ def: 'button', did: 'updated', edits: 2 }, { def: 'tag', did: 'left', edits: 1, turnedOff: true }] });
     await page.waitForFunction(() => !!document.querySelector('[data-p3="update-receipt"]'), null, WAIT).catch(() => {});
     await settle(page);
@@ -33761,7 +33761,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const kept0 = await s4Read(page), kept1 = await keptOf('update-receipt', 'update-receipt-row');
     // MUTATIONS: the run's edits left out of `stripVerdict` (its words back to "1 set updated") → `#6419 the receipt`, by name;
     // `setOf` always null (a row reads its step's result again) → `#6419 its rows`; a later version replacing the first → `#6419 its rows`.
-    ok(kept0.receipt?.[0] === 'ok' && kept0.receipt?.[1] === 'File updated' && new RegExp(`^2 of 2 done · took ${S4_CLOCK} · your 3 edits were kept$`).test(kept0.receipt?.[2] ?? ''),
+    ok(kept0.receipt?.[0] === 'ok' && kept0.receipt?.[1] === 'File updated' && new RegExp(`^2 of 2 done · took ${S4_CLOCK} · your 3 edits were kept · canvas color set on 38 pages$`).test(kept0.receipt?.[2] ?? ''),
       `${where}: #6419 the receipt: a run that kept edits is "File updated", with the check, and says how many were kept (${JSON.stringify(kept0.receipt)})`);
     ok(JSON.stringify(kept1) === KEPT_ROWS, `${where}: #6419 its rows: each set says its own edits, a set left whole reads "Not updated" and that its updates are off, and the first saved version is named (${JSON.stringify(kept1)})`);
     await hooks.click(page.locator('[data-p3="update-receipt-history"]'), WAIT);
@@ -33769,6 +33769,25 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const kept2 = await s4Read(page), kept3 = await keptOf('history-receipt', 'history-receipt-row');
     ok(JSON.stringify(kept2.histRows.find((x) => x[0] === 'update')) === '["update","ok","true"]' && JSON.stringify([kept3[0], kept3[1].slice(0, 2)]) === KEPT_ROWS && kept3[1][2]?.[0] === 'Popover',
       `${where}: #6419 History: the same run reads done, with the same rows and version (${JSON.stringify([kept2.histRows[0], kept3])})`);
+    // MUTATIONS (#6883): `canvas` not read in `advanceUpdate` → the receipt above; left out of `rec.result` → `#6883 History`; out of `say` → `#6883 the toast`.
+    const histSub = await page.evaluate(() => document.querySelector('[data-p3="history-receipt-sub"]')?.textContent ?? null);
+    ok(/your 3 edits were kept · canvas color set on 38 pages$/.test(histSub ?? ''), `${where}: #6883 History: the run's row says its canvas color too (${histSub})`);
+    step = '#6883 a clean run that set the canvas color';
+    await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+    await postMsg(page, { ...S4_FILE, queued: [] });
+    await postMsg(page, S4_CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await go();
+    // The drawer closed: a run that ends with its receipt on screen says no toast.
+    await page.keyboard.press('Escape');
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 2, total: 2 });
+    await postMsg(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ updated 23 in place · 1 page recolored', summary: 'done', lines: ['done'], sets: 2, canvas: 1 });
+    await page.waitForFunction(() => document.querySelector('[data-p3="run-toast"]')?.hidden === false, null, WAIT).catch(() => {});
+    const painted = await page.evaluate(() => { const t = document.querySelector('[data-p3="run-toast"]'); return t && !t.hidden ? t.textContent : null; });
+    ok(/ · canvas color set on 1 page/.test(painted ?? ''), `${where}: #6883 the toast: a clean run's says it (${painted})`);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await settle(page);
     step = '#4987 a stopped run';
     await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
     await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);

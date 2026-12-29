@@ -17,6 +17,10 @@
  *
  * WHAT CAN'T BE WRITTEN IS SAID FIRST (`stuck`), before anything moves, so the caller can leave the instance where it is.
  *
+ * A SIZE ON A LAYER INSIDE (#6883). One pinned to both sides of what holds it, or scaling with it, is held as what the pin keeps: how far it is from
+ * its holder's size, or its share of it. Figma lists such a side whether somebody set it or it only followed, and this tells them apart: one that
+ * only followed is what its component's is there. A side that hugs or fills is Figma's.
+ *
  * WHERE TWO VARIANTS OF ONE SET MERGE (#6851), given `into`, the variant that stays. There a swap may well keep what Prism3 can't be sure to write,
  * such as a text's own size or what somebody put in a slot, so that is held as a `risk` and the caller tries it on a copy first. What is on a layer `into`
  * doesn't have is `stuck`. A text a property fills is that property's, on whichever instance has it.
@@ -62,9 +66,26 @@ const places = (n: Layer, at = '', out = new Map<string, Layer>()): Map<string, 
 /** Links as Figma takes them: `action` is the first of `actions` said again. */
 const links = (v: unknown, moved?: Moved): unknown[] => ((plain(v) ?? []) as { action?: unknown; actions?: Layer[] }[]).map(({ action, ...r }) =>
   ({ ...r, actions: (r.actions ?? (action ? [action as Layer] : [])).map((a) => (moved?.has(a?.destinationId) ? { ...a, destinationId: moved.get(a.destinationId) } : a)) }));
-/** What is in a slot, each layer by all it holds but its id, its place and its measures, which follow the instance's. */
+type Side = 'width' | 'height';
+/** A side's size: `by` is the size itself, or for one pinned both ways what it differs from its holder's by, or for one that scales its share of it. */
+type Size = { pin: 'FIXED' | 'STRETCH' | 'SCALE'; by: number };
+const isSide = (f: string): f is Side => f === 'width' || f === 'height';
+const flows = (x: Layer, f: Side): boolean => /^(HUG|FILL)$/.test(String(x[f === 'width' ? 'layoutSizingHorizontal' : 'layoutSizingVertical']));
+/** What a layer is pinned to: a group has no size of its own. */
+const holder = (x: Layer): Layer | undefined => { let p = x.parent as Layer | undefined; while (p && /^(GROUP|BOOLEAN_OPERATION)$/.test(String(p.type))) p = p.parent; return p; };
+const sizeOf = (x: Layer, f: Side): Size => {
+  const up = holder(x), of = Number(up?.[f]), pin = x.constraints?.[f === 'width' ? 'horizontal' : 'vertical'], size = Number(x[f]);
+  // In auto layout a pin does nothing, unless the layer is out of the flow.
+  if (!(of > 0) || (/^(HORIZONTAL|VERTICAL|GRID)$/.test(String(up?.layoutMode)) && x.layoutPositioning !== 'ABSOLUTE')) return { pin: 'FIXED', by: size };
+  return pin === 'STRETCH' ? { pin, by: size - of } : pin === 'SCALE' ? { pin, by: size / of } : { pin: 'FIXED', by: size };
+};
+/** The size `s` comes to on `x`, where it is now. */
+const comesTo = (x: Layer, f: Side, s: Size): number => (s.pin === 'FIXED' ? s.by : s.pin === 'STRETCH' ? Number(holder(x)?.[f]) + s.by : Number(holder(x)?.[f]) * s.by);
+const isSize = (x: Layer, f: Side, s: Size): boolean => Math.abs(comesTo(x, f, s) - Number(x[f])) <= 0.5;
+/** What is in a slot, each layer by all it holds but its id and its place, and its size as `sizeOf` says it, so one that follows the instance's reads the same. */
 const NOT_SAID = new Set(['id', 'x', 'y', 'width', 'height', 'componentPropertyReferences']);
-const inSlot = (x: Layer): string => canon(((x.children ?? []) as Layer[]).map((c) => faceOf(c, new Set(), false, (_n, k) => !NOT_SAID.has(k))));
+const sizesIn = (c: Layer): unknown[] => [...(/^(GROUP|BOOLEAN_OPERATION)$/.test(String(c.type)) ? [] : (['width', 'height'] as const).map((f) => { if (flows(c, f)) return ''; const s = sizeOf(c, f); return [s.pin, Math.round(s.by * 100) / 100]; })), ((c.children ?? []) as Layer[]).map(sizesIn)];
+const inSlot = (x: Layer): string => canon(((x.children ?? []) as Layer[]).map((c) => [faceOf(c, new Set(), false, (_n, k) => !NOT_SAID.has(k)), sizesIn(c)]));
 /** Whether a text a property fills has one look throughout, its component's own: then only its words differ, which are the property's. */
 const plainRun = (x: Layer, twin: Layer | undefined): boolean => {
   const run = (n: Layer | undefined): string => { const s = (n?.getStyledTextSegments?.(['fontName', 'fontSize', 'fills', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight', 'hyperlink', 'textStyleId', 'textStyleOverrides']) ?? []) as Layer[]; return s.length === 1 ? canon({ ...plain(s[0]), characters: '', start: 0, end: 0 }) : ''; };
@@ -75,6 +96,7 @@ const read = async (x: Layer, f: string): Promise<{ raw: unknown; said: string }
     if (f === 'mainComponent') { const m = await x.getMainComponentAsync?.(); return { raw: m, said: m ? String(m.id) : UNREAD }; }
     if (f === 'reactions') return Array.isArray(x.reactions) ? { raw: links(x.reactions), said: canon(links(x.reactions)) } : { raw: null, said: UNREAD };
     if (f === 'annotations') { const v = ((plain(x.annotations) ?? []) as Layer[]).map(note); return { raw: v, said: canon(v) }; }
+    if (isSide(f)) { const s = sizeOf(x, f); return { raw: s, said: Number.isFinite(s.by) ? canon(s) : UNREAD }; }
     if (f === 'slot') return { raw: null, said: inSlot(x) };
     if (f === 'explicitVariableModes') { const v = plain(x[f]) ?? {}; return { raw: v, said: canon(v) }; }
     const v = valuesOf(x as never, f).sort(([a], [b]) => (a < b ? -1 : 1));
@@ -110,7 +132,7 @@ export const holdOn = async (i: Layer, main: unknown, find: Find, into?: unknown
     for (const said of new Set(listed(x))) {
       const f = said === 'stokeTopWeight' ? 'strokeTopWeight' : said === 'backgrounds' ? 'fills' : said === 'backgroundStyleId' ? 'fillStyleId' : said;   // Figma's own spelling, and its old names
       if (into && ((f === 'characters' && x.componentPropertyReferences?.characters) || (f === 'styledTextSegments' && x.componentPropertyReferences?.characters && plainRun(x, twin)))) continue;
-      if (UNSEEN.has(f) || workedOut(x as never, f) || (k === '' && /^(componentProperties|width|height)$/.test(f))) continue;
+      if (UNSEEN.has(f) || (isSide(f) ? flows(x, f) : workedOut(x as never, f)) || (k === '' && /^(componentProperties|width|height)$/.test(f))) continue;
       for (const g of typeof x[f] === 'symbol' && SIDES[f] ? SIDES[f] : [f, ...(f === 'boundVariables' ? BOUND_IN.filter((b) => Array.isArray(x[b])) : [])]) fields.add(g);
     }
     const sure = new Set(fields);
@@ -119,6 +141,7 @@ export const holdOn = async (i: Layer, main: unknown, find: Find, into?: unknown
     for (const f of ['explicitVariableModes', 'annotations']) if (f in x) fields.add(f);
     if (copy && twin && twin.type !== undefined && !swapped.some((p) => k.startsWith(`${p}.`))) for (const f of LOOK) if (f in x) fields.add(f);
     for (const f of fields) {
+      if (isSide(f) && twin && workedOut(x as never, f) && isSize(twin, f, sizeOf(x, f))) continue;   // it only followed what holds it
       const { raw, said } = await read(x, f), its = twin ? (await read(twin, f)).said : null;
       if (f === 'mainComponent' && said !== its) swapped.push(k);
       // Its component's own, so nobody set it: what isn't listed is let go, and what Prism3 can't write holds nothing back.
@@ -137,7 +160,7 @@ const write = async (x: Layer, h: Held, raw: any): Promise<void> => {
   if (f === 'mainComponent') x.swapComponent(raw);
   else if (f === 'reactions') await x.setReactionsAsync(raw);
   else if (STYLES[f]) await x[STYLES[f]](raw);
-  else if (f === 'width' || f === 'height') x.resize(f === 'width' ? raw : x.width, f === 'height' ? raw : x.height);
+  else if (isSide(f)) x.resize(f === 'width' ? comesTo(x, f, raw) : x.width, f === 'height' ? comesTo(x, f, raw) : x.height);
   else if (f === 'componentProperties') x.setProperties(Object.fromEntries(Object.entries(raw as Record<string, { value: unknown }>).filter(([k, p]) => x.componentProperties?.[k]?.value !== p.value).map(([k, p]) => [k, p.value])));
   else if (f === 'boundVariables') {
     const now = plain(x.boundVariables) ?? {};
@@ -159,15 +182,17 @@ const again = (i: Layer, h: Held): Layer | undefined => {
   const named = layersIn(i).filter(its);
   return named.length === 1 ? named[0] : undefined;
 };
+/** Whether `x` has what was held: a size by what it comes to there, since the variant that stays may pin the layer another way. */
+const has = async (x: Layer, h: Held): Promise<boolean> => (isSide(h.field) ? isSize(x, h.field, h.raw as Size) : (await read(x, h.field)).said === h.said);
 /** Write back each held value that reads differently now, and name the fields that still do. */
 export const putBack = async (i: Layer, c: Carry, moved?: Moved): Promise<string[]> => {
   const want = c.held.map((h) => { if (h.field !== 'reactions') return h; const raw = links(h.raw, moved); return { ...h, raw, said: canon(raw) }; });
   for (const h of want) {
     const x = again(i, h);
-    if (x && (await read(x, h.field)).said !== h.said) try { await write(x, h, h.raw); } catch { /* read again below, and named */ }
+    if (x && !await has(x, h)) try { await write(x, h, h.raw); } catch { /* read again below, and named */ }
   }
   // Read once more at the end: one write can move another, as a style does a fill.
   const lost: string[] = [];
-  for (const h of want) { const x = again(i, h); if (!x || (await read(x, h.field)).said !== h.said) lost.push(h.field); }
+  for (const h of want) { const x = again(i, h); if (!x || !await has(x, h)) lost.push(h.field); }
   return [...new Set(lost)];
 };

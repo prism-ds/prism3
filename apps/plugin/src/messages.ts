@@ -702,6 +702,8 @@ export type MainToUi =
     usage?: number;
     /** #6801: the Docs outputs the run was to draw and didn't, in whole or in part. */
     missed?: ('usage' | 'cover')[];
+    /** #6883: how many pages' canvas color the applied update set. Absent when none. */
+    canvas?: number;
     /** #6419: how each set the applied update reached went (`setResults`). Absent from every other verdict of this kind. */
     results?: SetResult[] }
   /** Result of a `file-setup` scaffold (#1554) — the same `{ok, headline, summary}` shape as

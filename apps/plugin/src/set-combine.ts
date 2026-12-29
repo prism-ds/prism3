@@ -70,8 +70,9 @@ const restore = async (i: PlacedNode, w: Was, moved?: ReadonlyMap<string, string
   const gone = (): string[] => Object.entries(w.props).filter(([o, x]) => x.type !== 'VARIANT' && x.value !== defaults()[o]?.defaultValue && !Object.entries(i.componentProperties ?? {}).some(([k, p]) => bare(k) === bare(o) && p.type === x.type)).map(([o]) => o);
   const sized = (): boolean => !(['width', 'height'] as const).some((k) => w.size[k] !== undefined && differs(Number(i[k]), w.size[k]!));
   try { const back = off(); if (Object.keys(back).length) i.setProperties!(back); } catch { /* read again below, and named */ }
-  const lost = await putBack(i as never, w, moved);
-  try { if (!sized()) i.resize?.(w.size.width ?? Number(i.width), w.size.height ?? Number(i.height)); } catch { /* as above */ }
+  let lost = await putBack(i as never, w, moved);
+  // Resizing it moves what is pinned to its sides, so what was put back is looked at again (#6883).
+  try { if (!sized()) { i.resize?.(w.size.width ?? Number(i.width), w.size.height ?? Number(i.height)); lost = await putBack(i as never, w, moved); } } catch { /* as above */ }
   return [...[...Object.keys(off()), ...gone()].map(bare), ...(sized() ? [] : ['size']), ...lost];
 };
 
