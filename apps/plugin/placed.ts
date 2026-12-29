@@ -11,7 +11,7 @@
  * this isn't the only word on them. The wrap at a max width was not in that script.
  *
  * LIMITS: lines are counted by width, not broken at words. A fill inside a hug throws, since Figma never holds one. A layer
- * that fills down is read as one that hugs.
+ * that fills down is read as one that hugs. A text with a set height stays one line tall.
  */
 import type { Node } from './component-shim';
 
@@ -41,7 +41,7 @@ export const placed = (n: Node, sized: Record<string, string> = {}, up?: Node): 
   const x = set ? (set.toLowerCase() as Box['x']) : fills ? 'fill' : fixedAcross(n, from) ? 'fixed' : 'hug';
   const base = { name: String(n.name), x, hidden: n.visible === false, w: num(n.width), h: num(n.height), minW: bound(from, 'minWidth'), minH: bound(from, 'minHeight') };
   const flat = { dir: 'row' as const, padX: 0, padY: 0, padL: 0, padT: 0, gap: 0, align: 'MIN', justify: 'MIN', kids: [] };
-  if (n.type === 'TEXT') return { ...base, ...flat, kind: 'text', w: num(n.width), ...(typeof n.maxWidth === 'number' ? { maxW: n.maxWidth } : {}) };
+  if (n.type === 'TEXT') return { ...base, ...flat, kind: 'text', w: num(n.width), ...(sized[`${String(n.name)}/h`] === 'NONE' ? { tall: true } : {}), ...(typeof n.maxWidth === 'number' ? { maxW: n.maxWidth } : {}) };
   // Pinned to a size of its own, or with nothing laid out in it: a leaf.
   const pinned = (n.boundVariables as Record<string, unknown> | undefined)?.height || (n.boundVariables as Record<string, unknown> | undefined)?.width;
   if ((n.type === 'INSTANCE' && (!main || pinned)) || !from.layoutMode) return { ...base, ...flat, kind: 'leaf', x: x === 'fill' ? 'fill' : 'fixed' };
@@ -49,6 +49,28 @@ export const placed = (n: Node, sized: Record<string, string> = {}, up?: Node): 
   return { ...base, kind: 'box', tall: fixedDown(n, from, up), clips: from.clipsContent === true, dir: horizontal(from) ? 'row' : 'column', padX: bound(from, 'paddingLeft') + bound(from, 'paddingRight'), padY: bound(from, 'paddingTop') + bound(from, 'paddingBottom'), padL: bound(from, 'paddingLeft'), padT: bound(from, 'paddingTop'),
     gap: bound(from, 'itemSpacing'), align: String(from.counterAxisAlignItems ?? 'MIN'), justify: String(from.primaryAxisAlignItems ?? 'MIN'),
     kids: ((from.children as Node[] | undefined) ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE').map((c) => placed(c, inside, from)) };
+};
+/**
+ * A COPY OF `m` ON A PAGE, WHICH FIGMA GIVES ROWS OF ITS OWN ONCE SOMEBODY TYPES IN ONE (#6855, real Figma, 2026-12-28). Until
+ * then the copy reads the set's layers as they are now. From then its slot holds its own rows: the set's sizing inside them is
+ * what it was at that moment, and nothing the set changes there later arrives. A change to the row's own component still does.
+ */
+export const copyOf = (m: Node, slot: string) => {
+  let own: Node[] | undefined;
+  const words = new Map<string, string>();
+  const at = (n: Node): Node | undefined => (n.name === slot ? n : ((n.type === 'INSTANCE' ? [] : n.children) as Node[] | undefined)?.map(at).find(Boolean));
+  return {
+    type(row: string, text: string): void {
+      own ??= (at(m)!.children as Node[]).map((r) => Object.create(r, { _sized: { value: { ...(r._sized as object) } } }) as Node);
+      words.set(row, text);
+    },
+    box(): Box {
+      const b = placed(m);
+      if (own) find(b, slot).kids = own.map((r) => placed(r, {}, at(m)));
+      for (const [row, text] of words) find(find(b, row), 'label').w = text.length * 6;
+      return b;
+    },
+  };
 };
 export const find = (b: Box, name: string): Box => { const f = (x: Box): Box | undefined => (x.name === name ? x : x.kids.map(f).find(Boolean)); const r = f(b); if (!r) throw new Error(`no '${name}' in ${b.name}`); return r; };
 export const at = (l: Laid, name: string): Laid => { const f = (x: Laid): Laid | undefined => (x.box.name === name ? x : x.kids.map(f).find(Boolean)); const r = f(l); if (!r) throw new Error(`no '${name}' laid out in ${l.box.name}`); return r; };
@@ -65,7 +87,7 @@ export const hugs = (b: Box): number => {
 /** A box at `width`, or at the width it hugs: everything in it, placed from its own top left. */
 export const lay = (b: Box, width?: number): Laid => {
   const w = width ?? hugs(b);
-  if (b.kind === 'text') return { box: b, x: 0, y: 0, w, h: ((width === undefined && b.maxW === undefined) || w <= 0 ? 1 : Math.max(1, Math.ceil(b.w / w))) * b.h, kids: [] };
+  if (b.kind === 'text') return { box: b, x: 0, y: 0, w, h: (b.tall || (width === undefined && b.maxW === undefined) || w <= 0 ? 1 : Math.max(1, Math.ceil(b.w / w))) * b.h, kids: [] };
   if (b.kind === 'leaf') return { box: b, x: 0, y: 0, w, h: b.h, kids: [] };
   const kids = shown(b), inner = w - b.padX, fillers = kids.filter((k) => k.x === 'fill').length;
   const left = inner - gaps(b) - kids.filter((k) => k.x !== 'fill').reduce((a, k) => a + hugs(k), 0);
