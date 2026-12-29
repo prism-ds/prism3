@@ -194,7 +194,8 @@ export type Edits = { changed: Set<string>; added: Set<string>; removed: Set<str
  *  as it did and reads unchanged: a record without the field makes no claim about reactions either way, and the
  *  same `v` reads both. Absent too where the host has no reactions to read. */
 export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>; words?: Record<string, string>; size?: Size;
-  /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string> };
+  /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string>;
+  /** #6864: nor is this: a layer's hashes with each sizing mode that says nothing the other way (`filledModes`). */ filled?: Record<string, Hashes[]> };
 
 /** A member's own width and height (#4392): `null` where that side hugs, or a variable sets it, so nobody's hand did. */
 export type Size = readonly [number | null, number | null];
@@ -794,12 +795,25 @@ export const layerSig = (n: SnapNode): { own: unknown; type: unknown; place: unk
   return { own: [sig, n.at!.extra], type, place, driven, links: linkSig(n.componentPropertyReferences as Record<string, string> | null | undefined) };
 };
 
+/** #6864: a layer's `place` with the sizing modes that say nothing left out. */
+export const placeSaid = (n: SnapNode, place: readonly unknown[]): unknown[] => { const idle: readonly string[] = filledModes(n); return idle.length ? place.map((v, i) => (idle.includes(PLACE[i]) ? null : v)) : [...place]; };
 /** #6864: a layer's `place` with the fill or hug Figma works out left out: it lays out no hidden layer, so that moves when one is hidden. */
 export const placeUnlaid = (place: readonly unknown[]): unknown[] => place.filter((_, i) => !PLACE[i].startsWith('layoutSizing'));
 /** #6864: what an instance's main component has itself, read as `ownSignature` reads the instance. Empty where it can't be read. */
 export const mainSignature = (n: SnapNode): Record<string, unknown> => {
   try { return n.main ? signatureOf(liveLayer(n.main, true), true) : {}; } catch { return {}; }
 };
+
+/** THE SIZING MODES THAT SAY NOTHING (#6864): a side that fills its parent has its size from there, and Figma turns the layer's own mode
+ *  on that side from AUTO to FIXED by itself when what it holds shrinks (read on a real file: Accordion's frame around its arrow).
+ *  A size somebody gives it, or a hug, is no longer a fill, so `layoutSizing…` says so. */
+export const filledModes = (n: Record<string, unknown>): ('primaryAxisSizingMode' | 'counterAxisSizingMode')[] => {
+  if (n.layoutMode !== 'HORIZONTAL' && n.layoutMode !== 'VERTICAL') return [];
+  const [along, across] = n.layoutMode === 'HORIZONTAL' ? [n.layoutSizingHorizontal, n.layoutSizingVertical] : [n.layoutSizingVertical, n.layoutSizingHorizontal];
+  return [...(along === 'FILL' ? ['primaryAxisSizingMode' as const] : []), ...(across === 'FILL' ? ['counterAxisSizingMode' as const] : [])];
+};
+/** The layer with each of those modes the other way. */
+const respelled = (n: SnapNode): SnapNode[] => filledModes(n).reduce<SnapNode[]>((all, k) => all.flatMap((x) => [x, { ...x, [k]: x[k] === 'AUTO' ? 'FIXED' : 'AUTO' }]), [n]).slice(1);
 
 /** THE SIGNATURE WITH EACH BOUND PAINT'S OPACITY LEFT OUT (#3527), or `null` for a node that holds no bound paint. */
 export const tintSignature = (n: SnapNode): string | null => {
@@ -965,6 +979,11 @@ export const nodesByPath = (root: SnapNode): Map<string, SnapNode> => {
   return out;
 };
 
+/** One layer's hashes, as `baselineOf` takes them. */
+type Hashes = { nodes: string; tint?: string; own?: string; inst?: string; instTwin?: string };
+const hashesOf = (n: SnapNode): Hashes => Object.fromEntries(Object.entries({ nodes: nodeSignature(n), tint: tintSignature(n), own: ownSignature(n), inst: instSignature(n), instTwin: instTwin(n) })
+  .flatMap(([k, s]) => (s === null ? [] : [[k, fnv(s)]]))) as Hashes;
+
 /** The baseline of a snapshot. The root's own NAME is not hashed (its type and contents are): a rename in
  *  place is the update's own business, through the rename ledger, and must not read as a hand edit. */
 export const baselineOf = (snap: SnapNode): Baseline => {
@@ -974,6 +993,7 @@ export const baselineOf = (snap: SnapNode): Baseline => {
   const tint: Record<string, string> = {};
   const inst: Record<string, string> = {};
   const twin: Record<string, string> = {};
+  const filled: Record<string, Hashes[]> = {};
   const fields: Record<string, string> = {};
   let ink: Record<string, string> | undefined, words: Record<string, string> | undefined;
   for (const [path, n] of nodesByPath(snap)) {
@@ -991,10 +1011,13 @@ export const baselineOf = (snap: SnapNode): Baseline => {
     if (tw !== null) twin[path] = fnv(tw);
     const sig = artworkSignature(n);
     if (sig !== null) art[path] = fnv(sig);
+    const other = respelled(n);
+    if (other.length) filled[path] = other.map(hashesOf);
   }
   const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), ...(words ? { words } : {}), fields, fv: FIELDS_V };
   // Never recorded: non-enumerable, so neither a copy nor the JSON written holds it.
   Object.defineProperty(b, 'instTwin', { value: twin, enumerable: false });
+  Object.defineProperty(b, 'filled', { value: filled, enumerable: false });
   Object.defineProperty(b, 'size', { value: sizeOf(snap), enumerable: false });
   return b;
 };
@@ -1068,7 +1091,10 @@ const wordsDiffer = (stored: Baseline, now: Baseline, p: string): boolean => !!s
 /** Does path `p`, held by both records, differ? The comparison `baselineDiff` makes there: an instance's own properties
  *  (#4070, in either spelling of none set, #5648), else its own part (#3474), else the node without its bound paints' opacity (#3527), each where BOTH records
  *  hold it, else the whole hash. */
-const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
+const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean => sigDiffers(stored, now, p)
+  // #6864: nor where only a sizing mode that says nothing does. Never recorded, so an earlier record holds as it was written.
+  && !now.filled?.[p]?.some((x) => !sigDiffers(stored, { ...now, ...Object.fromEntries(Object.entries(x).map(([k, v]) => [k, { [p]: v }])) } as Baseline, p));
+const sigDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
   if (inkDiffers(stored, now, p) || wordsDiffer(stored, now, p)) return true;
   if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] && now.instTwin?.[p] !== stored.inst[p];
   if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p];
