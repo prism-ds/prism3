@@ -20,7 +20,7 @@ A short line of plain text that names or describes a control. It shows when the 
 Shown on the default member: placement `top`.
 
 1. **Container** — Holds the bubble and its arrow, the arrow on the side facing the control. It paints nothing.
-2. **Bubble** — The inverse surface behind the text, with rounded corners and no shadow.
+2. **Bubble** — The inverse surface behind the text, with rounded corners and no shadow. As wide as the text, up to 240px.
 3. **Label** — The text. It wraps at the maximum width and never truncates.
 4. **Top glyph** (optional) — The arrow under the bubble, pointing down at the control, in the bubble's color. Shown by default.
 5. **Bottom glyph** (optional) — The arrow over the bubble, pointing up at the control, in the bubble's color. Shown by default.
@@ -155,6 +155,7 @@ Keyed by nothing: one row covers every member.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container/bubble` | `space.050` / `space.100` / `space.050` / `space.100` | — | — | — | — | radius `radius.md` |
+| `container/bubble/label` | — | — | — | — | — | max width 224px (literal) |
 
 ### Type
 

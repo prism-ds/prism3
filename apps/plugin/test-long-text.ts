@@ -65,16 +65,18 @@ const few = (xs: readonly string[]): string => (xs.length ? `${xs.length}: ${xs.
 
 const HUGS = 'the component is as wide as its label in Figma, and wraps it in code';
 const ROW = 'placed alone, the row hugs its label (#4473), and Figma can\'t also wrap it; its group does (`groups`)';
-const LATER = 'not #6199\'s: found by this check, and listed on its PR';
-/** The texts that stay on one line in Figma, by component and layer path, each with its reason. */
+const ACROSS = 'one line across: where the row doesn\'t fit, code shows the vertical list, whose names wrap (#6036)';
+const NAV = 'one line across by contract (it moves into More instead), and drawn as wide as its label down a column';
+/** The texts that stay on one line in Figma, by component, orientation where it has one, and layer path, each with its reason. */
 const ONE_LINE: Readonly<Record<string, string>> = {
   'button/label': HUGS, 'button-destructive/label': HUGS, 'button-neutral/label': HUGS, 'toggle-button/label': HUGS,
-  'badge/label': HUGS, 'tag/content/labelCheck/label': HUGS, 'link/label': HUGS, 'breadcrumb-item/label': HUGS,
+  'badge/label': HUGS, 'tag/content/labelCheck/label': HUGS, 'link/label': HUGS, 'breadcrumb-item/label': HUGS, 'divider vertical/label': HUGS,
   'tab-item/content/labelBox/label': 'one line by contract: a tab list scrolls rather than wraps',
   'checkbox-row/content/textStack/label': ROW, 'radio-row/content/textStack/label': ROW, 'switch-row/textStack/label': ROW,
   'segmented-control-segment/indicator/content/labelBox/label': 'one line (Q6199.2 A): a label too long for its option means the design needs a select, and the page says so',
-  'tooltip/bubble/label': LATER, 'nav-item/content/labelBox/label': LATER, 'step-item/label': LATER,
-  'pagination-item/labelBox/label': LATER, 'pagination-item/previousText': LATER, 'pagination-item/nextText': LATER,
+  'nav-item horizontal/content/labelBox/label': NAV, 'nav-item vertical/content/labelBox/label': NAV, 'step-item horizontal/label': ACROSS,
+  'pagination-item/labelBox/label': 'a page number stays on one line, and widens its cell',
+  'pagination-item/previousText': 'one line in the design file (owner decision 2026-12-24)', 'pagination-item/nextText': 'one line in the design file (owner decision 2026-12-24)',
 };
 
 /** Sets a variant to a width, as a designer resizing an instance does. */
@@ -148,6 +150,44 @@ for (const id of ['checkbox-group', 'radio-group']) {
   ok(members.length === 4 && !off.length, `#6199 switch/filled by hand: with its layers set to fill, a Switch row's long label wraps at 200, 320 and 480 and the switch stays at the end (${few(off)})`);
 }
 
+// ── TOOLTIP ── its bubble hugs a short label, and a long one wraps with the bubble at 240 (OD-T6), at every density.
+for (const density of [undefined, 'compact', 'spacious'] as const) {
+  const t = density ? file(density) : f, off: string[] = [];
+  if (density) for (const d of projected.filter((x) => x.id === 'tooltip')) await t.add(d);
+  const members = kidsOf(setOf(t.page, 'tooltip'));
+  for (const m of members) {
+    const short = lay(type(placed(m), 'label', 'Email')), long = lay(type(placed(m), 'label', LONG));
+    const b = at(long, 'bubble'), l = at(long, 'label'), s = at(short, 'bubble');
+    if (at(short, 'label').w !== 30 || s.w !== 30 + b.box.padX) off.push(`${String(m.name)}: a short label's bubble is ${s.w} wide`);
+    if (b.w !== 240 || spills(long).length || lines(l) !== Math.ceil(360 / (240 - b.box.padX)) || b.h - s.h !== l.h - at(short, 'label').h) off.push(`${String(m.name)}: ${b.w}x${b.h}, label ${l.w} on ${lines(l)} lines (${few(spills(long))})`);
+  }
+  ok(members.length === 4 && !off.length, `#6199 tooltip/${density ?? 'comfortable'}: a short label's bubble is as wide as the label, and a long one's stops at 240 and grows down, on every placement (${few(off)})`);
+}
+
+// ── STEPS ── down a list, every step's name wraps at whatever width the list has. Across, each step is as wide as its name.
+{
+  const off: string[] = [], down = setIn('steps').filter((m) => String(m.name).includes('orientation=vertical'));
+  for (const m of down) for (const w of WIDTHS) {
+    const say = (words: string): Laid => { const g = placed(m); for (const s of ['step1', 'step2', 'step3']) type(find(g, s), 'label', words); return lay(g, w); };
+    const long = say(LONG + LONG), short = say('Pay');
+    let grew = 0;
+    for (const s of ['step1', 'step2', 'step3']) {
+      const step = at(long, s), l = at(step, 'label'), rail = at(step, 'rail'), room = w - rail.w - step.box.gap;
+      grew += step.h - at(short, s).h;
+      if (Math.abs(l.w - room) > EPS || lines(l) !== Math.ceil((LONG.length * 12) / room)) off.push(`${String(m.name)} at ${w}, ${s}: ${Math.round(l.w)} wide on ${lines(l)} lines, not ${room}`);
+      if (Math.abs(rail.y - (step.kids.find((k) => k !== rail)!).y) > EPS) off.push(`${String(m.name)} at ${w}, ${s}: the disc isn't level with the name`);
+    }
+    if (spills(long).length) off.push(`${String(m.name)} at ${w}: ${few(spills(long))}`);
+    if (Math.abs(long.h - short.h - grew) > EPS || (w === 200 && !(grew > 0))) off.push(`${String(m.name)} at ${w}: the steps grew ${grew} and the list ${long.h - short.h}`);
+  }
+  ok(down.length === 2 && !off.length, `#6199 steps/down: down a list, a long name wraps at 200, 320, 480 and 480 again on a linked step and a plain one, and the list grows with it (${few(off)})`);
+}
+{
+  const off: string[] = [], across = [...setIn('steps'), ...setIn('step-item')].filter((m) => String(m.name).includes('orientation=horizontal'));
+  for (const m of across) { const all = [m, ...(m.findAll as (p: (x: Node) => boolean) => Node[])((x) => x.name === 'items')]; for (const n of all) if (n.primaryAxisSizingMode === 'FIXED' || n.counterAxisSizingMode === 'FIXED') off.push(`${String(m.name)}: ${String(n.name)} is held at a width`); }
+  ok(across.length > 0 && !off.length, `#6199 steps/across: a row, and a step in one, is still as wide as what is in it, on all ${across.length} variants (${few(off)})`);
+}
+
 // ── EVERY TEXT ──
 const found = new Map<string, string>();
 let texts = 0;
@@ -156,9 +196,14 @@ for (const d of projected as ComponentDef[]) {
     .filter(([k]) => ['wrap', 'grow'].includes(String((d.contentModel?.[k] as { overflow?: string } | undefined)?.overflow))).map(([, t]) => t.part);
   if (!wraps.length) continue;
   const root = d.anatomy!.parts[d.anatomy!.root] as { placementWidth?: number; minWidth?: number };
-  for (const m of kidsOf(setOf(f.page, d.id))) {
-    const w = root.minWidth ?? root.placementWidth ?? N(m.width);
-    setWidth(m, w);
+  // Every width is read before a word is typed: one text property fills every variant, so typing in the first widens the rest.
+  const built = new Map(kidsOf(setOf(f.page, d.id)).map((m) => [m, N(m.width)]));
+  for (const m of built.keys()) {
+    // A text with a max width of its own (Tooltip's) sets its component's width, so that one is read as it is and not held at a width.
+    const own = (n: Node): boolean => kidsOf(n).some((c) => (c.type === 'TEXT' && wraps.includes(String(c.name)) && typeof c.maxWidth === 'number') || own(c));
+    const free = !root.minWidth && !root.placementWidth && m.primaryAxisSizingMode !== 'FIXED' && m.counterAxisSizingMode !== 'FIXED' && own(m);
+    const asBuilt = root.minWidth ?? root.placementWidth ?? built.get(m)!, way = /orientation=(\w+)/.exec(String(m.name))?.[1];
+    if (!free) setWidth(m, asBuilt);
     const walk = (n: Node, path: string): void => {
       for (const c of kidsOf(n)) {
         if (c.type === 'INSTANCE') continue;
@@ -166,7 +211,7 @@ for (const d of projected as ComponentDef[]) {
         if (c.type === 'TEXT' && wraps.includes(String(c.name)) && c.visible !== false) {
           texts++;
           c.characters = LONG;
-          const key = `${d.id}/${here}`;
+          const key = `${d.id}${way ? ` ${way}` : ''}/${here}`, w = free ? N(m.width) : asBuilt;
           if (N(c.width) > w + EPS && !found.has(key)) found.set(key, `${String(m.name)}: ${Math.round(N(c.width))} wide in ${Math.round(w)}`);
         }
         walk(c, here);
@@ -240,6 +285,50 @@ ok(stale.length === 0, `#6199 long text: every label listed as one line still is
     const again = await update();
     ok(again.pre.counts.current === 6 && !again.pre.handEdits.length, `#6199 older/second run, ${id}: all 6 read current, with no hand edit (${JSON.stringify(again.pre.counts)})`);
   }
+}
+
+// ── AND FROM BEFORE TOOLTIP AND STEPS WRAPPED ── the file holds the sets as they were drawn, with and without a person's own work in them.
+for (const byHand of [false, true]) {
+  type Plan = AnatomyPlan['root'];
+  const NEW = ['maxWidth', 'builtSize', 'wrap', 'grow', 'crossAxisFill', 'nestFill'] as const;
+  const def = (id: string): ComponentDef => componentDefs.find((d) => d.id === id)!;
+  const past = (d: ComponentDef): ComponentDef => ({ ...d, anatomy: { ...d.anatomy!, parts: Object.fromEntries(Object.entries(d.anatomy!.parts).map(([n, p]) => { const q = { ...p } as Record<string, unknown>; for (const k of NEW) delete q[k]; return [n, q]; })) } } as unknown as ComponentDef);
+  const project = (d: ComponentDef): AnatomyPlan[] => figmaAnatomySet(d, { swapTarget: SWAP_TARGET });
+  const nodesOf = (n: Plan): Plan[] => [n, ...n.children.flatMap(nodesOf)];
+  const IDS = ['tooltip', 'step-item', 'steps'], all = IDS.flatMap((id) => project(def(id))), page: Page = { children: [] };
+  const api = makeShim({
+    vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])], styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
+    comps: [...new Set([SWAP_TARGET, ...all.flatMap((p) => nodesOf(p.root)).flatMap((n) => [n.nestTarget, n.swapTarget])])].filter((c): c is string => !!c && !IDS.includes(c)),
+    page, liveRoot: true, identities: true, layoutModel: true, wrapNode: figmaInstances(page),
+  }) as any; // eslint-disable-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
+  for (const id of IDS) await applyComponentPlan(project(past(def(id))), api);
+  const host = { ...api, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n: Node) => n.type === 'COMPONENT_SET') : api.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
+  const members = (id: string): Node[] => setOf(page, id)!.children as Node[];
+  const pick = (id: string, has: string): Node => members(id).find((m) => String(m.name).includes(has))!;
+  const place = (m: Node): Node => (api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as { name: string; createInstance: () => Node }[]).find((c) => c === m || c.name === String(m.name))!.createInstance();
+  const put = (n: Node, prop: string, v: unknown): void => { const k = Object.keys(n.componentProperties as object).find((x) => x.split('#')[0] === prop)!; (n.setProperties as (p: object) => void)({ [k]: v }); };
+  const wide = (n: Node, w: number): void => { (n.resize as (w: number, h: number) => void)(w, N(n.height)); };
+  // Placed: a tooltip with its own words, a list given a width.
+  const tip = place(members('tooltip')[0]!), list = place(pick('steps', 'orientation=vertical'));
+  put(tip, 'label', LONG); wide(list, 500);
+  const copies = (): string => [tip, list].map((n) => JSON.stringify([Object.values(n.componentProperties as Record<string, { value: unknown }>).map((p) => p.value), (n.overrides as { overriddenFields: string[] }[]).map((o) => [...o.overriddenFields].sort())])).join(' / ') + ` ${N(list.width)}`;
+  // In the sets themselves: a max width somebody gave one tooltip's label, and a list made 400 wide.
+  const tipLabel = named(pick('tooltip', 'placement=end'), 'label')!, wideList = pick('steps', 'orientation=vertical, size=small');
+  if (byHand) { tipLabel.maxWidth = 120; wide(wideList, 400); }
+  const was = copies(), idsOf = (): string => IDS.flatMap(members).flatMap((m) => [m, ...(m.findAll as (p: (x: Node) => boolean) => Node[])(() => true)]).map((n) => n.id).join(), ids0 = idsOf();
+  const drawnNow = (): string => `${String(named(pick('tooltip', 'placement=top'), 'label')!.maxWidth)} ${N(pick('step-item', 'status=upcoming, orientation=vertical').width)} ${N(pick('steps', 'orientation=vertical').width)}`;
+  const old = drawnNow();
+  const update = async (id: string) => { const t = [{ def: id, plans: project(def(id)) }], pre = await previewUpdate(host, t); return { pre: pre.sets[0]!, res: await applyUpdate(host, api, t, previewHashOf(pre)) }; };
+  const runs: string[] = [];
+  for (const id of IDS) { const r = await update(id); if (!applyVerdict(r.res).ok) runs.push(`${id}: ${applyVerdict(r.res).lines.join(' | ').slice(0, 400)}`); }
+  const how = byHand ? 'tooltip and steps, with hand edits' : 'tooltip and steps';
+  ok((byHand || !runs.length) && old === 'undefined 64 64' && drawnNow() === '224 320 320' && idsOf() === ids0, `#6199 older/${how}: an update gives the tooltip's label its max width and the vertical steps theirs, on the layers they were (${old} → ${drawnNow()}; ids ${idsOf() === ids0 ? 'kept' : 'MOVED'}; ${byHand ? '' : few(runs)})`);
+  if (byHand) ok(tipLabel.maxWidth === 120 && N(wideList.width) === 400, `#6199 older/by hand, tooltip and steps: a max width and a list's width somebody set in the sets are kept (${String(tipLabel.maxWidth)}, ${N(wideList.width)})`);
+  ok(copies() === was, `#6199 older/placed, ${how}: a tooltip's words and a list 500 wide are kept (${copies()})`);
+  if (byHand) continue;
+  const again: string[] = [];
+  for (const id of IDS) { const r = await update(id); if (r.pre.counts.update || r.pre.counts.add || r.pre.counts.drop) again.push(`${id} ${JSON.stringify(r.pre.counts)}`); }
+  ok(!again.length, `#6199 older/second run, tooltip and steps: nothing is left to do (${few(again)})`);
 }
 
 console.log(failed ? `\n❌ ${failed} FAILED — ${executed} assertions executed` : `\n✅ long text: ALL PASS — ${executed} assertions executed`);

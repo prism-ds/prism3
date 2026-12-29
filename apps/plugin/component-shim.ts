@@ -1451,6 +1451,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
         // AN AUTO-LAYOUT FRAME, under `layoutModel` (#1757): the resize sets the width a FIXED axis holds, and a
         // HUG axis goes on hugging its children — so a root built at its `placementWidth` is 320 across and as
         // tall as its content. Decided at READ time, because the executors resize before writing `layoutMode`.
+        // One that is ALREADY auto layout stops hugging across when it is given another width, as a drag does on the host (#6199):
+        // an update that gives a hugging member a build width resizes it while it still hugs.
+        if (opts.layoutModel && node.layoutMode && !['NONE', 'GRID'].includes(String(node.layoutMode)) && node.type !== 'INSTANCE' && w !== node.width)
+          node[node.layoutMode === 'HORIZONTAL' ? 'primaryAxisSizingMode' : 'counterAxisSizingMode'] = 'FIXED';
         node._setW = w;
         node._setH = h;
         const hugH = Object.getOwnPropertyDescriptor(node, 'height')?.get;
