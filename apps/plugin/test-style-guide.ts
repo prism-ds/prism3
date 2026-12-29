@@ -3096,7 +3096,7 @@ const main = async (): Promise<void> => {
   }
   console.log('45. the Animation styles table (#4814, #4815, #4865): the shim refuses a cell past the grid as the host does; the table draws, one row per pattern, each playing its style on a light gray, bordered card; the page lists it');
   {
-    // THE FILE: 59 animation styles, as Apply Theme writes the 22 starter patterns (Q-PT16 A), typed by hand from the
+    // THE FILE: 61 animation styles, as Apply Theme writes the 22 starter patterns (Q-PT16 A) and `reveal` (#1756), typed by hand from the
     // pattern list, never read off the engine or the planner. A folder holds `default` and, where reduced motion keeps a
     // movement, `reduced`. The accordion's indicators, the tabs' underline, the switch's thumb and the segmented pill have
     // no reduced style. Hover, pressed and pressed/release have no style at all: they are style-guide only (Q-PT18 A).
@@ -3108,11 +3108,13 @@ const main = async (): Promise<void> => {
       ...['Dialog/end/enter', 'Dialog/end/exit'].flatMap((p) => ['scrim', 'panel'].map((e) => `${p}/${e}`)),
       'Toast/enter', 'Toast/exit', 'Tooltip/show', 'Tooltip/hide', 'Popover/open', 'Popover/close', 'Fade/in', 'Fade/out',
       'Accordion/expand/panel', 'Accordion/collapse/panel', 'Tabs/select/panel',
+      'Reveal',   // #1756
     ];
     const DEFAULT_ONLY = ['Accordion/expand/indicator', 'Accordion/collapse/indicator', 'Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'];
     const TRAVEL = ['Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'];
-    const GUIDE_ONLY = ['State/hover', 'State/pressed', 'State/pressed/release', ...TRAVEL];
-    /** The 29 folders whose row plays a style. */
+    // #1756: the general patterns with no style: step and settle travel, and a draw isn't settled.
+    const GUIDE_ONLY = ['State/hover', 'State/pressed', 'State/pressed/release', ...TRAVEL, 'Step', 'Draw/in', 'Draw/out', 'Settle'];
+    /** The 30 folders whose row plays a style. */
     const STYLED = [...PAIRED, ...DEFAULT_ONLY].filter((f) => !TRAVEL.includes(f));
     // Each entry as a real host reads it back (the JOB 134 Mac probe on #4956): a node id for its styleId, a localization
     // key for its name, and its kind in props.type. The Plays cell prints each animation's plain name (#4717, owner A).
@@ -3126,17 +3128,17 @@ const main = async (): Promise<void> => {
       ] });
     for (const folder of PAIRED) af.animationStyles.push(style(`${folder}/default`, `D:${folder}`), style(`${folder}/reduced`, `R:${folder}`));
     for (const folder of DEFAULT_ONLY) af.animationStyles.push(style(`${folder}/default`, `D:${folder}`));
-    // 59 styles, 32 folders with a default style, 3 of them travels: 29 rows with a style and 6 style-guide-only rows, 35
-    // rows, 36 grid rows with the header.
-    ok(af.animationStyles.length === 59 && PAIRED.length + DEFAULT_ONLY.length === 32 && STYLED.length === 29 && GUIDE_ONLY.length === 6,
-      `45: the fixture holds 59 animation styles in 32 folders (${af.animationStyles.length}; ${PAIRED.length + DEFAULT_ONLY.length})`);
+    // 61 styles, 33 folders with a default style, 3 of them travels: 30 rows with a style and 10 style-guide-only rows, 40
+    // rows, 41 grid rows with the header.
+    ok(af.animationStyles.length === 61 && PAIRED.length + DEFAULT_ONLY.length === 33 && STYLED.length === 30 && GUIDE_ONLY.length === 10,
+      `45: the fixture holds 61 animation styles in 33 folders (${af.animationStyles.length}; ${PAIRED.length + DEFAULT_ONLY.length})`);
     const idOf = (folder: string): string | undefined => af.animationStyles.find((s) => s.name === `${folder}/default`)?.id;
 
-    // DRAWN (#4814, #4488): a card for each of the 29 patterns that has a style, playing its own, and a row for all 35.
+    // DRAWN (#4814, #4488): a card for each of the 30 patterns that has a style, playing its own, and a row for all 40.
     const r45 = await draw(af.api, contract, { types: ['animation'] }), w45 = tableFrame(af.sem, 'Animation styles')!;
     ok(JSON.stringify(r45.tables.map((t) => `${t.title}:${t.status}`)) === JSON.stringify(['Animation styles:created']) && r45.unbound === 0 && w45.parent === guidesOf(groupFrame(af.sem, 'Motion')), `45: the Animation styles table is a section of Motion, every card bound (unbound ${r45.unbound})`);
     const cards = new Map(shapesIn(w45).map((x) => [x.caption, x.shape])), row45 = (w: N, folder: string): N | undefined => w.findOne((k) => k.type === 'INSTANCE' && k.name === folder) ?? undefined;
-    ok(cards.size === 29 && STYLED.every((f) => cards.get(f)?.animationStyleId === idOf(f)), `45 #4814 plays: each of the 29 styled patterns' card plays its default style (not: ${STYLED.filter((f) => cards.get(f)?.animationStyleId !== idOf(f)).join(', ') || 'none'})`);
+    ok(cards.size === 30 && STYLED.every((f) => cards.get(f)?.animationStyleId === idOf(f)), `45 #4814 plays: each of the 30 styled patterns' card plays its default style (not: ${STYLED.filter((f) => cards.get(f)?.animationStyleId !== idOf(f)).join(', ') || 'none'})`);
     ok(GUIDE_ONLY.every((f) => !cards.has(f) && /Style guide only/.test(wordsOf(row45(w45, f))[1])), '45: the 6 style-guide-only patterns, the three travels among them (Q-MF3 A), have a row that says so and no card');
     ok(wordsOf(row45(w45, 'Toast/enter')).join('|') === `Toast/enter|D:Toast/enter Plays ${PLAYS}. Reduced motion: R:Toast/enter`, `45: a row says what a pattern does, what it plays, and what reduced motion does (${wordsOf(row45(w45, 'Toast/enter')).join('|')})`);
 
@@ -3146,15 +3148,15 @@ const main = async (): Promise<void> => {
     const anCol = cat45.collections.find((c) => c.name === 'Animation styles');
     const anTable = cat45.tables.findIndex((t) => t.title === 'Animation styles');
     const ROWS = [...STYLED, ...GUIDE_ONLY].sort();
-    ok(!!anCol && anCol.animationStyles === true && anCol.items.length === 35 && anTable >= 0 && cat45.tables[anTable].kind === 'animation' && cat45.tables[anTable].rows === 35
+    ok(!!anCol && anCol.animationStyles === true && anCol.items.length === 40 && anTable >= 0 && cat45.tables[anTable].kind === 'animation' && cat45.tables[anTable].rows === 40
       && anCol.items.every((it) => it.table === anTable) && JSON.stringify(anCol.items.map((it) => it.name).sort()) === JSON.stringify(ROWS),
-      `45 #4815 catalog: an Animation styles entry with 35 items, one per row, each under the Animation styles table of kind animation (${anCol ? `${anCol.items.length} items → ${[...new Set(anCol.items.map((it) => cat45.tables[it.table]?.title))].join(', ')}` : 'no entry'}; table ${anTable >= 0 ? `${cat45.tables[anTable].kind}, ${cat45.tables[anTable].rows} rows` : 'none'})`);
+      `45 #4815 catalog: an Animation styles entry with 40 items, one per row, each under the Animation styles table of kind animation (${anCol ? `${anCol.items.length} items → ${[...new Set(anCol.items.map((it) => cat45.tables[it.table]?.title))].join(', ')}` : 'no entry'}; table ${anTable >= 0 ? `${cat45.tables[anTable].kind}, ${cat45.tables[anTable].rows} rows` : 'none'})`);
     // WITH #4782's ADD MODEL: Update file posts the queued table by key, with no type filter. Drawn so, the table is
     // redrawn whole, and the catalog then reads it as drawn and current, so it leaves Update file until it is stale.
     const byKey = await draw(af.api, contract, { tables: ['animation|animation-styles|'] });
     const cat45b = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: PLAYS.split(' · ') })) }, contract, true, af.pages as unknown as Parameters<typeof catalogFor>[3]);
     const anDrawn = cat45b.tables.find((t) => t.title === 'Animation styles')?.drawn;
-    ok(JSON.stringify(byKey.tables.map((t) => `${t.key}:${t.status}:${t.rows}`)) === JSON.stringify(['animation|animation-styles|:updated:35']) && anDrawn === 'current',
+    ok(JSON.stringify(byKey.tables.map((t) => `${t.key}:${t.status}:${t.rows}`)) === JSON.stringify(['animation|animation-styles|:updated:40']) && anDrawn === 'current',
       `45 #4815 by key: drawn by its key, as Update file posts it, the table is redrawn whole and then reads as drawn and current (${byKey.tables.map((t) => `${t.key}:${t.status}:${t.rows}`).join(', ')}; drawn ${String(anDrawn)})`);
     ok(cat45.collections[cat45.collections.length - 1]?.name === 'Animation styles',
       `45 #4815 catalog: the entry comes last, after the other style entries (${cat45.collections.map((c) => c.name).join(', ')})`);
