@@ -729,7 +729,7 @@ export type AiMetadataOptions = { tokensFile?: string };
  *  and a test holds the two equal — bump both together when a field is added, renamed or removed, then record the
  *  version: `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"` (#4458).
  *  0.6 — `motion_presets` (#2857). 0.7 — `icons`, the brand icon map (#3076). Later rows: `schema/format-history.json`. */
-export const AI_METADATA_SCHEMA = 'prism3-ai-metadata/0.11';
+export const AI_METADATA_SCHEMA = 'prism3-ai-metadata/0.12';
 
 /** The one normative sentence (AI/C-1) — a check a reader can run with `tokens.json` alone: resolve both
  *  roles in each mode, composite a translucent one over its ground, compare with the floor. `lint-voice.ts`
