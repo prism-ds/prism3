@@ -1019,7 +1019,8 @@ ${LITERAL_READBACK_SLOT}
     // stay one chunk; #1798 replaced that rule with the indivisible-unit headroom and a tested split.)
     ${GRID_CELL_SLOT}if(c.layoutAlign)kid.layoutAlign=c.layoutAlign;if(c.layoutGrow)kid.layoutGrow=c.layoutGrow;Object.assign(kid,c.instanceSizing);
     /*<NEST_FILL*/if(c.nestFill){const L=kid.findAll?kid.findAll(x=>x.type==='FRAME'||x.type==='TEXT'):[];for(const f of c.nestFill){const l=L.find(x=>x.name===f);
-      if(l)try{l.layoutSizingHorizontal='FILL';}catch(e){misses.push(c.name+'.nestFill.'+f+' -> REFUSED ('+(e&&e.message?e.message:String(e))+')');continue;}
+      const h=l&&l.visible===false,k=h&&(l.componentPropertyReferences||{}).visible,show=v=>{if(k)kid.setProperties({[k]:v});else l.visible=v;};
+      if(l)try{if(h)show(true);try{l.layoutSizingHorizontal='FILL';}finally{if(h)show(false);}}catch(e){misses.push(c.name+'.nestFill.'+f+' -> REFUSED ('+(e&&e.message?e.message:String(e))+')');continue;}
       if(!l||l.layoutSizingHorizontal!=='FILL')misses.push(c.name+'.nestFill.'+f+' -> '+(l?'DISCARDED (set FILL, reads '+l.layoutSizingHorizontal+')':'no such layer inside this instance; a long text in it will not wrap'));}}/*NEST_FILL>*/
 ${MIN_LINES_SLOT}${MAX_WIDTH_SLOT}
 ${PIN_LIFT_SLOT}${NEXT_LIFT_SLOT}

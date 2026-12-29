@@ -1,6 +1,6 @@
 ## (2026-12-29) — Card row's cards keep their 4:3 shape in Figma (#6882)
 
-**What changed.** Neither executor takes the proportion lock off a nested copy that gets its shape from its component (`keepsMainsLock`, one rule both ship). An update gives the lock back in a file an earlier executor built. `EXECUTOR_REVISION` 120, reaching `card-row` alone; #6859 holds 119, and its entry is written here as it has it, because the record allows no gap.
+**What changed.** Neither executor takes the proportion lock off a nested copy that gets its shape from its component (`keepsMainsLock`, one rule both ship). An update gives the lock back in a file an earlier executor built. `EXECUTOR_REVISION` 120, reaching `card-row` alone.
 
 **Why.** Every node was unlocked before its dimensions were bound, since a locked node keeps only the last of two dimension bindings. A Card row's cards bind neither: the column sets the width and the lock was to set the height. Real Figma had them 540 tall at every width. `aspectLock` is not the fix: it binds a height.
 

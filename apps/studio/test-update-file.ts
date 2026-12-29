@@ -795,5 +795,9 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
 ok(UPDATE_COPY.groupDocs === 'Docs' && UPDATE_COPY.groupDocsOnly === 'Docs', `#4882 words: a run's group and the list's group both read Docs (${UPDATE_COPY.groupDocs}, ${UPDATE_COPY.groupDocsOnly})`);
 ok(UPDATE_COPY.panels === 'Usage' && UPDATE_COPY.panelsCount(1) === '1 component' && UPDATE_COPY.panelsCount(12) === '12 components', `#4882 words: the Usage row counts components (${UPDATE_COPY.panels}, ${UPDATE_COPY.panelsCount(12)})`);
 
+// #6883, DRAFT words typed here: the pages whose canvas color a run set, on its result in the Queue, History and Docs.
+ok(UPDATE_COPY.receiptSub(1, 1, '0:12', 0, 38) === '1 of 1 done · took 0:12 · canvas color set on 38 pages' && UPDATE_COPY.docsSub(1, 0, 0, '0:12', 1) === '1 drawn, 0 failed, 0 not run · took 0:12 · canvas color set on 1 page' && UPDATE_COPY.receiptSub(1, 1, null) === '1 of 1 done',
+  `#6883 words: a result says how many pages were recolored, and nothing where none was (${UPDATE_COPY.receiptSub(1, 1, '0:12', 0, 38)})`);
+
 console.log(`\n${executed - failed}/${executed} passed`);
 if (failed) process.exit(1);
