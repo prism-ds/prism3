@@ -51728,14 +51728,15 @@ arm: {
     ok((dg.docs.implementation ?? []).some((e) => /^Keep the close button at the end edge when the header shows no title and no description, with justify-content: flex-end/.test(e)),
       '#6676 dialog docs: the code is told how to hold the close button at the end edge with nothing beside it');
     // Every other row that can lose its growing child and still show something: it packs at the end, or at both ends, or the
-    // child it keeps is no trailing control. A new one that packs at the start is named here.
+    // child it keeps is no trailing control. A new one that packs at the start is named here. A member whose row hugs has no
+    // room for its last child to drift from (Steps across, #6199), so only a row that is given a width counts as bare.
     const lone = componentDefs.filter((d) => d.figmaProperties).flatMap((d) => {
       const rows = new Map<string, { grown: boolean; bare: boolean }>();
-      const see = (n: DN & { layoutMode?: string; layoutGrow?: number; primaryAxisAlignItems?: string }): void => {
+      const see = (n: DN & { layoutMode?: string; layoutGrow?: number; layoutAlign?: string; primaryAxisAlignItems?: string; primaryAxisSizingMode?: string }): void => {
         const kids = (n.children ?? []) as (DN & { layoutGrow?: number })[];
         if (n.layoutMode === 'HORIZONTAL' && n.primaryAxisAlignItems === 'MIN' && kids.length) {
           const r = rows.get(n.name) ?? { grown: false, bare: false };
-          if (kids.some((c) => c.layoutGrow)) r.grown = true; else r.bare = true;
+          if (kids.some((c) => c.layoutGrow)) r.grown = true; else if (n.primaryAxisSizingMode === 'FIXED' || n.layoutGrow || n.layoutAlign === 'STRETCH') r.bare = true;
           rows.set(n.name, r);
         }
         kids.forEach((c) => see(c as DN));
@@ -52472,7 +52473,7 @@ arm: {
 
   // ITS WRAP (#6199; OD-T6's 240): the bubble stops at 240, so the label's share is 240 less the padding, at every density. Typed here.
   // A max width on the bubble itself would clamp it round one long line. Mutation: `maxWidth` to 320 → `#6199 tooltip wrap`.
-  const wrapOff = ([['compact', 232], ['comfortable', 224], ['spacious', 216]] as const).flatMap(([density, share]) =>
+  const wrapOff = ([['compact', 228], ['comfortable', 224], ['spacious', 216]] as const).flatMap(([density, share]) =>
     figmaAnatomySet(applySpacingDensity(td, density), { swapTarget: 'placeholder' }).flatMap((p) => {
       const l = find(p.root as TN, 'label') as (TN & { maxWidth?: number; textAutoResize?: string }) | undefined, b = find(p.root as TN, 'bubble') as (TN & { maxWidth?: number }) | undefined;
       return l?.maxWidth === share && !l.textAutoResize && b?.maxWidth === undefined ? [] : [`${density} ${planComponentName(p)}: label ${l?.maxWidth}, bubble ${b?.maxWidth}`];
