@@ -168,6 +168,8 @@ export type UpdateFileLend = {
     readonly rowState: (id: string) => 'updating' | 'updated' | null;
     /** #3170 Q3170.4 A: the run's Stop, "Stop after <set>", as the status strip words it; null with no run. */
     readonly stopLabel: () => string | null;
+    /** #6714: on the run's last item, why Stop is unavailable; null while it still has something to skip. */
+    readonly stopLast: () => string | null;
     /** #4992 S2: what the run out is doing now (`RunNow`), or null with no run. */
     readonly runNow: () => RunNow | null;
     /** #3137 Q3137.7 A: Documentation has the usage panels off, as the host last said; and Clean up's panels item. */
@@ -254,6 +256,8 @@ export type AgentRunView = { readonly id: string; readonly title: string; readon
   readonly stopsAfter: 'set' | 'table' | 'layer' | null;
   /** #5823: the set it is on, by name, when it says; how long it has run; and a person's own write, never an agent's. */
   readonly item: string | null; readonly clock: string; readonly own?: true;
+  /** #6714: on its last item, why Stop is unavailable. */
+  readonly last?: string;
   /** #5563 (R5 A): the page on screen shows this run itself, so the rail holds off until that page is left. */
   readonly onPage?: true;
   /** #5621: how long ago it last moved, once it has counted some work and then said nothing for a minute. */
@@ -296,7 +300,7 @@ type Receipt = { readonly groups: readonly { readonly title: string; readonly ro
   /** #6419: the row's line, its kept edits. */
   readonly note: string | null }[] }[];
   /** #6419: the edits the run kept, and the version it saved first. */
-  readonly edits: number; readonly version: string | null;
+  readonly edits: number; readonly version: string | null; /** #6883: the pages whose canvas color it set. */ readonly canvas: number;
   readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean;
   /** #5866 (Q5866.10 A): a toast says this run's end, so the button is left alone; and whether the person stopped it. */
   readonly toast: boolean; readonly stopped: boolean; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean };
@@ -854,6 +858,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     card.append(top, o.bar, ...o.lines);
     return card;
   };
+  /** #6714: a run card's line under an unavailable Stop, which Stop is described by. */
+  const lastLine = (text: string, id: string, role: string): HTMLElement => { const p = hook(h('p', 'p3-sub p3-upd-runtext', text), role); p.id = id; return p; };
   /** #5867: a row's status in the checkbox's place: the check, the warning or the error once done, the spinner while it
    *  runs, a dot while it waits, a dash where the run never got to it. Its word at the row's end says it, so it is hidden. */
   const statusLead = (state: RowRunState | 'skip', tone: RowTone, key = ''): HTMLElement => {
@@ -884,12 +890,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // the narrow tier it reads Stop, its full words its name.
     const stopWords = r.stopLabel() ?? UPDATE_COPY.stop;
     const short = narrow() && !run.stopping;
-    const stop = btn('p3-btn p3-btn-page p3-upd-stop', 'update-stop', 'stop', short ? UPDATE_COPY.agentStop : stopWords, () => { if (!lend.read().run?.stopping) lend.stop(); });
+    const stop = btn('p3-btn p3-btn-page p3-upd-stop', 'update-stop', 'stop', short ? UPDATE_COPY.agentStop : stopWords, () => { if (!lend.read().run?.stopping && !lend.read().stopLast()) lend.stop(); });
     if (short) stop.setAttribute('aria-label', stopWords);
-    if (run.stopping) stop.setAttribute('aria-disabled', 'true');
+    // #6714 (owner decision B): on the last item too, with a line that says why.
+    const last = lend.read().stopLast();
+    if (run.stopping || last) stop.setAttribute('aria-disabled', 'true');
+    if (last) stop.setAttribute('aria-describedby', 'p3-upd-run-last');
     // "Still working on …" or the throttling note, as the strip says them.
     const body: HTMLElement[] = [runCard({ role: 'update-run-head', title: h('h3', 'p3-upd-runtitle', UPDATE_COPY.go), bar, stop,
-      lines: [count, ...(now?.still ? [hook(h('p', 'p3-sub p3-upd-runtext', now.still), 'update-run-still')] : [])] })];
+      lines: [count, ...(now?.still ? [hook(h('p', 'p3-sub p3-upd-runtext', now.still), 'update-run-still')] : []), ...(last ? [lastLine(last, 'p3-upd-run-last', 'update-run-last')] : [])] })];
     // #5207 (the q4-running board): the run on the Queue's own rows, in the groups and the order the person checked out: each
     // its tile, its name and second line as the Queue drew them. #5867: its status is in the checkbox's place, its word at
     // the row's end. A held row stays in its place as "Held · stays for a later update"; a set that can't update keeps its
@@ -982,7 +991,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const all = groups.flatMap((g) => g.rows);
     const worst: Kind = all.some((x) => x.tone === 'bad') ? 'bad' : all.some((x) => x.tone === 'warn' || x.tone === 'skip') ? 'warn' : 'ok';
     const u = end?.reading;
-    return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, version: u?.version ?? null,
+    return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, canvas: u?.canvas ?? 0, version: u?.version ?? null,
       done: all.filter((x) => x.tone === 'ok' || x.tone === 'warn').length, total: all.length, seen: false,
       // A stopped run that also left something to look at is said twice: by the toast, and by the button.
       toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped, docs: lastDocs };
@@ -1011,7 +1020,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const title = hook(h('h3', 'p3-upd-receipt-title'), 'update-receipt-verdict');
     title.append(mark, h('span', undefined, rc.verdict));
     const tones = rc.groups.flatMap((g) => g.rows).map((x) => x.tone);
-    head.append(title, hook(h('p', 'p3-sub', rc.docs ? UPDATE_COPY.docsSub(rc.done, tones.filter((x) => x === 'bad').length, tones.filter((x) => x === 'skip').length, rc.took) : UPDATE_COPY.receiptSub(rc.done, rc.total, rc.took, rc.edits)), 'update-receipt-sub'));
+    head.append(title, hook(h('p', 'p3-sub', rc.docs ? UPDATE_COPY.docsSub(rc.done, tones.filter((x) => x === 'bad').length, tones.filter((x) => x === 'skip').length, rc.took, rc.canvas) : UPDATE_COPY.receiptSub(rc.done, rc.total, rc.took, rc.edits, rc.canvas)), 'update-receipt-sub'));
     if (rc.version) head.append(hook(h('p', 'p3-sub', versionWords(rc.version)), 'update-receipt-version'));
     const body: HTMLElement[] = [head];
     // #5867: the receipt's rows are the run's: the status in the checkbox's place, the tile, the name, the word at the end.
@@ -1081,7 +1090,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
    *  else a line saying it runs to its end. It never opens the drawer by itself (B8). */
   const stopName = (a: AgentRunView): string => (a.own ? `${UPDATE_COPY.agentStop} ${a.title}` : UPDATE_COPY.agentStopName(a.title));
   const stopSolo = (id: string): void => {
-    if (agentStopping === id) return;
+    const at = lend.read().agent ?? lend.read().own;
+    if (agentStopping === id || at?.last) return;
     agentStopping = id;
     lend.stopAgent!(id);
     paint();
@@ -1100,12 +1110,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // Stopping, it is unavailable but keeps focus, as the run's own Stop does (`aria-disabled`, not `disabled`).
       stop = btn('p3-btn p3-btn-page p3-upd-stop', 'update-agent-stop', 'agent-stop', UPDATE_COPY.agentStop, () => stopSolo(a.id));
       stop.setAttribute('aria-label', stopName(a));
-      if (stopping) stop.setAttribute('aria-disabled', 'true');
+      if (stopping || a.last) stop.setAttribute('aria-disabled', 'true');
+      if (!stopping && a.last) stop.setAttribute('aria-describedby', 'p3-upd-agent-last');
     }
     const mark = glyph('agent');
     mark.setAttribute('aria-hidden', 'true');
     const card = runCard({ role: 'update-agent-row', title: h('h3', 'p3-upd-runtitle', a.own ? a.title : UPDATE_COPY.agentRun(a.title)), bar, stop, ...(a.own ? {} : { mark }),
-      lines: [count, ...(a.moved ? [hook(h('p', 'p3-sub p3-upd-runtext', a.moved), 'update-agent-moved')] : []), ...(say ? [hook(h('p', 'p3-sub p3-upd-runtext', say), 'update-agent-line')] : [])] });
+      lines: [count, ...(a.moved ? [hook(h('p', 'p3-sub p3-upd-runtext', a.moved), 'update-agent-moved')] : []), ...(say ? [hook(h('p', 'p3-sub p3-upd-runtext', say), 'update-agent-line')] : []), ...(stop && !stopping && a.last ? [lastLine(a.last, 'p3-upd-agent-last', 'update-agent-last')] : [])] });
     card.dataset.id = a.id;
     return card;
   };
@@ -2478,6 +2489,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         // #5823: the run is over: the rail stays as it last read, and Stop has nothing left to stop, but keeps focus.
         const stop = rail.querySelector<HTMLElement>('[data-p3="update-rail-stop"]');
         if (stop) { stop.setAttribute('aria-disabled', 'true'); stop.onclick = null; }
+        // #6779: nothing is running, so a ring that never had a count stops turning.
+        rail.querySelector<HTMLElement>('[data-p3="update-rail-ring"]')?.setAttribute('data-ended', 'true');
         park();
         return;
       }
@@ -2645,9 +2658,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
    *  #4992 S3: the rail's line too, in place; the rail draws no "Still working on …". */
   const tick = (): void => {
     const n = lend.read().runNow();
-    const rl = layer.querySelector<HTMLElement>('[data-p3="update-rail-now"]');
+    const rl = layer.querySelector<HTMLElement>('[data-p3="update-rail-clock"]');
     const at = n?.clock ?? (rl ? lend.read().agent ?? lend.read().own : null)?.clock;
-    if (rl && at) rl.textContent = UPDATE_COPY.railNow(rl.dataset.what ?? '', at);
+    if (rl && at) rl.textContent = at;
     if (!open) return;
     const el = layer.querySelector('[data-p3="update-run-clock"]');
     if (el && n) el.textContent = n.clock;
@@ -2690,12 +2703,14 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // The ring: a track and an arc filled by the rows done, from the top, clockwise; the count under it. One image to a
     // screen reader, named as the drawer's head names it ("4 of 7 done").
     const ring = hook(h('div', 'p3-upd-ring'), 'update-rail-ring');
+    // #6779 with #5844: before there is a count, the ring's arc turns.
+    if (!ringOf) ring.dataset.unknown = 'true';
     ring.setAttribute('role', 'img');
     ring.setAttribute('aria-label', ringOf ? UPDATE_COPY.runDone(ringOf.done, ringOf.total) : solo?.title ?? rd?.what ?? '');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 36 36');
     svg.setAttribute('aria-hidden', 'true');
-    for (const [cls, part] of [['p3-upd-ringtrack', 100], ['p3-upd-ringfill', ringOf?.total ? Math.round((ringOf.done / ringOf.total) * 100) : 0]] as const) {
+    for (const [cls, part] of [['p3-upd-ringtrack', 100], ['p3-upd-ringfill', !ringOf ? 30 : ringOf.total ? Math.round((ringOf.done / ringOf.total) * 100) : 0]] as const) {
       const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       c.setAttribute('class', cls);
       c.setAttribute('cx', '18');
@@ -2710,14 +2725,25 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (ringOf) { const [done, of] = UPDATE_COPY.railCount(ringOf.done, ringOf.total).split('/'); count.append(`${done}/`, h('wbr'), of); }
     ring.append(svg, count);
     const what = rr ? rr.running?.name ?? now?.line ?? '' : solo ? solo.item ?? solo.title : rd?.what ?? '';
-    const line = hook(h('p', 'p3-upd-railnow', UPDATE_COPY.railNow(what, now?.clock ?? solo?.clock ?? '')), 'update-rail-now');
-    line.dataset.what = what;
-    line.title = what;
-    rail.append(ex, ring, line);
+    // #6779 (owner decision A, 2026-12-27): under the count, the clock upright, and for an agent's run its mark and the
+    // word. What is running is in their tooltip, and is said to a screen reader as each one starts.
+    const stack = hook(h('div', 'p3-upd-railrun'), 'update-rail-run');
+    stack.title = what;
+    stack.append(ring, hook(h('p', 'p3-upd-railclock', now?.clock ?? solo?.clock ?? ''), 'update-rail-clock'));
+    if (solo && !solo.own) {
+      const by = hook(h('p', 'p3-upd-railagent'), 'update-rail-agent');
+      const mark = glyph('agent');
+      by.append(mark, h('span', undefined, UPDATE_COPY.railAgent));
+      stack.append(by);
+    }
+    rail.append(ex, stack);
     if (run || (solo?.stopsAfter && lend.stopAgent)) {
       const stopping = run ? run.stopping : agentStopping === solo!.id;
       const label = run ? r.stopLabel() ?? UPDATE_COPY.stop : stopping ? UPDATE_COPY.agentStopping(solo!.stopsAfter!) : stopName(solo!);
-      const stop = iconBtn('update-rail-stop', 'rail-stop', label, 'stop', () => { if (!run) stopSolo(solo!.id); else if (!lend.read().run?.stopping) lend.stop(); });
+      // #6714: on the last item its tooltip says why it is unavailable.
+      const last = stopping ? null : run ? lend.read().stopLast() : solo!.last ?? null;
+      const stop = iconBtn('update-rail-stop', 'rail-stop', label, 'stop', () => { if (!run) stopSolo(solo!.id); else if (!lend.read().run?.stopping && !lend.read().stopLast()) lend.stop(); });
+      if (last) { stop.title = last; stop.setAttribute('aria-disabled', 'true'); }
       stop.classList.add('p3-upd-railstop');
       // Stopping, it is unavailable but keeps focus, as the foot's Stop does.
       if (stopping) stop.setAttribute('aria-disabled', 'true');
@@ -2725,6 +2751,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     }
     // A row as it starts, said once, politely; never the row the drawer said before it collapsed.
     if (rr?.running && railSaid !== rr.running.key) { railSaid = rr.running.key; railLive.textContent = UPDATE_COPY.runSay(rr.running.name, rr.done + 1, rr.total); }
+    // #6779: an agent's run, and a write outside Update file, say the set they are on, or their own name, the same way.
+    const soloKey = solo ? `${solo.id} ${what}` : null;
+    if (soloKey && railSaid !== soloKey) { railSaid = soloKey; railLive.textContent = solo!.progress && solo!.item ? UPDATE_COPY.runSay(what, Math.min(solo!.progress.done + 1, solo!.progress.total), solo!.progress.total) : what; }
     layer.querySelector('[data-p3="update-drawer"]')?.remove();
     layer.querySelector('[data-p3="update-scrim"]')?.remove();
     live.remove();

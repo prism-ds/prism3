@@ -46,9 +46,9 @@ import type { BrandMovedLend } from './shell/brand-moved';
 import { withEarlier } from './state/collisions';
 import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
-import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
+import { agentHeard, coverHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, looseIn, seenOf, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
+import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, looseIn, seenOf, endsRun, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
 import { DOCS_ROW_COPY, bySheet, docsDue, docsLines, sheetsBy, type DocsLast } from './state/docs-page';
 import type { DocsOutput, DocsState } from '../../plugin/src/messages';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
@@ -89,6 +89,7 @@ import { engineRefusal } from './state/engine-takes';
 import { briefFile, savedFile, type Saver } from './saving';
 import { leaveGuard, type LeaveGuard } from './state/leave-guard';
 import { lineOf, message, type Message, type MessageId } from './state/messages';
+import { canvasWords } from './state/update-file';
 import { canReset, savedFrom } from './state/reset-brand';
 import { createKeptBook, offersOf, openable, type KeptWork, type Offer } from './state/kept-work';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
@@ -2008,7 +2009,9 @@ type ActivityRun = { readonly n: number; /** #6801: Docs' own run. */ readonly d
   /** #5866: the toast's words for it, whether the person stopped it, and whether it left something to look at. */
   readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean;
   /** #6419: how each set the update reached went, and the title of the first version the run saved, its way back. */
-  readonly results?: readonly SetResult[]; readonly version?: string };
+  readonly results?: readonly SetResult[]; readonly version?: string;
+  /** #6883: the pages whose canvas color its steps set. */
+  readonly canvas?: number };
 let activityRun: ActivityRun | null = null;
 let activityRuns = 0;
 /** The operation each step runs, whose verdict ends it. */
@@ -2017,7 +2020,7 @@ const runReading = (): UpdateReading | null => {
   const r = activityRun;
   if (!r) return null;
   return {
-    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null, say: r.say ?? null, stopped: !!r.stopped, look: !!r.look, results: r.results ?? null, version: r.version ?? null, edits: editsKeptIn(r.results),
+    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null, say: r.say ?? null, stopped: !!r.stopped, look: !!r.look, results: r.results ?? null, version: r.version ?? null, edits: editsKeptIn(r.results), canvas: r.canvas ?? 0,
     steps: r.steps.map((step, i) => {
       const title = r.docs && step === 'update' ? STRIP_COPY.usage : STEP_TITLE[step];
       const op = OP_OF_STEP[step];
@@ -2505,7 +2508,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
       const kind = line?.tone ?? worst, stopped = !!line?.stopped;
       const look = !!activityRun.look || updateRun.results.some((x) => x.warn);
       activityRun = { ...activityRun, done: true, kind, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null, look, stopped,
-        say: line && (stopped || (kind === 'ok' && !look)) ? line.say : null };
+        say: line && (stopped || (kind === 'ok' && !look)) ? `${line.say}${canvasWords(activityRun.canvas)}` : null };
     }
     // #3309: Update file's run as the panel words it, and each step's verdict, for the agent link's `activity`.
     // #4875: with the steps as the drawer draws the ended run (`runReading`), each with its lines, causes and publish
@@ -2596,7 +2599,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   // #3711 (Q-UF3 A): an update that wrote every set, some left to check, did all it was asked: the run goes on (`warn`),
   // as past a To add step with problems (#3308). A set that stopped or was refused, or a stop asked for, still ends it.
-  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; if (activityRun) activityRun = { ...activityRun, ...(m.look ? { look: true } : {}), ...(m.results && step === 'update' ? { results: m.results } : {}) }; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null, m.usage ?? null, m.missed ?? null); return; }
+  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; if (activityRun) activityRun = { ...activityRun, ...(m.look ? { look: true } : {}), ...(m.canvas ? { canvas: (activityRun.canvas ?? 0) + m.canvas } : {}), ...(m.results && step === 'update' ? { results: m.results } : {}) }; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null, m.usage ?? null, m.missed ?? null); return; }
   // The build queue posts its sets one after another (`runAfterResult`); the step ends with the queue.
   // #3308: a queue that built every set, some with problems, did all it was asked: the run goes on (`warn`). A set that
   // failed, or a stop that left sets unbuilt, still ends it.
@@ -2699,7 +2702,7 @@ const stripHears = (m: Parameters<typeof reduce>[1]): void => {
     else if (stripRun && ((m.run === 'update' && step === 'update' && updatePhase === 'apply') || (m.run === 'apply-theme' && step === 'theme') || (m.run === 'specs' && step === 'specs')))
       stripRun = withReading(stripRun, { run: m.run, phase: m.phase, item: m.item, done: m.done, total: m.total, throttled: m.throttled }, Date.now());
     // #3308: the cover step's update is heard, so the strip does not read it as silent; its count is not the update's.
-    else if (stripRun && m.run === 'update' && step === 'cover' && updatePhase === 'apply') stripRun = heard(stripRun, Date.now(), m.throttled);
+    else if (stripRun && m.run === 'update' && step === 'cover' && updatePhase === 'apply') stripRun = coverHeard(stripRun, m.phase, Date.now(), m.throttled);
     invalidate('host:run');
     return;
   }
@@ -2713,7 +2716,7 @@ const writesMoved = (): void => { invalidate('host:run'); invalidate('host:compo
 const statusLend: StatusLend = {
   read: () => stripView({
     read: stripRead, agent: stripAgent, run: stripRun, now: Date.now(), nameOf: setName,
-    step: updateRun && stepOf(updateRun) ? { step: stepOf(updateRun)!, docs: updateRun.docs, stopping: updateRun.stopping, queue: run && currentOf(run) ? { id: currentOf(run)!, at: run.results.length + 1, of: run.ids.length } : null } : null,
+    step: updateRun && stepOf(updateRun) ? { step: stepOf(updateRun)!, docs: updateRun.docs, stopping: updateRun.stopping, ...(endsRun(updateRun, !!stripRun?.drawing) ? { ends: true as const } : {}), queue: run && currentOf(run) ? { id: currentOf(run)!, at: run.results.length + 1, of: run.ids.length } : null } : null,
   }),
   stop: () => updateFileLend.stop(),
 };
@@ -2767,8 +2770,14 @@ const agentWriteView = (): AgentRunView | null => {
   // #5823: Capture baseline and Adopt post their readings to the panel directly (#3189), so theirs is the strip's.
   const s = w.cmd === 'capture-baseline' || w.cmd === 'adopt-members' ? stripAgent : null;
   const n = p ?? (s && s.total > 0 ? s : null);
-  return { id: w.id, title: AGENT_RUN_WORDS[w.cmd] ?? w.cmd, progress: n ? { done: n.done, total: n.total } : null, item: p?.item ? setName(p.item) : null, clock: soloClock(w.id),
-    stopsAfter: STOPPABLE.has(w.cmd) ? (w.cmd === 'style-guide' || p?.phase === 'table' ? 'table' : 'set') : null };
+  const item = p?.item ? setName(p.item) : null;
+  // #6714: an update's last set is the host's to say, since only it knows whether style guides follow (`last`); a style
+  // guide's count is the tables already drawn, so its last is under way once all but one are.
+  const last = p?.phase === 'table' ? (p.total > 0 && p.done >= p.total - 1 ? STRIP_COPY.lastTable : null)
+    : p?.last === 'usage' ? STRIP_COPY.lastItem(STRIP_COPY.usage)
+    : p?.last ? (item ? STRIP_COPY.lastItem(item) : STRIP_COPY.lastFinishing) : null;
+  return { id: w.id, title: AGENT_RUN_WORDS[w.cmd] ?? w.cmd, progress: n ? { done: n.done, total: n.total } : null, item, clock: soloClock(w.id),
+    stopsAfter: STOPPABLE.has(w.cmd) ? (w.cmd === 'style-guide' || p?.phase === 'table' ? 'table' : 'set') : null, ...(last ? { last } : {}) };
 };
 /** #5823: a person's write out now that is not Update file's run: a sheet for the selected component (#4365), a removal in Clean up, a style guide or a
  *  build run again. The rail and the Queue show it as they show an agent's, untagged. Its id starts `own:`. */
@@ -2778,10 +2787,12 @@ const ownWriteView = (): AgentRunView | null => {
   if (host.sheetState === 'pending') return view('specs');
   if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && host.remapState === 'pending') return view('remap', { progress: host.remapProgress, stopsAfter: 'layer', ...(remapShowing() ? { onPage: true as const } : {}) });
   if (host.pruneBusy === 'delete' || host.panelsClean.busy === 'remove' || host.earlierClean.busy === 'remove' || host.styleGuideCleanup === 'pending') return view('prune');
-  if (host.styleGuideState === 'pending') return view('styleguide', { progress: host.styleGuideProgress, stopsAfter: 'table' });
+  const sg = host.styleGuideProgress;
+  if (host.styleGuideState === 'pending') return view('styleguide', { progress: sg, stopsAfter: 'table', ...(sg && sg.total > 0 && sg.done >= sg.total - 1 ? { last: STRIP_COPY.lastTable } : {}) });
   if (host.componentState !== 'pending') return null;
   const many = run && run.ids.length > 1 ? run : null;
-  return view('components', { progress: many ? { done: many.results.length, total: many.ids.length } : host.componentProgress, item: run && currentOf(run) ? setName(currentOf(run)!) : null, stopsAfter: many ? 'set' : null });
+  const on = run && currentOf(run) ? setName(currentOf(run)!) : null;
+  return view('components', { progress: many ? { done: many.results.length, total: many.ids.length } : host.componentProgress, item: on, stopsAfter: many ? 'set' : null, ...(many && on && many.results.length >= many.ids.length - 1 ? { last: STRIP_COPY.lastItem(on) } : {}) });
 };
 /** #5823: how long the write out now has run, by its id: kept here, not in the drawer, so a drawer drawn mid-run says it. */
 let soloAt: { readonly id: string; readonly at: number; heard?: number; key?: string } | null = null;
@@ -2814,7 +2825,7 @@ const updateFileLend: UpdateFileLend = {
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,
-    rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, runNow: runNowOf,
+    rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, stopLast: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.last : null; }, runNow: runNowOf,
     panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, specsKept: host.docSettings?.specs ?? null, leads: host.specLeads, specsClean: host.specsClean, earlierClean: host.earlierClean, coverKept: host.docSettings?.cover ?? null, coverClean: host.coverClean, updatesOffError: host.updatesOffError,
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
     // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.

@@ -184,7 +184,7 @@ type Deps = {
   now?: () => Date;
   /** Each progress reading as it arrives (the bridge streams these). */
   /** `item` (#5823): the set an update's reading is on, beside the reading, so the envelope's `progress` is unchanged. */
-  onProgress?(id: string, p: AgentProgress, item?: string): void;
+  onProgress?(id: string, p: AgentProgress, item?: string, last?: true | 'usage'): void;
   /** Each console line as it is printed during a command (the bridge streams these). */
   onLog?(id: string, line: string): void;
   /** Each terminal verdict as it lands, so the panel's status pills show an agent's command the way they
@@ -436,7 +436,11 @@ export const createDispatcher = (deps: Deps) => {
               ? { at: now().toISOString(), phase: 'table', done: m.done, total: m.total, chunkMs: m.tableMs }
               : { at: now().toISOString(), phase: m.run as 'apply-theme' | 'update', done: m.done, total: m.total, chunkMs: 0 };
           if (progress.length < PROGRESS_CAP) progress.push(p);
-          deps.onProgress?.(c.id, p, m.type === 'run-progress' && m.run === 'update' && m.item ? m.item : undefined);
+          // #6714: an update's last set, its usage sheets or its finish, with nothing to follow. A check's readings never say
+          // it: a Stop then still skips every write.
+          const past = m.type === 'run-progress' && m.run === 'update' && !m.more ? m : null;
+          const last = past?.phase === 'draw' ? 'usage' as const : past && (past.phase === 'finish' || (past.phase === 'work' && past.done + 1 >= past.total)) ? true as const : undefined;
+          deps.onProgress?.(c.id, p, m.type === 'run-progress' && m.run === 'update' && m.item ? m.item : undefined, last);
         } else {
           // The panel's per-line copy of the summary (#2177) is the drawer's alone: the agent's verdict is the message
           // without it, byte for byte what it was before the drawer drew lines. The panel's forward keeps it.
