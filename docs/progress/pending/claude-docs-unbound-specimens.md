@@ -20,5 +20,10 @@ whose sheet is due, so it writes any variant that update finds different (noted 
 so nothing built reads as needing a re-apply. The first push missed that entry, which reads as "every set"
 and failed `engine` and two `plugin-shim` shards.
 
+Review found the agent's `update-file` still stopping at unbound specimens, and a stopped run saying its
+sheets were drawn. Both fixed: `update-file` reads `short` as the panel does and its verdict says why, and
+`short` is never set on a stopped run.
+
 Gates: `test-style-guides-page.mjs` ("#6865 goes on", "row and foot", "receipt") and
-`test-style-guide-foundations.ts` ("7: #6865 why"). Bundle: +1,480 B `main.js`, +751 B `ui.html`.
+`test-style-guide-foundations.ts` ("7: #6865 why", stopped and unmatched), `test-style-guide-page.ts`
+("#6865 host", "update-file/goes on", "update-file/says why"). Bundle: +1,480 B `main.js`, +751 B `ui.html`.
