@@ -1008,13 +1008,13 @@ export const FIELDS: Record<string, FieldCheck> = {
   },
   // #6199: the layers a group fills inside its row. Read off the texts, the innermost of them: one that fills can't sit in a box
   // that hugs, on the host. A text somebody gave a width of its own is theirs, and is left (the executor leaves it too).
-  // Not while it is hidden: that is what a fill written on a hidden layer leaves, and nobody sets a width they can't see (#6855).
+  // Not while the row's own switch hides it: that is what a fill written on a hidden layer leaves (#6855).
   nestFill: {
     show: (p) => `fill container inside, on ${(p as string[]).join(', ')}`,
     check: (p, n) => {
-      const texts = (n as { findAll?: (f: (x: { type?: unknown }) => boolean) => { name?: unknown; visible?: unknown; layoutSizingHorizontal?: unknown }[] }).findAll?.((x) => x.type === 'TEXT') ?? [];
+      const texts = (n as { findAll?: (f: (x: { type?: unknown }) => boolean) => { name?: unknown; visible?: unknown; componentPropertyReferences?: { visible?: unknown } | null; layoutSizingHorizontal?: unknown }[] }).findAll?.((x) => x.type === 'TEXT') ?? [];
       const mine = texts.filter((t) => (p as string[]).includes(String(t.name)));
-      const off = mine.filter((t) => t.layoutSizingHorizontal === 'HUG' || (t.layoutSizingHorizontal === 'FIXED' && t.visible === false)).map((t) => `${String(t.name)} ${String(t.layoutSizingHorizontal)}`);
+      const off = mine.filter((t) => t.layoutSizingHorizontal === 'HUG' || (t.layoutSizingHorizontal === 'FIXED' && t.visible === false && t.componentPropertyReferences?.visible)).map((t) => `${String(t.name)} ${String(t.layoutSizingHorizontal)}`);
       return !mine.length ? 'no such text inside' : off.length ? off.join(', ') : null;
     },
   },

@@ -22823,9 +22823,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
       const sent = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-sets'));
       // #5252: the pick travels as Button's own choice (`sets`), over `handEdits`, which stays Keep for every other set.
-      const UPD = { type: 'update-sets', defs: ['button', 'select'], previewHash: 'H-1', handEdits: 'keep', sets: { button: 'overwrite' } };
+      const UPD = { type: 'update-sets', defs: ['button', 'select'], previewHash: 'H-1', handEdits: 'keep', sets: { button: 'overwrite' }, seen: { button: ['hb', ''], select: ['hs', ''] } };   // #6824: each set as the check read it
       ok(sent.length === 1 && canon(sent[0]) === canon(UPD),
-        `${where}: Q2909.8 A, #3023 Q701 B, #5252: with Theme unticked, the update posts the ticked sets with the check's own hash, Button's picked Overwrite as its own choice, and no brand, so the host lays the stored one (${sent.length ? wireDiff(sent[0], UPD) : 'nothing posted'})`);
+        `${where}: Q2909.8 A, #3023 Q701 B, #5252: with Theme unticked, the update posts the ticked sets with the check's own hash, each set's hash as it read them, Button's picked Overwrite as its own choice, and no brand, so the host lays the stored one (${sent.length ? wireDiff(sent[0], UPD) : 'nothing posted'})`);
       // The run ends on the update's verdict, and the due read after it measures against the brand the run left in the
       // file: with Theme unticked, the stored one, so the badge does not flag the sets the run just wrote (#3023).
       step = 'the due read after the run';
@@ -23019,7 +23019,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         `${where}: Q810 A: the badge drops after a run: the panel asks for the count after the run's verdicts, and the answer (the brand applied, the sets written) leaves no badge, and nothing but its label as the name (${ran.length} asked; ${JSON.stringify(dropped)})`);
       // #3421 (Q39 A): A SET ONLY THEME BLOCKS RIDES THE RUN. The check reads Select blocked only by variables Theme writes
       // (`themeBlocked`), so with Theme ticked the update step takes it, checks it again after Theme, and posts under the
-      // new check's hash: the set's own hash moved, because Theme wrote what it binds (`recheckHolds`). What is read is
+      // new check's hash: the set's own hash moved, because Theme wrote what it binds (`seenOf`). What is read is
       // what the panel posts. MUTATION: the Studio driver's re-check by strict hash equality (`apps/studio/src/main.ts`)
       // → this arm, by name.
       step = 'a set only Theme blocks';
@@ -39586,13 +39586,14 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) {
 }
 // The check asked again after Theme, answered with an error, and with one set that can't be read any more. Avatar is queued to add.
 // MUTATIONS, each failing by name: the raw error as the run's end (`main.ts`) → `second check failed`; only the update's sets named
-// (`leftOutOf`) → the same; the unread set taken for a changed one (`recheckHolds` with no `unread`) → `one unread`.
-for (const w of [1280, 380]) for (const way of ['failed', 'one unread']) {
+// (`leftOutOf`) → the same; the run ended over a set the second check can't read → `one unread`; the second check's hashes sent for the
+// person's (`seenOf`) → `one changed`.
+for (const w of [1280, 380]) for (const way of ['failed', 'one unread', 'one changed']) {
   const where = `6758 figma light ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: w === 380 ? 760 : 900 });
   let step = 'the first check';
   try {
-    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'update-sets', 'apply-theme'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
+    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'update-sets', 'apply-theme', 'build-components'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
     const count = (type) => page.evaluate((t) => window.__q.filter((m) => m.type === t).length, type);
     const until = (type, n = 1) => page.waitForFunction(([t, k]) => window.__q.filter((m) => m.type === t).length >= k, [type, n], { timeout: 5000 }).then(() => true, () => false);
     const file = { ...DUE_6758, queued: ['avatar'] };
@@ -39623,6 +39624,18 @@ for (const w of [1280, 380]) for (const way of ['failed', 'one unread']) {
       const said = await page.evaluate(() => document.querySelector('[data-p3="update-stopped"]').textContent);
       ok(again && (await count('update-sets')) === 0 && /Couldn’t check the sets: TypeError: no answer\. Left out of this update: Button, Badge and Avatar(?!, )/.test(said) && !/Close this and try again|\.\./.test(said),
         `${where}: second check failed: the ended run says why, and names the ticked sets and the queued one it never reached ("${said.slice(0, 420)}")`);
+    } else if (way === 'one changed') {
+      // #6824: Button reads otherwise now. The plugin is told what the person was shown, and leaves it; the run goes on past it.
+      const now = CHECK('H-2', ['button', 'badge']);
+      now.sets[0].hash = 'changed';
+      await postMsg(page, now);
+      await until('update-sets');
+      const m = await page.evaluate(() => window.__q.find((x) => x.type === 'update-sets') ?? null);
+      ok(m?.previewHash === 'H-2' && JSON.stringify([...m.defs].sort()) === '["badge","button"]' && m.seen?.button?.[0] === 'h-button' && m.seen?.badge?.[0] === 'h-badge',
+        `${where}: one changed: the update goes on, held to what the person's own check read (${JSON.stringify(m && [m.defs, m.seen])})`);
+      await postMsg(page, { type: 'component-update-result', ok: false, completed: true, headline: '⚠ 1 set not updated', summary: '', sets: 1, lines: ['button: not updated. It changed in the file since the check, so it was left as it is. Open Update file again to see what changes now.'], results: [{ def: 'button', did: 'failed' }, { def: 'badge', did: 'updated' }] });
+      const next = await until('build-components');
+      ok(next, `${where}: one changed: the run goes on to the set it was to add`);
     } else {
       await postMsg(page, CHECK('H-2', ['button'], [{ def: 'badge', reason: "It waits, because Prism3 couldn't read it (Error: in get_id: not now)" }]));
       const sent = await until('update-sets');

@@ -225,17 +225,13 @@
  *                   off that place only where a disc there would touch another; no leader runs over its part;
  *                   Breadcrumbs' six entries (the `items` slot's among them) on two specimens, pinned by hand in
  *                   `marks/breadcrumbs`. Mutations: a slot part's marker placed against its slot → `markers/breadcrumbs`;
- *                   marker 1 dropped → `markers/breadcrumbs numbers` and every `markers/<def>`. `markers/left …`: the
- *                   left column's landings typed by hand (`leftColumns`). Mutation: the slide along the edge removed →
- *                   `markers/left slides`. `markers/blind`: every marker a child of the panel, the set unchanged by the
+ *                   marker 1 dropped → `markers/breadcrumbs numbers` and every `markers/<def>`.
+ *                   `markers/blind`: every marker a child of the panel, the set unchanged by the
  *                   draw, the panel unedited after it. Mutations: the marker group appended to its specimen →
  *                   `markers/blind`; the dot's ink bound to a token → every `markers/<def>`. No halo and no ring (decision B,
  *                   Q-BK4 A (1)): the disc, leader and dot carry no stroke and no effect, and the group nothing else.
- *                   Mutations: a white ring on the disc, a white halo on the leader and dot → every `markers/<def>`. `markers/no crossing`
- *                   (Q-BK4 A): no container's leader, on any lead, crosses another shown part; `markers/accordion trailing
- *                   indicator`: the owner's case takes a top or bottom leader; `markers/side …`: `containerSides` typed
- *                   by hand. Mutations: every container led from the left → `markers/no crossing`, `markers/accordion
- *                   trailing indicator`; the clear-side fallback removed → `markers/side clear`.
+ *                   Mutations: a white ring on the disc, a white halo on the leader and dot → every `markers/<def>`.
+ *                   Where the sheets' numbers land is `test-anatomy-markers.ts` (#6847).
  *   parts list/…    (#2927, owner decision Q2927-R1 A) over every lead, each anatomy entry is a row led by a disc, one per
  *                   planned entry; no anatomy label, planned or drawn, starts with a number; each entry's disc looks
  *                   exactly like its specimen marker (ink, size, corner, numeral, face, no stroke or effect) and is
@@ -269,7 +265,7 @@ import { LINKED, textStyleOverrides } from './text-override-shape';
 import { bannerOwnText } from './banner-own-text';
 import { editsHeld } from './src/item-edits';
 import { fontLoader, tailFinder } from './src/host-lookups';
-import { anatomyEntry, anatomyMarks, containerSides, leftColumns, panelUnedited, rerecordDocPanels, codeRuns, lastChangedKey, leadsPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
+import { anatomyEntry, anatomyMarks, panelUnedited, rerecordDocPanels, codeRuns, lastChangedKey, leadsPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { drawDocPanel } from './src/usage-draw';
 import { drawOlderPanel, firstLineKey, olderPanelDue, panelWidthFor, planOlderPanel } from './older-usage-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
@@ -1351,10 +1347,6 @@ section('markers/… — every listed number on a specimen, on its part, by one 
 {
   /** _Label's ink, typed here (#3773, owner decision B), and the end dot's size across. */
   const INK = '#9747FF', DOT = 4;
-  /** Every container leader that runs over another part (#3773, Q-BK4 A), across every check below. */
-  const crossed: string[] = [];
-  /** Every container marked from the top or bottom gutter rather than the left (#3773, Q-BK4 A). */
-  const offLeft: string[] = [];
   const hexOf = (n: N): string => {
     const f = ((n.fills ?? []) as { color?: { r: number; g: number; b: number }; boundVariables?: unknown }[])[0];
     if (!f?.color || f.boundVariables) return 'no literal fill';
@@ -1440,16 +1432,10 @@ section('markers/… — every listed number on a specimen, on its part, by one 
       const within = (v: number, lo: number, hi: number) => v >= lo - 0.5 && v <= hi + 0.5;
       const over = (b: { x: number; y: number; width: number; height: number }) => L.x < b.x + b.width - 0.5 && L.x + L.width > b.x + 0.5 && L.y < b.y + b.height - 0.5 && L.y + L.height > b.y + 0.5;
       if (over(B)) wrong.push(`${num} ${part.id}: its leader runs over the part`);
-      // THE OTHER PARTS ON THIS SPECIMEN (#3773, Q-BK4 A), read off the def's tree: every shown listed part that is neither
-      // this one nor one that holds it (a leader must enter those) nor one it holds.
-      const others = walk(spec).filter((c) => c !== hit && c !== spec && listed.has(c.name) && c.name !== part.id && shown(c, spec)
-        && !ancestors(part.id).includes(c.name) && !below(part.id).includes(c.name));
       // A container leads in from the left gutter, or, where that would cross the row (Accordion's trailing indicator),
       // by a short top or bottom leader to its near edge, as a part's: read off where its disc is, and held to the
-      // part's rules below. That no container leader crosses another part is `markers/no crossing`.
+      // part's rules below.
       const fromLeft = container(part.id) && marker.x + marker.width <= spec.absoluteBoundingBox!.x + 0.5;
-      if (container(part.id) && !fromLeft) offLeft.push(`${def.id} ${part.id}`);
-      if (container(part.id)) for (const c of others) if (over(c.absoluteBoundingBox!)) crossed.push(`${def.id} ${num} ${part.id}: its leader crosses ${c.name}`);
       if (fromLeft) {
         // In from the left gutter to its left edge: the outermost near its bottom corner, an inner one at its middle.
         const outer = !marksOn(spec).some((o) => o !== part.id && container(o) && ancestors(part.id).includes(o));
@@ -1529,59 +1515,11 @@ section('markers/… — every listed number on a specimen, on its part, by one 
     const specs = walk(panelsOn(q)[0]).filter((c) => c.name === 'specimen');
     ok(specs.length >= 3, `markers/extra specimens: Tag's parts take ${specs.length} specimens in its Anatomy and Theming`);
   }
-  ok(!crossed.length, `markers/no crossing: no container's leader, on any lead, crosses another part (#3773, Q-BK4 A)`, crossed.slice(0, 4).join('; '));
-  // The owner's case (Q-BK4 A, point 2): Accordion's trailing indicator, its title to its left, takes a short top or
-  // bottom leader; its header and title row, nothing to their left, still lead in from the left gutter.
-  ok(offLeft.includes('accordion trailingIndicator') && !offLeft.some((x) => /^accordion (container|header|titleRow)$/.test(x)),
-    `markers/accordion trailing indicator: marked from the top or bottom, the containers at the left edge from the left`, offLeft.filter((x) => x.startsWith('accordion ')).join(', '));
 }
 
-/* ── markers: the left gutter, and blind to the set ───────────────────────────────────────────────────── */
-section('markers/left and blind — containers share the left column where their discs fit; the markers live on the panel alone (#3773)');
+/* ── markers: blind to the set ───────────────────────────────────────────────────── */
+section('markers/blind — the markers live on the panel alone (#3773)');
 {
-  // THE LEFT COLUMN, typed by hand (#3773): an outermost container's leader lands 8 above its bottom edge, an inner one
-  // at its middle; the shortest part is placed first and a disc that would touch another slides along its own left
-  // edge, a further column only when its edge has no free place. A disc is 20 across and two keep 4 apart, so two
-  // landings in one column are at least 24 apart.
-  const show = (r: { dy: number; column: number }[]) => r.map((c) => `${c.dy}@${c.column}`).join(' ');
-  const acc = leftColumns([{ path: [], top: 0, height: 52 }, { path: ['header'], top: 0, height: 24 }, { path: ['header', 'titleRow'], top: 0, height: 24 }]);
-  ok(show(acc) === '44@0 12@1 12@0', `markers/left nested on one edge: Accordion's root near its corner, its header and title row at their middle, one in a second column (${show(acc)})`);
-  const dlg = leftColumns([{ path: [], top: 0, height: 156 }, { path: ['header'], top: 0, height: 36 }, { path: ['footer'], top: 132, height: 24 }]);
-  ok(show(dlg) === '120@0 18@0 12@0', `markers/left slides: Dialog's root gives way to its footer along its own edge, all in one column (${show(dlg)})`);
-  // #5047: Banner's content and text column share one box (16–68) beside a 24px glyph (16–40). The first lands at the middle,
-  // 42; the second may not slide up beside the glyph, so it goes down to 66, and the root moves up out of its way.
-  const twin = (blocked?: [number, number][]) => leftColumns([{ path: [], top: 0, height: 84 }, { path: ['content'], top: 16, height: 52, blocked }, { path: ['content', 'textColumn'], top: 16, height: 52, blocked }]);
-  ok(show(twin([[16, 40]])).split(' ').slice(1).join(' ') === '50@0 26@0' && show(twin()).split(' ').slice(1).join(' ') === '2@0 26@0',
-    `markers/left blocked (#5047): a disc that must slide passes over the heights where its leader would cross a part to its left (${show(twin([[16, 40]]))}; with nothing there, ${show(twin())})`);
-  ok(show(leftColumns([{ path: [], top: 0, height: 10 }])) === '5@0', 'markers/left short root: a root under 16 high lands at its middle');
-
-  // WHERE A CONTAINER'S LEADER COMES FROM (#3773, Q-BK4 A), boxes typed by hand. An Accordion-shaped header row: the
-  // title row and header at the left edge lead in from the left; the trailing indicator, its title to its left, from
-  // the top (its middle is in the specimen's top half). A Banner-shaped column: a container with a part to its left and
-  // the title above it in its column takes the bottom, though its middle is in the top half; with a part below it too,
-  // neither side is clear and it keeps the near one.
-  const bx = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
-  const P = bx(0, 0, 320, 88);
-  const sides = (items: { path: string[]; container: boolean; box: ReturnType<typeof bx> }[], at = P) => containerSides(items, at).map((v) => v ?? '-').join(' ');
-  const row = [
-    { path: [], container: true, box: P }, { path: ['header'], container: true, box: bx(0, 0, 320, 24) },
-    { path: ['header', 'titleRow'], container: true, box: bx(0, 0, 292, 24) },
-    { path: ['header', 'titleRow', 'title'], container: false, box: bx(0, 4, 264, 16) },
-    { path: ['header', 'titleRow', 'trailing'], container: true, box: bx(268, 0, 24, 24) },
-    { path: ['header', 'titleRow', 'trailing', 'glyph'], container: false, box: bx(272, 4, 16, 16) },
-  ];
-  ok(sides(row) === 'left left left - top -', `markers/side row: the root, header and title row from the left, the trailing indicator from the top (${sides(row)})`);
-  const col = (below: boolean) => [
-    { path: ['glyph'], container: false, box: bx(0, 0, 24, 32) },
-    { path: ['content', 'title'], container: false, box: bx(28, 0, 292, 16) },
-    { path: ['content', 'body'], container: true, box: bx(28, 18, 292, 16) },
-    { path: ['content', 'body', 'text'], container: false, box: bx(28, 18, 292, 16) },
-    ...(below ? [{ path: ['content', 'rich'], container: false, box: bx(28, 40, 292, 24) }] : []),
-  ];
-  // The glyph (0–32) spans the body's landing band (at 26), so its leader can't come from the left; the specimen is 88 high.
-  ok(sides(col(false)) === '- - bottom -', `markers/side clear: the title above it in its column, the body takes the bottom gutter (${sides(col(false))})`);
-  ok(sides(col(true)) === '- - top - -', `markers/side neither clear: blocked above and below, the body keeps its near side, the top (${sides(col(true))})`);
-
   // BLIND TO THE SET (#3773): the markers, their leaders and dots are the panel's own children, never inside the set or a
   // specimen, so the set's hand-edit check and its as-built record, which read the set, never see them; and the panel
   // reads as unedited right after its draw, so its print holds the furniture as drawn.
@@ -1806,7 +1744,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
   let copies = 0;
   // Tag's panel, drawn while List item had a text of its own. `alone`: the first run updates List item by itself, and Tag's set
   // comes due after it. EXPECTED is typed: one panel where it was, no "(edited)", every line of the plan on it.
-  const run = async (label: string, o: { edit?: (old: N) => void; later?: (old: N) => void; alone?: boolean; twice?: boolean; then?: (old: N, p: N) => void; last?: (old: N, p: N) => void } = {}) => {
+  const run = async (label: string, o: { edit?: (old: N) => void; later?: (old: N) => void; alone?: boolean; twice?: boolean; then?: (old: N, p: N) => void; last?: (old: N, p: N) => void; saving?: (old: N) => void } = {}) => {
     titledItems = false;
     const waits: string[] = [];
     const p = page(`↳ item title ${label}`), q = page(`↳ item title ${label} list`);
@@ -1821,7 +1759,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
     for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24, createInstance: () => mk('INSTANCE', name) }));
     for (const m of set.children) members.set(String(m.id), m);
     const panels = host([p, q]);
-    const uh = fixHostMethods({ ...api, root: fixHostMethods({ ...(api.root as object), children: (panels.root as unknown as { children: unknown[] }).children, findAllWithCriteria: (c: never) => labelHost(panels).root.findAllWithCriteria(c) }) }) as unknown as UpdateHost & PanelApi & FurnitureApi;
+    const uh = fixHostMethods({ ...api, saveVersionHistoryAsync: async (t: string) => { const v = await (api as { saveVersionHistoryAsync(t: string): Promise<unknown> }).saveVersionHistoryAsync(t); o.saving?.(old); return v; }, root: fixHostMethods({ ...(api.root as object), children: (panels.root as unknown as { children: unknown[] }).children, findAllWithCriteria: (c: never) => labelHost(panels).root.findAllWithCriteria(c) }) }) as unknown as UpdateHost & PanelApi & FurnitureApi;
     const d = componentDefs.find((x) => x.id === 'tag')!;
     await drawOlderPanel(uh, set, d, { names });
     const old = panelsOn(p)[0], at = { x: Number(old.x), y: Number(old.y) }, key = firstLineKey(uh);
@@ -1832,7 +1770,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
     o.edit?.(old);
     const tag: UpdateTarget = { def: 'tag', plans: plansOf('tag'), doc: { def: d, names } }, item: UpdateTarget = { def: 'list-item', plans: plansOf('list-item') };
     const template = labelHost(panels).root.findAllWithCriteria({ types: ['COMPONENT_SET'] } as never) as unknown as N[];
-    let rows = 0, gone = 0, held = '';
+    let rows = 0, gone = 0, held = '', completed = false;
     const titled = (): number => items.children.filter((m) => walk(m).some((c) => c.type === 'INSTANCE' && c.name === 'title')).length;
     const apply = async (targets: UpdateTarget[]) => {
       const pre = await previewUpdate(uh, targets);
@@ -1843,6 +1781,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
       if (!res.outcomes.length || res.refusedAll) throw new Error(`premise: the update ran (${JSON.stringify(res.refusedAll ?? null)})`);
       settle();
       held = res.outcomes.find((x) => x.def === 'list-item')?.refused ?? '';
+      completed = applyVerdict(res).completed;
       waits.push(held);
       return pre.sets.find((x) => x.set === 'tag')?.furniture?.panels;
     };
@@ -1854,7 +1793,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
     const mid = titled();
     if (o.last) { o.last(old, p); await apply([item, tag]); }
     const all = panelsOn(p), now = all.filter((n) => tagOf(n).state === 'live');
-    return { first, held, waits, mid, page: p, all, old, at, due, rows, gone, titled: titled(), want: want.length, key: [key, firstLineKey(uh)], now, left: lost(now[0]), kept: all.filter((n) => tagOf(n).state === 'kept'), again: (await previewUpdate(uh, [tag])).sets[0].furniture?.panels ?? 0 };
+    return { first, held, completed, waits, mid, page: p, all, old, at, due, rows, gone, titled: titled(), want: want.length, key: [key, firstLineKey(uh)], now, left: lost(now[0]), kept: all.filter((n) => tagOf(n).state === 'kept'), again: (await previewUpdate(uh, [tag])).sets[0].furniture?.panels ?? 0 };
   };
   const what = (x: Awaited<ReturnType<typeof run>>): string => `due ${x.due}, ${x.titled} variants titled, ${x.rows} rows rebuilt, ${x.gone} of ${x.want} lines lost, ${x.left} missing after, ${x.again} due after; panels ${x.all.map((n) => n.name).join(' | ')}`;
   const inPlace = (x: Awaited<ReturnType<typeof run>>): boolean => x.all.length === 1 && x.now.length === 1 && x.now[0] !== x.old && x.old.removed === true && !String(x.now[0].name).endsWith('(edited)');
@@ -1879,6 +1818,9 @@ section('item title/… — List item rebuilt around a nested Title drops every 
     ok(c.first.titled === 0 && c.held.startsWith('It waits, because it would lose lines on a sheet edited by hand: "') && c.held.includes(`"${c.old.name}"`) && c.kept.length === 1 && c.kept[0] === c.old && c.first.left === off && stays(c.old) && c.now.length === 1 && c.left === 0,
       `item title/edited before, ${label}: two runs leave List item as it was and name the copy kept aside, the edit and every other line still on it, beside a fresh one`, `${what(c)}; ${c.first.left} lines gone from the copy; ${c.held || 'not held'}`);
   }
+  // #6824: edited once the check had read it, as the version saves: List item waits, and the run it is in goes on. Mutation: `waits` left off that refusal.
+  const s = await run('edited while the version saves', { saving: (old) => { inRow(old).characters = 'Our own rule'; } });
+  ok(s.first.titled === 0 && s.held.startsWith('It waits, because it would lose lines on a sheet edited by hand: "') && s.completed, `item title/edited while the version saves: List item waits, and the run goes on`, `${what(s)}; ${s.held || 'not held'}; completed ${s.completed}`);
   const d = await run('edited, then deleted', { edit: (old) => { inRow(old).characters = 'Our own rule'; }, then: (old) => old.remove!() });
   ok(d.first.titled === 0 && d.titled === 12 && d.held === '' && d.all.length === 1 && d.now.length === 1 && d.left === 0 && d.again === 0,
     `item title/edited, then deleted: once the copy is gone, one Update gives List item its Title and draws the panel again with every line`, `${what(d)}; ${d.held || 'not held'}`);

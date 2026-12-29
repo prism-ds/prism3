@@ -325,11 +325,13 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
 // `apps/studio/test-report.ts` (#3702); here each site's template is read from `main.ts`, so a site put back to the raw
 // message fails by name. The phrases are literals typed here.
 {
-  const src = (await import('node:fs')).readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
+  const fs = await import('node:fs'), main = fs.readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
+  // #6824: the engine's plan refusal is on the update's list of reasons, which writes the error itself.
+  const reasons = fs.readFileSync(new URL('./src/update-reasons.ts', import.meta.url), 'utf8');
   for (const phrase of ['No canvas labels for ${defId}: Figma refused the write (', '${notDrawn(set as unknown as PNode, defId)}: Figma refused the write (',
     'No specs sheet for ${def.id}: Figma refused the write (', 'not drawn, Figma refused the write (', 'the named version could not be saved (',
     'the engine could not plan it (']) {
-    const at = src.indexOf(phrase);
+    const src = phrase.startsWith('the engine') ? reasons : main, at = src.indexOf(phrase);
     ok(at >= 0 && src.startsWith('${failureDetail(e)})', at + phrase.length),
       `#3702 ${phrase.replace(/\$\{[^}]+\}/g, '…').replace(/ \($/, '')}: the site posts failureDetail(e) (${at < 0 ? 'phrase not found' : JSON.stringify(src.slice(at + phrase.length, at + phrase.length + 40))})`);
   }
@@ -477,7 +479,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['theme-ports.ts', '/Limited to (\\d+) modes?/i.exec(', 'data', "the mode probe's cap: only the number it parses is kept, posted as the refusal's count and agent data"],
   ['update-plan.ts', 'partRenames(defId, ledger)', 'engine', "the engine's rename refusal"],
   ['update-plan.ts', 'String((err as Error).message)', 'engine', "the engine's coordinate refusal"],
-  ['update-plan.ts', "Prism3's properties for this set contradict each other", 'engine', "the engine's property-plan refusal"],
+  ['update-plan.ts', 'WHY.contradicts(', 'engine', "the engine's property-plan refusal"],
   ['write-components.ts', 'm !== undefined && m !== null ? String(m) : String(err)', 'helper', '`refusalOf`, posted after `errorClass(err)` in the font misses'],
   ['write-figma.ts', "'setValueForMode refused the write'", 'data', 'cut by its own rule: `variable writes refused by Figma (` (#3702)'],
   ['write-text-styles.ts', "'setValueForMode refused the write'", 'data', '`cutRefused`, read only by mcp-steps.ts'],

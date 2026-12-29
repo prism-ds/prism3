@@ -449,7 +449,8 @@ Dark, and to the inverse ground where the set has it.
 A taxonomy page's sets share one pair of sheets, under its lead's set (`lead` in `src/file-taxonomy.ts`: Button, and the Row for
 Checkbox, Radio and Switch), titled with the page's name (#2927, #2970). In Anatomy, repeated parts (`item1`…`item3`) are one entry, and
 every number is on an example, on its part: found by its path in the def's part tree, shown through the boolean that hides it, or
-drawn on one more example of the member that holds it (`src/part-markers.ts`, #2916). Gated by `test-usage-sheet.ts`,
+drawn on one more example of the member that holds it (`src/part-markers.ts`, #2916). A number's line crosses no words, no control and
+no other number, and ends on something its part draws (`routeMarks`, #6847). Gated by `test-anatomy-markers.ts`, `test-usage-sheet.ts`,
 `test-usage-place.ts` and `test-doc-panel.ts`.
 
 **Interactive components (#2466, owner decision Q238 A).** Every set whose `state` axis holds `rest`, `hover` and

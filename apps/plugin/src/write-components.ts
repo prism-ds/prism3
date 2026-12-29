@@ -3117,13 +3117,14 @@ const writeComponentSet = async (
       // After the mode above, and outermost first: inside a layer that hugs, a fill freezes that layer's width instead. A layer
       // somebody gave a width of its own is left. Read back. Lockstep with the paste executor.
       // A HIDDEN ONE IS SHOWN FIRST (#6855): Figma doesn't lay out a hidden layer, so a fill set on the helper text left it at a
-      // fixed width. Shown by the row's own switch, filled, and hidden again. One that is hidden and fixed is that earlier write.
+      // fixed width. Shown by the row's own switch, filled, and hidden again. One that switch hides, and fixed, is that earlier write;
+      // one hidden by hand keeps the width it was given.
       if (c.nestFill) {
         const inside = (kid.findAll?.((x) => x.type === 'FRAME' || x.type === 'TEXT') ?? []) as CompNode[];
         for (const f of c.nestFill) {
           const l = inside.find((x) => x.name === f);
-          if (l && (l.layoutSizingHorizontal === 'FILL' || (ex && l.layoutSizingHorizontal === 'FIXED' && l.visible !== false))) continue;
           const key = l?.visible === false ? ((l.componentPropertyReferences ?? undefined) as { visible?: string } | undefined)?.visible : undefined;
+          if (l && (l.layoutSizingHorizontal === 'FILL' || (ex && l.layoutSizingHorizontal === 'FIXED' && !key))) continue;
           const show = (on: boolean): void => { if (key) kid.setProperties?.({ [key]: on }); else wr(l!).visible = on; };
           const hidden = l?.visible === false;
           try {

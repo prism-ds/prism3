@@ -21,8 +21,8 @@
  * INDEPENDENCE (docs/34). Which texts wrap is the content model's own statement. The widths are typed here. What fills is read
  * off the built nodes, never off the plan. LIMITS: 6px a letter, and lines counted by width.
  *
- * Mutations this fails by name: a hidden layer filled without being shown → `groups/…`; one hidden and fixed taken for a
- * person's → `older/mended`, or by the read-back → `read-back`; `nestFill` off a group's rows, or not written by the executor → `groups/…`; written innermost
+ * Mutations this fails by name: a hidden layer filled without being shown → `groups/…`; one the row's switch hides, and fixed,
+ * taken for a person's → `older/mended`, or by the read-back → `read-back`; one hidden by hand filled → `older/hidden by hand`; `nestFill` off a group's rows, or not written by the executor → `groups/…`; written innermost
  * first → `older/…`; a row built filled → `alone/short`; a hand-set width written over → `older/by hand`.
  */
 import type { ComponentDef } from '@prism3/engine/components';
@@ -32,6 +32,7 @@ import { at, copyOf, find, hugs, lay, placed, spills, type Box, type Laid } from
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
+import { snapshotMember } from './src/member-baseline';
 import { previewUpdate } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 
@@ -296,16 +297,20 @@ ok(stale.length === 0, `#6199 long text: every label listed as one line still is
     const all18 = members().flatMap(inside), shown = all18[4]!, rest = all18.filter((x) => x !== shown);
     for (const x of all18) (x._sized as Record<string, string>).description = 'FIXED';
     put(shown, 'help', true);
+    const cut = layer(all18[7]!, 'label');   // and in the set, a label somebody gave a width and then hid
+    cut.layoutSizingHorizontal = 'FIXED'; cut.visible = false;
     const asId = (x: string): string => x.replace(/^[A-Z]+:/, '');
     const ports = { varName: asId, textStyleName: asId, effectStyleName: asId, styleName: asId } as unknown as ReadPorts;
-    const said = diffAnatomy(now, members() as unknown as HostNode[], planComponentName, ports).filter((d) => d.field === 'nestFill');
-    ok(said.length === 17 && said.every((d) => d.actual === 'description FIXED'),
-      `#6855 read-back, ${id}: a helper text left hidden and fixed is named on 17 rows, and not on the one shown (${said.length}; ${said[0]?.actual})`);
+    const off = (of: unknown[]) => diffAnatomy(now, of as HostNode[], planComponentName, ports).filter((d) => d.field === 'nestFill');
+    const said = off(members()), copy = off(await Promise.all(members().map((m) => snapshotMember(m))));   // the layers, and the copy a run reads
+    ok(said.length === 17 && said.every((d) => d.actual === 'description FIXED') && JSON.stringify(copy) === JSON.stringify(said),
+      `#6855 read-back, ${id}: a helper text left hidden and fixed is named on 17 rows, and not on the one shown, on the layers and on the copy a run reads (${said.length}, ${copy.length}; ${said[0]?.actual})`);
     const later = now.map((p) => { const q = structuredClone(p); for (const n of nodesOf(q.root)) if (n.name === 'items') n.bound = { ...n.bound, itemSpacing: 'space/050' }; return q; });
     const mend = [{ def: id, plans: later }], mended = await applyUpdate(host, api, mend, previewHashOf(await previewUpdate(host, mend)));
     const read = (x: Kid): string => { const d = layer(x, 'description'); return `${String(d.layoutSizingHorizontal)}${d.visible === false ? ' hidden' : ' shown'}`; };
     ok(mended.outcomes[0]?.def === id && rest.every((x) => read(x) === 'FILL hidden') && read(shown) === 'FIXED shown',
       `#6855 older/mended, ${id}: helper text left fixed by a fill while hidden is filled and hidden again, and one shown with a width of its own is kept (${[...new Set(rest.map(read))].join(' | ')}; ${read(shown)}; ${applyVerdict(mended).lines.join(' | ').slice(0, 200)})`);
+    ok(cut.layoutSizingHorizontal === 'FIXED' && cut.visible === false, `#6855 older/hidden by hand, ${id}: a label somebody gave a width and then hid keeps both (${String(cut.layoutSizingHorizontal)}, ${cut.visible === false ? 'hidden' : 'shown'})`);
   }
 }
 

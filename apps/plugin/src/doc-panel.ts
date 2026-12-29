@@ -30,7 +30,7 @@ import { DOC_BLOCK_SET, DO_ROWS, docBlockVariant, variantValues } from './doc-bl
 import { contrast, type RGB } from '@prism3/engine';
 import { find, type AnatomyMark, type Box } from './part-markers';
 
-export { LEADER, MARK_CORNER, MARK_DISC, MARK_DOT, MARK_GAP, MARK_INK, MARK_NUMERAL, MARK_SEP, anatomyMembers, containerSides, leftColumns, type AnatomyMark, type Box } from './part-markers';
+export { LEADER, MARK_CORNER, MARK_DISC, MARK_DOT, MARK_GAP, MARK_INK, MARK_NUMERAL, MARK_SEP, anatomyMembers, type AnatomyMark, type Box } from './part-markers';
 
 export const DOC_PANEL_NS = 'prism3';
 export const DOC_PANEL_KEY = 'docPanel';
@@ -274,6 +274,9 @@ export interface PNode {
   readonly componentPropertyReferences?: Readonly<Record<string, string>> | null;
   /** Where the node sits on the canvas, laid out: the one box a marker is placed from (#2916). */
   readonly absoluteBoundingBox?: { x: number; y: number; width: number; height: number } | null;
+  /** What the node draws, with no room around it: a text's own words. */
+  readonly absoluteRenderBounds?: { x: number; y: number; width: number; height: number } | null;
+  readonly opacity?: number;
   clipsContent?: boolean;
   cornerRadius?: unknown;
   textAutoResize?: unknown;

@@ -4195,7 +4195,7 @@ section('def rename, nested — a set renamed in the same run counts as present 
   const wrong = JSON.stringify(tabsP ?? null).match(/[^"]*WRONG SET[^"]*/g) ?? [];
   ok(!!tabsP && wrong.length === 0, `def rename, nested/together: Tabs' items read as instances of tab-item, with no WRONG SET line (${wrong.length}: ${wrong[0] ?? 'none'})`);
   const alone = (await previewUpdate(host, [{ def: 'tabs', plans: plansOf('tabs') }])).sets[0];
-  ok(alone.blockers.some((b) => b.startsWith('Not in this file: tab-item')), `def rename, nested/alone: without Tab item in the run, Tabs is refused, naming it (${JSON.stringify(alone.blockers)})`);
+  ok(alone.blockers.some((b) => b.startsWith('It nests tab-item, which this file holds as an earlier component. Update tab-item')), `def rename, nested/alone: without Tab item in the run, Tabs is refused, naming it (${JSON.stringify(alone.blockers)})`);
 }
 
 section('def rename, single — provider logos built as `brand-mark/…` are renamed in place by one update, their nests intact (#3148)');

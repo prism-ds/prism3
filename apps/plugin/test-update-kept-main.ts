@@ -5,7 +5,7 @@
  *
  *   npx tsx apps/plugin/test-update-kept-main.ts
  *
- * WHY A SECOND GATE. `test-update-kept-run.ts` drives each stage's helper (`ledgerAfter`, `recheckHolds`) itself, so it
+ * WHY A SECOND GATE. `test-update-kept-run.ts` drives each stage's helper (`ledgerAfter`, `seenOf`) itself, so it
  * checks the helpers, not the wiring (docs/34): reverting `main.ts`'s `acted` to record each acted set without `held`
  * passed it. This one never calls `ledgerAfter`, and `recordSets` only for the fixture's record of the build before
  * #3402: the ledger after the run is what `main.ts` wrote to the root's plugin data, and the due read is the one `main.ts` posts.
@@ -41,7 +41,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
 import { entryFor, readLedger, recordSets, LEDGER_KEY } from './src/as-built-ledger';
-import { choicesHeld, recheckHolds } from '../studio/src/state/update-file';
+import { choicesHeld, seenOf } from '../studio/src/state/update-file';
 import { UPDATES_OFF_KEY } from './src/updates-off';
 import { lastChangedKey, leadsPanel, PANEL_FORMAT } from './src/doc-panel';
 
@@ -195,7 +195,7 @@ ok(Array.isArray(c0?.sets) && c0.sets.length === 2 && c0.sets.every((c: any) => 
 // 2. The Theme step writes the indicator variables; the update step checks again, and the run goes on.
 for (const v of INDICATOR) liveVars.add(v);
 const c1 = await send({ type: 'update-check-request', defs: [...IDS] }, ['update-check']);
-ok(!!c1?.previewHash && recheckHolds([...IDS], c0?.sets ?? [], c1?.sets ?? []) && (c1?.sets ?? []).every((c: any) => !c.blocked),
+ok(!!c1?.previewHash && IDS.every((d) => seenOf([...IDS], c0?.sets ?? [], c1?.sets ?? [])[d]?.[0] === c1.sets.find((c: any) => c.def === d)?.hash) && (c1?.sets ?? []).every((c: any) => !c.blocked),
   `main/checked again: after Theme, main.ts reads both sets unblocked under a new hash (${JSON.stringify((c1?.sets ?? []).map((c: any) => [c.def, c.blocked]))})`);
 
 // #6631: the set's hand edits read the same before and after Theme, so a choice made over them is still sent; edited once more in
