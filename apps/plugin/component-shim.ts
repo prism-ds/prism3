@@ -1517,7 +1517,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
         detach(tmp);
         carryMain(tmp, node);
         if (tmp._main) node._main = tmp._main;
-        if (tmp._liveMain) Object.defineProperty(node, '_liveMain', { configurable: true, enumerable: false, writable: true, value: tmp._liveMain });
+        // One with no node behind it leaves none: the old main's texts and lock aren't the new one's (#6882).
+        if (tmp._liveMain || node._liveMain) Object.defineProperty(node, '_liveMain', { configurable: true, enumerable: false, writable: true, value: tmp._liveMain });
         node._swaps = ((node._swaps as number | undefined) ?? 0) + 1;
       },
       // Walks descendants for real. The executor finds each part by NAME inside every member to wire its
