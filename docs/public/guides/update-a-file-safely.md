@@ -111,7 +111,8 @@ Flush icon button used to be three components, one per color. It is now one, wit
 | In the file | After the update |
 |---|---|
 | A neutral button, placed or inside another component | The same button, now named `flush-icon-button` with its tone on neutral. It looks the same. |
-| A primary button you placed | It moves to the combined component with its tone on primary. Its icon, size and overrides go with it. If Figma drops an override, the result names the button and what it lost. <!-- src: apps/plugin/src/set-combine.ts@"* WHAT IS CARRIED".."so it is named."#14f5a863 --> |
+| A primary button you placed | It moves to the combined component with its tone on primary. Its icon, size and everything else set on it go with it, such as a color or a prototype link. <!-- src: apps/plugin/src/set-combine.ts@"* WHAT IS CARRIED".."(`carry-overrides.ts`, #6846)."#47c50c43 --> |
+| A primary button with a change that can't go with it | It stays on the old component with everything on it, and so do its copies in placed components. The result names each. If Figma refused the change, the next update tries again. <!-- src: apps/plugin/src/set-combine.ts@"* WHAT CAN'T GO WITH IT".."and is named as one."#686e1cf2 --> |
 | A primary button whose variant was edited by hand | It stays on the old component and keeps its look, and the result names it. To move it, choose **Overwrite** on this first update: a later one doesn't offer to. |
 | A primary button in a size the brand turned off | It stays on the old component, named in the result. If the size is turned back on, the next update moves it. |
 | A primary button on a variant you added yourself | It stays on the old component, named in the result. |
@@ -221,6 +222,7 @@ What Clean up can delete: <!-- src: apps/plugin/src/prune-figma.ts@"*\n *   • 
 - Modes the brand no longer ships.
 - Text, effect, paint and grid styles the brand no longer emits, when they carry Prism3's mark or the description Prism3 wrote. A style of your own is never listed, even in a folder Prism3 uses. <!-- src: apps/plugin/src/prune-figma.ts@"const theirs = new Set("#b487f62f -->
 - Canvas labels beside a component set that is no longer in the file.
+- An empty page a component's set moved off. Prism3 can't tell who made a page, so each starts unticked. <!-- src: apps/plugin/src/prune-figma.ts@"export const pagesWhy"#a1b23277 -->
 
 A variable or style Prism3 wrote under **Rename**, whose name ends in "(Prism3)", is never on the list while the brand still writes the name before that suffix. <!-- src: apps/plugin/src/prune-figma.ts@"const RENAMED = / \\(".."return orphans.filter((n) => !isRenamedPlanned(n, set));\n};" -->
 
@@ -229,7 +231,7 @@ A style layers still use stays, and the tab names it, with how many layers use i
 The delete works out the list again from a fresh read of the file before it deletes anything. <!-- src: apps/plugin/src/main.ts@"* `confirm: false` PREVIEWS".."* `confirm: true` DELETES"#88108fd2 -->
 If a removal of usage sheets or specs fails, the tab says why and keeps the rows that stayed. When some went, it counts them. <!-- src: apps/studio/src/state/update-file.ts@"cleanFailed: (what: string"#8fea5821 --> While anything else writes to the file, **Remove *N* items** is off.
 
-If the file changed after the tab's check, it deletes nothing and says so: "Nothing removed — the file changed after the check. Check again." <!-- src: apps/plugin/src/prune-figma.ts@"moved: 'Nothing removed — the file changed" --> Otherwise it saves a named version, then deletes. <!-- src: apps/plugin/src/main.ts@"const refusal = pruneConfirmRefusal".."catch (e) { sink.post"#0c05d78e -->
+If the file changed after the tab's check, it deletes nothing and says so: "Nothing removed — the file changed after the check. Check again." <!-- src: apps/plugin/src/prune-figma.ts@"moved: 'Nothing removed — the file changed" --> Otherwise it saves a named version, then deletes. <!-- src: apps/plugin/src/main.ts@"const refusal = pruneConfirmRefusal".."catch (e) { sink.post"#728613c3 -->
 
 After a style-guide run that found tables Prism3 no longer draws, **Clean up** lists them too, under **Style guides**, as it does the tables nobody has changed once Docs › Style guides is set to None, and **Remove *N* items** deletes them with the rest. <!-- src: apps/studio/src/state/update-file.ts@"panels: 'Usage', specs: 'Specs', tables: 'Style guides'" -->
 

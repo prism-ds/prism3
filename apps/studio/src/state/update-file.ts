@@ -833,7 +833,8 @@ export const UPDATE_COPY = {
   /** DRAFT (#5392): an empty former page's second line and status word, and the note under Pages. */
   /** #4882 (Q-DX9 A), DRAFT for the owner: the cover's second line. */
   cleanCoverLine: 'Cover · set to None in Docs',
-  cleanPageLine: 'Page a move left empty · its sets are on their new pages',
+  /** #6846, DRAFT. */
+  cleanPageLine: 'Page a move left empty · Prism3 can’t tell who made it',
   cleanPagesNote: 'A page is listed only while nothing else is on it, and removed only if that is still so.',
   cleanWord: { stale: 'Stale', panels: 'Set to None', specs: 'Set to None', guides: 'Set to None', cover: 'Set to None', retired: 'Retired', empty: 'Empty' },
   /** A held row's second line, in place of its own. */
@@ -1099,7 +1100,7 @@ export const cleanItemsOf = (o: {
     line: UPDATE_COPY.cleanPageLine, tile: { row: 'setup' }, hold: { kind: 'page', name: page } });
   return out.map((x): CleanItem => {
     const y = g?.why && Object.prototype.hasOwnProperty.call(g.why, x.key) ? g.why[x.key] : null;
-    return y ? { ...x, why: y.w, line: UPDATE_COPY.cleanWhyLine(y, x.group === 'variables' ? x.n : null) } : x;
+    return y ? { ...x, why: y.w, line: x.group === 'pages' ? x.line : UPDATE_COPY.cleanWhyLine(y, x.group === 'variables' ? x.n : null) } : x;
   });
 };
 
