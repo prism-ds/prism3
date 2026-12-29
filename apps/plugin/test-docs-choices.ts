@@ -336,6 +336,10 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   ok(r?.removed === 2 && r.kept === 1 && usagePanels().tag === edited && wordsIn(edited, 'Our own guidance') && !!specs().badge, `usage: Clean up takes the unchanged two and keeps the edited one, and no spec (${r?.removed}, ${r?.kept}; ${names(usagePanels())})`);
   await agent('docs-select', { output: 'usage-panels', choice: 'chosen' });
   ok(eq((await fileRead())?.unpaneled, ['badge']), 'usage: back to Chosen, Badge is listed again');
+  // #6848: Tag's sheet is drawn and Tag is not on the list, so the count the row's words read holds it beside Badge.
+  // Counting the chosen alone said no component had a sheet. MUTATION: `withDrawn` dropped in `unpaneledNow` → this arm.
+  const counted = (await fileRead())?.panelLeads;
+  ok(counted === 2, `#6848 usage count: a sheet drawn outside the Chosen list is counted (${counted} of 2: Badge with none, Tag drawn)`);
   await update(['badge']);
   ok(names(usagePanels()) === 'badge,tag' && usagePanels().tag === edited, `usage: and drawn, with the edited panel still there (${names(usagePanels())})`);
 }

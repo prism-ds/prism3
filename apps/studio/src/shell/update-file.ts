@@ -1256,11 +1256,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const listed = [...new Set([...due, ...t.update])];
     // #5011: a set the check refused (two or more sets of its name) is one the run cannot act on: a due set or, while the
     // Usage panels row is in, a panel set. It joins Can't update yet with its reason, and leaves the Usage panels row.
+    // #6848: and so does a panel set the check blocks: kept there, its tick was counted while nothing ran for it.
     const refusedBy = new Map((answered?.refused ?? []).map((x) => [x.def, x.reason] as const));
-    const panelRun = panelSets.filter((id) => !refusedBy.has(id));
+    const panelOut = new Set([...refusedBy.keys(), ...(t.panels ? blockedDueOf(panelSets, answered, t.theme) : [])]);
+    const panelRun = panelSets.filter((id) => !panelOut.has(id));
     // #3713 (2 of 4): a set the check's answer blocks for this run leaves the out-of-date rows for Can't update yet, with
     // no Remove. The rows, the hand-edit count and the saves line count only the sets that can run.
-    const blocked = [...new Set([...blockedDueOf(listed, answered, t.theme), ...listed.filter((id) => refusedBy.has(id)), ...(t.panels ? panelSets.filter((id) => refusedBy.has(id)) : [])])];
+    const blocked = [...new Set([...blockedDueOf(listed, answered, t.theme), ...listed.filter((id) => refusedBy.has(id)), ...(t.panels ? panelSets.filter((id) => panelOut.has(id)) : [])])];
     const updating = listed.filter((id) => !blocked.includes(id));
     // #6758: after a check that failed, this run writes no set. Each ticked one keeps its tick and says it is left out, and the
     // line at the top says why.
@@ -1792,7 +1794,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const none = h('section', 'p3-upd-runcard');
       none.append(hook(h('h3', 'p3-upd-runtitle', UPDATE_COPY.empty), 'update-empty'), hook(h('p', 'p3-sub', UPDATE_COPY.emptyLead), 'update-empty-lead'));
       const last = hook(h('section', 'p3-upd-lastcheck'), 'update-group-left');
-      const out = updating.length + blocked.length;
+      // #6848: a set blocked only for its usage panel is not out of date: its drawing is current.
+      const out = updating.length + blocked.filter((id) => listed.includes(id)).length;
       last.dataset.tone = out ? 'warn' : 'ok';
       const text = h('div', 'p3-upd-qtext');
       text.append(hook(h('h3', 'p3-upd-runtitle', UPDATE_COPY.lastCheck), 'update-group-title'));

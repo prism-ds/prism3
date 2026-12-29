@@ -2001,9 +2001,10 @@ const panelsAddedNow = async (): Promise<OutputChoice> => {
   return usageOf(docSettingsNow());
 };
 /** #3137 Q3137.3 A: the sets Update file offers a usage panel for, sent only while usage panels are added (#4809). While
- *  they are not, `addablePanels`: how many present sets that lead a family have no panel, the count Docs' add names. */
+ *  they are not, `addablePanels`: how many present sets that lead a family have no panel, the count Docs' add names.
+ *  `panelLeads` counts the ones already drawn outside a Chosen list too (#6848), or the row said no component had one. */
 const unpaneledNow = (present: readonly string[], paneled: readonly string[]): { unpaneled: string[]; panelLeads: number } | { addablePanels: number } =>
-  docSettingsNow().panels ? ((kept) => ({ unpaneled: unpaneledOf(kept, paneled), panelLeads: panelLeadsOf(kept) }))(present.filter((id) => keeps(usageOf(docSettingsNow()), id))) : { addablePanels: unpaneledOf(present, paneled).length };
+  docSettingsNow().panels ? ((kept) => ({ unpaneled: unpaneledOf(kept, paneled), panelLeads: panelLeadsOf(kept) }))(present.filter((id) => keeps(withDrawn(usageOf(docSettingsNow()), paneled), id))) : { addablePanels: unpaneledOf(present, paneled).length };
 /**
  * #3091: A SET ADDED, DELETED OR RENAMED BY HAND DROPS THE CACHED SETS, so the badge's next recount reads the file again
  * instead of counting a set the file no longer holds, or missing one it now does. Figma's `documentchange` reports every

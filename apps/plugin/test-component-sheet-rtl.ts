@@ -116,7 +116,7 @@ const moves = (id: string): string[] => rtlSpec(componentDefs.find((d) => d.id =
 is(moves('tooltip'), ['. bubble, startGlyph when placement=start', '. endGlyph, bubble when placement=end'], 'rows/Tooltip: it is as wide as its words, so it starts at no side; only the arrow changes sides');
 is(moves('divider'), ['. padding when inset=inset'], 'rows/Divider: its two lines look the same, so trading places is no row; the inset swaps');
 is(moves('checkbox-row')[1], '. left', 'rows/Checkbox row: a group stretches it, so it has a side to start at');
-is(moves('steps'), ['. step1, step2, step3 when orientation=horizontal', 'items left when orientation=vertical'], 'rows/Steps: in order across, and starting at a side down');
+is(moves('steps'), ['. step1, step2, step3 when orientation=horizontal', ...['step1', 'step2', 'step3'].map((x) => `items/${x} left when orientation=vertical`)], 'rows/Steps: in order across, and each step starting at a side down, where it fills the list');
 is(moves('slider').filter((m) => m.includes('/track')), ['field/control/track spaceStart, thumbMin, bar, thumb, spaceEnd', 'field/control/track/bar corners when type=single'], 'rows/Slider: the handles trade sides in every state, a range at rest and disabled too, and the bar\'s round corners swap');
 is(moves('nav-item').find((m) => m.includes('stroke')), '. stroke when orientation=vertical and selection=selected', 'rows/Nav item: its line changes sides, only down a list and selected');
 is(table(plan(await read('toggle-button', LISTS), LISTS), 'What moves')?.[2], ['Whole component, padding, leading icon true', 'Left and right differ', 'Left and right swap'], 'rows/Toggle button: a swapped padding, by the name its property has in Figma');

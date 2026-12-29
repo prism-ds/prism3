@@ -720,6 +720,9 @@ export type PartFields = {
    *  a `gap` bound to a step of the space ladder. The max width is a literal on the main component, so a host
    *  that stretches the instance wider does not move the wrap point.
    *
+   *  UNDER A BOX WITH A `maxWidth` (#6199, Tooltip's bubble): the text is alone in a box that hugs it, and wraps at that box's
+   *  `maxWidth` less its inline padding. No build width is read, so a short text's box is still only as wide as the text.
+   *
    *  `'half'` (#6432, owner decision 2026-12-26) — HUG the words and wrap at HALF THE ROW, so what shares the row keeps the
    *  other half (a progress bar's value beside its label). Projects `maxWidth`, as `'hug'` does: the row's width at the
    *  root's build width, less its gaps, halved. A row that hugs is read at its column's width. ITS PRECONDITIONS, asserted
@@ -973,6 +976,11 @@ export type PartFields = {
    *  that map — `applyButtonLayout` writes it before projection, from the brand's resolved heights, which is
    *  why the def stays brand-agnostic. The map must name exactly the def's `size` values. */
   minWidth?: number | Record<string, number>;
+  /** For a `box` that hugs ONE text (#6199, Tooltip's bubble): the most px it grows to before the text wraps. The number is the
+   *  box's, padding included, as code's `max-width` on it is. PROJECTS on the text (`wrap: 'hug'`), less the inline padding:
+   *  in Figma a max width on the box would clamp the box and leave the text on one line, running out of it. A literal, not a
+   *  token. Refused on anything but a box that hugs across and holds a `wrap: 'hug'` text alone. */
+  maxWidth?: number;
   /** For the ROOT `box` of a def whose root declares `sizing.x: 'fill'`: the LITERAL width in px the Figma
    *  component is BUILT at, standing in for the placement it fills in use (#1757). A root has no parent in
    *  its own def, so its `fill` has nothing to fill from until a host places it — and a root that hugs
@@ -1007,6 +1015,10 @@ export type PartFields = {
    *  `CONTRACT_VERSION` does not move. Any other value of the axis, and a structure-only plan, is the root as
    *  authored.
    *
+   *  A width of `'hug'` (#6199, Steps) leaves that value's members as wide as their content. Nothing in them has a width to
+   *  fill, so every part reads there as if it declared no `wrap: true`, `grow`, `crossAxisFill` or `nestFill`: a fill inside a
+   *  box that hugs freezes the box at the width it had.
+   *
    *  Refused off the root, on a non-`box` or a `layout`-less box, with `heights` on a box that is not a `column` (a width alone
    *  fits a row: Banner's full member, #2786), on a root that already sizes its width
    *  (`placementWidth`, a fixed width) or uses `center`, with an `axis` that is not a projected variant axis, with a
@@ -1040,7 +1052,7 @@ export type PartFields = {
   sizingWhen?: { when: Record<string, readonly string[]>; x?: 'hug'; y?: 'hug' };
   builtSize?: {
     axis: string;
-    widths: Record<string, number | Record<string, number>>;
+    widths: Record<string, number | 'hug' | Record<string, number>>;
     heights?: Record<string, number>;
     grow?: string;
     lock?: readonly string[];
@@ -1823,7 +1835,7 @@ export type BoxKey =
   | 'innerTarget' | 'children' | 'size' | 'presentWhen' | 'positionWhen' | 'height' | 'crossAxisFill' | 'grow' | 'literal'
   | 'radius' | 'layout' | 'padding' | 'gap' | 'rowGap' | 'grid' | 'overlap' | 'strokeWidth' | 'strokeEdges' | 'width' | 'paddingTop' | 'firstLine'
   | 'contentSlot' | 'slotSettings' | 'preferred' | 'preferredWhenBuilt' | 'paintSlots' | 'paintGroup' | 'gradient'
-  | 'clipsContent' | 'scroll' | 'minWidth' | 'placementWidth' | 'placementHeight' | 'directionWhen' | 'sizingWhen'
+  | 'clipsContent' | 'scroll' | 'minWidth' | 'maxWidth' | 'placementWidth' | 'placementHeight' | 'directionWhen' | 'sizingWhen'
   | 'builtSize' | 'elevation' | 'radiusEdges' | 'minHeight' | 'leastHeight' | 'minHeightPx' | 'minWidthKey' | 'minWidthRatio' | 'flush' | 'center'
   | 'aspectRatio' | 'foot' | 'footShare' | 'hiddenWhenAbsent' | 'corner' | 'inset' | 'atNextStart';
 export type TextKey =
@@ -5748,7 +5760,18 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     // (`nestedRowWidthErrors`): each step a column child that stretches across (`crossAxisFill`) or a row child that
     // grows (`grow`), less the inline padding and the gaps on the way, and the shown siblings' own widths, which the
     // projector reads at the coordinate and refuses by name when one has none it can state in px.
-    if (p.wrap === 'hug' && p.kind === 'text' && claimed.get(n) !== undefined && claimed.get(n) !== a.root) {
+    // A BOX WITH A MAX WIDTH (#6199): the text wraps at the box's own number, so nothing is derived from the root.
+    if (p.maxWidth !== undefined) {
+      const kids = p.children ?? [], only = kids.length === 1 ? parts[kids[0]!] : undefined;
+      if (p.kind !== 'box' || p.layout?.sizing.x !== 'hug' || only?.kind !== 'text' || only.wrap !== 'hug')
+        e.push(`anatomy part '${n}' declares 'maxWidth' but is not a 'box' that hugs across and holds one text with wrap 'hug' — the number is where that text wraps, and nothing else reads it (#6199)`);
+      if (!(typeof p.maxWidth === 'number' && p.maxWidth > 0)) e.push(`anatomy part '${n}' declares a 'maxWidth' that is not a positive number of px`);
+      if (p.padding && (p.padding.inlineVisual !== undefined || p.padding.inlineEnd !== undefined))
+        e.push(`anatomy part '${n}' declares 'maxWidth' and pads its two inline sides differently — the text's share is the max width less one inline padding on both sides`);
+    }
+    if (p.wrap === 'hug' && p.kind === 'text' && parts[claimed.get(n) ?? '']?.maxWidth !== undefined) {
+      // Held above, on the box that states it.
+    } else if (p.wrap === 'hug' && p.kind === 'text' && claimed.get(n) !== undefined && claimed.get(n) !== a.root) {
       const parent = claimed.get(n)!;
       const pp = parts[parent];
       if (pp?.layout?.direction !== 'row' || !pp.layout.wrap)
@@ -5843,10 +5866,12 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' declares builtSize over axis '${b.axis}', which is not a projected variant axis — no member carries a value for it, so no member would take the size`);
       for (const [value, w] of Object.entries(b.widths)) {
         if (!axisValues.includes(value)) e.push(`anatomy part '${n}' declares a builtSize width for '${b.axis}=${value}', which is not a value of '${b.axis}' (${axisValues.join(', ')})`);
-        if (typeof w === 'number') { if (!positive(w)) e.push(`anatomy part '${n}' declares builtSize width ${String(w)} at '${b.axis}=${value}' — not a positive number of px`); }
+        if (w === 'hug') { if (b.heights?.[value] !== undefined) e.push(`anatomy part '${n}' declares builtSize 'hug' at '${b.axis}=${value}' beside a height — a member built at a height is built at a width too`); }
+        else if (typeof w === 'number') { if (!positive(w)) e.push(`anatomy part '${n}' declares builtSize width ${String(w)} at '${b.axis}=${value}' — not a positive number of px`); }
         else if (JSON.stringify(Object.keys(w).sort()) !== JSON.stringify([...sizes].sort()) || !Object.values(w).every(positive))
           e.push(`anatomy part '${n}' declares builtSize widths per size at '${b.axis}=${value}' over [${Object.keys(w).join(', ')}] — a per-size map names exactly the def's sizes [${sizes.join(', ')}], each a positive number of px`);
       }
+      if (Object.values(b.widths).every((w) => w === 'hug')) e.push(`anatomy part '${n}' declares builtSize and hugs at every value of '${b.axis}' — no member is built at a width, so leave the field out`);
       for (const v of axisValues) if (!(v in b.widths)) e.push(`anatomy part '${n}' declares builtSize but names no width for '${b.axis}=${v}' — that member would be built at whatever its content measures`);
       for (const [value, h] of Object.entries(b.heights ?? {})) {
         if (!(value in b.widths)) e.push(`anatomy part '${n}' declares a builtSize height for '${b.axis}=${value}' with no width beside it`);

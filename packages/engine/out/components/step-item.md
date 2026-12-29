@@ -19,7 +19,7 @@ One step in a Steps indicator. Its disc shows the step number, filled for the cu
 
 Shown on the default member: status `upcoming`, orientation `horizontal`, size `medium`.
 
-1. **Container** — The step: a row that hugs its disc, its name and, across a horizontal row, the line to the next step. No padding and no fill.
+1. **Container** — The step: a row that holds its disc, its name and, across a horizontal row, the line to the next step. In a horizontal row it is as wide as they are. In a vertical list it fills the list, and a long name wraps. No padding and no fill.
 2. **Rail** — The disc and, down a vertical list, the line below it to the next step.
 3. **Marker** — The disc: filled with the brand color for the current and complete steps, outlined for a step not started yet, and bare behind the error glyph.
 4. **Number** — The step number, centered in the disc.
@@ -145,9 +145,9 @@ The token names and px values here are the ones the default brand settings give.
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by `size`.
+Keyed by `size`, `orientation`.
 
-**size=medium**
+**size=medium, orientation=horizontal**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -156,11 +156,10 @@ Keyed by `size`.
 | `container/rail/marker` | — | — | `icon.size.md` | `icon.size.md` | — | radius `radius.round`; stroke `border-width.hairline` |
 | `container/connectorCell` | — | — | `icon.size.md` | — | — | — |
 | `container/connectorCell/connectorH` | — | — | `border-width.hairline` | `space.600` | — | top stroke `border-width.hairline`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.none` |
-| `container/rail/connectorV` | — | — | `space.600` | `border-width.hairline` | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/rail/marker/checkGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/rail/marker/errorGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
-**size=small**
+**size=small, orientation=horizontal**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -169,6 +168,27 @@ Keyed by `size`.
 | `container/rail/marker` | — | — | `icon.size.sm` | `icon.size.sm` | — | radius `radius.round`; stroke `border-width.hairline` |
 | `container/connectorCell` | — | — | `icon.size.sm` | — | — | — |
 | `container/connectorCell/connectorH` | — | — | `border-width.hairline` | `space.400` | — | top stroke `border-width.hairline`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.none` |
+| `container/rail/marker/checkGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/rail/marker/errorGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+
+**size=medium, orientation=vertical**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | — | `space.100` | — | — | — | build width 320px (literal) |
+| `container/rail` | — | `space.050` | — | — | — | — |
+| `container/rail/marker` | — | — | `icon.size.md` | `icon.size.md` | — | radius `radius.round`; stroke `border-width.hairline` |
+| `container/rail/connectorV` | — | — | `space.600` | `border-width.hairline` | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
+| `container/rail/marker/checkGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/rail/marker/errorGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+
+**size=small, orientation=vertical**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | — | `space.075` | — | — | — | build width 320px (literal) |
+| `container/rail` | — | `space.050` | — | — | — | — |
+| `container/rail/marker` | — | — | `icon.size.sm` | `icon.size.sm` | — | radius `radius.round`; stroke `border-width.hairline` |
 | `container/rail/connectorV` | — | — | `space.400` | `border-width.hairline` | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/rail/marker/checkGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/rail/marker/errorGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |

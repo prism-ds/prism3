@@ -334,6 +334,9 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
   }
   ok(same(updateDefsOf(tp, check, ['badge', 'divider']), ['button', 'badge']),
     'Q3137.2 A update: the panel sets join the ticked Due sets in the update step, less one the check blocked');
+  const byTheme = { sets: [{ def: 'badge', hash: 'a', blocked: true, themeBlocked: true }] as never };
+  ok(same(updateDefsOf({ ...tp, update: new Set(), theme: true }, byTheme, ['badge']), ['badge']) && same(updateDefsOf({ ...tp, update: new Set(), theme: false }, byTheme, ['badge']), []),
+    '#6848 update: a panel set only Theme blocks rides a run with Theme, as a Due set does, and not one without');
   ok(same(updateDefsOf({ ...tp, panels: false }, check, ['badge', 'divider']), ['button']), 'Q3137.2 A update: unticked, the panel sets stay out of the update');
   ok(same(stepsOf({ ...tp, update: new Set(updateDefsOf({ ...tp, update: new Set() }, check, ['badge'])) }, FP, []).includes('update'), true),
     'Q3137.2 A steps: with only the panels ticked, the in-place update step runs');

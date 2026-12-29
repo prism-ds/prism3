@@ -134,9 +134,9 @@ export const recheckFirst = (defs: readonly string[], checkedFor: readonly strin
     || defs.some((id) => check.sets.some((c) => c.def === id && c.blocked));
 
 /** #3137 Q3137.2 A: the update step's defs: the ticked Due sets and, while the Usage panels tick is on, the panel sets,
- *  each one the scoped check read and did not block. */
+ *  each one the scoped check read and the run can act on, as a Due set is (#6848: with Theme in, one only Theme blocks). */
 export const updateDefsOf = (t: Ticks, check: ScopeCheck, panelSets: readonly string[], kept: readonly string[] = []): string[] =>
-  [...new Set([...updatableOf(t, check), ...(t.panels ? panelSets.filter((id) => check.sets.some((c) => c.def === id && !c.blocked)) : []),
+  [...new Set([...updatableOf(t, check), ...(t.panels ? panelSets.filter((id) => check.sets.some((c) => c.def === id && runnable(c, t.theme))) : []),
     // #3421 (Q39 A): a Kept edits set given Overwrite or Accept as baseline, as the check read it.
     ...keptRunOf(t, kept).filter((id) => check.sets.some((c) => c.def === id && runnable(c, t.theme)))])];
 
