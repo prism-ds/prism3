@@ -205,11 +205,22 @@ The words are DRAFT.
 
 A run draws every row of a sheet again. What people put on the old ones is written onto the new ones first (`style-guide-notes.ts`).
 
-- **What is kept.** An annotation with its formatting, category and pinned properties; a web or layer link on a text or part of it, with its underline; a prototype link; a link added in Dev Mode. On a row, on a layer in it, on a shape, a stage, a head or a block. Locks, added layers and recolors on a row aren't.
+- **What is kept.** An annotation with its formatting, category and pinned properties; a web or layer link on a text or part of it, with its underline; a prototype link; a link added in Dev Mode. On a row, on a layer in it, on a shape, a stage, a head or a block. Locks, added layers and recolors on a row aren't; typed words keep their section (#6896).
 - **A row is matched by what it shows,** never by its place or its layer's name: the token's id, and for a note on one swatch the mode, brand or palette step it stands for. Each block records that for its rows. A layer the record doesn't know, as on a copy, goes by its name, and one that can't be told is named if it holds a note. A row that has gone to another section takes its notes there, and the section it goes to is drawn first.
 - **Copied, not moved.** The old rows are only read, so a run Figma refuses, or one that is stopped or closed, leaves them as they were. Where the section a row goes to is refused, or is on the page but outside a run of chosen tables, the one it leaves isn't drawn either, and the result says why. Where rows swap sections, the old block a note is on stays beside the new ones until the note is written, so a run that ends between the two leaves it there for the next one.
 - **What can't be kept is named,** with its words, its row and why: the row is gone, its mode or brand is, its whole group is, the linked words are, or Figma refused it twice running. These words are DRAFT.
 - **A section with a note still reads as edited,** as before (#6316): that is what stops Prism3 from removing somebody's note with a table it no longer draws. The print leaves notes and links out, so the section reads as untouched as soon as they are taken off.
+
+### Decided (2026-12-29, #6896): a section somebody typed on is kept whole
+
+Owner decision A. Words typed on a row went with it when its section was drawn again, and the run said nothing. Now the old rows go whole into Earlier docs, in a frame named after the section with "(edited)", and the new ones are drawn in their place, as usage sheets, specs and "About this library" do.
+
+- **What counts is words** (`style-guide-typed.ts`): on any text of a row, a shape's caption or a head, on a row somebody copied, in a text of their own, and on the heading of a group that is gone. Each block records what each of its rows said when it was drawn, and a row that says something else was typed on. A color, a lock, or a row moved or deleted leaves no copy: the section's print reads those too, and some of what it reads moves with nobody touching the section, which would leave a copy at every update.
+- **A heading, notes and links go to the new section** as before (#6524), and are on the kept one too. A note whose row is gone is on the kept one, so the run doesn't name it as lost.
+- **Drawn by an earlier version,** a section has no record of its words. It is drawn in place while its whole print still matches, and otherwise kept, named "(kept)", since what changed can't be told. Its new version has the record, so this happens once.
+- **Asked last,** after the new rows are done, so words typed meanwhile count. A run Figma refuses leaves the old rows in place or in Earlier docs, never gone.
+
+"(kept)" and the run's line for it are DRAFT.
 
 ### Decided (2026-10-28, #3135): Effect styles and Gradient styles each in a group frame
 

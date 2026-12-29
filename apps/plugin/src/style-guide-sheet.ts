@@ -28,6 +28,7 @@ import { readRecord, writeRecord } from './file-record';
 import { formatPx, trimNum } from './format-px';
 import { BAR_W as MOTION_W, CARD_COPY, OVERVIEW_GROUP, OVERVIEW_WORDS, RAMP } from './style-guide-overview';
 import { SHOWS_KEY, allOf, carries, goneWith, readCarried, readShows, sameRow, showsRecord, writeCarried, type Carried, type Drawn, type NotKept, type Shown } from './style-guide-notes';
+import { readSaid, recordSaid, saidIn, typedOn } from './style-guide-typed';
 import type { SgCell, SgContrast, SgMode, SgNode, SgRow, SgTable } from './style-guide';
 
 /** On a sheet and on each section: this look, which tells one from a table of the look before it. */
@@ -438,6 +439,10 @@ export interface SheetHost {
   part(n: SgNode): string;
   /** Whether a person put a note, link, lock or the like on it or in it; `alone`, on it. */
   noted(n: SgNode, alone?: boolean): boolean;
+  /** A short stand-in for a text, to tell whether it changed. */
+  hash(s: string): string;
+  /** Whether a section still reads as it did when it was last drawn (#6896). */
+  asLeft(wrap: SgNode): Promise<boolean>;
   yieldTo(): Promise<void>;
   miss(m: string): void;
   /** Milliseconds by step, for the console's line: `rows` to make them, `paint`, `words`, `wait` for Figma. */
@@ -768,6 +773,8 @@ export const sheetWriter = (h: SheetHost) => {
   /** A note whose token's row is in a section still to come, where that one's own notes wait for this section in turn. The old
    *  block it is on stays beside the new ones until it is written there, so a run that ends between the two loses nothing. */
   let waiting: { c: Carried; block: SgNode; wrap: SgNode }[] = [];
+  /** The old blocks now in Earlier docs, which stay there. */
+  const keptAside = new Set<SgNode>();
   /** The sections a block that waited has since gone from. */
   const settled = new Set<SgNode>();
   const notKept: NotKept[] = [];
@@ -776,11 +783,15 @@ export const sheetWriter = (h: SheetHost) => {
    *  written onto the new ones before that (#6524). `next`: the tables still to draw; `refused`: the ones Figma refused;
    *  `outside`: the ones on the page that this run doesn't draw.
    *  Where a row with a note has moved to one of `next`, it draws nothing and gives back false, so that one is drawn first;
-   *  `now`: it was put off once already. `names`: each token's name when the old rows were drawn. */
-  const section = async (wrap: SgNode, t: SgTable, { next, refused, outside, now, names }: { next: readonly SgTable[]; refused: readonly SgTable[]; outside: readonly SgTable[]; now: boolean; names: Readonly<Record<string, { name: string }>> }): Promise<boolean> => {
+   *  `now`: it was put off once already. `names`: each token's name when the old rows were drawn. `aside`: a frame in Earlier docs,
+   *  which the old rows go into in place of going, where somebody typed on one, or (`unsure`) where that can't be told (#6896). */
+  const section = async (wrap: SgNode, t: SgTable, { next, refused, outside, now, names, aside }: { next: readonly SgTable[]; refused: readonly SgTable[]; outside: readonly SgTable[]; now: boolean; names: Readonly<Record<string, { name: string }>>; aside(unsure: boolean): Promise<SgNode> }): Promise<boolean> => {
     // A block marked `filling` is one an earlier run was stopped in.
     for (const k of kids(wrap).filter((x) => h.part(x) === 'filling')) k.remove?.();
     const old = kids(wrap).filter((k) => h.part(k) === 'table');
+    // Read before anything new is in the section, which its print would read too. An earlier build recorded no words, so its
+    // section is told by the whole print, and by what its rows say now for anything typed while the new ones are drawn.
+    const unsure = old.some((b) => !readSaid(b)) && !await h.asLeft(wrap), said = new Map(old.map((b) => [b, readSaid(b) ?? saidIn(b, h.part, h.hash)]));
     const planned = blocksOf(t), standing = planned.flatMap((b) => ['block' as const, ...(b.stage.length ? ['stage' as const] : []), ...b.stage, ...b.rows].map((x) => ({ shown: standsFor(t, b, x), at: b.key })));
     const alone = (x: Shown): boolean => x.kind === 'block' || x.kind === 'stage';
     const stagesIn = (o: SgNode, were: ReadonlyMap<string, Shown>): SgNode[] => (were.size && ![...were.values()].some((x) => x.kind === 'stage') ? [] : kids(o).filter((k) => h.part(k) === 'stage'));
@@ -924,6 +935,7 @@ export const sheetWriter = (h: SheetHost) => {
           await breathe();
         }
         writeRecord(f, SHOWS_KEY, showsRecord(drawn));
+        recordSaid(f, saidIn(f, h.part, h.hash));
         all.push(...drawn);
       }
       // What people put on the old rows goes onto the new ones while both are there. Read last, so a note added while the rows
@@ -940,11 +952,12 @@ export const sheetWriter = (h: SheetHost) => {
         if (to) lost.push(...await writeCarried(to, c, given)); else if (sameRow(all, { shown: c.shown })) lost.push(...allOf(c, goneWith(c, true))); else continue;
         taken.add(c);
       }
+      const gone: NotKept[] = [];
       for (const { c, block } of carried) {
         const there = [...all, ...drawnSoFar], to = sameRow(all, c) ?? sameRow(drawnSoFar, c);
-        if (to) lost.push(...await writeCarried(to, c, given));
+        if (to) gone.push(...await writeCarried(to, c, given));
         else if (!sameRow(there, { shown: c.shown }) && rowIn(next, c.shown)) later.push({ c, block, wrap });
-        else lost.push(...allOf(c, goneWith(c, !!sameRow(there, { shown: c.shown }))));
+        else gone.push(...allOf(c, goneWith(c, !!sameRow(there, { shown: c.shown }))));
       }
       if (carried.length) h.spent.notes = (h.spent.notes ?? 0) + Date.now() - at;
       for (const [b, f] of blocks.entries()) {
@@ -957,16 +970,28 @@ export const sheetWriter = (h: SheetHost) => {
         if (heading) { f.insertChild?.(0, heading); if (was) moved.push({ heading, from: from!, b }); }
         lay(f, 'VERTICAL', 0, SECTION_W);
       }
+      // Asked last, with nothing waited for between a no and the swap, so words typed while the rows were drawn count too. A
+      // heading somebody retyped goes over to its group's new block; where the group is gone, it is theirs as a row's words are.
+      const retyped = (b: SgNode): boolean => !planned.some((x) => x.key === readRecord(b, BLOCK_KEY)) && kids(b).some((k) => h.part(k) === 'header' && !asWritten(k));
+      const into = unsure || old.some((b) => typedOn(b, said.get(b)!, h.part, h.hash) || retyped(b)) ? await aside(unsure) : null;
+      // The new section has the heading that was there, so the kept one gets a copy of it.
+      if (into) {
+        for (const { heading, from } of moved) { const c = (heading as { clone?(): SgNode }).clone?.(); if (c) from.insertChild?.(0, h.made(c)); }
+      } else lost.push(...gone); // Kept aside, a note that finds no new row is still on its old one.
       for (const f of blocks) { f.visible = true; h.record(f, 'table'); }
       // THE SWAP: the new rows are whole and showing, so the old ones go. Once one has, the new ones are the section.
       const swap = (): void => { swapped = true; notKept.push(...lost); drawnSoFar.push(...all); };
-      for (const f of old) { if (later.some((x) => x.block === f)) continue; f.remove?.(); if (!swapped) swap(); h.whole(); }
+      for (const f of old) {
+        if (into) { into.appendChild?.(f); keptAside.add(f); } else if (later.some((x) => x.block === f)) continue; else f.remove?.();
+        if (!swapped) swap();
+        h.whole();
+      }
       if (!swapped) swap();
       h.whole();
       // A block kept for a note that is written now goes, once no other note on it waits.
       const done = waiting.filter((x) => taken.has(x.c));
       waiting = [...waiting.filter((x) => !taken.has(x.c)), ...later];
-      for (const x of done) if (!x.block.removed && !waiting.some((w) => w.block === x.block)) { x.block.remove?.(); settled.add(x.wrap); }
+      for (const x of done) if (!x.block.removed && !keptAside.has(x.block) && !waiting.some((w) => w.block === x.block)) { x.block.remove?.(); settled.add(x.wrap); }
     } catch (e) {
       if (swapped) throw e;
       // Refused: the rows that were there get their headings back. The caller takes the new ones out, but for one someone put
@@ -979,5 +1004,7 @@ export const sheetWriter = (h: SheetHost) => {
   };
   /** A section's own frame, empty. */
   const wrapOf = (): SgNode => { const f = h.createFrame(); f.fills = []; f.clipsContent = false; lay(f, 'VERTICAL', SECTION_GAP, SECTION_W); return f; };
-  return { build, head, card, section, wrapOf, notKept, settled };
+  /** The same for a section kept in Earlier docs, on the page's color as it was on its sheet. */
+  const asideOf = (): SgNode => { const f = wrapOf(); f.fills = h.page; padded(f, SHEET_PAD, SHEET_PAD); f.resize?.(SHEET_W, 1); f.layoutSizingVertical = 'HUG'; return f; };
+  return { build, head, card, section, wrapOf, asideOf, notKept, settled };
 };
