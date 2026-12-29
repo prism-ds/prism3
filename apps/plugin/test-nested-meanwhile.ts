@@ -15,8 +15,11 @@
  *   · a value the main has too counted (`follows` always false) → `size/…`;
  *   · every value passed over (`follows` always true) → `size/a person's`, `size/put back`;
  *   · only the value now asked, not the one at the check → `size/put back`;
+ *   · a size of its own not told from one it follows (`ownSizes` empty) → `resized/…`; only where its main binds that side → `resized/a tab`;
  *   · the order-only renames not passed on (`withOrderMoves`) → `order/nobody's edit`;
  *   · the fill of a layer just hidden compared (`turned` always false) → `hidden/nobody's edit`;
+ *   · a size not listed taken as its own → `size/no longer listed`;
+ *   · the fill of any layer a property can hide passed over (`turned` always true) → `hidden/another layer`;
  *   · its whole place passed over → `hidden/a person's`.
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
@@ -24,7 +27,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, previewHashOf, type ApplyHost } from './src/update-apply';
-import { snapshotMember, writeBaseline } from './src/member-baseline';
+import { nodesByPath, snapshotMember, writeBaseline } from './src/member-baseline';
 import { asRead, changedSince } from './src/run-edits';
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 
@@ -124,6 +127,31 @@ for (const [sets, of, def] of [[TABS, 'tab-item', 'tabs'], [ACCORDION, '_accordi
   ok(r.updated === 4 && r.left.length === 4, `size/the rest: the other four are updated (${r.updated})`);
 }
 
+{
+  // Figma can stop listing one: a part with the size its component has.
+  const w = await world(ACCORDION), m = w.setOf('accordion').children[0];
+  await listed(m, '_accordion-indicator');
+  const was = asRead(m.name, await snapshotMember(m)), now = await snapshotMember(m);
+  const part = [...nodesByPath(now).values()].find((n) => (n.mainComponent as { parent?: { name?: string } } | undefined)?.parent?.name === '_accordion-indicator')!, before = part.overridden as string[];
+  part.overridden = [...before.filter((k) => k !== 'width' && k !== 'height'), 'layoutMode'];
+  ok(before.includes('width') && changedSince(was, now, new Map()) === null, 'size/no longer listed: a part that still follows its component isn\'t read as changed when Figma stops listing its size');
+}
+
+console.log('A nested part resized by hand during the run (review of #6869)');
+/** As Figma does on a drag: the size, and its bindings off (`docs/32-component-build-learnings.md`, of `resize`). */
+const drag = (n: Layer): void => { n.resize(77, 55); delete n.boundVariables.width; delete n.boundVariables.height; };
+for (const [sets, of, def, name] of [[ACCORDION, '_accordion-indicator', 'accordion', 'an indicator'], [TABS, 'tab-item', 'tabs', 'a tab']] as const) {
+  const w = await world(sets), members = w.setOf(def).children, one = nested(members[0], of);
+  for (const m of members) await listed(m, of);
+  const r = await w.run(def, () => {
+    drag(one);
+    // The stand-in says nothing of how a side is sized. Figma holds a dragged one, and lists that or not.
+    for (const k of ['layoutSizingHorizontal', 'layoutSizingVertical']) Object.defineProperty(one, k, { configurable: true, enumerable: true, value: 'FIXED' });
+  });
+  ok(one.width === 77 && one.height === 55 && same(r.left, [members[0].name]) && same(r.edited, [members[0].name]) && r.updated === members.length - 1,
+    `resized/${name}: that variant alone is left with its size, and reads as edited after; the other ${members.length - 1} are updated (${r.updated} updated, ${r.left.length} left, ${r.edited.length} edited)`);
+}
+
 console.log('A nested variant put back in the plan\'s order (#6864)');
 {
   const w = await world(TABS);
@@ -146,24 +174,26 @@ console.log('A layer the update hides (#6864)');
   const six = all('search-field').filter((_, i) => i % 14 === 0);
   const sets: Sets = [{ def: 'search-field', now: six, was: older(six, (r) => { nodes(r).find((n) => n.name === 'label')!.visible = undefined; }) }];
   // The stand-in's set doesn't show or hide a layer when a default moves, and says nothing of a fill.
+  const held = new Set<string>();
   const wrap = (n: Node): Node => {
-    if (n.type === 'INSTANCE') Object.defineProperty(n, 'layoutSizingHorizontal', { configurable: true, get: () => ((n as unknown as Layer).layoutAlign !== 'STRETCH' ? 'HUG' : (n as unknown as Layer).visible === false ? 'FIXED' : 'FILL') });
+    if (n.type === 'INSTANCE') Object.defineProperty(n, 'layoutSizingHorizontal', { configurable: true, get: () => (held.has(String(n.id)) ? 'FIXED' : (n as unknown as Layer).layoutAlign !== 'STRETCH' ? 'HUG' : (n as unknown as Layer).visible === false ? 'FIXED' : 'FILL') });
     return n;
   };
-  for (const byHand of [false, true]) {
+  for (const byHand of [null, 'label', 'icon']) {
     const w = await world(sets, wrap), set = w.setOf('search-field') as Layer & { editComponentProperty(k: string, e: { defaultValue?: unknown }): string; componentPropertyDefinitions: Record<string, { defaultValue: unknown }> };
     const label = (m: Layer): Layer => deep(m).find((n) => n.name === 'label')!, key = Object.keys(set.componentPropertyDefinitions).find((k) => k.startsWith('label#'))!;
     // Built with its label showing.
     set.editComponentProperty(key, { defaultValue: true });
-    const real = set.editComponentProperty, first = set.children[0];
+    const real = set.editComponentProperty, first = set.children[0], icon = deep(first).find((n) => n.name === 'leadingVisual')!;
     Object.defineProperty(set, 'editComponentProperty', { configurable: true, value: (k: string, e: { defaultValue?: unknown }) => {
       const out = real.call(set, k, e);
-      if (k === key && e.defaultValue === false) { for (const m of set.children) label(m).visible = false; if (byHand) label(first).layoutAlign = 'INHERIT'; }
+      if (k === key && e.defaultValue === false) { for (const m of set.children) label(m).visible = false; if (byHand === 'label') label(first).layoutAlign = 'INHERIT'; if (byHand === 'icon') held.add(icon.id); }
       return out;
     } });
     ok(set.children.every((m) => label(m).visible !== false && label(m).layoutAlign === 'STRETCH'), 'hidden/premise: each label shows, and fills its field');
     const r = await w.run('search-field');
     if (!byHand) ok(set.children.every((m) => label(m).visible === false) && r.updated === 6 && !r.left.length && !r.edited.length, `hidden/nobody's edit: the update hides all six labels, and updates all six (${r.updated} updated, ${r.left.length} left; ${r.why})`);
+    else if (byHand === 'icon') ok(!!icon.componentPropertyReferences?.visible && icon.visible !== false && same(r.left, [first.name]) && r.updated === 5, `hidden/another layer: one whose icon, which still shows, somebody sizes meanwhile is left (${r.left.length} left)`);
     else ok(same(r.left, [first.name]) && r.updated === 5, `hidden/a person's: one whose alignment somebody changes as it is hidden is left, and the rest are updated (${r.left.length} left)`);
   }
 }

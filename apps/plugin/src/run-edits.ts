@@ -61,10 +61,19 @@ export const lookAt = (node: unknown, isVariant = true): Look => lookOf(liveSnap
 export const isGone = (n: unknown): boolean => { try { return 'removed' in (n as Live) && (n as Live).removed === true; } catch { return true; } };
 
 /** A variant as the run's own check read it: the hashes its record would hold, and each instance's main and own values. `theirs`:
- *  those of `rest` its main has too. */
-export type AsRead = { name: string; base: Baseline; nests: Map<string, { main: string; rest: Record<string, string>; theirs: Set<string>; props: Record<string, { value: string; set: boolean }> }> };
+ *  those of `rest` its main has too. `sized`: the sides it has a size of its own on. */
+export type AsRead = { name: string; base: Baseline; nests: Map<string, { main: string; rest: Record<string, string>; theirs: Set<string>; sized: Set<string>; props: Record<string, { value: string; set: boolean }> }> };
 /** What every instance says of itself, whatever is set on it. */
 const ALWAYS = new Set(['type', 'kids', 'refs', 'isExposedInstance']);
+/** THE SIDES A LISTED SIZE IS THE INSTANCE'S OWN ON (review of #6869). Resizing by hand takes the binding off, so there is no value left to
+ *  compare. It is its own where its main still binds that side, or where neither does and it is held at another size than its main's. */
+const ownSizes = (n: SnapNode, rest: Record<string, unknown>, of: Record<string, unknown>): Set<string> => new Set((['width', 'height'] as const).filter((k) => {
+  if (!(n.overridden as string[] | undefined)?.includes(k) || k in rest) return false;
+  if (k in of) return true;
+  let main: unknown;
+  try { main = (n.main as Record<string, unknown> | null | undefined)?.[k]; } catch { return false; }
+  return n[k === 'width' ? 'layoutSizingHorizontal' : 'layoutSizingVertical'] === 'FIXED' && Math.abs(Number(n[k]) - Number(main)) > 0.5;
+}));
 export const asRead = (name: string, snap: SnapNode): AsRead => {
   const nests: AsRead['nests'] = new Map();
   for (const [p, n] of nodesByPath(snap)) {
@@ -74,9 +83,9 @@ export const asRead = (name: string, snap: SnapNode): AsRead => {
     const { main: _m, props: own, ...rest } = JSON.parse(instSignature(n) ?? '{}') as { main?: unknown; props?: [string, unknown, unknown][] };
     const set = new Set((own ?? []).map(([k]) => k)), props: Record<string, { value: string; set: boolean }> = {};
     for (const [k, v] of Object.entries((n.componentProperties ?? {}) as Record<string, { value?: unknown }>)) { const id = propId(k); props[id] = { value: JSON.stringify(v?.value), set: set.has(id) }; }
-    const said = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, JSON.stringify(v)])), of = Object.keys(said).some((k) => !ALWAYS.has(k)) ? mainSignature(n) : {};
+    const said = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, JSON.stringify(v)])), of = Object.keys(said).some((k) => !ALWAYS.has(k)) || (n.overridden as string[] | undefined)?.some((k) => k === 'width' || k === 'height') ? mainSignature(n) : {};
     const theirs = new Set(Object.keys(said).filter((k) => said[k] === JSON.stringify(of[k])));
-    nests.set(p, { main: m?.parent?.type === 'COMPONENT_SET' ? `${m.parent.name}/${m.name}` : m?.name ?? '', rest: said, theirs, props });
+    nests.set(p, { main: m?.parent?.type === 'COMPONENT_SET' ? `${m.parent.name}/${m.name}` : m?.name ?? '', rest: said, theirs, sized: ownSizes(n, rest, of), props });
   }
   return { name, base: baselineOf(snap), nests };
 };
@@ -92,7 +101,7 @@ export const changedSince = (was: AsRead, snap: SnapNode, renamed: ReadonlyMap<s
   const changed = d.changed.filter((p) => {
     const a = was.nests.get(p), b = now.nests.get(p);
     if (!a || !b || (renamed.get(a.main) ?? a.main) !== b.main) return true;
-    const follows = (x: typeof a, k: string): boolean => !(k in x.rest) || x.theirs.has(k);
+    const follows = (x: typeof a, k: string): boolean => (k in x.rest ? x.theirs.has(k) : !x.sized.has(k));
     if (Object.keys({ ...a.rest, ...b.rest }).some((k) => a.rest[k] !== b.rest[k] && !(follows(a, k) && follows(b, k)))) return true;
     // A property on one side only is one this run added to the nested set or took off it.
     return Object.keys(a.props).some((k) => { const x = a.props[k], y = b.props[k]; return !!y && (x.set || y.set) && x.value !== y.value; });

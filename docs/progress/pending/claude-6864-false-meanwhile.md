@@ -15,7 +15,9 @@ And Search field's label, which this update hides: Figma holds no fill on a hidd
 read as changed. **That one is inferred.** Search field is the only set in that run whose update hides a layer that was showing.
 
 **What changed.** A value the nested part's component has too, both at the check and now, is passed over. One that was the instance's own, or
-is now, counts, so a value put back during the run still does. A layer the update has just shown or hidden is compared without
+is now, counts, so a value put back during the run still does. **So does a hand resize** (review of #6869): it takes the size's binding off, which
+leaves no value to compare, and the first version read that as following. A listed size with no binding is the part's own where its component binds
+that side, or where the part is held at another size than its component. A layer the update has just shown or hidden is compared without
 `layoutSizing…`; its `layoutAlign`, `layoutGrow` and sizing modes still are, so a width set by hand still counts.
 
 **Not fixed: the same mistake between two runs,** on a set with nothing due (#6868). A record holds hashes, not values, so it needs another answer.
