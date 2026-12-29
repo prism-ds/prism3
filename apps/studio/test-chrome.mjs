@@ -2536,7 +2536,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
       // Focus rings: every chrome control Tab reaches.
       // 40: the default theme's Brand B (#1729) adds its two brand colors' rows ahead of the preview header's verdict.
       // 48 (#5534): and four "Add a color" buttons, one under Primary, one under each of those two colors, one under Neutrals.
-      const rings = await focusRings(page, { max: 48 });
+      // 51 (#6787): and a hex field in each of the three added colors' rows.
+      const rings = await focusRings(page, { max: 51 });
       console.log(`    focus: ${rings.length} controls reached by Tab (lowest ring ${rings.length ? Math.min(...rings.map((r) => r.r)) : NaN}:1)`);
       const reached = new Set(rings.map((r) => r.hook));
       // Where one pane shows, the Contrast button is on the preview's (section 29 reaches it there).
@@ -21436,7 +21437,7 @@ console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`
       await after(page);
       const fn = await focusOf(page);
       const names = await page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-color-name"]')].map((e) => e.value));
-      ok(names.includes('fortyfour') && fn.hook === 'brand-color-remove', `${where} A2: Tab from a renamed brand color lands on the next field, its Remove, not BODY (focus ${JSON.stringify(fn)}, names ${JSON.stringify(names)})`);
+      ok(names.includes('fortyfour') && fn.hook === 'brand-color-hex', `${where} A2: Tab from a renamed brand color lands on the next field, its hex, not BODY (focus ${JSON.stringify(fn)}, names ${JSON.stringify(names)})`);
 
       // A2 and A6 on Surfaces & fills: a gradient's name, and an emptied stop position.
       step = 'open Surfaces & fills';
