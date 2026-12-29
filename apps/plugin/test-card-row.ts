@@ -15,6 +15,7 @@
  *   · its `removeOverrides` dropped, or its field check → `#6882 older/swapped later`, `#6882 older/inner edit kept`;
  *   · the kept card's repair dropped, or its height check → `#6882 older/edited card`, `#6882 older/height kept`;
  *   · the repair taking a card that has a lock of its own → `#6882 older/locked wide`, `#6882 older/locked square`, `#6882 new/locked square`;
+ *   · only its no-lock half dropped → `#6882 older/locked tall`;
  *   · overrides taken off a card kept as a hand edit (`kept ? null : n.name`) → `#6882 older/hidden`, `#6882 older/own width`;
  *   · the grid moved onto the slot itself → the definition's own check refuses it (`packages/engine/test.ts`, #2934).
  */
@@ -149,6 +150,7 @@ const main = async (): Promise<void> => {
     ['inner edit kept', (c) => { c.editInside('icon', { cornerRadius: 12 }); }, '304x228', (c) => c.overrides.some((o: { id: string }) => o.id.endsWith(';icon'))],
     ['height kept', (c) => { c.resize(304, 400); c.layoutSizingHorizontal = 'FILL'; }, '304x400', (c) => !c.targetAspectRatio],
     ['locked wide', (c) => { c.resize(304, 171); c.lockAspectRatio(); c.layoutSizingHorizontal = 'FILL'; }, '304x171', (c) => lockOf(c) === 1.78],
+    ['locked tall', (c) => { c.lockAspectRatio(); }, '304x540', (c) => lockOf(c) === 0.56],
     ['locked square', square, '304x304', (c) => lockOf(c) === 1],
     ['hidden', (c) => { c.visible = false; }, '304x228', (c) => c.visible === false],
     ['own width', (c) => { c.resize(200, 540); }, '200x150', (c) => c.layoutSizingHorizontal === 'FIXED'],

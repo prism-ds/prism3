@@ -2137,6 +2137,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
             const ownerNode = main?.parent as Node | null | undefined;
             Object.defineProperty(mainNow, 'name', { enumerable: true, get: () => (main ? String(main.name) : name) });
             if (main) Object.defineProperty(mainNow, 'id', { enumerable: false, get: () => main.id });
+            // #6881 — and its layers, as Figma's live node has them: a copy is read beside its component.
+            if (main) Object.defineProperty(mainNow, 'children', { enumerable: false, get: () => main.children });
             // #3038 — and its texts, those inside what it nests included, as the host's own `findAll` reaches them.
             if (main) Object.defineProperty(mainNow, 'findAll', { enumerable: false, value: (f: (x: Node) => boolean): Node[] => {
               const texts = (n: Node): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => (c.type === 'TEXT' ? [c] : c.type === 'INSTANCE' ? (c.findAll as (g: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT') : texts(c)));
