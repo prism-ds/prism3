@@ -11,7 +11,7 @@
  * set what it had (#5898).
  */
 import { componentDefs, type ComponentDef } from '@prism3/engine/components';
-import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, PANEL_FORMAT, earlierPanels, ownPanel, panelFamily, panelPrint, panelUnedited, readPanelTag, setIds, usageModes, wholeDraw, writePanelTag, type Box, type HasRtl, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, PANEL_FORMAT, earlierPanels, ownPanel, panelFamily, panelPrint, panelRead, panelUnedited, readPanelTag, setIds, usageModes, wholeDraw, writePanelTag, type Box, type HasRtl, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases } from './doc-panel';
 import { nameCopies, nameLeft, removeOwn } from './spec-tag';
 import { ownSpecsOf } from './spec-panel';
 import { linkedDefs, planUsage, type UsagePlan } from './usage-plan';
@@ -21,7 +21,8 @@ import { keepEarlier } from './earlier-docs';
 import { markAnchor } from './set-moved';
 import { fileComponentsPageOf } from './file-setup';
 import { brandNameOf, savedBrand } from './cover-frame';
-import { fnv } from './style-guide';
+import { asideName, mainsOf, showSame } from './shown-words';
+import { fnv, type SgNode } from './style-guide';
 import type { DocsPartsApi, DocsPartsPage } from './docs-parts';
 
 /** What a frame shows of the file: the variants its examples were drawn from with their captions, and the brand's name in its
@@ -67,11 +68,15 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   // where they were drawn: a copy of one beside the set is the designer's, and stays where they put it.
   const specs = ownSpecsOf(api, set);
   const edited: PNode[] = [], unedited: PNode[] = [];
-  for (const p of earlierPanels(api, set, def.id)) (await panelUnedited(api, p) ? unedited : edited).push(p);
+  const unsure = new Set<PNode>();
+  for (const p of earlierPanels(api, set, def.id)) { const was = await panelRead(p); (was === 'same' ? unedited : edited).push(p); if (was === 'unsure') unsure.add(p); }
 
   const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand, specs: specs.length > 0 }, made);
   const frame = d.frame, kids = (): readonly PNode[] => parent.children as readonly PNode[];
   Object.assign(out, { misses: d.misses, grounds: d.grounds });
+  // One an earlier build drew, whose words its print never read (#6881): where it shows what the new one does, nothing on it is anybody's.
+  const mains = unsure.size ? await mainsOf(frame, ...unsure) : new Map();
+  for (const p of unsure) if (showSame(p as unknown as SgNode, frame as unknown as SgNode, mains)) { unsure.delete(p); edited.splice(edited.indexOf(p), 1); unedited.push(p); }
   parent.appendChild(frame);
   // What an earlier release set aside for a member of this family goes to Earlier docs with what this draw sets aside. Another
   // component's stays where it is, and is in the way as anybody's own work is.
@@ -111,7 +116,7 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
       const fresh = edited.includes(e);
       if (fresh) {
         nameCopies(e, DOC_PANEL_KEY);
-        if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? `${def.name} usage`} (edited)`;
+        e.name = asideName(String(e.name ?? `${def.name} usage`), unsure.has(e) ? 'unsure' : 'edited');
         writePanelTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept', ...family });
       }
       // One they moved to another page stays there.

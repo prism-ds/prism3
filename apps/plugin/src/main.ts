@@ -85,8 +85,9 @@ import { readFacts, targetOf, type FactsHost } from './component-facts';
 import { coordinate } from './component-facts-model';
 import { varsById } from './drawn';
 import { definitionOf, readRecords } from './component-records';
+import { ASIDE, whyAside } from './shown-words';
 import { SHEET_KEY, SheetStopped, drawSheet, looseSheets, sheetsOf, writtenOn, type SheetApi, type SheetPlace, type SheetResult } from './component-sheet';
-import { clearOrphanSpecPanels, homeOf, ownSpec, specFamily, specKey, specLead, specPanelBehind, specPanelUnedited, specRecorded, specTargets, untabSpecs, type KeptSpec } from './spec-panel';
+import { clearOrphanSpecPanels, homeOf, ownSpec, specFamily, specKey, specLead, specPanelBehind, specPanelRead, specPanelUnedited, specRecorded, specTargets, untabSpecs, type KeptSpec } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { coverRow, docsFailures, guidesRow, reasonIn, specsRow as specsDocsRow, usageRow, usageWaits, type SpecState } from './docs-state';
 import { USAGE_EDITS, editedPanels, livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
@@ -2571,7 +2572,7 @@ const docsState = async (seq: number, edits: boolean): Promise<void> => {
     answer({ state: {
       guides: { ...state.guides, edited: await editedTables(figma.root.children as unknown as Parameters<typeof editedTables>[0], tick) },
       usage: { ...state.usage, edited: await editedPanels(api, frames, USAGE_EDITS, tick) },
-      specs: { ...state.specs, edited: await editedPanels(api, frames, { read: readSpecTag, recorded: specRecorded, unedited: SPECS.unedited }, tick) },
+      specs: { ...state.specs, edited: await editedPanels(api, frames, { read: readSpecTag, recorded: specRecorded, reads: specPanelRead }, tick) },
       cover: { ...state.cover, edited: own ? [{ ...own, id: 'cover' }] : [] },
     } });
   } catch (e) {
@@ -3033,7 +3034,7 @@ const specsRefusal = (kept: OutputChoice, lead: string | undefined): string | nu
     : kept.choice === 'none' ? 'This file keeps no specs: Docs › Specs is set to None. Choose components with docs-select {"output":"specs","add":[…]}, or in Docs › Specs, then draw specs again.' : null;
 /** The run's clauses for one drawn sheet. DRAFT wording. */
 const specItems = (def: string, o: SheetResult, kept: readonly KeptSpec[]): string[] => [
-  ...kept.map((k) => `The specs sheet for ${def} was edited by hand, so it is kept as "${k.name}"${k.moved ? ', where somebody moved it' : ' in Earlier docs'}`),
+  ...kept.map((k) => `The specs sheet for ${def} ${whyAside(k.name)}, so it is kept as "${k.name}"${k.moved ? ', where somebody moved it' : ' in Earlier docs'}`),
   ...(o.undrawn ? [`${o.undrawn} of the values or measurements on the specs sheet for ${def} could not be drawn`] : []),
   ...(o.misses.length ? [`Parts of the specs sheet for ${def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`] : []),
 ];
@@ -3217,7 +3218,7 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     // A file with no brand lacks every color and style the parts bind: one fact, said once.
     const bare = o.misses.includes('color/background/primary'), lacks = o.misses.filter((m) => !(bare && /^color\/| text style$/.test(m)));
     const items = [
-      ...(kept.length ? [...new Set(kept.map((k) => `An earlier sheet was edited by hand, so it is kept ${k.moved ? 'where somebody moved it' : 'in Earlier docs'}.`))] : o.kept ? ['An earlier sheet was edited by hand, so it is kept as it is.'] : []),
+      ...(kept.length ? [...new Set(kept.map((k) => `An earlier sheet ${whyAside(k.name)}, so it is kept ${k.moved ? 'where somebody moved it' : 'in Earlier docs'}.`))] : o.kept ? [`An earlier sheet ${whyAside(o.unsure === o.kept ? ASIDE.unsure : '')}, so it is kept as it is.`] : []),
       ...(late ? ['It is drawn, but Figma refused the last step. Draw it again.'] : []),
       ...(o.undrawn ? [`${o.undrawn} of its values or measurements could not be drawn.`] : []),
       ...(parts.created ? [`Added the page "${parts.page.name}" for the parts sheets are made from.`] : []),

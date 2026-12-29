@@ -18,6 +18,7 @@
  *   · a size of its own not told from one it follows (`ownSizes` empty) → `resized/…`; only where its main binds that side → `resized/a tab`;
  *   · the order-only renames not passed on (`withOrderMoves`) → `order/nobody's edit`;
  *   · the fill of a layer just hidden compared (`turned` always false) → `hidden/nobody's edit`;
+ *   · a fixed side taken as its own at its component's size → `untouched/FIXED`; one that hugs, for being larger → `untouched/HUG`;
  *   · a size not listed taken as its own → `size/no longer listed`;
  *   · the fill of any layer a property can hide passed over (`turned` always true) → `hidden/another layer`;
  *   · its whole place passed over → `hidden/a person's`.
@@ -137,6 +138,16 @@ for (const [sets, of, def] of [[TABS, 'tab-item', 'tabs'], [ACCORDION, '_accordi
   part.clipsContent = (part.main as Record<string, unknown>).clipsContent = true;
   part.overridden = [...before.filter((k) => k !== 'width' && k !== 'height'), 'clipsContent'];
   ok(before.includes('width') && changedSince(was, now, new Map()) === null, 'size/no longer listed: a part that still follows its component isn\'t read as changed when Figma stops listing its size');
+}
+
+// Two ways a tab nobody touched can stand once its component trades a height for a minimum height (second review of #6869).
+for (const [how, name] of [['FIXED', 'held at a fixed size, its component\'s'], ['HUG', 'taller than its component, since its words take two lines']] as const) {
+  const w = await world(TABS), members = w.setOf('tabs').children, parts: Layer[] = [];
+  for (const m of members) parts.push(...await listed(m, 'tab-item'));
+  // Said past the stand-in's list of what is set, as Figma works them out.
+  const say = (n: Layer, k: string, value: unknown): void => { Object.defineProperty(n, k, { configurable: true, enumerable: true, writable: true, value }); };
+  const r = await w.run('tabs', () => { for (const n of parts) { say(n, 'layoutSizingHorizontal', how); say(n, 'layoutSizingVertical', how); if (how === 'HUG') say(n, 'height', 60); } });
+  ok(parts.every((n) => n.layoutSizingVertical === how && lists(n) && (how === 'FIXED' || n.height === 60)) && r.updated === 6 && !r.left.length && !r.edited.length, `untouched/${how}: every tab ${name}, isn't read as resized (${r.updated} updated, ${r.left.length} left, ${r.edited.length} edited)`);
 }
 
 console.log('A nested part resized by hand during the run (review of #6869)');
