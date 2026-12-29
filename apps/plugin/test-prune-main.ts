@@ -869,6 +869,13 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   ok(pv?.applied === false && JSON.stringify(pv.groups?.pages) === JSON.stringify(['↳ Flush Icon Button', '↳ Code Cell'])
     && String(pv.summary).includes('Flush Icon Button, Code Cell are empty pages a move left behind. Removing them touches nothing else.'),
     `#5392 main/preview lists the empty former pages: the two truly empty former pages, and no other, by name (${JSON.stringify(pv?.groups?.pages)}; ${JSON.stringify(String(pv?.summary ?? '').slice(-160))})`);
+  // #6846: neither page says who made it, so each starts unticked, and a confirm that ticks none removes none.
+  // MUTATIONS: `pagesWhy` left out of `why`, or `asked.hold.pages` back to `hold.pages` → both by name.
+  ok(JSON.stringify(Object.entries(pv.groups?.why ?? {}).filter(([k]) => k.startsWith('page='))) === JSON.stringify([['page=↳ Flush Icon Button', { w: 'unchecked' }], ['page=↳ Code Cell', { w: 'unchecked' }]]),
+    `#6846 main/pages start unticked: each empty former page has a reason (${JSON.stringify(pv.groups?.why)})`);
+  const none = await send({ type: 'prune', input, confirm: true, previewHash: pv?.previewHash, hold: { also: [] } }, ['prune-result']);
+  ok(none?.applied === true && gone.length === 0, `#6846 main/an unticked page stays: a removal nobody ticked a page in removes none (gone ${JSON.stringify(gone)}; ${JSON.stringify(none?.summary)})`);
+  asks = Object.keys(pv.groups?.why ?? {});
   const kids = (root as any).children as unknown[];
   kids.splice(kids.indexOf(code), 1);
   const pvLess = await send({ type: 'prune', input, confirm: false }, ['prune-result']);

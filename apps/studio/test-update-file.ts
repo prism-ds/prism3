@@ -668,9 +668,14 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     const PAGES = ['↳ Flush Icon Button', '↳ Code Cell'];
     const pitems = cleanItemsOf({ groups: { ...groups, pages: PAGES }, panels: null, tables: [], setName: String });
     const prow = pitems.filter((x) => x.group === 'pages');
-    ok(same(prow.map((x) => [x.key, x.name, x.line, x.word, x.n]), PAGES.map((p) => [`page=${p}`, p.slice(2), 'Page a move left empty · its sets are on their new pages', 'Empty', 1]))
+    ok(same(prow.map((x) => [x.key, x.name, x.line, x.word, x.n]), PAGES.map((p) => [`page=${p}`, p.slice(2), 'Page a move left empty · Prism3 can’t tell who made it', 'Empty', 1]))
       && pitems.at(-1)?.group === 'pages' && same(prow[0]?.tile, { row: 'setup' }),
       `#5392 rows: each empty former page its own row, last, named as the file's page list shows it (${JSON.stringify(prow.map((x) => [x.name, x.line, x.word]))})`);
+    // #6846: the host gives each page a reason, as it gives a style, so its row starts unticked and keeps its own line.
+    // MUTATION: the page keys left out of the host's `why` → `#6846 main/pages start unticked` in `test-prune-main`.
+    const asked = cleanItemsOf({ groups: { ...groups, pages: PAGES, why: { [`page=${PAGES[0]}`]: { w: 'unchecked' } } }, panels: null, tables: [], setName: String }).filter((x) => x.group === 'pages');
+    ok(same(asked.map((x) => [x.why, x.line]), [['unchecked', 'Page a move left empty · Prism3 can’t tell who made it'], [undefined, 'Page a move left empty · Prism3 can’t tell who made it']])
+      && same(cleanRemovalOf(asked, new Set([`page=${PAGES[1]}`])).prune?.also, [`page=${PAGES[0]}`]), `#6846 rows: a page with a reason starts unticked, and ticking it is what tells the prune to take it (${JSON.stringify(asked.map((x) => [x.why, x.line]))})`);
     ok(cleanItemsOf({ groups, panels: null, tables: [], setName: String }).every((x) => x.group !== 'pages'), '#5392 rows: an older host sends no pages and draws no page row');
     const pr = cleanRemovalOf(prow, new Set([`page=${PAGES[1]}`]));
     ok(same(pr.prune?.pages, [PAGES[1]]), `#5392 removal: a held page is named to the prune by its full name (${JSON.stringify(pr.prune)})`);

@@ -616,23 +616,23 @@ export const faceOf = (node: unknown, inside?: Set<string>, root = true, only?: 
  *  question to ask of two variants: is it the same? Only what is shown to be nobody's edit is left out: a value the nested
  *  component's own layer has too (`main`), which is how a text's size and style differ by the size nested, a measure Figma works
  *  out, and what no one sees (`UNSEEN`). A swap lists no field, so it is told by the ids of the layers the swapped one holds. */
-const UNSEEN = new Set(['parent', 'pluginData', 'expanded', 'autoRename']);
+export const UNSEEN = new Set(['parent', 'pluginData', 'expanded', 'autoRename']);
 /** A field that is set and can't be read: the same as nothing, not even as itself. */
 export const UNREAD = 'unread';
 /** The host won't list what is set in the instance at all. As with a field it won't say on any layer, that is no edit. */
 export const UNLISTED_INSIDE = 'the list of what is set in it';
 /** What Figma works out: a side that hugs, fills or follows its parent, and a place, which nobody can move inside an instance. */
-const workedOut = (x: LiveNode, f: string): boolean => {
+export const workedOut = (x: LiveNode, f: string): boolean => {
   if (f === 'x' || f === 'y' || f === 'relativeTransform') return true;
   const side = f === 'width' ? 'horizontal' : f === 'height' ? 'vertical' : null;
   if (!side) return false;
   const sizing = String(x[side === 'horizontal' ? 'layoutSizingHorizontal' : 'layoutSizingVertical']);
   return sizing === 'HUG' || sizing === 'FILL' || /^(STRETCH|SCALE)$/.test(String((x.constraints as Record<string, unknown> | undefined)?.[side]));
 };
-const layersIn = (n: unknown): LiveNode[] => { const all = (n as { findAll?(f: (x: LiveNode) => boolean): LiveNode[] } | null)?.findAll?.(() => true); return Array.isArray(all) ? all : []; };
+export const layersIn = (n: unknown): LiveNode[] => { const all = (n as { findAll?(f: (x: LiveNode) => boolean): LiveNode[] } | null)?.findAll?.(() => true); return Array.isArray(all) ? all : []; };
 const lastId = (n: LiveNode): string => String(n.id ?? '').replace(/^.*;/, '');
 /** One listed field as entries, each under its own key: a binding or a property apart from the others beside it. */
-const valuesOf = (x: LiveNode, listed: string): [string, string][] => {
+export const valuesOf = (x: LiveNode, listed: string): [string, string][] => {
   const f = listed === 'stokeTopWeight' ? 'strokeTopWeight' : listed;   // Figma's own spelling
   const say = (v: unknown): string => (v === undefined ? UNREAD : JSON.stringify(v, (_k, y) => round(y)));
   const runs = (keys: string[]): string => say((x as { getStyledTextSegments?(k: string[]): unknown }).getStyledTextSegments?.(keys));

@@ -826,7 +826,8 @@ const toPlanOrder = (set: LiveSet, plan: readonly string[], coordOf: (name: stri
  * #5629 — THE OLD SETS A COMBINED SET TAKES OVER FROM, once its members are written: every instance of the one that stepped
  * aside moves onto the member that draws the same, and each old set is marked deprecated. The mark is what the next check
  * reads as done, so a set with an instance that would not move is left unmarked and tried again. An instance of a variant
- * someone edited by hand stays, unless hand edits are overwritten: the new member does not look like it.
+ * someone edited by hand stays, unless hand edits are overwritten: the new member does not look like it. So does one with a
+ * change on it that can't go with it (#6846).
  */
 const takeOver = async (host: ApplyHost, t: UpdateTarget, live: LiveSet, out: SetOutcome, ledger: readonly ComponentRename[] | undefined, breathe?: () => Promise<void>): Promise<void> => {
   const c = combineOf(t.def, ledger)!;
@@ -852,8 +853,14 @@ const takeOver = async (host: ApplyHost, t: UpdateTarget, live: LiveSet, out: Se
       const r = await moveInstances(pairs, breathe);
       did.instances = r.moved;
       out.content.push(...r.misses);
+      // #6846: one whose changes couldn't all go with it is where it was, with every one of them, so the run goes on.
+      const refused = r.stayed.filter((s) => s.refused).length, held = r.stayed.length - refused;
+      if (marked && !r.moved && !refused && !r.misses.length) continue;
+      if (held) did.held = held;
+      if (refused) did.refused = refused;
+      left.push(...r.stayed.map((s) => s.i));
       if (left.length) out.leftBehind = { set: x.as, instances: left.map(saidInstance) };
-      clean = !r.misses.some((m) => m.includes('NOT MOVED'));
+      clean = !refused && !r.misses.some((m) => m.includes('NOT MOVED'));
     } else if (marked) continue;
     if (marked) did.marked = true;
     const set = x.set as { description?: string };
@@ -2326,7 +2333,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const done = (o: SetOutcome): number => o.updated.length - unfinishedOf(o).members.length;
   const updated = r.outcomes.reduce((k, o) => k + done(o), 0);
   const added = r.outcomes.reduce((k, o) => k + o.added, 0);
-  const deprecated = r.outcomes.reduce((k, o) => k + o.deprecated.length + (o.combined?.filter((x) => !x.marked).length ?? 0), 0);
+  const deprecated = r.outcomes.reduce((k, o) => k + o.deprecated.length + (o.combined?.filter((x) => !x.marked && !x.refused).length ?? 0), 0);
   const merged = r.outcomes.reduce((k, o) => k + (o.merged?.length ?? 0), 0);
   const sizes = r.outcomes.reduce((k, o) => k + (o.sizesRemoved ?? 0), 0);
   const renamed = r.outcomes.reduce((k, o) => k + o.renamed, 0);

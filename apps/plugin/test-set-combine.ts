@@ -9,6 +9,8 @@
  *   `stopped`     a run that stopped before the instances moved finishes on the next one.
  *   `edited`      an instance of a variant someone edited by hand stays, and is counted.
  *   `scoped`      a Toast updated without the flush icon button is refused by name, never built with nothing in its place.
+ *   `carried`     what is set on a placed button (colors, links, notes) is there after, whatever the swap dropped (#6846).
+ *   `refused`     one Figma won't take a change on stays on the old set, whole, and the run goes on (#6846).
  *   `not ours`    a designer's own set under one of the names is never renamed or marked.
  *
  * EXPECTED is typed here (ids read off the file before the run, names and counts as literals). ACTUAL is the file after.
@@ -18,7 +20,8 @@
  *
  * Mutations, each failing by name: `planDefault.set(cb.axis, cb.own)` dropped → `primary only/ids`; `locateSets`'s `aside`
  * test dropped → `all three/neutral ids`; the `moveInstances` write-back dropped → `all three/icons`; `takeOver`'s mark
- * dropped → `all three/kept`; `!p.combine` dropped from `noChanges` or the carry-only push → `stopped/finished`.
+ * dropped → `all three/kept`; `putBack` writing nothing → `carried/dropped, …`; its links not mapped → `carried/kept, own links`;
+ * the swap back dropped from `moveInstances` → `refused/whole`; `stuck` not read → `can't be written/untouched`; `!p.combine` dropped from `noChanges` or the carry-only push → `stopped/finished`.
  */
 import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, componentDefs, type AnatomyPlan } from '@prism3/engine/components';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
@@ -329,13 +332,118 @@ section('size — only a size a designer set is put back (#5629)');
   ok(untouched.width === 20 && resized.width === 32, `size/own variant: the untouched button takes 20px, the resized one keeps 32 (${untouched.width}, ${resized.width})`);
 }
 
-section('lost override — one the host drops is named, never silent (#5629)');
-{
-  const w = await file(['flush-icon-button', 'flush-icon-button-neutral']);
-  const i = w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST), { fields: ['fills'] });
-  i.name = 'Zork secret close';
+/**
+ * #6846: WHAT IS SET ON A PLACED BUTTON. A button with its layers (the icon, and the shape in it), each showing its component's value
+ * until one is set on it, and listed by the host only then, as `InstanceNode.overrides` is. The swap is the host's: `keeps` says which
+ * of the set fields it keeps, `refuses` which it won't take again, on the new set or on either. EXPECTED is typed here.
+ */
+type Swap = { keeps?: (field: string) => boolean; refuses?: (field: string, onOld: boolean) => boolean };
+const RED = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }], BLUE = [{ type: 'SOLID', color: { r: 0, g: 0, b: 1 } }], INK = [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 } }];
+const dress = (w: File, i: any, set: Record<string, unknown>, how: Swap = {}): any => {
+  const mine = new Map(Object.entries(set)), onOld = (): boolean => String(w.setOf(i.mainComponent)?.name) !== 'flush-icon-button' || !String(i.mainComponent.name).includes('tone=');
+  const put = (k: string, v: unknown): void => { const f = k.split('|')[1]; if (how.refuses?.(f, onOld())) throw new Error(`in set_${f}: not allowed`); mine.set(k, v); };
+  const layer = (o: any, at: string, own: (f: string) => unknown): any => {
+    for (const f of ['fills', 'opacity', 'arcData', 'explicitVariableModes', 'annotations']) Object.defineProperty(o, f, { configurable: true, enumerable: true, get: () => mine.get(`${at}|${f}`) ?? own(f), set: (v) => put(`${at}|${f}`, v) });
+    Object.defineProperty(o, 'reactions', { configurable: true, enumerable: true, get: () => mine.get(`${at}|reactions`) ?? own('reactions') });
+    o.setReactionsAsync = async (v: unknown) => put(`${at}|reactions`, v);
+    return o;
+  };
+  const BLANK: Record<string, unknown> = { fills: INK, opacity: 1, arcData: null, explicitVariableModes: {}, annotations: [], reactions: [] };
+  const shape = layer({ type: 'VECTOR', name: 'shape', id: `I${i.id};shape` }, '.0.0', (f) => BLANK[f]);
+  const glyph = layer({ type: 'INSTANCE', name: 'icon', id: `I${i.id};icon`, children: [shape], getMainComponentAsync: async () => ({ id: 'icon-main' }) }, '.0', (f) => BLANK[f]);
   const go = i.swapComponent;
-  i.swapComponent = function (c: Node) { go.call(this, c); this.overrides = []; };
+  i.children = [glyph];
+  i.findAll = (q: (n: unknown) => boolean) => [glyph, shape].filter(q);
+  layer(i, '', (f) => (f === 'reactions' ? i.mainComponent.reactions ?? [] : BLANK[f]));
+  const idAt: Record<string, string> = { '': i.id, '.0': glyph.id, '.0.0': shape.id };
+  Object.defineProperty(i, 'overrides', { configurable: true, get: () => Object.entries(idAt).flatMap(([at, id]) => { const f = [...mine.keys()].filter((k) => k.startsWith(`${at}|`) && !/Modes|annotations/.test(k)).map((k) => k.split('|')[1]); return f.length ? [{ id, overriddenFields: f }] : []; }) });
+  i.swapComponent = function (c: Node) { go.call(this, c); for (const k of [...mine.keys()]) if (!how.keeps?.(k.split('|')[1])) mine.delete(k); };
+  return i;
+};
+const link = (to: string, trigger = 'ON_CLICK', navigation = 'NAVIGATE'): unknown => ({ trigger: { type: trigger }, actions: [{ type: 'NODE', destinationId: to, navigation, transition: null }] });
+const goes = (i: any): string => (i.reactions as any[]).map((r) => `${r.trigger.type}>${r.actions[0].destinationId}`).join();
+const OLD_SETS: readonly OldId[] = ['flush-icon-button', 'flush-icon-button-neutral'];
+const idOfMember = (w: File, set: string, coord: string): string => String(((w.set(set)!.children ?? []) as Node[]).find((m) => same(String(m.name), coord))!.id);
+const HOVER = REST.replace('state=rest', 'state=hover');
+const onNew = (w: File, i: any): boolean => w.setOf(i.mainComponent)?.name === 'flush-icon-button';
+
+section('carried — whatever a swap does with what is set on a button, it is there after (#6846)');
+for (const [name, how] of [['dropped', {}], ['kept', { keeps: () => true }], ['fills kept, links dropped', { keeps: (f: string) => f === 'fills' }]] as [string, Swap][]) {
+  const w = await file(OLD_SETS);
+  const red = dress(w, w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST), { icon: 'icon-plus' }),
+    { '|fills': RED, '.0.0|fills': BLUE, '|reactions': [link('screen:2')], '|opacity': 0.4, '|explicitVariableModes': {}, '|annotations': [{ label: 'Opens the cart' }] }, how);
+  // The old set's own hover link, listed on the button: it goes to the old set's hover variant.
+  const own = dress(w, w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST)), { '|reactions': [link(idOfMember(w, 'flush-icon-button', HOVER), 'ON_HOVER', 'CHANGE_TO'), link('screen:3')] }, how);
+  const { res } = await run(w, [FLUSH]);
+  const v = applyVerdict(res), said = v.lines.join(' | ');
+  ok(v.ok && !/LOST|differ/.test(said) && onNew(w, red) && onNew(w, own), `carried/${name}, the run: both move, nothing is reported lost, and the update doesn't stop (${v.headline}; ${said.slice(0, 160)})`);
+  ok(JSON.stringify([red.fills, red.children[0].children[0].fills, red.opacity]) === JSON.stringify([RED, BLUE, 0.4]) && red.annotations[0]?.label === 'Opens the cart',
+    `carried/${name}, colors: the button's, its icon's, its opacity and the note on it (${JSON.stringify([red.fills, red.children[0].children[0].fills, red.opacity, red.annotations])})`);
+  ok(goes(red) === 'ON_CLICK>screen:2', `carried/${name}, link: its prototype link still goes to the same screen (${goes(red)})`);
+  const hover = idOfMember(w, 'flush-icon-button', `${HOVER}, tone=primary`);
+  // A host that keeps a link word for word leaves it on the old set's variant, so it is pointed at the new one's.
+  ok(goes(own) === `ON_HOVER>${hover},ON_CLICK>screen:3`, `carried/${name}, own links: a link to the old set's hover variant goes to the new one's (${goes(own)}; hover is ${hover})`);
+}
+
+section('same value — a field that leaves the list because the new variant has its value is not a loss (#6846)');
+{
+  const w = await file(OLD_SETS);
+  const i = dress(w, w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST)), { '|fills': INK, '.0.0|fills': INK });
+  const { res } = await run(w, [FLUSH]);
+  ok(applyVerdict(res).ok && onNew(w, i) && !(i.overrides as unknown[]).length && !applyVerdict(res).lines.join().includes('LOST'), `same value/quiet: moved, nothing written on it, nothing said to be lost (${applyVerdict(res).headline}; ${JSON.stringify(i.overrides)})`);
+}
+
+section('refused — a button Figma won\'t take a change on goes back as it was, and the run goes on (#6846)');
+{
+  const w = await file(OLD_SETS);
+  const how: Swap = { refuses: (f, onOld) => f === 'reactions' && !onOld };
+  const i = dress(w, w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST), { icon: 'icon-plus', width: 32 }), { '|fills': RED, '|reactions': [link('screen:2')] }, how);
+  const j = dress(w, w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST)), { '|fills': BLUE }, how);
+  const first = await run(w, [FLUSH]), v = applyVerdict(first.res), said = v.lines.join(' | ');
+  const icon = String(Object.entries(i.componentProperties as Record<string, { value: unknown }>).find(([k]) => k.startsWith('swap icon'))![1].value);
+  ok(w.setOf(i.mainComponent)?.name === 'flush-icon-button-primary' && JSON.stringify(i.fills) === JSON.stringify(RED) && goes(i) === 'ON_CLICK>screen:2' && icon === 'icon-plus' && i.width === 32,
+    `refused/whole: it is on its old variant with its color, link, icon and size (${i.mainComponent.name}; ${goes(i)}; ${icon}; ${i.width})`);
+  ok(onNew(w, j) && JSON.stringify(j.fills) === JSON.stringify(BLUE), 'refused/others: the other button moved, with its color');
+  ok(v.ok && !said.includes('LOST') && said.includes('1 placed instance left on flush-icon-button-primary, since Figma wouldn’t take a change on it across') && said.includes(`(${i.id})`), `refused/said: the run isn't a failure, and the result names the button (${v.headline}; ${said.slice(0, 400)})`);
+  ok(!description(w.set('flush-icon-button-primary')).startsWith(DEPRECATED_MARK) && !said.includes('marked deprecated'), 'refused/tried again: the old set isn\'t marked done, and the result doesn\'t say it is');
+  how.refuses = undefined;
+  const second = await run(w, [FLUSH]);
+  ok(second.pre.sets[0].combine?.[0]?.instances === 1 && onNew(w, i) && JSON.stringify(i.fills) === JSON.stringify(RED) && goes(i) === 'ON_CLICK>screen:2', `refused/next run: it moves then, with everything on it (${JSON.stringify(second.pre.sets[0].combine)})`);
+}
+
+section('can\'t be written — a button with a change Prism3 has no way to write is never swapped (#6846)');
+{
+  const w = await file(OLD_SETS);
+  const i = dress(w, w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST)), { '.0.0|arcData': { startingAngle: 1 } });
+  // One in a card's component, and the copy of it in a placed card, which holds the change: the copy follows the first, so both stay.
+  const main = dress(w, w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST), { parent: { type: 'COMPONENT' } }), {});
+  const copy = w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST), { parent: { type: 'FRAME', parent: { type: 'INSTANCE' } } });
+  copy.id = `Icard;${main.id}`; dress(w, copy, { '.0.0|arcData': { startingAngle: 2 } });
+  const free = w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST));
+  const { pre, res } = await run(w, [FLUSH]);
+  ok(pre.sets[0].combine?.[0]?.instances === 1 && pre.sets[0].combine?.[0]?.held === 3, `can't be written/check: the check already says three stay and one moves (${JSON.stringify(pre.sets[0].combine?.[0])})`);
+  ok([i, main, copy].every((x) => x.swaps === 0) && free.swaps === 1 && onNew(w, free), `can't be written/untouched: none of the three was swapped (${[i, main, copy, free].map((x) => x.swaps).join()})`);
+  const v = applyVerdict(res);
+  ok(v.ok && v.lines.some((l) => l.includes('3 placed instances left on flush-icon-button-primary, with a change on it that Prism3 can’t move')), `can't be written/said: calm, and counted (${v.lines.join(' | ').slice(0, 300)})`);
+  ok(!(await previewUpdate(w.host, [FLUSH])).sets[0].combine, 'can\'t be written/settled: the next check lists nothing');
+}
+
+section('added property — what a designer chose on their own property is not dropped (#6846)');
+{
+  const w = await file(OLD_SETS);
+  const i = w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST));
+  i.componentProperties['badge#9:9'] = { type: 'TEXT', value: '3' };
+  const props = i.componentProperties, go = i.swapComponent;
+  i.swapComponent = function (c: Node) { go.call(this, c); if (!onNew(w, this) ) this.componentProperties = { ...props }; };
+  const { res } = await run(w, [FLUSH]);
+  ok(!onNew(w, i) && i.componentProperties['badge#9:9']?.value === '3' && applyVerdict(res).ok, `added property/kept: the button is on its old variant with its text (${i.mainComponent.name}; ${JSON.stringify(i.componentProperties)})`);
+}
+
+section('lost override — one Figma takes back on neither set is named, never silent (#5629, #6846)');
+{
+  const w = await file(OLD_SETS);
+  const i = dress(w, w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST)), { '|fills': RED }, { refuses: () => true });
+  i.name = 'Zork secret close';
   const { res } = await run(w, [FLUSH]);
   ok(!applyVerdict(res).ok && applyVerdict(res).lines.some((l) => l.includes('override LOST: fills')), `lost override/named: the result names the instance and what it lost (${applyVerdict(res).headline})`);
   const line = applyVerdict(res).lines.find((l) => l.includes('override LOST')) ?? '';
