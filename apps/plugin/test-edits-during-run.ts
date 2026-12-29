@@ -483,8 +483,8 @@ for (const at of ['before it is built', 'after it is built'] as const) {
   const tops = w.page.children.filter((c) => c.type !== 'COMPONENT_SET') as unknown as Layer[], frame = tops[0];
   ok(tops.length === 1 && frame.children.length === 1 && frame.children[0] === mine && red(mine!) && (text(mine!) as any).characters === 'My words' && w.set.children.length === 7,
     `failed/kept: a new variant somebody changed stays as they left it, in the marked frame, and the two nobody touched go (${tops.map((t) => `${t.name}: ${t.children.length}`).join('; ')})`);
-  const stopped = String(r.outcomes[0].stopped);
-  ok(line(lines, planned[1]).length > 0 && stopped.includes('Figma stopped here') && stopped.includes(frame?.name) && !/undo removes/.test(stopped), `failed/named: the result names the variant, and the frame it is in (${line(lines, planned[1])}; ${stopped})`);
+  const parked = line(lines, 'reached the file');
+  ok(line(lines, planned[1]).length > 0 && r.outcomes[0].stopped === 'Error: Figma stopped here' && parked.startsWith('tag: ') && parked.includes(frame?.name) && !/undo removes/.test(parked), `failed/named: the result names the variant, and the frame it is in (${line(lines, planned[1])}; ${parked})`);
 }
 {
   const w = await world();

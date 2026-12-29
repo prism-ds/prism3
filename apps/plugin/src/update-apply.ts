@@ -312,6 +312,8 @@ export type SetOutcome = {
   asPreviewed?: { line: string; upToDate: boolean };
   /** Set when the run stopped in this set. */
   stopped?: string;
+  /** #6873: what a stopped set couldn't take back, and where it is. Apart from `stopped`, whose end an issue report cuts. */
+  leftInFile?: string;
   /** Members the dry run read as built by an earlier plugin and otherwise unchanged (`revisionUnknown`): given the
    *  current stamp and nothing else (#2379). */
   restamped?: string[];
@@ -1400,7 +1402,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     leftOut();
     // #6873: what it couldn't take back, and where it is.
     const facts = partialWriteOf(err), left = facts ? leftInFile(facts) : '';
-    out.stopped = `${failureDetail(err)}${left ? ` — ${left}` : ''}`;
+    if (left) out.leftInFile = left;
+    out.stopped = failureDetail(err);
     try { await recordAgain(); } catch { /* the stop is the failure to report */ }
     // A STOPPED SET COUNTS THE MEMBERS IT FINISHED (#3449). The pass returned nothing, so they are read off the host: a
     // member is finished when it ends with its planned stamp and no in-progress marker. Every member this update
@@ -2463,9 +2466,10 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // #5896: what its merges changed beside it, which a set stopped after them did too.
     if (changesLine(o, true)) lines.push(`${o.set}: ${changesLine(o, true)}.`);
     if (o.stopped) {
-      causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped, ...contentClause(o)]));
+      causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped, ...(o.leftInFile ? [o.leftInFile] : []), ...contentClause(o)]));
       if (o.meanwhile) lines.push(...meanwhileLines(o.set, o.meanwhile));
       lines.push(`${o.set}: stopped (${o.stopped}). ${n(o.updated.length, 'variant')} updated; the rest are unchanged and still read as out of date. Run Update file again to finish, or undo once to revert it.`);
+      if (o.leftInFile) lines.push(`${o.set}: ${o.leftInFile}.`);
       // #4421: said now or never, as the next run finds the set already moved.
       for (const k of o.keptDefaults ?? []) lines.push(keptDefaultLine(o.set, k));
       lines.push(...contentClause(o).map((c) => `${o.set}: ${c}`));
