@@ -272,7 +272,7 @@ export interface HostSession {
    *  to `agent-finished`, whatever operation it is: the Updates drawer shows it as a tagged row, offers Stop where it can
    *  stop (B9), and holds the person's queue behind it (B10). `null` when none is out. */
   readonly agentWrite: { readonly id: string; readonly cmd: string } | null;
-  readonly agentRun: { readonly id: string; readonly op: OpKey; readonly cmd: string; readonly settled: boolean; readonly progress: { phase: 'build' | 'wire' | 'retry' | 'table' | 'update' | 'apply-theme'; done: number; total: number; item?: string; /** #6714: a Stop now would skip nothing. */ last?: true } | null;
+  readonly agentRun: { readonly id: string; readonly op: OpKey; readonly cmd: string; readonly settled: boolean; readonly progress: { phase: 'build' | 'wire' | 'retry' | 'table' | 'update' | 'apply-theme'; done: number; total: number; item?: string; /** #6714: a Stop now would skip nothing. */ last?: true | 'usage' } | null;
     /** The set a `build-components` run builds, when its start named one (#2087). */
     readonly def?: string } | null;
   /** The last write the main thread declined because a run of the same operation was already going
@@ -488,7 +488,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       const own = m.phase === 'table' ? r.op === 'styleguide' || update : m.phase === 'update' ? update
         : m.phase === 'apply-theme' ? r.op === 'apply' || r.op === 'override' : r.op === 'components' && !update;
       if (!own) return s;
-      return { ...s, agentRun: { ...r, progress: { phase: m.phase, done: m.done, total: m.total, ...(m.item ? { item: m.item } : {}), ...(m.last ? { last: true as const } : {}) } } };
+      return { ...s, agentRun: { ...r, progress: { phase: m.phase, done: m.done, total: m.total, ...(m.item ? { item: m.item } : {}), ...(m.last ? { last: m.last } : {}) } } };
     }
     case 'agent-finished': {
       const w = s.agentWrite && s.agentWrite.id === m.id ? { ...s, agentWrite: null } : s;

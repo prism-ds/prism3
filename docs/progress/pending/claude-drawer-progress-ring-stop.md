@@ -11,7 +11,12 @@ Three owner decisions of 2026-12-27, in one PR.
 - **#6714 B.** Stop is unavailable, and keeps focus, once a press would skip nothing. The host reads it between steps,
   between sets and before the update's first write, so that is the last step on its last set, or a step it never
   interrupts. Ticked size or icon removals run after the sets and read Stop themselves, so an update with either ticked
-  never counts as on its last item.
+  never counts as on its last item. Sizes are removed before the sheets are drawn, so a ticked size stops counting once
+  drawing starts; ticked icons are removed after, so they count throughout.
+- **What review found.** Drawing usage sheets reads no Stop, and only the final sheet said so, which gave Stop back in the
+  middle of a run for a press that did nothing. Cover was counted with the steps Stop never interrupts, but its check and
+  its apply both read Stop. It now rests when the host's readings say finishing, and the cover-only apply posts that
+  reading, which it did not before.
 
 **The trap:** an agent's update readings don't say whether they are the check or the write, and only the host knows
 whether style guide tables follow. So the dispatcher says `last` itself, to the panel alone; the agent's `progress` is

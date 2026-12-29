@@ -222,6 +222,10 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   let mark = '';
   Object.assign(coverPage()!, { getSharedPluginData: (_: string, k: string) => (k === 'pageCanvas' ? mark : ''), setSharedPluginData: (_: string, k: string, v: string) => { if (k === 'pageCanvas') mark = v; } });
   const apply = await send({ type: 'update-sets', defs: [], previewHash: check?.previewHash, handEdits: 'keep', input: brand }, ['component-update-result']);
+  // #6714: the apply over the cover alone reads no Stop once it draws, and says so, so the panel's Stop can rest.
+  // MUTATION: the cover-only path's `finish` reading dropped → `#6714 cover`.
+  const readings = posted.filter((m) => m?.type === 'run-progress' && m.run === 'update').map((m) => `${m.phase} ${m.done}/${m.total}`);
+  ok(readings.at(-1) === 'finish 0/0', `#6714 cover: the cover step's apply ends its readings with finishing (${readings.join(', ')})`);
   ok(apply?.type === 'component-update-result' && apply.ok === true, `run: the cover step's apply answers ok (${said(apply)}; ${JSON.stringify(apply?.lines)})`);
   ok(frameOn('Cover') && frameOn('About this library'),
     `run: the run ends with the cover and About this library on the Cover page (${(coverPage()?.children ?? []).map((n) => n.name).join(', ') || 'empty'})`);

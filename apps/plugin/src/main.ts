@@ -4159,7 +4159,7 @@ const dispatch = createDispatcher({
   actions: ACTIONS,
   fileName: () => figma.root.name,
   // Streamed to the panel, which forwards them to the desktop bridge for the commands it delivered.
-  onProgress: (id, progress, item, last) => postToUi({ type: 'agent-progress', id, progress, ...(item ? { item } : {}), ...(last ? { last: true as const } : {}) }),
+  onProgress: (id, progress, item, last) => postToUi({ type: 'agent-progress', id, progress, ...(item ? { item } : {}), ...(last ? { last } : {}) }),
   onLog: (id, line) => postToUi({ type: 'agent-log', id, line }),
   // The Activity drawer's agent rows (UI redesign S11): when a command starts, and when it has ended.
   // #2087: a build names its set (no def builds Button, as `buildComponents` does), so the Components page records its verdict.

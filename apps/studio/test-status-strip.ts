@@ -29,7 +29,7 @@
  * seen set Updated → `rows/updating`; `stripVerdict` reading a stop the person asked for as a failure → `verdict/stopped`.
  */
 import { agentHeard, elapsed, heard, readHeard, rowState, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, type StripRun } from './src/state/status-strip';
-import { startUpdate, stepDone } from './src/state/update-file';
+import { endsRun, startUpdate, stepDone } from './src/state/update-file';
 
 let failed = 0;
 let executed = 0;
@@ -289,6 +289,26 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   is(on('sets', null, { ends: true, queue: { id: 'tag', at: 2, of: 3 } }), ['Stop after Tag', false, null], 'last/added sets follow');
   is(on('theme', null, { ends: true }), ['Stop after Theme', true, 'Theme is the last item'], 'last/a last step Stop never interrupts');
   is(on('theme', null), ['Stop after Theme', false, null], 'last/an earlier step: Stop skips what follows it');
+  // Drawing usage sheets reads no Stop, so every one of them is past it. MUTATION: `draw` last only on the final sheet.
+  const draw = (done: number) => ({ run: 'update' as const, phase: 'draw' as const, item: 'button', done, total: 3 });
+  is(on('update', draw(0), { ends: true }), ['Stop after Usage', true, 'Usage is the last item'], 'last/first sheet: drawing reads no Stop');
+  is(on('update', draw(0)), ['Stop after Usage', false, null], 'last/sheets with a step to follow');
+  // The cover step is the host's apply over no sets: a Stop still skips the cover until it says it is finishing.
+  // MUTATION: `cover` left among the steps Stop never interrupts → `last/cover check`.
+  is(on('cover', null, { ends: true }), ['Stop after Cover', false, null], 'last/cover being checked');
+  is(on('cover', { run: 'update', phase: 'check', item: null, done: 0, total: 0 }, { ends: true }), ['Stop after Cover', false, null], 'last/cover check');
+  is(on('cover', { run: 'update', phase: 'finish', item: null, done: 0, total: 0 }, { ends: true }), ['Stop after Cover', true, 'Cover is the last item'], 'last/cover finishing');
+}
+
+// #6714: which step ends a run, as a Stop sees it. MUTATIONS, each by name: the `retire` clause dropped → `ends/icons
+// ticked`; the `dropSizes` clause dropped → `ends/sizes ticked`.
+{
+  const up = (extra: object) => startUpdate(['update'], [], { defs: ['button'], previewHash: 'h', handEdits: 'keep', ...extra });
+  ok(endsRun(up({}), false), 'ends/plain update: the update alone ends the run');
+  ok(!endsRun(up({ retire: ['1:2'] }), false) && !endsRun(up({ retire: ['1:2'] }), true), 'ends/icons ticked: their removal comes last and reads Stop, drawing or not');
+  ok(!endsRun(up({ dropSizes: ['button'] }), false), 'ends/sizes ticked: their removal reads Stop');
+  ok(endsRun(up({ dropSizes: ['button'] }), true), 'ends/sizes gone: once sheets are drawn, the sizes are already removed');
+  ok(!endsRun(startUpdate(['update', 'guides'], [], null), false), 'ends/a step follows');
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

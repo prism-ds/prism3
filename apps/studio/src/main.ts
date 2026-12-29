@@ -48,7 +48,7 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, seenOf, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
+import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, seenOf, endsRun, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
 import { DOCS_ROW_COPY, bySheet, docsDue, docsLines, sheetsBy, type DocsLast } from './state/docs-page';
 import type { DocsOutput, DocsState } from '../../plugin/src/messages';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
@@ -2703,13 +2703,10 @@ const stripHears = (m: Parameters<typeof reduce>[1]): void => {
 const writeOff = (): string | null => (restoreFailure ? RESTORE_OFF_HINT : updateRun ? STRIP_COPY.busy : null);
 /** Update file's run started or ended: the writing controls repaint, on every page that draws one. */
 const writesMoved = (): void => { invalidate('host:run'); invalidate('host:components'); invalidate('host'); };
-/** #6714: nothing follows the step the run is on: it is the last one, and, in the update, no size or icon is ticked for
- *  removal, which the host does after its sets and which Stop still reaches. */
-const endsOn = (r: UpdateRun): boolean => r.results.length === r.steps.length - 1 && !(stepOf(r) === 'update' && (r.update?.retire?.length || r.update?.dropSizes?.length));
 const statusLend: StatusLend = {
   read: () => stripView({
     read: stripRead, agent: stripAgent, run: stripRun, now: Date.now(), nameOf: setName,
-    step: updateRun && stepOf(updateRun) ? { step: stepOf(updateRun)!, docs: updateRun.docs, stopping: updateRun.stopping, ...(endsOn(updateRun) ? { ends: true as const } : {}), queue: run && currentOf(run) ? { id: currentOf(run)!, at: run.results.length + 1, of: run.ids.length } : null } : null,
+    step: updateRun && stepOf(updateRun) ? { step: stepOf(updateRun)!, docs: updateRun.docs, stopping: updateRun.stopping, ...(endsRun(updateRun, !!stripRun?.drawing) ? { ends: true as const } : {}), queue: run && currentOf(run) ? { id: currentOf(run)!, at: run.results.length + 1, of: run.ids.length } : null } : null,
   }),
   stop: () => updateFileLend.stop(),
 };
@@ -2767,6 +2764,7 @@ const agentWriteView = (): AgentRunView | null => {
   // #6714: an update's last set is the host's to say, since only it knows whether style guides follow (`last`); a style
   // guide's count is the tables already drawn, so its last is under way once all but one are.
   const last = p?.phase === 'table' ? (p.total > 0 && p.done >= p.total - 1 ? STRIP_COPY.lastTable : null)
+    : p?.last === 'usage' ? STRIP_COPY.lastItem(STRIP_COPY.usage)
     : p?.last ? (item ? STRIP_COPY.lastItem(item) : STRIP_COPY.lastFinishing) : null;
   return { id: w.id, title: AGENT_RUN_WORDS[w.cmd] ?? w.cmd, progress: n ? { done: n.done, total: n.total } : null, item, clock: soloClock(w.id),
     stopsAfter: STOPPABLE.has(w.cmd) ? (w.cmd === 'style-guide' || p?.phase === 'table' ? 'table' : 'set') : null, ...(last ? { last } : {}) };

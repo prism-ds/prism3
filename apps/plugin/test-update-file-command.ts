@@ -479,6 +479,31 @@ shim.listAvailableFontsAsync = async () => [{ fontName: { family: 'Rare Sans', s
 await rows('a font is back', BRAND, 'fonts', { setup: 'incomplete', ...SETS, ...NOTHING }, 'Also in the Queue, and not run by this command: Set up file (file-setup), Theme (apply-theme).');
 await rows('another brand on screen', OTHER, 'brand', { setup: 'incomplete', ...SETS, ...NOTHING }, 'Also in the Queue, and not run by this command: Set up file (file-setup), Theme (apply-theme).');
 
+// #6714: an agent's update says its last set is under way only when nothing that reads Stop follows it. Style guides do,
+// from the second table on. MUTATION: `const more = false` in `updateFile` → `#6714 more/two tables`.
+{
+  const skeletonSet = pages.flatMap((p: any) => p.children).find((n: any) => n.type === 'COMPONENT_SET' && n.name === 'skeleton') as any;
+  recordSets(root as never, { skeleton: moved('skeleton') });
+  const before = [...sharedData];
+  const beforeSet = new Map<string, string>(skeletonSet._pluginData);
+  const said = async (styleGuide: unknown): Promise<{ lasts: number; readings: number; tables: number }> => {
+    // The file's records and Skeleton's description as before any run wrote them, so each run has a set to write, and
+    // a finish.
+    sharedData.clear(); for (const [k, v] of before) sharedData.set(k, v);
+    skeletonSet._pluginData.clear(); for (const [k, v] of beforeSet) skeletonSet._pluginData.set(k, v);
+    skeletonSet.description = 'changed by hand';
+    writeDocSettings(root as never, { panels: true, cover: false, specs: { choice: 'none', list: [] }, styleGuide } as never);
+    holdSpinner();
+    const check = await agent({ choices: CHOICE });
+    await agent({ confirm: true, previewHash: check.result?.result?.data?.updateFile?.previewHash, choices: CHOICE });
+    const got = posted.filter((m) => m?.type === 'agent-progress' && m.progress?.phase === 'update');
+    return { lasts: got.filter((m) => m.last).length, readings: got.length, tables: check.result?.result?.data?.updateFile?.groups?.guides?.length ?? -1 };
+  };
+  const two = await said({ choice: 'all' }), none = await said({ choice: 'none' });
+  ok(two.tables === 2 && two.readings > 0 && two.lasts === 0, `#6714 more/two tables: with style guide tables to follow, no set is called the last (${JSON.stringify(two)})`);
+  ok(none.tables === 0 && none.lasts > 0, `#6714 more/none: with nothing to follow, the last set says it is (${JSON.stringify(none)})`);
+}
+
 console.log = log;
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

@@ -1041,7 +1041,7 @@ export type MainToUi =
   | { type: 'agent-result'; result: AgentResult }
   /** A build's progress reading while an agent command runs, streamed to the bridge (#684's reading). */
   /** `item` (#5823): the set an agent's update is on, for the panel alone: the bridge is sent `progress`, as before. */
-  | { type: 'agent-progress'; id: string; progress: AgentProgress; item?: string; /** #6714: a Stop now would skip nothing. */ last?: true }
+  | { type: 'agent-progress'; id: string; progress: AgentProgress; item?: string; /** #6714: a Stop now would skip nothing; `usage`, because usage sheets are being drawn. */ last?: true | 'usage' }
   /** A console line printed while an agent command runs, streamed to the bridge. */
   | { type: 'agent-log'; id: string; line: string }
   /** An agent command has started, and has finished (UI redesign S11): what lets the panel's Activity

@@ -1391,26 +1391,26 @@ section('#4656 update progress — an agent\'s update readings stream as progres
 {
   const noop = async () => undefined;
   const said = async (more: boolean) => {
-    const got: boolean[] = [];
+    const got: unknown[] = [];
     const d = createDispatcher({
       actions: {
         updateComponents: async (_def: unknown, _hash: unknown, _choices: unknown, _input: unknown, sink: { post(m: unknown): void }) => {
           const read = (phase: string, done: number) => sink.post({ type: 'run-progress', run: 'update', phase, item: 'chip', done, total: 2, ...(more ? { more: true } : {}) });
-          read('check', 2); read('work', 0); read('work', 1); read('finish', 2);
+          read('check', 2); read('work', 0); read('work', 1); read('finish', 2); read('draw', 0);
           sink.post({ type: 'component-update-result', ok: true, headline: 'Updated', summary: 'updated', lines: [] });
         },
         applyTheme: noop, buildComponents: noop, fileSetup: noop, styleGuide: noop, prune: noop, seedFromFile: noop, captureBaseline: noop, adoptMembers: noop, drawSpecs: noop, panelsClean: noop,
       } as unknown as Parameters<typeof createDispatcher>[0]['actions'],
       status: async () => ({}),
       census: async () => null,
-      onProgress: (_id: string, _p: unknown, _item?: string, last?: boolean) => { got.push(!!last); },
+      onProgress: (_id: string, _p: unknown, _item?: string, last?: true | 'usage') => { got.push(last ?? false); },
     });
     await d(envelope('update-components', { def: 'button' }), 'bridge');
     return JSON.stringify(got);
   };
   const [alone, followed] = [await said(false), await said(true)];
-  ok(alone === '[false,false,true,true]', `#6714 agent/last: the last set and the finish say it, the check and an earlier set don't (${alone})`);
-  ok(followed === '[false,false,false,false]', `#6714 agent/more: with style guide tables to follow, none says it (${followed})`);
+  ok(alone === '[false,false,true,true,"usage"]', `#6714 agent/last: the last set, the finish and each usage sheet say it, the check and an earlier set don't (${alone})`);
+  ok(followed === '[false,false,false,false,false]', `#6714 agent/more: with style guide tables to follow, none says it (${followed})`);
 }
 
 /* ── order ──────────────────────────────────────────────────────────────────────────────────────────── */

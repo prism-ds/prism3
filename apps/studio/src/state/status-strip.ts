@@ -291,14 +291,16 @@ export const stripView = (x: {
       count = STRIP_COPY.of(step.queue.at, step.queue.of);
       fill = step.queue.of ? (step.queue.at - 1) / step.queue.of : null;
     }
-    // #6714: whether Stop would still skip anything. It is read between steps, between sets, and before the update's first
-    // write; so it is out of work once the last step is on its last set, or is a step it never interrupts.
+    // #6714: whether Stop would still skip anything. It is read between steps, between sets and before the update's first
+    // write. The update and the cover are both the host's in-place apply, so they are out of work only once its readings
+    // say so: on the last set, finishing, or drawing usage sheets, which reads no Stop. Every other step is never
+    // interrupted, and the build queue is out of work on its last set.
     let last: string | null = null;
     if (step.ends && !step.stopping) {
-      if (step.step === 'update' && run.drawing) last = run.drawing.done + 1 >= run.drawing.total ? STRIP_COPY.lastItem(stopOn) : null;
-      else if (step.step === 'update') {
-        if (r?.run === 'update' && r.phase === 'work' && r.done + 1 >= r.total) last = STRIP_COPY.lastItem(stopOn);
-        else if (r?.run === 'update' && r.phase === 'finish') last = STRIP_COPY.lastFinishing;
+      if (step.step === 'update' || step.step === 'cover') {
+        if (run.drawing) last = STRIP_COPY.lastItem(stopOn);
+        else if (r?.run === 'update' && r.phase === 'work' && r.done + 1 >= r.total) last = STRIP_COPY.lastItem(stopOn);
+        else if (r?.run === 'update' && r.phase === 'finish') last = step.step === 'cover' ? STRIP_COPY.lastItem(stopOn) : STRIP_COPY.lastFinishing;
       } else if (step.step !== 'sets' || (step.queue && step.queue.at >= step.queue.of)) last = STRIP_COPY.lastItem(stopOn);
     }
     // #4476: a throttled run says why it is slow, in place of "Still working on…", which it explains.

@@ -397,6 +397,12 @@ export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = fal
   return { ...r, results, done: (!ok && !w) || r.stopping || results.length >= r.steps.length };
 };
 
+/** #6714: nothing follows the step the run is on that a Stop could still skip: it is the last one, and, in the update, no
+ *  icon is ticked for removal, nor a size before the usage sheets are being drawn (`drawing`). The host removes sizes, then
+ *  draws, then removes icons, and each removal reads Stop. */
+export const endsRun = (r: UpdateRun, drawing: boolean): boolean => r.results.length === r.steps.length - 1
+  && !(stepOf(r) === 'update' && (!!r.update?.retire?.length || (!drawing && !!r.update?.dropSizes?.length)));
+
 /** Stop after the step running. */
 export const stopUpdate = (r: UpdateRun): UpdateRun => (r.done ? r : { ...r, stopping: true });
 
