@@ -59,7 +59,8 @@ import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGo
 import { drivenIn, freedIn, stillSays, type Driven, type Removed } from './freed-words';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, setPageCanvas, stripNestPrefix } from './file-setup';
-import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
+import { FORMER_PAGES, TAXONOMY } from './file-taxonomy';
+import { emptiedLine, pageMovesDue, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
 import { unplacedMiss } from './style-guide';
 import { blockHeadersLines, placeBlockHeaders, type BlockHeaderApi, type BlockHeaderDue } from './page-header';
 import { settleRtlAfterUpdate, stoodOver, type Stood } from './rtl-block';
@@ -116,9 +117,21 @@ const setsHashOf = (r: UpdatePreview): string =>
     ...(r.rides ? [{ rides: r.rides }] : []),
     // #2989: the sets to move to their pages, the same way.
     ...(r.pageMoves ? [{ pageMoves: r.pageMoves }] : [])]));
+/** #6824: the page plan with a place for the sets in `moves` alone, so `relocateSets` makes no other move, one that came due since the
+ *  check (`due`) included. Sets that go to one component's page (`home`) all stay where one of them must. */
+const onlyMoving = (moves: readonly PageMove[], due: readonly PageMove[]): typeof TAXONOMY => {
+  const homeOf = (def: string): string => FORMER_PAGES.find((f) => f.defs.includes(def))?.home ?? def, listed = (m: PageMove): boolean => moves.some((x) => x.set === m.set && x.from === m.from);
+  const goes = new Set(moves.map((m) => homeOf(m.set)));
+  for (const m of due) if (!listed(m)) goes.delete(homeOf(m.set));
+  const stays = new Set(FORMER_PAGES.flatMap((f) => f.defs.map(homeOf)).filter((d) => !goes.has(d)));
+  return { ...TAXONOMY, sections: TAXONOMY.sections.map((s) => ({ ...s, leaves: s.leaves.map((l) => ({ ...l, defs: l.defs.filter((d) => !stays.has(d)) })) })) };
+};
+const movesBeside = (r: UpdatePreview): PageMove[] => (r.pageMoves ?? []).filter((m) => !r.sets.some((p) => p.pageMove === m));
 /** And what is about the file: a change here refuses the whole update (#6824). */
 const fileHashOf = (r: UpdatePreview): string =>
   fnv(JSON.stringify([...(r.pages ? [r.pages] : []),
+    // The sets on a former page that this update doesn't cover. One it does is held to its own hash, which names its page.
+    ...(movesBeside(r).length ? [{ movesBeside: movesBeside(r) }] : []),
     // #6692: the pages whose canvas is still white, only when there are any.
     ...(r.canvas ? [{ canvas: r.canvas }] : []),
     // #3171: the style-guide tables to move, the same way.
@@ -1742,7 +1755,8 @@ export const applyUpdate = async (
     if (seen) for (const t of targets) {
       const p = sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)), then = seen[t.def];
       if (!p || p.updatesOff || changed.has(t.def)) continue;
-      if (!then || then[0] !== p.previewHash || then[1] !== drawnOf(p)) changed.set(t.def, WHY.changed());
+      // One that can't be updated has nothing due around it, so only its own content is compared: its line gives the real reason.
+      if (!then || then[0] !== p.previewHash || (!p.blockers.length && then[1] !== drawnOf(p))) changed.set(t.def, WHY.changed());
     }
     if (changed.size === was) break;
   }
@@ -1857,7 +1871,9 @@ export const applyUpdate = async (
   // THE PAGE CANVAS (#6692) is work of its own the same way.
   const painting = !!preview.canvas?.length && !!host.root.children;
   // THE SETS ON A FORMER PAGE (#2989) are work of their own too, on a host that can make and move pages.
-  const relocate = !!preview.pageMoves?.length && !!host.root.children && typeof (host as unknown as { createPage?: unknown }).createPage === 'function'
+  // #6824: only the moves the check listed, and never a set this run leaves as it is.
+  const leaves = new Set([...refusedDefs, ...res.outcomes.filter((o) => o.refused).map((o) => o.def)]), relocating = (preview.pageMoves ?? []).filter((m) => !leaves.has(m.set));
+  const relocate = !!relocating.length && !!host.root.children && typeof (host as unknown as { createPage?: unknown }).createPage === 'function'
     && typeof (host as unknown as { loadAllPagesAsync?: unknown }).loadAllPagesAsync === 'function';
   // THE STYLE-GUIDE TABLES ON A FORMER PAGE (#3171) too, on a host that can load its pages.
   const retable = !!preview.tableMoves?.length && !!host.root.children && typeof (host as unknown as { loadAllPagesAsync?: unknown }).loadAllPagesAsync === 'function';
@@ -1892,7 +1908,7 @@ export const applyUpdate = async (
   if (opts.stop?.()) { halt(0); return res; }
   // A NAMED VERSION, ONCE, BEFORE THE FIRST WRITE (Q7), for all of it: the sets updated or moved, then the page order.
   // Refused or unavailable, nothing is written.
-  const setIds = [...new Set([...ready.map((x) => x.p.set), ...moving.map((p) => p.set), ...furnishing.map((p) => p.set), ...(relocate ? preview.pageMoves!.map((m) => m.set) : [])])];
+  const setIds = [...new Set([...ready.map((x) => x.p.set), ...moving.map((p) => p.set), ...furnishing.map((p) => p.set), ...(relocate ? relocating.map((m) => m.set) : [])])];
   try {
     // #6801: only usage sheets to draw: the version says that, not that sets were updated.
     const usage = !ready.length && !moving.length && !reorder && !painting && !relocate && !retable && !headering && !retiring && !!furnishing.length
@@ -1925,7 +1941,9 @@ export const applyUpdate = async (
   // THE SETS ON A FORMER PAGE MOVE NEXT (#2989), before any set is written, so each set below is updated, furnished and
   // re-spaced on the page it now belongs on. Moved, never rebuilt: every id, instance and hand edit comes with it.
   if (relocate) {
-    const r = await relocateSets(host as unknown as Parameters<typeof relocateSets>[0]);
+    const pages = host as unknown as Parameters<typeof relocateSets>[0];
+    await pages.loadAllPagesAsync();
+    const r = await relocateSets(pages, onlyMoving(relocating, pageMovesDue(pages.root.children)));
     if (r.moved.length) res.relocated = r.moved;
     if (r.emptied.length) res.emptied = r.emptied;
     // #3177: sets moved between pages, and pages made: the whole file is read again, a page per turn.
@@ -1978,7 +1996,7 @@ export const applyUpdate = async (
     if (!held.length) { if (p.set === 'list-item') await recordBarePrints(panels, opts.breathe); }
     else {
       ready.splice(ready.indexOf(at), 1);
-      res.outcomes.push({ def: t.def, set: p.set, refused: held.join('; '), updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] });
+      res.outcomes.push({ def: t.def, set: p.set, refused: held.join('; '), waits: true, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] });
     }
   }
   // #5892: a carry loads the fonts of what it writes, each face once a run. The line for an instance Figma refused ends

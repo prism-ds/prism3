@@ -398,6 +398,8 @@ export type SetPreview = {
   /** #2542 (owner decision Q245.2 A) — the WHOLE SET moves on its page, to where a fresh build would place it
    *  (`respaceSets`), so the visible gap between sets, furniture included, is `SET_GAP` (#2723). Absent when it stays. */
   setMove?: { from: { x: number; y: number }; to: { x: number; y: number } };
+  /** #6824: its move to the page it belongs on, from the file's `pageMoves`. Absent when none. */
+  pageMove?: PageMove;
   /** #2803 (owner decision Q379 A) — the set's canvas furniture the page lacks or holds out of place (`furnitureDue`),
    *  which the apply draws, touching no member. Absent when the furniture is current, or the def has none. */
   furniture?: FurnitureDue;
@@ -2584,8 +2586,11 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   const canvas = host.root.children ? pagesOnWhite(host.root.children) : [];
   if (canvas.length) out.canvas = canvas;
   // THE SETS ON A FORMER PAGE (#2989): read once for the file, like the page order.
-  const pageMoves = host.root.children ? pageMovesDue(host.root.children) : [];
+  // #6824: a set that can't be updated stays where it is, so its move isn't due either.
+  const own = (m: PageMove): SetPreview | undefined => { const t = targets.find((x) => x.def === m.set); return t && out.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)); };
+  const pageMoves = (host.root.children ? pageMovesDue(host.root.children) : []).filter((m) => !own(m)?.blockers.length && !out.refused.some((x) => x.def === m.set));
   if (pageMoves.length) out.pageMoves = pageMoves;
+  for (const m of pageMoves) { const p = own(m); if (p) p.pageMove = m; }
   const tableMoves = host.root.children ? tableMovesDue(host.root.children) : [];
   if (tableMoves.length) out.tableMoves = tableMoves;
   // THE BLOCK HEADERS (#3172): read once for the file, like the moves they can follow.

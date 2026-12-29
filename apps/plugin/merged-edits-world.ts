@@ -49,7 +49,7 @@ export const oldPageNav = plansOf('page-nav').slice(0, 1).flatMap((p) => ['mediu
   walk(q.root);
   return q;
 }));
-export const all = [...plansOf('page-nav'), ...oldPageNav, ...next, ...older, ...oldIcon, ...oldLink, ...linkNow, ...plansOf('icon'), ...plansOf('focus-ring')];
+export const all = [...plansOf('page-nav'), ...oldPageNav, ...next, ...older, ...oldIcon, ...oldLink, ...linkNow, ...plansOf('icon'), ...plansOf('focus-ring'), ...plansOf('code-input-cell'), ...plansOf('provider-logo')];
 
 /* ── the host: the shared shim, plus what a document has ── */
 type Criteria = { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } };

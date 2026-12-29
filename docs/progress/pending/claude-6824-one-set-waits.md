@@ -23,6 +23,11 @@ check. None had.
 - **No looser.** Two things are compared: the set itself with what its merges change beside it, and its place with what is due around it
   (against the last check, since a run's own earlier steps can move them). A change that belongs to no
   set, such as the cover, still refuses the whole update. An agent's confirm is held to the whole check, as before.
+- **A set that is left as it is isn't moved to another page either** (review of #6838). The move of sets off a former page read the file again
+  and moved every one, whatever had been decided about it. Now it makes only the moves the check listed, and none for a set that waits or
+  can't be updated. A move outside the run is in the file's half of the hash, so one nobody was shown refuses the update, as before.
+- A set that can't be updated has nothing due around it, so only its own content is compared. Otherwise Link, blocked because icon had
+  changed, was told that it had changed too whenever its usage sheets were due.
 - A set that waits no longer ends the run, so the steps after the update go on. A set not written for a reason nobody can name still ends it,
   which is what #3711 decided.
 - **Nobody is told to update two sets together when one can't be.** #5960's repeated step 8 saw that in History. The panel now sends the sets
