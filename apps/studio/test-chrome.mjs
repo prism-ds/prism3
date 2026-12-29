@@ -13590,6 +13590,45 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+/** #6619: a curve handle dragged by touch. The touches are the browser's own (CDP `Input.dispatchTouchEvent`), so Chrome
+ *  decides whether a drag is the handle's or a scroll, as it does on a touch screen: a synthetic PointerEvent would never
+ *  be taken away. Mutation this fails by name: `touch-action: none` dropped from `.p3-curve-edit` (`chrome.css`) →
+ *  `… a touch drag of a handle saves`. */
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const where = `#6619 ${host} touch`;
+  try {
+    await openMotion(page);
+    await openDetails(page);
+    await addCurve(page, 'brisk');
+    await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
+    await hooks.scrollIntoView(page.locator('[data-p3="curve-row"][data-curve="brisk"]'));
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await page.evaluate(() => {
+      window.__cancels = 0;
+      document.addEventListener('pointercancel', () => { window.__cancels++; }, true);
+    });
+    const nums = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="curve-row"][data-curve="brisk"] [data-p3="curve-num"]')].map((n) => n.value));
+    const before = await nums();
+    const h = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
+    const from = { x: h.x + h.width / 2, y: h.y + h.height / 2 };
+    // Down and to the right: a mostly vertical drag, the direction a scroll would take.
+    const to = await plotAt(page, 'brisk', 0.3, 0.6);
+    const touch = (type, pt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt ? [pt] : [] });
+    await touch('touchStart', from);
+    for (let i = 1; i <= 12; i++) await touch('touchMove', { x: from.x + (to.x - from.x) * (i / 12), y: from.y + (to.y - from.y) * (i / 12) });
+    await touch('touchEnd');
+    await page.waitForFunction((b) => document.querySelector('[data-p3="curve-row"][data-curve="brisk"] [data-p3="curve-num"]')?.value !== b, before[0], { timeout: 5000 }).catch(() => {});
+    const after = await nums();
+    const cancels = await page.evaluate(() => window.__cancels);
+    ok(cancels === 0 && Math.abs(Number(after[0]) - 0.3) <= 0.02 && Math.abs(Number(after[1]) - 0.6) <= 0.02 && JSON.stringify(after.slice(2)) === JSON.stringify(before.slice(2)),
+      `${where}: a touch drag of a handle saves (${JSON.stringify({ before, after, cancels })})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 /** #5484, from the review of Compare: an edited timeline at 380, the stage's selects, and an edit that moves no time. The stage is
  *  measured, never read from the stylesheet. Mutations this fails by name: the mark's own line dropped (`chrome.css`) →
  *  `… every timeline row stays inside the stage after an edit`; `caret` dropped from a select → `… every select on the stage has
