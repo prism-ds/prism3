@@ -121,7 +121,9 @@ export const stepItem: ComponentDef = {
         children: ['rail', 'label', 'link', 'connectorCell'],
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'size.{size}.gap',
-        note: 'The step: a row that hugs its disc, its name and, across a horizontal row, the line to the next step. No padding and no fill.',
+        // As wide as its content across. Down, built at 320 and filled, so a long name wraps at the width it has (#6199).
+        builtSize: { axis: 'orientation', widths: { horizontal: 'hug', vertical: 320 } },
+        note: 'The step: a row that holds its disc, its name and, across a horizontal row, the line to the next step. In a horizontal row it is as wide as they are. In a vertical list it fills the list, and a long name wraps. No padding and no fill.',
       },
       rail: {
         kind: 'box',
@@ -167,6 +169,7 @@ export const stepItem: ComponentDef = {
         kind: 'text',
         presentWhen: { status: ['upcoming', 'current', 'error'] },
         type: 'size.{size}.type',
+        wrap: true,
         paintSlot: 'label',
         note: 'The step name: primary text for the current step and a step with an error, secondary text for a step not started yet. Never a link.',
       },
@@ -175,6 +178,8 @@ export const stepItem: ComponentDef = {
         nests: 'link',
         presentWhen: { status: ['complete'] },
         nesting: { kind: 'nest-exposed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', tone: 'interactive', state: 'rest' }, expose: ['state'], follow: ['size'] },
+        grow: true,
+        nestFill: true,
         note: 'A complete step\'s name: a Link, inline and default weight, underlined at every state, back to that step. Its state is set on the step.',
       },
       connectorCell: {
@@ -259,7 +264,7 @@ export const stepItem: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'text expansion — a step name wraps onto a second line rather than truncating; the disc stays at the top of the step.',
+          'text expansion — a step name wraps onto a second line rather than truncating; the disc stays at the top of the step. The design file does the same down a vertical list, and keeps one line across a horizontal row, which becomes the vertical list where it does not fit.',
       },
     ],
   },
@@ -352,6 +357,7 @@ export const stepItem: ComponentDef = {
       'The disc, the number and the step name\'s contrast are stated as intent; `test.ts` holds the pairs over every committed brand and mode.',
     ],
     evolution: [
+      '2026-12-29 (#6199): a vertical step is built 320px wide and fills its list, so a long name wraps at the width the list has, linked or not. A horizontal step is still as wide as its name.',
       '2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs\' items-slot shape. No KB brief exists (decision 9).',
       '2026-12-21 (#5564): by owner decision, the line is a one-sided stroke in `color.border.tertiary` and the filled disc binds `color.foreground.brand` with `color.text.on-brand` and `color.icon.on-brand`. The line paints the `line` slot, a second stroke slot, because the disc claims `border`. This replaces the line paint of the entry below.',
       '2026-11-20 (#4341): every line takes `color.icon.secondary`, a complete step\'s line too, by owner decision (option 3). The proposal named the border role, but every `color.border.*` is scoped to strokes only and the disc already claims the `border` slot, so the line paints the box `indicator` slot, a fill. `color.icon.secondary` stays long-term and no dedicated line role is planned (owner decision 2026-11-20, follow-up B), though an icon role is not the ideal type for a line.',
