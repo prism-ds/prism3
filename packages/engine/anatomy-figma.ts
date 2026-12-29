@@ -4634,6 +4634,15 @@ export const resolveNestMember = <C extends { name?: string; type?: string; crea
   return { miss: '.nestVariant -> ' + target + ' (' + (hit ? 'matched member ' + hit + ' of ' + target + ' is not a component; nothing built' : unmatched(wanted, members)) + ')' };
 };
 
+/** Does this copy take its proportion from the component it is a copy of (#6882)? A nested instance whose size the plan leaves
+ *  to it on one side at least. The executors release every other node's lock, because a locked node keeps only the last of two
+ *  dimension bindings; doing it here too left Card row's Images 540 tall at every width. Not a ring or a layer that fills both
+ *  ways, whose parent sets both sides, nor `aspectLock`, which writes a lock of its own. */
+export const keepsMainsLock = (n: FigmaNodePlan): boolean =>
+  n.type === 'NESTED_INSTANCE' && !n.aspectLock && !n.absoluteInset && !n.bound.width && !n.bound.height && !(n.layoutGrow && n.layoutAlign);
+/** `keepsMainsLock` as source, for the paste payload. */
+export const keepsMainsLockSrc = (): string => keepsMainsLock.toString();
+
 /** `resolveNestMember` as source, for the paste payload. See `nestVariantMissAdviceSrc` for why. */
 export const resolveNestMemberSrc = (): string => resolveNestMember.toString();
 

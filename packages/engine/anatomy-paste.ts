@@ -22,7 +22,7 @@ import type { AnatomyPlan, FigmaNodePlan, FigmaPropertyPlan, ScriptModeRef } fro
 import {
   AMBIGUOUS_COMPONENT, ICON_PLACEHOLDER, NEST_TARGET_SLOT, SWAP_NO_PROPERTY, SWAP_PLACEHOLDER, SWAP_TARGET_SLOT,
   applyInnerOverridesSrc, applyNestItemPrefersSrc, applyNestOverridesSrc, must, nestMissAdvice, nestVariantMatchSrc, nestVariantMissAdviceSrc,
-  planComponentName, planPaintVars, planPartNames, planSetLayout, resolveNestMemberSrc, scriptModeMiss, swapMissAdvice,
+  planComponentName, planPaintVars, planPartNames, planSetLayout, resolveNestMemberSrc, keepsMainsLock, keepsMainsLockSrc, scriptModeMiss, swapMissAdvice,
   TRANSPARENT_EDGE,
 } from './anatomy-figma';
 
@@ -436,6 +436,11 @@ const hasPlacement = (n: FigmaNodePlan): boolean => n.placementWidth !== undefin
  * let go before it fills, and every row set to Hug once the children are in, because the rows exist only then. Read back.
  * Lockstep with the plugin executor (`write-components.ts`).
  */
+/** #6882 — the unlock every node gets, and the one a payload with a copy that may keep its component's lock ships. The rule
+ *  itself is shipped as source (`keepsMainsLock`), so the two executors can't differ on it. */
+const UNLOCK_SLOT = '__UNLOCK__';
+const PAYLOAD_UNLOCK = 'node.unlockAspectRatio();';
+const hasKeptLock = (n: FigmaNodePlan): boolean => keepsMainsLock(n) || n.children.some(hasKeptLock);
 const GRID_SLOT = '__GRID__';
 const PAYLOAD_GRID = `if(n.gridColumns){node.layoutMode='GRID';node.gridColumnCount=n.gridColumns;node.gridAutoTracks='ROWS';node.gridItemsPositioning='ROW_AUTO_FLOW';node.layoutSizingVertical='HUG';if(node.gridColumnCount!==n.gridColumns)misses.push(n.name+'.gridColumns -> DISCARDED');}else `;
 const GRID_CELL_SLOT = '__GRID_CELL__';
@@ -615,6 +620,7 @@ const payloadBuildFor = (roots: FigmaNodePlan[], mode?: ScriptModeRef): string =
     .replace(PLACEMENT_SLOT, roots.some(hasPlacement) ? PAYLOAD_PLACEMENT : '')
     .replace(MAX_WIDTH_SLOT, roots.some(hasMaxWidth) ? PAYLOAD_MAX_WIDTH : '')
     .replace(GRID_SLOT, roots.some(hasGrid) ? PAYLOAD_GRID : '')
+    .replace(UNLOCK_SLOT, () => (roots.some(hasKeptLock) ? `if(!((${keepsMainsLockSrc()})(n)&&node.targetAspectRatio))` : '') + PAYLOAD_UNLOCK)
     .replace(GRID_CELL_SLOT, roots.some(hasGrid) ? PAYLOAD_GRID_CELL : '')
     .replace(GRID_CLAIM_SLOT, roots.some(hasGrid) ? PAYLOAD_GRID_CLAIM : '')
     .replace(GRID_ROWS_SLOT, roots.some(hasGrid) ? PAYLOAD_GRID_ROWS : '')
@@ -825,8 +831,9 @@ const build=async(n)=>{
   // NODE-VISIBILITY BOOLEAN (#1331): a hidden-by-default part is BUILT hidden, and its \`leading icon\`
   // switch (wired below) toggles it. Carried only when false, so every other node keeps Figma's default.
   if(n.visible===false)node.visible=false;
-  // Before ANY dimension binding. See the header note — a locked node keeps only the last of the two.
-  node.unlockAspectRatio();
+  // Before ANY dimension binding. See the header note — a locked node keeps only the last of the two. Except a copy that takes
+  // its proportion from its component (#6882, \`keepsMainsLock\`). Lockstep with the plugin executor.
+  ${UNLOCK_SLOT}
   // HELD for the re-apply after \`claimDefaults\` (#1393/#1567), which detaches the style it touches.
   let sty=null;
   if(n.textStyle){
