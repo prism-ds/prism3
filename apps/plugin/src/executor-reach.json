@@ -94,6 +94,7 @@
     "112": ["checkbox-group", "radio-group"],
     "113": [],
     "114": [],
-    "115": []
+    "115": [],
+    "116": ["checkbox-group", "radio-group"]
   }
 }

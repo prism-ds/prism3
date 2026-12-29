@@ -50,6 +50,28 @@ export const placed = (n: Node, sized: Record<string, string> = {}, up?: Node): 
     gap: bound(from, 'itemSpacing'), align: String(from.counterAxisAlignItems ?? 'MIN'), justify: String(from.primaryAxisAlignItems ?? 'MIN'),
     kids: ((from.children as Node[] | undefined) ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE').map((c) => placed(c, inside, from)) };
 };
+/**
+ * A COPY OF `m` ON A PAGE, WHICH FIGMA GIVES ROWS OF ITS OWN ONCE SOMEBODY TYPES IN ONE (#6855, real Figma, 2026-12-28). Until
+ * then the copy reads the set's layers as they are now. From then its slot holds its own rows: the set's sizing inside them is
+ * what it was at that moment, and nothing the set changes there later arrives. A change to the row's own component still does.
+ */
+export const copyOf = (m: Node, slot: string) => {
+  let own: Node[] | undefined;
+  const words = new Map<string, string>();
+  const at = (n: Node): Node | undefined => (n.name === slot ? n : ((n.type === 'INSTANCE' ? [] : n.children) as Node[] | undefined)?.map(at).find(Boolean));
+  return {
+    type(row: string, text: string): void {
+      own ??= (at(m)!.children as Node[]).map((r) => Object.create(r, { _sized: { value: { ...(r._sized as object) } } }) as Node);
+      words.set(row, text);
+    },
+    box(): Box {
+      const b = placed(m);
+      if (own) find(b, slot).kids = own.map((r) => placed(r, {}, at(m)));
+      for (const [row, text] of words) find(find(b, row), 'label').w = text.length * 6;
+      return b;
+    },
+  };
+};
 export const find = (b: Box, name: string): Box => { const f = (x: Box): Box | undefined => (x.name === name ? x : x.kids.map(f).find(Boolean)); const r = f(b); if (!r) throw new Error(`no '${name}' in ${b.name}`); return r; };
 export const at = (l: Laid, name: string): Laid => { const f = (x: Laid): Laid | undefined => (x.box.name === name ? x : x.kids.map(f).find(Boolean)); const r = f(l); if (!r) throw new Error(`no '${name}' laid out in ${l.box.name}`); return r; };
 

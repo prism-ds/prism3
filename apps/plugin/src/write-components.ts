@@ -3116,13 +3116,20 @@ const writeComponentSet = async (
       // THE LAYERS INSIDE IT FILL TOO (#6199, `FigmaNodePlan.nestFill`), so a long label wraps at the width this instance has.
       // After the mode above, and outermost first: inside a layer that hugs, a fill freezes that layer's width instead. A layer
       // somebody gave a width of its own is left. Read back. Lockstep with the paste executor.
+      // A HIDDEN ONE IS SHOWN FIRST (#6855): Figma doesn't lay out a hidden layer, so a fill set on the helper text left it at a
+      // fixed width. Shown by the row's own switch, filled, and hidden again. One that is hidden and fixed is that earlier write.
       if (c.nestFill) {
         const inside = (kid.findAll?.((x) => x.type === 'FRAME' || x.type === 'TEXT') ?? []) as CompNode[];
         for (const f of c.nestFill) {
           const l = inside.find((x) => x.name === f);
-          if (l && (l.layoutSizingHorizontal === 'FILL' || (ex && l.layoutSizingHorizontal === 'FIXED'))) continue;
-          try { if (l) wr(l).layoutSizingHorizontal = 'FILL'; }
-          catch (err) { misses.push(`${c.name}.nestFill.${f} -> REFUSED (${failureDetail(err)})`); continue; }
+          if (l && (l.layoutSizingHorizontal === 'FILL' || (ex && l.layoutSizingHorizontal === 'FIXED' && l.visible !== false))) continue;
+          const key = l?.visible === false ? ((l.componentPropertyReferences ?? undefined) as { visible?: string } | undefined)?.visible : undefined;
+          const show = (on: boolean): void => { if (key) kid.setProperties?.({ [key]: on }); else wr(l!).visible = on; };
+          const hidden = l?.visible === false;
+          try {
+            if (hidden) show(true);
+            try { if (l) wr(l).layoutSizingHorizontal = 'FILL'; } finally { if (hidden) show(false); }
+          } catch (err) { misses.push(`${c.name}.nestFill.${f} -> REFUSED (${failureDetail(err)})`); continue; }
           if (l?.layoutSizingHorizontal !== 'FILL') misses.push(`${c.name}.nestFill.${f} -> ${l ? `DISCARDED (set FILL, reads ${String(l.layoutSizingHorizontal)})` : 'no such layer inside this instance; a long text in it will not wrap'}`);
         }
       }

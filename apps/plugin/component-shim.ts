@@ -2039,7 +2039,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
                   t = { name, type: 'TEXT', id: `I${String(inst.id)};${String(m.id ?? name)}`, get fontSize() { return m.fontSize; }, get lineHeight() { return m.lineHeight; }, get fontName() { return m.fontName; },
                     // #2456: its words are the instance's own value for the TEXT property the main's layer shows, else the main's.
                     get characters() { const k = m.componentPropertyReferences?.characters; return k ? (inst.componentProperties as Record<string, { value: unknown }> | undefined)?.[k]?.value ?? m.characters : m.characters; },
-                    get visible() { return '_shown' in this ? (this as Node)._shown : m.visible; }, set visible(v: unknown) { if (v === this.visible) return; Object.defineProperty(this, '_shown', { configurable: true, enumerable: false, writable: true, value: v }); },
+                    get visible() { const k = m.componentPropertyReferences?.visible; return '_shown' in this ? (this as Node)._shown : k ? (inst.componentProperties as Record<string, { value: unknown }> | undefined)?.[k]?.value ?? m.visible : m.visible; }, get componentPropertyReferences() { return m.componentPropertyReferences; }, set visible(v: unknown) { if (v === this.visible) return; Object.defineProperty(this, '_shown', { configurable: true, enumerable: false, writable: true, value: v }); },
                     get fills() { return '_ink' in this ? (this as Node)._ink : m.fills; }, set fills(v: unknown) { Object.defineProperty(this, '_ink', { configurable: true, enumerable: false, writable: true, value: v });
                       inst._words = { ...(inst._words as object | undefined), [name]: v }; } } as unknown as Node;   // where `reach-draw.ts` sees the write
                   kept.set(key, t);
@@ -2056,7 +2056,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
             };
             // #6199 — THE BOXES AND TEXTS IT LAYS OUT, each with a width sizing of its own, as Figma's sublayers have: the main's until
             // one is written here (`_sized`, by layer name, which a swap to another main keeps). A FILL written inside a layer that
-            // hugs freezes that layer (FIXED), as the host does. A live main gives its own layers; a catalog name, those of the def
+            // hugs freezes that layer (FIXED), as the host does. So does one written on a HIDDEN layer, which the host doesn't lay out:
+            // the helper text in the Checkbox and Radio groups' masters stayed a fixed width (real Figma, 2026-12-28, #6855). A live main gives its own layers; a catalog name, those of the def
             // it names, and only where some host fills them, so no other reader meets a layer it did not before.
             const sized = (inst._sized ??= {}) as Record<string, string>;
             Object.defineProperty(inst, '_sized', { configurable: true, enumerable: false, writable: true, value: sized });
@@ -2076,7 +2077,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
             const withSizing = (t: Node, l: Laid): Node => Object.defineProperty(t, 'layoutSizingHorizontal', { configurable: true, enumerable: false,
               get: () => sized[l.name] ?? l.own,
               set: (v: string) => {
-                sized[l.name] = v;
+                sized[l.name] = v === 'FILL' && t.visible === false ? 'FIXED' : v;
                 const up = laidOut().find((x) => x.name === l.up);
                 if (v === 'FILL' && up && (sized[up.name] ?? up.own) === 'HUG') sized[up.name] = 'FIXED';
               } });
