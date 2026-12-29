@@ -1922,6 +1922,8 @@ export const applyUpdate = async (
   if (!ready.length && !moving.length && !reorder && !painting && !relocate && !retable && !headering && !furnishing.length && !retiring) {
     res.aboutOnly = true;
     await clearUnread();
+    // #6714: the cover step (no targets) reads no Stop from here on, so it says it is finishing, as a run over sets does.
+    if (!targets.length) opts.progress?.({ phase: 'finish', item: null, done: 0, total: 0 });
     if (host.root.children) setPageCanvas(host.root.children, []);   // #6692: marks the pages, colors none
     await settle(host, targets, preview, res, opts);
     if (res.version) delete res.aboutOnly;
