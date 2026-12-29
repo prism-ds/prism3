@@ -237,6 +237,8 @@ export type CheckedSetView = {
   readonly breaks?: string;
   /** #5466 — the layers the update rebuilds with a new id, as one line. Absent when none. */
   readonly rebuilds?: string;
+  /** #6823 — the sentence in `rebuilds` that Overwrite, chosen for each of `needs`, makes untrue. */
+  readonly overwriteEnds?: { readonly line: string; readonly needs: readonly string[] };
   /** #3711 (Q-UF2 A) — those changes, each named, and how many in all, for the callout before the run. Absent otherwise. */
   readonly changes?: { readonly count: number; readonly lines: readonly string[]; readonly kinds?: ChangeKinds };
 };
@@ -685,8 +687,13 @@ const checkedSet = (x: unknown): CheckedSetView[] => {
   if (n.some((v) => v === null)) return [];
   const [members, update, add, drop, handEdited, noBaseline] = n as number[];
   return [{ def: c.def, hash: c.hash, ...(str(c.drawn) ? { drawn: c.drawn } : {}), members, update, add, drop, handEdited, edits: str(c.edits) ? c.edits : `${handEdited}`, noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
-    ...(c.blocked && Array.isArray(c.reasons) && c.reasons.some(str) ? { reasons: (c.reasons as unknown[]).filter(str) } : {}), ...(str(c.breaks) ? { breaks: c.breaks } : {}), ...(str(c.rebuilds) ? { rebuilds: c.rebuilds } : {}),
+    ...(c.blocked && Array.isArray(c.reasons) && c.reasons.some(str) ? { reasons: (c.reasons as unknown[]).filter(str) } : {}), ...(str(c.breaks) ? { breaks: c.breaks } : {}), ...(str(c.rebuilds) ? { rebuilds: c.rebuilds } : {}), ...endsOf(c.overwriteEnds),
     ...changesOf(c.changes) }];
+};
+/** #6823: a sentence and at least one set, or none. */
+const endsOf = (x: unknown): { overwriteEnds?: CheckedSetView['overwriteEnds'] } => {
+  const e = x as { line?: unknown; needs?: unknown } | null | undefined;
+  return e && str(e.line) && Array.isArray(e.needs) && e.needs.length && e.needs.every(str) ? { overwriteEnds: { line: e.line, needs: e.needs as string[] } } : {};
 };
 /** #3711 (Q-UF2 A): a set's changes for files that use the library: a count above 0 and every line a string, or none. */
 const changesOf = (x: unknown): { changes?: CheckedSetView['changes'] } => {
