@@ -16,7 +16,7 @@ shape or step behind it. The preset or role says why; the brand picks the value.
 | `motion.duration-reduced.*` | the same role names | The twin of each duration under `prefers-reduced-motion`: a short fade that always shows. |
 | `motion.easing-role.*` | `default`, `enter`, `exit`, `emphasized` | The curve, named by what the change does. |
 | `motion.easing.*` | `linear`, `standard`, `decelerate`, `accelerate`, `expressive`, `calm`, and any curve the brand adds | Curve shapes. Reach for a shape only where no role fits, such as `motion.easing.linear` for a constant-speed loop. |
-| `motion.spring.*` | `snappy`, `gentle`, `bouncy`, `effects` | Physical motion for things a person drags, flicks or releases. `effects` moves opacity and color and never overshoots. |
+| `motion.spring.*` | `snappy`, `gentle`, `bouncy`, `effects`, `soft` | Physical motion for things a person drags, flicks or releases. `effects` moves opacity and color and never overshoots; `soft` settles slowly and never overshoots either. |
 | `motion.spring-easing.*` | the same spring names | A spring as a CSS curve, for code that can't run a spring. |
 | `motion.spring-duration.*` | the same spring names | How long that spring takes to settle. Play the curve over it. |
 | `motion.delay.*` | `show`, `min-show`, `hide`, `skip` | How long a tooltip or a busy indicator waits before it shows, the least time a shown one stays, how long a tooltip waits before it hides, and the window in which the next tooltip shows at once. Not tempo-scaled. |

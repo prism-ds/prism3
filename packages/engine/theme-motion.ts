@@ -134,12 +134,15 @@ export const BUILTIN_CURVES: Readonly<Record<string, Bezier>> = {
   calm: [0.4, 0, 0.6, 1],             // a11y: soft onset for long/involuntary motion
 };
 /** The springs, by perceptual outcome. `effects` (Q-MP4 A, G1 A) moves opacity and color and never overshoots:
- *  critically damped, the M3 effects-default pair. Its Figma bounce is 0. */
+ *  critically damped, the M3 effects-default pair. Its Figma bounce is 0. `soft` (Q-MH4 A, #1756) is the slow one
+ *  that never bounces: critically damped too, and much less stiff. Its value is a recommendation until the owner gives
+ *  the frequency it comes from (stiffness = (2π × frequency in Hz)², at mass 1). */
 export const SPRINGS: Readonly<Record<string, { damping: number; stiffness: number }>> = {
   snappy: { damping: 0.9, stiffness: 700 },   // M3 standard spatial — fast settle, no overshoot
   gentle: { damping: 0.8, stiffness: 380 },   // M3 expressive spatial — natural settle
   bouncy: { damping: 0.6, stiffness: 800 },   // M3 expressive fast — overshoot (expressive layer)
   effects: { damping: 1, stiffness: 1600 },   // M3 effects default — opacity and color, no overshoot (G1 A)
+  soft: { damping: 1, stiffness: 200 },       // no bounce, slow settle (Q-MH4 A); about 2.25 Hz
 };
 /** The delay steps (G6 B): how long a tooltip or a busy indicator waits before it shows, and the least time a shown
  *  one stays, so a fast result flashes nothing. Perception thresholds, not pace: the same at every tempo. */

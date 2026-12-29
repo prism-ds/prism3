@@ -31,8 +31,8 @@ flick to dismiss and a swipe settle on a `motion.spring.*` token, because they c
 velocity. Anything the system triggers (an open, a load, a state change) takes a preset. Use
 `motion.spring.snappy` by default, `motion.spring.gentle` for a large surface, and
 `motion.spring.bouncy` only for a deliberately expressive moment. Opacity and color go on
-`motion.spring.effects` when a touch drives them, and on a curve otherwise: the other three springs
-are spatial. A preset the brand points at a spring plays for that spring's settle time, so bind its
+`motion.spring.effects` when a touch drives them, and on a curve otherwise: the other springs
+are spatial. `motion.spring.soft` is for a large move that should settle slowly, with no bounce. A preset the brand points at a spring plays for that spring's settle time, so bind its
 `.duration` and `.easing` together.
 In CSS, which can't run a spring, play `motion.spring-easing.<name>` over `motion.spring-duration.<name>`, with
 the same name on both (#3510). A JavaScript animation library runs the spring itself from `motion.spring.*`.
