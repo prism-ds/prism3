@@ -24,11 +24,12 @@ import { SHEET_CLEAR, earlierBox, settleEarlier, sheetSpot } from './sheet-place
 import { keepEarlier } from './earlier-docs';
 import { markAnchor } from './set-moved';
 import { USAGE_WIDTH, SPECS_TAB, usageTabs } from './usage-sheet';
-import { DOC_PANEL_NS, DOC_PANEL_PRINT, ownPanel, panelFamily, panelPrint, panelSpot, panelUnedited, readPanelTag, rerecordPrint, setIds, type PNode, type PanelApi, type PanelParent } from './doc-panel';
-import { SHEET_KEY, SPEC_PANEL_PRINT, looseSheets, sheetUntouched, writtenOn, type SheetPlace } from './component-sheet';
+import { DOC_PANEL_NS, DOC_PANEL_PRINT, ownPanel, panelFamily, panelPrint, panelSpot, panelRead, readPanelTag, rerecordPrint, setIds, type PNode, type PanelApi, type PanelParent } from './doc-panel';
+import { SHEET_KEY, SPEC_PANEL_PRINT, looseSheets, sheetRead, writtenOn, type SheetPlace } from './component-sheet';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, nameCopies, nameLeft, removeOwn, surelyOwn, type SpecTag } from './spec-tag';
 import { STAMP_KEY } from './write-components';
 import type { Box } from './part-markers';
+import { asideName, mainsOf, type Reading } from './shown-words';
 
 export { SPEC_PANEL_PRINT };
 /** The least of a sheet, to ask where a row starts. */
@@ -73,7 +74,9 @@ const earlierSpecPanels = (api: Pick<PanelApi, 'root'>, set: PNode, defId: strin
 };
 /** Whether a set's specs hold only what Prism3 drew: what Clean up may remove. A frame somebody wrote in is not. One with no record reads
  *  as edited, the safe direction. */
-export const specPanelUnedited = async (n: PNode): Promise<boolean> => (await sheetUntouched(n)) && !(await writtenOn([n])).length;
+export const specPanelUnedited = async (n: PNode): Promise<boolean> => (await specPanelRead(n)) === 'same';
+/** The same, telling one that was edited from one that can't be told (#6881). */
+export const specPanelRead = async (n: PNode): Promise<Reading> => { const was = await sheetRead(n); return was !== 'edited' && (await writtenOn([n])).length ? 'edited' : was; };
 /** Whether one has a record to be held to. */
 export const specRecorded = (n: PNode): boolean => !!(n.getSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PRINT) || n.getSharedPluginData?.(SPEC_PANEL_NS, 'componentSheetPrint'));
 
@@ -107,14 +110,15 @@ const placeSpec = (set: PNode, sheet: PNode, gone: readonly PNode[]): { x: numbe
 
 /** THE TAB. The usage sheets name the specs in their header only while there are some (Q4488.17 A), and that is no edit of them. One
  *  somebody changed is left as it is. */
-const tabSpecs = async (api: Pick<PanelApi, 'root'>, set: PNode, on: boolean): Promise<void> => {
+const tabSpecs = async (set: PNode, on: boolean): Promise<void> => {
   const u = liveUsagePanel(set);
-  if (!u || !(await panelUnedited(api, u)) || !usageTabs(u, on)) return;
-  u.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(u));
+  const mains = u && await mainsOf(u);
+  if (!mains || (await panelRead(u, mains)) !== 'same' || !usageTabs(u, on)) return;
+  u.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(u, false, mains));
 };
 /** After Clean up has removed specs: the sets on these pages with none left lose the tab. CAUGHT: a tab left on says a little too much. */
 export const untabSpecs = async (api: Pick<PanelApi, 'root'>, sets: readonly PNode[]): Promise<void> => {
-  for (const set of sets) try { if (!ownSpecsOf(api, set).length) await tabSpecs(api, set, false); } catch { /* as above */ }
+  for (const set of sets) try { if (!ownSpecsOf(api, set).length) await tabSpecs(set, false); } catch { /* as above */ }
 };
 
 /** What a set's sheet is drawn from, in one line: the definition as this brand builds it, the brand's name, its right-to-left list, and
@@ -141,9 +145,9 @@ export const homeOf = (api: Pick<PanelApi, 'root' | 'createFrame' | 'createText'
   // Drawn from the selection before a sheet had its set's tag (#6803).
   // Asked of the whole file, as `ownSpec` is: with two that can't be told apart, either may be somebody's copy.
   const loose = looseSheets(api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: SPEC_PANEL_NS, keys: [SHEET_KEY] } }), { id: String(set.id) }).filter((n) => n.parent === parent && !readSpecTag(n));
-  const aside = async (e: PNode): Promise<void> => {
+  const aside = async (e: PNode, unsure: boolean): Promise<void> => {
     nameCopies(e, SPEC_PANEL_KEY);
-    if (!String(e.name).endsWith(' (edited)')) e.name = `${e.name} (edited)`;
+    e.name = asideName(String(e.name), unsure ? 'unsure' : 'edited');
     tag(e, 'kept');
     kept.push({ name: String(e.name), moved: e.parent !== parent });
   };
@@ -163,7 +167,7 @@ export const homeOf = (api: Pick<PanelApi, 'root' | 'createFrame' | 'createText'
       settleEarlier(parent, stood);
       nameCopies(n, SPEC_PANEL_KEY);
       nameLeft(parent, defId, setIds(api), SPEC_PANEL_KEY);
-      await tabSpecs(api, set, true);
+      await tabSpecs(set, true);
       // Last: until it is written the sheet reads as due, so the next update finishes what is left.
       n.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PLAN, key);
     },

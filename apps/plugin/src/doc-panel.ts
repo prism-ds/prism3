@@ -20,6 +20,7 @@ import { leadOf, leafForDef } from './file-taxonomy';
 import { isTemplateSet } from './file-components';
 import { boundable, tailFinder } from './host-lookups';
 import { fingerprintOf, fnv, type SgNode } from './style-guide';
+import { ASIDE, fromList, mainsOf, shownKey, shownOn, whyAside, type Mains, type Reading } from './shown-words';
 import { NS } from './persist-figma';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, overrideTypes, readBaseline } from './member-baseline';
@@ -633,7 +634,18 @@ export const printV4 = async (n: PNode): Promise<string> => `${PRINT_V4}${await 
  * different style does.
  */
 const PRINT_V5 = '5:';
-export const panelPrint = async (n: PNode, bare = false): Promise<string> => `${PRINT_V5}${await fingerprintOf(ownView(n as unknown as SgNode, specimenView, bare), { bindings: true })}`;
+export const printV5 = async (n: PNode, bare = false): Promise<string> => `${PRINT_V5}${await fingerprintOf(ownView(n as unknown as SgNode, specimenView, bare), { bindings: true })}`;
+/**
+ * AND WHAT EACH COPY SHOWS (#6881). The third, fourth and fifth forms read an instance only through Figma's `overrides`, which
+ * doesn't list words set through a component property, so a reworded row read as untouched and its sheet was removed. The sixth
+ * form is the fifth with what each copy shows and its component doesn't (`shownOn`), read off the copy.
+ */
+const PRINT_V6 = '6:';
+export const panelPrint = async (n: PNode, bare = false, mains?: Mains): Promise<string> => {
+  mains ??= await mainsOf(n);
+  const shown = shownKey(shownOn(n as unknown as SgNode, mains, bare)), own = (await printV5(n, bare)).slice(PRINT_V5.length);
+  return `${PRINT_V6}${own}${fnv(shown, false)}${fnv(shown, true)}`;
+};
 /** The bold and italic `n`'s runs list over their text style, each with where it sits when `at`. Links and underlines are
  *  left out: the draw sets those itself. Any other kind is kept, one Figma adds later too (#6758). Empty on a host that cannot list them. */
 const emphasisOf = (n: PNode, at?: boolean): string[] => {
@@ -725,21 +737,32 @@ const markedByHand = async (panel: PNode): Promise<boolean> => {
  * compared in that form: a panel drawn before #3303 and untouched since still matches until a component it nests is
  * rebuilt, and then reads as edited, as it did. That is the safe rule for those panels: the second form cannot tell a
  * rebuild from a hand edit, so nothing a designer did is drawn over. Once redrawn, a panel carries this form.
+ *
+ * `unsure` (#6881): it matches in the third, fourth or fifth form, but its copies show words or switches Figma's list leaves out,
+ * so that print never read them. The second form and the one before it read every layer, so a match there is a match.
  */
-export const printMatches = async (n: PNode, print: string): Promise<boolean> =>
-  !!print && !(await emphasized(n)) && !(await markedByHand(n)) && (print.startsWith(PRINT_V5) ? (await panelPrint(n)) === print : print.startsWith(PRINT_V4) ? (await printV4(n)) === print : print.startsWith(PRINT_V3) ? (await printV3(n)) === print : print.startsWith(PRINT_V2) ? (await printV2(n)) === print : false);
+export const printRead = async (n: PNode, print: string, mains?: Mains): Promise<Reading> => {
+  if (!print || await emphasized(n) || await markedByHand(n)) return 'edited';
+  const by = mains ?? await mainsOf(n);
+  const was = ([[PRINT_V6, (x: PNode) => panelPrint(x, false, by)], [PRINT_V5, printV5], [PRINT_V4, printV4], [PRINT_V3, printV3], [PRINT_V2, printV2]] as const).find(([form]) => print.startsWith(form));
+  if (!was || (await was[1](n)) !== print) return 'edited';
+  return was[0] === PRINT_V6 || was[0] === PRINT_V2 ? 'same' : fromList(n as unknown as SgNode, by);
+};
+export const printMatches = async (n: PNode, print: string, mains?: Mains): Promise<boolean> => (await printRead(n, print, mains)) === 'same';
 /**
  * A PANEL THAT READS UNEDITED, RECORDED AGAIN IN THE CURRENT FORM (#4097, owner decision Q4097 A). A print written in
- * the second, third or fourth form is compared in that form (`printMatches`), so a panel drawn before #4470 reads as
+ * an earlier form is compared in that form (`printMatches`), so a panel drawn before #4470 reads as
  * "(edited)" at the next change its older form cannot tell from a hand edit, and nothing ever redrew a panel whose plan
  * is current. When the panel still matches its recorded print, its print is rewritten as `panelPrint` reads it now; one
- * that does not match, one in the fifth form already and one with no print or a legacy one are left exactly as they
+ * that does not match, one in the sixth form already, one that can't be told and one with no print or a legacy one are left exactly as they
  * are, so a real edit stays one. Returns whether it wrote. Only a write path calls it (Update's pre-pass).
  */
 export const rerecordPrint = async (n: PNode, ns: string, key: string): Promise<boolean> => {
   const print = n.getSharedPluginData?.(ns, key) ?? '';
-  if (!print || print.startsWith(PRINT_V5) || !(await printMatches(n, print))) return false;
-  n.setSharedPluginData?.(ns, key, await panelPrint(n));
+  if (!print || print.startsWith(PRINT_V6)) return false;
+  const mains = await mainsOf(n);
+  if (!(await printMatches(n, print, mains))) return false;
+  n.setSharedPluginData?.(ns, key, await panelPrint(n, false, mains));
   return true;
 };
 /** `set`'s live usage panels on its parent, recorded again where unedited (`rerecordPrint`): how many were written. Read off
@@ -754,12 +777,16 @@ export const rerecordDocPanels = async (set: PNode): Promise<number> => {
 };
 /** Whether a panel still holds what it was drawn with. A panel with no record reads as edited: the safe direction. A
  *  print recorded before `printView` is read as `legacyUnedited` reads it. */
-export const panelUnedited = async (_api: unknown, n: PNode): Promise<boolean> => {
+export const panelUnedited = async (_api: unknown, n: PNode): Promise<boolean> => (await panelRead(n)) === 'same';
+/** The same, telling one that was edited from one that can't be told (#6881, `printRead`). */
+export const panelRead = async (n: PNode, mains?: Mains): Promise<Reading> => {
   const print = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT) ?? '';
-  if (!print || await emphasized(n) || await markedByHand(n)) return false;
+  if (!print || await emphasized(n) || await markedByHand(n)) return 'edited';
   const bare = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_BARE);
-  if (bare && bare === await panelPrint(n)) return true;
-  return print.startsWith(PRINT_V5) || print.startsWith(PRINT_V4) || print.startsWith(PRINT_V3) || print.startsWith(PRINT_V2) ? printMatches(n, print) : (await fingerprintOf(n as unknown as SgNode)) === print;
+  mains ??= await mainsOf(n);
+  if (bare && bare === await panelPrint(n, false, mains)) return 'same';
+  if (bare && bare === await printV5(n)) return fromList(n as unknown as SgNode, mains);
+  return /^[2-6]:/.test(print) ? printRead(n, print, mains) : (await fingerprintOf(n as unknown as SgNode)) === print ? 'same' : 'edited';
 };
 /**
  * LIST ITEM'S TEXT LAYER IS ABOUT TO GO (#2456). Each Do and Don't line is typed on the text layer of a List item in the
@@ -773,8 +800,10 @@ export const recordBarePrints = async (api: Pick<PanelApi, 'root'>, breathe?: ()
   const block = find((findDocBlock(api)?.children ?? []).find((m) => m.name === docBlockVariant('Do-Dont', 'sm')), 'item1');
   if (block && find(block, 'title')) return;
   for (const { node, tag } of allPanels(api)) {
-    if (tag.state !== 'live' || !(await panelUnedited(api, node).catch(() => false))) continue;
-    node.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_BARE, await panelPrint(node, true));
+    if (tag.state !== 'live') continue;
+    const mains = await mainsOf(node).catch(() => undefined);
+    if (!mains || (await panelRead(node, mains).catch(() => 'edited')) !== 'same') continue;
+    node.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_BARE, await panelPrint(node, true, mains));
     await breathe?.();
   }
 };
@@ -820,7 +849,7 @@ export type HasRtl = (id: string) => boolean;
 export const panelItems = (o: PanelOutcome | undefined): string[] => {
   if (!o) return [];
   const parts = [...o.skipped, ...(o.grounds ?? [])];
-  for (const k of o.kept) parts.push(`The usage sheet for ${o.def} was edited by hand, so it is kept as "${k}" in Earlier docs. Move the change into the component's definition to keep it in the sheet`);
+  for (const k of o.kept) parts.push(`The usage sheet for ${o.def} ${whyAside(k)}, so it is kept as "${k}" in Earlier docs. ${k.endsWith(ASIDE.unsure) ? 'Remove it in Clean up if it holds nothing of yours' : "Move the change into the component's definition to keep it in the sheet"}`);
   if (o.drawn && o.misses.length) parts.push(`Parts of the usage sheet for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
   return parts;
 };

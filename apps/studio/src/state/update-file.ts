@@ -642,8 +642,8 @@ export const UPDATE_COPY = {
   panelsSome: (n: number): string => `${n} component${n === 1 ? ' in this file has' : 's in this file have'} no usage sheet. Each is drawn under its component. No component moves and no variant changes.`,
   panelsShow: (n: number): string => `Show the ${n} components`,
   cleanPanels: (n: number): string => `${n} usage sheet${n === 1 ? '' : 's'} already in this file.`,
-  /** #4809: DRAFT, no switch to turn on again. */
-  cleanPanelsKeep: 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.',
+  /** #4809: DRAFT, no switch to turn on again. #6881: a sheet an earlier build drew without recording all its words can't be told. */
+  cleanPanelsKeep: 'Sheets edited by hand stay, and so do ones Prism3 can’t tell about. Choosing components in Docs draws the rest back.',
   /** #4100 (DRAFT for the owner): the opt-in icon delete: its row, what it removes, the rule it keeps to, and each icon
    *  it leaves, with why. */
   groupIcons: 'Unused icons',
@@ -829,8 +829,8 @@ export const UPDATE_COPY = {
   /** #5411, DRAFT for the owner: a spec's second line, its status word (`cleanWord.specs`) and the note under the group. */
   cleanSpecLine: 'Specs sheet · set to None in Docs',
   /** DRAFT (#4488, Q4488.6 A). */
-  cleanEarlierLine: 'Edited by hand, and kept when its sheet was drawn again.',
-  cleanSpecsKeep: 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.',
+  cleanEarlierLine: 'Edited by hand, or Prism3 couldn’t tell, so it was kept when its sheet was drawn again.',
+  cleanSpecsKeep: 'Sheets edited by hand stay, and so do ones Prism3 can’t tell about. Choosing components in Docs draws the rest back.',
   /** #5411, DRAFT for the owner: a table's second line with style guides on None, its status word (`cleanWord.guides`) and
    *  the note under the group. */
   cleanTableOffLine: 'Style guide · set to None in Docs',
