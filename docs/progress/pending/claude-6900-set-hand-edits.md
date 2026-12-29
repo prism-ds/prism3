@@ -5,8 +5,9 @@ of a set just written counted 0 edits after a number was typed and a line turned
 
 **The cause.** For a nested instance the as-built record compared only what `InstanceNode.overrides` names. The update and the check read the same
 property off the same step: the update saw the typed value, since it put it back, and the check dropped it because the list didn't name `componentProperties`
-on that step. Every other way the record is read would have flagged it. So the slot is not needed for the fault. **What Figma lists there instead isn't measured**
-(nothing, or the text layer's `characters`), nor whether it is so outside a slot; #6900 has a script. The fix doesn't rest on the answer.
+on that step. Every other way the record is read would have flagged it. **The slot, the issue's guess, is not the cause:** a second live check the same
+day saw a changed label missed in a slot and outside one, and a size counted in both. What Figma lists instead of the property (nothing, or the text layer's
+`characters`) isn't measured; the PR has a script. The fix doesn't rest on the answer.
 
 **What changed.** The record holds what is set on each nested instance by value (`Baseline.held`): each property that isn't at its component's
 default and, in a slot, each field and layer that differs from its component's. A value the component hands down is equal in both, so an update of the nested
@@ -16,9 +17,8 @@ set moves none of it.
 Where they did and aren't what the plan sets, the part is kept and named. A kept edit stays open in the new record (`UNKNOWN_HELD`) rather than recorded
 as built, which would lose it one update later.
 
-**Sets with components in a slot, all affected:** Checkbox group, Radio group, Choice tile group, Tag group, Tabs, List, Segmented control, Button group,
-Breadcrumbs, Pagination, Code input, Page nav, Steps, Menu group and Menu. Card row's images have no text or switch, so there it is the look only. Accordion, Dialog, Popover and Banner hold text and frames in
-theirs, which were read whole. If Figma leaves properties out of the list outside slots too, every set that nests a component was affected, and is fixed the same way.
+**Affected: every set that nests a component with a text, a switch or a swap.** `test-set-held.ts` finds them from the definitions and types or switches one property on each:
+15 sets with such a part in their slot and 27 with one outside it, 36 in all. `main` misses them all. Text and frames in a slot (Accordion, Dialog, Popover and Banner) were always read whole.
 
 **The false "could not be kept".** Writing a Steps inside somebody's own component gives the copies placed from it new layers, so the one read before is gone. It is now
 looked for again at its place. The count also left out copies whose slot has rows of its own; it now holds each copy that shows the line.

@@ -1,26 +1,26 @@
 /**
  * WHAT A PERSON SETS ON A PART OF A SET IS KEPT, WHATEVER FIGMA LISTS (#6900): a number typed on a step in the Steps set, its line
- * turned back on, and the same on the parts of every set that has a slot.
+ * turned back on, and the same on the nested parts of every set, in a slot and outside one.
  *
  *   npx tsx apps/plugin/test-set-held.ts
  *
  * THE MODEL. In Figma the update saw the typed number (it put it back) and the check didn't. `InstanceNode.overrides` is the only
- * thing the check read that the update doesn't, so there the list doesn't name the instance's `componentProperties`. What it says instead isn't measured,
+ * thing the check read that the update doesn't, so there the list doesn't name the instance's `componentProperties`. A later live check saw the same outside a slot, and saw a size counted. What the list says instead isn't measured,
  * so each arm runs on both answers it could give: the text layer's `characters` (`text`), and nothing (`none`). `listed` is
  * the stand-in's own answer up to now, on which `main` passed.
  *
  * INDEPENDENCE (docs/34): what is typed and what must be kept are literals here, read off the shim's nodes, never off the record.
  *
  * Mutations this fails by name:
- *   · `heldDiffers` dropped from `hashDiffers` → `steps/typed`, `every slot`;
- *   · the `heldDoubt` pass dropped from `editsOn` → `older/typed`, `older/line on`;
+ *   · `heldDiffers` dropped from `hashDiffers` → `steps/typed`, `every slot`, `outside a slot`, `outside/kept (new)`;
+ *   · the `heldDoubt` pass dropped from `editsOn` → `older/typed`, `older/line on`, `outside/kept (older)`;
  *   · `setAsPlanned` not asked → `older/nested changed`;
  *   · a kept edit recorded as built (`finishUpdated`) → `older/still an edit`, `steps/still an edit`;
  *   · `shownInside` or `look` left out → `slot/look`, `slot/inside`;
  *   · `asRead` taking what is set off the list again → `during`.
  */
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
-import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
+import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate } from './src/update-plan';
@@ -56,11 +56,13 @@ const wrap = (page: Page, lists: Lists) => {
     } });
   };
 };
-const world = async (id: string, lists: Lists, later: AnatomyPlan[] = [], only?: number) => {
+const world = async (id: string, lists: Lists, later: AnatomyPlan[] = [], only?: AnatomyPlan[]) => {
   const page: Page = { children: [] };
-  const plans = project(defOf(id)).slice(0, only);
+  const plans = only ?? project(defOf(id));
   const nests = [...new Set(plans.flatMap((p) => nodesOf(p.root as unknown as PlanNode)).map((n) => n.nestTarget).filter((x): x is string => !!x))].map((x) => x.split('/')[0]!).filter((x, i, a) => a.indexOf(x) === i && !!defOf(x) && x !== id && x !== 'icon');
-  const parts = nests.map((x) => project(defOf(x)));
+  // Only the variants the set nests, where it says which: Button alone has hundreds.
+  const targets = new Set(plans.flatMap((p) => nodesOf(p.root as unknown as PlanNode)).map((n) => n.nestTarget));
+  const parts = nests.map((x) => { const every = project(defOf(x)), used = only ? every.filter((p) => targets.has(`${x}/${planComponentName(p)}`)) : []; return used.length ? used : every; });
   const all = [...plans, ...later, ...parts.flat()], nodes = all.flatMap((p) => nodesOf(p.root as unknown as PlanNode));
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
@@ -174,28 +176,48 @@ for (const older of [false, true]) {
   ok(same === null && !!now && [...now.changed].some((p) => p.endsWith('step2')), `#6900 during: a number typed between the run's check and its write is seen (${JSON.stringify([...(now?.changed ?? [])])})`);
 }
 
-/* ── every set with a slot that holds components ────────────────────────────────────────────────────────── */
+/* ── every set that nests a component with a text, a switch or a swap, in a slot and outside one ───────────── */
 {
-  const slotted = componentDefs.flatMap((d) => {
-    let p: AnatomyPlan[] = [];
-    try { p = project(d); } catch { return []; }
-    const slots = p[0] ? nodesOf(p[0].root as unknown as PlanNode).filter((n) => n.type === 'CONTENT_SLOT') : [];
-    const items = slots.flatMap((s) => nodesOf(s).filter((n) => n.type === 'NESTED_INSTANCE' && n.nestTarget));
-    return items.length ? [{ id: d.id, item: items[0].name }] : [];
-  });
-  const missed: string[] = [], falsely: string[] = [], none: string[] = [];
-  let sets = 0;
-  for (const { id, item } of slotted) for (const lists of ['text', 'none'] as const) {
-    const w = await world(id, lists, [], 2), m = w.members()[0], part = under(m, item)!;
-    if ((await w.check()).handEdits.length) falsely.push(`${id} (${lists})`);
-    const [k, p] = Object.entries((part.componentProperties ?? {}) as Props).find(([, x]) => x.type === 'TEXT' || x.type === 'BOOLEAN') ?? [];
-    if (!k || !p) { none.push(id); continue; }
-    if (lists === 'text') sets++;
-    (part.setProperties as (x: object) => void)({ [k]: p.type === 'TEXT' ? 'Typed by hand' : !p.value });
-    if (!named(await w.check(), m, item)) missed.push(`${id} ${k.split('#')[0]} (${lists})`);
+  const where = (n: PlanNode, slot = false): [string, boolean][] => [...(n.type === 'NESTED_INSTANCE' && n.nestTarget ? [[n.name, slot] as [string, boolean]] : []), ...(n.children ?? []).flatMap((c) => where(c, slot || n.type === 'CONTENT_SLOT'))];
+  const missed: string[] = [], falsely: string[] = [], sets = { slot: new Set<string>(), out: new Set<string>() };
+  for (const d of componentDefs) {
+    let plans: AnatomyPlan[] = [];
+    try { plans = project(d); } catch { continue; }
+    if (!plans[0] || d.figmaProperties?.emitAsComponents) continue;
+    // One part in a slot and one outside it, in the first variant that has any: the set's variants are built alike.
+    const at = plans.findIndex((p) => where(p.root as unknown as PlanNode).length);
+    if (at < 0) continue;
+    const parts = where(plans[at].root as unknown as PlanNode);
+    const w = await world(d.id, 'text', [], [plans[at]]), m = w.members()[0];
+    if ((await w.check()).handEdits.length) falsely.push(d.id);
+    for (const slot of [true, false]) for (const [name] of parts.filter((x) => x[1] === slot)) {
+      const part = under(m, name), props = Object.entries((part?.componentProperties ?? {}) as Props).filter(([, x]) => x.type === 'TEXT' || x.type === 'BOOLEAN');
+      if (!part || !props.length) continue;
+      const [k, p] = props[0]!;
+      (part.setProperties as (x: object) => void)({ [k]: p.type === 'TEXT' ? 'Typed by hand' : !p.value });
+      sets[slot ? 'slot' : 'out'].add(d.id);
+      if (!named(await w.check(), m, name)) missed.push(`${d.id} ${name} ${k.split('#')[0]}`);
+      break;
+    }
   }
-  console.log(`  sets with components in a slot: ${slotted.map((s) => s.id).join(', ')}${none.length ? `; no text or switch on the part: ${[...new Set(none)].join(', ')}` : ''}`);
-  ok(sets >= 14 && !missed.length && !falsely.length, `#6900 every slot: on each of ${sets} sets, a text or switch set by hand on a part in its slot is named, and an untouched set has none (missed: ${missed.join(', ') || 'none'}; falsely: ${falsely.join(', ') || 'none'})`);
+  console.log(`  in a slot: ${[...sets.slot].join(', ')}\n  outside one: ${[...sets.out].join(', ')}`);
+  ok(sets.slot.size >= 15 && !missed.length && !falsely.length, `#6900 every slot: on each of ${sets.slot.size} sets, a text or switch set by hand on a part in its slot is named, and an untouched set has none (missed: ${missed.join(', ') || 'none'}; falsely: ${falsely.join(', ') || 'none'})`);
+  ok(sets.out.size >= 10 && !missed.length, `#6900 outside a slot: and on each of ${sets.out.size} sets that nest one outside a slot (missed: ${missed.join(', ') || 'none'})`);
+}
+
+/* ── an update, outside a slot ─────────────────────────────────────────────────────────────────────────── */
+for (const older of [false, true]) {
+  // Breadcrumbs' way back to the parent page is a Link beside its slot. The later plan gives that link other words.
+  const has = (p: AnatomyPlan): boolean => nodesOf(p.root as unknown as PlanNode).some((n) => n.name === 'parentLink');
+  const now = project(defOf('breadcrumbs')).filter(has);
+  const later = JSON.parse(JSON.stringify(now), (k, v) => (k === 'nestOverrides' && Array.isArray(v) ? v.map((o) => (o.property === 'label' ? { ...o, value: 'Later words' } : o)) : v)) as AnatomyPlan[];
+  const w = await world('breadcrumbs', 'text', [], now), all = w.members();
+  if (older) w.age();
+  put(under(all[0], 'parentLink')!, 'label', 'Typed by hand');
+  const seen = await w.check();
+  await w.update(later);
+  ok(seen.counts.handEdited === 1 && named(seen, all[0], 'parentLink') && read(under(all[0], 'parentLink')!, 'label') === 'Typed by hand' && all.length > 1 && all.slice(1).every((m) => read(under(m, 'parentLink')!, 'label') === 'Later words'),
+    `#6900 outside/kept (${older ? 'older' : 'new'}): words typed on a link outside a slot are named and kept, and the other variants are updated (${JSON.stringify(seen.counts)}; ${all.map((m) => String(read(under(m, 'parentLink')!, 'label'))).join(' | ')})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
