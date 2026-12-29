@@ -14,6 +14,8 @@
  *   · an update not giving it back (`backToMainsLock` not called) → `#6882 older/updated`;
  *   · its `removeOverrides` dropped, or its field check → `#6882 older/swapped later`, `#6882 older/inner edit kept`;
  *   · the kept card's repair dropped, or its height check → `#6882 older/edited card`, `#6882 older/height kept`;
+ *   · the repair taking a card that has a lock of its own → `#6882 older/locked wide`, `#6882 older/locked square`, `#6882 new/locked square`;
+ *   · overrides taken off a card kept as a hand edit (`kept ? null : n.name`) → `#6882 older/hidden`, `#6882 older/own width`;
  *   · the grid moved onto the slot itself → the definition's own check refuses it (`packages/engine/test.ts`, #2934).
  */
 import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles } from '@prism3/engine/components';
@@ -43,6 +45,7 @@ const PX = (gap: number): Record<string, number> => ({ 'grid/card-gap': gap, 'sp
 const AsyncFunction = Object.getPrototypeOf(async () => undefined).constructor as new (...a: string[]) => (figma: unknown) => Promise<{ misses?: string[] }>;
 const kid = (n: Node, name: string): Node => (n.children as Node[]).find((c) => c.name === name)!;
 
+const stampAs = (m: Node, rev: number): void => (m.setSharedPluginData as (a: string, b: string, v: string) => void)(NS, STAMP_KEY, (m.getSharedPluginData as (a: string, b: string) => string)(NS, STAMP_KEY).replace(/\|\d+$/, `|${rev}`));
 type How = { older?: true; paste?: true };
 /** `older`: the file as revision 116 left it, every card's lock released; the Images show no lock while the row is built, so
  *  the executor releases the copies by the call it always made. */
@@ -60,7 +63,7 @@ const build = async (gap: number, how: How = {}) => {
   const slot = kid(member, 'items');
   if (how.older) {
     images.forEach((m, i) => { m._targetAspectRatio = locks[i]; });
-    (member.setSharedPluginData as (a: string, b: string, v: string) => void)(NS, STAMP_KEY, (member.getSharedPluginData as (a: string, b: string) => string)(NS, STAMP_KEY).replace(/\|\d+$/, '|116'));
+    stampAs(member, 116);
   }
   return { api, page, res, member, slot, grid: kid(slot, GRID) };
 };
@@ -132,10 +135,23 @@ const main = async (): Promise<void> => {
     swapIn(w, cardsOf(w)[0]);
     ok(!cardsOf(w)[0].targetAspectRatio, `#6882 older/swapped later: a card swapped in after the update keeps its own shape, not an Image's (${JSON.stringify(cardsOf(w)[0].targetAspectRatio ?? 'no lock')})`);
   }
+  const lockOf = (c: any): number => Math.round((100 * c.targetAspectRatio?.x) / c.targetAspectRatio?.y) / 100;
+  const square = (c: any): void => { c.unlockAspectRatio(); c.resize(304, 304); c.lockAspectRatio(); c.layoutSizingHorizontal = 'FILL'; };
+  {
+    // In a file built with the lock, at a later update that is due.
+    const w = await build(24), c = cardsOf(w)[0];
+    square(c); stampAs(w.member, 116);
+    const r = await update(w);
+    ok(r.set.counts.update + r.set.counts.handEdited > 0 && at(w.grid) === '304x304 304x228 304x228' && lockOf(c) === 1, `#6882 new/locked square: a card somebody locked to a square stays one through a later update (${at(w.grid)}; ${JSON.stringify(r.set.counts)})`);
+  }
   for (const [name, edit, first, reads] of [
     ['edited card', (c) => { c.opacity = 0.5; }, '304x228', (c) => c.opacity === 0.5 && c.layoutSizingHorizontal === 'FILL'],
     ['inner edit kept', (c) => { c.editInside('icon', { cornerRadius: 12 }); }, '304x228', (c) => c.overrides.some((o: { id: string }) => o.id.endsWith(';icon'))],
     ['height kept', (c) => { c.resize(304, 400); c.layoutSizingHorizontal = 'FILL'; }, '304x400', (c) => !c.targetAspectRatio],
+    ['locked wide', (c) => { c.resize(304, 171); c.lockAspectRatio(); c.layoutSizingHorizontal = 'FILL'; }, '304x171', (c) => lockOf(c) === 1.78],
+    ['locked square', square, '304x304', (c) => lockOf(c) === 1],
+    ['hidden', (c) => { c.visible = false; }, '304x228', (c) => c.visible === false],
+    ['own width', (c) => { c.resize(200, 540); }, '200x150', (c) => c.layoutSizingHorizontal === 'FIXED'],
   ] as [string, (c: any) => void, string, (c: any) => boolean][]) {
     const w = await build(24, { older: true }), c = cardsOf(w)[0];
     edit(c);

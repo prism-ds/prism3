@@ -96,7 +96,8 @@
     "114": [],
     "115": [],
     "116": [],
-    "117": ["checkbox-group", "radio-group"],
-    "118": ["card-row"]
+    "117": [],
+    "118": ["checkbox-group", "radio-group"],
+    "119": ["card-row"]
   }
 }

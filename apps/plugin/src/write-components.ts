@@ -3027,10 +3027,11 @@ const writeComponentSet = async (
     };
     // A COPY THAT TAKES ITS PROPORTION FROM ITS COMPONENT (#6882): Card row's Images. A new one has the lock already. One an earlier
     // executor released gets it back, before the writes below, which put back what `backToMainsLock` takes off. Only one still as
-    // tall as its component: that is what the release left, and a height somebody gave it stays. A card kept as a hand edit gets
+    // tall as its component, with no lock: that is what the release left. A height somebody gave it stays, and so does a shape
+    // somebody locked it to, which the record behind `kept` doesn't compare. A card kept as a hand edit gets
     // its shape back too, and keeps every edit; one swapped for another card is left alone.
     if (lockOfMain && !sameRatio(ratioOf(node), lockOfMain)
-      && (!ex || (ratioOf(ex) === null ? Math.abs(Number(ex.height) - Number((nestedMain as CompNode).height)) < 0.5 : !kept))
+      && (!ex || (ratioOf(ex) === null && Math.abs(Number(ex.height) - Number((nestedMain as CompNode).height)) < 0.5))
       && (!ex || !kept || await asked(() => mainIs(ex, nestedMain)))) {
       if (ex) during?.wrote(ex);
       backToMainsLock(node, kept ? null : n.name, lockOfMain);
