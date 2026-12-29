@@ -8,4 +8,4 @@
 
 **The trap.** The new sheet's print is taken at the end, after many waits, so it can't tell the draw's words from a person's. `draw-watch.ts` notes what each piece says in the same step that writes it, and prints each piece when it is finished. A change to a layer's look made inside the short wait while that same row's links or code are styled is still taken for the draw's. Its words aren't.
 
-**A draw that stops partway** takes back what it made, unless somebody had already changed the new sheet: then that stays, named "(edited)", and the message says so (DRAFT wording).
+**A draw that stops partway** takes back what it made, unless somebody had already changed the new sheet: then that stays, named "(edited)", and the run says so on a line of its own, beside Figma's reason (DRAFT wording).

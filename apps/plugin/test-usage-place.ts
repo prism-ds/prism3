@@ -30,7 +30,7 @@ import { componentDefs } from '@prism3/engine/components';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
 import { DOC_PANEL_NS, leadsPanel, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelItems, panelPrint, panelRead, panelUnedited, printV5, readPanelTag, recordBarePrints, rerecordDocPanels, usageModes, writePanelTag } from './src/doc-panel';
-import { docPanelDue, drawDocPanel } from './src/usage-draw';
+import { docPanelDue, drawDocPanel, leftLine } from './src/usage-draw';
 import { planUsage } from './src/usage-plan';
 import { earlierBox, isEarlierDocs, settleEarlier, settleSheets } from './src/sheet-place';
 import { earlierIn } from './src/earlier-docs';
@@ -420,8 +420,8 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
     const f = await file(); await f.draw(); const old = f.sheets(), was = f.host.pages.flatMap((p: Any) => p.children).length; let said = '';
     f.host.failInstance = 30;
     f.host.wait = () => { const s = f.host.pages.flatMap((p: Any) => p.findAll((x: Any) => / usage$/.test(x.name) && x !== old && x.type === 'FRAME'))[0], t = s && typeable(s, false)[0]; if (typed && t && !holding(f)) retype(f, t); };
-    try { await f.draw(); } catch (e) { said = (e as Error).message; } f.host.wait = null; f.host.failInstance = Infinity;
-    is([holding(f), said.includes('so it is kept as "Divider usage (edited)"'), old.removed, f.host.pages.flatMap((p: Any) => p.children).length - was], [typed ? 1 : 0, typed, false, typed ? 1 : 0], `#6887 stopped partway/${typed ? 'a new sheet somebody typed on stays, and the message says so' : 'one nobody touched is taken back whole'}`);
+    try { await f.draw(); } catch (e) { said = leftLine(e, 'divider').join(); } f.host.wait = null; f.host.failInstance = Infinity;
+    is([holding(f), said.includes('so it is kept as "Divider usage (edited)"'), old.removed, f.host.pages.flatMap((p: Any) => p.children).length - was], [typed ? 1 : 0, typed, false, typed ? 1 : 0], `#6887 stopped partway/${typed ? 'a new sheet somebody typed on stays, and the run says so' : 'one nobody touched is taken back whole'}`);
   }
 }
 {

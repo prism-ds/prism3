@@ -60,7 +60,10 @@ export const drawDocPanel = (host: PanelApi, set: PNode, def: ComponentDef, opts
     try { return await draw(api, set, def, opts, made, w); } catch (e) { await leaveTheirs(w, made, set, def, e); throw e; }
   });
 /** A draw that stops partway takes back what it made (`wholeDraw`), but not a sheet somebody has already worked on (#6887): that stays,
- *  set aside as an edited one is, and what stopped the draw says so. DRAFT wording. */
+ *  set aside as an edited one is, and the run says so beside what stopped the draw (`leftLine`). */
+const left = new WeakMap<object, string>();
+/** The run's line for a new sheet left standing by the draw that `e` stopped, or none. DRAFT wording. */
+export const leftLine = (e: unknown, defId: string): string[] => { const n = e && typeof e === 'object' ? left.get(e) : undefined; return n === undefined ? [] : [`Somebody had already changed the new usage sheet for ${defId}, so it is kept as "${n}"`]; };
 const leaveTheirs = async (w: DrawWatch, made: PNode[], set: PNode, def: ComponentDef, e: unknown): Promise<void> => {
   const n = w.root;
   let theirs = false;
@@ -71,8 +74,8 @@ const leaveTheirs = async (w: DrawWatch, made: PNode[], set: PNode, def: Compone
   try {
     n.name = asideName(String(n.name ?? `${def.name} usage`), 'edited');
     writePanelTag(n, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept' });
-    if (e instanceof Error) e.message += `. Somebody had changed the new sheet already, so it is kept as "${n.name}"`;
   } catch { /* it stands, under the name it had */ }
+  if (e && typeof e === 'object') left.set(e, String(n.name));
 };
 const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDrawOptions, made: PNode[], w: DrawWatch): Promise<PanelOutcome> => {
   const out: PanelOutcome = { def: def.id, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [], grounds: [] };
