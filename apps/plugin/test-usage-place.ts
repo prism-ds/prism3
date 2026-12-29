@@ -305,6 +305,19 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   is([/^13:/.test(plan), await f.due()], [true, 1], '#3205 look/sheets drawn in an earlier look are due');
 }
 {
+  // #6847: the sheets drawn before the numbers kept off the words. Typed here: their plan began `13:u1:`.
+  const before = async (edit: boolean): Promise<unknown[]> => {
+    const f = await file(); await f.draw();
+    const s = f.sheets(), plan = s.getSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PLAN);
+    s.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PLAN, plan.replace(/^13:u\d+:/, '13:u1:'));
+    if (edit) s.findAll((n: Any) => n.type === 'TEXT' && n.name === 'Caption')[0].characters = 'Our caption';
+    const due = await f.due(), o = await f.draw(), earlier = earlierIn(f.page.children.filter(isEarlierDocs));
+    return [due, o.replaced, o.kept, earlier.map((n: Any) => n.id === s.id && n.findAll((x: Any) => x.characters === 'Our caption').length), await f.due()];
+  };
+  is(await before(false), [1, 1, [], [], 0], '#6847 due/sheets nobody touched are due once, and replaced');
+  is(await before(true), [1, 0, ['Divider usage (edited)'], [1], 0], '#6847 due/sheets somebody edited are due too, and theirs is kept whole in Earlier docs');
+}
+{
   // A size removed from the set makes the sheets that showed it due.
   const f = await file('tag'); await drawDocPanel(f.api, f.set, def('tag'), { names });
   const dueNow = async (): Promise<number> => docPanelDue(f.api, f.set, planUsage(def('tag'), { modes: (await usageModes(f.api)).modes, names }));

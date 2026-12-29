@@ -74,8 +74,9 @@ export interface UsageRow { name: string; def?: string; text?: string; links?: L
 export interface UsageSection { id: string; title: string; line: string; stages?: UsageStage[]; marks?: AnatomyMark[]; doDont?: { do: string[]; dont: string[] }; rows: UsageRow[] }
 export interface UsageSheet { id: 'overview' | 'guidance'; notes: UsageNote[]; sections: UsageSection[] }
 export interface UsagePlan { def: string; title: string; lede: string; sheets: UsageSheet[]; hash: string }
-/** Raise when the sheets' drawing moves without the plan moving, so every drawn one reads as due. */
-export const USAGE_FORMAT = 1;
+/** Raise when the sheets' drawing moves without the plan moving, so every drawn one reads as due. 2: no number on the Anatomy
+ *  crosses words, a control or another number, and none points at empty space (#6847). */
+export const USAGE_FORMAT = 2;
 
 /** The axes At a glance passes over: each has a stage or a section of its own, or changes nothing worth a look. */
 const NOT_THE_LOOK = ['size', 'surface', 'width', 'inset'];
