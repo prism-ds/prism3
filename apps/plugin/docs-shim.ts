@@ -89,6 +89,7 @@ export class DocsHost {
       /** On an instance: each layer in it with a field of its own, as Figma lists them. */
       get overrides() { return raw.type !== 'INSTANCE' ? undefined : host.quiet(() => [raw, ...raw.findAll(() => true)].filter((n: Any) => n._over.size).map((n: Any) => ({ id: n.id, overriddenFields: [...n._over] }))); },
       _over: new Set<string>(),
+      _sized: () => { raw._over.add('height'); raw._over.add('width'); },
       componentPropertyDefinitions: undefined, componentProperties: undefined, mainComponent: null,
       _data: data, _kids: kids, _own: own,
       setSharedPluginData: (ns: string, k: string, v: string) => { host.writes++; if (v === '') delete data[`${ns}/${k}`]; else data[`${ns}/${k}`] = v; },
@@ -247,12 +248,12 @@ export class DocsHost {
         for (const k of Object.keys(p)) if (!raw.componentProperties?.[k]) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
         host.quiet(() => { for (const n of [self, ...raw.findAll(() => true)]) {
           const ref = (n._own.componentPropertyReferences ?? {}) as Record<string, string>;
-          if (ref.characters && ref.characters in p) { host.needFont(n._own.fontName, 'setProperties'); n._own.characters = p[ref.characters]; for (const x of ['_links', '_runs', '_list']) delete n._own[x]; n._over.add('characters'); }
+          if (ref.characters && ref.characters in p) { host.needFont(n._own.fontName, 'setProperties'); n._own.characters = p[ref.characters]; for (const x of ['_links', '_runs', '_list']) delete n._own[x]; }
           if (ref.visible && ref.visible in p) n._own.visible = p[ref.visible];
           if (ref.mainComponent && ref.mainComponent in p) host.swapIn(n, String(p[ref.mainComponent]));
         } });
-        // Figma lists a set property among what the instance overrides, by the one field that holds them all.
-        if (type === 'INSTANCE' && Object.keys(p).some((k) => raw.componentProperties[k].type !== 'VARIANT')) raw._over.add('componentProperties');
+        // Read off a real `_Docs-row` before and after its words changed (#6881): Figma lists `height, width` and no property.
+        if (type === 'INSTANCE') raw._sized();
         raw.componentProperties = Object.fromEntries(Object.entries(raw.componentProperties).map(([k, d]: Any) => [k, k in p ? { ...d, value: p[k] } : d]));
       },
     };
@@ -285,10 +286,11 @@ export class DocsHost {
         if (k === 'fills' || k === 'strokes') raw._inked = { ...modes };
         if (k === 'characters') { delete own._links; delete own._runs; delete own._list; }
         if (type === 'TEXT' && k === 'textAutoResize' && v !== 'NONE') own.height = Math.round(Number(own.fontSize) * 1.5);
-        if (host.instanceAbove(self, true)) raw._over.add(String(k));
-        // A word retyped in an instance is written into the property the layer is tied to, as Figma writes it.
+        // A word retyped in an instance is written into the property the layer is tied to, as Figma writes it, and is listed
+        // nowhere: the copy lists `height, width`, as before it (#6881).
         const tied = k === 'characters' ? (own.componentPropertyReferences as Record<string, string> | undefined)?.characters : undefined;
-        if (tied) for (let p = raw.parent; p; p = p.parent) if (p.type === 'INSTANCE') { p._retype(tied, v); break; }
+        if (host.instanceAbove(self, true) && !tied) raw._over.add(String(k));
+        if (tied) for (let p = raw.parent; p; p = p.parent) if (p.type === 'INSTANCE') { p._retype(tied, v); p._sized(); break; }
         return true;
       },
     });
