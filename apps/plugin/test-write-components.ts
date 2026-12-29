@@ -2895,7 +2895,7 @@ ok(partialWriteNote(cmFacts!).indexOf('loose on this page') >= 0 && partialWrite
 // Read off the page, never off the executor's own record. FIRST a build that fails with nobody touching it: nothing is left. THEN
 // one a person has worked in, by the time the combine is refused: that variant stays whole, in the marked frame, and the
 // rest go. Mutations: `clearPartialWrite` not called → `#6873 cleared`; `stillAsMade` answering true → each `#6873 kept`; its `inside`
-// not compared → `#6873 kept, a layer in a nested instance`; `used` never filled → `#6873 kept, an instance of one placed`.
+// not compared → `#6873 kept, a layer in a nested instance’s slot`; `used` never filled → `#6873 kept, an instance of one placed`.
 for (const [what, host] of [['the combine refused', { refuse: { combine: true } }], ['stopped after the combine', { abortAfterCombine: true }]] as const) {
   const pg: Page = { children: [] }, theirs = { type: 'FRAME', name: 'Mine', children: [] } as unknown as Node;
   pg.children.push(theirs);
@@ -2912,12 +2912,13 @@ for (const [what, host] of [['the combine refused', { refuse: { combine: true } 
   const cases: [string, readonly AnatomyPlan[], (variant: Node, api: Api, pg: Page) => () => boolean][] = [
     ['a layer added', grid, (v, api) => { const f = mine(api); (v.appendChild as (c: Node) => void)(f); return () => f.parent === v && !f.removed; }],
     ['words changed', grid, (v) => { const t = all(v).find((n) => n.type === 'TEXT')!; t.characters = 'My words'; return () => t.characters === 'My words' && !t.removed; }],
-    ['a layer in a nested instance', dialog, (v, api, pg) => { const f = mine(api), i = all(v).find((n) => n.type === 'INSTANCE')!; pg.children.splice(pg.children.indexOf(f), 1); add(i, f); return () => f.parent === i && !i.removed; }],
+    // As in Button group's `items`, which Dialog nests: the slot is in the instance already, so the instance itself reads the same.
+    ['a layer in a nested instance’s slot', dialog, (v, api, pg) => { const f = mine(api), slot = all(v).find((n) => n.name === 'items' && (n.parent as Node).type === 'INSTANCE')!; pg.children.splice(pg.children.indexOf(f), 1); add(slot, f); return () => f.parent === slot && !slot.removed; }],
     ['an instance of one placed', grid, (v) => { Object.defineProperty(v, 'getInstancesAsync', { value: async () => [{ name: 'placed' }] }); return () => !v.removed; }],
     ['instances that can’t be read', grid, (v) => { Object.defineProperty(v, 'getInstancesAsync', { value: async () => { throw new Error('no'); } }); return () => !v.removed; }],
   ];
   for (const [what, plans, act] of cases) {
-    const pg: Page = { children: [] }, host = makeShim({ ...fullFor(plans as AnatomyPlan[]), page: pg, identities: true, refuse: { combine: true } }) as unknown as Api;
+    const pg: Page = { children: [] }, host = makeShim({ ...fullFor(plans as AnatomyPlan[]), page: pg, identities: true, ...(plans === dialog ? { nestedInstanceParts: ['items'] } : {}), refuse: { combine: true } }) as unknown as Api;
     let variant: Node | undefined, still = (): boolean => false;
     const api = Object.create(host, { combineAsVariants: { value: (members: Node[], parent: unknown) => {
       variant = members[1]!;
