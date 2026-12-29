@@ -68,6 +68,7 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
 import { KEEPS_SIZE, BASELINE_KEY, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
+import { instancesInFile } from './live-instances';
 import { asMade, isGone, setAsMade, stillAsMade, type AsMade, type RunEdits } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
 import { bindGradientStops } from './write-styles';
@@ -1855,7 +1856,7 @@ const clearPartialWrite = async (trail: WriteTrail, edits: RunEdits | undefined)
   const variants = (n: CompNode): readonly CompNode[] => (n.type === 'COMPONENT_SET' ? n.children ?? [] : [n]);
   const used = new Set<CompNode>();
   for (const n of trail.loose) try {
-    for (const c of variants(n)) if ((await (c as { getInstancesAsync?(): Promise<readonly unknown[]> }).getInstancesAsync?.())?.length) used.add(n);
+    for (const c of variants(n)) if ((await instancesInFile(c as Parameters<typeof instancesInFile>[0])).length) used.add(n);
   } catch { used.add(n); }
   // Nothing is awaited from here, so nobody can change one between the look and its removal.
   for (const n of [...trail.loose]) try {
