@@ -4539,7 +4539,7 @@ for (const host of ['web', 'figma']) {
           await openComps(page, WAIT);
           await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
           // #4992 S1 (board B1): the sets a queued set nests sit under its own row ("+ …").
-          const dbAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-specs-also"], [data-p3="update-drawer"] [data-p3="update-add-needs"]')].map((n) => n.textContent));
+          const dbAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-add-needs"]')].map((n) => n.textContent));
           await settleWrites(page);
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
           await updatesClosed(page);
@@ -23750,7 +23750,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
         removeAll: document.querySelector('[data-p3="update-group-components"] > .p3-upd-grouphead [data-p3="update-more"]')?.getAttribute('aria-label') ?? null,
         removeAllBtn: [...document.querySelectorAll('[data-p3="update-remove-all"]')].filter((x) => !x.closest('[role="menu"]')).length,
         line: document.querySelector('[data-p3="update-add-line"]')?.textContent ?? null,
-        also: [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-specs-also"], [data-p3="update-drawer"] [data-p3="update-add-needs"]')].map((n) => [n.closest('.p3-upd-qrow')?.dataset.id ?? null, n.textContent]),
+        also: [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-add-needs"]')].map((n) => [n.closest('.p3-upd-qrow')?.dataset.id ?? null, n.textContent]),
         due: [...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])')].map((b) => [b.dataset.id, b.querySelector('.p3-upd-setname')?.textContent ?? null, (b.getAttribute('data-p3') === 'update-due-row' ? 'true' : 'false')]),
         dueLine: null,
         overflow: [...document.querySelectorAll('[data-p3="update-add-row"]')].filter((r) => r.scrollWidth > r.clientWidth + 1).length,
@@ -23956,14 +23956,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     const wk = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="update-panels-row"]')].filter((r) => r.checkVisibility()).map((r) => r.dataset.id),
       show: !!document.querySelector('[data-p3="update-panels-show"]'), line: document.querySelector('[data-p3="update-panels-line"]')?.textContent ?? null,
       tick: document.querySelector('[data-p3="update-panels-count"]')?.textContent ?? null,
-      also: document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-specs-also"]').length,
       subgroups: [...document.querySelectorAll('[data-p3="update-body"] > [data-p3^="update-group-"]')].map((n) => n.getAttribute('data-p3')) }));
     hooks.absent(ok, { seen: g.show[0] !== null, state: 'the disclosure drawn on the template file' }, !wk.show && JSON.stringify(wk.rows) === '["badge","tag"]',
       `${where}: Q3137.5 A: up to six names show inline, with no disclosure, and the Due set is left out of the group (${JSON.stringify(wk.rows)})`);
     ok(JSON.stringify(wk.subgroups) === '["update-group-components","update-group-docs"]' && wk.tick === '2 components'
-      && wk.line === '2 components in this file have no usage sheet. Each is drawn under its component. No component moves and no variant changes.'
-      && wk.also === 0,
-      `${where}: Q3137.1 A: after Due, the group counts its own sets (DRAFT), with no "Also adds" line (${JSON.stringify(wk)})`);
+      && wk.line === '2 components in this file have no usage sheet. Each is drawn under its component. No component moves and no variant changes.',
+      `${where}: Q3137.1 A: after Due, the group counts its own sets (DRAFT) (${JSON.stringify(wk)})`);
     await page.keyboard.press('Escape');
     step = 'Docs, panels added';
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
@@ -24225,8 +24223,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     step = 'Go';
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
     await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-panels"]'), null, { timeout: 5000 }).catch(() => {});
-    const pAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-specs-also"]')].map((n) => n.textContent));
-    ok(!pAlso.length, `${where}: the Usage row names no set it adds (${JSON.stringify(pAlso)})`);
+    const pAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-add-needs"]')].map((n) => n.textContent));
+    ok(!pAlso.length, `${where}: usage adds no set, and names none (${JSON.stringify(pAlso)})`);
     await page.evaluate(() => { window.__q = []; });
     await hooks.click(page.locator('[data-p3="update-go"]'));
     await updatesClosed(page);
