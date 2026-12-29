@@ -1,6 +1,6 @@
 ## (2026-12-29) — Tooltip's label and a vertical Steps' names wrap in Figma (#6199)
 
-**What changed.** Tooltip's bubble says `maxWidth: 240`, and its label wraps at that less the padding. Steps and Step item are built 320 wide when vertical and fill, so a name wraps at the width the list has. `builtSize` takes `'hug'` for the values that stay as wide as their content. `EXECUTOR_REVISION` 114, with no set drawn differently by the executor itself.
+**What changed.** Tooltip's bubble says `maxWidth: 240`, and its label wraps at that less the padding. Steps and Step item are built 320 wide when vertical and fill, so a name wraps at the width the list has. `builtSize` takes `'hug'` for the values that stay as wide as their content. `EXECUTOR_REVISION` 115, with no set drawn differently by the executor itself.
 
 **Why, and what a diff cannot show.** Each label left over from #6821 was checked against `main` first. Banner's body already wrapped (#5726). Segment (Q6199.2 A) and Pagination's Previous and Next (owner, 2026-12-24) stay on one line by decision, and a page number and a horizontal Nav item by their definitions. Two were left to fix.
 
