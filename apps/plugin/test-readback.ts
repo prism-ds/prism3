@@ -666,9 +666,9 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
     const f = await applied('harbor');
     const s = await readFigmaVariables(f.variables);
     const at = (name: string): unknown => s.motion?.find((v) => v.name === name)?.valuesByMode;
-    ok(s.motion?.length === 132 && s.motion.filter((v) => Object.values(v.valuesByMode).some((x) => typeof x === 'object' && 'alias' in x)).length === 100
+    ok(s.motion?.length === 136 && s.motion.filter((v) => Object.values(v.valuesByMode).some((x) => typeof x === 'object' && 'alias' in x)).length === 104
       && JSON.stringify(at('hds/motion/duration-ms/260')) === '{"Default":0.26}' && JSON.stringify(at('hds/motion/distance/nudge')) === '{"Default":{"alias":"hds/space/100"}}' && JSON.stringify(at('hds/motion/easing/standard')) === '{}',
-      `motion rows (#5736), harbor: the read holds all 132 motion variables and their 100 links, a duration in seconds, and no value for a curve (${s.motion?.length ?? 'none'} rows)`);
+      `motion rows (#5736), harbor: the read holds all 136 motion variables and their 104 links, a duration in seconds, and no value for a curve (${s.motion?.length ?? 'none'} rows)`);
     // The one motion link out of its collection, `distance/nudge` → `space/100`: whole, it resolves against the space rows;
     // with the step gone, motion names it and size does not (no other row of this brand links to that step).
     const step = f.vars.find((v) => v.name === 'hds/space/100');
