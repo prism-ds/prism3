@@ -354,6 +354,9 @@ export type CheckedSet = {
   /** #5466 (owner decision C) — the layers this update rebuilds with a new id, as one line (`rebuiltLine`), on any set,
    *  published or not. Absent when none, or when the set is blocked. */
   rebuilds?: string;
+  /** #6823 — the sentence in `rebuilds` that says the set waits, where choosing Overwrite ends the wait, and the sets it
+   *  must be chosen for. Absent otherwise. */
+  overwriteEnds?: { line: string; needs: string[] };
   /** #3711 (Q-UF2 A) — the same changes, each named (`consumerLines`, capped as the check's section is), and how many
    *  in all, for the callout above Update file's button. Absent where `breaks` is. */
   changes?: { count: number; lines: string[]; kinds: ChangeKinds };
@@ -504,8 +507,9 @@ export type DocsWhy = 'values' | 'tokens' | 'names' | 'look' | 'options' | 'word
 export type DocsStale = { readonly id: string; readonly why: readonly DocsWhy[] };
 /** Why an item could not be drawn; with no `id`, the whole output's run ended before any. */
 export type DocsFailure = { readonly id?: string; readonly reason: string };
-/** Something somebody edited by hand: the layer's id and name, the item it is or was, and whether it is a copy set aside. */
-export type DocsEdited = { readonly layer: string; readonly name: string; readonly id: string; readonly aside?: true };
+/** Something somebody edited by hand: the layer's id and name, the item it is or was, and whether it is a copy set aside. `unsure`: an
+ *  earlier build drew it without recording all its words, so it can't be told, and it is kept as an edited one is (#6881). */
+export type DocsEdited = { readonly layer: string; readonly name: string; readonly id: string; readonly aside?: true; readonly unsure?: true };
 /**
  * #4882: one output in this file (`docs-state.ts`). An item is a table key for the style guides, a component's id for usage
  * and specs, and `cover`. `drawn` are up to date (under None: drawn, and kept until Clean up); `toDraw` and `stale` are what
@@ -599,8 +603,9 @@ export type Cause = {
 
 /** #6419: how one set of an applied update went. `did`: `updated`; `current`, already up to date; `check`, written with something left to look at; `left`,
  *  nothing written, because of the edits on it; `off`, its updates are off; `failed`, stopped or not updated. `edits`: a
- *  person's edits still in it. `turnedOff`: this run turned its updates off. */
-export type SetResult = { readonly def: string; readonly did: 'updated' | 'current' | 'check' | 'left' | 'off' | 'failed'; readonly edits?: number; readonly turnedOff?: true };
+ *  person's edits still in it. `turnedOff`: this run turned its updates off. `loose` (#6823): the components moved out of a
+ *  set that its update changed, by name. */
+export type SetResult = { readonly def: string; readonly did: 'updated' | 'current' | 'check' | 'left' | 'off' | 'failed'; readonly edits?: number; readonly turnedOff?: true; readonly loose?: readonly string[] };
 
 /** Messages the main thread sends TO the UI iframe. */
 export type MainToUi =
