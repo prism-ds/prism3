@@ -383,15 +383,18 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     }
     /** A line in the measurements' color where typing goes on (Q-RC19 A), on the sheet and never in the component. */
     function markTyping({ copy, at, caption }: (typeof typed)[number]): void {
-      const t = locate(copy, at.path), box = t && rect(t), ink = (t as { absoluteRenderBounds?: { x: number; width: number } | null } | undefined)?.absoluteRenderBounds ?? (t?.textAutoResize === 'WIDTH_AND_HEIGHT' ? box : undefined);
+      const t = locate(copy, at.path), box = t && rect(t), ink = (t as { absoluteRenderBounds?: { x: number; width: number; height: number } | null } | undefined)?.absoluteRenderBounds ?? (t?.textAutoResize === 'WIDTH_AND_HEIGHT' ? box : undefined);
       // Text on more than one line ends at a place its box doesn't give, and so do words in a wider box where Figma won't say
-      // where they are drawn. Those get no line rather than a wrong one.
-      if (!t || !box || !ink || !(box.width > 0) || t.visible === false || box.height > 2.5 * Number(t.fontSize)) { undrawn('typing'); try { caption.characters = at.without; } catch { /* no face */ } return; }
+      // where they are drawn. Those get no line rather than a wrong one. Lines are counted by what is drawn, not by the box:
+      // Textarea's reserves several whatever it holds (#6877).
+      const fs = Number(t?.fontSize), lh = (t as { lineHeight?: { unit?: string; value?: number } } | undefined)?.lineHeight;
+      const tall = lh?.unit === 'PIXELS' ? lh.value : lh?.unit === 'PERCENT' ? (Number(lh.value) / 100) * fs : undefined;
+      if (!t || !box || !ink || !(box.width > 0) || t.visible === false || (tall ? ink.height > 1.25 * tall : box.height > 2.5 * fs)) { undrawn('typing'); try { caption.characters = at.without; } catch { /* no face */ } return; }
       const f = k.frame('Typing goes on here'), from = rect(n);
       put(sheet, f);
       f.fills = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { ...REDLINE } }];
       f.layoutPositioning = 'ABSOLUTE';
-      f.resize?.(2, box.height + 4);
+      f.resize?.(2, Math.min(box.height, tall || box.height) + 4);
       f.x = (!at.ltr && readsRightToLeft(String(t.characters)) ? ink.x - 3 : ink.x + ink.width + 1) - from.x;
       f.y = box.y - 2 - from.y;
     }

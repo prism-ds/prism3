@@ -403,6 +403,12 @@ export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = fal
   return { ...r, results, done: (!ok && !w) || r.stopping || results.length >= r.steps.length };
 };
 
+/** #6714: nothing follows the step the run is on that a Stop could still skip: it is the last one, and, in the update, no
+ *  icon is ticked for removal, nor a size before the usage sheets are being drawn (`drawing`). The host removes sizes, then
+ *  draws, then removes icons, and each removal reads Stop. */
+export const endsRun = (r: UpdateRun, drawing: boolean): boolean => r.results.length === r.steps.length - 1
+  && !(stepOf(r) === 'update' && (!!r.update?.retire?.length || (!drawing && !!r.update?.dropSizes?.length)));
+
 /** Stop after the step running. */
 export const stopUpdate = (r: UpdateRun): UpdateRun => (r.done ? r : { ...r, stopping: true });
 
@@ -703,7 +709,8 @@ export const UPDATE_COPY = {
    *  now. #5198 (owner, 2026-12-09) dropped the foot's Collapse: the head's sidebar control minimizes the run to the rail. */
   expand: 'Show updates',
   railCount: (done: number, of: number): string => `${done}/${of}`,
-  railNow: (what: string, clock: string): string => (clock ? `${what} · ${clock}` : what),
+  /** #6779 (owner decision A, 2026-12-27): under an agent run's clock, after the Agent mark. */
+  railAgent: 'Agent',
   stripRun: (done: number, of: number, name: string | null): string => `Updating · ${done} of ${of}${name ? ` · ${name}` : ''}`,
   /** #4992 S4 (boards B4, B12), approved by the owner, 2026-12-07: the History tab (the owner's own name for it, #4992); the Done
    *  receipt, its head under the run's verdict, each row's result where it is not a set the update reached (Updated,

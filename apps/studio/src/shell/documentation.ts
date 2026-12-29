@@ -60,7 +60,7 @@ export type DocumentationLend = {
   readonly update: {
     readonly open: () => void;
     readonly busy: () => boolean;
-    readonly run: () => { readonly what: string; readonly stop: { readonly label: string; readonly disabled: boolean }; /** #6801: what each row of Docs' own run is doing. */ readonly rows?: Readonly<Partial<Record<DocsOutput, string>>> } | null;
+    readonly run: () => { readonly what: string; readonly stop: { readonly label: string; readonly disabled: boolean; readonly last: string | null }; /** #6801: what each row of Docs' own run is doing. */ readonly rows?: Readonly<Partial<Record<DocsOutput, string>>> } | null;
     /** #4882 (Q-DX7 A): how Docs' last run went, when it ended short. */
     readonly last: () => DocsLast | null;
     readonly stop: () => void;
@@ -455,7 +455,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     };
     const stop = hook(h('button', 'p3-btn p3-btn-page', ''), 'docs-stop');
     stop.type = 'button';
-    stop.onclick = () => lend.update.stop();
+    stop.onclick = () => { if (!lend.update.run()?.stop.disabled) lend.update.stop(); };
     foot.append(text, go, stop);
     root.append(foot);
     cleanups.push(() => foot.remove());
@@ -463,12 +463,15 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
       const run = lend.update.run(), r = lend.state.read(), f = docsFoot(r?.state ?? null, catalog()?.setUp !== false, lend.update.last()), busy = !run && lend.update.busy();
       const off = run ? null : lend.off();
       say(line, run ? run.what : off ?? (busy ? DOCS_FOOT_COPY.busy : r && !r.state && !f.opens ? DOCS_COPY.stateError : f.text));
-      say(more, run || off || busy ? '' : [f.waits, lend.update.themeDue() ? DOCS_FOOT_COPY.theme : null].filter(Boolean).join(' '));
+      // #6714: on the last item, why Stop is unavailable.
+      say(more, run ? run.stop.last ?? '' : off || busy ? '' : [f.waits, lend.update.themeDue() ? DOCS_FOOT_COPY.theme : null].filter(Boolean).join(' '));
       const had = document.activeElement === go || document.activeElement === stop;
       go.hidden = !!run;
       go.disabled = !!off || busy || !(f.runs.length || f.opens);
       stop.hidden = !run;
-      if (run) { stop.textContent = run.stop.label; stop.disabled = run.stop.disabled; }
+      // Unavailable, it keeps focus (`aria-disabled`, #6714), as the drawer's Stop does.
+      if (run) { stop.textContent = run.stop.label; stop.setAttribute('aria-disabled', String(run.stop.disabled)); }
+      if (run?.stop.last) stop.setAttribute('aria-describedby', more.id); else stop.removeAttribute('aria-describedby');
       if (had && document.activeElement !== go && document.activeElement !== stop) (run ? stop : go).focus({ preventScroll: true });
       // The offer's press left focus on the line while the file was read again. Moved elsewhere since, it stays there.
       if (follow && document.activeElement !== line) follow = false;
