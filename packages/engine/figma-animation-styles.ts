@@ -281,15 +281,22 @@ export const animationGuideOnlyRows = (sw = ANIMATION_STYLE_SWITCHES): { pattern
     }
     if (sw.travelEntries) return [];
     const split = sw.grain === 'element' && els.length > 1;
-    return [...new Set(p.tracks.filter((tr) => entryKind(tr) === 'travel').map((tr) => tr.element))].map((el) => ({
-      pattern: p.name,
-      name: animationStyleFolder(p.name, split ? el : null),
-      description: motionPlainWords(p, el),
-      reduced: motionPlainWords(p, el, true),
-      why: TRAVEL_GUIDE_ONLY_WHY,
-      replacesStyle: true as const,
-    }));
+    return [...new Set(p.tracks.filter((tr) => entryKind(tr) === 'travel').map((tr) => tr.element))].map((el) => {
+      const name = animationStyleFolder(p.name, split ? el : null);
+      return {
+        pattern: p.name,
+        name,
+        description: motionPlainWords(p, el),
+        reduced: motionPlainWords(p, el, true),
+        why: TRAVEL_GUIDE_ONLY_WHY,
+        ...(EARLIER_TRAVEL_STYLE_FOLDERS.includes(name) ? { replacesStyle: true as const } : {}),
+      };
+    });
   });
+
+/** The travel folders an earlier build wrote a style under (Q-MF3 A): only there does the style-guide row take that
+ *  style's place. A style a team made under another travel's folder, such as "Step", is theirs and is drawn. */
+const EARLIER_TRAVEL_STYLE_FOLDERS: readonly string[] = ['Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'];
 
 /** What reduced motion does to the element a style folder names, in plain words (the owner's decision of 2026-11-26 on
  *  #4608: an element reduced motion turns off has no reduced style, and its style guide row still says what reduced

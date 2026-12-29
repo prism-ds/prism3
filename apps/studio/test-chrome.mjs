@@ -12565,7 +12565,7 @@ for (const host of ['web', 'figma']) {
 // 4571. The motion editor's presets (#4571 PR 2, owner decisions Q-ME1 A, Q-ME3 A): Motion › Presets
 //
 //     One row per preset, in the engine's order, each with a duration, easing and delay picker showing its token and
-//     the value it resolves to; an Exit disclosure under the five arriving presets; "follows ‹role›" or "fixed"; a
+//     the value it resolves to; an Exit disclosure under the six arriving presets; "follows ‹role›" or "fixed"; a
 //     reset once a slot is set; an advisory, never a block, where a motion rule objects. Brand-wide: previewing Dark,
 //     every preset picker is disabled under one line.
 //
@@ -12578,7 +12578,7 @@ for (const host of ['web', 'figma']) {
 //     clears the duration …`; the Dark rows left editable → `#4571 previewing Dark, every preset picker is disabled …`.
 // =============================================================================================
 if (runs('4571')) console.log(`\nMotion › Presets (#4571)\n${'='.repeat(78)}`);
-/** The presets, in the engine's order (Q-MP2 A, with pop and press from Q-PT4 A and Q-PT7 A), and the five that arrive. */
+/** The presets, in the engine's order (Q-MP2 A, with pop and press from Q-PT4 A and Q-PT7 A), and the six that arrive. */
 const PRESETS_4571 = ['state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'];
 const ARRIVING_4571 = ['fade', 'reveal', 'draw', 'surface', 'settle', 'pop'];
 const presetPick = (preset, half, slot) => `[data-p3="preset-pick"][data-preset="${preset}"][data-half="${half}"][data-slot="${slot}"]`;

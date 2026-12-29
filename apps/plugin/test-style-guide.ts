@@ -3142,6 +3142,15 @@ const main = async (): Promise<void> => {
     ok(GUIDE_ONLY.every((f) => !cards.has(f) && /Style guide only/.test(wordsOf(row45(w45, f))[1])), '45: the 6 style-guide-only patterns, the three travels among them (Q-MF3 A), have a row that says so and no card');
     ok(wordsOf(row45(w45, 'Toast/enter')).join('|') === `Toast/enter|D:Toast/enter Plays ${PLAYS}. Reduced motion: R:Toast/enter`, `45: a row says what a pattern does, what it plays, and what reduced motion does (${wordsOf(row45(w45, 'Toast/enter')).join('|')})`);
 
+    // #1756: a team's own style under a general pattern's folder is theirs: no build of Prism3 wrote "Step" or "Settle",
+    // so the style is drawn, and no style-guide row takes its place.
+    const tf = await phase2File();
+    tf.animationStyles.push(style('Step/default', 'D:our own step'), style('Settle/default', 'D:our own settle'));
+    await draw(tf.api, contract, { types: ['animation'] });
+    const theirs = ['Step', 'Settle'].map((f) => wordsOf(row45(tableFrame(tf.sem, 'Animation styles')!, f)).join('|'));
+    ok(theirs[0]!.startsWith('Step|D:our own step Plays ') && theirs[1]!.startsWith('Settle|D:our own settle Plays ') && theirs.every((w) => !w.includes('Style guide only')),
+      `45 #1756: a team's own Step or Settle style keeps its row and is not replaced by a style-guide row (${theirs.join(' / ')})`);
+
     // THE PAGE'S CATALOG (#4815): an Animation styles entry, one item per row the table draws, each under that table.
     // Each style's entries as `readCatalog` gives them, by plain name (#4717), typed.
     const cat45 = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: PLAYS.split(' · ') })) }, contract, true);
