@@ -475,7 +475,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .sg-surfrow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
 .sg-surfstack{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 /* #5811: the ground caption's identity line sits on the chrome's surface, not on a specimen ground, so it takes the chrome's ink. */
-.sg-surfstack .sg-ident,.sg-surfstack .sg-ident :is(.sg-prim,.sg-op,.sg-hex,.sg-hex[data-copied]::after){color:var(--p3-text-2)}
+.sg-surfstack .sg-ident,.sg-surfstack .sg-ident :is(.sg-prim,.sg-op,.sg-hex),.sg-surfstack .sg-hex[data-copied]::after{color:var(--p3-text-2)}
 /* HEIGHT comes from the row, not from a number: align-self:stretch takes the swatch to whatever the
    select beside it measures. A hard 33px was 8px short of the select and reproduced, in a brand new
    control, the exact mismatch #484 had just removed from the segmented one — so the dimension that
