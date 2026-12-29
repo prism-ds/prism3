@@ -73,7 +73,7 @@ Sizes, line heights and weights come from Prism3. To change one, set it under `t
 A medium label stops at 14px, because medium buttons and tabs use it. If you set it lower, Prism3 builds it at 14px, and Studio says so. <!-- src: packages/engine/theme-type.ts@"export const ARABIC_LABEL_MIN = 14;"#67eac678 -->
 Form components can have right-to-left versions in Figma too. [Design right-to-left pages](design-right-to-left.md) says how to add and use them.
 
-The preview doesn't show Arabic text yet. <!-- src: apps/studio/src/preview/brand.ts@"export const mountBrandPreview".."lend.styleGuide(card, paint);"#1e6ae9bb -->
+The preview doesn't show Arabic text yet. <!-- src: apps/studio/src/preview/brand.ts@"export const mountBrandPreview".."lend.styleGuide(card, paint);"#3853db6d -->
 
 ## Give a mode its own density or type
 
