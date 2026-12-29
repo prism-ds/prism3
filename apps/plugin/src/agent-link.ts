@@ -379,7 +379,8 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
     timer = null;
     if (!state.on) return;
     void poll().catch(() => undefined).finally(() => {
-      if (state.on && timer === null) timer = deps.schedule(loop, MAILBOX.pollMs);
+      // #5947: nor after a switch-on that was refused while this poll ran, which leaves no transport and starts none.
+      if (state.on && timer === null && (state.standby || state.transports.mailbox)) timer = deps.schedule(loop, MAILBOX.pollMs);
     });
   };
 
