@@ -51729,14 +51729,15 @@ arm: {
     ok((dg.docs.implementation ?? []).some((e) => /^Keep the close button at the end edge when the header shows no title and no description, with justify-content: flex-end/.test(e)),
       '#6676 dialog docs: the code is told how to hold the close button at the end edge with nothing beside it');
     // Every other row that can lose its growing child and still show something: it packs at the end, or at both ends, or the
-    // child it keeps is no trailing control. A new one that packs at the start is named here.
+    // child it keeps is no trailing control. A new one that packs at the start is named here. A member whose row hugs has no
+    // room for its last child to drift from (Steps across, #6199), so only a row that is given a width counts as bare.
     const lone = componentDefs.filter((d) => d.figmaProperties).flatMap((d) => {
       const rows = new Map<string, { grown: boolean; bare: boolean }>();
-      const see = (n: DN & { layoutMode?: string; layoutGrow?: number; primaryAxisAlignItems?: string }): void => {
+      const see = (n: DN & { layoutMode?: string; layoutGrow?: number; layoutAlign?: string; primaryAxisAlignItems?: string; primaryAxisSizingMode?: string }): void => {
         const kids = (n.children ?? []) as (DN & { layoutGrow?: number })[];
         if (n.layoutMode === 'HORIZONTAL' && n.primaryAxisAlignItems === 'MIN' && kids.length) {
           const r = rows.get(n.name) ?? { grown: false, bare: false };
-          if (kids.some((c) => c.layoutGrow)) r.grown = true; else r.bare = true;
+          if (kids.some((c) => c.layoutGrow)) r.grown = true; else if (n.primaryAxisSizingMode === 'FIXED' || n.layoutGrow || n.layoutAlign === 'STRETCH') r.bare = true;
           rows.set(n.name, r);
         }
         kids.forEach((c) => see(c as DN));
@@ -52470,6 +52471,21 @@ arm: {
   // THE LABEL (OD-T6): inverse.text.primary in the 14px body style.
   const labelBad = plans.filter((p) => { const l = find(p.root as TN, 'label'); return !(l && l.paints?.fills === 'color/inverse/text/primary' && l.textStyle === 'body/sm/default'); }).map(planComponentName);
   ok(labelBad.length === 0, `#4009 tooltip label: inverse.text.primary in body/sm/default (OD-T6)${labelBad.length ? ` — WRONG: ${labelBad.join(', ')}` : ''}`);
+
+  // ITS WRAP (#6199; OD-T6's 240): the bubble stops at 240, so the label's share is 240 less the padding, at every density. Typed here.
+  // A max width on the bubble itself would clamp it round one long line. Mutation: `maxWidth` to 320 → `#6199 tooltip wrap`.
+  const wrapOff = ([['compact', 228], ['comfortable', 224], ['spacious', 216]] as const).flatMap(([density, share]) =>
+    figmaAnatomySet(applySpacingDensity(td, density), { swapTarget: 'placeholder' }).flatMap((p) => {
+      const l = find(p.root as TN, 'label') as (TN & { maxWidth?: number; textAutoResize?: string }) | undefined, b = find(p.root as TN, 'bubble') as (TN & { maxWidth?: number }) | undefined;
+      return l?.maxWidth === share && !l.textAutoResize && b?.maxWidth === undefined ? [] : [`${density} ${planComponentName(p)}: label ${l?.maxWidth}, bubble ${b?.maxWidth}`];
+    }));
+  ok(wrapOff.length === 0, `#6199 tooltip wrap: the label hugs and wraps with the bubble at 240, padding included, at every density${wrapOff.length ? ` — WRONG: ${wrapOff.slice(0, 3).join('; ')}` : ''}`);
+  // The refusals: a max width where nothing reads it, and a built width that hugs everywhere.
+  const partErrs = (d: ComponentDef, part: string, over: Record<string, unknown>): string[] => validateComponentDef({ ...d, anatomy: { ...d.anatomy!, parts: { ...d.anatomy!.parts, [part]: { ...d.anatomy!.parts[part], ...over } } } } as unknown as ComponentDef).errors;
+  const stepDef = componentDefs.find((d) => d.id === 'steps')!;
+  ok(validateComponentDef(td).errors.length === 0 && partErrs(td, 'label', { wrap: undefined }).some((m) => /'bubble' declares 'maxWidth' but is not a 'box' that hugs/.test(m)) && partErrs(td, 'bubble', { maxWidth: 0 }).some((m) => /'maxWidth' that is not a positive number/.test(m)),
+    '#6199 maxWidth: refused by name on a box whose text does not wrap, and at no width');
+  ok(partErrs(stepDef, 'container', { builtSize: { axis: 'orientation', widths: { horizontal: 'hug', vertical: 'hug' } } }).some((m) => /hugs at every value of 'orientation'/.test(m)), "#6199 builtSize 'hug': refused by name where every value hugs");
 
   // THE ARROW (OD-T2 A, OD-T6): one per member, on the bubble's trigger side, 8px literal, in the bubble's fill.
   const SIDE: Record<string, { part: string; dir: string; order: string[] }> = {
@@ -60112,8 +60128,6 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'nav-item.label': 'a vertical label wraps to two lines in code, and a horizontal one when it is wider than its row; the design file holds one line of placeholder text (codeOnly: text expansion)',
     'pagination-item.previousLabel': 'a long word wraps in code; the design file holds one line (owner decision 2026-12-24)',
     'pagination-item.nextLabel': 'as pagination-item.previousLabel',
-    'step-item.label': 'a step name wraps onto a second line in code; the design file holds one line of placeholder text (codeOnly: text expansion)',
-    'tooltip.label': 'the text wraps at 240px in code; the design file draws the bubble hugging one line (codeOnly: the maximum width)',
   };
   const overflowOff: string[] = [];
   const admissionsUsed = new Set<string>();

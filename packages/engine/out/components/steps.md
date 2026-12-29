@@ -19,7 +19,7 @@ Shows where a person is in a fixed sequence of steps, such as a checkout. Each s
 
 Shown on the default member: orientation `horizontal`, size `medium`.
 
-1. **Container** — The navigation: a box that hugs its steps, with no padding and no fill.
+1. **Container** — The navigation: a box around its steps, with no padding and no fill. A horizontal row is as wide as its steps. A vertical list starts 320px wide, and a long step name wraps at whatever width you give it.
 2. **Items** — The steps: a native slot holding StepItem instances in a row or a column, one complete, one current and one not started by default.
 3. **Step1** — A complete step, with a check and a link back.
 4. **Step2** — The current step, its disc filled.
@@ -132,18 +132,32 @@ The token names and px values here are the ones the default brand settings give.
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by `size`.
+Keyed by `size`, `orientation`.
 
-**size=medium**
+**size=medium, orientation=horizontal**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container/items` | — | `space.100` | — | — | — | — |
 
-**size=small**
+**size=small, orientation=horizontal**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
+| `container/items` | — | `space.075` | — | — | — | — |
+
+**size=medium, orientation=vertical**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | — | — | — | — | — | build width 320px (literal) |
+| `container/items` | — | `space.100` | — | — | — | — |
+
+**size=small, orientation=vertical**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | — | — | — | — | — | build width 320px (literal) |
 | `container/items` | — | `space.075` | — | — | — | — |
 
 ### Color

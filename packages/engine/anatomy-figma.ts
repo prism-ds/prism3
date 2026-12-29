@@ -1387,6 +1387,15 @@ const builtSizeAt = (def: ComponentDef, size: string | undefined, slots: PlanSlo
   const value = b ? (b.axis === 'size' ? size : slots[b.axis]) : undefined;
   if (!a || !root || !b || !root.layout || typeof value !== 'string' || !(value in b.widths)) return def;
   const w = must(b.widths[value], `${def.id}: builtSize width at '${value}'`); // `value in b.widths`, checked above
+  // A VALUE THAT HUGS (#6199): the root as authored, and nothing inside it fills, since it is given no width to fill.
+  if (w === 'hug') {
+    const hugged = Object.entries(a.parts).map(([n, p]) => {
+      const { grow: _g, crossAxisFill: _c, nestFill: _n, ...rest } = p as PartDef & { grow?: true; crossAxisFill?: true; nestFill?: true };
+      if (rest.wrap === true) delete rest.wrap;
+      return [n, rest];
+    });
+    return { ...def, anatomy: { ...a, parts: Object.fromEntries(hugged) as typeof a.parts } };
+  }
   const width = typeof w === 'number' ? w : size !== undefined ? w[size] : undefined;
   const height = b.heights?.[value];
   const parts = { ...a.parts };
@@ -2048,6 +2057,8 @@ export const figmaAnatomyPlan = (
   };
   const nestedRowWidth = (name: string): number => {
     const q = must(a.parts[name], `${def.id}: part '${name}'`);
+    // A box with a max width of its own (#6199): what it holds at its widest, whatever is around it.
+    if (q.maxWidth !== undefined) return q.maxWidth - inlinePadPx(q);
     if (name === a.root) {
       if (q.placementWidth === undefined) throw new Error(`${def.id}: a hugging text derives its width from the root '${name}', which has no build width at this coordinate`);
       return q.placementWidth - inlinePadPx(q);
@@ -2640,7 +2651,8 @@ export const figmaAnatomyPlan = (
         ? (() => {
             const root = must(a.parts[a.root], `${def.id}: root part '${a.root}'`);
             // A NESTED WRAPPING ROW (#3225): the text may take the row's whole width, and what follows it wraps.
-            if (parentName !== undefined && parentName !== a.root) return { maxWidth: nestedRowWidth(parentName) };
+            // Or the box that hugs it, up to that box's own max width (#6199).
+            if (parentName !== undefined && (parentName !== a.root || root.maxWidth !== undefined)) return { maxWidth: nestedRowWidth(parentName) };
             if (parentName !== a.root || root.placementWidth === undefined)
               throw new Error(`${def.id}: part '${name}' hugs and wraps, but its parent is not a root with a placementWidth to derive the max width from`);
             const siblings = (root.children ?? []).length - 1;

@@ -221,7 +221,7 @@ executor draws it (§7).
 `radius` and `children` go on a `box` only (a glyph's corners are `tileEdge.radius`), `replaces` and
 `overlaysWhenAbsent` on an `overlay` only, and `when` on an `overlay` or an `absolute` (an in-flow part gates on
 state through `presentWhen`), and `type` on a `text` part only (a text style goes on a text node, #3783). A root's
-`builtSize.grow` names a `box` or `nest` child (#3779), and `builtSize.lock` the members that keep their built proportion (Skeleton's circle). `role`, `optional` and `note` go on any kind.
+`builtSize.grow` names a `box` or `nest` child (#3779), and `builtSize.lock` the members that keep their built proportion (Skeleton's circle). A `builtSize` width of `'hug'` leaves that value's members as wide as their content, and nothing in them fills (Steps across). `role`, `optional` and `note` go on any kind.
 
 **The root part is named for its role, never `root` and never the component's own id.** Pick it
 from the role list in the naming table ([`rules-naming.md`](rules-naming.md), §6) (`container` for most controls, `row` for the Rows, `track`
@@ -261,6 +261,7 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `placementWidth` | a root that fills its placement: the literal px width the Figma component is built at |
 | `placementHeight` | the same for height. Author it through `builtSize`, never by hand |
 | `minWidth` | a literal px floor on a box: a comfortable Figma default (320 on Select), not a token |
+| `maxWidth` | a box that hugs one text: the px it grows to before the text wraps, padding included (Tooltip's bubble). The text says `wrap: 'hug'` |
 | `minWidthKey` | a minimum width that is a token's value |
 | `minWidthRatio` | a minimum width as a multiple of the box's own bound height (Tag: 1.5) |
 | `leastHeight` | the least px a bound `minHeight` is built at, per size (Sign-in button: small at 36). The build writes `minHeightPx` from it where the brand's own height is lower; never write that one by hand |

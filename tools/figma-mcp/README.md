@@ -172,7 +172,9 @@ npx tsx tools/figma-mcp/agent-link.ts done <id>                          # after
 
 The loop:
 
-1. Run the `link` script. `link.on: true` means the plugin is listening; `null` (or `on: false` from a
+1. Run the `link` script. `link.on: true` means the plugin is listening, unless `standby` is false and
+   `transports.mailbox` is false too: then nothing takes a command sent through the file, so ask the owner
+   to switch the link off and on. `null` (or `on: false` from a
    build before #4735) means ask the owner to switch the link on. The plugin removes its `link` record
    when the link is switched off or the plugin closes.
 2. Send `status` first and read it back. It confirms the round trip and reports the engine version,
