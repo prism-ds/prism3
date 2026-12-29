@@ -21,6 +21,10 @@
  * A FIELD THE RECORD DOESN'T HAVE (a gradient's opacity, a style's paragraph spacing) is unchanged only at the value Figma gives a
  * new one (`NEW`). One nobody here has heard of asks.
  *
+ * A LINE HEIGHT OR LETTER SPACING LINKED TO A VARIABLE, as every text style's is in a brand with Arabic, reads as that variable's pixels
+ * (#1356), and the percentage the record's print was taken with is nowhere in the file (#6905). The variable and the link are compared,
+ * so the percentage is no part of the question: any one of today's rows has will do.
+ *
  * WHAT IT CAN'T SEE. The record holds what a link resolves to, not the link, so one pointed elsewhere at the same value reads as
  * unchanged. It has no description, scope, code name or publishing setting, which an engine update moves too, and Figma gives a
  * variable font's axes for every style with nothing to tell a hand-set one by: a stamp compares none of those either. A mode,
@@ -229,13 +233,17 @@ const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans,
     for (const [name, was] of Object.entries(rec.s[kind] ?? {})) {
       const s = live.get(name), row = today.get(name) ?? rows[0];
       if (!s || !row) continue;   // gone, or a kind Theme no longer writes
-      let print = '';
+      let same = false;
       try {
         const now: Obj = { ...rebuilt[kind](s, row), name };
-        // In the row's own order, which the print was taken in.
-        print = stylePrint(Object.fromEntries([...new Set([...Object.keys(row), ...Object.keys(now)])].filter((k) => now[k] !== undefined).map((k) => [k, now[k]])));
+        const given = kind === 'text' ? ['lineHeight', 'letterSpacing'].filter((f) => s.boundVariables?.[f]).map((f) => `${f}Pct`) : [];
+        same = (given.length ? [row, ...rows] : [now]).some((from) => {
+          const as: Obj = { ...now, ...Object.fromEntries(given.map((k) => [k, from[k]])) };
+          // In the row's own order, which the print was taken in.
+          return stylePrint(Object.fromEntries([...new Set([...Object.keys(row), ...Object.keys(as)])].filter((k) => as[k] !== undefined).map((k) => [k, as[k]]))) === was;
+        });
       } catch (e) { if (!(e instanceof Unknown)) throw e; }
-      if (print === was) vouched.add(s.id); else odd.push(s.id);
+      if (same) vouched.add(s.id); else odd.push(s.id);
       await tick?.();
     }
     for (const r of rows) if (live.has(r.name) && !(r.name in (rec.s[kind] ?? {}))) odd.push(live.get(r.name)!.id);
