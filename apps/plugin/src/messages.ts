@@ -707,6 +707,8 @@ export type MainToUi =
     usage?: number;
     /** #6801: the Docs outputs the run was to draw and didn't, in whole or in part. */
     missed?: ('usage' | 'cover')[];
+    /** #6883: how many pages' canvas color the applied update set. Absent when none. */
+    canvas?: number;
     /** #6419: how each set the applied update reached went (`setResults`). Absent from every other verdict of this kind. */
     results?: SetResult[] }
   /** Result of a `file-setup` scaffold (#1554) — the same `{ok, headline, summary}` shape as
@@ -834,7 +836,7 @@ export type MainToUi =
    *  #3189: also an agent's Capture baseline (`capture`) and Adopt (`adopt`), which the panel never starts: `check`, the
    *  file being read; `work`, the def `item` reached, `done` of `total` before it; `finish`, every def done. */
   /** #6801: `draw`, an update's usage sheets being drawn, `done` of `total` of them, after its `finish`. */
-  | { type: 'run-progress'; run: RunProgressKind; phase: 'check' | 'work' | 'finish' | 'draw'; item: string | null; done: number; total: number; throttled?: true }
+  | { type: 'run-progress'; run: RunProgressKind; phase: 'check' | 'work' | 'finish' | 'draw'; item: string | null; done: number; total: number; throttled?: true; /** #6714: style guides follow this update, so its last set is not the run's last item. */ more?: true }
   /** Boot read-back (#109): whether an existing Prism3 theme in the file passes the contract, plus a
    *  human summary. Informational — the actual knob-rehydration is `restore-input` below.
    *
@@ -1046,7 +1048,7 @@ export type MainToUi =
   | { type: 'agent-result'; result: AgentResult }
   /** A build's progress reading while an agent command runs, streamed to the bridge (#684's reading). */
   /** `item` (#5823): the set an agent's update is on, for the panel alone: the bridge is sent `progress`, as before. */
-  | { type: 'agent-progress'; id: string; progress: AgentProgress; item?: string }
+  | { type: 'agent-progress'; id: string; progress: AgentProgress; item?: string; /** #6714: a Stop now would skip nothing; `usage`, because usage sheets are being drawn. */ last?: true | 'usage' }
   /** A console line printed while an agent command runs, streamed to the bridge. */
   | { type: 'agent-log'; id: string; line: string }
   /** An agent command has started, and has finished (UI redesign S11): what lets the panel's Activity
