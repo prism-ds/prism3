@@ -5174,7 +5174,10 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
 // The hex is typed here. MUTATION: the row drawn with its swatch and a plain hex again (`color-palettes.ts`) → `#6787`.
 for (const w of [380, 1280]) {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 900, query: '?p3-test-hooks' });
-  await hooks.need(page, '[data-p3="brand-color-hex"]');
+  await hooks.need(page, '[data-p3="brand-color-row"]');
+  const fields = await page.locator('[data-p3="brand-color-hex"]').count(), rows = await page.locator('[data-p3="brand-color-row"]').count();
+  ok(fields === rows && rows === 3, `#6787 ${w}: every added color's row has a hex field (${fields} fields, ${rows} rows)`);
+  if (!fields) { await ctx.close(); continue; }
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null);
   const seedHex = await page.locator('[data-p3="brand-color-hex"]').first().inputValue();
   await hooks.fill(page.locator('[data-p3="brand-color-hex"]').first(), seedHex === '#aa5500' ? '#aa5501' : '#aa5500');
