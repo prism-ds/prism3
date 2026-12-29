@@ -25,12 +25,11 @@
  * instance that stays keeps its whole set waiting. What can't go is therefore looked for before anything moves: `cantMove` reads each
  * instance, and in the update also moves A COPY of it, taken away again, and compares. A copy inside another instance can't be
  * tried that way, so one with something Prism3 can't write stays. The width is put back whether or not a designer set it, since a merged size set nothing else,
- * unless Figma works it out (`workedOut`).
+ * unless the instance hugs or fills (`flows`). Pinned to both sides, or scaling, it follows only when what holds it is resized, so its size is a set one.
  */
 import { instancesInFile } from './live-instances';
 import { failureDetail } from './host-detail';
 import { copiedFrom, holdOn, putBack, type Carry, type Find } from './carry-overrides';
-import { workedOut } from './member-baseline';
 
 type Prop = { type?: string; value?: unknown };
 export type PlacedNode = {
@@ -57,6 +56,8 @@ const depth = (i: PlacedNode): number => {
 };
 /** The one a button and all its copies come from. */
 const family = (i: PlacedNode): string => copiedFrom(i.id).pop() ?? String(i.id);
+/** Whether auto layout sets this side of `i`: it hugs what is in it, or fills what holds it. */
+const flows = (i: PlacedNode, side: 'Horizontal' | 'Vertical'): boolean => /^(HUG|FILL)$/.test(String((i as Record<string, unknown>)[`layoutSizing${side}`]));
 type Was = Carry & { i: PlacedNode; from: OldMember; props: Record<string, Prop>; /** The sides to put back. */ size: { width?: number; height?: number } };
 /** Put back on `i` what `w` says was set on it, and name what still differs. */
 const restore = async (i: PlacedNode, w: Was, moved?: ReadonlyMap<string, string>): Promise<string[]> => {
@@ -90,7 +91,7 @@ export const setOnPlaced = async (froms: readonly OldMember[], breathe?: () => P
     const of = into && copiedFrom(i.id).map((id) => was.get(id)).find(Boolean);
     if (into && copiedFrom(i.id).length) hold.stuck.push(...hold.held.filter((x) => x.risk && !(of?.from === from && of.held.some((y) => y.at === x.at && y.field === x.field && y.said === x.said))).map((x) => x.field));
     was.set(String(i.id), { ...hold, i, from, props: JSON.parse(JSON.stringify(i.componentProperties ?? {})),
-      size: !into ? (w || h ? { width, height } : {}) : { ...(Number.isFinite(width) && !workedOut(i as never, 'width') ? { width } : {}), ...(h && !workedOut(i as never, 'height') ? { height } : {}) } });
+      size: !into ? (w || h ? { width, height } : {}) : { ...(Number.isFinite(width) && !flows(i, 'Horizontal') ? { width } : {}), ...(h && !flows(i, 'Vertical') ? { height } : {}) } });
     if (k % 20 === 19) await breathe?.();
   }
   const stuck = new Map<string, string[]>();

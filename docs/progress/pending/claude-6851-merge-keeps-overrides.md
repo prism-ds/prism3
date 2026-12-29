@@ -10,4 +10,5 @@
 - **A copy of a button inside a placed component can't be tried by itself.** If Figma refuses a change there, it and its main go back, and the ones already moved stay moved and are counted.
 - **A label is its property's.** Figma may list a text's characters as an override when a property fills it. Counting that as a change Prism3 can't write would have held every labeled Nav item.
 - **Two older tests listed an instance on its old variant after it had been swapped off.** Figma doesn't, and the new last look read them as left behind. They answer as Figma does now.
+- **A side pinned both ways, or scaling, is a set size.** The first version asked `workedOut`, which is right for a layer inside an instance and wrong for the instance itself: those follow only when what holds them is resized. A width of 343 was dropped with nothing said, and `main` had kept it (found in review). Only a side that hugs or fills is let go (`flows`).
 - **Not run in Figma:** whether its swap keeps slot content and text settings between two variants of a set. The script is on the issue. Either answer is safe; it decides how many sets wait.

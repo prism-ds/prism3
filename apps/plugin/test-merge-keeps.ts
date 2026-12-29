@@ -19,13 +19,16 @@
  *   · the last look at the variants dropped → `edited meanwhile/variant kept`;
  *   · a set that waits for one not holding the sets it nests (`r.p.stay` out of `holders`) → `sets around/Link waits too`;
  *   · `risk` not held → `text/dropped, untouched`, `slot/dropped`; a layer the other one lacks not looked for → `missing layer/said`;
- *   · what a copy only shows from its main counted as its own → `slot/its copy`; `workedOut` not asked → `width/hugs`.
+ *   · what a copy only shows from its main counted as its own → `slot/its copy`; `flows` always false → `size/hugs`, `size/fills`;
+ *   · a pinned or scaling side let go too (`workedOut` for `flows`) → `size/STRETCH`, `size/SCALE`; a set height not put back → `size/MIN`;
+ *   · a nested instance's properties held only where listed → `nested property/kept`; the rest moved where one is stuck → `one stuck/none moved`;
+ *   · `SITS` emptied → `fills/its copy can't`.
  */
 import { CHAIN, chain, ok, row, runOf, SMALL, SMALL_CUR, MED, RED, below, during, fresh, run, screens, setOf, state, wrote, clean, done } from './merged-edits-world';
 import { cantMove, moveInstances, type OldMember } from './src/set-combine';
 import { reduceFailure } from '../studio/src/state/report';
 
-type Swap = { keeps?: (field: string) => boolean; refuses?: (field: string, main: any) => boolean; onSwap?: () => void };
+type Swap = { keeps?: (field: string) => boolean; refuses?: (field: string, main: any) => boolean; onSwap?: () => void; /** Fields Figma doesn't list. */ unlisted?: string };
 const BLUE = [{ type: 'SOLID', color: { r: 0, g: 0, b: 1 } }];
 const to = (id: string): unknown[] => [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'NODE', destinationId: id, navigation: 'NAVIGATE', transition: null }] }];
 const goes = (n: any): string => (n.reactions ?? []).map((r: any) => r.actions[0].destinationId).join();
@@ -44,12 +47,13 @@ const make = (main: any, set: Record<string, unknown>, how: Swap = {}, o: { id?:
       if (f === 'findAll') return (q: (n: any) => boolean) => below({ children: kids() }).filter(q);
       if (f === 'id') return at === '' ? id : `I${id.replace(/^I/, '')};${String(nodeAt(me.main, at)?.id)}`;
       if (f === 'setReactionsAsync') return async (v: unknown) => put(at, 'reactions', v);
+      if (f === 'setProperties') return (p: Record<string, unknown>) => put(at, 'componentProperties', Object.fromEntries(Object.entries(get(at, 'componentProperties') as Record<string, object>).map(([n, v]) => [n, n in p ? { ...v, value: p[n] } : v])));
       if (f === 'getSharedPluginData') return () => '';
       if (at !== '') return get(at, f);
       const top: Record<string, unknown> = {
         type: 'INSTANCE', name: mine.get('|name') ?? o.name ?? 'Nav item', parent: o.parent ?? screens, mainComponent: me.main, swaps: me.swaps, at: layer, slotted: (x: string) => mine.has(`${x}|children`),
         getMainComponentAsync: async () => me.main, componentProperties: mine.get('|componentProperties') ?? {},
-        overrides: [...new Set([...mine.keys()].map((x) => x.split('|')[0]))].map((x) => ({ id: layer(x).id, overriddenFields: [...mine.keys()].filter((y) => y.startsWith(`${x}|`) && y !== `${x}|children`).map((y) => y.split('|')[1]) })),
+        overrides: [...new Set([...mine.keys()].map((x) => x.split('|')[0]))].map((x) => ({ id: layer(x).id, overriddenFields: [...mine.keys()].filter((y) => y.startsWith(`${x}|`) && y !== `${x}|children` && !y.endsWith(`|${how.unlisted}`)).map((y) => y.split('|')[1]) })),
         resize: (w: number, h: number) => { me.w = w; me.h = h; }, width: me.w ?? Number(me.main.width), height: me.h ?? Number(me.main.height),
         swapComponent: (c: any) => { how.onSwap?.(); const was = me.main; me.main = c; me.swaps++; me.cut = true; delete me.w; delete me.h; drop(); for (const x of world.all) if (x.of === self) x.follow(was, c); },
         clone: () => { world.clones++; world.left++; const c = make(me.main, Object.fromEntries(mine), how, { clone: true, name: o.name, parent: screens }); if (me.w !== undefined) c.resize(me.w, me.h); return c; },
@@ -89,6 +93,12 @@ for (const [name, how] of [['dropped', {}], ['kept', { keeps: () => true }]] as 
   ok(wrote(r.res) && clean() && small.removed === true && i.mainComponent === med && same(i.at(text).fills, BLUE) && i.opacity === 0.4 && goes(i) === 'screen:2',
     `#6851 ${name}/kept: Figma's swap has its color, opacity and link ${name}, and they are there after, on the variant that stays (${line(r)})`);
   ok(world.clones === 1 && world.left === 0, `${name}/no copy left: it was tried on one copy, which is gone (${world.clones}, ${world.left})`);
+}
+for (const pin of ['MIN', 'STRETCH', 'SCALE']) {
+  const { small, med } = await reset(), i = make(small, { '|constraints': { horizontal: pin, vertical: pin } });
+  i.resize(343, 99);
+  const r = await run('keep');
+  ok(clean() && i.mainComponent === med && i.width === 343 && i.height === 99, `size/${pin}: a width and height set on an instance with that constraint both ways are there after (${i.width}×${i.height}; ${line(r)})`);
 }
 {
   const { small, med } = await reset(), i = make(small, {});
@@ -173,6 +183,8 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
   const b = pair({ bar: true }), bar = make(b.from, { '.1|fills': BLUE });
   const no = await cantMove([b], false);
   ok(no.length === 1 && no[0] === bar && bar.swaps === 0, `missing layer/said: a color on a layer the other one doesn't have is known before anything moves (${no.length})`);
+  const free = make(b.from, { '|opacity': 0.4 }), none = await moveInstances([b], undefined, true);
+  ok(none.moved === 0 && none.stayed.length === 1 && free.swaps === 0 && bar.swaps === 0, `one stuck/none moved: where one can't go, the others aren't moved either (${none.moved}, ${free.swaps})`);
   const d = pair({ bar: true });
   make(d.from, { '.0|fills': BLUE });
   ok(!(await cantMove([d], false)).length, 'missing layer/only then: one on a layer both have is no reason');
@@ -180,9 +192,20 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
   const u = pair(), broken = { id: 'broken', type: 'INSTANCE', name: 'Theirs', get componentProperties(): never { throw new Error('component set has existing errors'); }, getMainComponentAsync: async () => ({ id: 'theirs' }) };
   make(u.from, { '.0|children': [broken] }, { keeps: () => true });
   ok(!(await cantMove([u], true)).length, "slot/unreadable: an instance Figma can't read the properties of doesn't end the check, and goes where Figma keeps it");
-  const w = pair(), fixed = make(w.from, {}), hugs = make(w.from, { '|layoutSizingHorizontal': 'HUG' }, { keeps: () => true });
+  // A button inside, labeled by hand. Figma lists nothing for it, and the swap drops it.
+  const label = (value: string): object => ({ 'label#1:1': { type: 'TEXT', value } }), q = pair();
+  for (const m of [q.from, q.to]) m.children.push({ id: `${m.id}:b`, type: 'INSTANCE', name: 'button', fills: [], opacity: 1, componentProperties: label('Save'), getMainComponentAsync: async () => ({ id: 'button' }) });
+  const typed = make(q.from, { '.1|componentProperties': label('Send it') }, { unlisted: 'componentProperties' }), can = await cantMove([q], true), t = await moveInstances([q], undefined, true);
+  ok(!can.length && typed.mainComponent === q.to && typed.children[1].componentProperties['label#1:1'].value === 'Send it' && !t.misses.length, `nested property/kept: a label typed on a button inside is written back, though Figma never listed it (${typed.children[1].componentProperties['label#1:1'].value})`);
+  // The copy tried first sits on the page, where nothing can fill.
+  const f = pair(), grows = make(f.from, { '|layoutGrow': 1 }, { refuses: (x) => x === 'layoutGrow' && world.left > 0 }), held = await cantMove([f], true);
+  await moveInstances([f], undefined, true);
+  ok(!held.length && grows.mainComponent === f.to && grows.layoutGrow === 1, `fills/its copy can't: that is no reason to wait, and the instance still fills (${held.length}; ${grows.layoutGrow})`);
+  const w = pair(), fixed = make(w.from, {}), hugs = make(w.from, { '|layoutSizingHorizontal': 'HUG' }, { keeps: () => true }), fills = make(w.from, { '|layoutSizingHorizontal': 'FILL', '|layoutSizingVertical': 'FILL' }, { keeps: () => true });
+  fills.resize(300, 90);
   await moveInstances([w], undefined, true);
-  ok(fixed.width === 400 && hugs.width === 560, `width/hugs: a set width stays, and one that hugs is Figma's to work out (${fixed.width}, ${hugs.width})`);
+  ok(fills.width === 560 && fills.height === 20, `size/fills: one that fills is left to fill (${fills.width}×${fills.height})`);
+  ok(fixed.width === 400 && hugs.width === 560, `size/hugs: a set width stays, and one that hugs is Figma's to work out (${fixed.width}, ${hugs.width})`);
   const l = pair(), lost = make(l.from, { '|opacity': 0.4 }, { refuses: () => true });
   const r = await moveInstances([l], undefined, true);
   ok(lost.opacity === 1 && r.misses.some((m) => m.includes('override LOST: opacity')), `lost/named: one Figma takes back on neither is named (${r.misses.join()})`);
