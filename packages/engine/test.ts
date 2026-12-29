@@ -56332,6 +56332,15 @@ arm: {
     ok(validateBrandInput(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: 24 } } } }) as never).length > 0
       && validateBrandInput(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.300' } } } }) as never).length === 0,
       '#6777: the brand-input schema refuses a distance typed as a number and takes a space step');
+    // The CLI and the agent tools refuse at this schema, before `brandTheme` is reached, so the words are held here too.
+    const atSchema = (distance: unknown) => validateBrandInput(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance } } } }) as never).join(' | ');
+    const typedRows: [unknown, string][] = [[24, "got 24); write 'space.300' (24px)"], ['24px', `got "24px"); write 'space.300' (24px)`], ['25', `got "25"); write 'space.300' (24px)`],
+      [0, "got 0); write 'space.025' (2px)"], [-8, "got -8); write 'space.025' (2px)"]];
+    for (const [typed, says] of typedRows) {
+      const want = `motionPersonality.patterns.toast/enter.toast.transform.distance: a distance is a token path, not a number (${says}, or another space step`;
+      ok(atSchema(typed) === want && refusal(() => brandTheme(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: typed } } } }))).includes(want),
+        `#6777: a distance typed as ${JSON.stringify(typed)} gets the same words from the brand-input schema and the engine (${atSchema(typed)})`);
+    }
   }
 
   // (7) THE AGENT FILE'S motion_patterns: every pattern, its tracks spelled as tokens, its reduced kinds resolved. One

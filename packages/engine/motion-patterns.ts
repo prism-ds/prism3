@@ -32,6 +32,15 @@ export const REDUCED_KINDS: readonly ReducedKind[] = ['fade', 'keep', 'off'];
 /** A distance: a token path (`distance.nudge`, `space.<step>`), or the element's own size (`self`, a surface sliding in by
  *  its own height or width). Never a typed number of px (#6777). */
 export type TrackDistance = { token: string } | { self: true };
+/** #6777: a distance is a step, never a typed number. What a brand file that holds one is told, a number or a number
+ *  written as text ("24", "24px"), naming the nearest space step that moves at all; null for anything else. One helper,
+ *  because two places refuse it: `brandTheme`, and the brand-input schema that the CLI and the agent tools read first. */
+export const typedDistanceRefusal = (value: unknown): string | null => {
+  const px = typeof value === 'number' ? value : typeof value === 'string' && /^\s*-?\d+(\.\d+)?\s*(px)?\s*$/i.test(value) ? parseFloat(value) : NaN;
+  if (!Number.isFinite(px)) return null;
+  const near = spaceScale().filter((s) => s.px > 0).reduce((a, b) => (Math.abs(b.px - px) < Math.abs(a.px - px) ? b : a));
+  return `a distance is a token path, not a number (got ${JSON.stringify(value)}); write 'space.${near.key}' (${near.px}px), or another space step`;
+};
 /** Where a slide comes from: an edge of the viewport, or upward by its distance. */
 export type SlideFrom = 'bottom' | 'end' | 'below';
 
@@ -180,10 +189,9 @@ export const resolvePatterns = (overrides: Record<string, Record<string, MotionT
         next.preset = o.preset.slice('preset.'.length);
       }
       if (o.distance !== undefined) {
-        if (typeof o.distance === 'number') {
-          // #6777: a distance is a step, never a typed number. A brand file that holds one is told which step to write.
-          const near = spaceScale().reduce((a, b) => (Math.abs(b.px - (o.distance as unknown as number)) < Math.abs(a.px - (o.distance as unknown as number)) ? b : a));
-          throw new Error(`${ta}.distance: a distance is a token path, not a number (got ${o.distance}); write 'space.${near.key}' (${near.px}px), or another space step`);
+        const typed = typedDistanceRefusal(o.distance);
+        if (typed) {
+          throw new Error(`${ta}.distance: ${typed}`);
         } else if (typeof o.distance === 'string' && /^distance\.[a-z][a-z0-9-]*$/.test(o.distance)) {
           // #4601 review: the token must exist, or the agent file ships a reference to nothing.
           if (!MOTION_DISTANCE_NAMES.includes(o.distance.slice('distance.'.length)))
