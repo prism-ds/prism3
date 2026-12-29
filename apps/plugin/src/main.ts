@@ -133,12 +133,12 @@ import { LAYER_EDITS_COPY, layerEditsVerdict, type NodeWriteResult } from './age
 import type { AgentArgs, NodeWriteCmd } from './agent-protocol';
 import type { ActionSink, AgentActions } from './agent-dispatch';
 import { AGENT_COMMANDS, failedResult } from './agent-protocol';
-import { dropFor as dropViewsFor, dropViews, keepView, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } from './member-views';
+import { dropFor as dropViewsFor, dropViews, keepView, keptView, notePrint, variablesPrint, viewEpoch, watchViews } from './member-views';
 import { breakingOf, type CheckProgress } from './update-plan';
 import { WHY, type Reason } from './update-reasons';
 import { isRetired, retireNames } from './icon-retire';
 import { sizesLeftOut, sizesOfferOf } from './size-removal';
-import { locateSets, previewUpdate, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf, recordLateLinks, hasScriptMode, notPrism3s, WAITS_FOR_THEME } from './update-plan';
+import { locateSets, previewUpdate, OVER, type HostSetView, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf, recordLateLinks, hasScriptMode, notPrism3s, WAITS_FOR_THEME } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
@@ -2036,7 +2036,7 @@ const watchSets = (): void => {
   if (watchingSets) return;
   try {
     figma.on('documentchange', (e) => {
-      // #3313: a change to any component or set, or any style, has the next Update check read every set again (`member-views.ts`).
+      // #3313, #6790: any change has the next Update check read every set again (`member-views.ts`).
       dropViewsFor(e.documentChanges as Parameters<typeof dropViewsFor>[0]);
       if (presentCache === null || !movesSets(e.documentChanges as readonly SetChange[])) return;
       presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++;
@@ -2579,8 +2579,6 @@ const docsState = async (seq: number, edits: boolean): Promise<void> => {
     else if (!told) busy();
   }
 };
-/** A pass a newer request or a write has overtaken: its first answer stands, or is `busy` when it had none yet. */
-const OVER = {};
 
 /**
  * THE BACKGROUND HAND-EDIT PASS (#2909 Q2909.8 A), after load: each set the file holds, a set at a time, its members read
@@ -2607,6 +2605,18 @@ const passTarget = async (id: string, cat: Catalog, tick: () => Promise<void>): 
     return { def: d.id, plans: cat.whole(d, plans), single: true };
   } catch { return null; }
 };
+/** #3364, #6790: the file's variables and saved brand noted as they are now, so the reads kept under others are dropped. */
+const printViews = async (): Promise<void> => {
+  const vars = await variablesPrint(figma);
+  let brand: string | null;
+  try { brand = JSON.stringify(restoreInput(figma.root) ?? null); } catch { brand = null; }
+  notePrint(vars === null || brand === null ? null : `${brand}\n${vars}`);
+};
+/** A set about to be read: what it answers keeps that read for the next check, unless anything moved meanwhile. */
+const beginView = (): ((view: HostSetView) => Promise<void>) => {
+  const since = viewEpoch();
+  return async (view) => { await printViews(); keepView(view, since); };
+};
 let handPass = 0, handPassOwed = false; // #3804: a pass a write ended is owed, and the write's end (`guarded`) asks for it again.
 const handEditsPass = async (): Promise<void> => {
   const mine = ++handPass; handPassOwed = false;
@@ -2620,7 +2630,7 @@ const handEditsPass = async (): Promise<void> => {
     const tick = pacer(breathe);
     const cat = setsOf(brandOf(undefined));
     // #3364: the file's variables as the pass reads under them, so a check after a value edit reads every set again.
-    noteVariables(await variablesPrint(figma));
+    await printViews();
     for (const id of present) {
       if (stale()) return;
       const t = await timed('plan', () => passTarget(id, cat, tick));
@@ -2629,8 +2639,9 @@ const handEditsPass = async (): Promise<void> => {
       if (stale()) return;
       let r: Awaited<ReturnType<typeof handEditsOf>> = null;
       // #3313: the set's read kept for the Update check, unless the file changed while it was read.
-      const since = viewEpoch();
-      try { r = await handEditsOf(host, t, breathe, (view) => keepView(view, since)); } catch { r = null; }
+      const keep = beginView();
+      let read1: HostSetView | null = null;
+      try { r = await handEditsOf(host, t, breathe, (view) => { read1 = view; }); if (read1) await keep(read1); } catch { r = null; }
       if (stale()) return;
       if (r) postToUi({ type: 'hand-edits', def: t.def, members: r.members, edited: r.edited, edits: r.edits });
       await breathe();
@@ -2644,18 +2655,22 @@ const handEditsPass = async (): Promise<void> => {
  * `update-components` check runs it, over only the sets Update file's checklist lists as due, so its counts and the
  * `previewHash` an apply must echo stay exact. A read: never guarded, never a verdict in Activity.
  */
+let checkTurn = 0;
 const checkSets = async (defs: readonly string[], input?: BrandInput, seq?: number): Promise<void> => {
   const of = seq === undefined ? {} : { seq };
+  // #6790: the panel reads only its last check's answer, so an earlier one still going stops. The sets it read are kept.
+  const mine = seq === undefined ? null : ++checkTurn, over = (): boolean => mine !== null && mine !== checkTurn;
   try {
     // #3302 Q3302.1–.3 A: how far the check has got, for the dialog's foot and its rows: once every set is found, then as
     // each is checked. A def the engine could not plan is checked already. Each set's line is its own preview's, ahead of
     // what the answer works out over every set (`CheckProgress`); the answer below replaces it.
-    const { check } = await checkScoped(defs, input, (p, total, before) => postToUi({
+    const { check } = await checkScoped(defs, input, (p, total, before) => over() || postToUi({
       type: 'update-check-progress', ...of, done: before + p.done, total, next: p.next,
       ...(p.set?.preview ? { set: checkedSetOf({ ...p.set.preview, breaking: breakingOf(p.set.preview) }, p.set.def) } : {}),
-    }));
-    postToUi({ type: 'update-check', ...of, ...check });
+    }), over);
+    if (!over()) postToUi({ type: 'update-check', ...of, ...check });
   } catch (e) {
+    if (over()) return;
     postToUi({ type: 'update-check', ...of, previewHash: '', missing: [], refused: [], sets: [], error: failureDetail(e) });   // #6758: a run's second check ends in Activity, so in the form a report cuts
   }
 };
@@ -2666,15 +2681,21 @@ const issued = { sets: new Set<string>(), file: new Set<string>(), docs: new Set
 /** #4994 PR A: the scoped check itself, the panel's (`checkSets`) and the agent's `update-file`'s: the update's dry run
  *  over `defs`, its `previewHash`, and each set as the checklist reads it (`checkedSetOf`). `onProgress` gets each reading
  *  with the check's total and how many sets were settled before it started (a def the engine could not plan). */
-const checkScoped = async (defs: readonly string[], input: BrandInput | undefined, onProgress?: (p: CheckProgress, total: number, before: number) => void) => {
+const checkScoped = async (defs: readonly string[], input: BrandInput | undefined, onProgress?: (p: CheckProgress, total: number, before: number) => void, over: () => boolean = () => false) => {
+  const hand = async (): Promise<void> => { await breathe(); if (over()) throw OVER; };
   const { targets, refused, badBrand } = await updateTargets(defs, input);
   if (badBrand) throw new Error(`${badBrand.line} ${badBrand.why}`);
   // #3177: `previewUpdate` loads and searches the file a page per turn, once, for every set it reads.
-  // #3313: each set the hand-edit pass read, and nothing has changed in since, is laid against as that pass read it.
-  // #3364: a variable's value edited since the pass read (no document change is heard for it) drops every kept read.
+  // #3313, #6790: each set read before, by the pass at open or by a check, is laid against as it was read then, while nothing
+  // Figma reports, no variable, no saved brand and no write has moved since (`member-views.ts`).
   const total = targets.length + refused.length;
-  const r = await previewUpdate(figma as unknown as UpdateHost, targets, breathe, undefined, { view: keptView, under: async (h) => noteVariables(await variablesPrint(h)) },
+  let usedAt: number | null = null;
+  const preview = (reuse: boolean) => previewUpdate(figma as unknown as UpdateHost, targets, hand, undefined,
+    { view: (id) => { const v = reuse ? keptView(id) : undefined; if (v) usedAt ??= viewEpoch(); return v; }, under: printViews, begin: beginView },
     onProgress ? (p) => onProgress(p, total, refused.length) : undefined, retireNames(brandOf(input)?.icons));
+  let r = await preview(true);
+  // #6790: a change heard only once a kept read had been used: the check starts over, and reads every set itself.
+  if (usedAt !== null) { await printViews(); await hand(); if (usedAt !== viewEpoch()) r = await preview(false); }
   r.refused.push(...refused);
   // `previewUpdate` adds a preview for each target it found, in the targets' order, and names the rest as missing or
   // refused, so the found targets pair with the previews one to one.

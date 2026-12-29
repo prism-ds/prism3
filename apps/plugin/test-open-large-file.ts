@@ -298,7 +298,7 @@ timings.push = (...e: { stage: string; ms: number }[]) => Array.prototype.push.c
 g.PRISM3_OPEN_TIMINGS = timings;
 
 const { ACTIONS } = await import('./src/main');
-const { dropViews, keepView, keptCount, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } = await import('./src/member-views');
+const { dropViews, keepView, keptCount, keptView, notePrint, variablesPrint, viewEpoch, watchViews } = await import('./src/member-views');
 const { freshView, readSetView } = await import('./src/update-plan');
 
 /* ── open the plugin ───────────────────────────────────────────────────────────────────────────────── */
@@ -990,7 +990,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   calls = 0; callsIn.clear(); kindReadsIn.clear(); loads = 0;
   // #3364: the kept views and the variables print cleared, as a fresh open finds them, so the reads the check below
   // reuses are kept under the print the pass itself takes, not one an earlier arm's check left in the module. Mutation:
-  // the pass's `noteVariables(await variablesPrint(figma))` removed → `check/views` and `check/calls`.
+  // the pass's `notePrint(await variablesPrint(figma))` removed → `check/views` and `check/calls`.
   watchViews(false); watchViews(true);
   const from = posted.length;
   const start = wall();
@@ -1245,9 +1245,12 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   const edited2 = await checkOf();
   dropViews();
   const fresh = await checkOf();
+  // #6790: the check that read every set kept them, so the next one, a tick's, reads none. Mutation: `beginView` keeping nothing.
+  const next = await checkOf();
   const text = (m: any): string => JSON.stringify(m);
   ok(!!kept.msg && !kept.msg.error && kept.msg.sets.length > 0 && kept.calls <= CHECK_CAP,
     `check/calls: the Update check over the template's ${kept.msg?.sets?.length ?? 0} sets makes at most ${CHECK_CAP} host calls (${kept.calls}; on a fresh read of every set, ${fresh.calls})`);
+  ok(next.calls <= CHECK_CAP && text(next.msg) === text(fresh.msg), `check/kept by a check (#6790): after a check that read every set, the next makes at most ${CHECK_CAP} host calls, with the same answer (${next.calls}, after ${fresh.calls})`);
   const others = (m: any): string => text({ ...m, previewHash: '', sets: (m?.sets ?? []).filter((x: any) => x.def !== touched) });
   ok(!!kept.msg && text(kept.msg) === text(again.msg) && others(edited2.msg) === others(fresh.msg) && others(kept.msg) === others(fresh.msg),
     `check/same: the check's answer is the same over the pass's reads, over them again, and over a fresh read of every set (hash ${kept.msg?.previewHash}, ${again.msg?.previewHash}; the unedited sets ${others(kept.msg) === others(fresh.msg) ? 'match' : 'differ'})`);
@@ -1324,7 +1327,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   //   · `check/values`. Mutation: `checkSets` not printing the variables as the check starts (`under` a no-op) →
   //     `check/values` (the second check lays its plans against the stale read).
   standVars.push({ id: 'V:3364', name: 'stand/opacity', resolvedType: 'FLOAT', valuesByMode: { 'm:0': 1 } });
-  noteVariables(await variablesPrint(shim as never));
+  notePrint(await variablesPrint(shim as never));
   for (const { set } of tsets) keepView(await readSetView(set, undefined, noVars), viewEpoch());
   const vKept = keptCount();
   const vFirst = await checkOf();
