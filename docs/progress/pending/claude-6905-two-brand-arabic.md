@@ -8,4 +8,6 @@
 
 **The percentage is taken from today's rows, the style's own first.** A style this version names otherwise has no row of its own, so any row's will do. That lets nothing by: a value typed by hand takes the link off, a link moved to another variable has another name, and a variable's own value is compared by itself.
 
+**A link is known by its variable, not the variable's name.** The review of this PR linked a style by hand to a variable of the same name in a copied collection. The check saw the name it wanted, compared Prism3's own variable, and Theme put the link back with no question. `main` did that already for a font family in a brand without Arabic. A link now counts only where it goes to the very variable the record's value was compared with. The collection's name isn't enough, since Figma lets two collections share one.
+
 **What it still can't tell.** If a later version gives a Latin line height a percentage no row has today, an Arabic file from before the stamps would ask once.

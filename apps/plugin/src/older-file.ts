@@ -113,7 +113,7 @@ export const unvouched = async (host: ThemeHost, plansOf: () => ThemePlans | nul
   // A weight the family lacks, or spells its own way: what Theme writes in place of the planned cut.
   const filled = fillMissingWeights(plans.textPlan, plans.fontPlan, fonts);
   const cuts = resolveCutPlan([...filled.plans, ...plans.brandPlan], filled.text, fonts).plans;
-  const values = await valuesAgree(file, rec, plans, cuts, tick), styles = await stylesAgree(file, rec, plans, filled.text, tick);
+  const values = await valuesAgree(file, rec, plans, cuts, tick), styles = await stylesAgree(file, rec, plans, filled.text, values.nameOf, tick);
   const would = await dryRun(file, write), odd = [...values.odd, ...styles.odd];
   for (const { v, modeId } of would.values) if (!values.vouched(v, modeId)) odd.push(`${v.id}|${modeId}`);
   for (const v of would.removed) for (const m of Object.keys(v.valuesByMode)) if (!values.vouched(v, m)) odd.push(`${v.id}|${m}`);
@@ -125,7 +125,7 @@ export const unvouched = async (host: ThemeHost, plansOf: () => ThemePlans | nul
 };
 export const recordAgrees = async (...a: Parameters<typeof unvouched>): Promise<boolean> => { try { return !(await unvouched(...a)).length; } catch { return false; } };
 
-const valuesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, cuts: ThemePlans['fontPlan'], tick?: () => Promise<void>): Promise<{ odd: string[]; vouched(v: Obj, modeId: string): boolean }> => {
+const valuesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, cuts: ThemePlans['fontPlan'], tick?: () => Promise<void>): Promise<{ odd: string[]; vouched(v: Obj, modeId: string): boolean; nameOf(link: any): string | undefined }> => {
   const cols = (await host.variables.getLocalVariableCollectionsAsync()) as Obj[];
   const vars = (await (host.variables as VariablesApi).getLocalVariablesAsync()) as unknown as Obj[];
   const byId = new Map(vars.map((v) => [v.id as string, v])), colById = new Map(cols.map((c) => [c.id as string, c])), colByName = byName(cols as { name: string }[]) as Map<string, Obj>;
@@ -176,15 +176,15 @@ const valuesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans,
   // One of Theme's names today that the last Theme didn't write is somebody else's: this one would write over it.
   const names = new Set([...plans.colorPlan.palette, ...plans.colorPlan.color.create, ...plans.floatPlan.flatMap((p) => p.create as readonly { name: string }[]), ...[...plans.fontPlan, ...plans.motionPlan, ...plans.brandPlan].flatMap((p) => p.rows)].map((x) => x.name));
   for (const v of vars) if (!recorded.has(v.id) && wrote.has(v.variableCollectionId) && names.has(v.name)) odd.push(v.id);
-  return { odd, vouched };
+  return { odd, vouched, nameOf: (link) => recorded.get(link?.id)?.name };
 };
 
-/** Each style's row put together again from what the file holds, in today's row's shape, and its print against the recorded one. */
-const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, filled: ThemePlans['textPlan'], tick?: () => Promise<void>): Promise<{ odd: string[]; vouched: ReadonlySet<string> }> => {
+/** Each style's row put together again from what the file holds, in today's row's shape, and its print against the recorded one.
+ *  `nameOf` names a link only to a variable the record names, whose value is compared: one of that name elsewhere is a person's. */
+const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, filled: ThemePlans['textPlan'], nameOf: (link: any) => string | undefined, tick?: () => Promise<void>): Promise<{ odd: string[]; vouched: ReadonlySet<string> }> => {
   const odd: string[] = [], vouched = new Set<string>();
   const cols = new Map(((await host.variables.getLocalVariableCollectionsAsync()) as Obj[]).map((c) => [c.id, c.name]));
   const vars = new Map(((await (host.variables as VariablesApi).getLocalVariablesAsync()) as unknown as Obj[]).map((v) => [v.id, v]));
-  const nameOf = (link: any): string | undefined => { const n = vars.get(link?.id)?.name; return n && unrenamed(n); };
   const fill = new Map(filled.map((r) => [r.name, r.fontStyle]));
   const pct = (was: unknown, u: Obj | undefined): unknown => (u?.unit === 'PERCENT' ? kept(was, u.value) : u?.unit === 'AUTO' ? 'AUTO' : u);
   const rebuilt = {
