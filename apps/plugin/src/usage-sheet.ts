@@ -329,5 +329,5 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
   }
   if (ctx.specs) usageTabs(outer as unknown as PNode, true);
   const markers = partMarkers(api, misses);
-  return { frame: outer as unknown as PNode, misses, grounds, built: got.built, mark: () => markers.drawMarkers(marked, { into: (a) => a.stage! }) };
+  return { frame: outer as unknown as PNode, misses, grounds, built: got.built, mark: () => markers.drawMarkers(marked) };
 };
