@@ -43,7 +43,7 @@
  */
 import { ensurePageHeader, pageHeaderCopy, pageHeaderNote, displayName, HEADER_GAP, SECTION_HEADER_SET } from './src/page-header';
 import type { HNode, HeaderPage, PageHeaderApi, HeaderCopy } from './src/page-header';
-import { headerOver, seatRtl, settleRtl, stoodOver } from './src/rtl-block';
+import { headerOver, seatRtl, settleRtl, settleRtlAfterUpdate, stoodOver } from './src/rtl-block';
 import { seatNewSet } from './src/canvas-furniture';
 import { componentDefs } from '@prism3/engine/components';
 import { placeNewSet, SET_GAP, PAGE_HEADER_NAME, PAGE_HEADER_GAP } from './src/write-components';
@@ -433,6 +433,7 @@ console.log('7. the header over a page\'s right-to-left sets, and where they go'
   ok(a.status === 'placed' && a.width === 1000 && textOf(h1!, 'Title') === 'Checkbox' && h1!.y === -200, `7: the page's own header is measured over the left-to-right set alone (${JSON.stringify(a)})`);
   ok(b.status === 'placed' && textOf(h2!, 'Title') === 'Right to left' && textOf(h2!, 'Description') === 'For Arabic and other right-to-left pages.', `7: theirs says so in the owner's words (${textOf(h2!, 'Title')}: ${textOf(h2!, 'Description')})`);
   ok(h2!.y === -200 && at(page, 'rtl/checkbox-row') === '-1120,0' && at(page, 'rtl/checkbox-group') === '-1920,360' && at(page, 'checkbox-row') === '40,0', `7: the run's sets sit in a column left of their component, headed (${h2!.y}; ${at(page, 'rtl/checkbox-row')}; ${at(page, 'rtl/checkbox-group')})`);
+  ok((h2 as unknown as ShimNode).getSharedPluginData!('prism3', 'headerAt') === `${h2!.x},${h2!.y}`, '7: where theirs was put is noted on it (#6877)');
   const again = [await own.label(api, page), await rtl.label(api, page)];
   ok(again.every((o) => o.status === 'present') && (await headersOn(page)).length === 2 && h2!.y === -200, `7: again, nothing is added and nothing moves (${again.map((o) => o.status).join()})`);
 
@@ -470,6 +471,50 @@ console.log('7. the header over a page\'s right-to-left sets, and where they go'
   ok(settleRtl(held, reached) === 0, '7: a set that already reached the row, and has not changed, leaves it there');
   (above as { height: number }).height = 1100;
   ok(settleRtl(held, reached) === 600 && below!.y === 1560, `7: once it grows the row moves, and clears a person's note under it too (${below!.y})`);
+
+  // #6877: the block's header goes where its set was moved; one a person moved stays.
+  {
+    const build = async (theirs: boolean) => {
+      const page = pageOf('↳ Select', [['select', 660, 0, 900, 600], ['rtl/select', 0, 0, 500, 200]]);
+      const [, set] = page.children as unknown as ShimNode[];
+      const head = { type: 'INSTANCE', name: '_Section-header', x: 0, y: -280, width: 500, height: 200, data: { headerFor: 'rtl', headerAt: '0,-280' } as Record<string, string>,
+        getSharedPluginData(_ns: string, k: string) { return this.data[k] ?? ''; }, setSharedPluginData(_ns: string, k: string, v: string) { this.data[k] = v; } };
+      (page.children as unknown[]).push(head);
+      if (theirs) head.x = 40;
+      set!.x = -900; set!.y = 1000;
+      settleRtlAfterUpdate(page);
+      return head;
+    };
+    const moved = await build(false), kept = await build(true);
+    ok(moved.x === -900 && moved.y === 720, `8: the header follows its moved set (${moved.x},${moved.y})`);
+    ok(moved.data.headerAt === '-900,720', `8: and notes where it was put (${moved.data.headerAt})`);
+    ok(kept.x === 40 && kept.y === -280, `8: a header a person moved stays (${kept.x},${kept.y})`);
+    // A note of theirs where the header would go: it stays, and so does the set they placed.
+    const busy = async (more: (head: ShimNode) => ShimNode, stood = false) => {
+      const page = pageOf('↳ Select', [['select', 660, 0, 900, 600], ['rtl/select', -900, 1000, 500, 200]]);
+      const head = { type: 'INSTANCE', name: '_Section-header', x: 0, y: -280, width: 500, height: 200, data: { headerFor: 'rtl', headerAt: '0,-280' } as Record<string, string>,
+        getSharedPluginData(_ns: string, k: string) { return this.data[k] ?? ''; }, setSharedPluginData(_ns: string, k: string, v: string) { this.data[k] = v; } };
+      const other = more(head as unknown as ShimNode);
+      (page.children as unknown[]).push(other, head);
+      settleRtlAfterUpdate(page, stood ? stoodOver(page) : undefined);
+      return `${at(page, 'rtl/select')} ${head.x},${head.y}`;
+    };
+    const note = () => ({ type: 'FRAME', name: 'Our note', x: -900, y: 800, width: 500, height: 100 }) as ShimNode;
+    for (const read of [false, true]) {
+      const got = await busy(note, read);
+      ok(got === '-900,1000 0,-280', `8: a note of theirs where the header would go: neither it nor their set moves (#6877, ${read ? 'as an update reads the page' : 'unread'}: ${got})`);
+    }
+    const copied = await busy((head) => ({ ...head, x: -2000, y: 2000 }) as ShimNode);
+    ok(copied === '-900,1000 -900,720', `8: a copy of the header, dragged away and listed first, doesn't pull the header after it (#6877: ${copied})`);
+
+    // Moved down by the update to clear what grew over it, it is still Prism3's to move.
+    const page = pageOf('↳ Select', [['select', 660, 0, 900, 900], ['rtl/select', 660, 760, 500, 200]]);
+    const head = { type: 'INSTANCE', name: '_Section-header', x: 660, y: 480, width: 500, height: 200, data: { headerFor: 'rtl', headerAt: '660,480' } as Record<string, string>,
+      getSharedPluginData(_ns: string, k: string) { return this.data[k] ?? ''; }, setSharedPluginData(_ns: string, k: string, v: string) { this.data[k] = v; } };
+    (page.children as unknown[]).push(head);
+    settleRtl(page);
+    ok(head.y > 480 && head.data.headerAt === `660,${head.y}`, `8: a header moved down with its set is noted again (${head.y}, ${head.data.headerAt})`);
+  }
 }
 
 console.log(`${failures === 0 ? '\npage-header: all assertions pass' : `\npage-header: ${failures} FAILED`} — ${executed} assertions executed`);

@@ -126,7 +126,7 @@ export type HostMessage =
       writes?: true }
   // A style guide's reading arrives as phase `table` (#1778): `done` of `total` tables drawn.
   // #5823: an update's or Apply Theme's (#4656) arrives as its run's name, an update's with the set it is on (`item`).
-  | { kind: 'agent-progress'; id: string; phase: 'build' | 'wire' | 'retry' | 'table' | 'update' | 'apply-theme'; done: number; total: number; item?: string }
+  | { kind: 'agent-progress'; id: string; phase: 'build' | 'wire' | 'retry' | 'table' | 'update' | 'apply-theme'; done: number; total: number; item?: string; last?: true | 'usage' }
   | { kind: 'agent-finished'; id: string }
   // #1957: a write the main thread declined because a run of the same operation was already going. Not a
   // verdict, so it is its own kind: `cmd` is the operation's agent-command name, `agent` whose request it was.
@@ -779,6 +779,7 @@ const docsStateOf = (v: unknown): DocsState | null => {
       ...(r.unknown ? { unknown: ids(r.unknown) } : {}), ...(r.off ? { off: ids(r.off) } : {}), ...(r.waits ? { waits: ids(r.waits) } : {}),
       ...(r.failed ? { failed: rows(r.failed).flatMap((y) => (str(y.reason) ? [{ ...(str(y.id) ? { id: y.id } : {}), reason: y.reason }] : [])) } : {}),
       ...(Array.isArray(r.edited) ? { edited: rows(r.edited).flatMap((y) => (str(y.layer) && str(y.id) ? [{ layer: y.layer, name: str(y.name) ? y.name : '', id: y.id, ...(y.aside === true ? { aside: true as const } : {}) }] : [])) } : {}),
+      ...(r.stays === true ? { stays: true as const } : {}),
     };
   };
   const guides = rowOf(o.guides), usage = rowOf(o.usage), specs = rowOf(o.specs), cover = rowOf(o.cover);
@@ -1058,7 +1059,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     // #5823: an update's sets and Apply Theme's stages count as a style guide's tables do.
     const run = raw && (raw.phase === 'update' || raw.phase === 'apply-theme') ? tableReading(raw) : null;
     const p = t ? { phase: 'table' as const, ...t } : run ? { phase: raw!.phase as 'update' | 'apply-theme', ...run } : raw ? progressReading(raw) : null;
-    return p && isId(m.id) ? { kind: 'agent-progress', id: m.id, ...p, ...(run && isId(m.item) ? { item: m.item } : {}) } : null;
+    return p && isId(m.id) ? { kind: 'agent-progress', id: m.id, ...p, ...(run && isId(m.item) ? { item: m.item } : {}), ...(run && (m.last === true || m.last === 'usage') ? { last: m.last } : {}) } : null;
   },
   'agent-log': null,
   'agent-started': (m) => (isId(m.id) && typeof m.cmd === 'string'

@@ -801,6 +801,16 @@
    navigation uses, where they drew in the icon ink. Typed in SCOPED_ALLOW (chrome/esbuild-plugin.mjs). */
 .p3-op-prog::-webkit-progress-value { background: var(--p3-tool-accent); }
 .p3-op-prog::-moz-progress-bar { background: var(--p3-tool-accent); }
+/* #5844 (owner decision A, 2026-12-27): with no known total, a piece 30% of the track moves along it, as Prism3's own
+   Progress does: from before the start edge to past the end, one pass a sweep, on the calm curve. At 30% wide, the
+   positions that put it just off each end are -3/7 and 10/7. Under reduced motion it is held still in the middle, as
+   Progress's still frame has it. Chromium draws the element's own background once the track pseudo is clear; Firefox
+   fills the whole bar unless its pseudo is cleared too. */
+.p3-op-prog:indeterminate { background: linear-gradient(var(--p3-tool-accent) 0 100%) -42.857% 0 / 30% 100% no-repeat var(--p3-line-1); animation: p3-sweep var(--p3-dur-sweep) var(--p3-ease-calm) infinite; }
+.p3-op-prog:indeterminate::-webkit-progress-bar { background: transparent; }
+.p3-op-prog:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes p3-sweep { from { background-position-x: -42.857%; } to { background-position-x: 142.857%; } }
+@media (prefers-reduced-motion: reduce) { .p3-op-prog:indeterminate { animation: none; background-position-x: 50%; } }
 .p3-op-history > summary { cursor: pointer; color: var(--p3-text-2); }
 /* Q3113.6 A: one line per earlier result (its mark, time, words and Agent), each opening its own lines (#2281). */
 .p3-op-history > ul { display: grid; gap: var(--p3-space-025); margin: var(--p3-space-050) 0 0; padding: 0; list-style: none; }
@@ -2812,14 +2822,22 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-btn.p3-btn-icon.p3-upd-railbtn { flex: none; min-width: var(--p3-rail-tile); min-height: var(--p3-rail-tile); }
 .p3-btn.p3-upd-railstop { margin-top: auto; }
 /* #6425 (the owner's fix): the count sits under the ring, in the rail's own text style, within the rail's width. Digits that
-   don't fit on one line break after the slash. */
-.p3-upd-ring { flex: none; display: grid; justify-items: center; gap: var(--p3-space-050); width: 100%; }
-.p3-upd-ring > svg { display: block; width: calc(var(--p3-rail-tile) + var(--p3-space-100)); height: calc(var(--p3-rail-tile) + var(--p3-space-100)); transform: rotate(-90deg); fill: none; stroke-width: calc(2 * var(--p3-bw-thick)); }
+   don't fit on one line break after the slash. #6779: the ring is 24px; under its count stand the clock and, for an
+   agent's run, the Agent mark over the word. */
+.p3-upd-railrun, .p3-upd-ring { flex: none; display: grid; justify-items: center; gap: var(--p3-space-050); width: 100%; }
+/* In a window too short for all of it, this column gives way from its foot (the word, the mark, the clock), never Stop. */
+.p3-upd-railrun { flex: 0 1 auto; min-height: 0; overflow: hidden; gap: var(--p3-space-150); align-content: start; }
+.p3-upd-ring > svg { display: block; width: var(--p3-space-300); height: var(--p3-space-300); transform: rotate(-90deg); fill: none; stroke-width: calc(2 * var(--p3-bw-thick)); }
 .p3-upd-ringtrack { stroke: var(--p3-line-1); }
 .p3-upd-ringfill { stroke: var(--p3-tool-accent); }
-.p3-upd-ringcount { max-width: 100%; line-height: var(--p3-lh-compact); text-align: center; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.p3-upd-ringcount:empty { display: none; }
-.p3-upd-railnow { flex: 0 1 auto; min-height: 0; margin: 0; writing-mode: vertical-rl; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text-2); font-variant-numeric: tabular-nums; }
+/* With no count yet the arc, 30% of the ring, turns once a sweep, on the calm curve; held still under reduced motion. */
+.p3-upd-ring[data-unknown] .p3-upd-ringfill { transform-box: view-box; transform-origin: center; animation: p3-spin var(--p3-dur-sweep) var(--p3-ease-calm) infinite; }
+.p3-upd-ring[data-ended] .p3-upd-ringfill { animation: none; }
+@media (prefers-reduced-motion: reduce) { .p3-upd-ring[data-unknown] .p3-upd-ringfill { animation: none; } }
+.p3-upd-ringcount, .p3-upd-railclock, .p3-upd-railagent { max-width: 100%; line-height: var(--p3-lh-compact); text-align: center; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.p3-upd-ringcount:empty, .p3-upd-railclock:empty { display: none; }
+.p3-upd-railclock, .p3-upd-railagent { margin: 0; color: var(--p3-text-2); }
+.p3-upd-railagent { display: grid; justify-items: center; gap: var(--p3-space-025); }
 /* The polite line sits beside the drawer, outside its repaint, so it takes the drawer's face itself. */
 .p3-upd-layer > .p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); }
 .p3-upd-setline { padding-left: var(--p3-space-400); color: var(--p3-text-2); }
@@ -2980,6 +2998,9 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
   .p3-op-prog::-webkit-progress-bar { background: Canvas; }
   .p3-op-prog::-webkit-progress-value { background: Highlight; }
   .p3-op-prog::-moz-progress-bar { background: Highlight; }
+  /* #5844: the moving piece is a background image, which forced colors leaves alone, so it takes Highlight by name. */
+  .p3-op-prog:indeterminate { background-image: linear-gradient(Highlight 0 100%); }
+  .p3-op-prog:indeterminate::-webkit-progress-bar, .p3-op-prog:indeterminate::-moz-progress-bar { background: transparent; }
   .p3-upd-ringtrack { stroke: CanvasText; stroke-width: var(--p3-bw-hairline); }
   .p3-upd-ringfill { stroke: Highlight; }
   /* Focus rings. */
