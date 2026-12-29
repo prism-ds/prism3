@@ -108,7 +108,7 @@ export const boxOn = (n: PNode): Box => {
 };
 /** Kept clear on each side of a leader (#6847), so it doesn't graze what it passes, and what is kept where there is room. */
 export const MARK_CLEAR = 4;
-const EASY = 10;
+const ROOMY = 10;
 /** A layer no thicker than this is a line, a divider say: a leader may cross one, where every other way is longer. */
 const LINE = 2;
 /** A container with nothing of its own drawn this near its edge has only empty space there. */
@@ -211,7 +211,7 @@ export const routeMarks = (P: Box, targets: readonly Target[], things: readonly 
     for (const [rank, side] of order.entries()) {
       const { me, want, on } = edgeOf(side);
       const inWay = others.map((x) => ({ ...from(side, x.box), line: x.line })).filter((b) => b.near < me.near - 0.5 && b.far > 0);
-      const solid = inWay.filter((b) => !b.line), wide = (by: number): Span[] => solid.map((b) => ({ a: b.a - by, z: b.z + by })), hard = wide(MARK_CLEAR), soft = wide(EASY);
+      const solid = inWay.filter((b) => !b.line), wide = (by: number): Span[] => solid.map((b) => ({ a: b.a - by, z: b.z + by })), hard = wide(MARK_CLEAR), soft = wide(ROOMY);
       const filled = t.container ? pieces?.map((b) => from(side, b)).filter((b) => b.near <= me.near + BLANK) : undefined;
       for (let tier = 0; tier <= targets.length; tier++) {
         const far = MARK_GAP + tier * (S + (upright(side) ? 1 : 2) * MARK_SEP);
