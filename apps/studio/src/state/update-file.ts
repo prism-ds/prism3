@@ -697,7 +697,8 @@ export const UPDATE_COPY = {
    *  now. #5198 (owner, 2026-12-09) dropped the foot's Collapse: the head's sidebar control minimizes the run to the rail. */
   expand: 'Show updates',
   railCount: (done: number, of: number): string => `${done}/${of}`,
-  railNow: (what: string, clock: string): string => (clock ? `${what} · ${clock}` : what),
+  /** #6779 (owner decision A, 2026-12-27): under an agent run's clock, after the Agent mark. */
+  railAgent: 'Agent',
   stripRun: (done: number, of: number, name: string | null): string => `Updating · ${done} of ${of}${name ? ` · ${name}` : ''}`,
   /** #4992 S4 (boards B4, B12), approved by the owner, 2026-12-07: the History tab (the owner's own name for it, #4992); the Done
    *  receipt, its head under the run's verdict, each row's result where it is not a set the update reached (Updated,

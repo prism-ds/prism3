@@ -135,7 +135,8 @@ export type StripView =
       /** #5190: the read after open's pages (not an agent's run), which the rail and the minimized strip show too. */
       readonly read?: { readonly done: number; readonly total: number } }
   | { readonly kind: 'running'; readonly what: string; readonly n: string; readonly fill: number | null; readonly still: string | null;
-      readonly stop: { readonly label: string; readonly disabled: boolean } };
+      /** `last` (#6714): the run is on its last item, so Stop is unavailable, and this line says why. */
+      readonly stop: { readonly label: string; readonly disabled: boolean; readonly last: string | null } };
 
 /** Apply Theme's seven write stages, by the key the host sends (`APPLY_STAGES` in `apps/plugin/src/apply-theme.ts`). */
 export type ApplyStageKey = 'float' | 'color' | 'styles' | 'grid' | 'type-vars' | 'text-styles' | 'motion';
@@ -188,6 +189,11 @@ export const STRIP_COPY = {
   throttled: 'Figma slows plugins while its window is hidden — keep it visible to finish sooner.',
   stopAfter: (what: string): string => `Stop after ${what}`,
   stopping: (what: string): string => `Stopping after ${what}…`,
+  /** #6714 (owner decision B, 2026-12-27), DRAFT: why Stop is unavailable on a run's last item. Then the same once the
+   *  last set is written and the update is finishing, and, for a style guide that names no table, its last one. */
+  lastItem: (what: string): string => `${what} is the last item`,
+  lastFinishing: 'The last item is finishing',
+  lastTable: 'This table is the last item',
   /** Each step's words once it is done, for the run's result. */
   done: { setup: 'File set up', theme: 'Theme applied', sets: 'Sets added', guides: 'Style guides drawn', specs: 'Specs drawn', cover: 'Cover page drawn' } as Record<Exclude<StepKey, 'update'>, string>,
   updated: (n: number): string => `${sets(n)} updated`,
@@ -225,6 +231,8 @@ export type StripStep = {
   readonly queue: { readonly id: string; readonly at: number; readonly of: number } | null;
   /** #6801: Docs' own Update file, whose update step only draws usage sheets. */
   readonly docs?: boolean;
+  /** #6714: nothing follows this step, so on its last item Stop has nothing left to skip. */
+  readonly ends?: true;
 };
 
 /** The strip, from what the panel holds now. Running wins over an agent's run (#3189), which wins over the read after
@@ -283,13 +291,23 @@ export const stripView = (x: {
       count = STRIP_COPY.of(step.queue.at, step.queue.of);
       fill = step.queue.of ? (step.queue.at - 1) / step.queue.of : null;
     }
+    // #6714: whether Stop would still skip anything. It is read between steps, between sets, and before the update's first
+    // write; so it is out of work once the last step is on its last set, or is a step it never interrupts.
+    let last: string | null = null;
+    if (step.ends && !step.stopping) {
+      if (step.step === 'update' && run.drawing) last = run.drawing.done + 1 >= run.drawing.total ? STRIP_COPY.lastItem(stopOn) : null;
+      else if (step.step === 'update') {
+        if (r?.run === 'update' && r.phase === 'work' && r.done + 1 >= r.total) last = STRIP_COPY.lastItem(stopOn);
+        else if (r?.run === 'update' && r.phase === 'finish') last = STRIP_COPY.lastFinishing;
+      } else if (step.step !== 'sets' || (step.queue && step.queue.at >= step.queue.of)) last = STRIP_COPY.lastItem(stopOn);
+    }
     // #4476: a throttled run says why it is slow, in place of "Still working on…", which it explains.
     // #5621: and once it has said nothing for a minute, how long ago it last moved.
     const quiet = x.now - run.heardAt, moved = lastMoved(quiet);
     const said = run.throttled ? STRIP_COPY.throttled : quiet >= SILENCE_MS ? STRIP_COPY.still(on) : null;
     const still = said && moved ? `${said}${said.endsWith('.') ? ' ' : ' · '}${moved}` : said;
     return { kind: 'running', what, n: count ? `${count} · ${clock}` : clock, fill, still,
-      stop: { label: step.stopping ? STRIP_COPY.stopping(stopOn) : STRIP_COPY.stopAfter(stopOn), disabled: step.stopping } };
+      stop: { label: step.stopping ? STRIP_COPY.stopping(stopOn) : STRIP_COPY.stopAfter(stopOn), disabled: step.stopping || !!last, last } };
   }
   if (x.agent) {
     const { run: kind, phase, done, total } = x.agent;

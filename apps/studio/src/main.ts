@@ -2703,10 +2703,13 @@ const stripHears = (m: Parameters<typeof reduce>[1]): void => {
 const writeOff = (): string | null => (restoreFailure ? RESTORE_OFF_HINT : updateRun ? STRIP_COPY.busy : null);
 /** Update file's run started or ended: the writing controls repaint, on every page that draws one. */
 const writesMoved = (): void => { invalidate('host:run'); invalidate('host:components'); invalidate('host'); };
+/** #6714: nothing follows the step the run is on: it is the last one, and, in the update, no size or icon is ticked for
+ *  removal, which the host does after its sets and which Stop still reaches. */
+const endsOn = (r: UpdateRun): boolean => r.results.length === r.steps.length - 1 && !(stepOf(r) === 'update' && (r.update?.retire?.length || r.update?.dropSizes?.length));
 const statusLend: StatusLend = {
   read: () => stripView({
     read: stripRead, agent: stripAgent, run: stripRun, now: Date.now(), nameOf: setName,
-    step: updateRun && stepOf(updateRun) ? { step: stepOf(updateRun)!, docs: updateRun.docs, stopping: updateRun.stopping, queue: run && currentOf(run) ? { id: currentOf(run)!, at: run.results.length + 1, of: run.ids.length } : null } : null,
+    step: updateRun && stepOf(updateRun) ? { step: stepOf(updateRun)!, docs: updateRun.docs, stopping: updateRun.stopping, ...(endsOn(updateRun) ? { ends: true as const } : {}), queue: run && currentOf(run) ? { id: currentOf(run)!, at: run.results.length + 1, of: run.ids.length } : null } : null,
   }),
   stop: () => updateFileLend.stop(),
 };
@@ -2760,8 +2763,13 @@ const agentWriteView = (): AgentRunView | null => {
   // #5823: Capture baseline and Adopt post their readings to the panel directly (#3189), so theirs is the strip's.
   const s = w.cmd === 'capture-baseline' || w.cmd === 'adopt-members' ? stripAgent : null;
   const n = p ?? (s && s.total > 0 ? s : null);
-  return { id: w.id, title: AGENT_RUN_WORDS[w.cmd] ?? w.cmd, progress: n ? { done: n.done, total: n.total } : null, item: p?.item ? setName(p.item) : null, clock: soloClock(w.id),
-    stopsAfter: STOPPABLE.has(w.cmd) ? (w.cmd === 'style-guide' || p?.phase === 'table' ? 'table' : 'set') : null };
+  const item = p?.item ? setName(p.item) : null;
+  // #6714: an update's last set is the host's to say, since only it knows whether style guides follow (`last`); a style
+  // guide's count is the tables already drawn, so its last is under way once all but one are.
+  const last = p?.phase === 'table' ? (p.total > 0 && p.done >= p.total - 1 ? STRIP_COPY.lastTable : null)
+    : p?.last ? (item ? STRIP_COPY.lastItem(item) : STRIP_COPY.lastFinishing) : null;
+  return { id: w.id, title: AGENT_RUN_WORDS[w.cmd] ?? w.cmd, progress: n ? { done: n.done, total: n.total } : null, item, clock: soloClock(w.id),
+    stopsAfter: STOPPABLE.has(w.cmd) ? (w.cmd === 'style-guide' || p?.phase === 'table' ? 'table' : 'set') : null, ...(last ? { last } : {}) };
 };
 /** #5823: a person's write out now that is not Update file's run: a sheet for the selected component (#4365), a removal in Clean up, a style guide or a
  *  build run again. The rail and the Queue show it as they show an agent's, untagged. Its id starts `own:`. */
@@ -2771,10 +2779,12 @@ const ownWriteView = (): AgentRunView | null => {
   if (host.sheetState === 'pending') return view('specs');
   if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && host.remapState === 'pending') return view('remap', { progress: host.remapProgress, stopsAfter: 'layer', ...(remapShowing() ? { onPage: true as const } : {}) });
   if (host.pruneBusy === 'delete' || host.panelsClean.busy === 'remove' || host.earlierClean.busy === 'remove' || host.styleGuideCleanup === 'pending') return view('prune');
-  if (host.styleGuideState === 'pending') return view('styleguide', { progress: host.styleGuideProgress, stopsAfter: 'table' });
+  const sg = host.styleGuideProgress;
+  if (host.styleGuideState === 'pending') return view('styleguide', { progress: sg, stopsAfter: 'table', ...(sg && sg.total > 0 && sg.done >= sg.total - 1 ? { last: STRIP_COPY.lastTable } : {}) });
   if (host.componentState !== 'pending') return null;
   const many = run && run.ids.length > 1 ? run : null;
-  return view('components', { progress: many ? { done: many.results.length, total: many.ids.length } : host.componentProgress, item: run && currentOf(run) ? setName(currentOf(run)!) : null, stopsAfter: many ? 'set' : null });
+  const on = run && currentOf(run) ? setName(currentOf(run)!) : null;
+  return view('components', { progress: many ? { done: many.results.length, total: many.ids.length } : host.componentProgress, item: on, stopsAfter: many ? 'set' : null, ...(many && on && many.results.length >= many.ids.length - 1 ? { last: STRIP_COPY.lastItem(on) } : {}) });
 };
 /** #5823: how long the write out now has run, by its id: kept here, not in the drawer, so a drawer drawn mid-run says it. */
 let soloAt: { readonly id: string; readonly at: number; heard?: number; key?: string } | null = null;
@@ -2807,7 +2817,7 @@ const updateFileLend: UpdateFileLend = {
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,
-    rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, runNow: runNowOf,
+    rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, stopLast: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.last : null; }, runNow: runNowOf,
     panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, specsKept: host.docSettings?.specs ?? null, leads: host.specLeads, specsClean: host.specsClean, earlierClean: host.earlierClean, coverKept: host.docSettings?.cover ?? null, coverClean: host.coverClean, updatesOffError: host.updatesOffError,
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
     // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.

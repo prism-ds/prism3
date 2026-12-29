@@ -268,5 +268,28 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   ok(J(said) === J(['Style guides', 'Specs', 'Cover']), `#4882 words: a run's Docs steps read Style guides, Specs and Cover (${J(said)})`);
 }
 
+// #6714 (owner decision B, 2026-12-27): on a run's last item Stop is unavailable and a line says why.
+// Mutations, each failing by name: `>=` turned `>` in the update's test → `last/last set`; `step.ends` dropped → `last/a
+// step follows`; the check phase counted as work → `last/check`.
+{
+  const on = (kind: Parameters<typeof startUpdate>[0][number], reading: Parameters<typeof withReading>[1] | null, over: { ends?: true; stopping?: boolean; queue?: { id: string; at: number; of: number } } = {}): string => {
+    const run = reading ? withReading(startStripRun(T0), reading, T0) : startStripRun(T0);
+    const v = stripView({ read: null, run, step: { step: kind, stopping: !!over.stopping, queue: over.queue ?? null, ...(over.ends ? { ends: true as const } : {}) }, now: T0, nameOf });
+    return v.kind === 'running' ? J([v.stop.label, v.stop.disabled, v.stop.last]) : v.kind;
+  };
+  const work = (done: number) => ({ run: 'update' as const, phase: 'work' as const, item: 'button', done, total: 2 });
+  const is = (got: string, want: unknown, label: string): void => ok(got === J(want), `${label} (${got})`);
+  is(on('update', work(1), { ends: true }), ['Stop after Button', true, 'Button is the last item'], 'last/last set: the last set of the last step');
+  is(on('update', work(0), { ends: true }), ['Stop after Button', false, null], 'last/not the last set: a set still follows');
+  is(on('update', work(1)), ['Stop after Button', false, null], 'last/a step follows: the last set, with more of the run after it');
+  is(on('update', { run: 'update', phase: 'check', item: null, done: 0, total: 1 }, { ends: true }), ['Stop after the check', false, null], 'last/check: before the first write Stop still skips every set');
+  is(on('update', { run: 'update', phase: 'finish', item: null, done: 2, total: 2 }, { ends: true }), ['Stop after the update', true, 'The last item is finishing'], 'last/finish: every set written');
+  is(on('update', work(1), { ends: true, stopping: true }), ['Stopping after Button…', true, null], 'last/stopping: a Stop already asked reads as before');
+  is(on('sets', null, { ends: true, queue: { id: 'tag', at: 3, of: 3 } }), ['Stop after Tag', true, 'Tag is the last item'], 'last/last added set');
+  is(on('sets', null, { ends: true, queue: { id: 'tag', at: 2, of: 3 } }), ['Stop after Tag', false, null], 'last/added sets follow');
+  is(on('theme', null, { ends: true }), ['Stop after Theme', true, 'Theme is the last item'], 'last/a last step Stop never interrupts');
+  is(on('theme', null), ['Stop after Theme', false, null], 'last/an earlier step: Stop skips what follows it');
+}
+
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
