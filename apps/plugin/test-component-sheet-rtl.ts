@@ -238,7 +238,7 @@ for (const [id, at, why] of [['card-number-field', 601, 'after digits'], ['passw
   if (id === 'textarea') {
     const value = copyOf(sides(r.sheet)[1]).findAll((n: Any) => n.name === 'value')[0];
     ok(value.height > 2.5 * value.fontSize, `typing/textarea: its box reserves several lines (${value.height} at ${value.fontSize}px)`);
-    is([lineOf(r.sheet)?.y, lineOf(r.sheet)?.height], [198, Math.min(value.height, value.lineHeight.unit === 'PIXELS' ? value.lineHeight.value : (value.lineHeight.value / 100) * value.fontSize) + 4], 'typing/textarea: the line is one line of text tall, at the top of the box');
+    is([lineOf(r.sheet)?.y, lineOf(r.sheet)?.height], [198, Math.min(value.height, value.lineHeight.unit === 'PIXELS' ? value.lineHeight.value : (value.lineHeight.value / 100) * value.fontSize) + 4], 'typing/textarea: the line is one line of text tall, at the top of the box (#6877)');
   }
   if (id === 'password-field') is(wordsIn(copyOf(sides(r.sheet)[1])), ['إظهار', 'التسمية', '••••••••'], 'drawn/Password field: its button is in Arabic too, and its dots stay');
 }

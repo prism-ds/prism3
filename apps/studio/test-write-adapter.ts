@@ -263,7 +263,7 @@ accepts('style-guide-catalog: a table\'s sheet', { type: 'style-guide-catalog', 
   // #6877: every field a row can hold comes through. `Required` makes a new field fail to compile until it is here.
   const whole: Required<DocsRow> = { choice: 'none', drawn: ['cover'], toDraw: ['t'], stale: [{ id: 's', why: ['look'] }], unknown: ['u'], off: ['o'], waits: ['w'],
     failed: [{ id: 'f', reason: 'r' }], edited: [{ layer: '1:2', name: 'n', id: 'e' }], stays: true };
-  accepts('docs-state: every field of a row, the cover that Clean up leaves too', { type: 'docs-state', seq: 6, state: { guides: row, usage: row, specs: row, cover: whole } },
+  accepts('docs-state: every field of a row, the cover that Clean up leaves too (#6877)', { type: 'docs-state', seq: 6, state: { guides: row, usage: row, specs: row, cover: whole } },
     { kind: 'docs-state', seq: 6, state: { guides: row, usage: row, specs: row, cover: whole }, busy: false, error: null });
   accepts('docs-state: a row missing', { type: 'docs-state', seq: 4, state: { guides: row, usage: row, specs: row } }, { kind: 'docs-state', seq: 4, state: null, busy: false, error: null });
   accepts('docs-state: a held file', { type: 'docs-state', seq: 5, state: null, busy: true }, { kind: 'docs-state', seq: 5, state: null, busy: true, error: null });
