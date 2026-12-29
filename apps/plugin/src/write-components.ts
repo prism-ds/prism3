@@ -3116,14 +3116,31 @@ const writeComponentSet = async (
       // THE LAYERS INSIDE IT FILL TOO (#6199, `FigmaNodePlan.nestFill`), so a long label wraps at the width this instance has.
       // After the mode above, and outermost first: inside a layer that hugs, a fill freezes that layer's width instead. A layer
       // somebody gave a width of its own is left. Read back. Lockstep with the paste executor.
+      // A HIDDEN ONE IS SHOWN FIRST (#6855): Figma doesn't lay out a hidden layer, so a fill set on the helper text left it at a
+      // fixed size. Shown by the row's own switch, filled, and hidden again. That earlier write reads `textAutoResize` NONE, which a
+      // second fill doesn't mend, shown or not: `HEIGHT` alone does, while it is hidden (real Figma, 2026-12-29). A width somebody
+      // drags reads HEIGHT, so it is kept, and so is whatever somebody hid by hand.
       if (c.nestFill) {
         const inside = (kid.findAll?.((x) => x.type === 'FRAME' || x.type === 'TEXT') ?? []) as CompNode[];
         for (const f of c.nestFill) {
           const l = inside.find((x) => x.name === f);
+          const key = l?.visible === false ? ((l.componentPropertyReferences ?? undefined) as { visible?: string } | undefined)?.visible : undefined;
+          const stuck = (): boolean => l?.type === 'TEXT' && l.textAutoResize === 'NONE';
+          if (l && ex && key && stuck()) {
+            try { const face = l.fontName as { family: string; style: string } | undefined; if (face?.family) await loadFace(face); wr(l).textAutoResize = 'HEIGHT'; }
+            catch (err) { misses.push(`${c.name}.nestFill.${f} -> REFUSED (${failureDetail(err)})`); continue; }
+            if (stuck()) misses.push(`${c.name}.nestFill.${f} -> DISCARDED (set textAutoResize HEIGHT, reads NONE)`);
+            continue;
+          }
           if (l && (l.layoutSizingHorizontal === 'FILL' || (ex && l.layoutSizingHorizontal === 'FIXED'))) continue;
-          try { if (l) wr(l).layoutSizingHorizontal = 'FILL'; }
-          catch (err) { misses.push(`${c.name}.nestFill.${f} -> REFUSED (${failureDetail(err)})`); continue; }
+          const show = (on: boolean): void => { if (key) kid.setProperties?.({ [key]: on }); else wr(l!).visible = on; };
+          const hidden = l?.visible === false;
+          try {
+            if (hidden) show(true);
+            try { if (l) wr(l).layoutSizingHorizontal = 'FILL'; } finally { if (hidden) show(false); }
+          } catch (err) { misses.push(`${c.name}.nestFill.${f} -> REFUSED (${failureDetail(err)})`); continue; }
           if (l?.layoutSizingHorizontal !== 'FILL') misses.push(`${c.name}.nestFill.${f} -> ${l ? `DISCARDED (set FILL, reads ${String(l.layoutSizingHorizontal)})` : 'no such layer inside this instance; a long text in it will not wrap'}`);
+          else if (stuck()) misses.push(`${c.name}.nestFill.${f} -> DISCARDED (set FILL, and textAutoResize reads NONE)`);
         }
       }
       // THE HUGGING WRAP'S MAX WIDTH (#1762, `FigmaNodePlan.maxWidth`): the text hugs and wraps at this width,
