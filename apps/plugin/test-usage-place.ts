@@ -403,6 +403,28 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
     is(lost, [], `#6887 ${which}/words typed on the ${which} sheet while it’s drawn are kept, by this draw and the next`);
     is(piled, [], `#6887 ${which}/and as one copy, however often it is drawn after`);
   }
+  // On an example of the new sheet, which its component's words tell apart.
+  {
+    let points = 0; const lost: string[] = [];
+    for (let at = 0; at < 3000; at += 25) {
+      const f = await file('button'); let n = 0, typed = false;
+      f.host.wait = () => { if (n++ < at || typed) return; const s = f.host.pages.flatMap((p: Any) => p.findAll((x: Any) => / usage$/.test(x.name) && x.type === 'FRAME'))[0], t = s && typeable(s, true)[0]; if (t) { typed = true; retype(f, t); } };
+      await f.draw(); f.host.wait = null;
+      if (!typed) { if (n <= at) break; continue; }
+      points++; await f.draw(); await f.draw();
+      if (holding(f) !== 1 || copies(f) !== 1) lost.push(`wait ${at}: ${holding(f)} left, ${copies(f)} copies`);
+    }
+    ok(points > 1 && !lost.length, `#6887 new/words typed on an example of the new sheet while it’s drawn, at ${points} points, are kept, as one copy (${lost.join('; ') || 'none lost'})`);
+  }
+  // FIGMA REPAINTS BY ITSELF (#2379): a paint bound to a variable takes the color it resolves to, over the one it was written with. The
+  // stand-in leaves it, so it is replayed here at every wait and as the sheet lands on its page. Nobody touches anything.
+  {
+    const f = await file('button'), repaint = (root: Any): void => { for (const n of [root, ...root.findAll(() => true)]) for (const k of ['fills', 'strokes']) if (Array.isArray(n._own[k])) n._own[k] = n._own[k].map((p: Any) => { const id = p.boundVariables?.color?.id, v = id && f.host.valueAt(n, id); if (!v) return p; painted++; return { ...p, color: { r: v.r, g: v.g, b: v.b }, opacity: v.a ?? 1 }; }); };
+    let painted = 0; const all = (): void => { for (const p of f.host.pages) for (const c of p.children) if (c.type === 'FRAME') repaint(c); }, put = f.page.appendChild;
+    f.host.wait = all; Object.defineProperty(f.page, 'appendChild', { configurable: true, value: (c: Any) => { put(c); all(); } });
+    const kept: string[] = []; for (let i = 0; i < 4; i++) { const o = await f.draw(); kept.push(...o.kept); }
+    is([painted > 0, kept, copies(f), await panelRead(f.sheets())], [true, [], 0, 'same'], '#6887 untouched/drawn four times while Figma repaints it: no copy, and it reads as nobody’s');
+  }
   // Not a word of a text only: a layer somebody put on the new sheet, a color, a layer they took out.
   for (const [what, act] of [
     ['a layer added', (f: F, s: Any) => { const t = f.host.node('RECTANGLE'); s.appendChild(t); }],

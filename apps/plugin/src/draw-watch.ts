@@ -7,13 +7,17 @@
  */
 import { panelPrint, type PNode } from './doc-panel';
 import { examplesRead, type Mains } from './shown-words';
-import type { SgNode } from './style-guide';
+import { paintsKey, stable, type SgNode } from './style-guide';
 
 /** On a sheet somebody changed while it was drawn, in place of its print: it matches nothing, so the sheet reads as edited. */
 export const TOUCHED = 'touched';
-/** What a person would change on a frame the draw goes on filling. Few, since each is asked of Figma twice. */
-const HOLDER = ['name', 'visible', 'opacity', 'fills', 'strokes', 'cornerRadius', 'layoutMode', 'itemSpacing', 'paddingLeft'] as const;
-const lookOf = (n: PNode): string => JSON.stringify(HOLDER.map((k) => { const v = (n as unknown as Record<string, unknown>)[k]; return typeof v === 'symbol' ? 'mixed' : v; }));
+/** What a person would change on a frame the draw goes on filling. Few, since each is asked of Figma twice. A value bound to a
+ *  variable is read as the variable: Figma writes what it resolves to over it, by itself, once the frame is somewhere (#2379). */
+const HOLDER = ['name', 'visible', 'opacity', 'cornerRadius', 'layoutMode', 'itemSpacing', 'paddingLeft'] as const;
+const lookOf = (n: PNode): string => {
+  const x = n as unknown as Record<string, unknown>, bound = (x.boundVariables ?? {}) as Record<string, unknown>;
+  return JSON.stringify([paintsKey(x.fills), paintsKey(x.strokes), ...HOLDER.map((k) => stable(bound[k === 'cornerRadius' ? 'topLeftRadius' : k] ?? x[k]))]);
+};
 const saysOf = (n: PNode): string => JSON.stringify(n.type === 'TEXT' ? n.characters : Object.entries((n.componentProperties ?? {}) as Record<string, { type?: string; value?: unknown }>).filter(([, p]) => p.type === 'TEXT').map(([k, p]) => [k, p.value]));
 
 export interface DrawWatch {
