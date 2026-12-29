@@ -96,8 +96,8 @@
  * AND WHAT IS SET ON A NESTED INSTANCE, READ BY VALUE (#6900), as one hash per instance beside the nodes' (`Baseline.held`). `own`,
  * `inst`, `ink` and `words` all start from `InstanceNode.overrides`, so what that list leaves out read as untouched: a number typed on
  * a step in the Steps set, and its line turned back on, were put back without a word. The list still says which fields to compare in
- * those, and here nothing asks it: each property that isn't at its component's default and, on an instance in a native slot, each
- * field and layer that isn't as its component has it. A value the component hands down is the same in both, so an update of the
+ * those, and here nothing asks it: each property that isn't at its component's default, and each field and layer that isn't as its
+ * component has it, an icon's color and a component swapped inside it among them. A value the component hands down is the same in both, so an update of the
  * nested set moves none of this. Compared where both records hold it; `editsOn` reads a record from before it (`heldDoubt`).
  *
  * AND A SIZE SOMEBODY GAVE A MEMBER AND ACCEPTED (#4392, `Baseline.size`), for the sets in `KEEPS_SIZE` only. The node hashes leave
@@ -435,26 +435,58 @@ const setInside = (n: LiveNode, list = overridesOf(n)): LiveNode[] => {
     return ids ? all.filter((x) => ids.some((id) => id === String(x.id) || id.startsWith(`${String(x.id)};`))) : all;
   } catch { return []; }
 };
-/** WHAT THE LAYERS INSIDE AN INSTANCE SHOW THAT ITS COMPONENT'S OWN DON'T (#6900), by value and place, so neither Figma's list nor an id is
- *  asked. What a property drives is that property's. A layer holding other layers than its twin was swapped, and says so once. */
-const INSIDE = ['visible', 'opacity', 'fills', 'strokes', 'characters'];
-const shownInside = (n: LiveNode, main: LiveNode): unknown[] => {
-  const out: unknown[] = [], kids = (x: LiveNode): LiveNode[] => (Array.isArray(x.children) ? x.children as LiveNode[] : []);
-  const walk = (a: LiveNode, b: LiveNode, path: string): void => {
-    const x = kids(a), y = kids(b);
-    if (x.length !== y.length || x.some((c, i) => c.type !== y[i].type || c.name !== y[i].name)) { if (x.length) out.push([path, x.map((c) => c.name)]); return; }
-    x.forEach((c, i) => {
-      const t = y[i], at = `${path}/${i}`, drives = { ...(t.componentPropertyReferences as object | null), ...(c.componentPropertyReferences as object | null) } as Record<string, unknown>;
-      for (const k of INSIDE) {
-        if (drives[k] || c[k] === undefined) continue;
-        const say = (v: unknown): string => (k === 'fills' || k === 'strokes' ? inkOf(plain(v)) : JSON.stringify(round(plain(v))));
-        if (say(c[k]) !== say(t[k])) out.push([at, k, say(c[k])]);
-      }
-      if (!drives.mainComponent) walk(c, t, at);
-    });
+/** WHAT THE LAYERS INSIDE AN INSTANCE SHOW THAT ITS COMPONENT'S OWN DON'T (#6900), by value and by name, so neither Figma's list nor an id is
+ *  asked. `v` is what it shows, and the rest is what the plan is asked with (`insideAsPlanned`). */
+export type Inside = { at: string; k: 'icon' | 'visible' | 'opacity' | 'fills' | 'strokes' | 'characters' | 'component' | 'prop'; layer: string; v: string;
+  /** The paint or the property's value, as it is. */ raw?: unknown; prop?: string; /** The component a swapped one is of, or its set. */ of?: string; };
+const INSIDE = ['visible', 'opacity', 'fills', 'strokes', 'characters'] as const;
+type PropsOf = Record<string, { type?: unknown; value?: unknown }>;
+const kidsIn = (x: LiveNode): LiveNode[] => (Array.isArray(x.children) ? x.children as LiveNode[] : []);
+const shownInside = async (n: LiveNode, main: LiveNode, seen: Map<unknown, Record<string, unknown> | null>): Promise<{ said: Inside[]; abs: Record<string, string> }> => {
+  const said: Inside[] = [], abs: Record<string, string> = {};
+  const note = (e: Inside, same: boolean): void => { const key = `${e.at}|${e.k}|${e.prop ?? ''}`; abs[key] = fnv(e.v); if (!same) said.push(e); };
+  // THE ICONS ARE READ TOGETHER, wherever they sit: Prism3 paints every vector of a part alike, and redrawing an icon replaces them.
+  const inks = (x: LiveNode): Map<string, unknown> => {
+    const all = (x as { findAll?: (f: (v: LiveNode) => boolean) => LiveNode[] }).findAll?.((v) => v.type === 'VECTOR') ?? [];
+    return new Map(all.filter((v) => [v.fills, v.strokes].some((x) => Array.isArray(x) && x.length)).map((v) => [`${inkOf(plain(v.fills))}${inkOf(plain(v.strokes))}`, plain(v.fills)] as const).sort(([a], [b]) => (a < b ? -1 : 1)));
   };
-  walk(n, main, '');
-  return out;
+  const mine = inks(n), its = inks(main);
+  if (mine.size || its.size) note({ at: '', k: 'icon', layer: '', v: [...mine.keys()].join(), raw: [...mine.values()] }, [...mine.keys()].join() === [...its.keys()].join());
+  const textsOn = (x: LiveNode): unknown[] => Object.values((x.componentProperties ?? {}) as PropsOf).filter((p) => p?.type === 'TEXT').map((p) => p.value);
+  const lone = (x: LiveNode, name: unknown): LiveNode | undefined => { const f = (y: LiveNode): LiveNode[] => kidsIn(y).flatMap((c) => [...(c.type === 'INSTANCE' && c.name === name ? [c] : []), ...(c.type === 'INSTANCE' ? [] : f(c))]), l = f(x); return l.length === 1 ? l[0] : undefined; };
+  const walk = async (a: LiveNode, b: LiveNode, path: string, words: unknown[]): Promise<void> => {
+    const met = new Map<string, number>();
+    for (const c of kidsIn(a)) {
+      const nth = (met.get(String(c.name)) ?? 0) + 1; met.set(String(c.name), nth);
+      const at = `${path}/${String(c.name)}${nth > 1 ? `#${nth}` : ''}`, t = kidsIn(b).filter((x) => x.name === c.name && x.type === c.type)[nth - 1] ?? (c.type === 'INSTANCE' ? lone(b, c.name) : undefined);
+      if (!t) continue;
+      const drives = { ...(t.componentPropertyReferences as object | null), ...(c.componentPropertyReferences as object | null) } as Record<string, unknown>;
+      for (const k of INSIDE) {
+        if (drives[k] || c[k] === undefined || t[k] === undefined || (c.type === 'VECTOR' && (k === 'fills' || k === 'strokes')) || (k === 'characters' && words.includes(c[k]))) continue;
+        const say = (v: unknown): string => (k === 'fills' || k === 'strokes' ? inkOf(plain(v)) : JSON.stringify(round(plain(v))));
+        note({ at, k, layer: String(c.name), v: say(c[k]), raw: plain(c[k]) }, say(c[k]) === say(t[k]));
+      }
+      let base = t;
+      if (c.type === 'INSTANCE') {
+        // The same layers under both is the same component, with nothing to wait for.
+        const under = (x: LiveNode): string => kidsIn(x).map((y) => String(y.id ?? '').replace(/^.*;/, '')).join();
+        const alike = under(c) !== '' && under(c) === under(t), [m, tm] = alike ? [null, null] : [await liveMainOf(c), await liveMainOf(t)];
+        const swapped = !!m && !!tm && String(m.id ?? m.name) !== String(tm.id ?? tm.name);
+        if (swapped) base = m as LiveNode;
+        if (m && tm && !drives.mainComponent) { const d = describeMain(m)!, up = d.parent as { name: string; type: string } | null; note({ at, k: 'component', layer: String(c.name), v: String(m.id ?? m.name), of: up?.type === 'COMPONENT_SET' ? up.name : String(d.name) }, !swapped); }
+        const twin = Object.entries((t.componentProperties ?? {}) as PropsOf), defaults = m ? defaultsOf(m, seen) : null;
+        for (const [k, p] of Object.entries((c.componentProperties ?? {}) as PropsOf)) {
+          if (p?.type === 'VARIANT' || p?.type === 'SLOT') continue;
+          const id = propId(k), name = k.split('#')[0]!, its = twin.find(([x]) => propId(x) === id) ?? twin.find(([x]) => x.split('#')[0] === name);
+          if (!its && !(defaults && id in defaults)) continue;
+          note({ at, k: 'prop', layer: String(c.name), prop: name, v: JSON.stringify(p.value ?? null), raw: p.value }, JSON.stringify(p.value) === JSON.stringify(its ? its[1].value : defaults![id]));
+        }
+      }
+      await walk(c, base, at, c.type === 'INSTANCE' ? [...words, ...textsOn(c)] : words);
+    }
+  };
+  await walk(n, main, '', textsOn(n));
+  return { said, abs };
 };
 /** One text set on an instance inside another: the layer, the property by id and by name, and the words. */
 export type InnerWord = { part: string; id: string; property: string; value: string };
@@ -523,7 +555,7 @@ export const liveSnap = (raw: unknown, isRoot = true): SnapNode => {
 /** `forLook` (#5890): with what a look of it needs (`at`). */
 export const snapshotMember = async (root: unknown, forLook = false): Promise<SnapNode> => {
   const seen = new Map<unknown, Record<string, unknown> | null>();
-  const walk = async (raw: unknown, parentWidth: unknown, parentHeight: unknown, isRoot = false, slotted = false): Promise<SnapNode> => {
+  const walk = async (raw: unknown, parentWidth: unknown, parentHeight: unknown, isRoot = false): Promise<SnapNode> => {
     const n = raw as LiveNode;
     // A native slot is read under its PART's name (#5789), so every reader finds it by the plan's. Its layer's own name is kept
     // beside it for the hash, which records before this hold it in.
@@ -566,7 +598,7 @@ export const snapshotMember = async (root: unknown, forLook = false): Promise<Sn
       try { turned = Math.abs(Number(n.rotation ?? 0)) > 0.001 || !['PASS_THROUGH', 'NORMAL'].includes(String(n.blendMode ?? 'NORMAL')); } catch { /* as above */ }
       Object.defineProperty(out, 'turned', { enumerable: false, value: turned });
       Object.defineProperty(out, 'main', { enumerable: false, value: live });
-      if (own && slotted && live) Object.defineProperty(out, 'unlike', { enumerable: false, value: unlikeMain(out, n, live) });   // #6900
+      if (own && live) Object.defineProperty(out, 'unlike', { enumerable: false, value: await unlikeMain(out, n, live, seen) });   // #6900
       Object.defineProperty(out, 'findAll', { enumerable: false, value: (f: (x: SnapNode) => boolean): SnapNode[] => insides.filter(f) });
       // #5896: what is set on the layers inside, read when asked. Not enumerable either, so no record holds it.
       Object.defineProperty(out, 'inside', { enumerable: false, value: () => insideOf(n, live) });
@@ -576,7 +608,7 @@ export const snapshotMember = async (root: unknown, forLook = false): Promise<Sn
     try { kids = Array.isArray(n.children) ? (n.children as unknown[]) : []; } catch { kids = []; }
     if (kids.length) {
       out.children = [];
-      for (const k of kids) out.children.push(await walk(k, out.width, out.height, false, slotted || out.type === 'SLOT'));
+      for (const k of kids) out.children.push(await walk(k, out.width, out.height));
     }
     return out;
   };
@@ -892,23 +924,33 @@ export const ownProps = (n: SnapNode): [string, unknown, unknown][] => {
     .sort(([a], [b]) => (a < b ? -1 : 1));
 };
 
-/** #6900: the fields an instance in a slot has another value of than its component (`look`), and what its layers show (`inside`). Its place
- *  and size are the layout's, and its properties are `ownProps`. */
-export type Unlike = { look: Record<string, unknown>; inside: unknown[] };
-const unlikeMain = (out: SnapNode, n: LiveNode, main: LiveNode): Unlike | null => {
+/** #6900: the fields an instance has another value of than its component (`look`), and what its layers show (`inside`). Its place and size are
+ *  the layout's, its properties are `ownProps`, and what a property drives is that property's. `abs`: every value compared, short. */
+export type Unlike = { look: Record<string, unknown>; inside: Inside[]; abs: Record<string, string> };
+const unlikeMain = async (out: SnapNode, n: LiveNode, main: LiveNode, seen: Map<unknown, Record<string, unknown> | null>): Promise<Unlike | null> => {
   try {
     const bare = (x: SnapNode): Record<string, unknown> => signatureOf({ ...x, textStyleName: undefined, effectStyleName: undefined }, true);
-    const mine = bare(out), its = bare(liveLayer(main, true)), said = signatureOf(out, true);
-    if (!('visible' in its)) return null;   // a component that can't be read has nothing to compare with
-    const keys = Object.keys(mine).filter((k) => k !== 'props' && !HOST_KEYS.has(k) && !PLACE.includes(k) && JSON.stringify(mine[k]) !== JSON.stringify(its[k]));
-    return { look: Object.fromEntries(keys.map((k) => [k, said[k]])), inside: shownInside(n, main) };
+    const mine = bare(out), its = bare(liveLayer(main, true)), said = signatureOf(out, true), drives = (out.componentPropertyReferences ?? {}) as Record<string, unknown>;
+    const { said: inside, abs } = await shownInside(n, main, seen);
+    // A component that can't be read has nothing to compare a look with.
+    const keys = 'visible' in its ? Object.keys(mine).filter((k) => k !== 'props' && !HOST_KEYS.has(k) && !PLACE.includes(k) && !drives[k]) : [];
+    for (const k of keys) abs[`.|${k}`] = hashOf(said[k]);
+    return { look: Object.fromEntries(keys.filter((k) => JSON.stringify(mine[k]) !== JSON.stringify(its[k])).map((k) => [k, said[k]])), inside, abs };
   } catch { return null; }
+};
+/** #6900: did somebody change what a nested part shows, between two reads of it? Only a value one of them has of its own counts, and only where
+ *  both read it: an update of the nested set moves the rest. */
+export const unlikeMoved = (a: unknown, b: unknown): boolean => {
+  const x = a as Unlike | null | undefined, y = b as Unlike | null | undefined;
+  if (!x || !y) return false;
+  const own = (u: Unlike): string[] => [...Object.keys(u.look).map((k) => `.|${k}`), ...u.inside.map((e) => `${e.at}|${e.k}|${e.prop ?? ''}`)];
+  return [...own(x), ...own(y)].some((k) => x.abs[k] !== undefined && y.abs[k] !== undefined && x.abs[k] !== y.abs[k]);
 };
 /** #6900: what is set on an instance, by value, or `null` where the host lists no overrides (it is then compared whole). `''` for nothing. */
 export const heldSignature = (n: SnapNode): string | null => {
   if (n.type !== 'INSTANCE' || !Array.isArray(n.overridden)) return null;
   const props = ownProps(n), u = n.unlike as Unlike | null | undefined;
-  return props.length || (u && (Object.keys(u.look).length || u.inside.length)) ? JSON.stringify([props, u?.look ?? {}, u?.inside ?? []]) : '';
+  return props.length || (u && (Object.keys(u.look).length || u.inside.length)) ? JSON.stringify([props, u?.look ?? {}, (u?.inside ?? []).map((e) => [e.at, e.k, e.prop ?? '', e.v])]) : '';
 };
 
 /**
@@ -1124,22 +1166,29 @@ const heldDiffers = (stored: Baseline, now: Baseline, p: string): boolean => !!s
 /** `held` of a layer an update kept, whose record had none: no answer, so the next check reads it as the old record again. */
 export const UNKNOWN_HELD = '?';
 /** #6900: WHAT A RECORD WITH NO `held` LEAVES OPEN at an instance. Its field digest still says whether a value moved since, whatever the list
- *  named: `props`, a property did, though the list names none; `other`, a field did, or a layer inside shows what its component's
- *  doesn't, which no record held. The caller asks the plan whether that is Prism3's own; if not, nobody can say, and it is kept. */
-export const heldDoubt = (stored: Baseline, now: Baseline, p: string, n: SnapNode): { props: boolean; other: boolean } | null => {
+ *  named: `props`, a property did, though the list names none; `look`, a field did; `inside`, what a layer in it shows that its
+ *  component's doesn't, which no record held. The caller asks the plan whether that is Prism3's own; if not, nobody can say, and it is kept. */
+export const heldDoubt = (stored: Baseline, now: Baseline, p: string, n: SnapNode): { props: boolean; look: boolean; inside: Inside[] } | null => {
   if (stored.nodes[p] === undefined || heldSignature(n) === null || (stored.held && stored.held[p] !== UNKNOWN_HELD)) return null;
   const moved = fieldsAt(stored, now, p), over = n.overridden as string[], u = n.unlike as Unlike | null | undefined;
   const open = (k: string): boolean => (stored.unproven?.includes(p) ?? false) || (moved ? moved.includes(k) : stored.nodes[p] !== now.nodes[p]);
   const listed = (k: string): boolean => over.includes(k) || GROUPS.some((g) => g.includes(k) && g.some((f) => over.includes(f)));
-  // The color of the words inside is in `ink`, where the record holds it.
-  const inside = (u?.inside ?? []).filter((x) => !(stored.ink?.[p] !== undefined && (x as unknown[])[1] === 'fills'));
-  return { props: !listed('props') && open('props'), other: inside.length > 0 || Object.keys(u?.look ?? {}).some((k) => !listed(k) && open(k)) };
+  // The color of the words inside is in `ink`, and the words in `words`, where the record holds them.
+  const same = (k: 'ink' | 'words'): boolean => now[k]?.[p] !== undefined && stored[k]?.[p] === now[k]![p];
+  const inside = (u?.inside ?? []).filter((e) => !(e.k === 'fills' && same('ink')) && !(e.k === 'prop' && typeof e.raw === 'string' && same('words')));
+  return { props: !listed('props') && open('props'), look: Object.keys(u?.look ?? {}).some((k) => !listed(k) && open(k)), inside };
 };
 /** Does path `p`, held by both records, differ? The comparison `baselineDiff` makes there: an instance's own properties
  *  (#4070, in either spelling of none set, #5648), else its own part (#3474), else the node without its bound paints' opacity (#3527), each where BOTH records
  *  hold it, else the whole hash. */
 const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
   if (inkDiffers(stored, now, p) || wordsDiffer(stored, now, p) || heldDiffers(stored, now, p)) return true;
+  return restDiffers(stored, now, p);
+};
+/** #6900: is what is set by value the only thing that differs at `p`? */
+export const heldAlone = (stored: Baseline, now: Baseline, p: string): boolean =>
+  heldDiffers(stored, now, p) && !inkDiffers(stored, now, p) && !wordsDiffer(stored, now, p) && !restDiffers(stored, now, p) && !artDiffers(stored, now, p);
+const restDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
   if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] && now.instTwin?.[p] !== stored.inst[p];
   if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p];
   if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) return now.tint[p] !== stored.tint[p];

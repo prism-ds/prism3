@@ -16,7 +16,9 @@
  *   · the `heldDoubt` pass dropped from `editsOn` → `older/typed`, `older/line on`, `outside/kept (older)`;
  *   · `setAsPlanned` not asked → `older/nested changed`;
  *   · a kept edit recorded as built (`finishUpdated`) → `older/still an edit`, `steps/still an edit`;
- *   · `shownInside` or `look` left out → `slot/look`, `slot/inside`;
+ *   · `shownInside` or `look` left out → `slot/look`, `slot/inside`; its icons, components or properties → `written/icon color`, `written/component inside`, `written/set two down`;
+ *   · `nestTexts` written on a kept part → `written/first words`; swaps left out of `ownProps` → `written/swap (new)`, or of `setAsPlanned` → `written/swap, nobody's`;
+ *   · the `heldAlone` pass dropped → `default moved`;
  *   · `asRead` taking what is set off the list again → `during`.
  */
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
@@ -56,19 +58,21 @@ const wrap = (page: Page, lists: Lists) => {
     } });
   };
 };
-const world = async (id: string, lists: Lists, later: AnatomyPlan[] = [], only?: AnatomyPlan[]) => {
+/** The variants of a button a footer uses. */
+const AT_REST = /surface=default, inset=default, size=medium, state=rest, leading icon=false, trailing icon=false$/;
+const world = async (id: string, lists: Lists, later: AnatomyPlan[] = [], only?: AnatomyPlan[], also: string[] = []) => {
   const page: Page = { children: [] };
   const plans = only ?? project(defOf(id));
   const nests = [...new Set(plans.flatMap((p) => nodesOf(p.root as unknown as PlanNode)).map((n) => n.nestTarget).filter((x): x is string => !!x))].map((x) => x.split('/')[0]!).filter((x, i, a) => a.indexOf(x) === i && !!defOf(x) && x !== id && x !== 'icon');
   // Only the variants the set nests, where it says which: Button alone has hundreds.
   const targets = new Set(plans.flatMap((p) => nodesOf(p.root as unknown as PlanNode)).map((n) => n.nestTarget));
-  const parts = nests.map((x) => { const every = project(defOf(x)), used = only ? every.filter((p) => targets.has(`${x}/${planComponentName(p)}`)) : []; return used.length ? used : every; });
+  const parts = [...also, ...nests].map((x) => { const every = project(defOf(x)), used = only ? every.filter((p) => targets.has(`${x}/${planComponentName(p)}`) || (also.includes(x) && AT_REST.test(planComponentName(p)))) : []; return used.length ? used : every; });
   const all = [...plans, ...later, ...parts.flat()], nodes = all.flatMap((p) => nodesOf(p.root as unknown as PlanNode));
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
-    comps: [...new Set([SWAP_TARGET, ...nodes.flatMap((n) => [n.swapTarget, n.nestTarget])])].filter((c): c is string => !!c && !nests.includes(c)),
-    page, liveRoot: true, identities: true, scaleConstrained: true, wrapNode: wrap(page, lists),
+    comps: [...new Set([SWAP_TARGET, ...nodes.flatMap((n) => [n.swapTarget, n.nestTarget, ...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => String(o.value))])])].filter((c): c is string => !!c && !nests.includes(c)),
+    page, liveRoot: true, identities: true, scaleConstrained: true, wrapNode: wrap(page, lists), ...(also.length ? { nestedItems: true } : {}),
   }) as any;
   for (const p of parts) await applyComponentPlan(p, api);
   await applyComponentPlan(plans, api);
@@ -82,7 +86,7 @@ const world = async (id: string, lists: Lists, later: AnatomyPlan[] = [], only?:
   };
   /** As a build from before #6900 left it: no record says what is set on a part by value. */
   const age = (): void => { for (const m of members()) { const d = m as unknown as { getSharedPluginData(a: string, b: string): string; setSharedPluginData(a: string, b: string, c: string): void }; const { held: _h, ...b } = JSON.parse(d.getSharedPluginData(NS, BASELINE_KEY)); d.setSharedPluginData(NS, BASELINE_KEY, JSON.stringify(b)); } };
-  return { page, plans, members, check, update, age };
+  return { page, plans, members, check, update, age, api };
 };
 const under = (n: Kid, name: string): Kid | undefined => (n.children ?? []).map((c) => (c.name === name ? c : c.type === 'INSTANCE' ? undefined : under(c, name))).find(Boolean);
 const keyOf = (n: Kid, prop: string): string => Object.keys(n.componentProperties as Props).find((k) => k.split('#')[0] === prop)!;
@@ -218,6 +222,84 @@ for (const older of [false, true]) {
   await w.update(later);
   ok(seen.counts.handEdited === 1 && named(seen, all[0], 'parentLink') && read(under(all[0], 'parentLink')!, 'label') === 'Typed by hand' && all.length > 1 && all.slice(1).every((m) => read(under(m, 'parentLink')!, 'label') === 'Later words'),
     `#6900 outside/kept (${older ? 'older' : 'new'}): words typed on a link outside a slot are named and kept, and the other variants are updated (${JSON.stringify(seen.counts)}; ${all.map((m) => String(read(under(m, 'parentLink')!, 'label'))).join(' | ')})`);
+}
+
+/* ── what the plan itself writes on a part, changed by hand (review of #6904) ──────────────────────────────── */
+/** The plan with `swap` made on every node of it, so an update has that to write. */
+const revised = (plans: AnatomyPlan[], swap: (n: Record<string, any>) => void): AnatomyPlan[] => { const out = JSON.parse(JSON.stringify(plans)) as AnatomyPlan[]; for (const p of out) for (const n of nodesOf(p.root as unknown as PlanNode)) swap(n as never); return out; };
+/** Another gap on the box a part is in, for something to update that touches no part. */
+const tighter = (n: Record<string, any>): void => { if (n.bound?.itemSpacing) n.bound = { ...n.bound, itemSpacing: 'space/0' }; };
+const two = (id: string, part: string): AnatomyPlan[] => project(defOf(id)).filter((p) => nodesOf(p.root as unknown as PlanNode).some((n) => n.name === part)).slice(0, 2);
+for (const older of [false, true]) for (const lists of ['text', 'listed'] as const) {
+  const on = `(${older ? 'older' : 'new'}, ${lists})`;
+  {
+    // Password field's toggle still takes its words the first way a set could give them (`nestTexts`).
+    const now = two('password-field', 'toggle'), w = await world('password-field', lists, [], now), [m, rest] = w.members();
+    if (older) w.age();
+    put(under(m, 'toggle')!, 'label', 'Reveal');
+    const seen = await w.check(), r = await w.update(revised(now, (n) => { if (n.name === 'toggle') n.nestTexts = { label: 'Peek' }; }));
+    ok(named(seen, m, 'toggle') && read(under(m, 'toggle')!, 'label') === 'Reveal' && read(under(rest, 'toggle')!, 'label') === 'Peek', `#6900 written/first words ${on}: a label typed on Password field's toggle is named and kept, and the other variant is updated (${JSON.stringify(seen.counts)}; ${String(read(under(m, 'toggle')!, 'label'))}, ${String(read(under(rest, 'toggle')!, 'label'))}; ${r.refusedAll ?? 'ran'})`);
+  }
+  {
+    // Select's chevron: the build paints the vectors in it.
+    const now = two('select', 'chevronGlyph'), w = await world('select', lists, [], now), [m, rest] = w.members();
+    if (older) w.age();
+    const calm = await w.check();
+    const vecs = (x: Kid): Node[] => (under(x, 'chevronGlyph')!.findAll as (f: (n: Node) => boolean) => Node[])((n) => n.type === 'VECTOR');
+    const red = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 1 }];
+    for (const v of vecs(m)) v.fills = red;
+    const seen = await w.check();
+    await w.update(revised(now, tighter));
+    ok(calm.counts.handEdited === 0 && named(seen, m, 'chevronGlyph') && JSON.stringify(vecs(m).map((v) => v.fills)) === JSON.stringify(vecs(m).map(() => red)) && (under(rest, 'control')!.boundVariables as Record<string, { id: string }>).itemSpacing.id === 'V:space/0',
+      `#6900 written/icon color ${on}: an icon recolored inside a part is named and kept, and the other variant is updated (${calm.counts.handEdited}, ${JSON.stringify(seen.counts)}; ${JSON.stringify(vecs(m)[0].fills).slice(0, 120)})`);
+  }
+  {
+    // Counter's buttons: the plan swaps an icon in. A person swaps another, and the nested set gains a property (finding 4).
+    const now = two('counter', 'decrement'), w = await world('counter', lists, [], now), [m] = w.members();
+    if (older) w.age();
+    const nested = w.page.children.find((n) => n.name === 'flush-icon-button') as unknown as { addComponentProperty(n: string, t: string, d: unknown): string };
+    nested.addComponentProperty('extra', 'BOOLEAN', true);
+    const calm = await w.check();
+    const part = under(m, 'decrement')!, k = keyOf(part, 'swap icon'), plus = (under(m, 'increment')!.componentProperties as Props)[keyOf(under(m, 'increment')!, 'swap icon')].value;
+    (part.setProperties as (x: object) => void)({ [k]: plus });
+    const seen = await w.check();
+    await w.update(revised(now, (n) => { if (n.name === 'decrement') n.nestOverrides = n.nestOverrides.map((o: { type: string }) => (o.type === 'INSTANCE_SWAP' ? { ...o, value: SWAP_TARGET } : o)); }));
+    ok(calm.counts.handEdited === 0, `#6900 written/swap, nobody's ${on}: a set whose plan swaps an icon in isn't edited when the nested set gains a property (${JSON.stringify(calm.counts)})`);
+    ok(named(seen, m, 'decrement') && seen.counts.handEdited === 1 && (part.componentProperties as Props)[k].value === plus, `#6900 written/swap ${on}: an icon swapped by hand is named and kept (${JSON.stringify(seen.counts)})`);
+  }
+}
+for (const older of [false, true]) {
+  // Dialog's Cancel, inside the Button.Group its footer nests, which the plan makes a Button.Neutral where the file has one.
+  const now = two('dialog', 'actionsInline').slice(0, 1), w = await world('dialog', 'text', [], now, ['button', 'button-neutral']), m = w.members()[0];
+  if (older) w.age();
+  const calm = await w.check();
+  const cancel = (): Kid => (under(m, 'actionsInline')!.findAll as (f: (n: Node) => boolean) => Kid[])((n) => n.name === 'cancel')[0];
+  const owner = (): string => String((cancel().mainComponent as { parent?: { name?: string } }).parent?.name);
+  // A text and a switch on the Cancel itself, two components down. Put back, neither is an edit.
+  const deep = Object.entries(cancel().componentProperties as Props).filter(([, p]) => p.type === 'TEXT' || p.type === 'BOOLEAN'), inner: string[] = [];
+  for (const [k, p] of older ? [] : deep) {
+    const set = (v: unknown): void => (cancel().setProperties as (x: object) => void)({ [k]: v });
+    set(p.type === 'TEXT' ? 'Never mind' : !p.value);
+    const on = named(await w.check(), m, 'actionsInline');
+    set(p.value);
+    if (!on || (await w.check()).counts.handEdited) inner.push(k);
+  }
+  if (!older) ok(deep.some(([, p]) => p.type === 'TEXT') && !inner.length, `#6900 written/set two down: each text and switch set on a component inside a part is named, and put back it isn't (${deep.map(([k, p]) => `${k.split('#')[0]} ${p.type}`).join(', ')}; missed: ${inner.join() || 'none'})`);
+  const was = owner(), filled = (w.api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as Kid[]).find((x) => x.name === 'button')!.children!.find((c) => /appearance=filled/.test(String(c.name)))!;
+  (cancel().swapComponent as (c: unknown) => void)(filled);
+  const seen = await w.check();
+  await w.update(revised(now, tighter));
+  ok(calm.counts.handEdited === 0 && was === 'button-neutral' && named(seen, m, 'actionsInline') && owner() === 'button', `#6900 written/component inside (${older ? 'older' : 'new'}): Dialog's Cancel swapped by hand is named and kept (${was} then ${owner()}; ${calm.counts.handEdited}, ${JSON.stringify(seen.counts)})`);
+}
+{
+  // Review finding 6: the nested default moves to what the plan sets. Nothing on the set changed.
+  const w = await world('steps', 'text');
+  const item = w.page.children.find((n) => n.name === 'step-item') as unknown as { componentPropertyDefinitions: Record<string, { type: string }>; editComponentProperty(k: string, e: object): string };
+  item.editComponentProperty(Object.keys(item.componentPropertyDefinitions).find((k) => k.startsWith('connector#'))!, { defaultValue: false });
+  const r = await w.check();
+  const shown = w.members().map((m) => ['step1', 'step2', 'step3'].map((s) => String(read(under(m, s)!, 'connector'))).join());
+  console.log(`  a default moved: ${shown[0]}; ${JSON.stringify(r.handEdits.slice(0, 4))}`);
+  ok(!r.handEdits.some((h) => h.path.endsWith('step3')), `#6900 default moved: a line the plan turns off isn't somebody's edit once off is the nested set's default (${JSON.stringify(r.counts)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

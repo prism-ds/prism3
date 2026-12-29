@@ -10,7 +10,7 @@ day saw a changed label missed in a slot and outside one, and a size counted in 
 `characters`) isn't measured; the PR has a script. The fix doesn't rest on the answer.
 
 **What changed.** The record holds what is set on each nested instance by value (`Baseline.held`): each property that isn't at its component's
-default and, in a slot, each field and layer that differs from its component's. A value the component hands down is equal in both, so an update of the nested
+default, and each field and layer that differs from its component's: a hidden or faded part, the color of an icon in it, a component swapped inside it. A value the component hands down is equal in both, so an update of the nested
 set moves none of it.
 
 **A file from before this has no `held`, and the edits are already in it.** Its field digest (#5266) still says whether the properties moved.
@@ -28,3 +28,12 @@ lists `componentProperties`. `test-set-held.ts` runs each arm on both other answ
 
 **A component that can't be read** gives nothing to compare a part's look with, so no look is recorded. The first version took each of its missing fields for a difference, and a
 nested set merged by an update then read as an edit on what nests it (`test-merged-edits-nested`, `default moved/each`).
+
+**From review, on what the update writes on a part.** Three more edits were lost on `main` too: words typed on Password field's toggle (the older `nestTexts` write never asked whether the part was
+kept), an icon recolored inside a part, and Dialog's Cancel swapped for another button. All three are kept and named now.
+
+**What an older record can't say is asked of the plan, and only about what an update would write.** The first version named every untouched set whose plan swaps an icon in, once
+the nested set had gained a property: it couldn't match a swap's id to the plan's name. Where the plan's own value has changed since (an icon's color, say), the old one can't
+be told from a person's, so the part is kept and named.
+
+**A nested default that moves to what Prism3 already sets** moves the record of it with nothing changed. A part that holds just what the plan sets is no edit, on a new record too (`heldAlone`).

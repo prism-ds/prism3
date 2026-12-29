@@ -58,7 +58,7 @@ import { ENGINE_VERSION, colorVariablesOutOfOrder, combineOf, COMPONENT_RENAMES,
 import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
-import { DESCRIPTION_KEY, adoptions, lifts, descriptionIsOurs, emitCoordValue, engineHalf, memberStamp, planHalf, revHalf, respaceSets, snugSets, STAMP_KEY, type RespaceBox } from './write-components';
+import { literalHeld, DESCRIPTION_KEY, adoptions, lifts, descriptionIsOurs, emitCoordValue, engineHalf, memberStamp, planHalf, revHalf, respaceSets, snugSets, STAMP_KEY, type RespaceBox } from './write-components';
 import { FURNITURE_KEY, FURNITURE_NS, furnitureDue, furnitureDueCount, furnitureLayout, hasFurniture, readTag, type FurnitureApi, type FurnitureDue, type XNode } from './canvas-furniture';
 import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
@@ -70,7 +70,7 @@ import { planUsage } from './usage-plan';
 import { isSheetNode } from './sheet-place';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { artworkSignature, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type OwnershipRead, type SnapNode } from './member-baseline';
+import { artworkSignature, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldAlone, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type Inside, type Unlike, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOnWhite, pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -730,9 +730,17 @@ export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'mo
  *   · with no `left`, the build was writing this member when it closed, and its changed layers can't be told from an edit.
  *     A layer that neither the record nor the plan has is still nobody's but a designer's. The rest is named (`partWay`).
  */
-export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>): { changed: string[]; added: string[]; removed: string[] } | null => {
+export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, names?: Names): { changed: string[]; added: string[]; removed: string[] } | null => {
   if (!m.baseline) return null;
   const edit = baselineDiff(m.baseline, now);
+  let planned: Map<string, AnatomyPlan['root']> | undefined;
+  const partAt = (p: string): AnatomyPlan['root'] | undefined => (planned ??= nodesByPath(plan!.root as unknown as SnapNode) as unknown as typeof planned)!.get(p.split('/').map((x) => layers.get(x) ?? x).join('/'));
+  // #6900: a default of the nested set that moves to or from what Prism3 sets moves the record of it, with nothing changed. A part that
+  // holds just what the plan sets has nothing of anybody's to keep.
+  if (plan && edit.changed.some((p) => heldAlone(m.baseline!, now, p))) {
+    const at = nodesByPath(m.snap);
+    edit.changed = edit.changed.filter((p) => { const n = at.get(p)!, u = n?.unlike as Unlike | null | undefined; return !heldAlone(m.baseline!, now, p) || !setAsPlanned(n, partAt(p), names) || Object.keys(u?.look ?? {}).length > 0 || (u?.inside ?? []).some((e) => !insideAsPlanned(e, partAt(p), names)); });
+  }
   // #3038: a record from before `Baseline.ink` can't say a label was recolored, and Prism3 had written no ink then. So where the
   // plan writes one now, any ink already there is somebody's.
   if (!m.baseline.ink && plan) {
@@ -754,13 +762,9 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   // #6900: and what is set on a nested instance that Figma's list leaves out, which a record from before `Baseline.held` missed. Where it
   // moved since and isn't what the plan sets, nobody can say whose it is, so it is kept and named.
   if (plan && stillOpen(m.baseline)) {
-    let parts: Map<string, AnatomyPlan['root']> | undefined;
     for (const [p, n] of nodesByPath(m.snap)) {
       const doubt = edit.changed.includes(p) ? null : heldDoubt(m.baseline, now, p, n);
-      if (!doubt || !(doubt.props || doubt.other)) continue;
-      parts ??= nodesByPath(plan.root as unknown as SnapNode) as unknown as typeof parts;
-      const part = parts!.get(p.split('/').map((x) => layers.get(x) ?? x).join('/'));
-      if ((doubt.props && !setAsPlanned(n, part)) || (doubt.other && !part?.nestTextInk && !part?.nestOverrides?.some((o) => 'part' in o && o.part))) edit.changed.push(p);
+      if (doubt && (doubt.look || (doubt.props && !setAsPlanned(n, partAt(p), names)) || doubt.inside.some((e) => writesInside(e, partAt(p)) && !insideAsPlanned(e, partAt(p), names)))) edit.changed.push(p);
     }
   }
   // #4392: the member's own size, against the one Prism3 builds, or the one somebody accepted.
@@ -807,16 +811,41 @@ const linkedLate = (def: string, stored: HostMember, now: Baseline, plan: Anatom
 
 /** #6900: does a record leave what is set on an instance open anywhere? */
 const stillOpen = (b: Baseline): boolean => !b.held || Object.values(b.held).includes(UNKNOWN_HELD);
-/** #6900: does an instance hold just the values its plan sets on it, and its component's default for the rest? A swap's value is an id, so
- *  one the plan makes proves nothing. */
-const setAsPlanned = (n: SnapNode, part: AnatomyPlan['root'] | undefined): boolean => {
+/** What the file calls a variable and a component, by id. Without them a paint or a swap can't be read against the plan, and isn't. */
+export type Names = { varName?(id: string): string | null; componentById?(id: string): string | null };
+/** #6900: does an instance hold just the values its plan sets on it, and its component's default for the rest? */
+const setAsPlanned = (n: SnapNode, part: AnatomyPlan['root'] | undefined, names?: Names): boolean => {
   const defaults = (n.mainComponent as { defaults?: Record<string, unknown> } | undefined)?.defaults;
   if (!part || !defaults) return false;
-  const want = new Map<string, unknown>([...Object.entries(part.nestTexts ?? {}), ...(part.nestOverrides ?? []).filter((o) => !('part' in o && o.part)).map((o) => [o.property, o.type === 'INSTANCE_SWAP' ? undefined : o.value] as const)]);
+  const want = new Map<string, unknown>([...Object.entries(part.nestTexts ?? {}), ...(part.nestOverrides ?? []).filter((o) => !('part' in o && o.part)).map((o) => [o.property, o.value] as const)]);
   return Object.entries((n.componentProperties ?? {}) as Record<string, { type?: unknown; value?: unknown }>).every(([k, p]) => {
     const name = k.split('#')[0]!;
-    return p.type === 'VARIANT' || p.value === (want.has(name) ? want.get(name) : defaults[propId(k)]);
+    if (p.type === 'VARIANT' || (!want.has(name) && p.value === defaults[propId(k)])) return true;
+    return want.has(name) && (p.type === 'INSTANCE_SWAP' ? !names?.componentById || names.componentById(String(p.value)) === want.get(name) : p.value === want.get(name));
   });
+};
+/** #6900: does an update write that on a layer inside the part? Where it doesn't, an older record's silence loses nothing. */
+const writesInside = (e: Inside, part: AnatomyPlan['root'] | undefined): boolean =>
+  e.k === 'icon' ? !!(part?.descendantFills || part?.literalTint) : e.k === 'fills' ? !!part?.nestTextInk : e.k === 'component' ? !!part?.nestItemPrefer?.some((x) => x.item === e.layer)
+    : e.k === 'prop' && !!part?.nestOverrides?.some((o) => 'part' in o && o.part === e.layer && o.property === e.prop);
+/** #6900: is what a layer inside a part shows what the plan sets there: its icons' ink, its words' ink, a text or a component inside it? */
+const insideAsPlanned = (e: Inside, part: AnatomyPlan['root'] | undefined, names?: Names): boolean => {
+  // By the end of its name, as the read-back does: the file's starts with the brand's root.
+  const inked = (fills: unknown, name: string): boolean => {
+    if (!names?.varName) return true;
+    const got = names.varName(String((fills as { boundVariables?: { color?: { id?: unknown } } }[] | undefined)?.[0]?.boundVariables?.color?.id)) ?? '';
+    return (fills as unknown[]).length === 1 && (got === name || got.endsWith(`/${name}`));
+  };
+  if (e.k === 'icon') {
+    const all = (e.raw ?? []) as unknown[];
+    if (part?.descendantFills) return all.every((f) => inked(f, part.descendantFills!));
+    if (part?.literalTint) return all.every((f) => literalHeld(f, [part.literalTint!]));
+    return false;
+  }
+  if (e.k === 'fills') return !!part?.nestTextInk && inked(e.raw, part.nestTextInk);
+  if (e.k === 'component') return !!part?.nestItemPrefer?.some((x) => x.item === e.layer && x.prefer === e.of);
+  if (e.k === 'prop') return !!part?.nestOverrides?.some((o) => 'part' in o && o.part === e.layer && o.property === e.prop && o.value === e.raw);
+  return false;
 };
 
 /**
@@ -830,9 +859,9 @@ const setAsPlanned = (n: SnapNode, part: AnatomyPlan['root'] | undefined): boole
  * ITS REACTIONS (#2466). A DANGLING destination (a sibling replaced since they were written) is damage, as a drawn
  * fault is: never a hand edit, never current, and the update writes them again from the plan.
  */
-export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, plannedRx: ReadonlyMap<string, PlannedReaction[]>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES) => {
+export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, plannedRx: ReadonlyMap<string, PlannedReaction[]>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, names?: Names) => {
   const m = linkedLate(def, stored, now, plan, layers, ledger), damaged = m.drawn ?? [];
-  const all = editsOn(m, now, plan, layers);
+  const all = editsOn(m, now, plan, layers, names);
   let edit = all;
   if (damaged.length && edit) {
     const parts = damaged.map((f) => f.part);
@@ -928,7 +957,7 @@ const ownWork = (m: HostMember, into: HostMember, other: readonly string[] = [])
   const paths = (e?.changed ?? []).filter((p) => !sameNested(a.get(p), b.get(p), m.name, into.name) && !(a.get(p)?.type === 'INSTANCE' && other.includes(p)));
   if (e) paths.push(...e.added, ...e.removed);
   // #6900: what a record from before `Baseline.held` can't say of a nested part, where the variant that stays holds something else.
-  if (m.baseline) for (const [p, n] of a) { const d = heldDoubt(m.baseline, baselineOf(m.snap), p, n); if (d && (d.props || d.other) && !sameNested(n, b.get(p), m.name, into.name)) paths.push(p); }
+  if (m.baseline) for (const [p, n] of a) { const d = heldDoubt(m.baseline, baselineOf(m.snap), p, n); if (d && (d.props || d.look || d.inside.length) && !sameNested(n, b.get(p), m.name, into.name)) paths.push(p); }
   if (m.theirs?.(into.live?.(), onlySize(m.name, into.name)) || insideOdd(m, into).length) paths.push('.');
   // The other one's edit explains a difference only where its record shows it was built looking as this one does. This one's
   // record can't be asked: an edit accepted before #5862 is in it as built, with no mark.
@@ -1281,7 +1310,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     const plan = planned.get(l.target)!;
     if (!l.m.stamp) { states.push({ member: l.m.name, state: 'unstamped' }); continue; }
     const now = baselineOf(l.m.snap);
-    const { m, edit, all, damaged, rx, rxv } = editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger);
+    const { m, edit, all, damaged, rx, rxv } = editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger, ports);
     countedOn.set(m.id, pathsOf(all));
     if (m !== l.m) lateLinks = true;
     // One with a layer added by hand is left as it is, so nothing on it is redrawn.
