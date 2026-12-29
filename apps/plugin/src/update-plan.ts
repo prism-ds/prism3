@@ -70,7 +70,7 @@ import { planUsage } from './usage-plan';
 import { isSheetNode } from './sheet-place';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { artworkSignature, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, type Baseline, type InnerWord, type OwnershipRead, type SnapNode } from './member-baseline';
+import { artworkSignature, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOnWhite, pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -751,6 +751,18 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
       if (want && !edit.changed.includes(p) && ((n.innerWords ?? []) as InnerWord[]).some((w) => !want.some((o) => 'part' in o && o.part === w.part && o.property === w.property && o.value === w.value))) edit.changed.push(p);
     }
   }
+  // #6900: and what is set on a nested instance that Figma's list leaves out, which a record from before `Baseline.held` missed. Where it
+  // moved since and isn't what the plan sets, nobody can say whose it is, so it is kept and named.
+  if (plan && stillOpen(m.baseline)) {
+    let parts: Map<string, AnatomyPlan['root']> | undefined;
+    for (const [p, n] of nodesByPath(m.snap)) {
+      const doubt = edit.changed.includes(p) ? null : heldDoubt(m.baseline, now, p, n);
+      if (!doubt || !(doubt.props || doubt.other)) continue;
+      parts ??= nodesByPath(plan.root as unknown as SnapNode) as unknown as typeof parts;
+      const part = parts!.get(p.split('/').map((x) => layers.get(x) ?? x).join('/'));
+      if ((doubt.props && !setAsPlanned(n, part)) || (doubt.other && !part?.nestTextInk && !part?.nestOverrides?.some((o) => 'part' in o && o.part))) edit.changed.push(p);
+    }
+  }
   // #4392: the member's own size, against the one Prism3 builds, or the one somebody accepted.
   const offPlan = !!plan && KEEPS_SIZE.has(plan.component) && sizeMoved([plan.root.placementWidth ?? null, plan.root.placementHeight ?? null], now.size);
   const resized = offPlan && (!m.baseline.size || sizeMoved(m.baseline.size, now.size));
@@ -791,6 +803,20 @@ const linkedLate = (def: string, stored: HostMember, now: Baseline, plan: Anatom
   const baseline = withLateLinks(m.baseline, now, m.snap, linksOf);
   const left = m.left && withLateLinks(m.left, now, m.snap, linksOf);
   return baseline === m.baseline && left === m.left ? m : { ...m, baseline, ...(left ? { left } : {}) };
+};
+
+/** #6900: does a record leave what is set on an instance open anywhere? */
+const stillOpen = (b: Baseline): boolean => !b.held || Object.values(b.held).includes(UNKNOWN_HELD);
+/** #6900: does an instance hold just the values its plan sets on it, and its component's default for the rest? A swap's value is an id, so
+ *  one the plan makes proves nothing. */
+const setAsPlanned = (n: SnapNode, part: AnatomyPlan['root'] | undefined): boolean => {
+  const defaults = (n.mainComponent as { defaults?: Record<string, unknown> } | undefined)?.defaults;
+  if (!part || !defaults) return false;
+  const want = new Map<string, unknown>([...Object.entries(part.nestTexts ?? {}), ...(part.nestOverrides ?? []).filter((o) => !('part' in o && o.part)).map((o) => [o.property, o.type === 'INSTANCE_SWAP' ? undefined : o.value] as const)]);
+  return Object.entries((n.componentProperties ?? {}) as Record<string, { type?: unknown; value?: unknown }>).every(([k, p]) => {
+    const name = k.split('#')[0]!;
+    return p.type === 'VARIANT' || p.value === (want.has(name) ? want.get(name) : defaults[propId(k)]);
+  });
 };
 
 /**
@@ -870,7 +896,7 @@ const sameNested = (a: SnapNode | undefined, b: SnapNode | undefined, as: string
   const sig = (n: SnapNode, name: string): string => {
     const s = JSON.parse(instSignature(n) ?? nodeSignature(n)) as Record<string, unknown>;
     const size = coordPairs(coordKey(name) ?? '').find(([k]) => k === 'size')?.[1];
-    return JSON.stringify({ ...s, width: 0, height: 0, main: String(s.main).split(/(?<=\/)|, /).map((x) => (x === `size=${size}` ? 'its size' : x)) });
+    return JSON.stringify({ ...s, held: heldSignature(n), width: 0, height: 0, main: String(s.main).split(/(?<=\/)|, /).map((x) => (x === `size=${size}` ? 'its size' : x)) });
   };
   return a?.type === 'INSTANCE' && b?.type === 'INSTANCE' && sig(a, as) === sig(b, bs);
 };
@@ -901,6 +927,8 @@ const ownWork = (m: HostMember, into: HostMember, other: readonly string[] = [])
   const e = m.baseline && baselineDiff(m.baseline, baselineOf(m.snap));
   const paths = (e?.changed ?? []).filter((p) => !sameNested(a.get(p), b.get(p), m.name, into.name) && !(a.get(p)?.type === 'INSTANCE' && other.includes(p)));
   if (e) paths.push(...e.added, ...e.removed);
+  // #6900: what a record from before `Baseline.held` can't say of a nested part, where the variant that stays holds something else.
+  if (m.baseline) for (const [p, n] of a) { const d = heldDoubt(m.baseline, baselineOf(m.snap), p, n); if (d && (d.props || d.other) && !sameNested(n, b.get(p), m.name, into.name)) paths.push(p); }
   if (m.theirs?.(into.live?.(), onlySize(m.name, into.name)) || insideOdd(m, into).length) paths.push('.');
   // The other one's edit explains a difference only where its record shows it was built looking as this one does. This one's
   // record can't be asked: an edit accepted before #5862 is in it as built, with no mark.

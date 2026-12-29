@@ -93,6 +93,13 @@
  * stops above it, so "Low" typed over the label in Slider's minimum input read as untouched, and the update that writes "Minimum"
  * there would replace it. Compared, and read by `editsOn` for a record from before it, as `ink` is, with the same limit.
  *
+ * AND WHAT IS SET ON A NESTED INSTANCE, READ BY VALUE (#6900), as one hash per instance beside the nodes' (`Baseline.held`). `own`,
+ * `inst`, `ink` and `words` all start from `InstanceNode.overrides`, so what that list leaves out read as untouched: a number typed on
+ * a step in the Steps set, and its line turned back on, were put back without a word. The list still says which fields to compare in
+ * those, and here nothing asks it: each property that isn't at its component's default and, on an instance in a native slot, each
+ * field and layer that isn't as its component has it. A value the component hands down is the same in both, so an update of the
+ * nested set moves none of this. Compared where both records hold it; `editsOn` reads a record from before it (`heldDoubt`).
+ *
  * AND A SIZE SOMEBODY GAVE A MEMBER AND ACCEPTED (#4392, `Baseline.size`), for the sets in `KEEPS_SIZE` only. The node hashes leave
  * sizes out, since a theme change moves them, so a skeleton somebody resized in its set was put back without a word. `editsOn`
  * compares the size it stands at with the one its plan builds, so a record holds a size only where the two differ and that was
@@ -193,7 +200,7 @@ export type Edits = { changed: Set<string>; added: Set<string>; removed: Set<str
  *  beside the node hashes rather than in the root's, so a record written before reactions existed hashes every node
  *  as it did and reads unchanged: a record without the field makes no claim about reactions either way, and the
  *  same `v` reads both. Absent too where the host has no reactions to read. */
-export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>; words?: Record<string, string>; size?: Size;
+export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>; words?: Record<string, string>; held?: Record<string, string>; size?: Size;
   /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string> };
 
 /** A member's own width and height (#4392): `null` where that side hugs, or a variable sets it, so nobody's hand did. */
@@ -428,6 +435,27 @@ const setInside = (n: LiveNode, list = overridesOf(n)): LiveNode[] => {
     return ids ? all.filter((x) => ids.some((id) => id === String(x.id) || id.startsWith(`${String(x.id)};`))) : all;
   } catch { return []; }
 };
+/** WHAT THE LAYERS INSIDE AN INSTANCE SHOW THAT ITS COMPONENT'S OWN DON'T (#6900), by value and place, so neither Figma's list nor an id is
+ *  asked. What a property drives is that property's. A layer holding other layers than its twin was swapped, and says so once. */
+const INSIDE = ['visible', 'opacity', 'fills', 'strokes', 'characters'];
+const shownInside = (n: LiveNode, main: LiveNode): unknown[] => {
+  const out: unknown[] = [], kids = (x: LiveNode): LiveNode[] => (Array.isArray(x.children) ? x.children as LiveNode[] : []);
+  const walk = (a: LiveNode, b: LiveNode, path: string): void => {
+    const x = kids(a), y = kids(b);
+    if (x.length !== y.length || x.some((c, i) => c.type !== y[i].type || c.name !== y[i].name)) { if (x.length) out.push([path, x.map((c) => c.name)]); return; }
+    x.forEach((c, i) => {
+      const t = y[i], at = `${path}/${i}`, drives = { ...(t.componentPropertyReferences as object | null), ...(c.componentPropertyReferences as object | null) } as Record<string, unknown>;
+      for (const k of INSIDE) {
+        if (drives[k] || c[k] === undefined) continue;
+        const say = (v: unknown): string => (k === 'fills' || k === 'strokes' ? inkOf(plain(v)) : JSON.stringify(round(plain(v))));
+        if (say(c[k]) !== say(t[k])) out.push([at, k, say(c[k])]);
+      }
+      if (!drives.mainComponent) walk(c, t, at);
+    });
+  };
+  walk(n, main, '');
+  return out;
+};
 /** One text set on an instance inside another: the layer, the property by id and by name, and the words. */
 export type InnerWord = { part: string; id: string; property: string; value: string };
 const wordsOn = (x: LiveNode, defaults?: Record<string, unknown> | null): InnerWord[] => {
@@ -495,7 +523,7 @@ export const liveSnap = (raw: unknown, isRoot = true): SnapNode => {
 /** `forLook` (#5890): with what a look of it needs (`at`). */
 export const snapshotMember = async (root: unknown, forLook = false): Promise<SnapNode> => {
   const seen = new Map<unknown, Record<string, unknown> | null>();
-  const walk = async (raw: unknown, parentWidth: unknown, parentHeight: unknown, isRoot = false): Promise<SnapNode> => {
+  const walk = async (raw: unknown, parentWidth: unknown, parentHeight: unknown, isRoot = false, slotted = false): Promise<SnapNode> => {
     const n = raw as LiveNode;
     // A native slot is read under its PART's name (#5789), so every reader finds it by the plan's. Its layer's own name is kept
     // beside it for the hash, which records before this hold it in.
@@ -538,6 +566,7 @@ export const snapshotMember = async (root: unknown, forLook = false): Promise<Sn
       try { turned = Math.abs(Number(n.rotation ?? 0)) > 0.001 || !['PASS_THROUGH', 'NORMAL'].includes(String(n.blendMode ?? 'NORMAL')); } catch { /* as above */ }
       Object.defineProperty(out, 'turned', { enumerable: false, value: turned });
       Object.defineProperty(out, 'main', { enumerable: false, value: live });
+      if (own && slotted && live) Object.defineProperty(out, 'unlike', { enumerable: false, value: unlikeMain(out, n, live) });   // #6900
       Object.defineProperty(out, 'findAll', { enumerable: false, value: (f: (x: SnapNode) => boolean): SnapNode[] => insides.filter(f) });
       // #5896: what is set on the layers inside, read when asked. Not enumerable either, so no record holds it.
       Object.defineProperty(out, 'inside', { enumerable: false, value: () => insideOf(n, live) });
@@ -547,7 +576,7 @@ export const snapshotMember = async (root: unknown, forLook = false): Promise<Sn
     try { kids = Array.isArray(n.children) ? (n.children as unknown[]) : []; } catch { kids = []; }
     if (kids.length) {
       out.children = [];
-      for (const k of kids) out.children.push(await walk(k, out.width, out.height));
+      for (const k of kids) out.children.push(await walk(k, out.width, out.height, false, slotted || out.type === 'SLOT'));
     }
     return out;
   };
@@ -851,12 +880,34 @@ export const instSignature = (n: SnapNode): string | null => {
   const sig = JSON.parse(own) as Record<string, unknown>;
   if (!('props' in sig)) return own;
   const defaults = (n.mainComponent as { defaults?: Record<string, unknown> } | undefined)?.defaults;
-  const props = n.componentProperties as Record<string, { type?: unknown; value?: unknown }> | undefined;
-  sig.props = Object.entries(props ?? {})
-    .filter(([k, p]) => p?.type !== 'VARIANT' && !(defaults && propId(k) in defaults && JSON.stringify(defaults[propId(k)]) === JSON.stringify(p?.value)))
-    .map(([k, p]) => [propId(k), p?.type, p?.value])
-    .sort(([a], [b]) => (String(a) < String(b) ? -1 : 1));
+  sig.props = ownProps(n);
   return JSON.stringify(sig);
+};
+/** An instance's properties that aren't at its component's default, each by its id. */
+export const ownProps = (n: SnapNode): [string, unknown, unknown][] => {
+  const defaults = (n.mainComponent as { defaults?: Record<string, unknown> } | undefined)?.defaults;
+  return Object.entries((n.componentProperties ?? {}) as Record<string, { type?: unknown; value?: unknown }>)
+    .filter(([k, p]) => p?.type !== 'VARIANT' && !(defaults && propId(k) in defaults && JSON.stringify(defaults[propId(k)]) === JSON.stringify(p?.value)))
+    .map(([k, p]): [string, unknown, unknown] => [propId(k), p?.type, p?.value])
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+};
+
+/** #6900: the fields an instance in a slot has another value of than its component (`look`), and what its layers show (`inside`). Its place
+ *  and size are the layout's, and its properties are `ownProps`. */
+export type Unlike = { look: Record<string, unknown>; inside: unknown[] };
+const unlikeMain = (out: SnapNode, n: LiveNode, main: LiveNode): Unlike | null => {
+  try {
+    const bare = (x: SnapNode): Record<string, unknown> => signatureOf({ ...x, textStyleName: undefined, effectStyleName: undefined }, true);
+    const mine = bare(out), its = bare(liveLayer(main, true)), said = signatureOf(out, true);
+    const keys = Object.keys(mine).filter((k) => k !== 'props' && !HOST_KEYS.has(k) && !PLACE.includes(k) && JSON.stringify(mine[k]) !== JSON.stringify(its[k]));
+    return { look: Object.fromEntries(keys.map((k) => [k, said[k]])), inside: shownInside(n, main) };
+  } catch { return null; }
+};
+/** #6900: what is set on an instance, by value, or `null` where the host lists no overrides (it is then compared whole). `''` for nothing. */
+export const heldSignature = (n: SnapNode): string | null => {
+  if (n.type !== 'INSTANCE' || !Array.isArray(n.overridden)) return null;
+  const props = ownProps(n), u = n.unlike as Unlike | null | undefined;
+  return props.length || (u && (Object.keys(u.look).length || u.inside.length)) ? JSON.stringify([props, u?.look ?? {}, u?.inside ?? []]) : '';
 };
 
 /**
@@ -906,7 +957,7 @@ const fieldsAt = (stored: Baseline, now: Baseline, p: string): string[] | null =
 };
 
 /** Which check flagged a path: the hash `baselineDiff` compared there, or the path's being added or removed. */
-export type CauseVia = 'ink' | 'words' | 'inst' | 'own' | 'tint' | 'nodes' | 'art' | 'reactions' | 'added' | 'removed';
+export type CauseVia = 'ink' | 'words' | 'held' | 'inst' | 'own' | 'tint' | 'nodes' | 'art' | 'reactions' | 'added' | 'removed';
 /** One flagged path and why: the comparison that flagged it, and the fields that differ from the record (`null` where
  *  the record holds no field digest for it: written before #5266, or under another `fv`). */
 export type HandEditCause = { path: string; via: CauseVia; fields: string[] | null };
@@ -922,7 +973,7 @@ export const handEditCauses = (stored: Baseline, now: Baseline): HandEditCause[]
     if (p === REACTIONS_PATH) return 'reactions';
     if (inkDiffers(stored, now, p)) return 'ink';
     if (wordsDiffer(stored, now, p)) return 'words';
-    if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] ? 'inst' : 'art';
+    if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] ? 'inst' : heldDiffers(stored, now, p) ? 'held' : 'art';
     if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p] ? 'own' : 'art';
     if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) return now.tint[p] !== stored.tint[p] ? 'tint' : 'art';
     return now.nodes[p] !== stored.nodes[p] ? 'nodes' : 'art';
@@ -975,10 +1026,12 @@ export const baselineOf = (snap: SnapNode): Baseline => {
   const inst: Record<string, string> = {};
   const twin: Record<string, string> = {};
   const fields: Record<string, string> = {};
-  let ink: Record<string, string> | undefined, words: Record<string, string> | undefined;
+  let ink: Record<string, string> | undefined, words: Record<string, string> | undefined, held: Record<string, string> | undefined;
   for (const [path, n] of nodesByPath(snap)) {
     if (typeof n.innerInk === 'string') { ink ??= {}; if (n.innerInk) ink[path] = fnv(n.innerInk); }
     if (Array.isArray(n.innerWords)) { words ??= {}; if (n.innerWords.length) words[path] = hashOf((n.innerWords as InnerWord[]).map((w) => [w.part, w.id, w.value])); }
+    const h = heldSignature(n);
+    if (h !== null) { held ??= {}; if (h) held[path] = fnv(h); }
     nodes[path] = fnv(nodeSignature(n));
     fields[path] = fieldDigest(n);
     const t = tintSignature(n);
@@ -992,7 +1045,7 @@ export const baselineOf = (snap: SnapNode): Baseline => {
     const sig = artworkSignature(n);
     if (sig !== null) art[path] = fnv(sig);
   }
-  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), ...(words ? { words } : {}), fields, fv: FIELDS_V };
+  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), ...(words ? { words } : {}), ...(held ? { held } : {}), fields, fv: FIELDS_V };
   // Never recorded: non-enumerable, so neither a copy nor the JSON written holds it.
   Object.defineProperty(b, 'instTwin', { value: twin, enumerable: false });
   Object.defineProperty(b, 'size', { value: sizeOf(snap), enumerable: false });
@@ -1065,11 +1118,27 @@ export const writeBaseline = async (node: unknown, during?: (snap: SnapNode) => 
 const inkDiffers = (stored: Baseline, now: Baseline, p: string): boolean => !!stored.ink && !!now.ink && stored.ink[p] !== now.ink[p];
 /** And the words set inside it (#2781), the same way. */
 const wordsDiffer = (stored: Baseline, now: Baseline, p: string): boolean => !!stored.words && !!now.words && stored.words[p] !== now.words[p];
+/** And what is set on it by value (#6900), the same way. */
+const heldDiffers = (stored: Baseline, now: Baseline, p: string): boolean => !!stored.held && !!now.held && stored.held[p] !== UNKNOWN_HELD && stored.held[p] !== now.held[p];
+/** `held` of a layer an update kept, whose record had none: no answer, so the next check reads it as the old record again. */
+export const UNKNOWN_HELD = '?';
+/** #6900: WHAT A RECORD WITH NO `held` LEAVES OPEN at an instance. Its field digest still says whether a value moved since, whatever the list
+ *  named: `props`, a property did, though the list names none; `other`, a field did, or a layer inside shows what its component's
+ *  doesn't, which no record held. The caller asks the plan whether that is Prism3's own; if not, nobody can say, and it is kept. */
+export const heldDoubt = (stored: Baseline, now: Baseline, p: string, n: SnapNode): { props: boolean; other: boolean } | null => {
+  if (stored.nodes[p] === undefined || heldSignature(n) === null || (stored.held && stored.held[p] !== UNKNOWN_HELD)) return null;
+  const moved = fieldsAt(stored, now, p), over = n.overridden as string[], u = n.unlike as Unlike | null | undefined;
+  const open = (k: string): boolean => (stored.unproven?.includes(p) ?? false) || (moved ? moved.includes(k) : stored.nodes[p] !== now.nodes[p]);
+  const listed = (k: string): boolean => over.includes(k) || GROUPS.some((g) => g.includes(k) && g.some((f) => over.includes(f)));
+  // The color of the words inside is in `ink`, where the record holds it.
+  const inside = (u?.inside ?? []).filter((x) => !(stored.ink?.[p] !== undefined && (x as unknown[])[1] === 'fills'));
+  return { props: !listed('props') && open('props'), other: inside.length > 0 || Object.keys(u?.look ?? {}).some((k) => !listed(k) && open(k)) };
+};
 /** Does path `p`, held by both records, differ? The comparison `baselineDiff` makes there: an instance's own properties
  *  (#4070, in either spelling of none set, #5648), else its own part (#3474), else the node without its bound paints' opacity (#3527), each where BOTH records
  *  hold it, else the whole hash. */
 const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
-  if (inkDiffers(stored, now, p) || wordsDiffer(stored, now, p)) return true;
+  if (inkDiffers(stored, now, p) || wordsDiffer(stored, now, p) || heldDiffers(stored, now, p)) return true;
   if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] && now.instTwin?.[p] !== stored.inst[p];
   if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p];
   if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) return now.tint[p] !== stored.tint[p];
@@ -1118,7 +1187,7 @@ const EDITED = 'edited';
  */
 export const asEdited = (now: Baseline, was: Baseline | null, e: Edits): Baseline => {
   const out = JSON.parse(JSON.stringify(now)) as Baseline;
-  const maps = ['nodes', 'art', 'own', 'tint', 'inst', 'ink', 'words', 'fields'] as const;
+  const maps = ['nodes', 'art', 'own', 'tint', 'inst', 'ink', 'words', 'held', 'fields'] as const;
   const put = (p: string, from: Baseline | null): void => {
     for (const k of maps) {
       const v = from && (k !== 'fields' || from.fv === out.fv) ? from[k]?.[p] : undefined;
@@ -1207,7 +1276,7 @@ export const keepOverLeft = (node: unknown, keep: Iterable<string>): void => {
   try {
     const before = new Set((JSON.parse(plainPaths(n.getSharedPluginData!(NS, UPDATING_KEY))) as unknown[]).map(String));
     const now = { ...was } as Record<string, unknown>;
-    const maps = ['nodes', 'art', 'own', 'tint', 'inst', ...(left.ink && was.ink ? ['ink' as const] : []), ...(left.words && was.words ? ['words' as const] : []), ...(was.fv === left.fv ? ['fields' as const] : [])] as const;
+    const maps = ['nodes', 'art', 'own', 'tint', 'inst', ...(left.ink && was.ink ? ['ink' as const] : []), ...(left.words && was.words ? ['words' as const] : []), ...(left.held && was.held ? ['held' as const] : []), ...(was.fv === left.fv ? ['fields' as const] : [])] as const;
     let took = false;
     for (const p of keep) {
       if (before.has(p)) continue;
@@ -1294,6 +1363,7 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   for (const k of kinds) if (Object.keys(maps[k]).length) record[k] = maps[k];
   if (stored.ink) record.ink = stored.ink;
   if (stored.words) record.words = stored.words;
+  if (stored.held) record.held = stored.held;
   if (stored.size) record.size = stored.size;
   record.fields = fields;
   record.fv = FIELDS_V;
