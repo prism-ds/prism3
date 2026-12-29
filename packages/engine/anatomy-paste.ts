@@ -22,7 +22,7 @@ import type { AnatomyPlan, FigmaNodePlan, FigmaPropertyPlan, ScriptModeRef } fro
 import {
   AMBIGUOUS_COMPONENT, ICON_PLACEHOLDER, NEST_TARGET_SLOT, SWAP_NO_PROPERTY, SWAP_PLACEHOLDER, SWAP_TARGET_SLOT,
   applyInnerOverridesSrc, applyNestItemPrefersSrc, applyNestOverridesSrc, must, nestMissAdvice, nestVariantMatchSrc, nestVariantMissAdviceSrc,
-  planComponentName, planPaintVars, planPartNames, planSetLayout, resolveNestMemberSrc, keepsMainsLock, keepsMainsLockSrc, scriptModeMiss, swapMissAdvice,
+  planComponentName, planPaintVars, planPartNames, planSetLayout, resolveNestMemberSrc, keepsMainsLockSrc, nestsALock, scriptModeMiss, swapMissAdvice,
   TRANSPARENT_EDGE,
 } from './anatomy-figma';
 
@@ -436,11 +436,11 @@ const hasPlacement = (n: FigmaNodePlan): boolean => n.placementWidth !== undefin
  * let go before it fills, and every row set to Hug once the children are in, because the rows exist only then. Read back.
  * Lockstep with the plugin executor (`write-components.ts`).
  */
-/** #6882 — the unlock every node gets, and the one a payload with a copy that may keep its component's lock ships. The rule
+/** #6882 — the unlock every node gets, and the one a payload with a copy of a locked component ships. The rule
  *  itself is shipped as source (`keepsMainsLock`), so the two executors can't differ on it. */
 const UNLOCK_SLOT = '__UNLOCK__';
 const PAYLOAD_UNLOCK = 'node.unlockAspectRatio();';
-const hasKeptLock = (n: FigmaNodePlan): boolean => keepsMainsLock(n) || n.children.some(hasKeptLock);
+const hasKeptLock = (n: FigmaNodePlan): boolean => nestsALock(n) || n.children.some(hasKeptLock);
 const GRID_SLOT = '__GRID__';
 const PAYLOAD_GRID = `if(n.gridColumns){node.layoutMode='GRID';node.gridColumnCount=n.gridColumns;node.gridAutoTracks='ROWS';node.gridItemsPositioning='ROW_AUTO_FLOW';node.layoutSizingVertical='HUG';if(node.gridColumnCount!==n.gridColumns)misses.push(n.name+'.gridColumns -> DISCARDED');}else `;
 const GRID_CELL_SLOT = '__GRID_CELL__';

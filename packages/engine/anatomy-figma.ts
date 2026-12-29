@@ -4640,6 +4640,12 @@ export const resolveNestMember = <C extends { name?: string; type?: string; crea
  *  ways, whose parent sets both sides, nor `aspectLock`, which writes a lock of its own. */
 export const keepsMainsLock = (n: FigmaNodePlan): boolean =>
   n.type === 'NESTED_INSTANCE' && !n.aspectLock && !n.absoluteInset && !n.bound.width && !n.bound.height && !(n.layoutGrow && n.layoutAlign);
+/** Is it a copy of a component whose own box is locked in some variant? Read from the registry, so a paste carries the rule only
+ *  where it can matter: every byte of the build ships in every chunk (#1809), and Banner's is held to a size (#2884). */
+export const nestsALock = (n: FigmaNodePlan): boolean => {
+  const a = keepsMainsLock(n) ? componentDefs.find((x) => x.id === n.nestTarget)?.anatomy : undefined, root = a?.parts[a.root];
+  return !!root?.aspectRatio || !!(root?.builtSize as { lock?: unknown } | undefined)?.lock;
+};
 /** `keepsMainsLock` as source, for the paste payload. */
 export const keepsMainsLockSrc = (): string => keepsMainsLock.toString();
 
