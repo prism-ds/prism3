@@ -21,15 +21,17 @@
  *   · a change to the file itself let through (`fileHashOf`) → `changed/the file`;
  *   · the sets the check couldn't read not sent with them (`blockedOut`) → `waits/one the check can't read`;
  *   · a set that waits ending the run (`completed`) → `waits/…`; the blocked sets not sent → `waits/…`.
- *   · every due move made, whatever the check listed or decided (`relocating`) → `pages/can't be updated`, `pages/while the version saves`; a component's page
- *     left out of its hash (`readSingleView`) → `pages/no set`; the other moves left out of the file's half (`movesBeside`) → `pages/outside the run`;
- *   · a move matched by the name on the file (`moveOwner`) → `pages/earlier name, …`; an old set's move taken as its new set's (`movesBeside`) →
- *     `pages/an old set put there since`; one edited as the version saves moved (`edited`) → `pages/earlier name, edited while the version saves`;
+ *   · a move made for a set that isn't as the check read it, or that the update leaves (`stays`: `differs`, `refusedDefs`) → `pages/left alone, …`;
+ *     the look again right before the move dropped, or any part of it (`stillAsRead`) → the same, `as the version saves`;
+ *   · one the check didn't list made (`onlyMoving`) → `pages/while the version saves`, `pages/one page's sets`; a move outside the run left out of the
+ *     file's half of the hash (`movesBeside`) → `pages/outside the run`; whose move it is read off the name on the file (`moveOwner`) → `pages/earlier name, …`,
+ *     `pages/an old set, …`; a move the update won't make listed (`pageMoves`) → `pages/listed`;
  *   · what is due around a set that can't be updated compared (`drawnOf`) → `changed/what it adds, with sheets due`;
  *   · a set with no entry in `seen` let through → `changed/unread by the check again`; `waits` left off the refusal before a merge → `waits/edited while the version saves`.
  */
-import { ok, MED, SMALL, below, page, pages, chain, CHAIN, during, plansOf, send, setOf, sharedData, shim, red, done, note } from './merged-edits-world';
+import { ok, MED, SMALL, below, page, pages, chain, CHAIN, during, host, plansOf, send, setOf, sharedData, shim, red, done, note } from './merged-edits-world';
 import { applyComponentPlan } from './src/write-components';
+import { previewUpdate, previewVerdict } from './src/update-plan';
 import { seenOf, blockedOut, blockedReason } from '../studio/src/state/update-file';
 
 const linkSet = (): any => (shim.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as any[]).find((n) => n.name === 'link');
@@ -215,19 +217,15 @@ for (const [title, at, list] of [['changed/each', 'exact', [...CHANGES, MOVE]], 
   await paged('former');
   let r = await press({ defs: MOVING });
   ok(on(now) && movedLine(r).includes(CELL) && !lineOf(r, CELL).includes(CHANGED), `pages/untouched: a set the check listed is moved (${movedLine(r)})`);
-  const wrong: string[] = [];
-  for (const [what, change] of [['a fill', () => red(cell.children[0])], ['moved on its page', () => { cell.x = 4321; }]] as const) for (const at of ['exact', 'last'] as const) {
-    await paged('former');
-    r = await press({ defs: MOVING, ...(at === 'exact' ? { exact: true, between: change } : { last: change }) });
-    if (!on(was) || movedLine(r) || !lineOf(r, CELL).includes(CHANGED) || !iconDone(r) || r.res.completed !== true) wrong.push(`${what}, ${at}: ${on(was) ? 'stayed' : 'moved'} [${lineOf(r, CELL)}] ${movedLine(r)} ${r.res?.headline}`);
-  }
-  ok(!wrong.length, `pages/changed: a set changed since the check stays on its page, and the rest are updated (${wrong.join('; ') || 'all 4'})`);
   await paged('other');
   r = await press({ defs: MOVING, last: () => was.appendChild(cell) });
   ok(on(was) && !movedLine(r) && lineOf(r, CELL).includes(CHANGED) && iconDone(r), `pages/put there since: a set of the run put on that page after the check stays, and only it waits (${lineOf(r, CELL)} ${movedLine(r)} ${r.res?.headline})`);
   await paged('other');
   r = await press({ last: () => was.appendChild(cell) });
   ok(on(was) && r.res?.headline === '✗ update refused' && !iconDone(r), `pages/outside the run: a move nobody was shown refuses the update, as before (${on(was) ? 'stayed' : 'moved'}; ${r.res?.headline})`);
+  await paged('other');
+  r = await press({ defs: MOVING, last: () => { was.appendChild(cell); cell.setSharedPluginData('prism3', 'updatesOff', 'designer'); } });
+  ok(on(was) && !movedLine(r) && iconDone(r), `pages/put there since, its updates off: it stays (${movedLine(r)} ${r.res?.headline})`);
   // Components with no set, the provider logos.
   await paged('other');
   if ((await applyComponentPlan(plansOf('provider-logo'), shim as never, { emitAsComponents: true } as never)).misses.length) throw new Error('premise: the logos');
@@ -236,10 +234,6 @@ for (const [title, at, list] of [['changed/each', 'exact', [...CHANGES, MOVE]], 
   for (const l of logos) assets.appendChild(l);
   r = await press({ defs: [...CHAIN, 'provider-logo'], last: () => { for (const l of logos) marks.appendChild(l); } });
   ok(logos.length > 0 && logos.every((l) => marks.children.includes(l)) && !movedLine(r) && lineOf(r, 'provider-logo').includes(CHANGED) && iconDone(r), `pages/no set: logos put on a former page after the check stay, and only they wait (${logos.length}: ${lineOf(r, 'provider-logo')} ${movedLine(r)} ${r.res?.headline})`);
-  await paged('former');
-  cell.children.forEach((m: any) => { m.name += ', mine=Default'; });
-  r = await press({ defs: MOVING });
-  ok(!!rowOf(r, CELL)?.blocked && on(was) && !movedLine(r) && iconDone(r), `pages/can't be updated: it stays on its page too (${movedLine(r)} ${r.res?.headline})`);
   /* A SET THE FILE HOLDS UNDER AN EARLIER NAME: the move names it as the file does. The neutral flush icon button, before its three were one. */
   {
     const FLUSH = 'flush-icon-button', NEUTRAL = `${FLUSH}-neutral`, defs = [...CHAIN, FLUSH];
@@ -257,22 +251,27 @@ for (const [title, at, list] of [['changed/each', 'exact', [...CHANGES, MOVE]], 
     await older();
     r = await press({ defs });
     ok(today.children.includes(flush) && movedLine(r).includes(NEUTRAL), `pages/earlier name, untouched: it is moved (${movedLine(r)}; ${lineOf(r, FLUSH).slice(0, 80)})`);
-    const wrong: string[] = [];
-    for (const at of ['exact', 'last'] as const) {
-      await older();
-      const change = (): void => red(flush.children[0]);
-      r = await press({ defs, ...(at === 'exact' ? { exact: true, between: change } : { last: change }) });
-      if (!stays() || !lineOf(r, FLUSH).includes(CHANGED) || !iconDone(r)) wrong.push(`${at}: [${lineOf(r, FLUSH)}] ${movedLine(r)} ${r.res?.headline}`);
+    /* EVERY WAY A SET ENDS UP LEFT ALONE: IT STAYS ON THE PAGE IT IS ON, under its own name and an earlier one. A new reason is a new row. */
+    const off = (x: any): void => x.setSharedPluginData('prism3', 'updatesOff', 'designer'), unread = (x: any): void => { Object.defineProperty(x, 'description', { configurable: true, get: () => { throw new Error('in get_description: not now'); } }); };
+    const added = (x: any): void => { const c: any = shim.createComponentFromNode(shim.createFrame()); c.name = String(x.children[0].name).replace(/=[^,]+/, '=mine'); x.appendChild(c); };
+    const AFTER: [string, (x: any) => void][] = [['a fill', (x) => red(x.children[0])], ['moved on its page', (x) => { x.x = 4321; }], ['a variant added', added], ['its updates turned off', off], ['unreadable', unread]];
+    const BEFORE: [string, (x: any) => void][] = [["can't be updated", (x) => x.children.forEach((m: any) => { m.name += ', mine=Default'; })], ['unreadable', unread]];
+    const SETS = [['its own name', () => paged('former'), ['icon', CELL], () => cell, () => was], ['an earlier name', older, ['icon', FLUSH], () => flush, () => former]] as const;
+    for (const [name, make, asked, it, home] of SETS) {
+      const wrong: string[] = [], rows = [...BEFORE.map((x) => [...x, 'before the check'] as const), ...(['after the check', 'after the check again', 'as the version saves'] as const).flatMap((at) => AFTER.map((x) => [...x, at] as const))];
+      for (const [what, change, at] of rows) {
+        await make();
+        const now = (): void => change(it());
+        if (at === 'before the check') now(); else if (at === 'as the version saves') during.onSave = now;
+        r = await press({ defs: [...asked], ...(at === 'after the check' ? { exact: true, between: now } : at === 'after the check again' ? { last: now } : {}) });
+        if (!home().children.includes(it()) || movedLine(r) || !iconDone(r) || (what === 'a fill' && at.startsWith('after') && !lineOf(r, String(asked.at(-1))).includes(CHANGED))) wrong.push(`${what}, ${at}: ${home().children.includes(it()) ? 'stayed' : 'moved'} [${lineOf(r, String(asked.at(-1))).slice(0, 90)}] ${r.res?.headline}`);
+      }
+      ok(rows.length === 17 && !wrong.length, `pages/left alone, under ${name}: whatever the reason, the set stays on its page and the rest are updated (${wrong.join('; ') || `all ${rows.length}`})`);
     }
-    ok(!wrong.length, `pages/earlier name, changed: one changed since the check stays on its page (${wrong.join('; ') || 'both'})`);
-    await older();
-    flush.children.forEach((m: any) => { m.name += ', mine=Default'; });
-    r = await press({ defs });
-    ok(!!rowOf(r, FLUSH)?.blocked && stays() && iconDone(r), `pages/earlier name, can't be updated: it stays on its page (blocked: ${rowOf(r, FLUSH)?.blocked}; ${movedLine(r)} ${r.res?.headline})`);
-    await older();
-    during.onSave = () => red(flush.children[0]);
-    r = await press({ defs });
-    ok(stays() && iconDone(r), `pages/earlier name, edited while the version saves: it stays on its page (${movedLine(r)} ${lineOf(r, FLUSH).slice(0, 100)})`);
+    // The check doesn't list a move the update won't make.
+    const listing = async (change?: (x: any) => void): Promise<boolean> => { await paged('former'); change?.(cell); return previewVerdict(await previewUpdate(host as never, [{ def: CELL, plans: plansOf(CELL) }])).lines.some((l) => l.startsWith('To move to its page')); };
+    const lists = [await listing(), await listing(BEFORE[0][1]), await listing(unread)];
+    ok(lists.join() === 'true,false,false', `pages/listed: the check lists the move of a set it can update, and none of one it can't or couldn't read (${lists.join()})`);
     // An old set it takes in is on a page of its own, which nothing in its check says.
     await older();
     page.appendChild(flush);

@@ -23,10 +23,12 @@ check. None had.
 - **No looser.** Two things are compared: the set itself with what its merges change beside it, and its place with what is due around it
   (against the last check, since a run's own earlier steps can move them). A change that belongs to no
   set, such as the cover, still refuses the whole update. An agent's confirm is held to the whole check, as before.
-- **A set that is left as it is isn't moved to another page either** (review of #6838). The move of sets off a former page read the file again
-  and moved every one, whatever had been decided about it. Now it makes only the moves the check listed, and none for a set that waits or
-  can't be updated. A move names the set as the file has it, which can be an earlier name, so each guard asks which set of today that is. A
-  set edited as the version saves stays on its page too. A move outside the run is in the file's half of the hash, so one nobody was shown refuses the update, as before.
+- **A page move is made only if the check listed it, and its owner is still what the check read at the moment of the move** (reviews of #6838).
+  Any other set stays, whatever the reason. The move of sets off a former page used to read the file again and move every one. Three rounds of
+  review each found one more reason for a set to stay (it waits, it has an earlier name, its updates were turned off since), so the reviewer
+  turned the rule round: a move earns its place, and there is one list of what stays (`stays`, `update-apply.ts`). A move names the set as the
+  file has it, so `moveOwner` says which component that is, old sets one took in included. A move outside the run is in the file's half of the
+  hash, so one nobody was shown refuses the update, as before. `page-moves.ts` isn't touched, since it is part of the executor.
 - A set that can't be updated has nothing due around it, so only its own content is compared. Otherwise Link, blocked because icon had
   changed, was told that it had changed too whenever its usage sheets were due.
 - A set that waits no longer ends the run, so the steps after the update go on. A set not written for a reason nobody can name still ends it,

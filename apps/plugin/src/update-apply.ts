@@ -1746,13 +1746,14 @@ export const applyUpdate = async (
   const opts = { ...options, reread, stood };
   const views = new Map<SetPreview, HostSetView>();
   // #6824: a set that isn't as its check read it waits by itself, and the check is made again without it, so what counted on it waits too.
-  const seen = opts.choices?.seen, changed = new Map<string, Reason>();
+  const seen = opts.choices?.seen, changed = new Map<string, Reason>(), differs = new Set<string>();
   let preview: UpdatePreview;
   for (;;) {
     preview = await previewUpdate(host, targets, opts.breathe, opts.ledger, undefined, undefined, undefined, (p, view) => views.set(p, { ...view, definitions: view.definitions && JSON.parse(JSON.stringify(view.definitions)) }), changed);
     const sets = preview.sets, was = changed.size;
     if (seen) for (const t of targets) {
       const p = sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)), then = seen[t.def];
+      if (p && (then?.[0] !== p.previewHash || then[1] !== drawnOf(p))) differs.add(t.def);
       if (!p || p.updatesOff || changed.has(t.def)) continue;
       // One that can't be updated has nothing due around it, so only its own content is compared: its line gives the real reason.
       if (!then || then[0] !== p.previewHash || (!p.blockers.length && then[1] !== drawnOf(p))) changed.set(t.def, WHY.changed());
@@ -1870,8 +1871,22 @@ export const applyUpdate = async (
   // THE PAGE CANVAS (#6692) is work of its own the same way.
   const painting = !!preview.canvas?.length && !!host.root.children;
   // THE SETS ON A FORMER PAGE (#2989) are work of their own too, on a host that can make and move pages.
-  // #6824: only the moves the check listed, and never a set this run leaves as it is.
-  const leaves = new Set([...refusedDefs, ...res.outcomes.filter((o) => o.refused).map((o) => o.def)]), relocating = (preview.pageMoves ?? []).filter((m) => !leaves.has(moveOwner(m.set, opts.ledger)));
+  // #6824: A PAGE MOVE IS MADE ONLY IF THE CHECK LISTED IT, AND ITS OWNER IS STILL WHAT THE CHECK READ. Any other set stays, whatever the
+  // reason: refused, waiting, its updates turned off, or not as it was read. `stays` is the one list of those, and `stillAsRead` adds to it
+  // right before the move. A set outside the run is held by the file's half of the hash.
+  const stays = new Set([...refusedDefs, ...differs, ...res.outcomes.filter((o) => o.refused).map((o) => o.def)]);
+  const movable = (): PageMove[] => (preview.pageMoves ?? []).filter((m) => !stays.has(moveOwner(m.set, opts.ledger)));
+  const stillAsRead = async (): Promise<void> => {
+    const owners = targets.filter((t) => movable().some((m) => moveOwner(m.set, opts.ledger) === t.def));
+    if (!owners.length) return;
+    await reread([], true);
+    const now = await previewUpdate(host, owners, opts.breathe, opts.ledger);   // a set's hash says whether its updates are off, too
+    for (const t of owners) {
+      const [was, is] = [preview, now].map((r) => r.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)));
+      if (!was || !is || is.previewHash !== was.previewHash || is.place !== was.place) stays.add(t.def);
+    }
+  };
+  const relocating = movable();
   const relocate = !!relocating.length && !!host.root.children && typeof (host as unknown as { createPage?: unknown }).createPage === 'function'
     && typeof (host as unknown as { loadAllPagesAsync?: unknown }).loadAllPagesAsync === 'function';
   // THE STYLE-GUIDE TABLES ON A FORMER PAGE (#3171) too, on a host that can load its pages.
@@ -1942,14 +1957,8 @@ export const applyUpdate = async (
   if (relocate) {
     const pages = host as unknown as Parameters<typeof relocateSets>[0];
     await pages.loadAllPagesAsync();
-    // One edited since its check, as the version saved, stays too: its turn below says whether it waits.
-    const edited = new Set<string>();
-    for (const { t, p } of ready) {
-      const since = relocating.some((m) => moveOwner(m.set, opts.ledger) === t.def) ? checked.get(p) : undefined, live = since && await liveFor(host, t, p.set, opts.ledger);
-      if (!since || !live) continue;
-      for (const m of kidsOf(live)) { const was = since.members.get(idOf(m)); if (!was || changedSince(was, await snapshotMember(m), renamed)) { edited.add(t.def); break; } }
-    }
-    const r = await relocateSets(pages, onlyMoving(relocating.filter((m) => !edited.has(moveOwner(m.set, opts.ledger))), pageMovesDue(pages.root.children)));
+    await stillAsRead();
+    const r = await relocateSets(pages, onlyMoving(movable(), pageMovesDue(pages.root.children)));
     if (r.moved.length) res.relocated = r.moved;
     if (r.emptied.length) res.emptied = r.emptied;
     // #3177: sets moved between pages, and pages made: the whole file is read again, a page per turn.
