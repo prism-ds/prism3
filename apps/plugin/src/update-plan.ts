@@ -86,6 +86,7 @@ import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
 import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from './icon-retire';
 import { setByHand, setByHandOver, unsaidOn } from './by-hand';
+import { formerInks } from './former-inks';
 import { WHY, type Reason } from './update-reasons';
 import { asRead, changedSince as changedInRun, type AsRead } from './run-edits';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
@@ -739,7 +740,7 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   // holds just what the plan sets has nothing of anybody's to keep.
   if (plan && edit.changed.some((p) => heldAlone(m.baseline!, now, p))) {
     const at = nodesByPath(m.snap);
-    edit.changed = edit.changed.filter((p) => { const n = at.get(p)!, u = n?.unlike as Unlike | null | undefined; return !heldAlone(m.baseline!, now, p) || !setAsPlanned(n, partAt(p), names) || Object.keys(u?.look ?? {}).length > 0 || (u?.inside ?? []).some((e) => !insideAsPlanned(e, partAt(p), names)); });
+    edit.changed = edit.changed.filter((p) => { const n = at.get(p)!, u = n?.unlike as Unlike | null | undefined; return !heldAlone(m.baseline!, now, p) || !setAsPlanned(n, partAt(p), names, true) || Object.keys(u?.look ?? {}).length > 0 || (u?.inside ?? []).some((e) => !insideAsPlanned(e, partAt(p), names, true)); });
   }
   // #3038: a record from before `Baseline.ink` can't say a label was recolored, and Prism3 had written no ink then. So where the
   // plan writes one now, any ink already there is somebody's.
@@ -764,7 +765,7 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   if (plan && stillOpen(m.baseline)) {
     for (const [p, n] of nodesByPath(m.snap)) {
       const doubt = edit.changed.includes(p) ? null : heldDoubt(m.baseline, now, p, n);
-      if (doubt && (doubt.look || (doubt.props && !setAsPlanned(n, partAt(p), names)) || doubt.inside.some((e) => writesInside(e, partAt(p)) && !insideAsPlanned(e, partAt(p), names)))) edit.changed.push(p);
+      if (doubt && (doubt.look || (doubt.props && !setAsPlanned(n, partAt(p), names)) || doubt.inside.some((e) => writesInside(e, partAt(p)) && !insideAsPlanned(e, partAt(p), names, false, formerInks(plan, partAt(p)?.name ?? ''))))) edit.changed.push(p);
     }
   }
   // #4392: the member's own size, against the one Prism3 builds, or the one somebody accepted.
@@ -811,39 +812,47 @@ const linkedLate = (def: string, stored: HostMember, now: Baseline, plan: Anatom
 
 /** #6900: does a record leave what is set on an instance open anywhere? */
 const stillOpen = (b: Baseline): boolean => !b.held || Object.values(b.held).includes(UNKNOWN_HELD);
-/** What the file calls a variable and a component, by id. Without them a paint or a swap can't be read against the plan, and isn't. */
+/** What the file calls a variable and a component, by id. Without them a paint or a swap can't be read against the plan: an
+ *  older record is then not asked about it, and a new one's difference stays an edit (`sure`). */
 export type Names = { varName?(id: string): string | null; componentById?(id: string): string | null };
 /** #6900: does an instance hold just the values its plan sets on it, and its component's default for the rest? */
-const setAsPlanned = (n: SnapNode, part: AnatomyPlan['root'] | undefined, names?: Names): boolean => {
+const setAsPlanned = (n: SnapNode, part: AnatomyPlan['root'] | undefined, names?: Names, sure = false): boolean => {
   const defaults = (n.mainComponent as { defaults?: Record<string, unknown> } | undefined)?.defaults;
   if (!part || !defaults) return false;
   const want = new Map<string, unknown>([...Object.entries(part.nestTexts ?? {}), ...(part.nestOverrides ?? []).filter((o) => !('part' in o && o.part)).map((o) => [o.property, o.value] as const)]);
   return Object.entries((n.componentProperties ?? {}) as Record<string, { type?: unknown; value?: unknown }>).every(([k, p]) => {
     const name = k.split('#')[0]!;
     if (p.type === 'VARIANT' || (!want.has(name) && p.value === defaults[propId(k)])) return true;
-    return want.has(name) && (p.type === 'INSTANCE_SWAP' ? !names?.componentById || names.componentById(String(p.value)) === want.get(name) : p.value === want.get(name));
+    return want.has(name) && (p.type === 'INSTANCE_SWAP' ? (names?.componentById ? names.componentById(String(p.value)) === want.get(name) : !sure) : p.value === want.get(name));
   });
 };
 /** #6900: does an update write that on a layer inside the part? Where it doesn't, an older record's silence loses nothing. */
 const writesInside = (e: Inside, part: AnatomyPlan['root'] | undefined): boolean =>
   e.k === 'icon' ? !!(part?.descendantFills || part?.literalTint) : e.k === 'fills' ? !!part?.nestTextInk : e.k === 'component' ? !!part?.nestItemPrefer?.some((x) => x.item === e.layer)
     : e.k === 'prop' && !!part?.nestOverrides?.some((o) => 'part' in o && o.part === e.layer && o.property === e.prop);
-/** #6900: is what a layer inside a part shows what the plan sets there: its icons' ink, its words' ink, a text or a component inside it? */
-const insideAsPlanned = (e: Inside, part: AnatomyPlan['root'] | undefined, names?: Names): boolean => {
+/** #6900: is what a layer inside a part shows what the plan sets there: its icons' ink (`former`: or what it once was), its words' ink, a
+ *  text or a component inside it? */
+const insideAsPlanned = (e: Inside, part: AnatomyPlan['root'] | undefined, names?: Names, sure = false, former: readonly string[] = []): boolean => {
   // By the end of its name, as the read-back does: the file's starts with the brand's root.
   const inked = (fills: unknown, name: string): boolean => {
-    if (!names?.varName) return true;
+    if (!names?.varName) return !sure;
     const got = names.varName(String((fills as { boundVariables?: { color?: { id?: unknown } } }[] | undefined)?.[0]?.boundVariables?.color?.id)) ?? '';
     return (fills as unknown[]).length === 1 && (got === name || got.endsWith(`/${name}`));
   };
   if (e.k === 'icon') {
     const all = (e.raw ?? []) as unknown[];
-    if (part?.descendantFills) return all.every((f) => inked(f, part.descendantFills!));
+    if (part?.descendantFills) return [part.descendantFills, ...former].some((ink) => all.every((f) => inked(f, ink)));
     if (part?.literalTint) return all.every((f) => literalHeld(f, [part.literalTint!]));
     return false;
   }
   if (e.k === 'fills') return !!part?.nestTextInk && inked(e.raw, part.nestTextInk);
-  if (e.k === 'component') return !!part?.nestItemPrefer?.some((x) => x.item === e.layer && x.prefer === e.of);
+  // The very variant, too: another one of the same set is somebody's. An option the file's set doesn't have yet says nothing.
+  if (e.k === 'component') return !!part?.nestItemPrefer?.some((x) => {
+    if (x.item !== e.layer || x.prefer !== e.of) return false;
+    let is: Map<string, string>;
+    try { is = new Map(coordPairs(renameCoordinate(x.prefer, coordKey(e.name ?? '') ?? '', COMPONENT_RENAMES).key)); } catch { return false; }
+    return Object.entries(x.variant).every(([a, v]) => !is.has(a) || is.get(a) === v);
+  });
   if (e.k === 'prop') return !!part?.nestOverrides?.some((o) => 'part' in o && o.part === e.layer && o.property === e.prop && o.value === e.raw);
   return false;
 };
@@ -2032,7 +2041,7 @@ export const oldSetsOf = (host: { root: { findAllWithCriteria(c: { types: string
  *  variant, such as a size the brand turned off) or `own` (a variant Prism3 did not build). None is dropped from the
  *  list, so no placed instance is left behind without being counted. */
 export type AsideMember = { id: string; to: string | null; edited: boolean; why?: 'unbuilt' | 'own' };
-export const asideMembers = async (set: LiveSet, plans: readonly AnatomyPlan[], own: readonly [string, string], breathe?: () => Promise<void>): Promise<AsideMember[]> => {
+export const asideMembers = async (set: LiveSet, plans: readonly AnatomyPlan[], own: readonly [string, string], breathe?: () => Promise<void>, names?: Names): Promise<AsideMember[]> => {
   const planned = new Map(plans.map((p) => [coordKey(planComponentName(p)), p] as const));
   const layers = partRenames(plans[0]?.component ?? '');
   const read = new Map(ownedView(await readSetView(set, breathe)).members.map((m) => [m.id, m] as const));
@@ -2042,7 +2051,7 @@ export const asideMembers = async (set: LiveSet, plans: readonly AnatomyPlan[], 
     if (!m?.stamp) return { id, to: null, edited: false, why: 'own' };
     const to = coordKey(`${m.name}, ${own.join('=')}`);
     if (to === null || !planned.has(to)) return { id, to: null, edited: false, why: 'unbuilt' };
-    const e = editsOn(m, baselineOf(m.snap), planned.get(to), layers);
+    const e = editsOn(m, baselineOf(m.snap), planned.get(to), layers, names);
     return { id, to, edited: !!e && e.changed.length + e.added.length + e.removed.length > 0 };
   });
 };
@@ -2057,7 +2066,7 @@ const combineDue = async (host: UpdateHost, t: UpdateTarget, live: LiveSet, ledg
     if (marked && x.as !== c!.aside) continue;
     let instances = 0, stay = 0, unbuilt = 0, own = 0;
     const go: OldMember[] = [];
-    if (x.as === c!.aside) for (const m of await asideMembers(x.set, t.plans, [c!.axis, c!.own], breathe)) {
+    if (x.as === c!.aside) for (const m of await asideMembers(x.set, t.plans, [c!.axis, c!.own], breathe, await hostPorts(host))) {
       const node = (x.set.children ?? []).find((k) => String((k as { id?: unknown }).id) === m.id) as { getInstancesAsync?(): Promise<unknown[]> };
       const k = (await instancesInFile(node)).length;
       if (m.why === 'own') own += k; else if (m.why === 'unbuilt') unbuilt += k; else if (m.edited) stay += k; else if (k) go.push(node as OldMember);

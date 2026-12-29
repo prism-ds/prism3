@@ -4,10 +4,9 @@
  *
  *   npx tsx apps/plugin/test-set-held.ts
  *
- * THE MODEL. In Figma the update saw the typed number (it put it back) and the check didn't. `InstanceNode.overrides` is the only
- * thing the check read that the update doesn't, so there the list doesn't name the instance's `componentProperties`. A later live check saw the same outside a slot, and saw a size counted. What the list says instead isn't measured,
- * so each arm runs on both answers it could give: the text layer's `characters` (`text`), and nothing (`none`). `listed` is
- * the stand-in's own answer up to now, on which `main` passed.
+ * THE MODEL. In real Figma (12-29, the script on #6904) a number or a line set on a nested part lists `height` and `width` on it, in a frame
+ * and in a slot, and never `componentProperties`. The check compared only what the list names. `figma` is that answer, the stand-in's own
+ * now. `none` lists nothing, and `listed` names the property, as the stand-in did when `main` passed: the check must not rest on any of them.
  *
  * INDEPENDENCE (docs/34): what is typed and what must be kept are literals here, read off the shim's nodes, never off the record.
  *
@@ -18,16 +17,17 @@
  *   · a kept edit recorded as built (`finishUpdated`) → `older/still an edit`, `steps/still an edit`;
  *   · `shownInside` or `look` left out → `slot/look`, `slot/inside`; its icons, components or properties → `written/icon color`, `written/component inside`, `written/set two down`;
  *   · `nestTexts` written on a kept part → `written/first words`; swaps left out of `ownProps` → `written/swap (new)`, or of `setAsPlanned` → `written/swap, nobody's`;
- *   · the `heldAlone` pass dropped → `default moved`;
+ *   · the `heldAlone` pass dropped → `default moved`; `former` not asked → `former/nobody's`; the swapped variant not compared → `written/component inside`;
+ *   · a swap taken as planned where nothing names it → `pass/swap`; an icon's vectors not told apart → `during/icon`; `visible` left out of `INSIDE` → `slot/hidden inside`;
  *   · `asRead` taking what is set off the list again → `during`.
  */
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
-import { previewUpdate } from './src/update-plan';
+import { handEditsOf, previewUpdate } from './src/update-plan';
 import { applyUpdate, previewHashOf, type ApplyHost } from './src/update-apply';
-import { BASELINE_KEY, snapshotMember, writeBaseline } from './src/member-baseline';
+import { BASELINE_KEY, baselineDiff, baselineOf, nodesByPath, snapshotMember, writeBaseline, type SnapNode } from './src/member-baseline';
 import { asRead, changedSince } from './src/run-edits';
 
 let failed = 0, executed = 0;
@@ -38,7 +38,7 @@ type PlanNode = { name: string; type: string; swapTarget?: string; nestTarget?: 
 const nodesOf = (n: PlanNode): PlanNode[] => [n, ...(n.children ?? []).flatMap(nodesOf)];
 type Kid = Node & { children?: Kid[] };
 type Props = Record<string, { type: string; value: unknown }>;
-type Lists = 'text' | 'none' | 'listed' | 'empty';
+type Lists = 'figma' | 'none' | 'listed' | 'empty';
 const NS = 'prism3';
 
 /** What the list says of a set property: see the header. Everything else it lists stays. */
@@ -46,14 +46,15 @@ const wrap = (page: Page, lists: Lists) => {
   const host = figmaInstances(page);
   return (raw: Node): Node => {
     const n = host(raw);
-    if (raw.type !== 'INSTANCE' || lists === 'listed') return n;
+    if (raw.type !== 'INSTANCE' || lists === 'figma') return n;
     return new Proxy(n, { get: (t, k, r) => {
       const v = Reflect.get(t, k, r);
       if (k !== 'overrides') return v;
       if (lists === 'empty') return [];
+      const sized = (f: string): boolean => f === 'height' || f === 'width';
       return (v as { id: string; overriddenFields: string[] }[]).flatMap((o) => {
-        const rest = o.overriddenFields.filter((f) => f !== 'componentProperties');
-        return [...(rest.length ? [{ id: o.id, overriddenFields: rest }] : []), ...(lists === 'text' && rest.length < o.overriddenFields.length ? [{ id: `I${o.id};1:1`, overriddenFields: ['characters'] }] : [])];
+        const set = o.id === t.id && (raw as { _setHere?: boolean })._setHere, rest = [...o.overriddenFields.filter((f) => !(set && sized(f))), ...(set && lists === 'listed' ? ['componentProperties'] : [])];
+        return rest.length ? [{ id: o.id, overriddenFields: rest }] : [];
       });
     } });
   };
@@ -86,7 +87,7 @@ const world = async (id: string, lists: Lists, later: AnatomyPlan[] = [], only?:
   };
   /** As a build from before #6900 left it: no record says what is set on a part by value. */
   const age = (): void => { for (const m of members()) { const d = m as unknown as { getSharedPluginData(a: string, b: string): string; setSharedPluginData(a: string, b: string, c: string): void }; const { held: _h, ...b } = JSON.parse(d.getSharedPluginData(NS, BASELINE_KEY)); d.setSharedPluginData(NS, BASELINE_KEY, JSON.stringify(b)); } };
-  return { page, plans, members, check, update, age, api };
+  return { page, plans, members, check, update, age, api, host };
 };
 const under = (n: Kid, name: string): Kid | undefined => (n.children ?? []).map((c) => (c.name === name ? c : c.type === 'INSTANCE' ? undefined : under(c, name))).find(Boolean);
 const keyOf = (n: Kid, prop: string): string => Object.keys(n.componentProperties as Props).find((k) => k.split('#')[0] === prop)!;
@@ -96,7 +97,7 @@ const LATER = project({ ...defOf('steps'), tokens: { ...defOf('steps').tokens, '
 const named = (p: { handEdits: { member: string; path: string }[] }, m: Kid, end: string): boolean => p.handEdits.some((h) => h.member === m.name && h.path.endsWith(end));
 
 console.log('what a person sets on a part of a set is kept, whatever Figma lists (#6900)');
-for (const lists of ['text', 'none', 'listed'] as const) for (const older of [false, true]) {
+for (const lists of ['figma', 'none', 'listed'] as const) for (const older of [false, true]) {
   const at = `${older ? 'older' : 'steps'}`, on = `(${lists})`;
   const w = await world('steps', lists, LATER);
   if (older) w.age();
@@ -121,7 +122,7 @@ for (const lists of ['text', 'none', 'listed'] as const) for (const older of [fa
 
 /* ── a record from before, and a nested set that changed since ─────────────────────────────────────────── */
 {
-  const w = await world('steps', 'text', LATER);
+  const w = await world('steps', 'figma', LATER);
   w.age();
   const item = w.page.children.find((n) => n.name === 'step-item') as unknown as { addComponentProperty(n: string, t: string, d: unknown): string };
   item.addComponentProperty('extra', 'BOOLEAN', true);
@@ -132,6 +133,8 @@ for (const lists of ['text', 'none', 'listed'] as const) for (const older of [fa
   ok(e.counts.handEdited === 1 && named(e, w.members()[0], 'step1'), `#6900 older/nested changed, typed: and a typed number still is (${JSON.stringify(e.counts)})`);
 }
 
+/** One nested part of a variant, as the snapshot holds it. */
+const snapOf = async (m: Kid, part: string): Promise<SnapNode> => { const n = [...nodesByPath(await snapshotMember(m))].find(([p]) => p.endsWith(part))![1]; return { ...n, main: n.main, unlike: n.unlike } as SnapNode; };
 /** The stand-in answers a part's component with its name alone. Here it is the live one, as Figma gives it, and the variant is recorded over it. */
 const liveMain = async (w: { page: Page }, m: Kid, part: string): Promise<Kid> => {
   const step = under(m, part)!, of = await (step.getMainComponentAsync as () => Promise<Kid>)();
@@ -161,6 +164,9 @@ for (const older of [false, true]) {
   await writeBaseline(m);
   const before = await w.check();
   const layer = main.children![0];
+  own.set(layer, { visible: false });
+  const hid = await w.check();
+  ok(named(hid, m, 'step1'), `#6900 slot/hidden inside: a layer inside a step hidden by hand is named (${hid.counts.handEdited})`);
   own.set(layer, { opacity: 0.2 });
   const r = await w.check();
   ok(!named(before, m, 'step1') && named(r, m, 'step1'), `#6900 slot/inside: a layer inside a step faded by hand is named, and an untouched one isn't (${before.counts.handEdited}, ${r.counts.handEdited})`);
@@ -192,7 +198,7 @@ for (const older of [false, true]) {
     const at = plans.findIndex((p) => where(p.root as unknown as PlanNode).length);
     if (at < 0) continue;
     const parts = where(plans[at].root as unknown as PlanNode);
-    const w = await world(d.id, 'text', [], [plans[at]]), m = w.members()[0];
+    const w = await world(d.id, 'figma', [], [plans[at]]), m = w.members()[0];
     if ((await w.check()).handEdits.length) falsely.push(d.id);
     for (const slot of [true, false]) for (const [name] of parts.filter((x) => x[1] === slot)) {
       const part = under(m, name), props = Object.entries((part?.componentProperties ?? {}) as Props).filter(([, x]) => x.type === 'TEXT' || x.type === 'BOOLEAN');
@@ -215,7 +221,7 @@ for (const older of [false, true]) {
   const has = (p: AnatomyPlan): boolean => nodesOf(p.root as unknown as PlanNode).some((n) => n.name === 'parentLink');
   const now = project(defOf('breadcrumbs')).filter(has);
   const later = JSON.parse(JSON.stringify(now), (k, v) => (k === 'nestOverrides' && Array.isArray(v) ? v.map((o) => (o.property === 'label' ? { ...o, value: 'Later words' } : o)) : v)) as AnatomyPlan[];
-  const w = await world('breadcrumbs', 'text', [], now), all = w.members();
+  const w = await world('breadcrumbs', 'figma', [], now), all = w.members();
   if (older) w.age();
   put(under(all[0], 'parentLink')!, 'label', 'Typed by hand');
   const seen = await w.check();
@@ -230,7 +236,7 @@ const revised = (plans: AnatomyPlan[], swap: (n: Record<string, any>) => void): 
 /** Another gap on the box a part is in, for something to update that touches no part. */
 const tighter = (n: Record<string, any>): void => { if (n.bound?.itemSpacing) n.bound = { ...n.bound, itemSpacing: 'space/0' }; };
 const two = (id: string, part: string): AnatomyPlan[] => project(defOf(id)).filter((p) => nodesOf(p.root as unknown as PlanNode).some((n) => n.name === part)).slice(0, 2);
-for (const older of [false, true]) for (const lists of ['text', 'listed'] as const) {
+for (const older of [false, true]) for (const lists of ['figma', 'listed'] as const) {
   const on = `(${older ? 'older' : 'new'}, ${lists})`;
   {
     // Password field's toggle still takes its words the first way a set could give them (`nestTexts`).
@@ -268,32 +274,89 @@ for (const older of [false, true]) for (const lists of ['text', 'listed'] as con
     ok(named(seen, m, 'decrement') && seen.counts.handEdited === 1 && (part.componentProperties as Props)[k].value === plus, `#6900 written/swap ${on}: an icon swapped by hand is named and kept (${JSON.stringify(seen.counts)})`);
   }
 }
-for (const older of [false, true]) {
-  // Dialog's Cancel, inside the Button.Group its footer nests, which the plan makes a Button.Neutral where the file has one.
-  const now = two('dialog', 'actionsInline').slice(0, 1), w = await world('dialog', 'text', [], now, ['button', 'button-neutral']), m = w.members()[0];
+for (const [id, footer] of [['dialog', 'actionsInline'], ['popover', 'footer']] as const) for (const older of [false, true]) {
+  // The Cancel inside the Button.Group a footer nests, which the plan makes an outline Button.Neutral where the file has one.
+  const now = two(id, footer).slice(0, 1), w = await world(id, 'figma', [], now, ['button', 'button-neutral']), m = w.members()[0], on = `(${id}, ${older ? 'older' : 'new'})`;
   if (older) w.age();
   const calm = await w.check();
-  const cancel = (): Kid => (under(m, 'actionsInline')!.findAll as (f: (n: Node) => boolean) => Kid[])((n) => n.name === 'cancel')[0];
-  const owner = (): string => String((cancel().mainComponent as { parent?: { name?: string } }).parent?.name);
-  // A text and a switch on the Cancel itself, two components down. Put back, neither is an edit.
-  const deep = Object.entries(cancel().componentProperties as Props).filter(([, p]) => p.type === 'TEXT' || p.type === 'BOOLEAN'), inner: string[] = [];
-  for (const [k, p] of older ? [] : deep) {
-    const set = (v: unknown): void => (cancel().setProperties as (x: object) => void)({ [k]: v });
-    set(p.type === 'TEXT' ? 'Never mind' : !p.value);
-    const on = named(await w.check(), m, 'actionsInline');
-    set(p.value);
-    if (!on || (await w.check()).counts.handEdited) inner.push(k);
+  const cancel = (): Kid => (under(m, footer)!.findAll as (f: (n: Node) => boolean) => Kid[])((n) => n.name === 'cancel')[0];
+  const is = (): string => { const c = cancel().mainComponent as { name: string; parent?: { name?: string } }; return `${c.parent?.name} ${/appearance=(\w+)/.exec(c.name)?.[1]}`; };
+  const to = (set: string, look: string): void => (cancel().swapComponent as (c: unknown) => void)((w.api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as Kid[]).find((x) => x.name === set)!.children!.find((c) => String(c.name).includes(`appearance=${look}`)));
+  const was = is();
+  if (!older) {
+    // A text and a switch on the Cancel itself, two components down. Put back, neither is an edit.
+    const deep = Object.entries(cancel().componentProperties as Props).filter(([, p]) => p.type === 'TEXT' || p.type === 'BOOLEAN'), inner: string[] = [];
+    for (const [k, p] of deep) {
+      const set = (v: unknown): void => (cancel().setProperties as (x: object) => void)({ [k]: v });
+      set(p.type === 'TEXT' ? 'Never mind' : !p.value);
+      const seen = named(await w.check(), m, footer);
+      set(p.value);
+      if (!seen || (await w.check()).counts.handEdited) inner.push(k);
+    }
+    ok(deep.some(([, p]) => p.type === 'TEXT') && !inner.length, `#6900 written/set two down ${on}: each text and switch set on a component inside a part is named, and put back it isn't (${deep.map(([k, p]) => `${k.split('#')[0]} ${p.type}`).join(', ')}; missed: ${inner.join() || 'none'})`);
   }
-  if (!older) ok(deep.some(([, p]) => p.type === 'TEXT') && !inner.length, `#6900 written/set two down: each text and switch set on a component inside a part is named, and put back it isn't (${deep.map(([k, p]) => `${k.split('#')[0]} ${p.type}`).join(', ')}; missed: ${inner.join() || 'none'})`);
-  const was = owner(), filled = (w.api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as Kid[]).find((x) => x.name === 'button')!.children!.find((c) => /appearance=filled/.test(String(c.name)))!;
-  (cancel().swapComponent as (c: unknown) => void)(filled);
-  const seen = await w.check();
-  await w.update(revised(now, tighter));
-  ok(calm.counts.handEdited === 0 && was === 'button-neutral' && named(seen, m, 'actionsInline') && owner() === 'button', `#6900 written/component inside (${older ? 'older' : 'new'}): Dialog's Cancel swapped by hand is named and kept (${was} then ${owner()}; ${calm.counts.handEdited}, ${JSON.stringify(seen.counts)})`);
+  for (const [set, look] of [['button', 'filled'], ['button-neutral', 'filled']] as const) {
+    to(set, look);
+    const seen = await w.check();
+    await w.update(revised(now, tighter));
+    ok(calm.counts.handEdited === 0 && was === 'button-neutral outline' && named(seen, m, footer) && is() === `${set} ${look}`, `#6900 written/component inside ${on}: a Cancel swapped by hand for a ${look} ${set} is named and kept (${was} then ${is()}; ${calm.counts.handEdited}, ${JSON.stringify(seen.counts)})`);
+  }
+}
+/* ── a file built when Prism3 set another color (second review of #6904) ──────────────────────────────── */
+// Literals from the plans of 2026-12-15 to 12-26, not from the ledger. `others`: a color Prism3 never set there.
+for (const [id, part, was, like] of [
+  ['step-item', 'checkGlyph', 'color/interactive/primary/on-fill', 'status=complete'],
+  ['menu-item', 'leadingVisual', 'color/interactive/destructive/icon/rest', 'intent=destructive, state=focus-visible'],
+  ['breadcrumbs', 'backGlyph', 'color/icon/link/default', 'path=parent'],
+  ['segmented-control-segment', 'leadingVisual', 'color/disabled/icon', 'selection=selected, size=medium, state=disabled'],
+  ['_breadcrumb-separator', 'chevronGlyph', 'color/icon/secondary', 'type=chevron'],
+] as const) {
+  const hasAll = (p: AnatomyPlan): boolean => like.split(', ').every((x) => planComponentName(p).split(', ').some((y) => y.replace(/^.*\//, '') === x)), has = (p: AnatomyPlan): boolean => nodesOf(p.root as unknown as PlanNode).some((n) => n.name === part);
+  const now = project(defOf(id)).filter((p) => has(p) && hasAll(p)).slice(0, 2), inks = (ink: string): AnatomyPlan[] => revised(now, (n) => { if (n.name === part) n.descendantFills = ink; });
+  const others = 'color/icon/tertiary', built = inks(was), w = await world(id, 'figma', [...now, ...inks(others)], built);
+  w.age();
+  const calm = await w.check(now), m = w.members()[0];
+  const paint = (x: Kid): string => JSON.stringify(((under(x, part) ?? x).findAll as (f: (n: Node) => boolean) => Node[])((n) => n.type === 'VECTOR').map((v) => (v.fills as { boundVariables?: { color?: { id?: string } } }[])[0]?.boundVariables?.color?.id));
+  const first = paint(m);
+  const mine = (await w.api.variables.getLocalVariablesAsync()).find((v: { id: string }) => v.id === `V:${others}`);
+  for (const v of (under(m, part)!.findAll as (f: (n: Node) => boolean) => Node[])((n) => n.type === 'VECTOR')) v.fills = [w.api.variables.setBoundVariableForPaint({ type: 'SOLID', color: (({ r, g, b }) => ({ r, g, b }))(mine.resolveForConsumer().value), opacity: 1 }, 'color', mine)];
+  const seen = await w.check(now);
+  await w.update(now);
+  const rest = w.members().slice(1).map(paint);
+  ok(now.length > 0 && first.includes(was) && calm.counts.handEdited === 0, `#6900 former/nobody's (${id}): an untouched older file isn't edited where Prism3 has changed an icon's color since (${JSON.stringify(calm.counts)})`);
+  ok(named(seen, m, part) && paint(m).includes(others) && rest.every((x) => !x.includes(was)), `#6900 former/a person's (${id}): another color is named and kept, and the other variants take the new one (${JSON.stringify(seen.counts)}; ${paint(m)}; ${rest.join()})`);
+}
+{
+  // Figma lists a part's size once a text is set on it, and keeps it listed. Put back, the text is no edit, though the part's size is bound.
+  const w = await world('steps', 'figma'), [m] = w.members(), step = under(m, 'step2')!, main = await liveMain(w, m, 'step2');
+  const size = { type: 'VARIABLE_ALIAS', id: 'V:space/0' };
+  for (const x of [main, step]) x.boundVariables = { ...(x.boundVariables as object), height: size };
+  Object.defineProperty(step, 'overrides', { configurable: true, value: [] });
+  const bare = JSON.parse(JSON.stringify(baselineOf({ ...await snapOf(m, 'step2'), overridden: [] })));
+  const listed = baselineOf({ ...await snapOf(m, 'step2'), overridden: ['height', 'width'] }), own = baselineOf({ ...await snapOf(m, 'step2'), overridden: ['height', 'width'], boundVariables: { height: { id: 'V:mine' } } });
+  ok(bare.inst['.'] !== listed.inst!['.'] && !baselineDiff(bare, listed).changed.length && baselineDiff(bare, own).changed.length === 1, `#6900 listed size: a size Figma lists that still follows the component is no edit, and one bound to something else is (${baselineDiff(bare, listed).changed.length}, ${baselineDiff(bare, own).changed.length})`);
+}
+{
+  // The pass that runs in the background is given no names, so it can't match a swap, and must not take one as planned.
+  const now = two('counter', 'decrement'), w = await world('counter', 'figma', [], now), [m] = w.members();
+  const part = under(m, 'decrement')!, other = (under(m, 'increment')!.componentProperties as Props)[keyOf(under(m, 'increment')!, 'swap icon')].value;
+  (part.setProperties as (x: object) => void)({ [keyOf(part, 'swap icon')]: other });
+  const pass = [await handEditsOf(w.host, { def: 'counter', plans: now }), await handEditsOf(w.host, { def: 'counter', plans: [] })].map((x) => x?.edited);
+  ok(pass.join() === '1,1', `#6900 pass/swap: the background pass counts an icon swapped by hand, with a plan and without (${pass.join()})`);
+}
+{
+  // An icon redrawn in a run has new vectors, in its component's color. That is the run's doing.
+  const w = await world('select', 'figma', [], two('select', 'chevronGlyph')), m = w.members()[0], glyph = under(m, 'chevronGlyph')!;
+  const vec = (glyph.findAll as (f: (n: Node) => boolean) => Node[])((n) => n.type === 'VECTOR')[0], was = asRead(String(m.name), await snapshotMember(m));
+  vec.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+  const byHand = changedSince(was, await snapshotMember(m), new Map());
+  Object.defineProperty(vec, 'id', { configurable: true, value: '9:99' });
+  const redrawn = changedSince(was, await snapshotMember(m), new Map());
+  ok(!!byHand && redrawn === null, `#6900 during/icon: a color set on an icon in a run is seen, and an icon the run redrew isn't somebody's edit (${JSON.stringify([...(byHand?.changed ?? [])])}, ${JSON.stringify([...(redrawn?.changed ?? [])])})`);
 }
 {
   // Review finding 6: the nested default moves to what the plan sets. Nothing on the set changed.
-  const w = await world('steps', 'text');
+  const w = await world('steps', 'figma');
   const item = w.page.children.find((n) => n.name === 'step-item') as unknown as { componentPropertyDefinitions: Record<string, { type: string }>; editComponentProperty(k: string, e: object): string };
   item.editComponentProperty(Object.keys(item.componentPropertyDefinitions).find((k) => k.startsWith('connector#'))!, { defaultValue: false });
   const r = await w.check();
