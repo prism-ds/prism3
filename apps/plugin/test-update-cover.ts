@@ -196,7 +196,17 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   ok(set?.type === 'component-result' && set.completed === true, `run: the queued set is built (${said(set)})`);
   ok(!!coverPage() && !frameOn('Cover') && !frameOn('About this library'), `run: before the cover step, the Cover page holds neither the cover nor About this library (${(coverPage()?.children ?? []).map((n) => n.name).join(', ') || 'empty'})`);
   // #5415: with its row held, the run's last step draws About this library and leaves the cover.
+  // #6819: 11 PM on December 27 where the person is, already December 28 in UTC.
+  const Real = Date, zone = process.env.TZ;
+  process.env.TZ = 'America/Los_Angeles';
+  globalThis.Date = class extends Real { constructor(...a: unknown[]) { super(...((a.length ? a : ['2026-12-28T07:00:00Z']) as [string])); } } as DateConstructor;
   const heldRun = await coverRun({ holdCover: true });
+  globalThis.Date = Real;
+  if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone;
+  const words = (n: any): string => `${typeof n?.characters === 'string' ? n.characters : ''} ${(n?.children ?? []).map(words).join(' ')}`;
+  // The value after the "Updated" label: the frame holds release dates too.
+  const dated = /Updated\s+(\d{4}-\d{2}-\d{2})/.exec(words(coverPage()?.children.find((n) => n.name === 'About this library')).replace(/\s+/g, ' '))?.[1];
+  ok(dated === '2026-12-27', `run/date: About this library is dated where the person is, not in UTC (${dated})`);
   ok(heldRun?.ok === true && !frameOn('Cover') && frameOn('About this library') && await rowOf() === 'missing',
     `#5415 held: with the Cover row held, the run draws no cover, and the row is still listed (${said(heldRun)})`);
   // The file says the same of Set up file with the row held, in its own words, now that it holds a brand to draw with.
@@ -222,6 +232,8 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   let mark = '';
   Object.assign(coverPage()!, { getSharedPluginData: (_: string, k: string) => (k === 'pageCanvas' ? mark : ''), setSharedPluginData: (_: string, k: string, v: string) => { if (k === 'pageCanvas') mark = v; } });
   const apply = await send({ type: 'update-sets', defs: [], previewHash: check?.previewHash, handEdits: 'keep', input: brand }, ['component-update-result']);
+  globalThis.Date = Real;
+  if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone;
   ok(apply?.type === 'component-update-result' && apply.ok === true, `run: the cover step's apply answers ok (${said(apply)}; ${JSON.stringify(apply?.lines)})`);
   ok(frameOn('Cover') && frameOn('About this library'),
     `run: the run ends with the cover and About this library on the Cover page (${(coverPage()?.children ?? []).map((n) => n.name).join(', ') || 'empty'})`);

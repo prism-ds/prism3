@@ -2972,6 +2972,7 @@ export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
   ...(p.breaking?.length ? { breaks: breakingSummary(p.breaking, p.set) } : {}),
   // #5895: beside it, the properties the update removes and the ones it keeps because Prism3 can't tell it made them.
   ...(rowNotes(p) ? { rebuilds: rowNotes(p) } : {}),
+  ...(overwriteEnds(p, def) ? { overwriteEnds: overwriteEnds(p, def) } : {}),
   // #3711 (Q-UF2 A): each of those changes named, for the callout above Update file's button, and how many in all.
   ...(p.breaking?.length ? { changes: { count: p.breaking.length, lines: consumerLines(p.set, p.breaking), kinds: changeKinds(p.breaking) } } : {}),
 });
@@ -3072,9 +3073,17 @@ export const changesLine = (x: { frees?: readonly string[]; loose?: readonly str
  *  behind it then happen. A set only Theme blocks goes on once Theme has run, so it says them too. */
 const goesOn = (p: Pick<SetPreview, 'blockers' | 'updatesOff' | 'themeBlocked'>): boolean => (!p.blockers.length || !!p.themeBlocked) && !p.updatesOff;
 /** Why the set waits and what its merge changes, on its row and in the check, before anyone confirms. */
-const mergeNotes = (p: SetPreview): string[] => {
+const mergeNotes = (p: SetPreview): string[] => [waitSentence(p), goesOn(p) && changesLine(p) ? `${changesLine(p)}.` : ''].filter(Boolean);
+const waitSentence = (p: SetPreview): string => {
   const why = goesOn(p) ? [waitsFor(p.merges), waitsWith(p.heldBy)].filter(Boolean).join('. ') : '';
-  return [why && `This set won't update as it is. ${why}.`, goesOn(p) && changesLine(p) ? `${changesLine(p)}.` : ''].filter(Boolean);
+  return why && `This set won't update as it is. ${why}.`;
+};
+/** #6823: the row's wait that Overwrite ends, as its sentence reads, and the sets that must have Overwrite chosen for it to:
+ *  this one for its own variants, and each set it waits for. None where anything else holds it. */
+const overwriteEnds = (p: SetPreview, def: string): CheckedSet['overwriteEnds'] => {
+  const line = waitSentence(p), by = p.heldBy ?? [];
+  if (!line || by.some((x) => x.why !== 'edited')) return undefined;
+  return { line, needs: [...(waitsFor(p.merges) ? [def] : []), ...by.map((x) => x.set)] };
 };
 
 /** DRAFT wording for the owner (#2803, Q379 A): the furniture an update draws, in the line's "N to …" form, and as done.

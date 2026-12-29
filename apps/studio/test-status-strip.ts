@@ -29,6 +29,7 @@
  * seen set Updated → `rows/updating`; `stripVerdict` reading a stop the person asked for as a failure → `verdict/stopped`.
  */
 import { agentHeard, elapsed, heard, readHeard, rowState, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, type StripRun } from './src/state/status-strip';
+import { looseIn, notesAfter } from './src/state/update-file';
 import { startUpdate, stepDone } from './src/state/update-file';
 
 let failed = 0;
@@ -112,6 +113,14 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   const ended = stepEnded(fin, T0 + 112_000);
   const line = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓ updated 300 in place' }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf });
   ok(J(drawn(line)) === J({ tone: 'ok', what: '12 sets updated', n: '1:52', sub: 'Details in History.' }), `verdict/done: "12 sets updated · 1:52" (${J(line)})`);
+  // #6823: what the update changed outside its set is said with the result. Mutations: `loose` not read by `stripVerdict` →
+  // `verdict/moved out`; `looseIn` answering [] → `verdict/moved out: each once`.
+  const moved = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓', sets: 5 }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf, loose: ['my nav item'] });
+  ok(moved.tone === 'ok' && moved.what === '5 sets updated' && 'sub' in moved && moved.sub === '1 component moved out of a set changed: “my nav item”. Details in History.', `#6823 verdict/moved out: named under the result (${J(moved)})`);
+  ok(J(looseIn([{ def: 'link', did: 'updated', loose: ['a', 'b'] }, { def: 'nav-item', did: 'updated', loose: ['a'] }, { def: 'tag', did: 'current' }])) === J(['a', 'b']), '#6823 verdict/moved out: each once');
+  const waits = { rebuilds: 'Layer rebuilt. This set won\'t update as it is. X. Its update changes 1 component.', overwriteEnds: { line: 'This set won\'t update as it is. X.', needs: ['nav-item'] } } as unknown as Parameters<typeof notesAfter>[0];
+  ok(notesAfter(waits, () => false) === waits.rebuilds && notesAfter(waits, (d) => d === 'nav-item') === 'Layer rebuilt. Its update changes 1 component.',
+    `#6823 row/overwrite: the wait goes once Overwrite is chosen, and the other notes stay (${notesAfter(waits, () => true)})`);
   // #6419: a run that kept a person's edits says the file was updated, and its toast how many it kept; one that wrote no set
   // for them says so in its own headline, never "0 sets updated". Mutation: `edits` not read → both, by name.
   const kept = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓ updated 300 in place', sets: 12 }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf, edits: 2 });

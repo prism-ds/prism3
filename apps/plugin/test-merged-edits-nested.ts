@@ -26,6 +26,7 @@ import { ok, SMALL, SMALL_CUR, MED, below, page, screens, chain, place, CHAIN, r
 import { readdirSync, readFileSync } from 'node:fs';
 import { instancesOf } from './src/icon-retire';
 import { moveInstances } from './src/set-combine';
+import { clearLeftLabels } from './src/left-labels';
 import { seenOf } from '../studio/src/state/update-file';
 import { DEPRECATED_MARK } from './src/update-plan';
 import { baselineDiff, baselineOf, faceMark, faceOf, readBaseline, readLeft, recordLeft, snapshotMember, withRenamedMains, type Baseline, type SnapNode } from './src/member-baseline';
@@ -200,6 +201,28 @@ console.log('three deep, and a set whose updates are off');
   ok(REASONS.length === 16 && !wrong.length, `left out/each: for each of ${REASONS.length} reasons a set or a variant isn't rewritten, Link waits and the switch survives, or both the check and the result say what changes (${wrong.join('; ') || 'all'})`);
 }
 {
+  // #6823: Link waits for nav item's edited variant. Each row says which sets Overwrite must be chosen for, and the words it ends.
+  const { nav } = await chain();
+  red(nav(SMALL));
+  const r = await runOf(CHAIN), link = rowOf(r.check, 'link'), item = rowOf(r.check, 'nav-item');
+  const ends = (x: any): string => `${x.overwriteEnds?.needs?.join()}:${String(x.rebuilds ?? '').includes(x.overwriteEnds?.line ?? '\u0000')}`;
+  ok(ends(link) === 'nav-item:true' && ends(item) === 'nav-item:true', `overwrite/ends: Link's wait and nav item's both end with Overwrite on nav item (${ends(link)}; ${ends(item)})`);
+}
+{
+  // #6823: labels drawn before the set's def was renamed stayed under the new ones. Ones beside another set are that set's.
+  await chain();
+  const label = (def: string, set: string): any => { const f = shim.createFrame(); f.setSharedPluginData('prism3', 'furniture', JSON.stringify({ v: 1, def, set, kind: 'label' })); page.appendChild(f); f.parent = page; return f; };
+  const old = label('page-nav-item', String(setOf().id)), gone = label('page-nav-item', 'S:gone'), other = label('tag', 'S:tag');
+  const r = await runOf(CHAIN), left = (n: any): boolean => (page.children as any[]).includes(n);
+  ok(!left(old) && !left(gone) && left(other), `labels/renamed: the redraw takes the labels drawn under the set's earlier name, and no other component's (${[old, gone, other].map(left).join()}; ${r.res?.headline})`);
+  // Beside a set of that def which is still there, under an id of its own, they are that set's. Read off plain nodes.
+  const went: string[] = [], kid = (name: string, def: string, set: string): any => ({ type: 'INSTANCE', getSharedPluginData: () => JSON.stringify({ v: 1, def, set, kind: 'label' }), remove: () => { went.push(name); } });
+  const mine: any = { id: 'S:1', type: 'COMPONENT_SET', getSharedPluginData: () => '' }, twin: any = { id: 'S:2', type: 'COMPONENT_SET', getSharedPluginData: () => '' };
+  mine.parent = { children: [mine, twin, kid('own, old name', 'page-nav-item', 'S:1'), kid('the other set\'s', 'page-nav-item', 'S:2'), kid('no set left', 'page-nav-item', 'S:9'), kid('under today\'s name', 'nav-item', 'S:1')] };
+  clearLeftLabels(mine, 'nav-item');
+  ok(went.join() === 'own, old name,no set left', `labels/whose: its own and a vanished set's earlier-name labels go, another set's stay, and today's are the redraw's (${went.join()})`);
+}
+{
   // Stopped once Link is written: what is left was about to be rewritten, so it is nobody's work, and the next run does it.
   const { nav, links } = await chain();
   const from = links[0].remove; links[0].remove = function (this: any) { from.call(this); (shim.ui as any).onmessage({ type: 'update-stop' }); };
@@ -219,7 +242,8 @@ console.log('three deep, and a set whose updates are off');
     if (detached) { const l = linkIn(m); m.children.splice(m.children.indexOf(l), 1); note(m); }
     const r = await runOf(CHAIN), at = rowOf(r.check, 'link').rebuilds ?? '', line = r.lines.filter((x) => x.includes('my nav item')).join();
     const named = at.includes('Its update changes 1 component moved out of a set ("my nav item")') && at.includes('detach that instance first') && line.startsWith('link: Its update changed 1 component moved out of a set ("my nav item")');
-    if (!told || !links.every((x) => x.removed) || m.removed || (detached ? !!at || !!line : !named)) says.push(`${what}: ${told} [${at}] [${line}]`);
+    const carried = (r.res?.results ?? []).flatMap((x: any) => x.loose ?? []).join();
+    if (!told || !links.every((x) => x.removed) || m.removed || (detached ? !!at || !!line : !named) || carried !== (detached ? '' : 'my nav item') || (!detached && r.res?.look !== true)) says.push(`${what}: ${told} [${at}] [${line}] carried [${carried}]`);
   }
   ok(!says.length, `moved out/named: a variant moved out whose Link still changes is named in the check and in the result, and one whose Link was detached isn't touched (${says.join('; ') || 'all 3'})`);
   // Moved out while the version saves: nobody was shown it.
