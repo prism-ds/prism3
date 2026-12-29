@@ -760,7 +760,8 @@ export const INPUT_METHODS = {
  *     timeout either. Its label names the CDP method; the page is the one the session was opened on, recorded by
  *     `newCDPSession`, which is wrapped for that alone.
  *   · The process-wide reach is the point, and the limit: a page of another browser binary, a CDP `Runtime.evaluate`
- *     or a CDP `Input.dispatch…` is not covered, which `lint-chrome-bounds` keeps out of the suite.
+ *     or a CDP `Input.dispatch…` is not covered, which `lint-chrome-bounds` keeps out of the suite, all but
+ *     `Input.dispatchTouchEvent`: it goes through the bounded `send`, and section 20 checks that it does (#6619).
  *   · `onUnwatched(site)` (#5082), when a suite passes it, is called once for each page, at its first bounded call,
  *     on a page that `watchStalls` never watched and that carries no `UNWATCHED` reason. On such a page a stall says
  *     only "renders no frame", with no location and no kernel reading (`stallWhere` returns '' there), so a suite that

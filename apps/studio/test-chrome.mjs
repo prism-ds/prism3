@@ -9991,6 +9991,8 @@ for (const host of ['web', 'figma']) {
         ['Emulation.setEmulatedMedia', { media: 'print' }],
         ['CSS.enable', {}],
         ['Animation.setPlaybackRate', { playbackRate: 1 }],
+        // #6619: the one `Input` dispatch `lint-chrome-bounds` allows, shown here to fail by name like the others.
+        ['Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 5, y: 5 }] }],
       ];
       const typed = [...new Set(sends.map(([m]) => m.split('.')[0]))].sort().join(' ');
       const used = [...new Set([...readFileSync(fileURLToPath(import.meta.url), 'utf8').matchAll(/\.send\('([A-Z]\w*)\./g)].map((m) => m[1]))].sort().join(' ');
@@ -10084,7 +10086,8 @@ for (const host of ['web', 'figma']) {
 // evaluate, a Worker's evaluate (Playwright's Worker class is not on `boundEvaluates`' list), Playwright's internal
 // channel, the unbounded originals, a bound disarmed anywhere but in `within`, and a page or context made before the
 // bound is installed; since #4649, raw input it cannot reach: a CDP Input dispatch, and an action whose own timeout is
-// turned off. Each fails by name with its line. The patterns are built from parts, so this check does not
+// turned off. One CDP Input method is allowed, `dispatchTouchEvent` (#6619): Playwright has no touch drag, a session's
+// `send` is bounded (#4647), and section 20's self-check holds this method to that bound on a busy page. Each fails by name with its line. The patterns are built from parts, so this check does not
 // match itself. A planted line of each kind, added to the source as read, must be caught too, so a pattern that stopped
 // matching cannot pass as "none found".
 // Since #4647 the same lint reads every browser suite in the repo, not this file alone: each suite that launches its
@@ -10100,7 +10103,7 @@ for (const host of ['web', 'figma']) {
     ["a Worker's evaluate (Worker is not bounded)", new RegExp(['\\.(service)?[wW]orkers\\(', "on\\(\\s*'worker'"].join('|'))],
     ["Playwright's internal channel", new RegExp(['\\b_channel\\b', '\\bkNoTimeout\\b', '\\b_parentOfType\\b'].join('|'))],
     ['the unbounded originals', new RegExp(['\\bRAW\\b', '\\brawEvaluate\\b', "Symbol\\('p3\\.unbounded'\\)"].join('|'))],
-    ['a CDP Input dispatch (raw input the bound cannot reach: use page.keyboard or page.mouse)', new RegExp(['Input', '(dispatch\\w+|insertText|imeSetComposition|emulateTouchFromMouseEvent|synthesize\\w+)\\b'].join('\\.'))],
+    ['a CDP Input dispatch (raw input the bound cannot reach: use page.keyboard or page.mouse)', new RegExp(['Input', '(dispatch(?!TouchEvent\\b)\\w+|insertText|imeSetComposition|emulateTouchFromMouseEvent|synthesize\\w+)\\b'].join('\\.'))],
     ["an action's timeout turned off (an input with no bound)", new RegExp(['setDefault(Navigation)?Timeout\\(\\s*0\\s*\\)', '\\.(click|dblclick|press|pressSequentially|fill|type|hover|tap|check|uncheck|setChecked|selectOption|selectText|dragTo|dragAndDrop|focus|dispatchEvent|setInputFiles)\\(.*\\btimeout:\\s*0\\b'].join('|'))],
   ];
   const DISARM_RE = new RegExp(['\\[', 'DISARM', '\\]'].join(''));
