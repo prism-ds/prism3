@@ -3118,20 +3118,23 @@ const writeComponentSet = async (
       // somebody gave a width of its own is left. Read back. Lockstep with the paste executor.
       // A HIDDEN ONE IS SHOWN FIRST (#6855): Figma doesn't lay out a hidden layer, so a fill set on the helper text left it at a
       // fixed width. Shown by the row's own switch, filled, and hidden again. One that switch hides, and fixed, is that earlier write;
-      // one hidden by hand keeps the width it was given.
+      // one hidden by hand keeps the width it was given. That write can fix its height too, and a fill moves only the width, so the
+      // height is set to hug as well: fixed, it runs over the label above and the row below (right-to-left Checkbox group, #6859).
       if (c.nestFill) {
         const inside = (kid.findAll?.((x) => x.type === 'FRAME' || x.type === 'TEXT') ?? []) as CompNode[];
         for (const f of c.nestFill) {
           const l = inside.find((x) => x.name === f);
           const key = l?.visible === false ? ((l.componentPropertyReferences ?? undefined) as { visible?: string } | undefined)?.visible : undefined;
-          if (l && (l.layoutSizingHorizontal === 'FILL' || (ex && l.layoutSizingHorizontal === 'FIXED' && !key))) continue;
+          const cut = (): boolean => l?.type === 'TEXT' && l.layoutSizingVertical === 'FIXED';
+          if (l && ((l.layoutSizingHorizontal === 'FILL' && !(key && cut())) || (ex && l.layoutSizingHorizontal === 'FIXED' && !key))) continue;
           const show = (on: boolean): void => { if (key) kid.setProperties?.({ [key]: on }); else wr(l!).visible = on; };
           const hidden = l?.visible === false;
           try {
             if (hidden) show(true);
-            try { if (l) wr(l).layoutSizingHorizontal = 'FILL'; } finally { if (hidden) show(false); }
+            try { if (l) { wr(l).layoutSizingHorizontal = 'FILL'; if (cut()) wr(l).layoutSizingVertical = 'HUG'; } } finally { if (hidden) show(false); }
           } catch (err) { misses.push(`${c.name}.nestFill.${f} -> REFUSED (${failureDetail(err)})`); continue; }
           if (l?.layoutSizingHorizontal !== 'FILL') misses.push(`${c.name}.nestFill.${f} -> ${l ? `DISCARDED (set FILL, reads ${String(l.layoutSizingHorizontal)})` : 'no such layer inside this instance; a long text in it will not wrap'}`);
+          else if (cut()) misses.push(`${c.name}.nestFill.${f} -> DISCARDED (set to hug its height, reads FIXED)`);
         }
       }
       // THE HUGGING WRAP'S MAX WIDTH (#1762, `FigmaNodePlan.maxWidth`): the text hugs and wraps at this width,

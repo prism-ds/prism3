@@ -11,7 +11,7 @@
  * this isn't the only word on them. The wrap at a max width was not in that script.
  *
  * LIMITS: lines are counted by width, not broken at words. A fill inside a hug throws, since Figma never holds one. A layer
- * that fills down is read as one that hugs.
+ * that fills down is read as one that hugs. A text with a set height stays one line tall.
  */
 import type { Node } from './component-shim';
 
@@ -41,7 +41,7 @@ export const placed = (n: Node, sized: Record<string, string> = {}, up?: Node): 
   const x = set ? (set.toLowerCase() as Box['x']) : fills ? 'fill' : fixedAcross(n, from) ? 'fixed' : 'hug';
   const base = { name: String(n.name), x, hidden: n.visible === false, w: num(n.width), h: num(n.height), minW: bound(from, 'minWidth'), minH: bound(from, 'minHeight') };
   const flat = { dir: 'row' as const, padX: 0, padY: 0, padL: 0, padT: 0, gap: 0, align: 'MIN', justify: 'MIN', kids: [] };
-  if (n.type === 'TEXT') return { ...base, ...flat, kind: 'text', w: num(n.width), ...(typeof n.maxWidth === 'number' ? { maxW: n.maxWidth } : {}) };
+  if (n.type === 'TEXT') return { ...base, ...flat, kind: 'text', w: num(n.width), ...(sized[`${String(n.name)}/h`] === 'FIXED' ? { tall: true } : {}), ...(typeof n.maxWidth === 'number' ? { maxW: n.maxWidth } : {}) };
   // Pinned to a size of its own, or with nothing laid out in it: a leaf.
   const pinned = (n.boundVariables as Record<string, unknown> | undefined)?.height || (n.boundVariables as Record<string, unknown> | undefined)?.width;
   if ((n.type === 'INSTANCE' && (!main || pinned)) || !from.layoutMode) return { ...base, ...flat, kind: 'leaf', x: x === 'fill' ? 'fill' : 'fixed' };
@@ -87,7 +87,7 @@ export const hugs = (b: Box): number => {
 /** A box at `width`, or at the width it hugs: everything in it, placed from its own top left. */
 export const lay = (b: Box, width?: number): Laid => {
   const w = width ?? hugs(b);
-  if (b.kind === 'text') return { box: b, x: 0, y: 0, w, h: ((width === undefined && b.maxW === undefined) || w <= 0 ? 1 : Math.max(1, Math.ceil(b.w / w))) * b.h, kids: [] };
+  if (b.kind === 'text') return { box: b, x: 0, y: 0, w, h: (b.tall || (width === undefined && b.maxW === undefined) || w <= 0 ? 1 : Math.max(1, Math.ceil(b.w / w))) * b.h, kids: [] };
   if (b.kind === 'leaf') return { box: b, x: 0, y: 0, w, h: b.h, kids: [] };
   const kids = shown(b), inner = w - b.padX, fillers = kids.filter((k) => k.x === 'fill').length;
   const left = inner - gaps(b) - kids.filter((k) => k.x !== 'fill').reduce((a, k) => a + hugs(k), 0);
