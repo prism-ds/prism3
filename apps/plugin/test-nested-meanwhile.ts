@@ -133,7 +133,9 @@ for (const [sets, of, def] of [[TABS, 'tab-item', 'tabs'], [ACCORDION, '_accordi
   await listed(m, '_accordion-indicator');
   const was = asRead(m.name, await snapshotMember(m)), now = await snapshotMember(m);
   const part = [...nodesByPath(now).values()].find((n) => (n.mainComponent as { parent?: { name?: string } } | undefined)?.parent?.name === '_accordion-indicator')!, before = part.overridden as string[];
-  part.overridden = [...before.filter((k) => k !== 'width' && k !== 'height'), 'layoutMode'];
+  // It still lists another field, which its component has too.
+  part.clipsContent = (part.main as Record<string, unknown>).clipsContent = true;
+  part.overridden = [...before.filter((k) => k !== 'width' && k !== 'height'), 'clipsContent'];
   ok(before.includes('width') && changedSince(was, now, new Map()) === null, 'size/no longer listed: a part that still follows its component isn\'t read as changed when Figma stops listing its size');
 }
 
