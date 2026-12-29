@@ -231,6 +231,7 @@ export const steps: ComponentDef = {
     contested: [],
     unverified: [],
     evolution: [
+      '2026-12-29 (#6199): the vertical list is built 320px wide and its steps fill it, as Checkbox group and its rows do, so a long name wraps at the width the list is given. The horizontal row is unchanged.',
       '2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs\' items-slot shape. No KB brief exists (decision 9).',
       'Owner decision (2026-12-23, #6036): where the row does not fit, the vertical list replaces it. This replaces decision 6 on #3055, one line naming the current step, which lost the links to earlier steps and the error on a failed one.',
       '2026-12-26 (#4421): the last default step turns its line off, by the owner\'s decision on #4341. The step numbers moved to the same mechanism, so a number a designer typed on the set is kept by an update.',

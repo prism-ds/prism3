@@ -191,9 +191,9 @@ export const tooltip: ComponentDef = {
       },
       {
         class: 'responsive-layout',
-        disposition: 'unsupported',
+        disposition: 'carried',
         description:
-          'the maximum width — the bubble hugs its text up to 240px (`max-width: 240px`), then the text wraps onto more lines; it never truncates and never scrolls. The design file draws the bubble hugging one line.',
+          'the maximum width — the bubble hugs its text up to 240px (`max-width: 240px`), then the text wraps onto more lines; it never truncates and never scrolls. The design file wraps the text at the same width.',
       },
       {
         class: 'responsive-layout',
@@ -323,6 +323,7 @@ export const tooltip: ComponentDef = {
       'CSS anchor positioning\'s `position-try-fallbacks` support across the target browsers, against the owned fallback the positioning entry names.',
     ],
     evolution: [
+      '2026-12-29 (#6199): the label wraps in the design file with the bubble at 240px, as in code. This replaces OD-TB1 A below, which kept one line there because the wrap could not reach text inside a padded box.',
       'Owner decisions (2026-11-19, on #4251), all as recommended: OD-TB1 A (the design file\'s bubble hugs one line; the 240px wrap is code only); OD-TB2 A (an 8px base and a 4px right-angled tip); OD-TB3 A (its own Tooltip page under Components; Popover gets its own page too); K7 A (a fade alone, with no scale, replacing the K7 B fade plus scale); N1 A (docs.do: use label mode when an icon-only control has a tooltip); Popover and Tooltip list each other in alternativeTo, replacing the planned entries, which lands with whichever of #4251 and #4252 merges second, because the list must be symmetric.',
       'Owner decisions: the proposal on #4009 with every OD at its recommendation (Q-FL2, 2026-11-19), read with the KB brief check on #4009 (8 agree, 2 conflict, 2 silent). K6 B: label mode on an icon-only trigger, not an `aria-hidden` twin of the `aria-label`. K7 B was built first and reopened (see the previous entry). K8 A: an owned positioning layer on the platform for the POC. OD-X2 A: logical sides. OD-T6: max width 240, offset `space.100`, an 8-unit arrow, `type.body.sm.default`, built as placeholders. Generation priority 3, as Badge: the proposal\'s Identity section, adopted with the rest in Q-FL2 (not the Tier 1 of #4001\'s table, a different scale).',
       'Motion presets: no preset registry exists in the engine yet (#2857 is a wireframe), so the proposed Tooltip / show and Tooltip / hide are this def\'s `motion` field and `codeOnly` entry only; nothing was added to a preset set.',

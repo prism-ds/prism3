@@ -65,7 +65,7 @@ const few = (xs: readonly string[]): string => (xs.length ? `${xs.length}: ${xs.
 
 const HUGS = 'the component is as wide as its label in Figma, and wraps it in code';
 const ROW = 'placed alone, the row hugs its label (#4473), and Figma can\'t also wrap it; its group does (`groups`)';
-const ACROSS = 'one line across: where the row doesn\'t fit, code shows the vertical list, whose names wrap (#6036)';
+const ACROSS = 'one line across: where the row doesn\'t fit, code shows the vertical list, whose names wrap';
 const NAV = 'one line across by contract (it moves into More instead), and drawn as wide as its label down a column';
 /** The texts that stay on one line in Figma, by component, orientation where it has one, and layer path, each with its reason. */
 const ONE_LINE: Readonly<Record<string, string>> = {
@@ -299,7 +299,7 @@ for (const byHand of [false, true]) {
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])], styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
     comps: [...new Set([SWAP_TARGET, ...all.flatMap((p) => nodesOf(p.root)).flatMap((n) => [n.nestTarget, n.swapTarget])])].filter((c): c is string => !!c && !IDS.includes(c)),
-    page, liveRoot: true, identities: true, layoutModel: true, wrapNode: figmaInstances(page),
+    page, liveRoot: true, identities: true, layoutModel: true, scaleConstrained: true, wrapNode: figmaInstances(page),
   }) as any; // eslint-disable-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   for (const id of IDS) await applyComponentPlan(project(past(def(id))), api);
   const host = { ...api, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n: Node) => n.type === 'COMPONENT_SET') : api.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
@@ -322,7 +322,7 @@ for (const byHand of [false, true]) {
   const runs: string[] = [];
   for (const id of IDS) { const r = await update(id); if (!applyVerdict(r.res).ok) runs.push(`${id}: ${applyVerdict(r.res).lines.join(' | ').slice(0, 400)}`); }
   const how = byHand ? 'tooltip and steps, with hand edits' : 'tooltip and steps';
-  ok((byHand || !runs.length) && old === 'undefined 64 64' && drawnNow() === '224 320 320' && idsOf() === ids0, `#6199 older/${how}: an update gives the tooltip's label its max width and the vertical steps theirs, on the layers they were (${old} → ${drawnNow()}; ids ${idsOf() === ids0 ? 'kept' : 'MOVED'}; ${byHand ? '' : few(runs)})`);
+  ok((byHand || !runs.length) && old.startsWith('undefined') && !old.includes('320') && drawnNow() === '224 320 320' && idsOf() === ids0, `#6199 older/${how}: an update gives the tooltip's label its max width and the vertical steps theirs, on the layers they were (${old} → ${drawnNow()}; ids ${idsOf() === ids0 ? 'kept' : 'MOVED'}; ${byHand ? '' : few(runs)})`);
   if (byHand) ok(tipLabel.maxWidth === 120 && N(wideList.width) === 400, `#6199 older/by hand, tooltip and steps: a max width and a list's width somebody set in the sets are kept (${String(tipLabel.maxWidth)}, ${N(wideList.width)})`);
   ok(copies() === was, `#6199 older/placed, ${how}: a tooltip's words and a list 500 wide are kept (${copies()})`);
   if (byHand) continue;

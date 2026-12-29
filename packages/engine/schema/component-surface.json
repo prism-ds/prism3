@@ -1016,7 +1016,7 @@
     },
     "step-item": {
       "members": 16,
-      "sha256": "6271ce1173892e5c9773fa07f991715ae5ac40a9eace96877ccc7e27902f2a35",
+      "sha256": "e7118d69638376360506458edbf228746739984d2d5fa183d67fd3aaf9a319da",
       "properties": [
         "connector:BOOLEAN",
         "label:TEXT",
@@ -1025,7 +1025,7 @@
     },
     "steps": {
       "members": 4,
-      "sha256": "4eb72468f4913b0f6be6f3a7383a3adfab3f5bee6c5a90066eb49c3ef5e4785d",
+      "sha256": "6d8a6952b3dd95963ce96006592e670ed7b20c11ed55c999c2aa611db189a56a",
       "properties": [
         "items:SLOT"
       ]
@@ -1114,7 +1114,7 @@
     },
     "tooltip": {
       "members": 4,
-      "sha256": "52d838066b545f10dbcbabeff5f1997584a54ef6cc64bdbfaadb1c3afa6c9f02",
+      "sha256": "15f25bd29bf82d9a95e53dd3daca0d51c93f961d0f3fd31065cbdc2b76fbe62c",
       "properties": [
         "arrow:BOOLEAN",
         "label:TEXT"
