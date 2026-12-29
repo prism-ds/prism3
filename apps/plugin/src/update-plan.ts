@@ -73,6 +73,7 @@ import { artworkSignature, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, face
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOnWhite, pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
+import { FORMER_PAGES } from './file-taxonomy';
 import { pageMovesDue, pageMovesLine, tableMovesDue, type PageMove, type TableMove } from './page-moves';
 import { blockHeadersDue, blockHeadersLines, type BlockHeaderDue } from './page-header';
 import { SECTION_HEADER_SET, isTemplateSet } from './file-components';
@@ -398,8 +399,6 @@ export type SetPreview = {
   /** #2542 (owner decision Q245.2 A) — the WHOLE SET moves on its page, to where a fresh build would place it
    *  (`respaceSets`), so the visible gap between sets, furniture included, is `SET_GAP` (#2723). Absent when it stays. */
   setMove?: { from: { x: number; y: number }; to: { x: number; y: number } };
-  /** #6824: its move to the page it belongs on, from the file's `pageMoves`. Absent when none. */
-  pageMove?: PageMove;
   /** #2803 (owner decision Q379 A) — the set's canvas furniture the page lacks or holds out of place (`furnitureDue`),
    *  which the apply draws, touching no member. Absent when the furniture is current, or the def has none. */
   furniture?: FurnitureDue;
@@ -2204,6 +2203,8 @@ export type UpdatePreview = {
   /** #2989, owner decision Q656 A — the sets on a page an earlier taxonomy placed them on, which the apply moves to the
    *  page it names now (`pageMovesDue`). Read for the file, like `pages`. Absent when none. */
   pageMoves?: PageMove[];
+  /** #6824: the moves due that no set's own hash covers, made or not, for the file's half of the hash. Absent when none. */
+  movesBeside?: PageMove[];
   /** #3171, owner decision Q3171.7 A — the style-guide tables on a page an earlier build drew them on, which the apply
    *  moves to the page they are drawn on now (`tableMovesDue`). Listed on the set moves' line. Absent when none. */
   tableMoves?: TableMove[];
@@ -2347,6 +2348,10 @@ const providedNames = (t: UpdateTarget, name: string): string[] =>
 /** `update-components` in its dry-run mode: every target's set read and laid against its plans. Writes
  *  nothing. A def with no set in the file is `missing`; a def with two sets of its name is `refused`,
  *  because which one an update should touch is not this command's call. */
+/** #6824: THE COMPONENT A PAGE MOVE IS PART OF. A move names the set as the file has it, which can be an earlier name, or an old set that
+ *  one component took in, so whether it goes is for that component to say. */
+export const moveOwner = (set: string, ledger?: readonly ComponentRename[]): string => currentDefId(FORMER_PAGES.find((f) => f.defs.includes(set))?.home ?? set, ledger);
+
 /** #3302: how far the check has got. `done` targets of `total` are checked; `next` is the one being checked now (null when
  *  none is); `set` is the target just checked and its preview (null when it has no set: missing or refused). Posted once
  *  every target is found (`done` 0), then once per target. A preview here is the set's own: what is worked out over
@@ -2586,11 +2591,14 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   const canvas = host.root.children ? pagesOnWhite(host.root.children) : [];
   if (canvas.length) out.canvas = canvas;
   // THE SETS ON A FORMER PAGE (#2989): read once for the file, like the page order.
-  // #6824: a set that can't be updated stays where it is, so its move isn't due either.
-  const own = (m: PageMove): SetPreview | undefined => { const t = targets.find((x) => x.def === m.set); return t && out.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)); };
-  const pageMoves = (host.root.children ? pageMovesDue(host.root.children) : []).filter((m) => !own(m)?.blockers.length && !out.refused.some((x) => x.def === m.set));
+  // #6824: one that can't be updated stays where it is.
+  const movesDue = host.root.children ? pageMovesDue(host.root.children) : [];
+  const ownerOf = (m: PageMove): { p?: SetPreview; refused: boolean } => { const def = moveOwner(m.set, ledger), t = targets.find((x) => x.def === def); return { p: t && out.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)), refused: out.refused.some((x) => x.def === def) }; };
+  const pageMoves = movesDue.filter((m) => { const { p, refused } = ownerOf(m); return !p?.blockers.length && !refused; });
   if (pageMoves.length) out.pageMoves = pageMoves;
-  for (const m of pageMoves) { const p = own(m); if (p) p.pageMove = m; }
+  // The page of the very set an update writes is in that set's hash. Any other's isn't, an old set it combines included.
+  const movesBeside = movesDue.filter((m) => { const { p, refused } = ownerOf(m); return p ? (p.setRename?.from ?? p.set) !== m.set : !refused; });
+  if (movesBeside.length) out.movesBeside = movesBeside;
   const tableMoves = host.root.children ? tableMovesDue(host.root.children) : [];
   if (tableMoves.length) out.tableMoves = tableMoves;
   // THE BLOCK HEADERS (#3172): read once for the file, like the moves they can follow.

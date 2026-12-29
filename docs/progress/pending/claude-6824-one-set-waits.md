@@ -25,7 +25,8 @@ check. None had.
   set, such as the cover, still refuses the whole update. An agent's confirm is held to the whole check, as before.
 - **A set that is left as it is isn't moved to another page either** (review of #6838). The move of sets off a former page read the file again
   and moved every one, whatever had been decided about it. Now it makes only the moves the check listed, and none for a set that waits or
-  can't be updated. A move outside the run is in the file's half of the hash, so one nobody was shown refuses the update, as before.
+  can't be updated. A move names the set as the file has it, which can be an earlier name, so each guard asks which set of today that is. A
+  set edited as the version saves stays on its page too. A move outside the run is in the file's half of the hash, so one nobody was shown refuses the update, as before.
 - A set that can't be updated has nothing due around it, so only its own content is compared. Otherwise Link, blocked because icon had
   changed, was told that it had changed too whenever its usage sheets were due.
 - A set that waits no longer ends the run, so the steps after the update go on. A set not written for a reason nobody can name still ends it,

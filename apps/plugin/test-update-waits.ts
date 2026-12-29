@@ -23,6 +23,8 @@
  *   · a set that waits ending the run (`completed`) → `waits/…`; the blocked sets not sent → `waits/…`.
  *   · every due move made, whatever the check listed or decided (`relocating`) → `pages/can't be updated`, `pages/while the version saves`; a component's page
  *     left out of its hash (`readSingleView`) → `pages/no set`; the other moves left out of the file's half (`movesBeside`) → `pages/outside the run`;
+ *   · a move matched by the name on the file (`moveOwner`) → `pages/earlier name, …`; an old set's move taken as its new set's (`movesBeside`) →
+ *     `pages/an old set put there since`; one edited as the version saves moved (`edited`) → `pages/earlier name, edited while the version saves`;
  *   · what is due around a set that can't be updated compared (`drawnOf`) → `changed/what it adds, with sheets due`;
  *   · a set with no entry in `seen` let through → `changed/unread by the check again`; `waits` left off the refusal before a merge → `waits/edited while the version saves`.
  */
@@ -238,6 +240,57 @@ for (const [title, at, list] of [['changed/each', 'exact', [...CHANGES, MOVE]], 
   cell.children.forEach((m: any) => { m.name += ', mine=Default'; });
   r = await press({ defs: MOVING });
   ok(!!rowOf(r, CELL)?.blocked && on(was) && !movedLine(r) && iconDone(r), `pages/can't be updated: it stays on its page too (${movedLine(r)} ${r.res?.headline})`);
+  /* A SET THE FILE HOLDS UNDER AN EARLIER NAME: the move names it as the file does. The neutral flush icon button, before its three were one. */
+  {
+    const FLUSH = 'flush-icon-button', NEUTRAL = `${FLUSH}-neutral`, defs = [...CHAIN, FLUSH];
+    let former: any, today: any, flush: any;
+    const older = async (): Promise<void> => {
+      await paged('other');
+      const plans = plansOf(FLUSH).filter((p) => p.coord.tone === 'neutral').map((p) => { const q = JSON.parse(JSON.stringify(p).replaceAll('icon/placeholder', 'icon/FPO-default-icon')); delete q.coord.tone; q.gridAxisOrder = q.gridAxisOrder.filter((a: string) => a !== 'tone'); q.component = NEUTRAL; return q; });
+      const b = await applyComponentPlan(plans, shim as never);
+      if (b.misses.length) throw new Error(`premise: ${b.misses[0]}`);
+      flush = (page.children as any[]).find((n) => n.type === 'COMPONENT_SET' && String(n.name).startsWith(FLUSH)); flush.name = NEUTRAL;
+      former = shim.createPage(); former.name = '↳ Flush Icon Button'; today = shim.createPage(); today.name = '↳ Icon button';
+      former.appendChild(flush);
+    };
+    const stays = (): boolean => former.children.includes(flush) && !movedLine(r);
+    await older();
+    r = await press({ defs });
+    ok(today.children.includes(flush) && movedLine(r).includes(NEUTRAL), `pages/earlier name, untouched: it is moved (${movedLine(r)}; ${lineOf(r, FLUSH).slice(0, 80)})`);
+    const wrong: string[] = [];
+    for (const at of ['exact', 'last'] as const) {
+      await older();
+      const change = (): void => red(flush.children[0]);
+      r = await press({ defs, ...(at === 'exact' ? { exact: true, between: change } : { last: change }) });
+      if (!stays() || !lineOf(r, FLUSH).includes(CHANGED) || !iconDone(r)) wrong.push(`${at}: [${lineOf(r, FLUSH)}] ${movedLine(r)} ${r.res?.headline}`);
+    }
+    ok(!wrong.length, `pages/earlier name, changed: one changed since the check stays on its page (${wrong.join('; ') || 'both'})`);
+    await older();
+    flush.children.forEach((m: any) => { m.name += ', mine=Default'; });
+    r = await press({ defs });
+    ok(!!rowOf(r, FLUSH)?.blocked && stays() && iconDone(r), `pages/earlier name, can't be updated: it stays on its page (blocked: ${rowOf(r, FLUSH)?.blocked}; ${movedLine(r)} ${r.res?.headline})`);
+    await older();
+    during.onSave = () => red(flush.children[0]);
+    r = await press({ defs });
+    ok(stays() && iconDone(r), `pages/earlier name, edited while the version saves: it stays on its page (${movedLine(r)} ${lineOf(r, FLUSH).slice(0, 100)})`);
+    // An old set it takes in is on a page of its own, which nothing in its check says.
+    await older();
+    page.appendChild(flush);
+    r = await press({ defs, last: () => former.appendChild(flush) });
+    ok(stays() && lineOf(r, FLUSH).includes(CHANGED) && iconDone(r), `pages/earlier name, put there since: only it waits (${lineOf(r, FLUSH).slice(0, 90)} ${movedLine(r)} ${r.res?.headline})`);
+    // Its old sets go where it lets them, and stay with it.
+    await older();
+    page.appendChild(flush); cell.name = `${FLUSH}-destructive`; former.appendChild(cell);
+    r = await press({ defs });
+    ok(today.children.includes(cell) && movedLine(r).includes(`${FLUSH}-destructive`), `pages/an old set, untouched: one the check listed is moved (${movedLine(r)} ${r.res?.headline})`);
+    await older();
+    page.appendChild(flush); flush.children.forEach((m: any) => { m.name += ', mine=Default'; }); cell.name = `${FLUSH}-destructive`; former.appendChild(cell);
+    r = await press({ defs });
+    ok(!!rowOf(r, FLUSH)?.blocked && former.children.includes(cell) && !movedLine(r) && iconDone(r), `pages/an old set of one that can't be updated: it stays too (${movedLine(r)} ${r.res?.headline})`);
+    await older();
+    r = await press({ defs, last: () => { cell.name = `${FLUSH}-destructive`; former.appendChild(cell); } });
+    ok(former.children.includes(cell) && stays() && r.res?.headline === '✗ update refused' && !iconDone(r), `pages/an old set put there since: nobody was shown its move, so the update is refused (${movedLine(r)} ${r.res?.headline})`);
+  }
   // Another set's move is listed, so the moves run: only that one is made. Last, since the next file can't be built after it.
   await paged('other');
   const other = cell, at = (name: string): any => { const p: any = shim.createPage(); p.name = name; return p; };

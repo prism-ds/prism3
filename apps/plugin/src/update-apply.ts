@@ -72,7 +72,7 @@ import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type Pa
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
-import { drawnOf, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView } from './update-plan';
+import { drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView } from './update-plan';
 import { moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -120,18 +120,17 @@ const setsHashOf = (r: UpdatePreview): string =>
 /** #6824: the page plan with a place for the sets in `moves` alone, so `relocateSets` makes no other move, one that came due since the
  *  check (`due`) included. Sets that go to one component's page (`home`) all stay where one of them must. */
 const onlyMoving = (moves: readonly PageMove[], due: readonly PageMove[]): typeof TAXONOMY => {
-  const homeOf = (def: string): string => FORMER_PAGES.find((f) => f.defs.includes(def))?.home ?? def, listed = (m: PageMove): boolean => moves.some((x) => x.set === m.set && x.from === m.from);
+  const homeOf = (def: string): string => moveOwner(def), listed = (m: PageMove): boolean => moves.some((x) => x.set === m.set && x.from === m.from);
   const goes = new Set(moves.map((m) => homeOf(m.set)));
   for (const m of due) if (!listed(m)) goes.delete(homeOf(m.set));
   const stays = new Set(FORMER_PAGES.flatMap((f) => f.defs.map(homeOf)).filter((d) => !goes.has(d)));
   return { ...TAXONOMY, sections: TAXONOMY.sections.map((s) => ({ ...s, leaves: s.leaves.map((l) => ({ ...l, defs: l.defs.filter((d) => !stays.has(d)) })) })) };
 };
-const movesBeside = (r: UpdatePreview): PageMove[] => (r.pageMoves ?? []).filter((m) => !r.sets.some((p) => p.pageMove === m));
 /** And what is about the file: a change here refuses the whole update (#6824). */
 const fileHashOf = (r: UpdatePreview): string =>
   fnv(JSON.stringify([...(r.pages ? [r.pages] : []),
     // The sets on a former page that this update doesn't cover. One it does is held to its own hash, which names its page.
-    ...(movesBeside(r).length ? [{ movesBeside: movesBeside(r) }] : []),
+    ...(r.movesBeside ? [{ movesBeside: r.movesBeside }] : []),
     // #6692: the pages whose canvas is still white, only when there are any.
     ...(r.canvas ? [{ canvas: r.canvas }] : []),
     // #3171: the style-guide tables to move, the same way.
@@ -1872,7 +1871,7 @@ export const applyUpdate = async (
   const painting = !!preview.canvas?.length && !!host.root.children;
   // THE SETS ON A FORMER PAGE (#2989) are work of their own too, on a host that can make and move pages.
   // #6824: only the moves the check listed, and never a set this run leaves as it is.
-  const leaves = new Set([...refusedDefs, ...res.outcomes.filter((o) => o.refused).map((o) => o.def)]), relocating = (preview.pageMoves ?? []).filter((m) => !leaves.has(m.set));
+  const leaves = new Set([...refusedDefs, ...res.outcomes.filter((o) => o.refused).map((o) => o.def)]), relocating = (preview.pageMoves ?? []).filter((m) => !leaves.has(moveOwner(m.set, opts.ledger)));
   const relocate = !!relocating.length && !!host.root.children && typeof (host as unknown as { createPage?: unknown }).createPage === 'function'
     && typeof (host as unknown as { loadAllPagesAsync?: unknown }).loadAllPagesAsync === 'function';
   // THE STYLE-GUIDE TABLES ON A FORMER PAGE (#3171) too, on a host that can load its pages.
@@ -1943,7 +1942,14 @@ export const applyUpdate = async (
   if (relocate) {
     const pages = host as unknown as Parameters<typeof relocateSets>[0];
     await pages.loadAllPagesAsync();
-    const r = await relocateSets(pages, onlyMoving(relocating, pageMovesDue(pages.root.children)));
+    // One edited since its check, as the version saved, stays too: its turn below says whether it waits.
+    const edited = new Set<string>();
+    for (const { t, p } of ready) {
+      const since = relocating.some((m) => moveOwner(m.set, opts.ledger) === t.def) ? checked.get(p) : undefined, live = since && await liveFor(host, t, p.set, opts.ledger);
+      if (!since || !live) continue;
+      for (const m of kidsOf(live)) { const was = since.members.get(idOf(m)); if (!was || changedSince(was, await snapshotMember(m), renamed)) { edited.add(t.def); break; } }
+    }
+    const r = await relocateSets(pages, onlyMoving(relocating.filter((m) => !edited.has(moveOwner(m.set, opts.ledger))), pageMovesDue(pages.root.children)));
     if (r.moved.length) res.relocated = r.moved;
     if (r.emptied.length) res.emptied = r.emptied;
     // #3177: sets moved between pages, and pages made: the whole file is read again, a page per turn.
