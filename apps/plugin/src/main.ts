@@ -2764,9 +2764,11 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     const did = last as Extract<MainToUi, { type: 'component-update-result' }> | null;
     let on = !writes || !!did?.ok || !!did?.completed;
     // #5402: then Style guides, the panel's next step, unless the update failed or was stopped, which ends the panel's run.
+    let short: string | undefined;
     if (guides && on) {
       let drew = false;
-      if (guides.keys.length) await styleGuide(guidesDrawOptions(guides.cat, guidesNow()), { ...sink, post: (m) => { if (m.type === 'style-guide-result') drew = m.ok; sink.post(m); } });
+      // #6865: unbound specimens fail nothing, as in the panel's run: the sheets are drawn, and the run goes on.
+      if (guides.keys.length) await styleGuide(guidesDrawOptions(guides.cat, guidesNow()), { ...sink, post: (m) => { if (m.type === 'style-guide-result') { drew = m.ok || !!m.short; short = m.short; } sink.post(m); } });
       const kept = recordAfter(guides.cat, guidesNow(), drew ? guides.keys : []);
       try { if (kept) keepDocs({ ...docsBase(), styleGuide: kept }); } catch { /* as before the run: the next one keeps it */ }
       on = drew || !guides.keys.length;
@@ -2777,7 +2779,8 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     const sv = drew as Extract<MainToUi, { type: 'component-update-result' }> | null;
     // One that didn't draw them all comes last, so the command never answers ok over it.
     if (sv && (sv.ok || sv.completed)) sink.post(sv);
-    if (did) noted.post(did);
+    // #6865: the command's last verdict says why specimens are unbound, as the panel's row does.
+    if (did) noted.post(short ? withNoteAhead(did, `${short}.`) : did);
     if (sv && !sv.ok && !sv.completed) sink.post(sv);
   } catch (e) {
     const why = failureDetail(e);

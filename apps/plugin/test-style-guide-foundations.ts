@@ -309,6 +309,8 @@ const oldTable = async (f: File, p: Any, key: string, title: string, g: { frame:
   const v = styleGuideSummary(r), n = r.noFont?.specimens ?? 0;
   ok(n > 0 && n === r.unbound && v.short === `The sheets are drawn, but ${n} specimens aren’t bound to their tokens because Figma can’t load Noto Sans Arabic Bold` && v.lines[0] === v.short,
     `7: #6865 why: the result says first, in a sentence, how many specimens are unbound and which font is missing (${v.short})`);
+  eq([styleGuideSummary({ ...r, stopped: { done: 1, total: 9 } }).short, styleGuideSummary({ ...r, unmatched: ['Nowhere'] }).short], [undefined, undefined],
+    '7: #6865 a stopped run, or a named table not found, is not said to have drawn its sheets');
   eq([styleGuideSummary({ ...r, tables: [...r.tables, { key: 'k', title: 't', page: 'p', status: 'skipped', reason: 'no-page' }] }).short, styleGuideSummary({ ...r, tables: [...r.tables, { key: 'k', title: 't', page: 'p', status: 'failed', reason: 'x' }] }).short, styleGuideSummary({ ...r, tables: [] }).short],
     [undefined, undefined, undefined], '7: #6865 a skipped table, a failed one, or none drawn is still a failure');
   const g = file();

@@ -1668,7 +1668,7 @@ console.log('\nSheets drawn with specimens unbound (#6865)');
   await post(page, { type: 'style-guide-catalog', catalog: CAT });
   await posted(page, 'style-guide', 1);
   await post(page, { type: 'style-guide-result', ok: false, headline: '⚠ 6 specimens unbound', summary: `${WHY}. 4 tables created`, lines: [WHY, '4 tables created'], short: WHY });
-  const went = await posted(page, 'draw-specs', 1).then(() => true, () => false);
+  const went = await posted(page, 'draw-specs', 1);
   ok(went, '#6865 goes on: after sheets drawn with specimens unbound, the run draws the specs');
   if (went) {
     await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 1 specs sheet', summary: 'Drew 1 of 1.', lines: ['Drew 1 of 1.'] });

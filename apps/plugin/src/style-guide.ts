@@ -3763,8 +3763,8 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
   const drawn = made.length + upd.length;
   const noun = r.misses.some((m) => / specimens? (is|are) not (bound|sized|drawn)/.test(m)) || r.noFont ? 'specimens' : 'swatches';
   // #6865: every table asked for is drawn and the only shortfall is unbound specimens: said in plain words, and no failure,
-  // so Update file goes on. DRAFT.
-  const short = r.unbound && drawn && !failed.length && !skipped.length && !r.unmatched.length ? unboundWhy(r, noun) : undefined;
+  // so Update file goes on. A stopped run didn't draw them all, so it says nothing of the kind. DRAFT.
+  const short = r.unbound && drawn && !r.stopped && !failed.length && !skipped.length && !r.unmatched.length ? unboundWhy(r, noun) : undefined;
   if (short) parts.unshift(short);
   // A partial run is not a pass: a skipped table is a page the designer expected and does not have, and an
   // unbound swatch is a specimen that does not show its token, so the pill says so and the detail opens on it.
