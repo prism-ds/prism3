@@ -92,6 +92,8 @@ export type KeptRun = {
    *  there was none, and for a run kept before #6419. */
   readonly version?: string;
   readonly edits?: number;
+  /** #6883: how many pages' canvas color it set. */
+  readonly canvas?: number;
 };
 /** #5198 slice 5: one row of Update file's receipt. `tone`: how it went (`skip`: never reached; `held`: held for a later
  *  update; `blocked`: a set the run could not update). `tile`: the Queue's tile, a component's (`comp`), a row's own
@@ -152,7 +154,7 @@ export const keptRunIn = (x: unknown, stamp?: { readonly by: string; readonly en
     steps: stepsIn(o.steps).slice(0, STEPS_MAX).map(clipStep), publish: str(o.publish) ? clip(o.publish, TEXT_MAX * 4) : null, failed,
     engine: engine === null ? null : clip(engine, 32),
     brand: str(o.brand) && o.brand.trim() ? clip(o.brand.trim(), NAME_MAX) : null, rows: rowsIn(o.rows),
-    ...(str(o.version) && o.version ? { version: clip(o.version, 200) } : {}), ...(typeof o.edits === 'number' && Number.isInteger(o.edits) && o.edits > 0 ? { edits: o.edits } : {}),
+    ...(str(o.version) && o.version ? { version: clip(o.version, 200) } : {}), ...(typeof o.edits === 'number' && Number.isInteger(o.edits) && o.edits > 0 ? { edits: o.edits } : {}), ...(typeof o.canvas === 'number' && Number.isInteger(o.canvas) && o.canvas > 0 ? { canvas: o.canvas } : {}),
   };
 };
 

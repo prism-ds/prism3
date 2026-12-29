@@ -29,7 +29,7 @@
  */
 import { instancesInFile } from './live-instances';
 import { failureDetail } from './host-detail';
-import { copiedFrom, holdOn, putBack, type Carry, type Find } from './carry-overrides';
+import { copiedFrom, holdOn, putBack, settled, SIZING, sizingOf, type Carry, type Find, type Sizing } from './carry-overrides';
 
 type Prop = { type?: string; value?: unknown };
 export type PlacedNode = {
@@ -58,7 +58,7 @@ const depth = (i: PlacedNode): number => {
 const family = (i: PlacedNode): string => copiedFrom(i.id).pop() ?? String(i.id);
 /** Whether auto layout sets this side of `i`: it hugs what is in it, or fills what holds it. */
 const flows = (i: PlacedNode, side: 'Horizontal' | 'Vertical'): boolean => /^(HUG|FILL)$/.test(String((i as Record<string, unknown>)[`layoutSizing${side}`]));
-type Was = Carry & { i: PlacedNode; from: OldMember; props: Record<string, Prop>; /** The sides to put back. */ size: { width?: number; height?: number } };
+type Was = Carry & { i: PlacedNode; from: OldMember; props: Record<string, Prop>; /** The sides to put back. */ size: { width?: number; height?: number }; /** How its sides sized. */ sizing: Sizing };
 /** Put back on `i` what `w` says was set on it, and name what still differs. */
 const restore = async (i: PlacedNode, w: Was, moved?: ReadonlyMap<string, string>): Promise<string[]> => {
   const off = (): Record<string, unknown> => Object.fromEntries(Object.entries(i.componentProperties ?? {}).flatMap(([k, p]) => {
@@ -70,8 +70,12 @@ const restore = async (i: PlacedNode, w: Was, moved?: ReadonlyMap<string, string
   const gone = (): string[] => Object.entries(w.props).filter(([o, x]) => x.type !== 'VARIANT' && x.value !== defaults()[o]?.defaultValue && !Object.entries(i.componentProperties ?? {}).some(([k, p]) => bare(k) === bare(o) && p.type === x.type)).map(([o]) => o);
   const sized = (): boolean => !(['width', 'height'] as const).some((k) => w.size[k] !== undefined && differs(Number(i[k]), w.size[k]!));
   try { const back = off(); if (Object.keys(back).length) i.setProperties!(back); } catch { /* read again below, and named */ }
-  const lost = await putBack(i as never, w, moved);
-  try { if (!sized()) i.resize?.(w.size.width ?? Number(i.width), w.size.height ?? Number(i.height)); } catch { /* as above */ }
+  let lost = await putBack(i as never, w, moved);
+  const sizing = moved ? sizingOf(i as never) : w.sizing;
+  // Resizing it moves what is pinned to its sides, so what was put back is looked at again (#6883).
+  try { if (!sized()) { i.resize?.(w.size.width ?? Number(i.width), w.size.height ?? Number(i.height)); lost = [...await putBack(i as never, w, moved), ...lost.filter((f) => (SIZING as readonly string[]).includes(f))]; } } catch { /* as above */ }
+  // Figma fixes the side that wasn't set as it takes the one that was.
+  lost.push(...await settled(i as never, (['width', 'height'] as const).filter((k) => w.size[k] !== undefined), sizing));
   return [...[...Object.keys(off()), ...gone()].map(bare), ...(sized() ? [] : ['size']), ...lost];
 };
 
@@ -90,8 +94,9 @@ export const setOnPlaced = async (froms: readonly OldMember[], breathe?: () => P
     // What a copy only shows from the one it is a copy of comes along with that one.
     const of = into && copiedFrom(i.id).map((id) => was.get(id)).find(Boolean);
     if (into && copiedFrom(i.id).length) hold.stuck.push(...hold.held.filter((x) => x.risk && !(of?.from === from && of.held.some((y) => y.at === x.at && y.field === x.field && y.said === x.said))).map((x) => x.field));
-    was.set(String(i.id), { ...hold, i, from, props: JSON.parse(JSON.stringify(i.componentProperties ?? {})),
-      size: !into ? (w || h ? { width, height } : {}) : { ...(Number.isFinite(width) && !flows(i, 'Horizontal') ? { width } : {}), ...(h && !flows(i, 'Vertical') ? { height } : {}) } });
+    const set = { ...(flows(i, 'Horizontal') ? {} : { width }), ...(flows(i, 'Vertical') ? {} : { height }) };
+    was.set(String(i.id), { ...hold, i, from, sizing: sizingOf(i as never), props: JSON.parse(JSON.stringify(i.componentProperties ?? {})),
+      size: !into ? (w || h ? set : {}) : { ...(Number.isFinite(width) && !flows(i, 'Horizontal') ? { width } : {}), ...(h && !flows(i, 'Vertical') ? { height } : {}) } });
     if (k % 20 === 19) await breathe?.();
   }
   const stuck = new Map<string, string[]>();
