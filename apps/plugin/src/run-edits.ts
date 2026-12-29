@@ -58,21 +58,6 @@ export const lookOf = (snap: SnapNode): Look => {
 };
 /** The same, read now, with nothing awaited. */
 export const lookAt = (node: unknown, isVariant = true): Look => lookOf(liveSnap(node, isVariant));
-/** A FINISHED COMPONENT AS PRISM3 MADE IT (#6873), for asking later whether anybody has changed it. A look stops at an instance, so
- *  `inside` is every layer in it, one in a nested instance's slot too, and what each instance says is set on it. */
-export type AsMade = { look: Look; inside: string };
-export const asMade = (node: unknown): AsMade => ({ look: lookAt(node), inside: insideOf(node) });
-const insideOf = (node: unknown): string => {
-  const all = (n: unknown): unknown[] => kidsOf(n).flatMap((c) => [idOf(c), nameOf(c), ...((c as Live).type === 'INSTANCE' ? [(c as { overrides?: unknown }).overrides ?? null] : []), ...all(c)]);
-  return hashOf(all(node));
-};
-export const stillAsMade = (was: AsMade, node: unknown): boolean => !any(between(was.look, lookAt(node))) && insideOf(node) === was.inside;
-/** The same for a set, itself alone: its variants are asked one by one. What a person can change on one, and only what this one has. */
-const ON_SET = ['description', 'visible', 'opacity', 'fills', 'strokes', 'strokeWeight', 'strokeAlign', 'dashPattern', 'topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius', 'effects', 'layoutMode'];
-export const setAsMade = (set: unknown): string => {
-  const s = set as Record<string, unknown>;
-  return hashOf([nameOf(set), ON_SET.filter((k) => k in s).map((k) => [k, typeof s[k] === 'symbol' ? 'mixed' : s[k]])]);
-};
 export const isGone = (n: unknown): boolean => { try { return 'removed' in (n as Live) && (n as Live).removed === true; } catch { return true; } };
 
 /** A variant as the run's own check read it: the hashes its record would hold, and each instance's main and own values. `theirs`:

@@ -68,8 +68,7 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
 import { KEEPS_SIZE, BASELINE_KEY, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
-import { instancesInFile } from './live-instances';
-import { asMade, isGone, setAsMade, stillAsMade, type AsMade, type RunEdits } from './run-edits';
+import { isGone, lookAt, type RunEdits } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
 import { bindGradientStops } from './write-styles';
 import type { VariableAlias, Rgba } from './write-styles';
@@ -1791,15 +1790,16 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
 // nobody mistakes them for their own work; TWO are easy to miss entirely, and the next thing a designer
 // does is press the button again — on top of them.
 //
-// TAKEN BACK FIRST, MARKED WHERE THAT ISN'T SAFE (#6873). #913 marked everything, because one undo unwound a failed
-// build. An Update file run is now one undo step over many sets (#6722), so that undo takes the sets that built too, and
-// the frame stayed on the page after the next try built the set. So `clearPartialWrite` removes what still reads as this run
-// made it, and the rest, somebody's edits with it, is gathered in one named frame with its count in the verdict.
-// The reason for the failure is in the verdict and History either way.
+// WHY MARK RATHER THAN DELETE, since deleting is the obvious repair. `figma.commitUndo()` is called
+// only before a write and after it (see the header), so the whole run is ONE undo entry and a single undo already
+// unwinds a partial write completely. A cleanup pass would therefore duplicate an unwind that exists,
+// spend hundreds of host calls on the least reliable code path available — a host that has just refused a
+// call — and destroy the evidence a designer or an agent needs to diagnose the failure. So the nodes stay
+// and become findable instead: one named frame, and a verdict that says the number out loud.
 //
 // TWO PROPERTIES THIS PATH MUST HAVE, both of them consequences of running after a refusal:
 //
-//   1. NEITHER THE CLEARING NOR THE MARKING MAY THROW, or mask the cause if it fails. It is a write on the failure
+//   1. THE MARKING MUST NOT THROW, and must not mask the cause if it does. It is a write on the failure
 //      path; a host that refused the last call may refuse this one. So every call here is guarded, the
 //      original error is what gets rethrown (never a wrapper around it), and the marking's own failure
 //      travels beside the cause rather than replacing it — `markError`, reported after it.
@@ -1816,10 +1816,6 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
  *  than this set — see that block's note on why. */
 type WriteTrail = {
   loose: Set<CompNode>;
-  /** Each finished variant as it read when it was made, by id, and the set as it read when it was combined, so
-   *  `clearPartialWrite` can tell one somebody has changed (#6873). */
-  made: Map<string, AsMade>;
-  set: string;
   /** Members appended into a set that was already in the file, which is a partial write that is not
    *  loose. Counted so the verdict can name it; never marked, because it is where it belongs. */
   intoExistingSet: number;
@@ -1844,36 +1840,6 @@ const parkFrameName = (component: string, n: number): string =>
  *  The frame is named for the number of nodes it was ASKED to hold, before the appends run. A name written
  *  after the loop would be absent from a frame whose naming threw, and an unnamed frame is the litter this
  *  exists to prevent; the verdict carries the authoritative count either way. */
-/**
- * TAKE BACK WHAT A FAILED BUILD MADE (#6873), before anything is marked. An Update file run builds many sets as one undo
- * step (#6722), so undoing one set's leftovers takes the others with them, and a set that builds on the next try left the frame
- * behind. ONLY WHAT STILL READS AS PRISM3 LEFT IT GOES: each finished variant was read as it was made (`asMade`), and one
- * somebody has changed since, or placed an instance of, is kept, with the set that holds it, and marked. So is a variant not
- * finished, which was never read, and anything that can't be read or removed. An update names a changed one, as it does any
- * edit made while it ran. NEVER THROWS, as the marking doesn't.
- */
-const clearPartialWrite = async (trail: WriteTrail, edits: RunEdits | undefined): Promise<void> => {
-  const variants = (n: CompNode): readonly CompNode[] => (n.type === 'COMPONENT_SET' ? n.children ?? [] : [n]);
-  const used = new Set<CompNode>();
-  for (const n of trail.loose) try {
-    for (const c of variants(n)) if ((await instancesInFile(c as Parameters<typeof instancesInFile>[0])).length) used.add(n);
-  } catch { used.add(n); }
-  // Nothing is awaited from here, so nobody can change one between the look and its removal.
-  for (const n of [...trail.loose]) try {
-    let ours = !used.has(n) && (n.type !== 'COMPONENT_SET' || (trail.set !== '' && setAsMade(n) === trail.set));
-    for (const c of variants(n)) {
-      const was = trail.made.get(String(c.id));
-      if (was && stillAsMade(was, c)) continue;
-      ours = false;
-      if (was) edits?.report(String(c.name), 'left', { changed: new Set(), added: new Set(), removed: new Set() });
-    }
-    // A handle Figma has replaced (#1574) says nothing about the node in the file.
-    if (!ours || !n.remove || isGone(n)) continue;
-    n.remove();
-    trail.loose.delete(n);
-  } catch { /* marked below */ }
-};
-
 const markPartialWrite = (api: ComponentsApi, trail: WriteTrail, dest: CompPageTarget): PartialWriteFacts => {
   const nodes = [...trail.loose];
   const facts: PartialWriteFacts = {
@@ -1967,15 +1933,14 @@ export const applyComponentPlan = async (
   // what every shim test exercises). Computed once here so the write path and the failure-park use the
   // same page.
   const dest: CompPageTarget = opts.targetPage ?? api.currentPage;
-  const trail: WriteTrail = { loose: new Set(), made: new Map(), set: '', intoExistingSet: 0, component: '' };
+  const trail: WriteTrail = { loose: new Set(), intoExistingSet: 0, component: '' };
   try {
     return await writeComponentSet(plans, api, opts, trail, dest);
   } catch (err) {
-    // CLEAR, MARK WHAT IS LEFT, THEN RETHROW THE ORIGINAL — in that order, and with the original object. Attached only when
+    // MARK, THEN RETHROW THE ORIGINAL — in that order, and with the original object. Attached only when
     // something actually reached the file, so `partialWriteOf` answering non-null means "there is a
     // partial write" rather than "a build failed"; the throw-before-anything-is-written case (
     // `planSetLayout` refusing an incoherent set) keeps the verdict it has always had.
-    await clearPartialWrite(trail, opts.update?.during?.edits);
     const facts = markPartialWrite(api, trail, dest);
     if ((facts.loose > 0 || facts.intoExistingSet > 0) && typeof err === 'object' && err !== null)
       (err as Record<string, unknown>)[PARTIAL_WRITE] = facts;
@@ -3859,9 +3824,7 @@ const writeComponentSet = async (
         // leaves every member unstamped, and every re-run then reports the whole set stale rather than
         // silently reporting it correct.
         comp.setSharedPluginData?.(NS, STAMP_KEY, stampByMember.get(spec.name) ?? '');
-        const now = asMade(comp);
-        if (comp.id != null) trail.made.set(String(comp.id), now);
-        during?.hold(comp, now.look);
+        during?.hold(comp, lookAt(comp));
         fresh.push(comp);
         plannedName.set(comp, spec.name);
         // AFTER the component exists and is named, under the name the wire loop will look it up by.
@@ -3877,8 +3840,11 @@ const writeComponentSet = async (
     if ((i + 1) % chunkSize === 0 || i + 1 === cells.length) await breathe('build', i + 1, cells.length);
   }
 
+  // #6873: a variant that joins a right-to-left set moves to the script's font, and Figma refuses that while a face it stands in
+  // isn't loaded. Each goes into the script and back here, which loads them, so nothing waits between the look below and the join.
+  if (script) for (const c of fresh) if (!isGone(c)) await (await inScript(wr(c), script))();
   // #5894: WHAT THIS RUN BUILT AND SOMEBODY ELSE ADDED MEANWHILE, taken back out, with nothing awaited from here to where
-  // the rest join the set, except where a right-to-left one waits for a font: that one is looked at again (#6873). One somebody has already changed stays on the page (#5890), and one an undo took away is gone.
+  // the rest join the set. One somebody has already changed stays on the page (#5890), and one an undo took away is gone.
   if (!set && fresh.length && !opts.emitAsComponents) {
     // The set itself, where another person's build made it meanwhile, on the same axes: this run joins it.
     const now = dest.findOne((n) => n.type === 'COMPONENT_SET' && n.name === component) as CompSet | null;
@@ -3887,19 +3853,17 @@ const writeComponentSet = async (
   }
   there = { count: -1, keys: null };
   const onPage = opts.emitAsComponents ? new Set(((dest.children ?? []) as CompNode[]).filter((c) => c.type === 'COMPONENT' && !fresh.includes(c)).map((c) => String(c.name))) : null;
-  const takenOut = (c: CompNode): boolean => {
+  for (const c of [...fresh]) {
     const name = plannedName.get(c)!;
     const gone = isGone(c);
-    if (!gone && !(onPage ? onPage.has(standaloneComponentName(component, emitCoordValue(name))) : set && joined(name))) return false;
+    if (!gone && !(onPage ? onPage.has(standaloneComponentName(component, emitCoordValue(name))) : set && joined(name))) continue;
     fresh.splice(fresh.indexOf(c), 1);
     builtParts.delete(name);
     trail.loose.delete(c);
-    if (gone) { during?.report(name, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); return true; }
+    if (gone) { during?.report(name, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); continue; }
     addedBefore(name);
     if (!during?.touched(c)) wr(c).remove?.();
-    return true;
-  };
-  for (const c of [...fresh]) takenOut(c);
+  }
 
   // SEPARATE TOP-LEVEL COMPONENTS, NOT A SET (#1012). An `emitAsComponents` def — `icon` — leaves each
   // member as its own `<id>/<glyph>` component so Figma folds them into one assets-panel folder, which is
@@ -4069,7 +4033,6 @@ const writeComponentSet = async (
     // is the designer's: its fill and its radius are their decisions, and touching them would be this
     // executor reaching outside what it built to normalize someone else's work.
     claimDefaults(wr(set), null, misses, 'created');
-    trail.set = setAsMade(set);
   } else {
     // AN EXISTING SET gets the description only while it is Prism3's (#2865, owner decision A): empty, with no record,
     // or still the one Prism3 last wrote, and only on a set Prism3 built (`setBuiltByUs`). The fill and radius below are
@@ -4083,11 +4046,8 @@ const writeComponentSet = async (
     if (opts.description && (!now || (setBuiltByUs && descriptionIsOurs(d)))) writeDescription(d, opts.description);
     else if (!setBuiltByUs && now && !(d.getSharedPluginData?.(NS, DESCRIPTION_KEY) ?? '')) d.setSharedPluginData?.(NS, DESCRIPTION_KEY, DESCRIPTION_THEIRS);
   }
-  if (!createdSet) for (const c of [...fresh]) {
-    // A right-to-left set already stands in its script, so a member that joins it moves to the script's font (#6873). Each try
-    // comes after a wait, so it asks first whether somebody has added the variant, or taken this one away.
-    if (script) { if (await faced(() => { there = { count: -1, keys: null }; return takenOut(c) || (set!.appendChild?.(c), false); })) continue; }
-    else set.appendChild?.(c);
+  if (!createdSet) for (const c of fresh) {
+    set.appendChild?.(c);
     // INTO A SET THE FILE ALREADY HAD (#913). Not loose — it is exactly where a designer expects it — so
     // it is counted for the verdict and never moved. Marking these would tear this run's members out of
     // the designer's own set to make a point about a failure they can undo in one step.

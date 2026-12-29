@@ -225,8 +225,9 @@ export const partialWriteHeadline = (f: PartialWriteFacts): string => {
  * ONE UNDO STEP IS THE CLAIM, and it rests on a measured fact rather than on Figma's documentation:
  * `figma.commitUndo()` is called only as a write starts (`guarded`, `main.ts`, #4158) and after its last write (#6717),
  * never during one, so a whole run collapses into a single undo entry of its own and one undo unwinds the entire partial
- * build, and nothing from an earlier run or a later edit. In an Update file run it takes back the run's other parts too (#6722). So the executor first
- * takes back what still reads as it made it (#6873), and this speaks for the rest.
+ * build, and nothing from an earlier run or a later edit. In an Update file run it takes back the run's other parts too (#6722). That is also why the executor does not delete
+ * what it wrote — the unwind already exists, on a path that does not need a host that has just started
+ * refusing calls to accept 648 more.
  */
 export const partialWriteItem = (f: PartialWriteFacts): string => {
   const left = leftInFile(f);

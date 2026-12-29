@@ -312,7 +312,7 @@ export type SetOutcome = {
   asPreviewed?: { line: string; upToDate: boolean };
   /** Set when the run stopped in this set. */
   stopped?: string;
-  /** #6873: what a stopped set couldn't take back, and where it is. Apart from `stopped`, whose end an issue report cuts. */
+  /** #6873: what a stopped set left in the file, and where it is. Apart from `stopped`, whose end an issue report cuts. */
   leftInFile?: string;
   /** Members the dry run read as built by an earlier plugin and otherwise unchanged (`revisionUnknown`): given the
    *  current stamp and nothing else (#2379). */
@@ -1400,7 +1400,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   } catch (err) {
     recordMade(live, t.plans, defsBefore, leftover);
     leftOut();
-    // #6873: what it couldn't take back, and where it is.
+    // #6873: what it left in the file, and where.
     const facts = partialWriteOf(err), left = facts ? leftInFile(facts) : '';
     if (left) out.leftInFile = left;
     out.stopped = failureDetail(err);

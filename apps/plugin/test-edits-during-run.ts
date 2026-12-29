@@ -470,21 +470,30 @@ for (const at of ['before it is built', 'after it is built'] as const) {
   ok(w.page.children.filter((c) => c.type === 'COMPONENT').length === 0, `added ${at}/nothing left over: the one this run built isn't left on the page`);
 }
 {
-  // #6873: THE UPDATE FAILS WITH ITS NEW VARIANTS BUILT and not yet in the set, and somebody has changed one. That one stays, in the
-  // marked frame, the result names it, and the others go. Mutations: `stillAsMade` answering true → `failed/kept`; `report` dropped → `failed/named`.
+  // #6873: AN UPDATE THAT FAILS WITH ITS NEW VARIANTS BUILT and not yet in the set DELETES NOTHING, since no read of a variant shows
+  // everything a person can change on it. Somebody works in each of the three: a layer added while one is still being built, one renamed
+  // and described, one with new words. All stay as they left them, in the marked frame, and the result names the frame.
+  // Mutations: any of the failed run's nodes removed in `applyComponentPlan`'s catch → `failed/kept`; `leftInFile` not said → `failed/named`.
   const w = await world(plansWas.slice(0, 7));
-  const planned = (await previewUpdate(w.host, [target])).sets[0].adds;
-  let mine: Layer | undefined;
+  let inner: Layer | undefined;
+  const news = (): Layer[] => w.page.children.filter((c) => c.type === 'COMPONENT') as unknown as Layer[], make = w.api.createText;
+  // The wait for a text's style, inside the second new variant: its frames are on the page, and it is no component yet.
+  w.api.createText = () => {
+    const t = make(), style = t.setTextStyleIdAsync;
+    if (news().length === 1) Object.defineProperty(t, 'setTextStyleIdAsync', { configurable: true, writable: true, enumerable: false, value: async (id: string) => { await style.call(t, id); inner ??= badge(w, w.page.children.find((c) => c.type === 'FRAME' && c !== inner) as unknown as Layer); } });
+    return t;
+  };
   const { lines, r } = await run(w, { at: 10, edit: () => {
-    mine = w.page.children.find((c) => c.type === 'COMPONENT' && c.name === planned[1]) as unknown as Layer;
-    (text(mine) as any).characters = 'My words'; mine.strokes = RED;
+    const [, b, c] = news();
+    b.name = 'Kind=mine'; (b as any).description = 'My words'; (text(c) as any).characters = 'My label';
     throw new Error('Figma stopped here');
   } });
-  const tops = w.page.children.filter((c) => c.type !== 'COMPONENT_SET') as unknown as Layer[], frame = tops[0];
-  ok(tops.length === 1 && frame.children.length === 1 && frame.children[0] === mine && red(mine!) && (text(mine!) as any).characters === 'My words' && w.set.children.length === 7,
-    `failed/kept: a new variant somebody changed stays as they left it, in the marked frame, and the two nobody touched go (${tops.map((t) => `${t.name}: ${t.children.length}`).join('; ')})`);
+  const tops = w.page.children.filter((c) => c.type !== 'COMPONENT_SET') as unknown as Layer[], frame = tops[0], [a, b, c] = frame?.children ?? [];
+  const up = (n: Layer | undefined): Layer | undefined => { let p = n; while (p && p.parent && p.parent !== frame) p = p.parent; return p; };
+  ok(tops.length === 1 && frame.children.length === 3 && !!inner && !inner.removed && frame.children.includes(up(inner)!) && [a, b, c].some((x) => x.name === 'Kind=mine' && (x as any).description === 'My words') && [a, b, c].some((x) => (text(x) as any)?.characters === 'My label') && w.set.children.length === 7,
+    `failed/kept: every new variant stays, with what somebody did in it, in the marked frame (${tops.map((t) => `${t.name}: ${t.children.map((x) => x.name.slice(0, 40)).join(' / ')}`).join('; ')}; the added layer ${inner ? 'in place' : 'never added'})`);
   const parked = line(lines, 'reached the file');
-  ok(line(lines, planned[1]).length > 0 && r.outcomes[0].stopped === 'Error: Figma stopped here' && parked.startsWith('tag: ') && parked.includes(frame?.name) && !/undo removes/.test(parked), `failed/named: the result names the variant, and the frame it is in (${line(lines, planned[1])}; ${parked})`);
+  ok(r.outcomes[0].stopped === 'Error: Figma stopped here' && parked.startsWith('tag: 3 nodes') && parked.includes(frame?.name) && !/undo removes/.test(parked), `failed/named: the result says what is in the file and names the frame (${parked})`);
 }
 {
   const w = await world();

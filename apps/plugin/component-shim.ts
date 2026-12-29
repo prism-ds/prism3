@@ -302,7 +302,7 @@ export type ShimOpts = {
    *
    * Opt-in per run: every other case in this file drives a host that accepts everything.
    */
-  refuse?: { combine?: boolean; /** #6873: a created node can't be removed. */ remove?: boolean; createFrame?: 'always' | 'on-failure-path'; createText?: boolean;
+  refuse?: { combine?: boolean; createFrame?: 'always' | 'on-failure-path'; createText?: boolean;
     /** PROPERTY refusals (#982) — a write onto a node that exists. `setBoundVariable` names the field it refuses. */
     setBoundVariable?: string; setTextStyleId?: boolean; setEffectStyleId?: boolean };
   /**
@@ -1508,7 +1508,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // #2265 PR 2 — GONE FOR GOOD. A removed node is out of the tree; a member removed from a set is a member
       // whose instances, in a file using the library, stop updating after the next publish. Counted, so a test
       // can say nothing was removed without trusting the executor's own report.
-      remove() { if (opts.refuse?.remove) throw new Error('in remove: The document is not editable'); holdParentSize(node); detach(node); node.removed = true; removedNodes.push(node); },
+      remove() { holdParentSize(node); detach(node); node.removed = true; removedNodes.push(node); },
       // #2265 PR 2 — `InstanceNode.swapComponent`: the instance node stays, and points at another main.
       swapComponent(c: { createInstance?: () => Node }) {
         const tmp = c.createInstance?.();

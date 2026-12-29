@@ -16,7 +16,7 @@
  * Mutations, each failing by name: `propertyOrder` unread in `planSetProperties` → `C properties`; `LEFT` written always, in
  * either executor → `B … text`; the corner's `x` left as it was → `B … grip`; the mode never set while measuring → `B … lines`
  * and `B … first Arabic line`; never given back → `B … no mode`; the set not left in the mode → `B … shown in Arabic`; `cornerEdge` or
- * `textAlignHorizontal` read back as always right → `D`; the mode, or a joining member, written with no `withFaces` (`faced`) → `G plugin`; `inMode` throwing → `G plugin: a face that isn't installed`; `__faced` made to
+ * `textAlignHorizontal` read back as always right → `D`; the mode, written with no `withFaces` (`faced`), or the variants not taken into the script before they join → `G plugin`; `inMode` throwing → `G plugin: a face that isn't installed`; `__faced` made to
  * call its write once → `G paste`; a splice shipped in every payload → `E`; a hand-set mode cleared → `F update`.
  */
 import { makeShim, type Node, type Page } from './component-shim';

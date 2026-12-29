@@ -72,8 +72,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 // #1605 — the brand materialization `main.ts` projects through, plus Ref Legacy's real input and emitted styles.
 import { materializeForBrand, materializerFor } from './src/brand-def';
 import { prebuildDependencies, missingDependencies, DependencyBuildError, SWAP_TARGET as PLUGIN_SWAP_TARGET, labelAfterBuilds } from './src/build-deps';
-import { SWAP_TARGET } from './src/build-deps';
-import { setAsMade } from './src/run-edits';
 import { applyComponentPlan, CHUNK, partialWriteOf, buildReportJson, REF_BACKOFF_MS } from './src/write-components';
 import { refsNote } from './src/apply-summary';
 import { searchComponents } from './src/component-search';
@@ -2473,7 +2471,7 @@ ok(mixedThrew === '' && !mixedRun.misses.some((m) => /\.font ->/.test(m)),
   // ---- (c) THE ABORT — #1574's state (a), now a positive record rather than an absence ----------
   const abortPage: Page = { children: [] };
   let threw: unknown = null;
-  try { await run(grid, { ...fullFor(grid), page: abortPage, abortAfterCombine: true, refuse: { remove: true } }); }
+  try { await run(grid, { ...fullFor(grid), page: abortPage, abortAfterCombine: true }); }
   catch (err) { threw = err; }
   const parked = partialWriteOf(threw);
   ok(threw !== null && parked !== null && parked.parked > 0,
@@ -2778,9 +2776,9 @@ await refusedStructure('combineAsVariants', { combine: true });
 // =============================================================================================
 // A throw mid-build leaves what it already wrote in the designer's file: Figma parents a created node to
 // the current page the moment it exists, so the leftovers are objects on a canvas, not local variables.
-// Since #6873 the run takes back what still reads as it made it (the block after the marking's own failure), and #913's marking
-// is for the rest: those nodes are gathered under one visibly labelled frame and named in the verdict. So every host in the #913
-// regimes below also refuses `remove`.
+// #913's decision is to MARK them — gather them under one visibly labelled frame and name them in the
+// verdict — rather than delete them, because `figma.commitUndo()` is called nowhere in this plugin, so the
+// whole run is a single undo entry and the unwind already exists.
 //
 // WHAT IS READ HERE, AND WHY IT IS NOT THE TRAIL. The executor keeps bookkeeping (`WriteTrail.loose`) and
 // reports it in `PartialWriteFacts`. Asserting that against itself would be docs/34 shape 1, so every
@@ -2801,7 +2799,7 @@ await refusedStructure('combineAsVariants', { combine: true });
 const smallPage: Page = { children: [] };
 let smallErr: unknown = null;
 try {
-  await run(grid, { ...full(), page: smallPage, refuse: { createText: true, remove: true } });
+  await run(grid, { ...full(), page: smallPage, refuse: { createText: true } });
 } catch (e) { smallErr = e; }
 const smallFacts = partialWriteOf(smallErr);
 ok(smallErr !== null && (smallErr as Error).message.indexOf('The document is not editable') >= 0,
@@ -2841,7 +2839,7 @@ ok(partialWriteNote(smallFacts!).indexOf(String(smallFrame.name)) >= 0,
 const bigPage: Page = { children: [] };
 let bigErr: unknown = null;
 try {
-  await run(grid, { ...full(), page: bigPage, refuse: { combine: true, remove: true } });
+  await run(grid, { ...full(), page: bigPage, refuse: { combine: true } });
 } catch (e) { bigErr = e; }
 const bigFacts = partialWriteOf(bigErr);
 ok((bigErr as Error)?.message?.indexOf('combineAsVariants') >= 0,
@@ -2878,7 +2876,7 @@ ok(/^✗ failed, \d+ parked$/.test(partialWriteHeadline(smallFacts!)) && /^✗ f
 const cannotMarkPage: Page = { children: [] };
 let cannotMarkErr: unknown = null;
 try {
-  await run(grid, { ...full(), page: cannotMarkPage, refuse: { combine: true, createFrame: 'on-failure-path', remove: true } });
+  await run(grid, { ...full(), page: cannotMarkPage, refuse: { combine: true, createFrame: 'on-failure-path' } });
 } catch (e) { cannotMarkErr = e; }
 const cmFacts = partialWriteOf(cannotMarkErr);
 ok((cannotMarkErr as Error)?.message?.indexOf('combineAsVariants') >= 0,
@@ -2891,58 +2889,6 @@ ok(!cannotMarkPage.children.some((c) => String(c.name).startsWith('⚠ Prism3 pa
   '#913 reachable: no frame was made, so the assertions above are about the unparked path');
 ok(partialWriteNote(cmFacts!).indexOf('loose on this page') >= 0 && partialWriteNote(cmFacts!).indexOf(String(grid.length)) >= 0,
   '#913 the note tells the designer the nodes are loose and how many — the one thing it must never get wrong');
-
-// ---- #6873: A FAILED BUILD TAKES BACK WHAT IS STILL AS IT MADE IT, AND NOTHING ELSE ----------
-// Read off the page, never off the executor's own record. FIRST a build that fails with nobody touching it: nothing is left. THEN
-// one a person has worked in, by the time the combine is refused: that variant stays whole, in the marked frame, and the
-// rest go. Mutations: `clearPartialWrite` not called → `#6873 cleared`; `stillAsMade` answering true → each `#6873 kept`; its `inside`
-// not compared → `#6873 kept, a layer in a nested instance’s slot`; `used` never filled → `#6873 kept, an instance of one placed`.
-for (const [what, host] of [['the combine refused', { refuse: { combine: true } }], ['stopped after the combine', { abortAfterCombine: true }]] as const) {
-  const pg: Page = { children: [] }, theirs = { type: 'FRAME', name: 'Mine', children: [] } as unknown as Node;
-  pg.children.push(theirs);
-  let err: unknown = null;
-  try { await run(grid, { ...full(), page: pg, identities: true, ...host }); } catch (e) { err = e; }
-  ok(err !== null && pg.children.length === 1 && pg.children[0] === theirs && partialWriteOf(err) === null,
-    `#6873 cleared, ${what}: the page holds only what was there before, and the verdict claims no leftovers (${JSON.stringify(pg.children.map((c) => c.name))}; ${(err as Error)?.message?.slice(0, 40)})`);
-}
-{
-  // The set itself: its name, its look and its description are a person's to change too. Mutation: `ON_SET` empty → `#6873 set`.
-  {
-    const pg: Page = { children: [] };
-    await run(grid, { ...full(), page: pg, identities: true });
-    const set = pg.children.find((c) => c.type === 'COMPONENT_SET')! as Record<string, unknown>, was = setAsMade(set), told: string[] = [];
-    for (const [k, to] of [['name', 'my set'], ['description', 'My words'], ['fills', [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }]], ['strokeWeight', 9]] as const) {
-      const held = k in set, had = set[k]; set[k] = to; if (setAsMade(set) === was) told.push(k); if (held) set[k] = had; else delete set[k];
-    }
-    ok(!told.length && setAsMade(set) === was, `#6873 set: a changed name, description, fill or stroke is seen, and one put back reads as made (${told.join() || 'all four'})`);
-  }
-  const dialog = figmaAnatomySet(componentDefs.find((d) => d.id === 'dialog')!, { swapTarget: SWAP_TARGET }).slice(0, 4);
-  const all = (n: Node): Node[] => [n, ...((n.children as Node[] | undefined) ?? []).flatMap(all)], add = (into: Node, layer: Node): void => { layer.parent = into; (into.children as Node[]).push(layer); };
-  type Api = Parameters<typeof applyComponentPlan>[1] & { createFrame(): Node };
-  const mine = (api: Api): Node => { const f = api.createFrame(); f.name = 'Mine'; return f; };
-  const cases: [string, readonly AnatomyPlan[], (variant: Node, api: Api, pg: Page) => () => boolean][] = [
-    ['a layer added', grid, (v, api) => { const f = mine(api); (v.appendChild as (c: Node) => void)(f); return () => f.parent === v && !f.removed; }],
-    ['words changed', grid, (v) => { const t = all(v).find((n) => n.type === 'TEXT')!; t.characters = 'My words'; return () => t.characters === 'My words' && !t.removed; }],
-    // As in Button group's `items`, which Dialog nests: the slot is in the instance already, so the instance itself reads the same.
-    ['a layer in a nested instance’s slot', dialog, (v, api, pg) => { const f = mine(api), slot = all(v).find((n) => n.name === 'items' && (n.parent as Node).type === 'INSTANCE')!; pg.children.splice(pg.children.indexOf(f), 1); add(slot, f); return () => f.parent === slot && !slot.removed; }],
-    ['an instance of one placed', grid, (v) => { Object.defineProperty(v, 'getInstancesAsync', { value: async () => [{ name: 'placed' }] }); return () => !v.removed; }],
-    ['instances that can’t be read', grid, (v) => { Object.defineProperty(v, 'getInstancesAsync', { value: async () => { throw new Error('no'); } }); return () => !v.removed; }],
-  ];
-  for (const [what, plans, act] of cases) {
-    const pg: Page = { children: [] }, host = makeShim({ ...fullFor(plans as AnatomyPlan[]), page: pg, identities: true, ...(plans === dialog ? { nestedInstanceParts: ['items'] } : {}), refuse: { combine: true } }) as unknown as Api;
-    let variant: Node | undefined, still = (): boolean => false;
-    const api = Object.create(host, { combineAsVariants: { value: (members: Node[], parent: unknown) => {
-      variant = members[1]!;
-      still = act(variant, host, pg);
-      return (host.combineAsVariants as (m: unknown, p: unknown) => unknown)(members, parent);
-    } } }) as Api;
-    let err: unknown = null;
-    try { await applyComponentPlan(plans as AnatomyPlan[], api); } catch (e) { err = e; }
-    const top = pg.children, held = (top[0]?.children as Node[] | undefined) ?? [];
-    ok(top.length === 1 && String(top[0]!.name).startsWith('⚠ Prism3 partial build') && held.length === 1 && held[0] === variant && !variant!.removed && still() && partialWriteOf(err)?.loose === 1,
-      `#6873 kept, ${what}: that variant stays whole in the marked frame, and the other ${plans.length - 1} go (${JSON.stringify(top.map((c) => [c.name, (c.children as Node[]).length]))}; ${String((err as Error)?.message).slice(0, 60)})`);
-  }
-}
 
 // ---- AND NOTHING IS MARKED WHEN NOTHING FAILED ---------------------------------------------
 // The cost of this feature is a write on the failure path. It must be exactly zero on the success path:
