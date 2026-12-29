@@ -67,8 +67,12 @@ const insideOf = (node: unknown): string => {
   return hashOf(all(node));
 };
 export const stillAsMade = (was: AsMade, node: unknown): boolean => !any(between(was.look, lookAt(node))) && insideOf(node) === was.inside;
-/** The same for a set, itself alone: its variants are asked one by one. */
-export const setAsMade = (set: unknown): string => hashOf([nameOf(set), liveLayer(set, true)]);
+/** The same for a set, itself alone: its variants are asked one by one. What a person can change on one, and only what this one has. */
+const ON_SET = ['description', 'visible', 'opacity', 'fills', 'strokes', 'strokeWeight', 'strokeAlign', 'dashPattern', 'topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius', 'effects', 'layoutMode'];
+export const setAsMade = (set: unknown): string => {
+  const s = set as Record<string, unknown>;
+  return hashOf([nameOf(set), ON_SET.filter((k) => k in s).map((k) => [k, typeof s[k] === 'symbol' ? 'mixed' : s[k]])]);
+};
 export const isGone = (n: unknown): boolean => { try { return 'removed' in (n as Live) && (n as Live).removed === true; } catch { return true; } };
 
 /** A variant as the run's own check read it: the hashes its record would hold, and each instance's main and own values. `theirs`:

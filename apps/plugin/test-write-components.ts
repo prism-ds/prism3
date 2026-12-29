@@ -73,6 +73,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { materializeForBrand, materializerFor } from './src/brand-def';
 import { prebuildDependencies, missingDependencies, DependencyBuildError, SWAP_TARGET as PLUGIN_SWAP_TARGET, labelAfterBuilds } from './src/build-deps';
 import { SWAP_TARGET } from './src/build-deps';
+import { setAsMade } from './src/run-edits';
 import { applyComponentPlan, CHUNK, partialWriteOf, buildReportJson, REF_BACKOFF_MS } from './src/write-components';
 import { refsNote } from './src/apply-summary';
 import { searchComponents } from './src/component-search';
@@ -2905,6 +2906,16 @@ for (const [what, host] of [['the combine refused', { refuse: { combine: true } 
     `#6873 cleared, ${what}: the page holds only what was there before, and the verdict claims no leftovers (${JSON.stringify(pg.children.map((c) => c.name))}; ${(err as Error)?.message?.slice(0, 40)})`);
 }
 {
+  // The set itself: its name, its look and its description are a person's to change too. Mutation: `ON_SET` empty → `#6873 set`.
+  {
+    const pg: Page = { children: [] };
+    await run(grid, { ...full(), page: pg, identities: true });
+    const set = pg.children.find((c) => c.type === 'COMPONENT_SET')! as Record<string, unknown>, was = setAsMade(set), told: string[] = [];
+    for (const [k, to] of [['name', 'my set'], ['description', 'My words'], ['fills', [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }]], ['strokeWeight', 9]] as const) {
+      const held = k in set, had = set[k]; set[k] = to; if (setAsMade(set) === was) told.push(k); if (held) set[k] = had; else delete set[k];
+    }
+    ok(!told.length && setAsMade(set) === was, `#6873 set: a changed name, description, fill or stroke is seen, and one put back reads as made (${told.join() || 'all four'})`);
+  }
   const dialog = figmaAnatomySet(componentDefs.find((d) => d.id === 'dialog')!, { swapTarget: SWAP_TARGET }).slice(0, 4);
   const all = (n: Node): Node[] => [n, ...((n.children as Node[] | undefined) ?? []).flatMap(all)], add = (into: Node, layer: Node): void => { layer.parent = into; (into.children as Node[]).push(layer); };
   type Api = Parameters<typeof applyComponentPlan>[1] & { createFrame(): Node };
