@@ -26,7 +26,6 @@ import { ok, SMALL, SMALL_CUR, MED, below, page, screens, chain, place, CHAIN, r
 import { readdirSync, readFileSync } from 'node:fs';
 import { instancesOf } from './src/icon-retire';
 import { moveInstances } from './src/set-combine';
-import { clearLeftLabels } from './src/left-labels';
 import { seenOf } from '../studio/src/state/update-file';
 import { DEPRECATED_MARK } from './src/update-plan';
 import { baselineDiff, baselineOf, faceMark, faceOf, readBaseline, readLeft, recordLeft, snapshotMember, withRenamedMains, type Baseline, type SnapNode } from './src/member-baseline';
@@ -209,18 +208,18 @@ console.log('three deep, and a set whose updates are off');
   ok(ends(link) === 'nav-item:true' && ends(item) === 'nav-item:true', `overwrite/ends: Link's wait and nav item's both end with Overwrite on nav item (${ends(link)}; ${ends(item)})`);
 }
 {
-  // #6823: labels drawn before the set's def was renamed stayed under the new ones. Ones beside another set are that set's.
-  await chain();
-  const label = (def: string, set: string): any => { const f = shim.createFrame(); f.setSharedPluginData('prism3', 'furniture', JSON.stringify({ v: 1, def, set, kind: 'label' })); page.appendChild(f); f.parent = page; return f; };
-  const old = label('page-nav-item', String(setOf().id)), gone = label('page-nav-item', 'S:gone'), other = label('tag', 'S:tag');
-  const r = await runOf(CHAIN), left = (n: any): boolean => (page.children as any[]).includes(n);
-  ok(!left(old) && !left(gone) && left(other), `labels/renamed: the redraw takes the labels drawn under the set's earlier name, and no other component's (${[old, gone, other].map(left).join()}; ${r.res?.headline})`);
-  // Beside a set of that def which is still there, under an id of its own, they are that set's. Read off plain nodes.
-  const went: string[] = [], kid = (name: string, def: string, set: string): any => ({ type: 'INSTANCE', getSharedPluginData: () => JSON.stringify({ v: 1, def, set, kind: 'label' }), remove: () => { went.push(name); } });
-  const mine: any = { id: 'S:1', type: 'COMPONENT_SET', getSharedPluginData: () => '' }, twin: any = { id: 'S:2', type: 'COMPONENT_SET', getSharedPluginData: () => '' };
-  mine.parent = { children: [mine, twin, kid('own, old name', 'page-nav-item', 'S:1'), kid('the other set\'s', 'page-nav-item', 'S:2'), kid('no set left', 'page-nav-item', 'S:9'), kid('under today\'s name', 'nav-item', 'S:1')] };
-  clearLeftLabels(mine, 'nav-item');
-  ok(went.join() === 'own, old name,no set left', `labels/whose: its own and a vanished set's earlier-name labels go, another set's stay, and today's are the redraw's (${went.join()})`);
+  // #6823 (review of #6867): Link waits for nav item, which waits for page nav too. Overwrite on nav item alone ends neither.
+  const { nav } = await chain(true), pageNav = page.children.find((n) => n.name === 'page-nav') as any;
+  red(nav(SMALL)); red(pageNav.children.find((m: any) => String(m.name).includes('size=small')));
+  const r = await runOf([...CHAIN, 'page-nav']), needs = [...rowOf(r.check, 'link').overwriteEnds?.needs ?? []].sort().join();
+  ok(needs === 'nav-item,page-nav', `overwrite/two deep: Link's wait ends only with Overwrite on nav item and on page nav (${needs}; ${rowOf(r.check, 'link').rebuilds})`);
+}
+{
+  // A wait Overwrite can't end keeps its line: a layer added to nav item's variant, which Overwrite keeps too.
+  const { nav } = await chain();
+  note(nav(SMALL));
+  const r = await runOf(CHAIN), link = rowOf(r.check, 'link');
+  ok(String(link.rebuilds ?? '').includes('a layer added or removed by hand') && !link.overwriteEnds, `overwrite/not ended: where Overwrite can't end the wait, no choice takes the line (${JSON.stringify(link.overwriteEnds ?? null)}; ${link.rebuilds})`);
 }
 {
   // Stopped once Link is written: what is left was about to be rewritten, so it is nobody's work, and the next run does it.

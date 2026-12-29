@@ -75,7 +75,6 @@ import { blockHeadersLines, pageHeaderItems, placeBlockHeaders } from './page-he
 import { headerOver, seatLoose, stoodOver, type Stood } from './rtl-block';
 import { catalogFor as setsFor, type Catalog } from './catalog';
 import type { PageHeaderOutcome, HeaderPage } from './page-header';
-import { clearLeftLabels } from './left-labels';
 import { isRtlName, prism3Built, withPanel, bareFurniture, hasFurniture, clearFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, readTag, staleFurniture, pruneFurniture, furniturePruneText, parentIdOf, FURNITURE_NS, FURNITURE_KEY } from './canvas-furniture';
 import type { FurnitureApi, FurnitureOutcome, FurnitureParent, FurnitureTag, XNode } from './canvas-furniture';
 import { cause, runCause, CAUSE_WHAT } from './causes';
@@ -2682,7 +2681,7 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
   const found = targets.filter((t) => !r.missing.includes(t.def) && !r.refused.some((x) => x.def === t.def));
   const previewHash = previewHashOf(r);
   issued.sets.add(previewHash);
-  return { r, check: { previewHash, missing: r.missing, refused: r.refused, ...(r.retire ? { retire: r.retire } : {}), ...sizesOfferOf(r.sets.map((p, i) => ({ p, def: found[i]?.def ?? p.set }))), sets: r.sets.map((p, i) => checkedSetOf(p, found[i]?.def ?? p.set)) } };
+  return { r, check: { previewHash, missing: r.missing, refused: r.refused, ...(r.retire ? { retire: r.retire } : {}), ...sizesOfferOf(r.sets.map((p, i) => ({ p, def: found[i]?.def ?? p.set }))), sets: r.sets.map((p, i) => checkedSetOf(p, found[i]?.def ?? p.set, r.sets)) } };
 };
 
 /**
@@ -2908,10 +2907,8 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // #4954: the set's own outcomes go back to the apply, so its line names what was drawn, not what the check listed.
     // Each font is asked for once over every set's sheets (#6121).
     const loadFontAsync = fontLoader(figma);
-    const furnish = async (def: string, set: unknown, file: unknown): Promise<FurnitureOutcome[]> => {
+    const furnish = async (def: string, _set: unknown, file: unknown): Promise<FurnitureOutcome[]> => {
       const paneled = !!targets.find((t) => t.def === def)?.doc;
-      // #6823: caught, since labels left behind are no reason to stop the redraw.
-      try { if (hasFurniture(def)) clearLeftLabels(set, def); } catch { /* they stay */ }
       const got = await furnishUpdate(file as FurnitureApi, { outcomes: [{ def }] }, targets, paneled ? (set, d) => panelFor(set, d, facade(file as PanelApi, { loadFontAsync })) : undefined);
       furniture.push(...got);
       return got;

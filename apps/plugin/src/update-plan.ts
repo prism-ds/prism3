@@ -2962,7 +2962,7 @@ export const drawnOf = (p: SetPreview): string => fnv(JSON.stringify([p.place, p
 /** One set as Update file's scoped check posts it (#2909): its counts, whether it is blocked (and, #3713, why) or up to date, and, on a
  *  published set, its consumer-breaking line (#2831). `def` is the target's id, which the preview's set name may not
  *  be. */
-export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
+export const checkedSetOf = (p: SetPreview, def: string, run: readonly SetPreview[] = []): CheckedSet => ({
   def, hash: p.previewHash, drawn: drawnOf(p), members: p.counts.members, update: p.counts.update, add: p.counts.add, drop: p.counts.drop,
   handEdited: p.counts.handEdited, edits: p.editsPrint ?? '', noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
   ...(besideOf(p).length ? { beside: besideOf(p) } : {}),
@@ -2972,7 +2972,7 @@ export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
   ...(p.breaking?.length ? { breaks: breakingSummary(p.breaking, p.set) } : {}),
   // #5895: beside it, the properties the update removes and the ones it keeps because Prism3 can't tell it made them.
   ...(rowNotes(p) ? { rebuilds: rowNotes(p) } : {}),
-  ...(overwriteEnds(p, def) ? { overwriteEnds: overwriteEnds(p, def) } : {}),
+  ...(overwriteEnds(p, def, run) ? { overwriteEnds: overwriteEnds(p, def, run) } : {}),
   // #3711 (Q-UF2 A): each of those changes named, for the callout above Update file's button, and how many in all.
   ...(p.breaking?.length ? { changes: { count: p.breaking.length, lines: consumerLines(p.set, p.breaking), kinds: changeKinds(p.breaking) } } : {}),
 });
@@ -3078,12 +3078,25 @@ const waitSentence = (p: SetPreview): string => {
   const why = goesOn(p) ? [waitsFor(p.merges), waitsWith(p.heldBy)].filter(Boolean).join('. ') : '';
   return why && `This set won't update as it is. ${why}.`;
 };
-/** #6823: the row's wait that Overwrite ends, as its sentence reads, and the sets that must have Overwrite chosen for it to:
- *  this one for its own variants, and each set it waits for. None where anything else holds it. */
-const overwriteEnds = (p: SetPreview, def: string): CheckedSet['overwriteEnds'] => {
-  const line = waitSentence(p), by = p.heldBy ?? [];
-  if (!line || by.some((x) => x.why !== 'edited')) return undefined;
-  return { line, needs: [...(waitsFor(p.merges) ? [def] : []), ...by.map((x) => x.set)] };
+/** #6823: the row's wait that Overwrite ends, as its sentence reads, and the sets that must have Overwrite chosen for it to
+ *  (`overwriteNeeds`). None where anything else holds it, or holds a set it waits for. */
+const overwriteEnds = (p: SetPreview, def: string, run: readonly SetPreview[]): CheckedSet['overwriteEnds'] => {
+  const line = waitSentence(p), needs = line ? overwriteNeeds(p, def, run, new Set()) : null;
+  return needs?.length ? { line, needs: [...new Set(needs)] } : undefined;
+};
+/** This set for its own variants, each set it waits for, and what each of those needs in turn, through `run`. `null` where
+ *  Overwrite can't end it: another reason along the way, or a set `run` doesn't hold. */
+const overwriteNeeds = (p: SetPreview, def: string, run: readonly SetPreview[], seen: Set<SetPreview>): string[] | null => {
+  seen.add(p);
+  const needs = waitsFor(p.merges) ? [def] : [];
+  for (const x of p.heldBy ?? []) {
+    const q = run.find((s) => s.set === x.set);
+    if (x.why !== 'edited' || !q || !goesOn(q)) return null;
+    const further = seen.has(q) ? [] : overwriteNeeds(q, x.set, run, seen);
+    if (!further) return null;
+    needs.push(x.set, ...further);
+  }
+  return needs;
 };
 
 /** DRAFT wording for the owner (#2803, Q379 A): the furniture an update draws, in the line's "N to …" form, and as done.
