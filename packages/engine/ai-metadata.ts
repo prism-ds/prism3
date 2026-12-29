@@ -1371,7 +1371,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
       tracks: pt.tracks.map((tr) => ({
         element: tr.element, property: tr.property, ...(tr.transform ? { transform: tr.transform } : {}),
         preset: `motion.preset.${tr.preset}`,
-        ...(tr.distance ? { distance: 'token' in tr.distance ? (tr.distance.token.startsWith('space.') ? tr.distance.token : `motion.${tr.distance.token}`) : 'self' in tr.distance ? 'self' : tr.distance.px } : {}),
+        ...(tr.distance ? { distance: 'token' in tr.distance ? (tr.distance.token.startsWith('space.') ? tr.distance.token : `motion.${tr.distance.token}`) : 'self' } : {}),
         ...(tr.from ? { from: tr.from } : {}),
         ...(tr.scale !== undefined ? { scale: tr.scale } : {}),
         reduced: reducedKindOf(tr, pt),

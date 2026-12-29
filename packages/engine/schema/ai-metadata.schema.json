@@ -163,7 +163,7 @@
         "property": { "enum": ["opacity", "transform", "size", "color"], "description": "The property group it moves." },
         "transform": { "enum": ["scale", "slide", "turn", "travel"], "description": "With a transform, what it does." },
         "preset": { "type": "string", "pattern": "^motion\\.preset\\.[a-z0-9-]+(\\.exit)?$", "description": "The preset whose tokens time the track: motion.preset.<name>, or motion.preset.<name>.exit for a closing half." },
-        "distance": { "anyOf": [{ "type": "string", "pattern": "^(motion\\.distance\\.[a-z0-9-]+|space\\.[0-9]+|self)$" }, { "type": "number", "exclusiveMinimum": 0 }], "description": "A slide's distance: a token path, the element's own size (self), or px from a brand override." },
+        "distance": { "type": "string", "pattern": "^(motion\\.distance\\.[a-z0-9-]+|space\\.[0-9]+|self)$", "description": "A slide's distance: a token path, or the element's own size (self)." },
         "from": { "enum": ["bottom", "end", "below"], "description": "Where a slide comes from." },
         "scale": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "A scale's start scale." },
         "reduced": { "enum": ["fade", "keep", "off"], "description": "What the track does under reduced motion: keep plays on the preset's reduced duration, off jumps to its end, fade swaps the movement for a fade." }
