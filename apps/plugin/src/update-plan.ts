@@ -43,7 +43,7 @@
  * of the set DANGLES, which, like a drawn fault, makes the member "to update" whatever its record says. Its blind spots are this module's (`anatomy-readback.ts` lists them). A member whose stamp
  * moved and that shows no field difference is listed as re-applied rather than left out.
  */
-import { setOnPlaced, type OldMember } from './set-combine';
+import { cantMove, saidInstance, setOnPlaced, type OldMember } from './set-combine';
 import { instancesInFile } from './live-instances';
 import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
@@ -340,6 +340,8 @@ export type SetPreview = {
   /** #5896 — the sets that use a variant this one merges away, and that the update leaves as they are, so this set waits (`holders`), and
    *  the ones that lose it because nobody updates them any more; `loose`: the variants moved out of their set that do. Absent when none. */
   heldBy?: HeldBy[]; frees?: string[]; loose?: string[];
+  /** #6851 — the placed instances of a variant this merges away that can't go with it, so this set waits (`staysFor`). Absent when none. */
+  stay?: string[];
   /** #6824 — where the set sits, by its parent's id and its place there: moved by hand between the check and the write, the set waits
    *  (`CheckedSet.drawn`). Absent for a component built alone. */
   place?: string;
@@ -991,7 +993,7 @@ export const holders = (rows: readonly Goer[], refused: ReadonlySet<string>, led
   /** Why nothing in this set is written, or null where its update goes on. */
   const stays = async (r: Goer): Promise<HeldBy['why'] | null> => {
     if (r.p.updatesOff) return 'off';
-    if (r.p.blockers.length) return 'line';
+    if (r.p.blockers.length || r.p.stay) return 'line';
     for (const mg of r.p.merges ?? []) { const c = member(r, mg.member); if ((mg.own && !r.overwrite) || (c && await r.changed?.(c))) return 'edited'; }
     return (await of(r)).by.length ? 'line' : null;
   };
@@ -2573,7 +2575,14 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     if (done.length) p.counts.retained = (p.counts.retained ?? 0) + done.length;
   }
   // #5896: a set that merges variants away waits for each set left as it is that uses one, whichever sets the run names.
-  const goers: Goer[] = found.map(({ preview: p, set }) => ({ p, set })), heldOf = holders(goers, new Set(out.refused.map((x) => x.def)), ledger);
+  const goers: Goer[] = found.map(({ preview: p, set }) => ({ p, set }));
+  // #6851: read before those, since a set that waits for a placed instance is one that is left as it is.
+  for (const { p, set } of goers) if (p.merges?.length && !p.updatesOff && !p.blockers.length) {
+    const at = (name: string): OldMember | undefined => (set.children ?? []).find((c) => (c as { name?: unknown }).name === name) as OldMember | undefined;
+    const l = await cantMove(p.merges.flatMap((m) => { const from = at(m.member), to = at(m.into); return from && to ? [{ from, to }] : []; }), false, breathe);
+    if (l.length) p.stay = l.map(saidInstance);
+  }
+  const heldOf = holders(goers, new Set(out.refused.map((x) => x.def)), ledger);
   for (const row of goers) if (row.p.merges?.length && !row.p.updatesOff) {
     const { p } = row, { by, frees, loose } = await heldOf(row);
     if (by.length) p.heldBy = by;
@@ -3056,6 +3065,12 @@ const HELD: Record<HeldBy['why'], (set: string) => string> = {
   layer: (x) => `It merges away variants that ${x} still uses, in a variant with a layer added or removed by hand, which Overwrite keeps too. Undo that, turn ${x}'s updates back on if they're off, and update both together`,
   since: (x) => `It merges away a variant that "${x}" uses, and this update's check didn't show that. Check again`,
 };
+/** #6851, DRAFT: why a set waits for placed instances, or ''. Their names go last: Report a problem cuts a line at the first. */
+export const staysFor = (stay: readonly string[] | undefined, since = false): string => {
+  const l = stay ?? [], one = l.length === 1, more = l.length - DIFFERENCE_LINES, it = one ? 'it' : 'them';
+  const why = since ? `this update's check didn't show ${it}. Check again` : `${one ? 'it has' : 'they have'} changes that can't all go with ${it}. Nothing on ${it} is lost. To let this set update, reset those changes or detach the ${one ? 'instance' : 'instances'}, then check again`;
+  return l.length ? `It merges away variants that ${n(l.length, 'placed instance')} still ${one ? 'uses' : 'use'}, and ${why}: ${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${more} more` : ''}` : '';
+};
 export const waitsWith = (by: readonly HeldBy[] | undefined): string => (by ?? []).map((x) => HELD[x.why](x.set)).join('. ');
 /** #5896, DRAFT: the sets nobody updates any more that a merge changes, or ''. */
 export const freesLine = (sets: readonly string[] | undefined): string => (sets?.length ? `Where ${sets.join(' or ')} used a variant this merges away, it shows the one that stays, since its updates are off or that variant is deprecated` : '');
@@ -3075,7 +3090,7 @@ const goesOn = (p: Pick<SetPreview, 'blockers' | 'updatesOff' | 'themeBlocked'>)
 /** Why the set waits and what its merge changes, on its row and in the check, before anyone confirms. */
 const mergeNotes = (p: SetPreview): string[] => [waitSentence(p), goesOn(p) && changesLine(p) ? `${changesLine(p)}.` : ''].filter(Boolean);
 const waitSentence = (p: SetPreview): string => {
-  const why = goesOn(p) ? [waitsFor(p.merges), waitsWith(p.heldBy)].filter(Boolean).join('. ') : '';
+  const why = goesOn(p) ? [waitsFor(p.merges), waitsWith(p.heldBy), staysFor(p.stay)].filter(Boolean).join('. ') : '';
   return why && `This set won't update as it is. ${why}.`;
 };
 /** #6823: the row's wait that Overwrite ends, as its sentence reads, and the sets that must have Overwrite chosen for it to
@@ -3085,9 +3100,11 @@ const overwriteEnds = (p: SetPreview, def: string, run: readonly SetPreview[]): 
   return needs?.length ? { line, needs: [...new Set(needs)] } : undefined;
 };
 /** This set for its own variants, each set it waits for, and what each of those needs in turn, through `run`. `null` where
- *  Overwrite can't end it: another reason along the way, or a set `run` doesn't hold. */
+ *  Overwrite can't end it: another reason along the way, a placed instance that can't go with the merge (`stay`, #6851), or
+ *  a set `run` doesn't hold. */
 const overwriteNeeds = (p: SetPreview, def: string, run: readonly SetPreview[], seen: Set<SetPreview>): string[] | null => {
   seen.add(p);
+  if (p.stay?.length) return null;
   const needs = waitsFor(p.merges) ? [def] : [];
   for (const x of p.heldBy ?? []) {
     const q = run.find((s) => s.set === x.set);

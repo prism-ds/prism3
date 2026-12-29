@@ -224,6 +224,20 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .stage.photo { --pv-width: 320px; }
 .sec-b .stage.many li { width: 88px; }
 .pic { display: block; max-width: 100%; }
+/* A provider's mark is drawn only on a ground it shows up on, in each theme (#5983). The build measures which
+   (`docs-grounds.mjs`): `no-light` and `no-dark` leave it to the other stage, `flip-light` and `flip-dark` set it on the other ground. */
+.sec-b .stage li.no-light { display: none; }
+.stage li.flip-light .pic { padding: 8px; border-radius: 4px; color: var(--on-inverse); background: var(--inverse); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sec-b .stage li.no-light { display: grid; }
+  :root:not([data-theme="light"]) .sec-b .stage li.no-dark { display: none; }
+  :root:not([data-theme="light"]) .stage li.flip-light .pic { padding: 0; color: inherit; background: none; }
+  :root:not([data-theme="light"]) .stage li.flip-dark .pic { padding: 8px; border-radius: 4px; color: var(--on-inverse); background: var(--inverse); }
+}
+:root[data-theme="dark"] .sec-b .stage li.no-light { display: grid; }
+:root[data-theme="dark"] .sec-b .stage li.no-dark { display: none; }
+:root[data-theme="dark"] .stage li.flip-light .pic { padding: 0; color: inherit; background: none; }
+:root[data-theme="dark"] .stage li.flip-dark .pic { padding: 8px; border-radius: 4px; color: var(--on-inverse); background: var(--inverse); }
 .sec-b .note { font: var(--small); color: var(--quiet); }
 
 /* A component's parts, numbered as its drawing numbers them. */
