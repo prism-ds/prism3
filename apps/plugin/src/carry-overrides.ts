@@ -16,12 +16,17 @@
  * A LINK TO A SIBLING is by node id, so one that goes to a variant of the old set goes to the same variant of the new one.
  *
  * WHAT CAN'T BE WRITTEN IS SAID FIRST (`stuck`), before anything moves, so the caller can leave the instance where it is.
+ *
+ * WHERE TWO VARIANTS OF ONE SET MERGE (#6851), given `into`, the variant that stays. There a swap may well keep what Prism3 can't be sure to write,
+ * such as a text's own size or what somebody put in a slot, so that is held as a `risk` and the caller tries it on a copy first. What is on a layer `into`
+ * doesn't have is `stuck`. A text a property fills is that property's, on whichever instance has it.
  */
-import { layersIn, UNREAD, UNSEEN, valuesOf, workedOut } from './member-baseline';
+import { faceOf, layersIn, UNREAD, UNSEEN, valuesOf, workedOut } from './member-baseline';
 import { canon } from './persist-figma';
 
 type Layer = Record<string, any>;
-type Held = { at: string; name: string; type: string; field: string; raw: unknown; said: string };
+/** `own`: the layer's name in the component. `risk`: Prism3 has no sure way to write it, so one is tried and read back. */
+type Held = { at: string; name: string; own: string; type: string; field: string; raw: unknown; said: string; risk?: true };
 /** `width` and `height` of the instance itself are the caller's: they follow the component unless a designer set them. */
 export type Carry = { held: Held[]; stuck: string[] };
 /** Each old variant's id, to the id of the one that takes its place. */
@@ -57,11 +62,20 @@ const places = (n: Layer, at = '', out = new Map<string, Layer>()): Map<string, 
 /** Links as Figma takes them: `action` is the first of `actions` said again. */
 const links = (v: unknown, moved?: Moved): unknown[] => ((plain(v) ?? []) as { action?: unknown; actions?: Layer[] }[]).map(({ action, ...r }) =>
   ({ ...r, actions: (r.actions ?? (action ? [action as Layer] : [])).map((a) => (moved?.has(a?.destinationId) ? { ...a, destinationId: moved.get(a.destinationId) } : a)) }));
+/** What is in a slot, each layer by all it holds but its id, its place and its measures, which follow the instance's. */
+const NOT_SAID = new Set(['id', 'x', 'y', 'width', 'height', 'componentPropertyReferences']);
+const inSlot = (x: Layer): string => canon(((x.children ?? []) as Layer[]).map((c) => faceOf(c, new Set(), false, (_n, k) => !NOT_SAID.has(k))));
+/** Whether a text a property fills has one look throughout, its component's own: then only its words differ, which are the property's. */
+const plainRun = (x: Layer, twin: Layer | undefined): boolean => {
+  const run = (n: Layer | undefined): string => { const s = (n?.getStyledTextSegments?.(['fontName', 'fontSize', 'fills', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight', 'hyperlink', 'textStyleId', 'textStyleOverrides']) ?? []) as Layer[]; return s.length === 1 ? canon({ ...plain(s[0]), characters: '', start: 0, end: 0 }) : ''; };
+  try { return !!run(x) && run(x) === run(twin); } catch { return false; }
+};
 const read = async (x: Layer, f: string): Promise<{ raw: unknown; said: string }> => {
   try {
     if (f === 'mainComponent') { const m = await x.getMainComponentAsync?.(); return { raw: m, said: m ? String(m.id) : UNREAD }; }
     if (f === 'reactions') return Array.isArray(x.reactions) ? { raw: links(x.reactions), said: canon(links(x.reactions)) } : { raw: null, said: UNREAD };
     if (f === 'annotations') { const v = ((plain(x.annotations) ?? []) as Layer[]).map(note); return { raw: v, said: canon(v) }; }
+    if (f === 'slot') return { raw: null, said: inSlot(x) };
     if (f === 'explicitVariableModes') { const v = plain(x[f]) ?? {}; return { raw: v, said: canon(v) }; }
     const v = valuesOf(x as never, f).sort(([a], [b]) => (a < b ? -1 : 1));
     return { raw: plain(x[f]), said: v.some(([, s]) => s === UNREAD) ? UNREAD : canon(v) };
@@ -83,21 +97,25 @@ const listsOn = async (i: Layer, find: Find): Promise<(x: Layer) => string[]> =>
   return (x) => [String(x.id), ...copiedFrom(x.id)].flatMap((id) => [...lists.get(bareId(id)) ?? []]);
 };
 
-/** What is set on `i`, whose component is `main`, or shows on it from what it is a copy of. */
-export const holdOn = async (i: Layer, main: unknown, find: Find): Promise<Carry> => {
+/** What is set on `i`, whose component is `main`, or shows on it from what it is a copy of. `into`: the variant of the same set `main` merges into. */
+export const holdOn = async (i: Layer, main: unknown, find: Find, into?: unknown): Promise<Carry> => {
   const at = places(i), twins = places((main ?? {}) as Layer), listed = await listsOn(i, find), copy = copiedFrom(i.id).length > 0;
   /** The nested instances showing another component than theirs in `main`: a layer in one has nothing there to be read against. */
   const swapped: string[] = [];
+  /** The slots: what stands at a place in one is somebody's own, whatever the component has there. */
+  const slots: string[] = [];
   const held: Held[] = [], stuck: string[] = [];
   for (const [k, x] of at) {
     const twin = twins.get(k), fields = new Set<string>();
     for (const said of new Set(listed(x))) {
       const f = said === 'stokeTopWeight' ? 'strokeTopWeight' : said === 'backgrounds' ? 'fills' : said === 'backgroundStyleId' ? 'fillStyleId' : said;   // Figma's own spelling, and its old names
+      if (into && ((f === 'characters' && x.componentPropertyReferences?.characters) || (f === 'styledTextSegments' && x.componentPropertyReferences?.characters && plainRun(x, twin)))) continue;
       if (UNSEEN.has(f) || workedOut(x as never, f) || (k === '' && /^(componentProperties|width|height)$/.test(f))) continue;
       for (const g of typeof x[f] === 'symbol' && SIDES[f] ? SIDES[f] : [f, ...(f === 'boundVariables' ? BOUND_IN.filter((b) => Array.isArray(x[b])) : [])]) fields.add(g);
     }
     const sure = new Set(fields);
-    if (k !== '' && x.type === 'INSTANCE') fields.add('mainComponent');
+    if (k !== '' && x.type === 'INSTANCE') { fields.add('mainComponent'); if (into && 'componentProperties' in x) fields.add('componentProperties'); }
+    if (into && x.type === 'SLOT') { fields.add('slot'); slots.push(`${k}.`); }
     for (const f of ['explicitVariableModes', 'annotations']) if (f in x) fields.add(f);
     if (copy && twin && twin.type !== undefined && !swapped.some((p) => k.startsWith(`${p}.`))) for (const f of LOOK) if (f in x) fields.add(f);
     for (const f of fields) {
@@ -106,7 +124,8 @@ export const holdOn = async (i: Layer, main: unknown, find: Find): Promise<Carry
       // Its component's own, so nobody set it: what isn't listed is let go, and what Prism3 can't write holds nothing back.
       if (said === its && (!sure.has(f) || !writable(f))) continue;
       if (!sure.has(f) && (said === UNREAD || ((said === '{}' || said === '[]') && its === null))) continue;
-      if (said === UNREAD || !writable(f)) stuck.push(f); else held.push({ at: k, name: String(x.name), type: String(x.type), field: f, raw, said });
+      const h: Held = { at: k, name: String(x.name), own: String(twin?.name ?? x.name), type: String(x.type), field: f, raw, said };
+      if (said === UNREAD || (into ? twin && !slots.some((p) => k.startsWith(p)) && !again(into as Layer, h) : !writable(f))) stuck.push(f); else held.push(writable(f) ? h : { ...h, risk: true });
     }
   }
   return { held: held.sort((a, b) => rank(a.field) - rank(b.field)), stuck };
@@ -114,6 +133,7 @@ export const holdOn = async (i: Layer, main: unknown, find: Find): Promise<Carry
 
 const write = async (x: Layer, h: Held, raw: any): Promise<void> => {
   const f = h.field;
+  if (f === 'slot') return;
   if (f === 'mainComponent') x.swapComponent(raw);
   else if (f === 'reactions') await x.setReactionsAsync(raw);
   else if (STYLES[f]) await x[STYLES[f]](raw);
@@ -131,11 +151,12 @@ const write = async (x: Layer, h: Held, raw: any): Promise<void> => {
     }
   } else x[f] = raw;
 };
-/** The layer that stands where the held one did: at its place, or the only one of its name and kind. */
+/** The layer that stands where the held one did: at its place under one of its names, or the only one of its name and kind. */
 const again = (i: Layer, h: Held): Layer | undefined => {
   const x = places(i).get(h.at);
-  if (x && (h.at === '' || x.type === h.type)) return x;
-  const named = layersIn(i).filter((l) => l.name === h.name && l.type === h.type);
+  const its = (l: Layer): boolean => (l.name === h.name || l.name === h.own) && l.type === h.type;
+  if (x && (h.at === '' || its(x))) return x;
+  const named = layersIn(i).filter(its);
   return named.length === 1 ? named[0] : undefined;
 };
 /** Write back each held value that reads differently now, and name the fields that still do. */
