@@ -592,10 +592,11 @@ console.log('\na file last written before the stamp, or with an older saved bran
   };
   /** Every number as Figma gives it back, at float32. */
   const float32 = (): void => { const f = (x: any): any => (typeof x === 'number' ? Math.fround(x) : Array.isArray(x) ? x.map(f) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, f(y)])) : x); for (const v of file.vars as any[]) v.valuesByMode = f(v.valuesByMode); for (const l of Object.values(file.styles)) for (const s of l as any[]) for (const k of ['effects', 'paints', 'layoutGrids']) if (s[k]) s[k] = f(s[k]); };
-  /** What Figma gives back on a style nobody touched, for each field Theme doesn't write. */
+  /** What Figma gives back on a style nobody touched, for each field Theme doesn't write. A drop shadow's `showShadowBehindNode` is
+   *  the stand-in's own, on every one written (`file-shim.ts`). */
   const fresh = (): void => {
     const src = (x: any): any => (x ? { ...x, sourceColor: { space: 'SRGB', r: x.r, g: x.g, b: x.b } } : x);
-    for (const s of file.styles.effect) s.effects = s.effects.map((e: any) => ({ ...e, ...(e.type === 'DROP_SHADOW' ? { showShadowBehindNode: false, color: src(e.color) } : {}), boundVariables: e.boundVariables ?? {} }));
+    for (const s of file.styles.effect) s.effects = s.effects.map((e: any) => ({ ...e, ...(e.type === 'DROP_SHADOW' ? { color: src(e.color) } : {}), boundVariables: e.boundVariables ?? {} }));
     for (const s of file.styles.paint) s.paints = s.paints.map((p: any) => ({ ...p, visible: true, opacity: 1, blendMode: 'NORMAL', gradientStops: p.gradientStops.map((x: any) => ({ ...x, color: src(x.color), boundVariables: x.boundVariables ?? {} })) }));
     for (const s of file.styles.grid) s.layoutGrids = s.layoutGrids.map((g: any) => ({ ...g, boundVariables: {} }));
     for (const s of file.styles.text) Object.assign(s, { leadingTrim: 'NONE', paragraphIndent: 0, paragraphSpacing: 0, listSpacing: 0, textWrapStyle: 'AUTO', hangingPunctuation: false, hangingList: false });
@@ -751,7 +752,7 @@ console.log('\na file last written before the stamp, or with an older saved bran
       .map(([n, f]): [string, () => void] => [`a gradient's ${n}`, () => { const s = file.styles.paint[0]; s.paints = [{ ...s.paints[0], ...f }]; }]),
     ["a gradient's second paint", () => { const s = file.styles.paint[0]; s.paints = [...s.paints, { type: 'SOLID', color: { r: 1, g: 0, b: 0 } }]; }],
     ["a gradient stop's wide color", () => { const s = file.styles.paint[0], [g] = s.paints; s.paints = [{ ...g, gradientStops: g.gradientStops.map((x: any) => ({ ...x, color: { ...x.color, sourceColor: { space: 'DISPLAY_P3', r: 1, g: 0, b: 0 } } })) }]; }],
-    ...([['shown behind', { showShadowBehindNode: true }], ['hidden', { visible: false }], ['blend mode', { blendMode: 'MULTIPLY' }], ['spread', { spread: 9 }], ['offset', { offset: { x: 5, y: 5 } }], ['kind', { type: 'INNER_SHADOW' }], ['wide color', { color: { r: 0, g: 0, b: 0, a: 0.1, sourceColor: { space: 'DISPLAY_P3', r: 1, g: 0, b: 0 } } }]] as const)
+    ...([['show behind turned off', { showShadowBehindNode: false }], ['hidden', { visible: false }], ['blend mode', { blendMode: 'MULTIPLY' }], ['spread', { spread: 9 }], ['offset', { offset: { x: 5, y: 5 } }], ['kind', { type: 'INNER_SHADOW' }], ['wide color', { color: { r: 0, g: 0, b: 0, a: 0.1, sourceColor: { space: 'DISPLAY_P3', r: 1, g: 0, b: 0 } } }]] as const)
       .map(([n, f]): [string, () => void] => [`a shadow's ${n}`, () => { const s = file.styles.effect[0]; s.effects = s.effects.map((e: any, i: number) => (i ? e : { ...e, ...f })); }]),
     ["a shadow's link", () => { const s = file.styles.effect[0]; s.effects = s.effects.map((e: any, i: number) => (i ? e : { ...e, boundVariables: { spread: { type: 'VARIABLE_ALIAS', id: someVar(/radius\//).id } } })); }],
     ["the glass blur's kind", () => { const s = file.styles.effect.find((x: any) => x.name === 'glass'); s.effects = [{ ...s.effects[0], blurType: 'PROGRESSIVE', startRadius: 0, startOffset: { x: 0, y: 0 }, endOffset: { x: 0, y: 1 } }]; }],

@@ -60,13 +60,15 @@ const kept = (was: unknown, held: unknown, f32 = false): unknown => {
   const w = (was && typeof was === 'object' ? was : {}) as Obj;
   return Object.fromEntries([...Object.keys(w).filter((k) => k in held), ...Object.keys(held).filter((k) => !(k in w))].map((k) => [k, kept(w[k], (held as Obj)[k], f32)]));
 };
-/** What Figma gives each field Theme's rows don't carry, on a style nobody touched: its typings' own list (`plugin-api.d.ts`), by
- *  effect, paint, layout grid and text style. A gradient stop has none. */
+/** What Figma gives each field Theme's rows don't carry, on a style nobody touched. The fields are its typings' own list
+ *  (`plugin-api.d.ts`), by effect, paint and text style. The values are Figma's, which the typings can have wrong: they say a drop
+ *  shadow written without `showShadowBehindNode` has `false`, and Figma gives `true` (#6849). Of a paint's three they give a solid
+ *  one's alone, and of a text style's none. A gradient stop has none, and a grid's row carries every field. */
 const NEW: Readonly<Record<'effect' | 'paint' | 'stop' | 'grid' | 'text', Obj>> = {
-  effect: { showShadowBehindNode: false, visible: true, blendMode: 'NORMAL', spread: 0 },
+  effect: { showShadowBehindNode: true },
   paint: { visible: true, opacity: 1, blendMode: 'NORMAL' },
   stop: {},
-  grid: { visible: true },
+  grid: {},
   text: { leadingTrim: 'NONE', paragraphIndent: 0, paragraphSpacing: 0, listSpacing: 0, textWrapStyle: 'AUTO', hangingPunctuation: false, hangingList: false },
 };
 /** Thrown for a field that isn't the recorded one's and isn't as Figma gives it: the file can't be vouched for. */
