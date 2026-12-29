@@ -959,9 +959,6 @@ export type MainToUi =
       /** #3129 Q833 A: the add queue, minus the sets the file holds and the sets the engine cannot build (`add-queue.ts`),
        *  in the order the root lists its keys. */
       queued: string[];
-      /** #5412: on a full read of a file with no `_Doc-block`, which a specs sheet is drawn from, the sets the template is built from that the
-       *  file lacks (none when it holds them all). Absent when the file holds the template, and on the ledger's read. */
-      docBlockLacks?: string[];
       /** #5510 (owner decision Q-RC11 A): the file has no Arabic type yet, so without Theme each queued right-to-left set
        *  waits. Sent when the brand lists one, or the file holds or queues one. Absent otherwise, and on the ledger's read. */
       noArabicType?: true;

@@ -407,35 +407,26 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
   const before = await fileRead();
   ok(before?.setUp === false && JSON.stringify(before?.setupIncomplete) === JSON.stringify(['↳ File Components', '_Section-header', '_Headings', '_Label', '_inverse-backdrop']),
-    `setup incomplete/fresh: a fresh file is not set up, and the read lists every piece setup builds, _Doc-block not yet buildable (${JSON.stringify(before?.setupIncomplete)})`);
+    `setup incomplete/fresh: a fresh file is not set up, and the read lists every piece setup builds (${JSON.stringify(before?.setupIncomplete)})`);
   await setUp('setup incomplete');
   const done = await fileRead();
   ok(done?.setUp === true && !('setupIncomplete' in done), `setup incomplete/set up: after Set up file, nothing is listed (${JSON.stringify(done?.setupIncomplete)})`);
-  // The four sets, and specs kept, which are drawn from `_Doc-block`: it can now be built, so it is listed; the file is still set
-  // up. With usage sheets kept and no spec, nothing needs it.
+  // Usage and specs kept for every component: neither needs anything setup builds beyond the page their shared parts go on.
+  // (mutation: a template put back on the read's list → `setup incomplete/docs kept`)
   for (const id of ['badge', 'tag', 'list-item', 'divider']) await build(id);
-  const usageOnly = await fileRead();
-  ok(!('setupIncomplete' in usageOnly), `setup incomplete/usage alone: usage sheets need no _Doc-block, so it isn't listed (${JSON.stringify(usageOnly?.setupIncomplete)})`);
-  await send({ type: 'doc-settings-save', settings: { panels: true, cover: null, styleGuide: null, specs: { choice: 'all', list: [] } } }, ['doc-settings']);
-  const ready = await fileRead();
-  ok(ready?.setUp === true && JSON.stringify(ready?.setupIncomplete) === JSON.stringify(['_Doc-block']),
-    `setup incomplete/doc block: with Badge, Tag, List Item, Divider and the theme in the file, _Doc-block is listed, and isSetUp is unchanged (${JSON.stringify({ setUp: ready?.setUp, list: ready?.setupIncomplete })})`);
-  // #5826: with usage and specs set to None, no part of the file needs `_Doc-block`, so it is not listed; back to All, it is.
-  // (mutation: `docBlockKept` answering true → `setup incomplete/none kept`)
-  await send({ type: 'doc-settings-save', settings: { panels: false, usage: { choice: 'none', list: [] }, cover: null, styleGuide: null, specs: { choice: 'none', list: [] } } }, ['doc-settings']);
-  const noneKept = await fileRead();
-  ok(noneKept?.setUp === true && !('setupIncomplete' in noneKept), `setup incomplete/none kept: with no usage panel and no spec kept, _Doc-block is not listed (${JSON.stringify(noneKept?.setupIncomplete)})`);
   await send({ type: 'doc-settings-save', settings: { panels: true, usage: { choice: 'all', list: [] }, cover: null, styleGuide: null, specs: { choice: 'all', list: [] } } }, ['doc-settings']);
+  const kept = await fileRead();
+  ok(kept?.setUp === true && !('setupIncomplete' in kept) && !setNamed('_Doc-block'), `setup incomplete/docs kept: with usage and specs kept, nothing is listed, and no _Doc-block is built (${JSON.stringify(kept?.setupIncomplete)})`);
   // Two of setup's pieces deleted: each is listed by name, and the file still counts as set up (P8).
   const fc = pages.find((p) => p.name === '↳ File Components');
   for (const name of ['_Label', '_inverse-backdrop']) { const n = fc?.children.find((c) => c.name === name); if (n) detach(n); }
   const gone = await fileRead();
-  ok(gone?.setUp === true && JSON.stringify(gone?.setupIncomplete) === JSON.stringify(['_Label', '_inverse-backdrop', '_Doc-block']),
+  ok(gone?.setUp === true && JSON.stringify(gone?.setupIncomplete) === JSON.stringify(['_Label', '_inverse-backdrop']),
     `setup incomplete/deleted: deleted templates are listed in setup's order, and the file still counts as set up (${JSON.stringify({ setUp: gone?.setUp, list: gone?.setupIncomplete })})`);
   // Set up file puts them all back, and the read lists nothing again.
   await setUp('setup incomplete/again');
   const back = await fileRead();
-  ok(back?.setUp === true && !('setupIncomplete' in back) && ['_Label', '_inverse-backdrop', '_Doc-block'].every((n) => onPages().some((x) => x.name === n)),
+  ok(back?.setUp === true && !('setupIncomplete' in back) && ['_Label', '_inverse-backdrop'].every((n) => onPages().some((x) => x.name === n)),
     `setup incomplete/repaired: Set up file builds what was listed, and the read lists nothing (${JSON.stringify(back?.setupIncomplete)})`);
 }
 

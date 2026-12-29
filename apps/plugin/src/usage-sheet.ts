@@ -38,6 +38,8 @@ export const USAGE_GAP = 200;
 export const USAGE_WIDTH = 2 * USAGE_SHEET_W + USAGE_GAP;
 /** Between the Do list and the Don't list. */
 const TWO_GAP = 24;
+/** The specs sheet's name in the header of a component's sheets (Q4488.17 A). */
+export const SPECS_TAB = 'Specs';
 const STAGE_GAP = 16;
 
 /** A mode of the file's colors, for a stage to be pinned to. */
@@ -48,6 +50,8 @@ export interface UsageContext {
   links: Readonly<Record<string, string>>;
   /** The brand's name, or null in a file with none. */
   brand: string | null;
+  /** The component has a specs sheet, so the headers name it. */
+  specs?: boolean;
   /** Hands the thread back, between sections. */
   pause?: () => Promise<void>;
 }
@@ -94,6 +98,19 @@ const shownOn = (set: PNode, g: UsageStage): { found: { e: UsageExample; m: PNod
 /** Every example a plan draws from `set`, by its place: the variant and its caption. What moves when the set's sizes do. */
 export const usageExamples = (set: PNode, plan: UsagePlan): string[] =>
   plan.sheets.flatMap((s) => s.sections).flatMap((s) => (s.stages ?? []).flatMap((g) => shownOn(set, g).found.map(({ e, m }) => `${m.id} ${captionOf(e, m)}`)));
+
+/** Show the specs' tab in the headers of a component's usage sheets, or take it off. Whether anything changed. */
+export const usageTabs = (frame: PNode, on: boolean): boolean => {
+  let moved = false;
+  for (const sheet of frame.children ?? []) {
+    const header = sheet.children?.[0] as unknown as Placed | undefined, tab = `Tab ${(frame.children ?? []).length + 1}`, t = find(header as unknown as PNode, tab), key = Object.keys(header?.componentProperties ?? {}).find((x) => x.replace(/#[^#]*$/, '') === `${tab} name`);
+    if (!t || !key || (t.visible !== false) === on) continue;
+    if (on) header!.setProperties?.({ [key]: SPECS_TAB });
+    t.visible = on;
+    moved = true;
+  }
+  return moved;
+};
 
 type Placed = PartNode & { componentProperties?: Record<string, unknown>; setProperties?(p: Record<string, string>): void };
 type Face = Parameters<Kit['text']>[2];
@@ -310,6 +327,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       await ctx.pause?.();
     }
   }
+  if (ctx.specs) usageTabs(outer as unknown as PNode, true);
   const markers = partMarkers(api, misses);
   return { frame: outer as unknown as PNode, misses, grounds, built: got.built, mark: () => markers.drawMarkers(marked, { into: (a) => a.stage! }) };
 };

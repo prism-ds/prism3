@@ -36,6 +36,7 @@ export const SHEET_WORDS = {
   unread: 'Not readable',
   raw: 'raw',
   first: 'A later table lists only what differs from the first.',
+  clear: 'color/border/transparent holds the width of a border that isn’t shown, so the box keeps one size.',
   author: 'Needs an author',
   status: 'Status',
   names: (p: string): string => `Variable names leave off ${p}/, which every one here starts with.`,
@@ -107,9 +108,9 @@ const unseen = (v: ReadPaint): boolean => 'raw' in v && v.raw.endsWith(' 0%');
  * A block's rows as tables: one axis across the top, one table for each value of the others. The first table is whole and
  * each later one holds only the rows that differ from it, so a component with twelve combinations isn't twelve copies.
  */
-const tables = <P>(r: ReadSpec, rows: ReadRow<P>[], key: string[], across: (a: ReadAxis) => boolean, lines: (parts: P[]) => Map<string, SheetCell>, same = false): SheetTable[] => {
+const tables = <P>(r: ReadSpec, rows: ReadRow<P>[], key: string[], across: (a: ReadAxis) => boolean, lines: (parts: P[]) => Map<string, SheetCell>, same = false, shows?: (where: Record<string, string>, columns: string[]) => SheetTable['shows']): SheetTable[] => {
   const axes = r.axes.filter((a) => key.includes(a.name));
-  const top = axes.find(across) ?? [...axes].sort((a, b) => b.values.length - a.values.length)[0];
+  const by = axes.find(across), top = by ?? [...axes].sort((a, b) => b.values.length - a.values.length)[0];
   if (!top) {
     const all = lines(rows.flatMap((x) => x.parts));
     return all.size ? [{ head: [], rows: [...all].map(([name, c]) => ({ name, cells: [c] })) }] : [];
@@ -136,8 +137,8 @@ const tables = <P>(r: ReadSpec, rows: ReadRow<P>[], key: string[], across: (a: R
     // A cell that repeats the first column's says so, as the approved drawing's states do.
     const shown = kept.map(([name, cells]) => ({ name, cells: cells.map((c, i) => (same && i && c.paint && JSON.stringify(c) === JSON.stringify(cells[0]) ? { text: `Same as ${columns[0]}` } : c)) }));
     for (let i = 0; i < columns.length; i += COLUMNS) {
-      const more = columns.length > COLUMNS ? `${top.name} ${columns.slice(i, i + COLUMNS)[0]} to ${columns.slice(i, i + COLUMNS).slice(-1)[0]}` : '';
-      out.push({ ...(title || more ? { title: cap([title, more].filter(Boolean).join(', ')) } : {}), head: columns.slice(i, i + COLUMNS).map(cap), rows: shown.map((x) => ({ name: x.name, cells: x.cells.slice(i, i + COLUMNS) })) });
+      const here = columns.slice(i, i + COLUMNS), more = columns.length > COLUMNS ? `${top.name} ${here[0]}${here.length > 1 ? ` to ${here.slice(-1)[0]}` : ''}` : '', on = by && shows?.(g.where, here);
+      out.push({ ...(title || more ? { title: cap([title, more].filter(Boolean).join(', ')) } : {}), head: here.map(cap), rows: shown.map((x) => ({ name: x.name, cells: x.cells.slice(i, i + COLUMNS) })), ...(on ? { shows: on } : {}) });
     }
   }
   if (alike.length) out.push({ head: [], rows: alike.map((a) => ({ name: cap(a), cells: [{ text: 'The same as the first table.' }] })) });
@@ -221,8 +222,20 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   add('spacing', 'Spacing and size', `A number after a dot is the pixel value in this file.${several(spacing)}`, spacing);
   const type = tables(r, r.type, r.typeKey, size, (parts) => new Map(parts.map((p) => [partName(p.part), cellOf(p.type, w, false)])));
   add('type', 'Type', `Text styles, or the font as it is set where there is none.${several(type)}`, type);
-  const colors = tables(r, r.colors, r.colorKey, state, (parts) => new Map(parts.flatMap((p) => Object.entries(p.roles).flatMap(([role, paints]) => paints.flatMap((v, i): [string, SheetCell][] => (unseen(v) ? [] : [[`${partName(p.part)}, ${role}${i ? ` ${i + 1}` : ''}`, cellOf(v, w, true)]]))))), true);
-  add('color', 'Color', `Each swatch is bound to the variable it names.${several(colors)}`, colors);
+  /** The variant in each state, nearest the default in every property the table doesn't name. */
+  const stateAxis = r.axes.find(state)?.name, all = r.variants.map((v) => ({ name: v.name, at: coordinate(v.name) }));
+  const inStates = (at: Record<string, string>, columns: string[]): SheetTable['shows'] => {
+    const near = (x: Record<string, string>): number => Object.keys(where).filter((a) => x[a] === where[a]).length;
+    const of = columns.flatMap((c) => {
+      const fits = all.filter((v) => v.at[stateAxis!] === c && Object.entries(at).every(([a, x]) => v.at[a] === x));
+      return fits.length ? [{ member: fits.reduce((a, b) => (near(b.at) > near(a.at) ? b : a)).name, caption: c }] : [];
+    });
+    return of.length ? { ...(ctx.ours && at.surface === 'inverse' ? { inverse: true as const } : {}), of } : undefined;
+  };
+  const colors = tables(r, r.colors, r.colorKey, state, (parts) => new Map(parts.flatMap((p) => Object.entries(p.roles).flatMap(([role, paints]) => paints.flatMap((v, i): [string, SheetCell][] => (unseen(v) ? [] : [[`${partName(p.part)}, ${role}${i ? ` ${i + 1}` : ''}`, cellOf(v, w, true)]]))))), true, inStates);
+  // #5637 (owner decision 2026-12-22): said once in words, since a border nobody sees looks like a mistake in a table.
+  const clear = colors.some((t) => t.rows.some((x) => x.cells.some((c) => c.text.endsWith('color/border/transparent'))));
+  add('color', 'Color', `Each swatch is bound to the variable it names.${clear ? ` ${SHEET_WORDS.clear}` : ''}${several(colors)}`, colors);
   const effects = tables(r, r.effects, r.effectKey, state, (parts) => new Map(parts.flatMap((p) => [...p.effect.map((v, i): [string, SheetCell] => [`${partName(p.part)}, effect${i ? ` ${i + 1}` : ''}`, cellOf(v, w, false)]), ...(p.opacity ? [[`${partName(p.part)}, opacity`, cellOf(p.opacity, w, false)] as [string, SheetCell]] : [])])));
   add('effects', 'Effects', `Shadows, blurs and opacity.${several(effects)}`, effects);
 

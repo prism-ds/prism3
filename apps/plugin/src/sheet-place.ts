@@ -8,7 +8,8 @@
  *
  * SETS COME FIRST. A set never makes room for a sheet: nothing that places a set reads a sheet as in its way (`isSheetNode`), and
  * once a run's sets are where they stay, `settleSheets` moves each row a set has reached. What somebody laid ON a sheet, a note
- * say, isn't in its way: the row stays under it.
+ * say, isn't in its way: the row stays under it, and the new sheet takes the old one's place in the layer order (`takeOrder`). It is
+ * in the way once the new row would cover more of it than the old one did.
  */
 import type { PNode, PanelParent } from './doc-panel';
 import type { Box } from './part-markers';
@@ -37,17 +38,38 @@ const meets = (a: Box, b: Box, by = 0): boolean => a.x - by < b.x + b.width && b
 /** What is Prism3's to keep a sheet off, wherever it stands: a set, its labels, or another component's sheets. */
 const ours = (n: PNode): boolean => n.type === 'COMPONENT_SET' || n.type === 'COMPONENT' || !!readTag(n as never) || sheetOf(n) !== undefined;
 
-/** The nearest clear place under `set` for something `size` big. `skip`: what this draw replaces or moves. `was`: where the row
- *  stood; it stays there while that is clear of every set, and what already lay over it is not in its way. */
-export const sheetSpot = (set: PNode, size: { width: number; height: number }, skip: ReadonlySet<PNode>, was?: Box): { x: number; y: number } => {
+/** The box around a row's sheets. */
+const around = (row: readonly Box[]): Box => {
+  const x = Math.min(...row.map((b) => b.x)), y = Math.min(...row.map((b) => b.y));
+  return { x, y, width: Math.max(...row.map((b) => b.x + b.width)) - x, height: Math.max(...row.map((b) => b.y + b.height)) - y };
+};
+/** How much of `b` these sheets are over, each place once. */
+const covered = (row: readonly Box[], b: Box): number => {
+  const over = row.map((a) => ({ l: Math.max(a.x, b.x), r: Math.min(a.x + a.width, b.x + b.width), t: Math.max(a.y, b.y), e: Math.min(a.y + a.height, b.y + b.height) })).filter((o) => o.l < o.r && o.t < o.e);
+  const steps = (of: number[]): [number, number][] => { const at = [...new Set(of)].sort((p, q) => p - q); return at.slice(1).map((q, i) => [at[i], q]); };
+  const ys = steps(over.flatMap((o) => [o.t, o.e]));
+  return steps(over.flatMap((o) => [o.l, o.r])).reduce((sum, [l, r]) => sum + ys.reduce((n, [t, e]) => n + (over.some((o) => o.l <= l && r <= o.r && o.t <= t && e <= o.e) ? (r - l) * (e - t) : 0), 0), 0);
+};
+/** Whether these sheets cover more of a layer than the ones before them did. */
+export const coversMore = (now: readonly Box[], was: readonly Box[], b: Box): boolean => covered(now, b) > covered(was, b) + 1;
+/** Put a new sheet where the ones it replaces are in the layer order, so what somebody laid on them isn't under it. */
+export const takeOrder = (parent: unknown, sheet: PNode, gone: readonly PNode[]): void => {
+  const kids = kidsOf(parent), at = Math.min(...gone.map((g) => kids.indexOf(g)).filter((i) => i >= 0));
+  if (at < kids.indexOf(sheet)) (parent as PanelParent).insertChild(at, sheet);
+};
+
+/** The nearest clear place under `set` for the sheets of `row`, given from any corner. `skip`: what this draw replaces or moves. `before`:
+ *  the sheets that stood there; the row stays while that is clear of every set and covers no more of what lay on them. */
+export const sheetSpot = (set: PNode, row: readonly Box[], skip: ReadonlySet<PNode>, before?: readonly Box[]): { x: number; y: number } => {
+  const size = around(row), was = before && around(before);
   const under = num(set.y) + num(set.height) + SHEET_BELOW, x = num(set.x);
   const stays = was && Math.abs(was.x - x) < 0.5 && was.y >= under - 0.5 ? was : undefined;
   const there = kidsOf(set.parent).filter((n) => n !== set && !skip.has(n) && !n.removed && n.visible !== false && !isEarlierDocs(n));
-  const boxes = there.filter((n) => ours(n) || !stays || !meets(stays, box(n))).map(box);
+  const boxes = there.map((n) => ({ b: box(n), laid: !!stays && !ours(n) && meets(stays, box(n)) }));
   const at = { x, y: stays ? stays.y : under, width: size.width, height: size.height };
   for (let hit = true; hit;) {
     hit = false;
-    for (const b of boxes) if (meets(at, b, SHEET_CLEAR - 0.5)) { at.y = b.y + b.height + SHEET_BELOW; hit = true; }
+    for (const { b, laid } of boxes) if (laid ? coversMore(row.map((r) => ({ ...r, x: r.x - size.x + at.x, y: r.y - size.y + at.y })), before!, b) : meets(at, b, SHEET_CLEAR - 0.5)) { at.y = b.y + b.height + SHEET_BELOW; hit = true; }
   }
   return { x: at.x, y: at.y };
 };
@@ -73,9 +95,7 @@ export const settleSheets = (page: unknown): string[] => {
     if (!lead) continue;
     const reached = row.some((s) => kids.some((n) => !row.includes(n) && !n.removed && n.visible !== false && ours(n) && meets(box(s), box(n))));
     if (!reached) continue;
-    const all = row.map(box), left = Math.min(...all.map((b) => b.x)), top = Math.min(...all.map((b) => b.y));
-    const whole = { x: left, y: top, width: Math.max(...all.map((b) => b.x + b.width)) - left, height: Math.max(...all.map((b) => b.y + b.height)) - top };
-    const at = sheetSpot(set, whole, new Set(row)), dx = at.x - left, dy = at.y - top;
+    const all = row.map(box), from = around(all), at = sheetSpot(set, all, new Set(row)), dx = at.x - from.x, dy = at.y - from.y;
     if (!dx && !dy) continue;
     for (const n of row) { n.x = num(n.x) + dx; n.y = num(n.y) + dy; }
     if (readPanelTag(lead)) markAnchor(set, 'panel', lead);

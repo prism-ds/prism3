@@ -1809,7 +1809,7 @@
     },
     {
       "id": "draw-specs",
-      "label": "Draw spec panels beside the sets",
+      "label": "Draw a specs sheet under each set",
       "group": "Write to Figma",
       "lanes": {
         "figma": {

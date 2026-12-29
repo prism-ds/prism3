@@ -1,0 +1,5 @@
+## (2026-12-28) — Agent shows a "!" when nothing is listening (#5947)
+
+**What changed.** With the agent link on and no transport listening, the rail's Agent button draws the "!" it draws for a missing bridge code, and its tooltip and description say no agent can connect (owner decision A, 2026-12-27). A switch-on whose read of the file is refused now publishes that state and starts no poll.
+
+**Why / what a diff cannot show.** The main thread never published "on, not listening" before this: every switch-on as holder published `mailbox: true` before it read anything, and a refused read then threw before the poll was scheduled. So the panel said "listening" with nothing listening, and a mark drawn from the published state alone would never have shown. No poll is started after the failure because the entries waiting in the inbox were not retired, so a poll would run them. Turning the link off and on is a new switch-on; it recovers if the read works again, and says the same if it does not. No refused read has been seen in Figma: the path is reproduced with a stand-in file only.

@@ -221,21 +221,6 @@ const PARTS = ['_Docs-header', '_Docs-section', '_Docs-stage', '_Docs-row', '_Do
   still('#4917 second setup', again);
 }
 
-/* ── 4. by hand: the four sets `_Doc-block` is made from, then Set up file builds it ───────────────────────────────── */
-{
-  freshFile();
-  await setUp('#4917 by hand');
-  for (const id of ['badge', 'tag', 'list-item', 'divider']) await build('#4917 by hand', id);
-  ok(!page().children.some((n) => n.name === '_Doc-block'), `#4917 by hand: no _Doc-block before the second Set up file (${boxes().map((b) => b.name).join(', ')})`);
-  // #5826: Set up file builds it only while Docs keeps a spec.
-  await send({ type: 'doc-settings-save', settings: { panels: true, cover: null, styleGuide: null, specs: { choice: 'all', list: [] } } }, ['doc-settings']);
-  const before = at();
-  await setUp('#4917 by hand');
-  ok(page().children.some((n) => n.name === '_Doc-block'), `#4917 by hand: Set up file builds _Doc-block (${boxes().map((b) => b.name).join(', ')})`);
-  clear('#4917 by hand');
-  still('#4917 by hand', before);
-}
-
 /* ── 6. existing file: set up before this fix, then Set up file ──────────────────────────────────────────────────── */
 /** A file Set up file built before #4917: its `_Headings` at 0,0, over its `_Section-header` (also at 0,0). */
 const legacyFile = async (arm: string): Promise<void> => {
