@@ -4,7 +4,7 @@
 
 ```bash
 npx tsx tools/docs-sheets/draw.ts <out dir> [brand[+arabic] …]
-npx tsx tools/docs-sheets/component-sheet.ts <out dir> [component …]    # a component's sheet (#4365)
+npx tsx tools/docs-sheets/component-sheet.ts <out dir> [component …]    # a component's specs sheet (#4365); harbor/button draws it whole
 npx tsx tools/docs-sheets/about.ts <out dir> [brand …]    # "About this library" on the Cover page (#4882)
 npx tsx tools/docs-sheets/usage.ts <out dir> [before] [brand/component …]    # the usage sheets, or the panel they replaced (#4488)
 ```

@@ -48,7 +48,7 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { UPDATE_COPY, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, templateAlsoOf, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
+import { UPDATE_COPY, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
 import { DOCS_ROW_COPY, bySheet, docsDue, docsLines, sheetsBy, type DocsLast } from './state/docs-page';
 import type { DocsOutput, DocsState } from '../../plugin/src/messages';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
@@ -2362,7 +2362,6 @@ const documentationLend: DocumentationLend = {
     last: () => docsLast,
     stop: () => updateFileLend.stop(),
     themeDue: () => liveShown() && themeDueOf(host.liveDue),
-    adds: () => (host.fileSets ? templateAlsoOf(componentCatalog(), host.fileSets, []).map(setName) : []),
   },
   // #4469: Export manifest, a read of the file's component manifest, downloaded when it answers (`handleHostMessage`).
   manifest: {

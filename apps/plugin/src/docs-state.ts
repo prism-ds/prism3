@@ -69,12 +69,16 @@ export const usageWaits = (r: DocsRow, sets: Readonly<Record<string, SetDue>>): 
 
 /** The specs, by component, from the states the last read left (`missing`, `current`, or why it is behind). */
 export type SpecState = 'missing' | 'current' | 'look' | 'component';
-export const specsRow = (choice: OutputChoice, states: ReadonlyMap<string, SpecState>): DocsRow => {
-  const kept = withDrawn(choice, [...states].filter(([, s]) => s !== 'missing').map(([id]) => id)), out = row([], [], []);
-  for (const [id, s] of states) {
-    if (s === 'missing') { if (keeps(kept, id)) out.toDraw.push(id); }
-    else if (s === 'current' || !keeps(kept, id)) out.drawn.push(id);
-    else out.stale.push({ id, why: [s] });
+/** `states` is by set, and a component is counted by its family's lead (`leadOf`), as people pick it: to draw while a sheet of a picked
+ *  one is missing, and behind while any drawn sheet of it is. */
+export const specsRow = (choice: OutputChoice, states: ReadonlyMap<string, SpecState>, leadOf: (id: string) => string = (id) => id): DocsRow => {
+  const drawn = [...new Set([...states].filter(([, s]) => s !== 'missing').map(([id]) => leadOf(id)))], kept = withDrawn(choice, drawn), out = row([], [], []);
+  for (const id of new Set([...states.keys()].map(leadOf))) {
+    const of = [...states].filter(([x]) => leadOf(x) === id).map(([, s]) => s), why = (['look', 'component'] as const).filter((w) => of.includes(w));
+    if (keeps(choice, id) && of.includes('missing')) out.toDraw.push(id);
+    else if (!drawn.includes(id)) continue;
+    else if (!why.length || !keeps(kept, id)) out.drawn.push(id);
+    else out.stale.push({ id, why: [why[0]] });
   }
   return { ...out, choice: choice.choice };
 };

@@ -40,7 +40,10 @@ import { SECTION_W, SHEET_PAD, ensureDocsParts, followWidth, headerPart, kitOf, 
 import { panelPrint, printMatches, type PNode, type PanelVariable } from './doc-panel';
 import { placeClear } from './file-components';
 import { facade } from './host-facade';
-import { REDLINE, drawRedlines, hexFor, locate, rect, type SpecApi } from './spec-panel';
+import type { Box } from './part-markers';
+import { coversMore, takeOrder } from './sheet-place';
+import { REDLINE, drawRedlines, hexFor, locate, rect, type SpecApi } from './spec-redlines';
+import { SPEC_PANEL_KEY, removeOwn } from './spec-tag';
 
 export const SHEET_NS = 'prism3';
 /** On a sheet: the component it documents, what it was drawn from, and the sheet as drawn. */
@@ -71,11 +74,13 @@ export interface SheetResult { drawn: boolean; /** Not drawn whole: part of it w
   /** Sections somebody wrote that this sheet carries on. */
   written: number; built: string[]; sheet?: PartNode }
 
-type Tag = { id: string; name: string; key?: string };
-const tagOf = (n: PNode): Tag | null => { try { return JSON.parse(n.getSharedPluginData?.(SHEET_NS, SHEET_KEY) || 'null') as Tag | null; } catch { return null; } };
+/** `at`: the sheet's own layer. Figma copies a layer's data with it, so one that names another layer is a copy somebody made: theirs. */
+type Tag = { id: string; name: string; key?: string; at?: string };
+const tagOf = (n: PNode): Tag | null => { try { const t = JSON.parse(n.getSharedPluginData?.(SHEET_NS, SHEET_KEY) || 'null') as Tag | null; return t?.at === undefined || t.at === String(n.id) ? t : null; } catch { return null; } };
 /** One component from two files is one component: by its key where both have one, else by its id. */
 export const sameComponent = (a: Tag, b: Tag): boolean => (a.key && b.key ? a.key === b.key : a.id === b.id);
 
+const boxOf = (n: PNode): Box => ({ x: Number(n.x ?? 0), y: Number(n.y ?? 0), width: Number(n.width ?? 0), height: Number(n.height ?? 0) });
 const dataOf = (n: PNode, k: string): string => n.getSharedPluginData?.(SHEET_NS, k) ?? '';
 const authorOf = (n: PNode): string => dataOf(n, AUTHOR_KEY);
 /** A sheet without its author frames, as its print reads it. The proxy's target is a plain object, as `printView`'s is. */
@@ -109,14 +114,26 @@ const writingOn = async (sheet: PNode): Promise<{ id: string; frame: PNode }[]> 
 };
 type Home = { into: PartNode; fresh: PartNode; mark: string; filled: boolean };
 type SheetPage = DocsPartsPage & { readonly children: readonly unknown[] };
-const sheetsOf = (page: SheetPage, of: Tag): PNode[] => (page.children as readonly PNode[]).filter((n) => { const t = n.removed ? null : tagOf(n); return !!t && sameComponent(t, of); });
+/** Prism3's sheets of one component among `nodes`. One from before a sheet named its own layer may be a copy somebody made, so it is taken
+ *  for Prism3's only where it is the only one. */
+export const sheetsOf = (nodes: readonly unknown[], of: Tag): PNode[] => {
+  const all = (nodes as readonly PNode[]).flatMap((n) => { const t = n.removed ? null : tagOf(n); return t && sameComponent(t, of) ? [{ n, t }] : []; });
+  return all.filter((x) => x.t.at !== undefined || all.length < 2).map((x) => x.n);
+};
 /** The components with a finished sheet on this page, each once. */
 export const sheetsHere = (page: { readonly children: readonly unknown[] }): Tag[] => (page.children as readonly PNode[]).reduce<Tag[]>((all, n) => {
   const t = n.removed || !dataOf(n, SHEET_FROM) ? null : tagOf(n);   // written last, so only on a whole one
   return !t || all.some((x) => sameComponent(x, t)) ? all : [...all, t];
 }, []);
-/** The sections somebody has written in, on this page's sheets of one component. */
-export const writtenFor = async (page: SheetPage, of: Tag): Promise<string[]> => [...new Set((await Promise.all(sheetsOf(page, of).map(writingOn))).flat().map((w) => w.id))];
+/** The sections somebody has written in, on these sheets. */
+export const writtenOn = async (sheets: readonly PNode[]): Promise<string[]> => [...new Set((await Promise.all(sheets.map(writingOn))).flat().map((w) => w.id))];
+/** On a spec of the look before (#2830): what it held when it was drawn. A sheet has its own, `SHEET_PRINT`. */
+export const SPEC_PANEL_PRINT = 'specPanelPrint';
+/** Whether a sheet, or a spec of the look before it, is as it was drawn. What somebody wrote in its frames is no edit of it: a redraw carries that on, and a
+ *  removal has to ask `writtenOn` too. */
+export const sheetUntouched = (n: PNode): Promise<boolean> => (dataOf(n, SHEET_OPEN) ? untouchedUnfinished(n) : dataOf(n, SHEET_KEY) ? printMatches(apartFromWriting(n), dataOf(n, SHEET_PRINT)) : printMatches(n, dataOf(n, SPEC_PANEL_PRINT)));
+/** The sheets of the component with this id among `nodes`, found by the id alone. */
+export const looseSheets = (nodes: readonly unknown[], of: { id: string }): PNode[] => sheetsOf(nodes, { ...of, name: '' });
 
 /** Whether a text's first letter reads right to left, which is what `dir="auto"` goes by. A digit is no letter, an Arabic one either. */
 const readsRightToLeft = (s: string): boolean => (/[A-Za-z\u00C0-\u065F\u066A-\u06EF\u06FA-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/.exec(s)?.[0].charCodeAt(0) ?? 0) >= 0x590;
@@ -147,6 +164,20 @@ export const breakName = (name: string, width: number): string => {
 const COLUMN_W = 400;
 const SHEET_W = SECTION_W + COLUMN_W + 3 * SHEET_PAD;
 
+/** What a sheet for a set of this file does beside the drawing (`spec-panel.ts` `homeOf`). Without it, a sheet stands on the page it's drawn on. */
+export interface SheetPlace {
+  /** The sheets it takes the place of, wherever they are. Without it, the ones on this page. */
+  earlier?: readonly PNode[];
+  /** Its own place, asked once the sheet is whole, with the ones that were there. Without it: where the one it replaced stood, or clear of the page. */
+  place?: (sheet: PNode, gone: readonly PNode[]) => { x: number; y: number };
+  /** The sheet is whole, and the earlier ones are about to go. */
+  claim?: (sheet: PNode) => void;
+  /** Where an earlier sheet somebody changed goes. Without it, it stays. */
+  aside?: (sheet: PNode) => Promise<void>;
+  /** The component's sheets, this one last: its header's tabs. */
+  tabs?: readonly string[];
+}
+
 /** `member`: the variant the measurements are drawn over, and `variable`: one by its id, a library's too. `pause` is offered
  *  after each row and before the measurements, when the host has laid the sheet out. `left` is told, before the failure is
  *  thrown, where a failed draw leaves a sheet somebody changed. */
@@ -154,7 +185,7 @@ const SHEET_W = SECTION_W + COLUMN_W + 3 * SHEET_PAD;
 export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPartsPage, plan: SheetPlan, on: {
   member: (name: string) => PartNode | undefined; variable: (id: string) => Promise<PanelVariable | null>; pause: () => Promise<void>; left?: () => void;
   turned?: { member: (name: string) => PartNode | undefined; pin?: { collection: { readonly id: string }; modeId: string } };
-}): Promise<SheetResult> => {
+} & SheetPlace): Promise<SheetResult> => {
   const out: SheetResult = { drawn: false, replaced: 0, kept: 0, misses: [], undrawn: 0, written: 0, built: [] };
   const miss = (m: string): void => { if (!out.misses.includes(m)) out.misses.push(m); };
   const theirs = new Set<string>(), undrawn = (m: string): void => { theirs.add(m); out.undrawn = theirs.size; };
@@ -180,7 +211,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     try { for (const t of part.findAll?.((x) => x.type === 'TEXT') ?? []) await host.loadFontAsync(t.fontName as never); } catch { continue; }
     followWidth(part);
   }
-  const earlier = sheetsOf(page, plan.component);
+  const earlier = (on.earlier ?? sheetsOf(page.children, plan.component)).map((e) => ({ e, home: String((e.parent as PNode | null)?.id) }));
   /** Each section people write: the section it's in, and its frame as drawn, until somebody's takes its place. */
   const homes = new Map<string, Home>();
 
@@ -233,7 +264,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     start = { x: n.x ?? 0, y: n.y ?? 0 };
     // Known as this component's, and as unfinished, from the start.
     n.setSharedPluginData?.(SHEET_NS, SHEET_OPEN, '1');
-    n.setSharedPluginData?.(SHEET_NS, SHEET_KEY, JSON.stringify(plan.component));
+    n.setSharedPluginData?.(SHEET_NS, SHEET_KEY, JSON.stringify({ ...plan.component, at: String(n.id) }));
     k.wide(sheet, SHEET_W);
     sheet.fills = plainPaint('#FFFFFF');
     k.paint(sheet, 'page');
@@ -250,11 +281,17 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       (i as { setProperties?(p: Record<string, string>): void }).setProperties?.(props);
       return i;
     };
-    const header = place(got.parts.header, sheet, { Path: plan.path, Here: plan.title, Brand: plan.path.includes(' / ') ? plan.path.split(' / ')[0] : ' ', Title: plan.title, Description: plan.lede });
+    const tabs = (on.tabs?.length ?? 0) > 1 ? on.tabs! : [];
+    const header = place(got.parts.header, sheet, { ...Object.fromEntries(tabs.map((t, i) => [`Tab ${i + 1} name`, t])), Path: plan.path, Here: plan.title, Brand: plan.path.includes(' / ') ? plan.path.split(' / ')[0] : ' ', Title: plan.title, Description: plan.lede });
     if (header) header.layoutSizingHorizontal = 'FILL';
     // One sheet, so no tabs: a header part that is an instance can hide its row and not lose it.
-    const tabs = header?.findAll?.((n) => n.name === 'Tabs')[0];
-    if (tabs) tabs.visible = false;
+    const tabRow = header?.findAll?.((n) => n.name === 'Tabs')[0];
+    if (tabRow && !tabs.length) tabRow.visible = false;
+    else for (const t of header?.findAll?.((x) => /^Tab \d+$/.test(String(x.name))) ?? []) {
+      const i = Number(String(t.name).slice(4));
+      if (i > tabs.length) t.visible = false;
+      else if (i === tabs.length) for (const c of t.children ?? []) if (c.type === 'TEXT') k.paint(c, 'ink'); else c.visible = true;
+    }
     await seal(header);
 
     const body = k.frame('Body', 'HORIZONTAL', { itemSpacing: SHEET_PAD, padding: { t: SHEET_PAD, r: SHEET_PAD, b: SHEET_PAD, l: SHEET_PAD } });
@@ -269,8 +306,9 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     }
 
     /** A copy of the stage part, whose layers are then the sheet's own. */
-    const groundIn = (into: PartNode): PartNode | undefined => {
-      const stage = got.parts.stage?.children?.find((v) => v.name === 'Surface=default')?.createInstance?.();
+    const groundIn = (into: PartNode, inverse = false): PartNode | undefined => {
+      const stage = got.parts.stage?.children?.find((v) => v.name === `Surface=${inverse ? 'inverse' : 'default'}`)?.createInstance?.();
+      if (stage) add(stage);
       const ground = (stage as { detachInstance?(): PartNode } | undefined)?.detachInstance?.();
       if (ground) { put(into, add(ground)); grounds.push(ground); }
       return ground;
@@ -355,6 +393,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
         k.wide(pad, SECTION_W); k.wide(h, SECTION_W);
         await seal(pad);
       }
+      if (t.shows) await go(into, () => states(t.shows!, into));
       const n = Math.max(1, t.head.length), w = (SECTION_W - NAME_COL - GAP * n) / n;
       if (t.head.length) await go(into, () => line('Head', [{ text: '' }, ...t.head.map((text) => ({ text }))], w, into, true));
       for (const r of t.rows) {
@@ -364,6 +403,21 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
         else await line(r.name, [{ text: r.name }, ...r.cells], w, into); });
         await on.pause();
       }
+    }
+    /** The component in each state a color table has a column for. */
+    async function states({ of, inverse }: NonNullable<SheetTable['shows']>, into: PartNode): Promise<void> {
+      const ready: { m: PartNode; caption: PartNode }[] = [];
+      for (const x of of) { const m = on.member(x.member); if (m?.createInstance) ready.push({ m, caption: await k.text('Caption', x.caption, 'note', inverse ? 'inverseQuiet' : 'quiet') }); else undrawn('copy'); }
+      const ground = ready.length ? groundIn(into, inverse) : undefined;
+      if (!ground) return;
+      for (const { m, caption } of ready) {
+        const f = k.frame('Example', 'VERTICAL', { itemSpacing: 12 }), copy = add(m.createInstance!());
+        // The name a hand-edit check knows an example by: what is in it is the set's (`printView`).
+        copy.name = 'specimen';
+        f.clipsContent = false;
+        put(ground, f); put(f, copy); put(f, caption);
+      }
+      await seal(ground);
     }
     async function line(name: string, cells: SheetCell[], w: number, into: PartNode, head = false): Promise<void> {
       const row = k.frame(name, 'HORIZONTAL', { itemSpacing: GAP, padding: { t: 12, r: 0, b: 12, l: 0 } });
@@ -450,13 +504,15 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
   let at: { x: number; y: number } | null = null;
   const written = new Set<string>(), read: { e: PNode; same: boolean; theirs: { id: string; frame: PNode }[] }[] = [];
   for (const [id, h] of homes) if (await writtenIn(h.fresh)) written.add(id);
+  /** Whether an earlier one is where it was when this draw began. */
+  const stands = (e: PNode): boolean => !e.removed && earlier.some((x) => x.e === e && x.home === String((e.parent as PNode | null)?.id));
   // A finished one first: the new sheet takes its place before an unfinished one's.
-  for (const e of [...earlier].sort((a, b) => (a.removed || b.removed ? 0 : dataOf(a, SHEET_OPEN).length - dataOf(b, SHEET_OPEN).length))) {
-    // One somebody deleted, or took off this page or into a group, while this one was drawn is no longer this draw's to replace.
-    if (!onPage(e)) continue;
+  for (const { e } of [...earlier].sort((a, b) => (a.e.removed || b.e.removed ? 0 : dataOf(a.e, SHEET_OPEN).length - dataOf(b.e, SHEET_OPEN).length))) {
+    // One somebody deleted, or took off its page or into a group, while this one was drawn is no longer this draw's to replace.
+    if (!stands(e)) continue;
     // The writing last, so words typed while the rest is read are found too. An unfinished sheet with writing is kept whole.
-    const unfinished = !!dataOf(e, SHEET_OPEN), same = unfinished ? await untouchedUnfinished(e) : await printMatches(apartFromWriting(e), dataOf(e, SHEET_PRINT));
-    if (!onPage(e)) continue;
+    const unfinished = !!dataOf(e, SHEET_OPEN), same = await sheetUntouched(e);
+    if (!stands(e)) continue;
     const theirs = await writingOn(e);
     read.push({ e, same: same && !(unfinished && theirs.length), theirs });
   }
@@ -471,19 +527,28 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     if (!h.filled) { h.filled = true; out.written++; const f = h.fresh as unknown as PNode; if (!f.removed && String((f.parent as PNode | null)?.id) === String(h.into.id) && !written.has(id) && blank(h)) f.remove?.(); }
     h.into.appendChild?.(frame as unknown as PartNode);
   };
-  const stay: { id: string; frame: PNode }[] = [];
+  const stay: { id: string; frame: PNode }[] = [], edited: PNode[] = [];
+  // Refused here, the set keeps the sheet it had, and this one goes unless somebody has changed or moved it.
+  try { on.claim?.(n); if (!moved()) takeOrder(page, n, read.map((x) => x.e).filter(stands)); } catch (e) { if (!touched && !written.size && !moved()) takeBack(false); throw e; }
+  // Its own place, asked while the ones it replaces still say where they were.
+  const own = on.place && !moved() ? on.place(n, read.map((x) => x.e)) : null;
+  const were: Box[] = [];
   for (const { e, same, theirs } of read) {
-    if (!onPage(e)) continue;
+    if (!stands(e)) continue;
     if (same && theirs.every((t) => home(t.id))) {
       for (const t of theirs) settle(t.id, t.frame);
-      at ??= { x: e.x ?? 0, y: e.y ?? 0 }; e.remove?.(); out.replaced++;
-    } else { out.kept++; stay.push(...theirs); }
+      if (onPage(e)) { at ??= { x: e.x ?? 0, y: e.y ?? 0 }; were.push(boxOf(e)); } removeOwn(e, SPEC_PANEL_KEY); out.replaced++;
+    } else { out.kept++; edited.push(e); stay.push(...theirs); }
   }
   // Copied from a sheet that stays, and only where nothing written has the place already: a copy at each redraw would pile up.
   const free = new Set([...homes].filter(([id, h]) => !h.filled && home(id) && !written.has(id)).map(([id]) => id));
   for (const t of stay) if (free.has(t.id) && !t.frame.removed) { const c = (t.frame as unknown as { clone?(): PNode }).clone?.(); if (c) settle(t.id, c); }
-  // In the place of the sheet it replaced. One somebody has moved already stays where they put it.
-  if (at && !moved()) { n.x = at.x; n.y = at.y; }
+  // In the place of the sheet it replaced, unless it would cover more there of what is on the page: then it stays where it was drawn,
+  // clear of everything. One somebody has moved already stays where they put it.
+  const there = at && { ...boxOf(n), ...at }, clear = there && !(page.children as readonly PNode[]).some((c) => c !== n && !c.removed && c.visible !== false && coversMore([there], were, boxOf(c)));
+  const to = own ?? (clear ? at : null);
+  if (to && !moved()) { n.x = to.x; n.y = to.y; }
+  if (on.aside) for (const e of edited) if (stands(e)) await on.aside(e);
   n.setSharedPluginData?.(SHEET_NS, SHEET_FROM, plan.print);
   return { ...out, drawn: true, sheet };
 };

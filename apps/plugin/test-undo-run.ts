@@ -14,6 +14,7 @@
  * INDEPENDENCE (docs/34): the parts, their order and the waits are typed here, and the file is read by this suite alone.
  * Mutations, each failing by name: see the PR (#6722) and the arms' own words.
  */
+import { answerSheets } from './sheet-answer';
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
 import { emptyFile } from './empty-file';
@@ -91,6 +92,7 @@ const answer = async (m: Msg, type: string): Promise<Msg> => {
 };
 
 /* ── the parts, as the panel posts them ─────────────────────────────────────────────────────────────────────────── */
+answerSheets(ui);
 const A = Object.values(exampleBrands as Record<string, BrandInput>)[0];
 let brands = 0;
 /** Another brand each time, so each Theme writes, and moves the sets built before it. */

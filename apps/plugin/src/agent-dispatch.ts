@@ -95,7 +95,7 @@ export type AgentActions = {
   styleGuideSelect(a: AgentArgs['style-guide-select'], sink: ActionSink): Promise<void>;
   captureBaseline(def: string | undefined, sink: ActionSink): Promise<void>;
   adoptMembers(def: string | undefined, sink: ActionSink): Promise<void>;
-  /** #2830 phase 2: the spec panels, on request only: the agent's for the whole file, Update file's step for
+  /** #2830 phase 2: the specs sheets, on request only: the agent's for the whole file, Update file's step for
    *  the ones due. */
   drawSpecs(def: string | undefined, scope: 'file' | 'due', sink: ActionSink): Promise<void>;
   /** #3137 Q3137.7 A: Clean up's usage panels: a count (`confirm` false), or the removal of the unedited ones. */

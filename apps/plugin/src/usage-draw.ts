@@ -16,7 +16,7 @@ import { nameCopies, nameLeft, removeOwn } from './spec-tag';
 import { ownSpecsOf } from './spec-panel';
 import { linkedDefs, planUsage, type UsagePlan } from './usage-plan';
 import { drawUsage, usageExamples } from './usage-sheet';
-import { SHEET_CLEAR, earlierBox, settleEarlier, sheetMisplaced, sheetSpot } from './sheet-place';
+import { SHEET_CLEAR, earlierBox, settleEarlier, sheetMisplaced, sheetSpot, takeOrder } from './sheet-place';
 import { keepEarlier } from './earlier-docs';
 import { markAnchor } from './set-moved';
 import { fileComponentsPageOf } from './file-setup';
@@ -69,7 +69,7 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   const edited: PNode[] = [], unedited: PNode[] = [];
   for (const p of earlierPanels(api, set, def.id)) (await panelUnedited(api, p) ? unedited : edited).push(p);
 
-  const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand }, made);
+  const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand, specs: specs.length > 0 }, made);
   const frame = d.frame, kids = (): readonly PNode[] => parent.children as readonly PNode[];
   Object.assign(out, { misses: d.misses, grounds: d.grounds });
   parent.appendChild(frame);
@@ -80,11 +80,13 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   // Where the last sheets stood, unless they were a panel beside the set.
   const old = unedited.find((p) => p.parent === parent && !sheetMisplaced(set, p));
   // The place is for the whole row: the sheets, then the set's specs on the right, level with them (Q4488.3 A).
-  const row = (lead: PNode): Box => ({ x: Number(lead.x ?? 0), y: Number(lead.y ?? 0), width: specs.reduce((w, sp) => w + SHEET_CLEAR + Number(sp.width ?? 0), Number(lead.width ?? 0)), height: Math.max(...[lead, ...specs].map((n) => Number(n.height ?? 0))) });
+  const boxOf = (n: PNode): Box => ({ x: Number(n.x ?? 0), y: Number(n.y ?? 0), width: Number(n.width ?? 0), height: Number(n.height ?? 0) });
+  const row = (lead: PNode): Box[] => specs.reduce<Box[]>((all, sp) => { const l = all[all.length - 1]; return [...all, { ...boxOf(sp), x: l.x + l.width + SHEET_CLEAR, y: l.y }]; }, [boxOf(lead)]);
   const beside = (lead: PNode): boolean => specs.every((sp) => Number(sp.y) === Number(lead.y) && Number(sp.x) >= Number(lead.x) + Number(lead.width));
-  const was = old && (beside(old) ? row(old) : { x: Number(old.x), y: Number(old.y), width: Number(old.width), height: Number(old.height) });
+  const was = old && [old, ...(beside(old) ? specs : [])].map(boxOf);
   const put = (): void => { const at = sheetSpot(set, row(frame), own, was); frame.x = at.x; frame.y = at.y; };
   put();
+  takeOrder(parent, frame, [...unedited, ...edited]);
   out.marked = await d.mark();
   // The numbers grow their examples' room, so the place is asked for again at the sheets' final height.
   put();
