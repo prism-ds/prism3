@@ -2290,7 +2290,7 @@ const locateView = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Pro
  * check the ledger cannot answer. A preview of the status, never what an update acts on: the full check scoped to the
  * flagged sets reads every member again before anything is written. `null` for a set the file does not hold.
  */
-export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Promise<void>, onView?: (view: HostSetView) => void): Promise<{ members: number; edited: number; edits: string } | null> => {
+export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Promise<void>, onView?: (view: HostSetView) => void, /** The file's names, read once for every set of a pass (#6969). */ names: () => Promise<UpdatePorts> = () => hostPorts(host)): Promise<{ members: number; edited: number; edits: string } | null> => {
   const v = await locateView(host, t, breathe);
   if (v.kind !== 'found') return null;
   // #3313: the read handed on, so the Update check can lay its plans against it instead of reading the set again.
@@ -2307,8 +2307,11 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
   // #6969: and the edits a record holds as built, on each variant an update would write, as the check lists them.
   const all = reads.flatMap((r) => (r.rec ? [r.rec] : []));
   if (all.some((r) => !r.settled)) {
-    const on = recordedEdits(all, withSetSlots(await hostPorts(host), v.view.definitions));
-    for (const r of reads) if (r.rec && !r.rec.settled) r.d = { ...r.d, changed: [...new Set([...r.d.changed, ...on(r.rec)])] };
+    await breathe?.();
+    // Without the names the rest of the count still stands; the check reads them again before anything is written.
+    const ports = await names().catch(() => null), on = ports && recordedEdits(all, withSetSlots(ports, v.view.definitions));
+    await breathe?.();
+    if (on) for (const r of reads) if (r.rec && !r.rec.settled) r.d = { ...r.d, changed: [...new Set([...r.d.changed, ...on(r.rec)])] };
   }
   for (const { x, now, m, d } of reads) {
     prints.push(...editsPrintOf(x, now, pathsOf(d)));

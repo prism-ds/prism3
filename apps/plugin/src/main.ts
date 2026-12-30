@@ -139,7 +139,7 @@ import { breakingOf, type CheckProgress } from './update-plan';
 import { WHY, type Reason } from './update-reasons';
 import { isRetired, retireNames } from './icon-retire';
 import { sizesLeftOut, sizesOfferOf } from './size-removal';
-import { locateSets, previewUpdate, OVER, type HostSetView, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf, recordLateLinks, hasScriptMode, notPrism3s, WAITS_FOR_THEME } from './update-plan';
+import { hostPorts, locateSets, previewUpdate, OVER, type HostSetView, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf, recordLateLinks, hasScriptMode, notPrism3s, WAITS_FOR_THEME } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
@@ -2628,6 +2628,7 @@ const handEditsPass = async (): Promise<void> => {
     const present = read.ids;
     // #3170: each set is found in the read just made, never by a search of the whole file per set, each in its own turn.
     const host = { ...hostApi(), root: rootOver(read) } as unknown as UpdateHost;
+    let names: ReturnType<typeof hostPorts> | undefined;   // #6969
     const tick = pacer(breathe);
     const cat = setsOf(brandOf(undefined));
     // #3364: the file's variables as the pass reads under them, so a check after a value edit reads every set again.
@@ -2642,7 +2643,7 @@ const handEditsPass = async (): Promise<void> => {
       // #3313: the set's read kept for the Update check, unless the file changed while it was read.
       const keep = beginView();
       let read1: HostSetView | null = null;
-      try { r = await handEditsOf(host, t, breathe, (view) => { read1 = view; }); if (read1) await keep(read1); } catch { r = null; }
+      try { r = await handEditsOf(host, t, breathe, (view) => { read1 = view; }, () => (names ??= hostPorts(host))); if (read1) await keep(read1); } catch { r = null; }
       if (stale()) return;
       if (r) postToUi({ type: 'hand-edits', def: t.def, members: r.members, edited: r.edited, edits: r.edits });
       await breathe();
