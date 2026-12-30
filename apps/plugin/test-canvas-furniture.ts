@@ -1668,6 +1668,76 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
     `#4954 refused: a draw the host refused is not reported as drawn (${previewLine(pre.sets[0])}; ${JSON.stringify(got.map((f) => f.skipped))}; ${v.lines[0]}; ${v.headline})`);
 }
 
+/* ── furniture under an earlier name (#6971) ────────────────────────────────────────────────────────────── */
+section('renamed — the neutral Flush icon button set is combined into flush-icon-button, and its old labels and backdrop go (#6971, #5629)');
+{
+  // THE FILE: the neutral set as a build before #5629 drew it (today's neutral plans without the tone, under the old
+  // id), furnished under that id. THE UPDATE: today's plans, then the furniture draw. EXPECTED: the only furniture left
+  // is tagged `flush-icon-button`, but for what somebody changed, which stays. Mutations: `clearFormer` dropped from the
+  // draw → `renamed/old gone`; the word test dropped → `renamed/edited kept`; a place test dropped → `renamed/moved
+  // kept` or `renamed/copy kept`; `formerFurniture` out of `furnitureDue` → `renamed/due`.
+  const NEW = plansOf('flush-icon-button');
+  const oldPlans = NEW.filter((p) => p.coord.tone === 'neutral').map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    delete (q.coord as Record<string, string>).tone;
+    q.gridAxisOrder = q.gridAxisOrder.filter((a) => a !== 'tone');
+    q.component = 'flush-icon-button-neutral';
+    return q;
+  });
+  const furnished = async () => {
+    const page = makePage('↳ Icon button');
+    const api = makeShim({
+      vars: [...new Set([...oldPlans, ...NEW].flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
+      styles: [...new Set(NEW.flatMap((p) => planTextStyles(p.root)))],
+      effects: [...new Set(NEW.flatMap((p) => planEffectStyles(p.root)))],
+      comps: [...new Set([SWAP_TARGET, 'focus-ring', ...NEW.flatMap((p) => planComps(p.root))])],
+      page: page as unknown as { children: Node[] }, liveRoot: true, identities: true, scaleConstrained: true,
+    }) as Record<string, unknown>;
+    await applyComponentPlan(oldPlans, api as never, { targetPage: page as never });
+    const set = page.children.find((c) => c.type === 'COMPONENT_SET') as FNode;
+    const drawn = await drawFurniture(fakeTemplates(), set, furnitureLayout(oldPlans), 'flush-icon-button-neutral');
+    return { page, api, set, drawn };
+  };
+  const update = async (w: Awaited<ReturnType<typeof furnished>>) => {
+    const root = fileRoot(w.api, w.page);
+    const fApi: FurnitureApi = { root: root as FurnitureApi['root'], loadFontAsync: async () => {} };
+    const host = { ...w.api, root } as unknown as UpdateHost;
+    const targets = [{ def: 'flush-icon-button', plans: NEW }];
+    return applyUpdate(host as never, w.api as never, targets, previewHashOf(await previewUpdate(host, targets)), { furnish: (def: string) => furnishUpdate(fApi, { outcomes: [{ def }] }, targets) });
+  };
+  const oldOn = (page: { children: FNode[] }) => furnitureOn(page).filter((n) => tagOf(n).def === 'flush-icon-button-neutral');
+
+  const w = await furnished();
+  const n = w.drawn.columns + w.drawn.rows + w.drawn.backdrops;
+  ok(w.drawn.columns > 1 && w.drawn.rows > 1 && w.drawn.backdrops === 1 && oldOn(w.page).length === n, `renamed/premise: the old set carries ${w.drawn.columns} + ${w.drawn.rows} labels and ${w.drawn.backdrops} backdrop under its old id`);
+  await update(w);
+  ok(w.set.name === 'flush-icon-button' && oldOn(w.page).length === 0 && furnitureOn(w.page).some((x) => tagOf(x).def === 'flush-icon-button'),
+    `renamed/old gone: the set is flush-icon-button, its new furniture is drawn and none of the ${n} old pieces stays (${oldOn(w.page).map(textOf).join(', ') || 'none'})`);
+
+  const e = await furnished();
+  const old = oldOn(e.page);
+  const columns = old.filter((x) => tagOf(x).kind === 'label' && Number(x.y) + Number(x.height) === Number(e.set.y) - 16);
+  const edited = columns[0], moved = columns[1];
+  ((edited.children as FNode[])[0] as Record<string, unknown>).characters = 'My note';
+  moved.y = Number(moved.y) - 200;
+  const rowLabel = old.find((x) => tagOf(x).kind === 'label' && !columns.includes(x))!;
+  const copy = labelInstance('Left');
+  ((copy.children as FNode[])[0] as Record<string, unknown>).characters = textOf(rowLabel);
+  copy.setSharedPluginData!('prism3', 'furniture', (rowLabel.getSharedPluginData as (a: string, b: string) => string)('prism3', 'furniture'));
+  copy.x = Number(e.set.x) + 2000; copy.y = rowLabel.y; e.page.appendChild(copy);
+  await update(e);
+  const left = oldOn(e.page);
+  ok(left.includes(edited), `renamed/edited kept: a label somebody retyped stays ("${textOf(edited)}")`);
+  ok(left.includes(moved), 'renamed/moved kept: a label somebody moved stays');
+  ok(left.includes(copy) && left.length === 3, `renamed/copy kept: a copy set elsewhere stays, and nothing else under the old id does (${left.length}: ${left.map(textOf).join(', ')})`);
+
+  // A FILE ALREADY UPDATED, with both sets of furniture: the next dry run lists the old pieces and the draw takes them.
+  const d = await furnished();
+  d.set.name = 'flush-icon-button';
+  const due = furnitureDue(fakeTemplates() as never, d.set, furnitureLayout(oldPlans), 'flush-icon-button');
+  ok(due.clear === n, `renamed/due: the old pieces are listed to clear (${due.clear} of ${n})`);
+}
+
 /* ── prune: stale furniture goes, live furniture stays ──────────────────────────────────────────────────── */
 section('moved — a set moved to another page or into a frame takes its furniture with it on the next draw (#2485)');
 {
