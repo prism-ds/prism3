@@ -278,7 +278,7 @@ export type UiToMain =
   | { type: 'activity-running'; rows: ActivityRunning[] }
   /** #533 (Q110 A): a run the panel started has ended, and `line` is the Activity drawer's short line for it. The main
    *  thread shows it through `figma.notify` only while the window is the link strip (`run-notice.ts`). Writes nothing. */
-  | { type: 'run-ended'; line: string }
+  | { type: 'run-ended'; line: string; /** Q-MS8 A: it failed, so the notice takes Figma's red style. */ failed?: true }
   /** #5176 (owner decision A, 2026-12-14): a run History drew a result for, as it drew it, to keep in the file's History
    *  (`history-record.ts`). The main thread stamps who ran it and keeps the last 20. A small write of plugin data, never
    *  refused: it is the run's record, not a write to the design. */

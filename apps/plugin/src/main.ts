@@ -4308,11 +4308,11 @@ export const agentLink = createAgentLink({
     postToUi({ type: 'agent-link-state', state });
     // #2368: the announced run's result is written once the link publishes it as its last command: its start notice
     // gives way to the finish notice, with the command's headline.
-    const done = agentDoneNotice(announced, state.lastCommand);
+    const strip = beforeStrip !== null, done = agentDoneNotice(announced, state.lastCommand, strip);
     if (!done || !announced) return;
     try { announced.notice?.cancel(); } catch { /* a notice; never fails the command */ }
     announced = null;
-    sayNotice(state.lastCommand?.ok ? 'agent-finished' : 'agent-unfinished', [done]);
+    if (state.lastCommand?.ok) sayNotice('agent-finished', [done]); else sayNotice('agent-unfinished', [done], strip ? () => { setMinimized(false); } : undefined);
   },
 });
 // Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows
@@ -4433,7 +4433,7 @@ onUiMessage((msg: UiToMain) => {
     case 'run-ended': {
       // #533 (Q110 A): a short completion notice, only while minimized to the strip; the detail stays in Activity.
       const n = runNotice(msg.line, beforeStrip !== null);
-      if (n) sayNotice('run-ended', [n], () => { setMinimized(false); });
+      if (n) sayNotice(msg.failed === true ? 'run-ended-failed' : 'run-ended', [n], () => { setMinimized(false); });
       return;
     }
     case 'hand-edits-request':

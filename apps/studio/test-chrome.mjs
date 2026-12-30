@@ -1656,7 +1656,9 @@ const PROBE = (opt) => {
   const dr = null;
   const drNarrow = frame?.dataset.w === 'narrow';
   const drawerShadow = dr ? { drawn: shown(dr), open: dr.dataset.open === 'true', narrow: drNarrow, box: getComputedStyle(dr).boxShadow } : null;
-  const excepted = (el, pseudo, cs) => el === dr && !pseudo && (dr.dataset.open === 'true' || drNarrow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter);
+  // A message card that a page's own steps left up (#5484, T5's third use): its one shadow, as `5484-card` types it.
+  const card = (el, pseudo, cs) => !pseudo && ['message-card', 'message-more'].includes(el.dataset?.p3) && / 0px 8px 24px -4px$/.test(cs.boxShadow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter);
+  const excepted = (el, pseudo, cs) => card(el, pseudo, cs) || (el === dr && !pseudo && (dr.dataset.open === 'true' || drNarrow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter));
   const shadows = [];
   for (const el of all) {
     for (const pseudo of [null, '::before', '::after']) {
@@ -16050,6 +16052,9 @@ for (const { w, h } of WIDTHS) {
           if (await line.isVisible()) { await hooks.click(line); await settle(page); }
           await hooks.click(page.locator('[data-message="change-refused"] [data-p3="message-dismiss"]')); await settle(page);
           const away = await card();
+          // Redrawn with no new try, it stays away. MUTATION: `refusals !== refusalsSaid` dropped from `syncRefused` → by name.
+          for (const h of ['rail-start', 'rail-theme']) { await hooks.click(page.locator(`[data-p3="${h}"]`)); await settle(page); }
+          ok(await card() === null, `${where}: #5484 a refusal that was dismissed stays away while pages are opened and nothing is tried`);
           await refuse(); await settle(page);
           ok(away === null && await card() !== null, `${where}: #5484 a refusal that was dismissed comes back when the same change is tried again (${JSON.stringify([away, !!(await card())])})`);
         } else {
@@ -34653,7 +34658,7 @@ for (const host of ['figma', 'web']) for (const theme of ['light', 'dark']) for 
   };
   try {
     await goPlace(page, 'shape');
-    const order = host === 'figma' ? ['brand-switcher', 'bar-reset', 'update-file'] : ['brand-switcher', 'bar-reset'];
+    const order = host === 'figma' ? ['brand-switcher', 'bar-reset', 'update-file'] : ['brand-switcher', 'bar-reset', 'bar-saved'];
     const placed = (r) => (host === 'figma' ? r.nearUpdates === gap : r.nearBrand === gap);
     const a = await read();
     // MUTATIONS: the host check dropped (`besideUpdates` always true) → this arm, by name, on the web; the disabled box's edge dropped → this arm.
@@ -34802,6 +34807,58 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
+}
+// #5484, Q-MS7 A (owner, 2026-12-24): THE WEB SAYS WHETHER IT HAS SAVED, in a quiet word beside Reset. EXPECTED, typed: the two words; none
+// before a brand is chosen, and none in the plugin; on the bar's one row; gone, before the brand's name is cut, where there
+// is no room. Mutations, each failing by name: `invalidate('bar')` dropped from `savingChanged` → `another tab`; `!firstRun()`
+// dropped → `no brand`; the `[data-bar-fit]` rule dropped → `no room`.
+for (const w of [1280, 380]) {
+  const where = `#5484 saved, web ${w}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 640 });
+  const word = () => page.evaluate(() => { const n = document.querySelector('[data-p3="bar-saved"]'), r = document.querySelector('[data-p3="bar-reset"]').getBoundingClientRect(), b = n?.getBoundingClientRect(); return n && [n.checkVisibility() ? n.textContent : null, Math.abs((b.top + b.height / 2) - (r.top + r.height / 2)) <= 1, b.left >= r.right, n.getAttribute('role') ?? n.getAttribute('aria-live')]; });
+  let step = 'saves';
+  try {
+    await page.evaluate(() => { document.querySelector('[data-p3="bar-saved"]').__p3Mark = 1; });
+    const a = await word();
+    ok(JSON.stringify(a) === JSON.stringify(['Saved', true, true, null]), `${where}: saves: "Saved", after Reset on its row, and never announced by itself (${JSON.stringify(a)})`);
+    step = 'stops';
+    const hex = page.locator('[data-p3="primary-hex"]');
+    const type = async (v) => { await hooks.fill(hex, v); await hex.press('Enter'); await settle(page); };
+    await page.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await type('#2244aa');
+    const b = await word();
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
+    await type('#2255aa');
+    const c = await word();
+    ok(b?.[0] === 'Not saved' && c?.[0] === 'Saved', `${where}: stops: "Not saved" as soon as an edit isn't kept, and "Saved" once one is (${JSON.stringify([b, c])})`);
+    step = 'another tab';
+    // As the browser tells this tab that another has saved: nothing here was edited, so only saving's own change repaints the bar.
+    await page.evaluate(() => { const k = 'prism3:brandInput', v = JSON.parse(localStorage.getItem(k)); v.input.name = 'Made elsewhere'; localStorage.setItem(k, JSON.stringify(v)); window.dispatchEvent(new StorageEvent('storage', { key: k })); });
+    await settle(page);
+    const e2 = await word();
+    await hooks.click(page.locator('[data-p3="saving-keep-this"]')); await settle(page);
+    const f = await word();
+    ok(e2?.[0] === 'Not saved' && f?.[0] === 'Saved', `${where}: another tab: "Not saved" as another tab saves a newer brand, and "Saved" once this one is kept (${JSON.stringify([e2, f])})`);
+    step = 'no room';
+    await goPlace(page, 'brand');
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'A brand with a name far too long for the top bar to show whole, however wide the window that it is drawn in happens to be on the day, even at twelve hundred and eighty pixels across it');
+    await page.waitForFunction(() => document.querySelector('[data-p3="frame"]').dataset.barFit === 'trim', null, WAIT).catch(() => {});
+    const d = await word();
+    ok(d?.[0] === null, `${where}: no room: the word goes where the brand's name has to be cut (${JSON.stringify(d)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+{
+  const { ctx, page } = await open({ host: 'figma', theme: 'light', w: 1280, h: 640 });
+  const inPlugin = await page.locator('[data-p3="bar-saved"]').count();
+  await ctx.close();
+  const fresh = await browser.newContext({ viewport: { width: 1280, height: 640 } }), first = await fresh.newPage();
+  first[UNWATCHED] = 'not loaded yet'; await hooks.watch(first);
+  await first.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await watchStalls(first); delete first[UNWATCHED];
+  await hooks.need(first, '[data-p3="start-example"]');
+  const none = await first.locator('[data-p3="bar-saved"]').count();
+  await fresh.close();
+  ok(inPlugin === 0 && none === 0, `#5484 saved: no brand: the word isn't drawn before a brand is chosen, nor in the plugin (${JSON.stringify([none, inPlugin])})`);
 }
 } // 5866-reset
 // #5823 (owner decision, 2026-12-22): THE RAIL SHOWS FOR ANY RUN WHILE THE DRAWER IS CLOSED, an agent's or a person's, and goes
@@ -36703,7 +36760,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
   const where = `Q5976.4.5 figma ${theme} ${w}`;
   const ctxs = [], errs = [];
   let store = new Map(), broken = false, clock = Date.now() - 6e5;
-  const launch = async ({ input = BOOT_INPUT, file = 'Shop', id = 'f1', hear = true } = {}) => {
+  const launch = async ({ input = BOOT_INPUT, file = 'Shop', id = 'f1', hear = true, needs = input ? '[data-p3="brand-switcher"]' : '[data-p3="start-paste-open"]' } = {}) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: theme });
     ctxs.push(ctx);
     const page = await ctx.newPage();
@@ -36723,7 +36780,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
       window.__hear = async () => { const { sets, ok } = await k.read(); window.postMessage({ pluginMessage: { type: 'kept-edits', file, session, ok, sets } }, '*'); };
     }, { file, id, session: `s${clock++}` });
     await postMsg(page, input ? { type: 'restore-input', input } : { type: 'restore-input-empty' });
-    await hooks.need(page, input ? '[data-p3="brand-switcher"]' : '[data-p3="start-paste-open"]');
+    await hooks.need(page, needs);
     if (hear) await page.evaluate(() => window.__hear());
     return page;
   };
@@ -36799,6 +36856,20 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     const s2 = await card(c), gone = await holds('Work A+start');
     await onCard(c, 'kept-undo');
     ok(/^Discarded your work from /.test(s2?.line ?? '') && JSON.stringify(s2?.acts) === '["Undo","Dismiss"]' && gone && await holds('Work A+start | Work B+start'), `${where}: Discard says so and forgets it, with Undo, while another waits (${JSON.stringify([s2, gone, kept()])})`);
+    // The note goes by itself after ten seconds, and only it holds Undo. MUTATION: `kept-work-discarded` left out of
+    // `recallOffers` → by name.
+    step = 'Undo, once the note has gone';
+    const noted = () => c.evaluate(() => !!document.querySelector('[data-message="kept-work-discarded"]'));
+    await press(c, 'rail-theme');
+    await onCard(c, 'kept-drop'); await press(c, 'rail-theme');
+    const went = [await noted()];
+    for (let i = 0; i < 30 && await noted(); i++) await c.waitForTimeout(500);
+    went.push(await noted());
+    await press(c, 'rail-start'); await settle(c);
+    went.push(await noted());
+    ok(JSON.stringify(went) === '[true,false,true]', `${where}: the note after Discard goes by itself, and Start brings its Undo back (${JSON.stringify(went)})`);
+    await onCard(c, 'kept-undo');
+    ok(await holds('Work A+start | Work B+start'), `${where}: that Undo brings the work back (${JSON.stringify(kept())})`);
     await onCard(c, 'kept-drop'); await onCard(c, 'kept-close');
     step = 'Update file';
     await onCard(c, 'kept-open');
@@ -36855,6 +36926,13 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     const f = await launch({ input: { ...BOOT_INPUT, name: 'Someone else' } });
     await hooks.need(f, '[data-p3="kept-open"]');
     ok(/ The file’s theme has changed since\.$/.test((await card(f))?.line ?? ''), `${where}: a file whose theme has changed since says so (${JSON.stringify(await card(f))})`);
+    await closed();
+    // MUTATION: `quiet` without `restoreFailure` (main.ts) → by name.
+    step = 'a file whose brand can’t be opened';
+    const u = await launch({ input: { ...BOOT_INPUT, overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } }, needs: '[data-message="file-brand-refused"]' });
+    await settle(u);
+    const cards = await u.evaluate(() => [...document.querySelectorAll('[data-message]')].map((x) => x.dataset.message)), others = await u.locator('[data-p3="message-more"]').count();
+    ok(JSON.stringify(cards) === '["file-brand-refused"]' && others === 0 && kept() !== '', `${where}: while the file's brand can't be opened, kept work isn't offered (${JSON.stringify([cards, others, kept()])})`);
     await closed();
     step = 'a file that holds no theme';
     store = new Map();

@@ -64,14 +64,17 @@ export const AGENT_KEPT_ON_LINE = 'Agent link on — left on last time.';
 export const agentStartLine = (cmd: string): string => `Agent running ${words(cmd)} — closing Prism3 now stops it partway.`;
 
 /** The finish notice for the run `announced` once the link publishes `last`, or `null` when `last` is not that run.
- *  The headline loses its leading mark ("✓ ", "⚠ "), as the drawer's status line does. */
+ *  The headline loses its leading mark ("✓ ", "⚠ "), as the drawer's status line does. A failure's stays out of the toast,
+ *  as it can be Figma's own error: History has it (Q-MS8 A). `minimized`: the window is the strip, so it has to be opened. DRAFT. */
 export const agentDoneNotice = (
   announced: { readonly id: string; readonly cmd: string } | null,
   last: { readonly id: string; readonly ok: boolean; readonly headline?: string | null } | null | undefined,
+  minimized = false,
 ): string | null => {
   if (!announced || !last || last.id !== announced.id) return null;
+  if (!last.ok) return `Agent’s ${words(announced.cmd)} didn’t finish. ${minimized ? 'Open Prism3 to see why.' : 'History says why.'}`;
   const h = String(last.headline ?? '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
-  const head = last.ok ? `Agent finished ${words(announced.cmd)}` : `Agent's ${words(announced.cmd)} did not finish`;
+  const head = `Agent finished ${words(announced.cmd)}`;
   return h ? `${head} — ${h}` : `${head}.`;
 };
 

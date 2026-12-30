@@ -2053,13 +2053,17 @@ section('run-notice — a run that ends while minimized shows one short host not
   ok(notices.length === 0, `run-notice/full-window: with the full window up, a run's end shows no notice (${notices.length} shown)`);
 
   await toUi({ type: 'minimize-ui', minimized: true });
-  await toUi({ type: 'run-ended', line: 'Update file failed.' });
+  await toUi({ type: 'run-ended', line: 'Update file finished.' });
   const n = notices[0];
-  ok(notices.length === 1 && n.message === 'Update file failed.',
+  ok(notices.length === 1 && n.message === 'Update file finished.',
     `run-notice/shown: minimized, a run's end shows one notice with the panel's line (${JSON.stringify(notices.map((x) => x.message))})`);
   ok(n?.timeout === 6000 && !n?.error, `run-notice/snackbar: the notice stays 6000 ms and is not the host's error style (${JSON.stringify({ timeout: n?.timeout, error: n?.error })})`);
   ok(n?.button?.text === 'Restore' && typeof n?.button?.action === 'function', `run-notice/action: the notice's one button is Restore (${JSON.stringify(n?.button?.text)})`);
 
+  // Q-MS8 A: a failure takes Figma's red style, with the same time and button. MUTATION: `error` dropped from `run-ended-failed` → by name.
+  await toUi({ type: 'run-ended', line: 'Update file failed.', failed: true });
+  const bad = notices.pop();
+  ok(bad?.message === 'Update file failed.' && bad.error === true && bad.timeout === 6000 && bad.button?.text === 'Restore', `run-notice/failed: minimized, a failed run's notice is in the host's error style, with Restore (${JSON.stringify(bad)})`);
   await toUi({ type: 'run-ended', line: '   ' });
   await toUi({ type: 'run-ended', line: 42 });
   ok(notices.length === 1, `run-notice/empty: an empty or non-text line shows nothing (${notices.length} shown)`);
@@ -2189,12 +2193,12 @@ section('add-notice — a Docs or Components add shows one host notice with View
 section('agent-run — a command that writes the file is announced: busy on the bar and a host notice until its result is written (#2368)');
 {
   // Expected words typed here (DRAFT, the owner's to change), never read from `agent-run-notice.ts`.
-  type Notice = { message: string; timeout?: number; cancelled: boolean; resultStored: boolean };
+  type Notice = { message: string; timeout?: number; error?: boolean; button?: { text: string; action: () => boolean | void }; cancelled: boolean; resultStored: boolean };
   const notices: Notice[] = [];
   let watching: string | null = null;
   const stored = (id: string | null): boolean => !!id && !!root.getSharedPluginData(MAILBOX.ns, resultKey(id));
-  host.notify = (message: string, o: { timeout?: number } = {}) => {
-    const n: Notice = { message, timeout: o.timeout, cancelled: false, resultStored: stored(watching) };
+  host.notify = (message: string, o: Pick<Notice, 'timeout' | 'error' | 'button'> = {}) => {
+    const n: Notice = { message, ...o, cancelled: false, resultStored: stored(watching) };
     notices.push(n);
     return { cancel: () => { n.cancelled = true; } };
   };
@@ -2225,10 +2229,26 @@ section('agent-run — a command that writes the file is announced: busy on the 
     `#2368 busy/until-result: the bar is still busy at agent-finished and goes idle at the link state that publishes the result (${JSON.stringify(busyAt.slice(Math.max(0, fin - 1), idle + 1))})`);
   const head = String(r.result?.verdict && (r.result.verdict as { headline?: unknown }).headline || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
   const done = notices[1];
-  ok(notices.length === 2 && notices[0].cancelled && done?.message === `${r.ok ? 'Agent finished Set up file' : "Agent's Set up file did not finish"}${head ? ` — ${head}` : '.'}` && done.timeout === 6000,
+  ok(notices.length === 2 && notices[0].cancelled && done?.message === (r.ok ? `Agent finished Set up file${head ? ` — ${head}` : '.'}` : 'Agent’s Set up file didn’t finish. History says why.') && done.timeout === 6000,
     `#2368 notice/finish: at the finish the start notice is cancelled and one 6000 ms notice gives the headline (${JSON.stringify(notices)})`);
   ok(!notices[0].resultStored && done?.resultStored === true,
     `#2368 notice/after-result: the finish notice is shown only once the result is in the mailbox (${JSON.stringify(notices.map((n) => n.resultStored))})`);
+
+  // Q-MS8 A (owner, 2026-12-24): A FAILURE takes Figma's red style, in words with none of the error's, and, minimized, Restore. The words are typed.
+  // MUTATION: `error` dropped from `agent-unfinished` → both; `strip` never true (`main.ts`) → the second, by name.
+  for (const [strip, line, button] of [[false, 'Agent’s Set up file didn’t finish. History says why.', undefined], [true, 'Agent’s Set up file didn’t finish. Open Prism3 to see why.', 'Restore']] as const) {
+    if (strip) await toUi({ type: 'minimize-ui', minimized: true });
+    notices.length = 0;
+    duringCall = () => { throw new Error('TypeError: x is null'); };
+    const f = await send('file-setup', {}, `run-ms8-${strip}`);
+    await tick();
+    duringCall = null;
+    const res = (await read(f.id)) as AgentResult;
+    const last = notices.at(-1);
+    ok(res.ok === false && last?.message === line && last.error === true && last.timeout === 6000 && last.button?.text === button,
+      `Q-MS8 notice/failed${strip ? ', minimized' : ''}: an agent's failed run is said in the host's error style${strip ? ', with Restore' : ''} (${JSON.stringify([res.ok, last])})`);
+    if (strip) { posted.length = 0; last?.button?.action(); for (let i = 0; i < 20; i++) await settle(); ok(posted.some((m) => m.type === 'ui-minimized' && m.minimized === false), 'Q-MS8 notice/restore: its button brings the window back'); }
+  }
 
   // READS AND PREVIEWS: status, a read-back and a prune preview are not announced and leave the bar idle.
   notices.length = 0; posted.length = 0;
