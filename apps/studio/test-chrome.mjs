@@ -36890,9 +36890,17 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     const added = await holds('+start | +start');
     ok(/couldn’t read the work kept/.test(s8?.line ?? '') && off && added, `${where}: work that can't be read is said, and nothing kept after it touches it (${JSON.stringify([s8, off, before, kept()])})`);
     await postMsg(x, { type: 'edits-kept', kept: 'none' });
-    const said = await until(async () => /isn’t keeping your unsaved work/.test((await strip(x))?.line ?? ''));
+    // On cards since #5484 step 7, the words typed here.
+    const card = (id) => x.evaluate((i) => { const c = document.querySelector(`[data-message="${i}"]`), t = (k) => c?.querySelector(`[data-p3="${k}"]`)?.textContent; return c ? [c.dataset.level, t('message-title'), t('message-body'), ...[...c.querySelectorAll('.p3-msgcard-acts button')].map((b) => b.textContent)] : null; }, id);
+    const said = await until(async () => await card('work-not-kept') !== null) && await card('work-not-kept');
+    ok(JSON.stringify(said) === JSON.stringify(['warning', 'This computer isn’t keeping your unsaved work', 'Update the file, or download design.md, before you close Prism3.', 'Dismiss']) && await strip(x) === null, `${where}: storage that refuses a write is said on a card while there is unsaved work, and not on the strip (${JSON.stringify(said)})`);
+    await postMsg(x, { type: 'edits-kept', kept: 'no-review' });
+    const review = await until(async () => await card('review-not-kept') !== null) && await card('review-not-kept');
+    await press(x, 'review-start');
+    const at = await x.evaluate(() => [document.querySelector('.p3-rail [aria-current]')?.dataset.p3, document.activeElement?.dataset.p3]);
+    ok(JSON.stringify(review) === JSON.stringify(['warning', 'This file review is too large to keep on this computer', 'Finish it, or export the draft, before you close Prism3.', 'Go to Start', 'Dismiss']) && await card('work-not-kept') === null && JSON.stringify(at) === JSON.stringify(['rail-start', 'rail-start']), `${where}: a review that wasn't kept takes that card's place, and its button goes to Start (${JSON.stringify([review, at])})`);
     await postMsg(x, { type: 'edits-kept', kept: 'all' });
-    ok(said && await until(async () => await strip(x) === null), `${where}: storage that refuses a write is said while there is unsaved work, and no longer once it keeps (${JSON.stringify([said, await strip(x)])})`);
+    ok(await until(async () => await card('review-not-kept') === null), `${where}: and the card goes once it keeps`);
     ok(errs.length === 0, `${where}: 0 console errors${errs.length ? ` — ${errs.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -41266,12 +41274,13 @@ console.log(`\n#5484 — the message card, on the built Studio and panel\n${'='.
 // `clear` never called → `under focus`; the cards' `z-index` over the drawer's → `the Updates drawer lies over`; `drawnOf` never equal → `once`; `from` never kept → `focus back`; the sort's rank
 // dropped → `worst`; the `b.at - a.at` turned round → `newest`; a message icon's path swapped → `icon`; `info-bar` mapped to
 // `color.border.primary` → the build's own pair, and `contrast` here.
+// Ids of the test's own: one of the list's is dropped by the page once it isn't true.
 const CARD = (id, level, title, body, detail, actions, dismiss) => ({ id, type: 'banner', level, title, body, detail, actions: actions.map(([label, h]) => ({ label, hook: h })), dismiss: { label: dismiss, hook: 'card-dismiss' } });
 const CARDS = {
-  danger: CARD('file-brand-refused', 'danger', "This file's brand couldn't be opened", 'Update file and Clean up are off, so nothing in the file gets overwritten.', 'UnrecognizedPersistedInputError: stored brand is from a newer build', [['Go to Start', 'card-act']], 'Dismiss'),
-  warning: CARD('other-tab-saved', 'warning', 'This brand is open in another tab', 'The other tab has newer changes, so this tab has stopped saving.', 'storage event: the saved brand was changed by another tab', [['Open the newer brand', 'card-act'], ['Keep this one', 'card-act-2']], 'Dismiss'),
-  info: CARD('kept-work', 'info', 'You have work from December 20', 'Theme edits and a pasted design.md are kept on this computer, not in this file.', null, [['Bring back', 'card-act']], 'Discard'),
-  success: CARD('saved-brand-updated', 'success', 'File updated', '3 sets were updated.', null, [], 'Dismiss'),
+  danger: CARD('test-danger', 'danger', "This file's brand couldn't be opened", 'Update file and Clean up are off, so nothing in the file gets overwritten.', 'UnrecognizedPersistedInputError: stored brand is from a newer build', [['Go to Start', 'card-act']], 'Dismiss'),
+  warning: CARD('test-warning', 'warning', 'This brand is open in another tab', 'The other tab has newer changes, so this tab has stopped saving.', 'storage event: the saved brand was changed by another tab', [['Open the newer brand', 'card-act'], ['Keep this one', 'card-act-2']], 'Dismiss'),
+  info: CARD('test-info', 'info', 'You have work from December 20', 'Theme edits and a pasted design.md are kept on this computer, not in this file.', null, [['Bring back', 'card-act']], 'Discard'),
+  success: CARD('test-success', 'success', 'File updated', '3 sets were updated.', null, [], 'Dismiss'),
 };
 const CARD_SPOKEN = { danger: ['alert', 'Critical: '], warning: ['status', 'Warning: '], info: ['status', 'Info: '], success: ['status', 'Success: '] };
 // The Banner's own solid icons, read from the engine's emitted set, not from the chrome's copy (docs/34).
@@ -41361,81 +41370,81 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
     }
     step = 'several';
     await hooks.click(page.locator('[data-p3="rail-theme"]'));
-    await cardPut(page, CARDS.success, CARDS.danger, CARDS.info, { ...CARDS.warning, id: 'not-saving', title: 'Your edits are not being saved' });
+    await cardPut(page, CARDS.success, CARDS.danger, CARDS.info, { ...CARDS.warning, id: 'test-warning-2', title: 'Your edits are not being saved' });
     const stack = () => page.evaluate(() => [...document.querySelector('[data-p3="message-dock"]').children].map((n) => n.dataset.p3 === 'message-more' ? n.textContent : n.dataset.message));
-    ok(JSON.stringify(await stack()) === JSON.stringify(['4 more', 'file-brand-refused']), `${where}: #5484 worst: five at once show the Critical one alone, under "4 more" (${JSON.stringify(await stack())})`);
-    await cardDrop(page, 'file-brand-refused');
-    ok(JSON.stringify(await stack()) === JSON.stringify(['3 more', 'not-saving']), `${where}: #5484 newest: of two Warnings the later one shows (${JSON.stringify(await stack())})`);
+    ok(JSON.stringify(await stack()) === JSON.stringify(['4 more', 'test-danger']), `${where}: #5484 worst: five at once show the Critical one alone, under "4 more" (${JSON.stringify(await stack())})`);
+    await cardDrop(page, 'test-danger');
+    ok(JSON.stringify(await stack()) === JSON.stringify(['3 more', 'test-warning-2']), `${where}: #5484 newest: of two Warnings the later one shows (${JSON.stringify(await stack())})`);
     await hooks.click(page.locator('[data-p3="message-more"]'));
     await settle(page);
     const opened = await stack(), dock = await page.evaluate(() => { const d = document.querySelector('[data-p3="message-dock"]'), r = d.getBoundingClientRect(); return { top: r.top, h: r.height, end: d.scrollHeight - d.scrollTop - d.clientHeight, tall: [...d.children].every((n) => n.scrollHeight <= n.clientHeight + 1), bar: document.querySelector('.p3-bar').getBoundingClientRect().bottom }; });
-    ok(JSON.stringify(opened) === JSON.stringify(['other-tab-saved', 'kept-work', 'saved-brand-updated', 'Show less', 'not-saving']), `${where}: #5484 "3 more" opens the rest above it, worst first (${JSON.stringify(opened)})`);
+    ok(JSON.stringify(opened) === JSON.stringify(['test-warning', 'test-info', 'test-success', 'Show less', 'test-warning-2']), `${where}: #5484 "3 more" opens the rest above it, worst first (${JSON.stringify(opened)})`);
     ok(dock.top >= dock.bar && dock.h <= (small ? h : Math.max(h / 2, 352)) + 0.6 && dock.end <= 1 && dock.tall && (await cardOver(page)).over.filter((x) => !small || ['rail', 'resize-grip', 'p3-bar'].some((n) => x.includes(n))).length === 0, `${where}: #5484 the open stack stops at half the window (in a small one, opened over the page as a menu is, under the top bar), scrolls, and starts at the worst (${JSON.stringify(dock)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-card-${host}-${w}-${theme}-more.png`) });
     await hooks.click(page.locator('[data-p3="message-more"]'));
-    ok(JSON.stringify(await stack()) === JSON.stringify(['3 more', 'not-saving']), `${where}: #5484 Show less folds them again`);
+    ok(JSON.stringify(await stack()) === JSON.stringify(['3 more', 'test-warning-2']), `${where}: #5484 Show less folds them again`);
     if (theme === 'light' && w === 760) {
       step = 'heard';
-      await cardDrop(page, 'other-tab-saved', 'kept-work', 'saved-brand-updated', 'not-saving');
+      await cardDrop(page, 'test-warning', 'test-info', 'test-success', 'test-warning-2');
       await page.evaluate(() => { window.__heard = []; for (const n of document.querySelectorAll('[data-p3="message-alert"], [data-p3="message-status"]')) { new MutationObserver(() => { if (n.textContent) window.__heard.push([n.getAttribute('role'), n.textContent, n.closest('[inert]') !== null || !!n.closest('[data-p3="message-cards"]')]); }).observe(n, { childList: true, characterData: true, subtree: true }); } });
       await page.locator('[data-p3="rail-theme"]').focus();
       for (const level of ['danger', 'warning', 'info', 'success']) { await cardPut(page, CARDS[level]); await cardPut(page, structuredClone(CARDS[level])); }
       const heard = await page.evaluate(() => window.__heard);
       ok(JSON.stringify(heard) === JSON.stringify(['danger', 'warning', 'info', 'success'].map((l) => [CARD_SPOKEN[l][0], `${CARD_SPOKEN[l][1]}${CARDS[l].title} ${CARDS[l].body}`, false])), `${where}: #5484 heard once each, an alert for Critical and a status for the rest, on lines the drawer can't silence (${JSON.stringify(heard)})`);
-      await cardDrop(page, 'file-brand-refused');
+      await cardDrop(page, 'test-danger');
       await cardPut(page, CARDS.danger);
       ok((await page.evaluate(() => window.__heard.length)) === 5, `${where}: #5484 one that comes back is read again`);
       // Dismissed, it stays away while its owner says the same, and comes back when the words change or something it blocks is tried.
       const shown = (id) => page.evaluate((i) => !!document.querySelector(`[data-message="${i}"]`), id);
       const heardNow = () => page.evaluate(() => window.__heard.length);
-      await hooks.click(page.locator('[data-message="file-brand-refused"] [data-p3="card-dismiss"]'));
+      await hooks.click(page.locator('[data-message="test-danger"] [data-p3="card-dismiss"]'));
       await cardPut(page, structuredClone(CARDS.danger));
-      const away = [await shown('file-brand-refused'), await heardNow()];
-      await page.evaluate(() => window.__prism3Messages.recall('file-brand-refused')); await settle(page);
-      const recalled = [await shown('file-brand-refused'), await heardNow()];
-      await hooks.click(page.locator('[data-message="file-brand-refused"] [data-p3="card-dismiss"]'));
+      const away = [await shown('test-danger'), await heardNow()];
+      await page.evaluate(() => window.__prism3Messages.recall('test-danger')); await settle(page);
+      const recalled = [await shown('test-danger'), await heardNow()];
+      await hooks.click(page.locator('[data-message="test-danger"] [data-p3="card-dismiss"]'));
       await cardPut(page, { ...CARDS.danger, body: 'Another reason.' });
-      const reworded = [await shown('file-brand-refused'), await heardNow()];
+      const reworded = [await shown('test-danger'), await heardNow()];
       ok(JSON.stringify([away, recalled, reworded]) === JSON.stringify([[false, 5], [true, 6], [true, 7]]), `${where}: #5484 dismissed: away while the same is put again, back and read on recall or with new words (${JSON.stringify([away, recalled, reworded])})`);
       await cardPut(page, { ...CARDS.danger, dismiss: null });
-      ok((await page.locator('[data-message="file-brand-refused"] [data-p3="message-dismiss"]').textContent()) === 'Dismiss', `${where}: #5484 every card has Dismiss, one whose message names none too`);
+      ok((await page.locator('[data-message="test-danger"] [data-p3="message-dismiss"]').textContent()) === 'Dismiss', `${where}: #5484 every card has Dismiss, one whose message names none too`);
       await cardPut(page, CARDS.danger);
       await page.locator('[data-p3="rail-theme"]').focus();
       const region = await page.evaluate(() => { const d = document.querySelector('[data-p3="message-dock"]'); return [d.getAttribute('role'), d.getAttribute('aria-label'), document.activeElement?.dataset.p3, d.querySelectorAll('[role="alert"], [role="status"]').length]; });
       ok(JSON.stringify(region) === JSON.stringify(['region', 'Messages', 'rail-theme', 0]), `${where}: #5484 a region named Messages, and focus stays where it was (${JSON.stringify(region)})`);
       step = 'focus';
-      const press = async (role) => { await page.locator(`[data-message="file-brand-refused"] [data-p3="${role}"]`).focus(); await page.keyboard.press('Enter'); await settle(page); };
+      const press = async (role) => { await page.locator(`[data-message="test-danger"] [data-p3="${role}"]`).focus(); await page.keyboard.press('Enter'); await settle(page); };
       await press('card-act');
       ok(JSON.stringify(await page.evaluate(() => [window.__prism3Messages.pressed.at(-1), document.activeElement.dataset.p3])) === JSON.stringify(['card-act', 'card-act']), `${where}: #5484 the action runs what the message lent it, and the card stays until its owner drops it`);
       await cardPut(page, { ...CARDS.danger, body: 'The words changed.' });
       ok((await page.evaluate(() => document.activeElement.dataset.p3)) === 'card-act', `${where}: #5484 new words keep focus on the button that had it`);
       await press('card-dismiss');
-      const back = await page.evaluate(() => [document.activeElement.dataset.p3, !!document.querySelector('[data-message="file-brand-refused"]')]);
+      const back = await page.evaluate(() => [document.activeElement.dataset.p3, !!document.querySelector('[data-message="test-danger"]')]);
       ok(JSON.stringify(back) === JSON.stringify(['rail-theme', false]), `${where}: #5484 focus back where it was once Dismiss takes the card (${JSON.stringify(back)})`);
       if (host === 'web') {   // one clock, the same on both hosts
       step = 'goes';
       // Ten seconds, typed. Critical, Warning and Success stay; the Info card counts only while it shows and nothing holds it.
-      await cardDrop(page, 'file-brand-refused', 'other-tab-saved', 'saved-brand-updated', 'kept-work');
+      await cardDrop(page, 'test-danger', 'test-warning', 'test-success', 'test-info');
       const gone = (id, ms) => page.waitForFunction((i) => !document.querySelector(`[data-message="${i}"]`), id, { timeout: ms }).then(() => true, () => false);
       await page.mouse.move(5, 5);
       await cardPut(page, CARDS.info);
       const born = Date.now();
       await page.waitForTimeout(3000);
-      const card = await page.locator('[data-message="kept-work"]').boundingBox();
+      const card = await page.locator('[data-message="test-info"]').boundingBox();
       await page.mouse.move(card.x + 60, card.y + 20); await page.mouse.move(card.x + 62, card.y + 22);
-      const pointed = !(await gone('kept-work', 9000));
+      const pointed = !(await gone('test-info', 9000));
       await page.mouse.move(5, 5);
-      await page.locator('[data-message="kept-work"] [data-p3="card-act"]').focus();
-      const focused = !(await gone('kept-work', 8000));
+      await page.locator('[data-message="test-info"] [data-p3="card-act"]').focus();
+      const focused = !(await gone('test-info', 8000));
       await page.locator('[data-p3="rail-theme"]').focus();
-      const rest = Date.now(), left = await gone('kept-work', 9000), took = Date.now() - rest;
+      const rest = Date.now(), left = await gone('test-info', 9000), took = Date.now() - rest;
       ok(pointed && focused && left && took > 5000 && took < 8500 && rest - born > 19000, `${where}: #5484 goes: an Info card waits while it is pointed at and while it holds focus, then goes with the time it had left (${JSON.stringify([pointed, focused, left, took])})`);
       await cardPut(page, CARDS.info);
-      ok(!(await shown('kept-work')), `${where}: #5484 goes: and stays away while the same is put again`);
-      await cardDrop(page, 'kept-work');
+      ok(!(await shown('test-info')), `${where}: #5484 goes: and stays away while the same is put again`);
+      await cardDrop(page, 'test-info');
       await cardPut(page, CARDS.info, CARDS.success, CARDS.warning);
       await page.waitForTimeout(11000);
-      ok(JSON.stringify(await stack()) === JSON.stringify(['2 more', 'other-tab-saved']), `${where}: #5484 goes: a Warning and a Success stay, and an Info one behind "2 more" hasn't begun to count (${JSON.stringify(await stack())})`);
+      ok(JSON.stringify(await stack()) === JSON.stringify(['2 more', 'test-warning']), `${where}: #5484 goes: a Warning and a Success stay, and an Info one behind "2 more" hasn't begun to count (${JSON.stringify(await stack())})`);
       }
       step = 'under focus';
       // Tab through the page: whatever keyboard focus lands on is never under the card.
@@ -41450,7 +41459,7 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       ok(under.length === 0, `${where}: #5484 under focus: 45 Tabs through the page, and none lands under the card (${JSON.stringify(under)})`);
       await cardPut(page, CARDS.info);
       step = 'details';
-      const det = page.locator('[data-message="other-tab-saved"] [data-p3="message-detail"]');
+      const det = page.locator('[data-message="test-warning"] [data-p3="message-detail"]');
       ok(!(await det.evaluate((n) => n.open)) && (await det.locator('[data-p3="message-detail-text"]').textContent()) === CARDS.warning.detail, `${where}: #5484 the technical text is behind Details, closed`);
       await hooks.click(det.locator('summary'));
       await cardPut(page, structuredClone(CARDS.warning));
@@ -41470,9 +41479,9 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       await hooks.click(low.locator('summary')); await settle(page);
       const seen = await page.evaluate(() => { const d = document.querySelector('[data-p3="message-dock"]').getBoundingClientRect(), n = [...document.querySelectorAll('[data-p3="message-detail"]')].at(-1).getBoundingClientRect(); return [n.bottom <= d.bottom + 0.5, n.top >= d.top - 0.5 || n.height > d.height]; });
       ok(seen.every(Boolean), `${where}: #5484 a stack: Details opened on its last card scrolls into sight (${JSON.stringify(seen)})`);
-      const wide5 = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-message="other-tab-saved"] button')].find((x) => x.textContent.startsWith('Open the newer')), r = b.getBoundingClientRect(), c = b.closest('article').getBoundingClientRect(); return [b.scrollWidth <= b.clientWidth, r.right <= c.right - 16, r.height > 28]; });
+      const wide5 = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-message="test-warning"] button')].find((x) => x.textContent.startsWith('Open the newer')), r = b.getBoundingClientRect(), c = b.closest('article').getBoundingClientRect(); return [b.scrollWidth <= b.clientWidth, r.right <= c.right - 16, r.height > 28]; });
       ok(wide5.every(Boolean), `${where}: #5484 a stack: a button's name longer than the card wraps inside it (${JSON.stringify(wide5)})`);
-      await cardDrop(page, 'file-brand-refused');
+      await cardDrop(page, 'test-danger');
       if ((await stack())[0] !== '1 more' && await page.locator('[data-p3="message-more"]').count()) await hooks.click(page.locator('[data-p3="message-more"]'));
       await cardPut(page, CARDS.warning);
       await settle(page);
@@ -41532,9 +41541,9 @@ console.log(`\n#5484 — the message card in a small window, on the built Studio
 // `Details opened with focus on the page`; `onFocus` folding the card for `copyText`'s own box → `Copy: the card stays open`;
 // `inSight` counting what is under the dock → `sent back under the dock`; `PAGES` asking for `.p3-review-scroll` whether or
 // not it scrolls → `start 300`.
-const SMALL = { ...{ id: 'other-tab-saved', type: 'banner', level: 'warning', title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.', detail: 'storage event: the saved brand was changed by another tab' },
+const SMALL = { ...{ id: 'test-warning', type: 'banner', level: 'warning', title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.', detail: 'storage event: the saved brand was changed by another tab' },
   actions: [{ label: 'Open the newer brand', hook: 'card-act' }, { label: 'Keep this one', hook: 'card-act-2' }], dismiss: { label: 'Dismiss', hook: 'card-dismiss' } };
-const SMALL_INFO = { ...SMALL, id: 'kept-work', level: 'info', title: 'You have work from December 20', detail: null, actions: [] };
+const SMALL_INFO = { ...SMALL, id: 'test-info', level: 'info', title: 'You have work from December 20', detail: null, actions: [] };
 const smallPut = async (page, ...ms) => { await page.evaluate((all) => { for (const m of all) window.__prism3Messages.put(m); }, ms); await settle(page); };
 /** The focused control: whether it is in sight with room for its ring (4), inside every box that cuts it and above what
  *  docks; its name; and how far the boxes round it have scrolled. Null off the page (the rail, the top bar, the cards). */

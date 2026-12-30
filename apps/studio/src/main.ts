@@ -139,6 +139,19 @@ const onCard = (m: Message | null, ...ids: readonly MessageId[]): void => {
   if (m) frame?.cards.put(m);
 };
 const toStart = (): void => { setPage('start'); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
+/** Whether the work is being kept (#5484 step 7), on a card of its own beside whatever else is true: in the browser, or, in the
+ *  plugin, on this computer. */
+const syncSaving = (): void => {
+  if (PRISM3_HOST === 'figma') {
+    // Q5976.4.5: this computer isn't keeping the unsaved work, or not all of it.
+    const kept = keptNow !== 'all' && unsavedWork() ? keptNow : 'all';
+    onCard(kept === 'none' ? message('work-not-kept', [], firstRun() ? undefined : exportDesignMd) : kept === 'no-review' ? message('review-not-kept', [], toStart) : null, 'work-not-kept', 'review-not-kept');
+    return;
+  }
+  // #6055: another tab saved since, so this one has stopped. #6060: the last write was not kept (site data blocked, or no space left).
+  const now = saving?.state();
+  onCard(now === 'other-tab' ? message('other-tab-saved', [], openOtherTabs, keepThisTabs) : now === 'off' ? message('not-saving', [], exportDesignMd) : null, 'other-tab-saved', 'not-saving');
+};
 const syncErrorBar = (): void => {
   // THE INVARIANT, STATED WHERE IT CAN BE VIOLATED (#772): an engine error must never be held with no
   // surface rendering it. That is #388 in one line, and checking it here catches every route to it —
@@ -160,17 +173,12 @@ const syncErrorBar = (): void => {
   // The file's brand is the plugin's alone, and so are its messages.
   // On a card since step 7, and the strip says nothing else about a brand that isn't the file's until one loads.
   if (PRISM3_HOST === 'figma') onCard(restoreFailure && message(restoreFailure.kind === 'unreadable' ? 'file-brand-unreadable' : 'file-brand-refused', [restoreFailure.reason], toStart), 'file-brand-refused', 'file-brand-unreadable');
+  syncSaving();
   if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(null);
   // #4472: said next, since the next edit ends it.
   else if (undoLoad?.fell) globalErr.show(message('reset-gradients', [undoLoad.fell], () => undoLastLoad(), () => { if (undoLoad) undoLoad = { ...undoLoad, fell: undefined }; syncErrorBar(); }));
-  // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
-  else if (saving?.state() === 'other-tab') globalErr.show(message('other-tab-saved', [lastError], openOtherTabs, keepThisTabs));
   // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix beside the line.
   else if (lastError) globalErr.show(fix ? message('first-breakpoint-refused', [lastError], fix) : message('change-refused', [lastError]));
-  // #6060: the last write was not kept (site data blocked, or no space left).
-  // Q5976.4.5: the plugin's own: this computer isn't keeping the unsaved work, or not all of it.
-  else if (PRISM3_HOST === 'figma' && keptNow !== 'all' && unsavedWork()) globalErr.show(keptNow === 'none' ? message('work-not-kept', [], firstRun() ? undefined : exportDesignMd) : message('review-not-kept', []));
-  else if (saving?.state() === 'off') globalErr.show(message('not-saving', [], exportDesignMd));
   // #3697 Q-R9.1 A: the offer taken over unsaved edits stages the load, and the usual replace confirm takes the offer's
   // place: the same sentence and the same two buttons the brand menu draws, under the same hooks.
   else if (PRISM3_HOST === 'figma' && heldRestore && pendingLoad?.origin.kind === 'file') globalErr.show(overwriteConfirm(pendingLoad));
