@@ -931,12 +931,17 @@ const onlySize = (a: string, b: string): boolean => {
   const coord = (x: string): string => coordPairs(coordKey(x) ?? '').filter(([k]) => k !== 'size').join();
   return coord(a) === coord(b);
 };
-/** #5896: whether a nested component reads the same in both variants, each nesting its own size (`as`, `bs`: the variants' names). */
-const sameNested = (a: SnapNode | undefined, b: SnapNode | undefined, as: string, bs: string): boolean => {
+/** THE SETS WHOSE PARTS WERE NESTED AT THEIR VARIANT'S OWN SIZE, of the three that merged their sizes (the `merge` rows on `size` in the rename
+ *  ledger). Read from every plan of the three since the record's format: in Nav item and Page nav each part followed its variant's size, and
+ *  in Dialog none did, its close button being medium in every one (#6950, #6957). A set not here is read as Dialog is, so a change shows. */
+const NESTS_OWN_SIZE: ReadonlySet<string> = new Set(['nav-item', 'page-nav']);
+/** #5896: whether a nested component reads the same in both variants, each nesting its own size where the set did (`as`, `bs`: the variants' names). */
+const sameNested = (def: string, a: SnapNode | undefined, b: SnapNode | undefined, as: string, bs: string): boolean => {
+  const follows = NESTS_OWN_SIZE.has(sourceIdOf(def));
   const sig = (n: SnapNode, name: string): string => {
     const s = JSON.parse(instSignature(n) ?? nodeSignature(n)) as Record<string, unknown>;
-    const size = coordPairs(coordKey(name) ?? '').find(([k]) => k === 'size')?.[1];
-    return JSON.stringify({ ...s, held: heldSignature(n), width: 0, height: 0, main: String(s.main).split(/(?<=\/)|, /).map((x) => (x === `size=${size}` ? 'its size' : x)) });
+    const size = follows && coordPairs(coordKey(name) ?? '').find(([k]) => k === 'size')?.[1];
+    return JSON.stringify({ ...s, held: heldSignature(n), width: 0, height: 0, main: String(s.main).split(/(?<=\/)|, /).map((x) => (size && x === `size=${size}` ? 'its size' : x)) });
   };
   return a?.type === 'INSTANCE' && b?.type === 'INSTANCE' && sig(a, as) === sig(b, bs);
 };
@@ -962,19 +967,19 @@ const insideOdd = (m: HostMember, into: HostMember): string[] => {
  *
  *  AN EDIT ON THE VARIANT THAT STAYS IS ITS OWN. It makes the two look unlike, and stays where it is, so it is no reason to keep
  *  this one. `other`: the nested parts the check found edited there. */
-const ownWork = (m: HostMember, into: HostMember, other: readonly string[] = []): { paths: string[]; structural: boolean } | null => {
+const ownWork = (def: string, m: HostMember, into: HostMember, other: readonly string[] = []): { paths: string[]; structural: boolean } | null => {
   const a = nodesByPath(m.snap), b = nodesByPath(into.snap), there = editedOn(into);
   const e = m.baseline && baselineDiff(m.baseline, baselineOf(m.snap));
-  const paths = (e?.changed ?? []).filter((p) => !sameNested(a.get(p), b.get(p), m.name, into.name) && !(a.get(p)?.type === 'INSTANCE' && other.includes(p)));
+  const paths = (e?.changed ?? []).filter((p) => !sameNested(def, a.get(p), b.get(p), m.name, into.name) && !(a.get(p)?.type === 'INSTANCE' && other.includes(p)));
   if (e) paths.push(...e.added, ...e.removed);
   // #6900: what a record from before `Baseline.held` can't say of a nested part, where the variant that stays holds something else.
-  if (m.baseline) for (const [p, n] of a) { const d = heldDoubt(m.baseline, baselineOf(m.snap), p, n); if (d && (d.props || d.look || d.inside.length) && !sameNested(n, b.get(p), m.name, into.name)) paths.push(p); }
+  if (m.baseline) for (const [p, n] of a) { const d = heldDoubt(m.baseline, baselineOf(m.snap), p, n); if (d && (d.props || d.look || d.inside.length) && !sameNested(def, n, b.get(p), m.name, into.name)) paths.push(p); }
   if (m.theirs?.(into.live?.(), onlySize(m.name, into.name)) || insideOdd(m, into).length) paths.push('.');
   // The other one's edit explains a difference only where its record shows it was built looking as this one does. This one's
   // record can't be asked: an edit accepted before #5862 is in it as built, with no mark.
   paths.push(...unlikeTwin(m, into).filter((p) => !(e && !e.changed.includes(p) && there?.has(p) && builtWith(into.baseline!, p, lookingLike(b.get(p), a.get(p)!), LOOK))));
   // A part the record couldn't prove when it was upgraded is no doubt either, where the variant that stays has it the same.
-  const same = (p: string): boolean => sameNested(a.get(p), b.get(p), m.name, into.name) || (a.has(p) && b.has(p) && nodeSignature(a.get(p)!) === nodeSignature(b.get(p)!) && artworkSignature(a.get(p)!) === artworkSignature(b.get(p)!));
+  const same = (p: string): boolean => sameNested(def, a.get(p), b.get(p), m.name, into.name) || (a.has(p) && b.has(p) && nodeSignature(a.get(p)!) === nodeSignature(b.get(p)!) && artworkSignature(a.get(p)!) === artworkSignature(b.get(p)!));
   if (!paths.length && (!m.baseline || cantTell(m, { ...m.baseline, unproven: m.baseline.unproven?.filter((p) => !same(p)) }))) paths.push('.');
   return paths.length ? { paths: [...new Set(paths)], structural: !!e && e.added.length + e.removed.length > 0 } : null;
 };
@@ -1003,10 +1008,10 @@ const unlikeTwin = (gone: HostMember, into: HostMember): string[] => {
  *  the check found missing from its record (#5984), so they are not read as an edit here either. `since`: how the run's own
  *  check read it, so a nested part already edited on the variant that stays (`other`) is passed over only while nobody has
  *  changed this one's (#5890's comparison, which knows what the run itself renamed). */
-export const ownWorkNow = async (c: unknown, name: string, into: unknown, intoName: string, since: { was?: AsRead; renamed: ReadonlyMap<string, string> }, other: readonly string[] = [], late?: { def: string; plan: AnatomyPlan | undefined; ledger?: readonly ComponentRename[] }): Promise<boolean> => {
+export const ownWorkNow = async (def: string, c: unknown, name: string, into: unknown, intoName: string, since: { was?: AsRead; renamed: ReadonlyMap<string, string> }, other: readonly string[] = [], late?: { def: string; plan: AnatomyPlan | undefined; ledger?: readonly ComponentRename[] }): Promise<boolean> => {
   const at = async (x: unknown, as: string): Promise<HostMember> => { const m = await readMember(x, as); return late ? linkedLate(late.def, m, baselineOf(m.snap), late.plan, partRenames(late.def, late.ledger), late.ledger) : m; };
   const m = await at(c, name), now = since.was && changedInRun(since.was, m.snap, since.renamed);
-  return !!ownWork(m, await at(into, intoName), other.filter((p) => !now?.changed.has(p)));
+  return !!ownWork(def, m, await at(into, intoName), other.filter((p) => !now?.changed.has(p)));
 };
 
 /**
@@ -1262,7 +1267,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       if ((l.merged || keep.reused) && keep.m.stamp) {
         // Its own plan is gone, and the variant it merges into has the same links.
         const plan = planned.get(target), seen = linkedLate(defId, l.m, baselineOf(l.m.snap), plan, layerMap, ledger);
-        const stays = linkedLate(defId, keep.m, baselineOf(keep.m.snap), plan, layerMap, ledger), own = ownWork(seen, stays);
+        const stays = linkedLate(defId, keep.m, baselineOf(keep.m.snap), plan, layerMap, ledger), own = ownWork(defId, seen, stays);
         const parts = nodesByPath(keep.m.snap), other = [...editedOn(stays) ?? []].filter((p) => parts.get(p)?.type === 'INSTANCE');
         merges.push({ member: l.m.name, into: keep.m.name, ...(own ? { own: true as const, ...(l.m.face ? { face: l.m.face() } : {}) } : {}), ...(seen !== l.m ? { linked: planComponentName(plan!) } : {}), ...(other.length ? { other } : {}) });
         for (const path of own?.paths ?? []) mergedEdits.push({ member: l.m.name, path, conflict: true, structural: own!.structural });
