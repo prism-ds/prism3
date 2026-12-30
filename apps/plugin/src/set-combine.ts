@@ -109,6 +109,11 @@ type Pair = { from: OldMember; to: OldMember };
 const mapsOf = (pairs: readonly Pair[]) => ({ ids: new Map(pairs.map(({ from, to }) => [String(from.id), String(to.id)] as const)), toOf: new Map(pairs.map(({ from, to }) => [from, to] as const)) });
 /** How an instance sits in what holds it, which a copy beside it doesn't share, and a swap doesn't touch. */
 const SITS = new Set(['layoutPositioning', 'layoutAlign', 'layoutGrow', 'constraints']);
+/** #6917: put a copy on the page of the one it was made of. Figma makes it on the page that is open, and a prototype link can't leave its page. */
+const besidePage = (copy: PlacedNode, i: PlacedNode): void => {
+  const pageOf = (n: PlacedNode): PlacedNode | undefined => { let p = n.parent as PlacedNode | null | undefined; while (p && p.type !== 'PAGE') p = p.parent as PlacedNode | null | undefined; return p ?? undefined; };
+  try { const at = pageOf(i); if (at && String(pageOf(copy)?.id) !== String(at.id)) (at as { appendChild?(n: unknown): void }).appendChild?.(copy); } catch { /* it is tried where it is */ }
+};
 /** #6851: each instance that can't go with its variant into the one that stays, and all it goes together with. `attempt`: also move a copy of each
  *  that has something set on it, which writes to the file, so the check leaves it out. */
 export const cantMove = async (pairs: readonly Pair[], attempt: boolean, breathe?: () => Promise<void>): Promise<PlacedNode[]> => {
@@ -120,8 +125,13 @@ export const cantMove = async (pairs: readonly Pair[], attempt: boolean, breathe
     if (!w.i.clone && !w.held.some((h) => h.risk)) continue;
     try {
       copy = w.i.clone!();
+      besidePage(copy, w.i);
       copy.swapComponent!(toOf.get(w.from)!);
-      if ((await restore(copy, w, ids)).some((f) => !SITS.has(f))) no.add(family(w.i));
+      let lost = (await restore(copy, w, ids)).filter((f) => !SITS.has(f));
+      // #6917: a link depends on where its layer sits (one that scrolls stays in its screen), so a copy may not hold it on the old variant either.
+      // Then the copy says nothing about it. The instance itself is asked as it moves, and goes back whole if Figma refuses.
+      if (lost.includes('reactions')) { copy.swapComponent!(w.from); if ((await restore(copy, w)).includes('reactions')) lost = lost.filter((f) => f !== 'reactions'); }
+      if (lost.length) no.add(family(w.i));
     } catch { no.add(family(w.i)); } finally { copy?.remove?.(); }
     await breathe?.();
   }
