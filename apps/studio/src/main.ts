@@ -534,8 +534,10 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
   if (m.kind === 'apply-result') { modesLanded?.(m.modes ?? null); modesLanded = null; if (m.ok && applyPosted) { lastApplied = applyPosted; if (PRISM3_HOST === 'figma') book.wrote(applyFrom); barChanged(); } applyPosted = null; }
-  if ((migratedNote || agentNote) && m.kind === 'apply-result' && m.ok) { migratedNote = null; agentNote = null; syncErrorBar(); }
-  if (heldRestore && m.kind === 'apply-result' && m.ok) {
+  // #6310: an agent's write posts its own `apply-result` too, after the brand it sent. Only the panel's write ends the card.
+  const ownWrite = !host.agentWrite;
+  if ((migratedNote || (agentNote && ownWrite)) && m.kind === 'apply-result' && m.ok) { migratedNote = null; if (ownWrite) agentNote = null; syncErrorBar(); }
+  if (heldRestore && ownWrite && m.kind === 'apply-result' && m.ok) {
     heldRestore = null;
     if (pendingLoad?.origin.kind === 'file') pendingLoad = null;   // its confirm goes with the offer it stood for
     barChanged(); syncErrorBar();

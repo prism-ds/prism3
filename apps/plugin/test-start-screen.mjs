@@ -979,6 +979,10 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
   const AGENT = (id = 'agent-brand', sent = 1) => ({ type: 'restore-input', input: { ...REF_LEGACY_BRAND, id }, sent });
   const started = (cmd, id = 'a1') => ({ type: 'agent-started', id, cmd, busy: true });
   const finished = (cmd, id = 'a1') => ({ type: 'agent-finished', id, cmd });
+  // A successful write, in the order the host posts it (`main.ts` `applyTheme`): the brand, then the write's own result, between
+  // the command's start and end. The result is what a panel that hears only the brand never gets.
+  const APPLIED = { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'] };
+  const agentWrites = async (page, msg, id = `w${msg.sent}`) => { for (const m of [started('apply-theme', id), msg, APPLIED, finished('apply-theme', id)]) await post(page, m); };
   const LINE = 'Your agent set up this file with agent-brand.', WORKS = 'Your agent is setting up this file. You can choose here when it’s done.';
   const look = (page) => page.evaluate(() => { const q = (k) => document.querySelector(`[data-p3="${k}"]`), seen = (n) => !!n && n.getClientRects().length > 0; const card = q('message-title')?.closest('.p3-msgcard-text') ?? null;
     return { start: seen(q('review-page')), brand: q('brand-switcher')?.textContent ?? null, place: q('frame')?.dataset.place, taken: window.__p6310, card: seen(card) ? card.querySelector('[data-p3="message-title"]').textContent : null, said: q('message-status')?.textContent ?? null,
@@ -996,7 +1000,7 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
     const p = await onStart(), { page } = p;
     await page.locator('[data-p3="start-example"]').first().focus();
     await post(page, started('file-setup')); await post(page, finished('file-setup'));
-    await post(page, started('apply-theme', 'a2')); await post(page, AGENT()); await post(page, finished('apply-theme', 'a2'));
+    await agentWrites(page, AGENT(), 'a2');
     await page.waitForFunction(() => window.__p6310.length > 0, null, { timeout: 4000 }).catch(() => {});
     const a = await look(page);
     ok(!a.start && a.brand === 'agent-brand' && a.place === 'color-palettes' && JSON.stringify(a.taken) === '[1]', `#6310 Start untouched: the agent's brand opens on Theme by itself, and the host is told (${JSON.stringify(a)})`);
@@ -1007,7 +1011,7 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
     ok(b.card === null, `#6310 Start untouched: Dismiss puts the card away (${JSON.stringify([b.card, b.focus])})`);
     // The owner's bar: an open panel shows an agent's brand live, from any page, with nothing reopened.
     await hooks.click(page.locator('[data-p3="rail-components"]'));
-    await post(page, AGENT('agent-second', 2));
+    await agentWrites(page, AGENT('agent-second', 2));
     await page.waitForFunction(() => window.__p6310.length > 1, null, { timeout: 4000 }).catch(() => {});
     const c = await look(page);
     ok(c.brand === 'agent-second' && c.card === null, `#6310 a second brand from Components: it is on screen, with nothing reopened (${JSON.stringify([c.brand, c.card])})`);
@@ -1016,7 +1020,7 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
       ['minimized', 'agent-fourth', 4, () => post(page, { type: 'ui-minimized', minimized: true })],
     ]) {
       await set();
-      await post(page, AGENT(id, sent));
+      await agentWrites(page, AGENT(id, sent));
       await page.waitForFunction((n) => window.__p6310.length >= n, sent, { timeout: 4000 }).catch(() => {});
       if (where === 'minimized') await post(page, { type: 'ui-minimized', minimized: false });
       const d = await look(page);
@@ -1031,7 +1035,7 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
     await hooks.fill(page.locator('[data-p3="start-hex"]'), '#12ab34');
     await hooks.fill(page.locator('[data-p3="start-paste"]'), 'half a brief');
     const was = await look(page);
-    await post(page, AGENT());
+    await agentWrites(page, AGENT());
     await settled(page);
     const a = await look(page);
     ok(a.brand === was.brand && a.start && a.focus === was.focus && a.taken.length === 0, `#6310 ${name}: stays, with focus where it was (${JSON.stringify([was.brand, was.focus, a])})`);
@@ -1051,7 +1055,7 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
   {
     const p = await onStart(), { page } = p;
     await hooks.fill(page.locator('[data-p3="start-hex"]'), '#12ab34');
-    await post(page, AGENT());
+    await agentWrites(page, AGENT());
     await settled(page);
     await hooks.click(page.locator('[data-p3="agent-brand-open"]'));
     await page.waitForFunction(() => window.__p6310.length > 0, null, { timeout: 4000 }).catch(() => {});
@@ -1065,13 +1069,13 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
     await hooks.click(page.locator('[data-p3="start-example"]').first());
     await waitStart(page, false);
     const picked = (await look(page)).brand;
-    await post(page, AGENT());
+    await agentWrites(page, AGENT());
     await page.waitForFunction(() => window.__p6310.length > 0, null, { timeout: 4000 }).catch(() => {});
     const a = await look(page);
     const body = () => page.locator('[data-p3="message-body"]').textContent().catch(() => null);
     ok(a.brand === 'agent-brand' && a.card === `Your agent’s brand replaced ${picked}` && (await body()) === `This file now has agent-brand. You had picked ${picked} here and not added it to the file.` && JSON.stringify(a.acts) === JSON.stringify([`Bring ${picked} back`, 'Dismiss']),
       `#6614 an example picked: the card says the agent's brand replaced it, with a way back (${JSON.stringify([a.brand, a.card, await body(), a.acts])})`);
-    await post(page, AGENT('agent-second', 2));
+    await agentWrites(page, AGENT('agent-second', 2));
     await page.waitForFunction(() => window.__p6310.length > 1, null, { timeout: 4000 }).catch(() => {});
     const b = await look(page);
     ok(b.brand === 'agent-second' && b.card === `Your agent’s brand replaced ${picked}`, `#6614 a second agent brand, untouched: the pick is still offered (${JSON.stringify([b.brand, b.card])})`);
@@ -1084,11 +1088,21 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
     await done(p, 'an example picked');
   }
   {
+    const p = await onStart(), { page } = p;
+    await hooks.fill(page.locator('[data-p3="start-hex"]'), '#12ab34');
+    await hooks.fill(page.locator('[data-p3="start-hex"]'), '');
+    await agentWrites(page, AGENT());
+    await page.waitForFunction(() => window.__p6310.length > 0, null, { timeout: 4000 }).catch(() => {});
+    const t = await look(page);
+    ok(!t.start && t.brand === 'agent-brand', `#6310 a color typed and cleared: nothing is held, so the agent's brand opens (${JSON.stringify([t.start, t.brand])})`);
+    await done(p, 'a color cleared');
+  }
+  {
     // A brand the file held before the agent wrote was nobody's pick, so nothing is said to have been replaced.
     const { page, errors } = await openPanel();
     await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await waitStart(page, false);
-    await post(page, AGENT());
+    await agentWrites(page, AGENT());
     await page.waitForFunction(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent.includes('agent-brand'), null, { timeout: 4000 }).catch(() => {});
     const cards = await page.locator('[data-p3="message-title"]').allTextContents();
     ok(!cards.some((t) => /agent/i.test(t)) && errors.length === 0, `#6614 a file's own brand: an agent's next one says nothing of a pick (${JSON.stringify(cards)})`);

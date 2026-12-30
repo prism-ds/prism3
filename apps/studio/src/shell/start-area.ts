@@ -144,7 +144,7 @@ export const putStart = (w: KeptStart): boolean => {
 };
 const redraw = (): void => { for (const f of listeners) f(); };
 /** Whether somebody has typed or picked something here that a brand arriving from elsewhere would replace (#6310). */
-export const startInUse = (): boolean => state.phase !== 'pick' || !!waiting || draft.hex !== null || !!draft.paste.trim();
+export const startInUse = (): boolean => state.phase !== 'pick' || !!waiting || !!draft.hex?.trim() || !!draft.paste.trim();
 /** Whether an agent is setting up the file (#6310, Q-ST2 A): Start says so, and its choices wait. `main.ts` reads it off the
  *  agent's command, which ends however the command does: done, failed, stopped, or its link gone. */
 let agentWorks = false;
