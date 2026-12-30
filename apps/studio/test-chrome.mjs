@@ -37680,7 +37680,12 @@ for (const [w, theme, how] of [[1280, 'light', 'through'], [380, 'dark', 'throug
       await page.waitForTimeout(800);
       await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
       await hooks.click(page.locator('[data-p3="update-collapse"], [data-key="collapse"]').first(), WAIT);
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(700);
+      // Away and back, as the review of #6948 walked it: the rail shown on Theme must still be there on Start.
+      await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+      await page.waitForTimeout(700);
+      await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+      await page.waitForTimeout(700);
       const g = await steps(page);
       ok(g.rail && g.titles.every((t) => t.startsWith('done')), `${where}: a run no step draws shows in the run rail on Start, with its Stop (${JSON.stringify([g.rail, g.titles])})`);
       await postMsg(page, { type: 'update-check', previewHash: 'H-cover', missing: [], refused: [], sets: [] });   // its recheck
