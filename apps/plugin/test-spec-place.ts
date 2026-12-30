@@ -391,5 +391,29 @@ console.log('\nits tab, and Clean up\n');
   const was = u.getSharedPluginData(DOC_PANEL_NS, 'docPanelPrint'); await select(divider);
   is([sheets().length, u.getSharedPluginData(DOC_PANEL_NS, 'docPanelPrint') === was], [1, true], '#6881 specs/drawing them doesn’t record a reworded usage sheet of the build before as Prism3’s');
 }
+{
+  // #6886: words typed on an example of a specs sheet.
+  const { button } = await open('button'); await select(button);
+  const s = sheets()[0], on = s.findAll((x: Any) => x.name === 'specimen').flatMap((x: Any) => x.findAll((t: Any) => t.type === 'TEXT')), free = await specPanelUnedited(s);
+  host.loaded.add(`${on[0]?.fontName.family}|${on[0]?.fontName.style}`); on[0].characters = 'Our own words.';
+  is([on.length > 0, free, await specPanelUnedited(s)], [true, true, false], `#6886 specs/a word typed on an example is an edit (${on.length} to type on)`);
+  await select(button);
+  is(s.removed ? 'removed' : [s.name, words(s).includes('Our own words.')], ['Button specs (edited)', true], '#6886 specs/and the next draw keeps the sheet');
+  await select(button); await select(button);
+  is(earlierIn(page.children.filter(isEarlierDocs)).length, 1, '#6886 specs/as one copy, however often it is drawn after');
+}
+{
+  // And typed while the sheet is drawn, before its words are recorded.
+  let points = 0; const lost: string[] = [];
+  for (let at = 0; at < 4000; at += 60) {
+    const { button } = await open('button'); let n = 0, typed = false;
+    host.wait = () => { if (n++ < at || typed) return; const t = sheets().flatMap((s: Any) => s.findAll((x: Any) => x.name === 'specimen')).flatMap((x: Any) => x.findAll((y: Any) => y.type === 'TEXT'))[0]; if (t) { typed = true; host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = 'Our own words.'; } };
+    await select(button); host.wait = null;
+    if (!typed) { if (n <= at) break; continue; }
+    points++; await select(button);
+    if (!page.findAll((x: Any) => x.characters === 'Our own words.').length) lost.push(`wait ${at}`);
+  }
+  ok(points > 0 && !lost.length, `#6886 specs/typed on an example while the sheet is drawn, at ${points} points: the next draw keeps it (${lost.join(', ') || 'none lost'})`);
+}
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);
 process.exit(failed ? 1 : 0);
