@@ -111,8 +111,8 @@
  * the size is its own. NUMBERS, NOT A HASH, because a theme change resizes the parent and Figma then moves what is pinned in it, so
  * the check asks where the pin should have put the layer (`sameSpot`), never whether it is where it was. Compared where both records
  * hold the path, so a record from before it says nothing, and the first update of such a variant still puts a moved layer back.
- * Limits: a nudge of a pixel or less on a layer pinned to the middle, to the far edge or to scale, since Figma's own rounding moves
- * those as far (JOB 172 of #6142); the same on any layer once its parent has changed size; and a layer in the flow.
+ * Limits: a move of less than `DRIFT` on a layer pinned to the middle or the far edge, since Figma's own rounding can move those as far
+ * (JOB 172 of #6142); of a pixel or less on one pinned to scale, and on any layer once its parent has changed size; and a layer in the flow.
  *
  * AND A SHORT HASH OF EACH FIELD OF EACH NODE (#5266), as one string per node beside the nodes' (`Baseline.fields`).
  * A diagnostic, never a verdict: nothing compares it to decide a hand edit, so it moves no member's state and no
@@ -240,12 +240,16 @@ const spotOf = (n: Record<string, unknown>, up: Record<string, unknown> | null |
  * writes do (a padding, a text style), and a theme. So it is where it was, or where Figma puts it: `d` is how far its parent grew, and
  * `own` how far it did, which moves it too where Figma holds its far edge. FIGMA PUTS IT ON A WHOLE PIXEL (JOB 172 of #6142: a spinner
  * due at 26.5 stood at 27), so where either grew, up to a pixel is Figma's: half for where it was, half for where it is.
- * `recorded` (#6294): `a` is a record, so the parent can have grown and come back since, and a layer that moves with it can stand up to
- * a pixel off with nobody touching it. One pinned near can't.
+ * `recorded` (#6294): `a` is a record, and a theme can have changed the parent's size any number of times since, back to where it was
+ * included. EACH CHANGE CAN LEAVE HALF A PIXEL BEHIND, AND THEY ADD UP: a spinner at 27 is due at 23.5 and stands at 24, then is due at
+ * 27.5 and stands at 28. So one pinned to the middle or the far edge is allowed `DRIFT`. One pinned near doesn't move with its parent.
  */
+/** Seven odd changes since the last update, and the half a pixel a record can hold. More would read as an edit, and a move of less by
+ *  hand is not seen: no record can tell the two apart. */
+const DRIFT = 4.02;
 export const sameSpot = (a: Spot, b: Spot, recorded = false): boolean => a.every((x, i) => {
   const y = b[i], d = y.box - x.box, own = y.size - x.size, by = x.pin === 'MAX' ? 1 : x.pin === 'CENTER' ? 0.5 : 0, scale = x.pin === 'SCALE' && x.box ? y.box / x.box : null;
-  const slack = d || own || (recorded && (by || scale !== null || !Number.isInteger(x.at))) ? 1.02 : 0.02;
+  const slack = recorded && by ? DRIFT : d || own || (recorded && (scale !== null || !Number.isInteger(x.at))) ? 1.02 : 0.02;
   const near = (is: number, due: number[], by: number): boolean => due.some((to) => Object.is(is, to) || Math.abs(is - to) < by);
   if (!near(y.at, [x.at, x.at + d * by, x.at + (d - own) * by, ...(scale === null ? [] : [x.at * scale])], slack)) return false;
   if (!y.own) return true;

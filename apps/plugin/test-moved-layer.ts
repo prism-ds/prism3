@@ -14,8 +14,9 @@
  * Mutations, each failing by name:
  *   · `place` not recorded (`baselineOf`), or not compared (`baselineDiff`) → every `…/kept`;
  *   · not carried for a kept layer (`finishUpdated`) → every `…/kept` (its second run);
+ *   · dropped by `upgradeRecord` → `older/part of it`; left out of `asEdited` → `during/put back`;
  *   · an older record given the place it has now (`upgradeRecord`) → `older/no claim`;
- *   · the place compared as it stands, not by its pin → `theme/…`; no pixel allowed on the way back → `theme/there and back`;
+ *   · the place compared as it stands, not by its pin → `theme/a lot`; one pixel allowed, not `DRIFT` → `theme/there and back twice`;
  *   · left out of `keepOverLeft` → `stopped/moved back`; out of `changedSince` → `during/kept`; the size left out of `sameSpot` → `…, resized/kept`, `during/kept`.
  */
 import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -118,7 +119,9 @@ const grow = (w: { members(): Layer[] }, by: number): void => {
 };
 const button = planned('button').filter((p) => p.coord.surface === 'default');
 const pinned = [...button.filter((p) => p.coord.state === 'pending' && under(p.root as never, 'spinner')?.absoluteCenter).slice(0, 6), ...button.filter((p) => p.coord.state === 'focus-visible').slice(0, 6)];
-for (const [name, steps] of [['an even amount', [8]], ['an odd amount', [7]], ['narrower', [-5]], ['a fraction', [3.37]], ['there and back', [7, -7]], ['there and back, by a fraction', [0.6, -0.6]]] as const) {
+for (const [name, steps] of [['an even amount', [8]], ['a lot', [25]], ['an odd amount', [7]], ['narrower', [-5]], ['a fraction', [3.37]], ['there and back', [7, -7]], ['there and back, by a fraction', [0.6, -0.6]],
+  // Each odd change leaves half a pixel behind, and they add up.
+  ['there and back twice', [7, -7, 7, -7]], ['a little, there and back twice', [3, -3, 3, -3]], ['there and back three times', [7, -7, 7, -7, 7, -7]]] as const) {
   const w = await world('button', pinned), before = w.members().map((m) => box((under(m, 'spinner') ?? under(m, 'focusRing')) as Layer)).join();
   const middle = w.members().filter((m) => (under(m, 'spinner') as Layer | undefined)?.constraints.horizontal === 'CENTER').length;
   for (const by of steps) grow(w, by);
@@ -156,6 +159,16 @@ say('A record from before this');
   const kept = record(m).place?.focusRing;
   ok(kept === undefined && !!record(w.members()[0]!).place?.focusRing, `older/kept for another edit: a ring kept for its opacity has no place in its record, since nobody knows whether it was moved (${JSON.stringify(kept)})`);
 }
+{
+  // A record can hold today's format but for one layer: an older one, updated around an edit there. Undone, that layer is brought up to date as
+  // the check reads it, and what the record says of the ring has to survive that.
+  const plans = planned('menu-item').filter((p) => p.coord.state === 'focus-visible').slice(0, 3), w = await world('menu-item', plans), m = w.members()[1]!;
+  const { ['.']: _root, ...rest } = record(m).fields as Record<string, string>;
+  m.setSharedPluginData(NS, BASELINE_KEY, JSON.stringify({ ...record(m), fields: rest }));
+  const quiet = (await w.listed()).length;
+  (under(m, 'focusRing') as Layer).x = 7;
+  ok(!quiet && (await w.listed()).join() === m.name, `older/part of it: where one layer's record is an older one, a moved ring is still listed (${quiet} listed before)`);
+}
 
 say('Every set with such a layer, untouched');
 {
@@ -190,6 +203,26 @@ const rings = planned('menu-item').filter((p) => p.coord.state === 'focus-visibl
     if (!after.listed.includes(m.name) || box(ring()) !== to || !(name === 'moved' ? to.startsWith('7,9 ') : to.endsWith(' 300x60'))) lost.push(`${name} at ${at}: ${to}, then ${box(ring())}, listed ${after.listed.join('+') || 'none'}`);
   }
   ok(pauses >= 8 && !lost.length, `#6294 during/kept: a ring moved or resized at any of ${pauses} moments of a run stays, and the next check lists it (${lost.join('; ') || 'none lost'})`);
+}
+{
+  // Kept as an edit to where the ring was, not as an edit to nothing: put back there, it is none.
+  const still: string[] = [];
+  let pauses = 0;
+  for (let at = 1; at <= 40; at++) {
+    const w = await world('menu-item', rings), m = w.members()[1]!, ring = (): Layer => under(m, 'focusRing'), was = ring().x;
+    // Updated once first: the stand-in leaves a field unset in a build that an update writes, which would hide the case.
+    await w.update(w.now); await w.update(w.older);
+    let n = 0;
+    await w.update(w.now, { yieldTo: async () => { if (++n === at) ring().x = 7; } });
+    if (n < at) break;
+    await w.update(w.now);
+    pauses++;
+    const moved = (await w.listed(w.now)).join();
+    ring().x = was;
+    const back = (await w.listed(w.now)).join();
+    if (moved !== m.name || back) still.push(`pause ${at}: ${moved || 'none'}, then ${back || 'none'}`);
+  }
+  ok(pauses >= 4 && !still.length, `during/put back: a ring moved at any of ${pauses} pauses is listed, and once put back it isn't (${still.join('; ') || 'none'})`);
 }
 {
   const lost: string[] = [];
@@ -240,6 +273,7 @@ say('The comparison, on typed numbers');
     ['a ring stretched by 13', on(-2, 104, 100, 'STRETCH'), on(-2, 117, 113, 'STRETCH')],
     ['a spinner due at 26.5 that stands at 27', on(27, 16, 70, 'CENTER', false), on(27, 16, 69, 'CENTER', false)],
     ['the same, back at the first width', on(26.5, 16, 69, 'CENTER', false), on(27, 16, 69, 'CENTER', false)],
+    ['the same, three widths later and back', on(26.5, 16, 69, 'CENTER', false), on(30, 16, 69, 'CENTER', false)],
     ['an end icon that follows the far edge', on(80, 16, 100, 'MAX', false), on(97, 16, 117, 'MAX', false)],
     ['an end icon whose variable grew', on(80, 16, 100, 'MAX', false), on(76, 20, 100, 'MAX', false)],
     ['a glyph scaled to half', on(6, 12, 24, 'SCALE'), on(3, 6, 12, 'SCALE')],
@@ -248,7 +282,7 @@ say('The comparison, on typed numbers');
     ['a ring moved one pixel', on(-2, 104, 100, 'STRETCH'), on(-1, 104, 100, 'STRETCH')],
     ['a ring moved, then the button 13 wider', on(-2, 104, 100, 'STRETCH'), on(5, 117, 113, 'STRETCH')],
     ['a ring resized', on(-2, 104, 100, 'STRETCH'), on(-2, 98, 100, 'STRETCH')],
-    ['a spinner moved two pixels', on(27, 16, 70, 'CENTER', false), on(29, 16, 70, 'CENTER', false)],
+    ['a spinner moved five pixels', on(27, 16, 70, 'CENTER', false), on(32, 16, 70, 'CENTER', false)],
     ['an end icon left behind by hand', on(80, 16, 100, 'MAX', false), on(90, 16, 117, 'MAX', false)],
     ['a part of its component’s size, resized', on(0, 16, 100, 'MIN', false), on(0, 22, 100, 'MIN')],
   ];
