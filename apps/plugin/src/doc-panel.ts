@@ -20,7 +20,7 @@ import { leadOf, leafForDef } from './file-taxonomy';
 import { isTemplateSet } from './file-components';
 import { boundable, tailFinder } from './host-lookups';
 import { fingerprintOf, fnv, type SgNode } from './style-guide';
-import { ASIDE, fromList, mainsOf, shownKey, shownOn, whyAside, type Mains, type Reading } from './shown-words';
+import { ASIDE, both, examplesRead, fromList, mainsOf, shownKey, shownOn, whyAside, type Mains, type Reading } from './shown-words';
 import { NS } from './persist-figma';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, overrideTypes, readBaseline } from './member-baseline';
@@ -489,7 +489,7 @@ export const earlierPanels = (api: Pick<PanelApi, 'root'>, set: PNode, defId: st
  * THE PANEL AS ITS PRINT READS IT (#2927 P0, the stacked panels). The print is the style guide's `fingerprintOf`, read
  * through this view, which leaves out what the panel shows but does not hold:
  *   - a specimen's content: its layers, its member and its properties are the documented set's, so a set rebuilt or
- *     updated changes them with no one touching the panel;
+ *     updated changes them with no one touching the panel. Words somebody types on one are read apart (`examplesRead`, #6886);
  *   - every width and height, since a specimen's size reaches every frame that hugs it, up to the panel;
  *   - every instance's main component: rebuilding Badge, Tag or List.Item gives the panel's markers, chips and items a
  *     new one. Their properties, text and visibility stay in.
@@ -746,7 +746,7 @@ export const printRead = async (n: PNode, print: string, mains?: Mains): Promise
   const by = mains ?? await mainsOf(n);
   const was = ([[PRINT_V6, (x: PNode) => panelPrint(x, false, by)], [PRINT_V5, printV5], [PRINT_V4, printV4], [PRINT_V3, printV3], [PRINT_V2, printV2]] as const).find(([form]) => print.startsWith(form));
   if (!was || (await was[1](n)) !== print) return 'edited';
-  return was[0] === PRINT_V6 || was[0] === PRINT_V2 ? 'same' : fromList(n as unknown as SgNode, by);
+  return both(was[0] === PRINT_V6 || was[0] === PRINT_V2 ? 'same' : fromList(n as unknown as SgNode, by), examplesRead(n as unknown as SgNode, by));
 };
 export const printMatches = async (n: PNode, print: string, mains?: Mains): Promise<boolean> => (await printRead(n, print, mains)) === 'same';
 /**
@@ -784,9 +784,10 @@ export const panelRead = async (n: PNode, mains?: Mains): Promise<Reading> => {
   if (!print || await emphasized(n) || await markedByHand(n)) return 'edited';
   const bare = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_BARE);
   mains ??= await mainsOf(n);
-  if (bare && bare === await panelPrint(n, false, mains)) return 'same';
-  if (bare && bare === await printV5(n)) return fromList(n as unknown as SgNode, mains);
-  return /^[2-6]:/.test(print) ? printRead(n, print, mains) : (await fingerprintOf(n as unknown as SgNode)) === print ? 'same' : 'edited';
+  const examples = examplesRead(n as unknown as SgNode, mains);
+  if (bare && bare === await panelPrint(n, false, mains)) return examples;
+  if (bare && bare === await printV5(n)) return both(fromList(n as unknown as SgNode, mains), examples);
+  return /^[2-6]:/.test(print) ? printRead(n, print, mains) : (await fingerprintOf(n as unknown as SgNode)) === print ? examples : 'edited';
 };
 /**
  * LIST ITEM'S TEXT LAYER IS ABOUT TO GO (#2456). Each Do and Don't line is typed on the text layer of a List item in the

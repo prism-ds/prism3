@@ -878,7 +878,10 @@ const instanceOf = (sp: N, member: N): void => {
   const at = `${String(sp.id).includes(';') ? '' : 'I'}${sp.id};`;
   const pair = (a: N, b: N): void => a.children.forEach((c, i) => { const twin = b.children[i]; c.id = `${at}${String(twin.id).replace(/^I(?=.*;)/, '')}`; if (twin.type === 'TEXT' && !twin.getStyledTextSegments) underlined(twin, String(twin.textStyleId ?? '')); pair(c, twin); });
   pair(sp, member);
-  sp.getMainComponentAsync = async () => ({ id: stuckExample ? 'C:placeholder' : sp.swapped, findOne: (p: (n: N) => boolean) => member.children.flatMap(walk).find(p) ?? null });
+  // Its layers as the copy has them until somebody sets one (#6886).
+  const held = mk('COMPONENT', String(member.name), member.children.map((c) => copyLayer(c as never)));
+  sp._held = held;
+  sp.getMainComponentAsync = async () => ({ id: stuckExample ? 'C:placeholder' : sp.swapped, children: held.children, findOne: (p: (n: N) => boolean) => member.children.flatMap(walk).find(p) ?? null });
   // The root's own padding, spacing and height floor, as the instance mirrors its main's (#2830's redlines read them).
   const own = copyLayer({ ...(member as unknown as Record<string, unknown>), children: [] });
   for (const k of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom', 'minHeight']) if (typeof own[k] === 'number') sp[k] = own[k];
@@ -1622,7 +1625,7 @@ section('#6396 … — an annotation, an export setting, a lock or a link a pers
     const spec = walk(w.panel).find((c) => c.type === 'INSTANCE' && c.name === 'specimen')!;
     const link = [{ trigger: { type: 'ON_HOVER' }, actions: [{ type: 'NODE', destinationId: '1:2' }] }];
     spec.reactions = link;
-    spec.getMainComponentAsync = async () => ({ reactions: link, findOne: () => null });
+    spec.getMainComponentAsync = async () => ({ reactions: link, children: spec.children, findOne: () => null });
     ok(await panelUnedited(w.api, w.panel), '#6396 inherited: a specimen\'s prototype links are its component\'s, not an edit');
     spec.reactions = [{ ...link[0], trigger: { type: 'ON_CLICK' } }];
     ok(!(await panelUnedited(w.api, w.panel)), '#6396 not inherited: one set on the specimen itself is');
@@ -1642,7 +1645,7 @@ section('#6396 … — an annotation, an export setting, a lock or a link a pers
     const w = await drawn(), spec = walk(w.panel).find((c) => c.type === 'INSTANCE' && c.name === 'specimen')!;
     let block = spec.parent as N; while (block.type !== 'INSTANCE') block = block.parent as N;
     block.id = '70:1'; block.getMainComponentAsync = main({ id: '5:3', on: 'NONE' }) as never;
-    spec.id = 'I70:1;5:2'; spec.getMainComponentAsync = main(...example) as never;
+    spec.id = 'I70:1;5:2'; spec.getMainComponentAsync = (async () => ({ ...await main(...example)(), children: spec.children })) as never;
     const text = mk('TEXT', 'label', [], { id: nested ? 'I70:1;5:2;9:5;4:4' : 'I70:1;5:2;9:3' });
     runs(text, { textDecoration: 'UNDERLINE' });
     spec.children.splice(0);
@@ -1901,7 +1904,8 @@ section('banner title/… — Banner\'s own title layer goes, so Banner waits wh
     edit(old, p);
     const target: UpdateTarget[] = [{ def: 'banner', plans: plansOf('banner'), doc: { def: d, names } }];
     const titled = (): number => set.children.filter((m) => titleIn(m)?.type === 'INSTANCE').length;
-    const rebuilt = (): void => { if (titled()) for (const sp of panelsOn(p).flatMap(examples)) { const t = titleIn(sp), up = t.parent as N; if (t.type === 'TEXT') { t.remove!(); up.appendChild!(mk('INSTANCE', 'title', [mk('TEXT', 'label', [], { characters: 'Title' })])); } } };
+    // The component gets its Title as the example does.
+    const rebuilt = (): void => { if (titled()) for (const n of panelsOn(p).flatMap(examples).flatMap((sp) => [sp, sp._held as N])) { const t = titleIn(n), up = t.parent as N; if (t.type === 'TEXT') { t.remove!(); up.appendChild!(mk('INSTANCE', 'title', [mk('TEXT', 'label', [], { characters: 'Title' })])); } } };
     const once = async () => {
       const pre = await previewUpdate(uh, target);
       const furnish = async (def: string) => { rebuilt(); return furnishUpdate(uh, { outcomes: [{ def }] }, target, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
