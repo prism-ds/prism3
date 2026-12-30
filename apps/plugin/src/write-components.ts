@@ -3700,6 +3700,12 @@ const writeComponentSet = async (
         else if (prior.held[p] !== undefined) now.held[p] = prior.held[p];
         else delete now.held[p];
       }
+      // And where a moved or resized layer sat (#6294): its new place recorded as built would be put back by the next update. A record
+      // from before that has none, so the layer keeps none.
+      if (!entry.accept && now.place) for (const p of entry.keep) {
+        if (prior?.place?.[p] !== undefined) now.place[p] = prior.place[p];
+        else delete now.place[p];
+      }
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
       if (!entry.accept) for (const p of entry.keep) {
         if (prior?.tint?.[p] !== undefined) now.tint = { ...(now.tint ?? {}), [p]: prior.tint[p] };

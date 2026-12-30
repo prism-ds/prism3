@@ -12,7 +12,9 @@
  * WHAT "DIFFERS" MEANS. A set differs when, from the same start, the two executors leave the shim holding different
  * nodes: every enumerable field of every node under the set, its prototype reactions and plugin data, serialized in
  * key order, with only the two things that move on every run normalized: the revision in a member's stamp and a
- * build's timestamp. Each def is drawn in ten arms, each OLD against NEW from one start:
+ * build's timestamp. And one list in the as-built record is left out: where each layer out of the flow sits (`place`, #6294). It
+ * repeats the node's own `x`, `y`, `width` and `height`, which are compared here, so a layer drawn somewhere else still reads as
+ * moved, and recording where one sits is no drawing. Each def is drawn in ten arms, each OLD against NEW from one start:
  *
  *   fresh/<brand>          a build into an empty file;
  *   update/<brand>         a file OLD built, every member's stamp at revision 0, then the in-place update to the same
@@ -118,10 +120,15 @@ export const recordUnmodeled = (n: Node): Node => new Proxy(n, {
   },
 });
 const STAMPED = /\d{4}-\d\d-\d\dT[\d:.]+Z/g;
+/** An as-built record without `place` (see the header); any other text as it is. */
+export const unplacedRecord = (s: string): string => {
+  if (!s.trimStart().startsWith('{') || !s.includes('"place":')) return s;
+  try { const { place: _place, ...rest } = JSON.parse(s) as Record<string, unknown>; return JSON.stringify(rest); } catch { return s; }
+};
 const isNode = (v: unknown): v is Node => !!v && typeof v === 'object' && typeof (v as Node).type === 'string' && Array.isArray((v as Node).children);
 const value = (v: unknown, seen: Set<unknown>): unknown => {
   if (typeof v === 'string') return v.replace(STAMPED, 'T');
-  if (v instanceof Map) return [...v].map(([k, x]) => [k, typeof x === 'string' ? x.replace(STAMPED, 'T').replace(/\|\d+$/, '|R') : value(x, seen)]).sort();
+  if (v instanceof Map) return [...v].map(([k, x]) => [k, typeof x === 'string' ? unplacedRecord(x).replace(STAMPED, 'T').replace(/\|\d+$/, '|R') : value(x, seen)]).sort();
   if (v instanceof Set) return [...v].map((x) => value(x, seen)).sort();
   if (typeof v === 'symbol') return String(v);
   if (isNode(v)) return `@${v.type}:${String(v.name)}`;
