@@ -1212,12 +1212,12 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-secfold { margin-inline: auto calc(-1 * var(--p3-space-150)); margin-block: calc(-1 * var(--p3-space-100)); gap: var(--p3-space-075); font-weight: var(--p3-fw-default); }
 .p3-icard-line > .p3-spacer + .p3-secfold { margin-inline-start: 0; }
 /* A control at the end of the title row (Gradients' switch, HP5) stays last; the fold stands before it. */
-.p3-secfold:has(+ .p3-lsec-end) { margin-inline-end: 0; }
+.p3-secfold:has(+ .p3-lsec-end) { margin-inline-end: 0; padding-inline: var(--p3-space-050); }   /* the count stays on one line at 380 */
 .p3-secfold + .p3-lsec-end { margin-inline-start: 0; }
+.p3-lsec[data-fold] .p3-lsec-titlerow:has(> .p3-lsec-end) { flex-wrap: wrap; }   /* only where even that doesn't fit, at 320 */
 /* At 320px the line shrinks rather than pushing its button past the window (#6477's reading). */
 .p3-lsec[data-fold] .p3-lsec-title { min-width: min-content; }
 .p3-lsec[data-fold] .p3-lsec-title[data-changed] { white-space: nowrap; }
-.p3-lsec[data-fold] .p3-changed-n { min-width: 0; white-space: normal; }
 .p3-secfold, .p3-secfold-bad { min-width: 0; }
 .p3-secfold { white-space: normal; }
 .p3-secfold[aria-expanded="true"] > .p3-ico { transform: rotate(180deg); }
