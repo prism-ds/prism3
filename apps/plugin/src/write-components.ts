@@ -2798,7 +2798,7 @@ const writeComponentSet = async (
       }
       // IN PLACE, a binding the plan no longer declares is removed. Not every key listed is a field that can be unbound
       // here (`NOT_UNBINDABLE`): paints are bound in their arrays, below, and a shadow's link stays as it is. A
-      // bound `strokeWeight` reads back on its four sides (#1332), so neither is a stray here. An INSTANCE's
+      // bound `strokeWeight` reads back on its four sides (#1332), so none of these is a stray here. An INSTANCE's
       // bindings are its main's until the plan says otherwise (the ring's are cleared by its parent), so they stay.
       if (ex && node.type !== 'INSTANCE') {
         const planned = new Set(Object.keys(n.bound));
