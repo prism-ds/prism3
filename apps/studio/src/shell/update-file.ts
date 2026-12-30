@@ -96,7 +96,7 @@ import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeP
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
-import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
+import type { CheckedSetView, IconOfferView, MovesView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
 import { mountToast } from './toast';
@@ -156,7 +156,9 @@ export type UpdateFileLend = {
       /** #5011: the defs the check refused (two or more sets of a name), and why. */
       readonly refused?: readonly { readonly def: string; readonly reason: string }[];
       /** #4100: the icons nothing builds any more. */
-      readonly retire?: IconOfferView; readonly sizes?: SizesOfferView } | 'pending' | null;
+      readonly retire?: IconOfferView; readonly sizes?: SizesOfferView;
+      /** #6636: the sets an update also moves to their pages. */
+      readonly moves?: MovesView } | 'pending' | null;
     /** #3302 Q3302.1–.3 A: while the check is pending, how far it has got; null until every set is found. */
     readonly updateProgress: UpdateProgress | null;
     /** #3129 Q833 A: the file's add queue, as the host last read it or the panel last wrote it; null before the host has
@@ -1965,6 +1967,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const count = hook(h('p', 'p3-sub p3-upd-summaryline', UPDATE_COPY.updatingOf(k, n, blocked.length)), 'update-count-line');
       if (saves) count.append('. ', hook(h('span', undefined, UPDATE_COPY.saves), 'update-saves'));
       after.push(count);
+    }
+    // #6636 (owner decision A, 2026-12-27): what else this run does, said above the button, only while sets will move: with a
+    // step that moves them (the in-place update, the cover's, or Set up file).
+    const moves = answered?.moves;
+    if (moves && !r.agent && steps.some((s) => s === 'update' || s === 'cover' || s === 'setup')) {
+      after.push(hook(h('p', 'p3-sub p3-upd-summaryline', UPDATE_COPY.alsoMoves(moves.sets, moves.about || steps.includes('setup'))), 'update-also-moves'));
     }
     // #3711 (Q-UF2 A): the callout directly above the button it qualifies; #3712 (Q-UD2): the foot's last message row,
     // a boxed warning with its glyph.
