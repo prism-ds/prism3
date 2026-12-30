@@ -100,6 +100,13 @@ that hold across brands:
   When the photo is busy, put a media veil (`veil.*`) behind the text. The veil is the same in
   every mode and `inverse.text.primary` flips in dark mode, so pick the veil for each mode and
   check the contrast against the real photo, not the token surface.
+- **A band filled with `foreground.brand` takes no control.** No control style is made for it,
+  with either value of `surface`. In light and dark, neither focus ring reaches 3:1 there, and a
+  link and most outline or text button labels can't be read. Set the band's own words and icons in
+  `text.on-brand` and `icon.on-brand`, put the buttons and links off the band, and say so in your
+  report. For a band that has to hold controls, fill it with `inverse.background.primary` and set
+  `surface="inverse"` on each one. That band is dark on a light page and light on a dark one, not
+  the brand color.
 - **Disabled inks clear 3:1, not 4.5:1.** WCAG 1.4.3 exempts disabled controls, but Prism3 does not
   use that exemption: `disabled.text` (on `background.secondary`) and `disabled.on-fill` (on
   `disabled.fill`) each carry a 3:1 contract (4.5:1 in the high-contrast modes). Score a disabled
