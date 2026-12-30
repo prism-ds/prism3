@@ -18,6 +18,7 @@
  *     every one of a copy's dropped → both; the Link found by its layer's name → `renamed Link/kept`; `runDiffers` always null → `one look throughout/said once`;
  *     `changedLook` seeing nothing → `recolored since/left`; one with only a color not written (`toWrite`) → `color alone/kept`; a swapped Link not looked for, or one with no parent let by → `swapped Link/named`;
  *     what only the styling as a whole says not named → `one look throughout/listed as a whole`;
+ *   · a variant of the Link's own set taken for a swap → `swapped Link/not a variant`;
  *   · `waitsOnNested` never true → `Page nav/waits, found in the run`; the check's own look dropped → `Page nav/waits, in the check`.
  */
 import { chain, ok, runOf, below, screens, setOf, page, row, wrote, posted, send, done } from './merged-edits-world';
@@ -143,8 +144,12 @@ for (const [name, color, lines_] of [['its own', GREEN, 2], ['only shown', null,
   const swaps = [other, put(med, 'P:3'), put(med, 'P:4')];
   for (const x of swaps) x.type_('Other');
   for (const [k, m] of [{ id: 'mine:1', parent: { id: 'mine' } }, { id: 'library:1', parent: null }, null].entries()) linkOn(swaps[k]).getMainComponentAsync = async () => m;
+  // And one on another variant of the Link's own set, which is no swap.
+  const link = (page.children.find((n) => n.name === 'link') as any), variant = put(med, 'P:5');
+  linkOn(variant).getMainComponentAsync = async () => link.children.find((c: any) => c.id !== kidsOf(med)[0]._liveMain.id);
   const r = await runOf(ALL);
   ok(words(i) === 'Orders' && same(textOf(i).fills, RED), `renamed Link/kept: with its layer renamed, the words and color are there after (${String(words(i))}; ${lines(r)})`);
+  ok(!(r.lines as string[]).some((l) => l.startsWith('"Nav item"') && l.includes('swapped component')), `swapped Link/not a variant: one on another variant of the Link's own set isn't called swapped (${lines(r)})`);
   ok(count(r, '"swapped component" setting') === 3, `swapped Link/named: another component put in the Link's place is named, one with no parent and one Figma won't give too (${lines(r)})`);
 }
 {
