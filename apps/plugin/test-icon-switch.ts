@@ -14,14 +14,16 @@
  *   · a switched layer compared (`switchedIn` empty) → `switch/nobody's edit`; compared on nothing at all, whatever it holds or names → `switch/a person's`; one that wasn't switched taken for
  *     somebody's → `switch/not followed`;
  *   · the default moved over an icon somebody chose (`chosen` empty) → `chosen/kept`; held for a layer kept for anything else → `chosen/faded only`;
- *   · a renamed icon read as swapped (`renamedByHand` false) → `renamed/…`; with the old name still in the file, or one Prism3 made → `renamed/not a rename`.
+ *   · a renamed icon read as swapped (`renamedByHand` false) → `renamed/…`; with the old name still in the file, or one Prism3 made → `renamed/not a rename`; one changed as well
+ *     → `renamed/and changed`; not named in the check, or in the result → `renamed/named before`, `renamed/named after`;
+ *   · only the variants the run writes asked for an icon of somebody's → `chosen/a layer …`.
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
-import { previewUpdate, type UpdateTarget } from './src/update-plan';
-import { applyUpdate, previewHashOf, type ApplyHost, type UpdateChoices } from './src/update-apply';
-import { writeBaseline } from './src/member-baseline';
+import { previewUpdate, previewVerdict, type UpdateTarget } from './src/update-plan';
+import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost, type UpdateChoices } from './src/update-apply';
+import { baselineOf, nodesByPath, readBaseline, renamedByHand, snapshotMember, writeBaseline, type Baseline } from './src/member-baseline';
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 
 let failed = 0, executed = 0;
@@ -42,14 +44,14 @@ const deep = (n: Layer): Layer[] => [n, ...(n.type === 'INSTANCE' ? [] : (n.chil
 const same = (a: readonly string[], b: readonly string[]): boolean => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
 /** Six Search fields, and the same as an earlier build drew them, with no space in the field. */
-const NOW = figmaAnatomySet(componentDefs.find((d) => d.id === 'search-field')!, { swapTarget: SWAP_TARGET }).filter((_, i) => i % 14 === 0);
-const WAS = NOW.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const c = nodes(q.root as unknown as P).find((n) => n.name === 'control')!; c.bound = { ...c.bound, itemSpacing: 'space/0' }; return q; });
+const PLANS = figmaAnatomySet(componentDefs.find((d) => d.id === 'search-field')!, { swapTarget: SWAP_TARGET }).filter((_, i) => i % 14 === 0);
+const WAS = PLANS.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const c = nodes(q.root as unknown as P).find((n) => n.name === 'control')!; c.bound = { ...c.bound, itemSpacing: 'space/0' }; return q; });
 /** Two of Prism3's icons: one the file has, and the one the update draws. */
 const ICONS = figmaAnatomySet(componentDefs.find((d) => d.id === 'icon')!, { swapTarget: SWAP_TARGET }).filter((p) => /name=(search|copy)$/.test(planComponentName(p)));
 const SEARCH = 'icon/search', MINE = 'icon/mine', OLD = 'icon/search-old';
 
-const world = async (icons = false) => {
-  const page: Page = { children: [] }, every = [...NOW, ...WAS, ...(icons ? ICONS : [])];
+const world = async (icons = false, NOW = PLANS) => {
+  const page: Page = { children: [] }, every = [...NOW, ...PLANS, ...WAS, ...(icons ? ICONS : [])];
   const comps = [...new Set([SWAP_TARGET, MINE, OLD, ...every.flatMap((p) => nodes(p.root as unknown as P).flatMap((n) => [n.swapTarget, n.nestTarget]))])].filter((c): c is string => !!c);
   const shim = makeShim({
     vars: [...new Set([...every.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])], styles: [...new Set(every.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(every.flatMap((p) => planEffectStyles(p.root)))],
@@ -64,7 +66,7 @@ const world = async (icons = false) => {
   const show = (m: Layer, c: Comp): void => { icon(m).mainComponent = Object.assign(c, { visible: true, opacity: 1, clipsContent: c.name === SEARCH }); Object.defineProperty(icon(m), 'clipsContent', { configurable: true, enumerable: true, writable: true, value: c.name === SEARCH }); };
   const key = Object.keys(set.componentPropertyDefinitions).find((k) => k.startsWith('↳ swap leading icon'))!, real = set.editComponentProperty;
   const w = {
-    set, comps, comp, icon, show, key, host, targets,
+    set, shim, comps, comp, icon, show, key, host, targets,
     /** What lands in the same turn as the switch, or right after it. */
     during: undefined as (() => void) | undefined,
     record: async (): Promise<void> => { for (const m of set.children) await writeBaseline(m); },
@@ -74,7 +76,7 @@ const world = async (icons = false) => {
     run: async (choices?: UpdateChoices) => {
       const r = await applyUpdate({ ...host, saveVersionHistoryAsync: async () => undefined } as unknown as ApplyHost, shim, targets, previewHashOf(await previewUpdate(host, targets)), { chunk: 1, ...(choices ? { choices } : {}) });
       const o = r.outcomes.find((x) => x.def === 'search-field'), next = await w.check();
-      return { updated: o?.updated.length ?? 0, left: o?.meanwhile?.left ?? [], misses: o?.misses ?? [], edited: next.states.filter((s) => s.state === 'handEdited').map((s) => s.member), why: r.refusedAll ?? o?.refused ?? o?.stopped ?? '' };
+      return { lines: applyVerdict(r).lines.join('\n'), skipped: o?.skipped.map((x) => x.reason) ?? [], updated: o?.updated.length ?? 0, left: o?.meanwhile?.left ?? [], misses: o?.misses ?? [], edited: next.states.filter((s) => s.state === 'handEdited').map((s) => s.member), why: r.refusedAll ?? o?.refused ?? o?.stopped ?? '' };
     },
   };
   Object.defineProperty(set, 'editComponentProperty', { configurable: true, value: (k: string, e: { defaultValue?: unknown }) => {
@@ -131,6 +133,17 @@ console.log('An icon somebody chose (#6953)');
   ok(w.shows() === SEARCH && w.icon(a).opacity === 0.4 && r.updated === 6, `chosen/faded only: an icon somebody only faded keeps its fade, and doesn't hold the switch back (${w.shows()}; ${r.updated} updated)`);
 }
 
+// A variant the run leaves whole is switched with the rest, so what somebody chose there holds the default too (review of #6960).
+for (const [how, why] of [['a layer the update moves', /rebuilds/], ['a layer added by hand', /added or removed by hand/]] as const) {
+  // The icon's row in a frame of its own, which the icon can only reach by being made again.
+  const wrapped = PLANS.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const c = nodes(q.root as unknown as P).find((n) => n.name === 'content')! as P & { bound?: object }; c.children = [{ ...JSON.parse(JSON.stringify(c)), name: 'row', bound: {}, children: c.children }]; return q; });
+  const w = await world(false, how === 'a layer the update moves' ? wrapped : PLANS);
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(MINE).id });
+  if (how === 'a layer added by hand') for (const m of w.set.children) { const f = w.shim.createFrame() as Layer; f.name = 'my badge'; (m as unknown as { appendChild(n: Node): void }).appendChild(f); }
+  const r = await w.run();
+  ok(r.updated === 0 && r.skipped.length === 6 && r.skipped.every((x) => why.test(x)) && w.shows() === MINE && w.set.componentPropertyDefinitions[w.key].defaultValue === w.comp(MINE).id, `chosen/${how}: all six are left whole, and still show the file's own icon (${w.shows()}; ${r.updated} updated, ${r.skipped.length} left: ${r.skipped[0]})`);
+}
+
 console.log('An icon somebody renamed (#6953)');
 for (const how of ['renamed', 'still there', 'Prism3\'s'] as const) {
   const w = await world(), old = w.comp(OLD);
@@ -151,8 +164,20 @@ for (const how of ['renamed', 'still there', 'Prism3\'s'] as const) {
   w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
   const old = Object.assign(w.comp(OLD), { parent: { type: 'PAGE', name: 'Icons', parent: doc } });
   for (const m of w.set.children) { w.icon(m).mainComponent = old; delete w.icon(m).clipsContent; }
+  const said = previewVerdict(await previewUpdate(w.host, w.targets)).lines.join('\n'), names = (l: string): boolean => l.includes(`"${OLD}"`) && l.includes(`"${SEARCH}"`) && l.includes('6 variants') && l.includes(w.set.children[0].name);
   const absent = !w.comp(SEARCH), r = await w.run();
+  // Swapped for one of their own, with the original deleted, reads the same. So neither is replaced without a word.
+  ok(names(said) && /To keep it, call it/.test(said), 'renamed/named before: the check names the icon, what replaces it and the variants, and how to keep it');
+  ok(names(r.lines) && /restore the version saved first/.test(r.lines), 'renamed/named after: and so does the result');
   ok(absent && !!w.comp(SEARCH) && w.shows() === SEARCH && r.updated === 6 && !r.left.length && !r.edited.length && w.spaced() === 6, `renamed/one run: Icon is drawn and all six Search fields take it, with the rest of the update and nothing read as edited (${w.shows()}; ${r.updated} updated, ${r.left.length} left, ${r.edited.length} edited; ${r.why})`);
+}
+{
+  // Renamed and changed as well is an edit: the color or the words of a text in it, or anything set on it that Figma's list leaves out.
+  const w = await world(), m = w.set.children[0], at = { ...w.comp(OLD), name: OLD, parent: { type: 'PAGE', name: 'Icons', parent: { type: 'DOCUMENT', findAllWithCriteria: () => [{ name: OLD }] } } };
+  w.icon(m).mainComponent = at;
+  const snap = await snapshotMember(m), [path, n] = [...nodesByPath(snap)].find(([p]) => p.endsWith('/leadingVisual'))!, stored = readBaseline(m)!, now = baselineOf(snap);
+  const reads = (k?: 'ink' | 'words' | 'held'): boolean => renamedByHand(k ? { ...stored, [k]: { [path]: 'was' } } as Baseline : stored, k ? { ...now, [k]: { [path]: 'is' } } as Baseline : now, path, n, SEARCH);
+  ok(reads() && !reads('ink') && !reads('words') && !reads('held'), `renamed/and changed: a renamed icon that was also recolored, retyped or given a value isn't passed over (${[reads(), reads('ink'), reads('words'), reads('held')].join()})`);
 }
 console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

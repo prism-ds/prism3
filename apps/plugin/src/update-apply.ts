@@ -72,7 +72,7 @@ import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type Pa
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
-import { drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView } from './update-plan';
+import { drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedIconsLine, type RenamedIcon, renamedPropertiesLine, type HostSetView } from './update-plan';
 import { cantMove, moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -236,6 +236,8 @@ export type SetOutcome = {
   keptProperties?: string[];
   renamedProperties?: { name: string; was: string }[];
   mergedSlots?: string[];
+  /** #6953 — the icons this run took as renamed, and replaced. */
+  renamedIcons?: RenamedIcon[];
   renamed: number;
   deprecated: string[];
   /** #5556 — how many members the brand's Sizes setting removed, and the ones it kept, each with what keeps it. `sizesLeft`:
@@ -1017,9 +1019,9 @@ const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<s
   });
 };
 
-/** #6953: the swap properties whose icon somebody changed on this variant, of the layers this run keeps (`keep`). A layer kept for anything else
+/** #6953: the swap properties whose icon somebody changed on this variant, of the layers this run leaves (`keep`). A layer kept for anything else
  *  still takes the plan's icon. */
-const ownSwaps = (c: unknown, snap: SnapNode, keep: ReadonlySet<string>): string[] => {
+const ownSwaps = (c: unknown, snap: SnapNode, keep: Pick<ReadonlySet<string>, 'has' | 'size'>): string[] => {
   const stored = keep.size ? readBaseline(c) : null, at = stored && nodesByPath(snap);
   return at ? handEditCauses(stored, baselineOf(snap)).flatMap((x) => {
     const link = (at.get(x.path)?.componentPropertyReferences as Record<string, string> | null | undefined)?.mainComponent;
@@ -1154,6 +1156,11 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
         await tick?.();
       }
       const ours = new Set<unknown>(mine.map(([, c]) => c));
+      // #6953: and on a variant this run leaves whole, which the switch would reach as well. What the check named there is somebody's.
+      if (swaps.length) for (const c of kidsOf(live)) {
+        const left = ours.has(c) ? undefined : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')));
+        if (left?.size) { for (const k of ownSwaps(c, await snapshotMember(c), left)) chosen.add(k); await tick?.(); }
+      }
       if (p.properties.remove.length || p.properties.retype.length) for (const c of kidsOf(live)) if (!ours.has(c) && readBaseline(c)) { others.push([c, await snapshotMember(c)]); await tick?.(); }
     }
   }
@@ -1269,7 +1276,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // retype or a removal deletes (the build's pass adds the retyped one back), and a default is edited
   renameProps(false);
   const defsBefore = propertyKeys(live), madeBefore = readMade(live);
-  for (const k of ['keptProperties', 'renamedProperties', 'mergedSlots'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
+  for (const k of ['keptProperties', 'renamedProperties', 'mergedSlots', 'renamedIcons'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
   const defs = live.componentPropertyDefinitions ?? {};
   // #5890: a property somebody changed since the check keeps what they gave it.
   const asChecked = (k: string): boolean => {
@@ -1444,7 +1451,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   out.misses = r.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x) && !out.skipped.some((k) => namesMember(x, k.member, known)));
   // Nor is a kept property no layer uses (#5895), or one whose default isn't the plan's: it is someone's own, and named as kept.
   // So is one somebody changed while this ran (#5890).
-  out.misses = out.misses.filter((x) => ![...theirs, ...edits.properties, ...[...chosen].map((k) => k.replace(/#[^#]*$/, ''))].some((k) => x.startsWith(`property ${k} -> ORPHAN `) || (x.startsWith(`property ${k}#`) && x.includes('.default -> DRIFTED '))));
+  out.misses = out.misses.filter((x) => ![...theirs, ...edits.properties].some((k) => x.startsWith(`property ${k} -> ORPHAN `) || (x.startsWith(`property ${k}#`) && x.includes('.default -> DRIFTED '))));
   // A KEPT HAND EDIT IS NOT A MISS (#3086). A node kept as a hand edit is not written, so the build's bound read-back
   // finds the plan's binding absent there: a dot a designer resized by hand reads `bound <member>/dot.width ->
   // DISCARDED`. That is the edit kept, as asked, so it is moved to `keptBound` and the verdict names it with the hand
@@ -2514,6 +2521,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       o.removedProperties ? removedPropertiesLine(o.removedProperties, true) : '',
       o.keptProperties ? keptPropertiesLine(o.keptProperties) : '',
       o.renamedProperties ? renamedPropertiesLine(o.renamedProperties) : '',
+      o.renamedIcons ? renamedIconsLine(o.renamedIcons, true) : '',
       o.mergedSlots ? mergedSlotsLine(o.mergedSlots) : '',
       o.deprecated.length ? `${o.deprecated.length} marked deprecated` : '',
       // #5556: apart from the deprecated: removed, kept because something uses them, and left because removal was not asked for.
