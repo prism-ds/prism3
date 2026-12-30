@@ -9,9 +9,9 @@
  * `held` and no field digest. The live report is the oracle: 8 of 12 Dialogs named there, small and large; none may be. What a person changes on one is a literal here.
  *
  * Mutations this fails by name:
- *   · `identicalNested` not asked → `untouched`, `waits for nobody`;
- *   · it always true → `icon`. `sameNested` always true → `size`.
- * And one another suite fails by name: `identicalNested` asked of a change the record shows → `test-merged-edits-each`'s `nested size/waits`.
+ *   · Dialog among the sets whose parts follow their size (`NESTS_OWN_SIZE`) → `untouched`, `waits for nobody`, each `#6957`;
+ *   · `sameNested` always true → `icon`, `size`, each `#6957`.
+ * Nav item left out of them, or a part read the same wherever it is identical → `test-merged-edits-each`, `test-merged-edits-nested`.
  */
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -40,7 +40,7 @@ const SIZED = DIALOG.flatMap((p) => ['small', 'medium', 'large'].map((size) => {
 }));
 const under = (n: Kid, name: string): Kid | undefined => (n.children ?? []).map((c) => (c.name === name ? c : c.type === 'INSTANCE' ? undefined : under(c, name))).find(Boolean);
 
-const world = async () => {
+const world = async (older = true) => {
   const page: Page = { children: [] }, all = [...NEUTRAL, ...SIZED, ...FLUSH, ...DIALOG], nodes = all.flatMap((p) => nodesOf(rootOf(p)));
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
@@ -57,7 +57,7 @@ const world = async () => {
   top.findAllWithCriteria = (c: { types: string[] }) => page.children.flatMap((n) => [n, ...((n as Kid).children ?? [])]).filter((n) => c.types.includes(String(n.type)));
   const host = { ...api, root: { ...api.root, findAllWithCriteria: find } } as unknown as ApplyHost;
   const set = (): Kid => page.children.find((n) => n.name === 'dialog') as Kid;
-  for (const m of [...set().children!, ...(page.children.find((n) => n.name === 'flush-icon-button-neutral') as Kid).children!] as any[]) {
+  if (older) for (const m of [...set().children!, ...(page.children.find((n) => n.name === 'flush-icon-button-neutral') as Kid).children!] as any[]) {
     const { held: _h, fields: _f, fv: _v, words: _w, ink: _i, ...b } = JSON.parse(m.getSharedPluginData('prism3', BASELINE_KEY));
     m.setSharedPluginData('prism3', BASELINE_KEY, JSON.stringify(b));
   }
@@ -97,6 +97,19 @@ console.log('two variants that merge, nesting one component at one size (#6950)'
   ok(at(w.of('small', 'stacked')), '#6950 size: a close button made large by hand in another is named');
   await w.update('dialog', DIALOG);
   ok(w.set().children!.length >= 4 && (under(w.of('small'), 'close')!.componentProperties as Props)[k].value === other.id, `#6950 kept: Dialog waits, and the swapped icon is still there (${w.set().children!.length} variants)`);
+}
+
+// #6957: the close button changed by hand to the size of the Dialog it is in, which no plan ever gave it. After Flush icon button's update, and with
+// none, on an older record and a new one.
+for (const older of [true, false]) for (const flushed of [true, false]) for (const size of ['large', 'small']) {
+  const w = await world(older), close = (): Kid => under(w.of(size), 'close')!, is = (): string => /size=(\w+)/.exec(String((close().mainComponent as { name: string }).name))![1];
+  (close().swapComponent as (c: unknown) => void)((w.api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as Kid[]).find((x) => x.name === 'flush-icon-button-neutral')!.children!.find((c) => String(c.name).includes(`shape=flush, surface=default, size=${size}, state=rest`)));
+  if (flushed) await w.flush();
+  const seen = await w.check();
+  await w.update('dialog', DIALOG);
+  const left = w.of(size), kept = left ? is() : 'gone';
+  ok(seen.counts.handEdited === 1 && seen.handEdits.some((h) => h.path === 'header/close' && h.member.includes(`size=${size}`)) && kept === size,
+    `#6957 ${size} in ${size} (${older ? 'older' : 'new'} record${flushed ? ', Flush icon button updated' : ''}): the change is named alone, and Dialog waits with it still there (${seen.counts.handEdited}; ${kept})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
