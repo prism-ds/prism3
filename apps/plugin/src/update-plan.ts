@@ -204,7 +204,7 @@ export type HostSetView = {
 };
 /** #5556 — the children of `set` marked deprecated, by id: read off the live set every check, as `retainedOf` is, and only on
  *  a set whose record lists some, or a single-component def, which has no set to hold the record. */
-const markedIn = (set: unknown, single: boolean): Set<string> => {
+export const markedIn = (set: unknown, single: boolean): Set<string> => {
   const s = set as { getSharedPluginData?(ns: string, k: string): string; children?: readonly { id?: unknown; description?: unknown }[] };
   const out = new Set<string>();
   if (single || s.getSharedPluginData?.(NS, RETAINED_KEY)) for (const c of s.children ?? []) if (String(c.description ?? '').startsWith(DEPRECATED_MARK)) out.add(String(c.id));
