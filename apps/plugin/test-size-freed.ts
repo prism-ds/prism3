@@ -21,7 +21,7 @@
  */
 import { componentDefs } from '@prism3/engine/components';
 import { NS } from './src/persist-figma';
-import { LEDGER_KEY, readLedger } from './src/as-built-ledger';
+import { LEDGER_KEY, readLedger, recordSets } from './src/as-built-ledger';
 import { UPDATES_OFF_KEY } from './src/updates-off';
 import { DEFS, below, check, count, drop, finish, j, keep, make, offer, ofSize, ok, retained, row, send, set, states, update, w } from './size-removal-world';
 
@@ -59,6 +59,14 @@ b.swapComponent(ofSize('tag', 'medium')[3]);
   ok(w.every().length === before && w.data.get(`${NS}:${LEDGER_KEY}`) === data, 'freed/reads only: listing it writes nothing');
   const c = await check(await due());
   ok(offer(c) === '[{"def":"tag","sizes":["large"],"variants":15}]' && row(c, 'tag').handEdited === 0, `freed/offered: the check offers its 15 variants (${offer(c)})`);
+}
+{
+  // As the rehearsal file was: recorded by an earlier version and another build of the plugin.
+  const was = readLedger(w.root as never).tag;
+  recordSets(w.root as never, { tag: { ...was, engine: '0.240.0', build: 'another' } });
+  const old = await due();
+  ok(j(old) === '["tag"]' && offer(await check(old)).includes('"variants":15'), `old record/earlier version: a set an earlier version recorded with the size in use is listed and offered (${j(old)})`);
+  recordSets(w.root as never, { tag: was });
 }
 await run(null);
 ok(count().tag[2] === 15 && j(await due()) === '["tag"]', `unticked/still listed: left unticked it stays, and stays listed (${count().tag}; ${j(await due())})`);
