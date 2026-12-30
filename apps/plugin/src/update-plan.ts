@@ -88,6 +88,7 @@ import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from '
 import { setByHand, setByHandOver, unsaidOn } from './by-hand';
 import { formerInks } from './former-inks';
 import { WHY, type Reason } from './update-reasons';
+import { recordedEdits, type Recorded } from './recorded-edits';
 import { asRead, changedSince as changedInRun, type AsRead } from './run-edits';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
 
@@ -875,14 +876,19 @@ export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: 
   const all = editsOn(m, now, plan, layers, names);
   let edit = all;
   if (damaged.length && edit) {
-    const parts = damaged.map((f) => f.part);
-    const hit = (p: string): boolean => parts.some((d) => p === d || (d !== '.' && p.startsWith(`${d}/`)));
+    // #6969: ONLY WHAT THE DAMAGE ITSELF MOVED. A paint that draws other than its variable is still bound to it, and the record leaves a bound paint's
+    // color and opacity out, so an edit read there is a person's: a ring's weight, on a ring whose color was damaged, was put back unsaid.
+    // A glyph out of its frame does move what is recorded of it and its vectors.
+    const glyphs = damaged.filter((f) => f.field === 'glyph').map((f) => f.part);
+    const hit = (p: string): boolean => glyphs.some((d) => p === d || (d !== '.' && p.startsWith(`${d}/`)));
     edit = { ...edit, changed: edit.changed.filter((p) => !hit(p)) };
   }
   const rx = plan ? memberReactions(plannedRx, plan, m) : null;
   const rxv = rx ? reactionVerdict(rx.planned, rx.read) : { differs: false, dangling: false };
   if (rxv.dangling && edit) edit = { ...edit, changed: edit.changed.filter((p) => p !== REACTIONS_PATH) };
-  return { m, edit, all, damaged, rx, rxv };
+  // #6969: links a person changed and accepted are no reason to write the variant.
+  const own = !rxv.dangling && !!m.baseline?.accepted?.includes(REACTIONS_PATH) && !all?.changed.includes(REACTIONS_PATH);
+  return { m, edit, all, damaged, rx, rxv: own ? { ...rxv, differs: false } : rxv };
 };
 
 /**
@@ -1152,6 +1158,20 @@ export const recordKeepsNow = async (c: unknown, name: string, t: { def: string;
   return recordKeeps(linkedLate(t.def, m, baselineOf(m.snap), t.sizes?.off.get(coordKey(name) ?? ''), partRenames(t.def, ledger), ledger));
 };
 
+/** #6969: a variant as `recordedEdits` reads it, or null where its record says nothing. */
+const recordedOf = (def: string, m: HostMember, now: Baseline, edit: { changed: string[]; added: string[]; removed: string[] } | null, plan: AnatomyPlan, layers: ReadonlyMap<string, string>): Recorded | null => {
+  if (!m.baseline || !m.stamp || (edit && edit.added.length + edit.removed.length)) return null;
+  const samePlan = planHalf(m.stamp) === planHalf(memberStamp(plan)), rev = revHalf(m.stamp);
+  const current = samePlan && !m.updating && !m.drawn?.length && !edit?.changed.length && rev !== '' && !reaches(def, Number(rev), EXECUTOR_REVISION);
+  return { id: m.id, baseline: m.baseline, now, plan, snap: renamedSnap(m.snap, layers), fileSnap: m.snap, live: m.live?.(), samePlan, settled: current, marked: !!m.unproven && planHalf(m.stamp) !== ADOPTED && def !== 'icon' };
+};
+const logRecorded = (set: string, member: string, paths: readonly string[]): void => {
+  const line = `[prism3 #6969] ${set} › ${member}: ${paths.join(', ')} holds an edit its record has as built, so the update keeps it`;
+  if (causeSink.seen.has(line)) return;
+  causeSink.seen.add(line);
+  try { causeSink.log(line); } catch { /* a log that fails decides nothing */ }
+};
+
 export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView, setlessPorts: ReadPorts, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): SetPreview => {
   const ports = withSetSlots(setlessPorts, read.definitions);
   // Copies and malformed stamps read as not built by Prism3 (#2300). The hash below still reads the file as it is.
@@ -1318,16 +1338,23 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   /** #6631: what each member's edits read as, by id, for the print. */
   const countedOn = new Map<string, string[]>();
   let lateLinks = false;
+  const reads = new Map(matched.filter((l) => l.m.stamp).map((l) => {
+    const plan = planned.get(l.target)!, now = baselineOf(l.m.snap);
+    return [l, { now, ...editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger, ports) }] as const;
+  }));
+  // #6969: the edits a record holds as built, for each variant the update would write.
+  const asRecorded = new Map([...reads].flatMap(([l, r]) => { const x = recordedOf(defId, r.m, r.now, r.edit, planned.get(l.target)!, layerMap); return x ? [[l, x] as const] : []; }));
+  const recordedOn = recordedEdits([...asRecorded.values()], ports);
   for (const l of matched) {
     const plan = planned.get(l.target)!;
     if (!l.m.stamp) { states.push({ member: l.m.name, state: 'unstamped' }); continue; }
-    const now = baselineOf(l.m.snap);
-    const { m, edit, all, damaged, rx, rxv } = editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger, ports);
+    const { now, m, edit: found, all, damaged, rx, rxv } = reads.get(l)!;
+    let edit = found;
     countedOn.set(m.id, pathsOf(all));
     if (m !== l.m) lateLinks = true;
     // One with a layer added by hand is left as it is, so nothing on it is redrawn.
     if (edit && m.updating && !m.left && !edit.added.length) partWay.push(m.name);
-    const edited = !!edit && (edit.changed.length + edit.added.length + edit.removed.length > 0);
+    const differs = !!edit && (edit.changed.length + edit.added.length + edit.removed.length > 0);
     // A LAYER ADDED OR REMOVED BY HAND outranks the damage (#2413): the apply skips such a member whatever else it
     // reads (its paths can no longer be trusted node by node, §5), so the dry run counts it with the members edited by
     // hand, never "to update", and still lists its damage as differences.
@@ -1338,7 +1365,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // WHICH MEMBER EACH NESTED INSTANCE IS (#3242), by the apply's own verify (`nestedMemberFaults`, #3206): a nested
     // instance on another member than the plan's coordinate is to update, whatever the stamp and record say. A node
     // edited by hand is the designer's, as the apply keeps it by default.
-    const nested = nestedMemberFaults(plan.root, snap, new Set((edit?.changed ?? []).map((p) => p.replace(/#\d+$/, ''))));
+    const nested = nestedMemberFaults(plan.root, snap, new Set([...(edit?.changed ?? []), ...(m.baseline?.accepted ?? [])].map((p) => p.replace(/#\d+$/, ''))));
     // #3497: A MEMBER STILL MARKED IN PROGRESS IS TO UPDATE, whatever its stamp says. The executor clears the marker after
     // the stamp (`finishUpdated`), so a member carrying both stopped before its update completed: the next run finishes
     // it and clears the marker. This is what a stopped set's count holds too (`applySet`, #3449).
@@ -1348,6 +1375,12 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // #3101: a member stamped under another revision is to update only when a revision since reaches this set.
     const moved = unfinished || planMoved || (revField !== null && revField !== rev && reaches(defId, Number(revField), EXECUTOR_REVISION)) || nested.length > 0;
     const drifted = moved || rxv.differs;
+    // #6969: it is about to be written, so an edit its record holds as built is named and kept.
+    if (edit && !structural && (drifted || differs || damaged.length || rxv.dangling) && asRecorded.has(l)) {
+      const more = recordedOn(asRecorded.get(l)!).filter((p) => !edit!.changed.includes(p) && !(rxv.dangling && p === REACTIONS_PATH));
+      if (more.length) { edit = { ...edit, changed: [...edit.changed, ...more] }; logRecorded(defId, m.name, more); }
+    }
+    const edited = !!edit && edit.changed.length + edit.added.length + edit.removed.length > 0;
     const state: MemberState = (damaged.length || rxv.dangling) && !structural ? 'update'
       : !m.baseline ? 'noBaseline'
       : edited ? 'handEdited'
@@ -2057,7 +2090,7 @@ export const asideMembers = async (set: LiveSet, plans: readonly AnatomyPlan[], 
     const to = coordKey(`${m.name}, ${own.join('=')}`);
     if (to === null || !planned.has(to)) return { id, to: null, edited: false, why: 'unbuilt' };
     const e = editsOn(m, baselineOf(m.snap), planned.get(to), layers, names);
-    return { id, to, edited: !!e && e.changed.length + e.added.length + e.removed.length > 0 };
+    return { id, to, edited: !!m.baseline?.accepted?.length || (!!e && e.changed.length + e.added.length + e.removed.length > 0) };   // #6969
   });
 };
 
@@ -2258,11 +2291,18 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
   const prints: unknown[] = [];
   const layers = partRenames(t.def);
   const planOf = new Map(t.plans.map((p) => { const name = planComponentName(p); return [coordKey(name) ?? name, p] as const; }));
-  for (const x of v.view.members) {
-    if (!x.stamp || !x.baseline) continue;
+  const reads = v.view.members.filter((x) => x.stamp && x.baseline).map((x) => {
     const now = baselineOf(x.snap), plan = planOf.get(coordKey(x.name) ?? x.name);
-    const m = linkedLate(t.def, x, now, plan, layers);
-    const d = editsOn(m, now, plan, layers)!;
+    const m = linkedLate(t.def, x, now, plan, layers), d = editsOn(m, now, plan, layers)!;
+    return { x, now, m, d, rec: plan ? recordedOf(t.def, m, now, d, plan, layers) : null };
+  });
+  // #6969: and the edits a record holds as built, on each variant an update would write, as the check lists them.
+  const all = reads.flatMap((r) => (r.rec ? [r.rec] : []));
+  if (all.some((r) => !r.settled)) {
+    const on = recordedEdits(all, withSetSlots(await hostPorts(host), v.view.definitions));
+    for (const r of reads) if (r.rec && !r.rec.settled) r.d = { ...r.d, changed: [...new Set([...r.d.changed, ...on(r.rec)])] };
+  }
+  for (const { x, now, m, d } of reads) {
     prints.push(...editsPrintOf(x, now, pathsOf(d)));
     if (d.changed.length + d.added.length + d.removed.length > 0) { edited++; logCauses(t.def, m.name, m.baseline!, now, new Set([...d.changed, ...d.added, ...d.removed])); }
   }
@@ -3029,6 +3069,8 @@ export const descriptionLines = (p: Pick<SetPreview, 'set' | 'description' | 'de
 export const carryDue = (p: Pick<SetPreview, 'slotMigration' | 'slotTextMigration' | 'nestTextCarry'>): boolean =>
   !!p.slotMigration?.instances.some((c) => !c.nested) || !!p.slotTextMigration?.instances.some((c) => !c.nested)
   || !!p.nestTextCarry?.instances.some((c) => !c.owned);   // #5106: one with only a menu arrow lost is still to report
+/** #6969: the variants holding an edit the update keeps. One that also draws wrong is counted as to update, and its edit is named all the same. */
+const editedIn = (p: Pick<SetPreview, 'counts' | 'handEdits'>): number => Math.max(p.counts.handEdited, new Set(p.handEdits.map((h) => h.member)).size);
 /** No changes, and every member current. A member not built by Prism3 that sits on a PLANNED coordinate is one Adopt
  *  could claim (`adoptable`, #2283), so a set holding one reads "no changes", never up to date (owner decision Q191
  *  2B). Off the plan (the owner's own icons, #2464), it doesn't stop a set reading up to date. */
@@ -3066,7 +3108,7 @@ export const drawnOf = (p: SetPreview): string => fnv(JSON.stringify([p.place, p
  *  be. */
 export const checkedSetOf = (p: SetPreview, def: string, run: readonly SetPreview[] = []): CheckedSet => ({
   def, hash: p.previewHash, drawn: drawnOf(p), members: p.counts.members, update: p.counts.update, add: p.counts.add, drop: p.counts.drop,
-  handEdited: p.counts.handEdited, edits: p.editsPrint ?? '', noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
+  handEdited: editedIn(p), edits: p.editsPrint ?? '', noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
   ...(besideOf(p).length ? { beside: besideOf(p) } : {}),
   ...(p.themeBlocked ? { themeBlocked: true as const } : {}),
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
@@ -3279,7 +3321,7 @@ export const previewLine = (p: SetPreview): string => {
     p.merges?.length ? `${p.merges.length} to merge into another member, its instances moved` : '',
     // DRAFT wording for the owner (#2188 Q173): the moves an update makes, in the line's "N to …" form.
     c.move ? `${c.move} to move` : '',
-    c.handEdited ? `${n(c.handEdited, 'variant')} edited by hand` : '',
+    editedIn(p) ? `${n(editedIn(p), 'variant')} edited by hand` : '',
     c.noBaseline - (c.earlierRecord ?? 0) ? `${c.noBaseline - (c.earlierRecord ?? 0)} with no as-built record` : '',
     // The owner's wording (2026-10-09): a record from an earlier format is named as one, not as a missing record.
     c.earlierRecord ? `${c.earlierRecord} recorded by an earlier plugin version, read as having no as-built record` : '',

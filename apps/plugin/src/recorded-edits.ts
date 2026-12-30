@@ -1,0 +1,100 @@
+/**
+ * A HAND EDIT ITS OWN RECORD HOLDS AS BUILT (#6969). The as-built record tells an edit by a difference, and there is none where the record was
+ * written over the edit: Accept as baseline records a variant as it stands, so from then on it reads as Prism3's own. While the plan stays, that
+ * is what the choice says. But an update that writes the variant for any reason, even a change on another layer, put Prism3's values back on that
+ * edit, and the check had listed nothing.
+ *
+ * So for a variant an update is about to write, each layer that agrees with its record is asked here whether what it holds is a person's.
+ * THREE PROOFS, the first that answers:
+ *
+ *   1. THE RECORD SAYS SO (`Baseline.accepted`): the paths a person accepted. Written since #6969, and exact.
+ *   2. A VARIANT THAT IS UP TO DATE HOLDS THE SAME, against the plan it was built from. An untouched one never differs from its own plan, so there
+ *      it is a person's, and the same value on this variant is too. This is Radio control: 56 variants up to date with a 1px ring, 4 to redraw.
+ *   3. THE VALUE CAN'T BE PRISM3'S: a plain number or color where the plan binds a variable, and not what that variable comes to. Asked only
+ *      where the plan hasn't moved since the variant was built, or an edit on it was accepted (`UNPROVEN_KEY`); elsewhere an older plan may
+ *      have written it.
+ *
+ * WHAT IT CANNOT SAY: an edit accepted before #6969 that chose another variable or style, or another option of a layout, in a set where the plan
+ * moved every variant. Nothing in the file tells that from what an older Prism3 drew.
+ *
+ * NEVER ASKED OF WHAT PRISM3 OR FIGMA MAY LEAVE UNLIKE THE PLAN BY THEMSELVES (`NOT_A_PERSONS`): a layer missing or of another type, the links
+ * and settings Figma can refuse (#5984), what is set inside a nested component, and the measures Figma works out. Accepted since #6969, an edit there is
+ * in the first proof all the same.
+ *
+ * Not executor code: it only reads.
+ */
+import { diffAnatomy, planComponentName, type AnatomyPlan, type HostNode, type ReadPorts } from '@prism3/engine/components';
+import type { DrawVar } from './drawn';
+import { baselineDiff, nodesByPath, type Baseline, type SnapNode } from './member-baseline';
+
+export const NOT_A_PERSONS: ReadonlySet<string> = new Set([
+  'member', 'children', 'type', 'glyphSvg',
+  'propertyRef', 'visibleProp', 'slotSettings', 'slotPreferred', 'slotPreferredWhenBuilt', 'slotProp', 'swapTarget', 'nestTarget', 'nestExpose', 'nestOverrides', 'nestTexts', 'nestTextInk', 'nestFill', 'literalTint',
+  'primaryAxisSizingMode', 'counterAxisSizingMode', 'layoutAlign', 'layoutGrow', 'instanceSizing', 'textAutoResize', 'aspectRatio', 'aspectLock', 'placementWidth', 'placementHeight',
+  'minLines', 'firstLine', 'glyphPx', 'glyphInset', 'absoluteInset', 'absoluteCenter', 'absoluteScale', 'pin', 'cornerInset', 'cornerEdge', 'footPin', 'atNextStart', 'layoutPositioning',
+]);
+
+/** One value a layer holds that its plan doesn't. `plain`: a number or color of its own where the plan binds a variable, which comes to another. */
+type Odd = { path: string; key: string; plain: boolean };
+type Ports = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar> };
+/** A variant as this reads it: `snap` under the ledger's layer names, `fileSnap` as the file has them, which the record goes by. */
+export type Recorded = { id: string; baseline: Baseline; now: Baseline; plan: AnatomyPlan; snap: SnapNode; fileSnap: SnapNode; live?: unknown;
+  /** The plan is the one it was built from. */ samePlan: boolean; /** Up to date, so nothing on it is left from an older Prism3. */ settled: boolean; /** An edit on it was accepted, or it can't be told. */ marked: boolean };
+
+const isRGB = (v: unknown): v is { r: number; g: number; b: number } => !!v && typeof v === 'object' && ['r', 'g', 'b'].every((k) => typeof (v as Record<string, unknown>)[k] === 'number');
+const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
+const round = (v: unknown): unknown => (typeof v === 'number' ? Math.round(v * 100) / 100 : v);
+
+/** What each variable of this name in the file comes to for this variant. */
+const comesTo = (name: string, ports: Ports, live: unknown): unknown[] => {
+  const out: unknown[] = [];
+  for (const v of ports.drawVars?.values() ?? []) if (v.name === name || v.name.endsWith(`/${name}`)) { try { out.push(v.resolveForConsumer(live).value); } catch { /* unread */ } }
+  return out;
+};
+
+const oddOn = (m: Recorded, ports: Ports): Odd[] => {
+  const root = m.plan.root.name, name = planComponentName(m.plan);
+  const layers = nodesByPath(m.snap), parts = nodesByPath(m.plan.root as unknown as SnapNode) as unknown as Map<string, AnatomyPlan['root']>;
+  const names = [...nodesByPath(m.fileSnap).keys()], inFile = new Map([...layers.keys()].map((p, i) => [p, names[i]] as const));
+  const out: Odd[] = [];
+  for (const d of diffAnatomy([m.plan], [{ ...m.snap, name } as unknown as HostNode], () => name, ports)) {
+    if (NOT_A_PERSONS.has(d.field)) continue;
+    const at = d.path === root ? '.' : d.path.slice(root.length + 1), n = layers.get(at), part = parts.get(at), path = inFile.get(at);
+    if (!n || !part || path === undefined) continue;
+    if (d.field === 'characters' && part.propertyRef?.field === 'characters') continue;   // the set's one default, never a layer's
+    if (d.field !== 'bound' && d.field !== 'paints') { out.push({ path, key: `${at}|${d.field}|${d.actual}`, plain: false }); continue; }
+    const wants = (d.field === 'bound' ? part.bound : part.paints) as Record<string, string | undefined>;
+    for (const said of d.actual.split(', ')) {
+      const field = said.slice(0, said.indexOf('→')), want = wants[field];
+      if (!want) continue;
+      const own = !/→(UNBOUND|PAINT NOT BOUND|NO PAINT)$/.test(said) ? undefined
+        : d.field === 'bound' ? (field === 'strokeWeight' && typeof n[field] !== 'number' ? SIDES.map((k) => round(n[k])) : round(n[field])) : (n[field] as unknown[] | undefined)?.[0] ?? null;
+      if (own === undefined) { out.push({ path, key: `${at}|${said}`, plain: false }); continue; }
+      const paint = own as { color?: unknown; opacity?: number; type?: unknown } | null, to = comesTo(want, ports, m.live);
+      const same = (v: unknown): boolean => (d.field === 'bound' ? typeof v === 'number' && [own].flat().every((x) => typeof x === 'number' && Math.abs(x - v) < 0.02)
+        : isRGB(v) && isRGB(paint?.color) && (['r', 'g', 'b'] as const).every((k) => Math.abs((paint!.color as { r: number; g: number; b: number })[k] - v[k]) < 1.5 / 255));
+      if (to.some(same)) continue;   // the binding was lost and nothing shows it: no edit
+      out.push({ path, key: `${at}|${said}|${JSON.stringify(own, (_k, x) => round(x))}`, plain: to.length > 0 && own !== null });
+    }
+  }
+  return out;
+};
+
+/**
+ * The paths of each variant asked about that hold a person's edit their record has as built. `all`: every variant of the set with a record. What the
+ * others hold is read only when one asked about differs from its plan somewhere.
+ */
+export const recordedEdits = (all: readonly Recorded[], ports: Ports): ((m: Recorded) => string[]) => {
+  const odd = new Map<Recorded, Odd[]>();
+  const of = (m: Recorded): Odd[] => { if (!odd.has(m)) odd.set(m, oddOn(m, ports)); return odd.get(m)!; };
+  let theirs: Set<string> | undefined;
+  /** What the up-to-date variants hold that their own plan doesn't. An edit their record doesn't hold isn't one of these: it may be since changed. */
+  const upToDate = (): Set<string> => (theirs ??= new Set(all.filter((x) => x.settled).flatMap((x) => of(x).map((o) => o.key))));
+  return (m) => {
+    const d = baselineDiff(m.baseline, m.now), differs = new Set(d.changed);
+    const held = (p: string): boolean => !differs.has(p);
+    const out = new Set((m.baseline.accepted ?? []).filter(held));
+    for (const o of of(m)) if (held(o.path) && !out.has(o.path) && ((o.plain && (m.samePlan || m.marked)) || upToDate().has(o.key))) out.add(o.path);
+    return [...out];
+  };
+};
