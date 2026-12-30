@@ -14,6 +14,9 @@
  *   · `setInside` reading nothing → `placed/color`, `own component/color`, `named/size`;
  *   · any component taken for one with an update of its own (`insidePrism3` true for a person's) → `own component/words`, `own component/color`;
  *   · a copy written where it shows it already → `its copy/follows`;
+ *   · from the review of #6920: a copy's loss compared by its sentence → `a copy's loss/its own`; against one left to its set's update too → `a copy's loss/from a variant of Page nav`;
+ *     every one of a copy's dropped → both; the Link found by its layer's name → `renamed Link/kept`; `runDiffers` always null → `one look throughout/said once`;
+ *     `changedLook` seeing nothing → `recolored since/left`; one with only a color not written (`toWrite`) → `color alone/kept`; a swapped Link not looked for → `swapped Link/named`;
  *   · `waitsOnNested` never true → `Page nav/waits, found in the run`; the check's own look dropped → `Page nav/waits, in the check`.
  */
 import { chain, ok, runOf, below, screens, setOf, page, row, wrote, posted, send, done } from './merged-edits-world';
@@ -27,11 +30,11 @@ const kidsOf = (n: any): any[] => {
   return kidsOf(n._liveMain).map((c) => new Proxy(c, { get: (t, k) => (k === 'id' ? `${n.id};${t.id}` : k === 'parent' ? n : t[k as string]) }));
 };
 /** A component as Figma shows it, with what is in the instances nested in it. */
-const seen = (n: any): any => new Proxy(n, { get: (t, k) => (k === 'children' ? kidsOf(n).map(seen) : t[k as string]) });
+const seen = (n: any): any => new Proxy(n, { get: (t, k) => (k === 'children' ? kidsOf(n).map(seen) : k === 'getMainComponentAsync' && t._liveMain ? async () => t._liveMain : k === 'getStyledTextSegments' && t.type === 'TEXT' ? (ks: string[]) => [{ characters: 'y', start: 0, end: 1, ...Object.fromEntries(ks.map((q) => [q, t[q]])) }] : t[k as string]) });
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 let all: any[] = [];
 /** One placed on `main`. `of`: the one it is a copy of. `parent`: what holds it. `refuses`: a field Figma won't take. */
-const put = (main: any, id: string, o: { of?: any; parent?: any; refuses?: (f: string, main: any) => boolean } = {}): any => {
+const put = (main: any, id: string, o: { of?: any; parent?: any; refuses?: (f: string, main: any) => boolean; /** Figma also lists the text's styling as a whole. */ runs?: boolean } = {}): any => {
   const mine = new Map<string, unknown>(), set = new Map<string, unknown>(), me: any = { main };
   const layer = (n: any, up: any): any => new Proxy({}, {
     get: (_t, k) => {
@@ -39,6 +42,7 @@ const put = (main: any, id: string, o: { of?: any; parent?: any; refuses?: (f: s
       if (f === 'children') return kidsOf(n).map((c) => layer(c, layer(n, up)));
       if (f === 'findAll') return (q: (x: any) => boolean) => below({ children: kidsOf(n).map((c) => layer(c, layer(n, up))) } as any).filter(q);
       if (f === 'parent') return up;
+      if (f === 'getStyledTextSegments') return n.type === 'TEXT' ? (ks: string[]) => { const t = layer(n, up); return [{ characters: 'x', start: 0, end: 1, ...Object.fromEntries(ks.map((q) => [q, t[q]])) }]; } : undefined;
       if (f === 'id') return `I${id.replace(/^I/, '')};${n.id}`;
       if (f === 'componentProperties') { const p = n.componentProperties ?? {}; return Object.fromEntries(Object.entries(p as Record<string, any>).map(([q, v]) => [q, mine.has(`${n.id}|prop:${q}`) ? { ...v, value: mine.get(`${n.id}|prop:${q}`) } : o.of?.nested(n.id, q) ?? v])); }
       return mine.has(key) ? mine.get(key) : o.of ? o.of.shows(n, f) : n[f];
@@ -57,7 +61,7 @@ const put = (main: any, id: string, o: { of?: any; parent?: any; refuses?: (f: s
         componentProperties: Object.fromEntries(Object.entries(defs()).map(([q, d]) => [q, { type: d.type, value: d.type === 'VARIANT' ? String(me.main.name).split(', ').find((x) => x.startsWith(`${q}=`))?.split('=')[1] : set.has(q) ? set.get(q) : o.of ? o.of.componentProperties[q]?.value : d.defaultValue }])),
         setProperties: (p: Record<string, unknown>) => { for (const [q, v] of Object.entries(p)) { if (!defs()[q]) throw new Error(`no property ${q}`); set.set(q, v); } },
         swapComponent: (c: any) => { me.main = c; }, clone: () => { throw new Error('not copied here'); },
-        overrides: [...new Set([...mine.keys()].map((x) => x.split('|')[0]))].map((x) => ({ id: x === 'self' ? id : `I${id.replace(/^I/, '')};${x}`, overriddenFields: [...mine.keys()].filter((y) => y.startsWith(`${x}|`)).map((y) => y.split('|')[1]).map((y) => (y.startsWith('prop:') ? 'componentProperties' : y)) })),
+        overrides: [...new Set([...mine.keys()].map((x) => x.split('|')[0]))].map((x) => ({ id: x === 'self' ? id : `I${id.replace(/^I/, '')};${x}`, overriddenFields: [...mine.keys()].filter((y) => y.startsWith(`${x}|`)).map((y) => y.split('|')[1]).map((y) => (y.startsWith('prop:') ? 'componentProperties' : y)).concat(o.runs && [...mine.keys()].some((y) => y === `${x}|fills` || y === `${x}|fontSize`) ? ['styledTextSegments'] : []) })),
         shows: (n: any, f: string) => (mine.has(`${n.id}|${f}`) ? mine.get(`${n.id}|${f}`) : n[f]), nested: (n: string, q: string) => (mine.has(`${n}|prop:${q}`) ? { type: 'TEXT', value: mine.get(`${n}|prop:${q}`) } : undefined),
         own: (): string[] => [...set.keys(), ...mine.keys()].map(bare),
         type_: (words: string) => { const link = kidsOf(me.main).find((c) => c.name === 'link'); mine.set(`${link.id}|prop:${Object.keys(link.componentProperties).find((q) => bare(q) === 'label')}`, words); },
@@ -105,6 +109,68 @@ console.log('What is set by hand on a placed Nav item goes with it (#6917)');
   textOf(i).fills = RED;
   const r = await runOf(['icon', 'focus-ring', 'link', 'nav-item']);
   ok(words(i) === 'Orders' && (r.lines as string[]).some((l) => l.includes("label's color could not be put back")) && !!setOf().getSharedPluginData('prism3', 'nestTextCarry'), `refused/named: a color Figma won't take back is named, and kept for the next run (${lines(r)})`);
+}
+console.log('Nothing is dropped unsaid (review of #6920)');
+const GREEN = [{ type: 'SOLID', color: { r: 0, g: 1, b: 0 } }], ALL = ['icon', 'focus-ring', 'link', 'nav-item'];
+const linkOn = (i: any): any => i.children[0];
+const count = (r: any, what: string): number => (r.lines as string[]).filter((l) => l.startsWith('"') && l.includes(what)).length;
+const theirsOf = (): any => ({ id: 'T:1', type: 'COMPONENT', name: 'Header', parent: screens, children: [], getSharedPluginData: () => '' }), inPlaced = { id: 'P:3', type: 'INSTANCE', name: 'Header', parent: screens };
+for (const [name, color, lines_] of [['its own', GREEN, 2], ['only shown', null, 1]] as const) {
+  all = [];
+  const { nav } = await chain(), med = nav(MED), inside = put(med, 'P:2', { parent: theirsOf() }), copy = put(med, 'IP:3;P:2', { of: inside, parent: inPlaced });
+  list();
+  linkOn(inside).fills = RED;
+  if (color) linkOn(copy).fills = color;
+  const r = await runOf(ALL);
+  ok(count(r, '"color" setting') === lines_, `a copy's loss/${name}: a color on the old Link that is ${name === 'its own' ? 'another one on the copy is named for both' : "the original's is named once"} (${lines(r)})`);
+}
+{
+  all = [];
+  const { nav } = await chain(true), med = nav(MED), variant = (page.children.find((n) => n.name === 'page-nav') as any).children[0];
+  const inside = put(med, 'P:2', { parent: variant }), copy = put(med, 'IP:3;P:2', { of: inside, parent: inPlaced });
+  list();
+  textOf(inside).fontSize = 31;
+  const r = await runOf([...ALL, 'page-nav']);
+  ok(textOf(copy).fontSize !== 31 && count(r, '"text size" setting (31)') === 1, `a copy's loss/from a variant of Page nav: a text size the copy shows from there is named on the copy, since that variant's own update says nothing of it (${lines(r)})`);
+}
+{
+  all = [];
+  const { nav } = await chain(), med = nav(MED), i = put(med, 'P:1'), other = put(med, 'P:2');
+  list();
+  i.type_('Orders'); textOf(i).fills = RED; linkOn(i).name = 'Orders link';
+  other.type_('Other'); linkOn(other).getMainComponentAsync = async () => ({ id: 'mine:1', parent: { id: 'mine' } });
+  const r = await runOf(ALL);
+  ok(words(i) === 'Orders' && same(textOf(i).fills, RED), `renamed Link/kept: with its layer renamed, the words and color are there after (${String(words(i))}; ${lines(r)})`);
+  ok(count(r, '"swapped component" setting') === 1, `swapped Link/named: another component put in the Link's place is named (${lines(r)})`);
+}
+{
+  all = [];
+  const { nav } = await chain(), med = nav(MED), i = put(med, 'P:1', { runs: true }), big = put(med, 'P:2', { runs: true });
+  list();
+  i.type_('Orders'); textOf(i).fills = RED;
+  textOf(big).fontSize = 31;
+  const r = await runOf(ALL);
+  ok(same(textOf(i).fills, RED) && !(r.lines as string[]).some((l) => l.includes('styling on part') || l.includes('"color" setting')) && count(r, '"text size" setting (31)') === 1, `one look throughout/said once: a kept color isn't also said to be lost, and a text size is named once (${lines(r)})`);
+}
+{
+  all = [];
+  const { nav } = await chain(), i = put(nav(MED), 'P:1');
+  list();
+  textOf(i).fills = RED;
+  const r = await runOf(ALL);
+  ok(words(i) === 'Nav item' && same(textOf(i).fills, RED), `color alone/kept: one recolored with no words typed keeps its color (${lines(r)})`);
+}
+{
+  all = [];
+  let no = true;
+  const { nav } = await chain(), med = nav(MED), i = put(med, 'P:1', { refuses: (f, m) => no && f === 'fills' && m.children.some((c: any) => c.name === 'content') }), j = put(med, 'P:2', { refuses: (f, m) => no && f === 'fills' && m.children.some((c: any) => c.name === 'content') });
+  list();
+  for (const x of [i, j]) { x.type_('Orders'); textOf(x).fills = RED; }
+  await runOf(ALL);
+  no = false;
+  textOf(i).fills = GREEN;
+  const r = await runOf(ALL);
+  ok(same(textOf(i).fills, GREEN) && same(textOf(j).fills, RED) && (r.lines as string[]).some((l) => l.includes('a color set by hand')), `recolored since/left: after a run Figma refused, one recolored since stays as it is and is named, and the other gets its color back (${lines(r)})`);
 }
 console.log('Page nav waits for Nav item (#6917)');
 for (const [name, how] of [['found in the run', 'copy'], ['in the check', 'edit']] as const) {

@@ -30,9 +30,9 @@
  */
 import { instancesInFile } from './live-instances';
 import type { ComponentRename } from '@prism3/engine'; import { failureDetail } from './host-detail';
-import { copiedFrom, differIn, holdOn, LOOK, places, plainRun, unworn, wear, type Held, type Worn } from './carry-overrides';
+import { copiedFrom, differIn, holdOn, LOOK, places, unworn, wear, type Held, type Worn } from './carry-overrides';
 import { builtByPrism3, readBaseline } from './member-baseline';
-import { NS } from './persist-figma';
+import { canon, NS } from './persist-figma';
 import { STAMP_KEY } from './write-components';
 import { changedLine, changedSince, refusedLine, type LoadFaces } from './slot-carry';
 
@@ -116,6 +116,19 @@ const nestOf = (n: NestNode, name: string): NestNode | undefined => {
   }
   return undefined;
 };
+/** The nested instance on a placed one: the layer standing where the component's own does, whatever somebody renamed it to (#6917). */
+const nestOn = (inst: NestNode, member: NestNode | null | undefined, name: string): NestNode | undefined => {
+  const own = member ? nestOf(member, name) : undefined, at = own && [...places(member as Record<string, unknown>)].find(([, x]) => x === own || (x.id !== undefined && x.id === own.id))?.[0];
+  const there = at === undefined ? undefined : places(inst as Record<string, unknown>).get(at) as NestNode | undefined;
+  return there?.type === 'INSTANCE' ? there : nestOf(inst, name);
+};
+/** What differs between two texts that each have one look throughout, by field; `null` where either has more, or can't be read. */
+const RUN = ['fontName', 'fontSize', 'fills', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight', 'hyperlink', 'textStyleId'];
+const runDiffers = (a: Record<string, any>, b: Record<string, any> | undefined): string[] | null => {
+  const run = (n: Record<string, any> | undefined): Record<string, unknown> | null => { try { const l = n?.getStyledTextSegments?.(RUN) as Record<string, unknown>[] | undefined; return l?.length === 1 ? l[0] : null; } catch { return null; } };
+  const x = run(a), y = run(b);
+  return x && y && RUN.filter((k) => canon(x[k] ?? null) !== canon(y[k] ?? null));
+};
 /** A property's value as a designer reads it in the panel: a variant's value bare, as the owner's example reads it
  *  ("hover"), a switch on or off, a swap as swapped, typed text in quotes. */
 const shown = (p: Prop): string => typeof p.value === 'boolean' ? (p.value ? 'on' : 'off') : p.type === 'INSTANCE_SWAP' ? 'swapped' : p.type === 'VARIANT' && typeof p.value === 'string' ? p.value : JSON.stringify(p.value);
@@ -128,29 +141,40 @@ const labelLayer = (n: NestNode | null | undefined, name: string): NestNode | un
 /** What each field is called where it couldn't be kept. DRAFT (#6917). */
 const FIELD: Record<string, string> = { fills: 'color', fillStyleId: 'color style', strokes: 'stroke color', effects: 'effect', reactions: 'prototype link', fontSize: 'text size', fontName: 'font', textStyleId: 'text style', styledTextSegments: 'styling on part of the text', visible: 'visibility', explicitVariableModes: 'variable mode', annotations: 'annotation', mainComponent: 'swapped component', componentProperties: 'nested properties' };
 const fieldName = (f: string): string => FIELD[f] ?? f.replace(/([A-Z])/g, ' $1').toLowerCase();
+/** One thing that can't be kept. `key`: where it is, the field and its value, so a copy's own is told from the one it only shows. */
+type Loss = { line: string; key: string };
 /** #6917: WHAT IS SET BY HAND INSIDE THE NESTED INSTANCE, WHICH THE UPDATE TAKES AWAY. What one of its properties drives is that property's,
  *  read by the caller. The name of a layer that goes, and what Figma binds where a paint is bound, are not somebody's to keep. */
-const setInside = async (inst: NestNode, member: NestNode | null | undefined, placed: NestNode, from: string, find: (id: string) => Promise<unknown>): Promise<{ look: Worn[]; lost: string[] }> => {
+const setInside = async (inst: NestNode, member: NestNode | null | undefined, placed: NestNode, from: string, find: (id: string) => Promise<unknown>): Promise<{ look: Worn[]; lost: Loss[] }> => {
   const at = places(inst as Record<string, unknown>), twins = places((member ?? {}) as Record<string, unknown>);
   const root = [...at].find(([, x]) => x === placed || (x.id !== undefined && x.id === placed.id))?.[0];
-  const look: Worn[] = [], lost: string[] = [];
+  const look: Worn[] = [], lost: Loss[] = [];
   if (root === undefined) return { look, lost };
   const { held, no = [] } = await holdOn(inst as Record<string, unknown>, member, find);
   const swaps = Object.values(placed.componentProperties ?? {}).some((p) => p.type === 'INSTANCE_SWAP');
   const others = (x: Record<string, any> | undefined): string => JSON.stringify(Object.entries(x?.boundVariables ?? {}).filter(([, b]) => !Array.isArray(b)).sort(([a], [b]) => (a < b ? -1 : 1)));
-  for (const h of [...held, ...no] as Held[]) {
-    if (h.at !== root && !h.at.startsWith(`${root}.`)) continue;
+  const mine = ([...held, ...no] as Held[]).filter((h) => h.at === root || h.at.startsWith(`${root}.`));
+  const lose = (h: Held, field: string, value = 'set by hand'): void => { lost.push({ line: lostLine(fieldName(field), value), key: canon([h.at, field, h.said]) }); };
+  // Another component put in its place: its words aren't the label's. A variant of the same set is said by its properties.
+  const setOf = async (n: NestNode | undefined): Promise<unknown> => { try { return (await n?.getMainComponentAsync?.())?.parent?.id; } catch { return undefined; } };
+  const shows = await setOf(placed), was = await setOf(twins.get(root) as NestNode | undefined);
+  for (const h of mine) {
+    if (h.at === root && h.field === 'mainComponent' && shows !== undefined && was !== undefined && shows !== was) { lose(h, h.field); continue; }
     const x = at.get(h.at)!, refs = (x.componentPropertyReferences ?? {}) as Record<string, string>, twin = twins.get(h.at);
     if (h.field === 'name' || refs[h.field] || (h.at === root && (h.field === 'mainComponent' || h.field === 'componentProperties'))) continue;
     // An icon in it is the one its swap property shows, which has its own line (`ARROW`).
     if (h.field === 'mainComponent' && swaps) continue;
-    if (h.field === 'styledTextSegments' && refs.characters && plainRun(x, twin)) continue;
+    if (h.field === 'styledTextSegments') {
+      // One look throughout: each part of it is a field of the text's own, and only one Figma didn't list there is still to be said.
+      const differs = runDiffers(x, twin);
+      if (differs) { for (const f of differs) if (!mine.some((o) => o.at === h.at && o.field === f)) lose(h, f); continue; }
+    }
     if (h.field === 'boundVariables' && others(x) === others(twin)) continue;
     const label = h.type === 'TEXT' && (refs.characters ? bare(refs.characters) === from : h.own === from);
     if (label && !no.includes(h) && h.raw !== undefined && LOOK.includes(h.field)) look.push({ field: h.field, raw: h.raw, said: h.said });
-    else lost.push(lostLine(fieldName(h.field), /^(string|number|boolean)$/.test(typeof h.raw) && !/Id$/.test(h.field) ? String(h.raw) : 'set by hand'));
+    else lose(h, h.field, /^(string|number|boolean)$/.test(typeof h.raw) && !/Id$/.test(h.field) ? String(h.raw) : undefined);
   }
-  return { look, lost: [...new Set(lost)] };
+  return { look, lost };
 };
 
 const instancesOf = async (set: NestNode, breathe?: () => Promise<void>): Promise<NestNode[]> => {
@@ -180,11 +204,12 @@ export const captureNestText = async (set: NestNode, entries: readonly NestTextE
   const all = (await instancesOf(set, breathe)).sort((a, b) => copiedFrom(a.id).length - copiedFrom(b.id).length), here = new Map(all.map((i) => [String(i.id), i] as const));
   const host = (globalThis as { figma?: { getNodeByIdAsync?(id: string): Promise<unknown> } }).figma;
   const find = async (id: string): Promise<unknown> => here.get(id) ?? await host?.getNodeByIdAsync?.(id) ?? null;
+  const named = new Map<string, string[]>();
   for (const inst of all) {
     const member = await inst.getMainComponentAsync?.();
     const cap: NestTextCapture = { id: String(inst.id), name: String(inst.name ?? ''), page: pageOf(inst), member: String(member?.name ?? ''), values: {}, lost: [] };
     for (const nest of nests) {
-      const placed = nestOf(inst, nest);
+      const placed = nestOn(inst, member, nest);
       if (!placed) continue;
       const main = member ? nestOf(member, nest) : undefined;
       const was = main?.componentProperties ?? {};
@@ -201,9 +226,10 @@ export const captureNestText = async (set: NestNode, entries: readonly NestTextE
       }
       const e = entries.find((x) => x.nest === nest), set = e && await setInside(inst, member, placed, e.from, find);
       if (set?.look.length) cap.look = [...cap.look ?? [], ...set.look];
-      // What a copy only shows from the one it is a copy of is named there.
-      const above = new Set(copiedFrom(inst.id).flatMap((id) => instances.find((c) => c.id === id)?.lost ?? []));
-      cap.lost.push(...(set?.lost ?? []).filter((l) => !above.has(l)));
+      // What a copy only shows from the one it is a copy of is named there, unless that one is left to its own set's update, which says nothing of it.
+      const above = new Set(copiedFrom(inst.id).flatMap((id) => named.get(id) ?? []));
+      cap.lost.push(...new Set((set?.lost ?? []).filter((l) => !above.has(l.key)).map((l) => l.line)));
+      if (set?.lost.length && !insidePrism3(inst)) named.set(cap.id, [...named.get(cap.id) ?? [], ...set.lost.map((l) => l.key)]);
     }
     if (!toWrite(cap) && !nestLossy(cap)) continue;
     if (insidePrism3(inst)) cap.owned = true;

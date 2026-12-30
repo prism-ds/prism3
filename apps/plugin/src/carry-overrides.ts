@@ -117,7 +117,7 @@ const NOT_SAID = new Set(['id', 'x', 'y', 'width', 'height', 'componentPropertyR
 const sizesIn = (c: Layer): unknown[] => [...(/^(GROUP|BOOLEAN_OPERATION)$/.test(String(c.type)) ? [] : (['width', 'height'] as const).map((f) => { if (flows(c, f)) return ''; const s = sizeOf(c, f); return [s.pin, Math.round(s.by * 1000) / 1000]; })), ((c.children ?? []) as Layer[]).map(sizesIn)];
 const inSlot = (x: Layer): string => canon(((x.children ?? []) as Layer[]).map((c) => [faceOf(c, new Set(), false, (_n, k) => !NOT_SAID.has(k)), sizesIn(c)]));
 /** Whether a text a property fills has one look throughout, its component's own: then only its words differ, which are the property's. */
-export const plainRun = (x: Layer, twin: Layer | undefined): boolean => {
+const plainRun = (x: Layer, twin: Layer | undefined): boolean => {
   const run = (n: Layer | undefined): string => { const s = (n?.getStyledTextSegments?.(['fontName', 'fontSize', 'fills', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight', 'hyperlink', 'textStyleId', 'textStyleOverrides']) ?? []) as Layer[]; return s.length === 1 ? canon({ ...plain(s[0]), characters: '', start: 0, end: 0 }) : ''; };
   try { return !!run(x) && run(x) === run(twin); } catch { return false; }
 };
