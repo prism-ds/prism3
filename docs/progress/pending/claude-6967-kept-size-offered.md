@@ -13,3 +13,6 @@ sizes left is, would list it on every open while the size is in use, with nothin
 
 **What to know when checking it.** `test-size-removal.ts` missed this because it asks the check for a set by name, which the panel does only once the set is listed. `test-size-freed.ts` goes by what the read lists.
 A recount takes the last answer while Figma reports no change. Opening Updates always reads again. The first answer at open comes from the record alone, so the set appears with the full read after it.
+
+**What can still be lost, from review.** A layer that was only moved or resized leaves no trace in a variant's record, so its size is offered and goes when ticked. That was so before, and the row and the guide say it, but
+this change is what offers such a size once its instances have moved. #6965 records it for variants built from then on, not for older ones.

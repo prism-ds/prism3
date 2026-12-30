@@ -17,11 +17,14 @@
  *     as well → `in use/quiet`;
  *   · the removal trusting that answer (`here.some(…uses)` out of `removeSizes`) → `late/kept`;
  *   · a use inside another size that goes too read as a use (`gone` never) → `nested/both listed`;
+ *   · `viewEpoch` out of the badge's memo → `badge/follows a change`; `freeSizes` run for one pass → `settles/nested in a used one`;
  *   · single components not looked for (`single` false) → `spinner/listed`.
  */
 import { componentDefs } from '@prism3/engine/components';
 import { NS } from './src/persist-figma';
 import { LEDGER_KEY, readLedger, recordSets } from './src/as-built-ledger';
+import { dropViews } from './src/member-views';
+import { freeSizes } from './src/size-removal';
 import { UPDATES_OFF_KEY } from './src/updates-off';
 import { DEFS, below, check, count, drop, finish, j, keep, make, offer, ofSize, ok, retained, row, send, set, states, update, w } from './size-removal-world';
 
@@ -67,6 +70,27 @@ b.swapComponent(ofSize('tag', 'medium')[3]);
   const old = await due();
   ok(j(old) === '["tag"]' && offer(await check(old)).includes('"variants":15'), `old record/earlier version: a set an earlier version recorded with the size in use is listed and offered (${j(old)})`);
   recordSets(w.root as never, { tag: was });
+}
+{
+  // The badge keeps its answer only until Figma reports a change, which drops the kept reads (`dropViews`).
+  const badge = async (): Promise<string> => (await send({ type: 'due-request', seq: 8 }, 'file-due')).due.tag.state;
+  const was = await badge(), back = w.card(ofSize('tag', 'large')[1], 'Back');
+  dropViews();
+  const used = await badge();
+  drop(back);
+  dropViews();
+  ok(was === 'due' && used === 'current' && await badge() === 'due', `badge/follows a change: placed again it is not counted, and taken out it is (${was}, ${used})`);
+}
+{
+  // `freeSizes` alone: B is used only inside A, and A by a page, so neither is free, whichever is asked first.
+  const page = { id: 'p', type: 'PAGE', name: 'Page' }, A = { id: 'a', type: 'COMPONENT', parent: page }, B = { id: 'b', type: 'COMPONENT', parent: page };
+  const inst = (id: string, parent: unknown) => ({ id, type: 'INSTANCE', name: id, parent });
+  const nodeA = { ...A, getInstancesAsync: async () => [inst('i1', page)] }, nodeB = { ...B, getInstancesAsync: async () => [inst('i2', A)] };
+  const one = (def: string, n: { id: string }) => ({ def, off: [{ id: n.id, member: 'size=large' }], nodes: new Map([[n.id, n]]) });
+  const none = { findAllWithCriteria: () => [] };
+  const both = [await freeSizes([one('B', nodeB), one('A', nodeA)], none), await freeSizes([one('A', nodeA), one('B', nodeB)], none)];
+  const alone = await freeSizes([one('B', nodeB), one('A', { ...A, getInstancesAsync: async () => [] } as never)], none);
+  ok(both.every((m) => m.size === 0) && alone.size === 2, `settles/nested in a used one: a size inside one still used is not free, and both are once it isn't (${both.map((m) => m.size)}; ${alone.size})`);
 }
 await run(null);
 ok(count().tag[2] === 15 && j(await due()) === '["tag"]', `unticked/still listed: left unticked it stays, and stays listed (${count().tag}; ${j(await due())})`);
