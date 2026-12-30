@@ -9235,6 +9235,8 @@
   ".sg-tp[data-copied] > * #1",
   ".sg-btns.sg-inv .sg-op #1",
   ".sg-btns.sg-inv .sg-hex[data-copied]::after #1",
-  ".sg-btns.sg-inv .sg-tp[data-copied]::after #1"
+  ".sg-btns.sg-inv .sg-tp[data-copied]::after #1",
+  ".sg-surfstack .sg-ident .sg-hex[data-copied] #1",
+  ".sg-btns.sg-inv .sg-hex[data-copied] #1"
  ]
 }
