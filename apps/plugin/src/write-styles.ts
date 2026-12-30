@@ -60,13 +60,13 @@ type GradientPaint = {
   gradientStops: { position: number; color: Rgba; boundVariables?: { color: VariableAlias } }[];
 };
 
-// The Style nodes' `effects`/`paints` are WRITE-ONLY here (the executor assigns them; it never reads
-// them back). Figma's real `EffectStyle.effects` / `PaintStyle.paints` are `readonly Effect[]` /
-// `readonly Paint[]` supersets (e.g. `Effect.spread` is optional, and there are non-shadow effect
+// The Style nodes' `effects`/`paints` are assigned here, and a linked effect is read back (`effectsLost`).
+// Figma's real `EffectStyle.effects` / `PaintStyle.paints` are `readonly Effect[]` / `readonly Paint[]`
+// supersets (e.g. `Effect.spread` is optional, and there are non-shadow effect
 // kinds), so typing these fields as our narrow write shape would make `figma` fail to satisfy the
 // port. We type them as `readonly unknown[]` (assignable-from our shapes, satisfied-by Figma's) — the
 // value we WRITE is validated by `StylesPlan`, and the shim asserts what landed.
-/** Minimal Effect Style surface — mutable name/description + a write-only effects array. */
+/** Minimal Effect Style surface — mutable name/description + an effects array. */
 export interface EffectStyleNode extends Markable {
   name: string;
   description: string;
@@ -144,6 +144,17 @@ export const bindGradientStops = <V extends StyleVariable>(
   return { stops: out, bound };
 };
 
+/** The fields an effect holds as plain values: all the plan writes but the ones linked to a variable, which Figma reads from there. */
+const plainFields = (effect: object, linked: object | undefined): [string, unknown][] => Object.entries(effect).filter(([k]) => k !== 'boundVariables' && !(k in (linked ?? {})));
+/** Whether Figma holds `want`, through its float32. A field it adds of its own is no difference. */
+const holds = (want: unknown, held: unknown): boolean => (typeof want === 'number' ? typeof held === 'number' && Math.abs(want - held) < 1e-3
+  : want && typeof want === 'object' ? !!held && typeof held === 'object' && Object.entries(want).every(([k, x]) => holds(x, (held as Record<string, unknown>)[k])) : want === held);
+/** The plain fields of the `plan`'s effects that `held`, a style's effects read back, doesn't have, in each one `wrote` links. */
+const effectsLost = (plan: readonly object[], wrote: readonly object[], held: readonly unknown[]): string[] => [...new Set(plan.flatMap((e, i) => {
+  const linked = (wrote[i] as { boundVariables?: object }).boundVariables;
+  return linked ? plainFields(e, linked).filter(([k, x]) => !holds(x, (held[i] as Record<string, unknown> | undefined)?.[k])).map(([k]) => k) : [];
+}))];
+
 /**
  * Materialise the styles plan into Figma Effect + Paint Styles. Idempotent find-by-name for each:
  * reuse an existing style with the same name (overwrite its props), else create one.
@@ -170,7 +181,7 @@ export const applyStylesPlan = async (plan: StylesPlan, styles: StylesApi, tick?
     // earlier version wrote leaves this apply marked. See `provenance.ts`.
     markOwned(s);
     s.description = row.description;
-    s.effects = row.effects.map((effect) => {
+    const effects = row.effects.map((effect): object => {
       // An effect that binds nothing is written as the plan has it. One that binds names each variable BY NAME (the
       // emit's alias convention), which Figma cannot read: the glass blur's radius (#2869), and in a two-brand file each
       // shadow layer's color and blur, bound to its `brand` twins (#5278). Strip the names, then bind each field through
@@ -179,17 +190,24 @@ export const applyStylesPlan = async (plan: StylesPlan, styles: StylesApi, tick?
       if (!effect.boundVariables) return effect;
       const { boundVariables, ...plain } = effect;
       const named = boundVariables as Partial<Record<EffectBindField, { name: string }>>;
-      let out: unknown = plain;
+      let out: object = plain;
       for (const field of EFFECT_BIND_FIELDS) {
         const name = named[field]?.name;
         if (!name) continue;
         const v = varByName.get(name);
         if (!v) { misses.push(name); continue; }
         effectsBound++;
-        out = styles.variables.setBoundVariableForEffect(out as never, field, v as never);
+        out = styles.variables.setBoundVariableForEffect(out as never, field, v as never) as object;
       }
-      return out;
+      // Figma's desktop app gives the copy back with a spread of 0, whichever field was linked (#6923), so every field that isn't
+      // linked is set again. Where the host kept them this changes nothing.
+      return { ...out, ...Object.fromEntries(plainFields(plain, (out as { boundVariables?: object }).boundVariables)) };
     });
+    s.effects = effects;
+    // Read back: a field lost all the same is written once more over an empty list, and one that still won't hold is a miss,
+    // so the run says so and Theme stays due.
+    if (effectsLost(row.effects, effects, s.effects).length) { s.effects = []; s.effects = effects; }
+    misses.push(...effectsLost(row.effects, effects, s.effects).map((k) => `${row.name} ${k}`));
     await tick?.();
   }
 

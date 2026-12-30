@@ -25,7 +25,12 @@
  * (#1356), and the percentage the record's print was taken with is nowhere in the file (#6905). The variable and the link are compared,
  * so the percentage is no part of the question: any one of today's rows has will do.
  *
- * WHAT IT CAN'T SEE. The record holds what a link resolves to, not the link, so one pointed elsewhere at the same value reads as
+ * A SHADOW LINKED TO VARIABLES, as each is in a file with two brands, was left with a spread of 0 whatever Theme wrote (#6923). There a 0
+ * reads as the recorded spread, as today's rows have it, unless another linked shadow in the file still has its own: Figma's desktop app
+ * drops them all, its connector none, so a 0 is then a person's. An agent's paste leaves no stamp, so its files come here whatever their
+ * age. Any other spread is compared, and so is every spread of a shadow nothing links.
+ *
+ * WHAT IT CAN'T SEE. A spread set to 0 by hand in a file whose linked shadows are all at 0, which is what Prism3 left there itself. The record holds what a link resolves to, not the link, so one pointed elsewhere at the same value reads as
  * unchanged. It has no description, scope, code name or publishing setting, which an engine update moves too, and Figma gives a
  * variable font's axes for every style with nothing to tell a hand-set one by: a stamp compares none of those either. A mode,
  * variable or style another window has just added reads as left over until that window's word arrives, its first write, which the
@@ -230,6 +235,11 @@ const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans,
     ['grid', plans.gridPlan, await host.getLocalGridStylesAsync()], ['text', plans.textPlan, await host.getLocalTextStylesAsync()],
   ] as unknown as [keyof typeof rebuilt, Obj[], Obj[]][]) {
     const live = byName(list as { name: string }[]) as Map<string, Obj>, today = new Map(rows.map((r) => [r.name as string, r]));
+    // A linked shadow that still has its spread: this file's writer kept them, so a 0 in it is a person's (#6923).
+    const spreadsHeld = kind === 'effect' && rows.some((r) => ((live.get(r.name)?.effects ?? []) as Obj[]).some((e, i) => {
+      const want = r.effects[i]?.spread;
+      return !!e.boundVariables?.color && !!want && near(want, e.spread);
+    }));
     for (const [name, was] of Object.entries(rec.s[kind] ?? {})) {
       const s = live.get(name), row = today.get(name) ?? rows[0];
       if (!s || !row) continue;   // gone, or a kind Theme no longer writes
@@ -237,8 +247,11 @@ const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans,
       try {
         const now: Obj = { ...rebuilt[kind](s, row), name };
         const given = kind === 'text' ? ['lineHeight', 'letterSpacing'].filter((f) => s.boundVariables?.[f]).map((f) => `${f}Pct`) : [];
-        same = (given.length ? [row, ...rows] : [now]).some((from) => {
-          const as: Obj = { ...now, ...Object.fromEntries(given.map((k) => [k, from[k]])) };
+        // The layers Prism3 left with no spread (#6923).
+        const flat = kind === 'effect' && !spreadsHeld ? (now.effects as Obj[]).map((e) => !!e.boundVariables && e.spread === 0) : [];
+        same = (given.length || flat.includes(true) ? [now, row, ...rows] : [now]).some((from) => {
+          const as: Obj = { ...now, ...Object.fromEntries(given.map((k) => [k, from[k]])),
+            ...(flat.length ? { effects: now.effects.map((e: Obj, i: number) => (flat[i] ? { ...e, spread: from.effects[i]?.spread ?? 0 } : e)) } : {}) };
           // In the row's own order, which the print was taken in.
           return stylePrint(Object.fromEntries([...new Set([...Object.keys(row), ...Object.keys(as)])].filter((k) => as[k] !== undefined).map((k) => [k, as[k]]))) === was;
         });
