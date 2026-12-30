@@ -11,7 +11,8 @@
  * typed: which icon each variant shows, how many are updated, and which are left. ACTUAL is the nodes, the result and the next check.
  *
  * Mutations this fails by name:
- *   · a switched layer compared (`switchedIn` empty) → `switch/nobody's edit`; compared on nothing at all, whatever it holds or names → `switch/a person's`;
+ *   · a switched layer compared (`switchedIn` empty) → `switch/nobody's edit`; compared on nothing at all, whatever it holds or names → `switch/a person's`; one that wasn't switched taken for
+ *     somebody's → `switch/not followed`;
  *   · the default moved over an icon somebody chose (`chosen` empty) → `chosen/kept`; held for a layer kept for anything else → `chosen/faded only`;
  *   · a renamed icon read as swapped (`renamedByHand` false) → `renamed/…`; with the old name still in the file, or one Prism3 made → `renamed/not a rename`.
  */
@@ -99,6 +100,16 @@ console.log('Prism3 switches the icon (#6953)');
   w.during = () => { w.icon(a).opacity = 0.4; w.show(b, w.comp(MINE)); };
   const r = await w.run();
   ok(w.icon(a).opacity === 0.4 && w.icon(b).mainComponent!.name === MINE && same(r.left, [a.name, b.name]) && same(r.edited, r.left) && r.updated === 4, `switch/a person's: an icon faded, and one swapped, as Prism3 switches them, are left as they are and named (${r.updated} updated, ${r.left.length} left)`);
+}
+
+{
+  // One variant doesn't follow, as where it has an icon of its own that its record holds.
+  const w = await world(), [a] = w.set.children;
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
+  await w.record();
+  w.during = () => { w.show(a, w.comp(OLD)); };
+  const r = await w.run();
+  ok(!r.left.length && r.updated === 6, `switch/not followed: a variant that still shows what it did isn't read as changed (${r.updated} updated, ${r.left.length} left)`);
 }
 
 console.log('An icon somebody chose (#6953)');

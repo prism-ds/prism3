@@ -179,7 +179,8 @@ export const switchedIn = (was: SnapNode, now: SnapNode, swapped: ReadonlyMap<st
   const before = nodesByPath(was), out = new Map<string, boolean>();
   for (const [p, n] of nodesByPath(now)) {
     const to = swapped.get((n.componentPropertyReferences as Record<string, string> | null | undefined)?.mainComponent ?? '');
-    if (n.type !== 'INSTANCE' || to === undefined) continue;
+    // One that shows what it did before wasn't switched, and is compared as any other layer.
+    if (n.type !== 'INSTANCE' || to === undefined || idOf(n.main) === idOf(before.get(p)?.main)) continue;
     const a = before.get(p)?.unlike as Unlike | null | undefined, b = n.unlike as Unlike | null | undefined;
     const read = (u: typeof a): boolean => !!u && Object.keys(u.abs).some((k) => k.startsWith('.|'));
     // Where the one it showed before can't be read (a library's, or deleted), there is no look to hold this one against.
