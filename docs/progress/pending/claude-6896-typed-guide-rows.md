@@ -14,6 +14,7 @@ new section, as it did.
 **A block that waits is asked twice.** Where rows with notes swap sections, an old block stays on its sheet until its note is written
 (#6524). Review found that words typed on it in that time were deleted with it, so it is asked again right before it goes.
 
-**Traps.** A row costs 15 more reads each way (161 to 191 on a redraw); `docs-shim.ts` counted Figma's own search as reads, which it no
-longer does. Two tests in `test-style-guide-notes.ts` duplicated a row without its words, which Figma's Duplicate never does, and now copy them.
+**Traps.** A redrawn row costs 219 reads on the stand-in, up from 154. About 40 of those are layers its own search passes over, which
+`docs-shim.ts` counts and Figma doesn't. Don't fix that count there: `test-usage-sheet.ts` compares a sheet's calls with its old
+panel's, and the panel searches more, so the sheets then read as dearer. Two tests in `test-style-guide-notes.ts` duplicated a row without its words, which Figma's Duplicate never does, and now copy them.
 `EXECUTOR_REVISION` goes to 127 because `style-guide.ts` changed; no set draws differently.
