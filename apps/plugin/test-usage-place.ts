@@ -425,6 +425,19 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
     const kept: string[] = []; for (let i = 0; i < 4; i++) { const o = await f.draw(); kept.push(...o.kept); }
     is([painted > 0, kept, copies(f), await panelRead(f.sheets())], [true, [], 0, 'same'], '#6887 untouched/drawn four times while Figma repaints it: no copy, and it reads as nobody’s');
   }
+  // Somebody else's edit, which reaches this computer only once the draw hands the thread back (a real file, 2026-12-30).
+  for (const which of ['old', 'new', 'nobody'] as const) {
+    const f = await file('button'); await f.draw(); const old = f.sheets(); let waits = 0;
+    const settle = async (): Promise<void> => { waits++; const s = which === 'old' ? old : f.page.children.find((x: Any) => / usage$/.test(x.name) && x !== old); if (which !== 'nobody') retype(f, typeable(s, false)[0]); };
+    const again = (): Promise<Any> => drawDocPanel(f.api, f.set, def('button'), { names, settle: async () => { waits++; } });
+    await drawDocPanel(f.api, f.set, def('button'), { names, settle }); await again(); await again();
+    is([waits > 1, holding(f), copies(f)], [true, which === 'nobody' ? 0 : 1, which === 'nobody' ? 0 : 1], `#6887 late/${which === 'nobody' ? 'nobody’s: the wait leaves no copy' : `an edit of the ${which} sheet that arrives as the draw ends is kept, as one copy`}`);
+  }
+  {
+    // The first sheets a set gets replace nothing, so nothing is waited for.
+    const f = await file(); let waits = 0; await drawDocPanel(f.api, f.set, def('divider'), { names, settle: async () => { waits++; } });
+    is(waits, 0, '#6887 late/a first draw doesn’t wait');
+  }
   // Not a word of a text only: a layer somebody put on the new sheet, a color, a layer they took out.
   for (const [what, act] of [
     ['a layer added', (f: F, s: Any) => { const t = f.host.node('RECTANGLE'); s.appendChild(t); }],
