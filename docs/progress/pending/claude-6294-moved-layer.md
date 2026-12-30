@@ -15,6 +15,8 @@ changed and changed back leaves a spinner recorded at 26.5 on 27, and that read 
 **The trap for whoever re-verifies.** `lint-executor-reach` counts a member's record as drawing, so every set with such a layer read as redrawn. `reach-draw.ts` leaves
 `place` out of the record it compares; the layer's own `x`, `y`, `width` and `height` are still compared. Two arms of `test-edits-during-run.ts` changed a layer's
 size or place after the build, which is an edit now: one records the variant again, the other scales the parent with its glyph.
+The theme arm of `test-update-components.ts` moved Tag's ring by 7 with everything else; it now moves it as its pin does, stretched with the tag. That Figma does the
+same is what the live check has to show.
 
 **Measured on older files.** Sets built by the executors of 12-18 and 12-28 from their own plans, then checked, updated and checked again by this one: 143 builds, 1,259 variants, nothing listed.
 
