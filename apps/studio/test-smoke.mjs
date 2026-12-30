@@ -5677,6 +5677,31 @@ await hooks.arm('smoke arm 28 of 42', async () => {
   ok(errs.length === 0, `Undo load: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+// D, leaving while Undo load is offered (#6141, owner decision A): a reload drops the offer, so the browser asks first,
+// though the brand loaded has no edits of its own. An untouched example replaces nothing of anyone's, so it offers no Undo
+// load and leaving asks nothing; a rename, then New project, offers it. EXPECTED typed here. Mutation that fails here BY
+// NAME: `syncLeaving` without its `undoLoad` term (`main.ts`) → `#6141 with Undo load offered, leaving asks first`.
+{
+  const [atRisk] = BRANDS;
+  const { ctx, page, drain } = await openBrand(atRisk);
+  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const asks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  const before = await asks();
+  await tabClick(page, 'brand');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
+  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]');
+  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]'));
+  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="overwrite-confirm"]');
+  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="overwrite-replace"]'));
+  await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
+  const offered = await page.locator(undo).count();
+  const during = await asks();
+  ok(before === false && offered === 1 && during === true, `#6141 with Undo load offered, leaving asks first (before ${before}, undo-load drawn ${offered}, asks ${during})`);
+  const errs = drain();
+  ok(errs.length === 0, `leave with Undo load: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
 });
 // D, the start window (review of 48e5a430). Q-BK2 A scopes Undo load to EVERY load the designer chooses, and New brand
 // reopens the start window over the current brand, so an example picked there can replace edits too. The case above
