@@ -1179,7 +1179,7 @@ const recordedOf = (def: string, m: HostMember, now: Baseline, edit: { changed: 
   if (!m.baseline || !m.stamp || (edit && edit.added.length + edit.removed.length)) return null;
   const samePlan = planHalf(m.stamp) === planHalf(memberStamp(plan)), rev = revHalf(m.stamp);
   const current = samePlan && !m.updating && !m.drawn?.length && !edit?.changed.length && rev !== '' && !reaches(def, Number(rev), EXECUTOR_REVISION);
-  return { id: m.id, baseline: m.baseline, now, plan, snap: renamedSnap(m.snap, layers), fileSnap: m.snap, live: m.live?.(), samePlan, settled: current, marked: !!m.unproven && planHalf(m.stamp) !== ADOPTED && def !== 'icon' };
+  return { id: m.id, baseline: m.baseline, now, plan, snap: renamedSnap(m.snap, layers), fileSnap: m.snap, live: m.live?.(), samePlan, settled: current };
 };
 const logRecorded = (set: string, member: string, paths: readonly string[]): void => {
   const line = `[prism3 #6969] ${set} › ${member}: ${paths.join(', ')} holds an edit its record has as built, so the update keeps it`;
@@ -2312,7 +2312,11 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
   const prints: unknown[] = [];
   const layers = partRenames(t.def);
   const planOf = new Map(t.plans.map((p) => { const name = planComponentName(p); return [coordKey(name) ?? name, p] as const; }));
-  const reads = v.view.members.filter((x) => x.stamp && x.baseline).map((x) => {
+  const own = v.view.members.filter((x) => x.stamp && x.baseline);
+  // #6969: one with an accepted edit that also draws wrong is written, so the check lists its edit, and this has to print the same.
+  const ports = own.some((x) => x.baseline!.accepted?.length) ? await names().catch(() => null) : null;
+  const reads = own.map((y) => {
+    const x = ports?.drawVars && y.baseline!.accepted?.length && y.live ? { ...y, drawn: drawnFaults(y.live(), ports.drawVars, undefined, y.snap) } : y;
     const now = baselineOf(x.snap), plan = planOf.get(coordKey(x.name) ?? x.name);
     const m = linkedLate(t.def, x, now, plan, layers), d = editsOn(m, now, plan, layers)!;
     return { x, now, m, d, rec: plan ? recordedOf(t.def, m, now, d, plan, layers) : null };
@@ -2322,7 +2326,7 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
   if (all.some((r) => !r.settled)) {
     await breathe?.();
     // Without the names the rest of the count still stands; the check reads them again before anything is written.
-    const ports = await names().catch(() => null), on = ports && recordedEdits(all, withSetSlots(ports, v.view.definitions));
+    const at = ports ?? await names().catch(() => null), on = at && recordedEdits(all, withSetSlots(at, v.view.definitions));
     await breathe?.();
     if (on) for (const r of reads) if (r.rec && !r.rec.settled) r.d = { ...r.d, changed: [...new Set([...r.d.changed, ...on(r.rec)])] };
   }

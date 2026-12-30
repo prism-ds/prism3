@@ -12,12 +12,12 @@
  * Mutations this fails by name:
  *   · what the up-to-date variants hold not asked (`upToDate`) → `issue/listed`, `issue/kept`;
  *   · `Baseline.accepted` not read → `every field/…`; not written → the same; dropped by a Keep → `again/kept`;
- *   · a plain value not asked about where the plan stood (`plain`) → `redrawn/listed`; asked whatever the plan did → `older plan/untouched`;
+ *   · a plain value not asked about where the plan stood (`plain`) → `redrawn/listed`; asked whatever the plan did, or on a variant only marked as unproven → `older plan/untouched`, `older plan/marked`;
  *   · a lost binding that shows nothing counted (`to.some(same)`) → `lost binding/untouched`;
  *   · damage hiding every edit on its layer, as before → `damaged/kept`; the row's count taken from the state alone (`editedIn`) → `damaged/counted`;
  *   · links or a swap a person accepted a reason to write the variant → `links/current`, `swap/current`;
  *   · another variable not asked about where the plan stood (`other`) → `rebound/redrawn`; what the 56 hold not written down → `rebound/later`;
- *   · the pass after load without it → `print/alike`.
+ *   · the pass after load without it → `print/alike`; without the damage on such a variant → `print/damaged`.
  */
 import './fast-yield';
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -25,7 +25,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { NS } from './src/persist-figma';
 import { BASELINE_KEY, UNPROVEN_KEY } from './src/member-baseline';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
-import { checkedSetOf, handEditsOf, previewLine, previewUpdate, type SetPreview } from './src/update-plan';
+import { captureBaselines, checkedSetOf, handEditsOf, previewLine, previewUpdate, type SetPreview } from './src/update-plan';
 import { applyUpdate, previewHashOf, type UpdateChoices } from './src/update-apply';
 import { makeShim, type Page } from './component-shim';
 
@@ -163,6 +163,15 @@ console.log('an edit on a layer that draws wrong');
   ok(hit.every(thin), `damaged/kept: the ring's weight stays (${hit.filter((m) => !thin(m)).length} lost)`);
 }
 
+{
+  const f = await file('radio-control', RADIO);
+  f.variants.slice(0, 5).forEach((m) => ring(m, 1));
+  await f.update(RADIO, 'accept');
+  f.variants.slice(0, 5).forEach((m) => { m.strokes = m.strokes.map((p: Any) => ({ ...p, color: { r: 0, g: 0, b: 0 }, opacity: 0.4 })); });
+  const p = checkedSetOf(await f.check(RADIO)) as Any, pass = await handEditsOf(f.host, { def: 'radio-control', plans: RADIO });
+  ok(p.handEdited === 5 && pass?.edited === 5 && pass.edits === p.edits, `print/damaged: accepted edits on variants that draw wrong are counted and printed alike by the check and the pass after load (${p.handEdited}, ${pass?.edited})`);
+}
+
 console.log('accepted links and swaps leave the variant up to date');
 {
   const f = await file('radio-control', RADIO), m = f.variants[0];
@@ -205,6 +214,21 @@ console.log('nothing is read as edited on a file nobody touched');
   const f = await file('radio-control', older);
   const p = await f.check(RADIO);
   ok(p.counts.update === 60 && !p.handEdits.length, `older plan/untouched: a plain value from an older version is no edit (${JSON.stringify(p.counts)})`);
+}
+{
+  // The same, recorded by Capture baseline or updated with no record: both mark a variant nobody touched, for good. The older plans lack what
+  // each layer binds today.
+  const wrong: string[] = [], bare = (n: Any): void => { delete n.bound?.strokeWeight; for (const s of ['Top', 'Right', 'Bottom', 'Left']) delete n.bound?.[`stroke${s}Weight`]; delete n.bound?.itemSpacing; (n.children ?? []).forEach(bare); };
+  let variants = 0;
+  for (const def of ['radio-control', 'tab-item', 'tabs', 'step-item', 'counter']) for (const how of def === 'counter' ? ['updated'] : ['captured', 'updated']) {   // Capture baseline declines Counter in the stand-in
+    const today = plansOf(def), older = today.map((p) => { const q = clone(p); bare(q.root); return q; }), f = await file(def, older);
+    f.variants.forEach((m) => m.setSharedPluginData(NS, BASELINE_KEY, ''));
+    if (how === 'captured') await captureBaselines(f.host, [{ def, plans: older }]); else { f.variants.forEach(olderStamp); await f.update(older); }
+    const marked = f.variants.filter((m) => m.getSharedPluginData(NS, UNPROVEN_KEY) && m.getSharedPluginData(NS, BASELINE_KEY)).length, p = await f.check(today);
+    variants += marked;
+    if (marked !== f.variants.length || p.handEdits.length) wrong.push(`${def}, ${how}: ${marked} of ${f.variants.length} marked, ${p.handEdits.length} listed at ${pathsOf(p)}`);
+  }
+  ok(variants > 200 && !wrong.length, `older plan/marked: ${variants} marked variants nobody touched, none read as edited where a later version binds a field (${wrong.join('; ') || 'none'})`);
 }
 {
   // Figma dropped the weight's variable as the set was made, and left the value it came to.

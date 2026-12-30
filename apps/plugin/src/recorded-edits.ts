@@ -11,13 +11,12 @@
  *   2. A VARIANT THAT IS UP TO DATE HOLDS THE SAME, against the plan it was built from. An untouched one never differs from its own plan, so there
  *      it is a person's, and the same value on this variant is too. This is Radio control: 56 variants up to date with a 1px ring, 4 to redraw.
  *   3. THE VALUE CAN'T BE PRISM3'S: a plain number or color where the plan binds a variable, and not what that variable comes to. Asked only
- *      where the plan hasn't moved since the variant was built, or an edit on it was accepted (`UNPROVEN_KEY`); elsewhere an older plan may
- *      have written it. So is another variable or style than the plan names, where the plan hasn't moved: Prism3 only ever writes the one it names.
+ *      where the plan hasn't moved since the variant was built; elsewhere an older plan may have written it. `UNPROVEN_KEY` is no proof: a
+ *      variant Capture baseline recorded, or an update wrote with no record, carries it untouched, and a field a later plan binds read as edited. So is another variable or style than the plan names, where the plan hasn't moved: Prism3 only ever writes the one it names.
  *
  * WHAT AN UPDATE LEARNS HERE IT WRITES DOWN, on the up-to-date variants too (`SetPreview.recorded`): the proof is gone once a version changes them all.
  *
- * WHAT IT CANNOT SAY: an edit accepted before #6969 that chose another variable or style, or another option of a layout, in a set where the plan
- * moved every variant. Nothing in the file tells that from what an older Prism3 drew.
+ * WHAT IT CANNOT SAY: an edit accepted before #6969 on a variant whose plan has moved, where no variant that is up to date holds the same. Nothing in the file tells that from what an older Prism3 drew.
  *
  * NEVER ASKED OF WHAT PRISM3 OR FIGMA MAY LEAVE UNLIKE THE PLAN BY THEMSELVES (`NOT_A_PERSONS`): a layer missing or of another type, the links
  * and settings Figma can refuse (#5984), what is set inside a nested component, and the measures Figma works out. Accepted since #6969, an edit there is
@@ -41,7 +40,7 @@ type Odd = { path: string; key: string; plain: boolean; /** Another variable or 
 type Ports = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar> };
 /** A variant as this reads it: `snap` under the ledger's layer names, `fileSnap` as the file has them, which the record goes by. */
 export type Recorded = { id: string; baseline: Baseline; now: Baseline; plan: AnatomyPlan; snap: SnapNode; fileSnap: SnapNode; live?: unknown;
-  /** The plan is the one it was built from. */ samePlan: boolean; /** Up to date, so nothing on it is left from an older Prism3. */ settled: boolean; /** An edit on it was accepted, or it can't be told. */ marked: boolean };
+  /** The plan is the one it was built from. */ samePlan: boolean; /** Up to date, so nothing on it is left from an older Prism3. */ settled: boolean };
 
 const isRGB = (v: unknown): v is { r: number; g: number; b: number } => !!v && typeof v === 'object' && ['r', 'g', 'b'].every((k) => typeof (v as Record<string, unknown>)[k] === 'number');
 const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
@@ -96,7 +95,7 @@ export const recordedEdits = (all: readonly Recorded[], ports: Ports): ((m: Reco
     const d = baselineDiff(m.baseline, m.now), differs = new Set(d.changed);
     const held = (p: string): boolean => !differs.has(p);
     const out = new Set((m.baseline.accepted ?? []).filter(held));
-    for (const o of of(m)) if (held(o.path) && !out.has(o.path) && ((o.plain && (m.samePlan || m.marked)) || upToDate().has(o.key))) out.add(o.path);
+    for (const o of of(m)) if (held(o.path) && !out.has(o.path) && ((o.plain && m.samePlan) || upToDate().has(o.key))) out.add(o.path);
     return [...out];
   };
 };

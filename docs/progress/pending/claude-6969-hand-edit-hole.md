@@ -13,14 +13,15 @@ So another variable or style than the plan names counts wherever the plan hasn't
 
 **What tells such an edit now** (`recorded-edits.ts`), for a variant about to be written: the record says which paths were accepted (`Baseline.accepted`, new, so only from this build on); or a variant that is up to date
 holds the same value against its own plan, which an untouched one never does; or it is a plain number or color where the plan binds a variable, and not what the variable comes to. The last is asked only where the plan hasn't
-moved, or an edit on the variant was accepted since #5862.
+moved. Review caught it asked of any variant marked `UNPROVEN_KEY` too: Capture baseline and an update with no record leave that mark on variants nobody touched, and 24 Tab items read as edited where a later version
+bound a field, which Keep then held back.
 
 **The second hole, found on the way.** A layer whose stored color didn't match its variable is damage the update mends (#2379), and every edit on that layer, and on any layer inside it, was taken for damage too. A bound color's
 value isn't in the record, so a color fault can't move it, and an edit read there is a person's. Such a variant is still one to update, as #2379 has it, and its row and line now count the edit too: they counted by that state alone.
 
 **Also:** links or a nested component a person changed and accepted made the variant due at the very next check, and were put back.
 
-**What still can't be told:** an edit accepted before this build that chose another variable, style or layout option, in a set where the first update with this build already changes every variant. Nothing in the file tells it from what an older Prism3 drew.
+**What still can't be told:** an edit accepted before this build, a plain value included, on a variant whose plan has moved, where no up-to-date variant of the set holds the same. Nothing in the file tells it from what an older Prism3 drew.
 
 **The trap for whoever re-verifies.** Look at the counts, not only at what is kept: before the fix the 4 count under `update`, with `handEdits` empty. `NOT_A_PERSONS` is what keeps an untouched file quiet: with a nested component's ink left
 in, Banner read as edited in a file where that component couldn't take it.
