@@ -61136,9 +61136,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5445, `componentSizes: the catalog projects 5,445 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, Choice tile's 120 and its group's 48, less Flush icon button's destructive 60, #5629, plus Number input's 84) — got ${base}`);
+  ok(base === 5463, `componentSizes: the catalog projects 5,463 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, Choice tile's 120 and its group's 48, less Flush icon button's destructive 60, #5629, plus Number input's 84 and Counter's inverse 18, #3038) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
-  ok(members(narrowed(largeOff)) - base === -1588, `componentSizes: large off everywhere removes 1,588 members — got ${members(narrowed(largeOff)) - base}`);
+  ok(members(narrowed(largeOff)) - base === -1594, `componentSizes: large off everywhere removes 1,594 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.
   const allOff = Object.fromEntries(Object.entries(SIZE_CHOICES).map(([id, c]) => [id, c.sizes.filter((x) => !c.droppable.includes(x))]));
   const plan = resolveComponentSizes(allOff, componentDefs);
@@ -61149,7 +61149,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(plan.kept['flush-icon-button']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
     'componentSizes: Flush icon button keeps small; Button neutral, which Banner only prefers, drops it');
   const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
-  ok(members(allOffDefs) - base === -3158, `componentSizes: every size that can go off, off, removes 3,158 members — got ${members(allOffDefs) - base}`);
+  ok(members(allOffDefs) - base === -3170, `componentSizes: every size that can go off, off, removes 3,170 members — got ${members(allOffDefs) - base}`);
   const btn = allOffDefs.find((d) => d.id === 'button')!;
   ok(figmaVariantCount(btn) === 192 + 24, `componentSizes: Button with small off keeps 192 medium + 24 nested small text members — got ${figmaVariantCount(btn)}`);
   // #5701: the 24 are the ones Banner, Toast and Password field nest: text, no icon on either side, both surfaces, both
