@@ -1,6 +1,6 @@
 /**
- * A setting's token name, one step behind its row (#5484, Q-CT3 A). On Color and Type a row leads with a plain name and
- * draws no token. A row that opens a step or value picker has it at the picker's foot, in mono with a Copy button
+ * A setting's token name, one step behind its row (#5484, Q-CT3 A, Q-CT19 A). On Color, Type, Motion and Layout a row
+ * leads with a plain name and draws no token. A row that opens a step or value picker has it at the picker's foot, in mono with a Copy button
  * (`tokenLine`). A color row that opens nothing (a wash, a focus ring, an icon that follows its text) has it behind an ⓘ
  * beside its name (`tokenNote`). Every other row's token is in the preview's list: a color's copies on a press there, and a
  * Type token is text there (Q-CT23 is open).
@@ -23,13 +23,14 @@ export const tokenLine = (token: string): HTMLElement => {
   line.append(name, copyOf(token));
   return line;
 };
-/** The plain name of a color row that opens nothing, with its token behind an ⓘ. */
-export const tokenNote = (role: string, label: string): HTMLElement => {
-  const token = `color.${role}`;
-  const name = plainLabel(role, label);
+/** The plain name of a row that opens nothing, with its token behind an ⓘ. */
+export const nameNote = (token: string, label: string, role = token, forId?: string): HTMLElement => {
+  const name = plainLabel(role, label, forId);
   const { button, tip } = infoTip(`p3-tok-${role.replace(/\./g, '-')}`, `${label}, ${token}`, token, () => copyOf(token));
   const line = h('div', 'p3-fill-nameline');
   line.append(...name.childNodes, button);
   name.append(line, tip);
   return name;
 };
+/** A color role's, whose row is marked by the role and whose token is the color's. */
+export const tokenNote = (role: string, label: string): HTMLElement => nameNote(`color.${role}`, label, role);

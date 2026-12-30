@@ -2454,7 +2454,7 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     await hooks.scrollIntoView(page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]'));
     const h1 = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
     const end = await page.evaluate(() => {
-      const p = new DOMPoint(50, 100).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg').getScreenCTM());
+      const p = new DOMPoint(50, 100).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg.p3-curve-edit').getScreenCTM());
       return { x: p.x, y: p.y };
     });
     await page.mouse.move(h1.x + h1.width / 2, h1.y + h1.height / 2);
