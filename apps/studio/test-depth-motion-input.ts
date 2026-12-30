@@ -18,7 +18,7 @@
  * `brandTheme`, and "it resolves to the edit" reads the engine's resolved shadow and motion axes. A cleared edit
  * is held against the brand as it was loaded, serialized, so pruning is checked byte for byte.
  */
-import { brandTheme, type BrandInput } from '@prism3/engine';
+import { addBrandAsModes, brandTheme, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as D from './src/state/depth-motion-input';
@@ -136,6 +136,19 @@ store.brandState.customModes!.push({ name: 'night', base: 'dark' });
 ok(D.inheritedShadow('night', 'tint.amount') === 0 && shipped('night') === 0, `#6218: a dark mode added to the file itself shows 0 too (${D.inheritedShadow('night', 'tint.amount')})`);
 D.setShadowTint('night', 'hue', 120);
 ok(D.inheritedShadow('night', 'tint.amount') === 0.35 && shipped('night') === 0.35, `#6218: and once it sets a hue, the brand's 0.35, which ships (${D.inheritedShadow('night', 'tint.amount')}, ships ${shipped('night')})`);
+
+// #6474: a mode Prism3 generates shows what it ships. The expected side is the engine's own shadow for the mode. MUTATION:
+// drop the `made` line from `inheritedShadow` → the hc-dark checks and the added brand's two high contrast checks fail.
+for (const id of ['prism3', 'aurora', 'harbor']) {
+  reset(id);
+  ok(shipped('hc-dark') === 0 && D.inheritedShadow('hc-dark', 'tint.amount') === 0,
+    `#6474: ${id}'s HC dark shows the tint amount it ships, 0 (shows ${D.inheritedShadow('hc-dark', 'tint.amount')}, ships ${shipped('hc-dark')})`);
+}
+store.initSession(addBrandAsModes((exampleBrands as Record<string, BrandInput>).aurora, (exampleBrands as Record<string, BrandInput>).harbor).input, { kind: 'example', id: 'aurora' });
+for (const [mode, amount] of [['harbor-hc-light', 0.15], ['harbor-hc-dark', 0]] as const) {
+  ok(shipped(mode) === amount && D.inheritedShadow(mode, 'tint.amount') === amount,
+    `#6474: an added brand's ${mode} shows the tint amount it ships, ${amount} (shows ${D.inheritedShadow(mode, 'tint.amount')}, ships ${shipped(mode)})`);
+}
 
 console.log('\n3. Tempo: Light writes motionPersonality.tempo, a mode modeLevers[mode].tempo; Auto clears');
 reset('prism3');

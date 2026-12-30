@@ -50,9 +50,12 @@ export const authoredTint = (): { hue?: number; amount?: number } | undefined =>
 /** The value `mode` takes for `key` while it is unset. The brand's, except the tint amount in a dark mode that sets no tint
  *  hue: a dark shadow is black unless the mode asks for a tint (#5792), so there it is 0. An added brand's light and dark
  *  hold one tint between them, and the engine gives it to light alone, so its dark mode is black whatever hue is set
- *  (#6218, owner decision A, 2026-12-24). */
+ *  (#6218, owner decision A, 2026-12-24). A mode Prism3 generates (the file's two high contrast modes, and an added
+ *  brand's) has no settings of its own, so it shows what it ships (#6474). */
 export const inheritedShadow = (mode: string, key: ShadowKey): number | null => {
   const custom = brandState.customModes?.find((m) => m.name === mode);
+  const made = mode !== 'light' && mode !== 'dark' && !custom ? theme.shadow.shadowByMode?.[mode] : undefined;
+  if (made) return key === 'softness' ? made.softness : made.tint[key === 'tint.hue' ? 'hue' : 'amount'];
   const dark = mode === 'dark' || custom?.base === 'dark', tints = custom?.brand === undefined && shadowOverride(mode, 'tint.hue') !== undefined;
   return dark && key === 'tint.amount' && !tints ? 0 : brandShadowValue(key);
 };
