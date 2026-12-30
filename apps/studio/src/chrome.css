@@ -1901,7 +1901,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
   display: grid; gap: var(--p3-space-100); min-width: 0; padding: var(--p3-space-250);
   border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page);
 }
-.p3-home-card > h2 { margin: 0; }
+/* A card's heading, as the agent link's title reads. Its own rule: that title's class is one the web leaves out (#5565). */
+.p3-home-card > h2 { margin: 0; color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); }
 .p3-home-docs {
   display: grid; gap: var(--p3-space-150); min-width: 0; color: var(--p3-text); font-family: var(--p3-font-ui);
   font-size: var(--p3-fs-14); line-height: var(--p3-lh-normal);

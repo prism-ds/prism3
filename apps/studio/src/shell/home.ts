@@ -113,7 +113,7 @@ export const mountHome = (startBrand: () => void, docs: ((root: HTMLElement, cle
   rebindCard.setAttribute('aria-label', HOME_COPY.rebindTitle);
   const rebindLine = hook(h('p', 'p3-home-meta'), 'home-rebind-text');
   const rebindSlot = hook(h('div', 'p3-home-row'), 'home-rebind');
-  rebindCard.append(h('h2', 'p3-home-agenttitle', HOME_COPY.rebindTitle), rebindLine, rebindSlot);
+  rebindCard.append(h('h2', undefined, HOME_COPY.rebindTitle), rebindLine, rebindSlot);
   const start = hook(h('button', 'p3-btn p3-btn-page'), 'home-start');
   start.type = 'button';
   start.onclick = () => startBrand();
