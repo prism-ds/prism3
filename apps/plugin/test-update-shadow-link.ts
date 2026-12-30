@@ -92,7 +92,7 @@ const run = async (extra: Record<string, unknown>, refuses?: string) => {
   // A key the executor's skip does not name, refused by the host.
   const r = await run({ unheardOf: SHADOW }, 'unheardOf');
   ok(!r.threw && !!r.res && !/stopped/.test(r.said!.headline), `refused/finishes: a refused unbind does not stop the update (${r.threw || r.said?.headline})`);
-  ok(r.misses.some((f) => f.includes('unheardOf -> link not removed')), `refused/said: the report names the link it could not remove (${r.misses[0] ?? 'no misses'})`);
+  ok(r.misses.some((f) => f.includes('unheardOf -> not cleared')), `refused/said: the report names the link it could not remove (${r.misses[0] ?? 'no misses'})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

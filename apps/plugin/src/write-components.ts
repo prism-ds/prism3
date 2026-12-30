@@ -2807,7 +2807,7 @@ const writeComponentSet = async (
         for (const field of Object.keys((node.boundVariables ?? {}) as Record<string, unknown>))
           if (!planned.has(field) && !NOT_UNBINDABLE.has(field)) {
             try { node.setBoundVariable?.(field, null); }
-            catch (err) { misses.push(`${n.name}.${field} -> link not removed (${failureDetail(err)})`); }
+            catch (err) { misses.push(`${n.name}.${field} -> not cleared (${failureDetail(err)})`); }
           }
         // AND A MIN OR MAX SIZE THE PLAN NO LONGER SETS IS CLEARED (#2976). Unbinding leaves the value the binding wrote
         // behind as a plain number, and a literal floor a superseded plan wrote stays too, so a tag built as a Pill and
