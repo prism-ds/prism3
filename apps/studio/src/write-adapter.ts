@@ -385,7 +385,7 @@ export interface HostCommit {
   noteRunning(rows: readonly ActivityRunning[]): void;
   /** #533 (Q110 A): a run the panel started has ended (`run-ended`), with the Activity drawer's short line; the main
    *  thread shows it only while the window is the link strip. Figma only; inert on the web. */
-  noteRunEnded(line: string): void;
+  noteRunEnded(line: string, failed: boolean): void;
   /** #2909 Q2909.8 A: start the background hand-edit pass (`hand-edits-request`). Figma only; inert on the web. */
   requestHandEdits(): void;
   /** #2909 Q2909.8 A: the full check, scoped to `defs` (`update-check-request`), against the panel's brand `input`
@@ -1193,8 +1193,8 @@ const figmaCommit = (): HostCommit => ({
   noteRunning(rows) {
     post({ type: 'activity-running', rows: [...rows] });
   },
-  noteRunEnded(line) {
-    post({ type: 'run-ended', line });
+  noteRunEnded(line, failed) {
+    post({ type: 'run-ended', line, ...(failed ? { failed: true } : {}) });
   },
   requestUpdateCheck(defs, input, seq) {
     post({ type: 'update-check-request', defs: [...defs], input: input as ApplyTheme['input'], seq });
