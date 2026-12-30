@@ -104,11 +104,9 @@ export class TokenValidator {
 
     const hasCycle = (nodeId: string, path: string[]): boolean => {
       if (recursionStack.has(nodeId)) {
-        this.addError(
-          `Circular alias dependency detected: ${path.concat(nodeId).join(' -> ')}`,
-          `alias-cycle`,
-          { cycle: path.concat(nodeId) }
-        );
+        // Only the loop itself: the walk may have reached it through variables that just point into it.
+        const cycle = path.slice(path.indexOf(nodeId)).concat(nodeId);
+        this.addError(`Circular alias dependency detected: ${cycle.join(' -> ')}`, `alias-cycle`, { cycle });
         return true;
       }
 
@@ -120,14 +118,17 @@ export class TokenValidator {
       recursionStack.add(nodeId);
 
       const dependencies = aliasGraph.get(nodeId) || new Set();
+      let found = false;
       for (const depId of dependencies) {
         if (hasCycle(depId, path.concat(nodeId))) {
-          return true;
+          found = true;
+          break;
         }
       }
 
+      // Off the stack on both ways out, or a later walk reads this node as part of a cycle it only reaches.
       recursionStack.delete(nodeId);
-      return false;
+      return found;
     };
 
     for (const nodeId of aliasGraph.keys()) {

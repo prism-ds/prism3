@@ -170,7 +170,7 @@ const ADDED: Record<string, number> = {
   'tests/unit/easing-text-by-name.test.ts': 11,
   // prism3 #6155 — fourteen plausible faults passed every test. What the exporter, the CSS file and the cycle check
   // write is held here; the messages between the panel and the sandbox below; the bundle's syntax in `build.mjs`.
-  'tests/unit/exporter-output.test.ts': 10,
+  'tests/unit/exporter-output.test.ts': 12,
   'tests/unit/message-handlers.test.ts': 6,
 };
 
