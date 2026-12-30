@@ -40,12 +40,12 @@ haven't opened.
 
 | Your task | Read |
 |---|---|
-| **Every change**, before you bind a timing | [`rules.md`](rules.md): R1 to R13, and what to do where no token exists |
+| **Every change**, before you bind a timing | [`rules.md`](rules.md): R1 to R14, and what to do where no token exists |
 | No row in the table below fits, or a component has a pattern | [`tokens.md`](tokens.md): each token family, and the patterns the sidecar lists |
 | A dialog, accordion, tabs, toast, banner, spinner, progress, badge, checkbox, radio, switch, segmented control or focus ring | [`recipes.md`](recipes.md): what moves, on which token, and its reduced form |
 | Several things move because of one change | [`choreography.md`](choreography.md): C1 to C6 |
 
-A rule number (R1 to R13) is a rule in `rules.md`. Over MCP, each file is at `skill://prism3-motion/<file>`.
+A rule number (R1 to R14) is a rule in `rules.md`. Over MCP, each file is at `skill://prism3-motion/<file>`.
 
 ## From plain words to a preset
 
@@ -82,7 +82,7 @@ nothing fits, say so in your report (R1).
 2. Each moving thing has an easing role that matches its change: `enter`, `exit`, `default` or
    `emphasized`.
 3. Each exit is shorter than its entrance, and so is its reduced twin: an arriving preset's exit binds
-   its `.exit` half.
+   its `.exit` half. A change in place plays one preset both ways (R3).
 4. Only transform and opacity animate, except the declared layout cases (R5).
 5. Under reduced motion, every movement became a fade on a `motion.duration-reduced.*` twin or a
    preset's `.duration-reduced`, every functional loop still runs, slower, except a skeleton's

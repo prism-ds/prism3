@@ -619,6 +619,9 @@
 .p3-legacy-card .sg-pills .tpill-wrap { flex-wrap: wrap; }
 /* #6416: the chip under "View style guide on" sits on the pane, not on the brand's card (#6209), so it takes the panel's colors. */
 .sg-surfstack > .tpill { background: transparent; border-color: var(--p3-line-1); color: var(--p3-text-2); }
+/* #5811: the chip is a copy button: its name hides while it says Copied, and the word takes the panel's ink too. */
+.sg-surfstack > .tpill[data-copied] { color: transparent; }
+.sg-surfstack > .tpill[data-copied]::after { color: var(--p3-text-2); }
 /* QA-I2, on Surfaces & fills (S4f): a ratio badge's mark in the chrome's status icon colors, a pass in the success
    icon and a miss in the danger icon, from the chrome theme `preview/badge-marks.ts` stamps on the mark (the one that
    contrasts most with the ground under it). An unstamped mark (no theme reaches 3:1 there) keeps the badge's ink. */
@@ -1020,6 +1023,8 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
   font-family: var(--p3-font-mono); font-size: var(--p3-fs-14);
 }
 .p3-name-input { font-family: var(--p3-font-ui); }
+/* #6787: beside a name, the hex takes only its own width, so the name keeps the rest of the row. */
+.p3-name-input + .p3-hex-input { flex: none; width: auto; min-width: 0; field-sizing: content; padding-inline: var(--p3-space-050); margin-right: var(--p3-space-050); }
 .p3-colorfield-meta { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 var(--p3-space-150); color: var(--p3-text-2); font-size: var(--p3-fs-12); white-space: nowrap; }
 :is(.p3-color-input, .p3-hex-input, .p3-range, .p3-step, .p3-addrow):focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
 /* A slider: the native range, filled in the icon color, a full target's height. */
@@ -1637,9 +1642,11 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-levers[data-fit="snug"] :is(.p3-preset-slot, .p3-easing-row) { grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-050); }
 /* #4571 PR 6 (Q-ME6 A): a brand curve's editor, its plot and handles beside its four numbers, and the add row. */
 .p3-curve-body { display: flex; flex-wrap: wrap; align-items: start; gap: var(--p3-space-200); }
-.p3-curve-edit { display: block; width: calc(var(--p3-swatch-h) * 3); height: calc(var(--p3-swatch-h) * 3); color: var(--p3-text); overflow: visible; }
-.p3-curve-handle { fill: var(--p3-text); cursor: grab; touch-action: none; }
-.p3-curve-hit { cursor: grab; touch-action: none; }
+/* `touch-action: none` is on the SVG, not its circles: Chrome ignores it on an element inside an SVG, and took a touch drag of
+   a handle as a scroll (#6619). A swipe that starts on the plot therefore doesn't scroll the pane. */
+.p3-curve-edit { display: block; width: calc(var(--p3-swatch-h) * 3); height: calc(var(--p3-swatch-h) * 3); color: var(--p3-text); overflow: visible; touch-action: none; }
+.p3-curve-handle { fill: var(--p3-text); cursor: grab; }
+.p3-curve-hit { cursor: grab; }
 .p3-curve-handle:focus-visible { outline: none; stroke: var(--p3-focus-ring); stroke-width: var(--p3-focus-width); }
 .p3-curve-nums { display: grid; grid-template-columns: repeat(2, minmax(0, var(--p3-step-w))); gap: var(--p3-space-100); }
 .p3-curve-add { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }

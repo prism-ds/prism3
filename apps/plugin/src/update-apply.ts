@@ -862,7 +862,7 @@ const takeOver = async (host: ApplyHost, t: UpdateTarget, live: LiveSet, out: Se
     if (x.as === c.aside) {
       const pairs: { from: OldMember; to: OldMember }[] = [];
       const left: PlacedNode[] = [];
-      for (const m of await asideMembers(x.set as never, t.plans, [c.axis, c.own], breathe)) {
+      for (const m of await asideMembers(x.set as never, t.plans, [c.axis, c.own], breathe, await hostPorts(host))) {
         const from = kidsOf(x.set).find((k) => idOf(k) === m.id) as OldMember | undefined;
         const to = m.to === null ? undefined : kidsOf(live).find((k) => coordKey(String(k.name ?? '')) === m.to) as OldMember | undefined;
         if (from && to && (!m.edited || out.handEdits === 'overwrite')) { pairs.push({ from, to }); continue; }
