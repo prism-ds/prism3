@@ -150,16 +150,15 @@ async function handleScan(): Promise<void> {
     // Count total modes across all collections
     const totalModes = collections.reduce((sum, collection) => sum + collection.modes.length, 0);
 
-    // Filter out BOOLEAN variables — they aren't exported, so they shouldn't
-    // affect the rail counts.
-    const exportableVariables = variables.filter(variable => variable.resolvedType !== 'BOOLEAN');
-    const colorVariables = exportableVariables.filter(
+    // Every variable is exported, a BOOLEAN as the number 1 or 0, so every one is counted. A BOOLEAN is in
+    // the totals only: it is none of the three types below.
+    const colorVariables = variables.filter(
       variable => variable.resolvedType === 'COLOR'
     ).length;
-    const stringVariables = exportableVariables.filter(
+    const stringVariables = variables.filter(
       variable => variable.resolvedType === 'STRING'
     ).length;
-    const dimensionVariables = exportableVariables.filter(
+    const dimensionVariables = variables.filter(
       variable => variable.resolvedType === 'FLOAT'
     ).length;
 
@@ -167,7 +166,7 @@ async function handleScan(): Promise<void> {
     // UI recompute live totals when the user toggles a collection off without
     // re-scanning.
     const collectionDetails = collections.map(collection => {
-      const collectionVars = exportableVariables.filter(
+      const collectionVars = variables.filter(
         variable => variable.variableCollectionId === collection.id
       );
       return {
@@ -202,7 +201,7 @@ async function handleScan(): Promise<void> {
     collections.forEach((c: VariableCollection) => collectionLookup.set(c.id, c));
 
     const aliasEdges: AliasEdge[] = [];
-    exportableVariables.forEach((sourceVar: Variable) => {
+    variables.forEach((sourceVar: Variable) => {
       const sourceCollection = collectionLookup.get(sourceVar.variableCollectionId);
       if (!sourceCollection) {
         return;
@@ -253,7 +252,7 @@ async function handleScan(): Promise<void> {
     const result: ScanResult = {
       collections: collections.length,
       modes: totalModes,
-      variables: exportableVariables.length,
+      variables: variables.length,
       colorVariables,
       stringVariables,
       dimensionVariables,

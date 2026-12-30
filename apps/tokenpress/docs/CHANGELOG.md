@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **The scan counts boolean variables.** The export has always written them, as
+  the number 1 or 0, but the panel left them out. A collection holding only
+  booleans showed 0 variables, and excluding a collection that a boolean aliased
+  into gave no warning. They now count under Variables and in their collection.
+  Exported files are unchanged.
 - **Text whose name contains "ease" keeps its value.** A text variable named
   `font/family/release` or `copy/increase` exported as an easing curve,
   `[0, 0, 1, 1]`, because "ease" matched inside another word. A font scope now
