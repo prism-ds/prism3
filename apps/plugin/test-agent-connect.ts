@@ -78,7 +78,7 @@ ok(page.includes(ONLY) && page.indexOf(ONLY) < page.indexOf('\n## The two script
 
 // #6009, #6074: the plugin refuses an agent's brand over changes the panel holds and the file doesn't. The page says what to do.
 const UNSAVED = "Theme has changes that aren't in the file yet";
-ok(page.includes(`The summary says ${UNSAVED}`) && wholeRunRefusal('theme-unsaved').line.includes(UNSAVED), 'page/unsaved: the page quotes the refusal as it reads');
+ok(page.includes(`The summary says ${UNSAVED}`) && wholeRunRefusal('theme-unsaved').line.includes(UNSAVED), '#6009 page/unsaved: the page quotes the refusal as it reads');
 
 /* ── the file, and the plugin in it ──────────────────────────────────────────────────────────────────────────────── */
 const { figma, pages, file, ui, kept } = await emptyFile();
@@ -174,7 +174,7 @@ await new Promise((res) => later(res, 100));
 const vars = file.vars.length;
 const unsaved = await ask('apply-theme', `{"input": ${block('json brand').replace('#5b3df5', '#c02020')}}`);
 ok(unsaved.ok === false && !unsaved.error && String(unsaved.result?.verdict?.summary).includes(UNSAVED) && JSON.stringify(brandHeld()) === held && file.vars.length === vars,
-  `unsaved/refused: the summary is the one the page quotes, and the file keeps its brand (${j(unsaved.result?.verdict?.summary ?? unsaved.error)})`);
+  `#6009 unsaved/refused: the summary is the one the page quotes, and the file keeps its brand (${j(unsaved.result?.verdict?.summary ?? unsaved.error)})`);
 
 panel({ type: 'agent-link', on: false });
 console.log = say;
