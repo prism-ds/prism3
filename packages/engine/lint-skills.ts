@@ -1452,6 +1452,57 @@ const OWNER_RULES: OwnerRule[] = [
     must: [/remote Prism3 key in a file that holds Prism3 locally is a finding/i],
     resolve: [],
   },
+  // #6784 Q-R1 (A): the five corrections of 2026-10-31 in `docs/corrections.md`, one rule each, held to the section
+  // a rebind reads them in, so dropping any one fails by its own id.
+  {
+    id: '#6784 no spec overrides on a library instance (section 1)',
+    skills: ['prism3-rebind'],
+    section: '## 1.',
+    roles: [],
+    must: [/No spec overrides on a library instance/, /padding, height, radius and spacing stay as the component\s+defines them/i],
+    resolve: [],
+  },
+  {
+    // The section's own opening, so it can't allow the padding override the rule above forbids.
+    id: '#6784 section 1 opens on sizing overrides',
+    skills: ['prism3-rebind'],
+    section: '## 1.',
+    roles: [],
+    must: [/slot content and \*sizing\* overrides allow/],
+    resolve: [],
+  },
+  {
+    id: '#6784 spacing goes on the layout (section 3)',
+    skills: ['prism3-rebind'],
+    section: '## 3.',
+    roles: [],
+    must: [/Spacing goes on the layout, never on a library instance/, /parent\s+frame's auto layout/, /`space\.\*`/],
+    resolve: [],
+  },
+  {
+    id: '#6784 layer names and the role exception (section 1)',
+    skills: ['prism3-rebind'],
+    section: '## 1.',
+    roles: [],
+    must: [/A library instance keeps its component's name/, /Never rename one to describe its role/, /two or more \*\*exposed\*\* nested instances share a component/, /`<component> \/ <role>`/, /on screens always keep the plain name/],
+    resolve: [],
+  },
+  {
+    id: '#6784 the library gets a component only when a screen needs it (section 1)',
+    skills: ['prism3-rebind'],
+    section: '## 1.',
+    roles: [],
+    must: [/library gets a component only when a screen needs it/, /name the screen in this rebind that needs it/, /is not a reason to build it/],
+    resolve: [],
+  },
+  {
+    id: '#6784 a flow section is not a source (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/A flow section is not a source/, /Don't clone or rebuild from the flow section/, /design screens win/, /only in the\s+flow, not rebuilt/],
+    resolve: [],
+  },
   // #4614 (owner direction, 2026-11-26): after the token check, a companion pass against a public, brand-neutral
   // web-interface rule set, linked rather than copied, and which one wins where they disagree: Prism3 on values, the
   // companion on general web behavior. Held to the self-check section, so it stays a step of the check.
