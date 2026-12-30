@@ -41,7 +41,7 @@ import { panelPrint, printMatches, printRead, type PNode, type PanelVariable } f
 import { placeClear } from './file-components';
 import { facade } from './host-facade';
 import type { Box } from './part-markers';
-import { mainsOf, showSame, type Mains, type Reading } from './shown-words';
+import { examplesRead, mainsOf, recordExamples, showSame, type Mains, type Reading } from './shown-words';
 import type { SgNode } from './style-guide';
 import { coversMore, takeOrder } from './sheet-place';
 import { REDLINE, drawRedlines, hexFor, locate, rect, type SpecApi } from './spec-redlines';
@@ -245,7 +245,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     // A layer that isn't ours, however deep, and in a piece that isn't finished too. A stage's own layers come from its part.
     const stages = new Set(grounds.map((g) => String(g.id)));
     const foreign = (x: PNode): boolean => (x.children ?? []).some((c) => !ids.has(String(c.id)) || (c.type === 'FRAME' && !authorOf(c) && !stages.has(String(c.id)) && foreign(c)));
-    if (foreign(n)) return true;
+    if (foreign(n) || examplesRead(n as unknown as SgNode, mains) !== 'same') return true;
     for (const [h, want] of holds) if ((h.children ?? []).map((c) => String(c.id)).filter((id) => want.includes(id) || !ids.has(id)).join() !== want.join()) return true;
     return false;
   };
@@ -423,7 +423,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       const ground = ready.length ? groundIn(into, inverse) : undefined;
       if (!ground) return;
       for (const { m, caption } of ready) {
-        const f = k.frame('Example', 'VERTICAL', { itemSpacing: 12 }), copy = add(m.createInstance!());
+        const f = k.frame('Example', 'VERTICAL', { itemSpacing: 12 }), copy = addCopy(m.createInstance!(), m);
         // The name a hand-edit check knows an example by: what is in it is the set's (`printView`).
         copy.name = 'specimen';
         f.clipsContent = false;
@@ -491,6 +491,8 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     if (n.removed) throw new SheetStopped('deleted');
     // Before the measurements, which move what is on a stage: whether anybody changed the sheet meanwhile.
     touched = await changed();
+    // Their words as drawn, while they are known to be.
+    if (!touched) recordExamples(n);
     const whole = staged.filter((s) => within(s.spec) && within(s.stage));
     cut ||= whole.length < staged.length || pieces.some((p) => !within(p.of));
     await drawRedlines(api as unknown as SpecApi, sheet as unknown as PNode, whole, [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { ...REDLINE } }], loaded ? face : undefined, { misses: { push: (...m: string[]) => { m.forEach(undrawn); return 0; } } as unknown as string[] });
