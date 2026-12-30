@@ -203,7 +203,7 @@ export type Edits = { changed: Set<string>; added: Set<string>; removed: Set<str
  *  same `v` reads both. Absent too where the host has no reactions to read. */
 export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>; words?: Record<string, string>; held?: Record<string, string>; size?: Size;
   /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string>;
-  /** #6900: as `instTwin`, asked for only where the two differ (`sizedTwins`). */ instSized?: (p: string) => string[];
+  /** #6900: as `instTwin`, asked for only where the two differ (`sizedTwins`). */ instSized?: (p: string, moved: string[] | null) => string[];
   /** #6864: nor is this: a layer's hashes with each sizing mode that says nothing the other way (`filledModes`). */ filled?: Record<string, Hashes[]> };
 
 /** A member's own width and height (#4392): `null` where that side hugs, or a variable sets it, so nobody's hand did. */
@@ -1120,7 +1120,7 @@ export const baselineOf = (snap: SnapNode): Baseline => {
   const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), ...(words ? { words } : {}), ...(held ? { held } : {}), fields, fv: FIELDS_V };
   // Never recorded: non-enumerable, so neither a copy nor the JSON written holds it.
   Object.defineProperty(b, 'instTwin', { value: twin, enumerable: false });
-  Object.defineProperty(b, 'instSized', { value: (p: string) => sizedTwins(nodesByPath(snap).get(p)).map(fnv), enumerable: false });
+  Object.defineProperty(b, 'instSized', { value: (p: string, moved: string[] | null) => sizedTwins(nodesByPath(snap).get(p), moved).map(fnv), enumerable: false });
   Object.defineProperty(b, 'filled', { value: filled, enumerable: false });
   Object.defineProperty(b, 'size', { value: sizeOf(snap), enumerable: false });
   return b;
@@ -1155,14 +1155,39 @@ export const instTwin = (n: SnapNode): string | null => {
  * on it, though the size still follows the component. So where the component binds a side and the part has the same binding, a record that holds
  * the side and one that doesn't say the same thing. Compared, never recorded, as `instTwin` is.
  */
-const sizedTwins = (n: SnapNode | undefined): string[] => (n ? [n, ...respelled(n)].flatMap(sizedAs) : []);
-const sizedAs = (n: SnapNode): string[] => {
+/** `moved`: the fields that differ from the record, or `null` where it can't say. */
+const sizedTwins = (n: SnapNode | undefined, moved: string[] | null): string[] => (n ? [n, ...respelled(n)].flatMap((x) => sizedAs(x, moved)) : []);
+type BoundSide = (typeof BOUND_ONLY)[number];
+const FLOOR = { width: { min: 'minWidth', sizing: 'layoutSizingHorizontal' }, height: { min: 'minHeight', sizing: 'layoutSizingVertical' } } as const;
+/**
+ * THE SIDES WHOSE FIXED SIZE BECAME A FLOOR (#6922). Button and Pagination item had their height fixed to a variable, and since 12-21 they hug
+ * above that same variable as a minimum. A part of one, with its height listed, was recorded with the old binding, which its component took away.
+ *
+ * ONLY WHERE THE SIZE IS NOBODY'S: the component binds the floor and no size, and the part does just the same, hugging as it does. Dragged or
+ * typed, a size is fixed, and one bound by hand is bound, so both stay edits, and so does a side the host doesn't say this of. The other side
+ * has to be nobody's too (`follows`), since no hash holds a width dragged by hand. Nor does one hold a fill set or taken off that Figma doesn't
+ * list, so the record's field digest is asked for that, and one that can't say keeps a part that fills. The rest must still give the recorded hash.
+ */
+const nowFloored = (n: SnapNode, moved: string[] | null): BoundSide[] => {
+  const main = n.main as Record<string, unknown> | null | undefined;
+  const bound = (x: Record<string, unknown>, k: string): string | null => idOf((x.boundVariables as Record<string, unknown> | undefined)?.[k]);
+  if (!main || moved?.some((f) => f === 'layoutGrow' || f === 'layoutAlign')) return [];
+  const follows = (k: BoundSide): boolean => {
+    const how = n[FLOOR[k].sizing];
+    return (how === 'FILL' && moved !== null) || (how === main[FLOOR[k].sizing] && (how === 'HUG' || (how === 'FIXED' && bound(n, k) === bound(main, k) && (bound(n, k) !== null || round(n[k]) === round(main[k])))));
+  };
+  return !BOUND_ONLY.every(follows) ? [] : BOUND_ONLY.filter((k) => n[FLOOR[k].sizing] === 'HUG' && !bound(n, k) && bound(main, FLOOR[k].min) !== null);
+};
+const sizedAs = (n: SnapNode, moved: string[] | null): string[] => {
   if (n.type !== 'INSTANCE' || !Array.isArray(n.overridden)) return [];
-  let theirs: Record<string, unknown> = {};
-  try { theirs = ((n.main as Record<string, unknown> | null | undefined)?.boundVariables ?? {}) as Record<string, unknown>; } catch { return []; }
-  const own = (n.boundVariables ?? {}) as Record<string, unknown>, sides = BOUND_ONLY.filter((k) => idOf(theirs[k]) !== null && idOf(theirs[k]) === idOf(own[k]));
+  let theirs: Record<string, unknown> = {}, before: BoundSide[] = [];
+  try { theirs = ((n.main as Record<string, unknown> | null | undefined)?.boundVariables ?? {}) as Record<string, unknown>; before = nowFloored(n, moved); } catch { return []; }
+  const own = { ...(n.boundVariables as Record<string, unknown> | undefined) };
+  // #6922: read as it was built, with the size where the floor is now.
+  for (const k of before) own[k] = own[FLOOR[k].min];
+  const sides = BOUND_ONLY.filter((k) => before.includes(k) || (idOf(theirs[k]) !== null && idOf(theirs[k]) === idOf(own[k])));
   const rest = (n.overridden as string[]).filter((k) => !(sides as string[]).includes(k));
-  return !sides.length ? [] : [[], ...sides.map((k) => [k]), sides].flatMap((also) => { const as = { ...n, overridden: [...rest, ...also] } as SnapNode; return [instSignature(as), instTwin(as)].filter((x): x is string => x !== null); });
+  return !sides.length ? [] : [[], ...sides.map((k) => [k]), sides].flatMap((also) => { const as = { ...n, boundVariables: own, overridden: [...rest, ...also] } as SnapNode; return [instSignature(as), instTwin(as)].filter((x): x is string => x !== null); });
 };
 
 type DataNode = { id?: unknown; getSharedPluginData?: (ns: string, k: string) => string; setSharedPluginData?: (ns: string, k: string, v: string) => void };
@@ -1236,7 +1261,7 @@ const restDiffers = (stored: Baseline, now: Baseline, p: string): boolean => sig
   // #6864: nor where only a sizing mode that says nothing does. Never recorded, so an earlier record holds as it was written.
   && !now.filled?.[p]?.some((x) => !sigDiffers(stored, { ...now, ...Object.fromEntries(Object.entries(x).map(([k, v]) => [k, { [p]: v }])) } as Baseline, p));
 const sigDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
-  if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] && now.instTwin?.[p] !== stored.inst[p] && !now.instSized?.(p).includes(stored.inst[p]);
+  if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] && now.instTwin?.[p] !== stored.inst[p] && !now.instSized?.(p, fieldsAt(stored, now, p)).includes(stored.inst[p]);
   if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p];
   if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) return now.tint[p] !== stored.tint[p];
   return now.nodes[p] !== stored.nodes[p];
