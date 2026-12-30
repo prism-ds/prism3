@@ -41382,6 +41382,17 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       for (const level of ['danger', 'warning', 'info', 'success']) { await cardPut(page, CARDS[level]); await cardPut(page, structuredClone(CARDS[level])); }
       const heard = await page.evaluate(() => window.__heard);
       ok(JSON.stringify(heard) === JSON.stringify(['danger', 'warning', 'info', 'success'].map((l) => [CARD_SPOKEN[l][0], `${CARD_SPOKEN[l][1]}${CARDS[l].title} ${CARDS[l].body}`, false])), `${where}: #5484 heard once each, an alert for Critical and a status for the rest, on lines the drawer can't silence (${JSON.stringify(heard)})`);
+      // #6589: put in one pass, the two on the polite line were written over each other and only the last was read.
+      const ids = ['file-brand-refused', 'other-tab-saved', 'saved-brand-updated', 'kept-work'];
+      await cardDrop(page, ...ids);
+      await page.evaluate(() => { window.__heard = []; });
+      await page.evaluate((all) => { for (const m of all) window.__prism3Messages.put(m); window.__prism3Messages.drop('kept-work'); }, [CARDS.success, CARDS.info, CARDS.warning, CARDS.danger]);
+      await settle(page);
+      const together = await page.evaluate(() => window.__heard.map(([role, words]) => [role, words]));
+      const says = (l) => `${CARD_SPOKEN[l][1]}${CARDS[l].title} ${CARDS[l].body}`;
+      ok(JSON.stringify(together) === JSON.stringify([['alert', says('danger')], ['status', says('warning') + says('success')]]), `${where}: #6589 put at once, each is read, the worst first, and one dropped again in the same pass is not (${JSON.stringify(together)})`);
+      await cardPut(page, CARDS.info);
+      await page.evaluate(() => { window.__heard = [0, 0, 0, 0]; });
       await cardDrop(page, 'file-brand-refused');
       await cardPut(page, CARDS.danger);
       ok((await page.evaluate(() => window.__heard.length)) === 5, `${where}: #5484 one that comes back is read again`);
@@ -42003,6 +42014,41 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     }
     ok(reached >= 8 && hidden.length === 0, `${where}: start 300: every control Tab reaches on Start shows whole (${reached} reached; hidden: ${hidden.join(', ')})`);
     await smallDrop(page, SMALL.id);
+    // #6611: the card changes form with focus inside it. EXPECTED, typed: focus is never left on the page's body.
+    step = 'changes form';
+    await hooks.click(page.locator('[data-p3="rail-theme"]')); await settle(page);
+    const size = async (h, wide = 380) => { await page.setViewportSize({ width: wide, height: h }); await settle(page); };
+    const form = () => page.evaluate(() => [document.querySelector('[data-p3="message-cards"]').dataset.dock ?? 'floats', document.activeElement.dataset.p3 ?? document.activeElement.tagName]);
+    const is = async (want, what) => { const got = await form(); ok(JSON.stringify(got) === JSON.stringify(want), `${where}: changes form: ${what} (${JSON.stringify(got)}, expected ${JSON.stringify(want)})`); };
+    await size(640); await smallPut(page, SMALL);
+    await page.locator('[data-p3="card-act-2"]').focus();
+    await size(420); await is(['over', 'card-act-2'], 'a shorter window opens the card over the page, and focus stays on its button');
+    await size(640); await is(['card', 'card-act-2'], 'a taller one docks it again, with focus there');
+    await size(420); await page.keyboard.press('Escape'); await settle(page);
+    await is(['line', 'message-line'], 'Esc closes it to the line, which takes focus');
+    await size(640); await is(['card', 'SUMMARY'], 'the line turns into the card, whose first control takes focus');
+    await page.locator('[data-p3="message-line"]').evaluate((n) => n.blur());
+    await size(420); await page.locator('[data-p3="message-line"]').focus();
+    await size(420, 600); await is(['floats', 'SUMMARY'], 'the line turns into a floating card, whose first control takes focus');
+    await size(640);
+    const tall = { ...SMALL, detail: `${SMALL.detail}\n`.repeat(12) };
+    for (const [from, to] of [['card-act', 'card-act'], ['message-copy', 'SUMMARY']]) {
+      await smallPut(page, tall);
+      await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
+      await page.locator(`[data-p3="${from}"]`).focus();
+      const was = (await form())[0];
+      await page.keyboard.press('Escape'); await settle(page);
+      ok(was === 'over', `${where}: changes form: Details opened the card over the page (${was})`);
+      await is(['card', to], `Esc from ${from}, where the card fits again, leaves focus on ${to}`);
+    }
+    await smallPut(page, SMALL_INFO);
+    await size(420); await is(['over', 'SUMMARY'], 'one more message, and a shorter window');
+    await page.locator('[data-p3="rail-theme"]').focus(); await settle(page);
+    await is(['line', 'rail-theme'], 'focus moving on still closes it to the line');
+    await page.locator('[data-p3="message-line"]').focus();
+    await smallDrop(page, SMALL.id, SMALL_INFO.id);
+    const last = await page.evaluate(() => document.activeElement.dataset.p3 ?? document.activeElement.tagName);
+    ok(last === 'rail-theme', `${where}: changes form: the line goes with its last message, and focus goes back where it was (${last})`);
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
   } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${stopped(e)})`); }
   await ctx.close();
