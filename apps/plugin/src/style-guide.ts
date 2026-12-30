@@ -127,7 +127,8 @@ export type { SwatchType, ValueFormat, StyleGuideOptions, DimensionDisplay, Font
 import { prism3Built } from './canvas-furniture';
 import { readPlaced, type PlacedReaders } from './style-guide-placed';
 import { OVERVIEW_ID, OVERVIEW_WORDS, overviewTables, type OverviewPart } from './style-guide-overview';
-import type { SwatchType, StyleGuideOptions, ValueFormat, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideKind, StyleGuideCatalogTable, DocsWhy, DocsEdited } from './messages'; import { failureDetail } from './host-detail'; import { readRecord, shareRecords, writeRecord } from './file-record';   // #4253
+import type { SwatchType, StyleGuideOptions, ValueFormat, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideKind, StyleGuideCatalogTable, DocsWhy, DocsEdited } from './messages'; import { failureDetail } from './host-detail'; import { ASIDE } from './shown-words';
+import { readRecord, shareRecords, writeRecord } from './file-record';   // #4253
 import { formatPx, trimNum } from './format-px';
 
 /** The types phases 1 and 2 document: `color`; `dimension` (spacing, size, radius and icon-size variables); `borderWidth`
@@ -1733,7 +1734,8 @@ export interface StyleGuideResult {
   /** The groups (#2801): drawn this run, and empty ones removed. */
   groups?: { drawn: string[]; removed: string[] };
   /** #4488: the tables of the look before the sheets that this run replaced: how many were removed, and the ones a designer
-   *  had changed, by name, kept in Earlier docs. */
+   *  had changed, by name, kept in Earlier docs. #6896: so is a section somebody typed on, drawn new since, and one an
+   *  earlier build drew where that can't be told, whose name ends in `ASIDE.unsure`. */
   swapped?: { removed: number; kept: string[] };
   /** THE CLEANUP OFFER (Q412 A, #2816): the superseded tables this run left in place that the designer may remove,
    *  each by node id and name. Never removed by the run: the panel lists them and `removeRetiredTables` removes the
@@ -3080,6 +3082,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // A sheet is its group's frame, and each of its tables a section in it, both marked `LOOK_KEY`. The section carries the
   // same marks a table does, so a rerun, a drag out of the sheet, a hand edit and Clean up read it the same way.
   const swapped = { removed: 0, kept: [] as string[] };
+  /** The frames made in Earlier docs for sections somebody typed on. */
+  const asides: SgNode[] = [];
   /** The groups this run took a table of the look before out of. */
   const emptied = new Set<SgNode>();
   /** The tables of the look before the sheets on `p` that a run draws as `key` now. */
@@ -3101,6 +3105,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     groundOf: (row, i) => { const g = (groundFor(row, row.cells[i], catalog.variables.find((v) => v.id === row.variableId)!.variableCollectionId) as { id?: string } | undefined)?.id; return g && g !== pageColor?.id ? g : null; },
     page: pageColor ? [colorPaint(pageColor.id)] : WHITE,
     record: (n, part) => writeRecord(n, PART_KEY, part), part: (n) => readRecord(n, PART_KEY), noted: carriesNotes,
+    hash: (s) => `${fnv(s, false)}${fnv(s, true)}`, asLeft: (wrap) => tablePrintMatches(wrap, readRecord(wrap, PRINT_KEY)),
     yieldTo: async () => { await yieldTo(); }, miss: (m) => { if (!misses.includes(m)) misses.push(m); },
     spent,
     unbound: (member) => { unboundIn.set(member, (unboundIn.get(member) ?? 0) + 1); },
@@ -3234,7 +3239,17 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       if (wrote && wrap.name === `Style guide — ${wrote}`) wrap.name = `Style guide — ${t.title}`;
     }
     const was = (() => { try { return JSON.parse(readRecord(wrap, ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
-    if (!await sheet.section(wrap, t, { ...around, names: was })) return false;
+    // #6896: the rows somebody typed on, whole, in a frame of their own in Earlier docs.
+    const section = wrap;
+    const keepRows = async (unsure: boolean): Promise<SgNode> => {
+      const f = sheet.asideOf();
+      f.name = `${String(section.name)}${unsure ? ASIDE.unsure : ASIDE.edited}`;
+      writeRecord(f, EARLIER_KEY, t.key);
+      await keepEarlier(f, page);
+      asides.push(f);
+      return f;
+    };
+    if (!await sheet.section(wrap, t, { ...around, names: was, aside: keepRows })) return false;
     writeRecord(wrap, TITLE_KEY, t.title);
     writeRecord(wrap, LOOK_KEY, lookOf(t.key));
     const after = snapshotOf(t);
@@ -3306,6 +3321,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     await yieldTo();
     if (queue.length && run.stop?.()) { stopped = { done, total: plan.tables.length }; break; }
   }
+  // Said for each one with a row in it, whatever Figma refused after.
+  for (const f of asides) if (!f.removed && f.children?.length) swapped.kept.push(String(f.name));
   // A STOPPED run is a partial one: like a run filtered to named tables, it judges no superseded table and re-flows
   // only around what it drew. Every write after the stop would be one the designer asked not to happen.
   const partial = !!options.tables || !!stopped;
@@ -3741,7 +3758,9 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
   if (r.groups?.drawn.length) parts.push(`${groupsOf(r.groups.drawn.length)} drawn: ${list(r.groups.drawn)}`);
   // #4488: what became of the tables the sheets replaced. DRAFT.
   if (r.swapped?.removed) parts.push(`${tables(r.swapped.removed)} in the earlier look replaced`);
-  if (r.swapped?.kept.length) parts.push(`${tables(r.swapped.kept.length)} you changed by hand ${r.swapped.kept.length === 1 ? 'is' : 'are'} kept in Earlier docs, at the bottom of the page: ${list(r.swapped.kept)}`);
+  const [unsure, yours] = [true, false].map((x) => (r.swapped?.kept ?? []).filter((n) => n.endsWith(ASIDE.unsure) === x)), are = (n: number): string => `${n === 1 ? 'is' : 'are'} kept in Earlier docs, at the bottom of the page`;
+  if (yours.length) parts.push(`${tables(yours.length)} you changed by hand ${are(yours.length)}: ${list(yours)}`);
+  if (unsure.length) parts.push(`${tables(unsure.length)} drawn by an earlier version ${are(unsure.length)}, because Prism3 can’t tell whether anybody typed on ${unsure.length === 1 ? 'it' : 'them'}: ${list(unsure)}`);
   if (r.groups?.removed.length) parts.push(`${groupsOf(r.groups.removed.length)} removed, empty: ${list(r.groups.removed)}`);
   const REASON: Record<Exclude<KeepReason, 'unrecorded'>, string> = {
     edited: 'edited', moved: 'moved', copied: 'a copy', 'no-collection': 'its collection is not in this file',
