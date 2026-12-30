@@ -240,8 +240,10 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       await pace?.stage('float', 0);
       // THE BRAND LAYER'S TWINS (#4472, `write-brand.ts`): first of every variable, literal values only, so every row
       // below that aliases a twin finds it. Their own aliases bind at the end of the motion stage. A one-brand file: no-op.
+      // #6937: a face only a layer uses, loaded when a font write is refused over it.
+      const loadFace = (x: { family: string; style: string }): Promise<unknown> => host.loadFontAsync(x);
       const keptModes = await keptModesOf(brandPlan, host.variables);
-      const bt = await writeBrandTwins(brandCuts, vars, mig, tick, bindIn);
+      const bt = await writeBrandTwins(brandCuts, vars, mig, tick, bindIn, loadFace);
       const f = await applyFloatPlan(floatPlan, vars, mig, tick, bindIn);
       // Colour axis (#108): the `core` palette slice + the one `color` collection, per-mode alias-bound.
       // The pointer-tier executor that used to run next went with the tier (#1148) — there is no second
@@ -266,7 +268,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // TYPOGRAPHY (#237): core/font + type-sets variables first (bound targets must exist), then Text
       // Styles.
       await pace?.stage('type-vars', 4);
-      const tv = await applyVarCollectionPlan(cutPlans, vars, mig, tick, bindIn);
+      const tv = await applyVarCollectionPlan(cutPlans, vars, mig, tick, bindIn, loadFace);
       // THE WEIGHT VARIABLES THE BRAND NO LONGER USES (#4474, owner decision A), after the weight roles alias their new
       // weights. Narrow: only `…/font/weight/<n>` in the font plan's own collection (`retire-weights.ts`).
       const rw = await retireUnusedWeights(host.variables, cutPlans);
@@ -279,8 +281,8 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       await pace?.stage('motion', 6);
       const mv = await applyVarCollectionPlan(motionPlan, vars, mig, tick, bindIn);
       // The twins' own aliases, now that every primitive exists, then each twin no row reads any more removed (#5281 item 2).
-      const bl = await bindBrandTwins(brandCuts, bt, vars, mig, tick, bindIn, host);
-      await fillKeptModes(keptModes, brandPlan, host.variables, tick);
+      const bl = await bindBrandTwins(brandCuts, bt, vars, mig, tick, bindIn, host, loadFace);
+      await fillKeptModes(keptModes, brandPlan, host.variables, tick, loadFace);
       const cols = await host.variables.getLocalVariableCollectionsAsync();
       // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the
       // old `brand-b` on `color` and `core`). Kept, never removed here (docs/47 §2.12); the run log names them and offers
