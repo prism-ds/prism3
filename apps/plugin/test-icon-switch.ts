@@ -1,0 +1,147 @@
+/**
+ * AN ICON PRISM3 SWITCHES IS NOBODY'S EDIT, AND ONE SOMEBODY CHOSE STAYS (#6953), against the shim.
+ *
+ *   npx tsx apps/plugin/test-icon-switch.ts
+ *
+ * On a real file `icon/search` was renamed, so Update drew Prism3's own. The next update of Search field moved its leading icon's default to
+ * that one, and Figma switched it in all 84 variants. Prism3 read that as somebody's edit, left all 84, and called them edited by hand.
+ *
+ * THE HOST. The stand-in moves a swap default and leaves the variants as they were. Figma switches each layer the property drives with it
+ * (read on that file), so `follow` does that here. The two icons differ in whether they clip, as a drawing of one's own can. EXPECTED is
+ * typed: which icon each variant shows, how many are updated, and which are left. ACTUAL is the nodes, the result and the next check.
+ *
+ * Mutations this fails by name:
+ *   · a switched layer compared (`switchedIn` empty) → `switch/nobody's edit`; compared on nothing at all, whatever it holds or names → `switch/a person's`;
+ *   · the default moved over an icon somebody chose (`chosen` empty) → `chosen/kept`; held for a layer kept for anything else → `chosen/faded only`;
+ *   · a renamed icon read as swapped (`renamedByHand` false) → `renamed/…`; with the old name still in the file, or one Prism3 made → `renamed/not a rename`.
+ */
+import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
+import { SWAP_TARGET } from './src/build-deps';
+import { applyComponentPlan } from './src/write-components';
+import { previewUpdate, type UpdateTarget } from './src/update-plan';
+import { applyUpdate, previewHashOf, type ApplyHost, type UpdateChoices } from './src/update-apply';
+import { writeBaseline } from './src/member-baseline';
+import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
+
+let failed = 0, executed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}`); }
+};
+const log = console.log;
+console.log = (...a: unknown[]) => { if (!String(a[0]).startsWith('[prism3')) log(...a); };
+
+type P = { name: string; bound?: Record<string, string>; swapTarget?: string; nestTarget?: string; children: P[] };
+type Comp = { id: string; name: string; type: string; clipsContent?: boolean; parent?: unknown; getSharedPluginData?: (ns: string, k: string) => string };
+type Layer = Node & { id: string; name: string; type: string; children: Layer[]; opacity: number; mainComponent?: Comp; boundVariables: Record<string, { id: string }>; clipsContent?: boolean };
+type SetNode = Layer & { editComponentProperty(k: string, e: { defaultValue?: unknown }): string; componentPropertyDefinitions: Record<string, { defaultValue: unknown }> };
+const nodes = (n: P): P[] => [n, ...n.children.flatMap(nodes)];
+const deep = (n: Layer): Layer[] => [n, ...(n.type === 'INSTANCE' ? [] : (n.children ?? []).flatMap(deep))];
+const same = (a: readonly string[], b: readonly string[]): boolean => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+
+/** Six Search fields, and the same as an earlier build drew them, with no space in the field. */
+const NOW = figmaAnatomySet(componentDefs.find((d) => d.id === 'search-field')!, { swapTarget: SWAP_TARGET }).filter((_, i) => i % 14 === 0);
+const WAS = NOW.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const c = nodes(q.root as unknown as P).find((n) => n.name === 'control')!; c.bound = { ...c.bound, itemSpacing: 'space/0' }; return q; });
+/** Two of Prism3's icons: one the file has, and the one the update draws. */
+const ICONS = figmaAnatomySet(componentDefs.find((d) => d.id === 'icon')!, { swapTarget: SWAP_TARGET }).filter((p) => /name=(search|copy)$/.test(planComponentName(p)));
+const SEARCH = 'icon/search', MINE = 'icon/mine', OLD = 'icon/search-old';
+
+const world = async (icons = false) => {
+  const page: Page = { children: [] }, every = [...NOW, ...WAS, ...(icons ? ICONS : [])];
+  const comps = [...new Set([SWAP_TARGET, MINE, OLD, ...every.flatMap((p) => nodes(p.root as unknown as P).flatMap((n) => [n.swapTarget, n.nestTarget]))])].filter((c): c is string => !!c);
+  const shim = makeShim({
+    vars: [...new Set([...every.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])], styles: [...new Set(every.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(every.flatMap((p) => planEffectStyles(p.root)))],
+    comps, page, liveRoot: true, identities: true, scaleConstrained: true, pinsFollow: true, wrapNode: figmaInstances(page),
+  }) as any;
+  if (icons) await applyComponentPlan(ICONS.filter((p) => /copy/.test(planComponentName(p))), shim, { emitAsComponents: true });
+  if (!(await applyComponentPlan(WAS, shim)).set) throw new Error('premise: Search field was not built');
+  const host = { ...shim, root: { ...shim.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n) => n.type === 'COMPONENT_SET') : shim.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
+  const set = page.children.find((n) => n.type === 'COMPONENT_SET') as unknown as SetNode, targets: UpdateTarget[] = [...(icons ? [{ def: 'icon', plans: ICONS, single: true as const }] : []), { def: 'search-field', plans: NOW }];
+  const comp = (name: string): Comp => (shim.root.findAllWithCriteria({ types: ['COMPONENT'] }) as Comp[]).find((c) => c.name === name)!;
+  const icon = (m: Layer): Layer => deep(m).find((n) => n.name === 'leadingVisual')!;
+  const show = (m: Layer, c: Comp): void => { icon(m).mainComponent = Object.assign(c, { visible: true, opacity: 1, clipsContent: c.name === SEARCH }); Object.defineProperty(icon(m), 'clipsContent', { configurable: true, enumerable: true, writable: true, value: c.name === SEARCH }); };
+  const key = Object.keys(set.componentPropertyDefinitions).find((k) => k.startsWith('↳ swap leading icon'))!, real = set.editComponentProperty;
+  const w = {
+    set, comps, comp, icon, show, key, host, targets,
+    /** What lands in the same turn as the switch, or right after it. */
+    during: undefined as (() => void) | undefined,
+    record: async (): Promise<void> => { for (const m of set.children) await writeBaseline(m); },
+    shows: (): string => [...new Set(set.children.map((m) => icon(m).mainComponent!.name))].join(),
+    spaced: (): number => set.children.filter((m) => !JSON.stringify(deep(m).find((n) => n.name === 'control')!.boundVariables.itemSpacing).includes('space/0"')).length,
+    check: async () => (await previewUpdate(host, targets)).sets.find((s) => s.set === 'search-field')!,
+    run: async (choices?: UpdateChoices) => {
+      const r = await applyUpdate({ ...host, saveVersionHistoryAsync: async () => undefined } as unknown as ApplyHost, shim, targets, previewHashOf(await previewUpdate(host, targets)), { chunk: 1, ...(choices ? { choices } : {}) });
+      const o = r.outcomes.find((x) => x.def === 'search-field'), next = await w.check();
+      return { updated: o?.updated.length ?? 0, left: o?.meanwhile?.left ?? [], misses: o?.misses ?? [], edited: next.states.filter((s) => s.state === 'handEdited').map((s) => s.member), why: r.refusedAll ?? o?.refused ?? o?.stopped ?? '' };
+    },
+  };
+  Object.defineProperty(set, 'editComponentProperty', { configurable: true, value: (k: string, e: { defaultValue?: unknown }) => {
+    const out = real.call(set, k, e), to = k === key && (shim.root.findAllWithCriteria({ types: ['COMPONENT'] }) as Comp[]).find((c) => c.id === e.defaultValue);
+    if (to) { for (const m of set.children) show(m, to); w.during?.(); }
+    return out;
+  } });
+  return w;
+};
+
+console.log('Prism3 switches the icon (#6953)');
+{
+  const w = await world();
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
+  await w.record();
+  const was = w.shows(), r = await w.run();
+  ok(was === OLD && w.shows() === SEARCH && r.updated === 6 && !r.left.length && !r.edited.length && w.spaced() === 6, `switch/nobody's edit: all six take the new icon and the rest of the update, and none reads as edited after (${was} → ${w.shows()}; ${r.updated} updated, ${r.left.length} left, ${r.edited.length} edited; ${r.why})`);
+}
+{
+  const w = await world(), [a, b] = w.set.children;
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
+  await w.record();
+  w.during = () => { w.icon(a).opacity = 0.4; w.show(b, w.comp(MINE)); };
+  const r = await w.run();
+  ok(w.icon(a).opacity === 0.4 && w.icon(b).mainComponent!.name === MINE && same(r.left, [a.name, b.name]) && same(r.edited, r.left) && r.updated === 4, `switch/a person's: an icon faded, and one swapped, as Prism3 switches them, are left as they are and named (${r.updated} updated, ${r.left.length} left)`);
+}
+
+console.log('An icon somebody chose (#6953)');
+{
+  const w = await world();
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(MINE).id });
+  const before = (await w.check()).states.filter((s) => s.state === 'handEdited').length, r = await w.run();
+  ok(before === 6 && w.shows() === MINE && w.set.componentPropertyDefinitions[w.key].defaultValue === w.comp(MINE).id && r.edited.length === 6, `chosen/kept: with Keep, all six still show the file's own icon, it is still the default, and it still reads as theirs (${w.shows()}; ${r.edited.length} edited)`);
+  ok(r.updated === 6 && w.spaced() === 6 && !r.left.length && !r.misses.length, `chosen/the rest: and the rest of the update is written (${r.updated} updated, ${w.spaced()} spaced, ${r.left.length} left; ${r.misses.slice(0, 2).join('; ')})`);
+  const o = await w.run({ handEdits: 'overwrite' });
+  ok(w.shows() === SEARCH && !o.edited.length, `chosen/overwrite: with Overwrite they take Prism3's (${w.shows()}; ${o.edited.length} edited)`);
+}
+{
+  const w = await world(), [a] = w.set.children;
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
+  await w.record();
+  w.icon(a).opacity = 0.4;
+  const r = await w.run();
+  ok(w.shows() === SEARCH && w.icon(a).opacity === 0.4 && r.updated === 6, `chosen/faded only: an icon somebody only faded keeps its fade, and doesn't hold the switch back (${w.shows()}; ${r.updated} updated)`);
+}
+
+console.log('An icon somebody renamed (#6953)');
+for (const how of ['renamed', 'still there', 'Prism3\'s'] as const) {
+  const w = await world(), old = w.comp(OLD);
+  // The document, for the one question asked of it: which names it holds.
+  const names = how === 'still there' ? [OLD, SEARCH] : [OLD];
+  const at: Comp = { ...old, name: OLD, type: 'COMPONENT', parent: { type: 'PAGE', name: 'Icons', parent: { type: 'DOCUMENT', findAllWithCriteria: () => names.map((name) => ({ name })) } }, getSharedPluginData: (_ns, k) => (how === 'Prism3\'s' && k === 'memberStamp' ? 'icon|0123456789abcdef|1' : '') };
+  // Renamed, nothing about the layer changes but the name of what it shows.
+  for (const m of w.set.children) w.icon(m).mainComponent = at;
+  const edited = (await w.check()).states.filter((s) => s.state === 'handEdited').length;
+  if (how === 'renamed') ok(edited === 0, `renamed/not an edit: with no icon by the old name, the six that show the renamed one aren't read as edited (${edited})`);
+  else ok(edited === 6, `renamed/not a rename: ${how === 'still there' ? 'with the old name still in the file' : 'where the other icon is one Prism3 made'}, they were swapped, and read as edited (${edited})`);
+}
+{
+  // The whole of it in one run: the file's own search icon is renamed, then Icon and Search field are updated together.
+  const w = await world(true), doc = { type: 'DOCUMENT', findAllWithCriteria: () => w.host.root.findAllWithCriteria({ types: ['COMPONENT'] }) };
+  w.comps.splice(w.comps.indexOf(SEARCH), 1);
+  // It keeps its id, so it is still the default. The stand-in gives an id by name.
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
+  const old = Object.assign(w.comp(OLD), { parent: { type: 'PAGE', name: 'Icons', parent: doc } });
+  for (const m of w.set.children) { w.icon(m).mainComponent = old; delete w.icon(m).clipsContent; }
+  const absent = !w.comp(SEARCH), r = await w.run();
+  ok(absent && !!w.comp(SEARCH) && w.shows() === SEARCH && r.updated === 6 && !r.left.length && !r.edited.length && w.spaced() === 6, `renamed/one run: Icon is drawn and all six Search fields take it, with the rest of the update and nothing read as edited (${w.shows()}; ${r.updated} updated, ${r.left.length} left, ${r.edited.length} edited; ${r.why})`);
+}
+console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
+process.exit(failed ? 1 : 0);

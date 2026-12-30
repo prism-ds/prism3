@@ -1607,6 +1607,17 @@ export const withRenamedMains = <B extends Baseline | null | undefined>(stored: 
   return out;
 };
 
+/** #6953: IS THE ICON AT `p` THE ONE THE RECORD NAMES, RENAMED BY SOMEBODY? The record holds a name and no id, so a renamed component reads
+ *  as swapped for another. It is taken for renamed only while the file has none by `name`, the plan's, and never for one Prism3 made. */
+export const renamedByHand = (stored: Baseline, now: Baseline, p: string, n: SnapNode, name: string): boolean => {
+  const m = n.mainComponent as Main | undefined, was = stored.inst?.[p], live = n.main as (Up & DataNode) | undefined;
+  if (!was || !m || !live || m.parent?.type === 'COMPONENT_SET' || m.name === name || inkDiffers(stored, now, p) || wordsDiffer(stored, now, p) || heldDiffers(stored, now, p)) return false;
+  try {
+    return [instSignature(n), instTwin(n)].some((s) => s !== null && fnv(JSON.stringify({ ...JSON.parse(s) as object, main: name })) === was)
+      && !live.getSharedPluginData?.(NS, 'memberStamp') && !stillThere(live, { id: name.slice(0, name.indexOf('/')), pairs: [['', name.slice(name.indexOf('/') + 1)]] });
+  } catch { return false; }   // the file can't say, so it stays an edit
+};
+
 /** Store a member's record upgraded (#5389), on a write path only. Returns the paths upgraded; none, nothing is written. */
 export const writeUpgrade = async (node: unknown): Promise<string[]> => {
   const stored = readBaseline(node);
