@@ -20,6 +20,11 @@ export const FOLD_COPY = {
 const opened = new Set<string>();
 export const openSection = (key: string): void => { opened.add(key); };
 
+const setOpen = (sec: HTMLElement, open: boolean): void => {
+  sec.dataset.open = String(open);
+  sec.querySelector('.p3-secfold')?.setAttribute('aria-expanded', String(open));
+};
+
 /** Make `sec` a fold. `force` opens it whatever was pressed: a filter kept something in it, a picker in it is open, or its
  *  last edit was refused. */
 export const foldSection = (sec: HTMLElement, key: string, leaves: readonly Leaf[], force: boolean): void => {
@@ -35,13 +40,21 @@ export const foldSection = (sec: HTMLElement, key: string, leaves: readonly Leaf
   if (below) { const bad = h('span', 'p3-secfold-bad'); bad.append(glyph('x'), FOLD_COPY.below(below)); b.append(bad); }
   if (mine.length > 1) b.append(h('span', 'p3-secfold-n', String(mine.length)));   // one setting is its own line
   b.append(glyph('chev'));
-  const set = (open: boolean): void => { sec.dataset.open = String(open); b.setAttribute('aria-expanded', String(open)); };
-  b.onclick = () => { const open = sec.dataset.open !== 'true'; if (open) opened.add(key); else opened.delete(key); set(open); };
+  b.onclick = () => { const open = sec.dataset.open !== 'true'; if (open) opened.add(key); else opened.delete(key); setOpen(sec, open); };
   let row = title.parentElement!.matches('.p3-lsec-titlerow, .p3-icard-line') ? title.parentElement! : null;
   if (!row) { row = h('div', 'p3-lsec-titlerow'); title.replaceWith(row); row.append(title); }
   row.insertBefore(b, row.querySelector(':scope > .p3-lsec-end'));
   sec.dataset.fold = key;
-  set(force || opened.has(key));
+  sec.dataset.forced = String(force);
+  setOpen(sec, force || opened.has(key));
+};
+
+/** A search shows what it matches: while a query is in, every group it leaves in view is open, and clearing it puts each
+ *  back as it was. */
+export const searchFolds = (root: HTMLElement, query: string): void => {
+  for (const sec of root.querySelectorAll<HTMLElement>('.p3-lsec[data-fold]')) {
+    setOpen(sec, query ? !sec.hidden : sec.dataset.forced === 'true' || opened.has(sec.dataset.fold!));
+  }
 };
 
 /** The line over the folds: what they are, and how many settings they hold together. */

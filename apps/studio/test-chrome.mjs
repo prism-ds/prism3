@@ -38028,6 +38028,18 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
       ok(await row.isVisible(), `${where}: #5484 ${place}: a filter opens the groups it keeps something in`);
       await hooks.click(page.locator('[data-p3="changed-filter-all"]'));
       ok(!(await row.isVisible()), `${where}: #5484 ${place}: All closes them again`);
+      // Search, from the review of #6966: it counted rows in closed groups and showed none of them. EXPECTED is typed.
+      const [query, hit] = { 'color-fills': ['text', 'text.primary'], 'color-interactive': ['disabled', 'disabled.fill'] }[place];
+      const found = page.locator(`.p3-pick[data-role="${hit}"]`);
+      await hooks.click(page.locator('[data-p3="search-open"]'));
+      await hooks.fill(page.locator('[data-p3="search-input"]'), query);
+      await page.waitForTimeout(150);
+      ok(await found.isVisible(), `${where}: #5484 ${place}: a search shows what it matches in a closed group ("${query}")`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-folds-${host}-${place}-search.png`) });
+      await hooks.fill(page.locator('[data-p3="search-input"]'), '');
+      await page.waitForTimeout(150);
+      ok(!(await found.isVisible()), `${where}: #5484 ${place}: the search cleared, the group is closed again`);
+      await page.keyboard.press('Escape');
     }
     step = 'a way in';
     await goPlace(page, 'color-contrast');

@@ -56,7 +56,7 @@ import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, sele
 import { scrollToStart } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 import { tokenNote } from '../ui/token-line';
-import { FOLD_COPY, allHead, foldSection, openSection } from '../ui/section-fold';
+import { FOLD_COPY, allHead, foldSection, openSection, searchFolds } from '../ui/section-fold';
 import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, resolvedShade, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
@@ -857,13 +857,14 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) {
       s.hidden = !!q && !s.querySelector(':is(.p3-lever[data-p3], .p3-fillrow-wrap):not([hidden])');
     }
-    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-jump, .p3-filters')) n.hidden = !!q || (show !== 'all' && n.matches('.p3-nextrow, .p3-jump'));
+    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-jump, .p3-filters, .p3-allhead')) n.hidden = !!q || (show !== 'all' && n.matches('.p3-nextrow, .p3-jump'));
     // #3335 (Q3335.2 A): the button sets lever draws no block of its own; it is the set cards and Add button set. A search
     // in its words (the manifest's, the page's line) shows the add row as its stand-in.
     const L = leverOf('interactivePalettes');
     const setsHit = !!q && `${L?.label ?? ''} ${L?.description ?? ''} interactivePalettes ${BUTTON_SET_TOOLTIP} ${BUTTON_SET_COPY.add}`.toLowerCase().includes(q);
     for (const n of root.querySelectorAll<HTMLElement>('.p3-icol-add')) n.hidden = q ? !setsHit : show !== 'all';
     if (!q) applyShow(root, leavesNow(), show, '.p3-lsec, .p3-lever, .p3-icol, .p3-irow-group, .p3-irow-states, .p3-fillrows', held ? root.querySelector(held) : document.activeElement);
+    searchFolds(root, q);
     setSearchHits(q ? shown.filter((it) => !it.el.hidden).length + (setsHit ? 1 : 0) : null);
   };
 
