@@ -751,7 +751,15 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   if (!m.baseline) return null;
   const edit = baselineDiff(m.baseline, now);
   let planned: Map<string, AnatomyPlan['root']> | undefined;
-  const partAt = (p: string): AnatomyPlan['root'] | undefined => (planned ??= nodesByPath(plan!.root as unknown as SnapNode) as unknown as typeof planned)!.get(p.split('/').map((x) => layers.get(x) ?? x).join('/'));
+  // #6968: a part the plan has since put in another box is still the plan's, so where nothing is planned at its path, the one part of its
+  // name is asked. Two of a name can't say which.
+  const partAt = (p: string): AnatomyPlan['root'] | undefined => {
+    planned ??= nodesByPath(plan!.root as unknown as SnapNode) as unknown as NonNullable<typeof planned>;
+    const names = p.split('/').map((x) => layers.get(x) ?? x), same = planned.get(names.join('/'));
+    if (same) return same;
+    const moved = [...planned.values()].filter((n) => n.name === names[names.length - 1]);
+    return moved.length === 1 ? moved[0] : undefined;
+  };
   // #6953: a component somebody renamed is still the one Prism3 put here, and the check names it (`renamedIcons`).
   if (plan && edit.changed.length) {
     const same = new Set(iconsRenamed(m, now, plan, layers).map((x) => x.path));
