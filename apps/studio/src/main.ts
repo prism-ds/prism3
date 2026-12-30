@@ -1385,7 +1385,7 @@ const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void 
  *  written to the file. */
 let saving: Saver | null = null;
 export const lendSaving = (s: Saver): void => { saving = s; };
-export const savingChanged = (): void => { syncErrorBar(); syncLeaving(); };
+export const savingChanged = (): void => { syncErrorBar(); syncLeaving(); invalidate('bar'); };
 /** #6055, both answers leave a way back: Undo load holds the brand that was not picked, and one this tab can't open is
  *  downloaded before it is replaced. The offer already standing can be this tab's own unsaved work: opening the newer
  *  brand again keeps it on offer while nobody has edited the brand on screen since, and an offer that has to make way is
@@ -1782,6 +1782,7 @@ const barRead = (): BarView => ({
   // #1037: APPROVED wording (owner decision Q-BK2 A, 2026-11-17), "Back to <brand>, with your edits".
   undo: undoLoad ? { hint: undoBy === 'remove' ? BRANDS_COPY.undoHint(undoLoad.name) : undoHint(undoLoad), by: undoBy } : null,
   canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
+  saved: saving && !firstRun() ? saving.state() === 'on' : null,
 });
 
 /** The token files' options, the list of what they write, and a sample. The preview is the REAL `projectDtcg` (through

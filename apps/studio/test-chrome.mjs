@@ -34658,7 +34658,7 @@ for (const host of ['figma', 'web']) for (const theme of ['light', 'dark']) for 
   };
   try {
     await goPlace(page, 'shape');
-    const order = host === 'figma' ? ['brand-switcher', 'bar-reset', 'update-file'] : ['brand-switcher', 'bar-reset'];
+    const order = host === 'figma' ? ['brand-switcher', 'bar-reset', 'update-file'] : ['brand-switcher', 'bar-reset', 'bar-saved'];
     const placed = (r) => (host === 'figma' ? r.nearUpdates === gap : r.nearBrand === gap);
     const a = await read();
     // MUTATIONS: the host check dropped (`besideUpdates` always true) → this arm, by name, on the web; the disabled box's edge dropped → this arm.
@@ -34806,6 +34806,58 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
+}
+// #5484, Q-MS7 A (owner, 2026-12-24): THE WEB SAYS WHETHER IT HAS SAVED, in a quiet word beside Reset. EXPECTED, typed: the two words; none
+// before a brand is chosen, and none in the plugin; on the bar's one row; gone, before the brand's name is cut, where there
+// is no room. Mutations, each failing by name: `invalidate('bar')` dropped from `savingChanged` → `another tab`; `!firstRun()`
+// dropped → `no brand`; the `[data-bar-fit]` rule dropped → `no room`.
+for (const w of [1280, 380]) {
+  const where = `#5484 saved, web ${w}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 640 });
+  const word = () => page.evaluate(() => { const n = document.querySelector('[data-p3="bar-saved"]'), r = document.querySelector('[data-p3="bar-reset"]').getBoundingClientRect(), b = n?.getBoundingClientRect(); return n && [n.checkVisibility() ? n.textContent : null, Math.abs((b.top + b.height / 2) - (r.top + r.height / 2)) <= 1, b.left >= r.right, n.getAttribute('role') ?? n.getAttribute('aria-live')]; });
+  let step = 'saves';
+  try {
+    await page.evaluate(() => { document.querySelector('[data-p3="bar-saved"]').__p3Mark = 1; });
+    const a = await word();
+    ok(JSON.stringify(a) === JSON.stringify(['Saved', true, true, null]), `${where}: saves: "Saved", after Reset on its row, and never announced by itself (${JSON.stringify(a)})`);
+    step = 'stops';
+    const hex = page.locator('[data-p3="primary-hex"]');
+    const type = async (v) => { await hooks.fill(hex, v); await hex.press('Enter'); await settle(page); };
+    await page.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await type('#2244aa');
+    const b = await word();
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
+    await type('#2255aa');
+    const c = await word();
+    ok(b?.[0] === 'Not saved' && c?.[0] === 'Saved', `${where}: stops: "Not saved" as soon as an edit isn't kept, and "Saved" once one is (${JSON.stringify([b, c])})`);
+    step = 'another tab';
+    // As the browser tells this tab that another has saved: nothing here was edited, so only saving's own change repaints the bar.
+    await page.evaluate(() => { const k = 'prism3:brandInput', v = JSON.parse(localStorage.getItem(k)); v.input.name = 'Made elsewhere'; localStorage.setItem(k, JSON.stringify(v)); window.dispatchEvent(new StorageEvent('storage', { key: k })); });
+    await settle(page);
+    const e2 = await word();
+    await hooks.click(page.locator('[data-p3="saving-keep-this"]')); await settle(page);
+    const f = await word();
+    ok(e2?.[0] === 'Not saved' && f?.[0] === 'Saved', `${where}: another tab: "Not saved" as another tab saves a newer brand, and "Saved" once this one is kept (${JSON.stringify([e2, f])})`);
+    step = 'no room';
+    await goPlace(page, 'brand');
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'A brand with a name far too long for the top bar to show whole, however wide the window that it is drawn in happens to be on the day, even at twelve hundred and eighty pixels across it');
+    await page.waitForFunction(() => document.querySelector('[data-p3="frame"]').dataset.barFit === 'trim', null, WAIT).catch(() => {});
+    const d = await word();
+    ok(d?.[0] === null, `${where}: no room: the word goes where the brand's name has to be cut (${JSON.stringify(d)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+{
+  const { ctx, page } = await open({ host: 'figma', theme: 'light', w: 1280, h: 640 });
+  const inPlugin = await page.locator('[data-p3="bar-saved"]').count();
+  await ctx.close();
+  const fresh = await browser.newContext({ viewport: { width: 1280, height: 640 } }), first = await fresh.newPage();
+  first[UNWATCHED] = 'not loaded yet'; await hooks.watch(first);
+  await first.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await watchStalls(first); delete first[UNWATCHED];
+  await hooks.need(first, '[data-p3="start-example"]');
+  const none = await first.locator('[data-p3="bar-saved"]').count();
+  await fresh.close();
+  ok(inPlugin === 0 && none === 0, `#5484 saved: no brand: the word isn't drawn before a brand is chosen, nor in the plugin (${JSON.stringify([none, inPlugin])})`);
 }
 } // 5866-reset
 // #5823 (owner decision, 2026-12-22): THE RAIL SHOWS FOR ANY RUN WHILE THE DRAWER IS CLOSED, an agent's or a person's, and goes
