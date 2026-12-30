@@ -3752,7 +3752,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       placeholder: { kind: 'text', type: 'body-type', paintSlot: 'body', wrap: true, characters: OLD_COPY },
     } },
     composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button'] },
-    figmaProperties: { ...banner.figmaProperties!, texts: { title: bannerOwnText.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } },
+    figmaProperties: { ...banner.figmaProperties!, panelFirst: ['icon', 'title'], texts: { title: bannerOwnText.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } },
   };
   const before = await build(old);
   const oldMembers = ((before.set?.children ?? []) as Node[]);

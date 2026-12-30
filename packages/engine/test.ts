@@ -41337,7 +41337,8 @@ arm: {
   // took it past.
   // All three re-measured 2026-12-22, with the swap target that ships (#5143): LAST read 33,608 B there against 32,838 B
   // with the bare name. Every chunk also gained 156 B (#4417): `__cls`, and `REFUSED (<class>: …)` on a refused font.
-  const PIN = { first: 27_985, middle: 29_393, last: 33_764 } as const; // typed by hand
+  // LAST raised to 34,403 by #3038: Banner's last variant, the neutral one, carries its optional icon, three more layers (639 B).
+  const PIN = { first: 27_985, middle: 29_393, last: 34_403 } as const; // typed by hand
   const worst = { first: { id: '', bytes: 0 }, middle: { id: '', bytes: 0 }, last: { id: '', bytes: 0 } };
   for (const def of componentDefs) {
     for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'icon/placeholder' }), 1)) {   // what ships (#5143)
@@ -57984,8 +57985,8 @@ import { resolveHexAnchors } from './hex-anchors';
   const gotSlots: Record<string, { kind?: string }> = slotsDoc.slots ?? {};
   const slotsMissing = Object.keys(ALL_SLOTS).filter((k) => !(k in gotSlots)), slotsExtra = Object.keys(gotSlots).filter((k) => !(k in ALL_SLOTS));
   const slotsKind = Object.keys(ALL_SLOTS).filter((k) => k in gotSlots && gotSlots[k]!.kind !== ALL_SLOTS[k]).map((k) => `${k}: ${gotSlots[k]!.kind}, not ${ALL_SLOTS[k]}`);
-  ok(Object.keys(ALL_SLOTS).length === 66 && Object.keys(gotSlots).length === 66 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
-    `#5123 step 4: icon-slots.json lists exactly the 66 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
+  ok(Object.keys(ALL_SLOTS).length === 67 && Object.keys(gotSlots).length === 67 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
+    `#5123 step 4: icon-slots.json lists exactly the 67 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
 
   // THE COVERAGE REPORT. A brand that draws close and status-info, and maps plus to its own add.
   const ART = 'M4 4h16v16H4z', ART2 = 'M6 6h12v12H6z';
