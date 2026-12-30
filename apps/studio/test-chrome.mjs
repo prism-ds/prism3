@@ -1291,6 +1291,8 @@ const turnSwitch = async (page, sel) => {
   if (await agree.count()) await hooks.click(agree);
 };
 const openHow = async (page) => { const t = page.locator('[data-p3="contrast-how-toggle"][aria-expanded="false"]'); if (await t.count() && await t.isVisible()) await hooks.click(t); };
+/** #5484: the sections of Surfaces & fills and Interactive are closed groups; most cases are about what is in them. */
+const openFolds = async (page) => { for (const f of (await page.locator('[data-p3="section-fold"][aria-expanded="false"]').all()).reverse()) if (await f.isVisible()) await hooks.click(f); };
 const goPlace = async (page, place, folded = false) => {
   const { narrow, rail, at } = await page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return { narrow: f?.dataset.w === 'narrow', rail: f?.dataset.shell === 'rail', at: f?.dataset.place ?? '' }; });
   const [tabSel, subSel] = PLACE_CLICKS[place];
@@ -1306,6 +1308,7 @@ const goPlace = async (page, place, folded = false) => {
   await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, place);
   // #5484: the settings that measure contrast sit in a closed group; most cases here are about them, so it is opened as a person would.
   if (place === 'color-contrast' && !folded) await openHow(page);
+  if (['color-fills', 'color-interactive'].includes(place) && !folded) await openFolds(page);
   await within(page, `goPlace(${place}): the fonts`, page.evaluate(() => document.fonts.ready.then(() => true)));
 };
 
@@ -6878,7 +6881,7 @@ for (const host of ['web', 'figma']) {
   // The approved copy (S4c, owner decisions Q26, Q27, Q29; Q23 for "Text color"), read as rendered. Literal.
   const copy = await page.evaluate(() => ({
     intro: document.querySelector('[data-p3="fills-levers"] .p3-intro')?.textContent ?? null,
-    titles: [...document.querySelectorAll('[data-p3="fills-levers"] .p3-lsec-title')].map((n) => n.textContent),
+    titles: [...document.querySelectorAll('[data-p3="fills-levers"] .p3-lsec .p3-lsec-title')].map((n) => n.textContent),
     descs: Object.fromEntries([...document.querySelectorAll('[data-p3="fills-levers"] .p3-lsec')].map((n) => [n.querySelector('.p3-lsec-title')?.textContent, n.querySelector('.p3-lsec-desc')?.textContent ?? null])),
     // The preview's own section descriptions, by title, as rendered (Q23: the levers side copies them).
     previewDescs: Object.fromEntries([...document.querySelectorAll('[data-p3="section-head"]')].map((n) => [n.querySelector('[data-p3="section-title"]')?.textContent, n.querySelector('[data-p3="section-description"]')?.textContent ?? null])),
@@ -7374,6 +7377,8 @@ const fillsControls = (page) => page.evaluate(DERIVED_CONTROLS, [FILLS_SCOPE, DE
 const DERIVED_CONTROLS_FLOOR = 140;
 /** RX1 A's "way to" link on this page (#3093): it edits nothing, so a derived mode leaves it live. */
 const FILLS_STAYS_LIVE = ['raised-surface-link'];
+// #5484 (Q-CT1 A): a closed section's line only opens it, so a derived mode leaves it live, as a way in is.
+const opensOnly = (c) => c.hook === 'section-fold';
 /** At least this many of them enabled in Light: all but the 29 icon rows locked while paired. 114 measured. */
 if (runs('18-s4d')) {
 const LIGHT_ENABLED_FLOOR = 110;
@@ -7421,7 +7426,7 @@ for (const host of ['web', 'figma']) {
     await showMode(page, mode);
     ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode}: the mode control shows the mode, the levers pane says it is auto-derived, and Surfaces & fills is drawn, before the read`);
     const cs = await fillsControls(page);
-    const live = cs.filter((c) => !c.disabled && !FILLS_STAYS_LIVE.includes(c.hook));
+    const live = cs.filter((c) => !c.disabled && !FILLS_STAYS_LIVE.includes(c.hook) && !opensOnly(c));
     const ways = cs.filter((c) => FILLS_STAYS_LIVE.includes(c.hook));
     ok(ways.length === FILLS_STAYS_LIVE.length && ways.every((c) => !c.disabled), `#3093: ${host} ${mode}: the Dialog panel row's link stays live (${JSON.stringify(ways)})`);
     const unpair = cs.find((c) => c.hook === 'icons-unpair');
@@ -9055,7 +9060,7 @@ if (runs('19')) {
       const ctls = await page.evaluate(DERIVED_CONTROLS, ['[data-p3="levers-pane"] :is([data-p3="lever-section"], [data-p3="interactive-column"], [data-p3="column-add"])', DERIVED_CONTROL_QUERY]);
       const d = {
         n: ctls.length,
-        enabled: ctls.filter((c) => !c.disabled).map((c) => c.hook),
+        enabled: ctls.filter((c) => !c.disabled && !opensOnly(c)).map((c) => c.hook),
         hooks: [...new Set(ctls.map((c) => c.hook))],
         line: await page.evaluate(() => document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null),
       };
@@ -9367,6 +9372,7 @@ for (const w of [1280, 800]) {
           await page.locator('[data-p3="color-sub-interactive"]').focus();
           await page.keyboard.press('Enter');
           await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'color-interactive');
+          await openFolds(page);
           await page.evaluate(() => document.fonts.ready);
         } else await goPlace(page, 'color-interactive');
         const g = await page.evaluate((rungSels) => {
@@ -9426,6 +9432,7 @@ for (const { w, h } of WIDTHS) {
           await page.locator('[data-p3="color-sub-interactive"]').focus();
           await page.keyboard.press('Enter');
           await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'color-interactive');
+          await openFolds(page);
           await page.evaluate(() => document.fonts.ready);
         } else await goPlace(page, 'color-interactive');
         const where = `${host} ${theme} ${w} / color-interactive`;
@@ -16990,7 +16997,7 @@ console.log(`\n#2175 — Pinned, the third neutral source\n${'='.repeat(78)}`);
       underChoice: blk ? blk.previousElementSibling === hue : null,
       state: hue?.querySelector('.p3-lever-state')?.textContent.trim() ?? '',
       switches: levers?.querySelectorAll('[role="switch"]').length ?? -1,
-      titles: [...(levers?.querySelectorAll('.p3-lsec-title') ?? [])].map((t) => t.textContent.trim()),
+      titles: [...(levers?.querySelectorAll('.p3-lsec-title:not(.p3-allhead)') ?? [])].map((t) => t.textContent.trim()),
       adv: document.querySelector('[data-p3="palettes-advanced"]')?.textContent ?? null,
     };
   });
@@ -18978,8 +18985,8 @@ const RO_EXCEPTIONS = [
   'disabled-colors-link',
   // #5484: Motion's tiles and their "more" choose what the stage shows, and All details is navigation: none writes.
   'motion-tile', 'motion-wall-more', 'motion-details', 'preset-tweak-details',
-  // #5484: the filters hide rows, and write nothing.
-  'changed-filter-all', 'changed-filter-changed', 'changed-filter-below',
+  // #5484: a closed section's line only opens it, and the filters hide rows.
+  'section-fold', 'changed-filter-all', 'changed-filter-changed', 'changed-filter-below',
   // #5484: Contrast's fold only shows settings; the pairs near the limit and another mode are places to look.
   'contrast-how-toggle', 'contrast-near-link', 'contrast-other-mode',
   'fills-continue', 'interactive-continue', 'contrast-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
@@ -35383,7 +35390,7 @@ try {
   }
   // 2. The heading, on Surfaces & fills, and 3c. border.tertiary's picker rated on every ground it is held to.
   await goPlace(page, 'color-fills');
-  const titles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec-title')].map((t) => t.textContent));
+  const titles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec-title:not(.p3-allhead)')].map((t) => t.textContent));
   ok(titles[0] === 'Page background fills' && !titles.includes('Background fills'), `${where}: #5185 Surfaces & fills' first section is "Page background fills" — read ${JSON.stringify(titles.slice(0, 3))}`);
   const bt = EMITTED_AT('light', 'border.tertiary'), bp = EMITTED_AT('light', 'background.primary'), bs = EMITTED_AT('light', 'background.secondary');   // a field's ground since #6691
   const worst = Math.min(contrastOf(bt, bp), contrastOf(bt, bs));
@@ -37976,6 +37983,63 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
   } finally { await ctx.close(); }
 }
 } // 5484-fix
+
+if (runs('5484-folds')) {
+console.log(`\n#5484 — Surfaces & fills and Interactive: closed, counted groups\n${'='.repeat(78)}`);
+// Q-CT1 A. EXPECTED is typed: the sections that stay open, the ones that close, and how many settings each holds on the
+// example brand. MUTATIONS → by name: a fold counting the page (`mine`, section-fold.ts) → `each says how many settings it
+// holds`; `mustOpen` answering false (color-fills.ts) → `a filter opens the groups it keeps something in`; `data-open` not
+// hiding (chrome.css) → `closed, a group shows its line and nothing else`.
+const FOLDS = {
+  'color-fills': { open: ['Page background fills', 'Scrim'], closed: ['Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'], rows: ['Text color', 14, 'text.primary'] },
+  'color-interactive': { open: ['Interactive settings'], closed: ['Primary interactive colors', 'Neutral interactive colors', 'Destructive interactive colors', 'Links', 'Disabled colors'], rows: ['Disabled colors', 5, 'disabled.fill'] },
+};
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-folds ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  const look = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec')].filter((s) => s.checkVisibility()).map((s) => {
+    const f = s.querySelector('[data-p3="section-fold"]');
+    return { title: s.querySelector('.p3-lsec-title').firstChild.textContent.trim(), fold: !!f, open: s.dataset.open ?? 'true', said: f?.getAttribute('aria-expanded') ?? null, name: f?.getAttribute('aria-label') ?? null, n: Number(f?.querySelector('.p3-secfold-n')?.textContent ?? 1),
+      held: s.querySelectorAll('.p3-pick[data-role]').length, seen: [...s.querySelectorAll('.p3-pick, .p3-lever, .p3-lsec-desc')].filter((x) => x.checkVisibility()).length, over: s.scrollWidth > s.clientWidth + 1 };
+  }));
+  let step = 'opening';
+  try {
+    for (const [place, want] of Object.entries(FOLDS)) {
+      step = place;
+      await goPlace(page, place, true);
+      const a = await look(), closed = a.filter((s) => s.fold);
+      ok(JSON.stringify([a.filter((s) => !s.fold).map((s) => s.title), closed.map((s) => s.title)]) === JSON.stringify([want.open, want.closed]), `${where}: #5484 ${place} opens on its few choices, then a group for every other section (${JSON.stringify(a.map((s) => s.title))})`);
+      ok(closed.every((s) => s.open === 'false' && s.said === 'false' && s.seen === 0 && !s.over), `${where}: #5484 ${place}: closed, a group shows its line and nothing else (${JSON.stringify(closed.filter((s) => s.seen || s.over).map((s) => [s.title, s.seen, s.over]))})`);
+      const [title, n, role] = want.rows, g = closed.find((s) => s.title === title);
+      ok(g.n === n && g.held === n && g.name === `${title}, ${n} settings`, `${where}: #5484 ${place}: each says how many settings it holds (${JSON.stringify([g.n, g.held, g.name])})`);
+      const row = page.locator(`.p3-pick[data-role="${role}"]`), fold = page.locator('.p3-lsec', { has: row }).locator('[data-p3="section-fold"]');
+      ok(!(await row.isVisible()), `${where}: #5484 ${place}: a row in a closed group is out of sight`);
+      await fold.focus();
+      await page.keyboard.press('Enter');
+      ok(await row.isVisible() && (await fold.getAttribute('aria-expanded')) === 'true', `${where}: #5484 ${place}: Enter opens a group`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-folds-${host}-${place}.png`) });
+      await hooks.click(row);
+      await hooks.click(page.locator('[data-p3="step-picker-step"]').nth(12));
+      ok(await page.locator('[data-p3="step-picker"]').isVisible(), `${where}: #5484 ${place}: an edit leaves its group open`);
+      await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+      await hooks.click(fold);
+      ok(!(await row.isVisible()), `${where}: #5484 ${place}: a press closes it again`);
+      await hooks.click(page.locator('[data-p3="changed-filter-changed"]'));
+      ok(await row.isVisible(), `${where}: #5484 ${place}: a filter opens the groups it keeps something in`);
+      await hooks.click(page.locator('[data-p3="changed-filter-all"]'));
+      ok(!(await row.isVisible()), `${where}: #5484 ${place}: All closes them again`);
+    }
+    step = 'a way in';
+    await goPlace(page, 'color-contrast');
+    await hooks.click(page.locator('[data-p3="disabled-colors-link"]'));
+    await page.waitForFunction(() => document.querySelector('[data-section="disabled-colors"]')?.dataset.open === 'true', null, { timeout: 5000 }).catch(() => {});
+    ok(await page.locator('.p3-pick[data-role="disabled.fill"]').isVisible(), `${where}: #5484 the link to the disabled colors opens their group`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-folds
 
 if (runs('5484-changed')) {
 console.log(`\n#5484 — what a person changed: the mark, Reset, the counts and the two filters\n${'='.repeat(78)}`);

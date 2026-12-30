@@ -38,7 +38,7 @@
  * legacy repaint tier and never imports `main.ts` (`test-shell-imports.ts`).
  */
 import { contrast, hexToRgb } from '@prism3/engine';
-import { brandState, currentMode, getPath, inMode, rp, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { lastError, brandState, currentMode, getPath, inMode, rp, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { isDerived, resolvedModes } from '../state/verdict';
 import { groundHexOf, rolesIn, stepOfPath, stepsOf } from '../state/fills-input';
 import {
@@ -56,6 +56,7 @@ import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, sele
 import { scrollToStart } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 import { tokenNote } from '../ui/token-line';
+import { FOLD_COPY, allHead, foldSection, openSection } from '../ui/section-fold';
 import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, resolvedShade, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
@@ -679,6 +680,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
             const v = sel.select.value;
             if (!promotable.includes(v)) return; // a taken color is never added (#3608)
             adding = false;
+            openSection(`interactive-${v}`);   // the set just added arrives open
             edit('interactivePalettes', () => addAccent(v));
             const back = root.querySelector<HTMLElement>('[data-p3="column-add-open"]') ?? root.querySelector<HTMLElement>(`#${idOf(v)}`);
             back?.focus();
@@ -780,6 +782,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       a.onclick = (e) => {
         e.preventDefault();
         const to = root.querySelector<HTMLElement>(`#${idOf(col)}`);
+        if (to?.dataset.open === 'false') to.querySelector<HTMLElement>('[data-p3="section-fold"]')!.click();
         if (to) scrollToStart(to);   // QA-B17: eased, and at once under reduced motion
         to?.focus({ preventScroll: true });
       };
@@ -800,7 +803,10 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const leaves = leavesNow();
     markLevers(leaves);
     for (const p of parts) drawCount(p.querySelector('.p3-lsec-title'), leaves.filter((l) => l.changed && p.contains(l.el)).length);
-    parts.unshift(h('p', 'p3-intro', PAGE.intro), jumps(), filterBar(leaves, show, modeLabel(currentMode), (s) => { show = s; render(); }));
+    if (landOnDisabledColors) openSection('interactive-disabled-colors');
+    for (const p of parts.slice(1)) if (p.matches('.p3-lsec')) foldSection(p, `interactive-${p.dataset.column ?? p.dataset.section ?? 'links'}`, leaves, mustOpen(p));
+    parts.splice(1, 0, allHead(FOLD_COPY.buttons, leaves), filterBar(leaves, show, modeLabel(currentMode), (s) => { show = s; render(); }));
+    parts.unshift(h('p', 'p3-intro', PAGE.intro), jumps());
 
     const next = hook(h('button', 'p3-btn p3-btn-page p3-next'), 'interactive-continue');
     next.type = 'button';
@@ -834,6 +840,9 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     }
   };
 
+
+  /** A section with something in it that can't be out of sight: a filter's match, an open picker, a refused edit. */
+  const mustOpen = (sec: HTMLElement): boolean => show !== 'all' || !!sec.querySelector('[data-p3="step-picker"]') || (!!refusedHere && refusedHere === `column:${sec.dataset.column}`) || (!!lastError && items.some((it) => it.key === lastEdited && sec.contains(it.el)));
 
   const leavesNow = (): Leaf[] => items.filter((it) => it.changed !== undefined);
 
