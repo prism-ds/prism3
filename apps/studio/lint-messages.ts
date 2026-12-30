@@ -60,6 +60,7 @@ const SAMPLES: Readonly<Record<string, readonly unknown[]>> = {
   'reset-gradients': [['dawn', 'dusk']],
   'file-brand-refused': ['A color is missing.'], 'file-brand-unreadable': ['It is damaged.'], 'file-brand-held': [], 'file-brand-updated': [['One link was added.']],
   'work-not-kept': [], 'review-not-kept': [], 'kept-work': [kept, null, 'Shop'], 'kept-work-cant-open': [kept], 'kept-work-discarded': [kept], 'kept-work-unread': [],
+  'run-failed': [false, 'Stopped at Button'], 'run-look': [false, false, 2], 'write-failed': ['Clean up', true, true],
   'run-finished': ['File updated', 3, '0:48'], 'run-stopped': ['Button', '1 of 3 updated'], 'write-finished': ['Specs'], 'write-stopped': ['Specs'],
   'saved-brand-refused': ['A color is missing.'], 'other-tab-saved': ['A color is missing.'], 'change-refused': ['A color is missing.'], 'first-breakpoint-refused': ['It starts above 0px.'],
   'not-saving': [], 'replace-brand': ['a new brand', null, 'Harbor'], 'saved-brand-updated': [['One link was added.'], false],
@@ -67,7 +68,7 @@ const SAMPLES: Readonly<Record<string, readonly unknown[]>> = {
   'agent-running': ['update-file'], 'agent-finished': ['Agent finished Update file.'], 'agent-unfinished': ["Agent's Update file did not finish."], 'run-ended': ['File updated'], 'agent-link-kept': [],
 };
 /** Samples whose strings name one of a fixed set (a command, a file, a brand, a set, a count): never replaced by RAW. */
-const FIXED = new Set(['file-held', 'agent-running', 'replace-brand', 'kept-work', 'kept-work-cant-open', 'kept-work-discarded', 'run-finished', 'run-stopped', 'write-finished', 'write-stopped']);
+const FIXED = new Set(['file-held', 'agent-running', 'replace-brand', 'kept-work', 'kept-work-cant-open', 'kept-work-discarded', 'run-failed', 'write-failed', 'run-finished', 'run-stopped', 'write-finished', 'write-stopped']);
 
 // ── what the lists still say that a rule forbids ──
 const CARD = 'the words are the owner\'s, and change with the card (step 7)';
@@ -203,7 +204,7 @@ for (const [f, s] of sources) for (const m of s.matchAll(/\b(globalErr\??\.show|
 }
 if (noticed < 6) fail('self-check', `only ${noticed} calls of sayNotice were found`);
 if (shown < 10) fail('self-check', `only ${shown} calls that show the strip were found`);
-if (carded < 3) fail('self-check', `only ${carded} calls that put a card were found`);
+if (carded < 5) fail('self-check', `only ${carded} calls that put a card were found`);
 
 for (const f of failures) console.error(`  ✗ ${f}`);
 if (failures.length) { console.error(`\n✗ lint-messages — ${failures.length} problem(s). Each rule is in this file's header.`); process.exit(1); }

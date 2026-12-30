@@ -2480,16 +2480,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
   padding: 0 var(--p3-space-050); border-radius: var(--p3-radius-pill); background: var(--p3-inv-text); color: var(--p3-inv-bg);
   font-size: var(--p3-fs-11); font-weight: var(--p3-fw-strong); line-height: 1; text-box: trim-both cap alphabetic; white-space: nowrap;
 }
-.p3-upd-badge[hidden], .p3-upd-result[hidden] { display: none; }
-/* #4992 S4 (B12), #5866: a result not yet seen, its mark and "Done" or "Failed", in the count's place and in its solid pill. */
-.p3-upd-result {
-  box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--p3-space-050); height: calc(var(--p3-space-200) + var(--p3-space-025));
-  padding: 0 var(--p3-space-075); border-radius: var(--p3-radius-pill); background: var(--p3-inv-text); color: var(--p3-inv-bg);
-  font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); line-height: 1; white-space: nowrap;
-}
-.p3-btn.p3-upd-btn .p3-upd-result > .p3-ico { color: var(--p3-ok-icon); }
-.p3-btn.p3-upd-btn .p3-upd-result[data-kind="warn"] > .p3-ico { color: var(--p3-warn-icon); }
-.p3-btn.p3-upd-btn .p3-upd-result[data-kind="bad"] > .p3-ico { color: var(--p3-bad-icon); }
+.p3-upd-badge[hidden] { display: none; }
 /* ── the message cards (#5484, "Messages, round three"; `message-cards.ts`) ────────────────────────────────────────────
    A white card at the page's bottom right, over the page and under the Updates drawer and every dialog. `.p3-cards` is only the
    room they may take: under the top bar, beside the rail, above the bar a page keeps at its own foot (`anchor()`, or a fixed
@@ -2993,7 +2984,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
   .p3-dot, .p3-upd-wait, .p3-status-dot[data-state], .p3-tile-mark > .p3-status-dot[data-state] { background-color: CanvasText; }
   .p3-status-dot[data-state="run"] { background-color: Canvas; }
   /* #5866: the Updates button's count, and a result in its place, keep their shape once the fill is forced away. */
-  .p3-toast, .p3-upd-badge, .p3-upd-result { border: var(--p3-bw-hairline) solid CanvasText; }
+  .p3-toast, .p3-upd-badge { border: var(--p3-bw-hairline) solid CanvasText; }
   .p3-msgcard, .p3-btn.p3-cards-more { border-color: CanvasText; }
   :is(.p3-msgcard, .p3-cards-line)[data-level]::before { background: CanvasText; forced-color-adjust: none; }
   .p3-msgcard > .p3-ico { color: CanvasText; }

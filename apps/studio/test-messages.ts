@@ -61,6 +61,13 @@ const TODAY: readonly (readonly [label: string, m: Message, level: string, line:
   ['kept-work-unread', message('kept-work-unread', [], noop), 'banner warning', 'Prism3 couldn’t read the work kept on this computer. It is still there: close Prism3 and open it again.', null, [['Close', 'kept-close']]],
   ['reset-gradients', message('reset-gradients', [['dawn']], noop, noop), 'banner warning', 'Reset changed a color to primary in a gradient you turned off. The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.', 'dawn', [['Undo reset', 'reset-gradients-undo'], ['Close', 'reset-gradients-close']]],
   ['reset-gradients, two', message('reset-gradients', [['dawn', 'dusk']], noop, noop), 'banner warning', 'Reset changed a color to primary in 2 gradients you turned off. The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.', 'dawn, dusk', [['Undo reset', 'reset-gradients-undo'], ['Close', 'reset-gradients-close']]],
+  // How Update file ends, and any other write, until its result is seen (#5484 step 8).
+  ['run-failed', message('run-failed', [false, 'Stopped at Tag'], noop), 'banner warning', 'Update file didn’t finish Stopped at Tag. The result says why.', null, [['See the result', 'run-see']]],
+  ['run-failed, Docs', message('run-failed', [true, '1 set wasn’t added'], noop), 'banner warning', 'Docs didn’t finish 1 set wasn’t added. The result says why.', null, [['See the result', 'run-see']]],
+  ['run-look', message('run-look', [false, false, 0], noop), 'banner warning', 'Update file finished, with something to look at The result lists what to check.', null, [['See the result', 'run-see']]],
+  ['run-look, stopped, edits kept', message('run-look', [false, true, 2], noop), 'banner warning', 'Update file stopped, as you asked, with something to look at 2 of your edits were kept. The result lists what to check.', null, [['See the result', 'run-see']]],
+  ['write-failed', message('write-failed', ['Clean up', false, true], noop), 'banner warning', 'Clean up didn’t finish History says why.', null, [['Open History', 'write-see']]],
+  ['write-failed, an agent’s, with a warning', message('write-failed', ['Style guides', true, false], noop), 'banner warning', 'Your agent’s run: Style guides finished with a warning History says why.', null, [['Open History', 'write-see']]],
   // The panel's toasts (#5866), as `toast.say` was given them on `main`.
   ['run-finished', message('run-finished', ['File updated', 3, '0:48']), 'toast success', 'File updated · 3 sets · 0:48', null, []],
   ['run-finished, one set', message('run-finished', ['File updated', 1, '0:48']), 'toast success', 'File updated · 1 set · 0:48', null, []],
