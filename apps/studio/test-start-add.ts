@@ -50,6 +50,33 @@ ok(d.added.updated.length === 0, 'design.md: a first add updates no mode');
 const again = addToFile(d.added.input, parsed.input);
 ok('added' in again && again.added.updated.length === 2 && again.added.modes.length === 2, 'design.md: adding the same brand again updates its two modes in place, never four', 'added' in again ? again.added : again);
 
+// #6781 (owner, Q-PG.3 A): a brand added again says which colors in the file it changed. The names are typed here.
+// MUTATION: `recolored` left empty in `start-add.ts` → `#6781 one` and `#6781 several`.
+{
+  const two = validateDesignMd('---\nid: quay\nname: Quay\nprimary: { l: 0.55, c: 0.12, h: 30 }\nneutral: { hue: 30, chroma: 0.01 }\nbrandColors:\n  - { name: accent, oklch: { l: 0.6, c: 0.1, h: 100 } }\n---\n');
+  if (!('input' in two)) { console.error(`  ✗ the two-color brief imports (${JSON.stringify(two)})`); process.exit(1); }
+  const run = (f: BrandInput): { recolored: readonly string[]; input: BrandInput } => {
+    const r = addToFile(f, two.input);
+    if (!('added' in r)) { console.error(`  ✗ Quay is added (${JSON.stringify(r)})`); process.exit(1); }
+    return r.added;
+  };
+  const byHand = (f: BrandInput, ...names: string[]): BrandInput => {
+    const out = structuredClone(f);
+    for (const n of names) { const c = out.brandColors!.find((b) => b.name === n); if (!c) { console.error(`  ✗ the file holds ${n}`); process.exit(1); } c.oklch.h += 40; }
+    return out;
+  };
+  const first = run(file());
+  ok(first.recolored.length === 0, '#6781 first: a brand added for the first time changes no color', first.recolored);
+  ok(run(first.input).recolored.length === 0, '#6781 same: the same brand added again, nothing changed by hand, changes no color', run(first.input).recolored);
+  const one = run(byHand(first.input, 'quay-primary'));
+  ok(JSON.stringify(one.recolored) === '["quay-primary"]', '#6781 one: a color changed by hand is named', one.recolored);
+  const several = run(byHand(first.input, 'quay-accent', 'quay-primary'));
+  ok(JSON.stringify(several.recolored) === '["quay-primary","quay-accent"]', '#6781 several: each is named, in the file\'s order', several.recolored);
+  ok(run(byHand(first.input, 'accent')).recolored.length === 0, '#6781 own: the file\'s own color, changed by hand, is left and not named');
+  ok(START_COPY.recoloredLine('Quay', ['quay-primary']) === 'This color in the file changed to match Quay: quay-primary.'
+    && START_COPY.recoloredLine('Quay', ['quay-primary', 'quay-accent']) === 'These colors in the file changed to match Quay: quay-primary, quay-accent.', '#6781 words: one color and several');
+}
+
 // #5976: Harbor's page is on a color of its own, `harbor-sand` in the file. Changing the page in Studio left that color with nothing
 // naming it, and the next add took it for a stranger's.
 const harbor = structuredClone((exampleBrands as Record<string, BrandInput>).harbor!);
