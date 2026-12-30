@@ -1614,7 +1614,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(adoptClears.length ? { adoptClears } : {}),
   };
   // THE PREVIEW HASH covers what the preview says AND the file state it was read from — each member's id,
-  // stamp and current node hashes — so a confirm (PR 2) can refuse an apply over a file that moved after
+  // stamp, current node hashes and hand edits — so a confirm (PR 2) can refuse an apply over a file that moved after
   // the preview even where the preview's own text would not have changed.
   const prints: unknown[] = [];
   const listed = new Map<string, string[]>();
@@ -1625,7 +1625,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     prints.push(...editsPrintOf(m, b, [...(countedOn.get(m.id) ?? (m.stamp ? pathsOf(editsOn(m, b, undefined, layerMap)) : [])), ...(listed.get(m.name) ?? [])]));
     return [m.id, m.name, m.stamp, b.nodes, b.reactions ?? null];
   });
-  const previewHash = fnv(JSON.stringify([body, fingerprint]));
+  // #6907: AND WHAT EACH HAND EDIT HOLDS NOW. A node's hash leaves out the drawing of its vectors, and the ink and words set inside a
+  // nested part, so one of those edited a second time read as the edit the person had chosen Overwrite for.
+  const previewHash = fnv(JSON.stringify([body, fingerprint, ...(prints.length ? [prints] : [])]));
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
   return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
@@ -2143,8 +2145,10 @@ export const freshView = async (view: HostSetView, set: LiveSet, drawVars?: Read
 /** A kept read of a set by its node id, or `undefined` to read the set (`member-views.ts`, #3313). */
 export type KeptView = (setId: string) => HostSetView | undefined;
 /** The kept reads a check may lay its plans against (`member-views.ts`): `view` looks one up, and `under` is told how the
- *  file's variables print as the check starts (#3364), so a value edited with no document change drops every view. */
-export type KeptViews = { view: KeptView; under: (host: UpdateHost) => Promise<void> };
+ *  file's variables print as the check starts (#3364), so a value edited with no document change drops every view.
+ *  `begin` is called as a set with no kept read starts being read, and what it answers is given the read (#6790), so the next check
+ *  can use it. */
+export type KeptViews = { view: KeptView; under: (host: UpdateHost) => Promise<void>; begin?: () => (view: HostSetView) => Promise<void> };
 
 /** #3302: a target found but, for a set, not read yet (`view` absent): the check finds every set first, then reads each
  *  in turn, so it can say how far it has got. A single-component def is read as it is found (`readSingleView`). */
@@ -2160,14 +2164,17 @@ const locateSpot = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Pro
   return { kind: 'found', name, set: found[0], ...(from ? { from } : {}) };
 };
 /** A spot read: a set's members, from a kept read when there is one (#3313), else from the file. */
-const viewOf = async (s: Spot, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>, kept?: KeptView): Promise<Viewed> => {
+const viewOf = async (s: Spot, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>, kept?: KeptViews): Promise<Viewed> => {
   if (s.kind !== 'found' || s.view) return s as Viewed;
-  const before = kept?.(String((s.set as { id?: unknown }).id ?? ''));
-  const view = before && readIn.get(before) === modesOf(s.set) ? await freshView(before, s.set, drawVars) : await readSetView(s.set, breathe, drawVars);
+  const before = kept?.view(String((s.set as { id?: unknown }).id ?? ''));
+  if (before && readIn.get(before) === modesOf(s.set)) return { ...s, view: await freshView(before, s.set, drawVars) };
+  const keep = kept?.begin?.();
+  const view = await readSetView(s.set, breathe, drawVars);
+  await keep?.(view);
   return { ...s, view };
 };
-const locateView = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, kept?: KeptView): Promise<Viewed> =>
-  viewOf(await locateSpot(host, t, breathe, drawVars, ledger), breathe, drawVars, kept);
+const locateView = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Promise<Viewed> =>
+  viewOf(await locateSpot(host, t, breathe, drawVars, ledger), breathe, drawVars);
 
 /**
  * THE BACKGROUND HAND-EDIT PASS (#2909 Q2909.8 A): how many of a set's members someone edited by hand, read the way the
@@ -2368,6 +2375,9 @@ export const moveOwner = (set: string, ledger?: readonly ComponentRename[]): str
  *  every set at the end (the sets' moves, a blocked panel's clearing) is in the check's answer, not here. */
 export type CheckProgress = { done: number; total: number; next: string | null; set?: { def: string; preview: SetPreview | null } };
 
+/** Thrown by a hand-back to end a read a newer request or a write has overtaken. Never a set's own fault, so no set is refused for it. */
+export const OVER = {};
+
 export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTarget[], breathe?: () => Promise<void>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, keptViews?: KeptViews, progress?: (p: CheckProgress) => void, retire?: ReadonlySet<string>,
   /** #5890: told each set as it was read, for a run to say what changed on it since. */
   onView?: (preview: SetPreview, view: HostSetView) => void,
@@ -2375,7 +2385,6 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   changed?: ReadonlyMap<string, Reason>): Promise<UpdatePreview> => {
   // #3364: before any kept read is looked up, the file's variables as they are now, so an edited value drops them.
   if (keptViews) await keptViews.under(file);
-  const kept = keptViews?.view;
   // #3177: every set below is found in one read of the file, never by a search of the whole file per set.
   const host = await runHost(file, breathe);
   const ports = await hostPorts(host);
@@ -2387,7 +2396,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // Every set found first, so a set this update renames (#2759) counts as present for the sets that nest it. #3302: a
   // set's members are read below, a set at a time, so the check can say how far it has got.
   const viewed: { t: UpdateTarget; v: Spot }[] = [];
-  for (const t of targets) viewed.push({ t, v: await locateSpot(host, t, breathe, ports.drawVars, ledger).catch((e): Spot => ({ kind: 'refused', reason: unreadWhy(e) })) });
+  for (const t of targets) viewed.push({ t, v: await locateSpot(host, t, breathe, ports.drawVars, ledger).catch((e): Spot => { if (e === OVER) throw e; return { kind: 'refused', reason: unreadWhy(e) }; }) });
   // What a target the file holds under an earlier id is called once this run has renamed it (#2759); a single-component def's, each of its
   // components (#3148). #6824: there for the sets that nest it only once its own check has no blocker, as what a run adds is.
   const renamedTo = (t: UpdateTarget, v: Spot): string[] => (v.kind !== 'found' || !v.from ? []
@@ -2448,7 +2457,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     if (spot.kind === 'refused') { out.refused.push({ def: t.def, reason: spot.reason }); told(null); return; }
     // #5510: a right-to-left name can be a person's own set, which gains no variant and no script mode.
     if (t.scriptMode && !t.single && !setBuiltByPrism3(spot.set)) { out.refused.push({ def: t.def, reason: notPrism3s(spot.from ?? spot.name) }); told(null); return; }
-    const v = await viewOf(spot, breathe, ports.drawVars, kept) as Extract<Viewed, { kind: 'found' }>;
+    const v = await viewOf(spot, breathe, ports.drawVars, keptViews) as Extract<Viewed, { kind: 'found' }>;
     // #2956: the mark read off the live set every check, never from a kept view (#3313): turning updates off or back on
     // writes plugin data only, which a kept view need not see.
     const off = t.single ? null : readUpdatesOff(v.set);
@@ -2557,6 +2566,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     const told = (preview: SetPreview | null): void => progress?.({ done: i + 1, total, next: order[i + 1]?.t.def ?? null, set: { def: t.def, preview } });
     const was = [out.sets, found].map((l) => l.length), sized = sizing.length;
     try { await checkOne(t, v, told); } catch (e) {
+      if (e === OVER) throw e;
       [out.sets, found].forEach((l, k) => { l.length = was[k]; });
       if (sizing.length > sized) sizing.shift();
       if (v.kind === 'found') for (const n of [...providedNames(t, v.name), ...renamedTo(t, v)]) { addedThisRun.delete(n); addedAfterTheme.delete(n); }
