@@ -15,7 +15,7 @@
  * its size, and it says how each side is sized. INDEPENDENCE (docs/34): what a person changes, and what must be named, are literals here.
  *
  * Mutations this fails by name:
- *   · a moved part not looked for by its name (`moved` in `partAt` gives nothing) → `banner/untouched`, `banner/updated`, `banner/icon`, `banner/icon kept`;
+ *   · a moved part not looked for by its name (`moved` in `partAt` gives nothing) → `banner/untouched`, `banner/updated`, `banner/icon`, `banner/faded`;
  *   · the part's values not asked (`setAsPlanned` always true) → `banner/icon`, `banner/icon kept`;
  *   · one of two parts of a name taken (`moved.length` not asked) → `twice/kept`;
  *   · `nowFloored` gives nothing → `segments/untouched`, `segments/resized`.
@@ -36,7 +36,7 @@ type Kid = Node & { children?: Kid[]; id: string; name: string };
 type Props = Record<string, { type: string; value: unknown }>;
 const nodesOf = (n: P): P[] => [n, ...(n.children ?? []).flatMap(nodesOf)], rootOf = (p: AnatomyPlan): P => p.root as unknown as P;
 const defOf = (id: string) => componentDefs.find((d) => d.id === id)!;
-const SIZES = resolveComponentSizes({ counter: ['small', 'medium'], 'flush-icon-button': ['small', 'medium'], 'segmented-control': ['small', 'medium'] }, componentDefs);
+const SIZES = resolveComponentSizes({ counter: ['small', 'medium'], 'number-input': ['small', 'medium'], 'flush-icon-button': ['small', 'medium'], 'segmented-control': ['small', 'medium'] }, componentDefs);
 const every = (id: string): AnatomyPlan[] => figmaAnatomySet(defOf(id), { swapTarget: SWAP_TARGET }), narrowed = (id: string): AnatomyPlan[] => figmaAnatomySet(applySizePlan(defOf(id), SIZES), { swapTarget: SWAP_TARGET });
 const older = (l: readonly AnatomyPlan[], edit: (p: any) => void): AnatomyPlan[] => l.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; edit(q); return q; });
 const under = (n: Kid, name: string): Kid | undefined => (n.children ?? []).map((c) => (c.name === name ? c : c.type === 'INSTANCE' ? undefined : under(c, name))).find(Boolean);
