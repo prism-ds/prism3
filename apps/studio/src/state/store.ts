@@ -210,6 +210,8 @@ export const initSession = (input: BrandInput, origin: Origin, baseline?: BrandI
   took = true;
 };
 
+/** How many times the engine has refused the working brand: a refusal in the same words is still a new one (#5484). */
+export let refusals = 0;
 /** Whether the working brand, as it stood before the edit being resolved, is one the engine took. False only for a brand
  *  that arrived refused (a file's, or a reset to one): its edits stay, since each may be a step toward a brand that opens. */
 let took = true;
@@ -237,6 +239,7 @@ const resolve = (): boolean => {
     writePersist();   // persist the last-good brand (web only — the plugin injects no writer; best-effort)
     return false;
   } catch (e) {
+    refusals++;
     lastError = studioMessage((e as Error).message, brandState);   // a floor refusal in the studio's words (Q67 B)
     if (took) brandState = structuredClone(lastGoodInput);
     return took;

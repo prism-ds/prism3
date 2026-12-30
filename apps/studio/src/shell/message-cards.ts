@@ -22,7 +22,9 @@
  *
  * READ ONCE EACH. The words go to two lines of their own on the body, an alert for Critical and a status for the rest, when a
  * message arrives or its words change: the page is held inert under the Updates drawer, and a line inside it would be silent.
- * The cards themselves are a region named "Messages", and focus never moves to it.
+ * Messages that come at once are read together, the worst first (#6589). The cards themselves are a region named "Messages",
+ * and focus never moves to it. Focus that is in it stays in it when it changes form (#6611): a card that no longer fits
+ * opens over the page under the focus, and where the control that had it is gone, what took its place gets it.
  */
 import { copyText } from '../ui/copy-text';
 import { lineOf, type Message, type MessageId } from '../state/messages';
@@ -160,8 +162,9 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   const look = (): void => { looked = document.activeElement; saw = looked && inSight(looked) ? looked : null; };
   document.addEventListener('scroll', look, true);
   const fit = (): void => {
-    const frame = node.parentElement;
+    const frame = node.parentElement, at = document.activeElement;
     place();
+    if (node.contains(at)) rehome(at);
     // What the dock holds at the foot of a frame that scrolls as one, for the room and the scroll stop under it (CSS).
     if (node.dataset.dock) frame?.style.setProperty('--p3-dock-h', `${node.offsetHeight}px`); else frame?.style.removeProperty('--p3-dock-h');
     const top = node.dataset.dock ? node.getBoundingClientRect().top : Infinity;
@@ -179,14 +182,30 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     const one = frame.dataset.layout === 'panes' && 'short' in frame.dataset;
     const left = one ? frame.clientHeight - (frame.querySelector<HTMLElement>('.p3-bar')?.offsetHeight ?? 0) - node.offsetHeight : page?.clientHeight;
     if (left === undefined || left >= PAGE_LEAST) { over = false; return; }
-    if (open || dock.querySelector('details[open]')) over = true;
+    if (open || dock.querySelector('details[open]') || (!folding && dock.contains(document.activeElement))) over = true;
     node.dataset.dock = over ? 'over' : 'line';
   };
-  const foldTo = (focus: boolean): void => {
+  /** Drawn, and not only holding its place: under an opened card the line is there and hidden. */
+  const shows = (n: Element | null | undefined): boolean => !!n?.checkVisibility({ visibilityProperty: true });
+  /** Focus that was on `at`, in the cards, after they changed form (#6611): it stays where that still shows. Else the line
+   *  takes it, or the Details that closed round it, or the card that shows. */
+  const rehome = (at: Element | null): void => {
+    const now = document.activeElement;
+    if (node.hidden || (node.contains(now) && shows(now))) return;
+    const summary = at?.closest('details')?.querySelector('summary');
+    const to = shows(line) ? line : shows(summary) ? summary : dock.lastElementChild?.querySelector<HTMLElement>('button, summary');
+    to?.focus({ preventScroll: true });
+  };
+  /** Closing it to the line, the one time focus in a card doesn't keep it open. */
+  let folding = false;
+  const foldTo = (): void => {
+    const at = document.activeElement, had = node.contains(at);
     over = false; open = false;
     for (const d of dock.querySelectorAll('details')) d.open = false;
+    folding = true;
     draw();
-    if (focus) line.focus({ preventScroll: true });
+    folding = false;
+    if (had) rehome(at);
   };
   line.onclick = () => { over = true; fit(); dock.scrollTop = dock.scrollHeight; (dock.lastElementChild?.querySelector<HTMLElement>('button, summary') ?? more).focus({ preventScroll: true }); };
   // Opened, Details shows whole, in a stack that scrolls too; taller than the stack's window, it shows from its head. Only
@@ -198,8 +217,8 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     const r = d.getBoundingClientRect(), head = dock.getBoundingClientRect().top + dock.clientTop;
     dock.scrollTop += r.height > dock.clientHeight || r.top < head ? r.top - head : Math.max(0, r.bottom - head - dock.clientHeight);
   }, true);
-  node.addEventListener('keydown', (e) => { if (e.key === 'Escape' && over) { e.stopPropagation(); foldTo(true); } });
-  const onPress = (e: PointerEvent): void => { if (over && !node.contains(e.target as Node)) foldTo(false); };
+  node.addEventListener('keydown', (e) => { if (e.key === 'Escape' && over) { e.stopPropagation(); foldTo(); } });
+  const onPress = (e: PointerEvent): void => { if (over && !node.contains(e.target as Node)) foldTo(); };
   document.addEventListener('pointerdown', onPress);
   let timer: ReturnType<typeof setInterval> | null = null, ticked = 0, pointed = false;
   // A move, not an enter: a card that comes up under a pointer at rest is not being pointed at.
@@ -259,18 +278,18 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   // On the next frame: the browser's own scroll to what took focus comes first. A window or tab that comes back fires this
   // again on the control that kept focus: if that was out of sight, the person scrolled it there, and it stays (#6590).
   // Asked at once, before a scroll or a fit looks again.
-  const onFocus = (e: FocusEvent): void => { const n = e.target, again = n === looked && n !== saw; if (over && !copying && !node.contains(n as Node)) foldTo(false); requestAnimationFrame(() => { if (n === document.activeElement) { if (!again) clear(n as Element); look(); } }); };
+  const onFocus = (e: FocusEvent): void => { const n = e.target, again = n === looked && n !== saw; if (over && !copying && !node.contains(n as Node)) foldTo(); requestAnimationFrame(() => { if (n === document.activeElement) { if (!again) clear(n as Element); look(); } }); };
   document.addEventListener('focusin', onFocus);
 
   /** After a change, focus that was in the cards and has nowhere to be: back where it came from, or to what is still here.
    *  Whether it was in sight is asked before the change (`seen`), as the change may dock a card over it. One that wasn't takes
    *  focus where it is: it is noted first, as `onFocus` hears it next. */
   const settle = (had: boolean, seen: Element | null, name: string | undefined, card: HTMLElement | undefined): void => {
-    if (!had || node.contains(document.activeElement)) return;
+    if (!had || (node.contains(document.activeElement) && shows(document.activeElement))) return;
     const same = name && card?.isConnected ? card.querySelector<HTMLElement>(`[data-p3="${name}"]`) : null;
     const before = from;
     const back = from?.isConnected && from !== document.body && from.checkVisibility() && !from.closest('[inert]') ? from : null;
-    const to = same ?? back ?? (line.checkVisibility() ? line : dock.querySelector<HTMLElement>('button')) ?? document.querySelector<HTMLElement>('.p3-rail [aria-current]');
+    const to = same ?? back ?? (shows(line) ? line : dock.querySelector<HTMLElement>('button')) ?? document.querySelector<HTMLElement>('.p3-rail [aria-current]');
     looked = to; saw = to === seen ? to : null;
     to?.focus({ preventScroll: true });
     if (node.contains(document.activeElement)) from = before;
@@ -284,8 +303,18 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     draw();
     settle(had, seen, name, held.get(id)?.el);
   };
-  // Emptied first, so one that comes back in the same words is a change, and is read again.
-  const speak = (m: Message): void => { const l = m.level === 'danger' ? alert : status; l.textContent = ''; l.textContent = `${LEVELS[m.level].name}: ${lineOf(m)}`; };
+  /** What came in this pass and is still to be read. Read once it is over, all of a line's at once: written one by one, only
+   *  the last would be heard (#6589). A new node each, so one that comes back in the same words is a change, and is read again. */
+  const fresh = new Set<MessageId>();
+  const read = (): void => {
+    const all = inOrder().filter((x) => fresh.has(x.m.id));
+    fresh.clear();
+    for (const l of [alert, status]) {
+      const own = all.filter((x) => (x.m.level === 'danger') === (l === alert));
+      if (own.length) l.replaceChildren(...own.map((x) => h('p', undefined, `${LEVELS[x.m.level].name}: ${lineOf(x.m)}`)));
+    }
+  };
+  const speak = (m: Message): void => { if (!fresh.size) queueMicrotask(read); fresh.add(m.id); };
 
   const put = (m: Message, el: HTMLElement): void => change(m.id, () => {
     held.set(m.id, { m, at: held.get(m.id)?.at ?? (count += 1), el, away: false, left: INFO_MS });
@@ -303,7 +332,7 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
       const el = was?.el ?? hook(h('article', 'p3-msgcard'), 'message-card');
       el.dataset.message = m.id;
       put(m, el);
-      if (!said) speak(m);
+      if (!said && !m.heard) speak(m);
     },
     recall: (id) => {
       const x = held.get(id);

@@ -271,12 +271,13 @@ console.log('\n3. variables in the file but no stored brand: start screen, and t
 // as literals (a placeholder copy until the owner approves it; a change there changes this test on purpose).
 console.log('\n3b. a late restore-input after the designer acted is offered, not applied (#3697 R9)');
 {
-  const OFFER = 'This file holds a saved brand. Your choice came first, so it stays on screen.';
-  const ACTION = "Load the file's brand";
+  const OFFER = 'This file has its own brand You chose another first, so yours is on screen.';
+  const ACTION = "Open the file's brand";
   const CONFIRM = /^Replace the current brand with this file’s brand\? Your edits to .+ are not saved anywhere else\.$/;
   const strip = (page) => page.evaluate(() => {
-    const bar = document.querySelector('[data-p3="error-bar"]');
-    return { shown: !!bar && !bar.hidden, text: bar?.querySelector('.p3-errstrip-text')?.textContent ?? '', action: document.querySelector('[data-p3="error-fix"]')?.textContent ?? null };
+    // The offer is on a card since #5484 step 7; the question it asks over unsaved edits is on the strip.
+    const bar = document.querySelector('[data-p3="error-bar"]'), c = document.querySelector('[data-message="file-brand-held"]'), t = (k) => c.querySelector(`[data-p3="${k}"]`).textContent;
+    return { shown: !!c || (!!bar && !bar.hidden), text: bar && !bar.hidden ? bar.querySelector('.p3-errstrip-text')?.textContent ?? '' : c ? `${t('message-title')} ${t('message-body')}` : '', action: document.querySelector('[data-p3="error-fix"]')?.textContent ?? null };
   });
   // One edit on the Shape page's first slider, waited on as the state the checks read (#4489). ONE press (down from the
   // top, up from anywhere else), then a wait
@@ -345,9 +346,10 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     await hooks.click(page.locator('[data-p3="error-fix"]'));
     await page.waitForTimeout(150);
     const after = await readStart(page);
-    const note = await strip(page);
+    // On a card since #5484 step 7, with the move in Details.
+    const note = await page.evaluate(() => { const c = document.querySelector('[data-message="file-brand-updated"]'); return { shown: !!c, text: c?.querySelector('[data-p3="message-detail-text"]')?.textContent ?? '' }; });
     ok(offered.action === ACTION && (after.brandSel ?? '').includes('restored-brand') && note.shown && note.text.includes("Icons use their new names: 'eye' is now 'show'."),
-      `#5729 late-icons: a late file brand with an old icon name loads from the offer with the new one, and the strip names the move — offered ${JSON.stringify(offered)}, brand "${after.brandSel}", ${JSON.stringify(note)}`);
+      `#5729 late-icons: a late file brand with an old icon name loads from the offer with the new one, and the card names the move — offered ${JSON.stringify(offered)}, brand "${after.brandSel}", ${JSON.stringify(note)}`);
     ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
@@ -937,16 +939,18 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   ok(asks === 1 && loaded && offered === 1 && back && v2 === v1, `#6009 panel: Load asks the host for the file's brand, shows it, and Undo brings the edits back (asked ${asks}, loaded ${loaded}, undo ${offered}, slider ${v1} → ${v2}, opened at ${v0})`);
   // An agent's brand lands within the recount's wait after an edit, which the host has not heard of. The edit stays, and
   // the strip offers the file's brand.
-  const [v3, strip] = await page.evaluate(async ([sel, m]) => {
+  const [v3] = await page.evaluate(async ([sel, m]) => {
     const r = document.querySelector(sel);
     const to = Number(r.value) >= Number(r.max) ? Number(r.min) : Number(r.max);
     r.value = String(to); r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true }));
     window.postMessage({ pluginMessage: m }, '*');
     await new Promise((res) => setTimeout(res, 600));
-    const e = document.querySelector('[data-p3="error-bar"]');
-    return [document.querySelector(sel)?.value === String(to), e?.checkVisibility() ? e.textContent : ''];
+    return [document.querySelector(sel)?.value === String(to)];
   }, [SLIDER, { type: 'restore-input', input: TEAM, sent: 8 }]);
-  ok(v3 && /Load the file's brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 2, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, strip "${strip}")`);
+  // The refused write above has a card of its own, which stands first.
+  await hooks.click(page.locator('[data-p3="message-more"]'));
+  const strip = await page.evaluate(() => document.querySelector('[data-message="file-brand-held"]')?.textContent ?? '');
+  ok(v3 && /Open the file's brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 2, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, card "${strip}")`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
@@ -1176,7 +1180,7 @@ console.log('\n4d, with Updates. A brand arrives while Updates is open or closed
     await startExample(page, 1);
     const mine = await page.locator('[data-p3="brand-switcher"]').textContent();
     await post(page, { ...AGENT, sent: undefined });
-    const offered = await till(page, () => /Load the file's brand/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''));
+    const offered = await till(page, () => !!document.querySelector('[data-message="file-brand-held"]'));
     await openUpdates(page);
     const ran = await lists(page) ? await runs(page) : 'nothing listed';
     ok(still && mine !== was && offered && await taken(page) === '[]' && JSON.parse(ran)[0]?.[0]?.toLowerCase() === mine.toLowerCase(), `#6009+#6646 late: the file's brand that lands after one is picked is offered, and Updates runs the picked one (idle before ${still}, picked ${mine}, offered ${offered}, posted ${ran})`);

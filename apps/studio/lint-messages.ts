@@ -28,8 +28,7 @@
  *
  * MUTATIONS, each proven red by name, then restored: `figma.notify('x')`, `figma?.notify('x')` or `const { notify } = figma` in `main.ts`
  * → [listed] notify; `sayNotice({ … } as never, [])`, and `tellFigma` or `hostToast` called again → [listed]; one branch of
- * `globalErr.show(x ? message(…) : { … })` a literal → [listed] show; "The engine" before the words of `change-refused`, which
- * [raw] excuses → [plain];
+ * `globalErr.show(x ? message(…) : { … })` a literal → [listed] show; "The engine" before the words of `change-refused` → [plain];
  * `globalErr.show({ … })` in `main.ts` → [listed] show; `onCard({ … })` in `main.ts`, or `messageCardsNow()?.put({ … })` in
  * `entry.ts` → [listed] card; `toast.say('x')` → [listed] toast.say; `actions` dropped from
  * `not-saving` → [action]; "→" or "the engine" in a sentence → [plain]; `run-finished` made a warning → [toast]; an entry
@@ -58,28 +57,28 @@ const RAW = 'TypeError: a → b in color.text.primary, says the engine';
 const kept = { key: 'k', at: 0, file: 'Shop', sure: true, start: { paste: '---' } };
 const SAMPLES: Readonly<Record<string, readonly unknown[]>> = {
   'reset-gradients': [['dawn', 'dusk']],
-  'file-brand-refused': ['A color is missing.'], 'file-brand-unreadable': ['It is damaged.'], 'file-brand-held': [], 'file-brand-updated': [['One link was added.']],
+  'file-brand-refused': ['A color is missing.'], 'file-brand-unreadable': ['It is damaged.'], 'file-brand-held': [], 'file-brand-updated': [['One link was added.'], true],
   'work-not-kept': [], 'review-not-kept': [], 'kept-work': [kept, null, 'Shop'], 'kept-work-cant-open': [kept], 'kept-work-discarded': [kept], 'kept-work-unread': [],
+  'run-failed': [false, 'Stopped at Button'], 'run-look': [false, false, 2], 'write-failed': ['Clean up', true, true],
   'run-finished': ['File updated', 3, '0:48'], 'run-stopped': ['Button', '1 of 3 updated'], 'write-finished': ['Specs'], 'write-stopped': ['Specs'],
-  'saved-brand-refused': ['A color is missing.'], 'other-tab-saved': ['A color is missing.'], 'change-refused': ['A color is missing.'], 'first-breakpoint-refused': ['It starts above 0px.'],
-  'not-saving': [], 'replace-brand': ['a new brand', null, 'Harbor'], 'saved-brand-updated': [['One link was added.'], false],
+  'saved-brand-refused': ['A color is missing.'], 'other-tab-saved': [], 'change-refused': ['A color is missing.'], 'first-breakpoint-refused': ['It starts above 0px.'],
+  'not-saving': [], 'replace-brand': ['a new brand', null, 'Harbor'], 'saved-brand-updated': [['One link was added.'], true, false],
   'file-held': ['apply-theme'], 'file-newer-save': ['A newer release wrote this file.'], 'file-newer': ['A newer release wrote this file.'], 'add-kept': [], 'add-again': [],
   'agent-running': ['update-file'], 'agent-finished': ['Agent finished Update file.'], 'agent-unfinished': ["Agent's Update file did not finish."], 'run-ended': ['File updated'], 'agent-link-kept': [],
 };
 /** Samples whose strings name one of a fixed set (a command, a file, a brand, a set, a count): never replaced by RAW. */
-const FIXED = new Set(['file-held', 'agent-running', 'replace-brand', 'kept-work', 'kept-work-cant-open', 'kept-work-discarded', 'run-finished', 'run-stopped', 'write-finished', 'write-stopped']);
+const FIXED = new Set(['file-held', 'agent-running', 'replace-brand', 'kept-work', 'kept-work-cant-open', 'kept-work-discarded', 'run-failed', 'write-failed', 'run-finished', 'run-stopped', 'write-finished', 'write-stopped']);
 
 // ── what the lists still say that a rule forbids ──
 const CARD = 'the words are the owner\'s, and change with the card (step 7)';
 const TODAY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   action: {
-    'change-refused': `Undo is in the page, and the message names no button: ${CARD}`, 'review-not-kept': `Start's own buttons finish or export the review: ${CARD}`,
-    'kept-work-unread': `closing Prism3 is the way out, and no button can do it: ${CARD}`,
+    'change-refused': 'the change has gone back by itself (#6053), so there is nothing to do',
+    'file-brand-updated': 'the change is made, and what to look at differs by brand: Details lists it', 'saved-brand-updated': 'the same',
+    'kept-work-unread': 'closing Prism3 is the way out, and no button can do it',
   },
   // Read with raw text only: its own words are held to [plain] like any other's.
   raw: {
-    'change-refused': `the refusal is in the title: ${CARD}`, 'first-breakpoint-refused': `the same: ${CARD}`,
-    'file-brand-updated': `each repair's own line is in the title: ${CARD}`, 'saved-brand-updated': `the same: ${CARD}`,
     'file-newer-save': 'the caller\'s sentence, written once for the notice and the refusal (`build-stamp.ts`)', 'file-newer': 'the same',
     'agent-finished': 'the command\'s own headline is in it (#2368)', 'agent-unfinished': 'the same, until Q-MS8 is answered', 'run-ended': 'the panel\'s own line, from its list',
   },
@@ -105,7 +104,7 @@ const CALLS: readonly (readonly [what: string, re: RegExp, at: Readonly<Record<s
 ];
 
 // ── the rules over what each entry says ──
-type Said = { readonly title: string; readonly body?: string | null };
+type Said = { readonly title: string; readonly body?: string | null; /** Where the words set it. */ readonly level?: string };
 type Read = { readonly id: string; readonly type: string; readonly level: string; readonly acts: number; readonly say: (a: readonly unknown[]) => Said };
 const used = new Set<string>();
 const excused = (rule: string, id: string): boolean => { if (TODAY[rule]?.[id] === undefined) return false; used.add(`${rule}/${id}`); return true; };
@@ -117,9 +116,9 @@ const read: Read[] = [
 ];
 export const problemsOf = (m: Read, sample: readonly unknown[], fixed: boolean): (readonly [rule: string, what: string])[] => {
   const out: (readonly [string, string])[] = [];
-  const grave = m.level === 'danger' || m.level === 'warning';
-  if (grave && m.type !== 'toast' && m.acts === 0) out.push(['action', `is a ${m.level} with no button to act on`]);
-  if (grave && m.type === 'toast') out.push(['toast', `is a toast, which goes by itself, and a ${m.level}`]);
+  const level = m.say(sample).level ?? m.level, grave = level === 'danger' || level === 'warning';
+  if (grave && m.type !== 'toast' && m.acts === 0) out.push(['action', `is a ${level} with no button to act on`]);
+  if (grave && m.type === 'toast') out.push(['toast', `is a toast, which goes by itself, and a ${level}`]);
   for (const [how, args] of [['', sample], ...(fixed ? [] : [[', given raw text by its caller', sample.map(raw)] as const])] as const) {
     const said = m.say(args);
     const hit = PLAIN.find(([, re]) => re.test(said.title) || re.test(said.body ?? ''));
@@ -202,8 +201,8 @@ for (const [f, s] of sources) for (const m of s.matchAll(/\b(globalErr\??\.show|
   }
 }
 if (noticed < 6) fail('self-check', `only ${noticed} calls of sayNotice were found`);
-if (shown < 10) fail('self-check', `only ${shown} calls that show the strip were found`);
-if (carded < 3) fail('self-check', `only ${carded} calls that put a card were found`);
+if (shown < 1) fail('self-check', `only ${shown} calls that show the strip were found`);
+if (carded < 10) fail('self-check', `only ${carded} calls that put a card were found`);
 
 for (const f of failures) console.error(`  ✗ ${f}`);
 if (failures.length) { console.error(`\n✗ lint-messages — ${failures.length} problem(s). Each rule is in this file's header.`); process.exit(1); }
