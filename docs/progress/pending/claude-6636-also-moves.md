@@ -1,4 +1,4 @@
-## Updates says what else a run moves (#6636, part of #5484; #4890's drawer)
+## (2026-12-30) — Updates says what else a run moves (#6636, part of #5484; #4890's drawer)
 
 Owner decision A (2026-12-27): one line above Update file, only while sets will move to their pages.
 
