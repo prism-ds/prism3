@@ -938,7 +938,8 @@ const sameNested = (a: SnapNode | undefined, b: SnapNode | undefined, as: string
     const size = coordPairs(coordKey(name) ?? '').find(([k]) => k === 'size')?.[1];
     return JSON.stringify({ ...s, held: heldSignature(n), width: 0, height: 0, main: String(s.main).split(/(?<=\/)|, /).map((x) => (x === `size=${size}` ? 'its size' : x)) });
   };
-  return a?.type === 'INSTANCE' && b?.type === 'INSTANCE' && sig(a, as) === sig(b, bs);
+  // Or the very same component in both, as Dialog's close button is medium in every Dialog (#6950).
+  return a?.type === 'INSTANCE' && b?.type === 'INSTANCE' && (sig(a, as) === sig(b, bs) || sig(a, '') === sig(b, ''));
 };
 /** #5896: the paths where a variant differs from its own record, or null when it has none. */
 const editedOn = (m: HostMember): Set<string> | null => {
