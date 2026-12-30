@@ -39,6 +39,7 @@ import { choice, redrawKept } from '../ui/lever-kit';
 import { CONTRAST_VIEW_COPY, floorSteps, groundHexer, rolePairs } from '../state/contrast-pairs';
 import { paintGrounds, paintPairs, showNear, showRoles, type ContrastNav } from './contrast-views';
 import { disabledSection, foregroundSection, interactiveSection } from './sections/index';
+import { liveRegion } from './sections/copy';
 import { SG_SURFACES, el, ground, groupCards, oppositeOf, sgContext, type SgRole } from './sections/kit';
 import { themeBadgeMarks } from './badge-marks';
 import { previewColumns } from './interactive';
@@ -66,6 +67,7 @@ export const showNearLimit = (): void => {
 
 export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[], lend?: PageLends): void => {
   const stack = hook(h('div', 'p3-stack p3-preview-stack'), 'contrast-preview');
+  liveRegion();   // the sections draw copy buttons (#5811)
   const card = hook(h('div', 'p3-legacy-card p3-ipv p3-marks'), 'contrast-style-guide');
   card.dataset.theme = 'light';
   const views = ['sections', 'grounds', 'pairs'] as const;
