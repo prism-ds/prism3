@@ -227,7 +227,7 @@ export type FigmaNodePlan = {
   nestTextInk?: string;
   /** For a `NESTED_INSTANCE`: the HOST's inks for what the member it nests does not draw (#3038, `PartDef.hostInk`): the focus
    *  ring, and the glyphs of a member that shows none at rest (a spinner). FOR CODE ONLY. Figma has no layer to write either
-   *  on, so no executor writes it and no reader looks for it; the contrast gate measures it. */
+   *  on, so no executor writes it and no reader looks for it. */
   nestCodeInk?: { icon?: string; ring?: string };
   /** For a `NESTED_INSTANCE`: the NAME of the component to instantiate, and the whole reason this node
    *  type exists. A name for the same reason `bound` holds names — the plan is brand-invariant.
