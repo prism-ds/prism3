@@ -430,7 +430,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
-  // #1037: the file's brand arriving BY ITSELF offers none, over an edited brand too: here a later restore, after the boot
+  // #1037: the file's brand arriving BY ITSELF offers none, and ends the offer standing: here a later restore, after the boot
   // read was answered, which loads with no question. An absence, so the same panel first draws the offer for a chosen
   // load (#4245). Mutation that fails here BY NAME: the arriving restore loading through `loadReplacing`
   // (`main.ts`, `handleHostMessage`) → `#1037 the file's own brand arriving offers no Undo load`.
@@ -448,8 +448,6 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     const undoDrawn = () => page.evaluate(() => document.querySelectorAll('[data-p3="undo-load"]').length);
     const control = await undoDrawn();
     ok(edited.moved && chosenLoaded && control === 1, `#4245 control: a load the designer chooses over edits draws Undo load once the switcher names it ("${pickName}" loaded: ${chosenLoaded}, undo-load drawn: ${control}, lever ${edited.v0} → ${edited.v1}, moved: ${edited.moved})`);
-    await hooks.click(page.locator('[data-p3="tab-shape"]'));
-    await nudge(page);
     await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     const arrived = await reads('restored-brand');
     const u = await undoDrawn();
@@ -459,8 +457,8 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     await page.close();
   }
   // #6141 and #6009: a held brand the host sent by number is answered `brand-taken` when it loads, and its Undo load says
-  // it is off again, so the next write asks. Nothing was edited: the example picked is nobody's work, so the second
-  // panel, with no number and no edits, loads with no question and offers none. Mutation that fails here BY NAME:
+  // it is off again, so the next write asks. The second panel takes the offer over a new project, which is nobody's
+  // work, so it loads with no question and offers none. Mutation that fails here BY NAME:
   // `undoLastLoad` not posting it (`main.ts`) → `#6141 taken-off`.
   {
     const { page, errors } = await openPanel();
@@ -485,7 +483,8 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
   }
   {
     const { page, errors } = await openPanel();
-    await startExample(page);
+    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
     await page.waitForTimeout(150);
     await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await page.waitForTimeout(150);
@@ -493,7 +492,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     await page.waitForTimeout(150);
     const loaded = ((await readStart(page)).brandSel ?? '').includes('restored-brand');
     const u = await page.locator('[data-p3="undo-load"]').count();
-    ok(loaded && u === 0, `#6141 nothing of yours to lose: the offer taken over an untouched example offers no Undo load (loaded ${loaded}, undo-load drawn ${u})`);
+    ok(loaded && u === 0, `#6141 nothing of yours to lose: the offer taken over a new project offers no Undo load (loaded ${loaded}, undo-load drawn ${u})`);
     ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
