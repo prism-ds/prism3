@@ -4,6 +4,6 @@
 
 **Held by a gate.** Each has its own row in the owner-rule register of `lint-skills.ts`, so dropping one fails under its own id.
 
-**One wording change to an old rule.** Section 1 said "A layout override that keeps the instance attached is fine". That could be read to allow a padding override, so it now says a sizing override.
+**One wording change to an old rule.** Section 1 said "A layout override that keeps the instance attached is fine". That could be read to allow a padding override, so it now says a sizing override. The opening of section 1 and `docs/46-never-detach.md` said the same, and are narrowed too (found in review).
 
 **Written for any brand.** The corrections were given during one brand's rebuild. The skill states them without that brand's names, files or decision numbers.

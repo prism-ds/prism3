@@ -49,7 +49,7 @@ Over MCP, each file is at `skill://prism3-rebind/<file>`.
 ## 1. The rule: never detach a Prism3 component to match a design
 
 Recorded as a decision in `docs/46-never-detach.md`. Place the Prism3 component **attached**, and match
-the design as closely as its variants, properties, text, slot content and *layout* overrides allow. Do not
+the design as closely as its variants, properties, text, slot content and *sizing* overrides allow. Do not
 detach it, do not restyle its layers (fills, fonts) to look like the design, and do not build a lookalike
 frame from bound variables in its place. Then list every visible difference that remains. Each one is a
 decision for the owner (section 6), and most become component work.
@@ -77,9 +77,9 @@ decision for the owner (section 6), and most become component work.
   missing: the set grows, and tabs, accordions, lists, dividers and segmented controls now ship. The rule doesn't apply to pieces Prism3 doesn't have. Log the
   missing component, and use Prism3 atoms inside it (`icon-button`, `flush-icon-button`, `button`,
   `link`, text styles) wherever they fit.
-- **The library gets a component only when a screen needs it.** Before you build one in the file that holds the
-  library, name the screen in this rebind that needs it. That Prism3 has a component the library hasn't built
-  is not a reason to build it: ask the owner to have it built for that screen. Components no screen uses
+- **The library gets a component only when a screen needs it.** Don't build one into the file that holds the
+  library on your own: name the screen in this rebind that needs it, and ask the owner to have it built. That
+  Prism3 has a component the library hasn't built is not a reason to build it. Components no screen uses
   confuse the people who work from the library.
 - **Name each layer you build by hand because no component fits with the prefix `GAP / `**, then what it
   stands for: "GAP / Promo tile", "GAP / Site footer". The name travels with the layer, so a hand-built

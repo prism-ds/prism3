@@ -1463,6 +1463,15 @@ const OWNER_RULES: OwnerRule[] = [
     resolve: [],
   },
   {
+    // The section's own opening, so it can't allow the padding override the rule above forbids.
+    id: '#6784 section 1 opens on sizing overrides',
+    skills: ['prism3-rebind'],
+    section: '## 1.',
+    roles: [],
+    must: [/slot content and \*sizing\* overrides allow/],
+    resolve: [],
+  },
+  {
     id: '#6784 spacing goes on the layout (section 3)',
     skills: ['prism3-rebind'],
     section: '## 3.',
@@ -1475,7 +1484,7 @@ const OWNER_RULES: OwnerRule[] = [
     skills: ['prism3-rebind'],
     section: '## 1.',
     roles: [],
-    must: [/A library instance keeps its component's name/, /two or more \*\*exposed\*\* nested instances share a component/, /`<component> \/ <role>`/, /on screens always keep the plain name/],
+    must: [/A library instance keeps its component's name/, /Never rename one to describe its role/, /two or more \*\*exposed\*\* nested instances share a component/, /`<component> \/ <role>`/, /on screens always keep the plain name/],
     resolve: [],
   },
   {
@@ -1491,7 +1500,7 @@ const OWNER_RULES: OwnerRule[] = [
     skills: ['prism3-rebind'],
     section: '## 2.',
     roles: [],
-    must: [/A flow section is not a source/, /design screens win/, /only in the\s+flow, not rebuilt/],
+    must: [/A flow section is not a source/, /Don't clone or rebuild from the flow section/, /design screens win/, /only in the\s+flow, not rebuilt/],
     resolve: [],
   },
   // #4614 (owner direction, 2026-11-26): after the token check, a companion pass against a public, brand-neutral
