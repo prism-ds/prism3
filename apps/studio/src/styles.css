@@ -525,11 +525,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .sg-scrimcard{padding:0;overflow:hidden}
 .sg-scrimdim{width:100%;flex:1;display:flex;align-items:center;justify-content:center}
 .sg-scrimpanel{border-radius:var(--r-sm);padding:14px 20px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
-/* Media overlays (#1151): the sample picture fills the card, the wash covers it, and the text sits on the wash. White
-   over a dark veil and black over a light one: the inks the engine derives each polarity against. */
-.sg-mediacard{padding:0;overflow:hidden;background-size:cover;background-position:center}
-.sg-mediawash{width:100%;flex:1;display:flex;align-items:flex-end;padding:14px;font-weight:600}
-.sg-media-on-dark{color:#fff}.sg-media-on-light{color:#000}
 /* Surfaces & fills' Fields section (UI redesign S4f, #2016): a field on its ground, its border role around its fill
    role and its text. The colors are painted inline at the render site (`preview/sections/fields.ts`). */
 .sg-fcard{justify-content:space-between}

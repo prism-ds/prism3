@@ -17,15 +17,18 @@ const PICTURE = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http:
   + '<path d="M0 138 70 112l74 34 66-30 110 34v30H0z" fill="#2f4a3a"/>'
   + '<path d="M0 162c60-22 120 6 190-6s96-4 130 6v18H0z" fill="#16241b"/></svg>')}")`;
 
+/** The inks the engine derives each polarity against. */
+const INK = { light: '#000', dark: '#fff' } as const;
+
 const RUNGS = ['subtle', 'medium', 'strong'] as const;
 
 const card = (c: SgCtx, polarity: 'light' | 'dark', rung: string): HTMLElement => {
   const k = `veil.${polarity}.${rung}`;
   const cw = el('div', 'sg-cw');
   const pic = hook(el('div', 'sg-card sg-mediacard'), 'media-picture');
-  pic.style.backgroundImage = PICTURE;
-  const wash = c.painted(hook(el('div', `sg-mediawash sg-media-on-${polarity}`), 'media-wash'), k, 'background');
-  wash.style.background = c.paint(c.cur, k);
+  Object.assign(pic.style, { padding: '0', overflow: 'hidden', background: `${PICTURE} center / cover` });
+  const wash = c.painted(hook(el('div'), 'media-wash'), k, 'background');
+  Object.assign(wash.style, { background: c.paint(c.cur, k), width: '100%', flex: '1', display: 'flex', alignItems: 'flex-end', padding: '14px', fontWeight: '600', color: INK[polarity] });
   wash.append(specimen(el('div', 'sg-lab', 'Sample text')));
   pic.append(wash);
   cw.append(pic, c.pills(...c.chip(k)));
