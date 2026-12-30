@@ -2238,8 +2238,9 @@ section('agent-run — a command that writes the file is announced: busy on the 
   // does. History has a row for a run that posted a verdict, so its line sends the person there, or, minimized, has Restore.
   // One that threw left no row, so its line claims none. The words are typed. `red` is Figma's `error`.
   // MUTATIONS, each by name: `error` dropped from `agent-unfinished` → failed, threw; `!r.stopped` dropped (`agentDoneNotice`) →
-  // stopped; `!warned` dropped → warned; `where` always true → threw; `strip` never true (`main.ts`) → failed, minimized.
-  const realSetup = actions.fileSetup, realUpdate = actions.updateFile;
+  // stopped; `!warned` dropped → warned; `where` always true → threw; `VERDICT_KINDS` not asked → cleaned; `onRan` dropped from
+  // `noteCommand` (`agent-link.ts`) → bridge; `strip` never true (`main.ts`) → failed, minimized.
+  const realSetup = actions.fileSetup, realUpdate = actions.updateFile, realClean = actions.panelsClean;
   type Post = { post: (m: unknown) => void };
   const posting = (type: string, ok: boolean, headline: string) => ((...a: unknown[]) => { a.map((x) => x as Post).find((x) => typeof x?.post === 'function')!.post({ type, ok, headline, summary: 'stand-in', lines: ['stand-in'] }); return Promise.resolve(); }) as never;
   const ends: readonly (readonly [name: string, strip: boolean, line: string, red: boolean, button: string | undefined])[] = [
@@ -2247,6 +2248,11 @@ section('agent-run — a command that writes the file is announced: busy on the 
     ['failed', true, 'Agent’s Set up file didn’t finish. Open Prism3 to see why.', true, 'Restore'],
     ['threw', false, 'Agent’s Set up file didn’t finish.', true, undefined],
     ['threw', true, 'Agent’s Set up file didn’t finish.', true, undefined],
+    // History lists no row for this one's verdict.
+    ['cleaned', false, 'Agent’s Clean up usage didn’t finish.', true, undefined],
+    ['cleaned', true, 'Agent’s Clean up usage didn’t finish.', true, undefined],
+    // Over the bridge, whose result is published by another call than the mailbox's.
+    ['bridge', false, 'Agent’s Set up file didn’t finish. History says why.', true, undefined],
     ['warned', false, 'Agent finished Set up file — file partly set up', false, undefined],
     ['stopped', false, 'Agent’s Update file didn’t finish — stopped after tag', false, undefined],
   ];
@@ -2260,14 +2266,17 @@ section('agent-run — a command that writes the file is announced: busy on the 
       if (main.agentStop.asked()) main.agentStop.took();
       await (posting('component-update-result', false, '⚠ stopped after tag') as (...x: unknown[]) => Promise<void>)(...a);
     }) as never;
-    if (name === 'stopped') await send('update-file', { confirm: true, previewHash: 'abcdef01' }, id); else await send('file-setup', {}, id);
+    actions.panelsClean = posting('panels-clean-result', false, '');
+    if (name === 'bridge') await toUi({ type: 'agent-command', command: { v: 1, id, cmd: 'file-setup', args: {}, issuedAt: new Date().toISOString() } });
+    else if (name === 'cleaned') await send('panels-clean', { of: 'specs', confirm: true, previewHash: 'h' }, id);
+    else if (name === 'stopped') await send('update-file', { confirm: true, previewHash: 'abcdef01' }, id); else await send('file-setup', {}, id);
     await tick();
     for (let i = 0; i < 40; i++) await settle();
-    actions.fileSetup = realSetup; actions.updateFile = realUpdate;
-    const res = (await read(id)) as AgentResult;
+    actions.fileSetup = realSetup; actions.updateFile = realUpdate; actions.panelsClean = realClean;
+    const res = (name === 'bridge' ? (posted.find((m) => m.type === 'agent-result' && (m.result as AgentResult)?.id === id) as { result: AgentResult }).result : await read(id)) as AgentResult;
     const last = notices.at(-1);
-    ok(res.ok === false && !!res.stopped === (name === 'stopped') && notices.length === 2 && last?.message === line && !!last.error === red && last.timeout === 6000 && last.button?.text === button,
-      `Q-MS8 notice/${name}${strip ? ', minimized' : ''}: an agent's run that ${{ failed: 'failed is said in red, and where the reason is', threw: 'threw is said in red, and claims no reason in the panel', warned: 'ended with a warning finished, and is not red', stopped: 'was stopped is not red' }[name]} (${JSON.stringify([res.ok, last])})`);
+    ok(notices[0]?.cancelled === true && res.ok === false && !!res.stopped === (name === 'stopped') && notices.length === 2 && last?.message === line && !!last.error === red && last.timeout === 6000 && last.button?.text === button,
+      `Q-MS8 notice/${name}${strip ? ', minimized' : ''}: an agent's run that ${{ failed: 'failed is said in red, and where the reason is', threw: 'threw is said in red, and claims no reason in the panel', cleaned: 'failed with no row in History is said in red, and claims no reason in the panel', bridge: 'came over the bridge and failed takes down its start notice and is said in red', warned: 'ended with a warning finished, and is not red', stopped: 'was stopped is not red' }[name]} (${JSON.stringify([res.ok, last])})`);
     if (!strip) continue;
     posted.length = 0;
     if (button) last?.button?.action(); else await toUi({ type: 'minimize-ui', minimized: false });
