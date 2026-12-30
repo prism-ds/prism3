@@ -36891,16 +36891,16 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     ok(/couldn’t read the work kept/.test(s8?.line ?? '') && off && added, `${where}: work that can't be read is said, and nothing kept after it touches it (${JSON.stringify([s8, off, before, kept()])})`);
     await postMsg(x, { type: 'edits-kept', kept: 'none' });
     // On cards since #5484 step 7, the words typed here.
-    const card = (id) => x.evaluate((i) => { const c = document.querySelector(`[data-message="${i}"]`), t = (k) => c?.querySelector(`[data-p3="${k}"]`)?.textContent; return c ? [c.dataset.level, t('message-title'), t('message-body'), ...[...c.querySelectorAll('.p3-msgcard-acts button')].map((b) => b.textContent)] : null; }, id);
-    const said = await until(async () => await card('work-not-kept') !== null) && await card('work-not-kept');
+    const byId = (id) => x.evaluate((i) => { const c = document.querySelector(`[data-message="${i}"]`), t = (k) => c?.querySelector(`[data-p3="${k}"]`)?.textContent; return c ? [c.dataset.level, t('message-title'), t('message-body'), ...[...c.querySelectorAll('.p3-msgcard-acts button')].map((b) => b.textContent)] : null; }, id);
+    const said = await until(async () => await byId('work-not-kept') !== null) && await byId('work-not-kept');
     ok(JSON.stringify(said) === JSON.stringify(['warning', 'This computer isn’t keeping your unsaved work', 'Update the file, or download design.md, before you close Prism3.', 'Dismiss']) && await strip(x) === null, `${where}: storage that refuses a write is said on a card while there is unsaved work, and not on the strip (${JSON.stringify(said)})`);
     await postMsg(x, { type: 'edits-kept', kept: 'no-review' });
-    const review = await until(async () => await card('review-not-kept') !== null) && await card('review-not-kept');
+    const review = await until(async () => await byId('review-not-kept') !== null) && await byId('review-not-kept');
     await press(x, 'review-start');
     const at = await x.evaluate(() => [document.querySelector('.p3-rail [aria-current]')?.dataset.p3, document.activeElement?.dataset.p3]);
-    ok(JSON.stringify(review) === JSON.stringify(['warning', 'This file review is too large to keep on this computer', 'Finish it, or export the draft, before you close Prism3.', 'Go to Start', 'Dismiss']) && await card('work-not-kept') === null && JSON.stringify(at) === JSON.stringify(['rail-start', 'rail-start']), `${where}: a review that wasn't kept takes that card's place, and its button goes to Start (${JSON.stringify([review, at])})`);
+    ok(JSON.stringify(review) === JSON.stringify(['warning', 'This file review is too large to keep on this computer', 'Finish it, or export the draft, before you close Prism3.', 'Go to Start', 'Dismiss']) && await byId('work-not-kept') === null && JSON.stringify(at) === JSON.stringify(['rail-start', 'rail-start']), `${where}: a review that wasn't kept takes that card's place, and its button goes to Start (${JSON.stringify([review, at])})`);
     await postMsg(x, { type: 'edits-kept', kept: 'all' });
-    ok(await until(async () => await card('review-not-kept') === null), `${where}: and the card goes once it keeps`);
+    ok(await until(async () => await byId('review-not-kept') === null), `${where}: and the card goes once it keeps`);
     ok(errs.length === 0, `${where}: 0 console errors${errs.length ? ` — ${errs.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
