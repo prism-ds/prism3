@@ -16,10 +16,12 @@
  * Mutations, each failing by name: `propertyOrder` unread in `planSetProperties` → `C properties`; `LEFT` written always, in
  * either executor → `B … text`; the corner's `x` left as it was → `B … grip`; the mode never set while measuring → `B … lines`
  * and `B … first Arabic line`; never given back → `B … no mode`; the set not left in the mode → `B … shown in Arabic`; `cornerEdge` or
- * `textAlignHorizontal` read back as always right → `D`; a splice shipped in every payload → `E`; a hand-set mode cleared → `F update`.
+ * `textAlignHorizontal` read back as always right → `D`; the mode, written with no `withFaces` (`faced`), or the variants not taken into the script before they join → `G plugin`; `inMode` throwing → `G plugin: a face that isn't installed`; `__faced` made to
+ * call its write once → `G paste`; a splice shipped in every payload → `E`; a hand-set mode cleared → `F update`.
  */
 import { makeShim, type Node, type Page } from './component-shim';
 import { applyComponentPlan } from './src/write-components';
+import { withFaces } from './src/stand-in-faces';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializerFor } from './src/brand-def';
 import { componentDefs, diffAnatomy, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, rtlSets, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type HostNode, type ReadPorts, type RtlSet } from '@prism3/engine/components';
@@ -90,9 +92,9 @@ const everything = [...deps.flatMap((d) => d.plans), ...sets.flatMap((s) => s.pl
 const uniq = (f: (n: FigmaNodePlan) => string[]): string[] => [...new Set(everything.flatMap((p) => f(p.root)))];
 const catalog = { vars: [...uniq(planBoundVars), ...uniq(planPaintVars)], styles: uniq(planTextStyles), effects: uniq(planEffectStyles) };
 type File = { page: Page; shim: any; misses: string[] };
-const open = async (modes: typeof scriptModes | undefined = scriptModes): Promise<File> => {
+const open = async (modes: typeof scriptModes | undefined = scriptModes, lacks: { family: string; style: string }[] = []): Promise<File> => {
   const page: Page = { children: [] };
-  const shim = makeShim({ ...catalog, comps: [], page, pages: () => [page], liveRoot: true, identities: true, liveComponents: true, layoutModel: true, varPx, ...(modes ? { scriptModes: modes } : {}) }) as any;
+  const shim = makeShim({ ...catalog, comps: [], page, pages: () => [page], liveRoot: true, identities: true, liveComponents: true, layoutModel: true, varPx, unavailableFonts: lacks, ...(modes ? { scriptModes: modes } : {}) }) as any;
   const misses: string[] = [];
   for (const d of deps) await applyComponentPlan(d.plans, shim, { emitAsComponents: d.loose });
   return { page, shim, misses };
@@ -232,6 +234,61 @@ console.log('\nF. the mode');
   box.setExplicitVariableModeForCollection({ id: 'VC:script' }, 'MODE:latin');
   await applyComponentPlan(small.plans, f.shim, { scriptMode: ARABIC, update: { members: new Map(small.plans.map((p) => [planComponentName(p), { keep: new Set<string>() }])) } });
   ok(lines(f) === '69 78 87' && JSON.stringify(box.explicitVariableModes) === '{"VC:script":"MODE:latin"}', `F update in place: still three Arabic lines, and a mode set on the box by hand is kept (${lines(f)}; ${JSON.stringify(box.explicitVariableModes)})`);
+}
+
+console.log('\nG. the faces Figma stands in for the Arabic font (#6873)');
+{
+  // As Figma refused `_rtl/field-label` on 2026-12-28: its Latin word needs one face and its asterisk another, and neither is
+  // the set's own. Typed here, never read from the code that loads them.
+  const LATIN = { family: 'Noto Sans', style: 'SemiBold' }, SYMBOL = { family: 'Noto Sans Symbols2', style: 'Regular' };
+  const standIns = (mode: string, words: string) => (mode === 'arabic' ? [...(words.includes('*') ? [SYMBOL] : []), ...(/[a-z]/i.test(words) ? [LATIN] : [])] : []);
+  const strict = { ...scriptModes, standIns } as typeof scriptModes;
+  const set = (name: string) => sets.find((s) => s.name === name)!, held = (f: File): string => [LATIN, SYMBOL].map((x) => f.shim._loaded.has(`${x.family}|${x.style}`)).join();
+  const said = async (go: () => Promise<readonly string[]>): Promise<string> => { try { return (await go()).join('; ') || 'built'; } catch (e) { return (e as Error).message; } };
+  const label = set('_rtl/field-label');
+  for (const [who, draw] of [['plugin', async (f: File, s: typeof label) => (await pluginDraws(f, s)).misses], ['paste', pasteDraws]] as const) {
+    const f = await open(strict);
+    ok(held(f) === 'false,false', `G ${who} reachable: neither face is loaded when the first right-to-left set starts (${held(f)})`);
+    const got = await said(() => draw(f, label));
+    ok(got === 'built' && membersOf(f, label).length === 24 && held(f) === 'true,true', `G ${who}: the first right-to-left set of a run builds, with the two faces Figma names (${got}; ${membersOf(f, label).length} variants; ${held(f)})`);
+    // A box measured in Arabic goes there before its set does: a message's first line, and Textarea's reserved ones.
+    const f2 = await open(strict), measured: string[] = [];
+    for (const name of ['_rtl/field-message', '_rtl/icon/resize-grip', '_rtl/field-label', 'rtl/textarea']) { f2.shim._forgetFonts(); measured.push(`${await said(() => draw(f2, set(name)))} ${membersOf(f2, set(name)).length}`); }
+    ok(measured.join() === 'built 4,built 1,built 24,built 72', `G ${who}: a set whose lines are measured in Arabic builds first in a run (${measured.join()})`);
+  }
+  // A FACE THIS COMPUTER LACKS costs the mode and not the set: both executors say so once, in the same words.
+  const WANT = 'script.arabic -> REFUSED (Error: in setExplicitVariableModeForCollection: unloaded font "Noto Sans Symbols2 Regular")';
+  for (const [who, draw] of [['plugin', async (x: File) => (await pluginDraws(x, label)).misses], ['paste', (x: File) => pasteDraws(x, label)]] as const) {
+    const x = await open(strict, [SYMBOL]), got = await said(() => draw(x));
+    ok([...new Set(got.split('; '))].join('; ') === WANT && membersOf(x, label).length === 24, `G ${who}: a face that isn't installed is reported, and the set is still built (${got.slice(0, 300)}; ${membersOf(x, label).length} variants)`);
+  }
+  // THE REST OF A SET, IN A NEW SESSION: the set is already in Arabic, so each member that joins it moves there.
+  const f = await open(strict);
+  await pluginDraws(f, { name: label.name, plans: label.plans.slice(0, 12) });
+  f.shim._forgetFonts();
+  const rest = await said(async () => (await pluginDraws(f, label)).misses.filter((m) => !/ALREADY PRESENT/.test(m)));
+  ok(rest === 'built' && membersOf(f, label).length === 24, `G plugin: variants added later to a set already in Arabic (${rest}; ${membersOf(f, label).length})`);
+  // Figma's own advice names the family and style apart, and a face that isn't installed is still Figma's refusal.
+  const asked: string[] = [];
+  let left = 1;
+  const once = await withFaces(async (x) => { asked.push(`${x.family}|${x.style}`); }, () => { if (left-- > 0) throw new Error('in x: unloaded font "Noto Sans Semi Bold". Please call figma.loadFontAsync({ family: "Noto Sans", style: "Semi Bold" }) and await the returned promise first.'); return 'done'; });
+  ok(once === 'done' && asked.join() === 'Noto Sans|Semi Bold', `G the face in Figma's advice is the one asked for (${asked.join()})`);
+  // A quoted name alone, with a style of two words: every place the family can end is tried, and one is real.
+  const splits: string[] = [];
+  let had = false;
+  const quoted = await withFaces(async (x) => { splits.push(`${x.family}|${x.style}`); if (`${x.family}|${x.style}` !== 'Noto Sans|Semi Bold') throw new Error('no such font'); had = true; }, () => { if (!had) throw new Error('in x: unloaded font "Noto Sans Semi Bold"'); return 'done'; }).catch((e: Error) => e.message);
+  ok(quoted === 'done', `G a font named with no advice, whose style is two words, is found (${quoted}; ${splits.join()})`);
+  // THE PASTE'S LATER CHUNKS each run by themselves, so the variants one adds join an Arabic set with no font loaded.
+  {
+    const f3 = await open(strict), field = set('rtl/text-field');
+    for (const name of ['_rtl/field-label', '_rtl/field-message']) await pluginDraws(f3, set(name));
+    const chunks = planSetChunks(field.plans, undefined, ARABIC).map((c) => c.js);
+    const got = await said(async () => { const out: string[] = []; for (const js of chunks) { f3.shim._forgetFonts(); out.push(...(await new AsyncFunction('figma', js)(f3.shim)).misses ?? []); } return out; });
+    ok(chunks.length > 1 && got === 'built' && membersOf(f3, field).length === 36, `G paste: each later chunk joins the Arabic set (${chunks.length} chunks; ${got.slice(0, 200)}; ${membersOf(f3, field).length})`);
+  }
+  const none = await said(() => withFaces(async () => { throw new Error('not installed'); }, () => { throw new Error('in x: unloaded font "Gone Regular"'); }));
+  const other = await said(() => withFaces(async () => undefined, () => { throw new Error('in x: "Some layer" is locked'); }));
+  ok(none === 'in x: unloaded font "Gone Regular"' && other === 'in x: "Some layer" is locked', `G a face that won't load, and any other refusal, end as Figma said them (${none} / ${other})`);
 }
 
 console.log(failed ? `\nright-to-left sets: ${failed} FAILED — ${executed} assertions executed` : `\nright-to-left sets: ALL PASS — ${executed} assertions executed`);

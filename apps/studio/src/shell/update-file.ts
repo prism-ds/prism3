@@ -121,7 +121,7 @@ export type UpdateFileLend = {
     /** The run that is out, or null. */
     readonly run: UpdateRun | null;
     /** The last run that ended on a failed step, with the step and its words, until the next run; else null. */
-    readonly stopped: { readonly step: StepKey; readonly headline: string } | null;
+    readonly stopped: { readonly step: StepKey; readonly headline: string; /** #6873: To add tried every set, and this many failed. */ readonly failed?: number } | null;
     /** Why Update file cannot run now (the file's brand did not restore), or null. */
     readonly off: string | null;
     /** #6646: no brand is chosen (`none`), or the host hasn't said yet (`reading`): the Queue lists and runs nothing. */
@@ -192,7 +192,9 @@ export type UpdateFileLend = {
     readonly docs?: { readonly due: () => readonly { readonly output: 'guides' | 'usage' | 'specs' | 'cover'; readonly name: string; readonly what: string }[];
       readonly why: (output: 'guides' | 'usage' | 'specs' | 'cover') => string | null;
       /** #6801: the last run was to draw this row and didn't, whatever its step's verdict let it go on. */
-      readonly missed: (output: 'guides' | 'usage' | 'specs' | 'cover') => boolean };
+      readonly missed: (output: 'guides' | 'usage' | 'specs' | 'cover') => boolean;
+      /** #6865: what the run said a row it did draw is short of, or null. */
+      readonly noted: (output: 'guides' | 'usage' | 'specs' | 'cover') => string | null };
     /** #4992 S5 (boards B8–B10): the agent's write out now, or null (and on the web). */
     readonly agent?: AgentRunView | null;
     /** #5823: a person's write out now that is not Update file's run, or null. */
@@ -833,10 +835,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     };
     // Owner call 12 (2026-12-06): a finished row that failed, or was built with problems, says so; it still counts as finished.
     // Only an added set can read so while the run goes: it reads its own build's result, and the queue goes on past it. Every
-    // other row is ok once done: Set up file, Theme and Style guides end their step with no "with problems" (`endStep`'s
-    // `warn` is false for them), and any step's failure ends the run, so its rows go.
+    // Style guides does too (#6865: sheets drawn with specimens unbound). Every other row is ok once done: Set up file and
+    // Theme end their step with no "with problems", and any step's failure ends the run, so its rows go.
     const toneOf = (x: PlanRow): RowTone =>
-      x.step !== 'sets' ? 'ok' : x.ids.some((id) => now?.failed.includes(id)) ? 'bad' : x.ids.some((id) => now?.issues.includes(id)) ? 'warn' : 'ok';
+      x.step === 'guides' && lend.read().docs?.noted('guides') ? 'warn' : x.step !== 'sets' ? 'ok' : x.ids.some((id) => now?.failed.includes(id)) ? 'bad' : x.ids.some((id) => now?.issues.includes(id)) ? 'warn' : 'ok';
     // #5207: a held row and a set that can't update are drawn in place and never run: neither counts toward the run.
     const drawn = groups.map((g) => ({ title: g.title, rows: g.rows.map((row) => { const state = row.out ? 'waiting' : stateOf(row); return { row, state, tone: state === 'done' ? toneOf(row) : 'ok' as RowTone }; }) }));
     const every = drawn.flatMap((g) => g.rows);
@@ -975,7 +977,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const noteOf = (x: PlanRow): string | null => {
       const own = setOf(x);
       const lost = x.key.startsWith('due=') ? unused.get(x.ids[0]) : undefined;
-      return [lost ? UPDATE_COPY.choiceUnused(lost.choice) : '', own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.turnedOff || own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
+      const short = x.step === 'guides' ? lend.read().docs?.noted('guides') : null;
+      return [short ? `${short}.` : '', lost ? UPDATE_COPY.choiceUnused(lost.choice) : '', own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.turnedOff || own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
     };
     // #5207: the run now draws in the Queue's groups, with its held rows and the sets it can't update; the receipt keeps
     // its own (S4's, until #5198 slice 5 redraws it): the rows the run touched, grouped by the step that wrote them.
@@ -1195,7 +1198,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #3712 (Q-UD2): in the boxed warning, with its glyph, not in danger ink.
     if (r.stopped) {
       const warn = hook(h('div', 'p3-sg-note p3-sg-warn p3-upd-warn'), 'update-stopped');
-      warn.append(glyph('warn'), h('span', 'p3-sg-warn-text', UPDATE_COPY.stopped(STEP_TITLE[r.stopped.step], unmarked(r.stopped.headline))));
+      warn.append(glyph('warn'), h('span', 'p3-sg-warn-text', r.stopped.failed ? UPDATE_COPY.setsFailed(r.stopped.failed, unmarked(r.stopped.headline)) : UPDATE_COPY.stopped(STEP_TITLE[r.stopped.step], unmarked(r.stopped.headline))));
       body.push(warn);
     }
     if (fresh) body.push(h('p', 'p3-sub p3-upd-lead', UPDATE_COPY.leadFresh));

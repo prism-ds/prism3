@@ -49,6 +49,8 @@ export class DocsHost {
   loaded = new Set<string>();
   /** Fonts `loadFontAsync` refuses, as `family|style`. */
   refuse = new Set<string>();
+  /** #6873: a face Figma stands in for this mode's font, as `Family|Style`: a layer isn't put in the mode until it is loaded. */
+  standIn: { mode: string; face: string } | null = null;
   versions = 0;
   /** The file's effect, paint and grid styles (`wholeFile`). */
   effects: Any[] = []; paints: Any[] = []; grids: Any[] = []; animations: Any[] = [];
@@ -129,6 +131,7 @@ export class DocsHost {
       setExplicitVariableModeForCollection: (c: Any, mode: string) => {
         if (!c || typeof c !== 'object' || !c.id) throw new Error('in setExplicitVariableModeForCollection: Expected a collection');
         if (!host.cols.find((x) => x.id === c.id)?.modes.some((m) => m.modeId === mode)) throw new Error(`in setExplicitVariableModeForCollection: no mode ${mode}`);
+        if (host.standIn?.mode === mode && !host.loaded.has(host.standIn.face)) throw new Error(`in setExplicitVariableModeForCollection: unloaded font "${host.standIn.face.replace('|', ' ')}"`);
         host.writes++; modes = { ...modes, [c.id]: mode };
       },
       setBoundVariable: (f: string, v: Any) => {

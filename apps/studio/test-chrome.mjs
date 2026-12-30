@@ -4642,8 +4642,15 @@ for (const host of ['web', 'figma']) {
         const pfC = (await drawerState(page)).ops['update'];
         // #4992 S4: the run ended with the drawer closed, so the Updates button says it failed until its receipt is seen.
         const pfS = await page.evaluate(() => document.querySelector('[data-p3="update-unseen"]')?.textContent ?? null);
-        ok(!pfU.busy && pfC?.verdict === 'Stopped at To add' && pfC?.kind === 'bad' && pfS === 'Failed',
-          `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, History's run row reads "Stopped at To add" as a failure, and the button says "Failed" (Update file ${JSON.stringify(pfU)}, button ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
+        ok(!pfU.busy && pfC?.verdict === '1 set wasn’t added' && pfC?.kind === 'bad' && pfS === 'Failed',
+          `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, History's run row reads "1 set wasn’t added" as a failure, and the button says "Failed" (Update file ${JSON.stringify(pfU)}, button ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
+        // #6873: and the Queue, opened next, says the same of it. Mutation: `failed` left out of `updateStopped` → this arm.
+        await updatesOpen(page);
+        await postMsg(page, { type: 'file-sets', present: ['badge'], setUp: true, queued: ['tag'] });
+        await hooks.need(page, '[data-p3="update-stopped"]', WAIT);
+        const pfSaid = await page.evaluate(() => document.querySelector('[data-p3="update-stopped"]').textContent);
+        ok(pfSaid.includes('1 set wasn’t added in the last update: Built 1 of 2 sets') && !pfSaid.includes('stopped at'), `${where}: #6873: the Queue says how many weren't added, never that the update stopped at To add (${JSON.stringify(pfSaid)})`);
+        await updatesClosed(page);
         // #4476 (#4506 review, should-fix 3): THE THROTTLE NOTE AT ITS THREE CALL SITES, read as drawn. One Update file run on a
         // fresh file, one set queued, Style guides ticked: its build and its style guide each get a reading with
         // `throttled`, as `main.ts` posts one once its hand-backs read as throttled. Read through the reducer into what is
@@ -25049,7 +25056,7 @@ const READ_3326 = (page) => page.evaluate(() => {
 // #3326 PR 2 — UPDATE FILE'S RUN IS ONE ROW: CAUSES, THEN NOTES, THEN STEPS (the owner's Q3326.4 A, Q3326.6–.8 A and
 // Q3390.1–.3 A, 2026-11-05; the approved renders on `claude/3326-renders` at f2a364e).
 //   · A run that sets the file up, adds Badge and would draw the style guides, its Badge build refused: one row, "Update
-//     file", reading the strip's "Stopped at To add". Its body is the causes (Badge: could not be built, its step "To add",
+//     file", reading the strip's "1 set wasn’t added". Its body is the causes (Badge: could not be built, its step "To add",
 //     which the panel fills), then "Steps": Set up file ✓ File set up, To add ✗ Build failed, each with its lines behind a
 //     closed disclosure, and Style guides with a dash and "Not run", no disclosure. Then "Update again" and "Copy
 //     details", and no button inside a step. Set up file's verdict draws no row of its own, and the run counts once.
@@ -25119,8 +25126,8 @@ const runs3326 = async (page, where, w) => {
     { mark: 'bad', glyph: 'error', name: 'To add', words: 'Build failed', disclosure: true, open: false, lines: ['Badge: build failed.'] },
     { mark: 'skip', glyph: 'dash', name: 'Style guides', words: 'Not run', disclosure: false, open: false, lines: [] },
   ];
-  ok(a.title === 'Update file' && a.mark === 'bad' && a.verdict === 'Stopped at To add' && !a.rows.includes('filesetup'),
-    `#3326 PR 2 ${where}: Update file's run is one row, "Update file", reading "Stopped at To add" after the failure mark, and Set up file draws no row of its own (${JSON.stringify({ title: a.title, mark: a.mark, verdict: a.verdict, rows: a.rows })})`);
+  ok(a.title === 'Update file' && a.mark === 'bad' && a.verdict === '1 set wasn’t added' && !a.rows.includes('filesetup'),
+    `#3326 PR 2 ${where}: Update file's run is one row, "Update file", reading "1 set wasn’t added" after the failure mark, and Set up file draws no row of its own (${JSON.stringify({ title: a.title, mark: a.mark, verdict: a.verdict, rows: a.rows })})`);
   ok(JSON.stringify(a.order) === JSON.stringify(['op-causes', 'op-steps-label', 'op-steps', 'op-next']) && a.stepsLabel === 'Steps',
     `#3326 PR 2 ${where}: the run's body is its causes, then "Steps", then its next steps (${JSON.stringify(a.order)}, label ${JSON.stringify(a.stepsLabel)})`);
   ok(JSON.stringify(a.causes) === JSON.stringify([['Badge:', 'could not be built', 'bad', 'To add']]),
@@ -25148,7 +25155,7 @@ const runs3326 = async (page, where, w) => {
   const c = await READ_RUN_3326(page);
   const agentRow = await page.evaluate(() => { const n = document.querySelector('[data-p3="activity-drawer"] [data-p3="activity-op"][data-op="components"]');
     return n ? { verdict: n.querySelector('[data-p3="op-verdict"]')?.textContent ?? null, agent: n.querySelector('[data-p3="op-head"] .p3-op-agent')?.hidden === false } : null; });
-  ok(agentRow?.verdict === 'built Link' && agentRow.agent && JSON.stringify(c.steps.map((x) => x.name)) === JSON.stringify(['Set up file', 'To add', 'Style guides']) && c.verdict === 'Stopped at To add',
+  ok(agentRow?.verdict === 'built Link' && agentRow.agent && JSON.stringify(c.steps.map((x) => x.name)) === JSON.stringify(['Set up file', 'To add', 'Style guides']) && c.verdict === '1 set wasn’t added',
     `#3326 PR 2 ${where}: an agent's Build set after the run keeps its own row, not a step of the run (agent row ${JSON.stringify(agentRow)}, run steps ${JSON.stringify(c.steps.map((x) => x.name))}, run ${JSON.stringify(c.verdict)})`);
   // B: a clean run whose To add step sends a note.
   await runUpdate3326(page, { present: [], setUp: true, queued: ['badge'] }, w === 380);

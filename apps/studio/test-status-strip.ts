@@ -29,6 +29,7 @@
  * seen set Updated → `rows/updating`; `stripVerdict` reading a stop the person asked for as a failure → `verdict/stopped`.
  */
 import { agentHeard, coverHeard, elapsed, heard, readHeard, rowState, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, type StripRun } from './src/state/status-strip';
+import { failedOf, record, runVerdict, startRun, stopRun } from './src/state/build-queue';
 import { endsRun, looseIn, notesAfter } from './src/state/update-file';
 import { startUpdate, stepDone } from './src/state/update-file';
 
@@ -266,6 +267,34 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   ok(J(one.map((v) => [v.tone, v.what])) === J([['warn', 'Cover not drawn'], ['warn', 'File partly set up']]), `#6016 one step: the line is the step's own headline (${J(one.map((v) => v.what))})`);
   const two = say('setup', '⚠ file partly set up', [{ step: 'theme', ok: true, headline: '✓ applied' }]);
   ok(two.tone === 'warn' && two.sub === 'File partly set up, Theme applied. Details in History.', `#6016 two steps: it is said once, beside what did happen (${J(two)})`);
+}
+
+// #6873: a run whose To add tried every set and one failed. It read "Stopped at To add" though it built the rest. Through the
+// queue and the run as the panel keeps them, words typed here (DRAFT). A stop the person asked for, with a set left, did stop there.
+// MUTATION: `failedOf` always 0 → `#6873 title`; its `leftOf` test dropped → `#6873 stop`.
+{
+  const CAT = ['card', 'text', 'select'].map((id) => ({ id, name: id, nests: [] })) as unknown as Parameters<typeof startRun>[2];
+  const end = (results: readonly ('ok' | 'failed')[], after: ('guides' | 'specs')[], stop = false): unknown => {
+    let q = startRun('selection', ['card', 'text', 'select'], CAT);
+    results.forEach((result, i) => { if (stop && i === results.length - 1) q = stopRun(q); q = record(q, { id: q.ids[i]!, result, headline: '' }); });
+    const v = runVerdict(q, CAT), steps = ['theme', 'sets', ...after] as const;
+    const run = stepDone(stepDone(startUpdate(steps, q.ids), true, '✓ applied'), v.ok, v.headline, false, null, null, null, failedOf(q));
+    const x = stripVerdict({ results: run.results, steps, stopped: stop, run: startStripRun(0), now: 78_000, nameOf: (id) => id });
+    return [x.tone, x.what, x.n, x.sub];
+  };
+  // An update that finished before them is still said. Mutation: `u` dropped from the line → `#6873 updated`.
+  {
+    const steps = ['update', 'sets', 'guides'] as const;
+    let u: StripRun = startStripRun(0);
+    u = stepEnded(withReading(u, { run: 'update', phase: 'finish', item: null, done: 5, total: 5 }, 1), 2);
+    const run = stepDone(stepDone(startUpdate(steps, ['card', 'text', 'select']), true, '✓ Updated 5 sets', false, 5), false, 'Built 2 of 3 sets', false, null, null, null, 1);
+    const x = stripVerdict({ results: run.results, steps, stopped: false, run: u, now: 78_000, nameOf: (id) => id });
+    ok(x.what === '1 set wasn’t added' && x.sub === '5 sets updated. Built 2 of 3 sets. Not run: Style guides. Details in History.', `#6873 updated: the sets the update finished are still counted (${J([x.what, x.sub])})`);
+  }
+  const one = end(['failed', 'ok', 'ok'], []), two = end(['failed', 'ok', 'failed'], ['guides', 'specs']), stopped = end(['failed', 'ok'], [], true);
+  ok(J(one) === J(['bad', '1 set wasn’t added', '1:18', 'Built 2 of 3 sets. Details in History.']), `#6873 title: a run that tried every set says how many weren't added (${J(one)})`);
+  ok(J(two) === J(['bad', '2 sets weren’t added', '1:18', 'Built 1 of 3 sets. Not run: Style guides, Specs. Details in History.']), `#6873 title: and which steps didn't run after them (${J(two)})`);
+  ok(J(stopped) === J(['bad', 'Stopped at To add', '1:18', 'Stopped after 2 of 3 sets. Details in History.']), `#6873 stop: a run stopped with a set left still stopped at To add (${J(stopped)})`);
 }
 
 // #4882 PR 1: each of Docs' steps goes by its output's name in Docs.
