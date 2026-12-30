@@ -62,11 +62,11 @@ import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { facesOf } from './slot-carry';
-import { heldInside, keepShown, notKept, putBack, showingNested, type HeldInside, type KeepNode, type KeptDefault } from './keep-default';
+import { heldInside, keepShown, notKept, putBack, showingNested, type HeldInside, type KeepNode, type KeptDefault, type Shown } from './keep-default';
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
-import { KEEPS_SIZE, BASELINE_KEY, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { KEEPS_SIZE, BASELINE_KEY, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
 import { isGone, lookAt, type RunEdits } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
@@ -2390,7 +2390,7 @@ const writeComponentSet = async (
       if (node && firstVisit && pre && pre.miss !== undefined) misses.push(`${n.name}.nestPrefer -> ${n.nestPrefer} (in this file, but it did not resolve: ${pre.miss.slice(1)}; made from ${n.nestTarget} instead)`);
       // #4421: a switch about to move is read on the placed copies first, and written back onto them in the same turn as
       // the set's own write below, with no wait between, so a run stopped anywhere leaves each as it looked.
-      const moving: { prop: string; key: string; was: boolean; list: Map<KeepNode, KeepNode>; unread: string[] }[] = [];
+      const moving: { prop: string; key: string; was: boolean; shown: Shown; unread: string[] }[] = [];
       const nestedKeep = opts.update?.nested;
       if (node && ex && firstVisit && nestedKeep && !kept)
         for (const o of n.nestOverrides ?? []) {
@@ -2398,7 +2398,7 @@ const writeComponentSet = async (
           const key = Object.keys(node.componentProperties ?? {}).find((k) => k.split('#')[0] === o.property);
           if (!key || node.componentProperties![key].value !== !o.value) continue;
           const unread: string[] = [];
-          moving.push({ prop: o.property, key, was: !o.value, unread, list: await asked(() => showingNested(node as KeepNode, key, !o.value, nestedKeep.drawn, (who, why) => unread.push(notKept(component, who, `${n.name} ${o.property}`, !o.value, why)))) });
+          moving.push({ prop: o.property, key, was: !o.value, unread, shown: await asked(() => showingNested(node as KeepNode, key, !o.value, nestedKeep.drawn, (who, why) => unread.push(notKept(component, who, `${n.name} ${o.property}`, !o.value, why)))) });
           if (changed()) break;
         }
       // #2781: a text one level further down, on the label inside a nested field. Its faces are loaded first. Where it is about
@@ -2418,12 +2418,13 @@ const writeComponentSet = async (
           misses.push(`${n.name}${m}`);
       if (deep.length && !kept) for (const m of applyInnerOverrides(node as Parameters<typeof applyInnerOverrides>[0], n.nestOverrides!, applyNestOverrides)) misses.push(`${n.name}${m}`);
       if (words && !kept) nestedKeep!.missed(putBack(words));
-      if (!kept) for (const { prop, key, was, list, unread } of moving) {
+      if (!kept) for (const { prop, key, was, shown, unread } of moving) {
         // The set didn't move, so no copy did. One that can't be read may have, so its copies are kept.
         try { if (node.componentProperties?.[key]?.value === was) continue; } catch { /* kept below */ }
         nestedKeep!.missed(unread);
-        if (!list.size) continue;
-        const r = keepShown(component, `${n.name} ${prop}`, key, was, [...list.keys()], (i) => list.get(i)!);
+        if (!shown.list.size && !shown.own.length) continue;
+        const r = keepShown(component, `${n.name} ${prop}`, key, was, [...shown.list.keys()], shown);
+        if (!r.kept.instances && !r.misses.length) continue;
         nestedKeep!.kept(r.kept);
         nestedKeep!.missed(r.misses);
       }
@@ -2437,7 +2438,7 @@ const writeComponentSet = async (
       // nested Button would read its set's "Button"; the plan's `nestTexts` names what this instance says instead,
       // written as an instance override. The property is found by its name before the `#id` Figma appends, and
       // only among TEXT properties; one the instance does not have is a miss, and the instance keeps its default.
-      if (node && firstVisit && n.nestTexts) {
+      if (node && firstVisit && n.nestTexts && !kept) {
         const props = node.componentProperties ?? {};
         const set: Record<string, string> = {};
         for (const [prop, value] of Object.entries(n.nestTexts)) {
@@ -3684,6 +3685,13 @@ const writeComponentSet = async (
       if (!entry.accept && now.words) for (const p of entry.keep) {
         if (prior?.words?.[p] !== undefined) now.words[p] = prior.words[p];
         else delete now.words[p];
+      }
+      // And what is set on it by value (#6900). A record from before that has no answer, and says so.
+      if (!entry.accept && now.held) for (const p of entry.keep) {
+        if (now.nodes[p] === undefined) continue;
+        if (!prior?.held) now.held[p] = UNKNOWN_HELD;
+        else if (prior.held[p] !== undefined) now.held[p] = prior.held[p];
+        else delete now.held[p];
       }
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
       if (!entry.accept) for (const p of entry.keep) {

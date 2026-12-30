@@ -32,7 +32,7 @@ import { DOMAINS, type PageData, type Section } from '../shell/pages';
 import { dangerSubstitution, gamutWarning } from '../state/engine-warnings';
 import { armEnter, enterMark, glyph, h, hook } from '../shell/dom';
 import { noteEdit } from '../preview/follow-edit';
-import { advancedLabel, choice, colorField, holds, inlineConfirm, leverBlock, onCommitted, perFrame, setText, leverOf, selectField, sliderReadout, slider, stateLine, subLine, type LeverBlock, keepFocus } from '../ui/lever-kit';
+import { advancedLabel, choice, colorField, inlineConfirm, leverBlock, onCommitted, setText, leverOf, selectField, sliderReadout, slider, stateLine, subLine, type LeverBlock, keepFocus } from '../ui/lever-kit';
 
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'palettes')!;
 const pad = (n: number): string => String(n).padStart(3, '0');
@@ -194,13 +194,6 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
       const bc = brandState.brandColors ?? [];
       bc.forEach((c, i) => {
         const row = hook(h('div', 'p3-list-row'), 'brand-color-row');
-        const field = h('div', 'p3-colorfield');
-        const pick = hook(h('input', 'p3-color-input'), 'brand-color-color');
-        pick.type = 'color';
-        pick.dataset.content = '';
-        pick.setAttribute('aria-label', `${c.name} color`);
-        const drag = perFrame(pick, (hx: string) => edit('brandColors', () => setBrandColor(i, hx), brandState.brandColors?.[i]?.name));
-        pick.addEventListener('input', () => drag(pick.value));
         const name = hook(h('input', 'p3-hex-input p3-name-input'), 'brand-color-name');
         const refusal = hook(h('div'), 'brand-color-refusal');
         refusal.id = `p3-brand-color-refusal-${i}`;
@@ -220,8 +213,8 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
           nameRefused = why === null ? null : { at: i, why };
           if (why === null) rebuild(); else sync();
         });
-        const meta = h('span', 'p3-colorfield-meta');
-        field.append(pick, name, meta);
+        // #6787: the swatch and a typed hex, as Primary has them.
+        const cf = colorField(`p3-brand-color-${i}`, `${c.name} color`, 'brand-color', (hx) => edit('brandColors', () => setBrandColor(i, hx), brandState.brandColors?.[i]?.name), name);
         const rm = hook(h('button', 'p3-btn p3-btn-page p3-btn-icon'), 'brand-color-remove');
         rm.type = 'button';
         rm.setAttribute('aria-label', `Remove ${c.name}`);
@@ -230,7 +223,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
         // else the removal changes (`removalEffects`, the cascade `removeBrandColor` runs). Cancel writes
         // nothing; the action is the same removal and cascade as before.
         rm.onclick = () => { confirmRemove = c.name; render(); };
-        row.append(field, rm);
+        row.append(cf.el, rm);
         list.append(row);
         if (confirmRemove === c.name) list.append(removeConfirm(i, c.name));
         // #5534: a brand color's extra pins, drawn under its row. An added brand's status color takes none (#4472).
@@ -242,8 +235,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
         syncs.push(() => {
           const cur = brandState.brandColors?.[i];
           if (!cur) return;
-          if (!holds(pick) && pick.value !== hexOf(cur.oklch)) pick.value = hexOf(cur.oklch);
-          setText(meta, hexOf(cur.oklch));
+          cf.set(hexOf(cur.oklch), '');
           const why = nameRefused?.at === i ? nameRefused.why : null;
           if (why === null) { refusal.remove(); name.removeAttribute('aria-describedby'); return; }
           if (refusal.isConnected && refusal.textContent === why) return;
