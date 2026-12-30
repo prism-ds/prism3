@@ -32,9 +32,9 @@ import { canon } from './persist-figma';
 
 type Layer = Record<string, any>;
 /** `own`: the layer's name in the component. `risk`: Prism3 has no sure way to write it, so one is tried and read back. */
-export type Held = { at: string; name: string; own: string; type: string; field: string; raw: unknown; said: string; risk?: true; /** Of a size: how the layer's sides sized then. */ sizing?: Sizing };
+type Held = { at: string; name: string; own: string; type: string; field: string; raw: unknown; said: string; risk?: true; /** Of a size: how the layer's sides sized then. */ sizing?: Sizing };
 /** `width` and `height` of the instance itself are the caller's: they follow the component unless a designer set them. */
-export type Carry = { held: Held[]; stuck: string[]; /** Each `stuck` one with its place, for a caller that names it (#6917). */ no?: Held[] };
+export type Carry = { held: Held[]; stuck: string[] };
 /** Each old variant's id, to the id of the one that takes its place. */
 export type Moved = ReadonlyMap<string, string>;
 
@@ -60,7 +60,7 @@ const note = ({ label, labelMarkdown, ...rest }: Layer): Layer => ({ ...rest, ..
 const variables = (): any => (globalThis as { figma?: { variables?: unknown } }).figma?.variables;
 const plain = (v: unknown): any => (v === undefined || typeof v === 'symbol' ? undefined : JSON.parse(JSON.stringify(v)));
 /** Every layer by its place, the instance itself at ''. */
-export const places = (n: Layer, at = '', out = new Map<string, Layer>()): Map<string, Layer> => {
+const places = (n: Layer, at = '', out = new Map<string, Layer>()): Map<string, Layer> => {
   out.set(at, n);
   ((n.children ?? []) as Layer[]).forEach((c, i) => places(c, `${at}.${i}`, out));
   return out;
@@ -135,7 +135,7 @@ const read = async (x: Layer, f: string): Promise<{ raw: unknown; said: string }
 };
 
 /** How a layer looks and where it links: compared on a copy with its component's own, listed or not. */
-export const LOOK = [...BOUND_IN, ...Object.keys(STYLES), ...SIDES.cornerRadius, ...SIDES.strokeWeight, 'opacity', 'visible', 'blendMode', 'reactions'];
+const LOOK = [...BOUND_IN, ...Object.keys(STYLES), ...SIDES.cornerRadius, ...SIDES.strokeWeight, 'opacity', 'visible', 'blendMode', 'reactions'];
 const bareId = (id: unknown): string => String(id).replace(/^I/, '');
 /** The ids of what a node inside a placed component is a copy of, nearest first: `I1:1;2:2;3:3` is one of `I2:2;3:3`, and that of `3:3`. */
 export const copiedFrom = (id: unknown): string[] => bareId(id).split(';').map((_, k, all) => all.slice(k)).slice(1).map((x) => (x.length > 1 ? `I${x.join(';')}` : x[0]));
@@ -165,7 +165,7 @@ export const holdOn = async (i: Layer, main: unknown, find: Find, into?: unknown
   const swapped: string[] = [];
   /** The slots: what stands at a place in one is somebody's own, whatever the component has there. */
   const slots: string[] = [];
-  const held: Held[] = [], stuck: string[] = [], no: Held[] = [];
+  const held: Held[] = [], stuck: string[] = [];
   for (const [k, x] of at) {
     const twin = twins.get(k), fields = new Set<string>();
     if (k !== '' && x.type === 'INSTANCE') {
@@ -192,10 +192,10 @@ export const holdOn = async (i: Layer, main: unknown, find: Find, into?: unknown
       if (said === its && (!sure.has(f) || !writable(f))) continue;
       if (!sure.has(f) && (said === UNREAD || ((said === '{}' || said === '[]') && its === null))) continue;
       const h: Held = { at: k, name: String(x.name), own: String(twin?.name ?? x.name), type: String(x.type), field: f, raw, said, ...(isSide(f) ? { sizing: sizingOf(x) } : {}) };
-      if (said === UNREAD || (into ? twin && !slots.some((p) => k.startsWith(p)) && !again(into as Layer, h) : !writable(f))) { stuck.push(f); no.push(h); } else held.push(writable(f) ? h : { ...h, risk: true });
+      if (said === UNREAD || (into ? twin && !slots.some((p) => k.startsWith(p)) && !again(into as Layer, h) : !writable(f))) stuck.push(f); else held.push(writable(f) ? h : { ...h, risk: true });
     }
   }
-  return { held: held.sort((a, b) => rank(a.field) - rank(b.field)), stuck, no };
+  return { held: held.sort((a, b) => rank(a.field) - rank(b.field)), stuck };
 };
 
 const write = async (x: Layer, h: Held, raw: any): Promise<void> => {
@@ -244,18 +244,3 @@ export const putBack = async (i: Layer, c: Carry, moved?: Moved): Promise<string
   for (const h of want) { const x = again(i, h); if (!x || !await has(x, h)) lost.push(h.field); }
   return [...new Set(lost)];
 };
-/** One thing set on a layer, by value, in a form that can be saved. */
-export type Worn = { field: string; raw: unknown; said: string };
-/** The fields of `l` that read differently on `x` (#6917). */
-export const unworn = async (x: unknown, l: readonly Worn[]): Promise<string[]> => {
-  const out: string[] = [];
-  for (const w of l) if ((await read(x as Layer, w.field)).said !== w.said) out.push(w.field);
-  return out;
-};
-/** Write each of `l` on `x`, another layer than it was read on, where it reads differently, and name the fields that still do (#6917). */
-export const wear = async (x: unknown, l: readonly Worn[]): Promise<string[]> => {
-  for (const w of [...l].sort((a, b) => rank(a.field) - rank(b.field))) if ((await unworn(x, [w])).length) try { await write(x as Layer, w as Held, w.raw); } catch { /* read next, and named */ }
-  return unworn(x, l);
-};
-/** Whether `a` and `b` read differently in `f`. */
-export const differIn = async (a: unknown, b: unknown, f: string): Promise<boolean> => (await read(a as Layer, f)).said !== (await read(b as Layer, f)).said;

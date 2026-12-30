@@ -45,14 +45,14 @@
  */
 import { cantMove, saidInstance, setOnPlaced, type OldMember } from './set-combine';
 import { instancesInFile } from './live-instances';
-import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, nestVariantMatch, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
+import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets, setNameOf, sourceIdOf } from './build-deps';
 import { ledgerDropsAxis, ledgerNames, madeNameOf, madeOn } from './made-properties';
 import { bareName, twinsOn } from './own-links';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
 import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
-import { captureNestText, changedLook, changedValues, holdsNest, readLook, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
+import { captureNestText, changedValues, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
 import { captureSlotText, holdsSlotText, keptTextLive, slotSince, slotTextLines, type SlotTextMigration, type TextMigNode } from './slot-text-migration';
 import { ENGINE_VERSION, colorVariablesOutOfOrder, combineOf, COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, keptAxisValue, ledgerForMember, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
@@ -340,8 +340,6 @@ export type SetPreview = {
   merges?: { member: string; into: string; own?: true; face?: string; linked?: string; other?: string[] }[];
   /** #5896 — the sets that use a variant this one merges away, and that the update leaves as they are, so this set waits (`holders`), and
    *  the ones that lose it because nobody updates them any more; `loose`: the variants moved out of their set that do. Absent when none. */
-  /** #6917 — the sets this one nests that wait, where it is drawn with what they don't have yet, so it waits too (`needsLine`). Absent when none. */
-  needs?: string[];
   heldBy?: HeldBy[]; frees?: string[]; loose?: string[];
   /** #6851 — the placed instances of a variant this merges away that can't go with it, so this set waits (`staysFor`). Absent when none. */
   stay?: string[];
@@ -1059,12 +1057,11 @@ export const holders = (rows: readonly Goer[], refused: ReadonlySet<string>, led
   const known = new Map<Goer, Held>(), busy = new Set<Goer>();
   const member = (r: Goer, name: string): UseNode | undefined => ((r.set.children ?? []) as UseNode[]).find((c) => c.name === name);
   /** Why nothing in this set is written, or null where its update goes on. */
-  const stays = async (r: Goer, asked: Goer): Promise<HeldBy['why'] | null> => {
+  const stays = async (r: Goer): Promise<HeldBy['why'] | null> => {
     if (r.p.updatesOff) return 'off';
     if (r.p.blockers.length || r.p.stay) return 'line';
     for (const mg of r.p.merges ?? []) { const c = member(r, mg.member); if ((mg.own && !r.overwrite) || (c && await r.changed?.(c))) return 'edited'; }
-    // #6917: one that waits only for the set that asks goes when that one does.
-    return (await of(r)).by.length || r.p.needs?.some((x) => x !== asked.p.set) ? 'line' : null;
+    return (await of(r)).by.length ? 'line' : null;
   };
   /** Does the update write this variant whole, or take it away? By what the check read of it; in doubt, no. */
   const rewritten = (r: Goer, name: string): boolean => {
@@ -1092,7 +1089,7 @@ export const holders = (rows: readonly Goer[], refused: ReadonlySet<string>, led
       if (readUpdatesOff(set) === 'designer' || marked) frees.add(def);
       if (readUpdatesOff(set) === 'designer' || (marked && !row?.p.states.some((x) => x.member === c!.name))) return;
       // The panel never asks about a set whose updates are off, so that one is no row either: its own switch says why.
-      const why0 = !row ? (componentDefs.some((d) => d.id === sourceIdOf(def)) ? refused.has(def) ? 'line' : readUpdatesOff(set) ? 'off' : 'out' : 'name') : await stays(row, r) ?? (rewritten(row, String(c.name)) && !await row.changed?.(c) ? null : 'edited');
+      const why0 = !row ? (componentDefs.some((d) => d.id === sourceIdOf(def)) ? refused.has(def) ? 'line' : readUpdatesOff(set) ? 'off' : 'out' : 'name') : await stays(row) ?? (rewritten(row, String(c.name)) && !await row.changed?.(c) ? null : 'edited');
       const layered = row?.p.handEdits.some((e) => e.member === c!.name && e.structural) && !row.p.merges?.some((mg) => mg.member === c!.name);
       const why = layered && (why0 === 'edited' || why0 === 'off') ? 'layer' : why0;
       if (why) hold(def, why);
@@ -2661,20 +2658,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     const l = await cantMove(p.merges.flatMap((m) => { const from = at(m.member), to = at(m.into); return from && to ? [{ from, to }] : []; }), false, breathe);
     if (l.length) p.stay = l.map(saidInstance);
   }
-  // #6917: and one drawn on a set that waits waits too, nested first. Both ways: what that one nests in turn may then wait for it.
-  const refusedSets = new Set(out.refused.map((x) => x.def));
-  const waitsNow = async (row: Goer): Promise<boolean> => goesOn(row.p) && !!(row.p.stay || row.p.needs || waitsFor(row.p.merges) || (row.p.merges?.length && (await holders(goers, refusedSets, ledger)(row)).by.length));
-  for (let again = goers.some((g) => g.p.merges?.length); again;) {
-    again = false;
-    for (const t of nestedFirst(targets)) {
-      const row = t.single ? undefined : goers.find((g) => g.p.set === targetName(t));
-      if (!row || !goesOn(row.p) || upToDate(row.p)) continue;
-      const names: string[] = [];
-      for (const q of goers) if (q !== row && nestLacks(t.plans, q.set, q.p.set) && await waitsNow(q)) names.push(q.p.set);
-      if (names.length > (row.p.needs?.length ?? 0)) { row.p.needs = names; again = true; }
-    }
-  }
-  const heldOf = holders(goers, refusedSets, ledger);
+  const heldOf = holders(goers, new Set(out.refused.map((x) => x.def)), ledger);
   for (const row of goers) if (row.p.merges?.length && !row.p.updatesOff) {
     const { p } = row, { by, frees, loose } = await heldOf(row);
     if (by.length) p.heldBy = by;
@@ -2813,8 +2797,7 @@ export const nestTextCarryFor = async (t: UpdateTarget, set: NestNode, ledger: r
   const live = new Map(fresh?.live ?? []);
   for (const [id, n] of await keptNestLive(set, added, breathe)) live.set(id, n);
   // #5893: the same, value by value.
-  for (const c of added as NestTextCarry['instances']) readLook(c);
-  for (const c of added as NestTextCarry['instances']) c.changed = [...changedValues(c, live.get(c.id)?.componentProperties, defsOf(set)), ...await changedLook(c, live.get(c.id), entries[0].to)];
+  for (const c of added as NestTextCarry['instances']) c.changed = changedValues(c, live.get(c.id)?.componentProperties, defsOf(set));
   return { carry: capture, live };
 };
 
@@ -3164,18 +3147,6 @@ export const staysFor = (stay: readonly string[] | undefined, since = false): st
   const why = since ? `this update's check didn't show ${it}. Check again` : `${one ? 'it has' : 'they have'} changes that can't all go with ${it}. Nothing on ${it} is lost. To let this set update, reset those changes or detach the ${one ? 'instance' : 'instances'}, then check again`;
   return l.length ? `It merges away variants that ${n(l.length, 'placed instance')} still ${one ? 'uses' : 'use'}, and ${why}: ${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${more} more` : ''}` : '';
 };
-/** #6917: does `set`, as the file holds it now, lack what `plans` nest of the component `name`: it is under an earlier name, or has no such variant or
- *  property. A set drawn on one that lacks it comes out with the wrong content. */
-export const nestLacks = (plans: readonly AnatomyPlan[], set: unknown, name: string): boolean => {
-  const s = set as { name?: unknown; children?: readonly { name?: unknown }[]; componentPropertyDefinitions?: object }, members = (s.children ?? []).map((c) => String(c.name));
-  let props: Set<string> | null = null;
-  try { props = new Set(Object.keys(s.componentPropertyDefinitions ?? {}).map((k) => k.replace(/#[^#]*$/, ''))); } catch { /* can't be told */ }
-  const lacks = (n: AnatomyPlan['root']): boolean => (n.nestTarget === name && (String(s.name) !== name || (!!n.nestVariant && nestVariantMatch(n.nestVariant, members) === null) || (!!props && [...Object.keys(n.nestTexts ?? {}), ...(n.nestOverrides ?? []).map((o) => o.property)].some((k) => !props!.has(k)))))
-    || (n.swapTarget === name && String(s.name) !== name) || n.children.some(lacks);
-  return plans.some((p) => lacks(p.root));
-};
-/** #6917, DRAFT: why a set waits for ones it nests, or ''. */
-export const needsLine = (names: readonly string[] | undefined): string => (names?.length ? `It uses ${names.join(' and ')}, which ${names.length === 1 ? "isn't" : "aren't"} updated yet, so it waits too. Once ${names.length === 1 ? 'that one is' : 'those are'} updated, this one can be: ${names.length === 1 ? 'its own line says' : 'their own lines say'} why` : '');
 export const waitsWith = (by: readonly HeldBy[] | undefined): string => (by ?? []).map((x) => HELD[x.why](x.set)).join('. ');
 /** #5896, DRAFT: the sets nobody updates any more that a merge changes, or ''. */
 export const freesLine = (sets: readonly string[] | undefined): string => (sets?.length ? `Where ${sets.join(' or ')} used a variant this merges away, it shows the one that stays, since its updates are off or that variant is deprecated` : '');
@@ -3195,7 +3166,7 @@ const goesOn = (p: Pick<SetPreview, 'blockers' | 'updatesOff' | 'themeBlocked'>)
 /** Why the set waits and what its merge changes, on its row and in the check, before anyone confirms. */
 const mergeNotes = (p: SetPreview): string[] => [waitSentence(p), goesOn(p) && changesLine(p) ? `${changesLine(p)}.` : ''].filter(Boolean);
 const waitSentence = (p: SetPreview): string => {
-  const why = goesOn(p) ? [waitsFor(p.merges), waitsWith(p.heldBy), needsLine(p.needs), staysFor(p.stay)].filter(Boolean).join('. ') : '';
+  const why = goesOn(p) ? [waitsFor(p.merges), waitsWith(p.heldBy), staysFor(p.stay)].filter(Boolean).join('. ') : '';
   return why && `This set won't update as it is. ${why}.`;
 };
 /** #6823: the row's wait that Overwrite ends, as its sentence reads, and the sets that must have Overwrite chosen for it to
@@ -3211,12 +3182,6 @@ const overwriteNeeds = (p: SetPreview, def: string, run: readonly SetPreview[], 
   seen.add(p);
   if (p.stay?.length) return null;
   const needs = waitsFor(p.merges) ? [def] : [];
-  for (const name of p.needs ?? []) {
-    const q = run.find((s) => s.set === name);
-    const further = !q || !goesOn(q) ? null : seen.has(q) ? [] : overwriteNeeds(q, name, run, seen);
-    if (!further) return null;
-    needs.push(...further);
-  }
   for (const x of p.heldBy ?? []) {
     const q = run.find((s) => s.set === x.set);
     if (x.why !== 'edited' || !q || !goesOn(q)) return null;
