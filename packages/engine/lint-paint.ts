@@ -404,6 +404,8 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
     'tone `neutral` maps to the page\'s secondary ground, `color.background.secondary`: a message with no status sits on a neutral surface, not a status tint, and the token tier has no neutral-subtle role',
   'banner|neutral.border':
     'tone `neutral` maps to `color.border.tertiary`, the neutral edge contracted at the non-text bar (#2569, #6691); the token tier has no border.neutral role',
+  'banner|neutral.indicator':
+    'tone `neutral` maps to `color.icon.primary`, the text color: its optional glyph carries no status (#3038); the token tier has no icon.neutral role',
   // Toast (#2668, call 9 A): the inverse tier puts `inverse` before the family, so the intent sits one segment later.
   'toast|success.icon':
     'the inverse tier inserts `inverse` before the family: `color.inverse.icon.success` is the success glyph ink on the inverse surface, and `success` is its fourth segment, not its third',
