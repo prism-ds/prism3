@@ -5,14 +5,15 @@
  *   · THE LIBRARY HOME. The file uses a published Prism3 library and holds no Prism3 tokens of its own (the main thread's
  *     `file-kind.ts` decided it, by a stamp Prism3 wrote). It opens with no dialog: the library, the evidence on this
  *     page, Docs for a file like this (#4882, `library-docs.ts`), the agent link, and "Set up a brand in this file…", which opens the start window (its X comes back here).
- *     Audit and Rebind are later PRs (Q613 4 and 5).
+ *     Then Rebind (Q613 4 A): an agent runs it, so the card only copies the prompt that asks for it. Audit is a later PR (Q613 5).
  *   · READING, while the main thread reads the current page (at most 1.5 s, Q613 2 A), so neither the start window nor a
  *     home flashes open and then away.
  *
  * WHAT IT OWNS. The home's region and its words; `frame.ts` mounts it once, shows it in the `home` layout, and paints it
  * from the view `main.ts` lends. THE AGENT LINK IS NOT DRAWN HERE: the card holds a stable, empty slot (`home-agent`),
  * which the plugin's own entry fills with a switch on the same main-thread state as the bar's Agent tile
- * (`apps/plugin/src/agent-link-ui.ts`; Q613 3 A). The web build carries none of it, and neither home opens on the web
+ * (`apps/plugin/src/agent-link-ui.ts`; Q613 3 A). The Rebind card's button waits on the same state, so its slot
+ * (`home-rebind`) is filled there too, with the prompt this file writes for the library (`rebindPrompt`). The web build carries none of it, and neither home opens on the web
  * (Q613 7 A).
  *
  * The copy is the wireframe's (`docs/voice-standard.md` §4, plugin register). Each line is a pure function of the view,
@@ -31,6 +32,12 @@ export const HOME_COPY = {
   libraryBadge: 'Library file',
   libraryStart: 'Set up a brand in this file…',
   agentTitle: 'Agent link',
+  rebindTitle: 'Rebind',
+  rebindCopy: 'Copy rebind prompt',
+  rebindOff: 'Turn on the agent link to rebind.',
+  rebindCopied: 'Copied — paste it to your agent.',
+  // DRAFT (#2879): the wireframe has no words for a copy the browser refuses.
+  rebindNotCopied: 'Not copied. Press Copy rebind prompt again.',
   /** The library's name when the team-library list could not give one. */
   unnamed: 'Prism3 library',
 } as const;
@@ -62,6 +69,17 @@ export const libraryEvidence = (l: LibraryFileView): string => {
   return `This page uses ${list} from it. The file has no Prism3 variables of its own.`;
 };
 
+/** The library as a sentence names it. DRAFT (#2879): the article, for a library with no name to show. */
+const inSentence = (l: LibraryFileView): string => l.name ?? 'the Prism3 library';
+
+/** What the Rebind card says (the wireframe's words, with the library's name). */
+export const rebindText = (l: LibraryFileView): string =>
+  `Moves layers from another library onto ${inSentence(l)}, screen by screen, keeping every instance attached. An agent runs it through the agent link.`;
+
+/** What the button copies, for the person to paste to their agent. DRAFT (#2879): the wireframe doesn't write it. */
+export const rebindPrompt = (l: LibraryFileView): string =>
+  `Use the prism3-rebind skill to move this Figma file's layers from another library onto ${inSentence(l)}, screen by screen, keeping every instance attached. Work through the Prism3 agent link.`;
+
 export type Home = {
   /** The home's region, the page's `main` while it shows. */
   readonly node: HTMLElement;
@@ -90,6 +108,12 @@ export const mountHome = (startBrand: () => void, docs: ((root: HTMLElement, cle
   const agentCard = hook(h('section', 'p3-home-card'), 'home-agent-card');
   agentCard.setAttribute('aria-label', HOME_COPY.agentTitle);
   agentCard.append(hook(h('div', 'p3-home-agent'), 'home-agent'));
+  // Rebind's card: its words are painted here; its button is the plugin entry's, which reads the prompt off the slot.
+  const rebindCard = hook(h('section', 'p3-home-card'), 'home-rebind-card');
+  rebindCard.setAttribute('aria-label', HOME_COPY.rebindTitle);
+  const rebindLine = hook(h('p', 'p3-home-meta'), 'home-rebind-text');
+  const rebindSlot = hook(h('div', 'p3-home-row'), 'home-rebind');
+  rebindCard.append(h('h2', 'p3-home-agenttitle', HOME_COPY.rebindTitle), rebindLine, rebindSlot);
   const start = hook(h('button', 'p3-btn p3-btn-page'), 'home-start');
   start.type = 'button';
   start.onclick = () => startBrand();
@@ -97,7 +121,7 @@ export const mountHome = (startBrand: () => void, docs: ((root: HTMLElement, cle
   row.append(start);
   const docsAt = h('div', 'p3-home-docsat');
   let docsOpen: (() => void)[] | null = null;
-  col.append(reading, head, docsAt, agentCard, row);
+  col.append(reading, head, docsAt, agentCard, rebindCard, row);
   node.append(col);
 
   const paint = (v: HomeView | null): void => {
@@ -111,11 +135,14 @@ export const mountHome = (startBrand: () => void, docs: ((root: HTMLElement, cle
     head.hidden = v.kind === 'reading';
     row.hidden = v.kind === 'reading';
     agentCard.hidden = v.kind !== 'library';
+    rebindCard.hidden = v.kind !== 'library';
     if (v.kind === 'library') {
       title.textContent = libraryTitle(v.library);
       meta.textContent = libraryMeta(v.library);
       line.hidden = false;
       line.textContent = libraryEvidence(v.library);
+      rebindLine.textContent = rebindText(v.library);
+      rebindSlot.dataset.prompt = rebindPrompt(v.library);
       start.textContent = HOME_COPY.libraryStart;
       start.className = 'p3-btn p3-btn-ghost';
     }
