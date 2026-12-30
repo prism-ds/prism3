@@ -109,7 +109,7 @@ import {
 import {
   BRANDS, brandState, provenance, bootProvenance, theme, lastGoodInput, rp, currentMode, lastError, page,
   firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
-  subscribe, invalidate, postedInput, sessionBrandWords, putInput, editWithUndo,
+  subscribe, invalidate, refusals, postedInput, sessionBrandWords, putInput, editWithUndo,
   type Mode,
   bringModeNames, earlierModeNames, modesPosted,
 } from './state/store';
@@ -139,6 +139,21 @@ const onCard = (m: Message | null, ...ids: readonly MessageId[]): void => {
   if (m) frame?.cards.put(m);
 };
 const toStart = (): void => { setPage('start'); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
+/** The refusals told so far: one more, and a dismissed card comes back, since the person tried again. */
+let refusalsSaid = 0;
+/** An edit the engine refused, and a Reset that moved a gradient's color, each on a card (#5484 step 7). A file's brand that
+ *  can't be opened is the last engine error too, and has its own. */
+const syncRefused = (): void => {
+  const why = restoreFailure ? null : lastError;
+  // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix.
+  const fix = firstBreakpointFix(why);
+  onCard(why === null ? null : fix ? message('first-breakpoint-refused', [why], fix) : message('change-refused', [why]), 'change-refused', 'first-breakpoint-refused');
+  if (why !== null && refusals !== refusalsSaid) for (const id of ['change-refused', 'first-breakpoint-refused'] as const) frame?.cards.recall(id);
+  refusalsSaid = refusals;
+  // #4472: it goes with the next edit, as Undo reset does.
+  const fell = restoreFailure ? undefined : undoLoad?.fell;
+  onCard(fell ? message('reset-gradients', [fell], () => undoLastLoad(), () => { if (undoLoad) undoLoad = { ...undoLoad, fell: undefined }; syncErrorBar(); }) : null, 'reset-gradients');
+};
 const syncErrorBar = (): void => {
   // THE INVARIANT, STATED WHERE IT CAN BE VIOLATED (#772): an engine error must never be held with no
   // surface rendering it. That is #388 in one line, and checking it here catches every route to it —
@@ -156,17 +171,13 @@ const syncErrorBar = (): void => {
   // #4222 (owner A): an engine refusal is written for whoever edits the design.md, so the line is the strip's own frame
   // and the refusal sits behind Details; the host's own words for an unreadable blob stay on the line.
   // #5484: every message is the list's (`state/messages.ts`); here only which one shows, and what its buttons do.
-  const fix = firstBreakpointFix(lastError);
   // The file's brand is the plugin's alone, and so are its messages.
   // On a card since step 7, and the strip says nothing else about a brand that isn't the file's until one loads.
   if (PRISM3_HOST === 'figma') onCard(restoreFailure && message(restoreFailure.kind === 'unreadable' ? 'file-brand-unreadable' : 'file-brand-refused', [restoreFailure.reason], toStart), 'file-brand-refused', 'file-brand-unreadable');
+  syncRefused();
   if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(null);
-  // #4472: said next, since the next edit ends it.
-  else if (undoLoad?.fell) globalErr.show(message('reset-gradients', [undoLoad.fell], () => undoLastLoad(), () => { if (undoLoad) undoLoad = { ...undoLoad, fell: undefined }; syncErrorBar(); }));
   // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
   else if (saving?.state() === 'other-tab') globalErr.show(message('other-tab-saved', [lastError], openOtherTabs, keepThisTabs));
-  // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix beside the line.
-  else if (lastError) globalErr.show(fix ? message('first-breakpoint-refused', [lastError], fix) : message('change-refused', [lastError]));
   // #6060: the last write was not kept (site data blocked, or no space left).
   // Q5976.4.5: the plugin's own: this computer isn't keeping the unsaved work, or not all of it.
   else if (PRISM3_HOST === 'figma' && keptNow !== 'all' && unsavedWork()) globalErr.show(keptNow === 'none' ? message('work-not-kept', [], firstRun() ? undefined : exportDesignMd) : message('review-not-kept', []));

@@ -32,7 +32,22 @@ const list = <T extends Record<string, Entry>>(all: T): T => all;
  *  design.md, or is the host's own, so it sits behind Details (Q-MS2 A). */
 const FILE_BRAND = (why: string): Words => ({ title: "This file's brand couldn't be opened", body: 'Update file and Clean up are off, so nothing in the file gets overwritten.', detail: why });
 const TO_START: readonly [Button] = [{ label: 'Go to Start', hook: 'file-brand-start' }];
-const NOT_APPLIED = (refusal: string): Words => ({ title: `That change didn't apply: ${refusal.replace(/\.\s*$/, '')} — you are seeing the last theme that resolved.` });
+/** #5484 step 7, DRAFT: why a change was refused, in plain words, by what the refusal says. The common ones only (Q-MS2 A): any
+ *  other is in Details alone. Studio's own sentence about the contrast floor is plain already (`floor-refusal.ts`). */
+const PLAIN: readonly (readonly [RegExp, string])[] = [
+  [/too far from the palette's hue/, 'That color is too different from the palette it was added to. Add it as its own palette instead.'],
+  [/ both land on step /, 'Two colors in one palette are too close in lightness. Keep one, or make one lighter or darker.'],
+  [/would run out of order|non-monotonic lightness/, 'That color breaks the palette’s order from light to dark. Make it lighter or darker.'],
+  [/is closest to (?:black|white) /, 'That color is too close to black or white for a palette.'],
+  [/ is outside sRGB;/, 'That color is too vivid for a screen to show. Make it less vivid.'],
+  [/a palette takes at most/, 'One palette can’t take that many added colors. Remove one, or make it its own palette.'],
+  [/lands on step 500, which must read/, 'That color can’t be read on both white and black, as the palette’s middle shade has to be. Make it lighter or darker.'],
+  [/ has no \d+ weight/, 'That font doesn’t come in a weight this brand uses. Choose another font or weight.'],
+  [/at most seven breakpoints/, 'A brand can have seven breakpoints at most. Remove one.'],
+  [/first breakpoint must be 0px/, 'The first breakpoint has to be 0px.'],
+];
+const plainOf = (why: string): string => /^The contrast floor has to match a page background in [^.]+\. Choose [\d, or]+ or return to Auto\.$/.test(why) ? why : PLAIN.find(([re]) => re.test(why))?.[1] ?? 'Details says why.';
+const NOT_APPLIED = (why: string): Words => ({ title: 'That change wasn’t applied', body: `${plainOf(why)} You’re seeing your last working theme.`, detail: why });
 
 const KEPT_FOR = 'Prism3 keeps work that isn’t in the file for 30 days, on this computer only.';
 const dropOf = (o: Offer): string => (o.sure ? 'Discard' : 'Not now');
@@ -82,14 +97,14 @@ export const MESSAGES = { ...FILE, ...list({
   /** #6055. A refusal made meanwhile keeps its reason, behind Details. */
   'other-tab-saved': { type: 'banner', level: 'warning', say: (refusal: string | null) => ({ title: 'Another tab has saved a newer brand, so this tab has stopped saving.', detail: refusal }),
     actions: [{ label: 'Open the newer brand', hook: 'saving-open-other' }, { label: 'Keep this one', hook: 'saving-keep-this' }] },
-  /** #388, #772. The refusal's closing period goes, so the dash joins the two (#2258, owner Q77 A). */
+  /** #388, #772. On a card, as the two after it are (#5484 step 7). */
   'change-refused': { type: 'banner', level: 'warning', say: NOT_APPLIED },
   /** Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix. */
   'first-breakpoint-refused': { type: 'banner', level: 'warning', say: NOT_APPLIED, actions: [{ label: 'Add a 0px breakpoint', hook: 'error-fix' }] },
   /** #4472, DRAFT: a Reset put a color of a gradient kept aside on primary, the saved brand having no such color. It shows while Undo reset stands. */
-  'reset-gradients': { type: 'banner', level: 'warning', say: (names: readonly string[]) => ({ title: `Reset changed a color to primary in ${names.length === 1 ? 'a gradient' : `${names.length} gradients`} you turned off.`,
+  'reset-gradients': { type: 'banner', level: 'warning', say: (names: readonly string[]) => ({ title: `Reset changed a color to primary in ${names.length === 1 ? 'a gradient' : `${names.length} gradients`} you turned off`,
     body: 'The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.', detail: names.join(', ') }),
-  actions: [{ label: 'Undo reset', hook: 'reset-gradients-undo' }], dismiss: { label: 'Close', hook: 'reset-gradients-close' } },
+  actions: [{ label: 'Undo reset', hook: 'reset-gradients-undo' }], dismiss: { label: 'Dismiss', hook: 'reset-gradients-close' } },
   /** #6060: site data blocked, or no space left. */
   'not-saving': { type: 'banner', level: 'warning', say: () => ({ title: 'This browser isn’t saving your edits.', body: 'Download design.md to keep them.' }),
     actions: [{ label: SAVE_FIRST.brief, hook: 'saving-download' }] },
