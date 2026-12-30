@@ -16,6 +16,11 @@ at once. Each moving part asks for the person's attention, so fewer parts read f
 dialog's backdrop, panel and content do. Each track keeps its own preset's duration, so they may
 end a step apart; don't stretch one to match another.
 
+**Two movements on one element take two layers.** Where one element has to move two ways on two timings,
+such as a card that lifts quickly while it grows slowly, nest two layers and give each its own preset:
+one carries the first movement, the one inside it the second. One element with one transform can only
+follow one curve.
+
 **C3. Sequence only when the order carries meaning.** Two orders do: reading order (items in a list
 or grid, first to last) and arrival (room opens before what fills it, as a banner's space is reserved before it fades
 in). In a sequence, each element starts `motion.stagger` after the one before it, on its own preset,
