@@ -338,6 +338,12 @@
  * ITS LIMITS, STATED. Disabled inks are out: WCAG 1.4.3 exempts inactive controls. A text node whose color is a provider's
  * literal carries no role, and is counted. The weight is the style's base weight, so a heavier or lighter weight one mode
  * sets is not read. Text only code draws is not in a plan.
+ *
+ * ── ARM 9: A NESTED COMPONENT READS ON ITS HOST'S FILL (a rule, asserted at zero — #3038) ───────────────────
+ *
+ * Arms 1 to 8, and every contrast check of the token tier, take a component on its own ground. This one opens each nested
+ * component where its host puts it, in every state it can reach there, and measures its text, glyphs and focus ring on the
+ * fill the host lays under it. The rule, its independence and its limits are in `combined-contrast.ts`.
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -351,6 +357,7 @@ import { leverManifest } from './levers';
 // modules by #988's rule; importing a gate SCRIPT here would run its sweep (and possibly its exit)
 // during this file's import.
 import { corpus, MINIMAL_BRAND } from './token-contract';
+import { combinedContrast } from './combined-contrast';
 import { contrastOnSurface, resolveAllModes } from './modes';
 import { contrast, hexToRgb } from './color';
 import { localeFreeCompare } from './locale-free-order';
@@ -1977,6 +1984,10 @@ const main = (): void => {
   fails.push(...inks.fails);
   console.log(`  text ink … ${inks.fails.length === 0 ? 'ok' : `${inks.fails.length} violation(s)`} (${plans.texts.length} distinct text paint(s), ${inks.sized} sized from ${inks.brands} brand(s)' text styles; ${inks.limited} large-text ink(s) kept off small text)`);
   console.log(`  text ink/ not measured: ${plans.uninked.size} text part(s) with no color role [${[...plans.uninked].join(', ')}]; disabled inks (WCAG 1.4.3 exempts inactive controls)`);
+  // ── ARM 9 ─────────────────────────────────────────────────────────────────────────────────────
+  const combined = combinedContrast();
+  fails.push(...combined.fails);
+  console.log(`  combined contrast … ${combined.fails.length === 0 ? 'ok' : `${combined.fails.length} violation(s)`} (${combined.rows} nested text, glyph and ring row(s), each on the fill its host lays under it, in ${combined.tiers} brand-modes; settings: ${combined.settings.join(', ')}; ${combined.explained} explained)`);
 
   if (fails.length) {
     console.error(`\n✗ ${fails.length} failure(s):`);
