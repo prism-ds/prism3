@@ -345,9 +345,10 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     await hooks.click(page.locator('[data-p3="error-fix"]'));
     await page.waitForTimeout(150);
     const after = await readStart(page);
-    const note = await strip(page);
+    // On a card since #5484 step 7, with the move in Details.
+    const note = await page.evaluate(() => { const c = document.querySelector('[data-message="file-brand-updated"]'); return { shown: !!c, text: c?.querySelector('[data-p3="message-detail-text"]')?.textContent ?? '' }; });
     ok(offered.action === ACTION && (after.brandSel ?? '').includes('restored-brand') && note.shown && note.text.includes("Icons use their new names: 'eye' is now 'show'."),
-      `#5729 late-icons: a late file brand with an old icon name loads from the offer with the new one, and the strip names the move — offered ${JSON.stringify(offered)}, brand "${after.brandSel}", ${JSON.stringify(note)}`);
+      `#5729 late-icons: a late file brand with an old icon name loads from the offer with the new one, and the card names the move — offered ${JSON.stringify(offered)}, brand "${after.brandSel}", ${JSON.stringify(note)}`);
     ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }

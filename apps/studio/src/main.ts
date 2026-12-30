@@ -160,6 +160,8 @@ const syncErrorBar = (): void => {
   // The file's brand is the plugin's alone, and so are its messages.
   // On a card since step 7, and the strip says nothing else about a brand that isn't the file's until one loads.
   if (PRISM3_HOST === 'figma') onCard(restoreFailure && message(restoreFailure.kind === 'unreadable' ? 'file-brand-unreadable' : 'file-brand-refused', [restoreFailure.reason], toStart), 'file-brand-refused', 'file-brand-unreadable');
+  // #4206: a stored brand migrated at load says what changed, until it is dismissed, a brand loads, or a Theme write lands.
+  onCard(migratedNote, 'file-brand-updated', 'saved-brand-updated');
   if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(null);
   // #4472: said next, since the next edit ends it.
   else if (undoLoad?.fell) globalErr.show(message('reset-gradients', [undoLoad.fell], () => undoLastLoad(), () => { if (undoLoad) undoLoad = { ...undoLoad, fell: undefined }; syncErrorBar(); }));
@@ -176,8 +178,6 @@ const syncErrorBar = (): void => {
   else if (PRISM3_HOST === 'figma' && heldRestore && pendingLoad?.origin.kind === 'file') globalErr.show(overwriteConfirm(pendingLoad));
   // #3697 R9: the file's brand, held because it arrived after the designer acted, with the action that loads it.
   else if (PRISM3_HOST === 'figma' && heldRestore) globalErr.show(message('file-brand-held', [], takeHeldRestore));
-  // #4206: a stored brand migrated at load says what changed, until it is closed, a brand loads, or a Theme write lands.
-  else if (migratedNote) globalErr.show(migratedNote);
   // Q5976.4.5: work an earlier session kept for this file, offered once the file has said what it holds.
   else if (PRISM3_HOST === 'figma' && book.discarded()) globalErr.show(message('kept-work-discarded', [book.discarded()!], () => { book.undoDiscard(); offersMoved(); }, () => { book.closeDiscarded(); offersMoved(); }));
   else if (PRISM3_HOST === 'figma' && offerNow()) showOffer(offerNow()!);
@@ -463,9 +463,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (raw.kind === 'file-sets' && raw.seq !== undefined && raw.seq !== setsSeq) return;
   if ((raw.kind === 'update-check' || raw.kind === 'update-check-progress') && raw.seq !== undefined && raw.seq !== checkSeq) return;
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before
-  // `reduce` checks it, and the strip says what changed once it loads. A current brand comes through untouched.
+  // `reduce` checks it, and a card says what changed once it loads. A current brand comes through untouched.
   const mg = raw.kind === 'restore-input' ? migrateStoredInput(raw.input) : null;
-  const migrated = PRISM3_HOST === 'figma' && mg?.notes.length ? message('file-brand-updated', [mg.notes], () => closeMigratedNote()) : null;
+  const migrated = PRISM3_HOST === 'figma' && mg?.notes.length ? message('file-brand-updated', [mg.notes, !!mg.look], () => closeMigratedNote()) : null;
   const m: typeof raw = mg && raw.kind === 'restore-input' && mg.input !== raw.input ? { ...raw, input: mg.input } : raw;   // a repair with nothing to say still counts (#4165)
   const prev = host;
   host = reduce(prev, m);
@@ -549,7 +549,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
     loadBrand(storedInput(m.input), { kind: 'file' }, !sameBrand);
     if (m.sent && !lastError) commit.postBrandTaken(m.sent);   // #6009
     if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
-    else if (migrated) { migratedNote = migrated; syncErrorBar(); }
+    else if (migrated) { noteUpdated(migrated); syncErrorBar(); }
   }
   // #1994: the two restores that load nothing. `reduce` dropped a blob `brandTheme` refuses with no effect,
   // so its reason is read again here; an unreadable one arrives as the host's own message. Only while
@@ -2160,8 +2160,10 @@ let heldMigrated: Message | null = null;
 let heldSent = 0;
 let migratedNote: Message | null = null;
 const closeMigratedNote = (): void => { migratedNote = null; syncErrorBar(); };
+/** Each load's is a new one, though its words may be the last one's: a card that went by itself comes back for it. */
+const noteUpdated = (m: Message): void => { frame?.cards.drop(m.id); migratedNote = m; };
 /** #5068: the web's boot shows the note for a brand migrated from the browser's storage (`entry.ts`). */
-export const showMigratedNote = (notes: readonly string[], saved: boolean): void => { migratedNote = message('saved-brand-updated', [notes, saved], closeMigratedNote); syncErrorBar(); };
+export const showMigratedNote = (notes: readonly string[], look: boolean, saved: boolean): void => { noteUpdated(message('saved-brand-updated', [notes, look, saved], closeMigratedNote)); syncErrorBar(); };
 /** #3697 R9: the designer has acted — chosen a brand (the sibling guards' identity test) or edited the placeholder. */
 const userActed = (): boolean => provenance !== bootProvenance || isDirty(brandState, bootProvenance);
 /** #3697 R9, Q-R9.1 A: the offer taken. It goes through `stageLoad`, the one place that decides whether a replacement
@@ -2180,7 +2182,7 @@ const heldRestoreLoaded = (): void => {
   heldRestore = null;
   if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
   else {
-    if (heldMigrated) migratedNote = heldMigrated;
+    if (heldMigrated) noteUpdated(heldMigrated);
     if (heldSent) commit.postBrandTaken(heldSent);
   }
   heldSent = 0;

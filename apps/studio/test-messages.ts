@@ -5,7 +5,7 @@
  *
  * WHAT IT HOLDS: moving the words into one list changed none of them. TODAY is typed here, word for word as the strip
  * showed each message on `main` at 09ba11f2, but the families that have moved to the card, whose words are round one's
- * DRAFT (#5484 step 7: a brand that can't be opened): its line, its Details, and its buttons with their hooks, in order.
+ * DRAFT (#5484 step 7: a brand that can't be opened, and a brand updated as it loads): its line, its Details, and its buttons with their hooks, in order.
  * INDEPENDENCE (docs/34): nothing here is built with `lineOf`'s parts or read from the list; `lineOf` is the one the strip
  * draws with. Mutations, each failing by name: a word changed in `MESSAGES` → that id; `lineOf` dropping the body → each
  * id with one; `act` numbering `dismiss` from 0 → `runs`; an id added to the list and not here → `every message`.
@@ -47,9 +47,10 @@ const TODAY: readonly (readonly [label: string, m: Message, level: string, line:
   ['replace-brand, with no undo', message('replace-brand', ['this file’s brand', null, null], noop, noop), 'confirm warning', 'Replace the current brand with this file’s brand?', null,
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
   ['file-brand-held', message('file-brand-held', [], noop, noop), 'banner info', 'This file holds a saved brand. Your choice came first, so it stays on screen.', null, [["Load the file's brand", 'error-fix']]],
-  ['file-brand-updated', message('file-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', "This file's saved brand was updated to load in this version: One. Two. Update file saves the change to the file.", null, [['Close', 'restore-migrated-close']]],
-  ['saved-brand-updated', message('saved-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', 'The saved brand was updated to load in this version: One. Two.', null, [['Close', 'restore-migrated-close']]],
-  ['saved-brand-updated, not written back', message('saved-brand-updated', [['One.'], false], noop, noop), 'banner info', 'The saved brand was updated to load in this version: One. Your next edit saves the change in this browser.', null, [['Close', 'restore-migrated-close']]],
+  ['file-brand-updated', message('file-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', 'This file’s brand was updated for this version Details lists what changed. Update file saves the change to the file.', 'One.\nTwo.', [['Dismiss', 'restore-migrated-close']]],
+  ['file-brand-updated, with a name moved', message('file-brand-updated', [['One.'], true], noop, noop), 'banner warning', 'This file’s brand was updated for this version Some names or settings are different now. Details lists them. Update file saves the change to the file.', 'One.', [['Dismiss', 'restore-migrated-close']]],
+  ['saved-brand-updated', message('saved-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', 'Your saved brand was updated for this version Details lists what changed.', 'One.\nTwo.', [['Dismiss', 'restore-migrated-close']]],
+  ['saved-brand-updated, not written back', message('saved-brand-updated', [['One.'], false, false], noop, noop), 'banner info', 'Your saved brand was updated for this version Details lists what changed. Your next edit saves the change in this browser.', 'One.', [['Dismiss', 'restore-migrated-close']]],
   ['work-not-kept', message('work-not-kept', [], noop), 'banner warning', 'This computer isn’t keeping your unsaved work. Update the file, or download design.md, before you close Prism3.', null, [['Download design.md', 'kept-download']]],
   ['work-not-kept, on a first run', message('work-not-kept', [], undefined), 'banner warning', 'This computer isn’t keeping your unsaved work. Update the file, or download design.md, before you close Prism3.', null, []],
   ['review-not-kept', message('review-not-kept', []), 'banner warning', 'This file review is too large to keep on this computer. Finish it, or export the draft, before you close Prism3.', null, []],

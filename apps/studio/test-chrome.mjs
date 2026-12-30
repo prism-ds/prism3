@@ -15711,7 +15711,6 @@ console.log('\n29. S13.1: the brand menu, Export and the error strip in the chro
 const S131_REFUSED = { root: 'rf', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true },
   id: 'refused-brand', overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } };
 // A brand stored before #3707: it loads, and the strip says what changed.
-const S131_NOTED = { ...S131_REFUSED, id: 'noted-brand', overrides: undefined, typography: { links: [] } };
 const DARK_GROUND_MAX = 0.2;
 const LIGHT_GROUND_MIN = 0.5;
 const BRAND_MENU_HOOKS = ['[data-p3="brand-menu-brand"]', '[data-p3="brand-menu-add"]', '[data-p3="brand-menu-new-project"]'];
@@ -16031,10 +16030,11 @@ for (const { w, h } of WIDTHS) {
         }
         // ── the error strip ──
         if (host === 'web') await page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
-        else await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), S131_NOTED);
+        // The panel's: words put in the strip by hand, as no message of one line is left there to raise (#5484 step 7).
+        else await page.evaluate((words) => { const e = document.querySelector('[data-p3="error-bar"]'); e.querySelector('.p3-errstrip-text').textContent = words; e.hidden = false; }, 'Replace the current brand with this file’s brand?');
         await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && !e.hidden; }, null, { timeout: 5000 }).catch(() => {});
         const st = await page.evaluate(STRIP_PROBE);
-        ok(st.mounted && st.shown && (host === 'web' ? /background\.secondary/ : /Link styles use the default text types/).test(st.text ?? ''), `${where}: the error strip shows the refusal, naming the field, or in the panel what changed as the brand loaded ("${String(st.text).slice(0, 70)}")`);
+        ok(st.mounted && st.shown && (host === 'web' ? /background\.secondary/ : /Replace the current brand/).test(st.text ?? ''), `${where}: the error strip shows the refusal, naming the field, or in the panel the words put there ("${String(st.text).slice(0, 70)}")`);
         ok(theme === 'dark' ? st.groundLum < DARK_GROUND_MAX : st.groundLum > LIGHT_GROUND_MIN,
           `${where}: the error strip's ground follows the ${theme} theme (luminance ${st.groundLum}, ${theme === 'dark' ? `below ${DARK_GROUND_MAX}` : `above ${LIGHT_GROUND_MIN}`})`);
         ok(st.textR >= TEXT_MIN && st.glyphR >= NONTEXT_MIN, `${where}: the error strip's line clears ${TEXT_MIN}:1 (${st.textR}:1) and its glyph ${NONTEXT_MIN}:1 (${st.glyphR}:1)`);
@@ -16112,78 +16112,80 @@ for (const { w, h } of WIDTHS) {
           const stayed = await at(), on = await page.evaluate(() => document.activeElement?.dataset.p3);
           ok((scrolled[1] === 0 || scrolled[0] > 0) && stayed[0] === scrolled[0] && on === 'rail-start', `${where}: #5484 Go to Start, pressed on Start scrolled part way, doesn't move the page (${JSON.stringify([scrolled, stayed, on])})`);
           await hooks.click(page.locator('[data-p3="rail-theme"]'));
-          // #4206 (owner A): a brand stored before #3707 (an empty link list) loads, migrated, and the strip says what changed.
+          // #4206 (owner A): a brand stored before #3707 (an empty link list) loads, migrated, and the card says what changed.
+          /** Dismissed, opened first where the card is one line. */
+          const putAway = async () => { const line = page.locator('[data-p3="message-line"]'); if (await line.isVisible()) { await hooks.click(line); await settle(page); } await hooks.click(page.locator('[data-p3="restore-migrated-close"]')); };
           const LEGACY = { ...S131_REFUSED, id: 'legacy-brand', overrides: undefined, typography: { links: [] } };
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), LEGACY);
-          await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          await page.waitForFunction(() => !!document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
           const lg = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]');
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
-              detail: !!e?.querySelector('[data-p3="error-detail"]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
+            const e = document.querySelector('[data-message$="-brand-updated"]');
+            return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
+              detail: !!e?.querySelector('details[open]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
           });
-          ok(lg.shown && lg.line.startsWith("This file's saved brand was updated to load") && /Link styles use the default text types/.test(lg.line) && lg.close === 'Close' && !lg.detail && lg.brand.includes('legacy-brand'),
-            `${where}: #4206 a stored brand with an empty link list loads, and the strip names the change with a Close (${JSON.stringify({ ...lg, line: lg.line.slice(0, 90) })})`);
-          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
-          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
-          const gone = await page.evaluate(() => document.querySelector('[data-p3="error-bar"]')?.hidden ?? null);
-          ok(gone === true, `${where}: #4206 Close takes the migration note down (hidden ${gone})`);
+          ok(lg.shown && lg.line.startsWith('This file’s brand was updated for this version | Details lists what changed. Update file saves the change to the file. | ') && /Link styles use the default text types/.test(lg.line) && lg.close === 'Dismiss' && !lg.detail && lg.brand.includes('legacy-brand'),
+            `${where}: #4206 a stored brand with an empty link list loads, and the card names the change with a Dismiss (${JSON.stringify({ ...lg, line: lg.line.slice(0, 90) })})`);
+          await putAway();
+          await page.waitForFunction(() => !document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
+          const gone = await page.evaluate(() => !document.querySelector('[data-message$="-brand-updated"]'));
+          ok(gone === true, `${where}: #4206 Dismiss takes the migration note down (hidden ${gone})`);
           // #5068: the sibling. A brand stored before #5069 with only caption ticked in Underlined link styles loads, with
-          // body and caption back, and the strip says so. The note's words are typed here, not read off the module.
+          // body and caption back, and the card says so. The note's words are typed here, not read off the module.
           const LEGACY_LINKS = { ...S131_REFUSED, id: 'legacy-links', overrides: undefined, typography: { links: ['caption'] } };
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), LEGACY_LINKS);
-          await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          await page.waitForFunction(() => !!document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
           const ll = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]');
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
+            const e = document.querySelector('[data-message$="-brand-updated"]');
+            return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
               brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
           });
-          ok(ll.shown && ll.line.startsWith("This file's saved brand was updated to load in this version: Body and caption link styles now cover every size, because inline links use them.")
-            && ll.close === 'Close' && ll.brand.includes('legacy-links'),
-            `${where}: #5068 a stored brand with only caption in its link list loads, and the strip names the change with a Close (${JSON.stringify({ ...ll, line: ll.line.slice(0, 120) })})`);
-          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
-          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
+          ok(ll.shown && ll.line.startsWith("This file’s brand was updated for this version | Details lists what changed. Update file saves the change to the file. | Body and caption link styles now cover every size, because inline links use them.")
+            && ll.close === 'Dismiss' && ll.brand.includes('legacy-links'),
+            `${where}: #5068 a stored brand with only caption in its link list loads, and the card names the change with a Dismiss (${JSON.stringify({ ...ll, line: ll.line.slice(0, 120) })})`);
+          await putAway();
+          await page.waitForFunction(() => !document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
           // #4165: a brand saved with its own resting link color, under the old name, loads with it, and nothing is said, since
           // nothing looks different. Mutation: `main.ts` taking a repaired brand only when there is a line to show → this fails.
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'old-link-name', overrides: { light: { 'text.link.default': { palette: 'neutral', step: '900' } } } });
           await page.waitForFunction(() => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').includes('old-link-name'), null, { timeout: 5000 }).catch(() => {});
           await goPlace(page, 'color-interactive');
-          const ol = await page.evaluate(() => ({ pick: document.querySelector('[data-p3="levers-pane"] [data-p3="int-pick"][data-role="text.link.rest"]')?.textContent ?? null, quiet: document.querySelector('[data-p3="error-bar"]')?.hidden ?? null }));
+          const ol = await page.evaluate(() => ({ pick: document.querySelector('[data-p3="levers-pane"] [data-p3="int-pick"][data-role="text.link.rest"]')?.textContent ?? null, quiet: !document.querySelector('[data-message$="-brand-updated"]') }));
           ok(ol.pick?.includes('Neutral 900') && ol.quiet === true, `${where}: #4165 a color saved for a resting link under its old name shows on the link's row, with no note (${JSON.stringify(ol)})`);
-          // #5729: a brand stored with an icon name #5131 removed loads, and the strip names the move and what saves it.
+          // #5729: a brand stored with an icon name #5131 removed loads, and the card names the move and what saves it.
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'legacy-icons', overrides: undefined, icons: { map: { home: 'eye' } } });
-          await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          await page.waitForFunction(() => !!document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
           const li = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]');
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
+            const e = document.querySelector('[data-message$="-brand-updated"]');
+            return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
           });
-          ok(li.shown && li.line === "This file's saved brand was updated to load in this version: Icons use their new names: 'eye' is now 'show'. Update file saves the change to the file." && li.brand.includes('legacy-icons'),
-            `${where}: #5729 a stored brand with an old icon name loads, and the strip names the move (${JSON.stringify(li)})`);
-          // #4472, Q-HC2 A: a brand stored with a custom mode on a name generated high contrast takes loads, and the strip says so.
+          ok(li.shown && li.line === "This file’s brand was updated for this version | Details lists what changed. Update file saves the change to the file. | Icons use their new names: 'eye' is now 'show'." && li.brand.includes('legacy-icons'),
+            `${where}: #5729 a stored brand with an old icon name loads, and the card names the move (${JSON.stringify(li)})`);
+          // #4472, Q-HC2 A: a brand stored with a custom mode on a name generated high contrast takes loads, and the card says so.
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'mode-clash', overrides: undefined, modes: ['light', 'hc-light'],
             customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }] });
-          await page.waitForFunction(() => /custom mode/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
-          const mc = await page.evaluate(() => ({ line: document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' }));
-          ok(mc.line === "This file's saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode. Update file saves the change to the file." && mc.brand.includes('mode-clash'),
-            `${where}: #4472 a stored brand whose custom mode clashes with generated high contrast loads, and the strip names the rename (${JSON.stringify(mc)})`);
-          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
-          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
-          // #4538 (owner decision 2026-12-22): a file saved with a minimum viewport of 0 opens at 1, and the strip says so.
+          await page.waitForFunction(() => /custom mode/.test(document.querySelector('[data-message$="-brand-updated"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          const mc = await page.evaluate(() => ({ line: ((e) => ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '))(document.querySelector('[data-message$="-brand-updated"]')), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' }));
+          ok(mc.line === "This file’s brand was updated for this version | Some names or settings are different now. Details lists them. Update file saves the change to the file. | The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode." && mc.brand.includes('mode-clash'),
+            `${where}: #4472 a stored brand whose custom mode clashes with generated high contrast loads, and the card names the rename (${JSON.stringify(mc)})`);
+          await putAway();
+          await page.waitForFunction(() => !document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
+          // #4538 (owner decision 2026-12-22): a file saved with a minimum viewport of 0 opens at 1, and the card says so.
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'legacy-viewport', overrides: undefined, typography: { responsive: { minViewport: 0 } } });
-          await page.waitForFunction(() => /minimum viewport/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          await page.waitForFunction(() => /minimum viewport/.test(document.querySelector('[data-message$="-brand-updated"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
           const lv = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]');
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
+            const e = document.querySelector('[data-message$="-brand-updated"]');
+            return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
           });
-          ok(lv.shown && lv.line === "This file's saved brand was updated to load in this version: The minimum viewport moved from 0px to 1px, because it must be above 0px. Update file saves the change to the file." && lv.brand.includes('legacy-viewport'),
-            `${where}: #4538 a file's brand with a minimum viewport of 0 opens, and the strip says it is now 1 (${JSON.stringify(lv)})`);
-          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
-          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
+          ok(lv.shown && lv.line === "This file’s brand was updated for this version | Details lists what changed. Update file saves the change to the file. | The minimum viewport moved from 0px to 1px, because it must be above 0px." && lv.brand.includes('legacy-viewport'),
+            `${where}: #4538 a file's brand with a minimum viewport of 0 opens, and the card says it is now 1 (${JSON.stringify(lv)})`);
+          await putAway();
+          await page.waitForFunction(() => !document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
         }
         // #5068: the web's saved brand (`prism3:brandInput`), stored before #5069 with only title ticked, loads on reload with
-        // body and caption back, the strip says so once, and the migrated brand is saved back, so the next reload loads it
+        // body and caption back, the card says so once, and the migrated brand is saved back, so the next reload loads it
         // with no note and leaves its bytes alone. Once per width, in the light theme.
         if (host === 'web' && theme === 'light') {
-          const NOTE = 'The saved brand was updated to load in this version: Body and caption link styles now cover every size, because inline links use them.';
+          const NOTE = 'Your saved brand was updated for this version | Details lists what changed. | Body and caption link styles now cover every size, because inline links use them.';
           const blob0 = await page.evaluate(() => localStorage.getItem('prism3:brandInput'));
           await page.evaluate(() => {
             const o = JSON.parse(localStorage.getItem('prism3:brandInput'));
@@ -16193,23 +16195,23 @@ for (const { w, h } of WIDTHS) {
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
           const wl = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]');
+            const e = document.querySelector('[data-message$="-brand-updated"]');
             let links = null; try { links = JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.typography?.links ?? null; } catch { /* unreadable */ }
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
+            return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
               refused: !!document.querySelector('[data-message="saved-brand-refused"]'), links };
           });
-          ok(wl.shown && wl.line === NOTE && wl.close === 'Close' && !wl.refused,
-            `${where}: #5068 a saved web brand with only title in its link list loads, and the strip names the change with a Close (${JSON.stringify(wl)})`);
+          ok(wl.shown && wl.line === NOTE && wl.close === 'Dismiss' && !wl.refused,
+            `${where}: #5068 a saved web brand with only title in its link list loads, and the card names the change with a Dismiss (${JSON.stringify(wl)})`);
           ok(JSON.stringify(wl.links) === JSON.stringify(['body', 'caption', 'title']),
             `${where}: #5068 the migrated web brand is saved back at once, links ["body","caption","title"] (${JSON.stringify(wl.links)})`);
           const saved = await page.evaluate(() => localStorage.getItem('prism3:brandInput'));
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
-          const w2 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, line: e?.textContent ?? '', blob: localStorage.getItem('prism3:brandInput') }; });
+          const w2 = await page.evaluate(() => { const e = document.querySelector('[data-message$="-brand-updated"]'); return { shown: !!e, line: e?.textContent ?? '', blob: localStorage.getItem('prism3:brandInput') }; });
           ok(!w2.shown && w2.blob === saved, `${where}: #5068 the next reload shows no note and leaves the saved brand byte-identical (shown ${w2.shown}, bytes kept ${w2.blob === saved}, "${w2.line.slice(0, 60)}")`);
           // #4538 (owner decision 2026-12-22): the same for a minimum viewport of 0, which Studio's own field saved: it opens at
-          // 1, the strip says so once, and the 1 is saved back.
-          const VP_NOTE = 'The saved brand was updated to load in this version: The minimum viewport moved from 0px to 1px, because it must be above 0px.';
+          // 1, the card says so once, and the 1 is saved back.
+          const VP_NOTE = 'Your saved brand was updated for this version | Details lists what changed. | The minimum viewport moved from 0px to 1px, because it must be above 0px.';
           await page.evaluate(() => {
             const o = JSON.parse(localStorage.getItem('prism3:brandInput'));
             o.input.typography = { ...(o.input.typography ?? {}), responsive: { ...(o.input.typography?.responsive ?? {}), minViewport: 0 } };
@@ -16219,13 +16221,13 @@ for (const { w, h } of WIDTHS) {
             await page.reload({ waitUntil: 'networkidle' });
             await hooks.need(page, '[data-p3="frame"]');
             return page.evaluate(() => {
-              const e = document.querySelector('[data-p3="error-bar"]');
-              return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-message="saved-brand-refused"]'),
+              const e = document.querySelector('[data-message$="-brand-updated"]');
+              return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), refused: !!document.querySelector('[data-message="saved-brand-refused"]'),
                 min: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.typography?.responsive?.minViewport ?? null };
             });
           };
           const vp1 = await vpRead(), vp2 = await vpRead();
-          ok(vp1.shown && vp1.line === VP_NOTE && !vp1.refused && vp1.min === 1, `${where}: #4538 a saved web brand with a minimum viewport of 0 opens, the strip says it is now 1, and 1 is saved (${JSON.stringify(vp1)})`);
+          ok(vp1.shown && vp1.line === VP_NOTE && !vp1.refused && vp1.min === 1, `${where}: #4538 a saved web brand with a minimum viewport of 0 opens, the card says it is now 1, and 1 is saved (${JSON.stringify(vp1)})`);
           ok(!vp2.shown && !vp2.refused && vp2.min === 1, `${where}: #4538 the next reload shows no viewport note (${JSON.stringify(vp2)})`);
           // #4472, Q-HC2 A: the same on the web, for a custom mode on a name Brand B's generated high contrast takes. Saved back at once.
           await page.evaluate((v) => {
@@ -16236,11 +16238,11 @@ for (const { w, h } of WIDTHS) {
           }, blob0);
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
-          const wm = await page.evaluate(() => ({ line: document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-message="saved-brand-refused"]'),
+          const wm = await page.evaluate(() => ({ line: ((e) => ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '))(document.querySelector('[data-message$="-brand-updated"]')), refused: !!document.querySelector('[data-message="saved-brand-refused"]'),
             modes: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.customModes?.map((c) => c.name) ?? null }));
-          ok(wm.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode."
+          ok(wm.line === "Your saved brand was updated for this version | Some names or settings are different now. Details lists them. | The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode."
             && !wm.refused && JSON.stringify(wm.modes) === '["brand-b-light","brand-b-hc-light-2"]', `${where}: #4472 a saved web brand whose custom mode clashes loads renamed, says so and is saved back (${JSON.stringify(wm)})`);
-          // #4538 with #4472: a saved brand that needs both opens with both, one strip names each, and the next reload is silent.
+          // #4538 with #4472: a saved brand that needs both opens with both, one card names each, and the next reload is silent.
           await page.evaluate((v) => {
             const o = JSON.parse(v);
             o.input = { ...o.input, modes: ['light', 'hc-light'], customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }],
@@ -16253,7 +16255,7 @@ for (const { w, h } of WIDTHS) {
             return { ...r, blob: await page.evaluate(() => localStorage.getItem('prism3:brandInput')) };
           };
           const bo1 = await bothRead(), bo2 = await bothRead();
-          ok(bo1.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode. The minimum viewport moved from 0px to 1px, because it must be above 0px."
+          ok(bo1.line === "Your saved brand was updated for this version | Some names or settings are different now. Details lists them. | The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode.\nThe minimum viewport moved from 0px to 1px, because it must be above 0px."
             && !bo1.refused && bo1.min === 1 && JSON.parse(bo1.blob).input.customModes[1].name === 'brand-b-hc-light-2', `${where}: #4538+#4472 a saved web brand that needs both changes opens with both, says so and is saved back (${JSON.stringify({ ...bo1, blob: undefined })})`);
           ok(!bo2.shown && !bo2.refused && bo2.blob === bo1.blob, `${where}: #4538+#4472 the next reload shows no note and leaves the saved brand byte-identical (shown ${bo2.shown})`);
           // A compliant brand, stored in a form the serializer would not write (two-space indented), so any write at boot
@@ -16262,7 +16264,7 @@ for (const { w, h } of WIDTHS) {
           await page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), spaced);
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
-          const w3 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, blob: localStorage.getItem('prism3:brandInput') }; });
+          const w3 = await page.evaluate(() => { const e = document.querySelector('[data-message$="-brand-updated"]'); return { shown: !!e, blob: localStorage.getItem('prism3:brandInput') }; });
           ok(spaced !== blob0 && !w3.shown && w3.blob === spaced, `${where}: #5068 a compliant saved web brand loads with no note and is not rewritten (shown ${w3.shown}, bytes kept ${w3.blob === spaced}, differs from the serializer's ${spaced !== blob0})`);
           // #3880 beside #5068 (review of #5087, case B): a compliant brand with unsaved edits, whose saved baseline is
           // old-style (links ['title']). The origin entry stays paired with the brand (its fingerprint covers the brand, not
@@ -16286,10 +16288,10 @@ for (const { w, h } of WIDTHS) {
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
           const wb = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]');
+            const e = document.querySelector('[data-message$="-brand-updated"]');
             const ev = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(ev);
             let name = null; try { name = JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.name ?? null; } catch { /* unreadable */ }
-            return { shown: !!e && !e.hidden, leaveAsks: ev.defaultPrevented, name };
+            return { shown: !!e, leaveAsks: ev.defaultPrevented, name };
           });
           ok(!!planted && wb.name === 'edited-5068' && !wb.shown && wb.leaveAsks === true,
             `${where}: #5068 a compliant brand beside an old-style baseline keeps its baseline, so its edits still count as unsaved after a reload (#3880) (${JSON.stringify({ origin: planted, ...wb })})`);
@@ -16301,8 +16303,8 @@ for (const { w, h } of WIDTHS) {
             const t = JSON.stringify(o); localStorage.setItem('prism3:brandInput', t); return t;
           }, blob0);
           const readIcons = () => page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]'); const blob = localStorage.getItem('prism3:brandInput');
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-message="saved-brand-refused"]'), blob, icons: JSON.parse(blob)?.input?.icons ?? null };
+            const e = document.querySelector('[data-message$="-brand-updated"]'); const blob = localStorage.getItem('prism3:brandInput');
+            return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), refused: !!document.querySelector('[data-message="saved-brand-refused"]'), blob, icons: JSON.parse(blob)?.input?.icons ?? null };
           });
           const opened = [];
           for (let i = 0; i < 2; i++) {
@@ -16310,8 +16312,8 @@ for (const { w, h } of WIDTHS) {
             await hooks.need(page, '[data-p3="frame"]');
             opened.push(await readIcons());
           }
-          ok(opened.every((r) => r.shown && !r.refused && r.line === "The saved brand was updated to load in this version: Icons use their new names: 'eye' is now 'show'. Your next edit saves the change in this browser."),
-            `${where}: #5729 a saved web brand with an old icon name loads, and the strip names the move and what saves it (${JSON.stringify(opened.map((r) => r.line))})`);
+          ok(opened.every((r) => r.shown && !r.refused && r.line === "Your saved brand was updated for this version | Details lists what changed. Your next edit saves the change in this browser. | Icons use their new names: 'eye' is now 'show'."),
+            `${where}: #5729 a saved web brand with an old icon name loads, and the card names the move and what saves it (${JSON.stringify(opened.map((r) => r.line))})`);
           ok(opened.every((r) => r.blob === oldIcons), `${where}: #5729 opening does not rewrite the saved web brand (${JSON.stringify(opened.map((r) => r.icons))})`);
           await page.evaluate(() => window.__prism3TestEdit('name', 'edited-5729'));
           await page.waitForFunction(() => JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.name === 'edited-5729', null, { timeout: 5000 }).catch(() => {});
@@ -20321,15 +20323,15 @@ for (const [host, w] of [['web', 800], ['web', 640], ['web', 380], ['figma', 640
 const LEVERS_MIN_2105 = 40;
 // #5484 step 7: the refused restore that measured this is on a card now. The longest line the strip has left is the note that a
 // stored brand changed as it loaded, so a brand that takes every migration it can stands in.
-const NOTED_2105 = { root: 'rf', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true }, id: 'noted-brand', typography: { links: ['caption'] } };
+const LONG_2105 = `Replace the current brand with this file’s brand? ${'Your edits are not saved anywhere else. '.repeat(8)}`.trim();
 // A shorter window still, 380 × 300 (the plugin can be resized down), has no room for the levers at all, and holds the bar's
 // half alone: with every row asking for more than the window, the bar's row must still not give way to the line under it.
 for (const [theme, H] of [['light', 420], ['dark', 420], ['light', 300]]) {
   const where = `#2105 figma ${theme} 380 × ${H}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: H });
   try {
-    await page.evaluate((input) => window.postMessage({ pluginMessage: { type: 'restore-input', input } }, '*'), NOTED_2105);
-    await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    // The longest thing left on the strip is a question; these words are typed longer than any, to fill it.
+    await page.evaluate((words) => { const e = document.querySelector('[data-p3="error-bar"]'); e.querySelector('.p3-errstrip-text').textContent = words; e.hidden = false; }, LONG_2105);
     await settle(page);
     const g = await page.evaluate(() => {
       const r = (s) => { const n = document.querySelector(s); if (!n || !n.getClientRects().length) return null; const b = n.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: b.height }; };
@@ -20342,7 +20344,7 @@ for (const [theme, H] of [['light', 420], ['dark', 420], ['light', 300]]) {
       return { bar: { bottom: barBottom }, err: r('[data-p3="error-bar"]'), levers: r('[data-p3="levers-pane"]'),
         text: err?.textContent ?? '', scrolls: !!err && err.scrollHeight > err.clientHeight && getComputedStyle(err).overflowY === 'auto', rows: rows.size };
     });
-    ok(!!g.err && g.text.includes("This file's saved brand was updated to load"), `${where}: a brand that changed as it loaded opens the error line (${JSON.stringify(g.text.slice(0, 60))})`);
+    ok(!!g.err && g.text.includes(LONG_2105), `${where}: words put in the error line open it (${JSON.stringify(g.text.slice(0, 60))})`);
     ok(g.rows === 1, `${where}: the bar is one row (Q5484.7 A: it was two while it held the switch, the case #2105 found; ${g.rows} rows of buttons)`);
     ok(!!g.bar && !!g.err && g.bar.bottom <= g.err.top + 0.5, `${where}: the bar ends at or above the error line, drawing no row over its words (the bar's lowest control ends at ${g.bar?.bottom}, line top ${g.err?.top})`);
     ok(!!g.err && g.scrolls, `${where}: the error line scrolls to show the rest of its words (${g.err?.h}px tall, scrolls ${g.scrolls})`);
