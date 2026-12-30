@@ -10,8 +10,8 @@ others in `CONTRIBUTING.md` §3), or the stance skills.
 
 | Date | Correction | Rule | PR or issue |
 |---|---|---|---|
-| 2026-10-31 | No spec overrides on library instances. | Not yet | stance-skills #15 |
-| 2026-10-31 | Spacing goes on the layout. | Not yet | stance-skills #15 |
-| 2026-10-31 | Layer names, and the `/ role` exception. | Not yet | stance-skills #15 |
-| 2026-10-31 | Nothing is added to the master unless a rebuild needs it. | Not yet | stance-skills #15 |
-| 2026-10-31 | Skip "Flow" as a source. | Not yet | stance-skills #15 |
+| 2026-10-31 | No spec overrides on library instances. | `skills/prism3-rebind` §1 | stance-skills #15, #6784 |
+| 2026-10-31 | Spacing goes on the layout. | `skills/prism3-rebind` §3, "Spacing" | stance-skills #15, #6784 |
+| 2026-10-31 | Layer names, and the `/ role` exception. | `skills/prism3-rebind` §1 | stance-skills #15, #6784 |
+| 2026-10-31 | Nothing is added to the master unless a rebuild needs it. | `skills/prism3-rebind` §1 | stance-skills #15, #6784 |
+| 2026-10-31 | Skip "Flow" as a source. | `skills/prism3-rebind` §2, item 20 | stance-skills #15, #6784 |

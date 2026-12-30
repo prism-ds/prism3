@@ -37788,6 +37788,32 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// A Type token's name in the preview copies it, as a color's does (Q-CT23 A). EXPECTED is typed: one name from each of the
+// preview's three lists. MUTATION → by name: `tokenPillCopy` back to a `<span>` (kit.ts) → `is a button that copies`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]) {
+  const where = `5484-names ${host} ${theme} ${w}, type`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  try {
+    await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+    await goPlace(page, 'type');
+    const pane = '[data-p3="preview-pane"]';
+    const loose = await page.locator(`${pane} [data-p3="token-pill"]`).evaluateAll((all) => all.filter((n) => /^(type|font)\./.test(n.textContent) && n.tagName !== 'BUTTON').map((n) => n.textContent));
+    ok(loose.length === 0, `${where}: #5484 every Type token name in the preview is a button that copies (${loose.slice(0, 3).join(', ')})`);
+    for (const token of ['type.body.md', 'type.display.3xl', 'font.family.body']) {
+      const b = page.locator(`${pane} button[data-p3="token-pill"][data-copy="${token}"]`).first();
+      const said = await b.getAttribute('aria-label').catch(() => null);
+      const text = await b.textContent().catch(() => null);
+      await page.evaluate(() => window.__copied.splice(0));
+      await hooks.click(b);
+      await page.waitForFunction(() => document.getElementById('sg-copy-status')?.textContent === 'Copied', null, { timeout: 5000 }).catch(() => {});
+      const got = await page.evaluate(() => [window.__copied, document.getElementById('sg-copy-status')?.textContent ?? null]);
+      ok(said === `Copy ${token}` && text === token && JSON.stringify(got) === JSON.stringify([[token], 'Copied']), `${where}: #5484 pressing ${token} copies it and says Copied (${JSON.stringify([said, text, got])})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5484-names
 
 if (runs('5484-sweep')) {
