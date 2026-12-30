@@ -2392,11 +2392,15 @@ let updateRun: UpdateRun | null = null;
 let updateStopped: { readonly step: StepKey; readonly headline: string; readonly failed?: number } | null = null;
 /** #4882 (Q-DX7 A): how Docs' last Update file went, when it ended short; null after one that drew everything it was to. */
 let docsLast: DocsLast | null = null;
+/** #6865: why the running or last Update file's Style guides step left specimens unbound, in the host's sentence; null
+ *  when it left none. The step went on. */
+let guidesShort: string | null = null;
 const OUTPUT_OF_STEP: Partial<Record<StepKey, DocsOutput>> = { update: 'usage', guides: 'guides', specs: 'specs', cover: 'cover' };
 const docsEnded = (r: UpdateRun, stopped: boolean): DocsLast | null => {
   const failed = r.results.filter(stepFailed), missed = [...docsMissed(r.results)], skipped = r.steps.slice(r.results.length);
   const at = OUTPUT_OF_STEP[failed[0]?.step ?? r.results[r.results.length - 1]?.step ?? r.steps[0]] ?? missed[0];
-  if (!at || (!missed.length && !(stopped && skipped.length))) return null;
+  const noted = guidesShort ? { noted: { guides: guidesShort } } : {};
+  if (!at || (!missed.length && !(stopped && skipped.length))) return guidesShort ? { by: 'failure', at: 'guides', drawn: r.results.length, failed: 0, notRun: 0, why: {}, skipped: [], missed: [], ...noted } : null;
   // The step's own words for why, when the host kept no reason by item: its reading's, else its headline without the mark.
   const why = (x: StepResult): string => {
     const g = activityRun?.ended[r.results.indexOf(x)]?.reading;
@@ -2405,7 +2409,7 @@ const docsEnded = (r: UpdateRun, stopped: boolean): DocsLast | null => {
   };
   return { by: missed.length ? 'failure' : 'person', at: failed.length || !missed.length ? at : missed[0], drawn: r.results.length - missed.length, failed: missed.length, notRun: skipped.length,
     why: Object.fromEntries(failed.flatMap((x) => (OUTPUT_OF_STEP[x.step] ? [[OUTPUT_OF_STEP[x.step], why(x)]] : []))),
-    skipped: skipped.flatMap((k) => OUTPUT_OF_STEP[k] ?? []), missed, ...(!failed.length && !skipped.length ? { through: true as const } : {}) };
+    skipped: skipped.flatMap((k) => OUTPUT_OF_STEP[k] ?? []), missed, ...(!failed.length && !skipped.length ? { through: true as const } : {}), ...noted };
 };
 /** #6801: the count the step running is at, where its host says one: the style guides' tables, the specs, or the usage
  *  sheets an update draws. */
@@ -2442,6 +2446,7 @@ const beginRun = (r: UpdateRun): void => {
   updateStopped = null;
   updateRun = r;
   docsLast = null;
+  guidesShort = null;
   activityRun = { n: ++activityRuns, ...(r.docs ? { docs: true as const } : {}), steps: [...r.steps], ended: [], done: false, kind: null, verdict: null };
   stripRun = startStripRun(Date.now());
   commit.postUpdateRun(activityRuns, true, { steps: r.steps, docs: !!r.docs });   // #6722: before its first part
@@ -2616,9 +2621,11 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   if (step === 'guides' && !guidesWait && m.kind === 'style-guide-result') {
     // #4762: a run that drew its tables takes them out of Docs' queue, as a built set leaves Components' (#3129); a failed
     // run leaves the queue as it was.
-    keepGuides(m.ok ? guidesDrawn : []);
+    // #6865: unbound specimens fail nothing: the sheets are drawn, so the run goes on. A stopped run's are not all drawn.
+    keepGuides(m.ok || (m.short && !m.stopped) ? guidesDrawn : []);
     guidesDrawn = [];
-    endStep(m.ok, m.headline, false, true);
+    guidesShort = m.short ?? null;
+    endStep(m.ok, m.headline, !!m.short, true);
     // #4762 (re-review finding 3): the file's tables as the run left them. The catalog the step read still marks the
     // tables it redrew as changed, so without a fresh one the badge kept counting ", style guides" until Update file or
     // Docs › Style guides next opened. Asked whatever the verdict: a failed run may have drawn some tables.
@@ -2832,6 +2839,7 @@ const updateFileLend: UpdateFileLend = {
     } } : null,
     docs: {
       missed: (o) => !!docsLast?.missed.includes(o),
+      noted: (o) => (o === 'guides' ? guidesShort : null),
       due: () => docsDue(docsRowsNow()).map((x) => ({ ...x, name: DOCS_ROW_COPY.name[x.output] })),
       why: (o) => {
         const rows = docsRowsNow();
