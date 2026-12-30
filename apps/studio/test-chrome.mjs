@@ -42680,11 +42680,6 @@ ok(COUNT === 511, `#5484 the list holds every Color and Type setting there was o
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the
 // shards saw, and runs them once, where the whole suite runs them itself.
 enter('end');
-if (MODE === 'list') {
-  console.log(`SECTIONS ${JSON.stringify(REACHED)}`);
-  server.close();
-  process.exit(0);
-}
 // #6636 (owner decision A, 2026-12-27): one line above Update file says what else a run does, only while something will move.
 // The words are typed here. MUTATIONS, each → its arms by name: the line not drawn → `says what else moves`, `one set`; drawn
 // whatever the run's steps → `no update step`; `movesOf` dropped (`write-adapter.ts`) → `says what else moves`, `one set`.
@@ -42728,6 +42723,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
 }
 } // 6636
 
+if (MODE === 'list') {
+  console.log(`SECTIONS ${JSON.stringify(REACHED)}`);
+  server.close();
+  process.exit(0);
+}
 let shardRecords = [];
 if (MODE === 'merge') {
   let files = [];
