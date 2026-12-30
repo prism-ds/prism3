@@ -7,6 +7,10 @@ the same ring with the record from before the edit is listed and kept on every v
 **The hole.** Accept records a variant as it stands, so nothing differs from then on. That is right while nothing would write the variant. The next update that writes it, for any reason and on any
 layer, wrote the whole plan over the accepted edit, unlisted. It is every component and every field, since it is the record and not the ring that says nothing.
 
+**The ring was a rebind.** The file's earlier version shows it bound to `border-width/hairline` on the variant itself. A rebind is in the record like any value: over a record from before it, all 60 are listed and kept. So here too
+the record already held it. That case showed two more ways to lose it, both closed: a newer Prism3 redrawing all 60 from the same plan, where nothing is up to date; and the 56, at the first version that changes every variant.
+So another variable or style than the plan names counts wherever the plan hasn't moved, and an update writes down what it learns on the up-to-date variants too (`SetPreview.recorded`).
+
 **What tells such an edit now** (`recorded-edits.ts`), for a variant about to be written: the record says which paths were accepted (`Baseline.accepted`, new, so only from this build on); or a variant that is up to date
 holds the same value against its own plan, which an untouched one never does; or it is a plain number or color where the plan binds a variable, and not what the variable comes to. The last is asked only where the plan hasn't
 moved, or an edit on the variant was accepted since #5862.
@@ -16,7 +20,7 @@ value isn't in the record, so a color fault can't move it, and an edit read ther
 
 **Also:** links or a nested component a person changed and accepted made the variant due at the very next check, and were put back.
 
-**What still can't be told:** an edit accepted before this build that chose another variable, style or layout option, in a set where the new version changes every variant. Nothing in the file tells it from what an older Prism3 drew.
+**What still can't be told:** an edit accepted before this build that chose another variable, style or layout option, in a set where the first update with this build already changes every variant. Nothing in the file tells it from what an older Prism3 drew.
 
 **The trap for whoever re-verifies.** Look at the counts, not only at what is kept: before the fix the 4 count under `update`, with `handEdits` empty. `NOT_A_PERSONS` is what keeps an untouched file quiet: with a nested component's ink left
 in, Banner read as edited in a file where that component couldn't take it.

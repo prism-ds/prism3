@@ -299,6 +299,9 @@ export type SetPreview = {
    *  same members as `replacedLayers`. `ifOverwritten`: how many of those members the update skips whole, rebuilding
    *  nothing, unless their hand edits are overwritten. Absent when none, or when the set's updates are off. */
   rebuiltLayers?: { path: string; members: number; ifOverwritten?: number }[];
+  /** #6969 — the up-to-date variants whose record holds a person's edit as built, with where. The update writes that down, and nothing else on them.
+   *  Absent when none, or when it writes no variant of the set. */
+  recorded?: { member: string; paths: string[] }[];
   /** #5891 — the members an update that didn't finish was part-way through (`editsOn`). Absent when none. */
   partWay?: string[];
   /** #5984 — a record here misses links Prism3 added after it, so an update records them first. Absent when none does. */
@@ -1345,6 +1348,10 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   // #6969: the edits a record holds as built, for each variant the update would write.
   const asRecorded = new Map([...reads].flatMap(([l, r]) => { const x = recordedOf(defId, r.m, r.now, r.edit, planned.get(l.target)!, layerMap); return x ? [[l, x] as const] : []; }));
   const recordedOn = recordedEdits([...asRecorded.values()], ports);
+  const recorded = [...asRecorded.values()].every((x) => x.settled) ? [] : [...asRecorded].flatMap(([l, x]) => {
+    const paths = x.settled ? recordedOn(x) : [];
+    return paths.some((p) => !x.baseline.accepted?.includes(p)) ? [{ member: l.m.name, paths }] : [];
+  });
   for (const l of matched) {
     const plan = planned.get(l.target)!;
     if (!l.m.stamp) { states.push({ member: l.m.name, state: 'unstamped' }); continue; }
@@ -1708,6 +1715,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // Updates off, the apply writes nothing to the set (#2956), so nothing on it is rebuilt.
     ...(rebuiltLayers.size && !read.updatesOff ? { rebuiltLayers: [...rebuiltLayers].map(([path, r]) => ({ path, members: r.members, ...(r.ifOverwritten ? { ifOverwritten: r.ifOverwritten } : {}) })) } : {}),
     ...(partWay.length ? { partWay } : {}),
+    ...(recorded.length ? { recorded } : {}),
     ...(lateLinks ? { lateLinks: true as const } : {}),
     needsChoice,
     ...(adoptClears.length ? { adoptClears } : {}),

@@ -16,6 +16,7 @@
  *   · a lost binding that shows nothing counted (`to.some(same)`) → `lost binding/untouched`;
  *   · damage hiding every edit on its layer, as before → `damaged/kept`; the row's count taken from the state alone (`editedIn`) → `damaged/counted`;
  *   · links or a swap a person accepted a reason to write the variant → `links/current`, `swap/current`;
+ *   · another variable not asked about where the plan stood (`other`) → `rebound/redrawn`; what the 56 hold not written down → `rebound/later`;
  *   · the pass after load without it → `print/alike`.
  */
 import './fast-yield';
@@ -33,7 +34,7 @@ const ok = (cond: boolean, label: string): void => { executed++; if (cond) conso
 
 const plansOf = (id: string): AnatomyPlan[] => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET });
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
-const EXTRA = ['space/0', 'space/999', 'radius/round', 'color/border/danger', 'color/disabled/fill', 'color/disabled/on-fill', 'border-width/thick'];
+const EXTRA = ['space/0', 'border-width/hairline', 'space/999', 'radius/round', 'color/border/danger', 'color/disabled/fill', 'color/disabled/on-fill', 'border-width/thick'];
 type Any = any;
 const comps = (n: Any): string[] => [n.swapTarget, n.nestTarget, ...(n.nestOverrides ?? []).filter((o: Any) => o.type === 'INSTANCE_SWAP').map((o: Any) => o.value), ...(n.children ?? []).flatMap(comps)].filter(Boolean);
 const file = async (id: string, plans: AnatomyPlan[], rings = false) => {
@@ -81,10 +82,28 @@ console.log('the reported file: 60 Radio controls with a 1px ring, accepted earl
   ok(dots.length === 4 && dots.every((d) => d === fill), 'issue/rest: and the 4 dots take the new color');
   const next = RADIO.map((p) => { const q = clone(p); (q.root.bound as Any).topLeftRadius = 'space/999'; return q; });
   const later = await f.check(next);
-  const four = later.handEdits.filter((h) => DISABLED.test(h.member)).length;
-  ok(four === 4, `again/kept: a later version that changes every variant still names those 4, which the update recorded (${four})`);
+  ok(later.counts.handEdited === 60, `again/kept: a later version that changes every variant still names all 60, which the update recorded (${later.counts.handEdited})`);
   await f.update(RADIO.map((p) => { const q = clone(p); (q.root.paints as Any).strokes = 'color/border/danger'; return q; }), 'overwrite');
   ok(!f.variants.filter((m) => DISABLED.test(m.name)).some((m) => thin(m) || recordOf(m).accepted), 'overwrite/gone: Overwrite draws the 4 again, and their records name no accepted edit');
+}
+
+console.log('the ring as the file really had it: bound to another variable, on the variant itself');
+for (const redrawn of [false, true]) {
+  const f = await file('radio-control', olderRadio()), id = await f.varId('border-width/hairline');
+  f.variants.forEach((m) => m.setBoundVariable('strokeWeight', { id }));
+  const kept = (): number => f.variants.filter((m) => ['Top', 'Right', 'Bottom', 'Left'].every((s) => m.boundVariables[`stroke${s}Weight`]?.id === id)).length;
+  const seen = await f.check(RADIO);
+  await f.update(olderRadio(), 'accept');
+  before(f.variants);
+  if (redrawn) f.variants.forEach(olderStamp);
+  const p = await f.check(RADIO);
+  await f.update(RADIO);
+  if (!redrawn) ok(seen.counts.handEdited === 60 && p.counts.current === 56 && p.counts.handEdited === 4 && kept() === 60, `rebound/kept: listed on all 60 over a record from before it, and on the 4 to redraw once accepted, with all 60 kept (${kept()})`);
+  else ok(p.counts.handEdited === 60 && kept() === 60, `rebound/redrawn: where a newer Prism3 redraws all 60, each is named and kept (${p.counts.handEdited}, ${kept()})`);
+  const next = RADIO.map((x) => { const q = clone(x); (q.root.bound as Any).topLeftRadius = 'space/999'; return q; });
+  const later = await f.check(next);
+  await f.update(next);
+  ok(later.counts.handEdited === 60 && kept() === 60, `rebound/later${redrawn ? ' redrawn' : ''}: and a later version that changes every variant names and keeps all 60 (${later.counts.handEdited}, ${kept()})`);
 }
 
 console.log('every kind of value, accepted, then a version that changes every variant');
