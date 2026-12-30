@@ -862,7 +862,11 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
         weightFallbacks, retiredWeights: rw, ...(brandFonts.length ? { brandFonts } : {}),
       },
     });
-    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines, ...(sink === uiSink ? { modes: 'written' as const } : {}) }, sink);
+    const added = {
+      variables: r.paletteCreated + r.colorCreated + floatCreated + fontVarCreated + motionCreated + (bl?.created ?? 0),
+      styles: ts.created + s.effects.created + s.paints.created + gs.created + as.created,
+    };
+    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines, added, ...(sink === uiSink ? { modes: 'written' as const } : {}) }, sink);
   } catch (e) {
     if (e instanceof ThemeStop) {
       if (e.refusal) sink.data({ refusals: [e.refusal] });
@@ -3370,7 +3374,7 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     sink.data({ fileSetup: { pagesCreated: scaffold.created, ...(scaffold.removedFirstPage ? { firstPageRemoved: true } : {}), fileComponentsPage: page ? true : false, assets, cover, ...(relocated ? { relocated } : {}) } });
     // #6016: a part Figma refused is a warning, and the setup is still complete, so Update file's run goes on. DRAFT headline.
     const partly = movesRefused || !!cover.refused;
-    sink.post({ type: 'file-setup-result', ok: !partly, ...(partly ? { completed: true } : {}), headline: partly ? '⚠ file partly set up' : '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL) });
+    sink.post({ type: 'file-setup-result', ok: !partly, ...(partly ? { completed: true } : {}), headline: partly ? '⚠ file partly set up' : '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL), pages: scaffold.created.length });
   } catch (e) {
     sink.post({ type: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: appendBuildNote(`file setup failed: ${failureDetail(e)}`, BUILD_LABEL) });
   }
