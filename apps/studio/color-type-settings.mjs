@@ -169,7 +169,7 @@ export const PARTS = { color: ['color-palettes', 'color-fills', 'color-contrast'
 
 /** Controls that set nothing: help, the ways around the page, and a picker's own parts. */
 const NOT_SETTINGS = [at('lever-info'), at('palettes-advanced'), at('type-advanced'), '.p3-jump-link', '.p3-next', at('step-picker') + ' *', at('value-picker') + ' *',
-  at('changed-filters') + ' *', at('italic-reset'),
+  at('changed-filters') + ' *', at('italic-reset'), at('lever-reset'),
   at('mode-line-back'),   // #5484: the filters only hide rows; Reset only takes a choice back; the mode line's button only changes the mode in view
   // #5484: Contrast's group opens and closes, two lines lead to another view or mode, and a fix sets a color its own row sets.
   at('contrast-how-toggle'), at('contrast-near-link'), at('contrast-other-mode'), at('contrast-fix') + ' *'];

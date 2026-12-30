@@ -38411,6 +38411,79 @@ for (const [brand, mode, shade] of [['harbor', 'light', 'Sand 025'], ['prism3', 
     ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// Reset to automatic under a changed choice with no row of its own (Q-CT25 A). EXPECTED is typed: each choice's place,
+// the control that changes it, the key it is saved under, the name its Reset says, and the choices the example brand
+// already holds a value of its own for, which show a Reset as it opens.
+// MUTATIONS → by name: `markLevers` drawing no Reset (changed.ts) → `has one Reset under it, named by it`; `resetChoice`
+// setting nothing (interactive-input.ts) → `takes the choice back`; the gradients Reset writing off at once
+// (color-fills.ts) → `asks before it drops the gradients`.
+const RESETS = [
+  ['color-fills', 'scrimStrength', 'Scrim strength', ['scrim-strength-choice-strong']],
+  ['color-fills', 'interactiveGround', 'Controls sit on', ['interactive-ground-choice-page']],
+  ['color-fills', 'iconContrast', 'Icon contrast', ['icons-unpair']],
+  ['color-fills', 'gradients', 'Gradients', ['gradients-switch']],
+  ['color-interactive', 'outlineInteraction', 'Hover fill', ['outline-method-chips-solid']],
+  ['color-interactive', 'outlineWash', 'Wash opacity', ['outline-wash-hover-select', 2]],
+  ['color-interactive', 'buttonTextHover', 'Text button hover', ['button-text-hover-chips-fill']],
+  ['color-interactive', 'interactiveBorder', 'Outline edge', ['interactive-border-chips-subtle']],
+  ['color-interactive', 'actionPalette', 'Primary action palette', ['action-palette-select', 1]],
+  ['color-interactive', 'neutralEmphasis', 'Neutral emphasis', ['neutral-emphasis-chips-strong']],
+  ['color-interactive', 'linkPalette', 'Link palette', ['link-palette-select', 1]],
+  ['color-interactive', 'linkStateRungs', 'Link states', ['link-rung-hover', 2]],
+];
+const OWN = ['gradients', 'outlineInteraction', 'outlineWash'];
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-changed ${host} ${theme} ${w}, choices`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    for (const [place, key, name, [hk, nth]] of RESETS) {
+      step = key;
+      await goPlace(page, place);
+      const control = page.locator(`[data-p3="levers-pane"] [data-p3="${hk}"]`);
+      // By its own id, held before the change: Unpair icons is gone from the block once pressed.
+      // Gradients' switch stands in its section's title row (HP5), outside the block, so the block is named.
+      const id = key === 'gradients' ? 'p3-lv-gradients' : await page.locator('[data-p3="levers-pane"] .p3-lever').filter({ has: page.locator(`[data-p3="${hk}"]`) }).last().getAttribute('id');
+      const lever = page.locator(`[id="${id}"]`);
+      const reset = lever.locator('[data-p3="lever-reset"]');
+      const look = async () => [await reset.count(), await lever.getAttribute('data-changed')];
+      const saved = async () => (host === 'web' ? (await persisted(page))?.[key] ?? null : null);
+      // Press Reset, and its confirm for the gradients, which the switch asks too.
+      const press = async (check) => {
+        await hooks.click(reset);
+        if (key !== 'gradients') return;
+        const asked = page.locator('[data-p3="gradients-off-confirm"]');
+        if (check) ok(await asked.count() === 1 && (await look())[1] === 'true', `${where}: #5484 the gradients Reset asks before it drops the gradients`);
+        await hooks.click(page.locator('[data-p3="gradients-off-confirm-go"]'));
+      };
+      // Gradients off is saved as `false`, as the switch writes it, and icons paired again as `text`, as Pair writes it;
+      // every other choice is gone from the brand.
+      const gone = (v) => v === null || (key === 'gradients' && v === false) || (key === 'iconContrast' && v === 'text');
+      const before = await look();
+      if (OWN.includes(key)) {
+        ok(before[0] === 1 && before[1] === 'true', `${where}: #5484 ${key}, which the example brand sets, has a Reset as it opens (${JSON.stringify(before)})`);
+        await press(true);
+        const [now, v] = [await look(), await saved()];
+        ok(now[0] === 0 && now[1] === null && gone(v), `${where}: #5484 ${key} Reset takes the example's choice back (${JSON.stringify([now, v])})`);
+      } else ok(before[0] === 0 && before[1] === null, `${where}: #5484 ${key} unchanged has no Reset (${JSON.stringify(before)})`);
+      if (nth === undefined) await hooks.click(control);
+      else await hooks.selectOption(control, { index: nth });
+      const after = await look();
+      const said = await reset.getAttribute('aria-label').catch(() => null);
+      const under = after[0] === 1 && await reset.evaluate((n) => n.getBoundingClientRect().height >= 24 && n.checkVisibility());
+      ok(after[0] === 1 && after[1] === 'true' && said === `${name}: Reset to automatic` && under, `${where}: #5484 ${key} changed has one Reset under it, named by it (${JSON.stringify([after, said, under])})`);
+      if (SHOTS) await lever.screenshot({ path: join(SHOTS, `5484-reset-${host}-${key}.png`) });
+      await press(false);
+      const [back, now] = [await look(), await saved()];
+      ok(back[0] === 0 && back[1] === null && gone(now), `${where}: #5484 ${key} Reset takes the choice back (${JSON.stringify([back, now])})`);
+      const at = await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? a.closest('.p3-lever')?.id ?? '' : null; });
+      ok(key === 'gradients' || at === id, `${where}: #5484 ${key} focus stays on the choice (${at})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5484-changed
 
 if (runs('4472-meet')) {
