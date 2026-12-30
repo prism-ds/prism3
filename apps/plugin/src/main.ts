@@ -787,7 +787,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       ? `⚠ ${pf.unavailable.length} typeface${pf.unavailable.length === 1 ? '' : 's'} unavailable (${pf.unavailable.slice(0, 3).map((x) => x.face).join(', ')}${pf.unavailable.length > 3 ? '…' : ''})`
       : '';
     const refusedNote = refused.length
-      ? `⚠ ${refused.length} variable writes refused by Figma (${refused[0].name}: ${refused[0].reason.slice(0, 60)})`
+      ? `⚠ ${refused.length} variable writes refused by Figma (${refused[0].name}: ${/^.*?unloaded font "[^"]+"/i.exec(refused[0].reason)?.[0] ?? refused[0].reason.slice(0, 60)})`
       : '';
     // One item per axis and per note, each joined by `, ` (#2177: one line each in the Activity drawer).
     const { summary, lines } = fromClauses([
