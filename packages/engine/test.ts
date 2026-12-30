@@ -53291,7 +53291,7 @@ arm: {
     'row row SPACE_BETWEEN/CENTER pad space/0|space/0',
     '  controlCell row CENTER/CENTER',
     '    control -> switch-control',
-    '  textStack column MIN/MAX',
+    '  textStack column MIN/MAX pad space/150|space/0',
     '    label "Switch label"',
     '    description "Supporting text"',
   ]);
