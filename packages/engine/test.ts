@@ -44613,9 +44613,13 @@ const bannerWithHuggingBody = (): ComponentDef => {
           measured++;
           const where = `${id} ${w.brand} ${density} ${size}`;
           const v = (name: string | undefined) => (name ? num(w.root, at(w.root, name.replace(/\//g, '.'))) : 0);
-          const gap = v(holder?.bound?.itemSpacing);
+          // #6970: WHAT THE HOST DRAWS between the two, not what is bound. Figma ignores item spacing on a row set
+          // `SPACE_BETWEEN`, so at the row's own width the space is only the text side's trailing padding.
+          const spread = holder?.primaryAxisAlignItems === 'SPACE_BETWEEN';
+          const textSide = id === 'switch-row' ? find(row, 'textStack') : undefined;
+          const gap = (spread ? 0 : v(holder?.bound?.itemSpacing)) + v(textSide?.bound?.paddingRight);
           if (!(holder?.layoutMode === 'HORIZONTAL' && gap === GAP_PX[density][size]))
-            offGap.push(`${where}: gap ${gap}px (${holder?.bound?.itemSpacing}) — want ${GAP_PX[density][size]}`);
+            offGap.push(`${where}: gap ${gap}px at the row's own width (item spacing ${holder?.bound?.itemSpacing}${spread ? ', ignored by a spread row' : ''}) — want ${GAP_PX[density][size]}`);
           // THE HELPER TEXT'S START: one gap past the control cell, which hugs the control (comfortable; the option rows).
           if (density !== 'comfortable' || !find(row, 'description')) continue;
           starts++;
@@ -44643,6 +44647,12 @@ const bannerWithHuggingBody = (): ComponentDef => {
   ok(measured >= 8 * 3 * worlds.length && worlds.length >= 4, `#3173: every row, size and density measured in every corpus brand (${measured}, ${worlds.length} brands)`);
   ok(starts >= 6 * worlds.length, `#3173: the helper text start is measured on both option rows at every size (${starts})`);
   ok(offGap.length === 0, `#3173 gap: the control-to-label gap is 8/12/12 at comfortable, 6/8/8 compact, 12/16/16 spacious, in px, on all three rows in every corpus brand${offGap.length ? ` — OFF: ${offGap.slice(0, 4).join('; ')}` : ''}`);
+  // #6970, right to left: the row is mirrored, so the space is the text side's LEFT padding, toward the switch.
+  const rtlSwitch = figmaAnatomySet(componentDefs.find((d) => d.id === 'switch-row')!, { swapTarget: 'FPO' });
+  const rtlRows = rtlSwitch.map((p) => mirrorPlan(componentDefs.find((d) => d.id === 'switch-row')!, p));
+  const rtlGap = rtlRows.map((p) => find(p.root as PN, 'textStack')?.bound);
+  ok(rtlRows.length > 0 && rtlGap.every((b) => b?.paddingRight === 'space/0' && /^space\/(100|150)$/.test(b.paddingLeft ?? '')),
+    `#6970 right to left: a Switch row's text column holds the row's gap on its left, toward the switch (${rtlGap.map((b) => `${b?.paddingLeft}|${b?.paddingRight}`).join(', ')})`);
   ok(offStart.length === 0, `#3173 description start: the label and the description start together, one gap past a leading control (at the row's start on Switch.Row, #5435)${offStart.length ? ` — OFF: ${offStart.slice(0, 4).join('; ')}` : ''}`);
 }
 
