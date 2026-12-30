@@ -8,6 +8,6 @@
 
 **A trap: the plans didn't move.** Theme is due when the print of its plans moves (`theme-emission.ts`), and this fix changes the writer, not the plans. A file built the day before would have read "Up to date" and kept its flat shadows. The print now says so for a brand that links a shadow with a spread, so such a file is due once. A file with one brand keeps its print.
 
-**What it can't tell.** In a file from before the stamps, a spread somebody set to 0 by hand on a linked shadow looks like the one Prism3 left, so Update file puts it back without asking.
+**What it can't tell.** In a file with no stamp whose linked shadows are all at 0, a 0 somebody set by hand looks like the ones Prism3 left, so Update file puts it back without asking. Where any linked shadow still has its spread, a 0 is a person's and asks: the desktop app drops them all, the connector none. That matters because an agent's paste leaves no stamp, today's included, so its files take the older-file check too. Found in review.
 
 **Revision 124.** `write-styles.ts` counts as the component executor's, and 121 to 123 are taken by #6915, #6904 and #6920. No set is redrawn.

@@ -9,9 +9,10 @@
  *
  * Mutations: the fields not set again after the link (`write-styles.ts`) → `written/desktop app …`; no second write over an empty
  * list → `read back/a host that keeps it over an empty list`; what still won't hold not reported → `read back/a host that never keeps it`;
- * the mark out of the print (`theme-emission.ts`) → `due/…two brands`; the 0 compared again (`older-file.ts`) → `untouched/…`; any
+ * the mark out of the print (`theme-emission.ts`) → `due/…two brands`; the 0 compared again (`older-file.ts`) → `untouched/…`; a 0 let by in a file that kept its
+ * spreads → `by hand/pasted …`; any
  * spread let by, not 0 alone → `by hand/a spread changed`; a 0 let by where nothing is linked → `by hand/one brand …`; the paste's
- * fields not set again (`materialise-to-figma.ts`) → `paste/desktop app …`.
+ * fields not set again (`materialise-to-figma.ts`) → `paste/desktop app …`; its read-back taken out → `paste/a host that never keeps it`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { passJs } from '@prism3/engine/materialise-to-figma';
@@ -117,6 +118,20 @@ const losing = (always: boolean): any => {
   ok(!quiet.length && got.join() === t.id, `by hand/one brand, a spread set to 0 where nothing is linked: it asks about that and nothing else (${got})`);
 }
 
+/* ── a file that kept its spreads and has no stamp, as an agent's paste through the connector leaves one ── */
+{
+  const f: any = new FileShim(); f.keepsSpread = true;
+  await theme(f, two);
+  unstamp(f);
+  const quiet = await ask(f, two), s = styleOf(f, 'shadow/lg'), was = s.effects;
+  ok(!quiet.length, `untouched/pasted, its spreads kept: nothing is asked (${quiet.length})`);
+  for (const [name, edit] of [['one layer set to 0', (e: any, i: number) => (i ? e : { ...e, spread: 0 })], ['both layers set to 0', (e: any) => ({ ...e, spread: 0 })]] as const) {
+    s.effects = was.map(edit);
+    const got = await ask(f, two);
+    ok(got.join() === s.id, `by hand/pasted, ${name}: it asks about that and nothing else (${got})`);
+  }
+}
+
 /* ── a file with stamps, built since they began and flat all the same ── */
 {
   const f: any = new FileShim(), MARK = 'the brand', agrees = async (): Promise<boolean> => heldAgrees(f.root, MARK, await readValues(f));
@@ -147,15 +162,16 @@ const losing = (always: boolean): any => {
 }
 
 /* ── the paste script an agent runs ── */
-for (const [host, keeps] of [['desktop app', false], ['connector', true]] as const) {
-  const f: any = new FileShim(); f.keepsSpread = keeps;
+for (const [host, keeps] of [['desktop app', false], ['connector', true], ['a host that never keeps it', null]] as const) {
+  const f: any = keeps === null ? losing(true) : new FileShim(); f.keepsSpread = !!keeps;
   await theme(f, two);
   f.styles.effect = [];
   const variables = { getLocalVariablesAsync: () => f.getLocalVariablesAsync(), setBoundVariableForEffect: (...a: [any, string, any]) => f.setBoundVariableForEffect(...a) };
   const figma = { variables, getLocalEffectStylesAsync: () => f.getLocalEffectStylesAsync(), getLocalPaintStylesAsync: () => f.getLocalPaintStylesAsync(), createEffectStyle: () => f.createEffectStyle(), createPaintStyle: () => f.createPaintStyle() };
   const run = new Function('figma', `return (async () => {${passJs('prism3', 'styles')}})()`) as (x: unknown) => Promise<{ effects: { misses: string[] } }>;
   const r = await run(figma), bad = wrong(f, true);
-  ok(!bad.length && !r.effects.misses.length, `paste/${host}: every shadow has its spread, offset and links (${bad.slice(0, 3)}; ${r.effects.misses.slice(0, 2)})`);
+  if (keeps === null) ok(r.effects.misses.length === 15 && r.effects.misses.includes('shadow/2xl spread'), `paste/${host}: the 15 styles are named (${r.effects.misses.length}: ${r.effects.misses.slice(0, 2)})`);
+  else ok(!bad.length && !r.effects.misses.length, `paste/${host}: every shadow has its spread, offset and links (${bad.slice(0, 3)}; ${r.effects.misses.slice(0, 2)})`);
 }
 
 console.log(`\n${failed ? '✗' : '✓'} ${executed - failed}/${executed} assertions passed`);

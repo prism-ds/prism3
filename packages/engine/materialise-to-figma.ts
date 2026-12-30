@@ -1011,6 +1011,7 @@ for(const [name,desc,effects] of E){
     for(const k in plain)if(!(out.boundVariables&&k in out.boundVariables))out={...out,[k]:plain[k]};
     return out;
   });
+  if(effects.some((e,i)=>e.boundVariables&&e.spread!==undefined&&!(Math.abs(s.effects[i].spread-e.spread)<1e-3)))effectMisses.push(name+' spread');
 }
 const paintByName=new Map((await figma.getLocalPaintStylesAsync()).map(s=>[s.name,s]));
 let paintsCreated=0;

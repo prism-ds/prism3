@@ -60,12 +60,13 @@ type GradientPaint = {
   gradientStops: { position: number; color: Rgba; boundVariables?: { color: VariableAlias } }[];
 };
 
-// The Style nodes' `effects`/`paints` are assigned here, and a linked effect is read back (`effectsLost`). Figma's real `EffectStyle.effects` / `PaintStyle.paints` are `readonly Effect[]` /
-// `readonly Paint[]` supersets (e.g. `Effect.spread` is optional, and there are non-shadow effect
+// The Style nodes' `effects`/`paints` are assigned here, and a linked effect is read back (`effectsLost`).
+// Figma's real `EffectStyle.effects` / `PaintStyle.paints` are `readonly Effect[]` / `readonly Paint[]`
+// supersets (e.g. `Effect.spread` is optional, and there are non-shadow effect
 // kinds), so typing these fields as our narrow write shape would make `figma` fail to satisfy the
 // port. We type them as `readonly unknown[]` (assignable-from our shapes, satisfied-by Figma's) — the
 // value we WRITE is validated by `StylesPlan`, and the shim asserts what landed.
-/** Minimal Effect Style surface — mutable name/description + a effects array. */
+/** Minimal Effect Style surface — mutable name/description + an effects array. */
 export interface EffectStyleNode extends Markable {
   name: string;
   description: string;
