@@ -28041,7 +28041,7 @@ arm: {
         offRow.push(`${name}: min height ${control?.bound?.minHeight}, height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft ?? control?.paddingPx?.paddingLeft}/${control?.bound?.paddingRight ?? control?.paddingPx?.paddingRight}, value ${entry?.minWidth} wide`);
       const own = control ? shownPaints(planPaintVars({ ...control, children: [] })) : [];
       // Q-CC10 A (#3554): a disabled outline keeps a box, Text field's disabled fill and edge, literals.
-      const wantPaint = ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest'].map(on);
+      const wantPaint = (ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest']).map(on);
       // The edge weight (#3399): the hairline, and the focus width while the value has focus. Literals.
       // Ghost's transparent edge (#1758): nothing at the top and bottom, the hairline at the ends.
       const wantWeight = ap === 'ghost' ? 'border-width/none border-width/hairline border-width/none border-width/hairline'
@@ -37037,12 +37037,14 @@ arm: {
             // The cell carries the code input's two statuses since Q-CC1 A (#3554); the Counter has no status axis.
             const statuses = id === 'counter' ? ['default'] : id === 'code-input-cell' ? ['default', 'error'] : Object.keys(ROLE);
             const sizes = fd.variants?.size ?? [];
-            expected += statuses.length * sizes.length * focusStates.length * RADII.length * 2;
+            // Only Counter has an inverse surface (#3038).
+            expected += statuses.length * sizes.length * focusStates.length * RADII.length * 2 * (id === 'counter' ? 2 : 1);
             for (const plan of members) {
               const c = plan.coord as Record<string, string>;
               const status = c.status ?? 'default';
-              seen.add(`${id}/${plan.size}/${status}/${c.state}`);
-              const at = `${id} ${plan.size}/${status}/${c.state}`;
+              seen.add(`${id}/${plan.size}/${status}/${c.state}/${c.surface ?? ''}`);
+              const at = `${id} ${plan.size}/${status}/${c.state}${c.surface ? `/${c.surface}` : ''}`;
+              const role = c.surface === 'inverse' ? ROLE[status]!.replace('color/', 'color/inverse/') : ROLE[status];
               const host = planWalk(plan.root).find((n) => n.name === frame);
               if (!host) { wrong.push(`${at}: no '${frame}' in the plan`); continue; }
               if (planWalk(plan.root).some((n) => n.name === 'focusRing' || n.nestTarget === 'focus-ring')) wrong.push(`${at} plan: a focus ring is nested`);
@@ -37069,7 +37071,7 @@ arm: {
                   if (node.strokeAlign !== 'INSIDE' || node.strokesIncludedInLayout !== false)
                     wrong.push(`${where}: stroke ${String(node.strokeAlign)}, in layout ${String(node.strokesIncludedInLayout)} — the edge must run in from the outer edge and move nothing`);
                   const paint = ((node.strokes as { boundVariables?: { color?: { id?: string } } }[] | undefined) ?? [])[0]?.boundVariables?.color?.id;
-                  if (paint !== ROLE[status]) wrong.push(`${where}: edge color ${String(paint)}, not ${ROLE[status]}`);
+                  if (paint !== role) wrong.push(`${where}: edge color ${String(paint)}, not ${role}`);
                   for (const corner of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'])
                     if (bv[corner]?.value !== R) wrong.push(`${where}: ${corner} ${String(bv[corner]?.value ?? node[corner])}, not the control radius ${R}`);
                   const rings = all.filter((n) => n !== node && (n.name === 'focusRing' || (Array.isArray(n.strokes) && (n.strokes as { boundVariables?: { color?: { id?: string } } }[]).some((p) => Object.values(ROLE).includes(p.boundVariables?.color?.id ?? '')))));
@@ -52047,8 +52049,8 @@ arm: {
       }
     }
     const say = (off: string[]): string => off.length ? ` — WRONG (${off.length}): ${off.slice(0, 3).join('; ')}` : '';
-    // 84 members x 5 fields x 2 field styles, and Counter's 18.
-    ok(brands.length >= 5 && checked === brands.length * 3 * (84 * 5 * 2 + 18) && oneOff.length === 0,
+    // 84 members x 5 fields x 2 field styles, and Counter's 36.
+    ok(brands.length >= 5 && checked === brands.length * 3 * (84 * 5 * 2 + 36) && oneOff.length === 0,
       `#1758 one-line field height: every member of the five fields and Counter stands at its size's height, in every committed brand, density and field style (${brands.length} brands, ${checked} checked)${say(oneOff)}`);
     ok(growOff.length === 0, `#1758 field growth: one line at 200% text grows every field, and Counter where two line boxes pass its minimum (${checked} checked)${say(growOff)}`);
     ok(centerOff.length === 0, `#1758 field centering: the glyphs, the value, the caret after it and Counter's buttons center in the box at any height (${checked} checked)${say(centerOff)}`);
