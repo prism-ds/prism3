@@ -136,11 +136,14 @@ const setInside = async (inst: NestNode, member: NestNode | null | undefined, pl
   const look: Worn[] = [], lost: string[] = [];
   if (root === undefined) return { look, lost };
   const { held, no = [] } = await holdOn(inst as Record<string, unknown>, member, find);
+  const swaps = Object.values(placed.componentProperties ?? {}).some((p) => p.type === 'INSTANCE_SWAP');
   const others = (x: Record<string, any> | undefined): string => JSON.stringify(Object.entries(x?.boundVariables ?? {}).filter(([, b]) => !Array.isArray(b)).sort(([a], [b]) => (a < b ? -1 : 1)));
   for (const h of [...held, ...no] as Held[]) {
     if (h.at !== root && !h.at.startsWith(`${root}.`)) continue;
     const x = at.get(h.at)!, refs = (x.componentPropertyReferences ?? {}) as Record<string, string>, twin = twins.get(h.at);
     if (h.field === 'name' || refs[h.field] || (h.at === root && (h.field === 'mainComponent' || h.field === 'componentProperties'))) continue;
+    // An icon in it is the one its swap property shows, which has its own line (`ARROW`).
+    if (h.field === 'mainComponent' && swaps) continue;
     if (h.field === 'styledTextSegments' && refs.characters && plainRun(x, twin)) continue;
     if (h.field === 'boundVariables' && others(x) === others(twin)) continue;
     const label = h.type === 'TEXT' && (refs.characters ? bare(refs.characters) === from : h.own === from);
