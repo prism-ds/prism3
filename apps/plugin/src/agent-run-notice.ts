@@ -25,6 +25,7 @@
  * Pure: no `figma` and no DOM. `main.ts` owns the notices, `agent-link-ui.ts` the busy mark; `test-agent-link.ts` and
  * `test-start-screen.mjs` drive both.
  */
+import type { MainToUi } from './messages';
 import { guardFor, NODE_WRITE_COMMANDS } from './run-guard';
 
 /** The command in operation words: the Activity drawer's titles, as `agent-link-ui.ts` `AGENT_CMD_WORDS` has them. A
@@ -38,6 +39,23 @@ export const AGENT_RUN_WORDS: Readonly<Record<string, string>> = {
   // #5329 Q5316.1 A (approved title): every node write is the one Layer edits operation. The notices it
   // fills, "Agent running Layer edits — …" and "Agent finished Layer edits — done", are approved (2026-12-13).
   ...Object.fromEntries(NODE_WRITE_COMMANDS.map((c) => [c, 'Layer edits'])),
+};
+
+/** The verdict that says a command's run threw, by the operation History lists it under (Q-MS37a, owner, 2026-12-30), or
+ *  `null`: an operation History has no row for, or Layer edits, which posts its own. The headline is Layer edits' own
+ *  (approved 2026-12-14) with the operation's name; `why` is its line. */
+const VERDICT_OF = {
+  'apply-theme': 'apply-result', 'build-components': 'component-result', 'file-setup': 'file-setup-result', 'style-guide': 'style-guide-result',
+  'update-components': 'component-update-result', 'update-file': 'component-update-result', 'draw-specs': 'component-update-result',
+  'capture-baseline': 'component-update-result', 'adopt-members': 'component-update-result',
+} as const;
+export const threwVerdict = (cmd: string, why: string): MainToUi | null => {
+  const said = { ok: false, headline: `${words(cmd)} did not finish`, summary: why, lines: [why] };
+  // `applied`: a prune that only counted is a preview, and History lists none.
+  if (cmd === 'prune') return { type: 'prune-result', ok: false, applied: true, count: 0, summary: why };
+  if (cmd === 'set-override') return { type: 'override-result', preview: false, applied: false, ...said };
+  const type = (VERDICT_OF as Readonly<Record<string, (typeof VERDICT_OF)[keyof typeof VERDICT_OF] | undefined>>)[cmd];
+  return type ? { type, ...said } as MainToUi : null;
 };
 
 /** The commands whose call writes only with `confirm: true`; without it each is a preview. */

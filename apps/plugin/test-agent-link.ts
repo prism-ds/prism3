@@ -989,7 +989,49 @@ section('brackets/throw — a handler that throws still tells the panel the run 
   const at = (type: string): number => posted.findIndex((m) => m.type === type && m.id === id && m.cmd === 'apply-theme');
   ok(at('agent-started') >= 0 && at('agent-started') < at('agent-finished'),
     'brackets/throw: the panel still gets agent-started, then agent-finished, naming the command');
-  ok(!posted.some((m) => m.type === 'apply-result'), 'brackets/throw: and no verdict, so the drawer restores the row\'s previous result');
+
+  // Q-MS37a (owner, 2026-12-30): the panel and the log each get one failed run for it, before `agent-finished`. The words are
+  // typed. MUTATIONS, each by name: `onThrew` not called (`agent-dispatch.ts`) → every row; `verdicts.length` not asked →
+  // `one row`; `agentWrote` not asked (`main.ts`) → `a check`; `asSpecs` not used → `draw-specs`.
+  const throwing = () => { throw new Error('in set_value: no'); };
+  const WHY = 'write failed: Error: in set_value: no', runs = async (): Promise<{ total: number; first: { op: string; by: string; cmd: string; headline: string; summary: string; verdict: { ok: boolean } } }> => {
+    const a = await send('activity', { limit: 1 }); await tick();
+    const d = ((await read(a.id)) as AgentResult).result?.data as { total: number; runs: never[] };
+    return { total: d.total, first: d.runs[0] };
+  };
+  const drive = async (entry: string, cmd: string, args: unknown, run: (...a: unknown[]) => unknown) => {
+    const real = actions[entry], before = (await runs()).total;
+    posted.length = 0;
+    actions[entry] = run as never;
+    const s = await send(cmd, args);
+    await tick();
+    for (let i = 0; i < 20; i++) await settle();
+    actions[entry] = real;
+    const res = (await read(s.id)) as AgentResult, end = posted.findIndex((m) => m.type === 'agent-finished' && m.id === s.id);
+    const told = posted.slice(0, end).filter((m) => /-result$/.test(m.type)), log = await runs();
+    return { code: res.error?.code, told, more: log.total - before, log: log.first };
+  };
+  const H = 'abcdef01';
+  for (const [entry, cmd, args, type, op, head, why] of [
+    ['applyTheme', 'apply-theme', { input: brand }, 'apply-result', 'apply', 'Apply theme did not finish', WHY],
+    ['buildComponents', 'build-components', { def: 'tag' }, 'component-result', 'components', 'Build set did not finish', WHY],
+    ['fileSetup', 'file-setup', {}, 'file-setup-result', 'filesetup', 'Set up file did not finish', WHY],
+    ['styleGuide', 'style-guide', {}, 'style-guide-result', 'styleguide', 'Style guides did not finish', WHY],
+    ['updateFile', 'update-file', { confirm: true, previewHash: H }, 'component-update-result', 'components', 'Update file did not finish', WHY],
+    ['drawSpecs', 'draw-specs', { def: 'tag' }, 'component-update-result', 'specs', 'Specs did not finish', WHY],
+    ['captureBaseline', 'capture-baseline', { def: 'tag' }, 'component-update-result', 'components', 'Record the sets did not finish', WHY],
+    ['adoptMembers', 'adopt-members', { def: 'tag' }, 'component-update-result', 'components', 'Adopt members did not finish', WHY],
+    ['prune', 'prune', { input: brand, confirm: true, previewHash: H }, 'prune-result', 'prune', '', 'Clean up failed: Error: in set_value: no'],
+  ] as const) {
+    const t = await drive(entry, cmd, args, throwing), m = t.told[0] as { ok?: unknown; headline?: unknown; summary?: unknown } | undefined;
+    ok(t.code === 'handler-threw' && t.told.length === 1 && t.told[0].type === type && m?.ok === false && (m.headline ?? '') === head && m.summary === why
+      && t.more === 1 && JSON.stringify([t.log.op, t.log.by, t.log.cmd, t.log.verdict.ok, t.log.headline, t.log.summary]) === JSON.stringify([op, 'agent', cmd, false, head, why]),
+      `Q-MS37a threw/${cmd}: a write that threw leaves one failed run in History, with its reason (${JSON.stringify(t)})`);
+  }
+  const after = await drive('fileSetup', 'file-setup', {}, (...a) => { (a.find((x) => typeof (x as { post?: unknown })?.post === 'function') as { post: (m: unknown) => void }).post({ type: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: 'stand-in' }); throwing(); });
+  ok(after.told.length === 1 && after.more === 1 && after.log.headline === '✗ setup failed', `Q-MS37a one row: a run that gave its verdict and then threw keeps that one (${JSON.stringify(after)})`);
+  const check = await drive('updateFile', 'update-file', { confirm: false }, throwing);
+  ok(check.code === 'handler-threw' && check.told.length === 0 && check.more === 0, `Q-MS37a a check: one that threw wrote nothing, and leaves no row (${JSON.stringify(check)})`);
 }
 
 /* ── busy ───────────────────────────────────────────────────────────────────────────────────────────── */

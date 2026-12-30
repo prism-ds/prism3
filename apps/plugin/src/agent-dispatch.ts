@@ -201,6 +201,9 @@ type Deps = {
    *  from its write. */
   onStart?(id: string, cmd: AgentCmd, apply?: boolean, def?: string, confirm?: boolean): void;
   onFinish?(id: string, cmd: AgentCmd): void;
+  /** The command threw before it posted a verdict, so the panel has none to show for it. Told before `onFinish`. A read's
+   *  refused args are the agent's to fix, and are not told. */
+  onThrew?(cmd: AgentCmd, e: unknown): void;
   /** A valid command the plugin declines before it runs (#1957): a write whose operation is already
    *  running. Asked before `onStart`, so a declined command is never shown as running; what it returns is
    *  the error the agent gets and the message the panel is sent. */
@@ -466,6 +469,7 @@ export const createDispatcher = (deps: Deps) => {
           ? (scanFacts ??= createScanFacts())(factsHost(deps, c.cmd), (c as Extract<ValidCommand, { cmd: 'scan-facts' }>).args, sink.data)
           : ROUTES[c.cmd as Exclude<AgentCmd, DevCmd>](c, deps.actions, sink, deps)));
     } catch (e) {
+      if (!verdicts.length && !(e instanceof ReadRefusal)) try { deps.onThrew?.(c.cmd, e); } catch { /* a reader; see `forward` */ }
       // #3147: a read whose args this file cannot serve is the agent's to fix, not a plugin defect.
       return {
         ...failedResult({ id: c.id, cmd: c.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt },
