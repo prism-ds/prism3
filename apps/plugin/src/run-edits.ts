@@ -26,7 +26,7 @@
 import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH } from './reactions';
-import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, mainSignature, nodesByPath, ownProps, placeUnlaid, propId, unlikeMoved, type Art, type Baseline, type Spot, type Edits, type SnapNode } from './member-baseline';
+import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, filledModes, mainSignature, nodesByPath, ownProps, placeSaid, placeUnlaid, propId, unlikeMoved, type Art, type Baseline, type Spot, type Edits, type SnapNode } from './member-baseline';
 
 /** One layer as it read. `own` is what it is, `type` what a text or effect style sets, `place` what its parent writes on it,
  *  `links` its component properties, `driven` what one can drive (shown or hidden, a nested instance's values), `moves` a
@@ -44,7 +44,7 @@ const partOf = (n: unknown): string => layerPart(n as { name?: string });
 const layerOf = (n: SnapNode, path: string, under: string): Layer => {
   const s = layerSig(n), at = n.at!;
   const turns = (n.componentPropertyReferences as Record<string, string> | null | undefined)?.visible ? { turns: { shown: n.visible !== false, place: hashOf(placeUnlaid(s.place)) } } : {};
-  return { name: partOf(at.live), ...turns, ...(at.art ? { art: at.art } : {}), ...(at.spot ? { spot: at.spot } : {}), path, live: at.live, under, kids: at.kids.join(), own: hashOf(s.own), type: hashOf(s.type), place: hashOf(s.place), links: hashOf(s.links), driven: hashOf(s.driven), moves: at.moves ?? '' };
+  return { name: partOf(at.live), ...turns, ...(at.art ? { art: at.art } : {}), ...(at.spot ? { spot: at.spot } : {}), path, live: at.live, under, kids: at.kids.join(), own: hashOf(s.own), type: hashOf(s.type), place: hashOf(placeSaid(n, s.place)), links: hashOf(s.links), driven: hashOf(s.driven), moves: at.moves ?? '' };
 };
 /** The look a snapshot taken for one holds, with no further read of the host. */
 export const lookOf = (snap: SnapNode): Look => {
@@ -83,6 +83,7 @@ export const asRead = (name: string, snap: SnapNode): AsRead => {
     const { main: _m, props: own, ...rest } = JSON.parse(instSignature(n) ?? '{}') as { main?: unknown; props?: [string, unknown, unknown][] };
     const set = new Set([...(own ?? []), ...(Array.isArray(n.overridden) ? ownProps(n) : [])].map(([k]) => k)), props: Record<string, { value: string; set: boolean }> = {};
     for (const [k, v] of Object.entries((n.componentProperties ?? {}) as Record<string, { value?: unknown }>)) { const id = propId(k); props[id] = { value: JSON.stringify(v?.value), set: set.has(id) }; }
+    for (const k of filledModes(n)) delete (rest as Record<string, unknown>)[k];   // #6864: it says nothing
     const said = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, JSON.stringify(v)])), of = Object.keys(said).some((k) => !ALWAYS.has(k)) || (n.overridden as string[] | undefined)?.some((k) => k === 'width' || k === 'height') ? mainSignature(n) : {};
     const theirs = new Set(Object.keys(said).filter((k) => said[k] === JSON.stringify(of[k])));
     nests.set(p, { main: m?.parent?.type === 'COMPONENT_SET' ? `${m.parent.name}/${m.name}` : m?.name ?? '', rest: said, theirs, sized: ownSizes(n, rest, of), props, unlike: n.unlike });
