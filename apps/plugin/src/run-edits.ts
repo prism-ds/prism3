@@ -26,7 +26,7 @@
 import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH } from './reactions';
-import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, filledModes, mainSignature, nodesByPath, placeSaid, placeUnlaid, propId, type Art, type Baseline, type Spot, type Edits, type SnapNode } from './member-baseline';
+import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, filledModes, mainSignature, nodesByPath, ownProps, placeSaid, placeUnlaid, propId, unlikeMoved, type Art, type Baseline, type Spot, type Edits, type SnapNode } from './member-baseline';
 
 /** One layer as it read. `own` is what it is, `type` what a text or effect style sets, `place` what its parent writes on it,
  *  `links` its component properties, `driven` what one can drive (shown or hidden, a nested instance's values), `moves` a
@@ -62,7 +62,7 @@ export const isGone = (n: unknown): boolean => { try { return 'removed' in (n as
 
 /** A variant as the run's own check read it: the hashes its record would hold, and each instance's main and own values. `theirs`:
  *  those of `rest` its main has too. `sized`: the sides it has a size of its own on. */
-export type AsRead = { name: string; base: Baseline; nests: Map<string, { main: string; rest: Record<string, string>; theirs: Set<string>; sized: Set<string>; props: Record<string, { value: string; set: boolean }> }> };
+export type AsRead = { name: string; base: Baseline; nests: Map<string, { main: string; rest: Record<string, string>; theirs: Set<string>; sized: Set<string>; props: Record<string, { value: string; set: boolean }>; unlike: unknown }> };
 /** What every instance says of itself, whatever is set on it. */
 const ALWAYS = new Set(['type', 'kids', 'refs', 'isExposedInstance']);
 /** THE SIDES A LISTED SIZE IS THE INSTANCE'S OWN ON (review of #6869). Resizing by hand takes the binding off, so there is no value left to
@@ -81,12 +81,12 @@ export const asRead = (name: string, snap: SnapNode): AsRead => {
     const m = n.mainComponent as { name?: string; parent?: { name?: string; type?: string } | null } | undefined;
     // Where the host lists no overrides, a value the main hands down can't be told from one set here, so none is compared.
     const { main: _m, props: own, ...rest } = JSON.parse(instSignature(n) ?? '{}') as { main?: unknown; props?: [string, unknown, unknown][] };
-    const set = new Set((own ?? []).map(([k]) => k)), props: Record<string, { value: string; set: boolean }> = {};
+    const set = new Set([...(own ?? []), ...(Array.isArray(n.overridden) ? ownProps(n) : [])].map(([k]) => k)), props: Record<string, { value: string; set: boolean }> = {};
     for (const [k, v] of Object.entries((n.componentProperties ?? {}) as Record<string, { value?: unknown }>)) { const id = propId(k); props[id] = { value: JSON.stringify(v?.value), set: set.has(id) }; }
     for (const k of filledModes(n)) delete (rest as Record<string, unknown>)[k];   // #6864: it says nothing
     const said = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, JSON.stringify(v)])), of = Object.keys(said).some((k) => !ALWAYS.has(k)) || (n.overridden as string[] | undefined)?.some((k) => k === 'width' || k === 'height') ? mainSignature(n) : {};
     const theirs = new Set(Object.keys(said).filter((k) => said[k] === JSON.stringify(of[k])));
-    nests.set(p, { main: m?.parent?.type === 'COMPONENT_SET' ? `${m.parent.name}/${m.name}` : m?.name ?? '', rest: said, theirs, sized: ownSizes(n, rest, of), props });
+    nests.set(p, { main: m?.parent?.type === 'COMPONENT_SET' ? `${m.parent.name}/${m.name}` : m?.name ?? '', rest: said, theirs, sized: ownSizes(n, rest, of), props, unlike: n.unlike });
   }
   return { name, base: baselineOf(snap), nests };
 };
@@ -104,6 +104,7 @@ export const changedSince = (was: AsRead, snap: SnapNode, renamed: ReadonlyMap<s
     if (!a || !b || (renamed.get(a.main) ?? a.main) !== b.main) return true;
     const follows = (x: typeof a, k: string): boolean => (k in x.rest ? x.theirs.has(k) : !x.sized.has(k));
     if (Object.keys({ ...a.rest, ...b.rest }).some((k) => a.rest[k] !== b.rest[k] && !(follows(a, k) && follows(b, k)))) return true;
+    if (unlikeMoved(a.unlike, b.unlike)) return true;   // #6900
     // A property on one side only is one this run added to the nested set or took off it.
     return Object.keys(a.props).some((k) => { const x = a.props[k], y = b.props[k]; return !!y && (x.set || y.set) && x.value !== y.value; });
   });
