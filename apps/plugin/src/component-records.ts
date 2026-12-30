@@ -71,7 +71,7 @@ export const readRecords = async (target: unknown, plansOf: (def: string) => rea
     if (!m.baseline) continue;
     out.recorded++;
     if (remote) continue;
-    const { edit: e, damaged, rxv } = editsLeft(def ?? '', m, baselineOf(m.snap), plan, layers, reactions);
+    const { edit: e, damaged, rxv } = editsLeft(def ?? '', m, baselineOf(m.snap), plan, layers, reactions, undefined, opts.vars && { varName: (id) => (opts.vars!.get(id) as { name?: string } | undefined)?.name ?? null });
     if (damaged.length || rxv.dangling) out.damaged++;
     if (!e) continue;
     let any = false;

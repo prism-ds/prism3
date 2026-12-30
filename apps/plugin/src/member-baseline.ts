@@ -70,7 +70,8 @@
  * written before that holds the full opacity there, so such a paint below opacity 1 reads as edited against it.
  *
  * AND WHAT THE HOST SET ON EACH INSTANCE, ITS PROPERTIES READ AS ITS OWN (#4070), as one hash per instance beside the
- * nodes' (`Baseline.inst`). `InstanceNode.overrides` lists `componentProperties` as ONE field, so `own` kept the whole
+ * nodes' (`Baseline.inst`). Written for a host whose `InstanceNode.overrides` lists `componentProperties` as ONE field, which real Figma never
+ * names (#6900: `height` and `width` instead); there `held` below is what sees a property. On such a host `own` kept the whole
  * property list once the host set any value: every property the nested set defines, by its full name, with its current
  * value, defaults and all. A property added to the nested set, renamed there (List.Item's `text` → `label`, #3623,
  * renamed in place by Update) or given a new default moved the hash of every member that nests it, and each read as
@@ -92,6 +93,13 @@
  * (`Baseline.words`): each text property set on an instance inside it, one at its own component's default left out. The same walk
  * stops above it, so "Low" typed over the label in Slider's minimum input read as untouched, and the update that writes "Minimum"
  * there would replace it. Compared, and read by `editsOn` for a record from before it, as `ink` is, with the same limit.
+ *
+ * AND WHAT IS SET ON A NESTED INSTANCE, READ BY VALUE (#6900), as one hash per instance beside the nodes' (`Baseline.held`). `own`,
+ * `inst`, `ink` and `words` all start from `InstanceNode.overrides`, so what that list leaves out read as untouched: a number typed on
+ * a step in the Steps set, and its line turned back on, were put back without a word. The list still says which fields to compare in
+ * those, and here nothing asks it: each property that isn't at its component's default, and each field and layer that isn't as its
+ * component has it, an icon's color and a component swapped inside it among them. A value the component hands down is the same in both, so an update of the
+ * nested set moves none of this. Compared where both records hold it; `editsOn` reads a record from before it (`heldDoubt`).
  *
  * AND A SIZE SOMEBODY GAVE A MEMBER AND ACCEPTED (#4392, `Baseline.size`), for the sets in `KEEPS_SIZE` only. The node hashes leave
  * sizes out, since a theme change moves them, so a skeleton somebody resized in its set was put back without a word. `editsOn`
@@ -193,8 +201,9 @@ export type Edits = { changed: Set<string>; added: Set<string>; removed: Set<str
  *  beside the node hashes rather than in the root's, so a record written before reactions existed hashes every node
  *  as it did and reads unchanged: a record without the field makes no claim about reactions either way, and the
  *  same `v` reads both. Absent too where the host has no reactions to read. */
-export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>; words?: Record<string, string>; size?: Size;
+export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>; words?: Record<string, string>; held?: Record<string, string>; size?: Size;
   /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string>;
+  /** #6900: as `instTwin`, asked for only where the two differ (`sizedTwins`). */ instSized?: (p: string) => string[];
   /** #6864: nor is this: a layer's hashes with each sizing mode that says nothing the other way (`filledModes`). */ filled?: Record<string, Hashes[]> };
 
 /** A member's own width and height (#4392): `null` where that side hugs, or a variable sets it, so nobody's hand did. */
@@ -419,15 +428,73 @@ const innerInk = (n: LiveNode, list = overridesOf(n)): string | null => {
   } catch { return ''; }
 };
 
+/** What Figma lists on a part once a text or a switch is set on it: `height` and `width` (read in real Figma, #6900), or as a host names it. */
+const SET_ON = /^(componentProperties|characters|height|width)$/;
 /** THE INSTANCES INSIDE ONE THAT SOMETHING WAS SET ON (#2781): Figma lists the property on the instance, or the text it writes on a
  *  layer in it, so either counts. All of them where the host lists no overrides. */
-const setInside = (n: LiveNode, list = overridesOf(n)): LiveNode[] => {
-  const ids = list?.filter((o) => o?.id !== n.id && Array.isArray(o?.overriddenFields) && o.overriddenFields.some((f) => /^(componentProperties|characters)$/.test(String(f)))).map((o) => String(o.id));
+const setInside = (n: LiveNode, list = overridesOf(n), fields = /^(componentProperties|characters)$/): LiveNode[] => {
+  const ids = list?.filter((o) => o?.id !== n.id && Array.isArray(o?.overriddenFields) && o.overriddenFields.some((f) => fields.test(String(f)))).map((o) => String(o.id));
   if (ids && !ids.length) return [];
   try {
     const all = (n as { findAll?: (f: (v: LiveNode) => boolean) => LiveNode[] }).findAll?.((v) => v.type === 'INSTANCE') ?? [];
     return ids ? all.filter((x) => ids.some((id) => id === String(x.id) || id.startsWith(`${String(x.id)};`))) : all;
   } catch { return []; }
+};
+/** WHAT THE LAYERS INSIDE AN INSTANCE SHOW THAT ITS COMPONENT'S OWN DON'T (#6900), by value and by name, so neither Figma's list nor an id is
+ *  asked. `v` is what it shows, and the rest is what the plan is asked with (`insideAsPlanned`). */
+export type Inside = { at: string; k: 'icon' | 'visible' | 'opacity' | 'fills' | 'strokes' | 'characters' | 'component' | 'prop'; layer: string; v: string;
+  /** The paint or the property's value, as it is. */ raw?: unknown; prop?: string; /** The component a swapped one is of, or its set, and its name. */ of?: string; name?: string; };
+const VECTORS = 'vectors', ICON = '|icon|';
+const INSIDE = ['visible', 'opacity', 'fills', 'strokes', 'characters'] as const;
+type PropsOf = Record<string, { type?: unknown; value?: unknown }>;
+const kidsIn = (x: LiveNode): LiveNode[] => (Array.isArray(x.children) ? x.children as LiveNode[] : []);
+const shownInside = async (n: LiveNode, main: LiveNode, seen: Map<unknown, Record<string, unknown> | null>): Promise<{ said: Inside[]; abs: Record<string, string> }> => {
+  const said: Inside[] = [], abs: Record<string, string> = {};
+  const note = (e: Inside, same: boolean): void => { const key = `${e.at}|${e.k}|${e.prop ?? ''}`; abs[key] = fnv(e.v); if (!same) said.push(e); };
+  // THE ICONS ARE READ TOGETHER, wherever they sit: Prism3 paints every vector of a part alike, and redrawing an icon replaces them.
+  const inks = (x: LiveNode): Map<string, unknown> => {
+    const all = (x as { findAll?: (f: (v: LiveNode) => boolean) => LiveNode[] }).findAll?.((v) => v.type === 'VECTOR') ?? [];
+    return new Map(all.filter((v) => [v.fills, v.strokes].some((x) => Array.isArray(x) && x.length)).map((v) => [`${inkOf(plain(v.fills))}${inkOf(plain(v.strokes))}`, plain(v.fills)] as const).sort(([a], [b]) => (a < b ? -1 : 1)));
+  };
+  const mine = inks(n), its = inks(main);
+  // Which vectors they are: an icon redrawn in a run has new ones, and nobody set what those show (`unlikeMoved`).
+  abs[VECTORS] = ((n as { findAll?: (f: (v: LiveNode) => boolean) => LiveNode[] }).findAll?.((v) => v.type === 'VECTOR') ?? []).map((v) => String(v.id ?? '').replace(/^.*;/, '')).join();
+  if (mine.size || its.size) note({ at: '', k: 'icon', layer: '', v: [...mine.keys()].join(), raw: [...mine.values()] }, [...mine.keys()].join() === [...its.keys()].join());
+  const textsOn = (x: LiveNode): unknown[] => Object.values((x.componentProperties ?? {}) as PropsOf).filter((p) => p?.type === 'TEXT').map((p) => p.value);
+  const lone = (x: LiveNode, name: unknown): LiveNode | undefined => { const f = (y: LiveNode): LiveNode[] => kidsIn(y).flatMap((c) => [...(c.type === 'INSTANCE' && c.name === name ? [c] : []), ...(c.type === 'INSTANCE' ? [] : f(c))]), l = f(x); return l.length === 1 ? l[0] : undefined; };
+  const walk = async (a: LiveNode, b: LiveNode, path: string, words: unknown[]): Promise<void> => {
+    const met = new Map<string, number>();
+    for (const c of kidsIn(a)) {
+      const nth = (met.get(String(c.name)) ?? 0) + 1; met.set(String(c.name), nth);
+      const at = `${path}/${String(c.name)}${nth > 1 ? `#${nth}` : ''}`, t = kidsIn(b).filter((x) => x.name === c.name && x.type === c.type)[nth - 1] ?? (c.type === 'INSTANCE' ? lone(b, c.name) : undefined);
+      if (!t) continue;
+      const drives = { ...(t.componentPropertyReferences as object | null), ...(c.componentPropertyReferences as object | null) } as Record<string, unknown>;
+      for (const k of INSIDE) {
+        if (drives[k] || c[k] === undefined || t[k] === undefined || (c.type === 'VECTOR' && (k === 'fills' || k === 'strokes')) || (k === 'characters' && words.includes(c[k]))) continue;
+        const say = (v: unknown): string => (k === 'fills' || k === 'strokes' ? inkOf(plain(v)) : JSON.stringify(round(plain(v))));
+        note({ at, k, layer: String(c.name), v: say(c[k]), raw: plain(c[k]) }, say(c[k]) === say(t[k]));
+      }
+      let base = t;
+      if (c.type === 'INSTANCE') {
+        // The same layers under both is the same component, with nothing to wait for.
+        const under = (x: LiveNode): string => kidsIn(x).map((y) => String(y.id ?? '').replace(/^.*;/, '')).join();
+        const alike = under(c) !== '' && under(c) === under(t), [m, tm] = alike ? [null, null] : [await liveMainOf(c), await liveMainOf(t)];
+        const swapped = !!m && !!tm && String(m.id ?? m.name) !== String(tm.id ?? tm.name);
+        if (swapped) base = m as LiveNode;
+        if (m && tm && !drives.mainComponent) { const d = describeMain(m)!, up = d.parent as { name: string; type: string } | null; note({ at, k: 'component', layer: String(c.name), v: String(m.id ?? m.name), of: up?.type === 'COMPONENT_SET' ? up.name : String(d.name), name: String(d.name) }, !swapped); }
+        const twin = Object.entries((t.componentProperties ?? {}) as PropsOf), defaults = m ? defaultsOf(m, seen) : null;
+        for (const [k, p] of Object.entries((c.componentProperties ?? {}) as PropsOf)) {
+          if (p?.type === 'VARIANT' || p?.type === 'SLOT') continue;
+          const id = propId(k), name = k.split('#')[0]!, its = twin.find(([x]) => propId(x) === id) ?? twin.find(([x]) => x.split('#')[0] === name);
+          if (!its && !(defaults && id in defaults)) continue;
+          note({ at, k: 'prop', layer: String(c.name), prop: name, v: JSON.stringify(p.value ?? null), raw: p.value }, JSON.stringify(p.value) === JSON.stringify(its ? its[1].value : defaults![id]));
+        }
+      }
+      await walk(c, base, at, c.type === 'INSTANCE' ? [...words, ...textsOn(c)] : words);
+    }
+  };
+  await walk(n, main, '', textsOn(n));
+  return { said, abs };
 };
 /** One text set on an instance inside another: the layer, the property by id and by name, and the words. */
 export type InnerWord = { part: string; id: string; property: string; value: string };
@@ -447,7 +514,7 @@ const instanceInsides = (n: LiveNode): SnapNode[] => {
     const x = n as { findAllWithCriteria?: (c: { types: string[] }) => unknown[]; findAll?: (f: (v: { type?: unknown }) => boolean) => unknown[] };
     found = x.findAllWithCriteria ? x.findAllWithCriteria({ types: ['VECTOR', 'TEXT'] }) : x.findAll ? x.findAll((v) => v.type === 'VECTOR' || v.type === 'TEXT') : [];
   } catch { found = []; }
-  const nested = setInside(n).map((x): SnapNode => ({ name: String(x.name ?? ''), type: 'INSTANCE', componentProperties: plain(x.componentProperties) }));   // #2781
+  const nested = setInside(n, undefined, SET_ON).map((x): SnapNode => ({ name: String(x.name ?? ''), type: 'INSTANCE', componentProperties: plain(x.componentProperties) }));   // #2781
   return nested.concat((Array.isArray(found) ? found : []).filter((v) => ['VECTOR', 'TEXT'].includes(String((v as LiveNode)?.type))).map((v) => {
     const out: SnapNode = { name: String((v as LiveNode).name ?? ''), type: String((v as LiveNode).type) };
     for (const k of out.type === 'TEXT' ? ['fontSize', 'lineHeight', 'fills', 'layoutSizingHorizontal', 'textAutoResize', 'visible', 'componentPropertyReferences'] : ['fills']) {
@@ -475,7 +542,7 @@ const stand = (out: SnapNode, n: LiveNode, isRoot: boolean): void => {
     const up = n.parent as LiveNode | null | undefined, pins = (at('constraints') ?? {}) as { horizontal?: string; vertical?: string };
     spot = ([['x', 'width', pins.horizontal], ['y', 'height', pins.vertical]] as const).map(([k, size, pin]) => ({ at: Number(at(k)), size: Number(at(size)), box: Number(up?.[size]), pin: pin ?? 'MIN' }));
   }
-  const value: SnapAt = { id: String(n.id ?? ''), live: n, kids, ...(art ? { art } : {}), ...(spot ? { spot } : {}), extra: [round(at('rotation')), at('blendMode'), ...(n.type === 'INSTANCE' ? [innerInk(n), setInside(n).flatMap((x) => wordsOn(x))] : [])], ...(isRoot ? { moves: hashOf(at('reactions') ?? null) } : {}) };
+  const value: SnapAt = { id: String(n.id ?? ''), live: n, kids, ...(art ? { art } : {}), ...(spot ? { spot } : {}), extra: [round(at('rotation')), at('blendMode'), ...(n.type === 'INSTANCE' ? [innerInk(n), setInside(n, undefined, SET_ON).flatMap((x) => wordsOn(x))] : [])], ...(isRoot ? { moves: hashOf(at('reactions') ?? null) } : {}) };
   Object.defineProperty(out, 'at', { enumerable: false, value });
 };
 /** One layer as `snapshotMember` reads it, with nothing awaited, so without what only a wait can say (`run-edits.ts`). */
@@ -539,6 +606,7 @@ export const snapshotMember = async (root: unknown, forLook = false): Promise<Sn
       try { turned = Math.abs(Number(n.rotation ?? 0)) > 0.001 || !['PASS_THROUGH', 'NORMAL'].includes(String(n.blendMode ?? 'NORMAL')); } catch { /* as above */ }
       Object.defineProperty(out, 'turned', { enumerable: false, value: turned });
       Object.defineProperty(out, 'main', { enumerable: false, value: live });
+      if (own && live) Object.defineProperty(out, 'unlike', { enumerable: false, value: await unlikeMain(out, n, live, seen) });   // #6900
       Object.defineProperty(out, 'findAll', { enumerable: false, value: (f: (x: SnapNode) => boolean): SnapNode[] => insides.filter(f) });
       // #5896: what is set on the layers inside, read when asked. Not enumerable either, so no record holds it.
       Object.defineProperty(out, 'inside', { enumerable: false, value: () => insideOf(n, live) });
@@ -865,12 +933,45 @@ export const instSignature = (n: SnapNode): string | null => {
   const sig = JSON.parse(own) as Record<string, unknown>;
   if (!('props' in sig)) return own;
   const defaults = (n.mainComponent as { defaults?: Record<string, unknown> } | undefined)?.defaults;
-  const props = n.componentProperties as Record<string, { type?: unknown; value?: unknown }> | undefined;
-  sig.props = Object.entries(props ?? {})
-    .filter(([k, p]) => p?.type !== 'VARIANT' && !(defaults && propId(k) in defaults && JSON.stringify(defaults[propId(k)]) === JSON.stringify(p?.value)))
-    .map(([k, p]) => [propId(k), p?.type, p?.value])
-    .sort(([a], [b]) => (String(a) < String(b) ? -1 : 1));
+  sig.props = ownProps(n);
   return JSON.stringify(sig);
+};
+/** An instance's properties that aren't at its component's default, each by its id. */
+export const ownProps = (n: SnapNode): [string, unknown, unknown][] => {
+  const defaults = (n.mainComponent as { defaults?: Record<string, unknown> } | undefined)?.defaults;
+  return Object.entries((n.componentProperties ?? {}) as Record<string, { type?: unknown; value?: unknown }>)
+    .filter(([k, p]) => p?.type !== 'VARIANT' && !(defaults && propId(k) in defaults && JSON.stringify(defaults[propId(k)]) === JSON.stringify(p?.value)))
+    .map(([k, p]): [string, unknown, unknown] => [propId(k), p?.type, p?.value])
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+};
+
+/** #6900: the fields an instance has another value of than its component (`look`), and what its layers show (`inside`). Its place and size are
+ *  the layout's, its properties are `ownProps`, and what a property drives is that property's. `abs`: every value compared, short. */
+export type Unlike = { look: Record<string, unknown>; inside: Inside[]; abs: Record<string, string> };
+const unlikeMain = async (out: SnapNode, n: LiveNode, main: LiveNode, seen: Map<unknown, Record<string, unknown> | null>): Promise<Unlike | null> => {
+  try {
+    const bare = (x: SnapNode): Record<string, unknown> => signatureOf({ ...x, textStyleName: undefined, effectStyleName: undefined }, true);
+    const mine = bare(out), its = bare(liveLayer(main, true)), said = signatureOf(out, true), drives = (out.componentPropertyReferences ?? {}) as Record<string, unknown>;
+    const { said: inside, abs } = await shownInside(n, main, seen);
+    // A component that can't be read has nothing to compare a look with.
+    const keys = 'visible' in its ? Object.keys(mine).filter((k) => k !== 'props' && !HOST_KEYS.has(k) && !PLACE.includes(k) && !drives[k]) : [];
+    for (const k of keys) abs[`.|${k}`] = hashOf(said[k]);
+    return { look: Object.fromEntries(keys.filter((k) => JSON.stringify(mine[k]) !== JSON.stringify(its[k])).map((k) => [k, said[k]])), inside, abs };
+  } catch { return null; }
+};
+/** #6900: did somebody change what a nested part shows, between two reads of it? Only a value one of them has of its own counts, and only where
+ *  both read it: an update of the nested set moves the rest. */
+export const unlikeMoved = (a: unknown, b: unknown): boolean => {
+  const x = a as Unlike | null | undefined, y = b as Unlike | null | undefined;
+  if (!x || !y) return false;
+  const own = (u: Unlike): string[] => [...Object.keys(u.look).map((k) => `.|${k}`), ...u.inside.map((e) => `${e.at}|${e.k}|${e.prop ?? ''}`)];
+  return [...own(x), ...own(y)].some((k) => !(k === ICON && x.abs[VECTORS] !== y.abs[VECTORS]) && x.abs[k] !== undefined && y.abs[k] !== undefined && x.abs[k] !== y.abs[k]);
+};
+/** #6900: what is set on an instance, by value, or `null` where the host lists no overrides (it is then compared whole). `''` for nothing. */
+export const heldSignature = (n: SnapNode): string | null => {
+  if (n.type !== 'INSTANCE' || !Array.isArray(n.overridden)) return null;
+  const props = ownProps(n), u = n.unlike as Unlike | null | undefined;
+  return props.length || (u && (Object.keys(u.look).length || u.inside.length)) ? JSON.stringify([props, u?.look ?? {}, (u?.inside ?? []).map((e) => [e.at, e.k, e.prop ?? '', e.v])]) : '';
 };
 
 /**
@@ -920,7 +1021,7 @@ const fieldsAt = (stored: Baseline, now: Baseline, p: string): string[] | null =
 };
 
 /** Which check flagged a path: the hash `baselineDiff` compared there, or the path's being added or removed. */
-export type CauseVia = 'ink' | 'words' | 'inst' | 'own' | 'tint' | 'nodes' | 'art' | 'reactions' | 'added' | 'removed';
+export type CauseVia = 'ink' | 'words' | 'held' | 'inst' | 'own' | 'tint' | 'nodes' | 'art' | 'reactions' | 'added' | 'removed';
 /** One flagged path and why: the comparison that flagged it, and the fields that differ from the record (`null` where
  *  the record holds no field digest for it: written before #5266, or under another `fv`). */
 export type HandEditCause = { path: string; via: CauseVia; fields: string[] | null };
@@ -936,7 +1037,7 @@ export const handEditCauses = (stored: Baseline, now: Baseline): HandEditCause[]
     if (p === REACTIONS_PATH) return 'reactions';
     if (inkDiffers(stored, now, p)) return 'ink';
     if (wordsDiffer(stored, now, p)) return 'words';
-    if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] ? 'inst' : 'art';
+    if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] ? 'inst' : heldDiffers(stored, now, p) ? 'held' : 'art';
     if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p] ? 'own' : 'art';
     if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) return now.tint[p] !== stored.tint[p] ? 'tint' : 'art';
     return now.nodes[p] !== stored.nodes[p] ? 'nodes' : 'art';
@@ -995,10 +1096,12 @@ export const baselineOf = (snap: SnapNode): Baseline => {
   const twin: Record<string, string> = {};
   const filled: Record<string, Hashes[]> = {};
   const fields: Record<string, string> = {};
-  let ink: Record<string, string> | undefined, words: Record<string, string> | undefined;
+  let ink: Record<string, string> | undefined, words: Record<string, string> | undefined, held: Record<string, string> | undefined;
   for (const [path, n] of nodesByPath(snap)) {
     if (typeof n.innerInk === 'string') { ink ??= {}; if (n.innerInk) ink[path] = fnv(n.innerInk); }
     if (Array.isArray(n.innerWords)) { words ??= {}; if (n.innerWords.length) words[path] = hashOf((n.innerWords as InnerWord[]).map((w) => [w.part, w.id, w.value])); }
+    const h = heldSignature(n);
+    if (h !== null) { held ??= {}; if (h) held[path] = fnv(h); }
     nodes[path] = fnv(nodeSignature(n));
     fields[path] = fieldDigest(n);
     const t = tintSignature(n);
@@ -1014,9 +1117,10 @@ export const baselineOf = (snap: SnapNode): Baseline => {
     const other = respelled(n);
     if (other.length) filled[path] = other.map(hashesOf);
   }
-  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), ...(words ? { words } : {}), fields, fv: FIELDS_V };
+  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), ...(words ? { words } : {}), ...(held ? { held } : {}), fields, fv: FIELDS_V };
   // Never recorded: non-enumerable, so neither a copy nor the JSON written holds it.
   Object.defineProperty(b, 'instTwin', { value: twin, enumerable: false });
+  Object.defineProperty(b, 'instSized', { value: (p: string) => sizedTwins(nodesByPath(snap).get(p)).map(fnv), enumerable: false });
   Object.defineProperty(b, 'filled', { value: filled, enumerable: false });
   Object.defineProperty(b, 'size', { value: sizeOf(snap), enumerable: false });
   return b;
@@ -1044,6 +1148,21 @@ export const instTwin = (n: SnapNode): string | null => {
   if (props) return props.length ? null : JSON.stringify(rest);
   const listed = instSignature({ ...n, overridden: [...(n.overridden as string[]), 'componentProperties'] })!;
   return (JSON.parse(listed) as { props?: unknown[] }).props?.length === 0 ? listed : null;
+};
+
+/**
+ * THE SAME INSTANCE WITH ITS COMPONENT'S OWN SIZE LISTED, OR NOT (#6900). Figma lists `height` and `width` on a part once a text or a switch is set
+ * on it, though the size still follows the component. So where the component binds a side and the part has the same binding, a record that holds
+ * the side and one that doesn't say the same thing. Compared, never recorded, as `instTwin` is.
+ */
+const sizedTwins = (n: SnapNode | undefined): string[] => (n ? [n, ...respelled(n)].flatMap(sizedAs) : []);
+const sizedAs = (n: SnapNode): string[] => {
+  if (n.type !== 'INSTANCE' || !Array.isArray(n.overridden)) return [];
+  let theirs: Record<string, unknown> = {};
+  try { theirs = ((n.main as Record<string, unknown> | null | undefined)?.boundVariables ?? {}) as Record<string, unknown>; } catch { return []; }
+  const own = (n.boundVariables ?? {}) as Record<string, unknown>, sides = BOUND_ONLY.filter((k) => idOf(theirs[k]) !== null && idOf(theirs[k]) === idOf(own[k]));
+  const rest = (n.overridden as string[]).filter((k) => !(sides as string[]).includes(k));
+  return !sides.length ? [] : [[], ...sides.map((k) => [k]), sides].flatMap((also) => { const as = { ...n, overridden: [...rest, ...also] } as SnapNode; return [instSignature(as), instTwin(as)].filter((x): x is string => x !== null); });
 };
 
 type DataNode = { id?: unknown; getSharedPluginData?: (ns: string, k: string) => string; setSharedPluginData?: (ns: string, k: string, v: string) => void };
@@ -1088,15 +1207,36 @@ export const writeBaseline = async (node: unknown, during?: (snap: SnapNode) => 
 const inkDiffers = (stored: Baseline, now: Baseline, p: string): boolean => !!stored.ink && !!now.ink && stored.ink[p] !== now.ink[p];
 /** And the words set inside it (#2781), the same way. */
 const wordsDiffer = (stored: Baseline, now: Baseline, p: string): boolean => !!stored.words && !!now.words && stored.words[p] !== now.words[p];
+/** And what is set on it by value (#6900), the same way. */
+const heldDiffers = (stored: Baseline, now: Baseline, p: string): boolean => !!stored.held && !!now.held && stored.held[p] !== UNKNOWN_HELD && stored.held[p] !== now.held[p];
+/** `held` of a layer an update kept, whose record had none: no answer, so the next check reads it as the old record again. */
+export const UNKNOWN_HELD = '?';
+/** #6900: WHAT A RECORD WITH NO `held` LEAVES OPEN at an instance. Its field digest still says whether a value moved since, whatever the list
+ *  named: `props`, a property did, though the list names none; `look`, a field did; `inside`, what a layer in it shows that its
+ *  component's doesn't, which no record held. The caller asks the plan whether that is Prism3's own; if not, nobody can say, and it is kept. */
+export const heldDoubt = (stored: Baseline, now: Baseline, p: string, n: SnapNode): { props: boolean; look: boolean; inside: Inside[] } | null => {
+  if (stored.nodes[p] === undefined || heldSignature(n) === null || (stored.held && stored.held[p] !== UNKNOWN_HELD)) return null;
+  const moved = fieldsAt(stored, now, p), over = n.overridden as string[], u = n.unlike as Unlike | null | undefined;
+  const open = (k: string): boolean => (stored.unproven?.includes(p) ?? false) || (moved ? moved.includes(k) : stored.nodes[p] !== now.nodes[p]);
+  const listed = (k: string): boolean => over.includes(k) || GROUPS.some((g) => g.includes(k) && g.some((f) => over.includes(f)));
+  // The color of the words inside is in `ink`, and the words in `words`, where the record holds them.
+  const same = (k: 'ink' | 'words'): boolean => now[k]?.[p] !== undefined && stored[k]?.[p] === now[k]![p];
+  const inside = (u?.inside ?? []).filter((e) => !(e.k === 'fills' && same('ink')) && !(e.k === 'prop' && typeof e.raw === 'string' && same('words')));
+  return { props: !listed('props') && open('props'), look: Object.keys(u?.look ?? {}).some((k) => !listed(k) && open(k)), inside };
+};
 /** Does path `p`, held by both records, differ? The comparison `baselineDiff` makes there: an instance's own properties
  *  (#4070, in either spelling of none set, #5648), else its own part (#3474), else the node without its bound paints' opacity (#3527), each where BOTH records
  *  hold it, else the whole hash. */
-const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean => sigDiffers(stored, now, p)
+const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean =>
+  inkDiffers(stored, now, p) || wordsDiffer(stored, now, p) || heldDiffers(stored, now, p) || restDiffers(stored, now, p);
+/** #6900: is what is set by value the only thing that differs at `p`? */
+export const heldAlone = (stored: Baseline, now: Baseline, p: string): boolean =>
+  heldDiffers(stored, now, p) && !inkDiffers(stored, now, p) && !wordsDiffer(stored, now, p) && !restDiffers(stored, now, p) && !artDiffers(stored, now, p);
+const restDiffers = (stored: Baseline, now: Baseline, p: string): boolean => sigDiffers(stored, now, p)
   // #6864: nor where only a sizing mode that says nothing does. Never recorded, so an earlier record holds as it was written.
   && !now.filled?.[p]?.some((x) => !sigDiffers(stored, { ...now, ...Object.fromEntries(Object.entries(x).map(([k, v]) => [k, { [p]: v }])) } as Baseline, p));
 const sigDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
-  if (inkDiffers(stored, now, p) || wordsDiffer(stored, now, p)) return true;
-  if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] && now.instTwin?.[p] !== stored.inst[p];
+  if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] && now.instTwin?.[p] !== stored.inst[p] && !now.instSized?.(p).includes(stored.inst[p]);
   if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p];
   if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) return now.tint[p] !== stored.tint[p];
   return now.nodes[p] !== stored.nodes[p];
@@ -1144,7 +1284,7 @@ const EDITED = 'edited';
  */
 export const asEdited = (now: Baseline, was: Baseline | null, e: Edits): Baseline => {
   const out = JSON.parse(JSON.stringify(now)) as Baseline;
-  const maps = ['nodes', 'art', 'own', 'tint', 'inst', 'ink', 'words', 'fields'] as const;
+  const maps = ['nodes', 'art', 'own', 'tint', 'inst', 'ink', 'words', 'held', 'fields'] as const;
   const put = (p: string, from: Baseline | null): void => {
     for (const k of maps) {
       const v = from && (k !== 'fields' || from.fv === out.fv) ? from[k]?.[p] : undefined;
@@ -1233,7 +1373,7 @@ export const keepOverLeft = (node: unknown, keep: Iterable<string>): void => {
   try {
     const before = new Set((JSON.parse(plainPaths(n.getSharedPluginData!(NS, UPDATING_KEY))) as unknown[]).map(String));
     const now = { ...was } as Record<string, unknown>;
-    const maps = ['nodes', 'art', 'own', 'tint', 'inst', ...(left.ink && was.ink ? ['ink' as const] : []), ...(left.words && was.words ? ['words' as const] : []), ...(was.fv === left.fv ? ['fields' as const] : [])] as const;
+    const maps = ['nodes', 'art', 'own', 'tint', 'inst', ...(left.ink && was.ink ? ['ink' as const] : []), ...(left.words && was.words ? ['words' as const] : []), ...(left.held && was.held ? ['held' as const] : []), ...(was.fv === left.fv ? ['fields' as const] : [])] as const;
     let took = false;
     for (const p of keep) {
       if (before.has(p)) continue;
@@ -1320,6 +1460,7 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   for (const k of kinds) if (Object.keys(maps[k]).length) record[k] = maps[k];
   if (stored.ink) record.ink = stored.ink;
   if (stored.words) record.words = stored.words;
+  if (stored.held) record.held = stored.held;
   if (stored.size) record.size = stored.size;
   record.fields = fields;
   record.fv = FIELDS_V;

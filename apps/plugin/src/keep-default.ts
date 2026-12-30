@@ -74,6 +74,23 @@ const standIn = (i: KeepNode, layer: KeepNode): KeepNode | undefined => {
   };
   return find(i);
 };
+/** Where `layer` sits under `top`, by position, and what stands at that place in `i`, where it is an instance of that name (#6900). Read
+ *  by place because Figma gives a copy's slot rows of its own, with new ids, once one is written. */
+const placeIn = (top: KeepNode | null | undefined, layer: KeepNode): number[] | null => {
+  const at: number[] = [];
+  for (let n = layer; n !== top; n = n.parent as KeepNode) { const k = (n.parent as KeepNode | null)?.children?.findIndex((c) => c === n || String(c.id) === String(n.id)) ?? -1; if (k < 0) return null; at.unshift(k); }
+  return at;
+};
+const atPlace = (i: KeepNode, at: number[] | null, name: unknown): KeepNode | undefined => {
+  try {
+    let n: KeepNode | undefined = at ? i : undefined;
+    for (const k of at ?? []) n = n?.children?.[k];
+    return n?.type === 'INSTANCE' && n.name === name ? n : undefined;
+  } catch { return undefined; }
+};
+/** `showingNested`'s answer: each layer with the copy it is in, the layer's place in a copy, and the copies whose slot has rows of its
+ *  own that show the value. Those follow nothing, so nothing is written on them, and they are counted. */
+export type Shown = { list: Map<KeepNode, KeepNode>; again: (placed: KeepNode) => KeepNode | undefined; own: KeepNode[] };
 /** How many copies deep a layer is: the nearest the page's own layers first, so one that follows it is read after it. */
 const depth = (n: KeepNode): number => String(n.id).split(';').length;
 
@@ -86,18 +103,20 @@ const depth = (n: KeepNode): number => String(n.id).split(';').length;
  * should show the component as it is now. The copy nearest the page's own layers comes first, so one that follows it is
  * read after it (`keepShown`). Each layer comes with the placed copy it is in, the one a person can find by name.
  */
-export const showingNested = async (layer: KeepNode, key: string, value: boolean, drawn: (n: KeepNode) => boolean, unread: (who: string, why: string) => void): Promise<Map<KeepNode, KeepNode>> => {
-  const main = variantOf(layer);
+export const showingNested = async (layer: KeepNode, key: string, value: boolean, drawn: (n: KeepNode) => boolean, unread: (who: string, why: string) => void): Promise<Shown> => {
+  const main = variantOf(layer), own: KeepNode[] = [];
   const isDrawn = (n: KeepNode): boolean => {
     for (let p = n.parent as KeepNode | null | undefined; p; p = p.parent as KeepNode | null | undefined) if (drawn(p)) return true;
     return false;
   };
   // Read once the wait is over, with none after it, so what somebody switches meanwhile stays theirs. One deleted
   // meanwhile has nothing to keep; any other that can't be read can't be kept, so it is named.
-  return new Map(((await main?.getInstancesAsync?.()) ?? []).flatMap((i): [KeepNode, KeepNode][] => {
+  const copies = (await main?.getInstancesAsync?.()) ?? [], place = placeIn(main, layer), again = (i: KeepNode): KeepNode | undefined => atPlace(i, place, layer.name);
+  const list = new Map(copies.flatMap((i): [KeepNode, KeepNode][] => {
     try {
       if (isDrawn(i)) return [];
       const at = standIn(i, layer);
+      if (!at) { const row = again(i); if (row && valueOf(row, key) === value) own.push(i); }
       // Read here and not through `valueOf`, whose `undefined` would pass a switch that can't be read off as one not shown.
       return at && at.componentProperties?.[key]?.value === value ? [[at, i]] : [];
     } catch (e) {
@@ -107,6 +126,7 @@ export const showingNested = async (layer: KeepNode, key: string, value: boolean
       return [];
     }
   }).sort(([a], [b]) => depth(a) - depth(b)));
+  return { list, again, own };
 };
 
 /**
@@ -116,14 +136,16 @@ export const showingNested = async (layer: KeepNode, key: string, value: boolean
  * A field can be deleted during one of `showing`'s pauses, and reading a removed node throws. So one the host reports as
  * `removed` is skipped, and a read that throws anyway is that field's own miss: either way the rest are still written.
  *
- * `placed` gives the instance a miss names, where the one written is a layer inside it (`showingNested`).
+ * `nested` gives the instance a miss names, where the one written is a layer inside it (`showingNested`). WRITING ONE COPY CAN GIVE THE NEXT NEW
+ * LAYERS (#6900): where somebody's component holds a copy, one placed from it is redrawn, and the layer read before is gone, though its line is
+ * still on. So a layer that doesn't answer is looked for again at its place before it is called lost.
  */
-export const keepShown = (set: string, property: string, key: string, value: boolean, list: readonly KeepNode[], placed: (i: KeepNode) => KeepNode = (i) => i): { kept: KeptDefault; misses: string[] } => {
-  const misses: string[] = [];
+export const keepShown = (set: string, property: string, key: string, value: boolean, list: readonly KeepNode[], of?: Shown): { kept: KeptDefault; misses: string[] } => {
+  const misses: string[] = [], placed = (i: KeepNode): KeepNode => of?.list.get(i) ?? i;
   const miss = (who: string, why: string): void => { misses.push(notKept(set, who, property, value, why)); };
   const live: { i: KeepNode; nested: boolean }[] = [];
   for (const i of list) {
-    try { if (i.removed !== true) live.push({ i, nested: inInstance(i) }); } catch (e) { miss(named(placed(i)), failureDetail(e)); }
+    try { if (i.removed !== true) live.push({ i, nested: inInstance(i) }); else if (of && placed(i).removed !== true) live.push({ i, nested: true }); } catch (e) { miss(named(placed(i)), failureDetail(e)); }
   }
   let instances = 0;
   for (const pass of [false, true]) {
@@ -131,10 +153,13 @@ export const keepShown = (set: string, property: string, key: string, value: boo
       if (nested !== pass) continue;
       let why = '';
       try { if (!nested || valueOf(i, key) !== value) i.setProperties?.({ [key]: value }); } catch (e) { why = failureDetail(e); }
-      if (valueOf(i, key) === value) instances++;
+      const row = valueOf(i, key) === value ? i : of?.again(placed(i));
+      if (row && row !== i && valueOf(row, key) !== value) try { row.setProperties?.({ [key]: value }); } catch (e) { why = failureDetail(e); }
+      if (valueOf(row ?? i, key) === value) instances++;
       else miss(named(placed(i)), why);
     }
   }
+  for (const i of of?.own ?? []) { const row = of!.again(i); if (row && valueOf(row, key) === value) instances++; }
   return { kept: { property, value, instances }, misses };
 };
 

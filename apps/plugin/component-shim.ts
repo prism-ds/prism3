@@ -2929,7 +2929,7 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         const inner = [...((t._innerTexts as Map<unknown, Node> | undefined) ?? [])].filter(([m, x]) => ('_ink' in x || '_shown' in x) && (!live || texts.has(m)));
         // #2781: and an instance inside whose own properties were set here (`nestedItems`).
         const nested = ((t.children as Node[] | undefined) ?? []).filter((c) => c.type === 'INSTANCE' && c._setHere);
-        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['componentProperties'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
+        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['height', 'width'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
       }
       // #5896: a layer inside the instance, edited there: it is listed under its own id, and a search answers with it. `null` takes every such edit back.
       if (k === 'editInside') return (name: string | null, set: Record<string, unknown> = {}) => { if (name === null) { inside.clear(); return; } inside.set(name, { name, ...set, type: 'TEXT', id: `I${String(t.id)};${name}`, fields: Object.keys(set) }); };
@@ -2947,7 +2947,9 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         return (...a: unknown[]) => {
           const out = f.apply(r, a);
           if (k === 'resize') { over.add('width'); over.add('height'); }
-          else { over.add('componentProperties'); Object.defineProperty(t, '_setHere', { configurable: true, enumerable: false, value: true }); }
+          // #6900, READ IN REAL FIGMA (12-29): a text or a switch set on a nested part lists `height` and `width`, in a frame and in a slot,
+          // and never `componentProperties`.
+          else { over.add('height'); over.add('width'); Object.defineProperty(t, '_setHere', { configurable: true, enumerable: false, value: true }); }
           return out;
         };
       }
