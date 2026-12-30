@@ -6165,6 +6165,16 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       await page.waitForFunction(() => /In file/.test(document.querySelector('#p3-rtl-text-field')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
       const seen = await rows();
       ok(seen['Text field'] === 'on: 36 variants · In file' && seen['Password field'] === 'on: 36 variants' && seen['Select'] === 'off: In this file. Update file leaves it as it is.', `${where}: each row says what the file holds (${seen['Text field']}; ${seen['Password field']}; ${seen['Select']})`);
+      // #6972: the counts follow the brand's sizes. Mutation: the row drawing the set's full count → `counts follow`.
+      const kept = { 'text-field': ['medium', 'large'], slider: ['medium', 'large'] };
+      const listedArabic = { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field', 'password-field'] };
+      await postMsg(page, { type: 'restore-input', input: { ...listedArabic, componentSizes: kept } });
+      await goPlace(page, 'brand');
+      await page.waitForFunction(() => /24/.test(document.querySelector('#p3-rtl-text-field')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+      ok((await rows())['Text field'] === 'on: 24 variants · In file' && (await rows())['Password field'] === 'on: 36 variants', `${where}: the counts follow the brand's sizes (${(await rows())['Text field']})`);
+      await postMsg(page, { type: 'restore-input', input: listedArabic });
+      await goPlace(page, 'brand');
+      await page.waitForFunction(() => /36/.test(document.querySelector('#p3-rtl-text-field')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
       ok(await posted(0) === '', `${where}: opening writes nothing to the queue, though a listed one isn't built`);
       await hooks.click(rowOf('textarea'));
       ok(await posted(1) === '+rtl/textarea' && (await rows())['Textarea'] === 'on: 72 variants', `${where}: a tick is listed and queued`);
