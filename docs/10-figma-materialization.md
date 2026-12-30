@@ -175,6 +175,13 @@ half-present: `font/family/display` stores the **primary** (`"Inter"`) with the 
 its description (fix #4), and weight-roles are FLOAT vars **aliased** to numeric weights
 (`emphasis`→`font/weight/600`) — the single-source-of-truth the spike validated.
 
+#### Decided (2026-12-29, #6886): words typed on an example count as an edit of its sheet
+
+An example on a usage or specs sheet is the documented set's: which variant it shows, and what is switched on, changes with the
+set and is no edit. The words are different. No build writes one there, so words its component doesn't have are a person's,
+and the sheet is kept whole in Earlier docs, as one with any other edit is. Where the example can't be laid beside its component,
+the sheet is kept unless its words are the ones recorded when it was drawn (`apps/plugin/src/shown-words.ts`).
+
 ## 3. The colour contract (proven — reproduce this)
 
 **Two collections.** `palette` (primitives, one `Default` mode, `alias: null`) + `color`
