@@ -58,6 +58,8 @@ Each line says what the tool measures and names its gate, if it has one. Details
   counterpart is `test-loose-host.ts`.
 - `figma-mcp/` — the plan, report and runbook for pasting through the hosted Figma MCP. Gates:
   `apps/plugin/test-mcp-paste.ts` and `apps/plugin/test-agent-link.ts`.
+- `moved-rings/` — which focus rings in a Figma file look moved by hand, for a file built before the plugin recorded it (#6294).
+  Read-only. Has a selftest. No gate: it is run on a person's file.
 - `file-seed-comparison/` — the file-seed answer key and scan (#2075). Gate:
   `apps/plugin/test-scan-facts.ts`. External reports stay out of the repo.
 - `forward-claim-check/` — present-tense claims about mutable issue state in tracked prose, checked
