@@ -6938,21 +6938,21 @@ section('banner placement — a Banner built before #5047 moves its action and f
 
   const { pre, res } = await confirm(w, [{ def: DEF, plans: planned }]);
   const p0 = pre.sets[0];
-  ok(p0.counts.update === 10 && p0.counts.add === 0 && p0.counts.drop === 0 && p0.counts.handEdited === 0 && p0.replacements.length === 10 && !p0.blockers.length && !p0.properties.add.length && p0.properties.remove.length === 1 && !p0.properties.rename.length && !p0.properties.retype.length,
-    `#5047 update/dry run: 10 members updated in place, only the title text property removed, nothing refused or read as a hand edit (${JSON.stringify(p0.counts)}, ${p0.replacements.length} replacements, ${p0.blockers.join('; ') || 'no blockers'})`);
+  ok(p0.counts.update === 10 && p0.counts.add === 0 && p0.counts.drop === 0 && p0.counts.handEdited === 0 && p0.replacements.length === 10 && !p0.blockers.length && p0.properties.add.map((x) => x.name).join() === 'neutral icon' && p0.properties.remove.length === 1 && !p0.properties.rename.length && !p0.properties.retype.length,
+    `#5047 update/dry run: 10 members updated in place, the title text property removed and the neutral icon's switch added (#3038), nothing refused or read as a hand edit (${JSON.stringify(p0.counts)}, ${p0.replacements.length} replacements, ${p0.blockers.join('; ') || 'no blockers'})`);
   ok(applyVerdict(res).ok, `#5047 update/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
   const after = identityOf(w.set()), layers1 = idName();
   const titles = layers0.flatMap((m, i) => [...m].filter(([id, name]) => name === 'title' && !layers1[i]?.has(id)));
   const lost = layers0.flatMap((m, i) => [...m].filter(([id, name]) => name !== 'title' && layers1[i]?.get(id) !== name).map(([, name]) => `member ${i + 1}: ${name}`));
   const added = layers1.flatMap((m, i) => [...m].filter(([id]) => !layers0[i]?.has(id)).map(([, name]) => name));
-  ok(count0 === 118 && titles.length === 10 && lost.length === 0 && [...new Set(added)].sort().map((n) => `${n} ${added.filter((x) => x === n).length}`).join() === 'closeCell 10,closeLine 10,iconCell 8,iconLine 8,textColumn 10,title 10' && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key),
+  ok(count0 === 118 && titles.length === 10 && lost.length === 0 && [...new Set(added)].sort().map((n) => `${n} ${added.filter((x) => x === n).length}`).join() === 'closeCell 10,closeLine 10,iconCell 8,iconLine 8,neutralGlyph 2,neutralIconCell 2,neutralIconLine 2,textColumn 10,title 10' && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key),
     `#5047 update/ids kept: the set, its members and all ${count0} of its layers but the 10 titles keep their ids, the 10 slots included, and the new layers are the nested Titles, the text column and the two cells with their lines (lost: ${lost.slice(0, 3).join('; ') || 'none'}; added: ${[...new Set(added)].join(', ')} ×${added.length})`);
   const kids = (n: Node | undefined): string => ((n?.children as Node[] | undefined) ?? []).map(spelled).join('+');
   const order = (m: Node): string => `${kids(m)} / ${kids(under(m, 'bodyRow'))}`;
   const misplaced = membersOf(w.set()).filter((m) => { const c = under(m, 'content'), t = under(m, 'textColumn'); return !(kids(c) === 'textColumn+actions' && c?.layoutMode === 'HORIZONTAL' && c.layoutWrap === 'WRAP' && c.counterAxisAlignItems === 'CENTER' && t?.minWidth === 200 && t.layoutGrow === 1 && kids(t) === 'titleBox+bodyRow+body content' && !(under(m, 'actions')?.boundVariables as Record<string, unknown> | undefined)?.paddingTop && !under(m, 'actions')?.paddingTop); });
   ok(misplaced.length === 0, `#5047 update/placement: on all 10 members the row wraps, the text column keeps 200px and holds the title, the body and the slot in that order, before the action, and the action's old space above is gone (${misplaced.map((m) => String(m.name)).slice(0, 2).join('; ') || 'none off'})`);
   const orders = [...new Set(membersOf(w.set()).map(order))].sort().join(' | ');
-  ok(orders === 'content+closeCell / bodyText+link | iconCell+content+closeCell / bodyText+link', `#5047 update/layer order: glyph, content, close, and the link after the body text, in every member (${orders})`);
+  ok(orders === 'iconCell+content+closeCell / bodyText+link | neutralIconCell+content+closeCell / bodyText+link', `#5047 update/layer order: glyph, content, close, and the link after the body text, in every member (${orders})`);
   // ONE-LINE CENTERING on a file built before it: the kept glyph and close move into their cells, over the invisible line, and the
   // cell takes the switch each of them has, so a hidden icon or close leaves no gap. The layer keeps its own link to the same
   // switch and agrees with the cell: on a real host, writing a linked layer against its switch may move the switch itself.

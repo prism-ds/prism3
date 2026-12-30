@@ -156,6 +156,7 @@
       "body": "BOOLEAN",
       "close": "BOOLEAN",
       "icon": "BOOLEAN",
+      "neutral icon": "BOOLEAN",
       "rich body": "BOOLEAN",
       "title": "BOOLEAN",
       "↳ body content": "SLOT",

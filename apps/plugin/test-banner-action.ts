@@ -142,7 +142,7 @@ const uniq = (xs: string[]): string => [...new Set(xs)].join(' | ');
 console.log("Banner's action takes the banner's text color, and icon leads the panel (#3038, #5577)");
 
 /* ── a new file ─────────────────────────────────────────────────────────────────────────────────────────── */
-const PANEL = 'icon · title · body · ↳ body text · ↳ link · actions · close · rich body';
+const PANEL = 'icon · neutral icon · title · body · ↳ body text · ↳ link · actions · close · rich body';
 {
   for (const neutral of [true, false]) {
     const w = await world(NOW, neutral), inks = w.members().map((m) => inkOf(w.act(m))), mains = w.members().map((m) => mainName(w.act(m)));
@@ -197,7 +197,7 @@ const PANEL = 'icon · title · body · ↳ body text · ↳ link · actions · 
   Object.defineProperty(set, 'componentPropertyDefinitions', { ...real, get: () => dragged(real.get!.call(set) as Record<string, unknown>) });
   const at = w.instance(w.members()[1]!);
   put(at, '↳ body text', 'Payment failed'); put(at, 'actions', true); put(at, 'icon', false);
-  const HAND = 'icon · title · body · ↳ body text · ↳ link · close · actions · rich body', order0 = w.order();
+  const HAND = 'icon · title · body · ↳ body text · ↳ link · close · actions · neutral icon · rich body', order0 = w.order();
   const r = await w.update(NOW), again = await w.update(NOW);
   ok(order0 === HAND && w.order() === HAND && applyVerdict(r.res).ok && again.pre.counts.current === 10, `#5577 older/ordered by hand: a panel somebody dragged keeps its order through an update and a second run (${w.order()})`);
   ok(read(at, '↳ body text') === 'Payment failed' && read(at, 'actions') === true && read(at, 'icon') === false, 'older/ordered by hand, placed: the banner placed from it keeps its body, its action and its hidden icon');

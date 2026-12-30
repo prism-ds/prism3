@@ -6870,7 +6870,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "the neutral tone — polite (`role=\"status\"`) when inserted, as info, success and warning are; a region read in order when present at load. No glyph: `icon` has nothing to show, and `false` is the same."
+          "description": "the neutral tone — polite (`role=\"status\"`) when inserted, as info, success and warning are; a region read in order when present at load. No glyph unless `icon` is set: `true` shows the info glyph (`status-info-solid`) in `color.icon.primary`, never in the info color, in every Banner style. `false` and leaving it out are the same."
         },
         {
           "class": "static-placeholder",
@@ -6900,6 +6900,7 @@
       ],
       "notes": {
         "contested": [
+          "HELD FOR THE OWNER (#3038, DRAFT): the Figma switch's name, `neutral icon`; its color, color.icon.primary; the words about it in the `icon` prop, the description and the guidance.",
           "HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the space between the text and an action under it (space.150); the page under Components rather than a new feedback section.",
           "HELD FOR THE OWNER (#5047, DRAFT wording): the sentences that say where the action sits and that Figma draws the inline link on its own line (the description, the `actions` and `link` props, usage, the implementation line and the code notes).",
           "HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal's own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.",
@@ -6915,6 +6916,7 @@
           "Whether the nested buttons' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466)."
         ],
         "evolution": [
+          "#3038 (owner decision 2026-12-30): the neutral tone can show the info glyph, off by default, in every Banner style. In Figma it is a switch of its own, since `icon` is on by default and one property has one default; in code it is `icon`.",
           "The title is the shared Title, nested and not exposed (#2456, owner decision of 2026-12-26; Q-TR7 A). Before, it was the banner's own text with a `↳ title text` property in the panel.",
           "#5047 (owner answer A, 2026-12-22): one-line centering. The glyph and the close button line up with the first line of the text through Figma's baseline alignment, tested on a live file on one line, on three, and with the action under the text. The cost is an invisible letter in the glyph's cell and one in the close button's. Declined: a one-line variant, which doubles the set and has to be switched by hand, and code only. Before it, a one-line banner with an action set its text 2, 6 or 10px below the glyph's center by density.",
           "Q-BN5 A (owner decision 2026-12-23, #5047): the action nests the flush Button, so its label lines up with the text when it wraps under it, in Figma and in code. On a live file the padded button put the label about 17px in from the text. Declined: leaving it, and lining it up in code only, because Figma cannot tell that a row has wrapped. A flush button never fills on hover, so a brand with a filled text hover does not see one here.",

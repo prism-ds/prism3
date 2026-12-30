@@ -746,12 +746,13 @@ Type: color. Bound by 1 component(s).
 
 ### `color.icon.primary`
 
-Type: color. Bound by 11 component(s).
+Type: color. Bound by 12 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | _breadcrumb-separator | `icon` | chevronGlyph | type: chevron (1 of 2) |
 |  |  | slashGlyph | type: slash (1 of 2) |
+| banner | `neutral.indicator` | neutralGlyph | tone: neutral (2 of 10) |
 | card-number-field | `icon` | leadingVisual | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | icon | `icon`, `tone.primary` (not drawn) | glyph | every member (63 of 63) |
 | list-item | `icon`, `indicator` | bullet | type: unordered (4 of 12) |
@@ -2269,6 +2270,7 @@ Type: color. Bound by 27 component(s).
 |  |  | bodyText | every member (10 of 10) |
 |  |  | closeLine | every member (10 of 10) |
 |  |  | iconLine | tone: danger, info, success, warning (8 of 10) |
+|  |  | neutralIconLine | tone: neutral (2 of 10) |
 | breadcrumb-item | `label` | label | kind: current · separator: chevron (2 of 10) |
 | card-number-field | `label` | value | state: filled, focus-visible-filled, read-only (36 of 84) |
 | card-row | `label` | title | every member (1 of 1) |
@@ -2905,6 +2907,8 @@ Type: dimension. Bound by 18 component(s).
 |  |  | organizationGlyph | shape: square · size: large · type: icon (1 of 30) |
 |  |  | personGlyph | shape: circular · size: large · type: icon (1 of 30) |
 | banner | `glyph-size` | iconCell | tone: danger, info, success, warning (8 of 10) |
+|  |  | neutralGlyph | tone: neutral (2 of 10) |
+|  |  | neutralIconCell | tone: neutral (2 of 10) |
 |  |  | toneGlyph | tone: danger, info, success, warning (8 of 10) |
 | card-number-field | `size.large.mark-height` | cardMark | size: large (28 of 84) |
 | choice-tile | `size.medium.icon` | visual | size: medium (40 of 120) |
@@ -3991,6 +3995,7 @@ Type: typography. Bound by 22 component(s).
 | banner | `body-type` | bodyText | every member (10 of 10) |
 |  |  | closeLine | every member (10 of 10) |
 |  |  | iconLine | tone: danger, info, success, warning (8 of 10) |
+|  |  | neutralIconLine | tone: neutral (2 of 10) |
 | breadcrumb-item | `size.medium.type` | label | kind: current · separator: chevron · size: medium (1 of 10) |
 | card-number-field | `size.medium.type` | placeholder | size: medium · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: medium · state: filled, focus-visible-filled, read-only (12 of 84) |
@@ -4495,9 +4500,9 @@ Drawn, not declared: `color.border.transparent`
 
 ### banner
 
-28 token(s); 10 design-file member(s).
+29 token(s); 10 design-file member(s).
 
-`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `icon.size.sm`, `radius.md`, `radius.none`, `space.0`, `space.050`, `space.150`, `space.200`, `space.550`, `type.body.md.default`
+`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.primary`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `icon.size.sm`, `radius.md`, `radius.none`, `space.0`, `space.050`, `space.150`, `space.200`, `space.550`, `type.body.md.default`
 
 Declared, not drawn: `space.550`
 

@@ -9,7 +9,7 @@
 
 ## Overview
 
-A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button beside the text, or under it when the banner is narrow, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone with no glyph for a message that carries no status. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).
+A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button beside the text, or under it when the banner is narrow, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone for a message that carries no status, with no glyph unless you turn one on. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).
 
 - **Purpose:** Show a persistent, in-flow message about an important state, with an optional action to resolve it.
 - **Use when:** A page or section error, a service or maintenance notice, or a result that has to stay visible until the user acts on it or dismisses it.
@@ -21,30 +21,31 @@ Shown on the default member: tone `info`, edge `contained`.
 
 1. **Container** — The banner: the tone's tinted surface (the page color when the brand's Banner style is Outlined) with a 1px edge in the tone's border color, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.
 2. **Tone glyph** (optional) — The tone glyph, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color. An i in a circle for info, a check in a circle for success, an exclamation in a triangle for warning and in a circle for danger.
-3. **Content** — The text, and the action beside it or under it. It fills the row between the glyph and the close button.
-4. **Text column** — The title and the body, stacked. It keeps at least 200px; when the action does not fit beside that, the action moves under it.
-5. **Title box** (optional) — The title's row. The glyph centers on its first line.
-6. **Title** — The title: a short heading that names the issue, in the shared Title. It wraps rather than truncating.
-7. **Body row** (optional) — The body sentence, with the link on its own line under it. In code the link follows the last word instead.
-8. **Body text** — The body: what happened and what to do next. It fills the text column and wraps there.
-9. **Link** (optional) — The inline link: a Link, inline, default weight, medium, on its own line under the body text; in code, after the last word. Off by default, and never shown with the action.
-10. **Body content** (optional) — The rich body: an empty slot for content a sentence cannot hold, such as a short list. Off by default; turn the body off when it is on.
-11. **Actions** (optional) — The action's cell: at the end of the row, centered on the text, or under the text when the banner is narrow. Off by default.
-12. **Action** — The one action, a small text button in the banner's text color, with no side padding, so its label lines up with the text above it; a banner holds one action at most.
-13. **Close** (optional) — The close button, a bare close icon with no edge or fill, as on a dialog; off by default.
+3. **Neutral glyph** (optional) — The neutral tone's glyph, an i in a circle in the text color, hidden from assistive technology. Off by default.
+4. **Content** — The text, and the action beside it or under it. It fills the row between the glyph and the close button.
+5. **Text column** — The title and the body, stacked. It keeps at least 200px; when the action does not fit beside that, the action moves under it.
+6. **Title box** (optional) — The title's row. The glyph centers on its first line.
+7. **Title** — The title: a short heading that names the issue, in the shared Title. It wraps rather than truncating.
+8. **Body row** (optional) — The body sentence, with the link on its own line under it. In code the link follows the last word instead.
+9. **Body text** — The body: what happened and what to do next. It fills the text column and wraps there.
+10. **Link** (optional) — The inline link: a Link, inline, default weight, medium, on its own line under the body text; in code, after the last word. Off by default, and never shown with the action.
+11. **Body content** (optional) — The rich body: an empty slot for content a sentence cannot hold, such as a short list. Off by default; turn the body off when it is on.
+12. **Actions** (optional) — The action's cell: at the end of the row, centered on the text, or under the text when the banner is narrow. Off by default.
+13. **Action** — The one action, a small text button in the banner's text color, with no side padding, so its label lines up with the text above it; a banner holds one action at most.
+14. **Close** (optional) — The close button, a bare close icon with no edge or fill, as on a dialog; off by default.
 
 ## Styles
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `tone` | `info`, `success`, `warning`, `danger`, `neutral` | at runtime | How serious the message is. Sets the fill, the edge and the glyph. Match it to the message: danger for an error that blocks the user, warning for a risk, success for a finished process, info for other status news, and neutral for a message with no status, such as an announcement or a membership offer. Neutral sits on the secondary background with a neutral edge and shows no glyph. |
+| `tone` | `info`, `success`, `warning`, `danger`, `neutral` | at runtime | How serious the message is. Sets the fill, the edge and the glyph. Match it to the message: danger for an error that blocks the user, warning for a risk, success for a finished process, info for other status news, and neutral for a message with no status, such as an announcement or a membership offer. Neutral sits on the secondary background with a neutral edge, and shows no glyph unless icon is set. |
 | `edge` | `contained`, `full-bleed` | once, when authored | contained is a rounded box with an edge on all four sides, inside a section or card. full-bleed is a bar across the top of the page, for a message about the whole app: square corners, and an edge on the top and bottom only, so it runs edge to edge. |
 
 ## Usage guidelines
 
 Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something ("Retry"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.
 
-**In RTL.** The layout mirrors: the start edge is on the right. The tone glyph does not mirror.
+**In RTL.** The layout mirrors: the start edge is on the right. The tone and neutral glyphs do not mirror.
 
 ### Do
 
@@ -52,6 +53,7 @@ Use a Banner for an important message the user should see and may need to act on
 - Name the issue in the title, and say what to do next in the body
 - Give the action a verb that says what it does
 - Use the neutral tone for an announcement or an offer, which carries no status
+- Turn on the neutral tone's icon where it sits among banners that have one, so their text lines up
 - End a one-line message with an inline link when its action goes somewhere
 
 ### Don't
@@ -126,12 +128,12 @@ Write to the length given; past it, the last column says what the component does
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `tone` | enum: 'info' \| 'success' \| 'warning' \| 'danger' \| 'neutral' | `info` | no | How serious the message is. Sets the fill, the edge and the glyph. Match it to the message: danger for an error that blocks the user, warning for a risk, success for a finished process, info for other status news, and neutral for a message with no status, such as an announcement or a membership offer. Neutral sits on the secondary background with a neutral edge and shows no glyph. |
+| `tone` | enum: 'info' \| 'success' \| 'warning' \| 'danger' \| 'neutral' | `info` | no | How serious the message is. Sets the fill, the edge and the glyph. Match it to the message: danger for an error that blocks the user, warning for a risk, success for a finished process, info for other status news, and neutral for a message with no status, such as an announcement or a membership offer. Neutral sits on the secondary background with a neutral edge, and shows no glyph unless icon is set. |
 | `edge` | enum: 'contained' \| 'full-bleed' | `contained` | no | contained is a rounded box with an edge on all four sides, inside a section or card. full-bleed is a bar across the top of the page, for a message about the whole app: square corners, and an edge on the top and bottom only, so it runs edge to edge. |
 | `title` | node | — | no | A short heading that names the issue ("Payment failed"), with no period at the end. When present, it labels the banner's region. |
 | `children` | node | — | yes | The body: what happened and what to do next, in one or two sentences. Usually plain text; it can hold a short list or other rich content instead. Never repeat the title. |
 | `headingLevel` | enum: 2 \| 3 \| 4 \| 5 \| 6 | `2` | no | The heading level of the title, matched to where the banner sits in the page outline, so the outline stays in order. |
-| `icon` | node \| false | — | no | Replaces the tone glyph, or false to hide it in a dense layout. The glyph is hidden from assistive technology either way. |
+| `icon` | node \| boolean | — | no | A node replaces the tone glyph, and false hides it in a dense layout. The neutral tone shows no glyph by default: true gives it the info glyph, in the text color. The glyph is hidden from assistive technology in every case. |
 | `actions` | node, never with link | — | no | One flush text Button that resolves the message, with its label in the banner's text color on every tone. The label keeps that color on hover, focus and press. Never show it disabled: leave the action out until it can run. It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower, where its label lines up with the text. Name it by what it does ("Retry", "Update billing"). A banner carries one action at most, so a banner with actions takes no link. |
 | `link` | { label: string; href: string }, never with actions | — | no | A link at the end of the body sentence, for a one-line message whose action goes somewhere ("Faster checkout by becoming a member. Join"). It renders as an inline Link, underlined, appended to the body paragraph, and wraps with it. The design file shows it on its own line under the body text; in code it follows the last word. A banner carries one action at most, so a banner with a link takes no actions. Name the outcome where it fits ("Become a member"). |
 | `dismissible` | boolean | `false` | no | Whether the banner shows a close button. Set it together with onDismiss. Leave a banner about a condition that still blocks the user not dismissible. |
@@ -165,6 +167,9 @@ The token names and px values here are the ones the default brand settings give.
 | `container/closeCell` | frame | every member |
 | `container/closeCell/closeLine` | text | every member |
 | `container/closeCell/close` | instance | every member |
+| `container/neutralIconCell` | frame | tone=neutral |
+| `container/neutralIconCell/neutralIconLine` | text | tone=neutral |
+| `container/neutralIconCell/neutralGlyph` | instance | tone=neutral |
 
 ### Spacing and size
 
@@ -184,6 +189,8 @@ Keyed by `edge`.
 | `container/content/textColumn/titleBox` | `space.0` / — / — / — | — | — | — | — | — |
 | `container/content/textColumn/bodyRow` | — | `space.050` | — | — | — | — |
 | `container/closeCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/neutralIconCell` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/neutralIconCell/neutralGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
 **edge=full-bleed**
 
@@ -197,6 +204,8 @@ Keyed by `edge`.
 | `container/content/textColumn/titleBox` | `space.0` / — / — / — | — | — | — | — | — |
 | `container/content/textColumn/bodyRow` | — | `space.050` | — | — | — | — |
 | `container/closeCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/neutralIconCell` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/neutralIconCell/neutralGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
 ### Type
 
@@ -207,6 +216,7 @@ Keyed by nothing: one row covers every member.
 | every member | `container/iconCell/iconLine` | `type.body.md.default` |
 | every member | `container/content/textColumn/bodyRow/bodyText` | `type.body.md.default` |
 | every member | `container/closeCell/closeLine` | `type.body.md.default` |
+| every member | `container/neutralIconCell/neutralIconLine` | `type.body.md.default` |
 
 ### Color
 
@@ -305,6 +315,8 @@ Keyed by `tone`, `edge`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.foreground.primary` | `color.border.tertiary` | — | — |
+| `container/neutralIconCell/neutralIconLine` | — | — | `color.text.primary` | — |
+| `container/neutralIconCell/neutralGlyph` | — | — | — | `color.icon.primary` |
 | `container/content/textColumn/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 | `container/content/actions/action` | — | — | `color.text.primary` | — |
 | `container/closeCell/closeLine` | — | — | `color.text.primary` | — |
@@ -314,6 +326,8 @@ Keyed by `tone`, `edge`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.foreground.primary` | `color.border.tertiary` | — | — |
+| `container/neutralIconCell/neutralIconLine` | — | — | `color.text.primary` | — |
+| `container/neutralIconCell/neutralGlyph` | — | — | — | `color.icon.primary` |
 | `container/content/textColumn/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 | `container/content/actions/action` | — | — | `color.text.primary` | — |
 | `container/closeCell/closeLine` | — | — | `color.text.primary` | — |
@@ -326,10 +340,12 @@ Keyed by `tone`, `edge`.
 - `container/content/textColumn/body content` is a slot
 - `container/content/actions/action` nests `button` at `appearance=text, size=small, surface=default, inset=flush, state=rest, leading icon=false, trailing icon=false`
 - `container/closeCell/close` nests `flush-icon-button` at `shape=flush, size=small, surface=default, tone=neutral, state=rest`
+- `container/neutralIconCell/neutralGlyph` nests `icon/status-info-solid`
 
 | Property | Type | Default |
 | --- | --- | --- |
 | `icon` | boolean | `true` |
+| `neutral icon` | boolean | `false` |
 | `title` | boolean | `true` |
 | `body` | boolean | `true` |
 | `↳ body text` | text | `Body text. Say what happened and what to do next.` |

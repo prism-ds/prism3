@@ -16217,7 +16217,7 @@
       "category": "feedback",
       "status": "draft",
       "summary": "A persistent message in the page flow about an important state, with an optional action.",
-      "description": "A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button beside the text, or under it when the banner is narrow, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone with no glyph for a message that carries no status. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).",
+      "description": "A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button beside the text, or under it when the banner is narrow, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone for a message that carries no status, with no glyph unless you turn one on. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).",
       "props": [
         {
           "name": "tone",
@@ -16231,7 +16231,7 @@
             "danger",
             "neutral"
           ],
-          "description": "How serious the message is. Sets the fill, the edge and the glyph. Match it to the message: danger for an error that blocks the user, warning for a risk, success for a finished process, info for other status news, and neutral for a message with no status, such as an announcement or a membership offer. Neutral sits on the secondary background with a neutral edge and shows no glyph."
+          "description": "How serious the message is. Sets the fill, the edge and the glyph. Match it to the message: danger for an error that blocks the user, warning for a risk, success for a finished process, info for other status news, and neutral for a message with no status, such as an announcement or a membership offer. Neutral sits on the secondary background with a neutral edge, and shows no glyph unless icon is set."
         },
         {
           "name": "edge",
@@ -16272,9 +16272,9 @@
         },
         {
           "name": "icon",
-          "type": "node | false",
+          "type": "node | boolean",
           "required": false,
-          "description": "Replaces the tone glyph, or false to hide it in a dense layout. The glyph is hidden from assistive technology either way."
+          "description": "A node replaces the tone glyph, and false hides it in a dense layout. The neutral tone shows no glyph by default: true gives it the info glyph, in the text color. The glyph is hidden from assistive technology in every case."
         },
         {
           "name": "actions",
@@ -16378,6 +16378,7 @@
           "Name the issue in the title, and say what to do next in the body",
           "Give the action a verb that says what it does",
           "Use the neutral tone for an announcement or an offer, which carries no status",
+          "Turn on the neutral tone's icon where it sits among banners that have one, so their text lines up",
           "End a one-line message with an inline link when its action goes somewhere"
         ],
         "dont": [

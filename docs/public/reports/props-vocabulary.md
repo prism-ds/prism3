@@ -115,7 +115,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `hideTitle` | dialog | boolean | — |
 | `href` | 9 components | string | — |
 | `htmlFor` | field-label | string | — |
-| `icon` | 9 components | node \| false; slot | — |
+| `icon` | 9 components | node \| boolean; slot | — |
 | `iconPosition` | accordion | enum: 'leading' \| 'trailing' | [leading, trailing] in accordion |
 | `id` | 10 components | string | — |
 | `incrementLabel` | counter, number-input | string | — |
