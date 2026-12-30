@@ -176,6 +176,23 @@ console.log('\n2. #6017: a run that left something out');
   ok(clean?.headline === '✓ applied' && upToDate.current === true, `#6017 refused, rerun: a clean run ends it (${clean?.headline}, ${J(upToDate)})`);
 }
 
+console.log('\n#6937: a text layer set by hand, in a font face no text style uses');
+{
+  // It follows the body family in a cut of its own. Installed, Theme finishes on the first press; not installed, the report
+  // names the whole font. Mutations: `loadFace` not handed on in `apply-theme.ts` → `#6937 installed`; the reason cut at 60
+  // characters in `main.ts` → `#6937 not installed`.
+  const cut = 'Condensed Extra Black Italic', moved = { ...aurora, typography: { ...aurora.typography, families: { ...aurora.typography?.families, body: 'Work Sans' } } } as BrandInput;
+  file.faces = [...facesOf(aurora), ...facesOf(moved)];
+  await apply(aurora);
+  file.layers = [{ familyVar: file.vars.find((v: any) => v.name === 'ads/core/font/family/body').id, style: cut }];
+  const no = await apply(moved);
+  ok(no?.ok === false && no.summary.includes(`unloaded font "Work Sans ${cut}"`), `#6937 not installed: Theme says it couldn't finish, and names the whole font (${no?.headline}, ${/⚠ \d+ variable writes refused.*?\)/.exec(no?.summary ?? '')?.[0]})`);
+  file.faces.push({ family: 'Work Sans', style: cut });
+  const yes = await apply(moved);
+  ok(yes?.ok === true && yes.headline === '✓ applied', `#6937 installed: Theme finishes on the first press (${yes?.headline})`);
+  file.layers = [];
+}
+
 console.log('\n3. #6018: a family whose normal weight is called Book or Roman');
 {
   const asked = facesOf(harbor);
