@@ -1656,7 +1656,9 @@ const PROBE = (opt) => {
   const dr = null;
   const drNarrow = frame?.dataset.w === 'narrow';
   const drawerShadow = dr ? { drawn: shown(dr), open: dr.dataset.open === 'true', narrow: drNarrow, box: getComputedStyle(dr).boxShadow } : null;
-  const excepted = (el, pseudo, cs) => el === dr && !pseudo && (dr.dataset.open === 'true' || drNarrow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter);
+  // A message card that a page's own steps left up (#5484, T5's third use): its one shadow, as `5484-card` types it.
+  const card = (el, pseudo, cs) => !pseudo && ['message-card', 'message-more'].includes(el.dataset?.p3) && / 0px 8px 24px -4px$/.test(cs.boxShadow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter);
+  const excepted = (el, pseudo, cs) => card(el, pseudo, cs) || (el === dr && !pseudo && (dr.dataset.open === 'true' || drNarrow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter));
   const shadows = [];
   for (const el of all) {
     for (const pseudo of [null, '::before', '::after']) {
