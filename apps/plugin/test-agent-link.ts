@@ -2234,20 +2234,45 @@ section('agent-run — a command that writes the file is announced: busy on the 
   ok(!notices[0].resultStored && done?.resultStored === true,
     `#2368 notice/after-result: the finish notice is shown only once the result is in the mailbox (${JSON.stringify(notices.map((n) => n.resultStored))})`);
 
-  // Q-MS8 A (owner, 2026-12-24): A FAILURE takes Figma's red style, in words with none of the error's, and, minimized, Restore. The words are typed.
-  // MUTATION: `error` dropped from `agent-unfinished` → both; `strip` never true (`main.ts`) → the second, by name.
-  for (const [strip, line, button] of [[false, 'Agent’s Set up file didn’t finish. History says why.', undefined], [true, 'Agent’s Set up file didn’t finish. Open Prism3 to see why.', 'Restore']] as const) {
+  // Q-MS8 A (owner, 2026-12-24): A FAILURE takes Figma's red style, in words with none of the error's, and only a failure
+  // does. History has a row for a run that posted a verdict, so its line sends the person there, or, minimized, has Restore.
+  // One that threw left no row, so its line claims none. The words are typed. `red` is Figma's `error`.
+  // MUTATIONS, each by name: `error` dropped from `agent-unfinished` → failed, threw; `!r.stopped` dropped (`agentDoneNotice`) →
+  // stopped; `!warned` dropped → warned; `where` always true → threw; `strip` never true (`main.ts`) → failed, minimized.
+  const realSetup = actions.fileSetup, realUpdate = actions.updateFile;
+  type Post = { post: (m: unknown) => void };
+  const posting = (type: string, ok: boolean, headline: string) => ((...a: unknown[]) => { a.map((x) => x as Post).find((x) => typeof x?.post === 'function')!.post({ type, ok, headline, summary: 'stand-in', lines: ['stand-in'] }); return Promise.resolve(); }) as never;
+  const ends: readonly (readonly [name: string, strip: boolean, line: string, red: boolean, button: string | undefined])[] = [
+    ['failed', false, 'Agent’s Set up file didn’t finish. History says why.', true, undefined],
+    ['failed', true, 'Agent’s Set up file didn’t finish. Open Prism3 to see why.', true, 'Restore'],
+    ['threw', false, 'Agent’s Set up file didn’t finish.', true, undefined],
+    ['threw', true, 'Agent’s Set up file didn’t finish.', true, undefined],
+    ['warned', false, 'Agent finished Set up file — file partly set up', false, undefined],
+    ['stopped', false, 'Agent’s Update file didn’t finish — stopped after tag', false, undefined],
+  ];
+  for (const [name, strip, line, red, button] of ends) {
     if (strip) await toUi({ type: 'minimize-ui', minimized: true });
     notices.length = 0;
-    duringCall = () => { throw new Error('TypeError: x is null'); };
-    const f = await send('file-setup', {}, `run-ms8-${strip}`);
+    const id = `run-ms8-${name}-${strip}`;
+    actions.fileSetup = name === 'threw' ? (() => { throw new Error('TypeError: x is null'); }) as never : name === 'warned' ? posting('file-setup-result', false, '⚠ file partly set up') : posting('file-setup-result', false, '✗ setup failed');
+    actions.updateFile = (async (...a: unknown[]) => {
+      await toUi({ type: 'agent-stop', id });
+      if (main.agentStop.asked()) main.agentStop.took();
+      await (posting('component-update-result', false, '⚠ stopped after tag') as (...x: unknown[]) => Promise<void>)(...a);
+    }) as never;
+    if (name === 'stopped') await send('update-file', { confirm: true, previewHash: 'abcdef01' }, id); else await send('file-setup', {}, id);
     await tick();
-    duringCall = null;
-    const res = (await read(f.id)) as AgentResult;
+    for (let i = 0; i < 40; i++) await settle();
+    actions.fileSetup = realSetup; actions.updateFile = realUpdate;
+    const res = (await read(id)) as AgentResult;
     const last = notices.at(-1);
-    ok(res.ok === false && last?.message === line && last.error === true && last.timeout === 6000 && last.button?.text === button,
-      `Q-MS8 notice/failed${strip ? ', minimized' : ''}: an agent's failed run is said in the host's error style${strip ? ', with Restore' : ''} (${JSON.stringify([res.ok, last])})`);
-    if (strip) { posted.length = 0; last?.button?.action(); for (let i = 0; i < 20; i++) await settle(); ok(posted.some((m) => m.type === 'ui-minimized' && m.minimized === false), 'Q-MS8 notice/restore: its button brings the window back'); }
+    ok(res.ok === false && !!res.stopped === (name === 'stopped') && notices.length === 2 && last?.message === line && !!last.error === red && last.timeout === 6000 && last.button?.text === button,
+      `Q-MS8 notice/${name}${strip ? ', minimized' : ''}: an agent's run that ${{ failed: 'failed is said in red, and where the reason is', threw: 'threw is said in red, and claims no reason in the panel', warned: 'ended with a warning finished, and is not red', stopped: 'was stopped is not red' }[name]} (${JSON.stringify([res.ok, last])})`);
+    if (!strip) continue;
+    posted.length = 0;
+    if (button) last?.button?.action(); else await toUi({ type: 'minimize-ui', minimized: false });
+    for (let i = 0; i < 20; i++) await settle();
+    ok(posted.some((m) => m.type === 'ui-minimized' && m.minimized === false), `Q-MS8 notice/${name}, restored: the window is back${button ? ' by the notice’s button' : ''}`);
   }
 
   // READS AND PREVIEWS: status, a read-back and a prune preview are not announced and leave the bar idle.

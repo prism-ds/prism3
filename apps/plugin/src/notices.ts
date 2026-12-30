@@ -33,6 +33,8 @@ export const NOTICES = {
   /** #2368: an agent's write, from its start to its end. */
   'agent-running': { level: 'warning', say: (cmd: string) => agentStartLine(cmd), ms: Infinity },
   'agent-finished': { level: 'success', say: line, ms: AGENT_DONE_MS },
+  /** Stopped, or finished with a warning: neither is a failure. */
+  'agent-ended': { level: 'info', say: line, ms: AGENT_DONE_MS },
   'agent-unfinished': { level: 'warning', say: line, ms: AGENT_DONE_MS, error: true, action: RUN_NOTICE_ACTION },
   /** #533: a run's end while the panel is minimized, in the panel's own words. */
   'run-ended': { level: 'info', say: line, ms: RUN_NOTICE_MS, action: RUN_NOTICE_ACTION },

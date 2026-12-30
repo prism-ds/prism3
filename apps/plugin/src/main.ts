@@ -119,7 +119,7 @@ import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, t
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
 import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError, labelAfterBuilds, setNameOf, sourceIdOf } from './build-deps';
 import type { DepHost } from './build-deps';
-import { createAgentLink } from './agent-link';
+import { createAgentLink, headlineOf } from './agent-link';
 import { createAgentStop, STOPPABLE } from './agent-stop';
 import { createActivityLog, type ActivityProblem } from './activity-log';
 import { REMAP_PREFIX, createKeptEdits, type KeptEdits } from './kept-edits';
@@ -4304,15 +4304,16 @@ export const agentLink = createAgentLink({
   schedule: (fn, ms) => setTimeout(fn, ms),
   cancel: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
   onStored: () => { if (agentWrote) undo.wrote(); },
-  onState: (state) => {
-    postToUi({ type: 'agent-link-state', state });
-    // #2368: the announced run's result is written once the link publishes it as its last command: its start notice
-    // gives way to the finish notice, with the command's headline.
-    const strip = beforeStrip !== null, done = agentDoneNotice(announced, state.lastCommand, strip);
+  onState: (state) => { postToUi({ type: 'agent-link-state', state }); },
+  // #2368: the announced run's result is written once the link publishes it as its last command: its start notice gives
+  // way to the finish notice.
+  onRan: (r) => {
+    const strip = beforeStrip !== null, done = agentDoneNotice(announced, r, headlineOf(r), strip);
     if (!done || !announced) return;
     try { announced.notice?.cancel(); } catch { /* a notice; never fails the command */ }
     announced = null;
-    if (state.lastCommand?.ok) sayNotice('agent-finished', [done]); else sayNotice('agent-unfinished', [done], strip ? () => { setMinimized(false); } : undefined);
+    if (done.end === 'failed') sayNotice('agent-unfinished', [done.line], strip && done.where ? () => { setMinimized(false); } : undefined);
+    else sayNotice(done.end === 'finished' ? 'agent-finished' : 'agent-ended', [done.line]);
   },
 });
 // Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows

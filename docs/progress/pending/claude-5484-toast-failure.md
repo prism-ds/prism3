@@ -4,5 +4,6 @@
 
 **Why / what a diff cannot show.**
 - **This changes #533's "recessive whatever the verdict"** (owner, Q-MS8 A, 2026-12-24). A finished, stopped or warned run keeps the neutral style.
-- **An agent's failure no longer carries the error's text.** It could be Figma's own exception, cut to one line. The toast says where the reason is: History, or, minimized, Prism3 itself. The words are DRAFT.
+- **Only a run that failed is a failure.** An agent's result is not `ok` when the run was stopped, or ended with a warning, too. The notice reads the whole result now, so those two stay neutral (found in review).
+- **An agent's failure no longer carries its headline,** which can be the error's code or Figma's own words. The toast says where the reason is: History, or, minimized, Prism3 itself. A run that threw leaves no row in History, so its toast claims no reason there, and has no Restore. Whether it should leave one is asked on the PR. The words are DRAFT.
 - **The panel says that it failed** (`failed` on `run-ended`), since the main thread has only the line, and should not read the verdict out of the words.

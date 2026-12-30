@@ -42060,7 +42060,7 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h });
   let step = 'finished';
   try {
-    await page.evaluate(() => { window.__ends = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'run-ended') window.__ends.push(m.line); }); });
+    await page.evaluate(() => { window.__ends = []; window.__red = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'run-ended') { window.__ends.push(m.line); window.__red.push(m.failed === true); } }); });
     await postMsg(page, ENDS_FILE);
     await settle(page);
     const rest = await endsRead(page);
@@ -42149,6 +42149,15 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     await settle(page);
     const m = await endsRead(page);
     ok(said.length === 1 && /^File updated · 2 sets · \d+:\d\d$/.test(said[0]) && m.toast === null, `${where}: #5866 minimized: the same words go to Figma's own toast, once, and none waits in the panel (${JSON.stringify([said, m.toast])})`);
+    // Q-MS8 A: only a run that failed says so, for Figma's red toast. MUTATION: `ended` told `false` (`activity.ts`) → by name.
+    const red = [];
+    for (const [stop, end] of [[false, { ok: false, headline: '✗ update failed' }], [true, END_STOP], [false, { ...END_OK, headline: '✓ updated 36 in place · 1 set kept edits over changes', look: true }], [false, END_OK]]) {
+      await endsStart(page, stop);
+      await page.evaluate(() => window.__red.splice(0));
+      await endsEnd(page, 2, end);
+      red.push(...await page.evaluate(() => window.__red.splice(0)));
+    }
+    ok(JSON.stringify(red) === '[true,false,false,false]', `${where}: Q-MS8 a run that failed is told to Figma's toast as failed, and a stopped, a warned and a finished one are not (${JSON.stringify(red)})`);
     // A page with a foot of its own: the toast stands just above it, and its buttons can be pressed. EXPECTED, typed: 15px
     // clear (16, less the foot's own 1px line), inside the page, both of a foot's buttons hit. MUTATION: `foot.append(node)` dropped (toast.ts) → both feet's arms.
     const overFoot = (buttons) => page.evaluate((ks) => {
