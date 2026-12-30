@@ -30,7 +30,7 @@
  * #2808; flush per owner QA 2026-10-19, as Dialog's close). The action is ONE nested text Button, small, off by default
  * (owner QA Q533.1: no second action, no outline button, no Button group; the owner's research found no banner with
  * two actions). It is the standard Button with its label in the banner's own text color, on every tone and in every state
- * (`hostInk: 'label'`; owner decisions 2026-12-22 on #5047 and #3038). Before, it was Button.Neutral when the file had it
+ * (`hostInk`; owner decisions 2026-12-22 on #5047 and #3038). Before, it was Button.Neutral when the file had it
  * (Q386 on #2808) and the brand-colored Button otherwise. Mints nothing.
  *
  * ── #3225 (owner decisions 2026-11-01: Q-BN2.1–.3 A, Q-BN2.4 B, Q-BN3 all A, Q-BN4 all A) ───────────────────────────
@@ -331,7 +331,7 @@ export const banner: ComponentDef = {
         kind: 'nest',
         nests: 'button',
         // #3038 (owner decision 2026-12-22): the label takes the title's and body's ink, on every tone, at rest, hover and press.
-        hostInk: 'label',
+        hostInk: { text: 'label' },
         // Flush (Q-BN5 A, #5047): no side padding, so the label lines up with the text when the action is under it.
         nesting: { kind: 'nest-fixed', variant: { appearance: 'text', size: 'small', surface: 'default', inset: 'flush', state: 'rest', 'leading icon': 'false', 'trailing icon': 'false' } },
         overrides: { texts: { label: 'Action' } },

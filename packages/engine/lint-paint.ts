@@ -269,7 +269,7 @@
  * the projector returned. What makes a pushed ink right is its GROUND, and nothing above asks about the ground: the
  * nested component inked its glyph for the page, and the host overrides it only because it lays a fill underneath.
  *
- * THE RULE, two halves. (a) On a `nest` part, `descendantFills` appears only where the part declares `hostInk`, so a
+ * THE RULE, two halves. (a) On a `nest` part, `descendantFills` appears only where the part declares `hostInk.icon`, so a
  * host cannot retint a nested component by any other route. (b) Every pushed ink's role, as the TOKEN TIER states it
  * (the role's own `against`, the surface its contrast contract is measured on), names the fill the nearest painted
  * ancestor in the plan carries at that coordinate, in every corpus brand and mode. An on-fill ink pushed where no
@@ -279,7 +279,7 @@
  * ancestor's fill. EXPECTED is the token tier's own pairing (`resolveAllModes` → `roles[ink].against`), a tier the def
  * does not author and the projector never reads. The def's key spelling (`disabled.icon.on-fill`) is never consulted.
  *
- * (c) A nest's WORDS (`hostInk: 'label'`, #3038) take an ink whose role is not contracted to the fill, so theirs is
+ * (c) A nest's WORDS (`hostInk.text`, #3038) take an ink whose role is not contracted to the fill, so theirs is
  * measured: at least 4.5:1 on that fill, in every corpus brand and mode.
  *
  * ITS LIMITS, STATED. The ancestor is the nearest one in the HOST's plan that paints a fill; a nested component's own
@@ -861,6 +861,7 @@ const paintRows = (n: FigmaNodePlan, path: string, member: string, out: string[]
   if (n.paints?.strokes) out.push(`${member}|${p}|strokes=${n.paints.strokes}`);
   if (n.descendantFills) out.push(`${member}|${p}|descendantFills=${n.descendantFills}`);
   if (n.nestTextInk) out.push(`${member}|${p}|nestTextInk=${n.nestTextInk}`);
+  for (const [k, v] of Object.entries(n.nestCodeInk ?? {})) out.push(`${member}|${p}|nestCodeInk.${k}=${v}`);
   // A GRADIENT fill (#1318) is one row carrying its matrix and both stops in order — so a swapped stop
   // order, a moved direction or a rebound stop each changes the hash, where a row per variable would let
   // a swap of the two stops hash identically.
@@ -1156,7 +1157,7 @@ const reachability = (): { covered: { id: string; reached: number; total: number
     const walk = (n: FigmaNodePlan): void => {
       // A gradient's stops are paint too (#1318) — without them the clear ends a directional veil fades to
       // read as bound and painting nothing.
-      for (const v of [n.paints?.fills, n.paints?.strokes, n.descendantFills, n.nestTextInk, ...(n.gradientFill?.stops ?? []).map((s) => s.variable)]) if (v) hit.add(v);
+      for (const v of [n.paints?.fills, n.paints?.strokes, n.descendantFills, n.nestTextInk, n.nestCodeInk?.icon, n.nestCodeInk?.ring, ...(n.gradientFill?.stops ?? []).map((s) => s.variable)]) if (v) hit.add(v);
       for (const c of n.children) walk(c);
     };
     for (const size of sizes) for (const c of combos) for (const st of states)
@@ -1379,14 +1380,14 @@ const hostInks = (): { fails: string[]; checked: number; parts: string[] } => {
       const here = `${path}/${n.name}`;
       const part = parts[n.name];
       if (n.type === 'NESTED_INSTANCE' && part?.kind === 'nest' && n.descendantFills) {
-        if (!part.hostInk) fails.push(`host ink: ${def.id}${here} pushes '${n.descendantFills}' into its nest without declaring hostInk — a host retints a nested component only through the declared field`);
+        if (!part.hostInk?.icon) fails.push(`host ink: ${def.id}${here} pushes '${n.descendantFills}' into its nest without declaring hostInk icon — a host retints a nested component only through the declared field`);
         const k = `${def.id}|${here}|${n.descendantFills}|${ground}`;
         const e = pushes.get(k) ?? { node: `${def.id}${here}`, ink: n.descendantFills, ground, coords: 0 };
         e.coords++;
         pushes.set(k, e);
       }
       if (n.nestTextInk) {
-        if (part?.hostInk !== 'label') fails.push(`host ink: ${def.id}${here} colors the words of its nest in '${n.nestTextInk}' without declaring hostInk 'label' (#3038)`);
+        if (!part?.hostInk?.text) fails.push(`host ink: ${def.id}${here} colors the words of its nest in '${n.nestTextInk}' without declaring hostInk text (#3038)`);
         words.set(`${def.id}${here}|${n.nestTextInk}|${ground}`, { node: `${def.id}${here}`, ink: n.nestTextInk, ground });
       }
       const under = n.paints?.fills ?? ground;
