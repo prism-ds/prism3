@@ -25,7 +25,10 @@
  * (#1356), and the percentage the record's print was taken with is nowhere in the file (#6905). The variable and the link are compared,
  * so the percentage is no part of the question: any one of today's rows has will do.
  *
- * WHAT IT CAN'T SEE. The record holds what a link resolves to, not the link, so one pointed elsewhere at the same value reads as
+ * A SHADOW LINKED TO VARIABLES, as each is in a file with two brands, was left with a spread of 0 whatever Theme wrote (#6923). There a 0
+ * reads as the recorded spread, as today's rows have it. Any other spread is compared, and so is every spread of a shadow nothing links.
+ *
+ * WHAT IT CAN'T SEE. A spread somebody set to 0 by hand on a linked shadow, which is what Prism3 left there itself. The record holds what a link resolves to, not the link, so one pointed elsewhere at the same value reads as
  * unchanged. It has no description, scope, code name or publishing setting, which an engine update moves too, and Figma gives a
  * variable font's axes for every style with nothing to tell a hand-set one by: a stamp compares none of those either. A mode,
  * variable or style another window has just added reads as left over until that window's word arrives, its first write, which the
@@ -237,8 +240,11 @@ const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans,
       try {
         const now: Obj = { ...rebuilt[kind](s, row), name };
         const given = kind === 'text' ? ['lineHeight', 'letterSpacing'].filter((f) => s.boundVariables?.[f]).map((f) => `${f}Pct`) : [];
-        same = (given.length ? [row, ...rows] : [now]).some((from) => {
-          const as: Obj = { ...now, ...Object.fromEntries(given.map((k) => [k, from[k]])) };
+        // The layers Prism3 left with no spread (#6923).
+        const flat = kind === 'effect' ? (now.effects as Obj[]).map((e) => !!e.boundVariables && e.spread === 0) : [];
+        same = (given.length || flat.includes(true) ? [now, row, ...rows] : [now]).some((from) => {
+          const as: Obj = { ...now, ...Object.fromEntries(given.map((k) => [k, from[k]])),
+            ...(flat.length ? { effects: now.effects.map((e: Obj, i: number) => (flat[i] ? { ...e, spread: from.effects[i]?.spread ?? 0 } : e)) } : {}) };
           // In the row's own order, which the print was taken in.
           return stylePrint(Object.fromEntries([...new Set([...Object.keys(row), ...Object.keys(as)])].filter((k) => as[k] !== undefined).map((k) => [k, as[k]]))) === was;
         });
