@@ -1033,7 +1033,7 @@ const ownSwaps = (c: unknown, snap: SnapNode, keep: Pick<ReadonlySet<string>, 'h
 const ownSince = async (t: UpdateTarget, mg: NonNullable<SetPreview['merges']>[number], gone: unknown, into: unknown, since: Pick<SinceCheck, 'members' | 'renamed'>, ledger?: readonly ComponentRename[]): Promise<boolean> => {
   const was = since.members.get(idOf(gone)), now = mg.own && await snapshotMember(gone);
   return now ? faceMark(gone, now) !== mg.face || !was || !!changedSince(was, now, since.renamed)
-    : ownWorkNow(gone, mg.member, into, mg.into, { was, renamed: since.renamed }, mg.other, mg.linked === undefined ? undefined : { def: t.def, plan: t.plans.find((q) => planComponentName(q) === mg.linked), ledger });
+    : ownWorkNow(t.def, gone, mg.member, into, mg.into, { was, renamed: since.renamed }, mg.other, mg.linked === undefined ? undefined : { def: t.def, plan: t.plans.find((q) => planComponentName(q) === mg.linked), ledger });
 };
 /** The variants an update merges away that are in `live`, each with the one it merges into. */
 const mergesIn = (t: UpdateTarget, p: SetPreview, live: LiveSet): { mg: NonNullable<SetPreview['merges']>[number]; gone: MergeNode; into: MergeNode }[] => (p.merges ?? []).flatMap((mg) => {
