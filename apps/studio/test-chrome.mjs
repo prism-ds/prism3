@@ -37761,11 +37761,34 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
     await atFoot('[data-p3="bp-gutter-pick"][data-bp="sm"]', 'grid.sm.gutter');
     const info = page.locator(`${pane} .p3-fill-name[data-role="breakpoint.sm"] .p3-info`);
     ok(await info.getAttribute('aria-label') === 'About sm, breakpoint.sm', `${where}: #5484 a breakpoint's token is behind its ⓘ (${await info.getAttribute('aria-label')})`);
+    // From the review of #6975: a press inside the ⓘ went to the breakpoint's field and closed it. MUTATION → by name: the
+    // ⓘ back inside the `<label>` (token-line.ts) → `a press inside the ⓘ leaves it open`.
+    const fromNote = async (mark, token) => {
+      const row = page.locator(`${pane} .p3-fill-name[data-role="${mark}"]`);
+      await hooks.click(row.locator('.p3-info'));
+      const tip = row.locator('.p3-tip');
+      await hooks.click(tip.locator('.p3-tip-text'));
+      await page.waitForTimeout(150);
+      const held = await page.evaluate(() => document.activeElement?.tagName ?? null);
+      ok(await tip.isVisible() && held !== 'INPUT', `${where}: #5484 a press inside the ⓘ leaves it open (${mark}: ${await tip.isVisible()}, focus ${held})`);
+      await page.evaluate(() => window.__copied.splice(0));
+      await hooks.click(tip.locator('[data-p3="token-copy"]'));
+      const got = await page.evaluate(() => window.__copied);
+      ok(JSON.stringify(got) === JSON.stringify([token]), `${where}: #5484 Copy in the ⓘ copies ${token} (${JSON.stringify(got)})`);
+      await page.keyboard.press('Escape');
+    };
+    await fromNote('breakpoint.md', 'breakpoint.md');
+    ok(await page.getByRole('textbox', { name: /^md\b/ }).count() === 1, `${where}: #5484 the breakpoint's field is still named by its label`);
     step = 'motion';
     await goPlace(page, 'motion');
     await openDetails(page);
     ok((await drawn()).length === 0, `${where}: #5484 no Motion row draws its token (${(await drawn()).slice(0, 3).join(', ')})`);
     await atFoot('[data-p3="easing-pick"][data-role="enter"]', 'motion.easing-role.enter');
+    step = "a brand's own curve";
+    await addCurve(page, 'brisk');
+    await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
+    ok((await drawn()).length === 0, `${where}: #5484 the brand's own curve draws no token either`);
+    await fromNote('motion.easing.brisk', 'motion.easing.brisk');
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

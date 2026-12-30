@@ -25,10 +25,16 @@ export const tokenLine = (token: string): HTMLElement => {
 };
 /** The plain name of a row that opens nothing, with its token behind an ⓘ. */
 export const nameNote = (token: string, label: string, role = token, forId?: string): HTMLElement => {
-  const name = plainLabel(role, label, forId);
+  const name = plainLabel(role, label);
   const { button, tip } = infoTip(`p3-tok-${role.replace(/\./g, '-')}`, `${label}, ${token}`, token, () => copyOf(token));
   const line = h('div', 'p3-fill-nameline');
-  line.append(...name.childNodes, button);
+  // A field's `<label>` holds the words only: a press inside a label goes to its field, which closed an ⓘ kept in one.
+  if (forId) {
+    const lab = h('label');
+    lab.htmlFor = forId;
+    lab.append(...name.childNodes);
+    line.append(lab, button);
+  } else line.append(...name.childNodes, button);
   name.append(line, tip);
   return name;
 };
