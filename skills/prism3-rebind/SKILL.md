@@ -61,14 +61,26 @@ decision for the owner (section 6), and most become component work.
   top-level legacy instance, never on a node inside a Prism3 instance: for a nested instance,
   `detachInstance()` also detaches every ancestor that is an instance, so it would detach the Prism3
   component around it.
-- **A layout override that keeps the instance attached is fine, and gets recorded.** For example, setting a
+- **No spec overrides on a library instance.** Its padding, height, radius and spacing stay as the component
+  defines them. An instance takes its exposed properties (variants, booleans, text, instance swaps) and its
+  content. An overridden spec reads as a hand edit when the component is updated, and whoever copies the screen
+  inherits the drift. To change the rhythm, change the layout around the instance (section 3, "Spacing").
+- **A sizing override that keeps the instance attached is fine, and gets recorded.** For example, setting a
   nested part to FILL so a field stretches to its column. Record it as an override and as a gap: if every
   placement needs it, the component should do it.
+- **A library instance keeps its component's name.** Never rename one to describe its role. The one exception:
+  inside a component main, when two or more **exposed** nested instances share a component, name each
+  `<component> / <role>` (`link / order number`, `link / store`), because the properties panel labels exposed
+  instances by layer name. Instances on screens always keep the plain name.
 - **Where Prism3 has no component** (a header, a footer, a product card, a carousel), rebuild with
   plain frames bound to Prism3 variables. Check the file's Prism3 components before deciding one is
   missing: the set grows, and tabs, accordions, lists, dividers and segmented controls now ship. The rule doesn't apply to pieces Prism3 doesn't have. Log the
   missing component, and use Prism3 atoms inside it (`icon-button`, `flush-icon-button`, `button`,
   `link`, text styles) wherever they fit.
+- **The library gets a component only when a screen needs it.** Before you build one in the file that holds the
+  library, name the screen in this rebind that needs it. That Prism3 has a component the library hasn't built
+  is not a reason to build it: ask the owner to have it built for that screen. Components no screen uses
+  confuse the people who work from the library.
 - **Name each layer you build by hand because no component fits with the prefix `GAP / `**, then what it
   stands for: "GAP / Promo tile", "GAP / Site footer". The name travels with the layer, so a hand-built
   stand-in is never later read as a Prism3 component, and the audit counts it by name (section 7).
