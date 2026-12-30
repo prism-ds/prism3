@@ -42329,9 +42329,9 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     await settle(page);
     const m = await endsRead(page);
     ok(said.length === 1 && /^File updated · 2 sets · \d+:\d\d$/.test(said[0]) && m.toast === null, `${where}: #5866 minimized: the same words go to Figma's own toast, once, and none waits in the panel (${JSON.stringify([said, m.toast])})`);
-    // Q-MS8 A: only a run that failed says so, for Figma's red toast. MUTATION: `ended` told `false` (`activity.ts`) → by name.
+    // Q-MS8 A: only a run that failed says so, for Figma's red toast. MUTATIONS: `ended` told `false`, or `worst.kind !== 'ok'` (`activity.ts`) → by name.
     const red = [];
-    for (const [stop, end] of [[false, { ok: false, headline: '✗ update failed' }], [true, END_STOP], [false, { ...END_OK, headline: '✓ updated 36 in place · 1 set kept edits over changes', look: true }], [false, END_OK]]) {
+    for (const [stop, end] of [[false, { ok: false, headline: '✗ update failed' }], [true, END_STOP], [false, { ok: false, completed: true, headline: '⚠ Updated 2 sets · 1 to check', summary: 'tag: 1 to check.', lines: ['tag: 1 to check.'], sets: 2 }], [false, END_OK]]) {
       await endsStart(page, stop);
       await page.evaluate(() => window.__red.splice(0));
       await endsEnd(page, 2, end);
