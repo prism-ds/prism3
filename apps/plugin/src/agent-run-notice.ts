@@ -25,7 +25,6 @@
  * Pure: no `figma` and no DOM. `main.ts` owns the notices, `agent-link-ui.ts` the busy mark; `test-agent-link.ts` and
  * `test-start-screen.mjs` drive both.
  */
-import { VERDICT_KINDS } from './activity-log';
 import type { AgentResult } from './agent-protocol';
 import { guardFor, NODE_WRITE_COMMANDS } from './run-guard';
 
@@ -80,10 +79,12 @@ export const agentDoneNotice = (
   announced: { readonly id: string; readonly cmd: string } | null,
   r: Pick<AgentResult, 'id' | 'ok' | 'error' | 'stopped' | 'result'>,
   headline: string,
+  /** The verdicts History has a row for (`VERDICT_KINDS`), handed in: Studio's site bundles this file, and not that list. */
+  listed: Readonly<Record<string, unknown>>,
   minimized = false,
 ): AgentDone | null => {
   if (!announced || r.id !== announced.id) return null;
-  const run = words(announced.cmd), posted = r.error ? null : r.result?.verdict, where = !!posted && VERDICT_KINDS[(posted as { type: string }).type] !== undefined;
+  const run = words(announced.cmd), posted = r.error ? null : r.result?.verdict, where = !!posted && listed[(posted as { type: string }).type] !== undefined;
   const warned = !!posted && headline.startsWith('⚠');
   if (!r.ok && !r.stopped && !warned) return { end: 'failed', where, line: `Agent’s ${run} didn’t finish.${where ? minimized ? ' Open Prism3 to see why.' : ' History says why.' : ''}` };
   const h = headline.replace(/^[^\p{L}\p{N}]+/u, '').trim();

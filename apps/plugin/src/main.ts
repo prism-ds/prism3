@@ -121,7 +121,7 @@ import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError
 import type { DepHost } from './build-deps';
 import { createAgentLink, headlineOf } from './agent-link';
 import { createAgentStop, STOPPABLE } from './agent-stop';
-import { createActivityLog, type ActivityProblem } from './activity-log';
+import { createActivityLog, VERDICT_KINDS, type ActivityProblem } from './activity-log';
 import { REMAP_PREFIX, createKeptEdits, type KeptEdits } from './kept-edits';
 import { changeWatch, type ChangePage } from './scan-changed';
 import { HISTORY_KEY, keepRun, readHistory, runnerName, type KeptRun } from './history-record';
@@ -4308,7 +4308,7 @@ export const agentLink = createAgentLink({
   // #2368: the announced run's result is written once the link publishes it as its last command: its start notice gives
   // way to the finish notice.
   onRan: (r) => {
-    const strip = beforeStrip !== null, done = agentDoneNotice(announced, r, headlineOf(r), strip);
+    const strip = beforeStrip !== null, done = agentDoneNotice(announced, r, headlineOf(r), VERDICT_KINDS, strip);
     if (!done || !announced) return;
     try { announced.notice?.cancel(); } catch { /* a notice; never fails the command */ }
     announced = null;
