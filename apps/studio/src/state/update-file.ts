@@ -337,7 +337,8 @@ export type RunNow = {
 export type StepResult = { readonly step: StepKey; readonly ok: boolean; readonly headline: string;
   /** #3308: not clean, but the step did all it was asked: every queued set was built, some with problems. The run goes
    *  on to the next step; the verdict line says the step had problems. Never set with `ok`. #4067 `sets`: the update step's sets written to, its verdict's count. */
-  readonly warn?: true; readonly sets?: number; /** #6801: it only drew usage sheets, how many components'. */ readonly usage?: number; /** #6801: Docs outputs it was to draw and didn't. */ readonly missed?: readonly ('usage' | 'cover')[] };
+  readonly warn?: true; readonly sets?: number; /** #6801: it only drew usage sheets, how many components'. */ readonly usage?: number; /** #6801: Docs outputs it was to draw and didn't. */ readonly missed?: readonly ('usage' | 'cover')[];
+  /** #6873: of a To add step that tried every set, how many failed. */ readonly failed?: number };
 export type UpdateRun = {
   readonly steps: readonly StepKey[];
   /** The sets the `sets` step builds: the add queue, in Components' order (#3129). */
@@ -394,11 +395,11 @@ export const looseIn = (rs: readonly SetResult[] | null | undefined): string[] =
 /** #6823: a row's notes, less the sentence that says it waits once Overwrite is chosen for every set the wait is on. */
 export const notesAfter = (c: CheckedSetView, overwritten: (def: string) => boolean): string =>
   c.overwriteEnds?.needs.every(overwritten) ? (c.rebuilds ?? '').replace(c.overwriteEnds.line, '').replace(/ {2,}/g, ' ').trim() : c.rebuilds ?? '';
-export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null): UpdateRun => {
+export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0): UpdateRun => {
   const step = stepOf(r);
   if (!step) return r;
   const w = !ok && warn;
-  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage !== null ? { usage } : {}), ...(missed?.length ? { missed } : {}) }];
+  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage !== null ? { usage } : {}), ...(missed?.length ? { missed } : {}), ...(step === 'sets' && failed ? { failed } : {}) }];
   return { ...r, results, done: (!ok && !w) || r.stopping || results.length >= r.steps.length };
 };
 
@@ -799,6 +800,8 @@ export const UPDATE_COPY = {
   /** #5016 (owner decision 2026-12-06: yes; the words approved by the owner, 2026-12-07): a due row whose update also draws the set's usage panel. */
   duePanel: '+ usage sheet',
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,
+  /** #6873, DRAFT: To add tried every set, so it stopped at none of them. */
+  setsFailed: (n: number, headline: string): string => `${plural(n)} ${n === 1 ? 'wasn’t' : 'weren’t'} added in the last update: ${headline}`,
   /** #6140 (Q-HE7 A; DRAFT words): the lead, the word after a name, and the line that says why a row starts unticked. */
   cleanLead: 'Things Prism3 wrote earlier and no longer writes. Anything that may be yours, or that other files may use, starts unticked.',
   cleanWhy: { edited: 'Edited', published: 'Published', unchecked: 'Not checked' },

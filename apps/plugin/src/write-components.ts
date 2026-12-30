@@ -72,6 +72,7 @@ import { isGone, lookAt, type RunEdits } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
 import { bindGradientStops } from './write-styles';
 import type { VariableAlias, Rgba } from './write-styles';
+import { withFaces } from './stand-in-faces';
 import type { PartialWriteFacts } from './apply-summary'; import { errorClass, failureDetail } from './host-detail';   // #4253
 
 /** A Figma variable as this lane needs it: a name to index by, an id nothing here reads, and the
@@ -2093,14 +2094,20 @@ const writeComponentSet = async (
   // then measured as it is. `inScript` puts the BOX a value is measured on in the mode and returns the way back to what it
   // had. The box and not the member: a member's tree is built detached, from the inside, so a row is measured before
   // anything above it exists. Nothing is awaited between the two, so no one can see or edit a box in a borrowed mode.
+  // Going in, and coming back, waits only where Figma refuses a face it stands in for the script's font (`withFaces`, #6873).
   // Lockstep with the paste executor (`payloadScriptMode`).
   const script = opts.scriptMode && await scriptModeOf(api, opts.scriptMode);
   if (opts.scriptMode && !script) misses.push(scriptModeMiss(opts.scriptMode));
-  const inScript = (box: Wr): (() => void) => {
-    if (!script) return () => {};
-    const had = box.explicitVariableModes?.[script.collection.id];
-    box.setExplicitVariableModeForCollection?.(script.collection, script.modeId);
-    return () => (had === undefined ? box.clearExplicitVariableModeForCollection?.(script.collection) : box.setExplicitVariableModeForCollection?.(script.collection, had));
+  const faced = <T,>(write: () => T): Promise<T> => withFaces(loadFace, write);
+  /** A mode is a PROPERTY (#982): refused for good, as where a face it needs isn't installed, it is one miss and the set goes on. */
+  const inMode = async (write: () => void): Promise<void> => {
+    try { await faced(write); }
+    catch (err) { const m = `${opts.scriptMode!.collection}.${opts.scriptMode!.mode} -> REFUSED (${errorClass(err)}: ${refusalOf(err)})`; if (!misses.includes(m)) misses.push(m); }
+  };
+  const inScript = async (box: Wr, at: NonNullable<typeof script>): Promise<() => Promise<void>> => {
+    const had = box.explicitVariableModes?.[at.collection.id];
+    await inMode(() => box.setExplicitVariableModeForCollection?.(at.collection, at.modeId));
+    return () => inMode(() => (had === undefined ? box.clearExplicitVariableModeForCollection?.(at.collection) : box.setExplicitVariableModeForCollection?.(at.collection, had)));
   };
   const styleByName = new Map((await api.getLocalTextStylesAsync()).map((s) => [s.name, s] as const));
   const effectByName = new Map((await api.getLocalEffectStylesAsync()).map((s) => [s.name, s] as const));
@@ -3158,7 +3165,7 @@ const writeComponentSet = async (
       // paste like the ring inset: `minHeight` takes a number, not a variable. Lockstep with the paste
       // executor (`planToPluginJs`).
       if (c.minLines) {
-        const back = inScript(node);
+        const back = script && await inScript(node, script);
         const lh = kid.lineHeight;
         const fs = kid.fontSize;
         const line = lh && typeof lh === 'object'
@@ -3173,7 +3180,7 @@ const writeComponentSet = async (
           // (79.19999885559082 reads back 79.19999694824219), so `!==` reported every kept floor as discarded.
           if (!(typeof kid.minHeight === 'number' && Math.abs(kid.minHeight - want) <= MIN_HEIGHT_TOLERANCE)) misses.push(`${c.name}.minHeight -> DISCARDED (set ${want} for ${c.minLines} lines, reads ${String(kid.minHeight)})`);
         }
-        back();
+        if (back) await back();
       }
     }
     // IN PLACE, a child the plan no longer has is removed: the member then holds what the plan says, and the
@@ -3265,7 +3272,7 @@ const writeComponentSet = async (
     // #2456: a text cell that is no child of the row is the first child of one of its columns, and a text that is an
     // INSTANCE gives the line of the one text layer inside it.
     if (n.firstLine) {
-      const back = inScript(node);
+      const back = script && await inScript(node, script);
       const f = n.firstLine, v = byName.get(f.glyph), gc = byPart.get(f.glyphCell);
       const named = (p: Wr | undefined, k: string): Wr | undefined => ((p?.children ?? []) as Wr[]).find((x) => x.name === k);
       const col = n.children.find((c) => c.children[0]?.name === f.textCell);
@@ -3289,7 +3296,7 @@ const writeComponentSet = async (
         cell.paddingTop = pad;
         if (!(Math.abs((cell.paddingTop as number) - pad) <= 0.01)) misses.push(`${cell.name}.paddingTop -> DISCARDED (set ${pad} for the first line, reads ${cell.paddingTop})`);
       }
-      back();
+      if (back) await back();
     }
     // THE FOOT PIN (#2872, Link's current-page bar) — a box lifted out of the flow across this parent's bottom edge. In
     // two halves, for the ring's reason below: LIFTED here, before the ring's pass, so the ring is sized off a parent
@@ -3858,6 +3865,9 @@ const writeComponentSet = async (
     if ((i + 1) % chunkSize === 0 || i + 1 === cells.length) await breathe('build', i + 1, cells.length);
   }
 
+  // #6873: a variant that joins a right-to-left set moves to the script's font, and Figma refuses that while a face it stands in
+  // isn't loaded. Each goes into the script and back here, which loads them, so nothing waits between the look below and the join.
+  if (script) for (const c of fresh) if (!isGone(c)) await (await inScript(wr(c), script))();
   // #5894: WHAT THIS RUN BUILT AND SOMEBODY ELSE ADDED MEANWHILE, taken back out, with nothing awaited from here to where
   // the rest join the set. One somebody has already changed stays on the page (#5890), and one an undo took away is gone.
   if (!set && fresh.length && !opts.emitAsComponents) {
@@ -4070,7 +4080,7 @@ const writeComponentSet = async (
     trail.intoExistingSet++;
   }
   // #5510: left in the script's mode, before the grid is measured, so the pitch is the drawn one.
-  if (script && wr(set).explicitVariableModes?.[script.collection.id] !== script.modeId) wr(set).setExplicitVariableModeForCollection?.(script.collection, script.modeId);
+  if (script && wr(set).explicitVariableModes?.[script.collection.id] !== script.modeId) await inMode(() => wr(set!).setExplicitVariableModeForCollection?.(script.collection, script.modeId));
   const members = [...(set.children ?? [])];
 
   // #1579 — THE PROVISIONAL REPORT, down before anything that can throw between here and the return.

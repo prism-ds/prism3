@@ -303,6 +303,11 @@ const oldTable = async (f: File, p: Any, key: string, title: string, g: { frame:
   f.host.refuse.add('Noto Sans Arabic|Bold');
   const r = await run(f, { types: ['typography'] });
   ok(r.misses.includes('Noto Sans Arabic Bold unavailable') && r.unbound > 0 && !styleGuideSummary(r).ok, `7: an Arabic font this Figma lacks is named, and the run is not a pass (${r.unbound}; ${r.misses.join(' / ').slice(0, 200)})`);
+  // #6873: a face Figma stands in for the Arabic font is loaded once Figma names it. Mutation: `pinScript` called with no `withFaces`.
+  const h = file('aurora', true);
+  h.host.standIn = { mode: 'script:1', face: 'Noto Sans|SemiBold' };
+  const drew = await run(h, { types: ['typography'] }).then((x) => x.misses.join(), (e: Error) => e.message);
+  eq([drew, h.host.loaded.has('Noto Sans|SemiBold')], ['', true], '7: #6873: the Arabic sample is drawn with the face Figma asks for');
   const g = file();
   g.host.effects.push({ id: 'S:gone', name: 'shadow/gone', description: '', effects: g.host.effects[0].effects });
   const real = g.host.api;
