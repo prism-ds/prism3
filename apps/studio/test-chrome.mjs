@@ -10045,6 +10045,8 @@ for (const host of ['web', 'figma']) {
         ['Emulation.setEmulatedMedia', { media: 'print' }],
         ['CSS.enable', {}],
         ['Animation.setPlaybackRate', { playbackRate: 1 }],
+        // #6619: the one `Input` dispatch `lint-chrome-bounds` allows, shown here to fail by name like the others.
+        ['Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 5, y: 5 }] }],
       ];
       const typed = [...new Set(sends.map(([m]) => m.split('.')[0]))].sort().join(' ');
       const used = [...new Set([...readFileSync(fileURLToPath(import.meta.url), 'utf8').matchAll(/\.send\('([A-Z]\w*)\./g)].map((m) => m[1]))].sort().join(' ');
@@ -10138,7 +10140,8 @@ for (const host of ['web', 'figma']) {
 // evaluate, a Worker's evaluate (Playwright's Worker class is not on `boundEvaluates`' list), Playwright's internal
 // channel, the unbounded originals, a bound disarmed anywhere but in `within`, and a page or context made before the
 // bound is installed; since #4649, raw input it cannot reach: a CDP Input dispatch, and an action whose own timeout is
-// turned off. Each fails by name with its line. The patterns are built from parts, so this check does not
+// turned off. One CDP Input method is allowed, `dispatchTouchEvent` (#6619): Playwright has no touch drag, a session's
+// `send` is bounded (#4647), and section 20's self-check holds this method to that bound on a busy page. Each fails by name with its line. The patterns are built from parts, so this check does not
 // match itself. A planted line of each kind, added to the source as read, must be caught too, so a pattern that stopped
 // matching cannot pass as "none found".
 // Since #4647 the same lint reads every browser suite in the repo, not this file alone: each suite that launches its
@@ -10154,7 +10157,7 @@ for (const host of ['web', 'figma']) {
     ["a Worker's evaluate (Worker is not bounded)", new RegExp(['\\.(service)?[wW]orkers\\(', "on\\(\\s*'worker'"].join('|'))],
     ["Playwright's internal channel", new RegExp(['\\b_channel\\b', '\\bkNoTimeout\\b', '\\b_parentOfType\\b'].join('|'))],
     ['the unbounded originals', new RegExp(['\\bRAW\\b', '\\brawEvaluate\\b', "Symbol\\('p3\\.unbounded'\\)"].join('|'))],
-    ['a CDP Input dispatch (raw input the bound cannot reach: use page.keyboard or page.mouse)', new RegExp(['Input', '(dispatch\\w+|insertText|imeSetComposition|emulateTouchFromMouseEvent|synthesize\\w+)\\b'].join('\\.'))],
+    ['a CDP Input dispatch (raw input the bound cannot reach: use page.keyboard or page.mouse)', new RegExp(['Input', '(dispatch(?!TouchEvent\\b)\\w+|insertText|imeSetComposition|emulateTouchFromMouseEvent|synthesize\\w+)\\b'].join('\\.'))],
     ["an action's timeout turned off (an input with no bound)", new RegExp(['setDefault(Navigation)?Timeout\\(\\s*0\\s*\\)', '\\.(click|dblclick|press|pressSequentially|fill|type|hover|tap|check|uncheck|setChecked|selectOption|selectText|dragTo|dragAndDrop|focus|dispatchEvent|setInputFiles)\\(.*\\btimeout:\\s*0\\b'].join('|'))],
   ];
   const DISARM_RE = new RegExp(['\\[', 'DISARM', '\\]'].join(''));
@@ -13639,6 +13642,45 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
       kept.push(await inPanel());
       ok(JSON.stringify(kept) === '[["motion-track-preset","toast.opacity"],["motion-track-preset","toast.transform"],["motion-track-preset","toast.opacity"]]', `${where}: after "only" and after Reset, focus stays on that track's preset (${JSON.stringify(kept)})`);
     }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+/** #6619: a curve handle dragged by touch. The touches are the browser's own (CDP `Input.dispatchTouchEvent`), so Chrome
+ *  decides whether a drag is the handle's or a scroll, as it does on a touch screen: a synthetic PointerEvent would never
+ *  be taken away. Mutation this fails by name: `touch-action: none` dropped from `.p3-curve-edit` (`chrome.css`) →
+ *  `… a touch drag of a handle saves`. */
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const where = `#6619 ${host} touch`;
+  try {
+    await openMotion(page);
+    await openDetails(page);
+    await addCurve(page, 'brisk');
+    await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
+    await hooks.scrollIntoView(page.locator('[data-p3="curve-row"][data-curve="brisk"]'));
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await page.evaluate(() => {
+      window.__cancels = 0;
+      document.addEventListener('pointercancel', () => { window.__cancels++; }, true);
+    });
+    const nums = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="curve-row"][data-curve="brisk"] [data-p3="curve-num"]')].map((n) => n.value));
+    const before = await nums();
+    const h = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
+    const from = { x: h.x + h.width / 2, y: h.y + h.height / 2 };
+    // Down and to the right: a mostly vertical drag, the direction a scroll would take.
+    const to = await plotAt(page, 'brisk', 0.3, 0.6);
+    const touch = (type, pt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt ? [pt] : [] });
+    await touch('touchStart', from);
+    for (let i = 1; i <= 12; i++) await touch('touchMove', { x: from.x + (to.x - from.x) * (i / 12), y: from.y + (to.y - from.y) * (i / 12) });
+    await touch('touchEnd');
+    await page.waitForFunction((b) => document.querySelector('[data-p3="curve-row"][data-curve="brisk"] [data-p3="curve-num"]')?.value !== b, before[0], { timeout: 5000 }).catch(() => {});
+    const after = await nums();
+    const cancels = await page.evaluate(() => window.__cancels);
+    ok(cancels === 0 && Math.abs(Number(after[0]) - 0.3) <= 0.02 && Math.abs(Number(after[1]) - 0.6) <= 0.02 && JSON.stringify(after.slice(2)) === JSON.stringify(before.slice(2)),
+      `${where}: a touch drag of a handle saves (${JSON.stringify({ before, after, cancels })})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
