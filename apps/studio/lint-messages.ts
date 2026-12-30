@@ -58,7 +58,7 @@ const RAW = 'TypeError: a → b in color.text.primary, says the engine';
 const kept = { key: 'k', at: 0, file: 'Shop', sure: true, start: { paste: '---' } };
 const SAMPLES: Readonly<Record<string, readonly unknown[]>> = {
   'reset-gradients': [['dawn', 'dusk']],
-  'file-brand-refused': ['A color is missing.'], 'file-brand-unreadable': ['It is damaged.'], 'file-brand-held': [], 'file-brand-updated': [['One link was added.']],
+  'file-brand-refused': ['A color is missing.'], 'file-brand-unreadable': ['It is damaged.'], 'agent-brand-set': ['Harbor'], 'agent-brand-waits': ['Harbor'], 'agent-brand-replaced': ['Harbor', 'Aurora'], 'file-brand-held': [], 'file-brand-updated': [['One link was added.']],
   'work-not-kept': [], 'review-not-kept': [], 'kept-work': [kept, null, 'Shop'], 'kept-work-cant-open': [kept], 'kept-work-discarded': [kept], 'kept-work-unread': [],
   'run-finished': ['File updated', 3, '0:48'], 'run-stopped': ['Button', '1 of 3 updated'], 'write-finished': ['Specs'], 'write-stopped': ['Specs'],
   'saved-brand-refused': ['A color is missing.'], 'other-tab-saved': ['A color is missing.'], 'change-refused': ['A color is missing.'], 'first-breakpoint-refused': ['It starts above 0px.'],
@@ -67,7 +67,7 @@ const SAMPLES: Readonly<Record<string, readonly unknown[]>> = {
   'agent-running': ['update-file'], 'agent-finished': ['Agent finished Update file.'], 'agent-unfinished': ["Agent's Update file did not finish."], 'run-ended': ['File updated'], 'agent-link-kept': [],
 };
 /** Samples whose strings name one of a fixed set (a command, a file, a brand, a set, a count): never replaced by RAW. */
-const FIXED = new Set(['file-held', 'agent-running', 'replace-brand', 'kept-work', 'kept-work-cant-open', 'kept-work-discarded', 'run-finished', 'run-stopped', 'write-finished', 'write-stopped']);
+const FIXED = new Set(['agent-brand-set', 'agent-brand-waits', 'agent-brand-replaced', 'file-held', 'agent-running', 'replace-brand', 'kept-work', 'kept-work-cant-open', 'kept-work-discarded', 'run-finished', 'run-stopped', 'write-finished', 'write-stopped']);
 
 // ── what the lists still say that a rule forbids ──
 const CARD = 'the words are the owner\'s, and change with the card (step 7)';
