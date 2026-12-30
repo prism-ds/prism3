@@ -190,7 +190,7 @@ const bothIn = async (id: string, brand = arabic([id])) => {
 type Both = Awaited<ReturnType<typeof bothIn>>;
 /** Boxes for the layers a line is placed from, since the stand-in lays nothing out: every text 100 wide at 500, 24 tall. `ink`: where the
  *  words of one that fills its row are drawn, as Figma gives it. */
-const box = (n: Any, lines = 1, ink = true): void => { for (const t of n.findAll((x: Any) => x.type === 'TEXT')) { t._own.absoluteBoundingBox = { x: 500, y: 200, width: 100, height: 24 * lines }; t._own.width = 100; t._own.height = 24 * lines; if (t.textAutoResize !== 'WIDTH_AND_HEIGHT' && ink) t._own.absoluteRenderBounds = { x: 520, y: 200, width: 60, height: 20 }; } };
+const box = (n: Any, lines = 1, ink = true): void => { for (const t of n.findAll((x: Any) => x.type === 'TEXT')) { /* a box with reserved lines is as tall as those */ const high = Math.max(24 * lines, t.minHeight ?? 0); t._own.absoluteBoundingBox = { x: 500, y: 200, width: 100, height: high }; t._own.width = 100; t._own.height = high; if (t.textAutoResize !== 'WIDTH_AND_HEIGHT' && ink) t._own.absoluteRenderBounds = { x: 520, y: 200, width: 60, height: 24 * lines - 4 }; } };
 const drawBoth = async (b: Both, more: { lines?: number; ink?: boolean; plan?: SheetPlan; rtl?: boolean; pause?: () => void } = {}) => {
   const at = (set: Any) => (name: string) => set.children.find((c: Any) => c.name === name);
   return drawSheet(b.host.api, b.page, b.parts, more.plan ?? b.plan, { member: at(b.ltr), variable: async (id) => ({ id, name: id, resolveForConsumer: () => ({ value: { r: 0, g: 0, b: 0, a: 1 } }) }) as Any, ...(more.rtl === false ? {} : { turned: { member: at(b.rtl), pin: b.pin } }), pause: async () => { more.pause?.(); const s = b.page.children.at(-1); if (s) { s._own.absoluteBoundingBox = { x: 0, y: 0, width: 2000, height: 5000 }; box(s, more.lines, more.ink); } } });
@@ -235,6 +235,11 @@ is(rtl(plan(await read('slider', LISTS), LISTS))!.pair, undefined, 'pair/Slider 
 for (const [id, at, why] of [['card-number-field', 601, 'after digits'], ['password-field', 601, 'after a password\'s dots'], ['number-input', 601, 'after a number'], ['textarea', 517, 'after Arabic, in a box wider than its words']] as const) {
   const b = await bothIn(id), r = await drawBoth(b, { plan: onlyRtl(b.plan) });
   is([r.undrawn, lineOf(r.sheet)?.x], [0, at], `typing/${id}, ${why}: the line is at the ${at > 600 ? 'right' : 'left'} end`);
+  if (id === 'textarea') {
+    const value = copyOf(sides(r.sheet)[1]).findAll((n: Any) => n.name === 'value')[0];
+    ok(value.height > 2.5 * value.fontSize, `typing/textarea: its box reserves several lines (${value.height} at ${value.fontSize}px)`);
+    is([lineOf(r.sheet)?.y, lineOf(r.sheet)?.height], [198, Math.min(value.height, value.lineHeight.unit === 'PIXELS' ? value.lineHeight.value : (value.lineHeight.value / 100) * value.fontSize) + 4], 'typing/textarea: the line is one line of text tall, at the top of the box (#6877)');
+  }
   if (id === 'password-field') is(wordsIn(copyOf(sides(r.sheet)[1])), ['إظهار', 'التسمية', '••••••••'], 'drawn/Password field: its button is in Arabic too, and its dots stay');
 }
 {

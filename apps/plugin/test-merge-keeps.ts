@@ -22,13 +22,19 @@
  *   · what a copy only shows from its main counted as its own → `slot/its copy`; `flows` always false → `size/hugs`, `size/fills`;
  *   · a pinned or scaling side let go too (`workedOut` for `flows`) → `size/STRETCH`, `size/SCALE`; a set height not put back → `size/MIN`;
  *   · a nested instance's properties held only where listed → `nested property/kept`; the rest moved where one is stuck → `one stuck/none moved`;
- *   · `SITS` emptied → `fills/its copy can't`.
+ *   · `SITS` emptied → `fills/its copy can't`;
+ *   · #6883, a size inside: a pinned side let go as before (`workedOut` alone) → `inside/STRETCH`, `inside/SCALE`, `inside/named`; one that only followed held too
+ *     → `inside/followed`; held as its bare number → `inside/filling`; the second `putBack` in `restore` dropped → `inside/after its resize`; `sizesIn` dropped → `slot size/dropped`;
+ *   · from its review: a copy's size compared with its component alone → `inside/copy set back`; one in a swapped instance compared with the old variant's → `inside/swapped`;
+ *     `settled` putting nothing back → `other side/…`; its answer dropped → `other side/named`; a height never written → `inside/height`; the second `putBack`'s answer dropped
+ *     → `inside/refused last`; `holder` stopping at a group → `inside/group`; a pin read in auto layout → `inside/auto layout`; measured at the variant's size → `inside/big`.
  */
 import { CHAIN, chain, ok, row, runOf, SMALL, SMALL_CUR, MED, RED, below, shim, during, fresh, run, screens, setOf, state, wrote, clean, done } from './merged-edits-world';
+import { holdOn } from './src/carry-overrides';
 import { cantMove, moveInstances, type OldMember } from './src/set-combine';
 import { reduceFailure } from '../studio/src/state/report';
 
-type Swap = { keeps?: (field: string) => boolean; refuses?: (field: string, main: any) => boolean; onSwap?: () => void; /** Fields Figma doesn't list. */ unlisted?: string };
+type Swap = { keeps?: (field: string) => boolean; refuses?: (field: string, main: any) => boolean; onSwap?: () => void; /** Fields Figma doesn't list. */ unlisted?: string; /** Ones it lists though nobody set them, as `place|field`. */ also?: string[]; /** Resizing it drops the widths set inside. */ forgets?: boolean; /** A size written fixes the other side too, as Figma does. */ fixes?: boolean };
 const BLUE = [{ type: 'SOLID', color: { r: 0, g: 0, b: 1 } }];
 const to = (id: string): unknown[] => [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'NODE', destinationId: id, navigation: 'NAVIGATE', transition: null }] }];
 const goes = (n: any): string => (n.reactions ?? []).map((r: any) => r.actions[0].destinationId).join();
@@ -40,6 +46,18 @@ const make = (main: any, set: Record<string, unknown>, how: Swap = {}, o: { id?:
   const me: any = { main, cut: !o.of, swaps: 0, gone: false };
   const get = (at: string, f: string): unknown => mine.has(`${at}|${f}`) ? mine.get(`${at}|${f}`) : !me.cut ? o.of.at(at)[f] : nodeAt(me.main, at)?.[f];
   const drop = (): void => { for (const k of [...mine.keys()]) if (!how.keeps?.(k.split('|')[1])) mine.delete(k); };
+  /** A layer's side as Figma lays it out: its own or its component's, moved with what holds it by the pin on that side. A set one is kept by how it sat then. */
+  const sized = (at: string, f: 'width' | 'height'): unknown => {
+    const base = get(at, f), pin = (get(at, 'constraints') as any)?.[f === 'width' ? 'horizontal' : 'vertical'];
+    if (get(at, 'type') === 'GROUP') return layer(`${at}.0`)[f];
+    let up = at.slice(0, at.lastIndexOf('.'));
+    if ((pin !== 'STRETCH' && pin !== 'SCALE') || get(up, 'layoutMode') === 'VERTICAL') return base;
+    while (get(up, 'type') === 'GROUP') up = up.slice(0, up.lastIndexOf('.'));
+    const now = Number(layer(up)[f]), then = mine.has(`${at}|${f}`) ? held.get(`${at}|${f}`)! : Number(nodeAt(me.main, up)?.[f]);
+    return pin === 'STRETCH' ? Number(base) + now - then : Number(base) * now / then;
+  };
+  const held = new Map<string, number>();
+  const fix = (at: string): void => { if (how.fixes) for (const [f, v] of [['textAutoResize', 'NONE'], ['layoutSizingHorizontal', 'FIXED'], ['layoutSizingVertical', 'FIXED']]) if (get(at, f) !== undefined) mine.set(`${at}|${f}`, v); };
   const layer = (at: string): any => new Proxy({}, {
     get: (_t, k) => {
       const f = String(k), kids = (): any[] => ((get(at, 'children') ?? []) as any[]).map((c, i) => (nodeAt(me.main, `${at}.${i}`) || mine.get(`${at}|children`) === undefined ? layer(`${at}.${i}`) : c));
@@ -49,12 +67,15 @@ const make = (main: any, set: Record<string, unknown>, how: Swap = {}, o: { id?:
       if (f === 'setReactionsAsync') return async (v: unknown) => put(at, 'reactions', v);
       if (f === 'setProperties') return (p: Record<string, unknown>) => put(at, 'componentProperties', Object.fromEntries(Object.entries(get(at, 'componentProperties') as Record<string, object>).map(([n, v]) => [n, n in p ? { ...v, value: p[n] } : v])));
       if (f === 'getSharedPluginData') return () => '';
+      if (at !== '' && f === 'parent') return layer(at.slice(0, at.lastIndexOf('.')));
+      if (at !== '' && f === 'resize') return (w: number, h: number) => { const l = layer(at); if (w !== l.width) put(at, 'width', w); if (h !== l.height) put(at, 'height', h); fix(at); };
+      if (at !== '' && (f === 'width' || f === 'height') && !mine.has(`${at}|children`)) return sized(at, f);
       if (at !== '') return get(at, f);
       const top: Record<string, unknown> = {
         type: 'INSTANCE', name: mine.get('|name') ?? o.name ?? 'Nav item', parent: o.parent ?? screens, mainComponent: me.main, swaps: me.swaps, at: layer, slotted: (x: string) => mine.has(`${x}|children`),
         getMainComponentAsync: async () => me.main, componentProperties: mine.get('|componentProperties') ?? {},
-        overrides: [...new Set([...mine.keys()].map((x) => x.split('|')[0]))].map((x) => ({ id: layer(x).id, overriddenFields: [...mine.keys()].filter((y) => y.startsWith(`${x}|`) && y !== `${x}|children` && !y.endsWith(`|${how.unlisted}`)).map((y) => y.split('|')[1]) })),
-        resize: (w: number, h: number) => { me.w = w; me.h = h; }, width: me.w ?? Number(me.main.width), height: me.h ?? Number(me.main.height),
+        overrides: [...new Set([...mine.keys(), ...how.also ?? []].map((x) => x.split('|')[0]))].map((x) => ({ id: layer(x).id, overriddenFields: [...how.also ?? [], ...mine.keys()].filter((y) => y.startsWith(`${x}|`) && y !== `${x}|children` && !y.endsWith(`|${how.unlisted}`)).map((y) => y.split('|')[1]) })),
+        resize: (w: number, h: number) => { me.w = w; me.h = h; if (how.forgets) for (const k of [...mine.keys()]) if (k.endsWith('|width')) mine.delete(k); fix(''); }, width: me.w ?? Number(me.main.width), height: me.h ?? Number(me.main.height),
         swapComponent: (c: any) => { how.onSwap?.(); const was = me.main; me.main = c; me.swaps++; me.cut = true; delete me.w; delete me.h; drop(); for (const x of world.all) if (x.of === self) x.follow(was, c); },
         clone: () => { world.clones++; world.left++; const c = make(me.main, Object.fromEntries(mine), how, { clone: true, name: o.name, parent: screens }); if (me.w !== undefined) c.resize(me.w, me.h); return c; },
         remove: () => { me.gone = true; world.left--; },
@@ -64,7 +85,7 @@ const make = (main: any, set: Record<string, unknown>, how: Swap = {}, o: { id?:
     },
     set: (_t, k, v) => { put(at, String(k), v); return true; }, has: (_t, k) => k === 'children' || get(at, String(k)) !== undefined,
   });
-  const put = (at: string, f: string, v: unknown): void => { if (how.refuses?.(f, me.main)) throw new Error(`in set_${f}: not allowed`); mine.set(`${at}|${f}`, v); };
+  const put = (at: string, f: string, v: unknown): void => { if (how.refuses?.(f, me.main)) throw new Error(`in set_${f}: not allowed`); mine.set(`${at}|${f}`, v); if (at !== '' && (f === 'width' || f === 'height')) { let up = at.slice(0, at.lastIndexOf('.')); while (get(up, 'type') === 'GROUP') up = up.slice(0, up.lastIndexOf('.')); held.set(`${at}|${f}`, Number(layer(up)[f])); } };
   const self = layer('');
   me.self = self;
   world.all.push(self);
@@ -167,6 +188,14 @@ for (const keeps of [true, false]) {
     `sets around/Link waits too: a nav item that can't go is found before Link is written, so the waiting set keeps the Link it shows (${r.lines.filter((l) => /^(link|nav-item):/.test(l)).join(' | ')})`);
   ok(!row(r).includes('placed instance'), 'sets around/check: the check writes nothing, so it can only name what it can read');
 }
+{
+  // #6883, through the real `main.ts`: a width on a pinned layer inside, which Figma won't take on the variant that stays.
+  const { small, med, text } = await reset();
+  const i = make(small, { [`${text}|constraints`]: { horizontal: 'STRETCH', vertical: 'MIN' } }, { keeps: (f) => f === 'constraints', refuses: (f, main) => f === 'width' && main === med }, { name: 'Zork secret' });
+  i.at(text).resize(61, i.at(text).height);
+  const was = state(), r = await run('keep'), said = line(r);
+  ok(i.swaps === 0 && i.at(text).width === 61 && state() === was && said.includes(`"Zork secret" (${i.id})`), `#6883 inside/result: a set width inside that can't go keeps its set as it is, and the result names the instance (${i.at(text).width}; ${said})`);
+}
 during.onSave = () => undefined;
 
 console.log('two variants with a slot, a layer one of them lacks, and a width that hugs');
@@ -216,6 +245,115 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
   await moveInstances([w], undefined, true);
   ok(fills.width === 560 && fills.height === 20, `size/fills: one that fills is left to fill (${fills.width}×${fills.height})`);
   ok(fixed.width === 400 && hugs.width === 560, `size/hugs: a set width stays, and one that hugs is Figma's to work out (${fixed.width}, ${hugs.width})`);
+  // #6883: a bar inside, 40 narrower than its variant (360 of 400, and 520 of 560), or nine tenths of it.
+  const barred = (pin: string): { from: any; to: any } => { const p = pair({ bar: true }); p.to.children.push({ ...p.from.children[1], id: 'new:bar' }); for (const m of [p.from, p.to]) Object.assign(m.children[1], { parent: m, height: 4, width: pin === 'SCALE' ? m.width * 0.9 : m.width - 40, constraints: { horizontal: pin, vertical: 'MIN' } }); return p; };
+  for (const pin of ['MIN', 'STRETCH', 'SCALE']) {
+    const p = barred(pin), i = make(p.from, {});
+    i.resize(343, 20); i.at('.1').resize(100, 4);
+    const r = await moveInstances([p], undefined, true);
+    ok(i.mainComponent === p.to && i.width === 343 && Math.abs(i.at('.1').width - 100) < 0.01 && !r.misses.length && !r.stayed.length, `#6883 inside/${pin}: a width set on a layer inside is there after, with the instance's own (${i.width}; ${i.at('.1').width})`);
+  }
+  {
+    const p = barred('STRETCH'), i = make(p.from, {}, { forgets: true });
+    i.at('.1').resize(100, 4);
+    await moveInstances([p], undefined, true);
+    ok(i.width === 400 && i.at('.1').width === 100, `#6883 inside/after its resize: putting the instance's own width back last doesn't lose the one inside (${i.width}; ${i.at('.1').width})`);
+  }
+  for (const pin of ['STRETCH', 'SCALE']) {
+    const p = barred(pin), i = make(p.from, { '|layoutSizingHorizontal': 'FILL' }, { keeps: (f) => f === 'layoutSizingHorizontal', also: ['.1|width'] });
+    p.to.children[1].width = 420;   // the variant that stays leaves more room beside it
+    const wrote: string[] = [], at = i.at('.1').width;
+    const r = await moveInstances([p], undefined, true);
+    if (i.overrides.some((o: any) => o.overriddenFields.filter((f: string) => f === 'width').length > 1)) wrote.push('width');
+    ok(i.at('.1').width === p.to.children[1].width && i.at('.1').width !== at && !wrote.length && !r.stayed.length, `#6883 inside/followed ${pin}: one that only follows the instance, which Figma lists all the same, takes its new size and isn't written (${at} → ${i.at('.1').width}; ${wrote.join()})`);
+  }
+  {
+    const p = barred('STRETCH'), i = make(p.from, { '|layoutSizingHorizontal': 'FILL' }, { keeps: (f) => f === 'layoutSizingHorizontal' });
+    i.at('.1').resize(300, 4);
+    await moveInstances([p], undefined, true);
+    ok(i.width === 560 && i.at('.1').width === 460, `#6883 inside/filling: in an instance that fills, now 560 wide, one set 100 short of it still is (${i.at('.1').width})`);
+  }
+  {
+    const p = barred('STRETCH'), i = make(p.from, {}, { refuses: (f, m) => f === 'width' && m === p.to });
+    i.at('.1').resize(100, 4);
+    const can = await cantMove([p], true), r = await moveInstances([p], undefined, true);
+    ok(can.length === 1 && r.stayed.length === 1 && r.stayed[0].fields.includes('width') && i.mainComponent === p.from && i.at('.1').width === 100 && !r.misses.length, `#6883 inside/named: where Figma won't take it, the instance stays with it, and the size is why (${i.at('.1').width}; ${r.stayed.map((s) => s.fields.join()).join('|')})`);
+  }
+  // From the review of #6899.
+  {
+    const p = barred('STRETCH'), i = make(p.from, {}), copy = make(p.from, {}, {}, { id: `I9:9;${i.id}`, of: i, parent: { type: 'INSTANCE' } });
+    i.at('.1').resize(100, 4); copy.at('.1').resize(360, 4);
+    const no = await cantMove([p], true), r = await moveInstances([p], undefined, true);
+    ok(!no.length && i.at('.1').width === 100 && copy.at('.1').width === 360 && copy.mainComponent === p.to && !r.misses.length, `#6883 inside/copy set back: a copy set back to its variant's own size, where the one it is a copy of was set to 100, keeps it (${i.at('.1').width}, ${copy.at('.1').width})`);
+  }
+  {
+    // Icon A's bar fills it, icon B's is 40 narrower. Swapped by hand for B, then its bar set to fill, or left to follow.
+    const icon = (id: string, w: number): any => { const c: any = { id, type: 'COMPONENT', name: id, width: 200, height: 20 }; c.children = [{ id: `${id}:bar`, type: 'RECTANGLE', name: 'bar', width: w, height: 4, constraints: { horizontal: 'STRETCH', vertical: 'MIN' }, parent: c }]; return c; };
+    const A = icon('A', 200), B = icon('B', 160);
+    const tree = (id: string, type: string, of: any, w: number): any => { const n: any = { id, type, name: id, width: 400, height: 20, children: [] }; const k: any = { id: `${id}:icon`, type: 'INSTANCE', name: 'icon', width: 200, height: 20, parent: n, getMainComponentAsync: async () => of }; k.children = [{ ...of.children[0], id: `${id}:bar`, width: w, parent: k }]; n.children = [k]; return n; };
+    const said: string[] = [];
+    for (const w of [200, 190, 160]) {
+      const i = tree('P', 'INSTANCE', B, w); i.overrides = [{ id: 'P:bar', overriddenFields: ['width'] }];
+      const h = await holdOn(i, tree('old', 'COMPONENT', A, 200), async () => null, tree('new', 'COMPONENT', A, 200));
+      said.push(`${w}: ${h.held.some((x) => x.at === '.0.0' && x.field === 'width') || h.stuck.includes('width')}`);
+    }
+    ok(said.join() === '200: true,190: true,160: false', `#6883 inside/swapped: in an instance swapped by hand, a size is somebody's where it isn't what the component now showing gives it (${said.join()})`);
+  }
+  for (const [name, type, f, was] of [['text', 'TEXT', 'textAutoResize', 'HEIGHT'], ['box', 'FRAME', 'layoutSizingVertical', 'HUG']]) {
+    const world2 = (how: Swap): { p: any; i: any } => { const p = barred('STRETCH'); for (const m of [p.from, p.to]) Object.assign(m.children[1], { type, [f]: was }); const h: Swap = { ...how }, i = make(p.from, {}, h); i.at('.1').resize(100, 4); h.fixes = true; return { p, i }; };
+    const { p, i } = world2({});
+    const r = await moveInstances([p], undefined, true);
+    ok(i.at('.1').width === 100 && i.at('.1')[f] === was && !r.stayed.length, `#6883 other side/${name}: a width put back on a ${name} whose height follows its content leaves that so (${i.at('.1').width}, ${i.at('.1')[f]})`);
+    const n = world2({ refuses: (x, m) => x === f && m === n.p.to }), s = await moveInstances([n.p], undefined, true);
+    ok(n.i.mainComponent === n.p.from && [...s.stayed.map((x) => x.fields.join()), ...s.misses].join().includes(f), `#6883 other side/named, ${name}: where Figma won't take that back, the instance stays and it is why (${s.stayed.map((x) => x.fields.join()).join('|')}; ${s.misses.join()})`);
+  }
+  for (const merge of [true, false]) {
+    const p = pair(), i = make(p.from, { '|layoutSizingVertical': 'HUG' }, { fixes: true, unlisted: 'layoutSizingVertical', keeps: (f) => f === 'layoutSizingVertical' });
+    i.resize(343, 20); i.layoutSizingVertical = 'HUG';
+    const r = await moveInstances([p], undefined, merge);
+    ok(i.width === 343 && i.layoutSizingVertical === 'HUG' && !r.stayed.length, `#6883 other side/instance, ${merge ? 'merged' : 'combined'}: a placed one with a set width still hugs its content's height (${i.width}, ${i.layoutSizingVertical})`);
+  }
+  for (const pin of ['MIN', 'STRETCH']) {
+    const p = barred('MIN'), i = make(p.from, {});
+    for (const m of [p.from, p.to]) m.children[1].constraints = { horizontal: 'MIN', vertical: pin };
+    i.at('.1').resize(i.at('.1').width, 11);
+    await moveInstances([p], undefined, true);
+    ok(i.at('.1').height === 11 && i.at('.1').width === 520, `#6883 inside/height ${pin}: a set height is there after, and the width nobody set is the variant's (${i.at('.1').width}×${i.at('.1').height})`);
+  }
+  {
+    let writes = 0;
+    const p = barred('STRETCH'), i = make(p.from, {}, { forgets: true, refuses: (f, m) => f === 'width' && m === p.to && ++writes > 1 });
+    i.at('.1').resize(100, 4);
+    const r = await moveInstances([p], undefined, true);
+    ok(i.mainComponent === p.from && i.at('.1').width === 100 && r.stayed[0]?.fields.includes('width'), `#6883 inside/refused last: one Figma takes, drops as the instance is resized, and won't take again keeps the instance where it is (${i.at('.1').width}; ${r.stayed.map((s) => s.fields.join()).join('|')})`);
+  }
+  {
+    const p = barred('STRETCH');
+    for (const m of [p.from, p.to]) { const bar = m.children[1], g: any = { id: `${m.id}:g`, type: 'GROUP', name: 'group', parent: m, children: [bar], get width() { return bar.width; }, height: 4 }; bar.parent = g; m.children[1] = g; }
+    const i = make(p.from, {});
+    i.at('.1.0').resize(100, 4);
+    await moveInstances([p], undefined, true);
+    ok(i.at('.1.0').width === 100, `#6883 inside/group: one in a group is measured against what holds the group, which has no size of its own (${i.at('.1.0').width})`);
+  }
+  {
+    const p = barred('STRETCH');
+    for (const m of [p.from, p.to]) m.layoutMode = 'VERTICAL';
+    const i = make(p.from, { '|layoutSizingHorizontal': 'FILL' }, { keeps: (f) => f === 'layoutSizingHorizontal' });
+    i.at('.1').resize(100, 4);
+    await moveInstances([p], undefined, true);
+    ok(i.width === 560 && i.at('.1').width === 100, `#6883 inside/auto layout: a pin does nothing there, so a set width is just that, whatever the instance's is now (${i.at('.1').width})`);
+  }
+  {
+    const p = barred('SCALE'), i = make(p.from, {});
+    i.resize(4000, 20); i.at('.1').resize(3604, 4);
+    await moveInstances([p], undefined, true);
+    ok(Math.abs(i.at('.1').width - 3604) < 0.01, `#6883 inside/big: 4px off its share is somebody's, on an instance ten times its variant's size (${i.at('.1').width})`);
+  }
+  for (const keeps of [true, false]) {
+    const p = pair(), box = { ...p.text, type: 'RECTANGLE', width: 120, height: 8, layoutSizingHorizontal: 'FIXED' }, i = make(p.from, { '.0|children': [box] }, { keeps: () => true, onSwap: () => { if (!keeps) box.width = 60; } });
+    const no = await cantMove([p], true);
+    ok(no.length === (keeps ? 0 : 1) && i.swaps === 0, `#6883 slot size/${keeps ? 'kept' : 'dropped'}: a size on what somebody put in a slot ${keeps ? 'goes with it' : 'keeps it where it is'} (${no.length} can't)`);
+  }
   const l = pair(), lost = make(l.from, { '|opacity': 0.4 }, { refuses: () => true });
   const r = await moveInstances([l], undefined, true);
   ok(lost.opacity === 1 && r.misses.some((m) => m.includes('override LOST: opacity')), `lost/named: one Figma takes back on neither is named (${r.misses.join()})`);

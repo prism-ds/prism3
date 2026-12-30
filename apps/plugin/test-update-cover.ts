@@ -232,11 +232,21 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   let mark = '';
   Object.assign(coverPage()!, { getSharedPluginData: (_: string, k: string) => (k === 'pageCanvas' ? mark : ''), setSharedPluginData: (_: string, k: string, v: string) => { if (k === 'pageCanvas') mark = v; } });
   const apply = await send({ type: 'update-sets', defs: [], previewHash: check?.previewHash, handEdits: 'keep', input: brand }, ['component-update-result']);
+  // #6714: the apply over the cover alone reads no Stop once it draws, and says so, so the panel's Stop can rest.
+  // MUTATION: the cover-only path's `finish` reading dropped → `#6714 cover`.
+  const readings = posted.filter((m) => m?.type === 'run-progress' && m.run === 'update').map((m) => `${m.phase} ${m.done}/${m.total}`);
+  ok(readings.at(-1) === 'finish 0/0', `#6714 cover: the cover step's apply ends its readings with finishing (${readings.join(', ')})`);
   ok(apply?.type === 'component-update-result' && apply.ok === true, `run: the cover step's apply answers ok (${said(apply)}; ${JSON.stringify(apply?.lines)})`);
   ok(frameOn('Cover') && frameOn('About this library'),
     `run: the run ends with the cover and About this library on the Cover page (${(coverPage()?.children ?? []).map((n) => n.name).join(', ') || 'empty'})`);
   ok(await rowOf() === null, '#5415 drawn: once the cover is drawn, its row goes');
   ok(mark !== '', '#6692 canvas: a run that only draws the cover marks the page, so a white set on it later stays');
+  // #6883: the same step with Cover still on the earlier white. Mutation: `painted` left off `applyVerdict` → by name.
+  mark = '';
+  Object.assign(coverPage()!, { backgrounds: [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 1, b: 1 } }] });
+  const white = await send({ type: 'update-check-request', defs: [], input: brand }, ['update-check']);
+  const ran = await send({ type: 'update-sets', defs: [], previewHash: white?.previewHash, handEdits: 'keep', input: brand }, ['component-update-result']);
+  ok(ran?.canvas === 1 && ran.ok === true && String(ran.headline).includes('1 page recolored') && apply.canvas === undefined, `#6883 canvas: a run of the cover step alone that sets a page's canvas color posts how many, and one that sets none doesn't (${ran?.canvas}; ${said(ran)})`);
 }
 
 /* ── 2b. part of it refused (#6016) ───────────────────────────────────────────────────────────────────────────── */

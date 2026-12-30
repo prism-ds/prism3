@@ -5,8 +5,8 @@
  */
 import { SET_GAP, pageBox } from './write-components';
 import { setNameOf, sourceIdOf } from './build-deps';
-import { isRtlName, isRtlNode, prism3Built, readTag, RTL_HEADER, rtlMoves, type XNode } from './canvas-furniture';
-import { ensureHeaderOver, HEADER_GAP, headerFor, headerSize, type HeaderPage, type HNode, type PageHeaderApi, type PageHeaderOutcome } from './page-header';
+import { isRtlName, isRtlNode, prism3Built, readTag, FURNITURE_NS, RTL_HEADER, rtlMoves, type XNode } from './canvas-furniture';
+import { ensureHeaderOver, HEADER_FOR_KEY, HEADER_GAP, headerFor, headerSize, type HeaderPage, type HNode, type PageHeaderApi, type PageHeaderOutcome } from './page-header';
 import { isSheetNode, settleSheets } from './sheet-place';
 
 /** The header's words (owner decision Q-RC9 A, 2026-12-24). */
@@ -24,13 +24,35 @@ const blockHeader = (pageName: string, stood?: Stood): NonNullable<ReturnType<ty
   label: async (api: PageHeaderApi, page: HeaderPage): Promise<PageHeaderOutcome> => {
     // CAUGHT: the sets are built, and one not moved sits where the build put it, clear of the rest.
     if (stood) try { seatRtl(page, stood, headerSize(api)); } catch { /* left where the build put it */ }
-    return ensureHeaderOver(api, page, RTL_HEADER, RTL_HEADER_COPY, () => (page.children as readonly HNode[]).filter((n) => isRtlNode(n as XNode)));
+    const out = await ensureHeaderOver(api, page, RTL_HEADER, RTL_HEADER_COPY, () => (page.children as readonly HNode[]).filter((n) => isRtlNode(n as XNode)));
+    if (out.status === 'placed') for (const h of (page.children as readonly XNode[]).filter(isBlockHeader)) notePlace(h);
+    return out;
   },
 });
 
 /** `main.ts` calls this for what a def built as components of their own. A mirrored icon is seated with the block
  *  (`seatRtl`), and a left-to-right one is already clear of it, so there is nothing to do here. */
 export const seatLoose = (_page: { readonly children: readonly unknown[] }, _defId: string, _names: readonly string[]): void => {};
+
+/** Where Prism3 last put the block's header. One that no longer reads so was moved by a person, and is theirs to place. */
+const PLACE_KEY = 'headerAt';
+const isBlockHeader = (n: XNode): boolean => n.getSharedPluginData?.(FURNITURE_NS, HEADER_FOR_KEY) === RTL_HEADER;
+const notePlace = (n: XNode): void => (n as HNode).setSharedPluginData?.(FURNITURE_NS, PLACE_KEY, `${n.x},${n.y}`);
+const whereLeft = (n: XNode): boolean => n.getSharedPluginData?.(FURNITURE_NS, PLACE_KEY) === `${n.x},${n.y}`;
+
+/** MOVE THE HEADER TO ITS BLOCK (#6877): over it as a new one is placed, after somebody moved a set and an update redrew its labels.
+ *  It stays where anything but a sheet is in the way there: `settleRtl`, run next, would move the set out from under it. A copy
+ *  somebody made of it is theirs, and counts as neither the header nor the block. */
+const followHeader = (page: { readonly children: readonly unknown[] }): void => {
+  const kids = page.children as readonly XNode[], head = kids.find((n) => isBlockHeader(n) && whereLeft(n));
+  const block = kids.filter((n) => !isBlockHeader(n) && n.visible !== false && isRtlNode(n));
+  if (!head || !block.length) return;
+  const at = union(block.map(boxOf)), box = boxOf(head), to = { ...box, x: at.x, y: at.y - HEADER_GAP - box.height };
+  if (kids.some((n) => n !== head && n.visible !== false && !isSheetNode(n) && meets(to, boxOf(n)))) return;
+  head.x = to.x;
+  head.y = to.y;
+  notePlace(head);
+};
 
 type Box = ReturnType<typeof pageBox>;
 const boxOf = (n: XNode): Box => pageBox(n as Parameters<typeof pageBox>[0]);
@@ -164,7 +186,11 @@ export const settleRtl = (page: { readonly children: readonly unknown[] }, stood
       }
     }
     // Every node of the unit, a hidden one too.
-    for (const n of unit) n.y = (n.y ?? 0) + dy;
+    for (const n of unit) {
+      const ours = isBlockHeader(n) && whereLeft(n);
+      n.y = (n.y ?? 0) + dy;
+      if (ours) notePlace(n);
+    }
     far = Math.max(far, dy);
   }
   return far;
@@ -175,6 +201,8 @@ export const settleRtlAfterUpdate = (page: { readonly children: readonly unknown
   if (!rtlMoves(page.children)) return [];
   const sets = (page.children as readonly XNode[]).filter((n) => n.type === 'COMPONENT_SET' && isRtlNode(n));
   const was = sets.map((n) => n.y);
+  // CAUGHT: a header left where it was is only off its row.
+  try { followHeader(page); } catch { /* stays */ }
   settleRtl(page, stood);
   return sets.filter((n, i) => n.y !== was[i]).map((n) => String(n.name));
 };

@@ -153,9 +153,9 @@ const GLYPHS = {
   report: 'message-report',
   // #4992 S1 (DRAFT, the owner's call): the top bar's Updates button, and its drawer's collapse control.
   updates: 'refresh',
-  sidebar: 'layout-sidebar-right-collapse',
+  sidebar: 'arrow-bar-to-right',
   // #4992 S3 (owner-approved 2026-12-07): the run's right rail, its Expand (the collapse control's mirror) and its Stop.
-  expand: 'layout-sidebar-right-expand',
+  expand: 'arrow-bar-to-left',
   stop: 'player-stop',
   // #5095 S2 (the word "More" and this glyph approved by the owner, 2026-12-08): the rail's More tile, which holds
   // the foot's Help, Report a problem and Appearance when the rail is folded.

@@ -325,6 +325,7 @@ Rules, all enforced in the config + `test-file-setup.ts`:
   plugin data (`prism3` / `pageCanvas`) when it is made or an update has been over it, and a marked page is never
   recolored, so white set by hand stays too. In a file from before the mark, white set by hand before its first update
   can't be told from Prism3's own and is recolored that once. A divider has no canvas.
+  A run's result counts the pages it recolored, wherever the panel says it (#6883).
 - **Figma's own empty "Page 1" goes** (#6686), last, once Prism3's pages are there. It is the only page a setup or a build
   deletes: it must have that name in English, no layer and no guide, and not be the only page. A canvas
   color someone chose doesn't keep it, and neither does a pinned comment, which a plugin can't read. A component build does the
@@ -443,7 +444,9 @@ Dark, and to the inverse ground where the set has it.
   are gone, show variants that changed, or are out of their set's place.
 - **What was there before** goes only once the new sheets stand, and only while it still holds what was drawn
   (`panelPrint`, `src/doc-panel.ts`). One somebody edited is moved whole, renamed "(edited)", into the page's one "Earlier docs" frame
-  (`src/earlier-docs.ts`), which Clean up offers to remove, unticked. A panel from before the sheets is treated the same.
+  (`src/earlier-docs.ts`), which Clean up offers to remove, unticked. The print reads what each part's copy shows (`src/shown-words.ts`),
+  because Figma doesn't list a part's words in `overrides`. A sheet an earlier build printed without them is replaced only where it
+  shows what the new one does; otherwise it can't be told, and is kept, named "(kept)" (#6881). A panel from before the sheets is treated the same.
 - **The tag** is still `prism3`/`docPanel`, never `furniture`, because the labels' clear removes what it finds.
 
 A taxonomy page's sets share one pair of sheets, under its lead's set (`lead` in `src/file-taxonomy.ts`: Button, and the Row for

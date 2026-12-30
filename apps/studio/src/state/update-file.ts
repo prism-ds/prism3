@@ -402,6 +402,12 @@ export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = fal
   return { ...r, results, done: (!ok && !w) || r.stopping || results.length >= r.steps.length };
 };
 
+/** #6714: nothing follows the step the run is on that a Stop could still skip: it is the last one, and, in the update, no
+ *  icon is ticked for removal, nor a size before the usage sheets are being drawn (`drawing`). The host removes sizes, then
+ *  draws, then removes icons, and each removal reads Stop. */
+export const endsRun = (r: UpdateRun, drawing: boolean): boolean => r.results.length === r.steps.length - 1
+  && !(stepOf(r) === 'update' && (!!r.update?.retire?.length || (!drawing && !!r.update?.dropSizes?.length)));
+
 /** Stop after the step running. */
 export const stopUpdate = (r: UpdateRun): UpdateRun => (r.done ? r : { ...r, stopping: true });
 
@@ -476,8 +482,10 @@ export const ROW_STATE_WORD = { done: 'Done', running: 'Running', waiting: 'Wait
 export const ROW_TONE_WORD = { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>;
 export const backToWords = (level: string): string => `Back to ${level}`;
 export const TAB_HISTORY = 'History';
+/** #6883, DRAFT for the owner: after a run's result, wherever it is said: the pages whose canvas color the run set. Empty when none. */
+export const canvasWords = (pages: number | undefined): string => (pages ? ` · canvas color set on ${pages} page${pages === 1 ? '' : 's'}` : '');
 /** #6419, DRAFT for the owner: `edits`, how many of a person's edits the run kept. */
-export const receiptSubWords = (done: number, of: number, took: string | null, edits = 0): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}${edits ? ` · your ${edits === 1 ? 'edit was' : `${edits} edits were`} kept` : ''}`;
+export const receiptSubWords = (done: number, of: number, took: string | null, edits = 0, canvas = 0): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}${edits ? ` · your ${edits === 1 ? 'edit was' : `${edits} edits were`} kept` : ''}${canvasWords(canvas)}`;
 /** #6419, DRAFT for the owner: the run's way back, by the name Figma's version history lists it under. */
 export const versionWords = (title: string): string => `Version saved in Figma: “${title}”`;
 
@@ -642,8 +650,8 @@ export const UPDATE_COPY = {
   panelsSome: (n: number): string => `${n} component${n === 1 ? ' in this file has' : 's in this file have'} no usage sheet. Each is drawn under its component. No component moves and no variant changes.`,
   panelsShow: (n: number): string => `Show the ${n} components`,
   cleanPanels: (n: number): string => `${n} usage sheet${n === 1 ? '' : 's'} already in this file.`,
-  /** #4809: DRAFT, no switch to turn on again. */
-  cleanPanelsKeep: 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.',
+  /** #4809: DRAFT, no switch to turn on again. #6881: a sheet an earlier build drew without recording all its words can't be told. */
+  cleanPanelsKeep: 'Sheets edited by hand stay, and so do ones Prism3 can’t tell about. Choosing components in Docs draws the rest back.',
   /** #4100 (DRAFT for the owner): the opt-in icon delete: its row, what it removes, the rule it keeps to, and each icon
    *  it leaves, with why. */
   groupIcons: 'Unused icons',
@@ -688,7 +696,7 @@ export const UPDATE_COPY = {
   runName: (done: number, of: number): string => `Updates, updating, ${done} of ${of} done`,
   runDone: (done: number, of: number): string => `${done} of ${of} done`,
   /** #4882 (Q-DX7 A), DRAFT: a Docs run's receipt. */
-  docsSub: (drawn: number, failed: number, notRun: number, took: string | null): string => `${drawn} drawn, ${failed} failed, ${notRun} not run${took ? ` · took ${took}` : ''}`,
+  docsSub: (drawn: number, failed: number, notRun: number, took: string | null, canvas = 0): string => `${drawn} drawn, ${failed} failed, ${notRun} not run${took ? ` · took ${took}` : ''}${canvasWords(canvas)}`,
   retry: 'Try again',
   /** #6801, DRAFT: what a row of Docs' run is doing, with its count where the host says one. */
   drawing: (at: { readonly done: number; readonly total: number } | null): string => (at && at.total > 0 ? `Drawing ${Math.min(at.done + 1, at.total)} of ${at.total}` : 'Drawing'),
@@ -702,7 +710,8 @@ export const UPDATE_COPY = {
    *  now. #5198 (owner, 2026-12-09) dropped the foot's Collapse: the head's sidebar control minimizes the run to the rail. */
   expand: 'Show updates',
   railCount: (done: number, of: number): string => `${done}/${of}`,
-  railNow: (what: string, clock: string): string => (clock ? `${what} · ${clock}` : what),
+  /** #6779 (owner decision A, 2026-12-27): under an agent run's clock, after the Agent mark. */
+  railAgent: 'Agent',
   stripRun: (done: number, of: number, name: string | null): string => `Updating · ${done} of ${of}${name ? ` · ${name}` : ''}`,
   /** #4992 S4 (boards B4, B12), approved by the owner, 2026-12-07: the History tab (the owner's own name for it, #4992); the Done
    *  receipt, its head under the run's verdict, each row's result where it is not a set the update reached (Updated,
@@ -829,8 +838,8 @@ export const UPDATE_COPY = {
   /** #5411, DRAFT for the owner: a spec's second line, its status word (`cleanWord.specs`) and the note under the group. */
   cleanSpecLine: 'Specs sheet · set to None in Docs',
   /** DRAFT (#4488, Q4488.6 A). */
-  cleanEarlierLine: 'Edited by hand, and kept when its sheet was drawn again.',
-  cleanSpecsKeep: 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.',
+  cleanEarlierLine: 'Edited by hand, or Prism3 couldn’t tell, so it was kept when its sheet was drawn again.',
+  cleanSpecsKeep: 'Sheets edited by hand stay, and so do ones Prism3 can’t tell about. Choosing components in Docs draws the rest back.',
   /** #5411, DRAFT for the owner: a table's second line with style guides on None, its status word (`cleanWord.guides`) and
    *  the note under the group. */
   cleanTableOffLine: 'Style guide · set to None in Docs',

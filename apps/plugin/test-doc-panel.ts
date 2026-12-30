@@ -667,6 +667,7 @@ function followMain(inst: N, type: string): void {
     };
     name(made, '');
     made.type = 'COMPONENT';
+    made.componentPropertyDefinitions = Object.fromEntries(Object.entries((made.componentProperties ?? {}) as Record<string, { type: string; value: unknown }>).map(([p, d]) => [p, { type: d.type, defaultValue: d.value }]));
     (made as Record<string, unknown>).findOne = (p: (n: N) => boolean) => made.children.flatMap(walk).find(p) ?? null;
     mains.set(type, made);
   }
@@ -750,6 +751,16 @@ function styleText(t: N, styleId: string): void {
 let liveInstances = false;
 const TRACKED = ['characters', 'fontSize', 'letterSpacing', 'visible', 'fills', 'strokes', 'name', 'paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom', 'itemSpacing', 'cornerRadius', 'opacity'];
 const liveLayers = (q: N): N[] => [q, ...q.children.flatMap((c) => (c.type === 'INSTANCE' && c.name === 'specimen' ? [] : liveLayers(c)))];
+/** What a live instance's component holds: every layer as the instance inherits it, and each property as it was before any was set. */
+const mainAsInherited = (inst: N): unknown => {
+  const at = (q: N, top: boolean): Record<string, unknown> => {
+    const inh = (q._inh ?? {}) as Record<string, unknown>;
+    return { type: top ? 'COMPONENT' : q.type, name: q.name, characters: 'characters' in inh ? inh.characters : q.characters, visible: 'visible' in inh ? inh.visible : q.visible, componentPropertyReferences: q.componentPropertyReferences,
+      componentProperties: q._props0, componentPropertyDefinitions: Object.fromEntries(Object.entries((q._props0 ?? {}) as Record<string, { type: string; value: unknown }>).map(([k, p]) => [k, { type: p.type, defaultValue: p.value }])), children: q.children.map((c) => at(c, false)) };
+  };
+  const main = at(inst, true);
+  return { ...main, id: 'C:live', findOne: () => null };
+};
 function live(inst: N): N {
   for (const q of liveLayers(inst)) {
     const ovr = new Set<string>(), own: Record<string, unknown> = {}, inh: Record<string, unknown> = {};
@@ -763,9 +774,10 @@ function live(inst: N): N {
     const resize = q.resize!;
     q.resize = (w: number, h: number) => { ovr.add('width'); ovr.add('height'); resize(w, h); };
     if (typeof q.setProperties === 'function') { const set = q.setProperties; q.setProperties = (pr: Record<string, unknown>) => { ovr.add('componentProperties'); set(pr as never); }; }
-    q._ovr = ovr; q._inh = inh;
+    q._ovr = ovr; q._inh = inh; q._props0 = q.componentProperties && JSON.parse(JSON.stringify(q.componentProperties));
     if (q.type === 'INSTANCE') Object.defineProperty(q, 'overrides', { configurable: true, get: () => liveLayers(q).filter((x) => (x._ovr as Set<string> | undefined)?.size).map((x) => ({ id: String(x.id), overriddenFields: [...(x._ovr as Set<string>)] })) });
   }
+  if (!inst.getMainComponentAsync) inst.getMainComponentAsync = async () => mainAsInherited(inst);
   return inst;
 }
 /**
@@ -2168,7 +2180,7 @@ section('#4513 … — a bold a panel inherits from a component is not a hand ed
 section('#4097/… — Update records an unedited older-form panel again, and never one a designer edited');
 {
   // A usage panel drawn from today's plan (so not due, and never redrawn) whose print is in the fourth form, as every panel
-  // drawn before #4470 is. An Update that runs on its set writes the fifth form beside it, in place: the same node, its
+  // drawn before #4470 is. An Update that runs on its set writes today's form beside it, in place: the same node, its
   // plan and name untouched. An edited panel's print is left as recorded, so the edit still reads. Mutations
   // (`update-apply.ts`, the pre-pass before the first write): the `rerecordDocPanels` call dropped → `#4097/rerecorded`;
   // (`doc-panel.ts`) `rerecordPrint`'s `printMatches` guard dropped → `#4097/edited kept`.
@@ -2195,8 +2207,8 @@ section('#4097/… — Update records an unedited older-form panel again, and ne
   const a = await run('unedited');
   ok(a.v4.startsWith('4:') && !a.pre.sets[0]?.furniture?.panels,
     `#4097 premise: the panel is in the fourth form and its plan is current, so the check offers no panel (${a.v4.slice(0, 2)}, ${a.pre.sets[0]?.furniture?.panels})`);
-  ok(a.now.startsWith('5:') && a.now === await panelPrint(a.old) && a.old.removed !== true && a.all.length === 1 && a.all[0] === a.old && a.res.rerecorded === 1,
-    `#4097/rerecorded: an Update that reads the panel unedited writes its print in the fifth form, in place, on the same node (${a.now.slice(0, 2)}, ${a.all.length} panel(s), rerecorded ${a.res.rerecorded})`);
+  ok(a.now.startsWith('6:') && a.now === await panelPrint(a.old) && a.old.removed !== true && a.all.length === 1 && a.all[0] === a.old && a.res.rerecorded === 1,
+    `#4097/rerecorded: an Update that reads the panel unedited writes its print in today's form, in place, on the same node (${a.now.slice(0, 2)}, ${a.all.length} panel(s), rerecorded ${a.res.rerecorded})`);
   ok(a.res.outcomes.every((o) => o.updated.length === 0 && !o.refused) && !String(a.old.name).endsWith('(edited)'),
     `#4097/no claim: the re-record is not counted as a write: no member updated, no outcome refused, the panel's name unchanged (${JSON.stringify(a.res.outcomes.map((o) => o.updated.length))})`);
   const b = await run('edited', (old) => { walk(old).find((c) => c.type === 'TEXT' && String(c.characters).length > 20)!.characters = 'Our dialogs always confirm before deleting.'; });

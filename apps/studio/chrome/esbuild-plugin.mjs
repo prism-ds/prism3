@@ -277,6 +277,8 @@ export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-select
 const SEL_TAB = '.p3-tab[aria-selected="true"]';
 /** #5825 (owner decision, 2026-12-22): the progress fills, a bar's in each engine's pseudo-element and the run ring's arc. */
 const PROGRESS_FILLS = [['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-op-prog::-moz-progress-bar', 'background'], ['.p3-upd-ringfill', 'stroke'],
+  // #5844: the piece that moves along a bar with no count, the same fill.
+  ['.p3-op-prog:indeterminate', 'background'],
   // #5867 (approved as drawn, 2026-12-22): the ring on the row an update is writing.
   ['.p3-upd-lead-mark > .p3-spin::before', 'border-top-color']];
 export const RAIL_SEL_MARK = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark';
@@ -383,7 +385,7 @@ export function scopedPathFindings(rows, trees, [name, paths, , , shares = []]) 
  * read from `chrome.css`: [what, variable, css, flag], `flag` the place a finding must name (null for an unplaced
  * read), or undefined for CSS that must pass. Each is a whole stylesheet, so the "exactly once" half runs too.
  */
-const ACCENT_BARS = '.p3-op-prog::-webkit-progress-value { background: var(--p3-tool-accent); } .p3-op-prog::-moz-progress-bar { background: var(--p3-tool-accent); }';
+const ACCENT_BARS = '.p3-op-prog::-webkit-progress-value { background: var(--p3-tool-accent); } .p3-op-prog::-moz-progress-bar { background: var(--p3-tool-accent); } .p3-op-prog:indeterminate { background: linear-gradient(var(--p3-tool-accent) 0 100%) no-repeat; }';
 const ACCENT_RING = '.p3-upd-ringfill { stroke: var(--p3-tool-accent); }';
 const ACCENT_ROW = '.p3-upd-lead-mark > .p3-spin::before { border-top-color: var(--p3-tool-accent); }';
 const ACCENT_ONE = `${SEL_TAB} { border-bottom-color: var(--p3-tool-accent); } ${ACCENT_BARS} ${ACCENT_RING} ${ACCENT_ROW}`;
