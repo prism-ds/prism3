@@ -11,6 +11,9 @@ changed. The hash proves everything else set on the part is as it was built.
 **A resized part is still named.** It counts as nobody's only where it hugs as its component does. Dragged, bound by hand or set to fill, it doesn't. A width dragged by hand is in no record: before,
 the height gave such a part away by accident after the update. So the other side has to follow the component too, or the part stays named.
 
+**A width set to Fill, from review.** Some parts fill by the plan (`saveFill`), so a fill can't be refused, and whether Figma lists one set by hand isn't known. The record's field digest says whether
+the fill moved since, on or off. Where the record has no digest, a part that fills stays named.
+
 **What else could do this.** The size bindings of every variant were read at each of the 208 commits that touched a width or a height in the definitions or the projector since the
 record's format (`1c0f445a8`). The same change was made to Destructive and Neutral button, Toggle button, Sign-in button, Tab item and Segmented control segment, which the rule covers.
 Two went from one variable to another (Accordion's indicator, Breadcrumbs' separator); both hold only an icon, and no set around them reads as edited. All 57 sets that nest a component were built from the plans of

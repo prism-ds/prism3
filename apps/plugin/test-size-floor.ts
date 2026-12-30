@@ -16,6 +16,7 @@
  *   · `nowFloored` gives nothing → `untouched` on both sets;
  *   · the part's own hug not asked (`=== 'HUG'` in the last line of `nowFloored`) → `filled by hand`;
  *   · its own binding not asked (`!bound(n, k)`) → `bound by hand`;
+ *   · the digest not asked (`moved?.some`) → `width filled by hand`, `width filled before`; a digest that can't say taken for a yes → `no digest`;
  *   · the other side, and a fixed one, not asked (`follows`) → `widened by hand`; both of the first and this → `dragged after`, `dragged before`.
  */
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
@@ -54,6 +55,8 @@ const sized = (page: Page) => {
     const ofMain = (k: string): string | undefined => { const c = live(); return c && ((c.layoutMode === 'HORIZONTAL') === (SIDES[k] === 'width') ? c.primaryAxisSizingMode : c.counterAxisSizingMode) === 'AUTO' ? 'HUG' : c && 'FIXED'; };
     const fills = (t: Node, side: Side): boolean => { const up = t.parent as Node | undefined; return (up?.layoutMode === 'HORIZONTAL') === (side === 'width') ? t.layoutGrow === 1 : t.layoutAlign === 'STRETCH'; };
     return new Proxy(n, { get: (t, k, r) => {
+      // A fill along the row, set or taken off, which the list says nothing of.
+      if (k === 'growUnlisted') return (to: number): void => { raw.layoutGrow = to; };
       if (k === 'fillUnlisted') return (side: Side): void => { filled.add(side); };
       if (typeof k === 'string' && k in SIDES) return filled.has(SIDES[k]) ? 'FILL' : dragged.has(SIDES[k]) ? 'FIXED' : fills(t, SIDES[k]) ? 'FILL' : ofMain(k);
       if (k === 'drag') return (side: Side, to: number): void => { delete (t.boundVariables as Record<string, unknown>)[side]; (t.resize as (w: number, h: number) => void)(side === 'width' ? to : t.width as number, side === 'height' ? to : t.height as number); dragged.add(side); };
@@ -62,6 +65,7 @@ const sized = (page: Page) => {
     } });
   };
 };
+
 
 const world = async (id: string, part: string, held: boolean) => {
   // At rest, as these sets nest it, with no icon: Button alone has hundreds.
@@ -116,11 +120,34 @@ for (const [id, part, at] of [['button-group', 'button', 'save'], ['pagination',
     const then = (await w.now()).set;
     ok(names(seen, m, at) && names(then, m, at) && then.counts.handEdited === 1 && p.height === 60, `#6922 dragged before ${on}: a part resized before the update is named, kept, and still named after it, alone (${seen.counts.handEdited}, ${then.counts.handEdited}, ${String(p.height)})`);
   }
+  {
+    const w = await world(id, part, held), m = w.members.find((x) => under(x, at))!, p = under(m, at)!;
+    (p.growUnlisted as (to: number) => void)(1);
+    await w.update();
+    const seen = (await w.now()).set;
+    ok(names(seen, m, at) && seen.counts.handEdited === 1 && p.layoutGrow === 1, `#6922 width filled before ${on}: a width set to fill before the update is named after it, alone, and still fills (${seen.counts.handEdited}, ${String(p.layoutGrow)})`);
+  }
+  if (id === 'button-group') {
+    // `saveFill` fills by the plan. Taken off by hand, it is an edit; and where the record has no field digest, nobody can say who set it.
+    const w = await world(id, part, held), m = w.members.find((x) => under(x, 'saveFill'))!;
+    await w.update();
+    (under(m, 'saveFill')!.growUnlisted as (to: number) => void)(0);
+    const off = (await w.now()).set;
+    ok(names(off, m, 'saveFill') && off.counts.handEdited === 1, `#6922 fill taken off ${on}: a button that fills by the plan, made to hug, is named, alone (${off.counts.handEdited})`);
+    const v = await world(id, part, held);
+    const first = v.members.find((x) => under(x, at))!, fill = v.members.find((x) => under(x, 'saveFill'))!;
+    // Taken off after the update, which gives a record that has none its own first (#5389).
+    await v.update();
+    for (const x of v.members as unknown as Data[]) { const { fields: _f, fv: _v, ...b } = JSON.parse(x.getSharedPluginData('prism3', BASELINE_KEY)); x.setSharedPluginData('prism3', BASELINE_KEY, JSON.stringify(b)); }
+    const seen = (await v.now()).set;
+    ok(names(seen, fill, 'saveFill') && !names(seen, first, at), `#6922 no digest ${on}: a record that can't say keeps a button that fills, and one that hugs is nobody's edit (${seen.handEdits.map((h: { path: string }) => h.path).join(', ')})`);
+  }
   const byHand: [string, (p: Kid, v: unknown) => void][] = [
     ['bound by hand', (p, v) => (p.setBoundVariable as (k: string, v: unknown) => void)('height', v)],
     ['minimum by hand', (p, v) => (p.setBoundVariable as (k: string, v: unknown) => void)('minHeight', v)],
     ['maximum by hand', (p) => { p.maxHeight = 90; }],
     ['widened by hand', (p) => { (p.drag as (s: Side, to: number) => void)('width', 300); }],
+    ['width filled by hand', (p) => { (p.growUnlisted as (to: number) => void)(1); }],
     ['filled by hand', (p) => { (p.fillUnlisted as (s: Side) => void)('height'); }],
     ['faded by hand', (p) => { p.opacity = 0.4; }],
   ];
