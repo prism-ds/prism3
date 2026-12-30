@@ -483,8 +483,10 @@ export const ROW_STATE_WORD = { done: 'Done', running: 'Running', waiting: 'Wait
 export const ROW_TONE_WORD = { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>;
 export const backToWords = (level: string): string => `Back to ${level}`;
 export const TAB_HISTORY = 'History';
+/** #6883, DRAFT for the owner: after a run's result, wherever it is said: the pages whose canvas color the run set. Empty when none. */
+export const canvasWords = (pages: number | undefined): string => (pages ? ` · canvas color set on ${pages} page${pages === 1 ? '' : 's'}` : '');
 /** #6419, DRAFT for the owner: `edits`, how many of a person's edits the run kept. */
-export const receiptSubWords = (done: number, of: number, took: string | null, edits = 0): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}${edits ? ` · your ${edits === 1 ? 'edit was' : `${edits} edits were`} kept` : ''}`;
+export const receiptSubWords = (done: number, of: number, took: string | null, edits = 0, canvas = 0): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}${edits ? ` · your ${edits === 1 ? 'edit was' : `${edits} edits were`} kept` : ''}${canvasWords(canvas)}`;
 /** #6419, DRAFT for the owner: the run's way back, by the name Figma's version history lists it under. */
 export const versionWords = (title: string): string => `Version saved in Figma: “${title}”`;
 
@@ -695,7 +697,7 @@ export const UPDATE_COPY = {
   runName: (done: number, of: number): string => `Updates, updating, ${done} of ${of} done`,
   runDone: (done: number, of: number): string => `${done} of ${of} done`,
   /** #4882 (Q-DX7 A), DRAFT: a Docs run's receipt. */
-  docsSub: (drawn: number, failed: number, notRun: number, took: string | null): string => `${drawn} drawn, ${failed} failed, ${notRun} not run${took ? ` · took ${took}` : ''}`,
+  docsSub: (drawn: number, failed: number, notRun: number, took: string | null, canvas = 0): string => `${drawn} drawn, ${failed} failed, ${notRun} not run${took ? ` · took ${took}` : ''}${canvasWords(canvas)}`,
   retry: 'Try again',
   /** #6801, DRAFT: what a row of Docs' run is doing, with its count where the host says one. */
   drawing: (at: { readonly done: number; readonly total: number } | null): string => (at && at.total > 0 ? `Drawing ${Math.min(at.done + 1, at.total)} of ${at.total}` : 'Drawing'),

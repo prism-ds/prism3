@@ -2398,7 +2398,7 @@ const contentClause = (o: SetOutcome): string[] => o.content.length
 /** #3711 (Q-UF3 A): `completed` is true when the run went through every set it was given: none stopped, none refused or
  *  left not updated, and no stop asked for. A run that wrote every set and left some to check is `completed` and not
  *  `ok`: Update file's run goes on past it as a warning, as a To add step with problems does (#3308). */
-export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean; headline: string; summary: string; lines: string[]; causes: Cause[]; sets: number; look?: true; results?: SetResult[] } => {
+export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean; headline: string; summary: string; lines: string[]; causes: Cause[]; sets: number; canvas?: number; look?: true; results?: SetResult[] } => {
   if (r.refusedAll) {
     const lines = [`Nothing was updated: ${r.refusedAll}.`];
     return { ok: false, completed: false, headline: '✗ update refused', summary: lines.join('\n'), lines, causes: [runCause('✗ update refused', r.refusedAll)], sets: 0 };
@@ -2667,9 +2667,10 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const held = r.outcomes.filter((o) => o.held).length;
   // #3697 L1: a run that threw says so first, in the headline the caller's own catch uses, over what it did before the throw.
   // DRAFT wording for the owner: the line that introduces the partial result.
+  const painted = r.canvas ? { canvas: r.canvas.length } : {};
   if (r.failed) {
     const all = [`The update failed: ${r.failed}. What is listed below was done before it.`, ...lines];
-    return { ok: false, completed: false, headline: '✗ update failed', summary: all.join('\n'), lines: all, causes: mergeCauses([runCause('✗ update failed', r.failed), ...causes]), sets: written, results: setResults(r) };
+    return { ok: false, completed: false, headline: '✗ update failed', summary: all.join('\n'), lines: all, causes: mergeCauses([runCause('✗ update failed', r.failed), ...causes]), ...painted, sets: written, results: setResults(r) };
   }
   // #4954 review B2: a completed run with a set left to draw is not `ok`, as a run with a set to check is not (#3711):
   // its `⚠` headline reads as a warning, and the run goes on (`completed`).
@@ -2679,13 +2680,15 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const unplacedClause = notPlaced ? ` · ${n(r.unplacedTables!.length, 'table')} not placed` : '';
   // DRAFT clause for the owner (#6692), the same way.
   const canvasClause = r.canvasRefused ? ` · ${n(r.canvasRefused.length, 'page')} not recolored` : '';
+  // DRAFT clause for the owner (#6883): the canvas set beside other work is never left out of the headline.
+  const paintedClause = r.canvas && !headline.includes(`${n(r.canvas.length, 'page')} recolored`) ? ` · ${n(r.canvas.length, 'page')} recolored` : '';
   const headMark = notPlaced || r.canvasRefused || iconFaults.length || refusedFrames.length ? headline.replace(/^✓/u, '⚠') : headline;
   const framesClause = refusedFrames.length ? `${refusedFrames.map(([name]) => name).join(' and ')} not drawn` : '';
   // With nothing else done, the refused frame is the whole headline: "already up to date" would say more than happened.
   const head = !framesClause ? headMark : /^⚠ (already up to date|No changes found)$/u.test(headMark) ? `⚠ ${framesClause}` : `${headMark} · ${framesClause}`;
   // #4100: icons removed beside other work are never left out of the headline.
   const iconClause = icons?.removed.length && !headline.includes(RETIRE_COPY.head(icons.removed.length)) ? ` · ${RETIRE_COPY.head(icons.removed.length)}` : '';
-  return { ok, completed, headline: `${head}${unplacedClause}${canvasClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breaking}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), ...(sheetsOnly ? { usage: sheets } : {}), ...(missed.length ? { missed } : {}), sets: written,
+  return { ok, completed, headline: `${head}${unplacedClause}${paintedClause}${canvasClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breaking}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), ...(sheetsOnly ? { usage: sheets } : {}), ...(missed.length ? { missed } : {}), ...painted, sets: written,
     // #5866: a clean run that still leaves something to look at, so the panel does not let it go with a toast.
     ...(held || whole || breaking || r.outcomes.some((o) => changedOutside(o).length) ? { look: true as const } : {}), results: setResults(r) };
 };

@@ -89,6 +89,7 @@ import { engineRefusal } from './state/engine-takes';
 import { briefFile, savedFile, type Saver } from './saving';
 import { leaveGuard, type LeaveGuard } from './state/leave-guard';
 import { lineOf, message, type Message, type MessageId } from './state/messages';
+import { canvasWords } from './state/update-file';
 import { canReset, savedFrom } from './state/reset-brand';
 import { createKeptBook, offersOf, openable, type KeptWork, type Offer } from './state/kept-work';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
@@ -2008,7 +2009,9 @@ type ActivityRun = { readonly n: number; /** #6801: Docs' own run. */ readonly d
   /** #5866: the toast's words for it, whether the person stopped it, and whether it left something to look at. */
   readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean;
   /** #6419: how each set the update reached went, and the title of the first version the run saved, its way back. */
-  readonly results?: readonly SetResult[]; readonly version?: string };
+  readonly results?: readonly SetResult[]; readonly version?: string;
+  /** #6883: the pages whose canvas color its steps set. */
+  readonly canvas?: number };
 let activityRun: ActivityRun | null = null;
 let activityRuns = 0;
 /** The operation each step runs, whose verdict ends it. */
@@ -2017,7 +2020,7 @@ const runReading = (): UpdateReading | null => {
   const r = activityRun;
   if (!r) return null;
   return {
-    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null, say: r.say ?? null, stopped: !!r.stopped, look: !!r.look, results: r.results ?? null, version: r.version ?? null, edits: editsKeptIn(r.results),
+    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null, say: r.say ?? null, stopped: !!r.stopped, look: !!r.look, results: r.results ?? null, version: r.version ?? null, edits: editsKeptIn(r.results), canvas: r.canvas ?? 0,
     steps: r.steps.map((step, i) => {
       const title = r.docs && step === 'update' ? STRIP_COPY.usage : STEP_TITLE[step];
       const op = OP_OF_STEP[step];
@@ -2500,7 +2503,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
       const kind = line?.tone ?? worst, stopped = !!line?.stopped;
       const look = !!activityRun.look || updateRun.results.some((x) => x.warn);
       activityRun = { ...activityRun, done: true, kind, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null, look, stopped,
-        say: line && (stopped || (kind === 'ok' && !look)) ? line.say : null };
+        say: line && (stopped || (kind === 'ok' && !look)) ? `${line.say}${canvasWords(activityRun.canvas)}` : null };
     }
     // #3309: Update file's run as the panel words it, and each step's verdict, for the agent link's `activity`.
     // #4875: with the steps as the drawer draws the ended run (`runReading`), each with its lines, causes and publish
@@ -2591,7 +2594,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   // #3711 (Q-UF3 A): an update that wrote every set, some left to check, did all it was asked: the run goes on (`warn`),
   // as past a To add step with problems (#3308). A set that stopped or was refused, or a stop asked for, still ends it.
-  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; if (activityRun) activityRun = { ...activityRun, ...(m.look ? { look: true } : {}), ...(m.results && step === 'update' ? { results: m.results } : {}) }; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null, m.usage ?? null, m.missed ?? null); return; }
+  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; if (activityRun) activityRun = { ...activityRun, ...(m.look ? { look: true } : {}), ...(m.canvas ? { canvas: (activityRun.canvas ?? 0) + m.canvas } : {}), ...(m.results && step === 'update' ? { results: m.results } : {}) }; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null, m.usage ?? null, m.missed ?? null); return; }
   // The build queue posts its sets one after another (`runAfterResult`); the step ends with the queue.
   // #3308: a queue that built every set, some with problems, did all it was asked: the run goes on (`warn`). A set that
   // failed, or a stop that left sets unbuilt, still ends it.
