@@ -13,8 +13,9 @@
  *
  * Mutations this fails by name:
  *   · `freed` not given to the read's `dueOf` → `freed/listed`; to the recount's → `freed/badge`;
- *   · a size read as free while something uses it (`free.push` whatever `readSize` answers) → `nested/in use` can't tell, since
- *     the check decides, but the check's answer passed over as well → `in use/quiet`, `edited/quiet`;
+ *   · the check's answer passed over (every size `freeSizes` gives listed) → `edited/quiet`; with `freeSizes` letting a used size by
+ *     as well → `in use/quiet`;
+ *   · the removal trusting that answer (`here.some(…uses)` out of `removeSizes`) → `late/kept`;
  *   · a use inside another size that goes too read as a use (`gone` never) → `nested/both listed`;
  *   · single components not looked for (`single` false) → `spinner/listed`.
  */
@@ -22,9 +23,11 @@ import { componentDefs } from '@prism3/engine/components';
 import { NS } from './src/persist-figma';
 import { LEDGER_KEY, readLedger } from './src/as-built-ledger';
 import { UPDATES_OFF_KEY } from './src/updates-off';
-import { DEFS, below, check, count, drop, finish, j, keep, make, offer, ofSize, ok, row, says, send, set, states, update, w } from './size-removal-world';
+import { DEFS, below, check, count, drop, finish, j, keep, make, offer, ofSize, ok, retained, row, send, set, states, update, w } from './size-removal-world';
 
 const T = ['tag', 'tag-group'], C = ['checkbox-control', 'checkbox-row'];
+/** Checkbox's whole family, so no parent asks for a size back. */
+const FAMILY = [...C, 'checkbox-group', 'choice-tile-group'];
 const due = async (): Promise<string[]> => { const s = await states(); return DEFS.filter((d) => s[d] === 'due'); };
 /** Every size on and built again, then large off for `defs`, with whatever `put` places first; the update keeps what is used. */
 const start = async (defs: string[], put: () => void): Promise<void> => {
@@ -51,7 +54,7 @@ b.swapComponent(ofSize('tag', 'medium')[3]);
 {
   const before = w.every().length, data = w.data.get(`${NS}:${LEDGER_KEY}`);
   ok(j(await due()) === '["tag"]', `freed/listed: once both have moved to medium, the set is listed (${j(await due())})`);
-  const r = await send({ type: 'file-due-request', seq: 7 }, 'file-due');
+  const r = await send({ type: 'due-request', seq: 7 }, 'file-due');
   ok(r?.due?.tag?.state === 'due' && r.due['tag-group'].state === 'current', `freed/badge: the badge counts it too, and only it (${j([r?.due?.tag, r?.due?.['tag-group']])})`);
   ok(w.every().length === before && w.data.get(`${NS}:${LEDGER_KEY}`) === data, 'freed/reads only: listing it writes nothing');
   const c = await check(await due());
@@ -65,7 +68,7 @@ ok(count().tag[2] === 15 && j(await due()) === '["tag"]', `unticked/still listed
   const c = await check(await due());
   const late = w.card(ofSize('tag', 'large')[5], 'Late');
   const u = await update(c, ['tag'], ['tag']);
-  ok(count().tag[2] === 15 && says(u, 'tag large kept (15 variants): 1 instance uses it (Late on Cards).'), `late/kept: one placed after the check keeps the size whole (${count().tag}; ${u.headline})`);
+  ok(count().tag[2] === 15 && late.mainComponent.id === ofSize('tag', 'large')[5].id, `late/kept: one placed after the check keeps the size whole (${count().tag}; ${u.headline})`);
   ok(j(await due()) === '[]', `late/quiet: and the set is not listed while it is used (${j(await due())})`);
   drop(late);
 }
@@ -93,8 +96,8 @@ ok(count().tag[2] === 15 && j(await due()) === '["tag"]', `unticked/still listed
 /* ── a size nested in another that goes with it ────────────────────────────────────────────────────────────── */
 {
   let i: any;
-  await start(C, () => { i = w.card(ofSize('checkbox-row', 'large')[0], 'Row'); });
-  ok(j(count()['checkbox-control']) === '[30,30,30]' && j(await due()) === '[]', `nested/in use: a placed row keeps its size and the control inside it, and neither is listed (${j(count())}; ${j(await due())})`);
+  await start(FAMILY, () => { i = w.card(ofSize('checkbox-row', 'large')[0], 'Row'); });
+  ok(j(C.map((d) => retained(d).length)) === '[30,2]' && j(await due()) === '[]', `nested/in use: a placed row keeps its size and the control inside it, and neither is listed (${j(count())}; ${j(await due())})`);
   drop(i);
   ok(j(await due()) === j(C), `nested/both listed: with the row gone, both are (${j(await due())})`);
   await run(C);
