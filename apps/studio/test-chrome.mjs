@@ -36707,7 +36707,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
   const where = `Q5976.4.5 figma ${theme} ${w}`;
   const ctxs = [], errs = [];
   let store = new Map(), broken = false, clock = Date.now() - 6e5;
-  const launch = async ({ input = BOOT_INPUT, file = 'Shop', id = 'f1', hear = true } = {}) => {
+  const launch = async ({ input = BOOT_INPUT, file = 'Shop', id = 'f1', hear = true, needs = input ? '[data-p3="brand-switcher"]' : '[data-p3="start-paste-open"]' } = {}) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: theme });
     ctxs.push(ctx);
     const page = await ctx.newPage();
@@ -36727,7 +36727,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
       window.__hear = async () => { const { sets, ok } = await k.read(); window.postMessage({ pluginMessage: { type: 'kept-edits', file, session, ok, sets } }, '*'); };
     }, { file, id, session: `s${clock++}` });
     await postMsg(page, input ? { type: 'restore-input', input } : { type: 'restore-input-empty' });
-    await hooks.need(page, input ? '[data-p3="brand-switcher"]' : '[data-p3="start-paste-open"]');
+    await hooks.need(page, needs);
     if (hear) await page.evaluate(() => window.__hear());
     return page;
   };
@@ -36803,6 +36803,20 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     const s2 = await card(c), gone = await holds('Work A+start');
     await onCard(c, 'kept-undo');
     ok(/^Discarded your work from /.test(s2?.line ?? '') && JSON.stringify(s2?.acts) === '["Undo","Dismiss"]' && gone && await holds('Work A+start | Work B+start'), `${where}: Discard says so and forgets it, with Undo, while another waits (${JSON.stringify([s2, gone, kept()])})`);
+    // The note goes by itself after ten seconds, and only it holds Undo. MUTATION: `kept-work-discarded` left out of
+    // `recallOffers` → by name.
+    step = 'Undo, once the note has gone';
+    const noted = () => c.evaluate(() => !!document.querySelector('[data-message="kept-work-discarded"]'));
+    await press(c, 'rail-theme');
+    await onCard(c, 'kept-drop'); await press(c, 'rail-theme');
+    const went = [await noted()];
+    for (let i = 0; i < 30 && await noted(); i++) await c.waitForTimeout(500);
+    went.push(await noted());
+    await press(c, 'rail-start'); await settle(c);
+    went.push(await noted());
+    ok(JSON.stringify(went) === '[true,false,true]', `${where}: the note after Discard goes by itself, and Start brings its Undo back (${JSON.stringify(went)})`);
+    await onCard(c, 'kept-undo');
+    ok(await holds('Work A+start | Work B+start'), `${where}: that Undo brings the work back (${JSON.stringify(kept())})`);
     await onCard(c, 'kept-drop'); await onCard(c, 'kept-close');
     step = 'Update file';
     await onCard(c, 'kept-open');
@@ -36859,6 +36873,13 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     const f = await launch({ input: { ...BOOT_INPUT, name: 'Someone else' } });
     await hooks.need(f, '[data-p3="kept-open"]');
     ok(/ The file’s theme has changed since\.$/.test((await card(f))?.line ?? ''), `${where}: a file whose theme has changed since says so (${JSON.stringify(await card(f))})`);
+    await closed();
+    // MUTATION: `quiet` without `restoreFailure` (main.ts) → by name.
+    step = 'a file whose brand can’t be opened';
+    const u = await launch({ input: { ...BOOT_INPUT, overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } }, needs: '[data-message="file-brand-refused"]' });
+    await settle(u);
+    const cards = await u.evaluate(() => [...document.querySelectorAll('[data-message]')].map((x) => x.dataset.message)), others = await u.locator('[data-p3="message-more"]').count();
+    ok(JSON.stringify(cards) === '["file-brand-refused"]' && others === 0 && kept() !== '', `${where}: while the file's brand can't be opened, kept work isn't offered (${JSON.stringify([cards, others, kept()])})`);
     await closed();
     step = 'a file that holds no theme';
     store = new Map();
