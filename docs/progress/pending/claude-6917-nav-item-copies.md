@@ -1,0 +1,11 @@
+## (2026-12-30) — A placed Nav item keeps its color and words, Page nav waits for Nav item, and a click link stops nothing (#6917)
+
+**What changed.** The update that takes the nested Link out of Nav item reads what was set by hand inside that Link, writes how the label looked onto the new label, and names the rest. A Nav item inside a person's own component is written, before its copies. A set drawn on one the run leaves waits with it. A copy tried before a merge is put on its own instance's page, and a link it can't hold on either variant isn't counted against it.
+
+**Why / what a diff cannot show.**
+- **The merge wasn't the cause of the loss.** #6860 keeps overrides across the merge. They went after it, when the variant was rewritten without the nested Link: Figma drops an override with its layer. The carry (#5094) read only the Link's component properties, so a color was never seen, and nothing knew to name it.
+- **"That component's update handles it" was true only for Prism3's own sets.** Any component counted, so a person's own was skipped with that promise. Its placed copy was written, which is why the live check saw "Inside item" there and "Nav item" in the component. Ownership is now by stamp and record.
+- **Component first, then copies.** A copy that shows the value already isn't written, or it would stop following its component.
+- **The stand-in put a cloned instance on its original's page.** Figma's docs say the open page (`InstanceNode.clone`), and a prototype link can't leave its page, so the copy lost the link and its set waited. The link was fine on the instance itself. That this is why the live sets waited is read from the docs, not measured.
+- **The check already held back a set whose nested one was blocked, not one whose nested one waits.** Some waits are found only as the run tries copies, so it is asked in the check, before the first set is written, and at each set's turn. It asks what the file's set lacks (its name, a variant, a property), so a set that nests one it has all it needs from isn't held.
+- **Not kept, on purpose:** text settings are named rather than carried, since Prism3 has no sure way to write them. A renamed layer inside the old Link isn't named. A file already updated has lost these: the saved version is the way back.
