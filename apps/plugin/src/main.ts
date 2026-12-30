@@ -4206,7 +4206,9 @@ const dispatch = createDispatcher({
   // Q-MS37a (owner, 2026-12-30): a write that threw leaves a failed row in History, as Layer edits' does, where it left none and
   // only the agent was told why. The agent's own result is the same as before.
   onThrew: (cmd, e) => {
-    const failed = agentWrote ? threwVerdict(cmd, `${cmd === 'prune' ? 'Clean up' : 'write'} failed: ${failureDetail(e)}`) : null;
+    // Heads the report knows how to cut (`DETAIL_HEADS`), each whole.
+    const why = cmd === 'prune' ? `Clean up failed: ${failureDetail(e)}` : `write failed: ${failureDetail(e)}`;
+    const failed = agentWrote ? threwVerdict(cmd, why) : null;
     if (!failed) return;
     const log = (): void => activityLog.post(failed, 'agent', cmd);
     try { if (cmd === 'draw-specs') activityLog.asSpecs(log); else log(); } catch { /* a reader */ }
