@@ -53254,7 +53254,7 @@ arm: {
     ...[1, 2, 3, 4, 5, 6].map((n) => `    cell${n} -> code-input-cell`),
     '  message -> field-message',
   ]);
-  expectTree('Counter', memberOf(rtlSet(defOf('counter')), 'appearance=outline', 'size=medium', 'state=rest'), [
+  expectTree('Counter', memberOf(rtlSet(defOf('counter')), 'appearance=outline', 'size=medium', 'surface=default', 'state=rest'), [
     'container column MIN/MAX',
     '  label -> field-label',
     '  control row CENTER/CENTER pad space/150|space/150',

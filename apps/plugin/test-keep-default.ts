@@ -333,7 +333,7 @@ console.log('placed instances keep their look when a default moves (#5577)');
     ['select', 'control', 3, false], ['code-input', 'items', 4, false], ['segmented-control', 'track', 3, false],
     ['search-field', 'control', 3, true], ['counter', 'control', 3, true],
   ];
-  const atRest = (d: ComponentDef): AnatomyPlan[] => project(d).filter((p) => (p.coord.state ?? 'rest') === 'rest' && (p.coord.status ?? 'default') === 'default' && (p.coord.appearance ?? 'outline') === 'outline');
+  const atRest = (d: ComponentDef): AnatomyPlan[] => project(d).filter((p) => (p.coord.state ?? 'rest') === 'rest' && (p.coord.status ?? 'default') === 'default' && (p.coord.appearance ?? 'outline') === 'outline' && (p.coord.surface ?? 'default') === 'default');
   for (const [id, body, sizes, hidden] of CASES) {
     const d = defOf(id);
     const sw = d.figmaProperties!.booleans!.showLabel as { default: boolean; figmaName?: string };
