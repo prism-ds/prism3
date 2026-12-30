@@ -475,10 +475,10 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   // shared renderer, by name in code (it hands Background its own description and grounds Foreground on the contrast floor,
   // #1971), with the Scrim and Fields sections between them; a copy of its own fails the title check below.
   ok(/\bCOLOR_SECTIONS\b/.test(mainSrc.replace(/^\s*(\/\/|\*).*$/gm, '')), 'the Style guide draws COLOR_SECTIONS');
-  for (const fn of ['backgroundSection', 'foregroundSection', 'textColorSection', 'borderSection', 'iconSection', 'scrimSection', 'fieldsSection']) {
+  for (const fn of ['backgroundSection', 'foregroundSection', 'textColorSection', 'borderSection', 'iconSection', 'scrimSection', 'mediaOverlaysSection', 'fieldsSection']) {
     ok(new RegExp(`\\b${fn}\\(`).test(surfSrc.replace(/^\s*(\/\/|\*).*$/gm, '')), `src/preview/surfaces.ts draws Surfaces & fills' section through the shared ${fn}()`);
   }
-  const ownSurf = ['Background', 'Foreground', 'Text color', 'Border', 'Icon', 'Scrim', 'Fields'].filter((t) => new RegExp(`palSection\\(\\s*'${t}'`).test(surfSrc));
+  const ownSurf = ['Background', 'Foreground', 'Text color', 'Border', 'Icon', 'Scrim', 'Media overlays', 'Fields'].filter((t) => new RegExp(`palSection\\(\\s*'${t}'`).test(surfSrc));
   ok(ownSurf.length === 0, `src/preview/surfaces.ts draws none of the shared sections itself${ownSurf.length ? ` — it defines ${ownSurf.join(', ')} (palSection): Surfaces & fills would drift from the shared module` : ''}`);
   for (const t of SECTION_TITLES) {
     const own = new RegExp(`palSection\\(\\s*'${t}'`).test(mainSrc);
@@ -497,7 +497,7 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   const strays = writers.filter((f) => !join(SRC, f).startsWith(SECTIONS_DIR));
   ok(strays.length === 0, `only preview/sections/ writes the shared-section marker${strays.length ? ` — also written by ${strays.join(', ')}` : ''}`);
   // S4f: Surfaces & fills' Scrim (QA-B10) and Fields (#2016) sections, each its own module and marker.
-  for (const f of [...SECTION_FILES, 'disabled', 'interactive', 'links', 'focus-ring', 'weights-by-face', 'type-scale', 'line-spacing', 'building-blocks', 'type-sample', 'faces', 'scrim', 'fields',
+  for (const f of [...SECTION_FILES, 'disabled', 'interactive', 'links', 'focus-ring', 'weights-by-face', 'type-scale', 'line-spacing', 'building-blocks', 'type-sample', 'faces', 'scrim', 'media-overlays', 'fields',
     'shadow-ramp', 'shadow-tint', 'duration-ramp', 'motion-curves', 'springs', 'button-layout']) {
     const own = new RegExp(`\\.dataset\\.sgSection\\s*=\\s*'${f}'`).test(readFileSync(join(SRC, 'preview/sections', `${f}.ts`), 'utf8'));
     ok(own, `preview/sections/${f}.ts stamps its own root data-sg-section="${f}"`);

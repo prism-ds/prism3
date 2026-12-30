@@ -1,0 +1,3 @@
+## (2026-12-30) — Studio shows the media overlays after Scrim (#1151)
+
+**What changed.** Color › Surfaces & fills' preview has a read-only **Media overlays** section after Scrim: the six media veils, light and dark, subtle, medium and strong, each a wash over a sample picture with text on it (owner decision A, 2026-12-27). **Why / what a diff cannot show.** The sample picture is an SVG drawn in the module, not a photograph: the studio ships no image files, and a drawn scene needs no rights and adds little to the bundle. The text is white over a dark veil and black over a light one, the inks the engine derives each polarity against. Like Focus ring, the section has no levers-pane twin, since nothing in it is editable.

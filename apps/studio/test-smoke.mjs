@@ -1954,7 +1954,7 @@ const EXPECT_SECTION_CHIPS = {
  *  where the brand ships gradients (harbor ships none). Literal, per brand. S4f adds Scrim (QA-B10) and Fields
  *  (#2016, Q80). */
 const FIVE = Object.keys(EXPECT_SECTION_CHIPS);
-const FILLS_SECTIONS = [...FIVE, 'Scrim', 'Fields', 'Focus ring'];
+const FILLS_SECTIONS = [...FIVE, 'Scrim', 'Media overlays', 'Fields', 'Focus ring'];
 const EXPECT_FILLS_ROOTS = { prism3: [...FILLS_SECTIONS, 'Gradients'], aurora: [...FILLS_SECTIONS, 'Gradients'], harbor: FILLS_SECTIONS };
 /** S4f: Surfaces & fills draws Background WITHOUT the scrim, which has its own section there (QA-B10), and the Fields
  *  section (#2016): each state's border role, then its text role (the placeholder, or the ground's primary ink once
@@ -1964,6 +1964,8 @@ const EXPECT_FILLS_CHIPS = {
   ...EXPECT_SECTION_CHIPS,
   Background: EXPECT_SECTION_CHIPS.Background.filter((r) => r !== 'scrim.default'),
   Scrim: ['scrim.default'],
+  // #1151: all six media veils, light then dark, weakest to strongest. Literal.
+  'Media overlays': ['light', 'dark'].flatMap((p) => ['subtle', 'medium', 'strong'].map((r) => `veil.${p}.${r}`)),
   Fields: [...fieldChips('', 'text.primary'), ...fieldChips('inverse.', 'inverse.text.primary')],
 };
 /** #1971 (Q81): on Surfaces & fills the page planes themselves, Background, carry no ratio badge. Literal. Foreground
@@ -2218,7 +2220,7 @@ const EXPECT_SHARED_MARKER = { Background: 'background', Foreground: 'foreground
 const EXPECT_SG_ONLY_MARKER = { Disabled: 'disabled', Interactive: 'interactive' };
 /** The Focus ring, shared since S4c (`sections/focus-ring.ts`): Surfaces & fills draws it after Border (owner
  *  decision Q30); the Style guide does not. Literal. */
-const EXPECT_FILLS_ONLY_MARKER = { 'Focus ring': 'focus-ring', Scrim: 'scrim', Fields: 'fields' };
+const EXPECT_FILLS_ONLY_MARKER = { 'Focus ring': 'focus-ring', Scrim: 'scrim', 'Media overlays': 'media-overlays', Fields: 'fields' };
 const checkSharedMarkers = (where, got, expect = EXPECT_SHARED_MARKER) => {
   for (const [name, key] of Object.entries(expect)) {
     const s = got.sections.find((x) => x.name === name);

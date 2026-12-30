@@ -6538,7 +6538,7 @@ if (runs('18')) console.log(`\nColor › Surfaces & fills (S4a)\n${'='.repeat(78
 /** EXPECTED, by name (represented, not counted; docs/34): the specimen roots the default theme's Surfaces &
  *  fills preview draws, each a section of the Style guide on the brand's page color, plus its gradients (the
  *  default theme ships two). Literal: the owner's decision Q5 names the five sections. */
-const EXPECT_FILLS_SPECIMENS = ['Background', 'Scrim', 'Foreground', 'Text color', 'Border', 'Focus ring', 'Icon', 'Fields', 'Gradients'];
+const EXPECT_FILLS_SPECIMENS = ['Background', 'Scrim', 'Media overlays', 'Foreground', 'Text color', 'Border', 'Focus ring', 'Icon', 'Fields', 'Gradients'];
 /** #1971 (owner decision Q81, S4f): the page planes, Background, carry no ratio badge; every other section carries its
  *  badges, Foreground included since it sits on the floor it is measured against (GR2, owner 2026-10-04). Literal. */
 const FILLS_GROUND_SECTIONS = ['Background'];

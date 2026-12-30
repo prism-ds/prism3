@@ -10,8 +10,8 @@
  * draws that those five sections do not.
  *
  * S4f ADDS, each its own shared module so it carries its marker: **Scrim** after Background, out of it (the owner's
- * QA-B10; the Background section then ends on its inverse tiers, with the levers' description, Q23), and **Fields**
- * after Icon (#2016, Q80), the field roles in each state on the page and on the inverse fill.
+ * QA-B10; the Background section then ends on its inverse tiers, with the levers' description, Q23), **Media
+ * overlays** after Scrim (#1151, preview only and read-only), and **Fields** after Icon (#2016, Q80), the field roles in each state on the page and on the inverse fill.
  *
  * WHICH GROUND EACH SECTION SITS ON (the owner's #1971: Q81 in S4f, the grounds confirmed 2026-10-03, GR2 2026-10-04).
  * Every ground follows the previewed mode (Q22). Background, the planes the other colors are measured against, sits on
@@ -37,9 +37,9 @@ import type { ResolvedGradient } from '@prism3/engine';
 import { currentMode, rp, subscribe, theme } from '../state/store';
 import { resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
-import { BACKGROUND_FILLS_DESC, FIELDS_DESC, FOREGROUND_FILLS_DESC, SCRIM_DESC } from '../shell/pages';
+import { BACKGROUND_FILLS_DESC, FIELDS_DESC, FOREGROUND_FILLS_DESC, MEDIA_OVERLAYS_DESC, SCRIM_DESC } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
-import { backgroundSection, borderSection, fieldsSection, focusRingSection, foregroundSection, iconSection, scrimSection, textColorSection } from './sections/index';
+import { backgroundSection, borderSection, fieldsSection, focusRingSection, foregroundSection, iconSection, mediaOverlaysSection, scrimSection, textColorSection } from './sections/index';
 import { SG_SURFACES, el, ground, groupCards, oppositeOf, palSection, sgContext, specimen, tokenPillSpan, type SgRole } from './sections/kit';
 import { liveRegion } from './sections/copy';
 import { themeBadgeMarks } from './badge-marks';
@@ -87,6 +87,7 @@ export const mountSurfacesPreview = (host: HTMLElement, cleanups: (() => void)[]
     const out: HTMLElement[] = [
       ground(plain, backgroundSection(plain, { desc: BACKGROUND_FILLS_DESC }), page),
       ground(c, scrimSection(c, SCRIM_DESC), page),
+      ground(c, mediaOverlaysSection(c, MEDIA_OVERLAYS_DESC), page),
       fg,
       ground(c, textColorSection(c), page),
       ground(c, borderSection(c), page),
