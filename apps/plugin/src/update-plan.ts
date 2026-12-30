@@ -938,9 +938,12 @@ const sameNested = (a: SnapNode | undefined, b: SnapNode | undefined, as: string
     const size = coordPairs(coordKey(name) ?? '').find(([k]) => k === 'size')?.[1];
     return JSON.stringify({ ...s, held: heldSignature(n), width: 0, height: 0, main: String(s.main).split(/(?<=\/)|, /).map((x) => (x === `size=${size}` ? 'its size' : x)) });
   };
-  // Or the very same component in both, as Dialog's close button is medium in every Dialog (#6950).
-  return a?.type === 'INSTANCE' && b?.type === 'INSTANCE' && (sig(a, as) === sig(b, bs) || sig(a, '') === sig(b, ''));
+  return a?.type === 'INSTANCE' && b?.type === 'INSTANCE' && sig(a, as) === sig(b, bs);
 };
+/** #6950: whether it is the very same component in both, with the same things set on it. Dialog's close button is medium in every Dialog, so it
+ *  doesn't follow its variant's size as `sameNested` reads it. No answer to a change the record shows: a part somebody switched to what the other
+ *  variant nests is the same there too. */
+const identicalNested = (a: SnapNode, b: SnapNode | undefined): boolean => sameNested(a, b, '', '');
 /** #5896: the paths where a variant differs from its own record, or null when it has none. */
 const editedOn = (m: HostMember): Set<string> | null => {
   if (!m.baseline) return null;
@@ -969,7 +972,7 @@ const ownWork = (m: HostMember, into: HostMember, other: readonly string[] = [])
   const paths = (e?.changed ?? []).filter((p) => !sameNested(a.get(p), b.get(p), m.name, into.name) && !(a.get(p)?.type === 'INSTANCE' && other.includes(p)));
   if (e) paths.push(...e.added, ...e.removed);
   // #6900: what a record from before `Baseline.held` can't say of a nested part, where the variant that stays holds something else.
-  if (m.baseline) for (const [p, n] of a) { const d = heldDoubt(m.baseline, baselineOf(m.snap), p, n); if (d && (d.props || d.look || d.inside.length) && !sameNested(n, b.get(p), m.name, into.name)) paths.push(p); }
+  if (m.baseline) for (const [p, n] of a) { const d = heldDoubt(m.baseline, baselineOf(m.snap), p, n); if (d && (d.props || d.look || d.inside.length) && !identicalNested(n, b.get(p)) && !sameNested(n, b.get(p), m.name, into.name)) paths.push(p); }
   if (m.theirs?.(into.live?.(), onlySize(m.name, into.name)) || insideOdd(m, into).length) paths.push('.');
   // The other one's edit explains a difference only where its record shows it was built looking as this one does. This one's
   // record can't be asked: an edit accepted before #5862 is in it as built, with no mark.

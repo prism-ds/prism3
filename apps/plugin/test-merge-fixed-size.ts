@@ -9,8 +9,9 @@
  * `held` and no field digest. The live report is the oracle: 8 of 12 Dialogs named there, small and large; none may be. What a person changes on one is a literal here.
  *
  * Mutations this fails by name:
- *   · `sameNested` comparing only with each variant's own size taken out → `untouched`, `waits for nobody`;
- *   · `sameNested` always true → `icon`, `size`.
+ *   · `identicalNested` not asked → `untouched`, `waits for nobody`;
+ *   · it always true → `icon`. `sameNested` always true → `size`.
+ * And one another suite fails by name: `identicalNested` asked of a change the record shows → `test-merged-edits-each`'s `nested size/waits`.
  */
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
