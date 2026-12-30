@@ -27821,10 +27821,11 @@ if (runs('focus-audit')) {
       await hooks.need(page, '[data-p3="start-go"]');
       await page.locator('[data-p3="start-go"]').focus();
       await page.keyboard.press('Enter');
-      await hooks.need(page, '[data-p3="palettes-levers"]');
+      // #5484: the plugin stays on Start, on its three steps, with focus on the next one's name.
+      await hooks.need(page, host === 'figma' ? '[data-p3="start-steps"]' : '[data-p3="palettes-levers"]');
       await settle(page);
-      const first = await active(page);
-      ok(first === 'brand-switcher', `#4216 ${where}: first run, Enter on Start from this color — focus after the load is the brand switcher (${first})`);
+      const first = await active(page), want = host === 'figma' ? 'start-step-setup' : 'brand-switcher';
+      ok(first === want, `#4216 ${where}: first run, Enter on Start from this color — focus after the load is ${want} (${first})`);
       step = 'reopen: New brand, Enter on an example';
       await hooks.click(page.locator('[data-p3="brand-switcher"]'));
       await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
@@ -27839,7 +27840,7 @@ if (runs('focus-audit')) {
       await page.waitForFunction(() => !document.querySelector('[data-p3="start-example"]'), null, { timeout: 5000 }).catch(() => {});
       await settle(page);
       const again = await active(page);
-      ok(again === 'brand-switcher', `#4216 ${where}: reopen, Enter on the aurora example, then on Replace brand — focus after the load is the brand switcher (${again})`);
+      ok(again === want, `#4216 ${where}: reopen, Enter on the aurora example, then on Replace brand — focus after the load is ${want} (${again})`);
       ok(errors.length === 0, `${where}: 0 uncaught errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -36186,6 +36187,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       // MUTATIONS: `scopeOf` returning 'file' with nothing picked → the default arms; `lend.watch(true)` dropped → the watch
       // arm; the frame row's `lend.select` dropped → the frame arm; progress drawn through `set` again → the Stop arm.
       step = 'the scope control';
+      await showWays(hooks, page);   // #5484: the file isn't set up, so Start draws its steps over the ways to start
       await page.evaluate(() => { window.__5563 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && /^(scan-file|scan-stop|select-frame|layer-scan)$/.test(m.type)) window.__5563.push(m); }); });
       const LONG_5563 = 'Checkout / Review and confirm, with a saved address and two gift cards, signed in';
       const FRAMES_5563 = ['Cart', 'Payment', LONG_5563].map((name, i) => ({ id: `9:${i}`, name, width: 1440, height: 900 + i }));
@@ -36417,7 +36419,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     step = 'the confirm';
     const startFocus = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName);
     const rename = async (n) => { await hooks.click(page.locator('[data-p3="rail-theme"]')); if (await page.locator('[data-p3="tab-brand"]').isVisible()) await hooks.click(page.locator('[data-p3="tab-brand"]')); else await hooks.selectOption(page.locator('[data-p3="tab-select"]'), { label: 'Brand' }); await hooks.need(page, '[data-p3="brand-name"]'); await hooks.fill(page.locator('[data-p3="brand-name"]'), n); };
-    const toStart = async () => { await hooks.click(page.locator('[data-p3="rail-start"]')); await hooks.need(page, '[data-p3="start-source-examples"]'); };
+    const toStart = async () => { await hooks.click(page.locator('[data-p3="rail-start"]')); await showWays(hooks, page); await hooks.need(page, '[data-p3="start-source-examples"]'); };
     await rename('aurora-edited');
     await toStart();
     await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
@@ -36520,6 +36522,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await toStart();
     await hooks.click(page.locator('[data-p3="brand-switcher"]'));
     await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
+    await showWays(hooks, page);
     await hooks.need(page, '[data-p3="start-source-examples"]');
     ok(!(await page.locator('.p3-start, .p3-scrim-start').count()), `#5345 ${where}: "Add a brand…" opens Start and no start dialog`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -42115,6 +42118,7 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     step = 'start';
     await page.setViewportSize({ width: 380, height: 300 }); await settle(page);
     await hooks.click(page.locator('[data-p3="rail-start"]')); await settle(page);
+    await showWays(hooks, page); await settle(page);   // #5484: under the plugin's steps the ways are folded
     await smallPut(page, SMALL);
     const s = await smallRead(page);
     ok(!s.card && s.line && s.page.length === 1 && s.page.every(([t, b]) => b - t >= 120), `${where}: start 300: one line stands, and Start keeps 120 of page (${JSON.stringify([!!s.card, !!s.line, s.page])})`);
@@ -42746,6 +42750,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await page.waitForTimeout(300);
     if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
     const id = /^id: *"?([^"\n]+)"?$/m.exec(draft)?.[1] ?? null;
+    if (host === 'figma') await toTheme(hooks, page);   // #5484: the plugin stays on Start's steps
     const opened = await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.layout === 'panes', null, { timeout: 10000 }).then(() => true, () => false);
     const name = await page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? null);
     ok(opened && !!id && name !== 'Prism3', `${where}: #5913 the draft from the ZIP opens as a brand (${JSON.stringify({ id, name, opened })})`);
