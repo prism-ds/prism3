@@ -126,6 +126,25 @@ export const readSizes = async (sets: readonly { off: SizeOff[]; nodes: Readonly
   }
 };
 
+/** #6967: THE SIZES KEPT EARLIER THAT NOTHING USES NOW, by def: of `sets`, each with its variants marked retired, every size
+ *  whose uses are all inside another such size. Takes the sets in any order: every size is taken as going, one something
+ *  else uses is not, and that is asked again until it holds. Records are not read: the check decides (`freedNow`, `main.ts`). */
+export const freeSizes = async (sets: readonly { def: string; off: readonly SizeOff[]; nodes: ReadonlyMap<string, unknown> }[], root: Root, breathe?: () => Promise<void>): Promise<Map<string, Set<string>>> => {
+  const tick = breathe && pacer(breathe);
+  let left = sets.flatMap(({ def, off, nodes }) => [...bySize(off)].map(([size, l]) => ({ def, size, l, nodes })));
+  let props: Seen | undefined;
+  const seen = (): Seen => (props ??= seenIn(root));
+  for (let was = -1; was !== left.length;) {
+    was = left.length;
+    const gone = new Set(left.flatMap((x) => x.l.map((s) => s.id))), free: typeof left = [];
+    for (const x of left) { if (await readSize(x.l.map((s) => ({ ...s })), x.nodes, root, seen, (id) => gone.has(id))) free.push(x); await tick?.(); }
+    left = free;
+  }
+  const out = new Map<string, Set<string>>();
+  for (const { def, size } of left) out.set(def, (out.get(def) ?? new Set()).add(size));
+  return out;
+};
+
 const n = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 's'}`;
 /** Why a size stays with a variant Prism3 can't remove with it. DRAFT. */
 export const notOurs = (name: string): string => `“${name}” isn’t one Prism3 built, or its name can’t be read`;
