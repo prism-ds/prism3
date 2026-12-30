@@ -2000,7 +2000,7 @@ export const fnv = (s: string, reverse: boolean): string => {
 
 /** A value as the fingerprint reads it: `figma.mixed` (a symbol) is "mixed", numbers to 4 places, objects with
  *  their keys sorted so the host's key order cannot move it. */
-const stable = (v: unknown): string => {
+export const stable = (v: unknown): string => {
   if (typeof v === 'symbol') return 'mixed';
   if (v === undefined) return '';
   if (typeof v === 'number') return String(Math.round(v * 1e4) / 1e4);
@@ -2012,7 +2012,7 @@ const stable = (v: unknown): string => {
 /** A paint list as the fingerprint reads it. A BOUND paint is its variable's id, never its color or its opacity:
  *  the host carries a color variable's alpha in the paint's `opacity`, so a variable's value moving repaints the
  *  swatch on both, and that is not a designer's edit to the table. */
-const paintsKey = (ps: unknown): string => {
+export const paintsKey = (ps: unknown): string => {
   if (!Array.isArray(ps)) return ps === undefined ? '' : 'mixed';
   return ps.map((p) => {
     const q = (p ?? {}) as { type?: unknown; visible?: unknown; opacity?: unknown; blendMode?: unknown; color?: { r?: unknown; g?: unknown; b?: unknown }; boundVariables?: { color?: { id?: unknown } } };
