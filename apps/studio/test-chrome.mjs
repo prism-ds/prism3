@@ -16051,6 +16051,9 @@ for (const { w, h } of WIDTHS) {
           if (await line.isVisible()) { await hooks.click(line); await settle(page); }
           await hooks.click(page.locator('[data-message="change-refused"] [data-p3="message-dismiss"]')); await settle(page);
           const away = await card();
+          // Redrawn with no new try, it stays away. MUTATION: `refusals !== refusalsSaid` dropped from `syncRefused` → by name.
+          for (const h of ['rail-start', 'rail-theme']) { await hooks.click(page.locator(`[data-p3="${h}"]`)); await settle(page); }
+          ok(await card() === null, `${where}: #5484 a refusal that was dismissed stays away while pages are opened and nothing is tried`);
           await refuse(); await settle(page);
           ok(away === null && await card() !== null, `${where}: #5484 a refusal that was dismissed comes back when the same change is tried again (${JSON.stringify([away, !!(await card())])})`);
         } else {
