@@ -275,6 +275,11 @@ const addedScreen = (lend: StartLend, a: Added): Node[] => {
   const line = hook(h('p', 'p3-review-line', START_COPY.addedLine(a.name, a.modes)), 'start-added');
   line.setAttribute('role', 'status');
   const out: Node[] = [line];
+  if (a.recolored.length) {
+    const changed = hook(h('p', 'p3-review-line', START_COPY.recoloredLine(a.name, a.recolored)), 'start-recolored');
+    changed.setAttribute('role', 'status');
+    out.push(changed);
+  }
   if (droppedLines(a).length) {
     const box = hook(h('section', 'p3-review-section'), 'start-dropped');
     box.append(h('h2', 'p3-review-sectitle', START_COPY.droppedTitle), ...droppedLines(a).map((l) => hook(h('p', 'p3-review-hint', l), 'start-dropped-row')));

@@ -21,7 +21,16 @@
  * A FIELD THE RECORD DOESN'T HAVE (a gradient's opacity, a style's paragraph spacing) is unchanged only at the value Figma gives a
  * new one (`NEW`). One nobody here has heard of asks.
  *
- * WHAT IT CAN'T SEE. The record holds what a link resolves to, not the link, so one pointed elsewhere at the same value reads as
+ * A LINE HEIGHT OR LETTER SPACING LINKED TO A VARIABLE, as every text style's is in a brand with Arabic, reads as that variable's pixels
+ * (#1356), and the percentage the record's print was taken with is nowhere in the file (#6905). The variable and the link are compared,
+ * so the percentage is no part of the question: any one of today's rows has will do.
+ *
+ * A SHADOW LINKED TO VARIABLES, as each is in a file with two brands, was left with a spread of 0 whatever Theme wrote (#6923). There a 0
+ * reads as the recorded spread, as today's rows have it, unless another linked shadow in the file still has its own: Figma's desktop app
+ * drops them all, its connector none, so a 0 is then a person's. An agent's paste leaves no stamp, so its files come here whatever their
+ * age. Any other spread is compared, and so is every spread of a shadow nothing links.
+ *
+ * WHAT IT CAN'T SEE. A spread set to 0 by hand in a file whose linked shadows are all at 0, which is what Prism3 left there itself. The record holds what a link resolves to, not the link, so one pointed elsewhere at the same value reads as
  * unchanged. It has no description, scope, code name or publishing setting, which an engine update moves too, and Figma gives a
  * variable font's axes for every style with nothing to tell a hand-set one by: a stamp compares none of those either. A mode,
  * variable or style another window has just added reads as left over until that window's word arrives, its first write, which the
@@ -109,7 +118,7 @@ export const unvouched = async (host: ThemeHost, plansOf: () => ThemePlans | nul
   // A weight the family lacks, or spells its own way: what Theme writes in place of the planned cut.
   const filled = fillMissingWeights(plans.textPlan, plans.fontPlan, fonts);
   const cuts = resolveCutPlan([...filled.plans, ...plans.brandPlan], filled.text, fonts).plans;
-  const values = await valuesAgree(file, rec, plans, cuts, tick), styles = await stylesAgree(file, rec, plans, filled.text, tick);
+  const values = await valuesAgree(file, rec, plans, cuts, tick), styles = await stylesAgree(file, rec, plans, filled.text, values.nameOf, tick);
   const would = await dryRun(file, write), odd = [...values.odd, ...styles.odd];
   for (const { v, modeId } of would.values) if (!values.vouched(v, modeId)) odd.push(`${v.id}|${modeId}`);
   for (const v of would.removed) for (const m of Object.keys(v.valuesByMode)) if (!values.vouched(v, m)) odd.push(`${v.id}|${m}`);
@@ -121,7 +130,7 @@ export const unvouched = async (host: ThemeHost, plansOf: () => ThemePlans | nul
 };
 export const recordAgrees = async (...a: Parameters<typeof unvouched>): Promise<boolean> => { try { return !(await unvouched(...a)).length; } catch { return false; } };
 
-const valuesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, cuts: ThemePlans['fontPlan'], tick?: () => Promise<void>): Promise<{ odd: string[]; vouched(v: Obj, modeId: string): boolean }> => {
+const valuesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, cuts: ThemePlans['fontPlan'], tick?: () => Promise<void>): Promise<{ odd: string[]; vouched(v: Obj, modeId: string): boolean; nameOf(link: any): string | undefined }> => {
   const cols = (await host.variables.getLocalVariableCollectionsAsync()) as Obj[];
   const vars = (await (host.variables as VariablesApi).getLocalVariablesAsync()) as unknown as Obj[];
   const byId = new Map(vars.map((v) => [v.id as string, v])), colById = new Map(cols.map((c) => [c.id as string, c])), colByName = byName(cols as { name: string }[]) as Map<string, Obj>;
@@ -172,15 +181,15 @@ const valuesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans,
   // One of Theme's names today that the last Theme didn't write is somebody else's: this one would write over it.
   const names = new Set([...plans.colorPlan.palette, ...plans.colorPlan.color.create, ...plans.floatPlan.flatMap((p) => p.create as readonly { name: string }[]), ...[...plans.fontPlan, ...plans.motionPlan, ...plans.brandPlan].flatMap((p) => p.rows)].map((x) => x.name));
   for (const v of vars) if (!recorded.has(v.id) && wrote.has(v.variableCollectionId) && names.has(v.name)) odd.push(v.id);
-  return { odd, vouched };
+  return { odd, vouched, nameOf: (link) => recorded.get(link?.id)?.name };
 };
 
-/** Each style's row put together again from what the file holds, in today's row's shape, and its print against the recorded one. */
-const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, filled: ThemePlans['textPlan'], tick?: () => Promise<void>): Promise<{ odd: string[]; vouched: ReadonlySet<string> }> => {
+/** Each style's row put together again from what the file holds, in today's row's shape, and its print against the recorded one.
+ *  `nameOf` names a link only to a variable the record names, whose value is compared: one of that name elsewhere is a person's. */
+const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, filled: ThemePlans['textPlan'], nameOf: (link: any) => string | undefined, tick?: () => Promise<void>): Promise<{ odd: string[]; vouched: ReadonlySet<string> }> => {
   const odd: string[] = [], vouched = new Set<string>();
   const cols = new Map(((await host.variables.getLocalVariableCollectionsAsync()) as Obj[]).map((c) => [c.id, c.name]));
   const vars = new Map(((await (host.variables as VariablesApi).getLocalVariablesAsync()) as unknown as Obj[]).map((v) => [v.id, v]));
-  const nameOf = (link: any): string | undefined => { const n = vars.get(link?.id)?.name; return n && unrenamed(n); };
   const fill = new Map(filled.map((r) => [r.name, r.fontStyle]));
   const pct = (was: unknown, u: Obj | undefined): unknown => (u?.unit === 'PERCENT' ? kept(was, u.value) : u?.unit === 'AUTO' ? 'AUTO' : u);
   const rebuilt = {
@@ -226,16 +235,28 @@ const stylesAgree = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans,
     ['grid', plans.gridPlan, await host.getLocalGridStylesAsync()], ['text', plans.textPlan, await host.getLocalTextStylesAsync()],
   ] as unknown as [keyof typeof rebuilt, Obj[], Obj[]][]) {
     const live = byName(list as { name: string }[]) as Map<string, Obj>, today = new Map(rows.map((r) => [r.name as string, r]));
+    // A linked shadow that still has its spread: this file's writer kept them, so a 0 in it is a person's (#6923).
+    const spreadsHeld = kind === 'effect' && rows.some((r) => ((live.get(r.name)?.effects ?? []) as Obj[]).some((e, i) => {
+      const want = r.effects[i]?.spread;
+      return !!e.boundVariables?.color && !!want && near(want, e.spread);
+    }));
     for (const [name, was] of Object.entries(rec.s[kind] ?? {})) {
       const s = live.get(name), row = today.get(name) ?? rows[0];
       if (!s || !row) continue;   // gone, or a kind Theme no longer writes
-      let print = '';
+      let same = false;
       try {
         const now: Obj = { ...rebuilt[kind](s, row), name };
-        // In the row's own order, which the print was taken in.
-        print = stylePrint(Object.fromEntries([...new Set([...Object.keys(row), ...Object.keys(now)])].filter((k) => now[k] !== undefined).map((k) => [k, now[k]])));
+        const given = kind === 'text' ? ['lineHeight', 'letterSpacing'].filter((f) => s.boundVariables?.[f]).map((f) => `${f}Pct`) : [];
+        // The layers Prism3 left with no spread (#6923).
+        const flat = kind === 'effect' && !spreadsHeld ? (now.effects as Obj[]).map((e) => !!e.boundVariables && e.spread === 0) : [];
+        same = (given.length || flat.includes(true) ? [now, row, ...rows] : [now]).some((from) => {
+          const as: Obj = { ...now, ...Object.fromEntries(given.map((k) => [k, from[k]])),
+            ...(flat.length ? { effects: now.effects.map((e: Obj, i: number) => (flat[i] ? { ...e, spread: from.effects[i]?.spread ?? 0 } : e)) } : {}) };
+          // In the row's own order, which the print was taken in.
+          return stylePrint(Object.fromEntries([...new Set([...Object.keys(row), ...Object.keys(as)])].filter((k) => as[k] !== undefined).map((k) => [k, as[k]]))) === was;
+        });
       } catch (e) { if (!(e instanceof Unknown)) throw e; }
-      if (print === was) vouched.add(s.id); else odd.push(s.id);
+      if (same) vouched.add(s.id); else odd.push(s.id);
       await tick?.();
     }
     for (const r of rows) if (live.has(r.name) && !(r.name in (rec.s[kind] ?? {}))) odd.push(live.get(r.name)!.id);

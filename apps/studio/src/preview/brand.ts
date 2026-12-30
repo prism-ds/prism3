@@ -14,6 +14,7 @@
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier. Nothing else moves
  * it: no scroll, no focus, no lever (V1).
  */
+import { liveRegion } from './sections/copy';
 import { groupCards } from './sections/kit';
 import { subscribe } from '../state/store';
 import { h, hook } from '../shell/dom';
@@ -74,6 +75,7 @@ export type PageLends = {
 
 /** Mount the Brand preview into `host`. */
 export const mountBrandPreview = (host: HTMLElement, cleanups: (() => void)[], lend: PageLends): void => {
+  liveRegion();   // the Style guide draws copy buttons (#5811)
   const stack = h('div', 'p3-stack p3-preview-stack');
   const card = hook(h('div', 'p3-legacy-card'), 'brand-style-guide');
   card.dataset.theme = 'light';

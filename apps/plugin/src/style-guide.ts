@@ -46,6 +46,7 @@ import { within } from './agent-writes';
 import { overrideTypes } from './member-baseline';
 import { realYield } from './write-components';
 import { pacer } from './pace';
+import { withFaces } from './stand-in-faces';
 import { FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
 import type { YieldFn } from './write-components';
 
@@ -2000,7 +2001,7 @@ export const fnv = (s: string, reverse: boolean): string => {
 
 /** A value as the fingerprint reads it: `figma.mixed` (a symbol) is "mixed", numbers to 4 places, objects with
  *  their keys sorted so the host's key order cannot move it. */
-const stable = (v: unknown): string => {
+export const stable = (v: unknown): string => {
   if (typeof v === 'symbol') return 'mixed';
   if (v === undefined) return '';
   if (typeof v === 'number') return String(Math.round(v * 1e4) / 1e4);
@@ -2012,7 +2013,7 @@ const stable = (v: unknown): string => {
 /** A paint list as the fingerprint reads it. A BOUND paint is its variable's id, never its color or its opacity:
  *  the host carries a color variable's alpha in the paint's `opacity`, so a variable's value moving repaints the
  *  swatch on both, and that is not a designer's edit to the table. */
-const paintsKey = (ps: unknown): string => {
+export const paintsKey = (ps: unknown): string => {
   if (!Array.isArray(ps)) return ps === undefined ? '' : 'mixed';
   return ps.map((p) => {
     const q = (p ?? {}) as { type?: unknown; visible?: unknown; opacity?: unknown; blendMode?: unknown; color?: { r?: unknown; g?: unknown; b?: unknown }; boundVariables?: { color?: { id?: unknown } } };
@@ -3265,7 +3266,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const arabic = (catalog.textStyles ?? []).find((s) => s.arabic)?.arabic?.modeId;
   if (specimens && arabic) {
     const col = [...collectionById.values()].find((c) => (c as SgCollection).name === SCRIPT_COLLECTION);
-    if (col) pinScript(specimens as unknown as Parameters<typeof pinScript>[0], col as { id: string }, arabic);
+    if (col) await withFaces((f) => api.loadFontAsync(f), () => pinScript(specimens as unknown as Parameters<typeof pinScript>[0], col as { id: string }, arabic));
   }
   /** `around`: the run's other tables, for a note whose row has moved to one of them (#6524). False where `t` is put off. */
   const drawTable = async (t: SgTable, around: Parameters<typeof drawSection>[2]): Promise<boolean> => {

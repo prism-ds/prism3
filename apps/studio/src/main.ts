@@ -74,7 +74,7 @@ import {
 // itself lists it, from `preview/components.ts`; the Button options moved to `domains/components.ts`).
 import { componentCatalog, readRtlListedFrom } from './state/component-catalog';
 import { rtlListed } from './state/languages-input';
-import { currentOf, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
+import { currentOf, failedOf, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
 import { usageSheetsOf } from './state/docs-page';
 import { CAUSE_WHAT } from '../../plugin/src/causes';
 import { AGENT_RUN_WORDS } from '../../plugin/src/agent-run-notice';
@@ -879,7 +879,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
 
 /** Style guide (Preview → Style guide) — the resolved system composed in situ: every color role in
  *  context, on light and inverse surfaces, driven by the global mode picker. The semantic token path is
- *  the label (a `.tpill`); the resolved primitive + hex + contrast reveal on hover. Reuses the doc-26
+ *  the label (a `.tpill`); the resolved primitive and hex show under it (#5811). Reuses the doc-26
  *  shell (`palSection`/`subHead`/`tokenPillBadged`); only the specimen layout is new (`sg-*`). */
 const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void => {
   // The five color sections (Background, Foreground, Text color, Border, Icon), their cards, the ground and
@@ -895,8 +895,6 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
     paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
   });
   const { paint } = c;
-  // With `badges: false` a chip is the pill alone, exactly the node this page drew before the lift.
-  const sgPill = (k: string, label?: string, m: string = cur): HTMLElement => c.chip(k, label, m)[0];
 
   // Which surface the specimens are previewed ON (`SG_SURFACES`, shared): "show me this system on our page /
   // on our second tier / on our dark hero band", not a brightness switch. A manual light/dark toggle was
@@ -927,7 +925,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   row.append(sw, caret(sel));
   // The resolved path uses the same token pill as every other path on the page, underneath rather
   // than trailing the control — it describes the selection, so it reads as a caption to it.
-  stack.append(row, sgPill(surf.key));
+  stack.append(row, ...c.chip(surf.key));
   // Sentence case, like every other `pfield` label in the app. `.pfk` uppercases it, so the casing is
   // invisible in the rendered view — but the string is what the next reader copies, and doc 29 §2b
   // states the rule (#504 review).
@@ -2391,7 +2389,7 @@ const panelsClean = (confirm: boolean, hold?: readonly string[], of?: 'specs' | 
 /** The run out now, or null. */
 let updateRun: UpdateRun | null = null;
 /** The last run that ended on a failed step, with that step's words, until the next run starts. */
-let updateStopped: { readonly step: StepKey; readonly headline: string } | null = null;
+let updateStopped: { readonly step: StepKey; readonly headline: string; readonly failed?: number } | null = null;
 /** #4882 (Q-DX7 A): how Docs' last Update file went, when it ended short; null after one that drew everything it was to. */
 let docsLast: DocsLast | null = null;
 const OUTPUT_OF_STEP: Partial<Record<StepKey, DocsOutput>> = { update: 'usage', guides: 'guides', specs: 'specs', cover: 'cover' };
@@ -2481,15 +2479,15 @@ const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string, no
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */
-const endStep = (ok: boolean, headline: string, warn = false, own = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null): void => {
+const endStep = (ok: boolean, headline: string, warn = false, own = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0): void => {
   if (!updateRun) return;
   const step = stepOf(updateRun);
   const steps = updateRun.steps;
   // #3326 PR 2: the step as Activity draws it. `own`: it ended on its operation's own verdict, so that reading is the step's.
   const reading = own && step ? activityReading().ops[OP_OF_STEP[step]] : null;
   if (activityRun) activityRun = { ...activityRun, ended: [...activityRun.ended, { ok, warn: !ok && warn, headline, reading: reading && reading.state !== 'running' && reading.state !== 'idle' ? reading : null }] };
-  updateRun = stepDone(updateRun, ok, headline, warn, sets, usage, missed);
-  if (!ok && !warn && step) updateStopped = { step, headline };
+  updateRun = stepDone(updateRun, ok, headline, warn, sets, usage, missed, failed);
+  if (!ok && !warn && step) updateStopped = { step, headline, ...(failed ? { failed } : {}) };
   if (stripRun) stripRun = stepEnded(stripRun, Date.now());
   if (updateRun.done) {
     const n = activityRuns;
@@ -2600,7 +2598,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   // failed, or a stop that left sets unbuilt, still ends it.
   if (step === 'sets' && m.kind === 'component-result' && prev.componentState === 'pending' && !run) {
     const all = lastRun ? lastRun.run.results.length === lastRun.run.ids.length && lastRun.run.results.every((x) => x.result !== 'failed') : m.completed;
-    endStep(lastRun?.verdict.ok ?? m.ok, lastRun?.verdict.headline ?? m.headline, all, true);
+    endStep(lastRun?.verdict.ok ?? m.ok, lastRun?.verdict.headline ?? m.headline, all, true, null, null, null, lastRun ? failedOf(lastRun.run) : 0);
     return;
   }
   if (step === 'guides' && guidesWait && m.kind === 'style-guide-catalog') {

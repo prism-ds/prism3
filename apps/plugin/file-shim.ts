@@ -29,6 +29,8 @@ export type FileShimOpts = { refuseSharedData?: boolean };
  *   · shared plugin data can be REFUSED (`refuseSharedData`), which is the ledger fallback's whole premise;
  *   · a font-family write re-resolves the text styles bound to it and throws on a face this RUN has not
  *     loaded (#680) — with `runScript` starting every script as a fresh run, which is what `use_figma` is;
+ *   · a text style's line height or letter spacing linked to a variable reads as PIXELS, whatever was written before the link
+ *     (measured in #1356, `docs/10-figma-materialization.md` §5 5b; #6905);
  *   · TIMING and EASING (#2412) hold what the live host held in spike #2403, and refuse what it refused: a
  *     `scopes` write throws on both ("Cannot set scopes on this variable type"); TIMING takes a number only;
  *     EASING takes a cubic bezier `{x1,y1,x2,y2}` or a spring with `bounce` and no other key; and an alias
@@ -196,13 +198,17 @@ export class FileShim {
     return v;
   }
   createVariableAlias(target: any) { return { type: 'VARIABLE_ALIAS', id: target.id }; }
-  // Figma returns a bound COPY of the effect (#2869, the `glass` blur radius); the alias carries the id, as Figma's does.
-  setBoundVariableForEffect(effect: any, field: string, target: any): any { return { ...effect, boundVariables: { ...(effect.boundVariables ?? {}), [field]: { type: 'VARIABLE_ALIAS', id: target.id } } }; }
+  // Figma returns a bound COPY of the effect (#2869, the `glass` blur radius); the alias carries the id, as Figma's does. The desktop
+  // app's copy has a spread of 0, whichever field is linked (#6923); its connector's keeps it (`keepsSpread`).
+  keepsSpread = false;
+  setBoundVariableForEffect(effect: any, field: string, target: any): any { return { ...effect, ...(!this.keepsSpread && 'spread' in effect ? { spread: 0 } : {}), boundVariables: { ...(effect.boundVariables ?? {}), [field]: { type: 'VARIABLE_ALIAS', id: target.id } } }; }
 
   async getLocalEffectStylesAsync() { return [...this.styles.effect]; }
   async getLocalPaintStylesAsync() { return [...this.styles.paint]; }
   async getLocalGridStylesAsync() { return [...this.styles.grid]; }
   async getLocalTextStylesAsync() { return [...this.styles.text]; }
+  /** What a value comes to through its links, each read in its collection's first mode, as Figma reads one for a style. */
+  private resolved(x: any): any { const v = x?.type === 'VARIABLE_ALIAS' && this.vars.find((y: any) => y.id === x.id); return v ? this.resolved(v.valuesByMode[this.collections.find((c: any) => c.id === v.variableCollectionId).modes[0].modeId]) : x; }
   private style(kind: 'effect' | 'paint' | 'grid' | 'text'): any {
     const shim = this;
     const s: any = deadOnRemove({
@@ -216,6 +222,10 @@ export class FileShim {
     if (kind === 'effect') {
       let held: any[] = [];
       Object.defineProperty(s, 'effects', { enumerable: true, configurable: true, get: () => held, set: (list: any[]) => { held = list.map(asFigmaHolds); } });
+    }
+    if (kind === 'text') for (const f of ['lineHeight', 'letterSpacing'] as const) {
+      let held: any;
+      Object.defineProperty(s, f, { enumerable: true, configurable: true, set: (x: any) => { held = x; }, get: () => { const link: any = s.boundVariables[f]; return link ? { unit: 'PIXELS', value: this.resolved(link) } : held; } });
     }
     this.styles[kind].push(s);
     return s;

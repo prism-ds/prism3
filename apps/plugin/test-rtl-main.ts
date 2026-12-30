@@ -100,11 +100,13 @@ Object.assign(root, {
   setPluginData: (k: string, v: string) => { pluginData.set(k, v); },
 });
 const empty = async () => [];
+/** What Figma sends a plugin of an edit made since its last message. The edits here land on the nodes themselves, so it goes ahead of each check. */
+const edited: ((e: unknown) => void)[] = [];
 Object.assign(shim, {
   showUI: () => undefined,
   ui: { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
   clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
-  on: () => undefined,
+  on: (ev: string, fn: (e: unknown) => void) => { if (ev === 'documentchange') edited.push(fn); },
   createPage: () => mkPage(false), createPageDivider: () => mkPage(true),
   createComponent: () => shim.createComponentFromNode(shim.createFrame()),
   setCurrentPageAsync: async () => undefined,
@@ -120,6 +122,7 @@ await import('./src/main');
 const realTimeout = globalThis.setTimeout;
 const send = async (msg: unknown, kinds: readonly string[], ms = 60_000): Promise<any> => {
   posted.length = 0;
+  if ((msg as { type?: string }).type === 'update-check-request') for (const fn of edited) fn({ documentChanges: [{ type: 'PROPERTY_CHANGE', node: { type: 'FRAME' }, properties: ['fills'] }] });
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage(msg);
   for (const t0 = Date.now(); Date.now() - t0 < ms;) {
     const r = posted.find((m) => m?.type === 'refused' || kinds.includes(m?.type));

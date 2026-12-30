@@ -19,6 +19,8 @@
  *   · the order-only renames not passed on (`withOrderMoves`) → `order/nobody's edit`;
  *   · the fill of a layer just hidden compared (`turned` always false) → `hidden/nobody's edit`;
  *   · a fixed side taken as its own at its component's size → `untouched/FIXED`; one that hugs, for being larger → `untouched/HUG`;
+ *   · a sizing mode that says nothing compared in a record (`filled` empty) → `filled/nobody's edit (before…)`, `filled/marked…`; in a look
+ *     (`placeSaid` answering the place whole) → `filled/nobody's edit (while…)`; on a side that doesn't fill passed over → `filled/a person's`;
  *   · a size not listed taken as its own → `size/no longer listed`;
  *   · the fill of any layer a property can hide passed over (`turned` always true) → `hidden/another layer`;
  *   · its whole place passed over → `hidden/a person's`.
@@ -28,7 +30,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, previewHashOf, type ApplyHost } from './src/update-apply';
-import { nodesByPath, snapshotMember, writeBaseline } from './src/member-baseline';
+import { baselineOf, nodesByPath, readBaseline, snapshotMember, writeBaseline, type Baseline } from './src/member-baseline';
 import { asRead, changedSince } from './src/run-edits';
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 
@@ -66,11 +68,11 @@ const world = async (sets: Sets, wrap: (n: Node) => Node = (n) => n) => {
   return {
     setOf, shim,
     /** The run. `edit` lands once the run has read the file and before it writes any set, in the wait to save a version. */
-    run: async (def: string, edit?: () => void) => {
+    run: async (def: string, edit?: () => void, between?: () => void) => {
       const pre = await previewUpdate(host, targets);
-      const r = await applyUpdate({ ...host, saveVersionHistoryAsync: async () => { edit?.(); } } as unknown as ApplyHost, shim, targets, previewHashOf(pre), { chunk: 1 });
+      const r = await applyUpdate({ ...host, saveVersionHistoryAsync: async () => { edit?.(); } } as unknown as ApplyHost, shim, targets, previewHashOf(pre), { chunk: 1, ...(between ? { yieldTo: async () => between() } : {}) });
       const o = r.outcomes.find((x) => x.def === def)!, next = (await previewUpdate(host, targets)).sets.find((s) => s.set === def)!;
-      return { due: pre.sets.find((s) => s.set === def)!.counts.update, updated: o?.updated.length ?? 0, left: o?.meanwhile?.left ?? [], edited: next.states.filter((s) => s.state === 'handEdited').map((s) => s.member), why: r.refusedAll ?? o?.refused ?? o?.stopped ?? '' };
+      return { due: pre.sets.find((s) => s.set === def)!.counts.update, updated: o?.updated.length ?? 0, left: o?.meanwhile?.left ?? [], current: next.counts.current, edited: next.states.filter((s) => s.state === 'handEdited').map((s) => s.member), why: r.refusedAll ?? o?.refused ?? o?.stopped ?? '' };
     },
   };
 };
@@ -148,6 +150,58 @@ for (const [how, name] of [['FIXED', 'held at a fixed size, its component\'s'], 
   const say = (n: Layer, k: string, value: unknown): void => { Object.defineProperty(n, k, { configurable: true, enumerable: true, writable: true, value }); };
   const r = await w.run('tabs', () => { for (const n of parts) { say(n, 'layoutSizingHorizontal', how); say(n, 'layoutSizingVertical', how); if (how === 'HUG') say(n, 'height', 60); } });
   ok(parts.every((n) => n.layoutSizingVertical === how && lists(n) && (how === 'FIXED' || n.height === 60)) && r.updated === 6 && !r.left.length && !r.edited.length, `untouched/${how}: every tab ${name}, isn't read as resized (${r.updated} updated, ${r.left.length} left, ${r.edited.length} edited)`);
+}
+
+console.log('A frame Figma sizes again round a part the update shrinks (#6864, live check of 12-29)');
+{
+  // Read on a real file: the frame round Accordion's arrow hugs across and fills down, and when the arrow shrinks Figma turns its
+  // own mode down from AUTO to FIXED. It still fills. A frame a person sizes doesn't.
+  type Frame = Layer & { counterAxisSizingMode: string; layoutSizingVertical: string };
+  const wrap = (n: Node): Node => { if (n.type === 'FRAME') { let v: unknown; Object.defineProperty(n, 'layoutSizingVertical', { configurable: true, enumerable: true, get: () => v ?? (/Indicator$/.test(String(n.name)) ? 'FILL' : 'HUG'), set: (x: unknown) => { v = x; } }); } return n; };
+  const round = (m: Layer): Frame => deep(m).find((n) => /^(leading|trailing)Indicator$/.test(n.name) && n.type === 'FRAME') as Frame;
+  const turn = (m: Layer): void => { round(m).counterAxisSizingMode = 'FIXED'; };
+  for (const when of ['before its set\'s turn', 'while its set is written'] as const) {
+    const w = await world(ACCORDION, wrap), members = w.setOf('accordion').children;
+    const auto = members.every((m) => round(m).counterAxisSizingMode === 'AUTO' && round(m).layoutSizingVertical === 'FILL');
+    let turned = 0;
+    const all = (): void => { for (const m of members) if (round(m).counterAxisSizingMode !== 'FIXED' && !(when !== 'before its set\'s turn' && m === members[0])) { turn(m); turned++; } };
+    // The second wait with the last variant still marked as due: the set's own changes are in, and the first variants are written.
+    let waits = 0;
+    const written = (): boolean => members[7].getSharedPluginData('prism3', 'memberUpdating') !== '' && ++waits === 2;
+    const r = when === 'before its set\'s turn' ? await w.run('accordion', all) : await w.run('accordion', undefined, () => { if (!turned && written()) all(); });
+    ok(auto && turned >= 7 && r.updated === 8 && !r.left.length && !r.edited.length, `filled/nobody's edit (${when}): Figma turns ${turned} frames, and all eight are updated with none read as edited after (${r.updated} updated, ${r.left.length} left, ${r.edited.length} edited)`);
+  }
+  const w = await world(ACCORDION, wrap), [a, b, c, d] = w.setOf('accordion').children;
+  const r = await w.run('accordion', () => {
+    for (const m of w.setOf('accordion').children) turn(m);
+    round(a).layoutSizingVertical = 'FIXED';   // sized by hand
+    round(b).layoutSizingVertical = 'HUG';     // set to hug
+    round(c).opacity = 0.4;
+    (round(d) as unknown as { primaryAxisSizingMode: string }).primaryAxisSizingMode = 'FIXED';   // across, which it doesn't fill
+  });
+  ok(same(r.left, [a, b, c, d].map((m) => m.name)) && same(r.edited, r.left) && r.updated === 4 && round(a).layoutSizingVertical === 'FIXED' && round(b).layoutSizingVertical === 'HUG' && round(c).opacity === 0.4,
+    `filled/a person's: a frame sized by hand, one set to hug, one faded and one held across, each turned by Figma as well, are left as they are and named (${r.updated} updated, ${r.left.length} left)`);
+}
+{
+  // What an earlier build left: the run took Figma's change for an edit, and recorded the frame as it was before. Nothing is due.
+  const idle: Sets = ACCORDION.map((s) => ({ ...s, was: s.now }));
+  const wrap = (n: Node): Node => { if (n.type === 'FRAME' && /Indicator$/.test(String(n.name))) (n as unknown as { layoutSizingVertical: string }).layoutSizingVertical = 'FILL'; return n; };
+  const w = await world(idle, wrap), members = w.setOf('accordion').children, frame = (m: Layer): Layer => deep(m).find((n) => /^(leading|trailing)Indicator$/.test(n.name) && n.type === 'FRAME')!;
+  let changed = 0;
+  for (const m of members) {
+    (frame(m) as unknown as { layoutSizingVertical: string }).layoutSizingVertical = 'FILL';
+    await writeBaseline(m);
+    const was = readBaseline(m);
+    (frame(m) as unknown as { counterAxisSizingMode: string }).counterAxisSizingMode = 'FIXED';
+    const path = [...nodesByPath(await snapshotMember(m)).keys()].find((p) => /titleRow\/(leading|trailing)Indicator$/.test(p))!;
+    const now = JSON.parse(JSON.stringify({ ...baselineOf(await snapshotMember(m)), id: m.id })) as Baseline;
+    // As that build wrote it: everything as it is, and the frame's hashes as they were.
+    for (const k of ['nodes', 'tint', 'fields'] as const) if (was?.[k]?.[path] !== undefined) now[k]![path] = was[k]![path];
+    changed += Number(now.nodes[path] !== baselineOf(await snapshotMember(m)).nodes[path]);
+    m.setSharedPluginData('prism3', 'memberAsBuilt', JSON.stringify(now));
+  }
+  const r = await w.run('accordion');
+  ok(changed === 8 && r.edited.length === 0 && r.current === 8, `filled/marked by an earlier build: Accordion's false marks go by themselves at the next check (${r.edited.length} edited, ${r.current} current)`);
 }
 
 console.log('A nested part resized by hand during the run (review of #6869)');
