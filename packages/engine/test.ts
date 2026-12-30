@@ -57560,7 +57560,7 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(slvl(sch(), sch({ properties: { format: { const: 'p/1.0' } }, required: [] })) === 'major', '#1325 component schema: a removed field is MAJOR');
   ok(slvl(sch(), sch({ properties: { format: { const: 'p/1.0' }, a: { type: 'string' }, b: { type: 'number' } } })) === 'minor', '#1325 component schema: an added optional field is MINOR');
   ok(slvl(sch(), sch({ properties: { format: { const: 'p/1.0' }, a: { type: 'number' } } })) === 'major', '#1325 component schema: a retyped field is MAJOR');
-  ok(formatFor('1.4.0') === 'prism3-component-defs/1.4' && formatFor('2.10.3') === 'prism3-component-defs/2.20', '#1325 component schema: the format names MAJOR.MINOR of the schema version');
+  ok(formatFor('1.4.0') === 'prism3-component-defs/1.4' && formatFor('2.10.3') === 'prism3-component-defs/2.10', '#1325 component schema: the format names MAJOR.MINOR of the schema version');
 
   // The committed baseline: the live surface, at the constants.
   const committedCc = readComponentContract();

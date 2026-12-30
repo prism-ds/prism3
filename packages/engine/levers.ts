@@ -211,7 +211,7 @@ export const leverManifest: Lever[] = [
   // Components › Banner (Q578: component settings live with their components).
   { key: 'bannerStyle', group: 'form', kind: 'value', label: 'Banner style', control: 'enum', default: 'tinted',
     options: enumOpts(['tinted', 'Tinted'], ['outlined', 'Outlined'], ['bold', 'Bold']),
-    tip: 'The surface of every banner: filled with its tone\'s tint, outlined in the tone, or filled with the solid tone.',
+    tip: 'The surface of every banner: a tint of its tone, an outline in it, or solid.',
     description: 'The surface of every banner. Tinted fills it with the tone’s tint; Outlined draws the edge in the tone on the page color; Bold fills it with the solid tone and draws everything on it in one color. A neutral banner stays light in Bold. In every style the glyph clears 3:1.' },
   // #3345 (owner decision 2026-11-03, Q2 A: a brand setting) — key, label and option labels are the owner's (Q3 A). It moves
   // no token and no binding: the current item's bar is drawn at the item's width or at half of it, centered. 2px either
