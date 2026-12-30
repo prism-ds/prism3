@@ -48,7 +48,7 @@ export const STAGES = [
     [`${P} › Add a color to primary`, `${at('lever-primary-pins')} ${at('pin-add')}`],
     [`${P} › Add a color to a brand color`, `${at('lever-brand-colors')} ${at('pin-add')}`],
     [`${P} › Add a color to the neutrals`, `${at('lever-neutral-pins')} ${at('pin-add')}`],
-    [`${P} › Brand color`, at('brand-color-color')], [`${P} › Brand color, name`, at('brand-color-name')], [`${P} › Brand color, remove`, at('brand-color-remove')],
+    [`${P} › Brand color`, at('brand-color-color')], [`${P} › Brand color, hex`, at('brand-color-hex')], [`${P} › Brand color, name`, at('brand-color-name')], [`${P} › Brand color, remove`, at('brand-color-remove')],
     [`${P} › Add brand color`, at('brand-color-add')],
     [`${P} › Neutral source, Follow primary`, at('neutral-source-follow')], [`${P} › Neutral source, Custom tint`, at('neutral-source-custom')], [`${P} › Neutral source, Pinned`, at('neutral-source-pinned')],
   ] },

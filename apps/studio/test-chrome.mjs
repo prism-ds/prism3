@@ -2536,7 +2536,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
       // Focus rings: every chrome control Tab reaches.
       // 40: the default theme's Brand B (#1729) adds its two brand colors' rows ahead of the preview header's verdict.
       // 48 (#5534): and four "Add a color" buttons, one under Primary, one under each of those two colors, one under Neutrals.
-      const rings = await focusRings(page, { max: 48 });
+      // 51 (#6787): and a hex field in each of the three added colors' rows.
+      const rings = await focusRings(page, { max: 51 });
       console.log(`    focus: ${rings.length} controls reached by Tab (lowest ring ${rings.length ? Math.min(...rings.map((r) => r.r)) : NaN}:1)`);
       const reached = new Set(rings.map((r) => r.hook));
       // Where one pane shows, the Contrast button is on the preview's (section 29 reaches it there).
@@ -5175,6 +5176,50 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
   })), Object.keys(WANT));
   ok(JSON.stringify(drawn) === JSON.stringify(WANT), `#4472 Add a color is under an added brand's grays and not its status colors (${JSON.stringify(drawn)})`);
   ok(errors.length === 0, `#4472 added brand colors: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+// #6787: an added brand color is typed like Primary, by keyboard alone, at the narrow and the wide width. The boot brand
+// has three added colors and the second, brand-b-primary, is typed, so the oracle is the saved brand before and after:
+// that one color and nothing else. A first edit of its own saves the brand, so there is a `before` to compare with.
+// The hex is typed here. MUTATION: the row drawn with its swatch and a plain hex again (`color-palettes.ts`) → `#6787`.
+for (const w of [380, 1280]) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 900, query: '?p3-test-hooks' });
+  await hooks.need(page, '[data-p3="brand-color-row"]');
+  const fields = await page.locator('[data-p3="brand-color-hex"]').count(), rows = await page.locator('[data-p3="brand-color-row"]').count();
+  ok(fields === rows && rows === 3, `#6787 ${w}: every added color's row has a hex field (${fields} fields, ${rows} rows)`);
+  if (!fields) { await ctx.close(); continue; }
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null);
+  const seedHex = await page.locator('[data-p3="brand-color-hex"]').first().inputValue();
+  await hooks.fill(page.locator('[data-p3="brand-color-hex"]').first(), seedHex === '#aa5500' ? '#aa5501' : '#aa5500');
+  await page.locator('[data-p3="brand-color-hex"]').first().press('Enter');
+  await page.waitForFunction(() => !!localStorage.getItem('prism3:brandInput'), null, { timeout: 5000 }).catch(() => {});
+  const before = await saved();
+  // From the name field, one Tab: the hex field is next, so no pointer and no color picker is needed.
+  await page.locator('[data-p3="brand-color-name"]').nth(1).focus();
+  await page.keyboard.press('Tab');
+  const at = () => page.evaluate(() => ({ hook: document.activeElement?.getAttribute('data-p3'), name: document.activeElement?.getAttribute('aria-label'), value: document.activeElement?.value }));
+  const landed = await at();
+  ok(landed.hook === 'brand-color-hex' && landed.name === 'brand-b-primary color hex', `#6787 ${w}: Tab from an added color's name lands on its hex field (${JSON.stringify(landed)})`);
+  if (landed.hook === 'brand-color-hex') {
+    const type = async (text) => { await page.keyboard.press('Control+A'); await page.keyboard.type(text); await page.keyboard.press('Enter'); };
+    await type('#12zz45');
+    const bad = await at();
+    ok(bad.value === landed.value && JSON.stringify(await saved()) === JSON.stringify(before), `#6787 ${w}: a value that isn't a hex is put back and nothing is saved (${bad.value}, was ${landed.value})`);
+    await type('2f7d4a');
+    await page.waitForFunction((was) => localStorage.getItem('prism3:brandInput') !== was, JSON.stringify(before), { timeout: 5000 }).catch(() => {});
+    const after = await saved(), got = await at();
+    const rest = (b) => JSON.stringify({ ...b, brandColors: b?.brandColors?.map((c) => (c.name === 'brand-b-primary' ? { name: c.name } : c)) });
+    const own = after?.brandColors?.[1]?.oklch, was = before?.brandColors?.[1]?.oklch;
+    ok(rest(after) === rest(before) && JSON.stringify(own) !== JSON.stringify(was), `#6787 ${w}: a typed hex changes that color and no other (${JSON.stringify(own)}, was ${JSON.stringify(was)})`);
+    ok(got.hook === 'brand-color-hex' && got.value.toLowerCase().replace('#', '') === '2f7d4a', `#6787 ${w}: the field keeps focus and the typed color (${JSON.stringify(got)})`);
+    const swatch = await page.locator('[data-p3="brand-color-color"]').nth(1).inputValue();
+    ok(swatch === '#2f7d4a', `#6787 ${w}: its swatch follows (${swatch})`);
+  }
+  // brand-b-primary is 15 characters: the hex beside it must leave the whole name in view.
+  const fit = await page.evaluate(() => { const r = document.querySelectorAll('[data-p3="brand-color-row"]')[1], h = r?.querySelector('[data-p3="brand-color-hex"]'), n = r?.querySelector('[data-p3="brand-color-name"]');
+    return h && n ? { row: r.scrollWidth - r.clientWidth, hex: h.scrollWidth - h.clientWidth, name: n.scrollWidth - n.clientWidth, typed: n.value } : null; });
+  ok(fit !== null && fit.typed === 'brand-b-primary' && fit.row <= 0 && fit.hex <= 0 && fit.name <= 0, `#6787 ${w}: the row holds its name and hex with nothing cut off (${JSON.stringify(fit)})`);
+  ok(errors.length === 0, `#6787 ${w}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   await ctx.close();
 }
 } // 13
@@ -21401,7 +21446,7 @@ console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`
       await after(page);
       const fn = await focusOf(page);
       const names = await page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-color-name"]')].map((e) => e.value));
-      ok(names.includes('fortyfour') && fn.hook === 'brand-color-remove', `${where} A2: Tab from a renamed brand color lands on the next field, its Remove, not BODY (focus ${JSON.stringify(fn)}, names ${JSON.stringify(names)})`);
+      ok(names.includes('fortyfour') && fn.hook === 'brand-color-hex', `${where} A2: Tab from a renamed brand color lands on the next field, its hex, not BODY (focus ${JSON.stringify(fn)}, names ${JSON.stringify(names)})`);
 
       // A2 and A6 on Surfaces & fills: a gradient's name, and an emptied stop position.
       step = 'open Surfaces & fills';
@@ -42559,7 +42604,7 @@ console.log(`\n#5484 — every Color and Type setting can be reached, ${host}, $
 }
 // A total typed here, so the list can't shrink without this line changing too.
 const COUNT = new Set(STAGES.flatMap((s) => [...(s.settings ?? []), ...(s.shades ?? [])].map(([name]) => name))).size;
-ok(COUNT === 510, `#5484 the list holds every Color and Type setting there was on 2026-12-24, but the two tertiary text colors the owner removed (#6693) (${COUNT})`);
+ok(COUNT === 511, `#5484 the list holds every Color and Type setting there was on 2026-12-24, but the two tertiary text colors the owner removed (#6693), plus an added brand color's hex (#6787) (${COUNT})`);
 } // 5484-settings
 }
 
