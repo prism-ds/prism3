@@ -28726,15 +28726,14 @@ for (const host of ['web', 'figma']) {
 } // 4872
 
 // ── #4872, the second half: Escape closes the hover and focus tooltips (WCAG 1.4.13 "dismissible") ──
-// The bar's and the rail foot's tiles, and the token pills whose resolved value shows on hover (`data-sgtip`; Brand's
-// preview here), on both hosts. Each closes on Escape with the pointer and focus where they were; the press goes on, so an
-// open menu, picker or search field closes with it (owner decision B, 2026-12-22); it comes back when the pointer or
-// keyboard focus returns, and a mouse press on the tile is neither.
+// The bar's and the rail foot's tiles, on both hosts. (The token pills' hover value went with #5811.) Each closes on
+// Escape with the pointer and focus where they were; the press goes on, so an open menu, picker or search field closes with
+// it (owner decision B, 2026-12-22); it comes back when the pointer or keyboard focus returns, and a mouse press on the
+// tile is neither.
 // INDEPENDENT OF ITS SUBJECT (docs/34): the tiles are typed here by hook, and a tile drawn that is not listed fails. The plugin's
 // Agent toggle draws its tooltip only while it has something to add (#5866), so section 5866-agent holds its Escape.
 // Mutations, each failing here by name: `escapeTip`'s call dropped from `tileParts` → `… Escape closes the hovered tile's
-// tooltip`; from `kit.ts` → `… Escape closes a token pill's hover value`; the press
-// stopped there → `… one Escape closes the tooltip and the open menu`; stopped with no tip drawn → `… Escape gets through when
+// tooltip`; the press stopped there → `… one Escape closes the tooltip and the open menu`; stopped with no tip drawn → `… Escape gets through when
 // no tooltip shows`; its `focus` listener dropped → `… Escape closes the focused tile's tooltip`; that listener's
 // `:focus-visible` check dropped → `… a click on a tile whose tooltip was just closed doesn't draw it again`.
 if (runs('4872-esc')) {
@@ -28820,22 +28819,6 @@ for (const host of ['web', 'figma']) {
     const n1 = { open: await expanded('theme-toggle'), focused: (await etRead(page, 'theme-toggle')).focused };
     ok(!n0.tip && n0.open && !n1.open && n1.focused, `${where}: Escape gets through when no tooltip shows, and closes a tile's own menu (${JSON.stringify({ n0, n1 })})`);
     await etAway(page);
-    step = 'a token pill';
-    await goPlace(page, 'brand');
-    const pill = page.locator('.tpill:not(button)[data-sgtip]').filter({ visible: true }).first();
-    await hooks.scrollIntoView(pill);
-    const id = await pill.evaluateHandle((n) => n);
-    const pRead = () => id.evaluate((n) => { const c = getComputedStyle(n, '::after').content; return { shown: c !== 'none' && c !== 'normal', hovered: n.matches(':hover') }; });
-    await hooks.hover(pill);
-    const p0 = await pRead();
-    await page.keyboard.press('Escape');
-    const p1 = await pRead();
-    await etAway(page);
-    const at = await id.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-    await page.mouse.move(at.x, at.y);   // its hook attribute is gone while closed, so the pointer returns by position
-    const p2 = await pRead();
-    ok(p0.shown && !p1.shown && p1.hovered && p2.shown,
-      `${where}: Escape closes a token pill's hover value under a still pointer, and it is back when the pointer returns (${JSON.stringify({ p0, p1, p2 })})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

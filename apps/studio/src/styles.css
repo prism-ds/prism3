@@ -474,6 +474,8 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    bar with the content it scopes. The old 12/10 was near-symmetric and left it floating between. */
 .sg-surfrow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
 .sg-surfstack{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+/* #5811: the ground caption's identity line sits on the chrome's surface, not on a specimen ground, so it takes the chrome's ink. */
+.sg-surfstack .sg-ident,.sg-surfstack .sg-ident :is(.sg-prim,.sg-op,.sg-hex),.sg-surfstack .sg-hex[data-copied]::after{color:var(--p3-text-2)}
 /* HEIGHT comes from the row, not from a number: align-self:stretch takes the swatch to whatever the
    select beside it measures. A hard 33px was 8px short of the select and reproduced, in a brand new
    control, the exact mismatch #484 had just removed from the segmented one — so the dimension that
@@ -564,9 +566,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .sg-btns.sg-inv .sg-st{color:var(--sg-invp-ink)}
 .sg-btn{font:inherit;font-size:13px;font-weight:600;border-radius:8px;padding:8px 14px;border:1.5px solid transparent;min-width:96px;text-align:center;cursor:default;white-space:nowrap}
 .sg-callout{font-size:12.5px;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 13px;margin-top:16px;line-height:1.5}
-.tpill[data-sgtip]{position:relative}
-.tpill[data-sgtip]:hover::after{content:attr(data-sgtip);position:absolute;z-index:40;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);background:#111417;color:#f2f4f5;font-family:var(--mono);font-size:11px;font-weight:500;white-space:nowrap;padding:6px 9px;border-radius:7px;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:none}
-.tpill[data-sgtip]:hover::before{content:"";position:absolute;z-index:40;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);border:5px solid transparent;border-top-color:#111417;pointer-events:none}
 @media(max-width:760px){.sg-g3,.sg-g5{grid-template-columns:repeat(2,1fr)}}
 /* #4186 (owner decision 4186.2 A, 2026-11-20): a specimen ground is a container, and each fixed grid in it stacks to one
    column below the width its own columns need, read from the pane's width rather than the viewport's (the plugin's 380 floor
@@ -745,6 +744,8 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .sg-failpill[data-copied]{color:transparent!important}
 .sg-hex[data-copied]::after,.sg-tp[data-copied]::after{content:attr(data-copied-text);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;direction:ltr;color:var(--ink);text-decoration:none}
 .sg-btns.sg-inv .sg-ident,.sg-btns.sg-inv .sg-prim,.sg-btns.sg-inv .sg-op,.sg-btns.sg-inv .sg-hex,.sg-btns.sg-inv .sg-hex[data-copied]::after,.sg-btns.sg-inv .sg-tp[data-copied]::after{color:var(--sg-invp-ink)}
+/* #5811, #6911: a rule that colors a hex outranks `[data-copied]`, so where one does, the hex is hidden again here. */
+.sg-surfstack .sg-ident .sg-hex[data-copied],.sg-btns.sg-inv .sg-hex[data-copied]{color:transparent}
 .sg-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* Color › Interactive (UI redesign S5.2): a badge on a painted inverse band reads the band's own label ink. */
 .sg-btns.sg-inv .sg-ratio{color:var(--sg-invp-ink);border-color:var(--sg-invp-ink)}

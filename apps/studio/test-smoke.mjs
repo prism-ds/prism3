@@ -2061,6 +2061,53 @@ const readSections = (page, hostSel) => page.evaluate((sel) => {
   const pillButtons = [...(host?.querySelectorAll('[data-p3="token-pill"]') ?? [])].filter((p) => p.closest('.sg-ground') && p.closest('.psec')?.querySelector('.psec-t')?.textContent !== 'Focus ring' && !p.textContent.startsWith('gradient.')).map((p) => ({ tag: p.tagName, label: p.getAttribute('aria-label') ?? '', text: p.textContent.replace(/!$/, '') }));
   return { sections, paint, badges, chipsWithBadge, tcRows, idents, pillButtons };
 }, hostSel);
+/** #5811: the hover value went because each swatch says its value under it, so EVERY swatch must. Read by section: each color token
+ *  pill has an identity line for its role (two a row in Text color: the mode and its opposite), and in Interactive each state
+ *  example has one (its header's pills name the family and have none). The ground caption under "View style guide on" is one. */
+const offCoverage = (page, hostSel) => page.evaluate((sel) => {
+  const host = document.querySelector(sel);
+  const out = [];
+  for (const box of host.querySelectorAll('.psec, .sg-surfstack')) {
+    const name = box.matches('.sg-surfstack') ? 'the ground caption' : box.querySelector('.psec-t')?.textContent ?? '?';
+    if (name === 'Type sample' || name === 'Radius and shadow sample') continue;   // no color swatches
+    if (name === 'Interactive') {
+      const bare = [...box.querySelectorAll('[data-p3="style-guide-state"]')].filter((c) => c.querySelectorAll('[data-p3="color-identity"]').length !== 1).length;
+      if (bare) out.push(`${name}: ${bare} state examples without exactly one line`);
+      continue;
+    }
+    const pills = [...box.querySelectorAll('[data-p3="token-pill"]')].map((p) => (p.getAttribute('aria-label') ?? '').replace(/^Copy color\./, ''));
+    const lines = [...box.querySelectorAll('[data-p3="color-identity"]')].map((n) => n.dataset.role);
+    const bare = pills.filter((r) => !lines.includes(r));
+    const want = pills.length * (name === 'Text color' ? 2 : 1);
+    if (!pills.length || bare.length || lines.length !== want) out.push(`${name}: ${lines.length} lines for ${pills.length} pills${bare.length ? `, none for ${bare.slice(0, 3).join(', ')}` : ''}`);
+  }
+  return out;
+}, hostSel);
+/** #5811: while a copy button says Copied, its own text is hidden. A rule that colors a button's ink outranks the one that hides
+ *  it, so every button is read, computed, in the Copied state; the ground caption's two also keep the caption's ink for the word. */
+const offCopied = (page, hostSel) => page.evaluate((sel) => {
+  const out = []; let read = 0;
+  for (const n of document.querySelectorAll(`${sel} :is(.sg-tp, .sg-hex)`)) {
+    const rest = getComputedStyle(n).color;
+    n.dataset.copied = '';   // what the CSS reads; the button's own `data-copied-text` stays as drawn
+    const color = getComputedStyle(n).color, word = getComputedStyle(n, '::after').color;
+    delete n.dataset.copied;
+    read++;
+    const who = `${n.closest('.sg-surfstack') ? 'the ground caption' : n.closest('.sg-inv') ? 'the inverse strip' : n.closest('.psec')?.querySelector('.psec-t')?.textContent} ${n.classList.contains('sg-hex') ? 'hex' : 'token name'} ${n.textContent}`;
+    if (color !== 'rgba(0, 0, 0, 0)') out.push(`${who}: still ${color}`);
+    else if (n.closest('.sg-surfstack') && word !== rest) out.push(`${who}: Copied is ${word}, the caption is ${rest}`);
+  }
+  return { read, off: [...new Set(out)] };
+}, hostSel);
+const checkHidden = async (page, where, hostSel) => {
+  const c = await offCopied(page, hostSel);
+  ok(c.read > 0 && c.off.length === 0, `${where}: each of ${c.read} copy buttons hides its own text while it says Copied${c.off.length ? ` — ${c.off.length}: ${c.off.slice(0, 4).join(' | ')}` : ''}`);
+};
+const checkShown = async (page, where, hostSel) => {
+  const bare = await offCoverage(page, hostSel);
+  ok(bare.length === 0, `${where}: every swatch has its identity line${bare.length ? ` — ${bare.slice(0, 4).join(' | ')}` : ''}`);
+  await checkHidden(page, where, hostSel);
+};
 /** #5585: the identity lines that do not say what the committed emission does for their role, each named: the primitive its alias
  *  lands on, the hex, the opacity, and the hex a button named for what it copies. `modeOf` is the mode a line shows. */
 const offIdentities = (idents, emission, modeOf) => idents.flatMap((i) => {
@@ -2451,6 +2498,14 @@ for (const brand of BRANDS) {
     // emitted face, in this mode. The radius sample follows it, before Background (owner decision D18 B, S7).
     ok(sg.sections[0]?.name === 'Type sample' && sg.sections[0]?.shared === 'type-sample' && sg.sections[1]?.name === 'Radius and shadow sample' && sg.sections[2]?.name === 'Background',
       `${where}: the Style guide's first section is the type sample (data-sg-section="type-sample"), then the radius sample, then Background — drew ${sg.sections.slice(0, 3).map((x) => `${x.name} [${x.shared}]`).join(', ')}`);
+    // #5811: and Brand's swatches say their primitive and hex, for the mode in view (the Text color section's second
+    // column, its opposite), with no hover value left on any pill.
+    const other = { light: 'dark', dark: 'light', 'hc-light': 'hc-dark', 'hc-dark': 'hc-light' }[mode];
+    const offIdB = offIdentities(sg.idents, emission, (i) => (i.col === 1 ? (modes.includes(other) ? other : modes.find((m) => m !== mode) ?? mode) : mode));
+    ok(sg.idents.length >= 100 && offIdB.length === 0, `${where}: every swatch's identity line prints the primitive and the emitted hex of its mode, as a copy button (${sg.idents.length} lines)${offIdB.length ? ` — ${offIdB.slice(0, 3).join(' | ')}` : ''}`);
+    const tips = await page.locator('[data-p3="preview-body"] [data-p3="brand-style-guide"] [data-sgtip]').count();
+    ok(tips === 0, `${where}: no pill reveals its value on hover (${tips})`);
+    await checkShown(page, where, '[data-p3="preview-body"] [data-p3="brand-style-guide"]');
     checkTypeSample(`${brand.toLowerCase()} / Style guide / ${mode}`, await readTypeSample(page, '[data-p3="preview-body"] [data-p3="brand-style-guide"]'), typeOracle, mode);
     // D18 B's shadow half (S9.2): the radius sample's panel draws the emitted `shadow.sm` (the preview spec's Card binding)
     // for this mode, layer by layer: its color and alpha, offsets, blur and spread, read from the COMPUTED style and
@@ -2630,6 +2685,7 @@ for (const brand of BRANDS) {
     ok(stateCols.length >= 54 && stateCols.every((n) => n === 1), `${where}: each of the ${stateCols.length} state examples has exactly one identity line (at least 54: 3 columns x 6 rows x 3 states)${stateCols.every((n) => n === 1) ? '' : ` — line counts ${[...new Set(stateCols)].join(', ')}`}`);
     const offIdI = offIdentities(got.idents, emission, () => mode);
     ok(got.idents.length >= 54 && offIdI.length === 0, `${where}: every example's identity line prints the primitive and hex the emission has in ${mode}, as a copy button (${got.idents.length} lines)${offIdI.length ? ` — ${offIdI.slice(0, 3).join(' | ')}` : ''}`);
+    await checkHidden(page, where, SG_INTERACTIVE);
     const offPillI = offPills(got.pillButtons, emission);
     ok(got.pillButtons.length >= 54 && offPillI.length === 0, `${where}: every token pill is a button that copies its full, emitted token path, whatever short label it shows (${got.pillButtons.length})${offPillI.length ? ` — ${offPillI.slice(0, 3).join(' | ')}` : ''}`);
     if (brand === 'Prism3' && mode === 'light') await checkCopy(page, where, [['a state\'s short pill', `${SG_INTERACTIVE} [data-p3="token-pill"]`, 'fill.rest', 'color.interactive.primary.fill.rest']]);
@@ -2690,10 +2746,13 @@ for (const brand of BRANDS) {
       ok(!!sx && sx.root && sx.ground === page0, `${cw}: section ${name} is a specimen root on the emission's background.primary ${page0}${!sx ? ' — not drawn' : !sx.root ? ' — not a specimen root' : sx.ground !== page0 ? ` — on ${sx.ground}` : ''}`);
     }
     checkSharedMarkers(cw, con, EXPECT_CONTRAST_MARKER);
-    // #5585: the owner put Contrast's tiles in a later change, so its sections keep the chips they had: a pill that is no button
-    // and says what it resolves to on hover, and the ratio badge at its own 10.5px, with no identity line.
-    const conChips = await page.evaluate((sel) => { const h = document.querySelector(sel); const pills = [...h.querySelectorAll('[data-p3="token-pill"]')]; return { pills: pills.length, changed: pills.filter((p) => p.tagName !== 'SPAN' || !/ · #[0-9a-f]{6}/i.test(p.dataset.sgtip ?? '')).length, sizes: [...new Set([...h.querySelectorAll('[data-p3="ratio-badge"]')].map((b) => getComputedStyle(b).fontSize))] }; }, SG_CONTRAST);
-    ok(con.idents.length === 0 && conChips.pills >= 60 && conChips.changed === 0 && JSON.stringify(conChips.sizes) === '["10.5px"]', `${cw}: its sections keep their own chips, with no identity line — ${con.idents.length} lines, ${JSON.stringify(conChips)}`);
+    // #5811 (owner decision A, 2026-12-27): Contrast's swatches carry the identity line too, and no pill reveals a value on
+    // hover. The hex and primitive are the committed emission's for the mode in view (`offIdentities`), never the renderer's.
+    const offIdC = offIdentities(con.idents, emission, () => mode);
+    ok(con.idents.length >= 60 && offIdC.length === 0, `${cw}: every swatch's identity line prints the primitive and hex the emission has in ${mode}, as a copy button (${con.idents.length} lines)${offIdC.length ? ` — ${offIdC.slice(0, 3).join(' | ')}` : ''}`);
+    const conChips = await page.evaluate((sel) => { const h = document.querySelector(sel); const pills = [...h.querySelectorAll('[data-p3="token-pill"]')]; return { pills: pills.length, changed: pills.filter((p) => p.tagName !== 'BUTTON' || p.hasAttribute('data-sgtip')).length }; }, SG_CONTRAST);
+    ok(conChips.pills >= 60 && conChips.changed === 0, `${cw}: every token pill is a copy button with no hover value — ${JSON.stringify(conChips)}`);
+    await checkShown(page, cw, SG_CONTRAST);
     const offCon = [];
     for (const n of con.paint) {
       const want = emission?.role(n.role, mode)?.hex;
