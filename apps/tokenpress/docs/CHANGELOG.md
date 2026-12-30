@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **The plugin carries the licenses of the packages inside it.** `jszip`, and
+  the `pako`, `lie`, `immediate` and `setimmediate` inside it, ask for their
+  copyright lines and license texts in every copy. The built plugin now ends
+  with all of them.
 - **Text whose name contains "ease" keeps its value.** A text variable named
   `font/family/release` or `copy/increase` exported as an easing curve,
   `[0, 0, 1, 1]`, because "ease" matched inside another word. A font scope now
