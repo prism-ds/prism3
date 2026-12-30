@@ -15,7 +15,7 @@
  * fields not set again (`materialise-to-figma.ts`) → `paste/desktop app …`; its read-back taken out → `paste/a host that never keeps it`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
-import { passJs } from '@prism3/engine/materialise-to-figma';
+import { passPayloads } from '@prism3/engine/harness';
 import { FileShim } from './file-shim';
 import { dryWrite, runApplyTheme, themePlans } from './src/apply-theme';
 import { COMING_KEY, HELD_KEY, heldAgrees, readValues, sayComing, stampHeld } from './src/file-moved';
@@ -168,7 +168,7 @@ for (const [host, keeps] of [['desktop app', false], ['connector', true], ['a ho
   f.styles.effect = [];
   const variables = { getLocalVariablesAsync: () => f.getLocalVariablesAsync(), setBoundVariableForEffect: (...a: [any, string, any]) => f.setBoundVariableForEffect(...a) };
   const figma = { variables, getLocalEffectStylesAsync: () => f.getLocalEffectStylesAsync(), getLocalPaintStylesAsync: () => f.getLocalPaintStylesAsync(), createEffectStyle: () => f.createEffectStyle(), createPaintStyle: () => f.createPaintStyle() };
-  const run = new Function('figma', `return (async () => {${passJs('prism3', 'styles')}})()`) as (x: unknown) => Promise<{ effects: { misses: string[] } }>;
+  const run = new Function('figma', `return (async () => {${passPayloads('prism3', 'styles').join('')}})()`) as (x: unknown) => Promise<{ effects: { misses: string[] } }>;
   const r = await run(figma), bad = wrong(f, true);
   if (keeps === null) ok(r.effects.misses.length === 15 && r.effects.misses.includes('shadow/2xl spread'), `paste/${host}: the 15 styles are named (${r.effects.misses.length}: ${r.effects.misses.slice(0, 2)})`);
   else ok(!bad.length && !r.effects.misses.length, `paste/${host}: every shadow has its spread, offset and links (${bad.slice(0, 3)}; ${r.effects.misses.slice(0, 2)})`);
