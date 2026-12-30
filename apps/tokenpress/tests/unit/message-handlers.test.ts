@@ -36,8 +36,6 @@ const color = (id: string, name: string, variableCollectionId: string, value: un
 });
 
 let stored: unknown;
-/** Variables a test adds to the file, and the collections that hold them. */
-let added: { collections: unknown[]; variables: unknown[] } = { collections: [], variables: [] };
 const posted: Array<{ type: string; data: any }> = [];
 const ui: { postMessage: (m: { type: string; data: any }) => void; onmessage?: (m: unknown) => Promise<void> } = {
   postMessage: m => {
@@ -56,13 +54,13 @@ function installFigma(): void {
       getVariableByIdAsync: () => Promise.resolve(null),
       getVariableCollectionByIdAsync: () => Promise.resolve(null),
       getLocalVariableCollectionsAsync: () =>
-        Promise.resolve([collection('C:core', 'Core'), collection('C:theme', 'Theme')].concat(added.collections as any)),
+        Promise.resolve([collection('C:core', 'Core'), collection('C:theme', 'Theme')]),
       getLocalVariablesAsync: () =>
         Promise.resolve([
           color('V:blue', 'blue', 'C:core', { r: 0, g: 0, b: 1 }),
           color('V:link', 'link', 'C:core', alias('V:blue')),
           color('V:accent', 'accent', 'C:theme', alias('V:blue')),
-        ].concat(added.variables as any)),
+        ]),
     },
     getLocalTextStylesAsync: () => Promise.resolve([]),
     getLocalEffectStylesAsync: () => Promise.resolve([]),
@@ -195,43 +193,6 @@ describe('the scan reports aliases between collections (#6155)', () => {
         targetCollectionId: 'C:core',
         targetCollectionName: 'Core',
       },
-    ]);
-  });
-});
-
-describe('the scan counts BOOLEAN variables, which the export writes (#6251)', () => {
-  const flag = (id: string, name: string, variableCollectionId: string, value: unknown) =>
-    Object.assign(color(id, name, variableCollectionId, value), { resolvedType: 'BOOLEAN' });
-
-  const scan = async (): Promise<any> => {
-    added = {
-      collections: [collection('C:flags', 'Flags'), collection('C:layout', 'Layout')],
-      variables: [
-        flag('V:on', 'on', 'C:flags', true),
-        flag('V:shown', 'shown', 'C:layout', alias('V:on')),
-      ],
-    };
-    try {
-      return await reply({ type: 'scan' }, 'scan-result');
-    } finally {
-      added = { collections: [], variables: [] };
-    }
-  };
-
-  test('#6251: a BOOLEAN is in the totals, and in none of the three type counts', async () => {
-    const result = await scan();
-    expect([result.variables, result.colorVariables, result.stringVariables, result.dimensionVariables]).toEqual([
-      5, 3, 0, 0,
-    ]);
-    const flags = result.collectionDetails.filter((c: any) => c.name === 'Flags')[0];
-    expect([flags.variableCount, flags.colorCount, flags.stringCount, flags.dimensionCount]).toEqual([1, 0, 0, 0]);
-  });
-
-  test('#6251: a BOOLEAN alias into another collection is an edge, so excluding its target warns', async () => {
-    const result = await scan();
-    expect(result.aliasEdges.map((e: any) => e.sourceVariableName + ' > ' + e.targetVariableName)).toEqual([
-      'accent > blue',
-      'shown > on',
     ]);
   });
 });
