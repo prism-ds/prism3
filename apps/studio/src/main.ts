@@ -465,8 +465,9 @@ const startLend = (): StartLend => ({
 const focusBar = (): void => frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
 /** The same, only when what had focus is gone (#6310). */
 const keepOnBar = (): void => { if (!document.activeElement || document.activeElement === document.body) focusBar(); };
-/** #6310: the agent's commands that set up a file. Start waits for one of these, and for no other write, such as a layer edit. */
-const SETS_UP: ReadonlySet<string> = new Set(['file-setup', 'apply-theme', 'build-components', 'update-file', 'style-guide']);
+/** #6310: the agent's commands that set up a file. Start waits for one of these, and for no other write: a layer edit, or an
+ *  `update-file` or `style-guide`, which work only on a file already set up. */
+const SETS_UP: ReadonlySet<string> = new Set(['file-setup', 'apply-theme', 'build-components']);
 /** #5083: the file's last read asked for. The host can answer two in either order, and each measures against the brand it was
  *  asked with, so an answer to an earlier one is passed over: the last one asked is the one the panel shows. */
 let setsSeq = 0;
