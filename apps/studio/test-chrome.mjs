@@ -41383,10 +41383,9 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       const heard = await page.evaluate(() => window.__heard);
       ok(JSON.stringify(heard) === JSON.stringify(['danger', 'warning', 'info', 'success'].map((l) => [CARD_SPOKEN[l][0], `${CARD_SPOKEN[l][1]}${CARDS[l].title} ${CARDS[l].body}`, false])), `${where}: #5484 heard once each, an alert for Critical and a status for the rest, on lines the drawer can't silence (${JSON.stringify(heard)})`);
       // #6589: put in one pass, the two on the polite line were written over each other and only the last was read.
-      const ids = ['file-brand-refused', 'other-tab-saved', 'saved-brand-updated', 'kept-work'];
-      await cardDrop(page, ...ids);
+      await cardDrop(page, ...Object.values(CARDS).map((m) => m.id));
       await page.evaluate(() => { window.__heard = []; });
-      await page.evaluate((all) => { for (const m of all) window.__prism3Messages.put(m); window.__prism3Messages.drop('kept-work'); }, [CARDS.success, CARDS.info, CARDS.warning, CARDS.danger]);
+      await page.evaluate(([all, gone]) => { for (const m of all) window.__prism3Messages.put(m); window.__prism3Messages.drop(gone); }, [[CARDS.success, CARDS.info, CARDS.warning, CARDS.danger], CARDS.info.id]);
       await settle(page);
       const together = await page.evaluate(() => window.__heard.map(([role, words]) => [role, words]));
       const says = (l) => `${CARD_SPOKEN[l][1]}${CARDS[l].title} ${CARDS[l].body}`;
