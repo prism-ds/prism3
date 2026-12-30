@@ -2039,7 +2039,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
                   t = { name, type: 'TEXT', id: `I${String(inst.id)};${String(m.id ?? name)}`, get fontSize() { return m.fontSize; }, get lineHeight() { return m.lineHeight; }, get fontName() { return m.fontName; },
                     // #2456: its words are the instance's own value for the TEXT property the main's layer shows, else the main's.
                     get characters() { const k = m.componentPropertyReferences?.characters; return k ? (inst.componentProperties as Record<string, { value: unknown }> | undefined)?.[k]?.value ?? m.characters : m.characters; },
-                    get visible() { return '_shown' in this ? (this as Node)._shown : m.visible; }, set visible(v: unknown) { if (v === this.visible) return; Object.defineProperty(this, '_shown', { configurable: true, enumerable: false, writable: true, value: v }); },
+                    get visible() { const k = m.componentPropertyReferences?.visible; return '_shown' in this ? (this as Node)._shown : k ? (inst.componentProperties as Record<string, { value: unknown }> | undefined)?.[k]?.value ?? m.visible : m.visible; }, get componentPropertyReferences() { return m.componentPropertyReferences; }, set visible(v: unknown) { if (v === this.visible) return; Object.defineProperty(this, '_shown', { configurable: true, enumerable: false, writable: true, value: v }); },
                     get fills() { return '_ink' in this ? (this as Node)._ink : m.fills; }, set fills(v: unknown) { Object.defineProperty(this, '_ink', { configurable: true, enumerable: false, writable: true, value: v });
                       inst._words = { ...(inst._words as object | undefined), [name]: v }; } } as unknown as Node;   // where `reach-draw.ts` sees the write
                   kept.set(key, t);
@@ -2056,7 +2056,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
             };
             // #6199 — THE BOXES AND TEXTS IT LAYS OUT, each with a width sizing of its own, as Figma's sublayers have: the main's until
             // one is written here (`_sized`, by layer name, which a swap to another main keeps). A FILL written inside a layer that
-            // hugs freezes that layer (FIXED), as the host does. A live main gives its own layers; a catalog name, those of the def
+            // hugs freezes that layer (FIXED), as the host does. So does one written on a HIDDEN layer, which the host doesn't lay out:
+            // the helper text in the Checkbox and Radio groups' masters stayed a fixed width (real Figma, 2026-12-28, #6855). A text is
+            // left FIXED/NONE by it (`<name>/h`). A fill after that, shown, moves the width and not the NONE; `HEIGHT` alone, hidden,
+            // makes it fill (`<name>/s`: a fill was asked for), as a script read in real Figma on 2026-12-29 (#6855). A live main gives its own layers; a catalog name, those of the def
             // it names, and only where some host fills them, so no other reader meets a layer it did not before.
             const sized = (inst._sized ??= {}) as Record<string, string>;
             Object.defineProperty(inst, '_sized', { configurable: true, enumerable: false, writable: true, value: sized });
@@ -2073,13 +2076,26 @@ export const makeShim = (opts: ShimOpts = {}) => {
                 .flatMap((c) => [{ name: c, type: a!.parts[c]!.kind === 'text' ? 'TEXT' : 'FRAME', up, own: 'HUG' }, ...down(c, c)]);
               return a ? down(a.root, null) : [];
             };
-            const withSizing = (t: Node, l: Laid): Node => Object.defineProperty(t, 'layoutSizingHorizontal', { configurable: true, enumerable: false,
-              get: () => sized[l.name] ?? l.own,
-              set: (v: string) => {
-                sized[l.name] = v;
-                const up = laidOut().find((x) => x.name === l.up);
-                if (v === 'FILL' && up && (sized[up.name] ?? up.own) === 'HUG') sized[up.name] = 'FIXED';
-              } });
+            const withSizing = (t: Node, l: Laid): Node => {
+              const size = `${l.name}/h`, asked = `${l.name}/s`;
+              if (l.type === 'TEXT') Object.defineProperty(t, 'textAutoResize', { configurable: true, enumerable: false,
+                get: () => sized[size] ?? ((sized[l.name] ?? l.own) === 'HUG' ? 'WIDTH_AND_HEIGHT' : 'HEIGHT'),
+                set: (v: string) => {
+                  const fn = t.fontName as FontName | undefined;
+                  if (fn && !loadedFonts.has(fontKey(fn))) throw new Error(`in set_textAutoResize: Cannot write to node with unloaded font "${fn.family} ${fn.style}".`);
+                  sized[size] = v;
+                  if (v === 'HEIGHT' && sized[asked]) sized[l.name] = 'FILL';
+                } });
+              return Object.defineProperty(t, 'layoutSizingHorizontal', { configurable: true, enumerable: false,
+                get: () => sized[l.name] ?? l.own,
+                set: (v: string) => {
+                  const frozen = v === 'FILL' && t.visible === false;
+                  sized[l.name] = frozen ? 'FIXED' : v;
+                  if (l.type === 'TEXT' && frozen) { sized[size] = 'NONE'; sized[asked] = 'yes'; }
+                  const up = laidOut().find((x) => x.name === l.up);
+                  if (v === 'FILL' && up && (sized[up.name] ?? up.own) === 'HUG') sized[up.name] = 'FIXED';
+                } });
+            };
             const layersOf = (): Node[] => {
               const texts = textsOf(), all = laidOut();
               const missing = all.filter((l) => l.type !== 'TEXT' || !texts.some((t) => t.name === l.name));
@@ -2118,6 +2134,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
             const ownerNode = main?.parent as Node | null | undefined;
             Object.defineProperty(mainNow, 'name', { enumerable: true, get: () => (main ? String(main.name) : name) });
             if (main) Object.defineProperty(mainNow, 'id', { enumerable: false, get: () => main.id });
+            // #6881 — and its layers, as Figma's live node has them: a copy is read beside its component.
+            if (main) Object.defineProperty(mainNow, 'children', { enumerable: false, get: () => main.children });
             // #3038 — and its texts, those inside what it nests included, as the host's own `findAll` reaches them.
             if (main) Object.defineProperty(mainNow, 'findAll', { enumerable: false, value: (f: (x: Node) => boolean): Node[] => {
               const texts = (n: Node): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => (c.type === 'TEXT' ? [c] : c.type === 'INSTANCE' ? (c.findAll as (g: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT') : texts(c)));

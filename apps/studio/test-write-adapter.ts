@@ -10,6 +10,7 @@
  * in the adapter's `INBOUND` table fails `accepts restore-input-empty` BY NAME.
  */
 import { toHostMessage } from './src/write-adapter';
+import type { DocsRow } from '../plugin/src/messages';
 
 let failed = 0;
 let executed = 0;
@@ -69,6 +70,8 @@ accepts('component-update-result that completed with sets to check', { type: 'co
 // #4067: the applied update's count of sets written to, the run line's number; a value that is not a count is dropped.
 accepts('component-update-result with its sets count', { type: 'component-update-result', ok: false, completed: true, headline: '⚠ Updated 37 sets · 1 to check', summary: 's', lines: ['s'], sets: 37 },
   { kind: 'component-update-result', ok: false, headline: '⚠ Updated 37 sets · 1 to check', summary: 's', lines: ['s'], publish: null, causes: null, completed: true, sets: 37 });
+accepts('#6883 component-update-result that set a canvas color', { type: 'component-update-result', ok: true, headline: 'h', summary: 's', canvas: 38 },
+  { kind: 'component-update-result', ok: true, headline: 'h', summary: 's', lines: null, publish: null, causes: null, completed: false, canvas: 38 });
 accepts('component-update-result with a malformed sets count', { type: 'component-update-result', ok: true, headline: 'h', summary: 's', sets: '37' },
   { kind: 'component-update-result', ok: true, headline: 'h', summary: 's', lines: null, publish: null, causes: null, completed: false });
 accepts('component-update-result with a malformed completed', { type: 'component-update-result', ok: false, completed: 'yes', headline: '✗ x', summary: 's' },
@@ -259,6 +262,11 @@ accepts('style-guide-catalog: a table\'s sheet', { type: 'style-guide-catalog', 
     specs: { ...row, edited: [{ layer: '1:2', name: 'Badge', id: 'badge', aside: true }, { name: 'no layer' }] }, cover: { ...row, choice: 'some' } } },
   { kind: 'docs-state', seq: 3, state: { guides: row, usage: { ...row, unknown: ['c'], off: ['d'], failed: [{ id: 'e', reason: 'why' }, { reason: 'whole' }] },
     specs: { ...row, edited: [{ layer: '1:2', name: 'Badge', id: 'badge', aside: true }] }, cover: { drawn: ['a'], toDraw: [], stale: [{ id: 'b', why: ['values'] }] } }, busy: false, error: null });
+  // #6877: every field a row can hold comes through. `Required` makes a new field fail to compile until it is here.
+  const whole: Required<DocsRow> = { choice: 'none', drawn: ['cover'], toDraw: ['t'], stale: [{ id: 's', why: ['look'] }], unknown: ['u'], off: ['o'], waits: ['w'],
+    failed: [{ id: 'f', reason: 'r' }], edited: [{ layer: '1:2', name: 'n', id: 'e' }], stays: true };
+  accepts('docs-state: every field of a row, the cover that Clean up leaves too (#6877)', { type: 'docs-state', seq: 6, state: { guides: row, usage: row, specs: row, cover: whole } },
+    { kind: 'docs-state', seq: 6, state: { guides: row, usage: row, specs: row, cover: whole }, busy: false, error: null });
   accepts('docs-state: a row missing', { type: 'docs-state', seq: 4, state: { guides: row, usage: row, specs: row } }, { kind: 'docs-state', seq: 4, state: null, busy: false, error: null });
   accepts('docs-state: a held file', { type: 'docs-state', seq: 5, state: null, busy: true }, { kind: 'docs-state', seq: 5, state: null, busy: true, error: null });
 }
@@ -289,6 +297,8 @@ accepts('style-guide-result with a malformed stopped leaves it off', { type: 'st
 {
   const base = { def: 'button', hash: 'h', members: 4, update: 2, add: 0, drop: 1, handEdited: 0, edits: '', noBaseline: 0, blocked: false, upToDate: false };
   // #6631: which hand edits a set holds. With no print, its count stands in, so a choice is never held to nothing.
+  // #6823 (mutation: `endsOf` answering `{}` → this arm)
+  accepts('update-check with the wait Overwrite ends', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, rebuilds: 'W.', overwriteEnds: { line: 'W.', needs: ['nav-item'] } }, { ...base, overwriteEnds: { line: 'W.', needs: [] } }] } as never, { kind: 'update-check', previewHash: 'H', missing: [], sets: [{ ...base, rebuilds: 'W.', overwriteEnds: { line: 'W.', needs: ['nav-item'] } }, base], error: null });
   accepts('update-check with no print of the hand edits reads their count', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, handEdited: 3, edits: 7 }] } as never, { kind: 'update-check', previewHash: 'H', missing: [], sets: [{ ...base, handEdited: 3, edits: '3' }], error: null });
   // #4100: the icon offer. A malformed one offers nothing: a delete is never offered on a guess. (mutation: `iconOfferOf`
   // passing `offer` through unchecked → `update-check with a malformed icon offer`)

@@ -28,7 +28,8 @@
  * from the set being written (`done + 1`) → `run/fill`; the check given a count → `run/check`; `rowState` reading every
  * seen set Updated → `rows/updating`; `stripVerdict` reading a stop the person asked for as a failure → `verdict/stopped`.
  */
-import { agentHeard, elapsed, heard, readHeard, rowState, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, type StripRun } from './src/state/status-strip';
+import { agentHeard, coverHeard, elapsed, heard, readHeard, rowState, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, type StripRun } from './src/state/status-strip';
+import { endsRun, looseIn, notesAfter } from './src/state/update-file';
 import { startUpdate, stepDone } from './src/state/update-file';
 
 let failed = 0;
@@ -112,6 +113,14 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   const ended = stepEnded(fin, T0 + 112_000);
   const line = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓ updated 300 in place' }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf });
   ok(J(drawn(line)) === J({ tone: 'ok', what: '12 sets updated', n: '1:52', sub: 'Details in History.' }), `verdict/done: "12 sets updated · 1:52" (${J(line)})`);
+  // #6823: what the update changed outside its set is said with the result. Mutations: `loose` not read by `stripVerdict` →
+  // `verdict/moved out`; `looseIn` answering [] → `verdict/moved out: each once`.
+  const moved = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓', sets: 5 }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf, loose: ['my nav item'] });
+  ok(moved.tone === 'ok' && moved.what === '5 sets updated' && 'sub' in moved && moved.sub === '1 component moved out of a set changed: “my nav item”. Details in History.', `#6823 verdict/moved out: named under the result (${J(moved)})`);
+  ok(J(looseIn([{ def: 'link', did: 'updated', loose: ['a', 'b'] }, { def: 'nav-item', did: 'updated', loose: ['a'] }, { def: 'tag', did: 'current' }])) === J(['a', 'b']), '#6823 verdict/moved out: each once');
+  const waits = { rebuilds: 'Layer rebuilt. This set won\'t update as it is. X. Its update changes 1 component.', overwriteEnds: { line: 'This set won\'t update as it is. X.', needs: ['nav-item'] } } as unknown as Parameters<typeof notesAfter>[0];
+  ok(notesAfter(waits, () => false) === waits.rebuilds && notesAfter(waits, (d) => d === 'nav-item') === 'Layer rebuilt. Its update changes 1 component.',
+    `#6823 row/overwrite: the wait goes once Overwrite is chosen, and the other notes stay (${notesAfter(waits, () => true)})`);
   // #6419: a run that kept a person's edits says the file was updated, and its toast how many it kept; one that wrote no set
   // for them says so in its own headline, never "0 sets updated". Mutation: `edits` not read → both, by name.
   const kept = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓ updated 300 in place', sets: 12 }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf, edits: 2 });
@@ -266,6 +275,54 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
     return v.kind === 'running' ? v.what : v.kind;
   });
   ok(J(said) === J(['Style guides', 'Specs', 'Cover']), `#4882 words: a run's Docs steps read Style guides, Specs and Cover (${J(said)})`);
+}
+
+// #6714 (owner decision B, 2026-12-27): on a run's last item Stop is unavailable and a line says why.
+// Mutations, each failing by name: `>=` turned `>` in the update's test → `last/last set`; `step.ends` dropped → `last/a
+// step follows`; the check phase counted as work → `last/check`.
+{
+  const on = (kind: Parameters<typeof startUpdate>[0][number], reading: Parameters<typeof withReading>[1] | null, over: { ends?: true; stopping?: boolean; queue?: { id: string; at: number; of: number } } = {}): string => {
+    const run = reading ? withReading(startStripRun(T0), reading, T0) : startStripRun(T0);
+    const v = stripView({ read: null, run, step: { step: kind, stopping: !!over.stopping, queue: over.queue ?? null, ...(over.ends ? { ends: true as const } : {}) }, now: T0, nameOf });
+    return v.kind === 'running' ? J([v.stop.label, v.stop.disabled, v.stop.last]) : v.kind;
+  };
+  const work = (done: number) => ({ run: 'update' as const, phase: 'work' as const, item: 'button', done, total: 2 });
+  const is = (got: string, want: unknown, label: string): void => ok(got === J(want), `${label} (${got})`);
+  is(on('update', work(1), { ends: true }), ['Stop after Button', true, 'Button is the last item'], 'last/last set: the last set of the last step');
+  is(on('update', work(0), { ends: true }), ['Stop after Button', false, null], 'last/not the last set: a set still follows');
+  is(on('update', work(1)), ['Stop after Button', false, null], 'last/a step follows: the last set, with more of the run after it');
+  is(on('update', { run: 'update', phase: 'check', item: null, done: 0, total: 1 }, { ends: true }), ['Stop after the check', false, null], 'last/check: before the first write Stop still skips every set');
+  is(on('update', { run: 'update', phase: 'finish', item: null, done: 2, total: 2 }, { ends: true }), ['Stop after the update', true, 'The last item is finishing'], 'last/finish: every set written');
+  is(on('update', work(1), { ends: true, stopping: true }), ['Stopping after Button…', true, null], 'last/stopping: a Stop already asked reads as before');
+  is(on('sets', null, { ends: true, queue: { id: 'tag', at: 3, of: 3 } }), ['Stop after Tag', true, 'Tag is the last item'], 'last/last added set');
+  is(on('sets', null, { ends: true, queue: { id: 'tag', at: 2, of: 3 } }), ['Stop after Tag', false, null], 'last/added sets follow');
+  is(on('theme', null, { ends: true }), ['Stop after Theme', true, 'Theme is the last item'], 'last/a last step Stop never interrupts');
+  is(on('theme', null), ['Stop after Theme', false, null], 'last/an earlier step: Stop skips what follows it');
+  // Drawing usage sheets reads no Stop, so every one of them is past it. MUTATION: `draw` last only on the final sheet.
+  const draw = (done: number) => ({ run: 'update' as const, phase: 'draw' as const, item: 'button', done, total: 3 });
+  is(on('update', draw(0), { ends: true }), ['Stop after Usage', true, 'Usage is the last item'], 'last/first sheet: drawing reads no Stop');
+  is(on('update', draw(0)), ['Stop after Usage', false, null], 'last/sheets with a step to follow');
+  // The cover step is the host's apply over no sets: a Stop still skips the cover until it says it is finishing.
+  // MUTATION: `cover` left among the steps Stop never interrupts → `last/cover check`.
+  // The panel keeps none of the cover's readings (`coverHeard`, what `stripHears` calls), only that it is finishing.
+  const cover = (phase: 'check' | 'finish') => coverHeard(startStripRun(T0), phase, T0);
+  const stopOf = (run: StripRun): string => { const v = stripView({ read: null, run, step: { step: 'cover', stopping: false, queue: null, ends: true }, now: T0, nameOf }); return v.kind === 'running' ? J([v.stop.label, v.stop.disabled, v.stop.last]) : v.kind; };
+  is(stopOf(startStripRun(T0)), ['Stop after Cover', false, null], 'last/cover being checked');
+  is(stopOf(cover('check')), ['Stop after Cover', false, null], 'last/cover check');
+  is(stopOf(cover('finish')), ['Stop after Cover', true, 'Cover is the last item'], 'last/cover finishing');
+  const kept = stepEnded(cover('finish'), T0);
+  ok(kept.updated === null && !kept.coverPast, `last/cover leaves no count: the step's end takes no update count from it, and the mark goes (${J([kept.updated, kept.coverPast])})`);
+}
+
+// #6714: which step ends a run, as a Stop sees it. MUTATIONS, each by name: the `retire` clause dropped → `ends/icons
+// ticked`; the `dropSizes` clause dropped → `ends/sizes ticked`.
+{
+  const up = (extra: object) => startUpdate(['update'], [], { defs: ['button'], previewHash: 'h', handEdits: 'keep', ...extra });
+  ok(endsRun(up({}), false), 'ends/plain update: the update alone ends the run');
+  ok(!endsRun(up({ retire: ['1:2'] }), false) && !endsRun(up({ retire: ['1:2'] }), true), 'ends/icons ticked: their removal comes last and reads Stop, drawing or not');
+  ok(!endsRun(up({ dropSizes: ['button'] }), false), 'ends/sizes ticked: their removal reads Stop');
+  ok(endsRun(up({ dropSizes: ['button'] }), true), 'ends/sizes gone: once sheets are drawn, the sizes are already removed');
+  ok(!endsRun(startUpdate(['update', 'guides'], [], null), false), 'ends/a step follows');
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

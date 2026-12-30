@@ -438,6 +438,22 @@ const record = (c: any, edit: (b: any) => void): void => { const b = JSON.parse(
     const c = await subject(v), b = await both(c);
     ok(b.check === 'offered' && !holds(c), `unrecorded/untouched ${v}: one drawn as Prism3 drew it, before it was retired, still goes (${b.check}; ${b.u.headline})`);
   }
+  // #6823: a uniform width profile is a stroke of one width, so it is nobody's edit.
+  {
+    const c = await subject();
+    set1(glyphOf(c), 'variableWidthStrokeProperties', { widthProfile: 'UNIFORM' });
+    const b = await both(c);
+    ok(b.check === 'offered' && !holds(c), `unrecorded/uniform stroke: an icon whose stroke reads a uniform width still goes (${says2(b)})`);
+  }
+  {
+    const c = await subject();
+    set1(glyphOf(c), 'variableWidthStrokeProperties', { widthProfile: 'TAPER' });
+    const said: string[] = [], was = console.log;
+    console.log = (...a: unknown[]) => { said.push(a.join(' ')); was(...a); };
+    const b = await both(c);
+    console.log = was;
+    ok(holds(c) && b.kept === EDITED && said.some((l) => l.includes('icon/') && l.includes('reads as edited by hand') && l.includes('variableWidthStrokeProperties')), `unrecorded/tapered stroke: kept, and the run log names the field (${said.find((l) => l.includes('reads as edited'))})`);
+  }
   const c = await subject(), chk = await check();
   c.getInstancesAsync = async () => { set1(glyphOf(c), 'locked', true); return []; };
   const u = await update(chk, [], [c.id]);
