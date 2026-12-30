@@ -723,6 +723,9 @@ export type MainToUi =
   | { type: 'style-guide-result'; ok: boolean; headline: string; summary: string;
     /** Set when a `style-guide-cancel` stopped the run (S11.2): `done` of the run's `total` tables were reached. */
     stopped?: { done: number; total: number };
+    /** #6865: set when everything asked for was drawn and the only shortfall is unbound specimens: why, in a sentence.
+     *  `ok` is false, and Update file goes on. */
+    short?: string;
     /** The summary's items, one per line (#2177; see `apply-result`): each failed table, each count, each note. */
     lines: string[];
     /** The cleanup offer (Q412 A, #2816): tables the generator no longer draws that the run left in place, by node id
