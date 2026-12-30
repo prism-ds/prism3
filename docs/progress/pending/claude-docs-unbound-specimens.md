@@ -15,7 +15,7 @@ Not fixed here: installing the fonts later does not make Update file draw those 
 compares rows, not bindings. And a Docs run's Usage part runs the ordinary in-place update on each set
 whose sheet is due, so it writes any variant that update finds different (noted on #6865).
 
-`EXECUTOR_REVISION` 119 → 120, because `style-guide.ts` changed (`lint-executor-revision`). Its
+`EXECUTOR_REVISION` 120 → 121, because `style-guide.ts` changed (`lint-executor-revision`). Its
 `executor-reach.json` entry is empty: no component set draws differently (`lint-executor-reach`, 78 sets),
 so nothing built reads as needing a re-apply. The first push missed that entry, which reads as "every set"
 and failed `engine` and two `plugin-shim` shards.
