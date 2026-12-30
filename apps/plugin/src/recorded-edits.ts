@@ -45,7 +45,7 @@ export type Recorded = { id: string; baseline: Baseline; now: Baseline; plan: An
 
 const isRGB = (v: unknown): v is { r: number; g: number; b: number } => !!v && typeof v === 'object' && ['r', 'g', 'b'].every((k) => typeof (v as Record<string, unknown>)[k] === 'number');
 const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
-const round = (v: unknown): unknown => (typeof v === 'number' ? Math.round(v * 100) / 100 : v);
+const round = (v: unknown): unknown => (typeof v === 'number' ? Math.round(v * 10000) / 10000 : v);
 
 /** What each variable of this name in the file comes to for this variant. */
 const comesTo = (name: string, ports: Ports, live: unknown): unknown[] => {
