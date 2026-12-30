@@ -74,7 +74,7 @@ const CARD = 'the words are the owner\'s, and change with the card (step 7)';
 const TODAY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   action: {
     'change-refused': `Undo is in the page, and the message names no button: ${CARD}`, 'review-not-kept': `Start's own buttons finish or export the review: ${CARD}`,
-    'kept-work-unread': `closing Prism3 is the way out, and no button can do it: ${CARD}`,
+    'kept-work-unread': 'closing Prism3 is the way out, and no button can do it',
   },
   // Read with raw text only: its own words are held to [plain] like any other's.
   raw: {
@@ -202,8 +202,8 @@ for (const [f, s] of sources) for (const m of s.matchAll(/\b(globalErr\??\.show|
   }
 }
 if (noticed < 6) fail('self-check', `only ${noticed} calls of sayNotice were found`);
-if (shown < 10) fail('self-check', `only ${shown} calls that show the strip were found`);
-if (carded < 3) fail('self-check', `only ${carded} calls that put a card were found`);
+if (shown < 4) fail('self-check', `only ${shown} calls that show the strip were found`);
+if (carded < 8) fail('self-check', `only ${carded} calls that put a card were found`);
 
 for (const f of failures) console.error(`  ✗ ${f}`);
 if (failures.length) { console.error(`\n✗ lint-messages — ${failures.length} problem(s). Each rule is in this file's header.`); process.exit(1); }

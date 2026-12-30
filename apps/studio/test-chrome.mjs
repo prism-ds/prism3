@@ -36736,6 +36736,18 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
   const kept = () => [...store.values()].map((e) => `${e.brand?.input.name ?? ''}${e.start ? '+start' : ''}`).sort().join(' | ');
   const holds = (want) => until(() => kept() === want);
   const strip = (page) => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? { line: e.querySelector('.p3-errstrip-text')?.textContent.replace(/\u202f/g, ' '), acts: [...e.querySelectorAll('button')].map((b) => b.textContent) } : null; });
+  /** The card that shows (#5484 step 7): its title and sentence as one line, and its buttons. */
+  const card = (page) => page.evaluate(() => { const c = [...document.querySelectorAll('[data-p3="message-card"]')].at(-1), t = (k) => c.querySelector(`[data-p3="${k}"]`)?.textContent ?? ''; return c ? { line: `${t('message-title')} ${t('message-body')}`.replace(/\u202f/g, ' '), acts: [...c.querySelectorAll('.p3-msgcard-acts button')].map((b) => b.textContent) } : null; });
+  /** A button on a card, wherever the card is: opened from its line in a small window, or from behind "1 more". */
+  const onCard = async (page, h) => {
+    const b = page.locator(`[data-message] [data-p3="${h}"]`);
+    if (!await b.count() && await page.locator('[data-p3="message-more"]').count() === 0) { await press(page, 'rail-start'); await settle(page); }   // an Info card that has gone comes back on Start
+    const line = page.locator('[data-p3="message-line"]'), more = page.locator('[data-p3="message-more"]');
+    if (await line.isVisible()) { await hooks.click(line); await settle(page); }
+    if (!await b.count() && await more.count()) { await hooks.click(more); await settle(page); }
+    await hooks.click(b);
+    await settle(page);
+  };
   const name = (page) => page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim());
   const press = (page, h) => hooks.click(page.locator(`[data-p3="${h}"]`));
   const rename = async (page, n) => { await press(page, 'rail-theme'); if (await page.locator('[data-p3="tab-brand"]').isVisible()) await press(page, 'tab-brand'); else await hooks.selectOption(page.locator('[data-p3="tab-select"]'), { label: 'Brand' }); await hooks.need(page, '[data-p3="brand-name"]'); await hooks.fill(page.locator('[data-p3="brand-name"]'), n); };
@@ -36757,16 +36769,23 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     step = 'the offer';
     const b = await launch();
     await hooks.need(b, '[data-p3="kept-open"]');
-    const s1 = await strip(b), n1 = await name(b);
-    ok(/^Theme edits and a pasted design\.md from .+ are kept on this computer and not in this file\.$/.test(s1?.line ?? '') && JSON.stringify(s1.acts) === '["Bring back","Discard"]' && n1 === BOOT_INPUT.name,
+    const s1 = await card(b), n1 = await name(b);
+    ok(/^You have work from .+ Theme edits and a pasted design\.md are kept on this computer, not in this file\.$/.test(s1?.line ?? '') && JSON.stringify(s1.acts) === '["Bring back","Discard","Dismiss"]' && n1 === BOOT_INPUT.name,
       `${where}: the next opening is offered the work, and the file's own theme stays on screen (${JSON.stringify([s1, n1])})`);
-    // MUTATION: the two-button rule under `[data-w="narrow"]` dropped (chrome.css) → this arm at 380, by name.
-    const room = await b.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'), t = e.querySelector('.p3-errstrip-text').getBoundingClientRect(); return { cut: e.scrollHeight - e.clientHeight, text: Math.round(t.width) }; });
-    ok(room.cut <= 0 && room.text > 200, `${where}: the line and both buttons show without scrolling (${JSON.stringify(room)})`);
+    // Put away, it is offered again where a brand is chosen or written. MUTATION: `recallOffers` doing nothing → by name.
+    step = 'the offer, dismissed';
+    const offered = () => b.evaluate(() => !!document.querySelector('[data-message="kept-work"]'));
+    const seen = [];
+    for (const go of [() => press(b, 'rail-start'), async () => { await updatesOpen(b); await updatesClosed(b); }]) {
+      if (await offered()) await onCard(b, 'message-dismiss'); seen.push(await offered());
+      await go(); await settle(b); seen.push(await offered());
+      if (seen.length === 2) await press(b, 'rail-theme');
+    }
+    ok(JSON.stringify(seen) === '[false,true,false,true]', `${where}: dismissed, the offer is away until Start, and until Updates, is opened (${JSON.stringify(seen)})`);
     step = 'edits made first, then Bring back';
     await rename(b, 'Work B');
     const two = await holds('Work A+start | Work B');
-    await press(b, 'kept-open');
+    await onCard(b, 'kept-open');
     await b.waitForTimeout(600);
     const n2 = await name(b), all = kept();
     await press(b, 'rail-start');
@@ -36780,13 +36799,13 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     step = 'Discard, with two kept';
     const c = await launch();
     await hooks.need(c, '[data-p3="kept-drop"]');
-    await press(c, 'kept-drop');
-    const s2 = await strip(c), gone = await holds('Work A+start');
-    await press(c, 'kept-undo');
-    ok(/^Discarded /.test(s2?.line ?? '') && JSON.stringify(s2?.acts) === '["Undo","Close"]' && gone && await holds('Work A+start | Work B+start'), `${where}: Discard says so and forgets it, with Undo, while another waits (${JSON.stringify([s2, gone, kept()])})`);
-    await press(c, 'kept-drop'); await press(c, 'kept-close');
+    await onCard(c, 'kept-drop');
+    const s2 = await card(c), gone = await holds('Work A+start');
+    await onCard(c, 'kept-undo');
+    ok(/^Discarded your work from /.test(s2?.line ?? '') && JSON.stringify(s2?.acts) === '["Undo","Dismiss"]' && gone && await holds('Work A+start | Work B+start'), `${where}: Discard says so and forgets it, with Undo, while another waits (${JSON.stringify([s2, gone, kept()])})`);
+    await onCard(c, 'kept-drop'); await onCard(c, 'kept-close');
     step = 'Update file';
-    await press(c, 'kept-open');
+    await onCard(c, 'kept-open');
     await updatesOpen(c);
     await postMsg(c, { type: 'file-sets', present: [], setUp: true });
     await tickTheme(c, { present: [], setUp: true });
@@ -36809,7 +36828,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await holds('One first');
     const h2 = await launch();
     await hooks.need(h2, '[data-p3="kept-open"]');
-    await press(h2, 'kept-open');
+    await onCard(h2, 'kept-open');
     await rename(h2, 'Two from one');
     await holds('One first | Two from one');
     await rename(h1, 'One later');
@@ -36819,8 +36838,8 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await hooks.need(h3, '[data-p3="kept-drop"]');
     await h3.waitForTimeout(600);
     const both3 = kept();
-    await press(h3, 'kept-drop'); await press(h3, 'kept-close');
-    ok(both3 === 'One later | Two from one' && await holds('Two from one') && /kept on this computer/.test((await strip(h3))?.line ?? ''), `${where}: a window that goes on after its work was brought back in another keeps its later work, and both are offered (${JSON.stringify([both3, kept()])})`);
+    await onCard(h3, 'kept-drop'); await onCard(h3, 'kept-close');
+    ok(both3 === 'One later | Two from one' && await holds('Two from one') && /kept on this computer/.test((await card(h3))?.line ?? ''), `${where}: a window that goes on after its work was brought back in another keeps its later work, and both are offered (${JSON.stringify([both3, kept()])})`);
     await closed();
     step = 'a duplicate';
     store = new Map();
@@ -36830,16 +36849,16 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await closed();
     const e = await launch({ file: 'Shop (Copy)' });
     await hooks.need(e, '[data-p3="kept-open"]');
-    const s4 = await strip(e);
-    await press(e, 'kept-drop');
-    const s5 = await strip(e);
-    await press(e, 'kept-open'); await press(e, 'undo-load');
+    const s4 = await card(e);
+    await onCard(e, 'kept-later');
+    const s5 = await card(e);
+    await onCard(e, 'kept-open'); await press(e, 'undo-load');
     await e.waitForTimeout(600);
     ok(/ Made in “Shop”\.$/.test(s4?.line ?? '') && s4.acts[1] === 'Not now' && / Made in “Shop”\.$/.test(s5?.line ?? '') && kept() === 'Window one | Window two', `${where}: a duplicate says which file the work is from, and Not now, or Bring back and Undo load, leave it kept (${JSON.stringify([s4, kept()])})`);
     await closed();
     const f = await launch({ input: { ...BOOT_INPUT, name: 'Someone else' } });
     await hooks.need(f, '[data-p3="kept-open"]');
-    ok(/ The file’s theme has changed since\.$/.test((await strip(f))?.line ?? ''), `${where}: a file whose theme has changed since says so (${JSON.stringify(await strip(f))})`);
+    ok(/ The file’s theme has changed since\.$/.test((await card(f))?.line ?? ''), `${where}: a file whose theme has changed since says so (${JSON.stringify(await card(f))})`);
     await closed();
     step = 'a file that holds no theme';
     store = new Map();
@@ -36850,8 +36869,8 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await closed();
     const g2 = await launch({ input: null, file: 'Untitled', id: null });
     await hooks.need(g2, '[data-p3="kept-open"]');
-    const s6 = await strip(g2);
-    await press(g2, 'kept-open');
+    const s6 = await card(g2);
+    await onCard(g2, 'kept-open');
     ok(/ Another file named “Untitled” may be where they were made\.$/.test(s6?.line ?? '') && await until(async () => await name(g2) === 'New brand'), `${where}: a new brand in a file that holds no theme is offered, and opens (${JSON.stringify([s6, await name(g2)])})`);
     await closed();
     step = 'a file review';
@@ -36868,19 +36887,19 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await closed();
     const r2 = await launch({ input: null });
     await hooks.need(r2, '[data-p3="kept-open"]');
-    const s7 = await strip(r2);
-    await press(r2, 'kept-open');
+    const s7 = await card(r2);
+    await onCard(r2, 'kept-open');
     await hooks.need(r2, '[data-p3="review-pick"]');
     const same = JSON.stringify(await picks(r2)) === left;
-    ok(/^A file review’s choices from /.test(s7?.line ?? '') && same && /changed/i.test(left), `${where}: a file review comes back with its choices as they were left (${JSON.stringify([s7, same])})`);
+    ok(/A file review’s choices are kept/.test(s7?.line ?? '') && same && /changed/i.test(left), `${where}: a file review comes back with its choices as they were left (${JSON.stringify([s7, same])})`);
     await closed();
     step = 'storage that refuses';
     const before = kept();
     broken = true;
     const x = await launch({ input: null });
     await hooks.need(x, '[data-p3="kept-close"]');
-    const s8 = await strip(x);
-    await press(x, 'kept-close');
+    const s8 = await card(x);
+    await onCard(x, 'kept-close');
     await openPaste(hooks, x);
     await hooks.fill(x.locator('[data-p3="start-paste"]'), 'new');
     const off = await until(async () => /none/.test(JSON.stringify(await x.evaluate(() => window.__kept))));
