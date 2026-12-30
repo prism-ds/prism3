@@ -6169,9 +6169,11 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       const kept = { 'text-field': ['medium', 'large'], slider: ['medium', 'large'] };
       const listedArabic = { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field', 'password-field'] };
       await postMsg(page, { type: 'restore-input', input: { ...listedArabic, componentSizes: kept } });
+      await goPlace(page, 'brand');
       await page.waitForFunction(() => /24/.test(document.querySelector('#p3-rtl-text-field')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
       ok((await rows())['Text field'] === 'on: 24 variants · In file' && (await rows())['Password field'] === 'on: 36 variants', `${where}: the counts follow the brand's sizes (${(await rows())['Text field']})`);
       await postMsg(page, { type: 'restore-input', input: listedArabic });
+      await goPlace(page, 'brand');
       await page.waitForFunction(() => /36/.test(document.querySelector('#p3-rtl-text-field')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
       ok(await posted(0) === '', `${where}: opening writes nothing to the queue, though a listed one isn't built`);
       await hooks.click(rowOf('textarea'));
