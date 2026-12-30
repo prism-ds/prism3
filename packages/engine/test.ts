@@ -9790,6 +9790,30 @@ arm: {
     ok(wrong.length === 0 && outlined.length === 10,
       `banner members, Tinted and Outlined (#2924, #3225): each paints foreground.<tone>-subtle (neutral: foreground.primary, #5185) at Tinted and background.primary at Outlined, with a 1px border.<tone> edge (neutral: border.tertiary), its tone's glyph in icon.<tone> (neutral: none), text.primary ink on the title and the body text, radius md contained and none full-bleed, built 480 contained and 960 full-bleed with no side edges at full-bleed, and nests ONE text action, the standard Button in the banner's text.primary on every tone (#3038, #5047), and a flush close dismiss, both off${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
 
+    // #3038 (owner decisions of 2026-12-22 and 2026-12-30): BOLD, every color typed from the decisions. A status tone fills with
+    // `foreground.<tone>`, everything on it is `text.on-<tone>` or `icon.on-<tone>`, and its edge is transparent; neutral is
+    // Tinted's member, field for field (Q2 B). A ring and the action's spinner are for code alone.
+    const bold = figmaAnatomySet(applyBannerStyle(bannerDef, 'bold')) as any[];
+    const boldWrong: string[] = [];
+    for (const m of bold) {
+      const name = planComponentName(m), tone = /tone=(\w+)/.exec(name)?.[1] ?? '', r = m.root;
+      if (tone === 'neutral') {
+        if (JSON.stringify(r) !== JSON.stringify(set.find((x) => planComponentName(x) === name)?.root)) boldWrong.push(`${name} is not as at Tinted`);
+        continue;
+      }
+      const words = `color/text/on-${tone}`, mark = `color/icon/on-${tone}`;
+      const got = {
+        fill: r.paints?.fills, edge: r.paints?.strokes, glyph: find(r, 'toneGlyph')?.descendantFills, body: find(r, 'bodyText')?.paints?.fills,
+        ...Object.fromEntries(['title', 'link', 'action', 'close'].map((p) => { const n = find(r, p); return [p, [n?.nestTextInk, n?.descendantFills, n?.nestCodeInk?.icon, n?.nestCodeInk?.ring].map((x) => x ?? '-').join(' ')]; })),
+      } as Record<string, string>;
+      const decided: Record<string, string> = {
+        fill: `color/foreground/${tone}`, edge: 'color/border/transparent', glyph: mark, body: words,
+        title: `${words} - - -`, link: `${words} - - ${mark}`, action: `${words} - ${mark} ${mark}`, close: `- ${mark} - ${mark}`,
+      };
+      for (const [k, v] of Object.entries(decided)) if (got[k] !== v) boldWrong.push(`${name} ${k} ${got[k]}, want ${v}`);
+    }
+    ok(bold.length === 10 && boldWrong.length === 0, `#3038 banner Bold: the four status tones fill solid, with one color for everything on them and no visible edge, and neutral is Tinted's (${boldWrong.slice(0, 3).join('; ') || '10 members'})`);
+
     // #3225 (Q-BN2.1 A, Q-BN4.1 A): the body row, the body text, the inline link and the rich body, typed from the decision.
     //   · the body row wraps (layoutWrap WRAP) and aligns on the text baseline, shown by default behind `body`;
     //   · the body text fills the text column and wraps there, with no max width (#5047, owner answer A), and the link is on
@@ -15939,8 +15963,8 @@ arm: {
       ['tagStyle', 'underline'],
       // #2958 (Q588b A): "Dialog title size" adds no token; Medium and Small move only the materialized Dialog def.
       ['dialogTitleSize', 'medium'], ['dialogTitleSize', 'small'],
-      // #2924 (Q707 A): "Banner style: Outlined" adds no token; it moves only the materialized Banner def.
-      ['bannerStyle', 'outlined'],
+      // #2924 (Q707 A): "Banner style: Outlined" and Bold (#3038) add no token; each moves only the materialized Banner def.
+      ['bannerStyle', 'outlined'], ['bannerStyle', 'bold'],
       // #3345, #4981 Q3 (Full is the default since #4981): "Current page indicator: Partial" adds no token; it moves only the materialized NavItem def's bar.
       ['currentIndicator', 'partial'],
     ];
@@ -23442,8 +23466,8 @@ arm: {
       }
     }
 
-    // (#2924) BANNER STYLE — one brand-wide surface for every banner (owner Q693 A, Q707 A: Tinted and Outlined; Bold held
-    // on #3038). SUBJECT = `applyBannerStyle`; ORACLE = refs, var names and copy typed here from the decision (Tinted →
+    // (#2924) BANNER STYLE — one brand-wide surface for every banner (owner Q693 A, Q707 A: Tinted and Outlined; Bold
+    // since #3038). SUBJECT = `applyBannerStyle`; ORACLE = refs, var names and copy typed here from the decision (Tinted →
     // `color.foreground.{tone}-subtle`, Outlined → `color.background.primary`), never read off the materializer (docs/34).
     {
       const banner = componentDefs.find((x) => x.id === 'banner')!;
@@ -23452,8 +23476,8 @@ arm: {
       // #5185: the neutral tone's Tinted fill is the first surface step, `foreground.primary`.
       const TINT = (t: string): string => (t === 'neutral' ? 'color.foreground.primary' : `color.foreground.${t}-subtle`);
       const EDGE = (t: string): string => (t === 'neutral' ? 'color.border.tertiary' : `color.border.${t}`);
-      const moved = componentDefs.filter((d) => applyBannerStyle(d, 'tinted') !== d || (d.id !== 'banner' && applyBannerStyle(d, 'outlined') !== d)).map((d) => d.id);
-      ok(moved.length === 0, `#2924 identity: Tinted returns every def unchanged, and Outlined every def but Banner (moved: ${moved.join(', ') || 'none'})`);
+      const moved = componentDefs.filter((d) => applyBannerStyle(d, 'tinted') !== d || (d.id !== 'banner' && applyBannerStyle(d, 'outlined') !== d) || (d.id !== 'banner' && applyBannerStyle(d, 'bold') !== d)).map((d) => d.id);
+      ok(moved.length === 0, `#2924 identity: Tinted returns every def unchanged, and Outlined and Bold every def but Banner (moved: ${moved.join(', ') || 'none'})`);
       // The reach is each def's `levers.bannerStyle` (#3698 R5); EXPECTED is typed here.
       const BANNER_STYLE_FILL_KEYS = Object.fromEntries(componentDefs.filter((d) => d.levers?.bannerStyle).map((d) => [d.id, d.levers!.bannerStyle!.fills]));
       ok(JSON.stringify(BANNER_STYLE_FILL_KEYS) === JSON.stringify({ banner: ['info.fill', 'success.fill', 'warning.fill', 'danger.fill', 'neutral.fill'] })
@@ -23469,15 +23493,28 @@ arm: {
       try { applyBannerStyle({ ...banner, tokens: { ...banner.tokens, 'warning.fill': 'color.foreground.warning' } }, 'outlined'); } catch (e) { threw = (e as Error).message; }
       ok(threw.includes('"Banner style" rebinds warning.fill') && threw.includes('color.foreground.warning there'),
         `#2924 refusal: a fill that is not its tone's tint throws by name rather than rebinding it (${threw || 'no throw'})`);
-      ok(validateBrandInput({ ...MINIMAL_BRAND, bannerStyle: 'outlined' } as any).length === 0 && validateBrandInput({ ...MINIMAL_BRAND, bannerStyle: 'bold' } as any).length > 0,
-        '#2924 input: bannerStyle accepts outlined and rejects bold, which is held on #3038');
+      threw = '';
+      try { applyBannerStyle({ ...banner, levers: { bannerStyle: { ...banner.levers!.bannerStyle!, boldInks: { titleBox: { text: 'label' } } } } }, 'bold'); } catch (e) { threw = (e as Error).message; }
+      ok(threw.includes(`"Banner style" colors the nested part 'titleBox', and the def has a 'box' part there`), `#3038 refusal: Bold's inks on a part that nests nothing throw by name (${threw || 'no throw'})`);
+      ok(['outlined', 'bold'].every((s) => validateBrandInput({ ...MINIMAL_BRAND, bannerStyle: s } as any).length === 0) && validateBrandInput({ ...MINIMAL_BRAND, bannerStyle: 'solid' } as any).length > 0,
+        '#2924 #3038 input: bannerStyle accepts outlined and bold, and rejects any other word');
+      const asBold = validateComponentDef(applyBannerStyle(banner, 'bold')).errors;
+      ok(asBold.length === 0, `#3038 the Bold def validates (${asBold.join(' | ') || 'clean'})`);
+      // `hostInkWhen`: each refusal, by name.
+      const withLink = (patch: object) => validateComponentDef({ ...banner, anatomy: { ...banner.anatomy!, parts: { ...banner.anatomy!.parts, link: { ...banner.anatomy!.parts.link!, ...patch } } } } as typeof banner).errors.join(' | ');
+      for (const [why, patch, want] of [
+        ['no hostInk', { hostInkWhen: { tone: ['info'] } }, /'link' declares 'hostInkWhen' without 'hostInk'/],
+        ['no axis', { hostInk: { text: 'label' }, hostInkWhen: {} }, /'link' declares an empty 'hostInkWhen'/],
+        ['an axis the def lacks', { hostInk: { text: 'label' }, hostInkWhen: { mood: ['info'] } }, /hostInkWhen on 'mood', which is not one of the def's variant axes/],
+        ['a value the axis lacks', { hostInk: { text: 'label' }, hostInkWhen: { tone: ['calm'] } }, /hostInkWhen tone \[calm\] — name one or more of \[info, success, warning, danger, neutral\]/],
+      ] as const) ok(want.test(withLink(patch)), `#3038 hostInkWhen refuses ${why} (${withLink(patch) || 'no error'})`);
       const lever = leverManifest.find((l) => l.key === 'bannerStyle');
       const order = leverManifest.filter((l) => l.group === 'form').map((l) => l.key);
       ok(lever?.label === 'Banner style' && lever.group === 'form' && lever.kind === 'value' && lever.control === 'enum' && lever.default === 'tinted' && !lever.advanced
-        && JSON.stringify(lever.options?.map((o) => [o.value, o.label])) === JSON.stringify([['tinted', 'Tinted'], ['outlined', 'Outlined']])
-        && lever.description === 'The surface of every banner. Tinted fills it with the tone’s tint; Outlined draws the edge in the tone on the page color. Either way the edge and glyph clear 3:1.'
+        && JSON.stringify(lever.options?.map((o) => [o.value, o.label])) === JSON.stringify([['tinted', 'Tinted'], ['outlined', 'Outlined'], ['bold', 'Bold']])
+        && lever.description === 'The surface of every banner. Tinted fills it with the tone’s tint; Outlined draws the edge in the tone on the page color; Bold fills it with the solid tone and draws everything on it in one color. A neutral banner stays light in Bold. In every style the glyph clears 3:1.'
         && order.indexOf('bannerStyle') === order.indexOf('dialogTitleSize') + 1,
-        `#2924 lever (DRAFT copy, Q2 on #2924): "Banner style", Tinted / Outlined, default Tinted, a value lever, not advanced, in Form after Dialog title size (form order: ${order.join(', ')})`);
+        `#2924 lever (DRAFT copy, Q2 on #2924): "Banner style", Tinted / Outlined / Bold, default Tinted, a value lever, not advanced, in Form after Dialog title size (form order: ${order.join(', ')})`);
       // THE PROJECTION: every one of the 8 members' fill and edge, read off the plan as Figma will bind them.
       for (const [style, fill] of [['tinted', (t: string) => TINT(t).replace(/\./g, '/')], ['outlined', () => 'color/background/primary']] as const) {
         const plans = figmaAnatomySet(applyBannerStyle(banner, style)) as any[];
@@ -41027,7 +41064,7 @@ arm: {
     && cs.files.has('./cs/x.component-contracts.json') && cs.files.has('./cs/x.component-defs.specs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-contracts.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.1' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.2' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.
@@ -54587,7 +54624,10 @@ arm: {
       ['tag', { buttonLabelWeight: { labels: false as unknown as true } }, 'levers.buttonLabelWeight.labels must be true when set'],
       ['banner', { buttonLabelWeight: { labels: true } }, 'levers.buttonLabelWeight needs a size axis'],
       ['dialog', { dialogTitleSize: { titleType: 'no-such-key' } }, "levers.dialogTitleSize.titleType names 'no-such-key', which is not a bound tokens key"],
-      ['banner', { bannerStyle: { fills: ['info.fill', 'nope.fill'] } }, "levers.bannerStyle.fills names 'nope.fill', which is not a bound tokens key"],
+      ['banner', { bannerStyle: { fills: ['info.fill', 'nope.fill'], boldInks: { title: { text: 'label' } } } }, "levers.bannerStyle.fills names 'nope.fill', which is not a bound tokens key"],
+      ['banner', { bannerStyle: { fills: ['info.fill'], boldInks: {} } }, 'levers.bannerStyle.boldInks must name the nested parts that take an ink on a solid fill'],
+      ['banner', { bannerStyle: { fills: ['info.fill'], boldInks: { titleBox: { text: 'label' } } } }, "levers.bannerStyle.boldInks names 'titleBox', a 'box' part; only a nested component takes a host's ink"],
+      ['banner', { bannerStyle: { fills: ['info.fill'], boldInks: { title: { words: 'label' } } } } as unknown as ComponentDef['levers'], 'levers.bannerStyle.boldInks.title must map text, icon or ring to a paint slot (got words: label)'],
       ['link', { currentIndicator: { bar: 'label' } }, "levers.currentIndicator.bar names 'label'"],
       ['button', { outlineInteraction: { opaqueFill: false as unknown as true } }, 'levers.outlineInteraction.opaqueFill must be true when set'],
       ['button', { outlineInteraction: { opaqueFill: true, extra: 1 } as unknown as { opaqueFill: true } }, 'levers.outlineInteraction.extra is not a field of that setting'],
@@ -57520,7 +57560,7 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(slvl(sch(), sch({ properties: { format: { const: 'p/1.0' } }, required: [] })) === 'major', '#1325 component schema: a removed field is MAJOR');
   ok(slvl(sch(), sch({ properties: { format: { const: 'p/1.0' }, a: { type: 'string' }, b: { type: 'number' } } })) === 'minor', '#1325 component schema: an added optional field is MINOR');
   ok(slvl(sch(), sch({ properties: { format: { const: 'p/1.0' }, a: { type: 'number' } } })) === 'major', '#1325 component schema: a retyped field is MAJOR');
-  ok(formatFor('1.4.0') === 'prism3-component-defs/1.4' && formatFor('2.10.3') === 'prism3-component-defs/2.10', '#1325 component schema: the format names MAJOR.MINOR of the schema version');
+  ok(formatFor('1.4.0') === 'prism3-component-defs/1.4' && formatFor('2.10.3') === 'prism3-component-defs/2.20', '#1325 component schema: the format names MAJOR.MINOR of the schema version');
 
   // The committed baseline: the live surface, at the constants.
   const committedCc = readComponentContract();

@@ -1252,6 +1252,12 @@ export type PartFields = {
    *  Refused without `hostInk`, when empty, when it names a state the def does not declare, and when the part is drawn
    *  at none of them. */
   hostInkStates?: readonly string[];
+  /** The MEMBERS at which `hostInk` is pushed (#3038), by variant axis, as `presentWhen` reads one. Absent, every member. A
+   *  Bold banner lays a solid fill under its four status tones and leaves the neutral tone as it is, and `label` resolves
+   *  there too, so without this the neutral banner's link would lose its own color.
+   *
+   *  Refused without `hostInk`, when empty, and when it names an axis or a value the def does not declare. */
+  hostInkWhen?: Readonly<Record<string, readonly string[]>>;
   /** READS THE DEF'S LITERAL RECORD (#2343 PR 5, `ComponentDef.literal`). `surface` on a `box`: its fills are the
    *  entry's `fill` with the entry's `wash` for the member's state laid over it, and its stroke is `edge`, drawn
    *  inside. `label` on a `text` part: its fill is `ink`, its copy `text` (no TEXT property claims it) and its font
@@ -1847,7 +1853,7 @@ export type OverlayKey = 'innerTarget' | 'size' | 'fixedPaint' | 'nests' | 'nest
 export type AbsoluteKey = 'when' | 'presentWhen' | 'inset' | 'nests' | 'nesting' | 'overrides' | 'strokeInset' | 'drawnInside';
 export type NestKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'height' | 'crossAxisFill' | 'grow' | 'aspectLock' | 'fixedPaint'
-  | 'literal' | 'nests' | 'nesting' | 'overrides' | 'hostInk' | 'hostInkStates' | 'prefersWhenBuilt' | 'nestItemPrefers' | 'nestTexts'
+  | 'literal' | 'nests' | 'nesting' | 'overrides' | 'hostInk' | 'hostInkStates' | 'hostInkWhen' | 'prefersWhenBuilt' | 'nestItemPrefers' | 'nestTexts'
   | 'nestPaddingBlock' | 'nestFill' | 'stackCentered';
 export type VectorKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'paintSlot' | 'inset'
@@ -2304,7 +2310,8 @@ export const WCAG_TITLES = {
  *     `border-width.hairline` to the brand's weight (`applyButtonLayout`, #576). The button family takes it by being the
  *     family; this opts in a def outside it (IconButton and FlushIconButton, owner decision 2026-11-19 Q6).
  *   · `dialogTitleSize` — `titleType`: the key holding the title's `type.label.<rung>.<role>` (`applyDialogTitleSize`).
- *   · `bannerStyle` — `fills`: the `<tone>.fill` keys Outlined rebinds to the page color (`applyBannerStyle`).
+ *   · `bannerStyle` — `fills`: the `<tone>.fill` keys Outlined rebinds to the page color and Bold to the solid tone;
+ *     `boldInks`: the `hostInk` each nested part takes at Bold, on the solid tones (`applyBannerStyle`).
  *   · `currentIndicator` — `bar`: the foot bar Partial draws at a share of the title's width (`applyCurrentIndicator`).
  *   · `outlineInteraction` — `opaqueFill: true`: the outline and text hover takes the opaque fill under `opaque-fill`
  *     (`applyOutlineInteraction`); every def without it keeps the wash.
@@ -2316,7 +2323,7 @@ export type ComponentLevers = {
   buttonLabelWeight?: { labels: true };
   buttonBorderWeight?: { edge: true };
   dialogTitleSize?: { titleType: string };
-  bannerStyle?: { fills: readonly string[] };
+  bannerStyle?: { fills: readonly string[]; boldInks: Readonly<Record<string, HostInk>> };
   currentIndicator?: { bar: string };
   outlineInteraction?: { opaqueFill: true };
 };
@@ -5060,7 +5067,7 @@ const visibleGapErrors = (def: ComponentDef): string[] => {
  *  the setting from the def. This refuses it at authoring instead. A def arriving as data meets only this check. */
 const LEVER_KEYS: Record<string, readonly string[]> = {
   controlShape: ['capsules', 'squares'], fieldStyle: ['frame', 'setting'], tagStyle: ['frame', 'row', 'labelRow', 'slot'], buttonLabelWeight: ['labels'], buttonBorderWeight: ['edge'],
-  dialogTitleSize: ['titleType'], bannerStyle: ['fills'], currentIndicator: ['bar'], outlineInteraction: ['opaqueFill'],
+  dialogTitleSize: ['titleType'], bannerStyle: ['fills', 'boldInks'], currentIndicator: ['bar'], outlineInteraction: ['opaqueFill'],
 };
 const leverErrors = (def: ComponentDef): string[] => {
   const errors: string[] = [];
@@ -5115,7 +5122,17 @@ const leverErrors = (def: ComponentDef): string[] => {
     if (setting === 'tagStyle') { part(setting, 'frame', entry.frame, true); for (const f of ['row', 'labelRow', 'slot']) part(setting, f, entry[f], false); }
     if (setting === 'dialogTitleSize' && (typeof entry.titleType !== 'string' || def.tokens[entry.titleType] === undefined))
       errors.push(`levers.dialogTitleSize.titleType names '${String(entry.titleType)}', which is not a bound tokens key`);
-    if (setting === 'bannerStyle') keys(setting, 'fills', entry.fills);
+    if (setting === 'bannerStyle') {
+      keys(setting, 'fills', entry.fills);
+      const inks = Object.entries((entry.boldInks ?? {}) as Record<string, object>);
+      if (!inks.length) errors.push('levers.bannerStyle.boldInks must name the nested parts that take an ink on a solid fill');
+      for (const [name, map] of inks) {
+        part(setting, 'boldInks', name, false);
+        if (parts[name] && parts[name].kind !== 'nest') errors.push(`levers.bannerStyle.boldInks names '${name}', a '${parts[name].kind}' part; only a nested component takes a host's ink`);
+        const wrong = Object.entries(map).filter(([k, slot]) => !(HOST_INK_KEYS as readonly string[]).includes(k) || !(PAINT_SLOTS as readonly string[]).includes(slot as string));
+        if (!Object.keys(map).length || wrong.length) errors.push(`levers.bannerStyle.boldInks.${name} must map text, icon or ring to a paint slot${wrong.length ? ` (got ${wrong.map(([k, v]) => `${k}: ${String(v)}`).join(', ')})` : ''}`);
+      }
+    }
     if (setting === 'currentIndicator') {
       part(setting, 'bar', entry.bar, true);
       const bar = typeof entry.bar === 'string' ? parts[entry.bar] : undefined;
@@ -6783,6 +6800,18 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       const gate = p.presentWhen?.[STATE_GATE];
       if (p.hostInkStates.length && !p.hostInkStates.some((s) => built.includes(s) && (!gate || gate.includes(s))))
         e.push(`anatomy part '${n}' declares hostInkStates [${p.hostInkStates.join(', ')}], none of which is a state the part is drawn at — the ink would never be pushed (#2606)`);
+    }
+    if (p.hostInkWhen !== undefined) {
+      if (p.hostInk === undefined)
+        e.push(`anatomy part '${n}' declares 'hostInkWhen' without 'hostInk' — there is no ink for the members to limit (#3038)`);
+      if (!Object.keys(p.hostInkWhen).length)
+        e.push(`anatomy part '${n}' declares an empty 'hostInkWhen' — name an axis, or drop it (#3038)`);
+      for (const [axis, values] of Object.entries(p.hostInkWhen)) {
+        const has = variantsOf(def)[axis];
+        if (!has) e.push(`anatomy part '${n}' declares hostInkWhen on '${axis}', which is not one of the def's variant axes (#3038)`);
+        else if (!values.length || values.some((v) => !has.includes(v)))
+          e.push(`anatomy part '${n}' declares hostInkWhen ${axis} [${values.join(', ')}] — name one or more of [${has.join(', ')}] (#3038)`);
+      }
     }
     if (p.fixedPaint !== undefined) {
       if (p.kind !== 'slot' && p.kind !== 'overlay' && p.kind !== 'nest')

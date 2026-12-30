@@ -80,7 +80,7 @@ Each entry names only the parts and keys that setting rewrites, and the validato
 | `tagStyle` | `{ frame, row, labelRow, slot }`, the four parts Underline reaches | Tag |
 | `buttonLabelWeight` | `{ labels: true }`: "Control label weight" reaches a def outside the button family, rebinding each size's label type | Tag |
 | `dialogTitleSize` | `{ titleType: 'title-type' }`, the key holding the title's `type.label.<rung>.<role>` | Dialog |
-| `bannerStyle` | `{ fills: ['info.fill', …] }`, the per-tone fills Outlined rebinds | Banner |
+| `bannerStyle` | `{ fills: ['info.fill', …], boldInks: { title: { text: 'label' }, … } }`, the per-tone fills Outlined and Bold rebind, and the `hostInk` each nested part takes on a solid fill | Banner |
 | `currentIndicator` | `{ bar: 'bar' }`, the foot bar Partial draws at half the item's width | NavItem |
 | `outlineInteraction` | `{ opaqueFill: true }`, the outline/text hover takes the opaque fill under `opaque-fill` | the button families |
 
@@ -124,7 +124,7 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | `searchFieldStyle` | structural | the same two anatomies, for the search field on its own |
 | `tagStyle` | structural | pill outline or underline: two tag anatomies, with a 2px selected line |
 | `dialogTitleSize` | value | one text-style binding moves: the dialog title reads the large, medium or small label style |
-| `bannerStyle` | value | one fill binding per tone moves: the banner fills with the tone's tint or the page color |
+| `bannerStyle` | value | the color bindings move: the banner fills with the tone's tint, the page color or the solid tone, and in Bold everything on it takes the color made for that fill |
 | `currentIndicator` | value | the current-page bar's width moves: the item's width or half of it, centered (NavItem's horizontal bar, so a PageNav item's too); one markup, the same states |
 | `radioDot` | value | three tokens' values move: `control.size.{sm,md,lg}.dot`, which Radio's dot binds, hold a share of the box edge |
 | `buttonIcons` | structural | icons beside the label, or pinned to the edges with the label centered between: two layouts |

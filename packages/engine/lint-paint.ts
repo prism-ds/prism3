@@ -1577,6 +1577,8 @@ const drawnPaints = (defs: readonly ComponentDef[] = componentDefs): { drawn: Dr
         found.push([n.type === 'GLYPH' ? INLINE_GLYPHS[at]?.kind : n.type === 'INSTANCE_SWAP' || n.type === 'NESTED_INSTANCE' ? 'icon' : undefined, n.descendantFills]);
       }
       if (n.nestTextInk) found.push(['text', n.nestTextInk]);
+      if (n.nestCodeInk?.icon) found.push(['icon', n.nestCodeInk.icon]);
+      if (n.nestCodeInk?.ring) found.push(['stroke', n.nestCodeInk.ring]);
       // A color this walk does not read is a paint the rule would silently miss: count every color name on the node.
       const named = JSON.stringify({ ...n, children: undefined }).match(/"color\/[^"]+"/g)?.length ?? 0;
       if (named !== found.length) fails.add(`paint kind: ${at} (${n.type}) carries ${named} color variable(s) and this arm reads ${found.length} — a plan field paints that drawnPaints() does not know`);
@@ -1636,16 +1638,22 @@ const unreadBindings = (defs: readonly ComponentDef[], drawn: readonly Drawn[]):
     .filter(([key, ref]) => typeof ref === 'string' && ref.startsWith('color.') && !(`${def.id}|${key}` in UNREACHED_EXPLAINED) && !drawn.some((d) => d.at.startsWith(`${def.id}/`) && `color.${d.role}` === ref))
     .map(([key, ref]) => `paint kind: ${def.id}|${key} -> ${ref} is bound and this arm never read it`));
 
+/** Crossings only a brand setting draws, approved as `PAINT_KIND_EXCEPTIONS` are. Each has to be drawn under some setting. */
+const SETTING_KIND_EXCEPTIONS: readonly KindException[] = [{
+  why: 'Banner in Bold: the focus ring of what it nests is `icon.on-<tone>`, the one color of everything on the solid fill (#3038, owner decisions of 2026-12-22 and 2026-12-30). The tier has no ring or border role contracted to a status fill',
+  rows: ['bodyRow/link', 'actions/action', 'closeCell/close'].flatMap((p) => ['info', 'success', 'warning', 'danger'].map((t) => `banner/container/${p === 'closeCell/close' ? '' : p === 'bodyRow/link' ? 'content/textColumn/' : 'content/'}${p} | stroke | icon.on-${t}`)),
+}];
+
 /** The options known to swap a component's colors (#5564), typed. Any other the search finds is read too. */
 const SETTINGS_THAT_SWAP_COLOR = [
-  'fieldStyle: underline', 'searchFieldStyle: underline', 'tagStyle: underline', 'bannerStyle: outlined',
+  'fieldStyle: underline', 'searchFieldStyle: underline', 'tagStyle: underline', 'bannerStyle: outlined', 'bannerStyle: bold',
   'outlineInteraction: solid-tint', 'outlineInteraction: opaque-fill', 'outlineInteraction: none',
 ] as const;
 
 /** Arm 7 again, under each brand setting that swaps a color: the defs it changes, as that brand builds them. */
 const settingPaintKinds = (): { fails: string[]; read: string[]; members: number } => {
   const fails: string[] = [];
-  const read: string[] = [];
+  const read: string[] = [], seen = new Set<string>();
   let members = 0;
   const colors = (d: ComponentDef): string => JSON.stringify(Object.entries(d.tokens ?? {}).filter(([, r]) => typeof r === 'string' && r.startsWith('color.')).sort(([a], [b]) => localeFreeCompare(a, b)));
   const plain = brandMaterializer(MINIMAL_BRAND);
@@ -1662,10 +1670,12 @@ const settingPaintKinds = (): { fails: string[]; read: string[]; members: number
     const name = `${lever.key}: ${value}`;
     const plans = drawnPaints(changed);
     members += plans.members;
+    for (const d of plans.drawn) seen.add(`${d.at} | ${d.kind} | ${d.role}`);
     read.push(`${name} (${changed.length})`);
-    for (const f of [...plans.fails, ...judgePaintKinds(plans.drawn, PAINT_KIND_EXCEPTIONS, false), ...unreadBindings(changed, plans.drawn)]) fails.push(`under '${name}', ${f}`);
+    for (const f of [...plans.fails, ...judgePaintKinds(plans.drawn, [...PAINT_KIND_EXCEPTIONS, ...SETTING_KIND_EXCEPTIONS], false), ...unreadBindings(changed, plans.drawn)]) fails.push(`under '${name}', ${f}`);
   }
   for (const s of SETTINGS_THAT_SWAP_COLOR) if (!read.some((n) => n.startsWith(`${s} (`))) fails.push(`paint kind: '${s}' no longer changes any component's colors — if that is meant, remove it from SETTINGS_THAT_SWAP_COLOR; if not, the setting has stopped working or this arm has stopped reading it`);
+  for (const row of SETTING_KIND_EXCEPTIONS.flatMap((e) => e.rows)) if (!seen.has(row)) fails.push(`paint kind: the exception '${row}' is no longer drawn under any setting — remove the row, it asserts something untrue`);
   return { fails, read, members };
 };
 

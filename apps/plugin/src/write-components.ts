@@ -62,6 +62,7 @@ import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { facesOf } from './slot-carry';
+import { settingInks } from './former-inks';
 import { heldInside, keepShown, notKept, putBack, showingNested, type HeldInside, type KeepNode, type KeptDefault, type Shown } from './keep-default';
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
@@ -2271,6 +2272,7 @@ const writeComponentSet = async (
    *  A build passes none of `ex`, `keep` or `path`, and runs exactly as it always has. */
   const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void; attach: (frame: Wr) => void }): Promise<Wr | null> => {
     let node: Wr;
+    let nestedMain: CompNode | undefined;   // what a nested instance is made from, for the colors it draws by itself
     let kept = !!ex && (!!keep?.has(path) || !!during?.theirs(ex, n.type === 'GLYPH' ? { whole: true } : {}));
     if (kept && ex!.id != null) keptIds.add(String(ex!.id));
     /** #5890: did somebody change this layer during the wait just taken? From there it is kept as a hand edit is. */
@@ -2337,6 +2339,7 @@ const writeComponentSet = async (
         // IN PLACE: the nested instance stays and is swapped to the member the plan now resolves to. A target the
         // file cannot resolve is reported below, as on a build, and the instance is left pointing where it did.
         const to = res ? res.member : nested;
+        nestedMain = to as CompNode | undefined;
         const right = !to || kept || await asked(() => mainIs(ex, to));
         // #3038: a swap to ANOTHER SET (Banner's action, from Button.Neutral to Button) is where Figma may drop what was typed or
         // colored on the placed copies. So that is read first, and put back in the same turn as the swap, with no wait between.
@@ -2965,6 +2968,18 @@ const writeComponentSet = async (
         else if (p) {
           wr(texts[0]).fills = [p];
           if (!boundPaint(texts[0].fills)) misses.push(`${n.name}.nestTextInk -> DISCARDED (paint set, not retained)`);
+        }
+      }
+
+      // A COLOR ANOTHER SETTING LEFT INSIDE IT (#3038, `settingInks`): Banner in Bold colors its title, link and close button, and
+      // in the other styles writes nothing there. So its own color is put back, on a layer that holds one of those colors. Only in
+      // place: a build has nothing left in it, so the paste payload has no twin.
+      const stale = ex && nestedMain && !n.nestTextInk && !n.descendantFills ? settingInks(component, n.name).flatMap((v) => byName.get(v)?.id ?? []) : [];
+      if (stale.length) for (const type of ['TEXT', 'VECTOR']) {
+        const drawn = nestedMain!.findAll?.((x) => x.type === type)[0] as { fills?: unknown } | undefined;
+        for (const x of (node.findAll?.((k) => k.type === type) ?? []) as CompNode[]) {
+          const id = (x.fills as { boundVariables?: { color?: { id?: string } } }[] | undefined)?.[0]?.boundVariables?.color?.id;
+          if (id && drawn && stale.includes(id)) wr(x).fills = drawn.fills;
         }
       }
 
