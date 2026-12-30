@@ -313,6 +313,12 @@ const oldTable = async (f: File, p: Any, key: string, title: string, g: { frame:
     '7: #6865 a stopped run, or a named table not found, is not said to have drawn its sheets');
   eq([styleGuideSummary({ ...r, tables: [...r.tables, { key: 'k', title: 't', page: 'p', status: 'skipped', reason: 'no-page' }] }).short, styleGuideSummary({ ...r, tables: [...r.tables, { key: 'k', title: 't', page: 'p', status: 'failed', reason: 'x' }] }).short, styleGuideSummary({ ...r, tables: [] }).short],
     [undefined, undefined, undefined], '7: #6865 a skipped table, a failed one, or none drawn is still a failure');
+
+  // #6873: a face Figma stands in for the Arabic font is loaded once Figma names it. Mutation: `pinScript` called with no `withFaces`.
+  const h = file('aurora', true);
+  h.host.standIn = { mode: 'script:1', face: 'Noto Sans|SemiBold' };
+  const drew = await run(h, { types: ['typography'] }).then((x) => x.misses.join(), (e: Error) => e.message);
+  eq([drew, h.host.loaded.has('Noto Sans|SemiBold')], ['', true], '7: #6873: the Arabic sample is drawn with the face Figma asks for');
   const g = file();
   g.host.effects.push({ id: 'S:gone', name: 'shadow/gone', description: '', effects: g.host.effects[0].effects });
   const real = g.host.api;

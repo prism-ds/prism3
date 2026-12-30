@@ -230,6 +230,11 @@ export const partialWriteHeadline = (f: PartialWriteFacts): string => {
  * refusing calls to accept 648 more.
  */
 export const partialWriteItem = (f: PartialWriteFacts): string => {
+  const left = leftInFile(f);
+  return left && `${left}. One undo removes the whole build.`;
+};
+/** The same with no advice on undo, for an Update file run, whose one undo takes back its other sets too (#6873). */
+export const leftInFile = (f: PartialWriteFacts): string => {
   const parts: string[] = [];
   if (f.loose > 0)
     parts.push(
@@ -242,8 +247,7 @@ export const partialWriteItem = (f: PartialWriteFacts): string => {
   if (f.intoExistingSet > 0)
     parts.push(`${f.intoExistingSet} member${f.intoExistingSet === 1 ? '' : 's'} had already been added to the set that was in the file, where ${f.intoExistingSet === 1 ? 'it remains' : 'they remain'}`);
   if (f.markError) parts.push(`marking the leftovers also failed (${f.markError})`);
-  if (parts.length === 0) return '';
-  return `${parts.join('; ')}. One undo removes the whole build.`;
+  return parts.join('; ');
 };
 /**
  * #2412 (Q293 A): the one deletion Apply makes, so it is always said. Wording is owner decision Q302,
