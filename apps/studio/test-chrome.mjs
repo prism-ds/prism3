@@ -15113,7 +15113,7 @@ const Q59_WORDS = "is auto-derived and can't be edited here.";
       ok(d.n >= 7 && d.enabled.length === d.n && d.link, `${at}: every Button option is live (${d.enabled.length}/${d.n}), the way to Shape too (${d.link})`);
       for (const hk of ['button-icons-choice-edges', 'button-content-size-choice-smaller', 'button-label-weight-choice-default', 'button-min-width-slider']) ok(d.hooks.includes(hk), `${at}: the ${hk} control is among the Button options`);
       const chips = { field: d.field.chips, tag: d.tag.chips, search: d.search.chips, dialog: d.dialog.chips, banner: d.banner.chips, radio: d.radio.chips, shared: d.shared };
-      const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 2, radio: 3, shared: 4 };
+      const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 3, radio: 3, shared: 4 };
       ok(Object.entries(counts).every(([k, n]) => chips[k].length === n && chips[k].every((x) => !x)) && d.field.link,
         `${at}: every family's settings chips are live (Field, Tag, Search, Dialog, Banner, Radio, Control shape), the way to Control shape too (${JSON.stringify(chips)})`);
       ok(!d.frameLine && d.listN > 20 && d.listHeld === 0, `${at}: the list is usable, with no frame hold over it (${d.listHeld} of ${d.listN} held, frame line ${d.frameLine})`);
@@ -15191,7 +15191,7 @@ const Q59_WORDS = "is auto-derived and can't be edited here.";
     ok(Object.values(d.lines).every((x) => x === LINE), `${at}: every settings block carries the derived line, in the frame's words (N-3 A) (${JSON.stringify(d.lines)})`);
     ok(d.n >= 7 && d.enabled.length === 0 && d.link, `${at}: every Button option is held (${d.n - d.enabled.length}/${d.n}), the way to Shape left live (RX1 A: ${d.link})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
     for (const hk of ['button-icons-choice-edges', 'button-content-size-choice-smaller', 'button-label-weight-choice-default', 'button-min-width-slider']) ok(d.hooks.includes(hk), `${at}: the ${hk} control is among the Button options held`);
-    const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 2, radio: 3, shared: 4 };
+    const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 3, radio: 3, shared: 4 };
     ok(Object.entries(counts).every(([k, n]) => d.chips[k].length === n && d.chips[k].every(Boolean)),
       `${at}: every family's settings chips are held (Field, Tag, Search, Dialog, Banner, Radio, Control shape) (${JSON.stringify(d.chips)})`);
     // #2096: the write itself is refused, not only the DOM's disabled flag. A scripted `input` and its release on the
