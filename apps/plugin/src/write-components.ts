@@ -859,6 +859,11 @@ export const atArtboard = (w: unknown, h: unknown, box: readonly [number, number
 export const artboardMiss = (name: string, box: readonly [number, number], w: unknown, h: unknown): string =>
   `${name}.glyphViewBox -> ${box[0]}x${box[1]} (the imported frame reads ${w}x${h}; the glyph was sized to its ink rather than to its artboard, so ${box[0] === box[1] ? 'every host binding a square' : `a host binding its ${box[0]}x${box[1]} box`} would distort it)`;
 
+/** Keys of `boundVariables` that name no field `setBoundVariable` takes: the link is on a paint, an effect, a layout
+ *  grid, a component property or a run of text. Figma throws on one, and an unguarded throw stopped Update file at the
+ *  first member with a linked shadow (#6945). Lockstep with no paste twin: the paste builds fresh and removes none. */
+const NOT_UNBINDABLE: ReadonlySet<string> = new Set(['fills', 'strokes', 'effects', 'layoutGrids', 'componentProperties', 'textRangeFills']);
+
 /** The min and max sizes an in-place update clears from a node whose plan no longer sets them (#2976). */
 const MIN_MAX_SIZE = ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const;
 
@@ -2791,7 +2796,8 @@ const writeComponentSet = async (
         try { node.setBoundVariable?.(prop, v); wrote.push(prop); }
         catch (err) { misses.push(`${n.name}.${prop} -> ${varName} REFUSED (${failureDetail(err)})`); }
       }
-      // IN PLACE, a binding the plan no longer declares is removed. Paints are bound in their arrays, below, and a
+      // IN PLACE, a binding the plan no longer declares is removed. Not every key listed is a field that can be unbound
+      // here (`NOT_UNBINDABLE`): paints are bound in their arrays, below, and a shadow's link stays as it is. A
       // bound `strokeWeight` reads back on its four sides (#1332), so neither is a stray here. An INSTANCE's
       // bindings are its main's until the plan says otherwise (the ring's are cleared by its parent), so they stay.
       if (ex && node.type !== 'INSTANCE') {
@@ -2799,7 +2805,10 @@ const writeComponentSet = async (
         if (planned.has('strokeWeight')) for (const side of ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight']) planned.add(side);
         if (n.literalFont?.sizeStyle) planned.add('fontSize');   // bound above, from the text style (#5730)
         for (const field of Object.keys((node.boundVariables ?? {}) as Record<string, unknown>))
-          if (!planned.has(field) && field !== 'fills' && field !== 'strokes') node.setBoundVariable?.(field, null);
+          if (!planned.has(field) && !NOT_UNBINDABLE.has(field)) {
+            try { node.setBoundVariable?.(field, null); }
+            catch (err) { misses.push(`${n.name}.${field} -> link not removed (${failureDetail(err)})`); }
+          }
         // AND A MIN OR MAX SIZE THE PLAN NO LONGER SETS IS CLEARED (#2976). Unbinding leaves the value the binding wrote
         // behind as a plain number, and a literal floor a superseded plan wrote stays too, so a tag built as a Pill and
         // updated to Underline kept the pill's height and 1.5x width as floors a fresh build does not have. A parent's
