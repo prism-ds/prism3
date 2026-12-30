@@ -966,7 +966,8 @@
         "state": "rest"
       },
       "follow": [
-        "size"
+        "size",
+        "surface"
       ],
       "expose": [
         "state"
@@ -980,7 +981,10 @@
       "relation": "nest-fixed",
       "variant": {
         "surface": "default"
-      }
+      },
+      "follow": [
+        "surface"
+      ]
     },
     {
       "from": "counter",
@@ -996,7 +1000,8 @@
         "state": "rest"
       },
       "follow": [
-        "size"
+        "size",
+        "surface"
       ],
       "expose": [
         "state"

@@ -6344,6 +6344,15 @@
           ]
         },
         {
+          "id": "counter",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        },
+        {
           "id": "flush-icon-button",
           "type": "enum: 'default' | 'inverse'",
           "default": "default",
@@ -6420,6 +6429,7 @@
             "button",
             "button-destructive",
             "button-neutral",
+            "counter",
             "flush-icon-button",
             "focus-ring",
             "icon-button",

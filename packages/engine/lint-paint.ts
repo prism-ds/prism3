@@ -1231,22 +1231,24 @@ const redundantEdges = (): { fails: string[]; notes: string[]; checked: number; 
     for (const m of resolveAllModes(theme))
       modes.push({ brand: id, mode: m.mode, roles: m.roles as unknown as Record<string, { hex: string }> });
 
-  type Pair = { def: string; node: string; fill: string; border: string; coords: number; underPaint: boolean };
+  type Pair = { def: string; node: string; fill: string; border: string; coords: number; underPaint: boolean; ground: string };
   const pairs = new Map<string, Pair>();
   for (const def of censusable()) {
-    const walk = (n: FigmaNodePlan, path: string, underPaint: boolean): void => {
+    // The ground is the one the member says it sits on (#3038): an inverse Counter's disabled fill is laid on the inverse band,
+    // where it is close to the band, and only reads as its own boundary against the page.
+    const walk = (n: FigmaNodePlan, path: string, underPaint: boolean, ground: string): void => {
       const here = `${path}/${n.name}`;
       if (n.paints?.fills && n.paints?.strokes) {
-        const k = `${def.id}|${here}|${n.paints.fills}|${n.paints.strokes}`;
+        const k = `${def.id}|${here}|${n.paints.fills}|${n.paints.strokes}|${ground}`;
         const p = pairs.get(k)
-          ?? { def: def.id, node: here, fill: n.paints.fills, border: n.paints.strokes, coords: 0, underPaint: false };
+          ?? { def: def.id, node: here, fill: n.paints.fills, border: n.paints.strokes, coords: 0, underPaint: false, ground };
         p.coords++;
         // ANY coordinate at which an ancestor paints is enough to disqualify the page as this pair's
         // ground — the pair is one finding, so the weakest coordinate decides whether it is measurable.
         p.underPaint ||= underPaint;
         pairs.set(k, p);
       }
-      for (const c of n.children) walk(c, here, underPaint || !!n.paints?.fills || !!n.gradientFill);
+      for (const c of n.children) walk(c, here, underPaint || !!n.paints?.fills || !!n.gradientFill, ground);
     };
     const sizes = (def.variants?.size ?? []).length ? def.variants!.size! : [undefined];
     const axes = Object.entries(def.variants ?? {}).filter(([a]) => a !== 'size');
@@ -1255,7 +1257,7 @@ const redundantEdges = (): { fails: string[]; notes: string[]; checked: number; 
     const states: (string | undefined)[] = [undefined, ...(def.states ?? [])];
     for (const size of sizes) for (const c of combos) for (const st of states)
       if (!excludedFromSet(def, size, c, st)) for (const leading of [false, true]) for (const trailing of [false, true])
-        walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'placeholder' } as never).root, '', false);
+        walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'placeholder' } as never).root, '', false, c.surface === 'inverse' ? 'inverse.background.primary' : 'background.primary');
   }
 
   const fails: string[] = [];
@@ -1277,8 +1279,8 @@ const redundantEdges = (): { fails: string[]; notes: string[]; checked: number; 
     let missing = '';
     for (const m of modes) {
       const role = m.roles[f];
-      const ground = m.roles['background.primary'];
-      if (!role || !ground) { missing = `${m.brand}/${m.mode} has no ${role ? 'background.primary' : `role '${f}'`}`; break; }
+      const ground = m.roles[p.ground];
+      if (!role || !ground) { missing = `${m.brand}/${m.mode} has no ${role ? p.ground : `role '${f}'`}`; break; }
       ratios.push(contrast(hexToRgb(role.hex), hexToRgb(ground.hex)));
     }
     if (missing) { notes.push(`${at}: fill '${f}' not resolvable in every mode (${missing}) — not measured`); continue; }
@@ -1289,7 +1291,7 @@ const redundantEdges = (): { fails: string[]; notes: string[]; checked: number; 
     if (lo >= SELF_BOUNDING)
       fails.push(
         `redundant edge: ${at} paints fill '${f}' AND border '${b}' — same family '${fs.family}', at ${p.coords} coordinate(s). `
-        + `The fill is ${lo.toFixed(2)}–${hi.toFixed(2)}:1 against the page across all ${ratios.length} brand/mode combinations, so it clears ${SELF_BOUNDING}:1 everywhere and IS this box's boundary. `
+        + `The fill is ${lo.toFixed(2)}–${hi.toFixed(2)}:1 against ${p.ground} across all ${ratios.length} brand/mode combinations, so it clears ${SELF_BOUNDING}:1 everywhere and IS this box's boundary. `
         + `A same-family border beside it can only agree invisibly or disagree visibly — drop the border binding at this coordinate.`,
       );
     else if (hi >= SELF_BOUNDING)

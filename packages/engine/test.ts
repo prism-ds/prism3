@@ -28008,16 +28008,18 @@ arm: {
     const RING: Record<string, string | undefined> = { outline: undefined, ghost: 'focus/ring/offset' };
     const plans = figmaAnatomySet(counter, { swapTarget: 'placeholder' });
     ok(JSON.stringify(counter.variants?.appearance) === JSON.stringify(['outline', 'ghost']) && JSON.stringify(counter.variants?.size) === JSON.stringify(SIZES)
-      && JSON.stringify(counter.figmaProperties?.stateAxis?.values) === JSON.stringify(STATES) && plans.length === 18,
-      `#2427 counter/axes: appearance [outline, ghost] (Q283.4 A), size medium first (Q283.6 B, now every ladder's rule under Q1 B), state [rest, focus-visible, disabled], 18 members (got ${JSON.stringify(counter.variants)} × ${JSON.stringify(counter.figmaProperties?.stateAxis?.values)} = ${plans.length})`);
+      && JSON.stringify(counter.figmaProperties?.stateAxis?.values) === JSON.stringify(STATES) && JSON.stringify(counter.variants?.surface) === JSON.stringify(['default', 'inverse']) && plans.length === 36,
+      `#2427 #3038 counter/axes: appearance [outline, ghost] (Q283.4 A), size medium first (Q283.6 B, now every ladder's rule under Q1 B), state [rest, focus-visible, disabled], surface [default, inverse] (Q3 A), 36 members (got ${JSON.stringify(counter.variants)} × ${JSON.stringify(counter.figmaProperties?.stateAxis?.values)} = ${plans.length})`);
     const offNest: string[] = [], offRow: string[] = [], offPaint: string[] = [], offRing: string[] = [], offLabel: string[] = [];
     for (const p of plans) {
       const name = planComponentName(p);
-      const ap = String(p.coord.appearance), st = String(p.coord.state), sz = String(p.size);
+      const ap = String(p.coord.appearance), st = String(p.coord.state), sz = String(p.size), sf = String(p.coord.surface);
+      // #3038: on the inverse surface each color is its `color.inverse` counterpart, spelled here and not by the projector.
+      const on = (v: string): string => (sf === 'inverse' ? v.replace(/^color\//, 'color/inverse/') : v);
       const control = p.root.children.find((c) => c.name === 'control');
       for (const side of ['decrement', 'increment']) {
         const n = control?.children.find((c) => c.name === side);
-        const want = { shape: SHAPE[ap], size: sz, surface: 'default', tone: 'neutral', state: st === 'disabled' ? 'disabled' : 'rest' };
+        const want = { shape: SHAPE[ap], size: sz, surface: sf, tone: 'neutral', state: st === 'disabled' ? 'disabled' : 'rest' };
         if (n?.nestTarget !== 'flush-icon-button' || JSON.stringify(n?.nestVariant) !== JSON.stringify(want) || JSON.stringify(n?.nestExpose) !== JSON.stringify(['state']))
           offNest.push(`${name}/${side}: ${n?.nestTarget} ${JSON.stringify(n?.nestVariant)} exposing ${JSON.stringify(n?.nestExpose)}, want ${JSON.stringify(want)}`);
       }
@@ -28039,7 +28041,7 @@ arm: {
         offRow.push(`${name}: min height ${control?.bound?.minHeight}, height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft ?? control?.paddingPx?.paddingLeft}/${control?.bound?.paddingRight ?? control?.paddingPx?.paddingRight}, value ${entry?.minWidth} wide`);
       const own = control ? shownPaints(planPaintVars({ ...control, children: [] })) : [];
       // Q-CC10 A (#3554): a disabled outline keeps a box, Text field's disabled fill and edge, literals.
-      const wantPaint = ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest'];
+      const wantPaint = ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest'].map(on);
       // The edge weight (#3399): the hairline, and the focus width while the value has focus. Literals.
       // Ghost's transparent edge (#1758): nothing at the top and bottom, the hairline at the ends.
       const wantWeight = ap === 'ghost' ? 'border-width/none border-width/hairline border-width/none border-width/hairline'
@@ -28049,10 +28051,10 @@ arm: {
       if (JSON.stringify([...own].sort()) !== JSON.stringify([...wantPaint].sort())) offPaint.push(`${name}: box paints [${own.join(', ')}], want [${wantPaint.join(', ')}]`);
       const value = entry?.children.find((c) => c.name === 'value');
       // The value on the disabled outline fill takes the on-fill ink (#784); ghost's sits on the page.
-      const ink = st !== 'disabled' ? 'color/text/primary' : ap === 'outline' ? 'color/disabled/on-fill' : 'color/disabled/text';
+      const ink = on(st !== 'disabled' ? 'color/text/primary' : ap === 'outline' ? 'color/disabled/on-fill' : 'color/disabled/text');
       if (value?.paints?.fills !== ink) offPaint.push(`${name}: value ${value?.paints?.fills}, want ${ink}`);
       const ring = control?.children.find((c) => c.name === 'focusRing');
-      if ((st === 'focus-visible' && RING[ap] !== undefined) !== !!ring || (ring && ring.absoluteInset !== RING[ap])) offRing.push(`${name}: ring ${ring ? ring.absoluteInset : 'absent'}`);
+      if ((st === 'focus-visible' && RING[ap] !== undefined) !== !!ring || (ring && (ring.absoluteInset !== RING[ap] || ring.nestVariant?.surface !== sf))) offRing.push(`${name}: ring ${ring ? `${ring.absoluteInset}, ${ring.nestVariant?.surface}` : 'absent'}`);
     }
     ok(offNest.length === 0, `#2427 counter/nests: both buttons nest the neutral FlushIconButton exposing [state], outline → flush and ghost → round (Q287 A), at rest unless the Counter is disabled (Q283.7)${offNest.length ? ` — ${offNest.slice(0, 3).join('; ')}` : ''}`);
     ok(offLabel.length === 0, `#2427 counter/label-dims: the nested FieldLabel is primary and regular (#3200) at the Counter's size, disabled on the Counter's disabled members and at rest on the rest${offLabel.length ? ` — ${offLabel.slice(0, 3).join('; ')}` : ''}`);
@@ -28128,15 +28130,15 @@ arm: {
       const control = p.root.children.find((c) => c.name === 'control');
       for (const side of ['decrement', 'increment']) {
         const n = control?.children.find((c) => c.name === side);
-        const want = ap === 'outline' && st === 'disabled' ? 'color/disabled/on-fill' : undefined;
+        const want = ap === 'outline' && st === 'disabled' ? (p.coord.surface === 'inverse' ? 'color/inverse/disabled/on-fill' : 'color/disabled/on-fill') : undefined;
         if (n?.type !== 'NESTED_INSTANCE' || n.descendantFills !== want) off.push(`${planComponentName(p)}/${side}: ${n?.type} ${String(n?.descendantFills)}, want ${String(want)}`);
         if (n?.descendantFills) pairs.push({ at: `${planComponentName(p)}/${side}`, ink: n.descendantFills, ground: control?.paints?.fills });
       }
     }
-    ok(off.length === 0 && pairs.length === 6,
-      `#3554 counter/host-ink: on a disabled outline Counter both nested glyphs draw in color/disabled/on-fill (Q-FL1 A), pushed as descendantFills on the nested instance (Q-FL1.1 A); ghost and every enabled member push nothing (${pairs.length} pushed of 6${off.length ? ` — ${off.slice(0, 3).join('; ')}` : ''})`);
-    ok(pairs.every((x) => x.ground === 'color/disabled/fill'),
-      `#3554 counter/host-ink ground: every pushed glyph sits on the control's color/disabled/fill (${pairs.filter((x) => x.ground !== 'color/disabled/fill').map((x) => `${x.at} on ${String(x.ground)}`).join('; ') || 'ok'})`);
+    ok(off.length === 0 && pairs.length === 12,
+      `#3554 counter/host-ink: on a disabled outline Counter both nested glyphs draw in color/disabled/on-fill (Q-FL1 A), pushed as descendantFills on the nested instance (Q-FL1.1 A); ghost and every enabled member push nothing (${pairs.length} pushed of 12${off.length ? ` — ${off.slice(0, 3).join('; ')}` : ''})`);
+    ok(pairs.every((x) => x.ground === x.ink.replace('on-fill', 'fill')),
+      `#3554 counter/host-ink ground: every pushed glyph sits on the control's color/disabled/fill (${pairs.filter((x) => x.ground !== x.ink.replace('on-fill', 'fill')).map((x) => `${x.at} on ${String(x.ground)}`).join('; ') || 'ok'})`);
     const roleOf = (v: string) => v.replace(/^color\//, '').replace(/\//g, '.');
     const low: string[] = [];
     let measured = 0, expected = 0;

@@ -2663,6 +2663,14 @@
           "type": "number",
           "default": 1
         },
+        "surface": {
+          "type": "enum",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        },
         "value": {
           "type": "number"
         }
@@ -2681,6 +2689,10 @@
           "large",
           "medium",
           "small"
+        ],
+        "surface": [
+          "default",
+          "inverse"
         ]
       },
       "slots": []
