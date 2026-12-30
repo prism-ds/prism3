@@ -37670,6 +37670,26 @@ for (const [w, theme, how] of [[1280, 'light', 'through'], [380, 'dark', 'throug
       ok(d.lead === 'This file is set up.' && d.titles[2] === 'done: Components added' && /^12 components added\. Took/.test(d.lines[2]) && d.filled.length === 0 && d.focus === 'start-step-sets', `${where}: with the starter set in, every step is done (${JSON.stringify([d.lead, d.titles, d.lines[2], d.filled, d.focus])})`);
       ok(built.includes('button') && built.includes('toast') && !built.includes('avatar'), `${where}: Add the starter set builds the owner's list (${JSON.stringify([...new Set(built)])})`);
       ok(d.out.length === 0, `${where}: and every step still has room (${JSON.stringify(d.out)})`);
+      step = 'a run the steps don’t draw';
+      // A cover added from Updates: no step draws it, so the rail and its toast stand on Start too.
+      await postMsg(page, { type: 'doc-settings', settings: { panels: false, cover: true, styleGuide: null, specs: { choice: 'none', chosen: [] } } });
+      await postMsg(page, { ...fileSets(['button', 'text-field'], true), cover: 'stale' });
+      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+      await hooks.click(page.locator('[data-p3="update-drawer"] button').filter({ hasText: /^Done$/ }), WAIT);   // the starter set's receipt
+      await postMsg(page, { ...fileSets(['button', 'text-field'], true), cover: 'stale' });
+      await page.waitForTimeout(800);
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      await hooks.click(page.locator('[data-p3="update-collapse"], [data-key="collapse"]').first(), WAIT);
+      await page.waitForTimeout(1500);
+      const g = await steps(page);
+      ok(g.rail && g.titles.every((t) => t.startsWith('done')), `${where}: a run no step draws shows in the run rail on Start, with its Stop (${JSON.stringify([g.rail, g.titles])})`);
+      await postMsg(page, { type: 'update-check', previewHash: 'H-cover', missing: [], refused: [], sets: [] });   // its recheck
+      await page.waitForTimeout(200);
+      await postMsg(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ updated', summary: 'updated', lines: ['updated'] });
+      await page.waitForTimeout(500);
+      const h2 = await steps(page);
+      ok(h2.toast, `${where}: and its end is said in the panel's toast (${JSON.stringify([h2.toast, h2.heard])})`);
+      await page.waitForFunction(() => !document.querySelector('[data-p3="update-rail"]')?.checkVisibility(), null, { timeout: 8000 }).catch(() => {});
       step = 'another brand';
       await hooks.click(page.locator('[data-p3="start-another"]'), WAIT);
       const e = await steps(page);

@@ -427,6 +427,10 @@ const scopeLend: ScopeLend = { watch: (on) => commit.watchScope(on), select: (id
 /** START'S STEPS (#5484, Q-FR1 A). What this window's runs added to the file while Start's steps were the file's, and the origin
  *  of the brand loaded here last: in a file that already holds a theme that brand isn't in the file, so Start stays as it was. */
 let startDone: StartDone = NOTHING_DONE;
+/** Whether Start's steps draw all of a run. One that does more, such as specs or the cover, keeps the run rail and its toast
+ *  on Start too, since no step shows it or stops it. `startDrewLast` is the same of the run that ended last, for its toast. */
+const startDrawsAll = (run: Pick<UpdateRun, 'steps'>): boolean => run.steps.every((k) => startStepOf(k) !== null);
+let startDrewLast = true;
 let startLoaded: typeof provenance.origin | null = null;
 const startRead = (): StartRead => {
   const f = host.fileSets, c = componentCatalog(), k = updateRun ? startStepOf(stepOf(updateRun)) : null, now = k ? runNowOf() : null;
@@ -2541,6 +2545,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     const ended = Date.now();
     const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName, icons: !!updateRun.update?.retire?.length, edits: editsKeptIn(activityRun?.results), loose: looseIn(activityRun?.results), docs: updateRun.docs }) : null;
     let said: string | null = null;
+    startDrewLast = startDrawsAll(updateRun);
     if (PRISM3_HOST === 'figma' && startWaits()) {
       const built = steps.includes('sets') ? lastRun?.run.results.filter((x) => x.result !== 'failed').length ?? 0 : 0;
       startDone = startEnded(startDone, updateRun, stripRun ? elapsed(ended - stripRun.startedAt) : '', built);
@@ -2909,7 +2914,7 @@ const updateFileLend: UpdateFileLend = {
     beginRun(startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover, docs));
     startStep();
   },
-  onStart: () => page === 'start' && startHasSteps() && startWaits(),
+  onStart: () => page === 'start' && startHasSteps() && startWaits() && (updateRun ? startDrawsAll(updateRun) : startDrewLast),
   stop: () => {
     if (!updateRun) return;
     updateRun = stopUpdate(updateRun);

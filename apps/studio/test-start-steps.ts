@@ -30,6 +30,8 @@ eq(states(read()), ['done', 'now', 'later'], 'a brand chosen: the file is next')
 eq(states(read({ themed: true })), ['done', 'done', 'now'], 'a file with the theme and no components: they are next');
 eq(states(read({ themed: true, present: 3 })), ['done', 'done', 'done'], 'a file with both is done');
 eq([stepsShown(read()), stepsShown(read({ themed: true, present: 3 })), stepsShown(read({ themed: true, present: null }))], [true, false, false], 'a file already set up, or not read yet, keeps the ways to start');
+eq(stepsShown(read({ themed: true, present: 0 })), true, 'a themed file with no components still has the last step to do');
+eq(startSteps(read({ done: { ...NOTHING_DONE, failed: { step: 'setup', stopped: false, why: 'x' } } })).steps[0].line, 'From #e4572e.', 'after a set-up that didn’t finish, nothing says the brand is only in this window');
 eq(startSteps(read({ origin: { kind: 'example', id: 'aurora' }, name: 'Aurora' })).steps[0].line, 'From the Aurora example. It is kept in this window until the file is set up.', 'an example is named');
 
 const run = (steps: string[], results: [string, boolean, boolean?][], stopping = false): Parameters<typeof startEnded>[1] =>
@@ -54,4 +56,4 @@ const going = startSteps(read({ running: { step: 'setup', line: 'Adding variable
 eq([going.lead, going.steps[1].line, going.steps[0].line], ['1 of 3 done.', 'Adding variables · 0:24. Keep this window open until it finishes.', 'From #e4572e.'], 'while it runs, the step says what it is doing');
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (failed || executed < 18) process.exit(1);
+if (failed || executed < 20) process.exit(1);

@@ -119,7 +119,7 @@ export const startSteps = (r: StartRead): { readonly lead: string; readonly step
   return {
     lead: added ? 'This file is set up.' : `${count} of 3 done.${busy ? '' : setUp ? ' The file has your brand.' : r.done.failed ? '' : ' Nothing is in the Figma file yet.'}`,
     steps: [
-      { key: 'brand', state: 'done', title: STEPS_COPY.brand, line: `${fromOf(r)}${setUp || busy ? '' : ` ${STEPS_COPY.kept}`}`, failed: null },
+      { key: 'brand', state: 'done', title: STEPS_COPY.brand, line: `${fromOf(r)}${setUp || busy || r.done.failed ? '' : ` ${STEPS_COPY.kept}`}`, failed: null },
       busy === 'setup' ? { key: 'setup', state: 'running', title: STEPS_COPY.settingUp, line: words, failed: null }
         : setUp ? { key: 'setup', state: 'done', title: STEPS_COPY.isSetUp, line: addedLine(r.done), failed: null }
           : { key: 'setup', state: busy ? 'later' : 'now', title: STEPS_COPY.setUp, line: STEPS_COPY.adds, failed: failed('setup') },
