@@ -203,7 +203,7 @@ export const languagesRow = (o: LanguagesHost): { nodes: HTMLElement[]; drawn: D
     for (const { c, x } of rows) {
       const held = chosen.get(c.id), on = !!held, by = held?.join(' and ');
       // A write to the file has the queue: a tick then would list a set and not add it, so every box waits, as Components' do.
-      x.set(on, by ? C.heldBy(by) : on || !inFile(c.id) ? `${C.variants(c.variants)}${on && inFile(c.id) ? ` · ${GROUPS_COPY.inFile}` : ''}` : C.built, !!by || why !== null);
+      x.set(on, by ? C.heldBy(by) : on || !inFile(c.id) ? `${C.variants(rtlVariants(c))}${on && inFile(c.id) ? ` · ${GROUPS_COPY.inFile}` : ''}` : C.built, !!by || why !== null);
       x.el.title = why ?? '';
     }
     all.disabled = why !== null || !rtlSelectAll().length;
