@@ -7,3 +7,8 @@ name each a copy button, as on Surfaces & fills and Interactive. The value shown
 `identity` switch in `sections/kit.ts` went with it rather than staying as a flag every caller passes the same way. The
 Style guide's ground caption gets the same line: it was a pill with a hover value and no swatch of its own beside it in a card.
 Both pages get taller, and every token name on them is now a button, so each is a Tab stop.
+
+**Review fix.** The ground caption's two buttons and the inverse strip's hex kept their text under "Copied": an ink
+rule more specific than the one that hides it (#6911 for the strip). `test:smoke` now reads every copy button's
+computed color in the Copied state, and holds each section to one identity line per color swatch, so a swatch that
+loses its line fails by name.
