@@ -33,7 +33,7 @@ import { brandMaterializer } from './component-defs-export';
 import { leverManifest } from './levers';
 import { corpus, MINIMAL_BRAND } from './token-contract';
 import { INVERSE_WASH_GROUNDS, QUIET_STATUS_GROUNDS, paintedOver, resolveAllModes } from './modes';
-import { contrast, hexToRgb, type RGB } from './color';
+import { contrast, formatRatio, hexToRgb, type RGB } from './color';
 
 type Kind = (typeof HOST_INK_KEYS)[number];
 type Pushed = { [K in Kind]?: string };
@@ -134,7 +134,7 @@ const judge = (rows: readonly Row[], tiers: readonly Tier[]): Map<string, string
     if (!seen.has(pair)) {
       const all = tiers.map((t) => ({ at: t.at, ratio: lowest(t, r) })), off = all.filter((x) => !(x.ratio >= floor));
       const worst = off.find((x) => Number.isNaN(x.ratio)) ?? off.sort((a, b) => a.ratio - b.ratio)[0];
-      seen.set(pair, worst && `${Number.isNaN(worst.ratio) ? 'not measured (a color it names is missing)' : `${worst.ratio.toFixed(2)}:1`} in ${worst.at}, needs ${floor}:1; under in ${off.length} of ${all.length} brand-modes`);
+      seen.set(pair, worst && `${Number.isNaN(worst.ratio) ? 'not measured (a color it names is missing)' : `${formatRatio(worst.ratio)}:1`} in ${worst.at}, needs ${floor}:1; under in ${off.length} of ${all.length} brand-modes`);
     }
     const why = seen.get(pair), key = `${r.at.split('/')[0]}/${r.part} ${r.kind} ${r.ink} on ${r.stack.join(' + ')}`;
     if (why && !low.has(key)) low.set(key, `${why} (${r.at}, ${r.state})`);
