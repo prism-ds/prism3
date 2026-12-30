@@ -58,7 +58,7 @@ import { afterFrame } from '../ui/next-task';
 import { tokenNote } from '../ui/token-line';
 import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, resolvedShade, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
-import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
+import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, unpickedHover, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
 
 /** #3335 (the proposal's §4, DRAFT for the owner's final read): the per-set card's title, the Primary card's first lever,
  *  the Solid fill group's title, and the Wash opacity lever. */
@@ -447,7 +447,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     if (hf) {
       overridden = !!hfHeld;
       current = hfHeld ? { palette, step: hfHeld.slice(hfHeld.lastIndexOf('.') + 1) } : at;
-      autoName = hfHeld ? '' : shadeName(at);
+      autoName = hfHeld ? resolvedShade(baselineRoleOf(r.role, mode, unpickedHover(mode, hf.col, hf.st))) : shadeName(at);
     } else if (r.write === 'anchor') {
       const v = anchorOf(mode, r.column!);
       overridden = v !== undefined;
