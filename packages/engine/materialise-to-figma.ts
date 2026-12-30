@@ -1007,8 +1007,11 @@ for(const [name,desc,effects] of E){
       if(!v){effectMisses.push(name+' '+field+' -> '+a.name);continue;}
       out=figma.variables.setBoundVariableForEffect(out,field,v);
     }
+    // Figma's desktop app returns the copy with spread 0 (#6923): set again every field that isn't linked.
+    for(const k in plain)if(!(out.boundVariables&&k in out.boundVariables))out={...out,[k]:plain[k]};
     return out;
   });
+  if(effects.some((e,i)=>e.boundVariables&&e.spread!==undefined&&!(Math.abs(s.effects[i].spread-e.spread)<1e-3)))effectMisses.push(name+' spread');
 }
 const paintByName=new Map((await figma.getLocalPaintStylesAsync()).map(s=>[s.name,s]));
 let paintsCreated=0;
