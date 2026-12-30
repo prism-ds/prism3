@@ -38484,6 +38484,48 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// Two things the Resets above can't show, from the review of #6936. Icon contrast's Reset removes a person's icon colors, so
+// it must ask first, as Pair does; and a mode that is read only offers no Reset, though its changed marks stay.
+// MUTATIONS → by name: the Reset pairing at once (color-fills.ts) → `asks before it removes an icon color`; `addReset`
+// drawing in a derived mode (changed.ts) → `a read-only mode offers no Reset`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]) {
+  const where = `5484-changed ${host} ${theme} ${w}, reset guards`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'an icon color';
+  try {
+    await goPlace(page, 'color-fills');
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="icons-unpair"]'));
+    const row = page.locator('[data-p3="levers-pane"] .p3-pick[data-role="icon.brand"]');
+    const value = () => row.locator('.p3-btn-label').textContent();
+    await hooks.click(row);
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="800"]'));
+    await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+    const picked = await value();
+    ok(picked !== 'Automatic', `${where}: #5484 an icon color is picked once icons are unpaired (${picked})`);
+    const reset = page.locator('[id="p3-lv-icon-contrast"] [data-p3="lever-reset"]');
+    const asked = page.locator('[data-p3="icons-pair-confirm"]');
+    step = 'its Reset';
+    await hooks.click(reset);
+    ok(await asked.count() === 1 && (await value()) === picked, `${where}: #5484 the Icon contrast Reset asks before it removes an icon color (${await asked.count()} asked, the row reads ${await value()})`);
+    await hooks.click(page.locator('[data-p3="icons-pair-confirm-cancel"]'));
+    ok(await asked.count() === 0 && (await value()) === picked && await reset.count() === 1, `${where}: #5484 Cancel keeps the icon color and the Reset`);
+    await hooks.click(reset);
+    await hooks.click(page.locator('[data-p3="icons-pair-confirm-go"]'));
+    ok((await value()) !== picked && await reset.count() === 0, `${where}: #5484 confirmed, the pick is gone and so is the Reset (${await value()})`);
+
+    step = 'a read-only mode';
+    await goPlace(page, 'color-interactive');
+    const count = () => page.evaluate(() => { const pane = document.querySelector('[data-p3="levers-pane"]'); return [pane.querySelectorAll('.p3-lever[data-changed="true"]').length, pane.querySelectorAll('[data-p3="lever-reset"]').length]; });
+    const light = await count();
+    await chooseAnyMode(page, 'hc-light');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="levers-derived-note"]')?.textContent, null, { timeout: 5000 }).catch(() => {});
+    const derived = await count();
+    ok(light[1] > 0 && derived[0] > 0 && derived[1] === 0, `${where}: #5484 a read-only mode offers no Reset, and keeps its marks (Light ${JSON.stringify(light)}, HC light ${JSON.stringify(derived)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5484-changed
 
 if (runs('4472-meet')) {
