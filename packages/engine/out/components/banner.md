@@ -345,13 +345,13 @@ Keyed by `tone`, `edge`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `icon` | boolean | `true` |
-| `neutral icon` | boolean | `false` |
 | `title` | boolean | `true` |
 | `body` | boolean | `true` |
 | `↳ body text` | text | `Body text. Say what happened and what to do next.` |
 | `↳ link` | boolean | `false` |
 | `actions` | boolean | `false` |
 | `close` | boolean | `false` |
+| `neutral icon` | boolean | `false` |
 | `rich body` | boolean | `false` |
 | `↳ body content` | slot | — |
 

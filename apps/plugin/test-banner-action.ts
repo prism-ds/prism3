@@ -142,7 +142,7 @@ const uniq = (xs: string[]): string => [...new Set(xs)].join(' | ');
 console.log("Banner's action takes the banner's text color, and icon leads the panel (#3038, #5577)");
 
 /* ── a new file ─────────────────────────────────────────────────────────────────────────────────────────── */
-const PANEL = 'icon · neutral icon · title · body · ↳ body text · ↳ link · actions · close · rich body';
+const PANEL = 'icon · title · body · ↳ body text · ↳ link · actions · close · neutral icon · rich body';
 {
   for (const neutral of [true, false]) {
     const w = await world(NOW, neutral), inks = w.members().map((m) => inkOf(w.act(m))), mains = w.members().map((m) => mainName(w.act(m)));

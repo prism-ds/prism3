@@ -3776,10 +3776,6 @@
             "type": "BOOLEAN"
           },
           {
-            "name": "neutral icon",
-            "type": "BOOLEAN"
-          },
-          {
             "name": "title",
             "type": "BOOLEAN"
           },
@@ -3801,6 +3797,10 @@
           },
           {
             "name": "close",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "neutral icon",
             "type": "BOOLEAN"
           },
           {
