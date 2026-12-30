@@ -100,6 +100,8 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   const unsure = new Set<PNode>();
   for (const p of earlierPanels(api, set, def.id)) { const was = await panelRead(p); (was === 'same' ? unedited : edited).push(p); if (was === 'unsure') unsure.add(p); }
 
+  // What the examples show is noted before they are drawn: a set somebody changes meanwhile then reads as due.
+  const shows = showsKey(set, plan, brand);
   const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand, specs: specs.length > 0 }, made, w);
   const frame = d.frame, kids = (): readonly PNode[] => parent.children as readonly PNode[];
   Object.assign(out, { misses: d.misses, grounds: d.grounds });
@@ -122,15 +124,15 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   put();
   takeOrder(parent, frame, [...unedited, ...edited]);
   out.marked = await d.mark();
-  // The numbers grow their examples' room, so the place is asked for again at the sheets' final height.
-  put();
   // Before the new one is tagged, so a run closed in the wait leaves no sheet that reads as somebody's.
   if (unedited.length) await opts.settle?.();
+  // The numbers grow their examples' room, and the set may have been moved meanwhile, so the place is asked for again.
+  put();
 
   const family = fam && fam.members.length > 1 ? { family: fam.page } : {};
   writePanelTag(frame, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'live', ...family });
   frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINKS, JSON.stringify(links));
-  frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_SHOWS, showsKey(set, plan, brand));
+  frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_SHOWS, shows);
   // Figma is asked for every component first, so nobody can change a sheet between its reading and what follows from it (#6887).
   const all = new Map([...await mainsOf(...unedited.filter((p) => !p.removed)), ...w.mains]);
   // The new one, where somebody worked on it while it was drawn, is theirs from here on: the next draw keeps it.

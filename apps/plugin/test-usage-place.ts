@@ -434,6 +434,16 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
     is([waits > 1, holding(f), copies(f)], [true, which === 'nobody' ? 0 : 1, which === 'nobody' ? 0 : 1], `#6887 late/${which === 'nobody' ? 'nobody’s: the wait leaves no copy' : `an edit of the ${which} sheet that arrives as the draw ends is kept, as one copy`}`);
   }
   {
+    // The set itself, changed by somebody else as the draw ends: the sheet follows one that was moved, and one whose variants changed is due.
+    const f = await file('button'); await f.draw(); const at0 = at(f.sheets());
+    await drawDocPanel(f.api, f.set, def('button'), { names, settle: async () => { f.set.x += 300; } });
+    is([at(f.sheets()), await f.due()], [[at0[0] + 300, at0[1]], 0], '#6887 late/a set moved as the draw ends has its sheets under it');
+    const shown = f.sheets().findAll((x: Any) => x.name === 'specimen').map((x: Any) => x.mainComponent), was = await f.due();
+    await drawDocPanel(f.api, f.set, def('button'), { names, settle: async () => { const gone = f.set.children.find((m: Any, i: number) => i > 0 && shown.includes(m)); f.set._kids.splice(f.set._kids.indexOf(gone), 1); } });
+    is([was, await f.due()], [0, 1], '#6887 late/a variant removed as the draw ends leaves the sheets due');
+    await f.draw(); is([await f.due(), copies(f)], [0, 0], '#6887 late/and the next draw settles it, with no copy');
+  }
+  {
     // The first sheets a set gets replace nothing, so nothing is waited for.
     const f = await file(); let waits = 0; await drawDocPanel(f.api, f.set, def('divider'), { names, settle: async () => { waits++; } });
     is(waits, 0, '#6887 late/a first draw doesn’t wait');
