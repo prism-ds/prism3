@@ -1118,7 +1118,7 @@
       "lanes": {
         "web": {
           "status": "shipped",
-          "via": "Paste or upload on the start screen, or Import design.md in the brand menu",
+          "via": "Paste or upload on the start screen, which New project in the brand menu opens",
           "sources": [
             "apps/studio/src/shell/start-area.ts",
             "apps/studio/src/shell/bar.ts",
@@ -1127,7 +1127,7 @@
         },
         "figma": {
           "status": "shipped",
-          "via": "Paste or upload on the start screen, or Import design.md in the brand menu",
+          "via": "Paste or upload on the start screen, which New project in the brand menu opens",
           "sources": [
             "apps/studio/src/shell/start-area.ts",
             "apps/studio/src/shell/bar.ts",
@@ -1186,7 +1186,7 @@
         },
         "figma": {
           "status": "shipped",
-          "via": "Saved in the file on Apply, and read back when the plugin opens",
+          "via": "Saved in the file when Update file writes the theme, and read back when the plugin opens",
           "sources": [
             "apps/plugin/src/persist-figma.ts",
             "apps/plugin/src/main.ts"
@@ -1315,14 +1315,14 @@
       "lanes": {
         "web": {
           "status": "shipped",
-          "via": "Inspect, Contrast",
+          "via": "Color › Contrast",
           "sources": [
             "apps/studio/src/shell/preview.ts"
           ]
         },
         "figma": {
           "status": "shipped",
-          "via": "Inspect, Contrast",
+          "via": "Color › Contrast",
           "sources": [
             "apps/studio/src/shell/preview.ts"
           ]
@@ -1349,14 +1349,14 @@
       "lanes": {
         "web": {
           "status": "shipped",
-          "via": "Inspect, Tokens",
+          "via": "Tokens, in the rail",
           "sources": [
             "apps/studio/src/shell/preview.ts"
           ]
         },
         "figma": {
           "status": "shipped",
-          "via": "Inspect, Tokens",
+          "via": "Tokens, in the rail",
           "sources": [
             "apps/studio/src/shell/preview.ts"
           ]
@@ -1508,14 +1508,14 @@
       "lanes": {
         "web": {
           "status": "shipped",
-          "via": "Export menu: a base file plus one overlay per mode",
+          "via": "Export, in the rail: Token files, a base file plus one overlay per mode",
           "sources": [
             "apps/studio/src/export-settings.ts"
           ]
         },
         "figma": {
           "status": "shipped",
-          "via": "Export menu: a base file plus one overlay per mode",
+          "via": "Export, in the rail: Token files, a base file plus one overlay per mode",
           "sources": [
             "apps/studio/src/export-settings.ts"
           ]
@@ -1542,7 +1542,7 @@
       "lanes": {
         "web": {
           "status": "shipped",
-          "via": "Export menu",
+          "via": "Export, in the rail: Brand brief",
           "sources": [
             "apps/studio/src/export-settings.ts",
             "packages/engine/design-md.ts"
@@ -1550,7 +1550,7 @@
         },
         "figma": {
           "status": "shipped",
-          "via": "Export menu",
+          "via": "Export, in the rail: Brand brief",
           "sources": [
             "apps/studio/src/export-settings.ts",
             "packages/engine/design-md.ts"
@@ -1565,7 +1565,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Update file: the Theme item of its checklist, after a pre-flight check",
+          "via": "Updates › Theme, then Update file, after a pre-flight check",
           "sources": [
             "apps/plugin/src/apply-theme.ts",
             "apps/plugin/src/preflight.ts"
@@ -1599,7 +1599,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Update file: the sets the file lacks, listed in its checklist. Each family gets a usage panel with numbered anatomy markers, a parts list and the release it last changed in",
+          "via": "Components, then Updates › Components. A family gets a usage sheet, with numbered anatomy markers and a parts list, when Docs › Usage keeps one",
           "sources": [
             "apps/plugin/src/write-components.ts",
             "apps/plugin/src/doc-panel.ts",
@@ -1660,7 +1660,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Update file: the as-built ledger flags the due sets, the button's badge recounts them live with Theme's unapplied changes as one item, and the checklist checks and updates the due sets in place",
+          "via": "Updates › Components: the as-built ledger flags the due sets, the Updates button counts them live with Theme's unapplied changes as one item, and Update file updates them in place",
           "sources": [
             "apps/plugin/src/as-built-ledger.ts",
             "apps/plugin/src/update-plan.ts",
@@ -1683,7 +1683,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Update file: a background pass reads each set's hand edits. Keep leaves an edited member as it is and reports what it stopped writing; Overwrite and Accept are the other choices",
+          "via": "Updates › Kept edits: a background pass reads each set's hand edits. Keep leaves an edited member as it is and reports what it stopped writing; Overwrite and Accept are the other choices",
           "sources": [
             "apps/plugin/src/update-plan.ts",
             "apps/plugin/src/update-apply.ts",
@@ -1703,7 +1703,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Components: one box per family the file lacks a set of, and one per set in a family with two or more roots, with the sets a chosen set needs ticked and held, section boxes and each tier's Select all and Deselect all, kept in the file as a queue that Update file lists under Components › To add and builds",
+          "via": "Components: one box per family the file lacks a set of, and one per set in a family with two or more roots, with the sets a chosen set needs ticked and held, section boxes and each tier's Select all and Deselect all, kept in the file as a queue that Updates lists under Components › To add, and Update file builds",
           "sources": [
             "apps/plugin/src/add-queue.ts",
             "apps/studio/src/domains/components.ts",
@@ -1737,7 +1737,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Update file: Turn off updates on a due set, and Turn updates back on under Updates off. A set whose updates are off is left as it is and reported calmly; updates turn off by themselves only when an update can't apply around the set's hand edits. Kept as plugin data on the set",
+          "via": "Updates › Components: Turn off updates in a due set's ⋯ menu, and Turn updates back on under Updates off. A set whose updates are off is left as it is and reported calmly; updates turn off by themselves only when an update can't apply around the set's hand edits. Kept as plugin data on the set",
           "sources": [
             "apps/plugin/src/updates-off.ts",
             "apps/plugin/src/update-apply.ts",
@@ -1814,7 +1814,7 @@
       "lanes": {
         "figma": {
           "status": "partial",
-          "via": "Docs, Specs row: the components to keep specs for, drawn by Update file at the foot of the page",
+          "via": "Docs › Specs: choose the components, then Update file at the foot of the page draws them",
           "sources": [
             "apps/plugin/src/spec-panel.ts",
             "apps/studio/src/shell/documentation.ts"
@@ -1846,7 +1846,7 @@
       "lanes": {
         "figma": {
           "status": "partial",
-          "via": "Docs, Specs row: select any component in Figma, or a copy of one, and draw one sheet with its status, properties and spec",
+          "via": "Docs › Specs: select any component in Figma, or a copy of one, and draw one sheet with its status, properties and spec",
           "sources": [
             "apps/plugin/src/component-sheet.ts",
             "apps/studio/src/shell/documentation.ts"
@@ -1866,7 +1866,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Build and Update file keep it in the file's plugin data; Docs, Spec drawings tab: Export manifest",
+          "via": "Build and Update file keep it in the file's plugin data; Docs › Specs › Export manifest",
           "sources": [
             "apps/plugin/src/component-manifest.ts",
             "apps/studio/src/shell/documentation.ts"
@@ -1884,7 +1884,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Update file, Clean up tab: a preview, then Delete",
+          "via": "Updates › Clean up: a preview, then Remove",
           "sources": [
             "apps/plugin/src/prune-figma.ts"
           ],
@@ -1915,7 +1915,7 @@
       "lanes": {
         "agent": {
           "status": "shipped",
-          "via": "panels-add: usage panels added, as Docs › Usage panels adds them; docs-select: the components usage panels or specs are kept for; style-guide-select: the tables chosen, and with add queued for Update file, as Docs › Style guides keeps them",
+          "via": "panels-add: usage panels added, as Docs › Usage adds them; docs-select: the components usage panels or specs are kept for; style-guide-select: the tables chosen, and with add queued for Update file, as Docs › Style guides keeps them",
           "sources": [
             "apps/plugin/src/doc-settings.ts",
             "apps/plugin/src/main.ts",
@@ -1940,7 +1940,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Update file, Clean up tab, while Documentation has panels off: a count, then Remove; a panel edited by hand stays",
+          "via": "Updates › Clean up, once Docs has no usage sheets added: a count, then Remove; a sheet edited by hand stays",
           "sources": [
             "apps/plugin/src/panel-census.ts",
             "apps/studio/src/shell/update-file.ts"
@@ -1994,7 +1994,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Update file: the first item of its checklist on a file that is not set up",
+          "via": "Updates › Set up file, the first item in the Queue on a file that is not set up",
           "sources": [
             "apps/plugin/src/file-setup.ts",
             "apps/plugin/src/file-taxonomy.ts"
@@ -2026,7 +2026,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Documentation holds the settings, kept in the file; Update file draws the tables, and Clean up removes retired ones",
+          "via": "Docs holds the settings, kept in the file; Updates › Style guides draws the tables, and Clean up removes retired ones",
           "sources": [
             "apps/studio/src/shell/style-guides.ts",
             "apps/plugin/src/style-guide.ts",
