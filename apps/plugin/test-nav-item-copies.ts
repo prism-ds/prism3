@@ -16,7 +16,8 @@
  *   · a copy written where it shows it already → `its copy/follows`;
  *   · from the review of #6920: a copy's loss compared by its sentence → `a copy's loss/its own`; against one left to its set's update too → `a copy's loss/from a variant of Page nav`;
  *     every one of a copy's dropped → both; the Link found by its layer's name → `renamed Link/kept`; `runDiffers` always null → `one look throughout/said once`;
- *     `changedLook` seeing nothing → `recolored since/left`; one with only a color not written (`toWrite`) → `color alone/kept`; a swapped Link not looked for → `swapped Link/named`;
+ *     `changedLook` seeing nothing → `recolored since/left`; one with only a color not written (`toWrite`) → `color alone/kept`; a swapped Link not looked for, or one with no parent let by → `swapped Link/named`;
+ *     what only the styling as a whole says not named → `one look throughout/listed as a whole`;
  *   · `waitsOnNested` never true → `Page nav/waits, found in the run`; the check's own look dropped → `Page nav/waits, in the check`.
  */
 import { chain, ok, runOf, below, screens, setOf, page, row, wrote, posted, send, done } from './merged-edits-world';
@@ -34,7 +35,7 @@ const seen = (n: any): any => new Proxy(n, { get: (t, k) => (k === 'children' ? 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 let all: any[] = [];
 /** One placed on `main`. `of`: the one it is a copy of. `parent`: what holds it. `refuses`: a field Figma won't take. */
-const put = (main: any, id: string, o: { of?: any; parent?: any; refuses?: (f: string, main: any) => boolean; /** Figma also lists the text's styling as a whole. */ runs?: boolean } = {}): any => {
+const put = (main: any, id: string, o: { of?: any; parent?: any; refuses?: (f: string, main: any) => boolean; /** Figma also lists the text's styling as a whole, or that alone. */ runs?: boolean | 'only' } = {}): any => {
   const mine = new Map<string, unknown>(), set = new Map<string, unknown>(), me: any = { main };
   const layer = (n: any, up: any): any => new Proxy({}, {
     get: (_t, k) => {
@@ -61,7 +62,7 @@ const put = (main: any, id: string, o: { of?: any; parent?: any; refuses?: (f: s
         componentProperties: Object.fromEntries(Object.entries(defs()).map(([q, d]) => [q, { type: d.type, value: d.type === 'VARIANT' ? String(me.main.name).split(', ').find((x) => x.startsWith(`${q}=`))?.split('=')[1] : set.has(q) ? set.get(q) : o.of ? o.of.componentProperties[q]?.value : d.defaultValue }])),
         setProperties: (p: Record<string, unknown>) => { for (const [q, v] of Object.entries(p)) { if (!defs()[q]) throw new Error(`no property ${q}`); set.set(q, v); } },
         swapComponent: (c: any) => { me.main = c; }, clone: () => { throw new Error('not copied here'); },
-        overrides: [...new Set([...mine.keys()].map((x) => x.split('|')[0]))].map((x) => ({ id: x === 'self' ? id : `I${id.replace(/^I/, '')};${x}`, overriddenFields: [...mine.keys()].filter((y) => y.startsWith(`${x}|`)).map((y) => y.split('|')[1]).map((y) => (y.startsWith('prop:') ? 'componentProperties' : y)).concat(o.runs && [...mine.keys()].some((y) => y === `${x}|fills` || y === `${x}|fontSize`) ? ['styledTextSegments'] : []) })),
+        overrides: [...new Set([...mine.keys()].map((x) => x.split('|')[0]))].map((x) => ({ id: x === 'self' ? id : `I${id.replace(/^I/, '')};${x}`, overriddenFields: [...mine.keys()].filter((y) => y.startsWith(`${x}|`)).map((y) => y.split('|')[1]).map((y) => (y.startsWith('prop:') ? 'componentProperties' : y)).filter((y) => o.runs !== 'only' || (y !== 'fills' && y !== 'fontSize')).concat(o.runs && [...mine.keys()].some((y) => y === `${x}|fills` || y === `${x}|fontSize`) ? ['styledTextSegments'] : []) })),
         shows: (n: any, f: string) => (mine.has(`${n.id}|${f}`) ? mine.get(`${n.id}|${f}`) : n[f]), nested: (n: string, q: string) => (mine.has(`${n}|prop:${q}`) ? { type: 'TEXT', value: mine.get(`${n}|prop:${q}`) } : undefined),
         own: (): string[] => [...set.keys(), ...mine.keys()].map(bare),
         type_: (words: string) => { const link = kidsOf(me.main).find((c) => c.name === 'link'); mine.set(`${link.id}|prop:${Object.keys(link.componentProperties).find((q) => bare(q) === 'label')}`, words); },
@@ -138,19 +139,24 @@ for (const [name, color, lines_] of [['its own', GREEN, 2], ['only shown', null,
   const { nav } = await chain(), med = nav(MED), i = put(med, 'P:1'), other = put(med, 'P:2');
   list();
   i.type_('Orders'); textOf(i).fills = RED; linkOn(i).name = 'Orders link';
-  other.type_('Other'); linkOn(other).getMainComponentAsync = async () => ({ id: 'mine:1', parent: { id: 'mine' } });
+  // Theirs, in a set; a library's, with no parent; and one Figma won't give.
+  const swaps = [other, put(med, 'P:3'), put(med, 'P:4')];
+  for (const x of swaps) x.type_('Other');
+  for (const [k, m] of [{ id: 'mine:1', parent: { id: 'mine' } }, { id: 'library:1', parent: null }, null].entries()) linkOn(swaps[k]).getMainComponentAsync = async () => m;
   const r = await runOf(ALL);
   ok(words(i) === 'Orders' && same(textOf(i).fills, RED), `renamed Link/kept: with its layer renamed, the words and color are there after (${String(words(i))}; ${lines(r)})`);
-  ok(count(r, '"swapped component" setting') === 1, `swapped Link/named: another component put in the Link's place is named (${lines(r)})`);
+  ok(count(r, '"swapped component" setting') === 3, `swapped Link/named: another component put in the Link's place is named, one with no parent and one Figma won't give too (${lines(r)})`);
 }
 {
   all = [];
-  const { nav } = await chain(), med = nav(MED), i = put(med, 'P:1', { runs: true }), big = put(med, 'P:2', { runs: true });
+  const { nav } = await chain(), med = nav(MED), i = put(med, 'P:1', { runs: true }), big = put(med, 'P:2', { runs: true }), only = put(med, 'P:3', { runs: 'only' });
   list();
   i.type_('Orders'); textOf(i).fills = RED;
   textOf(big).fontSize = 31;
+  textOf(only).fontSize = 27;
   const r = await runOf(ALL);
   ok(same(textOf(i).fills, RED) && !(r.lines as string[]).some((l) => l.includes('styling on part') || l.includes('"color" setting')) && count(r, '"text size" setting (31)') === 1, `one look throughout/said once: a kept color isn't also said to be lost, and a text size is named once (${lines(r)})`);
+  ok(count(r, '"text size" setting') === 2, `one look throughout/listed as a whole: a text size only the text's styling as a whole says is named too (${lines(r)})`);
 }
 {
   all = [];

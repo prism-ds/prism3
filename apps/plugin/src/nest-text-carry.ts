@@ -155,11 +155,13 @@ const setInside = async (inst: NestNode, member: NestNode | null | undefined, pl
   const others = (x: Record<string, any> | undefined): string => JSON.stringify(Object.entries(x?.boundVariables ?? {}).filter(([, b]) => !Array.isArray(b)).sort(([a], [b]) => (a < b ? -1 : 1)));
   const mine = ([...held, ...no] as Held[]).filter((h) => h.at === root || h.at.startsWith(`${root}.`));
   const lose = (h: Held, field: string, value = 'set by hand'): void => { lost.push({ line: lostLine(fieldName(field), value), key: canon([h.at, field, h.said]) }); };
-  // Another component put in its place: its words aren't the label's. A variant of the same set is said by its properties.
-  const setOf = async (n: NestNode | undefined): Promise<unknown> => { try { return (await n?.getMainComponentAsync?.())?.parent?.id; } catch { return undefined; } };
-  const shows = await setOf(placed), was = await setOf(twins.get(root) as NestNode | undefined);
+  // Another component put in its place: its words aren't the label's. A variant of the same set is said by its properties. One with no parent, as a
+  // library's own can have, is known by its own id, and one Figma won't give is named, since what was on it may be lost.
+  const mainOf = async (n: NestNode | undefined): Promise<NestNode | null> => { try { return await n?.getMainComponentAsync?.() ?? null; } catch { return null; } };
+  const shows = await mainOf(placed), was = await mainOf(twins.get(root) as NestNode | undefined);
+  const same = !!shows && !!was && (shows.id === was.id || (shows.parent?.id !== undefined && shows.parent.id === was.parent?.id));
+  if (placed.getMainComponentAsync && was && !same) lost.push({ line: lostLine(fieldName('mainComponent'), 'set by hand'), key: canon([root, 'mainComponent', shows ? shows.id : `unread on ${inst.id}`]) });
   for (const h of mine) {
-    if (h.at === root && h.field === 'mainComponent' && shows !== undefined && was !== undefined && shows !== was) { lose(h, h.field); continue; }
     const x = at.get(h.at)!, refs = (x.componentPropertyReferences ?? {}) as Record<string, string>, twin = twins.get(h.at);
     if (h.field === 'name' || refs[h.field] || (h.at === root && (h.field === 'mainComponent' || h.field === 'componentProperties'))) continue;
     // An icon in it is the one its swap property shows, which has its own line (`ARROW`).
