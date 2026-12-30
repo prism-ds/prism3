@@ -2,7 +2,7 @@
 
 <!-- DRAFT for owner review (#5981). `packages/tokens/check-guide.mjs` runs this page's code on every change, except the commands that download a new project, which it lists by name. -->
 
-You have a brand in Studio, or a ZIP a designer sent you. This page takes you to a button in that brand's color, in light and dark. Pick one route and follow it.
+You have a brand in Studio, or a ZIP a designer sent you. This page takes you to a button in that brand's color, in light and dark. Pick one route and follow it. No brand yet? Follow [Start here](start-here.md) first.
 
 | Your app uses | Download in Export | Go to |
 |---|---|---|
@@ -207,7 +207,7 @@ await build('dark', '[data-theme="dark"]');
 node build-tokens.mjs
 ```
 
-**Check:** it lists `src/tokens/light.css` and `src/tokens/dark.css`. It also warns that some type details don't fit CSS's `font` shorthand; that is expected. Import both files, light first, and use the `.button` rule from [Plain CSS](#plain-css). Set `data-theme="dark"` on `<html>`, and the button and page switch.
+**Check:** it lists `src/tokens/light.css` and `src/tokens/dark.css`. It also warns that some type details don't fit CSS's `font` shorthand; that is expected. Import both files, light first, and use the `.button` rule from [Plain CSS](#plain-css). Set `data-theme="dark"` on `<html>`, and the page turns dark.
 
 This build differs from the ready-made CSS in three ways. It doesn't follow the system's dark setting, it keeps type at desktop size and in your brand's own script, and its fonts have no fallback.
 
