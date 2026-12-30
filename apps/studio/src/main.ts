@@ -153,8 +153,8 @@ const syncOffers = (): void => {
     onCard(notRead && !quiet ? message('kept-work-unread', [], () => { notRead = false; syncErrorBar(); }) : null, 'kept-work-unread');
   }
 };
-/** An offer whose card has gone, by itself or by Dismiss, comes back where a brand is chosen or written. */
-const recallOffers = (): void => { if (PRISM3_HOST === 'figma') for (const id of ['file-brand-held', 'kept-work', 'kept-work-cant-open', 'kept-work-discarded'] as const) frame?.cards.recall(id); };
+/** An offer whose card was dismissed comes back where a brand is chosen or written. */
+const recallOffers = (): void => { if (PRISM3_HOST === 'figma') for (const id of ['file-brand-held', 'kept-work', 'kept-work-cant-open'] as const) frame?.cards.recall(id); };
 const syncErrorBar = (): void => {
   // THE INVARIANT, STATED WHERE IT CAN BE VIOLATED (#772): an engine error must never be held with no
   // surface rendering it. That is #388 in one line, and checking it here catches every route to it —

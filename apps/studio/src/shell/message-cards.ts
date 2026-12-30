@@ -9,7 +9,8 @@
  * EVERY CARD HAS DISMISS, AND THERE IS NO HIDE (owner, 2026-12-24). A dismissed message stays away while it is put again with
  * the same words. It comes back when its words change, or on `recall`: the person tried something the problem blocks.
  *
- * AN INFO CARD GOES BY ITSELF after ten seconds on screen, and no other level does. It waits while the pointer or focus is on
+ * AN INFO CARD THAT ONLY TELLS GOES BY ITSELF after ten seconds on screen, and no other card does. One with a button of its
+ * own offers something, so it stays until it is answered or dismissed (Q-MS30, owner, 2026-12-30). The one that goes waits while the pointer or focus is on
  * the cards, and while the Updates drawer or a dialog lies over them.
  *
  * IN A SMALL WINDOW (Q-MS17 A, under 480px) a card doesn't float. It docks under the page, which gets that much shorter. Where that
@@ -45,9 +46,10 @@ export type MessageCards = { readonly node: HTMLElement; /** The two spoken line
   /** Settle how the cards sit, after the window or the page under them changed. */ readonly fit: () => void;
   /** Bring back a message that is still true and was dismissed. */ readonly recall: (id: MessageId) => void };
 
-/** `away`: dismissed, or gone by itself, and still true. `left`: what an Info card has left on screen, in ms. */
+/** `away`: dismissed, or gone by itself, and still true. `left`: what an Info card that goes has left on screen, in ms. */
 type Held = { m: Message; at: number; readonly el: HTMLElement; away: boolean; left: number };
 export const INFO_MS = 10000;
+const goes = (m: Message): boolean => m.level === 'info' && m.actions.length === 0;
 const TICK_MS = 250;
 /** Under this width the cards dock (Q-MS17 A), and under this much page left they arrive as one line. */
 const DOCK_UNDER = 480, PAGE_LEAST = 120;
@@ -142,7 +144,7 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     // Only what moved is touched, so a button that has focus keeps it.
     for (const c of [...dock.children]) if (!want.includes(c as HTMLElement)) c.remove();
     want.forEach((w, i) => { if (dock.children[i] !== w) dock.insertBefore(w, dock.children[i] ?? null); });
-    const counts = [...held.values()].some((x) => x.m.level === 'info' && !x.away);
+    const counts = [...held.values()].some((x) => goes(x.m) && !x.away);
     if (counts && timer === null) { ticked = Date.now(); timer = setInterval(tick, TICK_MS); }
     if (!counts && timer !== null) { clearInterval(timer); timer = null; }
     const was = saw === document.activeElement;
@@ -210,7 +212,7 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     // Asked, not heard: a card that goes from under the pointer never hears it leave.
     if (pointed && !node.matches(':hover')) pointed = false;
     if (pointed || node.contains(document.activeElement) || node.closest('[inert]') || !node.checkVisibility()) return;
-    for (const [id, x] of held) if (x.m.level === 'info' && !x.away && x.el.isConnected && (x.left -= gone) <= 0) putAway(id);
+    for (const [id, x] of held) if (goes(x.m) && !x.away && x.el.isConnected && (x.left -= gone) <= 0) putAway(id);
   };
 
   /** Each box round a control that cuts it, the innermost first, and between what heights that box shows it: its own scroll

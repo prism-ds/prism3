@@ -36741,7 +36741,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
   /** A button on a card, wherever the card is: opened from its line in a small window, or from behind "1 more". */
   const onCard = async (page, h) => {
     const b = page.locator(`[data-message] [data-p3="${h}"]`);
-    if (!await b.count() && await page.locator('[data-p3="message-more"]').count() === 0) { await press(page, 'rail-start'); await settle(page); }   // an Info card that has gone comes back on Start
+    if (!await b.count() && await page.locator('[data-p3="message-more"]').count() === 0) { await press(page, 'rail-start'); await settle(page); }   // a dismissed offer comes back on Start
     const line = page.locator('[data-p3="message-line"]'), more = page.locator('[data-p3="message-more"]');
     if (await line.isVisible()) { await hooks.click(line); await settle(page); }
     if (!await b.count() && await more.count()) { await hooks.click(more); await settle(page); }
@@ -36803,21 +36803,21 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     const s2 = await card(c), gone = await holds('Work A+start');
     await onCard(c, 'kept-undo');
     ok(/^Discarded your work from /.test(s2?.line ?? '') && JSON.stringify(s2?.acts) === '["Undo","Dismiss"]' && gone && await holds('Work A+start | Work B+start'), `${where}: Discard says so and forgets it, with Undo, while another waits (${JSON.stringify([s2, gone, kept()])})`);
-    // The note goes by itself after ten seconds, and only it holds Undo. MUTATION: `kept-work-discarded` left out of
-    // `recallOffers` → by name.
-    step = 'Undo, once the note has gone';
-    const noted = () => c.evaluate(() => !!document.querySelector('[data-message="kept-work-discarded"]'));
-    await press(c, 'rail-theme');
+    // Q-MS30 (owner, 2026-12-30): an offer stays until it is answered or dismissed. Ten seconds, typed, with a margin.
+    // MUTATION: `goes` true for every Info card (message-cards.ts) → both, by name.
+    step = 'the offers, after ten seconds';
+    const stands = (id) => c.evaluate((k) => !!document.querySelector(`[data-message="${k}"]`), id);
     await onCard(c, 'kept-drop'); await press(c, 'rail-theme');
-    const went = [await noted()];
-    for (let i = 0; i < 30 && await noted(); i++) await c.waitForTimeout(500);
-    went.push(await noted());
-    await press(c, 'rail-start'); await settle(c);
-    went.push(await noted());
-    ok(JSON.stringify(went) === '[true,false,true]', `${where}: the note after Discard goes by itself, and Start brings its Undo back (${JSON.stringify(went)})`);
+    await c.waitForTimeout(12000);
+    ok(await stands('kept-work-discarded'), `${where}: Q-MS30 the note after Discard, which holds Undo, is still there after 12 seconds`);
     await onCard(c, 'kept-undo');
     ok(await holds('Work A+start | Work B+start'), `${where}: that Undo brings the work back (${JSON.stringify(kept())})`);
+    await press(c, 'rail-theme');
+    await c.waitForTimeout(12000);
+    ok(await stands('kept-work'), `${where}: Q-MS30 the offer of kept work is still there after 12 seconds`);
     await onCard(c, 'kept-drop'); await onCard(c, 'kept-close');
+    await press(c, 'rail-start'); await settle(c);
+    ok(!await stands('kept-work-discarded'), `${where}: Dismiss ends the note after Discard, on Start too`);
     step = 'Update file';
     await onCard(c, 'kept-open');
     await updatesOpen(c);
@@ -41454,26 +41454,32 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       ok(JSON.stringify(back) === JSON.stringify(['rail-theme', false]), `${where}: #5484 focus back where it was once Dismiss takes the card (${JSON.stringify(back)})`);
       if (host === 'web') {   // one clock, the same on both hosts
       step = 'goes';
-      // Ten seconds, typed. Critical, Warning and Success stay; the Info card counts only while it shows and nothing holds it.
+      // Ten seconds, typed. Critical, Warning and Success stay, and an Info card with a button of its own; one with none counts only while it shows and nothing holds it.
       await cardDrop(page, 'file-brand-refused', 'other-tab-saved', 'saved-brand-updated', 'kept-work');
       const gone = (id, ms) => page.waitForFunction((i) => !document.querySelector(`[data-message="${i}"]`), id, { timeout: ms }).then(() => true, () => false);
+      const NOTE = { ...CARDS.info, actions: [] };
       await page.mouse.move(5, 5);
-      await cardPut(page, CARDS.info);
+      await cardPut(page, NOTE);
       const born = Date.now();
       await page.waitForTimeout(3000);
       const card = await page.locator('[data-message="kept-work"]').boundingBox();
       await page.mouse.move(card.x + 60, card.y + 20); await page.mouse.move(card.x + 62, card.y + 22);
       const pointed = !(await gone('kept-work', 9000));
       await page.mouse.move(5, 5);
-      await page.locator('[data-message="kept-work"] [data-p3="card-act"]').focus();
+      await page.locator('[data-message="kept-work"] [data-p3="card-dismiss"]').focus();
       const focused = !(await gone('kept-work', 8000));
       await page.locator('[data-p3="rail-theme"]').focus();
       const rest = Date.now(), left = await gone('kept-work', 9000), took = Date.now() - rest;
       ok(pointed && focused && left && took > 5000 && took < 8500 && rest - born > 19000, `${where}: #5484 goes: an Info card waits while it is pointed at and while it holds focus, then goes with the time it had left (${JSON.stringify([pointed, focused, left, took])})`);
-      await cardPut(page, CARDS.info);
+      await cardPut(page, NOTE);
       ok(!(await shown('kept-work')), `${where}: #5484 goes: and stays away while the same is put again`);
       await cardDrop(page, 'kept-work');
-      await cardPut(page, CARDS.info, CARDS.success, CARDS.warning);
+      // MUTATION: `goes` true for every Info card → by name.
+      await cardPut(page, CARDS.info);
+      await page.waitForTimeout(11000);
+      ok(await shown('kept-work'), `${where}: Q-MS30 goes: an Info card that offers something stays`);
+      await cardDrop(page, 'kept-work');
+      await cardPut(page, NOTE, CARDS.success, CARDS.warning);
       await page.waitForTimeout(11000);
       ok(JSON.stringify(await stack()) === JSON.stringify(['2 more', 'other-tab-saved']), `${where}: #5484 goes: a Warning and a Success stay, and an Info one behind "2 more" hasn't begun to count (${JSON.stringify(await stack())})`);
       }
