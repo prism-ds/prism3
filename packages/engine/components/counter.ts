@@ -76,7 +76,7 @@ const stepper = {
   // It keys only `disabled.icon.on-fill`, which the disabled branch asks for where the disabled fill lands: on a
   // disabled outline Counter both glyphs draw in `color.disabled.on-fill`, the value's ink on that fill. Ghost draws no
   // fill and keys no `disabled.icon`, so its glyphs keep the flush button's own `color.disabled.icon`.
-  hostInk: 'icon' as const,
+  hostInk: { icon: 'icon' as const },
 };
 
 export const counter: ComponentDef = {
