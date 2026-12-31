@@ -34,11 +34,13 @@ import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph, unmarked } from './shell/dom';
 import { caret } from './preview/sections/kit';
-import { putStart, setStartAdding, startHoldsWork, startHostMessage, startWork, watchStart, type StartLend } from './shell/start-area';
+import { putStart, setStartAdding, startHoldsWork, startSummaryMoved, startHostMessage, startWork, watchStart, type StartLend } from './shell/start-area';
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
-import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
+import { lastChange, type SummaryRead } from './state/start-summary';
+import { badgeParts, badgeSum } from './state/update-file';
+import { activitySteps, fileHistory, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
@@ -134,6 +136,14 @@ let globalErr: ErrorStrip | null = null;
  *  true on every page, so it is said on every page — folding the duplicate in was not allowed to lose
  *  what the duplicate knew. */
 /** A message on its card (#5484 step 7), or none of `ids`: the ones that can stand in that place. */
+/** #5484 (Q-FR4 A): the card that points at Start's summary, until Start has been opened. */
+const summaryCard = (): void => {
+  if (pointAtStart && page === 'start') pointAtStart = false;
+  const read = pointAtStart ? summaryRead() : null;
+  // Somebody whose own name is in the file's History is no newcomer to it, on whichever computer.
+  const theirs = !!read && !(fileHistory()?.runs ?? []).some((r) => r.by === fileHistory()?.you);
+  onCard(read && theirs ? message('file-set-up', [read.name], () => { pointAtStart = false; setPage('start'); }) : null, 'file-set-up');
+};
 const onCard = (m: Message | null, ...ids: readonly MessageId[]): void => {
   for (const id of ids) if (id !== m?.id) frame?.cards.drop(id);
   if (m) frame?.cards.put(m);
@@ -174,6 +184,7 @@ const syncErrorBar = (): void => {
   // The file's brand is the plugin's alone, and so are its messages.
   // On a card since step 7, and the strip says nothing else about a brand that isn't the file's until one loads.
   if (PRISM3_HOST === 'figma') onCard(restoreFailure && message(restoreFailure.kind === 'unreadable' ? 'file-brand-unreadable' : 'file-brand-refused', [restoreFailure.reason], toStart), 'file-brand-refused', 'file-brand-unreadable');
+  if (PRISM3_HOST === 'figma') summaryCard();
   syncRefused();
   if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(null);
   // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
@@ -434,7 +445,21 @@ let fileThemed: boolean | null = null;
 const scopeLend: ScopeLend = { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id),
   held: () => PRISM3_HOST === 'figma' && (!!updateRun || !!host.agentWrite || applyBusy() || fileSetupBusy() || !!ownWriteView()) };
 /** Start's lend (#2075 S2): the scan, Theme, the working brand and the downloads. */
+/** #5484 (Q-FR4 A): when this window's last run that changed the file ended, for Start's "last updated". */
+let changedHere: string | null = null;
+/** #5484: the file has a brand this person hadn't met here (`file-first-seen`); the card points at Start until it's been. */
+let pointAtStart = false;
+/** A set-up file's summary: the brand on screen is the file's own, and the file has been read. */
+const summaryRead = (): SummaryRead | null => {
+  const f = host.fileSets, c = componentCatalog();
+  if (firstRun() || fileThemed !== true || provenance.origin.kind !== 'file' || !f || f.error || !c) return null;
+  const u = updateFileLend.read(), history = fileHistory();
+  return { name: shownName(brandState), color: hex(oklchToRgb(brandState.primary)), present: f.present.length, total: c.length,
+    due: u.liveDue && !u.counting ? badgeSum(badgeParts(u.catalog, u.fileSets, u.liveDue, u.queue, u.guides)) : null,
+    last: lastChange(history?.runs ?? [], history?.you ?? '', changedHere) };
+};
 const startLend = (): StartLend => ({
+  ...(PRISM3_HOST === 'figma' ? { summary: { read: summaryRead, openComponents: () => setPage('components') } } : {}),
   host: commit.isFigma ? 'figma' : 'web',
   themed: () => fileThemed,
   scan: (scope) => commit.scanFile(scope),
@@ -470,11 +495,13 @@ const askFileSets = (theme: boolean): void => commit.requestFileSets(panelBrand(
 /** The same for the update's check, whose answer carries the hash a run sends: an earlier one's is never this one's. */
 let checkSeq = 0;
 const askCheck = (defs: readonly string[], theme: boolean): void => commit.requestUpdateCheck(defs, panelBrand(theme), ++checkSeq);
+if (PRISM3_HOST === 'figma') for (const t of ['host', 'host:run', 'host:update', 'host:components', 'brand', 'identity', 'page'] as const) subscribe(t, () => { startSummaryMoved(); if (pointAtStart) syncErrorBar(); });
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
   if (raw.kind === 'file-sets' && raw.seq !== undefined && raw.seq !== setsSeq) return;
   if ((raw.kind === 'update-check' || raw.kind === 'update-check-progress') && raw.seq !== undefined && raw.seq !== checkSeq) return;
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before
   // `reduce` checks it, and the strip says what changed once it loads. A current brand comes through untouched.
+  if (raw.kind === 'file-first-seen') { pointAtStart = true; syncErrorBar(); return; }
   const mg = raw.kind === 'restore-input' ? migrateStoredInput(raw.input) : null;
   const migrated = PRISM3_HOST === 'figma' && mg?.notes.length ? message('file-brand-updated', [mg.notes], () => closeMigratedNote()) : null;
   const m: typeof raw = mg && raw.kind === 'restore-input' && mg.input !== raw.input ? { ...raw, input: mg.input } : raw;   // a repair with nothing to say still counts (#4165)
@@ -2535,6 +2562,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     if (line) commit.noteActivity('update', line.tone === 'ok', line.what, [line.n, line.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)],
       { steps: activitySteps(runReading()) });
     if (updateRun.docs) docsLast = docsEnded(updateRun, line?.stopped ?? false);
+    if (updateRun.results.some((r) => r.ok || r.warn)) changedHere = new Date(ended).toISOString();
     stripRun = null;
     updateRun = null;
     updatePhase = null;

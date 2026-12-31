@@ -21,7 +21,7 @@
  * Its decisions and every word it shows are `state/start-review.ts`'s, and every word is a DRAFT (Q-SR12 A).
  */
 import { fitSrgb, hex, oklchToRgb, type BrandInput, type DraftCheck, type FileFactsReport, type PickKey, type Review } from '@prism3/engine';
-import { START_COPY, brandPreview, nameOfScanFile, scopeLine } from '../state/start-review';
+import { START_COPY, brandPreview, type BrandPreview, nameOfScanFile, scopeLine } from '../state/start-review';
 import { loadReviewView, reviewView } from './start-review-slot';
 import { btn, row } from './start-kit';
 import { EXAMPLE_DESCRIPTIONS } from '@prism3/engine';
@@ -36,11 +36,14 @@ import { addToFile, droppedLines, type Added } from '../state/start-add';
 import { SCOPE_COPY, SCOPE_READS, canScan, type ScanScope, type ScopeRead } from '../state/scan-scope';
 import { scopeControl, stopButton, type ScopeControl, type ScopeLend } from './scan-scope';
 import { keepFocus } from '../ui/lever-kit';
+import { SUMMARY_COPY, summaryStats, type SummaryRead } from '../state/start-summary';
 import { packaged, type Packaged } from '../zip';
 import { glyph, h, hook, pageHead, type Glyph, type P3Class } from './dom';
 
 /** What the Start area needs from the app around it. */
 export type StartLend = {
+  /** #5484 (Q-FR4 A, plugin only): a set-up file's summary, or null where this file isn't one; and where its rows go. */
+  readonly summary?: { readonly read: () => SummaryRead | null; readonly openComponents: () => void };
   readonly host: 'figma' | 'web';
   /** Whether the open file holds a Prism3 theme: `null` until the host has said (plugin only). */
   readonly themed: () => boolean | null;
@@ -143,6 +146,14 @@ export const putStart = (w: KeptStart): boolean => {
   return true;
 };
 const redraw = (): void => { for (const f of listeners) f(); };
+/** #5484: the summary as last drawn, and whether its ways to start another brand show. */
+let summaryDrawn: string | null = null;
+let anotherOpen = false;
+const summaryOf = (lend: StartLend): SummaryRead | null => (PRISM3_HOST === 'figma' && !adding && state.phase === 'pick' ? lend.summary?.read() ?? null : null);
+let summaryLend: StartLend | null = null;
+/** The file or its History moved: Start draws again only where that changes what the summary says, so a color being typed
+ *  under it stays. */
+export const startSummaryMoved = (): void => { if (summaryLend && JSON.stringify(summaryOf(summaryLend)) !== summaryDrawn) redraw(); };
 /** The top bar's "Add a brand…" opens Start in its add mode; any other way to Start leaves it. */
 export const setStartAdding = (on: boolean): void => { if (adding !== on) { adding = on; redraw(); } };
 const set = (next: StartState): void => { state = next; waiting = null; for (const f of listeners) f(); };
@@ -229,7 +240,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
   const tier = new MutationObserver(() => { if (!foot.hidden) place(); });
   if (frame) tier.observe(frame, { attributes: true, attributeFilter: ['data-w'] });
   listeners.add(draw);
-  cl.push(() => { tier.disconnect(); listeners.delete(draw); waiting = null; readGen++; adding = false; if (state.phase === 'opening') state = { phase: 'pick' }; scopes?.destroy(); scopes = null; scopeNow = null; paintScan = () => {}; scanOpen = pasteOpen = false; });
+  cl.push(() => { tier.disconnect(); listeners.delete(draw); waiting = null; readGen++; adding = false; if (state.phase === 'opening') state = { phase: 'pick' }; scopes?.destroy(); scopes = null; scopeNow = null; paintScan = () => {}; scanOpen = pasteOpen = anotherOpen = false; summaryLend = null; summaryDrawn = null; });
   draw();
 };
 
@@ -296,7 +307,15 @@ const addedScreen = (lend: StartLend, a: Added): Node[] => {
 /** The ways to start (Q-FR2 A): the brand color, then the others as one quiet list, then what the color makes. "Add a brand to
  *  this file" puts the list first, since a scan and a design.md are what it adds. */
 const sources = (lend: StartLend): Node[] => {
-  const color = colorCard(lend), preview = adding ? null : previewCard();
+  summaryLend = lend;
+  const summary = summaryOf(lend);
+  summaryDrawn = JSON.stringify(summary);
+  if (PRISM3_HOST === 'figma' && summary) return summaryPage(lend, summary);
+  return waysPage(lend);
+};
+/** The ways to start, as cards: the brand color and the list, with a pending question under the row that asked. */
+const waysOf = (lend: StartLend): HTMLElement => {
+  const color = colorCard(lend);
   const list = hook(h('div', 'p3-docs-card'), 'start-others');
   const ways = h('ul', 'p3-start-ways');
   const example = exampleWay(lend), md = importWay(lend), blank = blankWay(lend), read = scanWay(lend);
@@ -304,13 +323,18 @@ const sources = (lend: StartLend): Node[] => {
   list.append(...(adding ? [] : [h('h2', 'p3-docs-cardtitle', START_COPY.others)]), ways);
   const main = h('div', 'p3-start-main');
   main.append(...(adding ? [list, color] : [color, list]));
+  // Q5484.6 A: the question opens under the row of the button that was pressed, not at the top of the page.
+  const back = waiting?.back, asked = waitingCard(lend);
+  if (asked && back) main.querySelector(selectorOf(back))?.closest('.p3-start-chips, .p3-start-row, .p3-start-wayhead')?.after(asked);
+  return main;
+};
+const waysPage = (lend: StartLend): Node[] => {
+  const preview = adding ? null : previewCard(START_COPY.preview, colorNow, () => brandPreview(seedFromColor(colorNow())));
+  const main = waysOf(lend);
   const cols = preview ? h('div', 'p3-start-cols') : main;
   if (preview) cols.append(main, preview.el);
   paintPreview = preview?.paint ?? (() => {});
   paintPreview();
-  // Q5484.6 A: the question opens under the row of the button that was pressed, not at the top of the page.
-  const back = waiting?.back, asked = waitingCard(lend);
-  if (asked && back) main.querySelector(selectorOf(back))?.closest('.p3-start-chips, .p3-start-row, .p3-start-wayhead')?.after(asked);
   const out: Node[] = [];
   if (lend.host === 'figma' && lend.themed()) {
     const p = hook(h('p', 'p3-review-line', `${START_COPY.themed} `), 'review-themed');
@@ -321,6 +345,53 @@ const sources = (lend: StartLend): Node[] => {
     out.push(p);
   } else if (!adding && !lend.open()) out.push(hook(h('p', 'p3-review-line p3-start-lead', START_COPY.lead(lend.host)), 'start-lead'));
   return [...out, cols];
+};
+
+/** A SET-UP FILE'S SUMMARY (#5484, Q-FR4 A): the brand and three figures, then where to go from here, the ways to start
+ *  another brand folded under its own row. */
+const summaryPage = (lend: StartLend, r: SummaryRead): Node[] => {
+  const L = lend.summary!;
+  const lead = hook(h('p', 'p3-review-line p3-start-lead', SUMMARY_COPY.lead), 'start-lead');
+  const dot = h('span', 'p3-start-swatch');
+  dot.style.background = r.color;
+  dot.setAttribute('aria-hidden', 'true');
+  const facts = hook(h('div', 'p3-docs-card'), 'start-summary');
+  const stats = h('ul', 'p3-start-stats');
+  stats.append(...summaryStats(r, new Date()).map(([value, line]) => {
+    const li = hook(h('li', 'p3-start-stat'), 'start-stat');
+    li.append(h('p', 'p3-start-waytitle', value), h('p', 'p3-review-hint', line));
+    return li;
+  }));
+  facts.append(row('p3-start-brand', [dot, row('p3-start-wayname', [h('h2', 'p3-start-waytitle', r.name), h('p', 'p3-review-hint', SUMMARY_COPY.brand)])]), stats, h('p', 'p3-review-hint', SUMMARY_COPY.reach));
+  const onward = (role: string, title: string, line: string, label: string, go: () => void): HTMLElement => {
+    const b = btn(role, label, 'p3-btn p3-btn-ghost');
+    b.append(glyph('chevr'));
+    b.onclick = go;
+    const li = h('li', 'p3-start-way');
+    li.append(row('p3-start-wayhead', [row('p3-start-wayname', [h('h2', 'p3-start-waytitle', title), h('p', 'p3-review-hint', line)]), b]));
+    return li;
+  };
+  // Text waiting in the paste box is work, so it is never folded away.
+  if (draft.paste.trim()) anotherOpen = true;
+  const another = waysOf(lend);
+  const show = btn('start-another', '', 'p3-btn p3-btn-ghost');
+  const showWays = (): void => { another.hidden = !anotherOpen; show.replaceChildren(anotherOpen ? SUMMARY_COPY.hide : SUMMARY_COPY.show, h('span', 'p3-sr', SUMMARY_COPY.ways)); show.setAttribute('aria-expanded', String(anotherOpen)); };
+  show.onclick = () => { anotherOpen = !anotherOpen; showWays(); };
+  showWays();
+  const last = h('li', 'p3-start-way');
+  last.append(row('p3-start-wayhead', [row('p3-start-wayname', [h('h2', 'p3-start-waytitle', SUMMARY_COPY.another), h('p', 'p3-review-hint', SUMMARY_COPY.anotherLine)]), show]));
+  const list = h('ul', 'p3-start-ways');
+  list.append(onward('start-theme', SUMMARY_COPY.change, SUMMARY_COPY.changeLine, SUMMARY_COPY.theme, lend.openTheme),
+    onward('start-components', SUMMARY_COPY.add, SUMMARY_COPY.addLine(Math.max(r.total - r.present, 0)), SUMMARY_COPY.components, L.openComponents), last);
+  const rows = h('div', 'p3-docs-card');
+  rows.append(list);
+  const preview = previewCard(r.name, () => JSON.stringify(lend.current()), () => brandPreview(lend.current()));
+  preview.paint();
+  paintPreview = () => {};
+  const left = h('div', 'p3-start-main'), cols = h('div', 'p3-start-cols');
+  left.append(facts, rows, another);
+  cols.append(left, preview.el);
+  return [lead, cols];
 };
 
 /** One way to start: its icon, its name over a line about it, its control at the end, and what opens under it. */
@@ -425,7 +496,7 @@ const colorCard = (lend: StartLend): HTMLElement => {
 };
 
 /** What that color makes, in the brand's light mode whatever the panel's theme is. A picture: a screen reader hears its line. */
-const previewCard = (): { readonly el: HTMLElement; readonly paint: () => void } => {
+const previewCard = (title: string, key: () => string, colors: () => BrandPreview | null): { readonly el: HTMLElement; readonly paint: () => void } => {
   const el = hook(h('section', 'p3-docs-card p3-start-preview'), 'start-preview');
   const art = hook(h('div', 'p3-start-art'), 'start-preview-art');
   art.setAttribute('role', 'img');
@@ -435,12 +506,12 @@ const previewCard = (): { readonly el: HTMLElement; readonly paint: () => void }
   const go = part('p3-start-pbtn', START_COPY.previewContinue), no = part('p3-start-pbtn', START_COPY.previewCancel), tag = part('p3-start-ptag', START_COPY.previewTag), box = part('p3-start-pfield', START_COPY.previewField);
   const shades = h('span', 'p3-start-shades');
   art.append(go, no, tag, box, shades);
-  el.append(h('h2', 'p3-review-hint', START_COPY.preview), art);
+  el.append(h('h2', 'p3-review-hint', title), art);
   let drawn = '';
   const paint = (): void => {
-    const color = colorNow();
+    const color = key();
     if (color === drawn) return;
-    const c = brandPreview(seedFromColor(color));
+    const c = colors();
     if (!c) return;
     drawn = color;
     art.dataset.color = color;

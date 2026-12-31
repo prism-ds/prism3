@@ -860,6 +860,8 @@ export type MainToUi =
    *  file's shared-data. The UI loads it wholesale so it opens on the persisted brand, not defaults.
    *  Sent only when a trusted blob exists (genuine absence → not sent → UI keeps defaults; a
    *  stored-but-untrusted blob sends `restore-input-error` below instead, never this). */
+  /** #5484 (Q-FR4 A): the file holds a brand this person hasn't met on this computer. Sent once, after `restore-input`. */
+  | { type: 'file-first-seen' }
   | { type: 'restore-input'; input: BrandInput; /** #6009: what `brand-taken` answers with; none at open. */ sent?: number }
   /** Boot knob-rehydration found NOTHING (#1197): the file's shared-data holds no brand blob at all.
    *

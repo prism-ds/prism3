@@ -3306,6 +3306,66 @@ console.log('\n13b. a component\'s states, sets and modes');
   await n.page.close();
 }
 
+// ── §14 — Start in a file that is set up is the file's summary (#5484, Q-FR4 A) ───────────────────────────
+// EXPECTED, typed here from the approved drawing: the brand, the components counted, what waits, the last update and who made
+// it, the three ways on, and one card the first time. The host's side is `test-first-seen.ts`; the words `test-start-summary.ts`.
+// Mutations that fail here BY NAME: `summaryRead` answering null → `#5484 summary: a set-up file’s Start`; `message('file-set-up'`
+// never put → `#5484 summary: the card`; the History check dropped (`theirs`) → `#5484 summary: somebody in the History`;
+// `startSummaryMoved` not called → `#5484 summary: a component added`.
+console.log('\n14. Start in a set-up file (#5484)');
+{
+  const run = (by, at) => ({ op: 'apply', kind: 'ok', verdict: '✓ applied', at, took: null, agent: false, by, summary: null });
+  const openFile = async (you, by, first = true, viewport) => {
+    const { page, errors } = await openPanel(viewport);
+    await post(page, { type: 'history-kept', runs: [run(by, '2025-03-04T10:00:00Z')], you });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+    if (first) await post(page, { type: 'file-first-seen' });
+    await waitStart(page, false);
+    await post(page, { type: 'file-sets', present: ['button', 'text-field'], setUp: true, queued: [], due: {} });
+    return { page, errors };
+  };
+  const look = (page) => page.evaluate(() => { const q = (k) => document.querySelector(`[data-p3="${k}"]`); const seen = (n) => !!n && n.getClientRects().length > 0;
+    return { card: [...document.querySelectorAll('[data-p3="message-title"]')].filter(seen).map((n) => n.textContent), lead: q('start-lead')?.textContent ?? null,
+      stats: [...document.querySelectorAll('[data-p3="start-stat"]')].map((n) => [...n.children].map((c) => c.textContent)), ways: seen(q('start-others')),
+      summary: seen(q('start-summary')), brand: q('start-summary')?.querySelector('h2')?.textContent ?? null,
+      out: [...document.querySelectorAll('[data-p3="review-page"] :is(h2, p, button)')].filter(seen).filter((n) => { const r = n.getBoundingClientRect(); return r.right > innerWidth + 0.5 || r.left < -0.5; }).map((n) => n.textContent) }; });
+  {
+    const { page, errors } = await openFile('Ada', 'Sam');
+    await page.waitForFunction(() => document.querySelector('[data-p3="message-title"]'), null, { timeout: 5000 }).catch(() => {});
+    const a = await look(page);
+    ok(a.card.includes('This file is set up with restored-brand.') && !a.summary, `#5484 summary: the card points there, and the file still opens on Theme (${JSON.stringify([a.card, a.summary])})`);
+    await hooks.click(page.locator('[data-p3="file-summary-open"]'));
+    await hooks.need(page, '[data-p3="start-summary"]');
+    const b = await look(page);
+    ok(b.lead === 'This file is set up.' && b.brand === 'restored-brand' && b.stats[0]?.[0].startsWith('2 of ') && b.stats[0]?.[1] === 'components in this file' && JSON.stringify(b.stats.at(-1)) === '["Mar 4, 2025","last updated, by Sam"]' && !b.ways && b.card.length === 0,
+      `#5484 summary: a set-up file’s Start is its summary, and the card is gone (${JSON.stringify(b)})`);
+    await post(page, { type: 'file-sets', present: ['button', 'text-field', 'tag'], setUp: true, queued: [], due: {} });
+    await page.waitForFunction(() => document.querySelector('[data-p3="start-stat"]')?.textContent.startsWith('3 of'), null, { timeout: 5000 }).catch(() => {});
+    ok((await look(page)).stats[0]?.[0].startsWith('3 of '), `#5484 summary: a component added is counted where it stands (${JSON.stringify((await look(page)).stats[0])})`);
+    await hooks.click(page.locator('[data-p3="start-another"]'));
+    ok((await look(page)).ways, '#5484 summary: Start another brand opens the ways to start');
+    await hooks.click(page.locator('[data-p3="start-components"]'));
+    ok(!(await look(page)).summary && (await page.locator('[data-p3="frame"]').getAttribute('data-place')) === 'components', '#5484 summary: Components goes to Components');
+    ok(errors.length === 0, `#5484 summary: no console errors (${errors[0] ?? 'none'})`);
+    await page.close();
+  }
+  {
+    const { page } = await openFile('Sam', 'Sam');
+    await page.waitForTimeout(600);
+    const a = await look(page);
+    ok(a.card.length === 0, `#5484 summary: somebody in the History is shown no card (${JSON.stringify(a.card)})`);
+    await page.close();
+  }
+  {
+    const { page } = await openFile('Ada', 'Sam', false, { width: 380, height: 800 });
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="start-summary"]');
+    const a = await look(page);
+    ok(a.card.length === 0 && a.summary && a.out.length === 0, `#5484 summary: at 380, with no first-time word, the summary fits (${JSON.stringify([a.card, a.out])})`);
+    await page.close();
+  }
+}
+
 await browser.close();
 server.close();
 await finish();

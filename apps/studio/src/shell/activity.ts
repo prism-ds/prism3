@@ -72,6 +72,8 @@ export const setAgentLinkStatus = (st: AgentLinkStatus): void => {
 export type KeptHistory = { readonly runs: readonly KeptRun[]; readonly you: string };
 let keptHistory: KeptHistory | null = null;
 const keptWatchers = new Set<() => void>();
+/** #5484 (Q-FR4 A): the file's History as it was handed over, for Start's summary; null before it arrives. */
+export const fileHistory = (): KeptHistory | null => keptHistory;
 export const setKeptHistory = (k: KeptHistory): void => {
   keptHistory = { runs: Array.isArray(k.runs) ? k.runs : [], you: typeof k.you === 'string' ? k.you : '' };
   for (const f of keptWatchers) f();
