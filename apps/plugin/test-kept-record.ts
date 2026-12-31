@@ -14,10 +14,10 @@
  * that it must be named alone, are literals here.
  *
  * Mutations this fails by name:
- *   · the part not asked (`plansOwn` always false) → `log's record`, `untouched`, each edit's `alone`;
+ *   · the part not asked (`plansOwn` always false) → `untouched`, and every edit, no longer alone;
  *   · taken as Prism3's without asking (`plansOwn` always true) → every edit;
  *   · one question of it left out → the edit it names: the variant → `other variant`; its place → `stretched`, `filled`, `out of the flow`; the component's fields
- *     (`likeMain`) → `faded`, `stroke`, `rebound`, `least width`; its size → `dragged`; its values (`setAsPlanned`) → `typed`; its layers (`inside`) → `recolored inside`; turned → `turned`; its link → `linked`.
+ *     (`likeMain`) → `faded`, `hidden`, `stroke`, `rebound`, `least width`; its size → `dragged`; its values (`setAsPlanned`) → `typed`; its layers (`inside`) → `recolored inside`; turned → `turned`; its link → `linked`.
  */
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -123,7 +123,7 @@ for (const [id, part] of [['checkbox-row', 'checkbox-control'], ['radio-row', 'r
   }
   {
     // Built with the other control in one, which reads as a swap does in Figma: every field is that variant's own. The stand-in's swap leaves some behind.
-    const w = await world(id, part, 'control', false, (l) => l.map((p, i) => { if (i !== 1) return p; const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; for (const n of nodesOf(q.root as unknown as P) as (P & { nestVariant?: Record<string, string> })[]) if (n.name === 'control') n.nestVariant!.selection = id === 'radio-row' ? 'selected' : 'checked'; return q; }));
+    const w = await world(id, part, 'control', false, (l) => l.map((p, i) => { if (i !== 1) return p; const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; for (const n of nodesOf(q.root as unknown as P) as (P & { nestVariant?: Record<string, string> })[]) if (n.name === 'control') n.nestVariant!.selection = 'checked'; return q; }));
     w.aged();
     const seen = await w.check();
     ok(alone(seen, w.members[1]!), `#6968 other variant (${id}): a control swapped for its other variant is named, alone (${said(seen)})`);
