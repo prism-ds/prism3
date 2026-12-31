@@ -5,7 +5,7 @@
  */
 import { SET_GAP, pageBox } from './write-components';
 import { setNameOf, sourceIdOf } from './build-deps';
-import { isRtlName, isRtlNode, prism3Built, readTag, FURNITURE_NS, RTL_HEADER, rtlMoves, type XNode } from './canvas-furniture';
+import { isRtlName, isRtlNode, moveOwn, prism3Built, readTag, FURNITURE_NS, RTL_HEADER, rtlMoves, type XNode } from './canvas-furniture';
 import { ensureHeaderOver, HEADER_FOR_KEY, HEADER_GAP, headerFor, headerSize, type HeaderPage, type HNode, type PageHeaderApi, type PageHeaderOutcome } from './page-header';
 import { isSheetNode, settleSheets } from './sheet-place';
 
@@ -146,7 +146,7 @@ export const seatRtl = (page: { readonly children: readonly unknown[] }, stood: 
     // Beside the block already there, where it lies left of the sets; one that lies anywhere else isn't joined.
     const joins = placed.length > 0 && union(placed).x + union(placed).width + SET_GAP <= edge;
     const to = nearestClear(at, joins ? union(placed) : union(beside), edge, obstacles, joins ? placed : [], old ? null : header);
-    for (const n of group) { n.x = (n.x ?? 0) + to.x - at.x; n.y = (n.y ?? 0) + to.y - at.y; }
+    for (const n of group) moveOwn(n, to.x - at.x, to.y - at.y);
     const now = { ...at, ...to };
     placed.push(now);
     obstacles.push(now);
@@ -188,7 +188,7 @@ export const settleRtl = (page: { readonly children: readonly unknown[] }, stood
     // Every node of the unit, a hidden one too.
     for (const n of unit) {
       const ours = isBlockHeader(n) && whereLeft(n);
-      n.y = (n.y ?? 0) + dy;
+      moveOwn(n, 0, dy);
       if (ours) notePlace(n);
     }
     far = Math.max(far, dy);

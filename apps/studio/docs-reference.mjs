@@ -60,7 +60,7 @@ const conventions = page('figma-conventions', ({ pages, components, icons, nativ
   /** What a component's rules speak of beside its variant properties, under the keys the file gives them. */
   const variants = (c) => [
     ...c.variantProperties.map((v) => `${code(v.name)} ${prose(v.values.join(', '))}`),
-    ...Object.entries({ values: c.values, 'codeOnly.axes': c.codeOnly?.axes, 'codeOnly.states': c.codeOnly?.states })
+    ...Object.entries({ values: c.values, 'codeOnly.axes': c.codeOnly?.axes, 'codeOnly.states': c.codeOnly?.states, rightToLeftSet: c.rightToLeftSet && [c.rightToLeftSet] })
       .filter(([, list]) => list).map(([k, list]) => `${code(k)} ${prose(list.join(', '))}`),
   ].join('<br>');
   /** A slot's settings, one to a line, as the file names them. */
@@ -69,7 +69,7 @@ const conventions = page('figma-conventions', ({ pages, components, icons, nativ
     facts: { sets: components.list.length, glyphs: icons.glyphs.length, collections: variables.collections.length },
     sections: [
       ['pages', [...rules(pages), table(heads(['section', 'pages']), pages.sections.map((s) => [prose(s.header), inOrder(s).map(pageCell).join('<br>')]))]],
-      ['sets', [...rules(components, components.privatePrefix, components.placement, components.codeOnly), table(heads(['set', 'page', 'variants']), components.list.map((c) => [code(c.figmaName), prose(c.page), variants(c)]))]],
+      ['sets', [...rules(components, components.privatePrefix, components.rightToLeft, components.placement, components.codeOnly), table(heads(['set', 'page', 'variants']), components.list.map((c) => [code(c.figmaName), prose(c.page), variants(c)]))]],
       ['icons', [...rules(icons), `<ul class="cols">${icons.glyphs.map((g) => `<li>${code(`${icons.namespace}/${g}`)}</li>`).join('')}</ul>`]],
       ['slots', [...rules(nativeSlots), table(heads(['set', 'property', 'settings', 'preferred']), nativeSlots.slots.map((s) => [code(s.component), code(s.property), settings(s.settings), names(s.preferred ?? [])]))]],
       ['variables', [...rules(variables), table(heads(['collection', 'modes']), variables.collections.map((c) => [code(c.name), names(c.modes ?? [])]))]],

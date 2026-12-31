@@ -131,6 +131,15 @@ console.log('Edits made after an update that did not finish (#5891)');
   ok(p.counts.current === w.members.length && !p.partWay, `close/settled: with no edits, the next run finishes every member and names none (${JSON.stringify(p.counts)})`);
 }
 {
+  // #6921: "Strokes included in layout" turned over on every member before the run, which Keep had taken on when Figma closed.
+  const w = await world(), was = w.members.map((m) => (m as unknown as { strokesIncludedInLayout: boolean }).strokesIncludedInLayout), now = (): boolean[] => w.members.map((m) => (m as unknown as { strokesIncludedInLayout: boolean }).strokesIncludedInLayout);
+  w.members.forEach((m, i) => { (m as unknown as { strokesIncludedInLayout: boolean }).strokesIncludedInLayout = !was[i]; });
+  await cut(w, 'close');
+  const { reached } = halves(w), mid = await edited(w);
+  await finish(w);
+  ok(reached.length > 0 && same(mid, w.members) && now().every((v, i) => v === !was[i]), `close/strokes in layout: an edit Keep had taken on is still listed on the ${reached.length} members it was part-way through, and kept (${say(mid)}; ${now().filter((v, i) => v !== was[i]).length} of ${was.length})`);
+}
+{
   // A stop leaves Prism3 running, so every member is recorded as it stands, one the build was part-way through included.
   const w = await world();
   const early = w.members[w.members.length - 1];

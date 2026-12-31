@@ -39,6 +39,7 @@ import { builtByPrism3, readBaseline } from './member-baseline';
 import { formerDefIds } from '@prism3/engine';
 import { isStandaloneComponentOf } from '@prism3/engine/components';
 import { isOwnPageHeader } from './page-header';
+import { moveOwn, type XNode } from './canvas-furniture';
 
 /** One set to move: by its set name (the def id), from and to full page names. */
 export type PageMove = { set: string; from: string; to: string };
@@ -120,8 +121,7 @@ export const relocateSets = async (api: PagesApi, t: Taxonomy = TAXONOMY): Promi
     const dy = sets.length ? Math.min(...sets.map((n) => n.y ?? 0)) - y0 : 0;
     for (const n of own) {
       to.appendChild(n);
-      n.x = (n.x ?? 0) + dx;
-      n.y = (n.y ?? 0) + dy;
+      moveOwn(n as XNode, dx, dy, { from: String((from as { id?: unknown }).id ?? ''), to: String((to as { id?: unknown }).id ?? '') });
     }
     // The sheets on the page it joined make way for it (#4488).
     try { settleSheets(to); } catch { /* the next update moves them */ }

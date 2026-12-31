@@ -2,7 +2,7 @@
  * Color › Surfaces & fills, the levers panel (UI redesign S4a; concept v6's Surfaces & fills page, V8, V9,
  * V10, R2, R5; S4c, the owner's decisions Q22 to Q30; S4d, Q44 to Q50).
  *
- * WHAT IT DRAWS, from the page's sections in `shell/pages.ts`: the intro and jump links to each section (Q49);
+ * WHAT IT DRAWS, from the page's sections in `shell/pages.ts`: the intro;
  * **Background fills** (one set for the mode the preview shows, Q22, as rows in the Foreground rows' pattern since
  * S4f, QA-B1: under "Default" Primary, Secondary and Tertiary, QA-B3 (the contrast floor sat there until #4804 moved it
  * to Color › Contrast, `domains/color-contrast.ts`); under "Inverse" the inverse fill's palette select, then Inverse primary,
@@ -38,7 +38,7 @@
  * stays open on its row and a choice in it keeps its focus. It never names a legacy repaint tier and never
  * imports `main.ts` (`test-shell-imports.ts`).
  */
-import { brandState, currentMode, inMode, rebuild, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { lastError, brandState, currentMode, inMode, rebuild, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { composite, contrast, hexToRgb } from '@prism3/engine';
 import { isDerived } from '../state/verdict';
 import {
@@ -56,13 +56,16 @@ import type { BlockKey } from '../state/component-groups';
 import { leverHook } from '../levers/controls';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, stateLine, switchButton, plainLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
-import { noteSectionEdit, scrollToStart } from '../preview/follow-edit';
+import { choice, infoTip, inlineConfirm, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, stateLine, switchButton, plainLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
+import { noteSectionEdit } from '../preview/follow-edit';
 import { tokenNote } from '../ui/token-line';
+import { FOLD_COPY, allHead, foldSection, searchFolds } from '../ui/section-fold';
 import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, resolvedShade, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
 import { baselineRoleOf, unoverridden } from '../state/interactive-input';
 import { fmtRatio, stepPicker, worstRatio, type StepPickerOpts } from '../ui/step-picker';
 
+/** The sections that stay open: Page background fills and Scrim. Every one after them is a fold (#5484, Q-CT1 A). */
+const FIRST_FOLD = 2;
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'fills')!;
 /** The page the Continue button opens: the next Color sub-page, by the store's page key. */
 const NEXT = { label: 'Interactive', page: 'interactive' } as const;
@@ -930,7 +933,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   const section = (s: Section, i: number): { el: HTMLElement; items: Item[] } => {
     const el = hook(h('section', 'p3-lsec'), 'lever-section');
     el.id = `p3-lsec-fills-${i}`;
-    el.tabIndex = -1;   // a jump link's target takes focus
     const head = h('div', 'p3-lsec-head');
     const title = h('h2', 'p3-lsec-title', s.title);
     title.id = `${el.id}-t`;
@@ -950,25 +952,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     return { el, items: out };
   };
 
-  /** Jump links to each section (Q49), at the top of the levers, as Color › Interactive has to its columns. */
-  const jumps = (): HTMLElement => {
-    const nav = hook(h('nav', 'p3-jump'), 'fills-jump');
-    nav.setAttribute('aria-label', 'Sections on this page');
-    nav.append(jumpLabel());
-    PAGE.sections.forEach((s, i) => {
-      const a = hook(h('a', 'p3-jump-link', s.title), 'fills-jump-link');
-      a.href = `#p3-lsec-fills-${i}`;
-      a.onclick = (e) => {
-        e.preventDefault();
-        const to = root.querySelector<HTMLElement>(`#p3-lsec-fills-${i}`);
-        if (to) scrollToStart(to);   // QA-B17: eased, and at once under reduced motion
-        to?.focus({ preventScroll: true });
-      };
-      nav.append(a);
-    });
-    return nav;
-  };
-
   const render = (): void => {
     // What had focus, found again after the redraw (`keepFocus`, #2487 B5).
     const { had, key: focusKey, again } = keepFocus(root);
@@ -981,7 +964,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const leaves = leavesNow();
     markLevers(leaves);
     for (const p of parts) drawCount(p.querySelector('.p3-lsec-title'), leaves.filter((l) => l.changed && p.contains(l.el)).length);
-    parts.unshift(h('p', 'p3-intro', PAGE.intro), jumps(), filterBar(leaves, show, modeLabel(currentMode), (s) => { show = s; render(); }));
+    parts.forEach((p, i) => { if (i >= FIRST_FOLD) foldSection(p, `fills-${i}`, leaves, mustOpen(p)); });
+    parts.splice(FIRST_FOLD, 0, allHead(FOLD_COPY.all, leaves), filterBar(leaves, show, modeLabel(currentMode), (s) => { show = s; render(); }));
+    parts.unshift(h('p', 'p3-intro', PAGE.intro));
     const next = hook(h('button', 'p3-btn p3-btn-page p3-next'), 'fills-continue');
     next.type = 'button';
     next.append(h('span', 'p3-btn-label', `Continue to ${NEXT.label}`), glyph('chevr'));
@@ -1005,6 +990,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   };
 
 
+  /** A section with something in it that can't be out of sight: a filter's match, an open picker, a refused edit. */
+  const mustOpen = (sec: HTMLElement): boolean => show !== 'all' || !!sec.querySelector('[data-p3="step-picker"]') || (!!lastError && items.some((it) => it.key === lastEdited && sec.contains(it.el)));
+
   const leavesNow = (): Leaf[] => [...items.filter((it) => it.changed !== undefined), ...surfLeaves];
 
   /** Search (Q3): hide what does not match, report the count. While there is no search, the filter's own hiding (#5484). */
@@ -1016,8 +1004,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) {
       s.hidden = !!q && !s.querySelector(':is(.p3-lever, .p3-fillrow-wrap):not([hidden])');
     }
-    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-jump, .p3-filters, .p3-rows-sub, .p3-icon-pair')) n.hidden = !!q || (show !== 'all' && n.matches('.p3-nextrow, .p3-jump'));
+    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-filters, .p3-allhead, .p3-rows-sub, .p3-icon-pair')) n.hidden = !!q || (show !== 'all' && n.matches('.p3-nextrow'));
     if (!q) applyShow(root, leavesNow(), show, '.p3-lsec, .p3-lever, .p3-fillrows, .p3-modegroup', held ? root.querySelector(held) : document.activeElement);
+    searchFolds(root, q);
     setSearchHits(q ? shown.filter((it) => !it.el.hidden).length : null);
   };
 
