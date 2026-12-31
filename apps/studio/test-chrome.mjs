@@ -6227,6 +6227,52 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
     ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #6776: what a reset and an Undo leave in the queue. The queue here holds what a teammate or an agent put there for a brand not
+// yet saved, and none of it may be taken out. Mutations, each failing by name: `queueFollows` taking every queued set the brand
+// doesn't list → `only its own tick`; `undoLastLoad` wrapped in `queueFollows` → `Undo reset leaves`.
+{
+  const where = '#6776 figma, the queue';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    const q = (r) => page.locator(`[data-p3="${r}"]`), rowOf = (id) => page.locator(`#p3-rtl-${id}`);
+    const posted = async (n) => { await page.waitForFunction((k) => window.__rtlq.length >= k, n, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); return page.evaluate(() => window.__rtlq.splice(0).join(' ')); };
+    const arabic = (rtlComponents) => ({ ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents });
+    const queued = async (ids) => { await postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, due: {}, queued: ids }); await goPlace(page, 'brand'); await hooks.need(page, '[data-p3="rtl-set"]'); };
+    await page.evaluate(() => { window.__rtlq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'add-queue') window.__rtlq.push(`${m.on ? '+' : '-'}${m.ids.join()}`); }); });
+    await postMsg(page, { type: 'restore-input', input: arabic(['text-field']) });
+    // Textarea is queued and only the saved brand lists it; Number input is queued and neither does.
+    await queued(['rtl/textarea', 'rtl/number-input']);
+    await hooks.click(rowOf('select'));
+    const tick = await posted(1);
+    await hooks.click(q('bar-reset'), WAIT);
+    await postMsg(page, { type: 'saved-input', input: arabic(['text-field', 'textarea']) });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+    const reset = await posted(1);
+    ok(tick === '+rtl/select' && reset === '-rtl/select', `${where}: a reset takes out only its own tick (${tick}; ${reset})`);
+    await hooks.click(q('undo-reset'), WAIT);
+    const undone = await posted(1);
+    ok(undone === '+rtl/select', `${where}: Undo reset leaves what was queued before the reset (${undone})`);
+    // Undo load: a design.md that lists a queued set is loaded, and taken back.
+    await hooks.click(q('rail-start'));
+    await openPaste(hooks, page);
+    await hooks.fill(q('start-paste'), readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8')
+      .replace(/^typography:$/m, 'rtlComponents: [number-input]\ntypography:\n  scripts: { arabic: { font: Noto Sans Arabic } }'));
+    await hooks.click(q('start-import'));
+    await page.waitForTimeout(150);
+    if (await q('start-guard-discard').count()) await hooks.click(q('start-guard-discard'));
+    await queued(['rtl/textarea', 'rtl/number-input']);
+    ok((await rowOf('number-input').getAttribute('aria-checked')) === 'true' && await posted(0) === '', `${where}: a load that lists a queued set writes nothing`);
+    await hooks.click(q('undo-load'), WAIT);
+    await page.waitForTimeout(300);
+    await goPlace(page, 'brand');
+    await hooks.need(page, '[data-p3="rtl-set"]');
+    const loadUndone = await posted(0);
+    ok((await rowOf('number-input').getAttribute('aria-checked')) === 'false' && loadUndone === '', `${where}: Undo load leaves the queue as it was (${loadUndone})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // #5510 PR 7b: a brand with right-to-left components, in the plugin. The names (L7 A), the waiting line (Q-RC11 A) and what an
 // unlisted set says are typed here. Mutations by name: `componentCatalog` without `withRtl` → `lists`; `waits` left out of the
 // row → `waits`; out of `runQueue` → `the run doesn't build`; counted all the same → `leaves it out`; `unlistedOf` unread → `no longer listed`;

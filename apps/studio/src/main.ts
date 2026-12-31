@@ -1617,8 +1617,10 @@ const undoLastLoad = (): void => {
   // #6193: between two tabs' brands, the one leaving the screen can be the only copy, once the other tab has closed. So it
   // is on offer in its turn, whichever way the person goes.
   const swap = u === openedOver || u === theirs ? stashForLoad(shownName(brandState), true) : null;
-  queueFollows(() => replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'), undoBy !== 'reset'));
-  if (undoBy === 'reset') queueSets(resetTook, true);   // #6776: what the reset took out, and only that
+  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'), undoBy !== 'reset');
+  // #6776: an Undo here takes back a reset or a load, and neither adds to the queue, so it takes nothing out (a tick is an
+  // edit, which ends the offer). Undo reset puts back what the reset took, and only that.
+  if (undoBy === 'reset') queueSets(resetTook, true);
   if (undoBy === 'reset' && resetSent) { commit.postBrandTaken(resetSent, true); resetSent = 0; }
   if (u.taken) commit.postBrandTaken(u.taken, true);
   if (swap) { undoLoad = swap; if (u === openedOver) theirs = swap; else openedOver = swap; undoBy = 'load'; barChanged(); }
@@ -1972,7 +1974,7 @@ const queueSets = (ids: readonly string[], on: boolean, add = false): void => {
   commit.postAddQueue(ids, on, add);
 };
 
-/** #6776: A RESET OR AN UNDO TAKES A TICK BACK, SO ITS SET LEAVES THE QUEUE. The list is the brand's, which `change` moves;
+/** #6776: A RESET TAKES A TICK BACK, SO ITS SET LEAVES THE QUEUE. The list is the brand's, which `change` moves;
  *  the queue is the file's, which only a tick writes otherwise. A set the brand no longer gets, listed or brought by a
  *  listed one, is taken out, and answered with. A queued set the brand never listed is left as it was. */
 const queueFollows = (change: () => void): string[] => {
