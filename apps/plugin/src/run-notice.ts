@@ -15,8 +15,8 @@
  * THE SNACKBAR FEEL (the owner's note on Q110). `figma.notify` is the host's toast: one line, gone on its own after its
  * timeout, with at most one action button. That is a snackbar's shape, so it is used as it comes: a longer timeout
  * than the host's 3 s default, so a one-line verdict can be read, and Restore as the action, which brings the window
- * back so the run's detail in Activity can be read. Not the host's error style: the notice is the tool's voice over
- * the person's canvas, so it stays recessive whatever the verdict (DRAFT, listed in the PR for the owner).
+ * back so the run's detail in Activity can be read. A failure takes the host's red style, as a neutral one read as a success
+ * (Q-MS8 A, owner, 2026-12-24, in place of #533's "recessive whatever the verdict"); every other end keeps the neutral one.
  *
  * Pure: no `figma`. `main.ts` calls it and owns the `notify`; `test-agent-link.ts` drives both.
  */
