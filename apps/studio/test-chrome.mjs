@@ -41782,6 +41782,58 @@ for (const place of ['drawer', 'rail']) {
     ok(false, `${where}: #6713 the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #6814: Remove pressed from the keyboard, on rows whose answer draws no result line of its own (Earlier docs here). EXPECTED,
+// typed: focus on the drawer while the removal is out, then on a control of the drawer, never on the page. Mutations, each
+// failing by name: the disabled guard out of the repaint → `#6814 … while it runs`; `removePressed` never set → `#6814 … answered`.
+for (const w of [380, 1280]) {
+  const where = `6814 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+  const at = () => page.evaluate(() => { const a = document.activeElement; return a === document.body ? 'BODY' : a.dataset.key ?? a.getAttribute('data-p3'); });
+  let step = 'open';
+  try {
+    await updatesOpen(page);
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 0, summary: 'Nothing', previewHash: 'h1', groups: { styles: [], variables: [], modes: [], collections: [], furniture: [] } });
+    const sets = [{ set: 's1', name: 'Checkbox', n: 2 }, { set: 's2', name: 'Slider', n: 2 }];
+    await postMsg(page, { type: 'panels-clean-result', of: 'earlier', ok: true, applied: false, drawn: 4, removable: 4, removed: 0, kept: 0, sets });
+    await settle(page);
+    step = 'Remove';
+    await hooks.click(page.locator('[data-key="clean-pick=earlier=s1"]'), WAIT);
+    await page.locator('[data-p3="clean-prune-confirm"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const running = await at();
+    ok(running === 'update-drawer', `#6814 ${where}: while it runs, focus stays on the drawer (${running})`);
+    step = 'the answer';
+    await postMsg(page, { type: 'panels-clean-result', of: 'earlier', ok: true, applied: true, drawn: 2, removable: 2, removed: 2, kept: 0, sets: [sets[1]] });
+    await settle(page);
+    const answered = await at();
+    ok(answered === 'clean-pick=earlier=s2', `#6814 ${where}: answered, focus goes to the next control, the row left (${answered})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6814 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6420: at 380 an Updates off row's Turn updates back on stands under its reason, which keeps the row's width; wider, it
+// stays beside it. EXPECTED, typed: a reason of at most two 16px lines, and where the button stands against it. MUTATION: the
+// narrow grid for `.p3-upd-turnon` out of `chrome.css` → `#6420 … 380`.
+for (const w of [380, 760]) {
+  const where = `6420 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+  let step = 'open';
+  try {
+    await updatesOpen(page);
+    await postMsg(page, { type: 'file-sets', present: ['badge', 'tag'], setUp: true, due: { tag: { state: 'due', reason: 'definition' }, badge: { state: 'off', by: 'auto' } } });
+    await hooks.click(page.locator('[data-key="updates-off"]'), WAIT);
+    await settle(page);
+    const got = await page.evaluate(() => { const row = document.querySelector('[data-p3="update-off-row"]'); const r = row.querySelector('[data-p3="update-off-reason"]').getBoundingClientRect(), b = row.querySelector('[data-p3="update-turn-on"]').getBoundingClientRect();
+      return { height: Math.round(r.height), under: b.top >= r.bottom, beside: b.left >= r.right, inside: b.right <= row.getBoundingClientRect().right }; });
+    ok(got.height <= 40 && got.inside && (w === 380 ? got.under : got.beside), `#6420 ${where}: the reason reads in two lines at most, the button ${w === 380 ? 'under' : 'beside'} it (${JSON.stringify(got)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6420 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 6712
 
 if (runs('6722')) {
