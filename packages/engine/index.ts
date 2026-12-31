@@ -116,7 +116,7 @@ export {
 } from './component-renames';
 export { sourceIdOf } from './rtl-source-id';
 export { currentRtlComponents } from './rtl-components';
-export { DEF_RENAMES, type DefRename } from './def-renames';   // #6653: a test puts a rename in
+export { DEF_RENAMES, type DefRename } from './def-renames';
 export type { ComponentRename } from './component-renames';
 // The component-defs export's file names (#3429): no imports, so the web lists them before it loads the definitions.
 export { componentDefsFileNames } from './component-defs-names';
