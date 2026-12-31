@@ -48,12 +48,13 @@ const ownTexts = (n: PNode): PNode[] => (n.children ?? []).flatMap((c) => (c.typ
 const goingOn = (m: PNode, def: string): PNode[] => {
   const named = ownText(m, GOES[def]);
   if (named) return [named];
-  const layers = (n: PNode): PNode[] => (n.children ?? []).flatMap((c) => [c, ...(c.type === 'INSTANCE' ? [] : layers(c))]);
-  if (layers(m).some((x) => x.name === 'title' && x.type !== 'TEXT')) return [];
   const fills = (t: PNode): string | undefined => (t.componentPropertyReferences as { characters?: string } | null | undefined)?.characters?.split('#')[0];
   const all = ownTexts(m), by = all.filter((t) => FILLED[def].includes(fills(t) ?? ''));
+  if (by.length) return by;
+  const layers = (n: PNode): PNode[] => (n.children ?? []).flatMap((c) => [c, ...(c.type === 'INSTANCE' ? [] : layers(c))]);
+  if (layers(m).some((x) => x.name === 'title' && x.type !== 'TEXT')) return [];
   const drawn = componentDefs.find((d) => d.id === def)?.anatomy?.parts ?? {};
-  return by.length ? by : all.filter((t) => !fills(t) && !(String(t.name) in drawn));
+  return all.filter((t) => !fills(t) && !(String(t.name) in drawn));
 };
 
 const instances = (n: PNode): PNode[] => (n.children ?? []).flatMap((c) => [...(c.type === 'INSTANCE' ? [c] : []), ...instances(c)]);
@@ -102,7 +103,11 @@ const copyEdited = (i: Copy, from: PNode): boolean => {
     if (q.type === 'INSTANCE' && Array.isArray(q.overrides) && (q.overrides as { id: string; overriddenFields: string[] }[]).some((o) => String(o.id) === String(text.id) && o.overriddenFields.some((f) => !UNPRINTED.has(f)))) return true;
   return false;
 };
-const pageOf = (n: PNode): string => { let p: PNode | null | undefined = n; while (p && p.type !== 'PAGE') p = p.parent as PNode | null | undefined; return p ? `the page ${String(p.name)}` : 'this file'; };
+/** The page `n` is on, as the line says it. It names a copy that couldn't be read, too, so it never throws. */
+const pageOf = (n: PNode): string => {
+  try { for (let p: PNode | null | undefined = n; p; p = p.parent as PNode | null | undefined) if (p.type === 'PAGE') return `the page ${String(p.name)}`; } catch { /* as with none */ }
+  return "a page Prism3 couldn't read";
+};
 /** What Prism3 drew, by id, and what the line calls it. `lines`: a usage panel Prism3 types List items' words on, whose own record says
  *  whether they were changed, so only its examples are read here. */
 type Drawn = ReadonlyMap<string, { name: string; lines?: boolean }>;

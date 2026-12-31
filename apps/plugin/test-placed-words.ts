@@ -13,6 +13,7 @@
  *   · a sheet's own copies read again as a person's (`read` empty) → `list-item/sheet named once`; one that can't be read passed over → `…/unread`;
  *   · from the review of #7017: only the first variant's copies read → `…/second variant`; the set's layer found by its name alone → `…/renamed on the set`; copies on a
  *     sheet left to `itemEdited` → `…/sheet, renamed`, `…/sheet, no component`; a variant that holds its Title asked too → `…/titled`;
+ *   · a copy's page read uncaught in the `catch` → `…/unread/gone`; the Title looked for before the property → `…/in a frame named title`;
  *   · any unlinked text taken for the one that goes → `…/renamed on the set, iconLine` and `…, number`;
  *   · a plan that keeps the layer held too (`plansText` false) → `plans/keeps it`; examples left out of List item's sheets → `list-item/example`.
  */
@@ -77,6 +78,10 @@ for (const [def, layer, words, noun] of KINDS) {
       const i = copy(words, [], 'mine'), t = mk('TEXT', 'body', [], { id: `I${i.id};${body.id}`, characters: 'Our body' }); i.children[0].children.push(t); t.parent = i.children[0];
       is(await said([page('Samples', i)]), '', `renamed on the set, ${how}: nor do words typed on another text, which the update keeps`);
     }
+    // Two renames: the layer, and the frame around it to the Title's own name.
+    main.children[0].name = 'title'; text.componentPropertyReferences = { characters: PROP };
+    is(await said([page('Samples', copy('Ours', [], 'mine'))]), line('the page Samples'), 'renamed on the set, in a frame named title: the property still finds it');
+    main.children[0].name = 'content';
     text.name = layer; delete text.componentPropertyReferences; main.children[0].children.pop();
     {
       // Another text Prism3 draws and still will, linked to nothing: an edit on it isn't lost, so it is not taken for the one that goes.
@@ -102,6 +107,11 @@ for (const [def, layer, words, noun] of KINDS) {
     Object.defineProperty(under(i).find((x) => x.type === 'TEXT')!, 'characters', { get: () => { throw new Error('not now'); } });
     const got = await said([page('Samples', i)]);
     is(String(got.startsWith(`It waits for a copy of ${def} on the page Samples, because Prism3 couldn't read it (`)), 'true', "unread: one Figma won't read holds it, and is named");
+    // One deleted meanwhile, which refuses every read but its id. The line is still made, and the one beside it is still read (the review of #7017).
+    const dead = copy(), beside = copy('Ours');
+    for (const k of ['parent', 'type', 'name', 'children', 'overrides']) Object.defineProperty(dead, k, { get: () => { throw new Error('does not exist'); } });
+    const all = await said([page('Samples', beside)]).catch((e: Error) => `ended the run: ${e.message}`);
+    is(String(all.startsWith(`It waits for a copy of ${def} on a page Prism3 couldn't read, because Prism3 couldn't read it (`) && all.includes(line('the page Samples'))) + (all.startsWith('ended') ? all : ''), 'true', 'unread/gone: one that refuses every read holds only its own component, and the rest are still read');
     main.getInstancesAsync = async () => { throw new Error('not now'); };
     is(String((await said([])).startsWith(`It waits for the copies of ${def}: size=medium, because Prism3 couldn't read it (`)), 'true', "unread/all: so does a variant whose copies Figma won't list");
     main.getInstancesAsync = async () => copies;

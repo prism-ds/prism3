@@ -281,7 +281,7 @@ const place = (w: World, main: Layer, typed: string | undefined, resets: boolean
     return v;
   };
   const inst: any = { ...{ id: iid, type: 'INSTANCE', name: 'toast', parent: w.page, componentProperties: {}, getMainComponentAsync: async () => main, setProperties: () => {} } };
-  Object.defineProperty(inst, 'children', { enumerable: true, get: () => (main.children ?? []).map(view) });
+  Object.defineProperty(inst, 'children', { configurable: true, enumerable: true, get: () => (main.children ?? []).map(view) });
   const m = main as any, before = m._placed ?? [];
   Object.defineProperty(m, '_placed', { configurable: true, writable: true, enumerable: false, value: [...before, inst] });
   Object.defineProperty(m, 'getInstancesAsync', { configurable: true, writable: true, enumerable: false, value: async () => m._placed });
@@ -308,6 +308,12 @@ const place = (w: World, main: Layer, typed: string | undefined, resets: boolean
     for (const k of which) named(w.members[k], 'message').name = 'my words';
     const { o, pre } = await run(w, t, real);
     ok(pre.blockers.includes(WHY6701 as never) && o.refused?.includes(WHY6701) === true && text.characters === 'Added to bag' && textProps(w).join() === 'message', `#6701 placed/renamed on ${which.length === 1 ? 'its variant' : 'both variants'}: Toast waits, and the words stay (${o.refused ?? 'updated'}; ${text.characters})`);
+  }
+  {
+    // From its delta review: a copy deleted since the check refuses every read. Toast waits, and the run goes on to its end.
+    const w = await world(TOAST, SHIPPED), one = place(w, w.members[0], undefined, true); samples(w);
+    const r = await run(w, t, real, { since: () => { for (const k of ['parent', 'type', 'name', 'children', 'overrides']) Object.defineProperty(one.inst, k, { configurable: true, get: () => { throw new Error('The node does not exist'); } }); } }).catch((e: Error) => e);
+    ok(!(r instanceof Error) && !r.pre.blockers.length && r.o?.refused?.startsWith("It waits for a copy of toast on a page Prism3 couldn't read, because") === true && textProps(w).join() === 'message', `#6701 placed/deleted since the check: Toast waits, naming why, and the run isn't ended by it (${r instanceof Error ? r.message : r.o?.refused ?? r.r.refusedAll})`);
   }
   // Typed after the check, before the first write.
   const w = await world(TOAST, SHIPPED), one = place(w, w.members[0], undefined, true); samples(w);
