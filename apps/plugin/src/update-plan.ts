@@ -48,6 +48,7 @@ import { instancesInFile } from './live-instances';
 import { componentDefs, figmaAnatomyMembers, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, nestVariantMatch, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets, setNameOf, sourceIdOf } from './build-deps';
+import { renamedPath } from './renamed-paths';
 import { ledgerDropsAxis, ledgerNames, madeNameOf, madeOn } from './made-properties';
 import { bareName, twinsOn } from './own-links';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
@@ -88,7 +89,7 @@ import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from '
 import { setByHand, setByHandOver, unsaidOn } from './by-hand';
 import { formerInks } from './former-inks';
 import { WHY, type Reason } from './update-reasons';
-import { recordedEdits, type Recorded } from './recorded-edits';
+import { recordedEdits, type Judged, type Recorded } from './recorded-edits';
 import { asRead, changedSince as changedInRun, type AsRead } from './run-edits';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
 
@@ -1413,7 +1414,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   }));
   // #6969: the edits a record holds as built, for each variant the update would write.
   const asRecorded = new Map([...reads].flatMap(([l, r]) => { const x = recordedOf(defId, r.m, r.now, r.edit, planned.get(l.target)!, layerMap); return x ? [[l, x] as const] : []; }));
-  const recordedOn = recordedEdits([...asRecorded.values()], ports);
+  const values = new Set<string>();
+  const recordedOn = recordedEdits([...asRecorded.values()], ports, (v) => values.add(v));
   const recorded = [...asRecorded.values()].every((x) => x.settled) ? [] : [...asRecorded].flatMap(([l, x]) => {
     const paths = x.settled ? recordedOn(x) : [];
     return paths.some((p) => !x.baseline.accepted?.includes(p)) ? [{ member: l.m.name, paths }] : [];
@@ -1438,7 +1440,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // WHICH MEMBER EACH NESTED INSTANCE IS (#3242), by the apply's own verify (`nestedMemberFaults`, #3206): a nested
     // instance on another member than the plan's coordinate is to update, whatever the stamp and record say. A node
     // edited by hand is the designer's, as the apply keeps it by default.
-    const nested = nestedMemberFaults(plan.root, snap, new Set([...(edit?.changed ?? []), ...(m.baseline?.accepted ?? [])].map((p) => p.replace(/#\d+$/, ''))));
+    // Each edit's path as the plan names it (#6652): the file still has a renamed layer under its old name.
+    const inPlan = (x: string): string => renamedPath(x.replace(/#\d+$/, ''), layerMap);
+    const nested = nestedMemberFaults(plan.root, snap, new Set([...(edit?.changed ?? []), ...(m.baseline?.accepted ?? [])].map(inPlan)));
     // #3497: A MEMBER STILL MARKED IN PROGRESS IS TO UPDATE, whatever its stamp says. The executor clears the marker after
     // the stamp (`finishUpdated`), so a member carrying both stopped before its update completed: the next run finishes
     // it and clears the marker. This is what a stopped set's count holds too (`applySet`, #3449).
@@ -1485,7 +1489,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // #2595 — the children the update moves into a frame the plan inserts: each is compared to its plan where it
     // lands, and listed as a move rather than as removed. `edited` is what the apply passes the executor.
     const moves: { from: string; to: string; plan: AnatomyPlan['root']; host: SnapNode }[] = [];
-    movesOf(plan.root, snap, '.', new Set([...(edit?.changed ?? []), ...(edit?.added ?? []), ...(edit?.removed ?? [])].map((p) => p.replace(/#\d+$/, ''))), moves);
+    movesOf(plan.root, snap, '.', new Set([...(edit?.changed ?? []), ...(edit?.added ?? []), ...(edit?.removed ?? [])].map(inPlan)), moves);
     const divs = diffAnatomy([plan], [snap as unknown as HostNode], () => m.name, ports).filter((d) => d.field !== 'member');
     // A node moved to a place the file lacks is not added there (#5466): a child lifted up to its parent is the plan's
     // child the host has not got yet, and the move line says so.
@@ -1604,7 +1608,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       states[at] = { ...states[at], restructured: true };
     // #5466: Keep and Accept leave such a member whole, and one whose edit the update would lose (#2673), so its layers
     // are rebuilt only if its hand edits are overwritten.
-    const skippable = !!states[at].restructured || (edit?.changed ?? []).some((p) => loses(p.replace(/#\d+$/, '')));
+    const skippable = !!states[at].restructured || (edit?.changed ?? []).some((p) => loses(inPlan(p)));
     for (const path of again) {
       const r = rebuiltLayers.get(path) ?? { members: 0, ifOverwritten: 0 };
       rebuiltLayers.set(path, { members: r.members + 1, ifOverwritten: r.ifOverwritten + (skippable ? 1 : 0) });
@@ -1629,7 +1633,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const moved = planMoved || (revField !== null && revField !== rev);
       const added = new Set(edit.added), removed = new Set(edit.removed);
       for (const p of [...edit.changed, ...edit.added, ...edit.removed]) {
-        const at = p.replace(/#\d+$/, '');
+        const at = inPlan(p);
         // AN EDIT THE UPDATE WOULD LOSE (#2673) is a conflict whatever moved: the update rebuilds its layer.
         const lost = loses(at);
         handEdits.push({ member: m.name, path: p, conflict: lost || (moved && touched.has(at)), structural, ...(lost ? { lost: true as const } : {}), ...(added.has(p) ? { layer: 'added' as const } : removed.has(p) ? { layer: 'removed' as const } : {}) });
@@ -1800,7 +1804,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   });
   // #6907: AND WHAT EACH HAND EDIT HOLDS NOW. A node's hash leaves out the drawing of its vectors, and the ink and words set inside a
   // nested part, so one of those edited a second time read as the edit the person had chosen Overwrite for.
-  const previewHash = fnv(JSON.stringify([body, fingerprint, ...(prints.length ? [prints] : [])]));
+  // #7012: and each value set in place of a variable, which no node's hash holds where it is a size.
+  const previewHash = fnv(JSON.stringify([body, fingerprint, ...(prints.length ? [prints] : []), ...(values.size ? [{ values: [...values].sort() }] : [])]));
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
   return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
@@ -2084,7 +2089,7 @@ export type UpdateTarget = {
 /** The ports, from the FILE's catalogues. A resolver built from the plan would map every id to the name
  *  the comparison hopes for, and see no difference anywhere (`test-roundtrip.ts` says the same). */
 /** The read ports, and the variables `drawn.ts` resolves a paint against (#2379). */
-export type UpdatePorts = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar> };
+export type UpdatePorts = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar>; judged?: Judged };
 export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
   const vars = await host.variables.getLocalVariablesAsync();
   const texts = await host.getLocalTextStylesAsync();
@@ -2569,12 +2574,14 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   /** #5890: told each set as it was read, for a run to say what changed on it since. */
   onView?: (preview: SetPreview, view: HostSetView) => void,
   /** #6824: the defs whose set is not as the person's check read it, so each waits, and nothing counts on what it would add. */
-  changed?: ReadonlyMap<string, Reason>): Promise<UpdatePreview> => {
+  changed?: ReadonlyMap<string, Reason>,
+  /** #7012: what this run's checks found of each value without its variable, read and added to. */
+  judged?: Judged): Promise<UpdatePreview> => {
   // #3364: before any kept read is looked up, the file's variables as they are now, so an edited value drops them.
   if (keptViews) await keptViews.under(file);
   // #3177: every set below is found in one read of the file, never by a search of the whole file per set.
   const host = await runHost(file, breathe);
-  const ports = await hostPorts(host);
+  const ports: UpdatePorts = { ...await hostPorts(host), ...(judged ? { judged } : {}) };
   const out: UpdatePreview = { sets: [], missing: [], refused: [] };
   const found: { preview: SetPreview; set: LiveSet; lead: boolean; off?: true }[] = [];
   // The file's modes for the panels' Theming, read once, and only when a target has a panel to check.
@@ -2679,8 +2686,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     const had = preview.blockers.length;
     const lacks = await fileBlockers(host, t, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have, waits);
     preview.blockers.push(...lacks.lines);
-    // #2456: List item and Banner wait while their update would lose a hand edit on something else Prism3 draws.
-    if (waitsOnEdits(t.def)) preview.blockers.push(...await editsHeld(host as unknown as Pick<PanelApi, 'root'>, t.def, v.set, breathe));
+    // #2456, #6701: List item, Banner and Toast wait while their update would lose a hand edit on a copy of one, wherever it is.
+    if (waitsOnEdits(t)) preview.blockers.push(...await editsHeld(host as unknown as Pick<PanelApi, 'root'>, t.def, v.set, breathe));
     // #3421: every blocker is a variable or a style the brand's Theme writes, so a run whose Theme step goes first can
     // update the set after it (Update file checks it again then). Never in the hash: the blockers already are.
     if (!had && lacks.lines.length && lacks.theme === lacks.lines.length) preview.themeBlocked = true;

@@ -30,9 +30,10 @@ import {
 } from '../state/palette-input';
 import { DOMAINS, type PageData, type Section } from '../shell/pages';
 import { dangerSubstitution, gamutWarning } from '../state/engine-warnings';
+import { resolvedModes } from '../state/verdict';
 import { armEnter, enterMark, glyph, h, hook } from '../shell/dom';
 import { noteEdit } from '../preview/follow-edit';
-import { advancedLabel, choice, colorField, inlineConfirm, leverBlock, onCommitted, setText, leverOf, selectField, sliderReadout, slider, stateLine, subLine, type LeverBlock, keepFocus } from '../ui/lever-kit';
+import { choice, colorField, inlineConfirm, leverBlock, onCommitted, setText, leverOf, selectField, sliderReadout, slider, stateLine, subLine, type LeverBlock, keepFocus } from '../ui/lever-kit';
 
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'palettes')!;
 const pad = (n: number): string => String(n).padStart(3, '0');
@@ -56,18 +57,20 @@ const lines = (texts: readonly string[], kind: 'hint' | 'warn', role: string): H
 /** The gamut warnings under a lever, the anchors that have none left out. */
 const warnLines = (texts: readonly (string | null)[]): HTMLElement | null => lines(texts.filter((t): t is string => !!t), 'warn', 'gamut-note');
 
+/** The open status color's choices, under the tiles. */
+const STATUS_BODY = 'p3-status-choices';
+
 /** Mount the Palettes levers into `host`. Returns nothing; everything it subscribes to is released through
  *  `cleanups`, which the frame runs when the page goes. */
 export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[]): void => {
   const root = hook(h('div', 'p3-levers-body'), 'palettes-levers');
   host.replaceChildren(root);
-  let advOpen = false;
+  /** The status color whose choices are open under its tile, or null. */
+  let openStatus: StatusRole | null = null;
   /** The key the last edit wrote, so an engine refusal marks the lever that caused it. */
   let lastEdited: string | null = null;
   let drawn: Drawn[] = [];
   let shapeKey = '';
-  /** Whether the advanced sections are drawn: when Show advanced is open, and while a search runs. */
-  let advDrawn = false;
   /** The brand color whose removal is being confirmed, by name, or null. Part of the shape, so the confirm
    *  survives a repaint and closes with one. */
   let confirmRemove: string | null = null;
@@ -115,7 +118,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
   };
 
   const shape = (): string => JSON.stringify([
-    advOpen, confirmRemove, (brandState.brandColors ?? []).map((b) => b.name), !!brandState.neutral.auto, !!brandState.neutral.anchor,
+    openStatus, confirmRemove, (brandState.brandColors ?? []).map((b) => b.name), !!brandState.neutral.auto, !!brandState.neutral.anchor,
     STATUS_ROLES.map(statusSource), (brandState.brandColors ?? []).length,
     pinsOf('primary').length, pinsOf('neutral').length, (brandState.brandColors ?? []).map((b) => pinsOf(b.name).length),
   ]);
@@ -364,6 +367,31 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
     },
   };
 
+  // ── Status colors as tiles (#5484) ────────────────────────────────────────────────────────────
+  /** One status color: its color now, its name, and where it comes from. A press opens its choices under the four, and
+   *  a press on the open one closes them. Every word but the choices' own is DRAFT. */
+  const statusTile = (d: Drawn): HTMLElement => {
+    const role = d.keys[0]!.split('.')[1] as StatusRole;
+    const b = hook(h('button', 'p3-stile'), `status-tile-${role}`);
+    b.type = 'button';
+    b.setAttribute('aria-controls', STATUS_BODY);
+    b.setAttribute('aria-expanded', String(openStatus === role));
+    const sw = h('i', 'p3-stile-sw');
+    sw.dataset.content = '';
+    const value = h('span', 'p3-stile-v');
+    b.append(sw, h('b', 'p3-stile-n', role.charAt(0).toUpperCase() + role.slice(1)), value);
+    b.onclick = () => { openStatus = openStatus === role ? null : role; if (openStatus) armEnter(STATUS_BODY); render(); };
+    const inner = d.sync;
+    d.sync = () => {
+      inner();
+      const src = statusSource(role);
+      // The color the theme made for the role, not the one typed: the ramp is derived from a custom color and can differ.
+      sw.style.background = resolvedModes(theme).find((m) => m.mode === 'light')?.roles[`foreground.${role}`]?.hex ?? statusSeedHex(role);
+      value.textContent = src === 'auto' ? 'Automatic' : src === 'custom' ? statusSeedHex(role) : `Use ${src.slice('use:'.length)}`;
+    };
+    return b;
+  };
+
   // ── the page ──────────────────────────────────────────────────────────────────────────────────
   const section = (s: Section, i: number): { el: HTMLElement; drawn: Drawn[] } => {
     const el = hook(h('section', 'p3-lsec'), 'lever-section');
@@ -376,10 +404,17 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
     if (s.desc) head.append(h('p', 'p3-lsec-desc', s.desc));
     el.append(head);
     const out: Drawn[] = [];
+    // #5484: the four status colors are tiles; the one pressed has its choices under them.
+    const tiles = s.rows.every((r) => r.ctl === 'status') ? hook(h('div', 'p3-stiles'), 'status-tiles') : null;
+    // The choices are a fold's content (`.p3-advbody`), so they come in as one does, on the press that opens them.
+    const under = tiles ? enterMark(h('div', 'p3-advbody'), STATUS_BODY) : el;
+    if (under !== el) { under.id = STATUS_BODY; under.hidden = !openStatus; }
+    if (tiles) el.append(tiles, under);
     for (const r of s.rows) {
       const ds = rows[r.ctl]?.(r.keys ?? []) ?? [];
-      for (const d of ds) el.append(d.block.el);
+      for (const d of ds) under.append(d.block.el);
       out.push(...ds);
+      if (tiles) for (const d of ds) tiles.append(statusTile(d));
     }
     return { el, drawn: out };
   };
@@ -390,30 +425,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
     shapeKey = shape();
     drawn = [];
     const parts: HTMLElement[] = [h('p', 'p3-intro', PAGE.intro)];
-    const adv = PAGE.sections.filter((s) => s.advanced);
-    PAGE.sections.forEach((s, i) => {
-      if (s.advanced) return;
-      const x = section(s, i); parts.push(x.el); drawn.push(...x.drawn);
-    });
-    if (adv.length) {
-      const n = adv.reduce((a, s) => a + s.rows.length, 0);
-      const showAll = advOpen || !!searchQuery.trim();
-      advDrawn = showAll;
-      const row = h('div', 'p3-advrow');
-      const btn = hook(h('button', 'p3-btn p3-btn-page'), 'palettes-advanced');
-      btn.type = 'button';
-      btn.id = 'p3-adv-palettes';
-      btn.setAttribute('aria-expanded', String(showAll));
-      btn.setAttribute('aria-controls', 'p3-advb-palettes');
-      btn.append(glyph(showAll ? 'chev' : 'chevr'), h('span', 'p3-btn-label', advancedLabel(advOpen, n)));
-      btn.onclick = () => { advOpen = !advOpen; if (advOpen) armEnter('p3-advb-palettes'); render(); };
-      const body = enterMark(h('div', 'p3-advbody'), 'p3-advb-palettes');
-      body.id = 'p3-advb-palettes';
-      if (showAll) PAGE.sections.forEach((s, i) => { if (!s.advanced) return; const x = section(s, i); body.append(x.el); drawn.push(...x.drawn); });
-      body.hidden = !showAll;
-      row.append(btn, body);
-      parts.push(row);
-    }
+    PAGE.sections.forEach((s, i) => { const x = section(s, i); parts.push(x.el); drawn.push(...x.drawn); });
     const next = hook(h('button', 'p3-btn p3-btn-page p3-next'), 'palettes-continue');
     next.type = 'button';
     next.append(h('span', 'p3-btn-label', `Continue to ${NEXT.label}`), glyph('chevr'));
@@ -436,16 +448,17 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
   /** Search (Q3): hide what does not match, report the count. */
   const filter = (): void => {
     const q = searchQuery.trim().toLowerCase();
-    for (const d of drawn) d.block.el.hidden = !!q && !d.block.said.includes(q);
+    for (const d of drawn) d.block.el.hidden = q ? !d.block.said.includes(q) : d.keys[0]!.startsWith('status.') && d.keys[0] !== `status.${openStatus}`;
+    for (const n of root.querySelectorAll<HTMLElement>('.p3-stiles')) n.hidden = !!q;
+    const under = root.querySelector<HTMLElement>(`#${STATUS_BODY}`);
+    if (under) under.hidden = !q && !openStatus;
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) s.hidden = !!q && !s.querySelector('.p3-lever:not([hidden])');
     for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow')) n.hidden = !!q;
-    const adv = root.querySelector<HTMLElement>('[data-p3="palettes-advanced"]');
-    if (adv) adv.hidden = !!q;
     setSearchHits(q ? drawn.filter((d) => !d.block.el.hidden).length : null);
   };
 
   cleanups.push(subscribe('brand', () => { if (nameRefused) { nameRefused = null; refusedHere = null; } if (shape() !== shapeKey) render(); else sync(); }));
-  cleanups.push(subscribe('search', () => { if ((advOpen || !!searchQuery.trim()) !== advDrawn) render(); else filter(); }));
+  cleanups.push(subscribe('search', () => filter()));
   // Leaving the page clears its count, so the next page's search starts from its own.
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });
   render();
