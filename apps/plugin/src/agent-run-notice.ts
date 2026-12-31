@@ -25,6 +25,7 @@
  * Pure: no `figma` and no DOM. `main.ts` owns the notices, `agent-link-ui.ts` the busy mark; `test-agent-link.ts` and
  * `test-start-screen.mjs` drive both.
  */
+import type { AgentResult } from './agent-protocol';
 import { guardFor, NODE_WRITE_COMMANDS } from './run-guard';
 
 /** The command in operation words: the Activity drawer's titles, as `agent-link-ui.ts` `AGENT_CMD_WORDS` has them. A
@@ -63,16 +64,32 @@ export const AGENT_KEPT_ON_LINE = 'Agent link on — left on last time.';
 /** The start notice and the busy mark's description. */
 export const agentStartLine = (cmd: string): string => `Agent running ${words(cmd)} — closing Prism3 now stops it partway.`;
 
-/** The finish notice for the run `announced` once the link publishes `last`, or `null` when `last` is not that run.
- *  The headline loses its leading mark ("✓ ", "⚠ "), as the drawer's status line does. */
+/** The finish notice for the run `announced` from its result `r` and that result's `headline`, or `null` when `r` is not that
+ *  run's. The headline loses its leading mark ("✓ ", "⚠ "), as the drawer's status line does.
+ *
+ *  FAILED ONLY WHEN IT FAILED (Q-MS8 A). A result is not `ok` when a run was stopped, or ended with a warning, too: neither is
+ *  a failure, and the panel's own (`kindOf`) says neither is. Their headlines are Prism3's words, so they stay.
+ *
+ *  A FAILURE'S HEADLINE IS LEFT OUT, as it can be Figma's own error. `where`: History has a row for a run that posted a
+ *  verdict of a kind it lists, so the notice may send the person there. One that threw or was refused left none, nor does
+ *  Clean up usage, and only the agent is told why.
+ *  `minimized`: the window is the strip, so it has to be opened. DRAFT. */
+export type AgentDone = { readonly end: 'finished' | 'other' | 'failed'; readonly line: string; /** The panel has something to show for it. */ readonly where: boolean };
 export const agentDoneNotice = (
   announced: { readonly id: string; readonly cmd: string } | null,
-  last: { readonly id: string; readonly ok: boolean; readonly headline?: string | null } | null | undefined,
-): string | null => {
-  if (!announced || !last || last.id !== announced.id) return null;
-  const h = String(last.headline ?? '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
-  const head = last.ok ? `Agent finished ${words(announced.cmd)}` : `Agent's ${words(announced.cmd)} did not finish`;
-  return h ? `${head} — ${h}` : `${head}.`;
+  r: Pick<AgentResult, 'id' | 'ok' | 'error' | 'stopped' | 'result'>,
+  headline: string,
+  /** The verdicts History has a row for (`VERDICT_KINDS`), handed in: Studio's site bundles this file, and not that list. */
+  listed: Readonly<Record<string, unknown>>,
+  minimized = false,
+): AgentDone | null => {
+  if (!announced || r.id !== announced.id) return null;
+  const run = words(announced.cmd), posted = r.error ? null : r.result?.verdict, where = !!posted && listed[(posted as { type: string }).type] !== undefined;
+  const warned = !!posted && headline.startsWith('⚠');
+  if (!r.ok && !r.stopped && !warned) return { end: 'failed', where, line: `Agent’s ${run} didn’t finish.${where ? minimized ? ' Open Prism3 to see why.' : ' History says why.' : ''}` };
+  const h = headline.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  const head = r.stopped ? `Agent’s ${run} didn’t finish` : `Agent finished ${run}`;
+  return { end: r.ok ? 'finished' : 'other', where, line: h ? `${head} — ${h}` : `${head}.` };
 };
 
 /** The busy mark's state: the announced run the panel was told started, until the link publishes its result. Starts on
