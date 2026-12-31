@@ -30,6 +30,7 @@ const CASES: { [K in keyof typeof WHY]: [Parameters<(typeof WHY)[K]>, string] } 
   swaps: [[1, 'icon/close'], 'swaps to Icon'], fonts: [['Inter Bold'], 'fonts won’t load: Inter Bold'], partOff: [['old-button'], 'Old button is part of it now'],
   unread: [[new Error('no')], 'couldn’t read it (Error: no)'], unreadIn: [['"Tag usage"', new Error('no')], 'waits for "Tag usage"'], losesBanners: [['"Tag usage"'], 'on the banners in "Tag usage"'],
   losesWords: [['message', 'Status message'], 'removes the property "message"'],
+  losesToasts: [['the page Samples (2)'], 'on the toasts in the page Samples (2)'],
   losesItems: [['list: type=ordered'], 'on the items in list: type=ordered'], losesLines: [[1, '"Tag usage"'], 'lines on a sheet edited by hand: "Tag usage"'],
   notCoordinate: [['x'], FAULT], contradicts: [['x'], FAULT], ledger: [['x'], FAULT], noPlan: [[new Error('x')], FAULT],
 };
@@ -37,7 +38,7 @@ const nameOf = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1).
 const lineOf = (k: keyof typeof WHY): string => (WHY[k] as (...a: unknown[]) => string)(...((CASES[k]?.[0] ?? ['x', 'x', 'x']) as unknown[]));
 const all = Object.keys(WHY) as (keyof typeof WHY)[];
 const unlisted = [...all.filter((k) => !(k in CASES)), ...Object.keys(CASES).filter((k) => !(k in WHY))];
-ok(all.length === 32 && !unlisted.length, `words/listed: each of the plugin's ${all.length} reasons has its words typed here (${unlisted.join(', ') || 'all'})`);
+ok(all.length === 33 && !unlisted.length, `words/listed: each of the plugin's ${all.length} reasons has its words typed here (${unlisted.join(', ') || 'all'})`);
 const wordless = all.filter((k) => /doesn’t recognize/.test(blockedWhy(lineOf(k), nameOf).why));
 ok(!wordless.length, `words/every reason: Studio has words for every reason the plugin gives (${wordless.join(', ') || 'all'})`);
 const wrong = all.filter((k) => k in CASES && !blockedReason([lineOf(k)], false, nameOf).includes(CASES[k][1]));
