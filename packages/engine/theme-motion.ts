@@ -45,20 +45,11 @@ export type MotionPersonality = {
   // scale and reduced kind, never which tracks exist. Keyed by pattern name, then by track key (`<element>.<property>`).
   // Checked and applied in `motion-patterns.ts`.
   patterns?: Record<string, Record<string, MotionTrackInput>>;
-  // The brand-only motion group (#2857, Q-MP7 option 3 item 3): true one-offs that are not part of the guaranteed
-  // contract. Each entry is emitted under `motion.brand.<name>` for this brand only. Omitted, nothing is emitted.
-  brandOnly?: Record<string, MotionBrandOnly>;
 };
 /** One track's brand override (#2857, Q-PT15 A). `preset` is a path, `preset.<name>` or `preset.<name>.exit` (Q-P3 A).
  *  `distance` is a token path (`distance.nudge`, `space.<step>`) or a number of px (Q-PT9 A). `scale` is the start scale,
  *  above 0 and at most 1 (Q-PT10 A). `reduced` is the reduced-motion kind (Q-PT11 A). */
 export type MotionTrackInput = { preset?: string; distance?: string | number; scale?: number; reduced?: 'fade' | 'keep' | 'off' };
-/** One brand-only motion value (#2857). The three shapes the owner named: a spring, a duration that scales with the
- *  distance travelled, and gesture physics. The fields are DRAFT. No example brand sets one. */
-export type MotionBrandOnly =
-  | { kind: 'spring'; damping: number; stiffness: number }
-  | { kind: 'distance'; baseMs: number; msPerPx: number; minMs?: number; maxMs?: number }
-  | { kind: 'gesture'; coastTauMs?: number; rubberBand?: number; parallax?: number };
 /** What a preset's duration slot aliases: a step of the scale, or a spring's settle time. */
 export type PresetDuration = { step: string } | { spring: string };
 /** What a preset's easing slot aliases: an easing role, a curve (a brand curve included), or a spring. */
@@ -100,8 +91,6 @@ export type MotionAxis = {
   // The motion patterns (#2857 phase 2, Q-PT1 A): what each component's motion moves, as tracks naming presets, with
   // the brand's track overrides applied (`motion-patterns.ts`). Set by the theme builders, beside the presets.
   patterns?: MotionPattern[];
-  // The brand-only group, validated, in input order. Absent when the brand sets none.
-  brandOnly?: Record<string, MotionBrandOnly>;
 };
 
 // The engine's opinion about which curve each intent starts from. A brand overrides any of them via
@@ -193,29 +182,6 @@ export const ARRIVING_PRESETS: readonly string[] = ['fade', 'reveal', 'surface',
 export const exitStepOf = (step: string): string => DURATION_STEPS[Math.max(0, DURATION_STEPS.indexOf(step) - 1)]!;
 /** The slots a brand may set on a preset. The reduced duration is derived, never set (Q-MS6 A). */
 export const PRESET_SLOTS = ['duration', 'easing', 'delay'] as const;
-/** The fields each brand-only kind takes, and which are required. */
-const BRAND_ONLY_FIELDS: Record<MotionBrandOnly['kind'], { required: string[]; optional: string[] }> = {
-  spring: { required: ['damping', 'stiffness'], optional: [] },
-  distance: { required: ['baseMs', 'msPerPx'], optional: ['minMs', 'maxMs'] },
-  gesture: { required: [], optional: ['coastTauMs', 'rubberBand', 'parallax'] },
-};
-/** The brand-only group, checked: a name is a token key, a kind is one of the three, every field is a finite number
- *  and none is unknown. Refused by name, so the input path that is wrong is in the message. */
-const checkBrandOnly = (group: Record<string, MotionBrandOnly>): Record<string, MotionBrandOnly> => {
-  for (const [name, v] of Object.entries(group)) {
-    const at = `motionPersonality.brandOnly.${name}`;
-    if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(`${at}: a brand-only motion name is lowercase letters, digits and hyphens`);
-    const shape = BRAND_ONLY_FIELDS[(v as { kind?: string })?.kind as MotionBrandOnly['kind']];
-    if (!shape) throw new Error(`${at}: unknown kind '${(v as { kind?: string })?.kind}' (have: ${Object.keys(BRAND_ONLY_FIELDS).join(', ')})`);
-    const fields = Object.keys(v).filter((k) => k !== 'kind');
-    for (const f of fields) {
-      if (![...shape.required, ...shape.optional].includes(f)) throw new Error(`${at}: unknown field '${f}' for kind '${v.kind}' (have: ${[...shape.required, ...shape.optional].join(', ')})`);
-      if (!Number.isFinite((v as Record<string, unknown>)[f])) throw new Error(`${at}.${f}: must be a finite number`);
-    }
-    for (const f of shape.required) if (!fields.includes(f)) throw new Error(`${at}: kind '${v.kind}' needs '${f}'`);
-  }
-  return group;
-};
 const TEMPO_FACTOR = { snappy: 0.8, standard: 1, relaxed: 1.3 } as const;
 /** The spinner's turn (#1670): `motion.duration.spin` / `motion.duration-reduced.spin`. Fixed, not tempo-scaled. */
 export const SPIN_ROLE = 'spin';
@@ -405,6 +371,10 @@ export const buildMotion = (p: MotionPersonality = {}): MotionAxis => {
   // under reduced motion, never removed, because the moving segment is the only busy cue an indeterminate bar has.
   duration[SWEEP_ROLE] = SWEEP_MS;
   durationReduced[SWEEP_ROLE] = SWEEP_REDUCED_MS;
+  // Q-MH13 A (#1756): a brand holds no motion numbers of its own beyond its curves. A file that still holds the group
+  // is refused by name, so nothing a person typed is dropped without a word.
+  if ('brandOnly' in p)
+    throw new Error(`motionPersonality.brandOnly: a brand holds no motion values of its own here; remove it. Spring, distance and gesture numbers belong in product code`);
   const brand = checkBrandCurves(p.curves ?? {});
   const easing: Record<string, Bezier> = { ...BUILTIN_CURVES, ...brand } as Record<string, Bezier>;
   const brandCurves = Object.keys(brand);
@@ -422,6 +392,5 @@ export const buildMotion = (p: MotionPersonality = {}): MotionAxis => {
     springSettle: Object.fromEntries(Object.entries(spring).map(([k, v]) => [k, springSettleMs(v)])), stagger: round5(40 * f), delay: { ...MOTION_DELAYS },
     easingRoles,
     presets: MOTION_PRESET_DEFAULTS.map((d) => resolvePreset(d, p.presets?.[d.preset], easing, spring, roles)),
-    ...(p.brandOnly && Object.keys(p.brandOnly).length ? { brandOnly: checkBrandOnly(p.brandOnly) } : {}),
   };
 };

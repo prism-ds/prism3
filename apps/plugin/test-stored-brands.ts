@@ -136,7 +136,6 @@ console.log('\n2b. Odd hyphens that clash with nothing are left as saved (Q6102.
   const b = history.at(-1)!.input;
   for (const [id, stored] of Object.entries({
     'a namespace ending in a hyphen': { ...b, root: 'acme-' }, 'a color with a doubled one': { ...b, brandColors: [...(b.brandColors ?? []), { name: 'a--b', oklch: { l: 0.6, c: 0.1, h: 190 } }] },
-    'two brand-only motion names an extra hyphen apart': { ...b, motionPersonality: { brandOnly: { 'swipe-fast': { kind: 'gesture' }, 'swipe--fast': { kind: 'gesture' } } } },
   })) {
     const r = read(3, stored);
     ok(refusal(r.main) === null && canon(r.main) === canon(stored) && canon(r.panel) === canon(stored) && r.notes.length === 0, `${id}: opens as saved, with no note (${refusal(r.main)}, ${r.notes.length} notes)`);
