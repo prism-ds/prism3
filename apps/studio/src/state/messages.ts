@@ -25,7 +25,9 @@ type Entry = { readonly type: MessageType; readonly level: MessageLevel;
   /** Up to two. */
   readonly actions?: readonly [Button] | readonly [Button, Button];
   /** The button that puts it away. Absent, it stays until it is no longer true. */
-  readonly dismiss?: Button };
+  readonly dismiss?: Button;
+  /** The status line already says it (`activity.ts`), so its card is not read out as well. */
+  readonly heard?: true };
 const list = <T extends Record<string, Entry>>(all: T): T => all;
 
 /** #5484 step 7, DRAFT: the file's brand, refused by the engine or unreadable to the host. `why` is written for whoever edits the
@@ -83,6 +85,15 @@ const fileMessages = () => list({
     actions: [{ label: 'Undo', hook: 'kept-undo' }], dismiss: { label: 'Dismiss', hook: 'kept-close' } },
   'kept-work-unread': { type: 'banner', level: 'warning', say: () => ({ title: 'Prism3 couldn’t read the work kept on this computer', body: 'It is still there. Close Prism3 and open it again.' }),
     dismiss: { label: 'Dismiss', hook: 'kept-close' } },
+  /** #5866 (Q5866.10 A; #5484 step 8), DRAFT: how a run ended, until its result is seen. `where`: the run's own words for where it stopped, or how many
+   *  sets weren't added. Every reason is in the result, so no card repeats one. */
+  'run-failed': { type: 'banner', level: 'warning', heard: true, say: (docs: boolean, where: string) => ({ title: `${docs ? 'Docs' : 'Update file'} didn’t finish`, body: `${where}. The result says why.` }),
+    actions: [{ label: 'See the result', hook: 'run-see' }] },
+  'run-look': { type: 'banner', level: 'warning', say: (docs: boolean, stopped: boolean, edits: number) => ({ title: `${docs ? 'Docs' : 'Update file'} ${stopped ? 'stopped, as you asked' : 'finished'}, with something to look at`,
+    body: `${edits ? `${edits} of your edits ${edits === 1 ? 'was' : 'were'} kept. ` : ''}The result lists what to check.` }), actions: [{ label: 'See the result', hook: 'run-see' }] },
+  /** The same for any other write, an agent's included. */
+  'write-failed': { type: 'banner', level: 'warning', heard: true, say: (what: string, agent: boolean, failed: boolean) => ({ title: `${agent ? 'Your agent’s run: ' : ''}${what} ${failed ? 'didn’t finish' : 'finished with a warning'}`, body: 'History says why.' }),
+    actions: [{ label: 'Open History', hook: 'write-see' }] },
   /** #5866 (Q5866.10 A), DRAFT: a run that finished, or that the person stopped, in the panel's toast, on the spoken line and,
    *  minimized, in Figma's own. Update file's names what it did, and how many of a person's edits
    *  it kept (#6419); any other write only that it ended. */
@@ -129,7 +140,8 @@ type Args<K extends MessageId> = Parameters<(typeof MESSAGES)[K]['say']>;
 
 export type MessageAction = Button & { readonly run: () => void };
 export type Message = { readonly id: MessageId; readonly type: MessageType; readonly level: MessageLevel; readonly title: string; readonly body: string | null;
-  readonly detail: string | null; readonly actions: readonly MessageAction[]; readonly dismiss: MessageAction | null };
+  readonly detail: string | null; readonly actions: readonly MessageAction[]; readonly dismiss: MessageAction | null;
+  /** Said elsewhere already, so its card is silent. */ readonly heard?: true };
 
 /** The message `id`, with what its words name and, in the list's order, what its buttons do, the dismissing one last. A
  *  button given nothing to do is not drawn. */
@@ -138,7 +150,7 @@ export const message = <K extends MessageId>(id: K, args: Args<K>, ...runs: read
   const w = e.say(...args);
   const act = (b: Button, i: number, label = b.label): MessageAction[] => { const run = runs[i]; return run ? [{ ...b, label, run }] : []; };
   const all = e.actions ?? [];
-  return { id, type: e.type, level: w.level ?? e.level, title: w.title, body: w.body ?? null, detail: w.detail ?? null, actions: all.flatMap((b, i) => act(b, i)), dismiss: (e.dismiss && act(e.dismiss, all.length, w.dismiss)[0]) ?? null };
+  return { id, type: e.type, level: w.level ?? e.level, title: w.title, body: w.body ?? null, detail: w.detail ?? null, actions: all.flatMap((b, i) => act(b, i)), dismiss: (e.dismiss && act(e.dismiss, all.length, w.dismiss)[0]) ?? null, ...(e.heard ? { heard: e.heard } : {}) };
 };
 /** A toast's words: it has no button and no Details. */
 export const toastLine = <K extends 'run-finished' | 'run-stopped' | 'write-finished' | 'write-stopped'>(id: K, ...args: Args<K>): string => message(id, args).title;

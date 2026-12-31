@@ -1005,14 +1005,17 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   ok(asks === 1 && loaded && offered === 1 && back && v2 === v1, `#6009 panel: Load asks the host for the file's brand, shows it, and Undo brings the edits back (asked ${asks}, loaded ${loaded}, undo ${offered}, slider ${v1} → ${v2}, opened at ${v0})`);
   // An agent's brand lands within the recount's wait after an edit, which the host has not heard of. The edit stays, and
   // the strip offers the file's brand.
-  const [v3, strip] = await page.evaluate(async ([sel, m]) => {
+  const [v3] = await page.evaluate(async ([sel, m]) => {
     const r = document.querySelector(sel);
     const to = Number(r.value) >= Number(r.max) ? Number(r.min) : Number(r.max);
     r.value = String(to); r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true }));
     window.postMessage({ pluginMessage: m }, '*');
     await new Promise((res) => setTimeout(res, 600));
-    return [document.querySelector(sel)?.value === String(to), document.querySelector('[data-message="file-brand-held"]')?.textContent ?? ''];
+    return [document.querySelector(sel)?.value === String(to)];
   }, [SLIDER, { type: 'restore-input', input: TEAM, sent: 8 }]);
+  // The refused write above has a card of its own, which stands first.
+  await hooks.click(page.locator('[data-p3="message-more"]'));
+  const strip = await page.evaluate(() => document.querySelector('[data-message="file-brand-held"]')?.textContent ?? '');
   ok(v3 && /Open the file's brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 2, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, card "${strip}")`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();

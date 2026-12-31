@@ -313,11 +313,13 @@ export const warningWords = (n: number): string => `${n} ${n === 1 ? 'warning' :
 const KIND_GLYPH = { ok: 'check', warn: 'warn', bad: 'error' } as const;
 
 
-/** #4992 S4 (B12): what History holds that the Updates button says until it is seen. `running`: writes out now other than
- *  Update file's run, which the button says itself (an agent's, Draw specs); `unseen`: the worst result that landed while
- *  History was not showing, or null; `word`: the worst of them the button says (#5866): a
- *  failure, or a run with problems. A clean one and a stopped one are a toast's (Q5866.10 A), or, an agent's, Figma's own. */
-export type HistoryState = { readonly running: number; readonly unseen: Kind | null; readonly word: Kind | null };
+/** #4992 S4 (B12): what History holds until it is seen. `running`: writes out now other than Update file's run, which the
+ *  button's name says itself (an agent's, Draw specs); `unseen`: the worst result that landed while History was not showing,
+ *  or null, for its tab's mark; `look`: the worst of them a card says (#5866, Q5866.10 A): a failure, or a run with
+ *  problems. A clean one and a stopped one are a toast's, or, an agent's, Figma's own. */
+export type HistoryState = { readonly running: number; readonly unseen: Kind | null; readonly look: UnseenWrite | null };
+/** `at`: a new number for each result, so the same write failing again is a new one. */
+export type UnseenWrite = { readonly k: RowKey; readonly kind: Kind; readonly agent: boolean; readonly at: number };
 export type Activity = {
   /** History's rows, one node for the session: the agent link's line, the rows and the note. The Updates drawer moves it
    *  into its History tab while that shows. */
@@ -478,11 +480,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   let showing = false;
   /** #4992 S4 (B12): each row's newest result that landed while History was not showing; a newer result on the row
    *  replaces its older one, which is history by then. */
-  const unseenBy = new Map<RowKey, Kind>();
-  /** #5866: the rows of `unseenBy` whose run was stopped as asked. */
-  const stops = new Set<RowKey>();
-  const unseenNow = (): Kind | null => [...unseenBy.values()].reduce<Kind | null>((a, k) => worse(a, k), null);
-  const wordNow = (): Kind | null => [...unseenBy].reduce<Kind | null>((a, [k, kind]) => (kind === 'ok' || stops.has(k) ? a : worse(a, kind)), null);
+  const unseenBy = new Map<RowKey, UnseenWrite & { /** #5866: stopped as asked. */ readonly stop: boolean }>();
+  let landings = 0;
+  const unseenNow = (): Kind | null => [...unseenBy.values()].reduce<Kind | null>((a, x) => worse(a, x.kind), null);
+  /** The worst, and of two alike the newest. */
+  const lookNow = (): UnseenWrite | null => [...unseenBy.values()].filter((x) => x.kind !== 'ok' && !x.stop).reduce<UnseenWrite | null>((a, x) => (!a || (x.kind === a.kind ? x.at > a.at : worse(a.kind, x.kind) === x.kind) ? x : a), null);
   const watchers = new Set<() => void>();
   let last = read();
   /** Whether the status line holds a run's words (its start, or a declined request) rather than a finish (Q194). */
@@ -1181,11 +1183,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     if (said.length) { live.textContent = said.join(' '); liveRunning = false; }
     else if (!stillRunning && liveRunning) { live.textContent = ''; liveRunning = false; }
     // #4992 S4 (B12): a result that lands while History is not showing is unseen until it shows.
-    const was = unseenNow(), wasWord = wordNow();
-    if (!showing) for (const [k, kind] of landed) { unseenBy.set(k, kind); if (isStop(cur.ops[k as OpKey])) stops.add(k); else stops.delete(k); }
+    const was = unseenNow(), wasLook = lookNow();
+    if (!showing) for (const [k, kind] of landed) { const o = cur.ops[k as OpKey]; unseenBy.set(k, { k, kind, agent: o.agent, at: ++landings, stop: isStop(o) }); }
     if (reveal && recs.has(reveal)) { const at = newestOf(reveal); if (at) openKey = at.key; }
     paint();
-    if (unseenNow() !== was || wordNow() !== wasWord || runningNow(cur) !== ran) tell();
+    if (unseenNow() !== was || lookNow() !== wasLook || runningNow(cur) !== ran) tell();
     // The request is answered: clear it, so the same pill asks again next time. `closeDetail` tells `host`
     // and `host:detail`, so `onHost` runs inside it and finds nothing to act on.
     if (cur.detail !== null) closeDetail();
@@ -1219,7 +1221,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   seed();
   return {
     history: body, live,
-    state: () => ({ running: runningNow(last) - (last.ops.remap.state === 'running' ? 1 : 0), unseen: unseenNow(), word: wordNow() }),
+    state: () => ({ running: runningNow(last) - (last.ops.remap.state === 'running' ? 1 : 0), unseen: unseenNow(), look: lookNow() }),
     onEnd: (fn) => { ended = fn; cleanups.push(() => { if (ended === fn) ended = null; }); },
     watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
     // A row opened by its toggle keeps its enter mark until its next repaint; History shown again draws it as it was, so

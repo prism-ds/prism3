@@ -38,7 +38,7 @@ import { putStart, setStartAdding, startHoldsWork, startHostMessage, startChosen
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
-import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
+import { activitySteps, kindOf, OP_TITLE, ROW_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { startSaid, startEnded, startStepOf, NOTHING_DONE, stepsShown, type StartDone, type StartRead } from './state/start-steps';
 import { starterToAdd } from './state/starter-set';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
@@ -2947,6 +2947,12 @@ const updateFileLend: UpdateFileLend = {
   stopAgent: (id) => { if (id === 'own:styleguide') commit.cancelStyleGuide(); else if (id === 'own:components') stopSets(); else if (id === 'own:remap') commit.stopRemap(); else commit.postAgentStop(id); },
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean,
+  unseen: (run, write, open) => {
+    onCard(run === null ? null : run.kind === 'bad' ? message('run-failed', [run.docs, run.verdict], open.result) : message('run-look', [run.docs, run.stopped, run.edits], open.result), 'run-failed', 'run-look');
+    // A read of a brand that can't be opened has its own card, which says what to do.
+    const told = write && !(write.k === 'readback' && restoreFailure) ? write : null;
+    onCard(told && message('write-failed', [ROW_TITLE[told.k], told.agent, told.kind === 'bad'], open.history), 'write-failed');
+  },
   queueSets,
   // Asked as the Updates drawer opens: a refused brand's card, if it was dismissed, comes back, since that is what it blocks.
   check: (theme) => { recallOffers(); if (restoreFailure) { frame?.cards.recall('file-brand-refused'); frame?.cards.recall('file-brand-unreadable'); } askFileSets(theme); },

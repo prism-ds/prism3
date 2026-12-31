@@ -1657,7 +1657,9 @@ const PROBE = (opt) => {
   const dr = null;
   const drNarrow = frame?.dataset.w === 'narrow';
   const drawerShadow = dr ? { drawn: shown(dr), open: dr.dataset.open === 'true', narrow: drNarrow, box: getComputedStyle(dr).boxShadow } : null;
-  const excepted = (el, pseudo, cs) => el === dr && !pseudo && (dr.dataset.open === 'true' || drNarrow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter);
+  // A message card that a page's own steps left up (#5484, T5's third use): its one shadow, as `5484-card` types it.
+  const card = (el, pseudo, cs) => !pseudo && ['message-card', 'message-more'].includes(el.dataset?.p3) && / 0px 8px 24px -4px$/.test(cs.boxShadow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter);
+  const excepted = (el, pseudo, cs) => card(el, pseudo, cs) || (el === dr && !pseudo && (dr.dataset.open === 'true' || drNarrow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter));
   const shadows = [];
   for (const el of all) {
     for (const pseudo of [null, '::before', '::after']) {
@@ -4641,10 +4643,10 @@ for (const host of ['web', 'figma']) {
         await settle(page);
         const pfU = await updBtn();
         const pfC = (await drawerState(page)).ops['update'];
-        // #4992 S4: the run ended with the drawer closed, so the Updates button says it failed until its receipt is seen.
-        const pfS = await page.evaluate(() => document.querySelector('[data-p3="update-unseen"]')?.textContent ?? null);
-        ok(!pfU.busy && pfC?.verdict === '1 set wasn’t added' && pfC?.kind === 'bad' && pfS === 'Failed',
-          `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, History's run row reads "1 set wasn’t added" as a failure, and the button says "Failed" (Update file ${JSON.stringify(pfU)}, button ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
+        // #5866 (Q5866.10 A): the run ended with the drawer closed, so a card says it failed until its receipt is seen.
+        const pfS = await page.evaluate(() => { const c = document.querySelector('[data-message="run-failed"]'); return c && ['message-title', 'message-body'].map((k) => c.querySelector(`[data-p3="${k}"]`).textContent).join(' | '); });
+        ok(!pfU.busy && pfC?.verdict === '1 set wasn’t added' && pfC?.kind === 'bad' && pfS === 'Update file didn’t finish | 1 set wasn’t added. The result says why.',
+          `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, History's run row reads "1 set wasn’t added" as a failure, and a card says so (Update file ${JSON.stringify(pfU)}, card ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
         // #6873: and the Queue, opened next, says the same of it. Mutation: `failed` left out of `updateStopped` → this arm.
         await updatesOpen(page);
         await postMsg(page, { type: 'file-sets', present: ['badge'], setUp: true, queued: ['tag'] });
@@ -21592,11 +21594,11 @@ console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`
       await page.locator('[data-p3="bp-input"]').nth(1).focus();
       step = 'a failed write';
       await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ write failed', summary: 'The write failed.' });
-      await page.waitForFunction(() => document.querySelector('[data-p3="update-unseen"]')?.dataset.kind === 'bad', null, BOUND).catch(() => {});
+      await page.waitForFunction(() => !!document.querySelector('[data-message="write-failed"]'), null, BOUND).catch(() => {});
       await after(page);
       const f1 = await focusOf(page);
-      const said = await page.evaluate(UPD_BUTTON);
-      ok(f1.hook === 'bp-input' && said?.text === 'Updates Failed', `${where} A8, #4992 S4: a failed write opens nothing over the lever, focus stays on it, and the Updates button says "Failed" (focus ${JSON.stringify(f1)}, button ${JSON.stringify(said)})`);
+      const said = await page.evaluate(() => [document.querySelector('[data-message="write-failed"] [data-p3="message-title"]')?.textContent ?? null, document.querySelector('[data-p3="update-file"]').textContent.includes('Failed')]);
+      ok(f1.hook === 'bp-input' && JSON.stringify(said) === '["Apply theme didn’t finish",false]', `${where} A8, #4992 S4: a failed write opens nothing over the lever, focus stays on it, and a card says so, not the Updates button (focus ${JSON.stringify(f1)}, card ${JSON.stringify(said)})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -33696,7 +33698,8 @@ const s4Read = (page) => page.evaluate(() => {
   return {
     open: !!d, tab: d?.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? null,
     idle: b ? [...b.children].filter((x) => x.checkVisibility()).map(txt).join(' ') : null,
-    unseen: b?.querySelector('[data-p3="update-unseen"]')?.hidden === false ? [txt(b.querySelector('[data-p3="update-unseen"]')), b.querySelector('[data-p3="update-unseen"] svg')?.dataset.glyph ?? null] : null,
+    // #5866 (Q5866.10 A): the card for an ending nobody has seen, by its title.
+    unseen: document.querySelector(':is([data-message^="run-"], [data-message="write-failed"]) [data-p3="message-title"]')?.textContent ?? null,
     btnName: b?.getAttribute('aria-label') ?? null,
     // #5824: the History tab's mark: its state, its glyph (null for the dot) and the tab's name.
     mark: ((m) => m && [m.dataset.state, m.dataset.glyph ?? null, m.closest('[role="tab"]').getAttribute('aria-label')])(d?.querySelector('[data-p3="update-tab-history"] [data-p3="update-history-mark"]') ?? null),
@@ -34026,9 +34029,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ apply failed', summary: 'the file refused the write', lines: ['the file refused the write'] });
     await settle(page);
     const x0 = await s4Read(page);
-    // MUTATION: a result landing while History is not shown left seen (`unseen = worse(…)` dropped) → this arm, by name.
-    ok(JSON.stringify(x0.unseen) === '["Failed","error"]' && x0.idle === 'Updates Failed' && (x0.btnName ?? '').endsWith(', a new failure'),
-      `${where}: B12: a failure that lands outside the run while History is not shown puts "Failed" on the button, with its glyph, its name ending ", a new failure" (${JSON.stringify([x0.unseen, x0.idle, x0.btnName])})`);
+    // MUTATION: a result landing while History is not shown left seen (`unseenBy.set` dropped) → this arm, by name.
+    ok(x0.unseen === 'Apply theme didn’t finish' && x0.idle === 'Updates 3' && !/fail/.test(x0.btnName ?? ''),
+      `${where}: B12, #5866: a failure that lands outside the run while History is not shown is said on a card, and the button only counts (${JSON.stringify([x0.unseen, x0.idle, x0.btnName])})`);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await settle(page);
@@ -34036,14 +34039,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // #5824 (owner decision, 2026-12-22, replacing S4's opening on History): the drawer opens on the Queue, and the failure
     // marks the History tab, its glyph and its name.
     // MUTATION: an opening on History while it holds something unseen (`tab = 'queue'` in `show` → S4's rule) → this arm.
-    ok((x1.tab ?? '').startsWith('Queue') && !x1.histShown && x1.idle === 'Updates Failed' && JSON.stringify(x1.mark) === '["bad","error","History, a new failure"]',
+    ok((x1.tab ?? '').startsWith('Queue') && !x1.histShown && x1.idle === 'Updates 3' && JSON.stringify(x1.mark) === '["bad","error","History, a new failure"]',
       `${where}: #5824: with a failure nobody has seen, the drawer opens on the Queue, and the History tab carries the failure glyph, named "History, a new failure" (${JSON.stringify([x1.tab, x1.histShown, x1.idle, x1.mark])})`);
     await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
     await settle(page);
     const xh = await s4Read(page);
     // #5198 slice 5: the new failure is the newest run, and History shows it on its receipt (`expand`).
     ok(xh.tab === 'History' && xh.histShown && JSON.stringify(xh.histRows[0]) === '["apply","bad","true"]' && xh.histRows.slice(1).every((x) => x[2] === 'false') && xh.unseen === null && xh.mark === null && !(xh.btnName ?? '').includes('new failure'),
-      `${where}: the History tab shows the failure's receipt; seen, the button's word and the tab's mark go (${JSON.stringify([xh.tab, xh.histShown, xh.histRows, xh.unseen, xh.btnName])})`);
+      `${where}: the History tab shows the failure's receipt; seen, its card and the tab's mark go (${JSON.stringify([xh.tab, xh.histShown, xh.histRows, xh.unseen, xh.btnName])})`);
     step = 'a clean result nobody has seen';
     // #5198 slice 5: Escape from the failure's receipt steps back to the list, then closes.
     await page.locator('[data-p3="update-drawer"] [role="tab"][aria-selected="true"]').focus();
@@ -34446,30 +34449,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await railGone(page);
     await settle(page);
     const f0 = await page.evaluate(UPD_BUTTON);
-    const mark = await page.evaluate(() => document.querySelector('[data-p3="update-unseen"] svg')?.dataset.glyph ?? null);
-    // MUTATION: the agent's unseen result dropped (`worseOf(unseenRun, hs.word)` → `unseenRun`) → this arm, by name.
-    ok(f0?.text === 'Updates Failed' && mark === 'error' && /a new failure/.test(f0.name ?? ''),
-      `${where}: an agent's failed run says "Failed" with the failure glyph in the count's place, and in the name (${JSON.stringify([f0, mark])})`);
-    ok((f0?.name ?? '').startsWith('Updates Failed'), `${where}: the button's name opens with the words it shows, "Updates Failed" (${JSON.stringify(f0?.name)})`);
-    const pill = await page.evaluate(() => {
-      const b = document.querySelector('[data-p3="update-file"]'), r = b?.querySelector('[data-p3="update-unseen"]'), g = r?.querySelector('svg');
-      if (!g) return null;
-      const cs = getComputedStyle(r), bs = getComputedStyle(b), box = r.getBoundingClientRect();
-      return { fill: cs.backgroundColor, ink: cs.color, btn: [bs.backgroundColor, bs.color], h: box.height, round: parseFloat(cs.borderTopLeftRadius) >= box.height / 2, mark: getComputedStyle(g).color };
-    });
-    // MUTATION: the pill's fill dropped from `.p3-upd-result` → this arm, by name.
-    ok(!!pill && pill.fill === pill.btn[1] && pill.ink === pill.btn[0] && pill.fill !== pill.ink && pill.h === 18 && pill.round,
-      `${where}: "Failed" stands in the count's solid pill: filled in the button's text color, its word in the button's fill, 18px tall (${JSON.stringify(pill)})`);
+    const card = await page.evaluate(() => document.querySelector('[data-message="write-failed"] [data-p3="message-title"]')?.textContent ?? null);
+    // MUTATION: what lands while an agent's run goes never put on a card once it ends → this arm, by name.
+    ok(f0?.text === 'Updates 3' && /^Your agent’s run: .+ didn’t finish$/.test(card ?? '') && !/fail/.test(f0.name ?? ''),
+      `${where}: an agent's failed run is said on a card once it ends, and the button only counts (${JSON.stringify([f0, card])})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-failed-${theme}-${w}.png`) });
-    check(await measure(page, `${where} / failed`, 'figma', w), `${where} / failed`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-file"]'] });
     if (w === 1280) {
       step = 'forced colors';
       const EDGE = (hook) => { const c = document.querySelector(`[data-p3="${hook}"]`), cs = c && getComputedStyle(c); return cs && { drawn: c.checkVisibility(), edge: cs.borderTopWidth, style: cs.borderTopStyle, line: cs.borderTopColor, fill: cs.backgroundColor }; };
       const edged = (x) => !!x && x.drawn && x.edge === '1px' && x.style === 'solid' && x.line !== x.fill;
       await page.emulateMedia({ forcedColors: 'active' });
-      const fr = await page.evaluate(EDGE, 'update-unseen');
-      // MUTATION: the pill dropped from the forced-colors rule → this arm, by name.
-      ok(edged(fr), `${where}: in forced colors the result's pill keeps an edge (${JSON.stringify(fr)})`);
       await page.emulateMedia({ forcedColors: 'none' });
       await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
       await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
@@ -42579,22 +42568,22 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
 if (runs('5866-ends')) {
 console.log(`\n#5866 — a run that ends is said by a toast, and the Updates button only counts\n${'='.repeat(78)}`);
 // Owner decision Q5866.10 A (2026-12-24), on the built panel, the host's answers played in. EXPECTED, typed: the toast's
-// words, six seconds, and the button's words for each ending. A failure, and a run that left something to look at, keep
-// the button's state until the message card is drawn (#5484), so no ending goes quiet. Mutations, each failing here by
+// words, six seconds, and the cards' words for each ending. A failure, and a run that left something to look at, are a card until the result is
+// seen (#5484 step 8), and the button only counts. Mutations, each failing here by
 // name: `toast.say(words)` dropped → `finished`, `stopped`, `a removal`; `!receipt.toast` dropped → `finished`;
 // `stops.has(k)` dropped → `an agent's stopped run`; the `look` of the update's result not kept (main.ts) → `edits kept`;
-// `halted ?` dropped → `stopped, with something to look at`; the toast's `focus` or `pointermove` listener dropped → `held`; `pointermove` →
+// `run-look`'s `stopped` dropped → `stopped, with something to look at`; `cardEnds` not taking the last one's card away for a new result → `a write that fails twice`; `receipt.seen` not read → `seen`; the toast's `focus` or `pointermove` listener dropped → `held`; `pointermove` →
 // `pointerenter` → `there after 5 seconds` at 380, where the pointer rests under it;
 // `data-strip` not read → `minimized`; `say ?? finishLine(…)` → `finishLine(…)` → `stopped` (the spoken words).
 const ENDS_FILE = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' } } };
 const endsSet = (def, members, update) => ({ def, hash: def, members, update, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false });
 const ENDS_CHECK = { type: 'update-check', previewHash: 'H-5866', missing: [], refused: [], sets: [endsSet('button', 576, 24), endsSet('tag', 45, 12)] };
 const endsRead = (page) => page.evaluate(() => {
-  const t = document.querySelector('[data-p3="run-toast"]'), b = document.querySelector('[data-p3="update-file"]'), r = b.querySelector('[data-p3="update-unseen"]');
+  const t = document.querySelector('[data-p3="run-toast"]'), b = document.querySelector('[data-p3="update-file"]'), c = document.querySelector(':is([data-message^="run-"], [data-message="write-failed"])');
   const box = (n) => { const x = n.getBoundingClientRect(); return [x.left, x.width, x.top, x.height].map((v) => Math.round(v * 10) / 10); };
   const reset = document.querySelector('[data-p3="bar-reset"]');
   return { toast: t && !t.hidden && t.checkVisibility() ? t.textContent : null, live: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
-    button: [...b.children].filter((x) => x.checkVisibility()).map((x) => x.textContent).join(' '), mark: r.hidden ? null : r.querySelector('svg')?.dataset.glyph ?? null,
+    button: [...b.children].filter((x) => x.checkVisibility()).map((x) => x.textContent).join(' '), mark: c && [c.dataset.level, ...['message-title', 'message-body'].map((k) => c.querySelector(`[data-p3="${k}"]`).textContent)],
     name: b.getAttribute('aria-label'), at: box(b), reset: reset ? box(reset) : null, focusIn: !!t?.contains(document.activeElement) };
 });
 /** Update file pressed, Button under way, the drawer closed: the run is out. */
@@ -42681,8 +42670,40 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     await endsStart(page);
     await endsEnd(page, null, { ok: false, headline: '✗ update stopped at tag', summary: 'Figma refused the write', lines: ['Figma refused the write'] });
     const x = await endsRead(page);
-    ok(x.toast === null && x.button === 'Updates Failed' && x.mark === 'error' && x.name === 'Updates Failed, the update failed, not seen yet',
-      `${where}: #5866 failed: no toast; the button reads "Updates Failed" with its glyph until it is seen (${JSON.stringify([x.toast, x.button, x.mark, x.name])})`);
+    const FAILED = ['warning', 'Update file didn’t finish', 'Stopped at Button. The result says why.'];
+    ok(x.toast === null && x.button === rest.button && JSON.stringify(x.mark) === JSON.stringify(FAILED) && x.name === rest.name,
+      `${where}: #5866 failed: no toast; a card says where it stopped, and the button only counts (${JSON.stringify([x.toast, x.button, x.mark, x.name])})`);
+    const read = await page.evaluate(() => [...document.querySelectorAll('[data-p3="message-alert"], [data-p3="message-status"]')].map((n) => n.textContent).join(''));
+    ok(!/didn’t finish/.test(read) && /^Update file failed/.test(x.live ?? ''), `${where}: #5866 failed: the status line says it once, and the card isn't read as well (${JSON.stringify([read, x.live])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-ends-failed-${theme}-${w}.png`) });
+    /** A card's button, opened first where the card is one line. */
+    const onCard = async (k) => { const line = page.locator('[data-p3="message-line"]'); if (await line.isVisible()) { await hooks.click(line); await settle(page); } await hooks.click(page.locator(`[data-message] [data-p3="${k}"]`)); await settle(page); };
+    step = 'failed again';
+    await onCard('message-dismiss');
+    const away = (await endsRead(page)).mark;
+    await endsStart(page);
+    const during = (await endsRead(page)).mark;
+    await endsEnd(page, null, { ok: false, headline: '✗ update stopped at tag', summary: 'Figma refused the write', lines: ['Figma refused the write'] });
+    const again = (await endsRead(page)).mark;
+    ok(away === null && during === null && JSON.stringify(again) === JSON.stringify(FAILED), `${where}: #5866 failed again: a card that was dismissed is back for a new failure in the same words (${JSON.stringify([away, during, again])})`);
+    step = 'seen';
+    await onCard('run-see');
+    const seen = await page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'); return [!!d?.querySelector('[data-p3="update-receipt"]'), !!d?.contains(document.activeElement), !!document.querySelector('[data-message="run-failed"]')]; });
+    await updatesClosed(page);
+    ok(JSON.stringify(seen) === '[true,true,false]' && (await endsRead(page)).mark === null, `${where}: #5866 seen: the card's button opens the result, with focus in it, and the card is gone for good (${JSON.stringify(seen)})`);
+    step = 'a write that fails twice';
+    const REFUSED = { type: 'apply-result', ok: false, headline: '✗ apply failed', summary: 'the file refused the write', lines: ['the file refused the write'] };
+    await postMsg(page, REFUSED); await settle(page);
+    const w1 = (await endsRead(page)).mark;
+    await onCard('message-dismiss');
+    const w2 = (await endsRead(page)).mark;
+    await postMsg(page, { ...REFUSED }); await settle(page);
+    const w3 = (await endsRead(page)).mark;
+    if (w3) await onCard('write-see');
+    const hist = await page.evaluate(() => [document.querySelector('[data-p3="update-drawer"] [role="tab"][aria-selected="true"]')?.textContent ?? null, !!document.querySelector('[data-message="write-failed"]')]);
+    await updatesClosed(page);
+    const WRITE = JSON.stringify(['warning', 'Apply theme didn’t finish', 'History says why.']);
+    ok(JSON.stringify(w1) === WRITE && w2 === null && JSON.stringify(w3) === WRITE && JSON.stringify(hist) === '["History",false]', `${where}: #5866 a write that fails twice: dismissed, its card is back for the second, and its button opens History, where it is seen (${JSON.stringify([w1, w2, w3, hist])})`);
     step = 'stopped before writing';
     await endsStart(page, true);
     await endsEnd(page, null, { ok: false, headline: '⚠ stopped before writing: nothing updated' });
@@ -42694,18 +42715,19 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     await endsStart(page);
     await endsEnd(page, 2, { ...END_OK, headline: '✓ updated 36 in place · 1 set kept edits over changes', look: true });
     const k = await endsRead(page);
-    ok(k.toast === null && k.button === 'Updates Done' && k.mark === 'check', `${where}: #5866 edits kept: a clean run that left something to look at keeps "Updates Done" on the button, with no toast (${JSON.stringify([k.toast, k.button, k.mark])})`);
+    const LOOK = ['warning', 'Update file finished, with something to look at', 'The result lists what to check.'];
+    ok(k.toast === null && k.button === rest.button && JSON.stringify(k.mark) === JSON.stringify(LOOK), `${where}: #5866 edits kept: a clean run that left something to look at is a card, with no toast (${JSON.stringify([k.toast, k.button, k.mark])})`);
     step = 'problems';
     await endsStart(page);
     await endsEnd(page, 2, { ok: false, completed: true, headline: '⚠ Updated 2 sets · 1 to check', summary: 'tag: 1 to check.', lines: ['tag: 1 to check.'], sets: 2 });
     const p = await endsRead(page);
-    ok(p.toast === null && p.button === 'Updates Done' && p.mark === 'warn', `${where}: #5866 problems: a run with something to check keeps the warning on the button, with no toast (${JSON.stringify([p.toast, p.button, p.mark])})`);
+    ok(p.toast === null && p.button === rest.button && JSON.stringify(p.mark) === JSON.stringify(LOOK), `${where}: #5866 problems: a run with something to check is a card, with no toast (${JSON.stringify([p.toast, p.button, p.mark])})`);
     step = 'stopped, with something to look at';
     await endsStart(page, true);
     await endsEnd(page, 1, { ...END_STOP, look: true });
     const l = await endsRead(page);
-    ok(l.toast === 'Stopped after Button, as you asked · 1 of 2 updated' && l.button === 'Updates Stopped' && l.name === 'Updates Stopped, the update was stopped, not seen yet',
-      `${where}: #5866 stopped, with something to look at: the toast says the stop, and the button reads "Updates Stopped", never "Done" (${JSON.stringify([l.toast, l.button, l.name])})`);
+    ok(l.toast === 'Stopped after Button, as you asked · 1 of 2 updated' && l.button === rest.button && JSON.stringify(l.mark) === JSON.stringify(['warning', 'Update file stopped, as you asked, with something to look at', 'The result lists what to check.']),
+      `${where}: #5866 stopped, with something to look at: the toast says the stop, and a card what to look at (${JSON.stringify([l.toast, l.button, l.mark])})`);
     step = 'minimized';
     await endsStart(page);
     await page.evaluate(() => window.__ends.splice(0));

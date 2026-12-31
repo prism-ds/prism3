@@ -334,7 +334,7 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
       const el = was?.el ?? hook(h('article', 'p3-msgcard'), 'message-card');
       el.dataset.message = m.id;
       put(m, el);
-      if (!said) speak(m);
+      if (!said && !m.heard) speak(m);
     },
     recall: (id) => {
       const x = held.get(id);
