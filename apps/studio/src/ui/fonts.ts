@@ -37,7 +37,7 @@ export const WEIGHT_NAME: Record<number, string> = {
 let fontProbe: CanvasRenderingContext2D | null | undefined;
 const LATIN_PROBE = 'mmmmmmmmmmlliWWWWWWjgq';
 /** Arabic letters, by code point: Studio's build refuses letters its own font lacks. */
-const ARABIC_PROBE = String.fromCodePoint(0x639, 0x631, 0x628, 0x64a, 0x20, 0x634, 0x645, 0x633);
+export const ARABIC_PROBE = String.fromCodePoint(0x639, 0x631, 0x628, 0x64a, 0x20, 0x634, 0x645, 0x633);
 export const fontAvailable = (name: string | undefined, probe = LATIN_PROBE): boolean => {
   if (!name) return false;
   if (fontProbe === undefined) fontProbe = document.createElement('canvas').getContext('2d');

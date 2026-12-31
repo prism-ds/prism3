@@ -12,12 +12,17 @@
  *  WHAT IT IS HANDED. The section context, the resolved typography, the mode, the ground's ink role (the
  *  Style guide can draw on the inverse fill), and what the host knows of its fonts. Nothing here reads the session.
  *
+ *  THE FULLER SAMPLE (#5484, owner decision Q-CT10 B), `more`, on the Type preview only: an eyebrow and a code line, the
+ *  five weights, an italic and an underlined link where the brand ships them, the sizes on a phone, and Arabic when it is
+ *  on. Its words are DRAFT for the owner.
+ *
  *  A FACE IT CAN'T SHOW, SAID (#3138, owner decisions Q1, Q3 A). A line whose face can't load here is drawn in a
  *  fallback and says so; a line whose family has no cut at its weight is drawn at the nearest real cut with
  *  `font-synthesis: none`, and says so. The note sits under the line (`type-sample-note`); `ui/fonts.ts` decides. */
 import type { Theme, TypeComposite } from '@prism3/engine';
-import { drawFace, faceDraw, italicIn, type HostFonts } from '../../ui/fonts';
+import { ARABIC_PROBE, drawFace, faceDraw, fontAvailable, italicIn, type HostFonts } from '../../ui/fonts';
 import { el, hook, palSection, specimen, tokenPillCopy, type SgCtx } from './kit';
+import { applyUnderline } from './weights-by-face';
 
 /** The display style the sample opens with: large, but not the largest (owner decision Q67: the largest can be
  *  160px). `display.md.strong` is 64px in the default theme. APPROVED by the owner (2026-10-02): change it here
@@ -36,6 +41,8 @@ export const TYPE_SAMPLE_SHOWN = (shown: number, own: number): string => `Shown 
 /** The section's heading and description. DRAFT: pending the owner's approval. */
 export const TYPE_SAMPLE_TITLE = 'Type sample';
 export const TYPE_SAMPLE_DESC = 'A sample of the brand’s text styles, each labeled with its token name.';
+/** The Type preview's, whose last lines name what they show rather than one token (#5484). DRAFT. */
+export const TYPE_SAMPLE_DESC_MORE = 'Your brand’s text styles in use.';
 
 type Typography = Theme['typography'];
 /** A style with no italic or link modifier in its name. */
@@ -103,24 +110,34 @@ const fitLine = (text: HTMLElement, own: number, size: HTMLElement, room: number
   size.textContent = shown === own ? '' : TYPE_SAMPLE_SHOWN(shown, own);
 };
 
-export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground: { ink: string }, fonts: HostFonts): HTMLElement => {
-  const sec = palSection(TYPE_SAMPLE_TITLE, TYPE_SAMPLE_DESC);
+export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground: { ink: string }, fonts: HostFonts, more = false): HTMLElement => {
+  const sec = palSection(TYPE_SAMPLE_TITLE, more ? TYPE_SAMPLE_DESC_MORE : TYPE_SAMPLE_DESC);
   sec.dataset.sgSection = 'type-sample';   // the shared-section marker (`kit.ts`'s header)
   const fams = ty.familiesByMode?.[mode] ?? ty.families;
   const wrs = ty.weightRolesByMode?.[mode] ?? ty.weightRoles;
+  const stackOf = (g: string): readonly string[] => fams.find((x) => x.group === g)?.stack ?? [];
   const list = el('div', 'tsm-list');
   const fits: Array<(room: number) => void> = [];
-  for (const comp of typeSamplePicks(ty)) {
-    const row = hook(el('div', 'tsm-row'), 'type-sample-line');
+  /** The note under a line whose face, or weight, can't be shown here. Inked as the line above it, with the ground's own ink
+   *  role, so it reads on either ground; small text, set here, since the line's own size would make a note as large. */
+  const noted = (row: HTMLElement, note: string): void => {
+    const n = c.painted(specimen(hook(el('p', 'tsm-note', note), 'type-sample-note')), ground.ink, 'color');
+    n.style.color = c.paint(c.cur, ground.ink);
+    Object.assign(n.style, { margin: '0', fontSize: '12.5px', lineHeight: '1.5', maxWidth: '100%', overflowWrap: 'anywhere' });
+    row.append(n);
+  };
+  const picks = typeSamplePicks(ty);
+  const line = (comp: TypeComposite, role: string, words = TYPE_SAMPLE_TEXT): void => {
+    const row = hook(el('div', 'tsm-row'), role);
     row.dataset.group = comp.group;
     row.dataset.token = `type.${comp.path}`;
     const lh = ty.lineHeights.find((l) => l.key === (comp.lineHeightByMode?.[mode] ?? comp.lineHeight))?.value;
     const ls = ty.letterSpacings.find((l) => l.key === (comp.trackingByMode?.[mode] ?? comp.tracking))?.em;
     // A specimen inked with the ground's own ink role, marked with the role it paints so a test reads its color
     // against the emission.
-    const text = c.painted(specimen(el('p', 'tsm-text', TYPE_SAMPLE_TEXT)), ground.ink, 'color');
+    const text = c.painted(specimen(el('p', 'tsm-text', words)), ground.ink, 'color');
     text.style.color = c.paint(c.cur, ground.ink);
-    const stack = fams.find((f) => f.group === comp.group)?.stack ?? [];
+    const stack = stackOf(comp.group);
     text.style.fontFamily = cssStack(stack);
     const own = comp.sizeByMode?.[mode] ?? comp.sizePx;
     text.style.fontSize = `${own}px`;
@@ -140,15 +157,54 @@ export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground
     const one = comp.group === 'display';
     if (one) text.style.whiteSpace = 'nowrap';
     fits.push((room) => fitLine(text, own, size, room, one));
-    if (note) {
-      // Inked as the line above it, with the ground's own ink role, so it reads on either ground.
-      const n = c.painted(specimen(hook(el('p', 'tsm-note', note), 'type-sample-note')), ground.ink, 'color');
-      n.style.color = c.paint(c.cur, ground.ink);
-      // Small text, set here rather than in `styles.css`: the line's own size would make a note as large as the line.
-      Object.assign(n.style, { margin: '0', fontSize: '12.5px', lineHeight: '1.5', maxWidth: '100%', overflowWrap: 'anywhere' });
-      row.append(n);
-    }
+    if (note) noted(row, note);
     list.append(row);
+  };
+  for (const comp of picks) line(comp, 'type-sample-line');
+  if (more) {
+    const MORE = 'type-sample-more', ink = c.paint(c.cur, ground.ink);
+    const of = (g: string, want: (x: TypeComposite) => boolean): TypeComposite | undefined => {
+      const own = ty.composites.filter((x) => x.group === g && want(x));
+      return own.find((x) => x.variant === 'md') ?? own[0];
+    };
+    for (const [g, words] of [['eyebrow', 'New this week'], ['code', 'npm install prism3']] as const) { const x = of(g, plain); if (x) line(x, MORE, words); }
+    const body = picks.find((x) => x.group === 'body');
+    /** A line that isn't one style: its name, then its parts, each drawn in the body style with what `dress` changes. */
+    const said = (id: string, name: string, parts: ReadonlyArray<readonly [string, (n: HTMLElement) => void]>): HTMLElement => {
+      const row = hook(el('div', 'tsm-row'), MORE), text = specimen(el('p', 'tsm-text'));
+      row.dataset.line = id;
+      const head = c.painted(specimen(el('p', 'tsm-note', name)), 'text.secondary', 'color');
+      Object.assign(head.style, { margin: '0', fontSize: '12.5px', color: c.paint(c.cur, 'text.secondary') });
+      Object.assign(text.style, { color: ink, fontFamily: cssStack(stackOf('body')), fontSize: `${body?.sizePx ?? 16}px`, lineHeight: '1.5' });
+      parts.forEach(([words, dress], i) => { const n = specimen(el('span', undefined, words)); n.style.color = ink; dress(n); text.append(...(i ? [' · '] : []), n); });
+      row.append(head, text);
+      list.append(row);
+      return text;
+    };
+    const face = (n: HTMLElement, family: string | undefined, weight: number, italic = false): string | null => drawFace(n, faceDraw(family, weight, italic, fonts));
+    said('weights', 'Weights', wrs.map((w) => [w.role.charAt(0).toUpperCase() + w.role.slice(1), (n) => { face(n, stackOf('body')[0], w.value); }]));
+    // Only what the brand ships: a type with no italic styles draws none, and one with no link styles draws no link.
+    const italic = ['body', ...fams.map((x) => x.group)].map((g) => of(g, (x) => !x.link && (x.italic || italicIn(x, mode)))).find((x) => x);
+    const link = ['body', ...fams.map((x) => x.group)].map((g) => of(g, (x) => x.link)).find((x) => x);
+    const numOf = (x: TypeComposite): number => wrs.find((w) => w.role === x.weightRole)?.value ?? 400;
+    const styled: [string, (n: HTMLElement) => void][] = [];
+    if (italic) styled.push(['An italic phrase', (n) => { n.style.fontFamily = cssStack(stackOf(italic.group)); n.style.fontStyle = 'italic'; face(n, stackOf(italic.group)[0], numOf(italic), true); }]);
+    if (link) styled.push(['An underlined link', (n) => { n.style.fontFamily = cssStack(stackOf(link.group)); face(n, stackOf(link.group)[0], numOf(link)); n.style.color = c.paint(c.cur, 'text.link.rest'); applyUnderline(n, ty.underline); }]);
+    if (styled.length) said('styles', italic && link ? 'Italic and links' : italic ? 'Italic' : 'Links', styled);
+    const phone = (x: TypeComposite): number => x.sizeMinByMode?.[mode] ?? x.sizeByMode?.[mode] ?? x.sizeMinPx;
+    said('phone', 'Sizes on a phone', picks.slice(0, 3).map((x) => [`${x.group.charAt(0).toUpperCase()}${x.group.slice(1)} ${x.variant} ${phone(x)}px`, () => {}]));
+    const arabic = ty.scripts?.find(([n]) => n === 'arabic')?.[1];
+    if (arabic) {
+      let note: string | null = null;
+      const text = said('arabic', 'Arabic', [['خطّط لأسبوعك في مكان واحد', (n) => {
+        n.style.fontFamily = cssStack([arabic.font, 'sans-serif']);
+        note = face(n, arabic.font, arabic.weights?.default ?? wrs.find((w) => w.role === 'default')?.value ?? 400);
+      }]]);
+      text.lang = 'ar'; text.dir = 'rtl';
+      Object.assign(text.style, { justifySelf: 'stretch', fontSize: `${arabic.sizes?.body?.md ?? body?.sizePx ?? 16}px`, lineHeight: String(arabic.lineHeights?.body ?? 1.5) });
+      // An Arabic font can carry no Latin letters, which is what the note's own check measures.
+      if (note && !fontAvailable(arabic.font, ARABIC_PROBE)) noted(text.parentElement!, note);
+    }
   }
   sec.append(list);
   // #4186: fit each line to the list's width when it is laid out, when it resizes, and when a face finishes loading (a face
