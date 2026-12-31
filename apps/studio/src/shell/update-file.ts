@@ -201,6 +201,8 @@ export type UpdateFileLend = {
       readonly noted: (output: 'guides' | 'usage' | 'specs' | 'cover') => string | null };
     /** #4992 S5 (boards B8–B10): the agent's write out now, or null (and on the web). */
     readonly agent?: AgentRunView | null;
+    /** #5484: the layers a Show in Figma found no longer in the file. */
+    readonly layersGone: readonly string[];
     /** #5823: a person's write out now that is not Update file's run, or null. */
     readonly own?: AgentRunView | null;
   };
@@ -1373,6 +1375,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     /** #5484 (Q-HE3 A): what a set's row says of its edits: the press that opens them, and, open, the list drawn under the row. Each edit is
      *  the check's own (`CheckedSetView.list`). `c` undefined: a Kept edits set the check hasn't read, which the press asks for. */
     const editsOf = (id: string, c: CheckedSetView | undefined): { readonly press: HTMLElement[]; readonly list: HTMLElement | null } => {
+      const busy = !!r.agent || !!r.own || !!r.run;
       const all = c?.list ?? [], isOpen = editsOpen.has(id), key = `edits=${id}`, box = `p3-upd-edits-${id}`;
       if (c && !all.length && !isOpen) return { press: [], list: null };
       const words = UPDATE_COPY.editsShow(c && all.length ? all.length : null, isOpen);
@@ -1413,8 +1416,16 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
             what.append(p);
           }
           row.append(what);
-          if (e.id) {
-            const show = btn('p3-btn p3-btn-ghost p3-upd-editlink', 'update-edit-show', `edit=${id}/${i}/${j}`, UPDATE_COPY.editShow, () => lend.showLayer(e.id));
+          if (e.id && r.layersGone.includes(e.id)) {
+            // It takes the focus of the button it replaces, so the words are read, as Docs' does.
+            const gone = hook(h('span', 'p3-upd-editline', UPDATE_COPY.editGone), 'update-edit-gone');
+            gone.dataset.key = `edit=${id}/${i}/${j}`;
+            gone.tabIndex = -1;
+            row.append(gone);
+          } else if (e.id) {
+            const show = btn('p3-btn p3-btn-ghost p3-upd-editlink', 'update-edit-show', `edit=${id}/${i}/${j}`, UPDATE_COPY.editShow, () => { if (!busy) lend.showLayer(e.id); });
+            // The host doesn't move the view while a write holds the file. It keeps its focus, and says it is off.
+            if (busy) show.setAttribute('aria-disabled', 'true');
             show.setAttribute('aria-label', `${UPDATE_COPY.editShow}: ${[variant, e.layer].filter(Boolean).join(', ')}`);
             row.append(show);
           }

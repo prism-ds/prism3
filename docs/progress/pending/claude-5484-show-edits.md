@@ -9,11 +9,15 @@ which layer, what differs, theirs beside Prism3's, and Show in Figma. Keep, Over
   one back, the settings no plan names included: opacity to 100%, a shadow or border to none. So those have a value to show.
 - **All but one kind.** A variant with a layer added or removed is skipped whole on Overwrite too, with every other edit on it. The menu never said so.
   The list does (`left`), and gives no Prism3's value there. #6418 is what will change it.
-- **The list is never cut,** in the check or on its way to the panel. A cut one would let an update write over an edit nobody was shown. The panel draws the first 8
-  variants, and the press for the rest says how many there are.
-- **An agent isn't sent it.** Its answer has its own capped `handEdits`, and this would double it.
+- **The list is never cut.** A cut one would let an update write over an edit nobody was shown. The panel draws the first 8 variants, and the press for the rest says how many there are.
+- **Only the panel's own check makes it.** An agent's check and a run's own have nobody to read it. It hands the thread back between variants.
+- **It asks Figma for no variable's name.** The check reads each once (`hostPorts`), and a name read is a call. The first version asked again for each recolored layer.
+- **"100%" isn't always Prism3's.** The label under a pending button's spinner is kept at 0% for its room (`zeroOpacity`).
 - **A set under Kept edits is read only when its list is opened.** The check leaves it out while its choice is Keep, and the pass after load has no
   plans, so no Prism3's value. Opening it adds the set to the check, and the run then checks its own sets again before it writes, as it does after any such change.
 - **The count is of layers,** as the receipt's is; the line above it counts variants. A rename reads as a layer added and one removed, since a
   record goes by name, so the list can say 2 where the receipt says 1.
-- **A record that can't say what moved** (from before #5266, or one holding an accepted edit as built) is compared with the plan instead.
+- **A record that can't say what moved says so.** One from before #5266, or one holding an accepted edit as built, names the layer alone. The first version
+  compared it with today's plan instead, and called Prism3's own earlier color "Yours" while leaving out what the person did. For the same reason the box around an
+  added layer is left out only where its record shows that nothing else on it moved.
+- **Show in Figma answers a deleted layer** in Docs' words, and is off while a write holds the file.

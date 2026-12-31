@@ -89,7 +89,7 @@ import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from '
 import { setByHand, setByHandOver, unsaidOn } from './by-hand';
 import { formerInks } from './former-inks';
 import { WHY, type Reason } from './update-reasons';
-import { editList } from './edit-list';
+import { editList, type EditedVariant } from './edit-list';
 import { recordedEdits, type Judged, type Recorded } from './recorded-edits';
 import { asRead, changedSince as changedInRun, type AsRead } from './run-edits';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
@@ -262,7 +262,7 @@ export type SetPreview = {
   previewHash: string;
   /** #6631 — which hand edits the set holds (`editsPrintOf`). Absent when nothing differs from its record. */
   editsPrint?: string;
-  /** #5484 — those edits as a person reads them (`editList`), for the panel. Outside the hash, and never sent to an agent. Absent when none. */
+  /** #5484 — those edits as a person reads them (`editList`), for the panel. Outside the hash. Absent when none, and unless asked for (`lists`). */
   editList?: ListedEdit[];
   counts: { members: number; current: number; update: number; add: number; drop: number; rename: number; handEdited: number; noBaseline: number; unstamped: number; revisionUnknown: number; reapplied: number;
     /** Of `noBaseline`, those whose record is from an earlier format (#2379 review). */
@@ -461,13 +461,12 @@ export const LIST_CAP = 500;
 /** A set's preview as an agent is sent it (#6462): its long lists cut, `truncated` saying by how many. ONLY FOR SENDING. The
  *  update decides from the whole lists which edits it keeps, so a cut one there is work it writes over. */
 export const sentOf = (p: SetPreview): SetPreview => {
-  const { editList: _panel, ...sent } = p;
-  const truncated: Record<string, number> = {}, out: Record<string, unknown> = { ...sent };
+  const truncated: Record<string, number> = {}, out: Record<string, unknown> = { ...p };
   for (const k of ['changes', 'replacements', 'adds', 'drops', 'unstamped', 'renames', 'possibleRenames', 'handEdits', 'positions'] as const) {
     const l = p[k];
     if (l && l.length > LIST_CAP) { truncated[k] = l.length - LIST_CAP; out[k] = l.slice(0, LIST_CAP); }
   }
-  return (Object.keys(truncated).length ? { ...out, truncated } : _panel ? sent : p) as SetPreview;
+  return (Object.keys(truncated).length ? { ...out, truncated } : p) as SetPreview;
 };
 
 const fnv = (s: string): string => {
@@ -1251,7 +1250,8 @@ const logRecorded = (set: string, member: string, paths: readonly string[]): voi
   try { causeSink.log(line); } catch { /* a log that fails decides nothing */ }
 };
 
-export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView, setlessPorts: ReadPorts, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): SetPreview => {
+export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView, setlessPorts: ReadPorts, ledger: readonly ComponentRename[] = COMPONENT_RENAMES,
+  /** #5484: given the edited variants, for the panel's list. */ onEdits?: (variants: EditedVariant[], layers: ReadonlyMap<string, string>) => void): SetPreview => {
   const ports = withSetSlots(setlessPorts, read.definitions);
   // Copies and malformed stamps read as not built by Prism3 (#2300). The hash below still reads the file as it is.
   const host = ownedView(read);
@@ -1828,11 +1828,13 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   // #7012: and each value set in place of a variable, which no node's hash holds where it is a size.
   const previewHash = fnv(JSON.stringify([body, fingerprint, ...(prints.length ? [prints] : []), ...(values.size ? [{ values: [...values].sort() }] : [])]));
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
-  const edited = new Map<string, SetPreview['handEdits']>(), planFor = new Map(matched.map((l) => [l.m.id, planned.get(l.target)] as const));
-  for (const h of handEdits) edited.set(h.member, [...(edited.get(h.member) ?? []), h]);
-  const list = !edited.size ? [] : editList(read.members.filter((m) => edited.has(m.name)).map((m) => ({
-    name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name)! })), layerMap, ports);
-  return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(list.length ? { editList: list } : {}), ...(engines.length ? { engines } : {}) };
+  if (onEdits && handEdits.length) {
+    const edited = new Map<string, SetPreview['handEdits']>(), planFor = new Map(matched.map((l) => [l.m.id, planned.get(l.target)] as const));
+    for (const h of handEdits) edited.set(h.member, [...(edited.get(h.member) ?? []), h]);
+    onEdits(read.members.filter((m) => edited.has(m.name)).map((m) => ({
+      name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name)! })), layerMap);
+  }
+  return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
 
 // ---- reading the host --------------------------------------------------------------------------------------
@@ -2114,7 +2116,7 @@ export type UpdateTarget = {
 /** The ports, from the FILE's catalogues. A resolver built from the plan would map every id to the name
  *  the comparison hopes for, and see no difference anywhere (`test-roundtrip.ts` says the same). */
 /** The read ports, and the variables `drawn.ts` resolves a paint against (#2379). */
-export type UpdatePorts = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar>; judged?: Judged };
+export type UpdatePorts = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar>; /** #5484 — the same variables by the name read here, so nothing asks Figma for a name again. */ varsNamed?: ReadonlyMap<string, DrawVar>; judged?: Judged };
 export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
   const vars = await host.variables.getLocalVariablesAsync();
   const texts = await host.getLocalTextStylesAsync();
@@ -2122,6 +2124,7 @@ export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
   const v = new Map(vars.map((x) => [x.id, x.name] as const));
   const st = new Map(styles.map((x) => [x.id, x.name] as const));
   const drawVars = new Map(vars.filter((x) => typeof (x as { resolveForConsumer?: unknown }).resolveForConsumer === 'function').map((x) => [x.id, x as unknown as DrawVar] as const));
+  const varsNamed = new Map([...drawVars].map(([id, x]) => [v.get(id)!, x] as const));
   // A component key → its name (#2646), off the file's own components, for a native slot's preferred values.
   const comps = new Map<string, string>();
   for (const c of host.root.findAllWithCriteria({ types: ['COMPONENT_SET', 'COMPONENT'] }) as readonly { key?: unknown; name?: unknown }[])
@@ -2138,7 +2141,7 @@ export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
     const t = texts.find((x) => x.name === name);
     return t && typeof t.fontSize === 'number' ? { size: t.fontSize, variable: t.boundVariables?.fontSize?.id ?? null } : null;
   };
-  return { styleSize, varName: (id) => v.get(id) ?? null, styleName: (id) => st.get(id) ?? null, componentName: (k) => comps.get(k) ?? null, componentById, drawVars };
+  return { styleSize, varName: (id) => v.get(id) ?? null, styleName: (id) => st.get(id) ?? null, componentName: (k) => comps.get(k) ?? null, componentById, drawVars, varsNamed };
 };
 
 /**
@@ -2601,7 +2604,9 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   /** #6824: the defs whose set is not as the person's check read it, so each waits, and nothing counts on what it would add. */
   changed?: ReadonlyMap<string, Reason>,
   /** #7012: what this run's checks found of each value without its variable, read and added to. */
-  judged?: Judged): Promise<UpdatePreview> => {
+  judged?: Judged,
+  /** #5484: list each set's edits too (`SetPreview.editList`). Only the panel's own check reads them. */
+  lists?: boolean): Promise<UpdatePreview> => {
   // #3364: before any kept read is looked up, the file's variables as they are now, so an edited value drops them.
   if (keptViews) await keptViews.under(file);
   // #3177: every set below is found in one read of the file, never by a search of the whole file per set.
@@ -2683,7 +2688,9 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     const { updatesOff: _was, ...seen } = v.view;
     // #4929: the members already kept and marked deprecated, read off the live set every check, as the mark above is.
     const retained = retainedOf(v.set), marked = markedIn(v.set, !!t.single);
-    const preview = dryRunSet(t.def, t.plans, { ...(off ? { ...seen, updatesOff: off } : seen), ...(retained.size ? { retained } : {}), ...(t.sizes ? { sizesOff: t.sizes.off } : {}), ...(marked.size ? { marked } : {}) }, runPorts, ledger);
+    let edited = null as [EditedVariant[], ReadonlyMap<string, string>] | null;
+    const preview = dryRunSet(t.def, t.plans, { ...(off ? { ...seen, updatesOff: off } : seen), ...(retained.size ? { retained } : {}), ...(t.sizes ? { sizesOff: t.sizes.off } : {}), ...(marked.size ? { marked } : {}) }, runPorts, ledger, lists ? (...found) => { edited = found; } : undefined);
+    if (edited) preview.editList = await editList(...edited, runPorts, breathe);
     if (preview.sizesOff && t.sizes?.keptFor) preview.sizesFor = t.sizes.keptFor;
     // The set is named for the current id from here on: the apply finds its preview by that name, and renames the node.
     if (v.from) { preview.setRename = { from: v.from, to: v.name }; preview.set = v.name; }

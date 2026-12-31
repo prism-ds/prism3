@@ -43579,6 +43579,27 @@ for (const [theme, w] of [['light', 1280], ['dark', 760], ['light', 760], ['ligh
     await page.waitForFunction(() => window.__q.some((m) => m.type === 'select-layers'), null, { timeout: 3000 }).catch(() => {});
     const sent = await page.evaluate(() => window.__q.filter((m) => m.type === 'select-layers').map((m) => m.ids));
     ok(JSON.stringify(sent) === '[["N:1"]]' && c1.items[0].shows[0] === 'Show in Figma: filled · medium · rest, label', `${where}: Show in Figma: asks for that layer, and is named for its variant and layer (${JSON.stringify([sent, c1.items[0].shows])})`);
+    step = 'a layer deleted since';
+    // Docs reads the same answer: the words take the button's place and its focus, and the next check that lists the layer brings it back.
+    const one = () => page.evaluate(() => { const r = document.querySelector('[data-p3="update-edits"][data-id="tag"] .p3-upd-editrow'), b = r.querySelector('[data-p3="update-edit-show"]'), g = r.querySelector('[data-p3="update-edit-gone"]'); return { button: b ? b.getAttribute('aria-disabled') : null, has: !!b, gone: g?.textContent ?? null, focus: document.activeElement === (g ?? b) }; });
+    await postMsg(page, { type: 'layers-gone', ids: ['N:1'] });
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-edit-gone"]'), null, { timeout: 3000 }).catch(() => {});
+    const g1 = await one();
+    await postMsg(page, E_CHECK);
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-edit-gone"]'), null, { timeout: 3000 }).catch(() => {});
+    const g2 = await one();
+    ok(!g1.has && g1.gone === 'No longer in this file' && g1.focus && g2.has && g2.gone === null, `${where}: a layer deleted since: the press is answered in its place, with focus, and the next check that lists the layer offers it again (${JSON.stringify([g1, g2])})`);
+    await postMsg(page, { type: 'agent-started', id: 'a5484', cmd: 'update-components', busy: true });
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-edit-show"]')?.getAttribute('aria-disabled') === 'true', null, { timeout: 3000 }).catch(() => {});
+    const b1 = await one();
+    await postMsg(page, { type: 'agent-finished', id: 'a5484', cmd: 'update-components' });
+    // The drawer reads the file again once an agent's write ends, so the list comes back with that answer.
+    await postMsg(page, E_FILE);
+    await postMsg(page, E_CHECK);
+    await hooks.need(page, '[data-p3="update-edit-show"]', WAIT);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-edit-show"]')?.getAttribute('aria-disabled') !== 'true', null, { timeout: 3000 }).catch(() => {});
+    const b2 = await one();
+    ok(b1.has && b1.button === 'true' && b2.has && b2.button === null, `${where}: while an agent writes: Show in Figma is off, since the plugin can't move the view then, and comes back after (${JSON.stringify([b1, b2])})`);
     step = 'a Kept edits set';
     await page.evaluate(() => { window.__q.length = 0; });
     const k0 = await eRead(page, 'icon');

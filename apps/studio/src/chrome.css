@@ -2755,6 +2755,7 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-frame[data-w="narrow"] .p3-upd-pick > .p3-selwrap.p3-upd-keptsel { grid-column: 3 / -1; grid-row: 2; justify-self: start; margin-block-start: 0; }
 /* #5484 (Q-HE3 A): a set's edits, opened under its row, from its name's edge; at the narrow tier, from the card's. */
 .p3-btn.p3-upd-editlink { justify-self: start; flex: none; min-height: var(--p3-ctl-h-xs); padding: 0; border-width: 0; font-size: var(--p3-fs-12); text-decoration: underline; text-underline-offset: var(--p3-space-025); }
+.p3-upd-editlink[aria-disabled="true"] { color: var(--p3-disabled-ink); cursor: not-allowed; }
 .p3-upd-qtext > .p3-upd-editlink { margin-block-start: var(--p3-space-025); }
 .p3-upd-edits { display: grid; gap: var(--p3-space-050); min-width: 0; padding-block-end: var(--p3-space-100); padding-inline-start: calc(var(--p3-space-200) + var(--p3-space-300) + var(--p3-space-150) * 2); }
 .p3-frame[data-w="narrow"] .p3-upd-edits { padding-inline-start: 0; }

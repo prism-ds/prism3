@@ -644,6 +644,8 @@ export const UPDATE_COPY = {
   editsLeft: 'With a layer added or removed, Prism3 can’t update this variant. It stays as it is, whichever you choose.',
   editsAll: (n: number): string => `Show all ${n} variants`,
   editShow: 'Show in Figma',
+  /** Docs' own words for it. */
+  editGone: 'No longer in this file',
   handChoice: { keep: 'Keep', overwrite: 'Overwrite', accept: 'Accept as baseline' } as Record<HandEditChoice, string>,
   /** DRAFT for the owner (#6631): a choice made over other hand edits than the set holds now, and one made before the set's
    *  hand edits had been read. Then the same on the row of the run that dropped it. */

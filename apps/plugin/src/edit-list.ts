@@ -4,13 +4,13 @@
  *
  * WHAT IS LISTED IS WHAT THE UPDATE DECIDES BY. It starts from the check's own `handEdits`, uncapped, and drops none: an entry it can say nothing
  * more of still names its variant and its layer. A layer added or removed also changes the box around it, which is no edit of its own, so that
- * box is listed only where something else on it differs.
+ * box is left out where its record shows nothing else on it moved, and only there.
  *
  * "PRISM3'S" IS WHAT OVERWRITE WRITES: the plan's value, or, for the few settings a plan leaves out, what the update puts back in its place
  * (`BARE`). Where neither is certain, the entry names the setting and gives no value. A variant with a layer
  * added or removed is left whole, whatever is chosen (`plan` in `update-apply.ts`), so each edit on it says so (`left`).
  *
- * It decides nothing, is in no hash, and is worked out for edited variants only. Not executor code: it only reads.
+ * It decides nothing, is in no hash, and is worked out for edited variants only, when the panel's own check asks. Not executor code: it only reads.
  */
 import type { AnatomyPlan, ReadPorts } from '@prism3/engine/components';
 import { handEditCauses, nodesByPath, type Baseline, type SnapNode } from './member-baseline';
@@ -18,10 +18,11 @@ import { REACTIONS_PATH } from './reactions';
 import type { DrawVar } from './drawn';
 import { renamedPath } from './renamed-paths';
 import { num } from './spec-redlines';
+import { pacer } from './pace';
 import type { ListedEdit } from './messages';
 
 type Part = AnatomyPlan['root'];
-type Ports = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar> };
+type Ports = ReadPorts & { varsNamed?: ReadonlyMap<string, DrawVar> };
 type Value = { text: string; color?: string };
 /** One edited variant, as the check read it. `now` and `baseline` are what the edit was found by. */
 export type EditedVariant = { name: string; id: string; snap: SnapNode; baseline: Baseline | null; now: Baseline; plan?: AnatomyPlan; live?: unknown;
@@ -40,8 +41,8 @@ const WORDS: readonly (readonly [string, readonly string[]])[] = [
   ['Position', ['layoutPositioning', 'constraints']], ['Clip content', ['clipsContent']], ['Layer order', ['kids']],
   ['Component properties', ['props', 'refs', 'isExposedInstance']],
 ];
-/** DRAFT: a setting no word above covers, and a layer whose record can't say what differs. */
-const OTHER = 'Another setting';
+/** DRAFT: a setting no word above covers; and a layer whose record can't say what differs. */
+const OTHER = 'Another setting', UNSURE = 'Prism3 can’t tell which setting';
 /** What an update puts back on a layer whose plan says nothing of the setting. */
 const BARE: Record<string, string> = { fills: 'None', strokes: 'None', effects: 'None', opacity: '100%', visible: 'Shown' };
 const CORNERS = ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'];
@@ -59,7 +60,8 @@ const brandOf = (root: Part | undefined, ports: Ports): string => {
   const wants: string[] = [];
   const walk = (n: Part): void => { wants.push(...Object.values(n.paints ?? {}).filter((x): x is string => typeof x === 'string'), ...Object.values(n.bound ?? {})); for (const c of n.children ?? []) walk(c as Part); };
   if (root) walk(root);
-  for (const v of ports.drawVars?.values() ?? []) { const w = wants.find((x) => v.name.endsWith(`/${x}`)); if (w) return v.name.slice(0, -w.length); }
+  const names = [...ports.varsNamed?.keys() ?? []];
+  for (const w of new Set(wants)) { const n = names.find((x) => x.endsWith(`/${w}`)); if (n) return n.slice(0, -w.length); }
   return '';
 };
 
@@ -75,9 +77,8 @@ const paintOf = (v: unknown, bound: unknown, ports: Ports, brand: string): Value
   return text === null ? null : { text: shown.length > 1 ? `${text} and ${shown.length - 1} more` : text, ...(color ? { color } : {}) };
 };
 /** The color a variable the plan names comes to on this variant. */
-const colorOf = (want: string, ports: Ports, live: unknown): string | undefined => {
-  for (const v of ports.drawVars?.values() ?? []) if (v.name === want || v.name.endsWith(`/${want}`)) { try { const c = v.resolveForConsumer(live).value; return isRGB(c) ? hex(c) : undefined; } catch { return undefined; } }
-  return undefined;
+const colorOf = (want: string, ports: Ports, live: unknown, brand: string): string | undefined => {
+  try { const c = (ports.varsNamed?.get(brand + want) ?? ports.varsNamed?.get(want))?.resolveForConsumer(live).value; return isRGB(c) ? hex(c) : undefined; } catch { return undefined; }
 };
 
 /** What the file holds for a field, or null where it can't be put in a word or two. */
@@ -86,8 +87,8 @@ const theirs = (f: string, n: SnapNode, ports: Ports, brand: string): Value | nu
   if (f === 'fills' || f === 'strokes') return paintOf(v, bv[f], ports, brand);
   const id = idOf(bv[f]), name = id ? ports.varName(id) : null;
   if (name) return { text: plainName(name, brand) };
-  if (f === 'textStyle') return typeof n.textStyleId === 'string' && n.textStyleId ? { text: String(n.textStyleName ?? ports.styleName(n.textStyleId) ?? '') || 'Another style' } : { text: 'None' };
-  if (f === 'effectStyle' || f === 'effects') return typeof n.effectStyleId === 'string' && n.effectStyleId ? { text: String(n.effectStyleName ?? ports.styleName(n.effectStyleId) ?? '') || 'Another style' }
+  if (f === 'textStyle') return typeof n.textStyleId === 'string' && n.textStyleId ? { text: String(ports.styleName(n.textStyleId) ?? n.textStyleName ?? '') || 'Another style' } : { text: 'None' };
+  if (f === 'effectStyle' || f === 'effects') return typeof n.effectStyleId === 'string' && n.effectStyleId ? { text: String(ports.styleName(n.effectStyleId) ?? n.effectStyleName ?? '') || 'Another style' }
     : { text: Array.isArray(n.effects) && n.effects.some((e) => (e as { visible?: boolean }).visible !== false) ? 'Its own' : 'None' };
   if (f === 'opacity') return typeof v === 'number' ? { text: percent(v) } : null;
   if (f === 'visible') return { text: v === false ? 'Hidden' : 'Shown' };
@@ -97,11 +98,11 @@ const theirs = (f: string, n: SnapNode, ports: Ports, brand: string): Value | nu
   return null;
 };
 /** What Overwrite writes for a field, or null where it isn't certain. */
-const prism3s = (f: string, part: Part, ports: Ports, live: unknown): Value | null => {
+const prism3s = (f: string, part: Part, ports: Ports, live: unknown, brand: string): Value | null => {
   const p = part as Part & Record<string, unknown>;
   if (f === 'fills' || f === 'strokes') {
     const want = part.paints?.[f];
-    if (want) { const color = colorOf(want, ports, live); return { text: want, ...(color ? { color } : {}) }; }
+    if (want) { const color = colorOf(want, ports, live, brand); return { text: want, ...(color ? { color } : {}) }; }
     const own = part.literalPaints?.[f], top = Array.isArray(own) ? (own as readonly string[])[own.length - 1] : own as string | undefined;
     if (top) return { text: top.slice(0, 7).toUpperCase(), color: top.slice(0, 7).toUpperCase() };
     // A nested component's paint, a glyph's or a gradient is set some other way, which this can't put in a word.
@@ -112,7 +113,7 @@ const prism3s = (f: string, part: Part, ports: Ports, live: unknown): Value | nu
   if (f === 'textStyle') return part.textStyle ? { text: part.textStyle } : null;
   if (f === 'effectStyle' || f === 'effects') return part.effectStyle ? { text: part.effectStyle } : part.type === 'FRAME' || part.type === 'TEXT' ? { text: BARE.effects! } : null;
   if (f === 'visible') return p.visibleProp || part.propertyRef ? null : { text: BARE.visible! };
-  if (f === 'opacity') return { text: BARE.opacity! };
+  if (f === 'opacity') return { text: part.zeroOpacity ? '0%' : BARE.opacity! };   // a layer kept only for its room
   if (f === 'main') return part.swapTarget ?? (p.nestVariant ? null : part.nestTarget) ? { text: String(part.swapTarget ?? part.nestTarget) } : null;
   return null;
 };
@@ -148,10 +149,11 @@ const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: Read
   if (c?.via === 'words') return [{ what: 'Words inside' }];
   if (c?.via === 'held') return [{ what: 'Something set inside it' }];
   const part = parts.get(path === '.' ? '.' : renamedPath(path.replace(/#\d+$/, ''), layers));
-  const said = c?.fields ?? [];
-  // A record that holds no fields, or holds the edit as built (#6969), can't say what moved: then it is what differs from Prism3's.
-  const moved = said.length ? said.filter((f) => f !== 'kids' || !kidsToo) : !n || !part ? []
-    : WORDS.flatMap(([, l]) => l).filter((f) => { const a = theirs(f, n, ports, brand), b = prism3s(f, part, ports, v.live); return !!a && !!b && a.text !== b.text; });
+  if (c?.via === 'art' && !c.fields?.length) return [{ what: 'Artwork' }];
+  // A record that holds no fields (from before #5266), or that holds the edit as built (#6969), can't say what moved. What differs from today's plan
+  // would be a guess: some of it is Prism3's own, from an earlier version, and some of what a person did isn't in a plan at all.
+  if (!c?.fields?.length) return [{ what: UNSURE }];
+  const moved = c.fields.filter((f) => f !== 'kids' || !kidsToo);
   const out: { what: string; yours?: string; prism3?: string; yoursColor?: string; prism3Color?: string }[] = [];
   for (const [what, fields] of WORDS) {
     const hit = fields.filter((f) => moved.includes(f));
@@ -159,7 +161,7 @@ const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: Read
     // One value for a group only where its fields agree: four corners set alike are one radius, two paddings may not be.
     const one = (l: (Value | null)[]): Value | null => (l.length && l.every((x) => x && x.text === l[0]!.text) ? l[0]! : null);
     const say = what === 'Text style' ? ['textStyle'] : what === 'Effect' ? ['effectStyle'] : hit;
-    const a = n ? one(say.map((f) => theirs(f, n, ports, brand))) : null, b = part ? one(say.map((f) => prism3s(f, part, ports, v.live))) : null;
+    const a = n ? one(say.map((f) => theirs(f, n, ports, brand))) : null, b = part ? one(say.map((f) => prism3s(f, part, ports, v.live, brand))) : null;
     // The same words on both sides would say nothing differs: a paint's own opacity, say. The setting is named alone.
     const same = !!a && !!b && a.text === b.text;
     out.push({ what, ...(a && !same ? { yours: a.text, ...(a.color ? { yoursColor: a.color } : {}) } : {}), ...(b && !same ? { prism3: b.text, ...(b.color ? { prism3Color: b.color } : {}) } : {}) });
@@ -168,22 +170,25 @@ const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: Read
   return out;
 };
 
-/** Every edit on these variants, in the order they are given. */
-export const editList = (variants: readonly EditedVariant[], layers: ReadonlyMap<string, string>, ports: Ports): ListedEdit[] => {
-  const brand = brandOf(variants.find((v) => v.plan)?.plan?.root, ports);
-  return variants.flatMap((v) => {
-    const variant = variantWords(v.name), nodes = nodesByPath(v.snap), causes = v.baseline ? handEditCauses(v.baseline, v.now) : [];
-    const parts = v.plan ? nodesByPath(v.plan.root as unknown as SnapNode) as unknown as Map<string, Part> : new Map<string, Part>();
-    const layered = v.edits.filter((e) => e.layer), top = layered.filter((e) => !layered.some((o) => o.layer === e.layer && e.path.startsWith(`${o.path}/`)));
-    const boxes = new Set(top.map((e) => (e.path.includes('/') ? e.path.slice(0, e.path.lastIndexOf('/')) : '.')));
-    const left = top.length ? { left: true as const } : {};
-    return [
-      ...top.map((e): ListedEdit => ({ id: e.layer === 'added' ? idAt(v.live, e.path, v.id) : v.id, variant, layer: lastOf(e.path), did: e.layer!, ...left, fields: [] })),
-      ...v.edits.filter((e) => !e.layer).flatMap((e): ListedEdit[] => {
-        const fields = fieldsOf(v, e.path, boxes.has(e.path), layers, ports, brand, parts, nodes, causes);
-        if (!fields.length && boxes.has(e.path)) return [];
-        return [{ id: idAt(v.live, e.path === REACTIONS_PATH ? '.' : e.path, v.id), variant, ...(e.path === '.' || e.path === REACTIONS_PATH ? {} : { layer: lastOf(e.path) }), ...left, fields: fields.length ? fields : [{ what: OTHER }] }];
-      }),
-    ];
-  });
+const editsOf = (v: EditedVariant, layers: ReadonlyMap<string, string>, ports: Ports, brand: string): ListedEdit[] => {
+  const variant = variantWords(v.name), nodes = nodesByPath(v.snap), causes = v.baseline ? handEditCauses(v.baseline, v.now) : [];
+  const parts = v.plan ? nodesByPath(v.plan.root as unknown as SnapNode) as unknown as Map<string, Part> : new Map<string, Part>();
+  const layered = v.edits.filter((e) => e.layer), top = layered.filter((e) => !layered.some((o) => o.layer === e.layer && e.path.startsWith(`${o.path}/`)));
+  const boxes = new Set(top.map((e) => (e.path.includes('/') ? e.path.slice(0, e.path.lastIndexOf('/')) : '.')));
+  const left = top.length ? { left: true as const } : {};
+  return [
+    ...top.map((e): ListedEdit => ({ id: e.layer === 'added' ? idAt(v.live, e.path, v.id) : v.id, variant, layer: lastOf(e.path), did: e.layer!, ...left, fields: [] })),
+    ...v.edits.filter((e) => !e.layer).flatMap((e): ListedEdit[] => {
+      const fields = fieldsOf(v, e.path, boxes.has(e.path), layers, ports, brand, parts, nodes, causes);
+      // None: the record shows the layers in it are all that moved, and they are listed.
+      if (!fields.length) return [];
+      return [{ id: idAt(v.live, e.path === REACTIONS_PATH ? '.' : e.path, v.id), variant, ...(e.path === '.' || e.path === REACTIONS_PATH ? {} : { layer: lastOf(e.path) }), ...left, fields }];
+    }),
+  ];
+};
+/** Every edit on these variants, in the order they are given. The thread is handed back between variants. */
+export const editList = async (variants: readonly EditedVariant[], layers: ReadonlyMap<string, string>, ports: Ports, breathe?: () => Promise<void>): Promise<ListedEdit[]> => {
+  const brand = brandOf(variants.find((v) => v.plan)?.plan?.root, ports), tick = breathe && pacer(breathe), out: ListedEdit[] = [];
+  for (const v of variants) { await tick?.(); out.push(...editsOf(v, layers, ports, brand)); }
+  return out;
 };
