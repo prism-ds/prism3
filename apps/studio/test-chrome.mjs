@@ -17452,10 +17452,10 @@ const EXPECT_HEADINGS = {
   // draws).
   'style-guides': {
     L1: ['Style guides'],
-    L2: ['All tables', 'Color', 'Spacing and size', 'Font variables', 'Text styles'],
+    // #4882 (Q-DX6 A): the options a sheet reads, and no other.
+    L2: ['Values', 'Color', 'Font variables'],
     // SH1 A (owner, 2026-10-06): a lever inside an option group reads as a field, L3.
-    L3: ['Table header', 'Aliases', 'Description', 'Token names', 'Name cell', 'REM', 'Color value', 'Color sample',
-      'Dimension display', 'Font sample', 'Paragraph spacing', 'Text decoration'],
+    L3: ['Aliases', 'REM', 'Color value', 'Color sample', 'Font sample'],
   },
 };
 /** Each page's Show advanced disclosures, opened before the sweep so the advanced levers' headings are measured too. */
@@ -17503,7 +17503,7 @@ const HEADING_PAGES = { web: [...NEW_PAGES], figma: [...NEW_PAGES, SG_PLACE] };
 /** The style guides page's own literal floors (per host and theme, both widths), under the counts measured when it joined. */
 /** #2909: in the Documentation area the style-guides page draws no h1 of its own (the area's "Documentation" is outside the
  *  page's pane, section 37 reads it), so the sweep holds one heading element fewer than the old page's 9. */
-const SG_HEADING_FLOOR = { L1: 1, L2: 5, L3: 12, swept: 6 };
+const SG_HEADING_FLOOR = { swept: 4, L1: 1, L2: 3, L3: 5 };
 // #2909: the page is Documentation › Style guides now, reached from the rail (it opens on that tab), and its own title is
 // the area's h1 ("Documentation", the same exempt page-title class).
 const openStyleGuides = async (page) => {
@@ -35657,11 +35657,11 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         return { name: name.textContent, over: [...r.getClientRects()].some((a) => a.left < c.right - 1 && a.right > c.left + 1 && a.top < c.bottom - 1 && a.bottom > c.top + 1),
           beside: [...r.getClientRects()].some((a) => a.top < c.bottom - 1 && a.bottom > c.top + 1 && a.right <= c.left + 1) };
       }));
-      ok(['Table header', 'Token names'].every((n) => levers.some((l) => l.name === n)) && levers.every((l) => !l.over),
+      ok(['Aliases', 'REM'].every((n) => levers.some((l) => l.name === n)) && levers.every((l) => !l.over),
         `${where} ${w}: #5484 no Style guides option's name runs behind its control (${JSON.stringify(levers)})`);
       // Where there is room for both, the switch stays on the name's line.
-      if (w === 1280) ok(['Table header', 'Token names'].every((n) => levers.some((l) => l.name === n && l.beside)),
-        `${where} 1280: #5484 "Table header" and "Token names" stay beside their switches (${JSON.stringify(levers)})`);
+      if (w === 1280) ok(['Aliases', 'REM'].every((n) => levers.some((l) => l.name === n && l.beside)),
+        `${where} 1280: #5484 "Aliases" and "REM" stay beside their switches (${JSON.stringify(levers)})`);
       step = 'specs';
       await hooks.need(page, '[data-p3="docs-manifest"]');
       const gaps = await page.evaluate(() => { const cards = [...document.querySelectorAll('.p3-docs > .p3-docs-card')].map((n) => n.getBoundingClientRect()); return cards.slice(1).map((c, i) => Math.round(c.top - cards[i].bottom)); });
