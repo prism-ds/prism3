@@ -1241,6 +1241,18 @@ for (const def of ['popover', 'menu', 'page-nav']) {
   const s5 = (await state(true)).state;
   ok(eq(s5.specs.edited, [{ layer: String(mine.id), name: String(mine.name), id: 'badge', aside: true }]) && String(mine.name).endsWith(' (edited)') && eq(s5.usage.edited.map((x: any) => [x.layer, x.aside]), [[String(panel.id), true]]) && !s5.specs.stale.length,
     `state: set aside: kept beside the new drawing, and still said (${JSON.stringify([s5.specs.edited, s5.usage.edited])})`);
+  {
+    // PR 9: one kept because nobody could tell says that and never "edited", and one moved out of Earlier docs isn't said to be in it.
+    // (mutations: the name not read → `state: kept, unsure`; `elsewhere` not set → `state: kept, moved`)
+    const was = String(panel.name), home = (panel as any).parent, page = home.parent, guide = shim.createFrame() as any;
+    (panel as any).name = 'divider usage (kept)'; guide.name = 'Color (kept)'; guide.setSharedPluginData('prism3', 'prism3-style-guide-earlier', 'k'); page.appendChild(guide);
+    const a = (await state(true)).state;
+    ok(a.usage.edited[0]?.unsure === true && !a.usage.edited[0].elsewhere && eq(a.guides.edited, [{ layer: String(guide.id), name: 'Color (kept)', id: 'k', aside: true, unsure: true }]), `state: kept, unsure (${JSON.stringify([a.usage.edited, a.guides.edited])})`);
+    (panel as any).name = was; page.appendChild(panel);
+    const b = (await state(true)).state.usage.edited[0];
+    ok(b?.elsewhere === true && b.aside === true && !b.unsure, `state: kept, moved (${JSON.stringify(b)})`);
+    home.appendChild(panel); guide.remove();
+  }
   // A draw that failed says why until it lands.
   (specs().tag as any).remove(); (usagePanels().tag as any).remove();
   await on({ createFrame: () => { throw new Error('in createFrame: refused'); } }, async () => { await update(['tag']); await drawDue(); });

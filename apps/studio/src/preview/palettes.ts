@@ -24,7 +24,7 @@
  */
 import { currentMode, lastGoodInput, subscribe, theme } from '../state/store';
 import { resolvedModes } from '../state/verdict';
-import { STATUS_ROLES, anchorStepFor, neutralBoardText, rolesByPalette } from '../state/palette-input';
+import { STATUS_ROLES, anchorStepFor, neutralBoardText, pinStepFor, pinsOf, rolesByPalette } from '../state/palette-input';
 import { h, hook } from '../shell/dom';
 import { revealGroupAfterRepaint, takeEdit } from './follow-edit';
 
@@ -51,6 +51,48 @@ type StepLike = { num: number; key: string; hex: string };
 /** The anchor's diamond (concept v6's ◆), drawn as a shape: the embedded faces carry no U+25C6, and a device
  *  face drawing one glyph in the chrome is what `test:chrome`'s font check refuses. */
 const anchorMark = (): HTMLElement => { const m = h('span', 'p3-ancmark'); m.setAttribute('aria-hidden', 'true'); return m; };
+
+/** A color the person added (#5534): a dot, where the ramp's own color has the diamond, so the two differ by shape. */
+const pinMark = (): HTMLElement => { const m = h('span', 'p3-pinmark'); m.setAttribute('aria-hidden', 'true'); return m; };
+
+/** The steps a palette's added colors landed on. A refused one has no step. */
+const pinSteps = (palette: string): number[] => pinsOf(palette).map((_, i) => pinStepFor(palette, i)).filter((n): n is number => n !== null);
+
+/** #5484: what a marked step is, in words. DRAFT copy, for the owner. */
+const ownWords = (palette: string): string =>
+  palette === 'neutral' ? 'The gray you entered' : (STATUS_ROLES as readonly string[]).includes(palette) ? 'Your color' : 'Your brand color';
+const PIN_WORDS = 'A color you added';
+
+/** Which mark a step takes: the ramp's own color wins over an added one on the same step. */
+type Mark = 'anchor' | 'pin' | null;
+const markOf = (num: number, anchor: number | null, pins: readonly number[]): Mark => num === anchor ? 'anchor' : pins.includes(num) ? 'pin' : null;
+
+/** Set a square's mark, or none. */
+const markSquare = (sq: HTMLElement, mark: Mark): void => {
+  for (const k of ['anchor', 'pin'] as const) if (mark === k) sq.dataset[k] = 'true'; else delete sq.dataset[k];
+};
+/** Set a step label's mark: the shape beside the step, and the words for a screen reader. */
+const markKey = (li: HTMLElement, mark: Mark): void => {
+  if ((li.dataset.anchor === 'true' ? 'anchor' : li.dataset.pin === 'true' ? 'pin' : null) === mark) return;
+  li.querySelector('.p3-ancmark, .p3-pinmark')?.remove();
+  li.querySelector('.p3-sr')?.remove();
+  markSquare(li, mark);
+  if (!mark) return;
+  li.querySelector('.p3-sqk-step')!.prepend(mark === 'anchor' ? anchorMark() : pinMark());
+  li.append(h('span', 'p3-sr', mark === 'anchor' ? ' (anchor)' : ' (added)'));
+};
+
+/** The legend over a ramp's strips: only the marks the ramp carries, and nothing when it carries none. */
+const fillLegend = (el: HTMLElement, palette: string, anchor: number | null, pins: readonly number[]): void => {
+  const items: [HTMLElement, string][] = [];
+  if (anchor !== null) items.push([anchorMark(), ownWords(palette)]);
+  if (pins.some((n) => n !== anchor)) items.push([pinMark(), PIN_WORDS]);
+  el.hidden = !items.length;
+  const said = items.map(([, w]) => w).join('|');
+  if (el.dataset.said === said) return;
+  el.dataset.said = said;
+  el.replaceChildren(...items.map(([mark, words]) => { const s = h('span', 'p3-pal-legend-item'); s.append(mark, words); return s; }));
+};
 
 /** The brand's page color for the mode the preview shows: the ground every specimen root is painted on. */
 export const pageGround = (): string => {
@@ -82,7 +124,7 @@ const specimenRoot = (cls: 'p3-sqs', ground: string): HTMLElement => {
 };
 
 /** The squares and their labels, `per` to a strip. */
-const strips = (name: string, steps: readonly StepLike[], anchor: number | null, per: number, ground: string): HTMLElement[] => {
+const strips = (name: string, steps: readonly StepLike[], anchor: number | null, pins: readonly number[], per: number, ground: string): HTMLElement[] => {
   const out: HTMLElement[] = [];
   for (let i = 0; i < steps.length; i += per) {
     const half = steps.slice(i, i + per);
@@ -92,18 +134,15 @@ const strips = (name: string, steps: readonly StepLike[], anchor: number | null,
     for (const st of half) {
       const c = h('i', 'p3-sq');
       c.style.background = st.hex;
-      if (st.num === anchor) c.dataset.anchor = 'true';
+      markSquare(c, markOf(st.num, anchor, pins));
       sq.append(c);
     }
     const keys = h('ol', 'p3-sqk');
     keys.setAttribute('aria-label', `${name} ramp, steps ${half[0].key} to ${half[half.length - 1].key}`);
     for (const st of half) {
       const li = h('li', 'p3-sqk-item');
-      if (st.num === anchor) li.dataset.anchor = 'true';
-      const k = h('b', 'p3-sqk-step', st.key);
-      if (st.num === anchor) k.prepend(anchorMark());
-      li.append(k, h('span', 'p3-sqk-hex', st.hex.slice(1)));
-      if (st.num === anchor) { const sr = h('span', 'p3-sr', ' (anchor)'); li.append(sr); }
+      li.append(h('b', 'p3-sqk-step', st.key), h('span', 'p3-sqk-hex', st.hex.slice(1)));
+      markKey(li, markOf(st.num, anchor, pins));
       keys.append(li);
     }
     row.append(sq, keys);
@@ -147,7 +186,10 @@ const paletteBlock = (palette: string, label: string, per: number, ground: strin
     ab.append(h('span', 'p3-eyebrow', 'Anchor'), pill);
     head.append(ab);
   }
-  el.append(head, ...strips(palette, steps, anc, per, ground));
+  const pins = pinSteps(palette);
+  const legend = hook(h('p', 'p3-pal-legend'), 'palette-legend');
+  fillLegend(legend, palette, anc, pins);
+  el.append(head, legend, ...strips(palette, steps, anc, pins, per, ground));
   return el;
 };
 
@@ -211,22 +253,17 @@ export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[]
   const recolor = (el: HTMLElement, palette: string): void => {
     const steps = theme.palettes.find((x) => x.palette === palette)?.steps ?? [];
     const anc = anchorStepFor(palette);
+    const pins = pinSteps(palette);
     const a = steps.find((x) => x.num === anc) ?? steps.find((x) => x.num === 500) ?? steps[Math.floor(steps.length / 2)];
     el.querySelectorAll<HTMLElement>('.p3-sq').forEach((q, i) => {
       if (!steps[i]) return;
       q.style.background = steps[i].hex;
-      const on = steps[i].num === anc;
-      if ((q.dataset.anchor === 'true') !== on) { if (on) q.dataset.anchor = 'true'; else delete q.dataset.anchor; }
+      markSquare(q, markOf(steps[i].num, anc, pins));
     });
     el.querySelectorAll<HTMLElement>('.p3-sqk-hex').forEach((q, i) => { if (steps[i] && q.textContent !== steps[i].hex.slice(1)) q.textContent = steps[i].hex.slice(1); });
-    // The anchor can move along the ramp as the color's lightness moves: its square, its label and its pill.
-    el.querySelectorAll<HTMLElement>('.p3-sqk-item').forEach((li, i) => {
-      const on = !!steps[i] && steps[i].num === anc;
-      if ((li.dataset.anchor === 'true') === on) return;
-      const k = li.querySelector('.p3-sqk-step')!;
-      if (on) { li.dataset.anchor = 'true'; k.prepend(anchorMark()); li.append(h('span', 'p3-sr', ' (anchor)')); }
-      else { delete li.dataset.anchor; k.querySelector('.p3-ancmark')?.remove(); li.querySelector('.p3-sr')?.remove(); }
-    });
+    // A mark can move along the ramp as its color's lightness moves: its square, its label, the legend and the pill.
+    el.querySelectorAll<HTMLElement>('.p3-sqk-item').forEach((li, i) => { if (steps[i]) markKey(li, markOf(steps[i].num, anc, pins)); });
+    const legend = el.querySelector<HTMLElement>('.p3-pal-legend'); if (legend) fillLegend(legend, palette, anc, pins);
     const pill = el.querySelector('.p3-ancpill');
     if (pill && anc !== null && pill.lastChild?.textContent !== pad(anc)) pill.lastChild!.textContent = pad(anc);
     if (a) {
@@ -250,7 +287,7 @@ export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[]
     const block = (p: string, label: string): HTMLElement => {
       const anc = anchorStepFor(p);
       const el = keyed(['pal', p, label, per, ground, anc === null, (roles[p] ?? []).join(','), theme.palettes.find((x) => x.palette === p)?.steps.length].join('|'), () => paletteBlock(p, label, per, ground, roles));
-      const hexes = `${anc}|${stepsKey(p)}`;
+      const hexes = `${anc}|${pinSteps(p).join(',')}|${stepsKey(p)}`;
       if (el.dataset.hexes !== hexes) { recolor(el, p); el.dataset.hexes = hexes; }
       return el;
     };
