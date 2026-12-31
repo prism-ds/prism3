@@ -1202,13 +1202,10 @@ const evalBounds = browser ? await boundEvaluates(browser, {
  *  real durations run, holds each surface's timing and curve, waits for each to finish, and holds the end state it
  *  settles on; and it holds that this override reaches only those three.
  *
- *  #4465 (owner decision 2A, 2026-12-22): THE PREVIEW'S GLIDE IS OFF TOO, by the same override on its own duration
- *  (`GLIDE_DUR`, test-hooks.mjs). A glide is 12 to 18 script scrolls an edit, each needing a commit, and a commit that
- *  never completes is #4465's stall; off, an edit makes one. That cuts the exposure and is not a fix. The sections that
- *  test the glide open their page with `liveGlide: true`: 15 (Q4, the reveal is eased and stepped), 21's first case
- *  (QA-B9 and B17, its duration, curve and in-between positions) and 4465 (no step scrolls inside a frame callback).
- *  Section 4465 holds that list, and counts the scrolls an edit makes both ways. No other section clicks or types
- *  during a glide any more. */
+ *  #4465 (owner decision 2A, 2026-12-22): THE PREVIEW'S MOVEMENT IS OFF TOO, by the same override on its own duration
+ *  (`GLIDE_DUR`, test-hooks.mjs). A drawn movement still needs commits, and a commit that never completes is #4465's
+ *  stall; off, an edit is its one scroll alone, as the runs that stopped stalling were. The sections that test the
+ *  movement open their page with `liveGlide: true`: 15, 21's first case and 4465. Section 4465 holds that list. */
 /** #5827: every page this suite opens on a built bundle is held to draw none of `⚠`, `✓` and `✗` (`panel-marks.mjs`), in
  *  every section, by name. Section 5827 plants one on purpose; a page in `PLANTED` hands its hits there instead. */
 const PLANTED = new WeakMap();
@@ -5557,25 +5554,18 @@ console.log(`\nThe step picker — on its fixture\n${'='.repeat(78)}`);
 } // 14
 
 // =============================================================================================
-// THE GLIDE LOG (#2042): an eased scroll read on frame time, never on the wall clock.
+// THE GLIDE LOG (#2042, #4465): a reveal read as what it asked for, never on the wall clock.
 //
-//   `easedScrollTo` (`preview/follow-edit.ts`) takes one step per animation frame and reads time only from the
-//   frame's timestamp. #2015 measured its glides by sampling scrollTop from a recorder started after the edit
-//   returned, against `performance.now()`, so each check depended on how fast the machine drew: under load the
-//   recorder joined late and frames came late, and "the glide lasts …" measured 66ms against a 200ms tween.
-//
-//   So the page's animation frames run on a virtual clock here: each frame is exactly FRAME_MS after the one
-//   before it, whatever the wall clock did in between. Every `scrollTo` on the two panes is logged, from before
-//   the edit, with the frame time it ran in, or of the frame whose callback posted the task it ran on (#4465: a glide's
-//   step scrolls on a task its frame callback posts), and null when it ran in the edit itself. Only the
-//   frame timestamp is virtual: Playwright's `page.clock` would also fake every timer, `Date` and
-//   `performance.now` the studio runs on, which nothing here needs. The log is the same on a busy machine as on
-//   an idle one: how many steps a glide takes, the frame time from its first step to its last, and whether
-//   each step lies on the declared curve.
+//   `easedScrollTo` (`preview/follow-edit.ts`) makes ONE scroll, then draws the movement as an animation on the
+//   pane's children. Every `scrollTo` on the two panes is logged, from before the edit, with where the pane was,
+//   and whether it ran in the edit itself (`at` null) or on a task a frame callback posted. Every animation on a
+//   pane's child is logged too, with its duration, its curve, and WHERE IT DRAWS the child: the animation is paused
+//   and read at each quarter of its time, then played from the start. So what is checked is what is on screen, not
+//   the keyframes, and a busy machine reads the same as an idle one.
 // =============================================================================================
 /** One virtual animation frame, in ms: a whole number, so frame times add up exactly. */
 const FRAME_MS = 16;
-/** Put `page`'s animation frames on the virtual clock and start the glide log. Once per page. */
+/** Start the glide log, and mark the frame each scroll belongs to on a virtual clock. Once per page. */
 const installGlideLog = (page) => page.evaluate((frame) => {
   if (window.__glide) return;
   const raf = window.requestAnimationFrame.bind(window);
@@ -5586,10 +5576,10 @@ const installGlideLog = (page) => page.evaluate((frame) => {
     at = n * frame;
     try { cb(at); } finally { at = null; }
   });
-  // #4465: a glide step times itself in the frame callback and scrolls on a task that callback posts (`ui/next-task.ts`,
+  // #4465: a deferred reveal scrolls on a task a frame callback posts (`ui/next-task.ts`,
   // a MessageChannel message), never inside the callback. So a message posted in a frame callback carries that frame's
   // time to its handler (`posted`), and a scroll made there is logged at it: the frame that timed the step. A scroll in
-  // the edit itself still reads null, and a glide timed on the wall clock, or deferred another way, reads null too.
+  // the edit itself reads null.
   const MC = window.MessageChannel;
   window.MessageChannel = class extends MC {
     constructor() {
@@ -5609,12 +5599,26 @@ const installGlideLog = (page) => page.evaluate((frame) => {
     }
   };
   window.__glide = [];
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (keyframes, options) {
+    const a = animate.call(this, keyframes, options);
+    const pane = this.closest('[data-p3="preview-body"], [data-p3="levers-pane"]')?.getAttribute('data-p3');
+    if (pane && this.getClientRects().length) {
+      const dur = options.duration;
+      a.pause();
+      const tops = [0, 0.25, 0.5, 0.75, 1].map((f) => { a.currentTime = f * dur; return this.getBoundingClientRect().top; });
+      a.currentTime = 0;
+      a.play();
+      window.__glide.push({ pane, move: true, dur, ease: options.easing, start: tops[0], drawn: tops.map((t) => t - tops[4]) });
+    }
+    return a;
+  };
   const scrollTo = Element.prototype.scrollTo;
   Element.prototype.scrollTo = function (...a) {
     const pane = this.getAttribute?.('data-p3');
     if (pane === 'preview-body' || pane === 'levers-pane') {
       const o = a[0] && typeof a[0] === 'object' ? a[0] : null;
-      window.__glide.push({ pane, top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at: at ?? posted });
+      window.__glide.push({ pane, was: Math.round(this.scrollTop), top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at: at ?? posted });
     }
     return scrollTo.apply(this, a);
   };
@@ -5634,29 +5638,26 @@ const cubicBezier = (css) => {
     return at(y1, y2, (lo + hi) / 2);
   };
 };
-/** `pane`'s steps in a glide log: how many, what each asked for, the positions strictly between the first and
- *  the last, the frame time from the first step to the last and to the one before it, and whether every step
- *  ran in an animation frame. Given a declared `dur` (ms) and `ease` (a CSS cubic-bezier), also the steps off
- *  that curve by more than 1px, as [frame time, position, the curve's position]. */
-const glideOf = (log, pane, dur = null, ease = null) => {
-  const s = log.filter((x) => x.pane === pane);
-  const asked = s.map((x) => x.behavior);
-  if (!s.length) return { steps: 0, asked, between: 0, span: null, before: null, inFrames: false, instant: false, offCurve: [] };
-  const from = s[0].top, to = s[s.length - 1].top, t0 = s[0].at;
-  const inFrames = s.every((x) => x.at !== null);
+/** `pane`'s reveals in a glide log: how many scrolls, what each asked for, where the first started and the last
+ *  ended, whether they ran in a frame's task, and how many movements were drawn. Of the first movement: its duration
+ *  and curve, how far from its end it was drawn at each quarter, and how many of those are on the way. Given a
+ *  declared `ease` (a CSS cubic-bezier), also the quarters off that curve by more than 1.5px. */
+const glideOf = (log, pane, ease = null) => {
+  const s = log.filter((x) => x.pane === pane && !x.move);
+  const m = log.filter((x) => x.pane === pane && x.move);
+  const drawn = m[0]?.drawn ?? [];
+  const from = s[0]?.was ?? null, to = s.length ? s[s.length - 1].top : null;
   const curve = ease ? cubicBezier(ease) : null;
-  const want = (x) => (x.at - t0 >= dur ? to : Math.round(from + (to - from) * curve((x.at - t0) / dur)));
   return {
-    steps: s.length, asked, from, to,
-    between: new Set(s.map((x) => x.top).filter((t) => (t - from) * (t - to) < 0)).size,
-    span: inFrames ? s[s.length - 1].at - t0 : null,
-    before: inFrames && s.length >= 2 ? s[s.length - 2].at - t0 : null,
-    inFrames, instant: s.every((x) => x.behavior === 'instant'),
-    offCurve: inFrames && curve ? s.filter((x) => Math.abs(x.top - want(x)) > 1).map((x) => [x.at - t0, x.top, want(x)]) : [],
+    steps: s.length, asked: s.map((x) => x.behavior), from, to,
+    inFrames: s.length > 0 && s.every((x) => x.at !== null), instant: s.length > 0 && s.every((x) => x.behavior === 'instant'),
+    moves: m.length, dur: m[0]?.dur ?? null, ease: m[0]?.ease ?? null, drawn: drawn.map(Math.round),
+    between: drawn.filter((d) => Math.abs(d) > 1 && Math.abs(d - drawn[0]) > 1).length,
+    offCurve: curve ? drawn.map((d, i) => [i / 4, Math.round(d), Math.round((to - from) * (1 - curve(i / 4)))]).filter(([, d, w]) => Math.abs(d - w) > 1.5) : [],
   };
 };
 /** One step, taken in the edit itself rather than in an animation frame: a scroll that lands at once. */
-const atOnce = (g) => g.steps === 1 && !g.inFrames;
+const atOnce = (g) => g.steps === 1 && !g.inFrames && g.moves === 0;
 
 // =============================================================================================
 // 15. THE Q4 TRIAL (QA note Q4, for the owner's decision): an EDIT reveals the palette it changes; focus,
@@ -5686,8 +5687,7 @@ console.log(`\nQ4 trial — an edit reveals its palette\n${'='.repeat(78)}`);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   ok((await state('primary')).top === bottom, `Q4: scrolling the levers does not move the preview (scrollTop ${(await state('primary')).top}, was ${bottom})`);
   // An edit does, and smoothly (owner, 2026-10-01; eased on the chrome's motion tokens since QA-B9). The glide
-  // log (#2042, above) records each step of a reveal, the behavior it asks for and its position, from before
-  // the edit and on frame time; `frames()` samples the body's scrollTop on every animation frame until it has
+  // log (#2042, above) records a reveal's scroll and its drawn movement, from before the edit; `frames()` samples the body's scrollTop on every animation frame until it has
   // held still for ten frames, which is how the checks wait for a reveal to finish.
   await installGlideLog(page);
   const reveals = async () => glideOf(await takeGlideLog(page), 'preview-body');
@@ -5697,7 +5697,7 @@ console.log(`\nQ4 trial — an edit reveals its palette\n${'='.repeat(78)}`);
     let still = 0;
     const tick = () => {
       const t = Math.round(b.scrollTop);
-      still = t === tops[tops.length - 1] ? still + 1 : 0;
+      still = t === tops[tops.length - 1] && !b.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getTiming().iterations === 1) ? still + 1 : 0;
       tops.push(t);
       if (still >= 10 || tops.length > 300) res(tops); else requestAnimationFrame(tick);
     };
@@ -5712,10 +5712,9 @@ console.log(`\nQ4 trial — an edit reveals its palette\n${'='.repeat(78)}`);
   const e1 = await state('neutral');
   ok(e1.inView && e1.top < bottom, `Q4: editing the neutral chroma scrolls the preview to the neutral ramp (in view ${e1.inView}, scrollTop ${e1.top}, was ${bottom})`);
   const r1 = await reveals();
-  // QA-B9: the glide is stepped, one \`instant\` position per frame on the chrome's motion tokens, never the
-  // browser's \`smooth\` (which takes no duration or curve).
-  ok(r1.steps >= 2 && r1.instant && r1.inFrames, `Q4: without reduced motion the reveal steps its own eased glide, one instant position per frame — asked ${JSON.stringify(r1.asked)}`);
-  ok(r1.between >= 2, `Q4: without reduced motion the preview passes through positions on its way (${r1.between} in-between positions over ${r1.steps} steps, ${r1.from} → ${r1.to}; it settled at ${t1[t1.length - 1]})`);
+  // #4465: one \`instant\` scroll, and the movement drawn by an animation, never a scroll a frame.
+  ok(r1.steps === 1 && r1.instant && r1.moves >= 1, `Q4: without reduced motion the reveal makes one instant scroll and draws the movement — asked ${JSON.stringify(r1.asked)}, ${r1.moves} movement(s)`);
+  ok(r1.between >= 2, `Q4: without reduced motion the preview is drawn through positions on its way (${r1.between} in-between quarters, ${r1.from} → ${r1.to}; drawn ${JSON.stringify(r1.drawn)}; it settled at ${t1[t1.length - 1]})`);
   // And the primary hex, from the bottom again, reveals the primary ramp.
   await toBottom();
   await hooks.fill(page.locator('[data-p3="primary-hex"]'), '#2244aa');
@@ -11642,13 +11641,13 @@ const figmaStatusSeen = new Map();   // `${brand} / ${mode} / ${text}` -> { draw
 //     decisions state it (Q23 headings, Q26 and Q44 for the two renamed ones), never read from
 //     `follow-edit.ts`'s table; the motion values are the default theme's `motion.transition.default` as
 //     literals; every position is read from the rendered layout. A glide is read from the glide log (#2042,
-//     above section 15), on frame time: its duration and curve against those literals, never a wall-clock
+//     above section 15): its duration and curve against those literals, never a wall-clock
 //     measurement, so a busy machine reads the same glide as an idle one.
 //
 //     Mutations this fails by name: drop the reveal on Surfaces & fills → `QA-B9: editing a Border step on
 //     Surfaces & fills brings the preview's Border section into view …`; the duration token at 0 →
-//     `QA-B9: both panes scroll on the chrome's default transition …` and `QA-B9: the glide lasts the default
-//     transition's 200ms …`; ignore reduced motion →
+//     `QA-B9: both panes scroll on the chrome's default transition …` and `QA-B9: the movement starts where the
+//     preview was and lasts the default transition's 200ms …`; ignore reduced motion →
 //     `QA-B9: under reduced motion the reveal lands at once …`; reveal on focus → `QA-B9: focusing a lever …
 //     does not move the preview …`; no restore → `QA-I11: back on Surfaces & fills, both panes are where they
 //     were …`; a wrong label → `QA-B17: … the jump links' visible label reads "Jump to:" …`.
@@ -11684,13 +11683,13 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
         let still = 0;
         const tick = () => {
           const y = Math.round(b.scrollTop);
-          still = y === t[t.length - 1] ? still + 1 : 0;
+          still = y === t[t.length - 1] && !b.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getTiming().iterations === 1) ? still + 1 : 0;
           t.push(y);
           if (still >= 10 || t.length > 400) res(t); else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
       }), which), ms);
-      const g = glideOf(await within(page, `${step}: the glide log`, takeGlideLog(page)), which === 'levers' ? 'levers-pane' : 'preview-body', MOTION_MS, MOTION.ease);
+      const g = glideOf(await within(page, `${step}: the glide log`, takeGlideLog(page)), which === 'levers' ? 'levers-pane' : 'preview-body', MOTION.ease);
       return { tops, g };
     };
     const between = (tops) => new Set(tops.filter((t) => t !== tops[0] && t !== tops[tops.length - 1])).size;
@@ -11899,11 +11898,9 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     const fa = await frames('preview');
     const a1 = await sec(PAIRS_FILLS.Border);
     ok(lands(a1), `QA-B9: editing a Border step on Surfaces & fills brings the preview's Border section into view, its top ${a1.pad}px under the body's (top at ${a1.rel}px, scrollTop ${a1.top}, in view ${a1.inView})`);
-    ok(fa.g.between >= 2, `QA-B9: without reduced motion the Surfaces & fills reveal glides through positions on its way (${fa.g.between} in-between over ${fa.g.steps} steps, ${fa.g.from} → ${fa.g.to})`);
-    // #2042: the duration on frame time, not the wall clock. The glide's last step is the first frame at or
-    // past the declared duration after its first, and every step lies on the declared curve.
-    ok(fa.g.inFrames && fa.g.before !== null && fa.g.before < MOTION_MS && fa.g.span >= MOTION_MS && fa.g.offCurve.length === 0,
-      `QA-B9: the glide lasts the default transition's ${MOTION.dur}, on ${MOTION.ease}: its last step is the first frame at or past ${MOTION.dur} after its first (${fa.g.steps} steps, in frames ${fa.g.inFrames}; last at ${fa.g.span}ms, the one before at ${fa.g.before}ms; off the curve ${JSON.stringify(fa.g.offCurve.slice(0, 3))})`);
+    ok(fa.g.steps === 1 && fa.g.between >= 2, `QA-B9: without reduced motion the Surfaces & fills reveal makes one scroll and is drawn through positions on its way (${fa.g.steps} scroll(s), ${fa.g.from} → ${fa.g.to}; drawn ${JSON.stringify(fa.g.drawn)})`);
+    ok(fa.g.dur === MOTION_MS && fa.g.ease === MOTION.ease && fa.g.drawn[0] === fa.g.to - fa.g.from && fa.g.offCurve.length === 0,
+      `QA-B9: the movement starts where the preview was and lasts the default transition's ${MOTION.dur}, on ${MOTION.ease} (${fa.g.dur}ms on ${fa.g.ease}; drawn ${fa.g.drawn[0]} from a move of ${fa.g.to - fa.g.from}; off the curve ${JSON.stringify(fa.g.offCurve.slice(0, 3))})`);
     ok(a1.view === 'surfaces' && a1.place === 'color-fills', `QA-B9: an edit on Surfaces & fills never changes the preview's page or view (V1) — ${a1.place} / ${a1.view}`);
 
     // (b2) #2016 (Q80): Fields has a preview section now, so a field step picked eases the preview's Fields section into
@@ -11976,7 +11973,7 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     };
     const ja = await jumpTo(2);
     ok(Math.abs(ja.j.rel) <= 2 && ja.j.focus === 'p3-lsec-type-2', `QA-B17: the Scale jump link lands its section at the top of the levers pane, and focuses it (${JSON.stringify(ja.j)})`);
-    ok(ja.f.g.between >= 2, `QA-B17: without reduced motion a jump link glides through positions on its way (${ja.f.g.between} in-between over ${ja.f.g.steps} steps)`);
+    ok(ja.f.g.steps === 1 && ja.f.g.between >= 2, `QA-B17: without reduced motion a jump link makes one scroll and is drawn through positions on its way (${ja.f.g.steps} scroll(s), drawn ${JSON.stringify(ja.f.g.drawn)})`);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const jb = await jumpTo(3);
     ok(Math.abs(jb.j.rel) <= 2 && atOnce(jb.f.g) && between(jb.f.tops) === 0, `QA-B17: under reduced motion a jump link lands at once (top at ${jb.j.rel}px, ${jb.f.g.steps} step(s), in frames ${jb.f.g.inFrames}, frames ${JSON.stringify([...new Set(jb.f.tops)])})`);
@@ -12012,7 +12009,7 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     const fb = await frames('preview');
     const b1 = await sec('Links');
     ok(lands(b1), `QA-B9: editing the link palette on Interactive brings the preview's Links section into view, its top ${b1.pad}px under the body's or the preview at its end (top at ${b1.rel}px, scrollTop ${b1.top} of ${b1.max})`);
-    ok(fb.g.between >= 2, `QA-B9: without reduced motion the Interactive reveal glides through positions on its way (${fb.g.between} in-between over ${fb.g.steps} steps)`);
+    ok(fb.g.steps === 1 && fb.g.between >= 2, `QA-B9: without reduced motion the Interactive reveal makes one scroll and is drawn through positions on its way (${fb.g.steps} scroll(s), drawn ${JSON.stringify(fb.g.drawn)})`);
     ok(b1.view === 'interactive' && b1.place === 'color-interactive', `QA-B9: an edit on Interactive never changes the preview's page or view (V1) — ${b1.place} / ${b1.view}`);
     // (g) Type (S6.3): an edit in a Type lever section eases the preview to the section it pairs with (Q23): the
     // type scale to Scale; a limit (the caption floor) to Scale too, its pair by the scope (§3); a weight tick to
@@ -12033,7 +12030,7 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
       return f;
     };
     const ft = await typeEdit('the type scale', '[data-p3="type-scale-compact"]', 'Scale');
-    ok(ft.g.between >= 2, `QA-B9: without reduced motion the Type reveal glides through positions on its way (${ft.g.between} in-between over ${ft.g.steps} steps)`);
+    ok(ft.g.steps === 1 && ft.g.between >= 2, `QA-B9: without reduced motion the Type reveal makes one scroll and is drawn through positions on its way (${ft.g.steps} scroll(s), drawn ${JSON.stringify(ft.g.drawn)})`);
     await typeEdit('the type scale back', '[data-p3="type-scale-default"]', 'Scale');
     // #3079: an edit in a card (caption sm's switch) reveals Scale; a link tick in Every text type, Weights and styles.
     await typeEdit('caption sm (the Caption card)', EXTRA('caption', 'sm'), 'Scale');
@@ -33535,31 +33532,50 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
 // #4465: NO SCRIPT SCROLL INSIDE A FRAME CALLBACK. Every fingerprinted stall on #4465 (merge-queue, PR and stall-stress
 // runs, 2026-12-08 to -13) is the renderer's main thread in an untimed `WaitForCommitCompletion`, entered from the
 // `Element.scrollTo` binding, called from a requestAnimationFrame callback: the eased reveal's per-frame step. The
-// studio now times a glide in the frame callback and scrolls on the task after it (`ui/next-task.ts`), and so do the
-// other frame callbacks that scrolled. This section holds that rule as measured, not as written: before boot it marks
+// studio's frame callbacks that scroll do it on the task after the frame (`ui/next-task.ts`). This section holds that rule as measured, not as written: before boot it marks
 // every requestAnimationFrame and ResizeObserver callback, and counts each script scroll (`scrollTo`, `scrollBy`,
 // `scrollIntoView`, the `scrollTop` and `scrollLeft` setters, and a `focus()` not told `preventScroll`, which scrolls a
 // control into view by the same path) made inside one. Then it drives the scrolls the studio makes from a frame: the
-// eased reveal (a Border step on Surfaces & fills), a jump link's glide (QA-B17), smoke arm 39's own path (Type's
+// eased reveal (a Border step on Surfaces & fills), a jump link's move (QA-B17), smoke arm 39's own path (Type's
 // italic chips), a slider drag under reduced motion (its write's reveal is one instant scroll, in the edit), a token
 // link onto the token menu's target row, and the arrow keys on Export's artifact tabs and option segments (focus
 // follows the selection after the redraw), and requires that each drive scrolled and none scrolled in a frame.
 //
-// MUTATIONS, each by name: the glide's `el.scrollTo` back inside the frame callback (`follow-edit.ts`, `step`) →
-// `#4465: the eased reveal …` and `#4465: a jump link's glide …`; `perFrame` (`lever-kit.ts`) on plain
+// MUTATIONS, each by name: the reveal's `el.scrollTo` moved into a frame callback (`follow-edit.ts`) →
+// `#4465: the eased reveal …` and `#4465: a jump link's move …`; `perFrame` (`lever-kit.ts`) on plain
 // requestAnimationFrame → `#4465: a slider drag …`; the target row's scroll (`frame.ts`) on it → `#4465: a token link
 // …`; `bar.ts`'s two focus calls on it → `#4465: an arrow key on Export's artifact tabs …` and `… an Export option
 // segment …`.
 //
-// THE GLIDE IS OFF EVERYWHERE ELSE (owner decision 2A, 2026-12-22). A second case makes the same three moves on two pages:
-// one opened as every other section opens its pages, where each move is ONE scripted scroll, and one with no override at
-// all, the page people use, where each still glides (14 steps: 200 ms on the glide log's 16 ms frames, #2042). And the
-// sections that open a gliding page are read from this file's own code and held to the three typed here.
+// ONE SCROLL FOR EACH EDIT (#4465, option B). A second case makes three moves on the page people
+// use: each is ONE scripted scroll, and the movement is drawn (200 ms) by an animation. Then the movement is
+// interrupted: a second move starts from what is on screen, a hand scroll is kept, and keyboard focus stays on the
+// control that edited. A third holds the very short window, where the frame scrolls and its bar must not move. Tab
+// during a movement leaves the focused control in view, on the web and in the plugin, down and up.
 //
-// MUTATIONS, each by name: `GLIDE_DUR` dropped from the settled list (`browser.newContext`) → `#4465 glide off: … makes one
-// scripted scroll`, all three; `liveGlide: true` added to an unrelated section, or dropped from 15 or 21 → `#4465 glide:
-// only the sections that test it …` (dropped, that section's own glide checks fail too); the glide taken out of the app
-// (`easedScrollTo` always jumping) → `#4465 glide on: …`.
+// MUTATIONS, each by name: a scroll per frame back in `easedScrollTo` → `#4465 one scroll: …`, all three; the
+// the key listener dropped → `#4465 one scroll: Tab during a movement …`; `cancelEasedScroll` dropped from
+// `revealEdit` → `#4465 one scroll: an edit during a movement …`; `liveGlide: true` added to an unrelated section →
+// `#4465 glide: only the sections that test it …`; `animate` call dropped → the same three; `carried` dropped from `off` → `#4465 one scroll: a second move …`; the
+// sticky filter dropped → `#4465 one scroll: in a very short window …`.
+/** A jump link pressed with the levers at `from`, its movement held at its start (mid-way on any machine), then Tab. */
+const tabDuringJump = async (page, rest, from, to) => {
+  await rest('levers-pane');
+  await page.evaluate((y) => { document.querySelector('[data-p3="levers-pane"]').scrollTop = y; }, from);
+  const held = await page.evaluate((i) => {
+    document.querySelectorAll('[data-p3="type-jump-link"]')[i].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    const pane = document.querySelector('[data-p3="levers-pane"]');
+    const anims = pane.getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === 1 && a.playState !== 'finished');
+    for (const a of anims) { a.pause(); a.currentTime = 0; }
+    return { moving: anims.length > 0, landed: Math.round(pane.scrollTop) };
+  }, to);
+  await page.keyboard.press('Tab');
+  const top = await rest('levers-pane');
+  return { ...held, top, ...(await page.evaluate(() => {
+    const p = document.querySelector('[data-p3="levers-pane"]').getBoundingClientRect(), r = document.activeElement.getBoundingClientRect();
+    return { inView: r.top >= p.top - 1 && r.bottom <= p.bottom + 1, at: Math.round(r.top - p.top), height: Math.round(p.height) };
+  })) };
+};
 if (runs('4465')) {
 console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(78)}`);
 {
@@ -33604,8 +33620,8 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first());
     const revealTop = await rest();
     const reveal = await tally();
-    ok(revealTop > 0 && reveal.all >= 3 && reveal.inFrame === 0,
-      `#4465: the eased reveal glides the preview (to ${revealTop}, ${reveal.all} scrolls) with no scroll inside a frame callback (${reveal.inFrame}${reveal.said.length ? `: ${reveal.said.join(' | ')}` : ''})`);
+    ok(revealTop > 0 && reveal.all > 0 && reveal.inFrame === 0,
+      `#4465: the eased reveal moves the preview (to ${revealTop}, ${reveal.all} scrolls) with no scroll inside a frame callback (${reveal.inFrame}${reveal.said.length ? `: ${reveal.said.join(' | ')}` : ''})`);
     step = 'a jump link';
     await page.keyboard.press('Escape');
     await goPlace(page, 'type');
@@ -33619,8 +33635,8 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
       requestAnimationFrame(tick);
     }));
     const jump = await tally();
-    ok(jump.all >= 3 && jump.inFrame === 0,
-      `#4465: a jump link's glide scrolls the levers (${jump.all} scrolls) with no scroll inside a frame callback (${jump.inFrame}${jump.said.length ? `: ${jump.said.join(' | ')}` : ''})`);
+    ok(jump.all > 0 && jump.inFrame === 0,
+      `#4465: a jump link's move scrolls the levers (${jump.all} scrolls) with no scroll inside a frame callback (${jump.inFrame}${jump.said.length ? `: ${jump.said.join(' | ')}` : ''})`);
     step = "Type's italic chips (smoke arm 39's path)";
     await goPlace(page, 'type');
     await openTypeAdvanced(page);   // the italic chips are in Type's advanced settings, as smoke's gotoType opens them
@@ -33708,6 +33724,166 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
   } finally { await ctx.close(); }
 }
 {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks', liveMotion: true, liveGlide: true });
+  let step = 'open';
+  const where = '#4465 one scroll';
+  try {
+    const rest = (pane) => page.evaluate((w) => new Promise((res) => {
+      const b = document.querySelector(`[data-p3="${w}"]`);
+      let last = -1, still = 0;
+      const tick = () => { const y = Math.round(b.scrollTop); still = y === last && !b.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getTiming().iterations === 1) ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }), pane);
+    /** One move: `go`, then the scripted scrolls it made and the movement drawn on the pane it moves. */
+    const move = async (what, pane, go) => {
+      step = what;
+      await rest(pane);
+      await page.evaluate((w) => { document.querySelector(`[data-p3="${w}"]`).scrollTop = 0; }, pane);
+      await takeGlideLog(page);
+      await go();
+      const to = await rest(pane);
+      const log = await takeGlideLog(page);
+      const scrolls = log.filter((x) => !x.move).length, g = glideOf(log, pane);
+      ok(to > 0 && scrolls === 1 && g.moves >= 1 && g.dur === 200 && g.drawn[0] === to,
+        `${where}: ${what} makes one scripted scroll and draws the movement (${scrolls} scroll(s), ${g.moves} movement(s) of ${g.dur}ms, drawn from ${g.drawn[0]} for a move to ${to})`);
+    };
+    await installGlideLog(page);
+    // The path #5767's queue stall was on (13b): a status color switched to Custom, its overrides dropped as 13b drops them.
+    await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
+    await hooks.click(page.locator('[data-p3="status-tile-warning"]'));
+    const status = page.locator('[data-p3="status-warning-source"]');
+    await hooks.selectOption(status, 'auto');
+    await page.waitForFunction(() => document.querySelector('[data-p3="status-warning-source"]')?.value === 'auto', null, { timeout: 5000 });
+    await move('a status color switched to Custom', 'preview-body', () => hooks.selectOption(status, 'custom'));
+    await goPlace(page, 'color-fills');
+    await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
+    const next = () => hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first());
+    await move('a Border step', 'preview-body', next);
+    const focused = await page.evaluate(() => document.activeElement?.closest('[data-p3="levers-pane"]') !== null);
+    ok(focused, `${where}: keyboard focus stays in the levers after the edit moves the preview`);
+    await page.keyboard.press('Escape');
+    // Jump links are on Type only (Q-CG1 A).
+    await goPlace(page, 'type');
+    await move('a jump link', 'levers-pane', () => hooks.click(page.locator('[data-p3="type-jump-link"]').nth(2)));
+
+    // A second move while the first is still drawn: held halfway, so it is mid-way on any machine.
+    step = 'a second move during the first';
+    const link = (i) => page.evaluate((k) => { document.querySelectorAll('[data-p3="type-jump-link"]')[k].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, i);
+    await rest('levers-pane');
+    await page.evaluate(() => { document.querySelector('[data-p3="levers-pane"]').scrollTop = 0; });
+    await link(3);
+    const held = await page.evaluate(() => {
+      const c = [...document.querySelectorAll('[data-p3="levers-pane"] *')].find((x) => x.getAnimations().length);
+      for (const a of c?.getAnimations() ?? []) { a.pause(); a.currentTime = 60; }
+      return c ? c.getBoundingClientRect().top : null;
+    });
+    await takeGlideLog(page);
+    await link(1);
+    const second = (await takeGlideLog(page)).find((x) => x.move && x.pane === 'levers-pane');
+    ok(held !== null && !!second && Math.abs(second.start - held) <= 1.5,
+      `${where}: a second move during the first starts from what is on screen (drawn at ${held === null ? 'nothing' : Math.round(held)}, the next starts at ${second ? Math.round(second.start) : 'nothing'})`);
+    await rest('levers-pane');
+
+    // A hand scroll while the movement is drawn: it is kept, and nothing scrolls after it.
+    step = 'a hand scroll during the movement';
+    await page.evaluate(() => { document.querySelector('[data-p3="levers-pane"]').scrollTop = 0; });
+    await takeGlideLog(page);
+    await link(2);
+    const landed = await page.evaluate(() => Math.round(document.querySelector('[data-p3="levers-pane"]').scrollTop));
+    const box = await page.locator('[data-p3="levers-pane"]').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, 120);
+    await page.waitForFunction((y) => Math.round(document.querySelector('[data-p3="levers-pane"]').scrollTop) !== y, landed, { timeout: 5000 });
+    const after = await rest('levers-pane');
+    const scripted = (await takeGlideLog(page)).filter((x) => !x.move).length;
+    ok(Math.abs(after - landed - 120) <= 2 && scripted === 1, `${where}: a hand scroll during the movement is kept (${landed}, then ${after} after 120px of wheel; ${scripted} scripted scroll(s))`);
+    // An edit while a movement is drawn measures where the content IS, not where it is drawn: held mid-way, it lands the
+    // preview where the same edit lands it with nothing moving.
+    step = 'an edit that measures during a movement';
+    await goPlace(page, 'color-fills');
+    const fieldsLandAt = async (hold) => {
+      // Border first, from the top: the Fields edit after it is a move to another lever, so it reveals.
+      await rest('preview-body');
+      await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
+      await page.evaluate(() => { document.querySelector('[data-p3="preview-body"]').scrollTop = 0; });
+      // Held: the app's own movement for the Border edit, paused at its start, so it is still drawn when Fields is edited.
+      await page.evaluate((h) => { window.__p3Hold = h; }, hold);
+      await next();
+      await rest('preview-body');
+      await page.evaluate(() => { window.__p3Hold = false; });
+      await page.keyboard.press('Escape');
+      await hooks.click(page.locator('[data-p3="fills-levers"] .p3-lsec').filter({ has: page.locator('.p3-lsec-title', { hasText: /^Fields$/ }) }).locator('[data-p3="fill-pick"]').nth(1));
+      await next();
+      const at = await rest('preview-body');
+      await page.keyboard.press('Escape');
+      return at;
+    };
+    await page.evaluate(() => {
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) { const a = animate.apply(this, args); if (window.__p3Hold) a.pause(); return a; };
+    });
+    const still = await fieldsLandAt(false);
+    const during = await fieldsLandAt(true);
+    ok(still > 0 && Math.abs(during - still) <= 2, `${where}: an edit during a movement lands the preview where it does with nothing moving (${still}, during a movement ${during})`);
+
+    // Tab during a jump's movement: the control focus lands on is in view once everything has stopped, down and up.
+    await goPlace(page, 'type');
+    for (const [dir, from, to] of [['down', 0, 3], ['up', 1e6, 1]]) {
+      step = `Tab during a movement ${dir}`;
+      const r = await tabDuringJump(page, rest, from, to);
+      ok(r.moving && r.inView && Math.abs(r.top - r.landed) < r.height,
+        `${where}: Tab during a movement ${dir} leaves the focused control in view, near where the jump landed (${JSON.stringify(r)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '#4465 one scroll: plugin 380';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'dark', w: 380, h: 640, liveMotion: true, liveGlide: true });
+  let step = 'open';
+  try {
+    await goPlace(page, 'type');
+    const rest = (pane) => page.evaluate((w) => new Promise((res) => {
+      const b = document.querySelector(`[data-p3="${w}"]`);
+      let last = -1, still = 0;
+      const tick = () => { const y = Math.round(b.scrollTop); still = y === last && !b.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getTiming().iterations === 1) ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }), pane);
+    for (const [dir, from, to] of [['down', 0, 3], ['up', 1e6, 1]]) {
+      step = `Tab during a movement ${dir}`;
+      const r = await tabDuringJump(page, rest, from, to);
+      ok(r.moving && r.inView && Math.abs(r.top - r.landed) < r.height,
+        `${where}: Tab during a movement ${dir} leaves the focused control in view, near where the jump landed (${JSON.stringify(r)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '#4465 one scroll: in a very short window';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 380, h: 260, liveMotion: true, liveGlide: true });
+  let step = 'open';
+  try {
+    await goPlace(page, 'type');
+    await installGlideLog(page);
+    step = 'a jump link';
+    const r = await page.evaluate(() => {
+      const f = document.querySelector('[data-p3="frame"]');
+      f.scrollTop = 0;
+      document.querySelectorAll('[data-p3="type-jump-link"]')[3].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      const moving = [...f.querySelectorAll('*')].filter((c) => c.getAnimations().length);
+      return { short: f.hasAttribute('data-short'), top: Math.round(f.scrollTop), moving: moving.length, stuck: moving.filter((c) => getComputedStyle(c).position === 'sticky').length };
+    });
+    ok(r.short && r.top > 0 && r.moving > 0 && r.stuck === 0, `${where} the frame scrolls, and what moves leaves its stuck bar alone (${JSON.stringify(r)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
   const KEEPS = ['15', '21', '4465'];
   const opens = new Set();
   let at = 'no section';
@@ -33718,48 +33894,6 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
   // `open`'s own plumbing passes the option on, above the first section.
   opens.delete('no section');
   ok(JSON.stringify([...opens].sort()) === JSON.stringify(KEEPS), `#4465 glide: only the sections that test it open a page that glides (want ${KEEPS.join(', ')}; found ${[...opens].sort().join(', ')})`);
-  for (const glides of [false, true]) {
-    const where = `#4465 glide ${glides ? 'on' : 'off'}`;
-    const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks', liveMotion: glides, liveGlide: glides });
-    let step = 'open';
-    try {
-      const rest = (pane) => page.evaluate((w) => new Promise((res) => {
-        const b = document.querySelector(`[data-p3="${w}"]`);
-        let last = -1, still = 0;
-        const tick = () => { const y = Math.round(b.scrollTop); still = y === last ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
-        requestAnimationFrame(tick);
-      }), pane);
-      /** One move: `go`, then the scripted scrolls it made on either pane. */
-      const move = async (what, pane, go) => {
-        step = what;
-        await rest(pane);
-        const from = await page.evaluate((w) => { const b = document.querySelector(`[data-p3="${w}"]`); b.scrollTop = 0; return b.scrollTop; }, pane);
-        await takeGlideLog(page);
-        await go();
-        const to = await rest(pane);
-        const n = (await takeGlideLog(page)).length;
-        ok(to > from && (glides ? n >= 12 : n === 1), glides ? `${where}: on a normal page ${what} still glides (${n} scripted scrolls, ${from} → ${to})`
-          : `${where}: outside the glide's own sections ${what} makes one scripted scroll (${n}, ${from} → ${to})`);
-      };
-      await installGlideLog(page);
-      // The path #5767's queue stall was on (13b): a status color switched to Custom, its overrides dropped as 13b drops them.
-      await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
-      await hooks.click(page.locator('[data-p3="status-tile-warning"]'));
-      const status = page.locator('[data-p3="status-warning-source"]');
-      await hooks.selectOption(status, 'auto');
-      await page.waitForFunction(() => document.querySelector('[data-p3="status-warning-source"]')?.value === 'auto', null, { timeout: 5000 });
-      await move('a status color switched to Custom', 'preview-body', () => hooks.selectOption(status, 'custom'));
-      await goPlace(page, 'color-fills');
-      await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
-      await move('a Border step', 'preview-body', () => hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first()));
-      await page.keyboard.press('Escape');
-      await goPlace(page, 'type');
-      await move('a jump link', 'levers-pane', () => hooks.click(page.locator('[data-p3="type-jump-link"]').nth(2)));
-      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-    } catch (e) {
-      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
-    } finally { await ctx.close(); }
-  }
 }
 }
 

@@ -939,9 +939,9 @@ const evalBounds = await boundEvaluates(browser, {
   where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check'),
   onUnwatched: (at) => ok(false, `#5082: test:smoke opened a page it never gave watchStalls, so a stall on it could not say where it stopped — its first bounded call, at ${at}`),
 });
-/** #4465 (owner decision 2A, 2026-12-22): the preview's glide is off on every page this suite opens (`GLIDE_DUR`,
- *  test-hooks.mjs), so an edit's reveal is one script scroll, not 12 to 18: nothing here tests the glide, test:chrome's
- *  sections 15, 21 and 4465 do. Arm 39 counts the scrolls and fails by name if the glide comes back. */
+/** #4465 (owner decision 2A, 2026-12-22): the preview's movement is off on every page this suite opens (`GLIDE_DUR`,
+ *  test-hooks.mjs), so an edit's reveal is its one script scroll with no movement drawn: nothing here tests the movement, test:chrome's
+ *  sections 15, 21 and 4465 do. Arm 39 counts the scrolls. */
 const glideOff = (b) => {
   const make = b.newContext.bind(b);
   b.newContext = async (o) => { const ctx = await make(o); await settleMotion(ctx, [GLIDE_DUR]); return ctx; };
@@ -4808,7 +4808,7 @@ await hooks.arm('smoke arm 15 of 42', async () => {
   // #3687: the 4:1 click timed out because the 3.5:1 click before it started the edit-reveal's glide, and a glide's script
   // scroll can wait forever on a commit that never completes (#4465, #5463): the page renders no frame and takes no input.
   // Contrast opens on By ground, which has no section to reveal, so no chip here starts one. Count the scripted scrolls
-  // over the clicks and hold them at none: with the glide off (`glideOff`) a chip that reveals still makes one.
+  // over the clicks and hold them at none: with the movement off (`glideOff`) a chip that reveals makes one (#4465).
   // MUTATION: `preview/contrast.ts` opening on `sections` → the #3687 check below, by name.
   await page.evaluate(() => {
     const own = Element.prototype.scrollTo;
@@ -6938,9 +6938,9 @@ await hooks.arm('smoke arm 39 of 42', async () => {
   const ORDER = ['both', 'only', 'upright'];
   for (const [k, chip] of ORDER.entries()) {
     const { ctx, page, drain } = await openBrand(brand);
-    // #5463, #4465 decision 2A: each chip's reveal is one jump, because `glideOff` settles the glide on every page of this
-    // suite. Gliding, these clicks made about 25 script scrolls, and a script scroll can wait forever on a commit that never
-    // completes. This is the suite's guard on that. Mutation this fails by name: `glideOff(browser)` dropped → `#5463 …`.
+    // #5463, #4465: each chip's reveal is one scroll, and `glideOff` leaves its movement undrawn. A scroll a frame made these
+    // clicks about 25 script scrolls, and a script scroll can wait forever on a commit that never completes. This is the
+    // suite's guard on that. A scroll per frame back in the app is section 4465's to catch, in test:chrome.
     await gotoType(page);
     await page.evaluate(() => {
       const own = Element.prototype.scrollTo;
@@ -6961,7 +6961,7 @@ await hooks.arm('smoke arm 39 of 42', async () => {
     await page.waitForTimeout(500);
     const scrolls = await page.evaluate(() => window.__p3Scrolls);
     ok(scrolls <= clicks.length,
-      `#5463 italics chips up to "${WORDS[chip]}" reveal by a jump, the glide off: at most one script scroll per click (${scrolls} for ${clicks.length})`);
+      `#5463 italics chips up to "${WORDS[chip]}" reveal by one scroll: at most one script scroll per click (${scrolls} for ${clicks.length})`);
     const ls = await exported(page);
     ok(pressed && !!ls && RULE[chip](ls), `italics chip "${WORDS[chip]}" on ${G} exports ${SAYS[chip]} (${pressed ? '' : 'a chip never read pressed; '}${ls ? ls.map((l) => `${l.key.split('.').slice(2).join('.')}${l.italic ? '*' : ''}`).join(' ') : 'no export: the base file never arrived'})`);
     errs.push(...drain());
