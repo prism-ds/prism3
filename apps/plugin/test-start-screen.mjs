@@ -2797,7 +2797,9 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
     await hooks.click(page.locator('[data-p3="start-import"]'));
     await page.waitForTimeout(150);
     const refused = await page.evaluate(() => document.querySelector('[data-p3="start-import-error"]')?.textContent ?? null);
-    ok(/^The engine refused this brand: 'restored-brand' is the file's own brand/.test(refused ?? ''), `#5345 step 3 plugin: the file's own brand is refused in the engine's words — "${refused}"`);
+    // #5484 step 6: the engine's words are in Details.
+    const refusedWhy = await page.evaluate(() => document.querySelector('[data-p3="why-text"]')?.textContent ?? null);
+    ok(refused === 'This brand couldn’t be added. It’s already this file’s main brand.' && /^'restored-brand' is the file's own brand/.test(refusedWhy ?? ''), `#5345 step 3 plugin: the file's own brand is refused, with the engine's words in Details — ${JSON.stringify([refused, refusedWhy])}`);
     ok(!(await page.evaluate(() => !!document.querySelector('[data-p3="start-added"]'))), '#5345 step 3 plugin: a refusal adds nothing and shows no result');
     const brief = '---\nid: lakeside\nname: Lakeside\nprimary: { l: 0.55, c: 0.15, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\nradiusScale: 1.5\n---\n';
     await hooks.fill(paste, brief);

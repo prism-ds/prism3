@@ -147,15 +147,14 @@ for (const [, n] of RETIRED) { const h = hits.get(n)!; ok(h.length === 0, `${n} 
 }
 
 // #4193 D: an import that loaded but could not be used ends on what to do next. The expected sentence is typed here,
-// not read from `IMPORT_NEXT_STEP`, so a step that changed or went missing fails by name.
-const NEXT = 'Fix it in the design.md, then import it again.';
-for (const [what, text] of [
-  ['a standard-dialect design.md with a color it cannot read', '---\nname: Acme\ncolors:\n  primary: "#zzzzzz"\n---\n'],
-  ['an engine-native design.md the engine refuses', '---\nid: x\nsurfaces:\n  light:\n    base: 12345\n---\n'],
+// not read from the page's source, so a step that changed or went missing fails by name.
+for (const [what, text, next] of [
+  ['a standard-dialect design.md with a color it cannot read', '---\nname: Acme\ncolors:\n  primary: "#zzzzzz"\n---\n', 'Fix line 4, then import it again.'],
+  ['an engine-native design.md the engine refuses', '---\nid: x\nsurfaces:\n  light:\n    base: 12345\n---\n', 'Fix it in the design.md, then import it again.'],
 ] as const) {
   const r = validateDesignMd(text);
   const shown = 'error' in r ? importErrorText(r.error) : '';
-  ok(/loaded, but/.test(shown) && shown.endsWith(` ${NEXT}`) && shown.split(NEXT).length === 2,
+  ok(shown.startsWith('This design.md couldn’t be loaded. ') && shown.endsWith(` ${next}`) && shown.split(next).length === 2,
     `#4193 D an import refusal ends on its next step: ${what}`, JSON.stringify(shown));
 }
 

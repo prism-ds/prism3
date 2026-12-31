@@ -228,10 +228,10 @@ const plant = (tag: string): Record<string, () => boolean> => {
   const f = file as any, was = f.saveVersionHistoryAsync;
   const titles: string[] = [];
   f.saveVersionHistoryAsync = async (t: string) => { titles.push(t); return { id: 'v' }; };
-  await send({ type: 'style-guide-cleanup', ids: ['9:9'] }, ['style-guide-cleanup-result']);
+  await send({ type: 'style-guide-cleanup', ids: ['9:9'], untouched: [] }, ['style-guide-cleanup-result']);
   ok(JSON.stringify(titles) === '["Saved before Prism3 removed style guides"]', `#6421 tables/version: one is saved, named for what goes (${JSON.stringify(titles)})`);
   f.saveVersionHistoryAsync = async () => { throw new Error('no history'); };
-  const no = await send({ type: 'style-guide-cleanup', ids: ['9:9'] }, ['style-guide-cleanup-result']);
+  const no = await send({ type: 'style-guide-cleanup', ids: ['9:9'], untouched: [] }, ['style-guide-cleanup-result']);
   ok(no?.ok === false && no.removed.length === 0 && String(no.summary).includes('no history'), `#6421 tables/refused: with no version, nothing goes and the reason is said (${JSON.stringify(no)})`);
   f.saveVersionHistoryAsync = was;
 }

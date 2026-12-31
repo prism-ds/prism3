@@ -13,6 +13,14 @@ const MODE_LABEL: Record<string, string> = { light: 'Light', dark: 'Dark', 'hc-l
 export const customModeLabel = (m: string): string => m.split('-').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ').replace(/ Hc (?=(Light|Dark)$)/, ' HC ') || m;
 export const modeLabel = (m: string): string => MODE_LABEL[m] ?? customModeLabel(m);
 
+/** A mode that can't be edited, said one way wherever it is said (#5484 step 6). DRAFT, round one's words. `m` and `from` are labels. */
+export const MODE_NOTE = {
+  derived: (m: string, from: string): string => `${m} is made from ${from}. Switch to ${from} to edit.`,
+  go: (from: string): string => `Switch to ${from}`,
+  /** A setting with one value for every mode, looked at in another than Light. */
+  same: (what: string, many = true): string => `${what} ${many ? 'are' : 'is'} the same in every mode. Switch to Light to edit ${many ? 'them' : 'it'}.`,
+} as const;
+
 /** One brand's modes in the mode select (#5368): the brand's name as the heading, and each mode's label under it. */
 export type ModeGroup = { readonly brand: string; readonly modes: readonly { readonly mode: string; readonly label: string }[] };
 /** The mode select's options grouped by brand (#5368, owner decision 2026-12-14: the multi-brand stop-gap), or `null`
