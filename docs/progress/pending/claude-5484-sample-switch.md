@@ -13,3 +13,5 @@ sample.
 - **A color below contrast is ringed on the sample,** dashed.
 - **The browser suites start with the lists chosen** (`test-web-fonts-stub.mjs`), through what each host really keeps, so they
   go on reading the lists. A section that reads the sample opens with `samples: true`; `5484-switch` holds the default.
+- **#5533's test arm is retired, with the code it held.** An edit's reveal fitted the type sample first, because the sample sat
+  above the tables it scrolled to. The two are never on screen together now.
