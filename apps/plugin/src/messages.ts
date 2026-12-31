@@ -331,6 +331,11 @@ export type UiToMain =
        *  that wasn't ticked, is never removed. */
       take?: string[] };
 
+/** #5484 (Q-HE3 A): one edited layer of one variant. `id`: the layer to show in Figma, the variant itself where the layer is gone. `variant`: its
+ *  values, as a person says them. `layer`: absent for the variant's own box. `did`: a layer added or removed. `left`: an update leaves
+ *  this variant as it is whatever is chosen, for such a layer. `fields`: each setting that differs, and, where they can be put in a word, both values, a color with its hex. */
+export type ListedEdit = { id: string; variant: string; layer?: string; did?: 'added' | 'removed'; left?: true;
+  fields: { what: string; yours?: string; prism3?: string; yoursColor?: string; prism3Color?: string }[] };
 /** One set as the scoped check reads it (#2909): its members, what an update would do to them, and whether it is blocked. */
 export type CheckedSet = {
   /** `hash`: the set's own share of the check's hash (`SetPreview.previewHash`), so an update of fewer sets than were
@@ -340,6 +345,8 @@ export type CheckedSet = {
   def: string; hash: string; drawn: string; members: number; update: number; add: number; drop: number; handEdited: number; noBaseline: number;
   /** #6631 — which hand edits those are (`editsPrintOf`), so a choice made over them is told from one made over others. */
   edits: string;
+  /** #5484 (Q-HE3 A) — each of those edits, for the set's row to open (`edit-list.ts`). Never cut. Absent when none. */
+  list?: ListedEdit[];
   blocked: boolean; upToDate: boolean;
   /** #6351 — what the row says beside its counts of variants (`besideOf`): the sizes turned off, and, when the update redraws
    *  no variant, what it does instead. Absent when there is none. */

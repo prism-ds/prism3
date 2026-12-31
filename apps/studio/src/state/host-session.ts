@@ -673,7 +673,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'hand-edits-done':
       return { ...s, handPass: 'done' };
     case 'update-check':
-      return { ...s, updateCheck: { previewHash: m.previewHash, sets: m.sets, missing: m.missing, error: m.error, refused: m.refused, ...(m.retire ? { retire: m.retire } : {}), ...(m.sizes ? { sizes: m.sizes } : {}), ...(m.moves ? { moves: m.moves } : {}) }, updateProgress: null };
+      // #5484: a layer this check listed is in the file, whatever an earlier press found: a deletion undone gives the same layer back.
+      return { ...s, ...(s.layersGone.length ? { layersGone: s.layersGone.filter((id) => !m.sets.some((c) => c.list?.some((e) => e.id === id))) } : {}), updateCheck: { previewHash: m.previewHash, sets: m.sets, missing: m.missing, error: m.error, refused: m.refused, ...(m.retire ? { retire: m.retire } : {}), ...(m.sizes ? { sizes: m.sizes } : {}), ...(m.moves ? { moves: m.moves } : {}) }, updateProgress: null };
     case 'update-check-progress':
       // Only while a check is out: a reading that lands after its answer says nothing the answer does not.
       if (s.updateCheck !== 'pending') return s;
@@ -752,7 +753,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'seed-info': return ['host'];
     case 'doc-settings': return ['host:docs'];
     case 'docs-state': return next === prev ? [] : ['host:docstate'];
-    case 'layers-gone': return ['host:docstate'];
+    case 'layers-gone': return ['host:docstate', 'host:update'];   // #5484: a set's edits show layers too
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
     case 'docs-leads': return next === prev ? [] : ['host'];
     case 'sheet-pick': return ['host'];

@@ -44161,6 +44161,120 @@ await setupRun('not set up, Theme held', FRESH, ['theme', 'tag'], { sets: 3, abo
 await setupRun('not set up, Set up file and Theme', FRESH, ['tag'], { sets: 3, about: false }, BOTH);
 } // 6636
 
+if (runs('5484-edits')) {
+console.log(`\n#5484 (Q-HE3 A) — a set's row opens its edits, on the built panel\n${'='.repeat(78)}`);
+// Before a run, a set somebody edited says what they changed: which variant, which layer, theirs beside Prism3's. EXPECTED, typed: the words
+// of each edit as the check sends it. The list is the check's own, whole: a variant past the first 8 is one press away, and the press says how many.
+// Mutations, each failing here by name: `edits?.list` not appended for a due row → `opens`; the slice kept once Show all is pressed → `Show all`;
+// a Kept edits row whose press doesn't ask the check → `kept: asks`; Prism3's value drawn on a variant the update leaves → `left`;
+// `refocus` dropped from the press → `keyboard`; the narrow inset kept from the name's edge → `narrow`.
+const ED = (i, more = {}) => ({ id: `N:${i}`, variant: i === 1 ? 'filled · medium · rest' : `filled · medium · v${i}`, layer: 'label', fields: [{ what: 'Color', yours: '#CC1A1A', yoursColor: '#CC1A1A', prism3: 'color/interactive/primary/on-fill', prism3Color: '#FFFFFF' }], ...more });
+const E_TAG = [ED(1), { id: 'N:2', variant: 'filled · medium · hover', layer: 'content', fields: [{ what: 'Gap', yours: '12px', prism3: 'space/100' }, { what: 'Alignment' }] },
+  { id: 'N:3', variant: 'filled · small · rest', layer: 'note', did: 'added', left: true, fields: [] }, { id: 'N:4', variant: 'filled · small · rest', left: true, fields: [{ what: 'Opacity', yours: '40%', prism3: '100%' }] }];
+const E_ICON = Array.from({ length: 11 }, (_, i) => ED(20 + i));
+const E_SET = (def, list) => ({ def, hash: def, members: 30, update: 4, add: 0, drop: 0, handEdited: new Set(list.map((e) => e.variant)).size, edits: `${def}-1`, list, noBaseline: 0, blocked: false, upToDate: false });
+const E_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: [],
+  due: { button: { state: 'current' }, icon: { state: 'kept', held: { members: 11, changes: ['label: fill → color/interactive/primary/on-fill'] } }, 'focus-ring': { state: 'current' }, tag: { state: 'due', reason: 'definition' } } };
+const E_CHECK = { type: 'update-check', previewHash: 'H-5484e', missing: [], refused: [], sets: [E_SET('tag', E_TAG)] };
+const eRead = (page, id) => page.evaluate((x) => {
+  const d = document.querySelector('[data-p3="update-drawer"]'), box = d?.querySelector(`[data-p3="update-edits"][data-id="${x}"]`), b = d?.querySelector(`[data-key="edits=${x}"]`), body = d?.querySelector('[data-p3="update-body"]');
+  const row = b?.closest('.p3-upd-pick'), at = (n) => { const r = n?.getBoundingClientRect(); return r ? { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) } : null; };
+  return { press: b ? [b.textContent, b.getAttribute('aria-label')] : null, controls: b?.getAttribute('aria-controls') ?? null, boxId: box?.id ?? null, open: !!box, next: !!box && box.previousElementSibling === row,
+    list: box?.querySelector('ul')?.getAttribute('aria-label') ?? null, items: [...(box?.querySelectorAll('[data-p3="update-edit"]') ?? [])].map((li) => ({ name: li.querySelector('.p3-upd-editname').textContent,
+      lines: [...li.querySelectorAll('.p3-upd-editline')].map((p) => [...p.children].map((c) => c.textContent).join(' | ') || p.textContent), shows: [...li.querySelectorAll('[data-p3="update-edit-show"]')].map((s) => s.getAttribute('aria-label')) })),
+    swatches: [...(box?.querySelectorAll('.p3-upd-editsw') ?? [])].slice(0, 2).map((n) => [getComputedStyle(n).backgroundColor, n.getAttribute('aria-hidden')]), all: box?.querySelector('[data-p3="update-edits-all"]')?.textContent ?? null, none: box?.querySelector('[data-p3="update-edits-none"]')?.textContent ?? null,
+    boxAt: at(box), nameAt: at(row?.querySelector('.p3-upd-setname')), cardAt: at(row), focus: document.activeElement?.dataset.key ?? null, sideways: body ? body.scrollWidth - body.clientWidth : null };
+}, id);
+for (const [theme, w] of [['light', 1280], ['dark', 760], ['light', 760], ['light', 380], ['dark', 380]]) {
+  const where = `5484 edits ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 1280 ? 900 : 760, scale: SHOTS ? 2 : 1 });
+  let step = 'the drawer';
+  try {
+    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'select-layers', 'update-sets'].includes(m.type)) window.__q.push(m); }); });
+    await postMsg(page, E_FILE);
+    await countUnread(page);
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, E_FILE);
+    await postMsg(page, E_CHECK);
+    await hooks.need(page, '[data-key="edits=tag"]', WAIT);
+    step = 'closed';
+    const c0 = await eRead(page, 'tag');
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `edits-closed-${theme}-${w}.png`) });
+    ok(JSON.stringify(c0.press) === '["Show 4 edits","Show 4 edits: Tag"]' && !c0.open && c0.controls === null, `${where}: closed: Tag's row says "Show 4 edits", named for its set, and nothing is open (${JSON.stringify(c0.press)})`);
+    step = 'opens';
+    await page.locator('[data-key="edits=tag"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const c1 = await eRead(page, 'tag');
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `edits-open-${theme}-${w}.png`) });
+    ok(c1.open && c1.next && c1.controls === c1.boxId && c1.press[0] === 'Hide 4 edits' && c1.list === '4 edits: Tag'
+      && JSON.stringify(c1.items.slice(0, 2).map((x) => [x.name, x.lines])) === JSON.stringify([['filled · medium · rest', ['label · Color | Yours: #CC1A1A | Prism3’s: color/interactive/primary/on-fill']], ['filled · medium · hover', ['content · Gap | Yours: 12px | Prism3’s: space/100', 'content · Alignment']]])
+      && JSON.stringify(c1.swatches) === '[["rgb(204, 26, 26)","true"],["rgb(255, 255, 255)","true"]]',
+      `${where}: opens: under the row, each variant with its layer, the setting and both values, a color with a swatch no screen reader reads (${JSON.stringify([c1.press, c1.items.slice(0, 2), c1.swatches])})`);
+    ok(c1.items.length === 3 && JSON.stringify(c1.items[2].lines) === JSON.stringify(['Layer added: note', 'Opacity | Yours: 40%', 'With a layer added or removed, Prism3 can’t update this variant. It stays as it is, whichever you choose.']),
+      `${where}: left: a variant with a layer added says it stays whichever is chosen, and offers no value of Prism3's (${JSON.stringify(c1.items[2])})`);
+    ok(c1.focus === 'edits=tag', `${where}: keyboard: Enter opens the list and focus stays on the press (${c1.focus})`);
+    ok(c1.sideways <= 0 && c1.boxAt.l === c1.cardAt.l && c1.boxAt.r <= c1.cardAt.r + 1, `${where}: ${w === 380 ? 'narrow' : 'wide'}: the list keeps inside its card, with no sideways scroll (${JSON.stringify([c1.sideways, c1.boxAt, c1.cardAt])})`);
+    const inset = await page.evaluate(() => { const n = document.querySelector('.p3-upd-editname'), s = document.querySelector('[data-p3="update-due-row"][data-id="tag"] .p3-upd-setname'), r = document.querySelector('[data-p3="update-due-row"][data-id="tag"]'); return [n, s, r].map((x) => Math.round(x.getBoundingClientRect().left)); });
+    ok(Math.abs(inset[0] - (w === 380 ? inset[2] : inset[1])) <= 1, `${where}: narrow: an edit starts ${w === 380 ? 'at the card\'s edge, with the whole width for its values' : 'at its set\'s name'} (${JSON.stringify(inset)})`);
+    step = 'Show in Figma';
+    await hooks.click(page.locator('[data-p3="update-edits"][data-id="tag"] [data-p3="update-edit-show"]').first());
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'select-layers'), null, { timeout: 3000 }).catch(() => {});
+    const sent = await page.evaluate(() => window.__q.filter((m) => m.type === 'select-layers').map((m) => m.ids));
+    ok(JSON.stringify(sent) === '[["N:1"]]' && c1.items[0].shows[0] === 'Show in Figma: filled · medium · rest, label', `${where}: Show in Figma: asks for that layer, and is named for its variant and layer (${JSON.stringify([sent, c1.items[0].shows])})`);
+    step = 'a layer deleted since';
+    // Docs reads the same answer: the words take the button's place and its focus, and the next check that lists the layer brings it back.
+    const one = () => page.evaluate(() => { const r = document.querySelector('[data-p3="update-edits"][data-id="tag"] .p3-upd-editrow'), b = r.querySelector('[data-p3="update-edit-show"]'), g = r.querySelector('[data-p3="update-edit-gone"]'); return { button: b ? b.getAttribute('aria-disabled') : null, has: !!b, gone: g?.textContent ?? null, focus: document.activeElement === (g ?? b) }; });
+    await postMsg(page, { type: 'layers-gone', ids: ['N:1'] });
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-edit-gone"]'), null, { timeout: 3000 }).catch(() => {});
+    const g1 = await one();
+    await postMsg(page, E_CHECK);
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-edit-gone"]'), null, { timeout: 3000 }).catch(() => {});
+    const g2 = await one();
+    ok(!g1.has && g1.gone === 'No longer in this file' && g1.focus && g2.has && g2.gone === null, `${where}: a layer deleted since: the press is answered in its place, with focus, and the next check that lists the layer offers it again (${JSON.stringify([g1, g2])})`);
+    await postMsg(page, { type: 'agent-started', id: 'a5484', cmd: 'update-components', busy: true });
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-edit-show"]')?.getAttribute('aria-disabled') === 'true', null, { timeout: 3000 }).catch(() => {});
+    const b1 = await one();
+    await postMsg(page, { type: 'agent-finished', id: 'a5484', cmd: 'update-components' });
+    // The drawer reads the file again once an agent's write ends, so the list comes back with that answer.
+    await postMsg(page, E_FILE);
+    await postMsg(page, E_CHECK);
+    await hooks.need(page, '[data-p3="update-edit-show"]', WAIT);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-edit-show"]')?.getAttribute('aria-disabled') !== 'true', null, { timeout: 3000 }).catch(() => {});
+    const b2 = await one();
+    ok(b1.has && b1.button === 'true' && b2.has && b2.button === null, `${where}: while an agent writes: Show in Figma is off, since the plugin can't move the view then, and comes back after (${JSON.stringify([b1, b2])})`);
+    step = 'a Kept edits set';
+    await page.evaluate(() => { window.__q.length = 0; });
+    const k0 = await eRead(page, 'icon');
+    await hooks.click(page.locator('[data-key="edits=icon"]'));
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-check-request'), null, { timeout: 3000 }).catch(() => {});
+    const asked = await page.evaluate(() => window.__q.filter((m) => m.type === 'update-check-request').map((m) => [...m.defs].sort())), k1 = await eRead(page, 'icon');
+    ok(k0.press?.[0] === 'Show edits' && JSON.stringify(asked) === '[["icon","tag"]]' && k1.none === 'Reading the edits…', `${where}: kept: asks: a set whose edits were kept last time is read when its list is opened, and says so meanwhile (${JSON.stringify([k0.press, asked, k1.none])})`);
+    await postMsg(page, { ...E_CHECK, sets: [...E_CHECK.sets, E_SET('icon', E_ICON)] });
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="update-edits"][data-id="icon"] [data-p3="update-edit"]').length > 0, null, { timeout: 3000 }).catch(() => {});
+    const k2 = await eRead(page, 'icon');
+    await page.locator('[data-p3="update-edits-all"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const k3 = await eRead(page, 'icon');
+    ok(k2.press[0] === 'Hide 11 edits' && k2.items.length === 8 && k2.all === 'Show all 11 variants' && k3.items.length === 11 && k3.all === null && k3.focus === 'edit=icon/8/0', `${where}: Show all: 8 of 11 variants, then every one, with focus on the first new one (${JSON.stringify([k2.items.length, k2.all, k3.items.length, k3.focus])})`);
+    step = 'the run';
+    await page.evaluate(() => { window.__q.length = 0; });
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    // The list asked for one set more than the run writes, so the run checks its own sets again first.
+    await page.waitForFunction(() => window.__q.some((m) => /^update-(sets|check-request)$/.test(m.type)), null, WAIT);
+    await postMsg(page, E_CHECK);
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
+    const run = await page.evaluate(() => window.__q.filter((m) => m.type === 'update-sets').map((m) => [[...m.defs], m.handEdits, m.sets ?? null]));
+    ok(run.length === 1 && JSON.stringify(run[0][0]) === '["tag"]' && run[0][1] === 'keep', `${where}: opening a list chooses nothing: the run writes Tag alone, and keeps its edits (${JSON.stringify(run)})`);
+    ok(errors.length === 0, `${where}: no page errors (${errors.join('; ')})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-edits
+
 if (MODE === 'list') {
   console.log(`SECTIONS ${JSON.stringify(REACHED)}`);
   server.close();
