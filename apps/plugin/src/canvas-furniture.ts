@@ -347,46 +347,70 @@ export const clearMovedFurniture = (api: FurnitureApi, set: XNode, parent: Furni
  * name the component had before. #5629 renamed a set in place, so its labels stayed tagged with the old def, which no
  * redraw cleared, and the new ones were drawn over them.
  *
- * ONLY WHAT PRISM3 DREW AND NOBODY CHANGED, so each must still read as a draw leaves it, by facts a re-layout of the set
- * does not move. A label holds a value of this set's members and sits where its kind goes: a column label 16 above the
- * set, a row label ending 16 left of it, or 8 left of the column of row labels inside it. A backdrop starts where the
- * inverse members' backdrop starts. Anything else stays: a label with other words, one moved, a copy set elsewhere.
+ * ONLY WHAT PRISM3 DREW AND NOBODY CHANGED. The old draw is worked out again and a piece goes only where it is one of its
+ * pieces: the same word, position and size, and a backdrop still behind the set. Each place takes one piece, the lowest,
+ * so a duplicate stays. The old set's members are all of this set's, or, where sets were combined, the ones holding one
+ * value of the axis the combine added, packed back into their grid. A layout no earlier draw used matches nothing, so
+ * whatever it was stays. A restyle isn't read: there is no record of the old draw's paint.
  */
-const formerFurniture = (parent: FurnitureParent, set: XNode, defId: string): XNode[] => {
+const formerFurniture = (parent: FurnitureParent, set: XNode, layout: FurnitureLayout, defId: string): XNode[] => {
   const former = formerDefIds(defId), setId = String(set.id ?? '');
   const drawn = (parent.children as readonly XNode[]).filter((c) => { const t = c.removed ? null : readTag(c); return !!t && t.set === setId && former.includes(t.def); });
-  if (!drawn.length || !setId) return [];
-  const members = (set.children ?? []).map((m) => ({
-    values: Object.fromEntries(String(m.name).split(', ').map((kv) => [kv.slice(0, kv.indexOf('=')), kv.slice(kv.indexOf('=') + 1)])),
-    x: m.x ?? 0,
-  }));
-  const words = new Set(members.flatMap((m) => Object.values(m.values).map(sentenceCase)));
-  const near = (a: number, b: number): boolean => Math.abs(a - b) <= 0.5;
-  const sx = set.x ?? 0, sy = set.y ?? 0, sw = set.width ?? 0, sh = set.height ?? 0;
-  const [x, y, w, h] = [(n: XNode) => n.x ?? 0, (n: XNode) => n.y ?? 0, (n: XNode) => n.width ?? 0, (n: XNode) => n.height ?? 0];
-  const within = (at: number, from: number, size: number): boolean => at >= from - 0.5 && at <= from + size + 0.5;
-  const unedited = (n: XNode): boolean => { const t = labelTextLayer(n); return typeof t !== 'string' && words.has(String(t.characters)); };
-  const labels = drawn.filter((c) => readTag(c)?.kind === 'label' && c.type === 'INSTANCE');
-  const ours = labels.filter((n) => near(y(n) + h(n), sy - LABEL_GAP) && within(x(n) + w(n) / 2, sx, sw));
-  // The row labels, one column at a time from the set outward. An edited one still marks where its column starts.
-  let edge = sx - LABEL_GAP;
-  let rest = labels.filter((n) => !ours.includes(n) && within(y(n) + h(n) / 2, sy, sh));
-  for (;;) {
-    const level = rest.filter((n) => near(x(n) + w(n), edge));
-    if (!level.length) break;
-    ours.push(...level);
-    rest = rest.filter((n) => !level.includes(n));
-    edge = Math.min(...level.map(x)) - LEVEL_GAP;
-  }
-  const inverse = members.filter((m) => m.values.surface === 'inverse');
-  const boxes = inverse.length
-    ? drawn.filter((c) => readTag(c)?.kind === 'backdrop' && c.type === 'INSTANCE' && near(x(c), sx + Math.min(...inverse.map((m) => m.x)) - BACKDROP_PAD))
-    : [];
-  return [...ours.filter(unedited), ...boxes];
+  const members = gridMembers(set, layout.cells);
+  if (!setId || !drawn.length || !members.length) return [];
+  const at = (n: XNode): number => (parent.children as readonly XNode[]).indexOf(n);
+  const near = (a: number | undefined, b: number): boolean => Math.abs((a ?? 0) - b) <= 0.5;
+  const [w, h] = [(n: XNode) => n.width ?? 0, (n: XNode) => n.height ?? 0];
+  const says = (n: XNode, text: string): boolean => { const t = labelTextLayer(n); return typeof t !== 'string' && String(t.characters) === text; };
+  const of = (kind: FurnitureTag['kind']): XNode[] => drawn.filter((c) => c.type === 'INSTANCE' && readTag(c)?.kind === kind);
+
+  const matched = (old: readonly GridMember[], rowKeys: readonly string[]): XNode[] => {
+    const plan = planFurniture({ x: set.x ?? 0, y: set.y ?? 0 }, old, { ...layout, rowKeys }, defId);
+    const out: XNode[] = [];
+    const take = (pool: XNode[], fits: (n: XNode) => boolean): XNode | undefined => {
+      const n = pool.find((c) => !out.includes(c) && fits(c));
+      if (n) out.push(n);
+      return n;
+    };
+    const labels = of('label');
+    for (const c of plan.columns)
+      take(labels, (n) => says(n, c.text) && near((n.x ?? 0) + w(n) / 2, c.x + c.width / 2) && w(n) >= c.width - 0.5 && near((n.y ?? 0) + h(n), c.bottom));
+    // The row labels, one column at a time from the set outward: each ends 8 left of the widest in the one inside it.
+    let right: number | null = plan.rowsRight;
+    for (const level of [...new Set(plan.rows.map((r) => r.level))].sort((a, b) => a - b)) {
+      const edge: number | null = right;
+      if (edge === null) break;
+      const here = plan.rows.filter((r) => r.level === level);
+      // A row thinner than its label keeps the label's own height, centered and never fixed (#2568).
+      const found = here.map((r) => take(labels, (n) => says(n, r.text) && near((n.x ?? 0) + w(n), edge) && near((n.y ?? 0) + h(n) / 2, r.y + r.height / 2)
+        && (near(h(n), r.height) || (h(n) > r.height && n.layoutSizingVertical !== 'FIXED'))));
+      const lefts = found.flatMap((n) => (n ? [n.x ?? 0] : []));
+      right = lefts.length ? Math.min(...lefts) - LEVEL_GAP : null;
+    }
+    const setAt = at(set);
+    for (const b of plan.backdrops)
+      take(of('backdrop'), (n) => at(n) < setAt && near(n.x, b.x) && near(n.y, b.y) && near(w(n), b.width) && near(h(n), b.height));
+    return out;
+  };
+
+  // The grid the executor lays: 24 in from the set's edge, rows 24 apart.
+  const PAD = 24, GAP = 24;
+  const packed = (some: readonly GridMember[]): GridMember[] => {
+    const rows = [...new Set(some.map((m) => m.row))].sort((a, b) => a - b);
+    const tall = rows.map((r) => Math.max(...some.filter((m) => m.row === r).map((m) => m.height)));
+    return some.map((m) => { const i = rows.indexOf(m.row); return { ...m, row: i, y: PAD + tall.slice(0, i).reduce((a, b) => a + b + GAP, 0) }; });
+  };
+  let best = matched(members, layout.rowKeys);
+  for (const axis of layout.rowKeys.filter((k) => k !== 'surface'))
+    for (const value of new Set(members.map((m) => m.values[axis]))) {
+      const found = matched(packed(members.filter((m) => m.values[axis] === value)), layout.rowKeys.filter((k) => k !== axis));
+      if (found.length > best.length) best = found;
+    }
+  return best;
 };
 
-const clearFormer = (parent: FurnitureParent, set: XNode, defId: string): number => {
-  const gone = formerFurniture(parent, set, defId);
+const clearFormer = (parent: FurnitureParent, set: XNode, layout: FurnitureLayout, defId: string): number => {
+  const gone = formerFurniture(parent, set, layout, defId);
   for (const c of gone) c.remove?.();
   return gone.length;
 };
@@ -629,7 +653,7 @@ export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout
   let dueBoxes = 0;
   for (const b of boxes)
     if (!take(drawnBoxes, (n) => near(n.x, b.x) && near(n.y, b.y) && near(w(n), b.width) && near(h(n), b.height))) dueBoxes++;
-  return { labels: due, backdrops: dueBoxes, clear: drawnLabels.length + drawnBoxes.length + formerFurniture(parent, set, defId).length };
+  return { labels: due, backdrops: dueBoxes, clear: drawnLabels.length + drawnBoxes.length + formerFurniture(parent, set, layout, defId).length };
 };
 
 /**
@@ -657,7 +681,7 @@ const drawFurnitureOnce = async (
   const parent = set.parent as FurnitureParent | null | undefined;
   if (!parent || typeof parent.insertChild !== 'function')
     return { def: defId, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [`No canvas labels for ${defId}: the set has no parent to place them on`], fontMisses: [] };
-  const out: FurnitureOutcome = { def: defId, parent: parent.name ?? '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: clearFurniture(parent, defId) + clearMovedFurniture(api, set, parent) + clearFormer(parent, set, defId), skipped: [], fontMisses: [] };
+  const out: FurnitureOutcome = { def: defId, parent: parent.name ?? '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: clearFurniture(parent, defId) + clearMovedFurniture(api, set, parent) + clearFormer(parent, set, layout, defId), skipped: [], fontMisses: [] };
   let members = gridMembers(set, layout.cells);
   if (!members.length) { out.skipped.push(`No labels for ${defId}: the set has no variant Prism3 lays out`); return out; }
   // ONLY OVER ONE INVERSE BLOCK (#2188 Q173): a set still laid out the earlier way has a band of inverse rows per

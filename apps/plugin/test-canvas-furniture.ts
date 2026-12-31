@@ -1731,11 +1731,51 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
   ok(left.includes(moved), 'renamed/moved kept: a label somebody moved stays');
   ok(left.includes(copy) && left.length === 3, `renamed/copy kept: a copy set elsewhere stays, and nothing else under the old id does (${left.length}: ${left.map(textOf).join(', ')})`);
 
-  // A FILE ALREADY UPDATED, with both sets of furniture: the next dry run lists the old pieces and the draw takes them.
-  const d = await furnished();
-  d.set.name = 'flush-icon-button';
-  const due = furnitureDue(fakeTemplates() as never, d.set, furnitureLayout(oldPlans), 'flush-icon-button');
-  ok(due.clear === n, `renamed/due: the old pieces are listed to clear (${due.clear} of ${n})`);
+  // ONE CHANGE AT A TIME, counted by the dry run over the old set renamed: every piece is listed but the one somebody
+  // changed, and a copy adds nothing to the list. EXPECTED is the premise's count, less one for a changed piece.
+  // Mutations, each naming its row: the set-id, `INSTANCE`, layer-order, word, position or size test dropped, or a place
+  // taking two pieces.
+  const n0 = n;
+  const clearOf = (x: Awaited<ReturnType<typeof furnished>>): number => { x.set.name = 'flush-icon-button'; return furnitureDue(fakeTemplates() as never, x.set, furnitureLayout(oldPlans), 'flush-icon-button').clear; };
+  ok(clearOf(await furnished()) === n0, `renamed/due: an untouched old draw is listed whole (${n0})`);
+  type Piece = Record<string, unknown> & FNode;
+  const pieces = (x: Awaited<ReturnType<typeof furnished>>) => {
+    const all = oldOn(x.page) as Piece[];
+    const box = all.find((c) => tagOf(c).kind === 'backdrop')!;
+    const column = all.find((c) => textOf(c) === 'Hover')!;
+    const row = all.find((c) => textOf(c) === 'Medium')!;
+    return { box, column, row };
+  };
+  const copyOf = (x: Awaited<ReturnType<typeof furnished>>, of: Piece, dy: number): void => {
+    const c = (tagOf(of).kind === 'backdrop' ? backdropInstance() : labelInstance('Left')) as Piece;
+    if (tagOf(of).kind !== 'backdrop') { (c.children as FNode[])[0]!.characters = textOf(of); c.layoutSizingVertical = 'FIXED'; }
+    c.resize!(Number(of.width), Number(of.height));
+    c.x = of.x; c.y = Number(of.y) + dy;
+    c.setSharedPluginData!('prism3', 'furniture', (of.getSharedPluginData as (a: string, b: string) => string)('prism3', 'furniture'));
+    x.page.insertChild(x.page.children.indexOf(of) + 1, c);
+  };
+  const retype = (c: Piece, to: string): void => { (c.children as FNode[])[0]!.characters = to; };
+  const CASES: [string, number, (x: Awaited<ReturnType<typeof furnished>>) => void][] = [
+    ['the backdrop moved down', 1, (x) => { pieces(x).box.y = Number(pieces(x).box.y) + 2000; }],
+    ['the backdrop moved up', 1, (x) => { pieces(x).box.y = Number(pieces(x).box.y) - 900; }],
+    ['the backdrop resized', 1, (x) => { pieces(x).box.resize!(900, 700); }],
+    ['the backdrop brought above the set', 1, (x) => { const b = pieces(x).box; x.page.appendChild(b); }],
+    ['a copy of the backdrop set below', 0, (x) => copyOf(x, pieces(x).box, 2000)],
+    ['a copy of the backdrop left on top of it', 0, (x) => copyOf(x, pieces(x).box, 0)],
+    ['a column label retyped to another value', 1, (x) => retype(pieces(x).column, 'Rest')],
+    ['a row label retyped to another value', 1, (x) => retype(pieces(x).row, 'Small')],
+    ['a row label slid down its column', 1, (x) => { const r = pieces(x).row; r.y = Number(r.y) + 30; }],
+    ['a copy of a row label below the set', 0, (x) => copyOf(x, pieces(x).row, 2000)],
+    ['a copy of a row label left on top of it', 0, (x) => copyOf(x, pieces(x).row, 0)],
+    ['a label tagged for another set', 1, (x) => { const r = pieces(x).row; r.setSharedPluginData!('prism3', 'furniture', JSON.stringify({ ...tagOf(r), set: 'N:other' })); }],
+    ['a detached label', 1, (x) => { (pieces(x).row as Record<string, unknown>).type = 'FRAME'; }],
+  ];
+  for (const [name, kept, change] of CASES) {
+    const x = await furnished();
+    change(x);
+    const got = clearOf(x);
+    ok(got === n0 - kept, `renamed/kept, ${name}: ${n0 - kept} listed to clear (${got})`);
+  }
 }
 
 /* ── prune: stale furniture goes, live furniture stays ──────────────────────────────────────────────────── */
