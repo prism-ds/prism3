@@ -473,6 +473,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #4217: a control an answer still out will draw (Clean up's result line, after Remove). Until it lands, focus waits
    *  on the drawer rather than falling to its first control. */
   let awaitKey: string | null = null;
+  /** #6814: Remove was pressed and its removals have not all answered. Focus waits on the drawer until they have. */
+  let removePressed = false;
   /** #4218: the refusal last announced (its def, direction and words), so a repaint draws the line without saying it
    *  again. Cleared by the next turn off or on, so the same refusal a second time is said again. */
   let announcedOff: string | null = null;
@@ -2314,6 +2316,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         removal = { prune: plan.prune ?? {}, panels: plan.panels ?? [], specs: plan.specs ?? [], earlier: plan.earlier ?? [], tables: plan.tables ?? [] };
         removing = [...(pruneLeft ? ['prune' as const] : []), ...(plan.panels ? ['panels' as const] : []), ...(plan.specs ? ['specs' as const] : []), ...(plan.earlier ? ['earlier' as const] : []), ...(plan.cover ? ['cover' as const] : []), ...(plan.tables ? ['tables' as const] : [])];
         if (pruneLeft) awaitKey = 'prune-result';
+        removePressed = true;
         advance();
       });
       // #6015: nor while any other write runs, an agent's or the person's own (owner decision 4 on #1956). The count of Earlier docs
@@ -2550,7 +2553,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #4217: what the repaint replaces, in order, and whether focus was parked on the drawer itself.
     const prevKeys = [...layer.querySelectorAll<HTMLElement>('[data-key]')].map((k) => k.dataset.key!);
     const onDrawer = inside && document.activeElement?.getAttribute('data-p3') === 'update-drawer';
-    if (tab !== 'clean') awaitKey = null;
+    if (tab !== 'clean') { awaitKey = null; removePressed = false; }
     // #3082: a repaint (a removal, a host answer) keeps where the body was scrolled, on the same tab; a new tab starts at the top.
     const was = layer.querySelector<HTMLElement>('[data-p3="update-body"]');
     // #5198 slice 2: each slide-over level is its own place to scroll; the Queue, stepped back to, is where it was left.
@@ -2682,9 +2685,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const at = (k: string): HTMLElement | null => layer.querySelector<HTMLElement>(`[data-key="${CSS.escape(k)}"]`);
     const awaited = awaitKey ? at(awaitKey) : null;
     if (awaited) { awaitKey = null; awaited.focus({ preventScroll: true }); }
-    else if (focused) (at(focused) ?? movedFrom(focused, prevKeys, at) ?? drawer).focus({ preventScroll: true });
+    else if (focused) {
+      const to = at(focused) ?? movedFrom(focused, prevKeys, at) ?? drawer;
+      // #6814: a disabled control takes no focus, and asking it drops focus to the page.
+      (to.matches(':disabled') ? drawer : to).focus({ preventScroll: true });
+    }
     else if (awaitKey && onDrawer) drawer.focus({ preventScroll: true });
     else if (inside) drawer.focus({ preventScroll: true });
+    // #6814: Remove's last answer is in: from the drawer to its result line, or with none to the next control.
+    if (removePressed && !removing.length) {
+      removePressed = false;
+      if (document.activeElement === drawer) (at('prune-result') ?? bodyEl.querySelector<HTMLElement>('[data-key]:not(:disabled)'))?.focus({ preventScroll: true });
+    }
   };
   /** #4992 S2: the head's clock, once a second, in place; a repaint only when the strip's "Still working on …" comes or goes.
    *  #4992 S3: the rail's line too, in place; the rail draws no "Still working on …". */

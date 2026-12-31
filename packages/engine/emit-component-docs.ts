@@ -81,7 +81,7 @@ import { iconSlotManifest } from './icon-slots';
 /** The sidecar's schema id. `schema/component-docs.schema.json` carries the same `$id`; both move together. */
 // 1.3 (#2857 phase 2): `motion.patterns`, the motion patterns a def plays, by name.
 // 1.4 (#822): `contentModel`, what each content-bearing prop holds, joined with what the def already states.
-export const COMPONENT_DOCS_SCHEMA = 'prism3-component-docs/1.5';
+export const COMPONENT_DOCS_SCHEMA = 'prism3-component-docs/1.6';
 
 // `projectDef` moved to its own I/O-free module (#3425) so a surface can bundle it; re-exported for existing readers.
 export { projectDef };

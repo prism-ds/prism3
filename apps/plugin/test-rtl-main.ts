@@ -561,6 +561,11 @@ console.log('\nN. three places a right-to-left set can be caught (#6815)');
   await build('text-field');
   await build('rtl/text-field');
   const set = setOf('text-field') as any, lowest = (page: ShimPage): number => Math.max(...page.children.filter(inBlock).map((n) => Number(n.y) + Number(n.height)));
+  // #7009: a right-to-left set is seated with its labels, whose records then hold where it is. Mutation: `seatRtl` moving them
+  // without their records → this.
+  const stoodAt = (n: Node): { on: string; x: number; y: number } | undefined => JSON.parse(data(n, 'furniture') || 'null')?.as?.at;
+  const mirror = setOf('rtl/text-field') as any, marks = unit(field, 'rtl/text-field').map(stoodAt).filter((a) => !!a);
+  ok(marks.length > 0 && marks.every((a) => a!.x === mirror.x && a!.y === mirror.y), `N each of the ${marks.length} labels of a seated right-to-left set records where the set is (${mirror.x},${mirror.y}; ${JSON.stringify(marks[0])})`);
   shift(field.children.filter(inBlock), set.x + 40, set.y + set.height + 160);
   leave(panel(field)!);
   const put = places(field.children.filter(inBlock));
@@ -589,8 +594,12 @@ console.log('\nN. three places a right-to-left set can be caught (#6815)');
   await build('rtl/checkbox-group');
   const row = setOf('checkbox-row') as any, old = unit(boxes, 'rtl/checkbox-row');
   shift(old, row.x + 40, row.y + row.height - 20);
+  const was = old.map(stoodAt);
   const [wasOld, wasNew] = [places(old), places(unit(boxes, 'rtl/checkbox-group'))], far = settleRtl(boxes);
   ok(far > 0 && places(old) !== wasOld && places(unit(boxes, 'rtl/checkbox-group')) === wasNew, `N a component that grew over one right-to-left set moves that one, and not the other (${far}, ${places(unit(boxes, 'rtl/checkbox-group')) === wasNew ? 'the other stayed' : 'both moved'})`);
+
+  // #7009: and its labels' records move as far. Mutation: `settleRtl` moving them without → this.
+  ok(old.some((n) => stoodAt(n)) && old.every((n, i) => !was[i] || (stoodAt(n)!.y === was[i]!.y + far && stoodAt(n)!.x === was[i]!.x)), `N the labels of the set that moved record a place ${far} lower (${JSON.stringify([was.find((a) => a), old.map(stoodAt).find((a) => a)])})`);
 
   // 4. Update file moves a component's sheets out of the way of a set beside it, though that component isn't in the run (#4488).
   for (const n of boxes.children.filter(inBlock)) leave(n);

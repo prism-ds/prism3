@@ -56,6 +56,7 @@
  * whole suite green; the trigger retired it rather than leaving two mechanisms for one guarantee.
  */
 import { isSheetNode } from './sheet-place';
+import { takesInk } from './icon-shapes';
 import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, keepsMainsLock, applyInnerOverrides, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
@@ -67,6 +68,7 @@ import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
 import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { partsOf, strokesKept } from './strokes-in';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
 import { isGone, lookAt, type RunEdits } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
@@ -1615,6 +1617,9 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
   // frame takes, which leaves it where a fresh build would. The paste twin builds fresh only, so it has no such case.
   const t = node.type;
   if (t === 'INSTANCE' || (t === 'COMPONENT' && !inPlaceMember)) return;
+  // #6921: and whether its strokes count in its layout, which the frame block below gives a fresh member's frame. The paint branch writes it only
+  // beside a stroke, so a member that lost its border kept an earlier plan's value through every update.
+  if (t === 'COMPONENT' && n?.layoutMode && n.layoutMode !== 'GRID') set('strokesIncludedInLayout', n.strokeInLayout === true);
 
   // #1430 — THE SET CARRIES THE VARIANT-SET FRAME. A purple dashed outline with a 5px radius is how a
   // designer PICKS THE SET OUT on a canvas full of ordinary frames — and #865 neutralized the set to a bare
@@ -2996,7 +3001,8 @@ const writeComponentSet = async (
         // a painted square behind the glyph. True of a swapped instance, where a HOST is pushing ink down,
         // and true of a `GLYPH`, whose wrapper is the artboard Figma's importer returned. One field, one
         // meaning, from whichever side.
-        const vecs = node.findAll ? node.findAll((x) => x.type === 'VECTOR') : [];
+        // A combined shape in an icon somebody drew is colored as a vector is (#5636, owner decision Q5636.1 A).
+        const vecs = node.findAll ? node.findAll(takesInk) : [];
         if (vecs.length === 0)
           misses.push(`${n.name}.descendantFills -> ${n.descendantFills} (no VECTOR inside this node to paint)`);
         for (const vec of vecs) {
@@ -3664,6 +3670,7 @@ const writeComponentSet = async (
   // measured reason: `planSetLayout`'s cells are `JSON.stringify`d wholesale into the paste payload, so a
   // field added there costs ~19 KB of payload on Button for something the payload never reads. Both
   // derivations call `planComponentName`, so the key agrees with `spec.name` by construction.
+  const planByMember = new Map(plans.map((p) => [planComponentName(p), p] as const));
   const stampByMember = new Map(plans.map((p) => [planComponentName(p), memberStamp(p)] as const));
   // A SET PRISM3 BUILT (#2865, owner decision A is scoped to one): some member carries a stamp, read before this run writes
   // any. The check's `descriptionDue` reads the same thing (`counts.members > counts.unstamped`). A set no member of which
@@ -3729,7 +3736,11 @@ const writeComponentSet = async (
       if (during?.lost(mName, m)) { updated.delete(mName); return null; }
       const since = during?.since(mName, m, snap);
       let now = baselineOf(snap);
-      const accepted = acceptedIn(prior, now, entry.keep, !!entry.accept, since ?? undefined);   // #6969: before the hashes below are put back
+      // #6921: "Strokes included in layout" on the layers kept: what Prism3 would have there, where a person's stays an edit, and else what is there.
+      const spec = planByMember.get(mName);
+      const strokes = strokesKept(prior, now, entry, m.getSharedPluginData?.(NS, STAMP_KEY) ?? '', stampByMember.get(mName) ?? '', snap, spec && partsOf(spec));
+      const accepted = acceptedIn(prior, now, entry.keep, !!entry.accept, since ?? undefined)   // #6969: before the hashes below are put back
+        .filter((p) => entry.accept || !strokes.theirs.has(p) || prior?.accepted?.includes(p));
       if (!entry.accept) for (const p of entry.keep) if (prior?.nodes[p] !== undefined) now.nodes[p] = prior.nodes[p];
       // Reactions kept as a hand edit keep their recorded hash too (#2466), for the same reason.
       if (!entry.accept && entry.keep.has(REACTIONS_PATH) && prior?.reactions !== undefined) now.reactions = prior.reactions;
@@ -3778,7 +3789,7 @@ const writeComponentSet = async (
       // #4392: the size somebody gave it and accepted, and a size accepted before on a box still kept.
       const size = !KEEPS_SIZE.has(plans[0]!.component) || !entry.keep.has('.') || (entry.accept && since?.changed.has('.')) ? undefined : entry.accept ? now.size : prior?.size;
       if (since) now = asEdited(now, prior, since);
-      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(size ? { size } : {}), ...(accepted.length ? { accepted } : {}), ...(m.id ? { id: String(m.id) } : {}) }));
+      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(size ? { size } : {}), ...(Object.keys(strokes.record).length ? { strokesIn: strokes.record } : {}), ...(accepted.length ? { accepted } : {}), ...(m.id ? { id: String(m.id) } : {}) }));
     } catch (err) { return `${mName}.asBuilt -> NOT RECORDED (${failureDetail(err)})`; }
     // THE STAMP, LAST (§7): only now does the member read current. Then the marker comes off.
     m.setSharedPluginData?.(NS, STAMP_KEY, stampByMember.get(mName) ?? '');
@@ -3833,7 +3844,8 @@ const writeComponentSet = async (
       // so it becomes a native slot here as on a fresh build (#2417). A slot the member already held is left alone.
       await toSlots(wr(existing), spec.root, parts, expose, spec.name);
       for (const inst of expose) {
-        if (inst.isExposedInstance === true) continue;
+        // #7025: a part kept as a hand edit keeps this too, and so does one somebody changed since it was written.
+        if (inst.isExposedInstance === true || keptIds.has(String(inst.id)) || during?.theirs(inst)) continue;
         try { inst.isExposedInstance = true; }
         catch (err) { misses.push(`${spec.name}.nestExpose -> REFUSED (${failureDetail(err)})`); continue; }
         if (inst.isExposedInstance !== true)

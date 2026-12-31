@@ -31,6 +31,7 @@ import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializerFor } from './src/brand-def';
 import { EXECUTOR_REVISION } from './src/executor-revision';
+import { reaches } from './src/executor-reach';
 import { snapshotMember } from './src/member-baseline';
 import { NS } from './src/persist-figma';
 import { hostPorts, previewUpdate, previewVerdict, type UpdateHost, type UpdateTarget } from './src/update-plan';
@@ -561,7 +562,8 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
     ok(stops >= 5 && parts.size >= 3 && !bad.length, `#2456 banner/stopped: stopped at each of its ${stops} pauses (${[...parts].sort((a, b) => a - b).join(', ')} of 10 done by then) and run again, the edited variant keeps its edit and the other 9 finish${list(bad)}`);
   }
 }
-// THE SHIPPED USERS, in a file the revision before this one built: nothing they draw moved, so neither comes due.
+// THE SHIPPED USERS, in a file the revision before this one built: nothing they draw moved, so neither comes due for it, or for any up to 134. 135 reaches both, for an icon a
+// file can hold (#5636), and finds nothing else to change.
 for (const id of ['field-message', 'menu-item']) {
   const def = componentDefs.find((d) => d.id === id)!;
   const f = file([def]);
@@ -569,7 +571,7 @@ for (const id of ['field-message', 'menu-item']) {
   stampBefore(f, f.set(id));
   const count = (f.set(id).children as Node[]).length;
   const s = (await previewUpdate(f.host as unknown as UpdateHost, [{ def: id, plans: plansOf(def) }])).sets[0];
-  ok(EXECUTOR_REVISION > 90 && count > 0 && s.counts.current === count, `#2456 shipped/${id}: a set revision 90 built reads current, all ${count} members (${JSON.stringify(s.counts)})`);
+  ok(EXECUTOR_REVISION > 90 && count > 0 && !reaches(id, 90, 134) && s.counts.update === count && s.changes.every((c) => c.field === 'stamp'), `#2456 shipped/${id}: no revision from 91 to 134 offers a set revision 90 built, and nothing on its ${count} members but the stamp differs (${JSON.stringify(s.changes.map((c) => c.field))})`);
 }
 
 console.log(`\n${failed ? `❌ ${failed} FAILED` : '✅ ALL PASS'} — ${executed} assertions executed`);
