@@ -18,7 +18,7 @@
  *
  * #6652, failing for both directions: the kept paths left under the old names (the loop over `entry.keep` in `applySet`) → `edit on it`,
  * `edit in it`, `edit accepted`, `edit held`, `edit stopped`; the record left under them (`renameRecord`) → `edit on it`, `edit in it`, `edit stopped`;
- * a refused record passed over → `edit unrecorded`; the check asking the old name whether the update touches the layer (`inPlan`) → `edit held`.
+ * the in-progress mark left under them → `edit closed`; a refused record passed over → `edit unrecorded`; the check asking the old name whether the update touches the layer (`inPlan`) → `edit held`.
  */
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, rtlSets, type AnatomyPlan } from '@prism3/engine/components';
 import { combineOf, currentDefId, formerDefIds, keptAxisValue, keptSwitch, ledgerForMember, sourceIdOf, type ComponentRename } from '@prism3/engine';
@@ -174,6 +174,26 @@ for (const set of [NOW, `rtl/${NOW}`]) {
     const at = layerOf(f.m(), 'on').opacity;
     await update(f, 'keep');
     ok(!!o?.stopped?.includes('refused the write') && at === 0.5 && under(f.m(), 'control')?.opacity === 0.5, `edit unrecorded: ${set}'s update stops where the record can't be written, and the next one keeps the edit (${o?.stopped}; ${at}, ${under(f.m(), 'control')?.opacity})`);
+  }
+  {
+    // Closed part-way, at each wait: Prism3 is gone, so nothing after it runs, and only the in-progress mark says which edits Keep had taken on.
+    const lost: string[] = [];
+    let waits = 0;
+    for (let at = 1; at <= 5; at++) {
+      const f = await start('on'), all = (): Node[] => f.node().children as Node[];
+      for (const m of all()) layerOf(m, 'on').opacity = 0.5;
+      let k = 0;
+      const seen = previewHashOf(await previewUpdate(f.host, targets, undefined, LEDGER));
+      void applyUpdate(f.host, f.shim, targets, seen, { ledger: LEDGER, choices: { handEdits: 'keep' }, chunk: 1, yieldTo: async () => { if (++k >= at) await new Promise<void>(() => {}); } } as never);
+      for (let i = 0; i < 2000 && k < at; i++) await new Promise((r) => setTimeout(r, 0));
+      if (k < at) break;
+      waits++;
+      const listed = (await previewUpdate(f.host, targets, undefined, LEDGER)).sets[0]!.handEdits.length;
+      await update(f, 'keep');
+      const kept = all().filter((m) => layerOf(m, 'on').opacity === 0.5).length;
+      if (listed !== plans.length || kept !== plans.length) lost.push(`wait ${at}: ${listed} listed, ${kept} kept`);
+    }
+    ok(waits === 5 && !lost.length, `edit closed: closed at each of ${waits} waits, ${set}'s edits are all still listed, and kept by the next run (${lost.join('; ') || `${plans.length} of ${plans.length} each time`})`);
   }
   {
     // Stopped once the layers have their new names: the next run still finds the edit, and keeps it.
