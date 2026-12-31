@@ -5,7 +5,7 @@
  *
  * WHAT IT HOLDS: moving the words into one list changed none of them. TODAY is typed here, word for word as the strip
  * showed each message on `main` at 09ba11f2, but the families that have moved to the card, whose words are round one's
- * DRAFT (#5484 step 7: a brand that can't be opened, a refused change, and saving): its line, its Details, and its buttons with their hooks, in order.
+ * DRAFT (#5484 step 7: a brand that can't be opened, a refused change, saving, and kept work): its line, its Details, and its buttons with their hooks, in order.
  * INDEPENDENCE (docs/34): nothing here is built with `lineOf`'s parts or read from the list; `lineOf` is the one the strip
  * draws with. Mutations, each failing by name: a word changed in `MESSAGES` → that id; `lineOf` dropping the body → each
  * id with one; `act` numbering `dismiss` from 0 → `runs`; an id added to the list and not here → `every message`.
@@ -44,19 +44,19 @@ const TODAY: readonly (readonly [label: string, m: Message, level: string, line:
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
   ['replace-brand, the file’s brand with none', message('replace-brand', ['this file’s brand', null, 'Prism3'], noop, noop), 'confirm warning', 'Replace the current brand with this file’s brand? Undo load brings Prism3 back until your next edit.', null,
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
-  ['file-brand-held', message('file-brand-held', [], noop, noop), 'banner info', 'This file holds a saved brand. Your choice came first, so it stays on screen.', null, [["Load the file's brand", 'error-fix']]],
+  ['file-brand-held', message('file-brand-held', [], noop, noop), 'banner info', 'This file has its own brand You chose another first, so yours is on screen.', null, [["Open the file's brand", 'error-fix']]],
   ['file-brand-updated', message('file-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', "This file's saved brand was updated to load in this version: One. Two. Update file saves the change to the file.", null, [['Close', 'restore-migrated-close']]],
   ['saved-brand-updated', message('saved-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', 'The saved brand was updated to load in this version: One. Two.', null, [['Close', 'restore-migrated-close']]],
   ['saved-brand-updated, not written back', message('saved-brand-updated', [['One.'], false], noop, noop), 'banner info', 'The saved brand was updated to load in this version: One. Your next edit saves the change in this browser.', null, [['Close', 'restore-migrated-close']]],
   ['work-not-kept', message('work-not-kept', [], noop), 'banner warning', 'This computer isn’t keeping your unsaved work Update the file, or download design.md, before you close Prism3.', null, [['Download design.md', 'kept-download']]],
   ['work-not-kept, on a first run', message('work-not-kept', [], undefined), 'banner warning', 'This computer isn’t keeping your unsaved work Update the file, or download design.md, before you close Prism3.', null, []],
   ['review-not-kept', message('review-not-kept', [], noop), 'banner warning', 'This file review is too large to keep on this computer Finish it, or export the draft, before you close Prism3.', null, [['Go to Start', 'review-start']]],
-  ['kept-work', message('kept-work', [KEPT, null, 'Shop'], noop, noop), 'banner info', 'A pasted design.md from Dec 22, 4:10 PM is kept on this computer and not in this file.', KEPT_30, [['Bring back', 'kept-open'], ['Discard', 'kept-drop']]],
-  ['kept-work, from another file', message('kept-work', [{ ...KEPT, sure: false, file: 'Blog' }, null, 'Shop'], noop, noop), 'banner info', 'A pasted design.md from Dec 22, 4:10 PM is kept on this computer and not in this file. Made in “Blog”.', KEPT_30,
-    [['Bring back', 'kept-open'], ['Not now', 'kept-drop']]],
-  ['kept-work-cant-open', message('kept-work-cant-open', [KEPT], noop, noop), 'banner warning', 'This version of Prism3 can’t open the theme edits kept from Dec 22, 4:10 PM. Download them as design.md.', KEPT_30, [['Download design.md', 'kept-download'], ['Discard', 'kept-drop']]],
-  ['kept-work-discarded', message('kept-work-discarded', [KEPT], noop, noop), 'banner info', 'Discarded what was kept from Dec 22, 4:10 PM.', null, [['Undo', 'kept-undo'], ['Close', 'kept-close']]],
-  ['kept-work-unread', message('kept-work-unread', [], noop), 'banner warning', 'Prism3 couldn’t read the work kept on this computer. It is still there: close Prism3 and open it again.', null, [['Close', 'kept-close']]],
+  ['kept-work', message('kept-work', [KEPT, null, 'Shop'], noop, noop, undefined), 'banner info', 'You have work from Dec 22, 4:10 PM A pasted design.md is kept on this computer, not in this file.', KEPT_30, [['Bring back', 'kept-open'], ['Discard', 'kept-drop']]],
+  ['kept-work, from another file', message('kept-work', [{ ...KEPT, sure: false, file: 'Blog' }, null, 'Shop'], noop, undefined, noop), 'banner info', 'You have work from Dec 22, 4:10 PM A pasted design.md is kept on this computer, not in this file. Made in “Blog”.', KEPT_30,
+    [['Bring back', 'kept-open'], ['Not now', 'kept-later']]],
+  ['kept-work-cant-open', message('kept-work-cant-open', [KEPT], noop, noop, undefined), 'banner warning', 'This version of Prism3 can’t open your work from Dec 22, 4:10 PM Download it as design.md to keep it.', KEPT_30, [['Download design.md', 'kept-download'], ['Discard', 'kept-drop']]],
+  ['kept-work-discarded', message('kept-work-discarded', [KEPT], noop, noop), 'banner info', 'Discarded your work from Dec 22, 4:10 PM Undo brings it back.', null, [['Undo', 'kept-undo'], ['Dismiss', 'kept-close']]],
+  ['kept-work-unread', message('kept-work-unread', [], noop), 'banner warning', 'Prism3 couldn’t read the work kept on this computer It is still there. Close Prism3 and open it again.', null, [['Dismiss', 'kept-close']]],
   ['reset-gradients', message('reset-gradients', [['dawn']], noop, noop), 'banner warning', 'Reset changed a color to primary in a gradient you turned off The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.', 'dawn', [['Undo reset', 'reset-gradients-undo'], ['Dismiss', 'reset-gradients-close']]],
   ['reset-gradients, two', message('reset-gradients', [['dawn', 'dusk']], noop, noop), 'banner warning', 'Reset changed a color to primary in 2 gradients you turned off The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.', 'dawn, dusk', [['Undo reset', 'reset-gradients-undo'], ['Dismiss', 'reset-gradients-close']]],
   // The panel's toasts (#5866), as `toast.say` was given them on `main`.

@@ -275,12 +275,13 @@ console.log('\n3. variables in the file but no stored brand: start screen, and t
 // as literals (a placeholder copy until the owner approves it; a change there changes this test on purpose).
 console.log('\n3b. a late restore-input after the designer acted is offered, not applied (#3697 R9)');
 {
-  const OFFER = 'This file holds a saved brand. Your choice came first, so it stays on screen.';
-  const ACTION = "Load the file's brand";
+  const OFFER = 'This file has its own brand You chose another first, so yours is on screen.';
+  const ACTION = "Open the file's brand";
   const CONFIRM = /^Replace the current brand with this file’s brand\? Your edits to .+ are not saved anywhere else\.$/;
   const strip = (page) => page.evaluate(() => {
-    const bar = document.querySelector('[data-p3="error-bar"]');
-    return { shown: !!bar && !bar.hidden, text: bar?.querySelector('.p3-errstrip-text')?.textContent ?? '', action: document.querySelector('[data-p3="error-fix"]')?.textContent ?? null };
+    // The offer is on a card since #5484 step 7; the question it asks over unsaved edits is on the strip.
+    const bar = document.querySelector('[data-p3="error-bar"]'), c = document.querySelector('[data-message="file-brand-held"]'), t = (k) => c.querySelector(`[data-p3="${k}"]`).textContent;
+    return { shown: !!c || (!!bar && !bar.hidden), text: bar && !bar.hidden ? bar.querySelector('.p3-errstrip-text')?.textContent ?? '' : c ? `${t('message-title')} ${t('message-body')}` : '', action: document.querySelector('[data-p3="error-fix"]')?.textContent ?? null };
   });
   // One edit on the Shape page's first slider, waited on as the state the checks read (#4489). ONE press (down from the
   // top, up from anywhere else), then a wait
@@ -1009,10 +1010,9 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
     r.value = String(to); r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true }));
     window.postMessage({ pluginMessage: m }, '*');
     await new Promise((res) => setTimeout(res, 600));
-    const e = document.querySelector('[data-p3="error-bar"]');
-    return [document.querySelector(sel)?.value === String(to), e?.checkVisibility() ? e.textContent : ''];
+    return [document.querySelector(sel)?.value === String(to), document.querySelector('[data-message="file-brand-held"]')?.textContent ?? ''];
   }, [SLIDER, { type: 'restore-input', input: TEAM, sent: 8 }]);
-  ok(v3 && /Load the file's brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 2, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, strip "${strip}")`);
+  ok(v3 && /Open the file's brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 2, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, card "${strip}")`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
@@ -1242,7 +1242,7 @@ console.log('\n4d, with Updates. A brand arrives while Updates is open or closed
     await startExample(page, 1);
     const mine = await page.locator('[data-p3="brand-switcher"]').textContent();
     await post(page, { ...AGENT, sent: undefined });
-    const offered = await till(page, () => /Load the file's brand/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''));
+    const offered = await till(page, () => !!document.querySelector('[data-message="file-brand-held"]'));
     await openUpdates(page);
     const ran = await lists(page) ? await runs(page) : 'nothing listed';
     ok(still && mine !== was && offered && await taken(page) === '[]' && JSON.parse(ran)[0]?.[0]?.toLowerCase() === mine.toLowerCase(), `#6009+#6646 late: the file's brand that lands after one is picked is offered, and Updates runs the picked one (idle before ${still}, picked ${mine}, offered ${offered}, posted ${ran})`);

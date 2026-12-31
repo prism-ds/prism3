@@ -50,7 +50,7 @@ const plainOf = (why: string): string => /^The contrast floor has to match a pag
 const NOT_APPLIED = (why: string): Words => ({ title: 'That change wasn’t applied', body: `${plainOf(why)} You’re seeing your last working theme.`, detail: why });
 
 const KEPT_FOR = 'Prism3 keeps work that isn’t in the file for 30 days, on this computer only.';
-const dropOf = (o: Offer): string => (o.sure ? 'Discard' : 'Not now');
+const DISCARD: Button = { label: 'Discard', hook: 'kept-drop' }, NOT_NOW: Button = { label: 'Not now', hook: 'kept-later' };
 /** The file's brand, and work kept beside the file: the plugin's alone. The web hears no host, so its page carries none of these. A test, which has no
  *  host, holds them all. */
 const fileMessages = () => list({
@@ -58,9 +58,9 @@ const fileMessages = () => list({
   'file-brand-refused': { type: 'banner', level: 'danger', say: FILE_BRAND, actions: TO_START },
   /** #1994. */
   'file-brand-unreadable': { type: 'banner', level: 'danger', say: FILE_BRAND, actions: TO_START },
-  /** #3697 R9: the file's brand, held because it arrived after the designer acted. */
-  'file-brand-held': { type: 'banner', level: 'info', say: () => ({ title: 'This file holds a saved brand.', body: 'Your choice came first, so it stays on screen.' }),
-    actions: [{ label: "Load the file's brand", hook: 'error-fix' }] },
+  /** #3697 R9: the file's brand, held because it arrived after the designer acted. On a card, as the kept work is (#5484 step 7). DRAFT. */
+  'file-brand-held': { type: 'banner', level: 'info', say: () => ({ title: 'This file has its own brand', body: 'You chose another first, so yours is on screen.' }),
+    actions: [{ label: "Open the file's brand", hook: 'error-fix' }] },
   /** #4206 (approved by the owner, 2026-12-07, #5087): a stored brand migrated as it loaded. */
   'file-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[]) => ({ title: `This file's saved brand was updated to load in this version: ${notes.join(' ')}`, body: 'Update file saves the change to the file.' }),
     dismiss: { label: 'Close', hook: 'restore-migrated-close' } },
@@ -69,15 +69,15 @@ const fileMessages = () => list({
     actions: [{ label: SAVE_FIRST.brief, hook: 'kept-download' }] },
   'review-not-kept': { type: 'banner', level: 'warning', say: () => ({ title: 'This file review is too large to keep on this computer', body: 'Finish it, or export the draft, before you close Prism3.' }),
     actions: [{ label: 'Go to Start', hook: 'review-start' }] },
-  /** Work an earlier session kept for this file. */
-  'kept-work': { type: 'banner', level: 'info', say: (o: Offer, fileHolds: BrandInput | null, fileName: string) => ({ ...keptWords(o, fileHolds, fileName), detail: KEPT_FOR, dismiss: dropOf(o) }),
-    actions: [{ label: 'Bring back', hook: 'kept-open' }], dismiss: { label: 'Discard', hook: 'kept-drop' } },
-  'kept-work-cant-open': { type: 'banner', level: 'warning', say: (o: Offer) => ({ title: `This version of Prism3 can’t open the theme edits kept from ${when(o.at)}.`, body: 'Download them as design.md.', detail: KEPT_FOR, dismiss: dropOf(o) }),
-    actions: [{ label: SAVE_FIRST.brief, hook: 'kept-download' }], dismiss: { label: 'Discard', hook: 'kept-drop' } },
-  'kept-work-discarded': { type: 'banner', level: 'info', say: (o: Offer) => ({ title: `Discarded what was kept from ${when(o.at)}.` }),
-    actions: [{ label: 'Undo', hook: 'kept-undo' }], dismiss: { label: 'Close', hook: 'kept-close' } },
-  'kept-work-unread': { type: 'banner', level: 'warning', say: () => ({ title: 'Prism3 couldn’t read the work kept on this computer.', body: 'It is still there: close Prism3 and open it again.' }),
-    dismiss: { label: 'Close', hook: 'kept-close' } },
+  /** Work an earlier session kept for this file. Surely this file's, it can be discarded; another's can only wait. */
+  'kept-work': { type: 'banner', level: 'info', say: (o: Offer, fileHolds: BrandInput | null, fileName: string) => ({ ...keptWords(o, fileHolds, fileName), detail: KEPT_FOR }),
+    actions: [{ label: 'Bring back', hook: 'kept-open' }, DISCARD], dismiss: NOT_NOW },
+  'kept-work-cant-open': { type: 'banner', level: 'warning', say: (o: Offer) => ({ title: `This version of Prism3 can’t open your work from ${when(o.at)}`, body: 'Download it as design.md to keep it.', detail: KEPT_FOR }),
+    actions: [{ label: SAVE_FIRST.brief, hook: 'kept-download' }, DISCARD], dismiss: NOT_NOW },
+  'kept-work-discarded': { type: 'banner', level: 'info', say: (o: Offer) => ({ title: `Discarded your work from ${when(o.at)}`, body: 'Undo brings it back.' }),
+    actions: [{ label: 'Undo', hook: 'kept-undo' }], dismiss: { label: 'Dismiss', hook: 'kept-close' } },
+  'kept-work-unread': { type: 'banner', level: 'warning', say: () => ({ title: 'Prism3 couldn’t read the work kept on this computer', body: 'It is still there. Close Prism3 and open it again.' }),
+    dismiss: { label: 'Dismiss', hook: 'kept-close' } },
   /** #5866 (Q5866.10 A), DRAFT: a run that finished, or that the person stopped, in the panel's toast, on the spoken line and,
    *  minimized, in Figma's own. Update file's names what it did, and how many of a person's edits
    *  it kept (#6419); any other write only that it ended. */
