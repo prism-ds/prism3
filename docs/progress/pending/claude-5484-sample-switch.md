@@ -1,0 +1,15 @@
+## (2026-12-31) — A switch between the sample and the full list on Color's and Type's previews (#5484)
+
+The previews of Palettes, Surfaces & fills, Interactive, Contrast and Type have two sides: Sample, and All colors, All checks
+or All sizes. A page opens on the sample until the person chooses its list, and that is remembered per page on this computer
+(Q-CT10 B, Q-CT11 A, Q-CT12 A). Palettes keeps its brand and neutral ramps on both sides. Palettes and Contrast gain the
+sample.
+
+- **Two tabs where the preview's title was,** as drawn. The title stays for a screen reader. The preview body is their panel.
+- **Kept the way the theme choice is:** `localStorage` on the web, and `figma.clientStorage` through the main thread
+  (`set-preview-lists`, `preview-lists`) in the plugin. Never in the brand.
+- **Arriving from the count of what fails** shows All checks for that visit, and isn't kept.
+- **An edit never changes the side.** While the sample shows, an edit whose section is on the other side scrolls nothing.
+- **A color below contrast is ringed on the sample,** dashed.
+- **The browser suites start with the lists chosen** (`test-web-fonts-stub.mjs`), through what each host really keeps, so they
+  go on reading the lists. A section that reads the sample opens with `samples: true`; `5484-switch` holds the default.
