@@ -634,6 +634,8 @@ button.sg-tcopy { cursor: pointer; line-height: inherit; margin: 0; user-select:
 .sg-surfstack > .tpill-wrap > .tpill[data-copied] { color: transparent; }
 .sg-surfstack > .tpill[data-copied]::after,
 .sg-surfstack > .tpill-wrap > .tpill[data-copied]::after { color: var(--p3-text-2); }
+/* #7010: the `inverse` badge beside it sits on the pane too. */
+.sg-surfstack > .tpill-wrap > .tpill-inv { background: transparent; border-color: var(--p3-line-1); color: var(--p3-text-2); }
 /* QA-I2, on Surfaces & fills (S4f): a ratio badge's mark in the chrome's status icon colors, a pass in the success
    icon and a miss in the danger icon, from the chrome theme `preview/badge-marks.ts` stamps on the mark (the one that
    contrasts most with the ground under it). An unstamped mark (no theme reaches 3:1 there) keeps the badge's ink. */
