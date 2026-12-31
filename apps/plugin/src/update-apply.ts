@@ -57,6 +57,7 @@ import { pacer } from './pace';
 import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceMark, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
 import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGone, lookOf, saysNow, type AsRead, type Look, type Meanwhile, type RunEdits } from './run-edits';
 import { drivenIn, freedIn, stillSays, type Driven, type Removed } from './freed-words';
+import { renamedPath, renameRecord } from './renamed-paths';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, setPageCanvas, stripNestPrefix } from './file-setup';
 import { FORMER_PAGES, TAXONOMY } from './file-taxonomy';
@@ -640,7 +641,7 @@ export const ledgerAfter = (outcomes: readonly SetOutcome[], entryOf: (def: stri
  *  the edits the record, so the set stops being listed. A conflicting edit is one on a node the plan also changes
  *  (`dryRunSet`); each is named by the dry run's own change on that node, `part field`, or by its path where the dry
  *  run lists none. Only members this update configures count: a skipped member is reported as skipped. */
-export const heldOf = (p: SetPreview, members: ReadonlyMap<string, unknown>, choice: HandEditChoice, plans: ReadonlyMap<string, AnatomyPlan> = new Map()): { members: string[]; changes: string[] } | null => {
+export const heldOf = (p: SetPreview, members: ReadonlyMap<string, unknown>, choice: HandEditChoice, plans: ReadonlyMap<string, AnatomyPlan> = new Map(), renames: ReadonlyMap<string, string> = new Map()): { members: string[]; changes: string[] } | null => {
   if (choice !== 'keep') return null;
   const moved = new Map(p.moves.map((m) => [m.from, m.to] as const));
   const names = new Set<string>();
@@ -649,7 +650,7 @@ export const heldOf = (p: SetPreview, members: ReadonlyMap<string, unknown>, cho
     const at = moved.get(h.member) ?? h.member;
     if (!h.conflict || h.structural || !members.has(at)) continue;
     names.add(at);
-    const path = h.path.replace(/#\d+$/, '');
+    const path = renamedPath(h.path.replace(/#\d+$/, ''), renames);
     const onPart = p.changes.filter((c) => c.part === path);
     // The dry run's changes on that node, those it sampled on a held member first (a change other members make alone,
     // where nothing was edited, is not held back); every change on the node where none sampled one.
@@ -1048,7 +1049,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   out.kept = work.kept;
   if (work.edits) out.edits = work.edits;
   const plans = new Map(t.plans.map((x) => [planComponentName(x), x] as const));
-  const held = heldOf(p, work.members, opts.handEdits, plans);
+  const held = heldOf(p, work.members, opts.handEdits, plans, partRenames(t.def, opts.ledger));
   if (held) out.held = held;
 
   // ── MERGES (#3392), before anything else is written: a member an axis the ledger merges collapses onto the coordinate of the
@@ -1136,7 +1137,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     for (const name of [...work.members.keys()]) if (!here.has(name)) { edits.report(name, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); work.members.delete(name); }
     if (setWrites) {
       const tick = opts.breathe && pacer(opts.breathe);
-      const to = (l: ReadonlySet<string>): Set<string> => new Set([...l].map((x) => x.split('/').map((k) => renames.get(k) ?? k).join('/')));
+      const to = (l: ReadonlySet<string>): Set<string> => new Set([...l].map((x) => renamedPath(x, renames)));
       for (const [name, c, was] of mine) {
         const snap = await snapshotMember(c, true), e = changedSince(was, snap, since.renamed);
         asWas.set(name, { look: lookOf(snap), driven: drivenIn(snap) });
@@ -1217,7 +1218,14 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     const movedTo = new Map(p.moves.map((m) => [m.from, m.to] as const));
     for (const c of kidsOf(live)) {
       const coord = toCoord(String(c.name ?? ''));
-      if (work.members.has(movedTo.get(coord) ?? coord)) rename(c);
+      const entry = work.members.get(movedTo.get(coord) ?? coord);
+      if (!entry) continue;
+      // #6652: with no wait between, so a stop finds the layers, the record and the paths kept under the same names. The record first: where
+      // the host refuses it, this variant's layers keep their names too, and the next run finds the edit where it was.
+      try { renameRecord(c, layerMap); } catch (err) { out.stopped = failureDetail(err); return out; }
+      rename(c);
+      for (const l of [entry.keep, entry.edited]) if (l) { const at = [...l].map((x) => renamedPath(x, layerMap)); l.clear(); for (const x of at) l.add(x); }
+      if (entry.keep.size) (c as { setSharedPluginData?(ns: string, k: string, v: string): void }).setSharedPluginData?.(NS, UPDATING_KEY, JSON.stringify([...entry.keep]));
     }
   }
 

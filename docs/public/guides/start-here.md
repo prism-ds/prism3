@@ -78,10 +78,11 @@ To get a newer version later, download its ZIP file and replace the three files 
 3. From Figma's Assets panel, drag `button` into the frame.
 4. Select the frame. In the right sidebar, under Appearance, choose Apply variable mode, then `color`, then `dark`.
 
-**Check:** the frame turns nearly black and the button shifts to its dark color. You have a themed Button.
+**Check:** the frame turns nearly black. You have a themed Button.
 
 ## What to do next
 
 - Change the brand: [Theme a brand](theme-a-brand.md). Then choose **Updates** and **Update file** to bring the file up to date. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 - Add more components: [Build components](build-components.md).
 - Give the tokens to a developer: [Export tokens](export-tokens.md).
+- Use them in code: [Use the tokens in an app](use-tokens-in-an-app.md).

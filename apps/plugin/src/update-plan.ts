@@ -45,9 +45,10 @@
  */
 import { cantMove, saidInstance, setOnPlaced, type OldMember } from './set-combine';
 import { instancesInFile } from './live-instances';
-import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, nestVariantMatch, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
+import { componentDefs, figmaAnatomyMembers, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, nestVariantMatch, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets, setNameOf, sourceIdOf } from './build-deps';
+import { renamedPath } from './renamed-paths';
 import { defaultsMade, defaultWas, keptWords, ledgerDropsAxis, ledgerNames, madeNameOf, madeOn, withWords, wordsLost } from './made-properties';
 import { bareName, twinsOn } from './own-links';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
@@ -70,7 +71,7 @@ import { planUsage } from './usage-plan';
 import { isSheetNode } from './sheet-place';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { artworkSignature, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldAlone, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type Inside, type Unlike, type OwnershipRead, type SnapNode } from './member-baseline';
+import { artworkSignature, filledModes, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldAlone, likeMain, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type Inside, type Unlike, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOnWhite, pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -755,6 +756,12 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
     const moved = [...planned.values()].filter((n) => n.name === names[names.length - 1]);
     return moved.length === 1 ? moved[0] : undefined;
   };
+  // #6968: a record from before #3474 has only the whole hash of a nested part, which moves with its component, so it never matches again; and
+  // an update that kept the part wrote that hash on. It can't say whether anybody changed the part, so the part itself is asked.
+  if (plan && edit.changed.some((p) => wholeOnly(m.baseline!, now, p))) {
+    const at = nodesByPath(m.snap);
+    edit.changed = edit.changed.filter((p) => !wholeOnly(m.baseline!, now, p) || !plansOwn(at.get(p)!, partAt(p), names));
+  }
   // #6900: a default of the nested set that moves to or from what Prism3 sets moves the record of it, with nothing changed. A part that
   // holds just what the plan sets has nothing of anybody's to keep.
   if (plan && edit.changed.some((p) => heldAlone(m.baseline!, now, p))) {
@@ -844,6 +851,46 @@ const setAsPlanned = (n: SnapNode, part: AnatomyPlan['root'] | undefined, names?
     if (p.type === 'VARIANT' || (!want.has(name) && p.value === defaults[propId(k)])) return true;
     return want.has(name) && (p.type === 'INSTANCE_SWAP' ? (names?.componentById ? names.componentById(String(p.value)) === want.get(name) : !sure) : p.value === want.get(name));
   });
+};
+/** #6968: is the whole hash all a record holds of a nested part? */
+const wholeOnly = (stored: Baseline, now: Baseline, p: string): boolean => stored.nodes[p] !== undefined && now.inst?.[p] !== undefined && stored.inst?.[p] === undefined && stored.own?.[p] === undefined;
+/** #6968: all that `plansOwn` asks about. A plan that says anything else of a part writes something the questions don't cover (a color, a component or a
+ *  text inside it, a place out of the flow), and there a part put back to its component's own look is a person's edit. */
+const ASKED: ReadonlySet<string> = new Set(['name', 'type', 'children', 'nestTarget', 'nestVariant', 'nestExpose', 'nestOverrides', 'nestTexts', 'bound', 'layoutAlign', 'layoutGrow', 'instanceSizing', 'visibleProp', 'visible']);
+/** And of a value it sets on the part. */
+const OVERRIDE_KEYS: ReadonlySet<string> = new Set(['property', 'type', 'value']);
+/** What Prism3's own component binds on itself, by set and variant. */
+const rootBounds = new Map<string, Map<string, Record<string, string>>>();
+const boundOnMain = (set: string, variant: string): Record<string, string> => {
+  if (!rootBounds.has(set)) {
+    const def = componentDefs.find((d) => d.id === set);
+    rootBounds.set(set, new Map(def ? [...figmaAnatomyMembers(def, {})].map((p) => [coordKey(planComponentName(p)) ?? '', p.root.bound as Record<string, string>] as const) : []));
+  }
+  return rootBounds.get(set)!.get(coordKey(variant) ?? '') ?? {};
+};
+/** #6968: IS A NESTED PART JUST AS PRISM3 BUILDS IT? The variant the plan names, with the plan's values, link, exposure and place in the row, every other
+ *  field and layer as its component has them, and not turned. An update would write nothing else, so nothing of anybody's is lost. Any doubt is a
+ *  no, and so is a plan that wants the part otherwise than its component has it (`ASKED`, `bound`). */
+const plansOwn = (n: SnapNode, part: AnatomyPlan['root'] | undefined, names?: Names): boolean => {
+  const main = n.mainComponent as { name?: string; parent?: { name?: string; type?: string } | null } | undefined, u = n.unlike as Unlike | null | undefined;
+  if (part?.type !== 'NESTED_INSTANCE' || !part.nestVariant || n.turned || main?.parent?.type !== 'COMPONENT_SET' || main.parent.name !== part.nestTarget) return false;
+  // Nor a part the plan hides with no switch to show it, nor a value set with a key nobody reads here (a `part` among them).
+  if (Object.entries(part).some(([k, v]) => v !== undefined && !ASKED.has(k)) || (part.visible !== undefined && !part.visibleProp) || part.nestOverrides?.some((o) => Object.entries(o).some(([k, v]) => v !== undefined && !OVERRIDE_KEYS.has(k)))) return false;
+  const is = new Map(coordPairs(main.name ?? '')), want = Object.entries(part.nestVariant), links = Object.entries((n.componentPropertyReferences ?? {}) as Record<string, string>);
+  // What the plan binds on the part, its component binds too, and the part holds it: by Prism3's own definition, and by the variable's name where the file gives it.
+  const its = boundOnMain(part.nestTarget!, main.name ?? ''), held = (n.boundVariables ?? {}) as Record<string, { id?: unknown } | undefined>;
+  const bound = Object.entries(part.bound ?? {}).every(([k, v]) => {
+    if (its[k] !== v || !held[k]) return false;
+    const got = names?.varName?.(String(held[k]!.id));
+    return !names?.varName || got === v || !!got?.endsWith(`/${v}`);
+  });
+  const idle: readonly string[] = filledModes(n);
+  return bound && is.size === want.length && want.every(([a, v]) => is.get(a) === v)
+    && (n.isExposedInstance === true) === !!part.nestExpose?.length
+    && Object.entries(part.instanceSizing ?? {}).every(([k, v]) => n[k] === v || idle.includes(k))
+    && (n.layoutAlign ?? 'INHERIT') === (part.layoutAlign ?? 'INHERIT') && Number(n.layoutGrow ?? 0) === Number(part.layoutGrow ?? 0) && (n.layoutPositioning ?? 'AUTO') === 'AUTO'
+    && links.length === (part.visibleProp ? 1 : 0) && links.every(([f, id]) => f === 'visible' && id.slice(0, id.lastIndexOf('#')) === part.visibleProp)
+    && !u?.inside.length && !!u && likeMain(n) && setAsPlanned(n, part, names, true);
 };
 /** #6900: does an update write that on a layer inside the part? Where it doesn't, an older record's silence loses nothing. */
 const writesInside = (e: Inside, part: AnatomyPlan['root'] | undefined): boolean =>
@@ -1170,7 +1217,14 @@ const recordKeeps = (m: HostMember): string | null => {
   if (!b) return RETIRE_COPY.record;
   const e = baselineDiff(b, baselineOf(m.snap));
   const differs = e.changed.length + e.added.length + e.removed.length;
-  return m.theirs?.() || (differs && !m.updating) ? RETIRE_COPY.edited
+  const theirs = !!m.theirs?.();
+  // #6968: the set's line only counts them, so the log says what was read as edited.
+  if (differs) logCauses('turned-off size', m.name, b, baselineOf(m.snap), new Set([...e.changed, ...e.added, ...e.removed]));
+  else if (theirs) {
+    const line = `[prism3 #6968] turned-off size › ${m.name}: something set on it that no record holds`;
+    if (!causeSink.seen.has(line)) { causeSink.seen.add(line); causeSink.log(line); }
+  }
+  return theirs || (differs && !m.updating) ? RETIRE_COPY.edited
     : differs || cantTell(m, b) ? RETIRE_COPY.early : null;
 };
 /** The same, read afresh off the live variant: the removal asks again, as the check asked. */
@@ -1392,7 +1446,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // WHICH MEMBER EACH NESTED INSTANCE IS (#3242), by the apply's own verify (`nestedMemberFaults`, #3206): a nested
     // instance on another member than the plan's coordinate is to update, whatever the stamp and record say. A node
     // edited by hand is the designer's, as the apply keeps it by default.
-    const nested = nestedMemberFaults(plan.root, snap, new Set([...(edit?.changed ?? []), ...(m.baseline?.accepted ?? [])].map((p) => p.replace(/#\d+$/, ''))));
+    // Each edit's path as the plan names it (#6652): the file still has a renamed layer under its old name.
+    const inPlan = (x: string): string => renamedPath(x.replace(/#\d+$/, ''), layerMap);
+    const nested = nestedMemberFaults(plan.root, snap, new Set([...(edit?.changed ?? []), ...(m.baseline?.accepted ?? [])].map(inPlan)));
     // #3497: A MEMBER STILL MARKED IN PROGRESS IS TO UPDATE, whatever its stamp says. The executor clears the marker after
     // the stamp (`finishUpdated`), so a member carrying both stopped before its update completed: the next run finishes
     // it and clears the marker. This is what a stopped set's count holds too (`applySet`, #3449).
@@ -1439,7 +1495,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // #2595 — the children the update moves into a frame the plan inserts: each is compared to its plan where it
     // lands, and listed as a move rather than as removed. `edited` is what the apply passes the executor.
     const moves: { from: string; to: string; plan: AnatomyPlan['root']; host: SnapNode }[] = [];
-    movesOf(plan.root, snap, '.', new Set([...(edit?.changed ?? []), ...(edit?.added ?? []), ...(edit?.removed ?? [])].map((p) => p.replace(/#\d+$/, ''))), moves);
+    movesOf(plan.root, snap, '.', new Set([...(edit?.changed ?? []), ...(edit?.added ?? []), ...(edit?.removed ?? [])].map(inPlan)), moves);
     const divs = diffAnatomy([withWords(plan, words)], [snap as unknown as HostNode], () => m.name, ports).filter((d) => d.field !== 'member');
     // A node moved to a place the file lacks is not added there (#5466): a child lifted up to its parent is the plan's
     // child the host has not got yet, and the move line says so.
@@ -1558,7 +1614,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       states[at] = { ...states[at], restructured: true };
     // #5466: Keep and Accept leave such a member whole, and one whose edit the update would lose (#2673), so its layers
     // are rebuilt only if its hand edits are overwritten.
-    const skippable = !!states[at].restructured || (edit?.changed ?? []).some((p) => loses(p.replace(/#\d+$/, '')));
+    const skippable = !!states[at].restructured || (edit?.changed ?? []).some((p) => loses(inPlan(p)));
     for (const path of again) {
       const r = rebuiltLayers.get(path) ?? { members: 0, ifOverwritten: 0 };
       rebuiltLayers.set(path, { members: r.members + 1, ifOverwritten: r.ifOverwritten + (skippable ? 1 : 0) });
@@ -1583,7 +1639,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const moved = planMoved || (revField !== null && revField !== rev);
       const added = new Set(edit.added), removed = new Set(edit.removed);
       for (const p of [...edit.changed, ...edit.added, ...edit.removed]) {
-        const at = p.replace(/#\d+$/, '');
+        const at = inPlan(p);
         // AN EDIT THE UPDATE WOULD LOSE (#2673) is a conflict whatever moved: the update rebuilds its layer.
         const lost = loses(at);
         handEdits.push({ member: m.name, path: p, conflict: lost || (moved && touched.has(at)), structural, ...(lost ? { lost: true as const } : {}), ...(added.has(p) ? { layer: 'added' as const } : removed.has(p) ? { layer: 'removed' as const } : {}) });
