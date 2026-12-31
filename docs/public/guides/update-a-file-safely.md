@@ -78,7 +78,7 @@ When a set in the Queue carries hand edits, its row shows **Hand-edited** after 
 
 - **Keep**, the default: each edit stays. A set whose edits hold back changes is listed under **Kept edits** until you choose **Overwrite** or **Accept as baseline** for it. <!-- src: apps/studio/src/state/update-file.ts@"keptSub: (n: number)" -->
 - **Overwrite**: the update writes Prism3's values over your edits.
-- **Accept as baseline**: your edits become the values later updates compare against.
+- **Accept as baseline**: your edits become the values later updates compare against, so they're no longer listed. If a later update would redraw a variant that has one, that edit is listed again and kept.
 
 A choice is for the edits the set had when you made it. If they change in Figma before the update writes the set, the choice is dropped, the row says so, and you choose again. <!-- src: apps/studio/src/state/update-file.ts@"choiceDropped: (c"#e171721b -->
 
