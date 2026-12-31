@@ -20,6 +20,8 @@ const all = {
   // #5895, DRAFT: a second property under one of Prism3's names, and one of another type under a name the plan needs.
   twin: (name: string) => `the set has a property named "${name}" that Prism3 didn't make, and Prism3 uses that name here. Rename yours, then check again`,
   ownProperty: (name: string) => `Prism3 needs a property named "${name}", and the set has one of another type that Prism3 can't tell it made. Rename or delete that one, then check again`,
+  // #6417, DRAFT: words typed over a text whose property the update takes away. `was`: Prism3's own, where known.
+  losesWords: (name: string, was?: string) => `It waits, because the update removes the property "${name}", and would lose the words typed there. Copy the words you need, then ${was === undefined ? 'delete that property' : `set it back to "${was}"`} and run Update file again`,
   sameCoordinate: (k: number, coord: string, ids: string) => `${k} variants share the coordinate ${coord} (${ids}) — the set is refused rather than one picked`,
   unlikeAxes: (lists: string) => `the variants disagree on the axis list (${lists}), so Figma cannot read the set's properties (#1780)`,
   noDefinitions: () => "the set's property definitions could not be read",

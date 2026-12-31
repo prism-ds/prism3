@@ -16,6 +16,8 @@
  * on them over it. What Figma does with words typed through a property it then deletes isn't measured, so both answers run.
  *
  * Mutations, each failing by name:
+ *   · #6417: a changed default not asked about before its property goes (`goes`) → `typed/waits`, `typed/said`; Prism3's former words not known
+ *     (`FORMER_WORDS`) → `typed/set back (no record …)`;
  *   · `freedIn` returning `was` → `removed/one run`, `replaced/…`, `stopped/…`, `every set/…`;
  *   · the words left out rather than compared (`own` as it reads now for a freed text) → `typed meanwhile/…`;
  *   · any link gone taken for Prism3's (`removed.has` dropped from `freedIn`) → `unlinked by hand/…`;
@@ -128,6 +130,23 @@ console.log('A text property removed (#6660)');
   const a = await run(w, t, L);
   const b = await run(w, t, L);
   ok(a.o.updated.length === 2 && w.members.every((m) => named(m, 'message').type === 'FRAME') && !a.o.turnedOff && !b.o?.turnedOff && (await check(w, t, L)).current === 2, `replaced/one run: where the plan replaces that layer as well, one run does it on both, and the set's updates stay on (${a.v.headline}; ${b.v.headline})`);
+}
+
+console.log('Words typed on the set, where the property goes (#6417)');
+{
+  const t = { def: 'toast', plans: SHIPPED }, real = COMPONENT_RENAMES as ComponentRename[];
+  for (const record of [true, false]) for (const handEdits of ['keep', 'overwrite'] as const) {
+    const w = await world(TOAST, SHIPPED), set = w.set as any, what = `${record ? 'recorded' : 'no record'}, ${handEdits}`;
+    if (!record) for (const k of ['madeProperties', 'madeDefaults']) set.setSharedPluginData('prism3', k, '');
+    named(w.members[0], 'message').characters = 'Saved to your bag';
+    const says = (): string => w.members.map((m) => named(m, 'message')?.characters).join(' | ');
+    const { pre, v } = await run(w, t, real, { choices: { handEdits } });
+    ok(says() === 'Saved to your bag | Saved to your bag' && textProps(w).join() === 'message', `typed/waits (${what}): Toast's update leaves the words typed over its message, on both variants (${says()})`);
+    ok(pre.blockers.some((b) => b.includes('"message"') && b.includes('"Status message"')) && v.lines.some((l) => l.includes('It waits') && l.includes('"message"')) && !v.ok, `typed/said (${what}): the check and the result name the property and what clears it (${v.lines[0]})`);
+    named(w.members[0], 'message').characters = SAYS;
+    const again = await run(w, t, real, { choices: { handEdits } });
+    ok(again.o.updated.length === 2 && !textProps(w).length && again.v.ok, `typed/set back (${what}): with Prism3's words back, it updates (${again.v.headline})`);
+  }
 }
 
 console.log("Toast's own change (#2456): the property goes, and a nested Title takes the text's place");

@@ -48,7 +48,7 @@ import { instancesInFile } from './live-instances';
 import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, nestVariantMatch, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets, setNameOf, sourceIdOf } from './build-deps';
-import { defaultsMade, defaultWas, keptWords, ledgerDropsAxis, ledgerNames, madeNameOf, madeOn, withWords } from './made-properties';
+import { defaultsMade, defaultWas, keptWords, ledgerDropsAxis, ledgerNames, madeNameOf, madeOn, withWords, wordsLost } from './made-properties';
 import { bareName, twinsOn } from './own-links';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
 import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
@@ -1660,13 +1660,18 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       have.set(to, h);
       if (ours.has(name)) ours.add(to);
     }
+    // #6417: words that aren't Prism3's, on a text property the update would take away or change the type of. Nothing here can keep them, so the set waits.
+    const goes = (name: string, h: { key: string; type: string; defaultValue?: unknown }): void => {
+      const lost = h.type === 'TEXT' ? wordsLost(defId, name, h.key, h.defaultValue, host.defaultsMade) : null;
+      if (lost) blockers.push(WHY.losesWords(name, lost.was));
+    };
     const keep = (name: string): void => { const was = renamedFrom.get(name); if (was !== undefined) renamedProperties.push({ name, was }); else keptProperties.push(name); };
     for (const w of wanted) {
       const h = have.get(w.name);
       if (!h) { properties.add.push({ name: w.name, type: w.type }); continue; }
       // A property can't change type in place: the update would delete it, with its value on every instance.
       if (h.type !== w.type && !ours.has(w.name)) { blockers.push(WHY.ownProperty(w.name)); continue; }
-      if (h.type !== w.type) { properties.retype.push({ name: w.name, type: w.type, from: h.type, to: w.type }); continue; }
+      if (h.type !== w.type) { goes(w.name, h); properties.retype.push({ name: w.name, type: w.type, from: h.type, to: w.type }); continue; }
       // #5915 review: someone's own under a name the plan needs, on a set whose record says which are Prism3's. The build
       // uses it, and its default stays theirs, so it is named. An empty record can't tell theirs from a copy's.
       if (w.type !== 'SLOT' && host.made?.length && !ours.has(w.name)) { keep(w.name); continue; }
@@ -1682,7 +1687,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // A second slot property under a wanted slot's layer name is not removed here: the executor's merge pass re-points its
     // slots at the kept one, then deletes it (#5577). Removed first, it would leave those slots with no property.
     for (const [name, h] of have) if (!wanted.some((w) => w.name === name || (h.type === 'SLOT' && w.type === 'SLOT' && w.layer === name))) {
-      if (ours.has(name)) properties.remove.push({ name, type: h.type }); else keep(name);
+      if (ours.has(name)) { goes(name, h); properties.remove.push({ name, type: h.type }); } else keep(name);
     }
   }
 

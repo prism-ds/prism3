@@ -66,9 +66,27 @@ export const defaultsMade = (set: unknown): Record<string, unknown> => {
   } catch { return {}; }
 };
 /** #6417: whose a property's default is, where it isn't the plan's: Prism3's from an earlier version (`null`), somebody's (`changed`), or
- *  not known, with nothing recorded (`unrecorded`). `former` is a default the ledger says Prism3 gave it. */
+ *  not known, with nothing recorded (`unrecorded`). `former` is a default Prism3 is known to have given it. */
 export const defaultWas = (key: string, now: unknown, made: Readonly<Record<string, unknown>> | undefined, former?: unknown): 'changed' | 'unrecorded' | null =>
-  made && idOf(key) in made ? (made[idOf(key)] === now ? null : 'changed') : former !== undefined && former === now ? null : 'unrecorded';
+  made && idOf(key) in made ? ([made[idOf(key)]].flat().includes(now) ? null : 'changed') : former !== undefined && former === now ? null : 'unrecorded';
+/** #6417: THE WORDS PRISM3 GAVE EACH TEXT PROPERTY IT HAS SINCE REMOVED, by the set and the property's name. A file from before the record can't say whose
+ *  the words are, so an untouched set is told by these. A text property removed with no row here holds such a set until somebody answers. */
+const FORMER_WORDS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  toast: { message: 'Status message' }, 'list-item': { label: 'List item', text: 'List item' }, banner: { '↳ title text': 'Title', 'title text': 'Title' },
+};
+/** #6417: a text property an update would take away, with words that aren't Prism3's: `was` is what Prism3 wrote, where that is known. `null` where nothing
+ *  of anybody's goes. Prism3 can't keep them: the property goes from every variant, and the layer with it or back to its own words. */
+export const wordsLost = (def: string, name: string, key: string, now: unknown, made: Readonly<Record<string, unknown>> | undefined): { was?: string } | null => {
+  const former = FORMER_WORDS[sourceIdOf(def)]?.[name];
+  if (!defaultWas(key, now, made, former)) return null;
+  const was = [made?.[idOf(key)]].flat().pop() ?? former;
+  return was === undefined ? {} : { was: String(was) };
+};
+/** #6417: before a default is written, both the one it has and the one it gets are Prism3's, in the same turn. So a file closed before `recordMade` reads
+ *  either as Prism3's own. */
+export const aboutToWrite = (set: unknown, key: string, now: unknown, to: unknown): void => {
+  try { (set as Host).setSharedPluginData?.(NS, DEFAULTS_KEY, JSON.stringify({ ...defaultsMade(set), [idOf(key)]: [now, to] })); } catch { /* as with none */ }
+};
 /** #6417: THE WORDS A SET'S OWN TEXTS SAY where an update keeps them, by the plan's property: a default somebody changed, one nothing says Prism3
  *  wrote, or a property of somebody's own under that name. Every variant shows them, so none is wrong for it. */
 export const keptWords = (def: string, set: { definitions: Defs | null; made?: readonly string[]; defaultsMade?: Readonly<Record<string, unknown>> }, plans: readonly AnatomyPlan[], ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Map<string, string> => {
@@ -171,6 +189,14 @@ export const madeNameOf = (key: string, made: readonly string[] | undefined): st
 export const madeKeyOf = (name: string, keys: readonly string[], made: readonly string[] | null): string | undefined => {
   const of = keys.filter((k) => bare(k) === name);
   return of.find((k) => made?.includes(k)) ?? (of.length === 1 ? of[0] : undefined);
+};
+
+/** #6417: the defaults that are today's, recorded on a set an update has no other work on, so the next version knows them for Prism3's. Never throws. */
+export const noteDefaults = (set: unknown, plans: readonly AnatomyPlan[]): void => {
+  try {
+    const made = madeOn(set);
+    recordDefaults(set, plans, made ? propertyKeys(set).filter((k) => made.includes(k)) : propertyKeys(set));
+  } catch { /* read as with none */ }
 };
 
 /** Whether the ledger names `name` as a property Prism3 made on this def and has since removed or renamed. */

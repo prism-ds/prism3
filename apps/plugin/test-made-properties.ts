@@ -29,6 +29,7 @@
  *   · #6417: a default written without asking whose it is (`defaultWas` → null) → `typed/kept`, `typed/named`, `typed/switch`;
  *     the record taken from the plan and not the set (`recordDefaults`) → `typed/kept (recorded, second …)`; nothing recorded →
  *     `typed/ours moves`, `typed/put back`, `typed/stopped`;
+ *     `noteDefaults` not called → `typed/noted`; `aboutToWrite` not called → `typed/closed`;
  *     the words not taken as the set's (`withWords`) → `typed/no fault`, `typed/captured`;
  *   · a second property under one of Prism3's names not refused → `made/twin refused`, `made/slot refused`;
  *   · #5930: the executor finding a property by its name alone → `own/not taken`, `own/layers`;
@@ -56,7 +57,7 @@ import { materializerFor } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
 import { captureBaselines, previewUpdate, previewVerdict, setUpToDate, checkedSetOf, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, setResults, type ApplyHost } from './src/update-apply';
-import { DEFAULTS_KEY, defaultsMade, ledgerNames, leftoverSlots, madeKeyOf, MADE_KEY, readMade, recordMade, slotsLeft, twinsOf } from './src/made-properties';
+import { DEFAULTS_KEY, defaultsMade, ledgerNames, leftoverSlots, madeKeyOf, MADE_KEY, readMade, recordMade, slotsLeft, twinsOf, wordsLost } from './src/made-properties';
 import { makeShim, type Node, type Page } from './component-shim';
 
 let failed = 0, executed = 0;
@@ -79,9 +80,9 @@ const dropped = plans.map((p) => {
   return q;
 });
 type Set = Node & { addComponentProperty(n: string, t: string, d: unknown): string; deleteComponentProperty(k: string): void; editComponentProperty(k: string, e: { name: string }): void; getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void };
-const world = async (record: boolean, plans = PLANS) => {
+const world = async (record: boolean, plans = PLANS, more: AnatomyPlan[] = []) => {
   const page: Page = { children: [] };
-  const all = [...plans, ...(plans === PLANS ? dropped : [])];
+  const all = [...plans, ...(plans === PLANS ? dropped : []), ...more];
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
@@ -357,6 +358,36 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
     m.setSharedPluginData('prism3', 'memberAsBuilt', '');
     const r = (await captureBaselines(w.host as never, [{ def: 'tag', plans }])).sets[0];
     ok(r.recorded === 1, `typed/captured #6417: Capture baseline records a variant whose label somebody typed over (${r.recorded}; ${r.skipped.find((x) => x.differences)?.reason ?? 'no difference'})`);
+  }
+  {
+    // Tag is up to date and has no record, and the run writes another set. Tag's words are today's, so they are recorded then, and move later.
+    const D = plansOf('divider'), red = D.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.opacity = 0.5; return q; });
+    for (const typed of [false, true]) {
+      const w = await world(false, PLANS, D);
+      await applyComponentPlan(D, w.api);
+      if (typed) labelIn(w.set, 0).characters = 'Buy now';
+      const both: UpdateTarget[] = [{ def: 'tag', plans }, { def: 'divider', plans: red }];
+      const res = await applyUpdate(w.host, w.api, both, previewHashOf(await previewUpdate(w.host, both)));
+      const tag = res.outcomes.find((o) => o.def === 'tag');
+      await run(w, words('Tag', 'Chip'));
+      ok(!!res.version && !tag?.updated.length && defOf(w.set, 'label') === (typed ? 'Buy now' : 'Chip'), `typed/${typed ? 'not noted' : 'noted'} #6417: ${typed ? 'words somebody typed on an up-to-date set stay theirs' : "an up-to-date set's own words are recorded by a run that writes another, and follow the next version"} (${tag?.updated.length} updated; ${String(defOf(w.set, 'label'))})`);
+    }
+  }
+  {
+    // Each text property Prism3 has removed, with the words it shipped with, typed here. In a file with no record they are Prism3's, and any others hold the set.
+    const GONE = [['toast', 'message', 'Status message'], ['list-item', 'label', 'List item'], ['list-item', 'text', 'List item'], ['rtl/list-item', 'label', 'List item'], ['banner', '↳ title text', 'Title'], ['banner', 'title text', 'Title']] as const;
+    const wrong = GONE.filter(([def, name, word]) => wordsLost(def, name, `${name}#1:1`, word, {}) !== null || wordsLost(def, name, `${name}#1:1`, 'Mine', {})?.was !== word || wordsLost(def, name, `${name}#1:1`, word, { '#1:1': 'Older' })?.was !== 'Older');
+    ok(!wrong.length && JSON.stringify(wordsLost('tag', 'gone', 'gone#1:1', 'x', {})) === '{}', `typed/former words #6417: on each of the ${GONE.length}, Prism3's own words go, and others hold the set (${wrong.map((x) => x.join(' ')).join('; ') || 'all'})`);
+  }
+  {
+    // Figma closed right after the default was written: nothing the run does later is kept. A version with other words comes next.
+    const w = await world(true), s = w.set as unknown as { editComponentProperty(k: string, e: object): string; setSharedPluginData(ns: string, k: string, v: string): void }, edit = s.editComponentProperty, write = s.setSharedPluginData;
+    s.editComponentProperty = (k, e) => { const r = edit.call(w.set, k, e); s.setSharedPluginData = () => {}; return r; };
+    await run(w, words('Tag', 'Label'));
+    s.editComponentProperty = edit; s.setSharedPluginData = write;
+    const between = defOf(w.set, 'label');
+    await run(w, words('Tag', 'Chip'));
+    ok(between === 'Label' && defOf(w.set, 'label') === 'Chip', `typed/closed #6417: a default written just before a close is still Prism3's to the next version (${String(between)}, then ${String(defOf(w.set, 'label'))})`);
   }
   {
     // An update that stops in the build has written the default already, and records it.
