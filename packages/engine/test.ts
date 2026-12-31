@@ -28164,31 +28164,55 @@ arm: {
     }) as unknown as ComponentDef;
     const noIcon = Object.fromEntries(Object.entries(counter.tokens).filter(([k]) => !/(^|\.)icon(\.|$)/.test(k)));
     const HOST_INK_CASES: Array<{ why: string; def: ComponentDef; want: RegExp }> = [
-      { why: 'a part that builds no instance', def: { ...counter, anatomy: { ...counter.anatomy!, parts: { ...counter.anatomy!.parts, entry: { ...counter.anatomy!.parts.entry!, hostInk: 'icon' } } } } as unknown as ComponentDef, want: /'entry' declares 'hostInk' but is kind 'box'/ },
-      { why: 'a slot other than icon or label', def: withStep({ hostInk: 'value' }), want: /declares hostInk 'value' — only 'icon' and 'label'/ },
+      { why: 'a part that builds no instance', def: { ...counter, anatomy: { ...counter.anatomy!, parts: { ...counter.anatomy!.parts, entry: { ...counter.anatomy!.parts.entry!, hostInk: { icon: 'icon' } } } } } as unknown as ComponentDef, want: /'entry' declares 'hostInk' but is kind 'box'/ },
+      { why: 'an empty map', def: withStep({ hostInk: {} }), want: /'decrement' declares an empty 'hostInk'/ },
+      { why: 'the one-slot form it replaced', def: withStep({ hostInk: 'icon' }), want: /'decrement' declares an empty 'hostInk'/ },
+      { why: 'a key the map does not have', def: withStep({ hostInk: { value: 'icon' } }), want: /declares hostInk 'value' — a host colors only what is inside the nested component: \[text, icon, ring\]/ },
+      { why: 'a word that is no paint slot', def: withStep({ hostInk: { icon: 'glyph' } }), want: /declares hostInk icon 'glyph', which is not a paint slot/ },
+      { why: 'a ring in a color the host does not bind', def: withStep({ hostInk: { icon: 'icon', ring: 'line' } }), want: /declares hostInk ring 'line' but the def binds no 'line' paint key/ },
       { why: 'hostInk beside fixedPaint', def: withStep({ fixedPaint: true }), want: /declares both 'hostInk' and 'fixedPaint'/ },
-      { why: 'a host that keys no icon ink', def: withStep({}, noIcon), want: /declares hostInk 'icon' but the def binds no 'icon' paint key/ },
+      { why: 'a host that keys no icon ink', def: withStep({}, noIcon), want: /declares hostInk icon 'icon' but the def binds no 'icon' paint key/ },
     ];
     for (const c of HOST_INK_CASES) {
       const errs = validateComponentDef(c.def).errors;
       ok(errs.some((e) => c.want.test(e)), `#3554 hostInk refuses ${c.why} (errors: ${errs.join(' | ') || 'none'})`);
     }
-    // #3038 — THE WORDS' INK (`hostInk: 'label'`), and #5577 — THE SWITCH THE PANEL LISTS FIRST: each refusal, by name.
+    // #3038 — THE WORDS' INK (`hostInk.text`), and #5577 — THE SWITCH THE PANEL LISTS FIRST: each refusal, by name.
     const bannerNow = componentDefs.find((d) => d.id === 'banner')!;
     const withAction = (patch: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ ...bannerNow, ...more, anatomy: { ...bannerNow.anatomy!, parts: { ...bannerNow.anatomy!.parts, action: { ...bannerNow.anatomy!.parts.action!, ...patch } } } }) as unknown as ComponentDef;
     const { label: _label, ...noLabel } = bannerNow.tokens;
     const WORDS_CASES: Array<{ why: string; def: ComponentDef; want: RegExp }> = [
-      { why: "a label ink on a member a designer can switch", def: withAction({ nesting: { kind: 'nest-exposed', variant: (bannerNow.anatomy!.parts.action!.nesting as { variant: object }).variant, expose: ['appearance'] } }), want: /'action' declares hostInk 'label' with nesting 'nest-exposed'/ },
-      { why: 'a label ink the host binds no key for', def: withAction({}, { tokens: noLabel }), want: /declares hostInk 'label' but the def binds no 'label' paint key/ },
+      { why: "a label ink on a member a designer can switch", def: withAction({ nesting: { kind: 'nest-exposed', variant: (bannerNow.anatomy!.parts.action!.nesting as { variant: object }).variant, expose: ['appearance'] } }), want: /'action' declares hostInk 'text' with nesting 'nest-exposed'/ },
+      { why: 'a label ink the host binds no key for', def: withAction({}, { tokens: noLabel }), want: /declares hostInk text 'label' but the def binds no 'label' paint key/ },
       { why: 'a panel that leads with no switch of the set', def: { ...bannerNow, figmaProperties: { ...bannerNow.figmaProperties!, panelFirst: ['glyph'] } }, want: /panelFirst: 'glyph' is not one of this def's switches/ },
     ];
     for (const c of WORDS_CASES) {
       const errs = validateComponentDef(c.def).errors;
       ok(errs.some((e) => c.want.test(e)), `#3038 #5577 refuses ${c.why} (errors: ${errs.join(' | ') || 'none'})`);
     }
-    let severalTexts = '';
-    try { figmaAnatomySet(withAction({ nests: 'badge', nesting: { kind: 'nest-fixed', variant: {} }, overrides: undefined })); } catch (e) { severalTexts = (e as Error).message; }
-    ok(/'action' pushes its label ink into 'badge', which draws \d texts .* must draw one/.test(severalTexts), `#3038 refuses a label ink on a nest that does not draw one text (${severalTexts || 'projected'})`);
+    // What a nested component never draws can't take an ink, and the message names it. EXPECTED: typed here.
+    const thrown = (d: ComponentDef): string => { try { figmaAnatomySet(d); return ''; } catch (e) { return (e as Error).message; } };
+    const nesting = (id: string, hostInk: object) => withAction({ nests: id, nesting: { kind: 'nest-fixed', variant: {} }, overrides: undefined, hostInk });
+    for (const [why, d, want] of [
+      ['text on a nest that draws several', nesting('badge', { text: 'label' }), /'action' pushes its text ink into 'badge', which draws \d texts .* must draw one/],
+      ['an icon on a nest with no glyph', nesting('title', { icon: 'icon' }), /'action' pushes its icon ink into 'title', which draws no glyph/],
+      ['a ring on a nest that takes no focus', nesting('title', { ring: 'icon' }), /'action' pushes its ring ink into 'title', which draws no focus ring/],
+    ] as const) ok(want.test(thrown(d)), `#3038 hostInk refuses ${why} (${thrown(d) || 'projected'})`);
+
+    // ALL THREE AT ONCE, AND WHERE EACH LANDS (#3038). The action is built at rest with no icon, so its glyph ink (the spinner's)
+    // and its ring are for code alone; the close button draws its glyph, so that one is written. Tones are typed here: the
+    // neutral tone keys no `icon`, so nothing of it is pushed. SUBJECT: the projected nodes.
+    const three = withAction({ hostInk: { text: 'label', icon: 'icon', ring: 'icon' } });
+    three.anatomy!.parts.close = { ...three.anatomy!.parts.close!, hostInk: { icon: 'icon', ring: 'icon' } } as PartDef;
+    ok(validateComponentDef(three).errors.length === 0, `#3038 a map with all three validates (${validateComponentDef(three).errors.join(' | ') || 'clean'})`);
+    const deep = (n: FigmaNodePlan, name: string): FigmaNodePlan | undefined => n.name === name ? n : n.children.map((c) => deep(c, name)).find(Boolean);
+    const astray = figmaAnatomySet(three).flatMap((p) => {
+      const tone = String(p.coord.tone), ink = tone === 'neutral' ? undefined : `color/icon/${tone}`;
+      const got = (n: FigmaNodePlan | undefined) => JSON.stringify([n?.nestTextInk ?? null, n?.descendantFills ?? null, n?.nestCodeInk?.icon ?? null, n?.nestCodeInk?.ring ?? null]);
+      const want = { action: JSON.stringify(['color/text/primary', null, ink ?? null, ink ?? null]), close: JSON.stringify([null, ink ?? null, null, ink ?? null]) };
+      return (['action', 'close'] as const).filter((n) => got(deep(p.root, n)) !== want[n]).map((n) => `${tone}/${n} ${got(deep(p.root, n))}, want ${want[n]}`);
+    });
+    ok(astray.length === 0, `#3038 hostInk map: words and a drawn glyph are written, a ring and a spinner's ink are for code alone (${astray.slice(0, 2).join('; ') || 'all 10 members'})`);
   }
 
   // ---- #4017: THE CONTROLS WITH A LABEL AND AN ICON DRAW A BUTTON'S ICON — owner decision Q-FG3 A (2026-12-22) ----

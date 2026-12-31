@@ -1216,35 +1216,34 @@ export type PartFields = {
    *
    *  Refused on any other kind and beside `paintSlot` (a part cannot both keep its own paint and name an ink). */
   fixedPaint?: true;
-  /** HOST-TO-NEST PAINT (owner decisions Q-FL1 A and Q-FL1.1 A, #3554): the slot of the HOST's paint that this nested
-   *  instance's glyph takes. A nest otherwise keeps the paint its own component draws, which is right everywhere but
-   *  where the host lays a ground under it that the nested component cannot know about: the disabled outline Counter
-   *  paints `color.disabled.fill`, and the nested FlushIconButton (no fill of its own) still inks its glyph for the
-   *  page, `color.disabled.icon`. A flush button has no member whose glyph takes the on-fill ink, so no `variantWhen`
-   *  can reach one.
+  /** HOST-TO-NEST PAINT (owner decisions Q-FL1 A and Q-FL1.1 A, #3554; a map since #3038): the inks of the HOST's that a
+   *  nested instance takes, by what is inside it. `text` is its words, `icon` its glyphs (a spinner included), `ring` its
+   *  focus ring; each names one of the host's own paint slots. A nest otherwise keeps the paint its own component draws,
+   *  which is right everywhere but where the host lays a ground under it that the nested component cannot know about: the
+   *  disabled outline Counter paints `color.disabled.fill`, and the nested FlushIconButton (no fill of its own) still inks
+   *  its glyph for the page.
    *
-   *  So the host answers the slot itself. At each coordinate the projector resolves the named slot through the HOST's
-   *  paint keys, the same lookup a glyph part of the host would get, the cross-cutting disabled branch included: where
-   *  the host's disabled fill lands, the on-fill form (`disabled.icon.on-fill`) is asked for first. Where the slot
-   *  resolves, the ink is written as `descendantFills` on the `NESTED_INSTANCE`, and both executors paint it on every
-   *  VECTOR inside the instance (a per-instance override, as on a swapped icon, #2380). Where it resolves nothing, the
-   *  plan carries nothing and the nested component keeps its own ink, so a host binds only the coordinates it needs
-   *  to change: the Counter binds `disabled.icon.on-fill` and no `disabled.icon`, so its ghost members, which draw no
-   *  fill, push nothing.
+   *  At each coordinate the projector resolves each named slot through the HOST's paint keys, the same lookup a part of
+   *  the host would get, the cross-cutting disabled branch included. Where a slot resolves nothing, the plan carries
+   *  nothing for it and the nested component keeps its own ink, so a host binds only the coordinates it needs to change:
+   *  the Counter binds `disabled.icon.on-fill` and no `disabled.icon`, so its ghost members, which draw no fill, push
+   *  nothing.
+   *
+   *  WHERE EACH LANDS. `text` is `nestTextInk`, on the one TEXT inside; `icon` is `descendantFills`, on every VECTOR inside.
+   *  Both executors write both as per-instance overrides. Figma nests a member at rest, which draws no focus ring and no
+   *  spinner, so there is no layer to color: `ring`, and an `icon` the built member draws no glyph for, are carried as
+   *  `nestCodeInk`, which no executor writes. It is a rule for code. Each ink holds in every state of the nested
+   *  component: one ink, no hover or pressed step.
    *
    *  ITS COST, STATED: in Figma the ink is an override on the instance. A designer who sets one nested button back
-   *  to `rest` on a disabled Counter keeps the on-fill ink on it until the host is updated.
+   *  to `rest` on a disabled Counter keeps the on-fill ink on it until the host is updated, and one who switches a nested
+   *  button to its focus state sees the ring's own color.
    *
-   *  `label` (#3038, owner decision 2026-12-22) is the same push for the nested component's WORDS: Banner's action takes the
-   *  banner's own text color, on every tone. The host's ink for the slot is written as `nestTextInk` on the
-   *  `NESTED_INSTANCE`, and both executors paint it on the one TEXT inside. It holds in every state of the nested
-   *  component, in code too: one ink, no hover or pressed step. On a `nest-fixed` part only, and the nested component must
-   *  draw exactly one text (checked at projection, where the registry is known). A nested icon keeps its own ink.
-   *
-   *  `icon` is the one slot a nested glyph has. On a `nest` part that is `nest-fixed` or `nest-exposed` only,
-   *  refused beside `fixedPaint` (a part cannot both keep its content's paint and push the host's), and refused on a
-   *  def that binds no key for the slot (a host ink no coordinate can resolve). */
-  hostInk?: 'icon' | 'label';
+   *  On a `nest` part that is `nest-fixed` or `nest-exposed` only. REFUSED: an empty map, a key other than the three, a
+   *  slot the projector has no word for or the def binds no key for, the map beside `fixedPaint`, and `text` on a
+   *  `nest-exposed` part. At projection, where the registry is known: a key for something the nested component never
+   *  draws, and `text` on one that does not draw exactly one text. */
+  hostInk?: HostInk;
   /** The STATES at which `hostInk` is pushed (#2606). Absent, it is pushed wherever the host keys the slot, which is right
    *  for a host that keys it only where it needs it (Counter). A field keys `icon` at rest too, for its own leading glyph,
    *  so without this the ink would sit as an override on the nested button in every state, and a button the designer sets
@@ -3751,6 +3750,11 @@ export const fillKey = (
 export const STATE_GATE = 'state';
 
 export const PAINT_SLOTS = ['fill', 'overlay', 'border', 'label', 'icon', 'indicator', 'caret', 'caret-end', 'body', 'line'] as const;
+export type PaintSlot = (typeof PAINT_SLOTS)[number];
+
+/** What inside a nested component a host may color (`PartDef.hostInk`, #3038): its words, its glyphs, its focus ring. */
+export const HOST_INK_KEYS = ['text', 'icon', 'ring'] as const;
+export type HostInk = Partial<Record<(typeof HOST_INK_KEYS)[number], PaintSlot>>;
 
 /**
  * The paint slots a SLOT-FREE template is allowed to answer (#758).
@@ -6748,15 +6752,24 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       const builds = p.kind === 'nest' && (p.nesting?.kind === 'nest-fixed' || p.nesting?.kind === 'nest-exposed');
       if (!builds)
         e.push(`anatomy part '${n}' declares 'hostInk' but is kind '${p.kind}'${p.nesting ? ` with nesting '${p.nesting.kind}'` : ''} — only a 'nest' part that is 'nest-fixed' or 'nest-exposed' builds an instance the host can push its ink into (#3554)`);
-      if (p.hostInk !== 'icon' && p.hostInk !== 'label')
-        e.push(`anatomy part '${n}' declares hostInk '${String(p.hostInk)}' — only 'icon' and 'label' are slots a nested component's glyph and words have (#3554, #3038)`);
-      if (p.hostInk === 'label' && p.nesting?.kind === 'nest-exposed')
-        e.push(`anatomy part '${n}' declares hostInk 'label' with nesting 'nest-exposed' — a designer can switch it to a member whose label sits on its own fill, where the host's ink is not measured (#3038)`);
       if (p.fixedPaint)
         e.push(`anatomy part '${n}' declares both 'hostInk' and 'fixedPaint' — a part cannot keep its content's own paint and push the host's into it (#3554)`);
-      const slotKey = new RegExp(`(^|\\.)${p.hostInk}(\\.|$)`);
-      if (!Object.keys(def.tokens ?? {}).some((k) => slotKey.test(k)))
-        e.push(`anatomy part '${n}' declares hostInk '${String(p.hostInk)}' but the def binds no '${String(p.hostInk)}' paint key — no coordinate could resolve the ink it pushes (#3554)`);
+      const map = typeof p.hostInk === 'object' && p.hostInk !== null ? Object.entries(p.hostInk) : [];
+      if (!map.length)
+        e.push(`anatomy part '${n}' declares an empty 'hostInk' — name what takes the host's ink, one or more of [${HOST_INK_KEYS.join(', ')}] (#3038)`);
+      for (const [key, slot] of map) {
+        if (!(HOST_INK_KEYS as readonly string[]).includes(key)) {
+          e.push(`anatomy part '${n}' declares hostInk '${key}' — a host colors only what is inside the nested component: [${HOST_INK_KEYS.join(', ')}] (#3038)`);
+          continue;
+        }
+        if (key === 'text' && p.nesting?.kind === 'nest-exposed')
+          e.push(`anatomy part '${n}' declares hostInk 'text' with nesting 'nest-exposed' — a designer can switch it to a member whose words sit on its own fill, where the host's ink is not measured (#3038)`);
+        const slotKey = new RegExp(`(^|\\.)${slot}(\\.|$)`);
+        if (!(PAINT_SLOTS as readonly string[]).includes(slot))
+          e.push(`anatomy part '${n}' declares hostInk ${key} '${String(slot)}', which is not a paint slot — name one of [${PAINT_SLOTS.join(', ')}] (#3038)`);
+        else if (!Object.keys(def.tokens ?? {}).some((k) => slotKey.test(k)))
+          e.push(`anatomy part '${n}' declares hostInk ${key} '${slot}' but the def binds no '${slot}' paint key — no coordinate could resolve the ink it pushes (#3554)`);
+      }
     }
     if (p.hostInkStates !== undefined) {
       if (p.hostInk === undefined)
