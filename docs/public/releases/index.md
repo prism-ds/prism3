@@ -4,6 +4,7 @@ One page per engine version, newest first. Each is generated when the version is
 
 | Version | Date | Breaking | New | Fixes |
 |---|---|---|---|---|
+| [0.242.0](0.242.0.md) | 2026-12-28 | 1 | 5 | 7 |
 | [0.241.0](0.241.0.md) | 2026-12-27 | 82 | 177 | 62 |
 | [0.240.0](0.240.0.md) | 2026-11-24 | 0 | 35 | 2 |
 | [0.239.0](0.239.0.md) | 2026-11-21 | 1 | 6 | 24 |
