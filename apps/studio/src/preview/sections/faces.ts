@@ -12,7 +12,7 @@ import { languagesUsing } from '../../state/languages-input';
 import type { Theme } from '@prism3/engine';
 import { drawFace, faceDraw, type FaceStatus, type HostFonts } from '../../ui/fonts';
 import { marked } from '../../shell/dom';
-import { el, hook, palSection, scrollBox, specimen, subHead, tokenPillSpan, type SgCtx } from './kit';
+import { el, hook, palSection, scrollBox, specimen, subHead, tokenPillCopy, type SgCtx } from './kit';
 
 /** The two tables' sub-headings: the levers' own names for the two controls (Q23). DRAFT, as the levers' are. */
 export const FACES_BY_TYPE = 'Font family for each text type';
@@ -58,7 +58,7 @@ export const facesSection = (c: SgCtx, ty: Theme['typography'], mode: string, co
     const tr = hook(el('tr'), 'faces-type-row');
     tr.dataset.group = f.group;
     const tc = el('td', 'mtbl-stick');
-    tc.append(tokenPillSpan(`font.family.${f.group}`));
+    tc.append(tokenPillCopy(`font.family.${f.group}`));
     const face = f.stack[0] ?? '';
     // #4186 (owner decision 4186.3 A): this table's specimen wraps at its spaces (`.mtbl-spec-wrap`).
     const spec = el('td', 'mtbl-fill mtbl-spec mtbl-spec-fit');
@@ -83,7 +83,7 @@ export const facesSection = (c: SgCtx, ty: Theme['typography'], mode: string, co
     const tr = hook(el('tr'), 'faces-library-row');
     tr.dataset.slug = tf.slug;
     const tc = el('td', 'mtbl-stick');
-    tc.append(tokenPillSpan(`font.typeface.${tf.slug}`));
+    tc.append(tokenPillCopy(`font.typeface.${tf.slug}`));
     const used = [...fams.filter((f) => f.stack[0] === tf.name).map((f) => f.group), ...languagesUsing(ty, tf.name)];
     tr.append(tc, el('td', 'mtbl-mode', tf.name), statusCell(tf.name), el('td', 'mtbl-fill', used.length ? used.join(', ') : '—'));
     lib.body.append(tr);

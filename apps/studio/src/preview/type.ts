@@ -25,6 +25,7 @@ import { modeLabel } from '../shell/preview';
 import { faceStatus } from '../ui/fonts';
 import type { PageLends } from './brand';
 import { buildingBlocksSection, facesSection, lineSpacingSection, typeSampleSection, typeScaleSection, weightsByFaceSection } from './sections/index';
+import { liveRegion } from './sections/copy';
 import { SG_SURFACES, ground, groupCards, oppositeOf, sgContext, type SgRole } from './sections/kit';
 
 /** The preview's Scale, Weights and styles, and Line height and letter spacing keep their own headings and copy (#3079:
@@ -41,6 +42,7 @@ export const mountTypePreview = (host: HTMLElement, cleanups: (() => void)[], le
   stack.append(card);
   host.replaceChildren(stack);
 
+  liveRegion();   // in the page before a token name is pressed, so the first "Copied" is announced
   const paint = (): void => {
     const all = resolvedModes(theme);
     const rolesByMode = new Map<string, Record<string, SgRole | undefined>>(all.map((x) => [x.mode as string, x.roles as Record<string, SgRole | undefined>]));

@@ -1370,6 +1370,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // could be deleted from the executor and every geometry assertion here would still pass.
       setBoundVariable(prop: string, v: { id: string; value?: number } | null) {
         if (v && opts.refuse?.setBoundVariable === prop) throw new Error(`in setBoundVariable: refused "${prop}"`);
+        // NOT EVERY KEY OF `boundVariables` IS A FIELD (#6945): the host lists a paint's, an effect's or a layout grid's link
+        // there and refuses the name here, on a bind and on an unbind alike.
+        if (['fills', 'strokes', 'effects', 'layoutGrids', 'componentProperties', 'textRangeFills'].includes(prop))
+          throw new Error(`in setBoundVariable: Property "field" failed validation: "${prop}"`);
         const was = opts.scaleConstrained && (prop === 'width' || prop === 'height') ? [node.width as number, node.height as number] as const : null;
         try {
         const bv = node.boundVariables as Record<string, unknown>;

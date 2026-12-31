@@ -120,6 +120,13 @@ export const tokenPillSpan = (path: string): HTMLElement => {
   p.title = path;
   return p;
 };
+/** A type token's name as a copy button (#5484, Q-CT23 A), drawn as the chip is: it copies the path it shows, as a
+ *  color's name does. */
+export const tokenPillCopy = (path: string): HTMLElement => {
+  const p = copyButton(hook(el('button', 'tpill sg-tcopy mono', path), 'token-pill'), path);
+  p.title = path;
+  return p;
+};
 /** True when a path's discriminator is the `inverse` group (#1141), matched as a whole segment. */
 export const isInversePath = (path: string): boolean => path.split('.').includes('inverse');
 /** Pair a pill with an `inverse` badge when its path carries that group (#1147). The badge is a sibling, so
