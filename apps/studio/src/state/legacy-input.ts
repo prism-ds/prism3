@@ -16,7 +16,8 @@
 import { repairStoredBrand, type StoredRepair } from '@prism3/engine';
 
 /** `icons`: an icon name moved (#5729). The web leaves such a brand unsaved until the next edit (`entry.ts`). */
-export type Migrated = { readonly input: unknown; readonly notes: readonly string[]; readonly icons?: true };
+export type Migrated = { readonly input: unknown; readonly notes: readonly string[]; readonly icons?: true;
+  /** #5484: a setting is gone, or a name is another one now, which code or a file may use. */ readonly look?: true };
 
 /** #5068's note, approved by the owner on 2026-12-07 (#5087). It follows the #4040 sentence the owner approved. */
 export const LINKS_NOTE = 'Body and caption link styles now cover every size, because inline links use them.';
@@ -54,8 +55,10 @@ const notesOf = (r: StoredRepair): string[] => {
   }
 };
 
+const looksDifferent = (r: StoredRepair): boolean => r.kind === 'mode' || r.kind === 'name' || r.kind === 'anchor-column' || (r.kind === 'icons' && r.dropped.length > 0);
+
 /** The stored brand `raw` in the shape the engine takes now, and a line or more per repair (none for a current brand). */
 export const migrateStoredInput = (raw: unknown): Migrated => {
   const { input, repairs } = repairStoredBrand(raw);
-  return { input, notes: repairs.flatMap(notesOf), ...(repairs.some((r) => r.kind === 'icons') ? { icons: true as const } : {}) };
+  return { input, notes: repairs.flatMap(notesOf), ...(repairs.some((r) => r.kind === 'icons') ? { icons: true as const } : {}), ...(repairs.some(looksDifferent) ? { look: true as const } : {}) };
 };

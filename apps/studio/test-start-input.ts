@@ -107,13 +107,13 @@ console.log('\nThe edit count the guard names\n');
 
 console.log('\nImport errors name their line (S7)\n');
 {
-  ok(S.importErrorText({ text: 'Something is wrong. Fix it.', line: 4 }) === 'Line 4: Something is wrong. Fix it.', 'S7: a known line goes in front as "Line ‹n›: "');
+  ok(S.importErrorText({ text: 'Something is wrong. Fix it.', line: 4 }) === 'Something is wrong. Fix it.', '#5484 step 6: a known line is said in the sentence itself, never as a prefix');
   ok(S.importErrorText({ text: 'Something is wrong. Fix it.', line: null }) === 'Something is wrong. Fix it.', 'S7: no line, no prefix');
   ok(S.importErrorText({ text: 'no period', line: null }) === 'no period.', 'a message with no closing period gets one');
 
   // Each fixture's line is counted by hand: the opening --- is line 1.
   const cases: [string, string, number | null, RegExp][] = [
-    ['no front matter', 'id: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\n', 1, /opens with a '---' YAML front matter fence/],
+    ['no front matter', 'id: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\n', 1, /must open with a '---' YAML frontmatter fence/],
     ['a repeated key', '---\nid: x\nid: y\n---\n', 3, /duplicate key 'id'/],
     ['a line that does not fit its block', '---\nid: x\n   primary: 3\n  foo: 2\n---\n', 3, /"primary: 3" is indented 3 spaces, which fits no block above it; align it with its siblings/],
     ['a bare #hex color', '---\nname: x\ncolors:\n  primary: #3366ff\n---\n', 4, /color 'primary' has no value/],
@@ -129,18 +129,18 @@ console.log('\nImport errors name their line (S7)\n');
     ['#5822 a blank font in a type style', '---\nname: x\ncolors:\n  primary: "#3366ff"\n  neutral-900: "#2A2522"\ntypography:\n  body-md:\n    fontFamily: ""\n    fontSize: 16px\n---\n', 8, /typography\.body-md\.fontFamily: the font name is blank/],
     // #6059: a setting that would have been dropped or misread. Mutations, each failing here by name: `assertBrandSettings` not
     // asked → `a misspelled setting`; the list step out of `errorLine` → `a gradient stop in a list`.
-    ['#6059 a misspelled setting', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ndensty: compact\n---\n', 5, /engine refused it: densty: Prism3 has no setting by this name\. Did you mean density\? Fix it in the design\.md, then import it again\./],
+    ['#6059 a misspelled setting', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ndensty: compact\n---\n', 5, /^densty: Prism3 has no setting by this name\. Did you mean density\?/],
     ['#6059 a misspelled script', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ntypography:\n  scripts: { arabik: { font: Inter } }\n---\n', 6, /typography\.scripts\.arabik: Prism3 has no setting by this name\. Did you mean arabic\?/],
     ['#6059 a word where a number goes', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\nshadow: { tint: { hue: cool, amount: 0.1 } }\n---\n', 5, /shadow\.tint\.hue: "cool" is invalid — must be a number/],
     // #6376: a color's name, and a field beside its palette and step. Mutations, each failing here by name: `assertOverrideNames`
     // not called → the first; `'*': ANY` back in the table's `overrides` → the third; a line's key read one name at a time → the line.
-    ['#6376 a misspelled color', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\noverrides:\n  light:\n    text.primary: { palette: neutral, step: "900" }\n    text.secondry: { palette: neutral, step: "800" }\n---\n', 8, /engine refused it: overrides\.light\.text\.secondry: this brand has no color by this name\. Did you mean text\.secondary\? Fix it in the design\.md, then import it again\./],
-    ['#6376 a name like no color', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\noverrides:\n  light:\n    glow: { palette: neutral, step: "900" }\n---\n', 7, /overrides\.light\.glow: this brand has no color by this name\. Fix it/],
+    ['#6376 a misspelled color', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\noverrides:\n  light:\n    text.primary: { palette: neutral, step: "900" }\n    text.secondry: { palette: neutral, step: "800" }\n---\n', 8, /^overrides\.light\.text\.secondry: this brand has no color by this name\. Did you mean text\.secondary\?/],
+    ['#6376 a name like no color', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\noverrides:\n  light:\n    glow: { palette: neutral, step: "900" }\n---\n', 7, /overrides\.light\.glow: this brand has no color by this name/],
     ['#6376 a made-up field', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\noverrides:\n  light:\n    text.primary: { palette: neutral, step: "900", alpha: 50 }\n---\n', 7, /overrides\.light\.text\.primary\.alpha: Prism3 has no setting by this name\. .* takes palette and step\./],
     ['#6059 a gradient position in percent', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ngradients: [{ name: g, stops: [{ palette: primary, step: 600, position: 0% }, { palette: primary, step: 300, position: 1 }] }]\n---\n', 5, /gradients\[0\]\.stops\[0\]\.position: "0%" is invalid — must be a number/],
     ['#6059 a gradient stop in a list', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ngradients:\n  - name: g\n    stops:\n      - { palette: primary, step: 600, position: 0 }\n      - { palette: primary, step: 300, position: 1 }\n  - name: position\n    stops:\n      - { palette: primary, step: 600, position: 0 }\n      - palette: primary\n        step: 300\n        position: 50\n---\n', 15, /gradients\[1\]\.stops\[1\]\.position: 50 is invalid — must be a number from 0 to 1/],
     // A JavaScript error out of the engine names no line, and none is guessed.
-    ['no primary at all', '---\nid: x\nneutral: { hue: 1, chroma: 0.01 }\n---\n', null, /engine refused it/],
+    ['no primary at all', '---\nid: x\nneutral: { hue: 1, chroma: 0.01 }\n---\n', null, /./],
     ['an unclosed front matter', '---\nid: x\n', null, /not closed/],
   ];
   for (const [what, text, line, says] of cases) {
@@ -148,8 +148,12 @@ console.log('\nImport errors name their line (S7)\n');
     if (!('error' in r)) { ok(false, `${what}: refused — it was accepted`); continue; }
     const shown = S.importErrorText(r.error);
     ok(r.error.line === line, `${what}: points at line ${line ?? 'none'} (points at ${r.error.line ?? 'none'})`);
-    ok(says.test(shown), `${what}: says what is wrong ("${shown}")`);
-    ok(line === null ? !/^Line \d+:/.test(shown) : shown.startsWith(`Line ${line}: `), `${what}: ${line === null ? 'no "Line" prefix' : `opens "Line ${line}: "`}`);
+    ok(says.test(r.error.why ?? ''), `${what}: Details says what is wrong ("${r.error.why}")`);
+    // #5484 step 6 (Q-MS2 A): the sentence is plain: no setting's path, no quoted value, nothing the parser wrote. MUTATION: `plain` set to `message` → by name.
+    ok(!/[\w-]+\.[\w-]+\.[\w-]+|"|: |engine|Prism3 has no/.test(shown.replace(/design\.md/g, '')), `${what}: the sentence is plain ("${shown}")`);
+    // A file with no fence is no design.md at all, so its sentence says how one starts and names no line (held below).
+    if (what === 'no front matter') continue;
+    ok(shown.endsWith(line === null ? ' Fix it in the design.md, then import it again.' : ` Fix line ${line}, then import it again.`), `${what}: ends on what to do${line === null ? '' : `, at line ${line}`} ("${shown}")`);
     ok(!/\bat line \d+/.test(shown) && (shown.match(/\bline \d+/gi) ?? []).length === (line === null ? 0 : 1), `${what}: the parser's own line (counted inside the front matter) is not left to contradict it ("${shown}")`);
   }
 
@@ -160,17 +164,16 @@ console.log('\nImport errors name their line (S7)\n');
     const r = S.validatePaste('---\nfoo: 2\nbar:\n  x: 1\n foo: 2\n---\n');
     const shown = 'error' in r ? S.importErrorText(r.error) : '(accepted)';
     ok('error' in r && r.error.line === 5, `#5321 the import takes a misindented line's number from the error's field, not its words (points at ${'error' in r ? r.error.line : 'none'})`);
-    ok(shown === 'Line 5: That doesn\'t read as a design.md: design.md: "foo: 2" is indented 1 space, which fits no block above it; align it with its siblings.',
-      `#5321 the import shows the refusal once, its line in front (${JSON.stringify(shown)})`);
+    ok(shown === 'This design.md couldn’t be read. A line in it is indented by the wrong amount. Fix line 5, then import it again.' && 'error' in r && r.error.why === 'design.md: "foo: 2" is indented 1 space, which fits no block above it; align it with its siblings.',
+      `#5321 the import says the line once, and the parser's own words are for Details (${JSON.stringify(['error' in r ? r.error : null])})`);
     ok(S.errorLine('---\nid: x\n---\n', 'design.md: line 7: something', false) === null, '#5321 a line number in the words alone is not read as the line');
   }
 
-  // #3553 Q-UI4 A: the missing-fence refusal, verbatim (the owner's words), as two sentences: no second colon, no
-  // lowercase clause after one. Held for both dialects' parsers, each of which throws its own message.
+  // The missing-fence refusal, verbatim (#5484 step 6, DRAFT, in place of #3553 Q-UI4 A's). Held for both dialects' parsers, each of which throws its own message.
   for (const [what, text] of [['no front matter', 'id: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\n'], ['a standard-dialect brief with no fence', 'name: x\ncolors:\n  primary: "#3366ff"\n']] as const) {
     const r = S.validatePaste(text);
     const shown = 'error' in r ? S.importErrorText(r.error) : '(accepted)';
-    ok(shown === "Line 1: That doesn't read as a design.md. A design.md opens with a '---' YAML front matter fence on its first line.", `#3553 Q-UI4 A ${what}: the refusal reads in the owner's words ("${shown}")`);
+    ok(shown === 'This isn’t a design.md. It should start with a line of three dashes.', `#3553 Q-UI4 A, #5484 step 6, ${what}: says what it isn't, and how one starts ("${shown}")`);
   }
   ok(S.PASTE_EMPTY === 'Paste a design.md brief or choose a file first.', 'S2: the empty-box sentence is the approved one');
   for (const empty of ['', '   \n  ']) {

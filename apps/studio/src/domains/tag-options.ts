@@ -13,12 +13,12 @@
  */
 import type { TagStyle } from '@prism3/engine';
 import { currentMode, lastError, rebuild, subscribe } from '../state/store';
-import { editableInstead, isDerived } from '../state/verdict';
+import { madeFrom, isDerived } from '../state/verdict';
+import { MODE_NOTE } from '../state/mode-label';
 import { brandTagStyle, setTagStyle } from '../state/shape-input';
 import { TAG_DESC } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
 import { choice, leverBlock, leverOf, keepFocus } from '../ui/lever-kit';
-import { BUTTON_OPTIONS_COPY } from './button-options';
 
 /** The block's copy. Q10 A on #2905: as drafted in wireframe v2. */
 export const TAG_OPTIONS_COPY = {
@@ -59,7 +59,7 @@ export const mountTagOptions = (hostEl: HTMLElement, cleanups: (() => void)[], m
     const derived = isDerived(currentMode);
     if (derived) {
       const note = hook(h('p', 'p3-sg-note p3-sg-warn'), 'tag-options-derived');
-      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', BUTTON_OPTIONS_COPY.derived(modeName(currentMode), editableInstead(currentMode))));
+      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', MODE_NOTE.derived(modeName(currentMode), modeName(madeFrom(currentMode)))));
       parts.push(note);
     }
     parts.push(tagStyle());

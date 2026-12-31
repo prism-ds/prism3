@@ -487,7 +487,7 @@ persistInput(root as never, exampleBrands['aurora'] as never);
 await entry('prune', { type: 'prune', input: exampleBrands['aurora'], confirm: false }, 'prune-result');
 sharedData.delete('prism3:brandInput');
 await entry('style-guide', { type: 'style-guide', options: {} }, 'style-guide-result');
-await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [] }, 'style-guide-cleanup-result');
+await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [], untouched: [] }, 'style-guide-cleanup-result');
 
 /* ── #3137: Clean up's usage panels, a page per turn ───────────────────────────────────────────────── */
 
@@ -1156,10 +1156,10 @@ console.log('\n  Capture baseline and Adopt (#3189)');
       `state/not-torn: two variables changed between two batches are both read as they are now (${first.name}, ${last.name}: ${pick(cat0).join(', ')} → ${pick(moved).join(', ')}; variables ${theme.vars.indexOf(first)} and ${theme.vars.indexOf(last)}, changed after ${midAt})`);
     setBoth((i) => had[i]);
     const cleanFrom = posted.length, cleaned = (): number => posted.slice(cleanFrom).filter((p) => p.msg?.type === 'style-guide-cleanup-result').length;
-    const cut = await asked({ type: 'docs-state-request', seq: 2 }, (m) => m.type === 'docs-state' && !!m.state, () => { (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'style-guide-cleanup', ids: [] }); });
+    const cut = await asked({ type: 'docs-state-request', seq: 2 }, (m) => m.type === 'docs-state' && !!m.state, () => { (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'style-guide-cleanup', ids: [], untouched: [] }); });
     ok(cut.got.length === 2 && cut.got[0].busy === true && cut.got[0].state === null && cut.got.every((m) => m.seq === 2),
       `state/write-ends: a write starting between two batches ends the read, and the state follows once it is over (${cut.got.map((m) => (m.busy ? 'busy' : m.error ?? 'state')).join(', ')})`);
-    const cutCat = await asked({ type: 'style-guide-catalog-request' }, isCatalog, () => { (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'style-guide-cleanup', ids: [] }); });
+    const cutCat = await asked({ type: 'style-guide-catalog-request' }, isCatalog, () => { (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'style-guide-cleanup', ids: [], untouched: [] }); });
     ok(cutCat.got.length === 1 && !cutCat.got[0].error && JSON.stringify(cutCat.got[0]) === JSON.stringify(cat0.got[0]),
       `state/catalog-write: a write starting between two batches of the catalog asked for by itself: it is still answered whole (${cutCat.got[0]?.error ?? 'no error'})`);
     // That clean-up reads the theme too: over first, so what is read next is this request's.

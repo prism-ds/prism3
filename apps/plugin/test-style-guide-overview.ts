@@ -368,5 +368,14 @@ for (const [what, modes] of [['one mode', ['light']], ['dark first', ['dark', 'l
   eq([r.tables.map((t) => t.status), r.misses.some((m) => m.includes('Inter Bold unavailable'))], [Array(7).fill('created'), true], '5: a font this computer lacks: the sheet draws, and the font is named');
 }
 
+// ── 6. Color sample (#7027) ──
+{
+  // It changes how a color sheet's swatches are drawn, and nothing here. (mutation: see-through asked of `display` again → all five)
+  for (const display of ['default', 'text', 'border', 'icon', 'transparency'] as const) {
+    const f = harbor(), r = await run(f, { tables: OVERVIEW, display });
+    eq([shapes(sheetOf(f), 'palette').map((x) => x.caption), r.misses, (await due(f)).filter((t) => /^Overview/.test(t))], [['Primary', 'Neutral', 'Sand', 'Success', 'Warning', 'Info', 'Danger'], [], []], `6: #7027 Color sample ${display}: the same palettes as by default, and nothing due after`);
+  }
+}
+
 console.log(`${ran - failed}/${ran} passed`);
 if (failed) process.exit(1);
