@@ -634,6 +634,9 @@ section('page canvas — the pages still on the earlier white: listed by the dry
   const s = await canvasWorld(); let asked = 0;
   const halted = await applyUpdate(s.host, s.w.api as any, targets, previewHashOf(await previewUpdate(s.host, targets)), { stop: () => ++asked > 2 });
   ok(halted.halted?.moved === true && halted.canvas?.length === 2 && !(await previewUpdate(s.host, targets)).canvas, `canvas/stopped: a stop after it keeps the canvas and says the file was changed (${JSON.stringify({ halted: halted.halted, canvas: halted.canvas })})`);
+  // #6883: beside anything else the run says, too. Mutations: `paintedClause` dropped → `beside`; `painted` dropped → both.
+  const beside = applyVerdict({ ...halted, halted: { ...halted.halted!, total: 1, left: [TAG], leftDefs: [TAG] } });
+  ok(done.canvas === 2 && beside.canvas === 2 && beside.headline.endsWith(' · 2 pages recolored'), `#6883 canvas/beside: a verdict that leads with something else says it as well, and carries the count (${done.canvas}, ${beside.canvas}; ${beside.headline})`);
 }
 
 /* ── page moves ───────────────────────────────────────────────────────────────────────────────────────── */
@@ -1025,20 +1028,19 @@ for (const [tag, change] of [
     `#4070 nested/${tag}: a property ${tag} on List.Item alone leaves every List member current, with no hand edit (${JSON.stringify(after.counts)}; ${JSON.stringify([...new Set(after.handEdits.map((h) => h.path))])})`);
 }
 {
-  // THE STATED LIMIT (#4088 review): `inst` is read only where BOTH records hold it, so every record written before this
-  // build (an `own` part, no `inst`: what main wrote until now) is still compared through `own`, and a nested rename still
-  // reads as a hand edit on every member. The progress entry's "What this cannot fix" rests on this; if a change ever
-  // reads such a record another way, this arm fails and that statement must move with it. Mutation: `baselineDiff` reads
-  // `inst` where only the live side holds it → `#4070 nested/written before`.
+  // THE STATED LIMIT (#4088 review), for the reason it has now (#6900). A record from before `inst`, `held` and the field digest can't say
+  // whether a property moved. Its values are then laid against the plan's, by name, and a name the plan doesn't have (renamed here by
+  // hand on the nested set) can't be, so it is kept and named on every member. Mutation: `heldDoubt` dropped from `editsOn` →
+  // `#4070 nested/written before`.
   const w = await nestedWorld();
   for (const m of membersOf(w.lists)) {
-    const { inst: _inst, ...earlier } = JSON.parse(pdOfMember(m, BASELINE_KEY)) as Record<string, unknown>;
+    const { inst: _inst, held: _held, fields: _fields, fv: _fv, ...earlier } = JSON.parse(pdOfMember(m, BASELINE_KEY)) as Record<string, unknown>;
     (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, JSON.stringify(earlier));
   }
   (w.items.editComponentProperty as (k: string, v: { name: string }) => string)(textProp(w.items), { name: 'caption' });
   const after = (await previewUpdate(w.file, [{ def: 'list', plans: w.list }])).sets[0];
   ok(after.counts.handEdited === 12 && after.counts.current === 0,
-    `#4070 nested/written before: a record with \`own\` and no \`inst\` is still compared through \`own\`, so a rename on List.Item reads on all 12 List members (${JSON.stringify(after.counts)})`);
+    `#4070 nested/written before: with a record that holds no property, a name on List.Item the plan doesn't know reads on all 12 List members (${JSON.stringify(after.counts)})`);
 }
 {
   // A REAL EDIT IS STILL ONE: a value set by hand on one nested item reads as a hand edit there, and only there; kept by
@@ -4195,7 +4197,7 @@ section('def rename, nested — a set renamed in the same run counts as present 
   const wrong = JSON.stringify(tabsP ?? null).match(/[^"]*WRONG SET[^"]*/g) ?? [];
   ok(!!tabsP && wrong.length === 0, `def rename, nested/together: Tabs' items read as instances of tab-item, with no WRONG SET line (${wrong.length}: ${wrong[0] ?? 'none'})`);
   const alone = (await previewUpdate(host, [{ def: 'tabs', plans: plansOf('tabs') }])).sets[0];
-  ok(alone.blockers.some((b) => b.startsWith('Not in this file: tab-item')), `def rename, nested/alone: without Tab item in the run, Tabs is refused, naming it (${JSON.stringify(alone.blockers)})`);
+  ok(alone.blockers.some((b) => b.startsWith('It nests tab-item, which this file holds as an earlier component. Update tab-item')), `def rename, nested/alone: without Tab item in the run, Tabs is refused, naming it (${JSON.stringify(alone.blockers)})`);
 }
 
 section('def rename, single — provider logos built as `brand-mark/…` are renamed in place by one update, their nests intact (#3148)');
@@ -7781,6 +7783,39 @@ for (const [ROW, MEMBERS] of [['checkbox-row', 6], ['radio-row', 6]] as const) {
   ok(post.counts.current === MEMBERS && post.handEdits.length === 0, `${ROW} rows3173/current: the next dry run reads all ${MEMBERS} current (${JSON.stringify(post.counts)})`);
 }
 
+/* ── switch row's gap (#6970) ─────────────────────────────────────────────────────────────────────────── */
+section('switch row — a set built with its gap on the spread row takes it as the text column\'s trailing padding (#6970)');
+// THE FILE: Switch.Row as main built it: `gap` on the row, which spaces its children apart, so Figma ignores it and the
+// switch touches the label at the row's own width. THE UPDATE: today's plans. EXPECTED, typed here: all 4 members
+// update in place, every node keeping its id; the text column's trailing padding binds 8 (small) or 12 (medium); the
+// next dry run reads them current with no hand edit. Mutation: the padding taken off the def → `gap6970/padding`.
+{
+  const ROW = 'switch-row', MEMBERS = 4;
+  const def = componentDefs.find((x) => x.id === ROW)!;
+  const a = def.anatomy!;
+  const { padding: _p, ...stack } = a.parts.textStack;
+  const old = { ...def, anatomy: { ...a, parts: { ...a.parts, textStack: stack, row: { ...a.parts.row, gap: 'size.{size}.gap' } } } } as typeof def;
+  const newPlans = plansOf(ROW);
+  const w = await world(ROW, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), {
+    extraVars: newPlans.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]),
+    extraStyles: newPlans.flatMap((q) => planTextStyles(q.root)),
+  });
+  const before = identityOf(w.set());
+  const { pre, res } = await confirm(w, [{ def: ROW, plans: newPlans }]);
+  ok(pre.sets[0].counts.update === MEMBERS && applyVerdict(res).ok, `gap6970/applied: all ${MEMBERS} members update (${JSON.stringify(pre.sets[0].counts)}, ${applyVerdict(res).headline})`);
+  const after = identityOf(w.set());
+  const moved = [...before.members].filter(([name, b]) => after.members.get(name)?.id !== b.id || JSON.stringify([...after.members.get(name)!.kids]) !== JSON.stringify([...b.kids])).map(([n]) => n);
+  ok(moved.length === 0, `gap6970/kept: every member and node keeps its id (${moved.join('; ') || 'none moved'})`);
+  const gapIds: Record<string, string> = { small: await varIdOf(w, 'space/100'), medium: await varIdOf(w, 'space/150') };
+  const padded = membersOf(w.set()).map((m) => {
+    const b = (childNamed(m, 'textStack').boundVariables as Record<string, { id: string }> | undefined)?.paddingRight;
+    return [gapIds[/size=small/.test(String(m.name)) ? 'small' : 'medium'], b?.id];
+  });
+  ok(padded.length === MEMBERS && padded.every(([want, got]) => want === got), `gap6970/padding: each text column's trailing padding binds its size's gap (${JSON.stringify(padded)})`);
+  const post = (await previewUpdate(w.host, [{ def: ROW, plans: newPlans }])).sets[0];
+  ok(post.counts.current === MEMBERS && post.handEdits.length === 0, `gap6970/current: the next dry run reads all ${MEMBERS} current, none edited (${JSON.stringify(post.counts)})`);
+}
+
 /* ── switch row's trailing switch and description (#5435) ─────────────────────────────────────────────── */
 section('switch row — a set built before #5435 (owner decision A) takes the space-between root, the text column and the description, every node kept but the removed content frame (#5466)');
 // THE FILE: Switch.Row as main built it before #5435: the row centers one `content` box, which holds [label, controlCell]
@@ -8278,7 +8313,7 @@ section('spinner sizes — the 16px Spinner is renamed 2x-small in place and an 
     const i = { type: 'INSTANCE', name, mainComponent: m, get width() { return Number(this.mainComponent.width); }, get height() { return Number(this.mainComponent.height); },
       resize() { /* the widths never differ here */ }, swapComponent(c: Node) { this.mainComponent = c as typeof m; } } as unknown as Node;
     const before = m.getInstancesAsync;
-    m.getInstancesAsync = async () => [...(before ? await before() : []), i];
+    m.getInstancesAsync = async () => [...(before ? await before() : []), i].filter((x) => x.mainComponent === m);
     return i;
   };
   const sizes = (w: SW): string => JSON.stringify(Object.fromEntries(w.comps().map((c) => [String(c.name), Number(c.width)]).sort()));
@@ -9611,12 +9646,12 @@ section('kept views — the pass\'s reads the Update check reuses are dropped by
   //   · `views/style`: a `STYLE_PROPERTY_CHANGE`. Mutation: `STYLE_*` changes skipped by `dropFor` → `views/style`.
   //   · `views/main …`: a change on a main component outside every set, on one inside another set, and on a node inside
   //     another set's member. Mutation: `dropFor` dropping only the touched set's view → `views/main …`.
-  //   · `views/canvas`: a change outside every component and set keeps the view (the reuse is not given up for nothing).
+  //   · `views/canvas`: a change outside every component and set drops it too (#6790), and data left on the document doesn't.
   //   · `views/epoch`: a read that ran across a drop is not kept. Mutation: `keepView` ignoring its epoch → `views/epoch`.
-  const { dropFor, dropViews, keepView, keptCount, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } = await import('./src/member-views');
+  const { dropFor, dropViews, keepView, keptCount, keptView, notePrint, variablesPrint, viewEpoch, watchViews } = await import('./src/member-views');
   watchViews(true);
   // #3364: a view is kept only under a print of the file's variables, and each check prints them again as it starts.
-  const KEPT = { view: keptView, under: async (h: unknown) => noteVariables(await variablesPrint(h as never)) };
+  const KEPT = { view: keptView, under: async (h: unknown) => notePrint(await variablesPrint(h as never)) };
   const answer = (pre: Awaited<ReturnType<typeof previewUpdate>>): string => JSON.stringify(pre);
   const page = { type: 'PAGE', id: 'p:0', parent: { type: 'DOCUMENT', id: '0:0' } };
   const otherSet = { type: 'COMPONENT_SET', id: 'B:set', parent: page };
@@ -9631,7 +9666,7 @@ section('kept views — the pass\'s reads the Update check reuses are dropped by
     const w = await world(TAG);
     const targets = [{ def: TAG, plans: w.plans }];
     dropViews();
-    noteVariables(await variablesPrint(w.host));
+    notePrint(await variablesPrint(w.host));
     keepView(await readSetView(w.set() as never), viewEpoch());
     const id = String(w.set().id);
     const m = membersOf(w.set())[0];
@@ -9649,10 +9684,13 @@ section('kept views — the pass\'s reads the Update check reuses are dropped by
   {
     const w = await world(TAG);
     dropViews();
-    noteVariables(await variablesPrint(w.host));
+    notePrint(await variablesPrint(w.host));
     keepView(await readSetView(w.set() as never), viewEpoch());
     dropFor([{ type: 'PROPERTY_CHANGE', node: { type: 'FRAME', id: 'F:1', name: 'tag usage', parent: page }, properties: ['width'] }] as never);
-    ok(keptView(String(w.set().id)) !== undefined, `views/canvas: a change to a frame outside every component and set keeps the view (${keptCount()} kept)`);
+    ok(keptCount() === 0, `views/canvas: a change to a frame outside every component and set drops the view (${keptCount()} kept)`);
+    keepView(await readSetView(w.set() as never), viewEpoch());
+    dropFor([{ type: 'PROPERTY_CHANGE', node: { type: 'DOCUMENT', id: '0:0' }, properties: ['pluginData'] }] as never);
+    ok(keptView(String(w.set().id)) !== undefined, `views/canvas: data a plugin leaves on the document keeps it (${keptCount()} kept)`);
     const since = viewEpoch();
     const view = await readSetView(w.set() as never);
     dropViews();
@@ -9679,21 +9717,21 @@ section('kept views — a variable\'s value edited in the Variables panel drops 
   // replaced, as the `views/…` arms above do). The second check must give the fresh read's answer, whole. The premise
   // shows the kept read is stale: laid against it with the print not taken, the check reads no move where a fresh read
   // reads some.
-  //   · `values/edited`. Mutation: `noteVariables` never dropping on a moved print → `values/edited`.
+  //   · `values/edited`. Mutation: `notePrint` never dropping on a moved print → `values/edited`.
   //   · `values/unchanged`: an unedited file keeps the view, so the reuse is not given up for nothing.
   //   · `values/unreadable`: a print the host refuses drops every view. Mutation: a `null` print kept → `values/unreadable`.
   //   · `values/no print`: a read with no print to compare against is never kept. Mutation: `keepView` not asking for a
   //     print → `values/no print`.
-  const { dropViews, keepView, keptCount, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } = await import('./src/member-views');
+  const { dropViews, keepView, keptCount, keptView, notePrint, variablesPrint, viewEpoch, watchViews } = await import('./src/member-views');
   const answer = (pre: Awaited<ReturnType<typeof previewUpdate>>): string => JSON.stringify(pre);
-  const KEPT = { view: keptView, under: async (h: unknown) => noteVariables(await variablesPrint(h as never)) };
+  const KEPT = { view: keptView, under: async (h: unknown) => notePrint(await variablesPrint(h as never)) };
   const UNPRINTED = { view: keptView, under: async () => undefined };
   watchViews(true);
   const w = await world(TAG);
   const targets = [{ def: TAG, plans: w.plans }];
   const id = String(w.set().id);
   dropViews();
-  noteVariables(await variablesPrint(w.host));
+  notePrint(await variablesPrint(w.host));
   keepView(await readSetView(w.set() as never), viewEpoch());
   const first = await previewUpdate(w.host, targets, undefined, undefined, KEPT);
   ok(keptView(id) !== undefined && answer(first) === answer(await previewUpdate(w.host, targets)),
@@ -9720,7 +9758,7 @@ section('kept views — a variable\'s value edited in the Variables panel drops 
   // A print the host refuses drops every view.
   keepView(await readSetView(w.set() as never), viewEpoch());
   const keptNow = keptCount();
-  noteVariables(null);
+  notePrint(null);
   ok(keptNow === 1 && keptCount() === 0, `values/unreadable: a variables print the host refuses drops every kept view (${keptNow} kept before, ${keptCount()} after)`);
   // With no print to read under (watching restarted), a read is never kept.
   watchViews(false); watchViews(true);
@@ -10237,11 +10275,11 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
   const placedOf = new Map<Node, Node[]>();
   const place = (n: string): Node => {
     const m = member(n);
-    const i = { type: 'INSTANCE', name: 'Dialog', mainComponent: m, width: Number(m.width), height: Number(m.height), _swaps: 0,
+    const i = { type: 'INSTANCE', id: `placed:${n}:${(placedOf.get(m) ?? []).length}`, name: 'Dialog', mainComponent: m, width: Number(m.width), height: Number(m.height), _swaps: 0,
       resize(x: number, y: number) { this.width = x; this.height = y; },
       swapComponent(c: Node) { this.mainComponent = c; this.width = Number(c.width); this.height = Number(c.height); this._swaps++; } } as unknown as Node;
     placedOf.set(m, [...(placedOf.get(m) ?? []), i]);
-    (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => placedOf.get(m) ?? [];
+    (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => (placedOf.get(m) ?? []).filter((x) => x.mainComponent === m);
     return i;
   };
   const s1 = place(SMALL), s2 = place(SMALL), l1 = place(LARGE), m1 = place(MED);
@@ -10330,11 +10368,11 @@ section('link selection — a Link built with the current-page axis updates in p
   const placedOf = new Map<Node, Node[]>();
   const place = (n: string): Node => {
     const m = member(n);
-    const i = { type: 'INSTANCE', name: 'Link', mainComponent: m, width: Number(m.width), height: Number(m.height), _swaps: 0,
+    const i = { type: 'INSTANCE', id: `placed:${n}:${(placedOf.get(m) ?? []).length}`, name: 'Link', mainComponent: m, width: Number(m.width), height: Number(m.height), _swaps: 0,
       resize(x: number, y: number) { this.width = x; this.height = y; },
       swapComponent(c: Node) { this.mainComponent = c; this.width = Number(c.width); this.height = Number(c.height); this._swaps++; } } as unknown as Node;
     placedOf.set(m, [...(placedOf.get(m) ?? []), i]);
-    (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => placedOf.get(m) ?? [];
+    (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => (placedOf.get(m) ?? []).filter((x) => x.mainComponent === m);
     return i;
   };
   const cur = place(SEL), plain = place(PLAIN);
@@ -10512,7 +10550,8 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
       } as unknown as Node;
       (link as { parent?: unknown }).parent = i;
       placedOf.set(m, [...(placedOf.get(m) ?? []), i]);
-      (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => placedOf.get(m) ?? [];
+      // One a swap moved is off this list, as in Figma. One switched by its own property stays on it here: no other member lists it.
+      (m as { getInstancesAsync?: () => Promise<Node[]> }).getInstancesAsync = async () => (placedOf.get(m) ?? []).filter((x) => x.mainComponent === m || !x._swaps);
       return i;
     };
   };

@@ -616,7 +616,7 @@ section('update — the dry run and the baseline capture reach their handlers, r
   ok(ra.ok === true && up?.mode === 'preview' && Array.isArray(up.sets) && up.sets.length === 0 && (up.missing?.length ?? 0) >= 1,
     `update/all: with a def it checks that set, and reports it missing when the file lacks it (${up?.missing?.length})`);
   const hash = (up as { previewHash?: unknown } | undefined)?.previewHash;
-  ok(typeof hash === 'string' && /^[0-9a-f]{8}$/.test(hash), `update/hash: the check's result carries the previewHash a confirm must echo (${String(hash)})`);
+  ok(typeof hash === 'string' && /^[0-9a-f]{16}$/.test(hash), `update/hash: the check's result carries the previewHash a confirm must echo (${String(hash)})`);
   // #2265 PR 2 — the apply. Without the check's hash it is refused before any handler runs.
   calls.length = 0;
   const ap = await send('update-components', { confirm: true });
@@ -989,7 +989,50 @@ section('brackets/throw — a handler that throws still tells the panel the run 
   const at = (type: string): number => posted.findIndex((m) => m.type === type && m.id === id && m.cmd === 'apply-theme');
   ok(at('agent-started') >= 0 && at('agent-started') < at('agent-finished'),
     'brackets/throw: the panel still gets agent-started, then agent-finished, naming the command');
-  ok(!posted.some((m) => m.type === 'apply-result'), 'brackets/throw: and no verdict, so the drawer restores the row\'s previous result');
+
+  // Q-MS37a (owner, 2026-12-30): the panel and the log each get one failed run for it, before `agent-finished`. The words are
+  // typed. MUTATIONS, each by name: `onThrew` not called (`agent-dispatch.ts`) → every row; `verdicts.length` not asked →
+  // `one row`; `agentWrote` not asked (`main.ts`) → `a check`; `asSpecs` not used → `draw-specs`.
+  const throwing = () => { throw new Error('in set_value: no'); };
+  const WHY = 'write failed: Error: in set_value: no', runs = async (): Promise<{ total: number; first: { op: string; by: string; cmd: string; headline: string; summary: string; verdict: { ok: boolean } } }> => {
+    const a = await send('activity', { limit: 1 }); await tick();
+    const d = ((await read(a.id)) as AgentResult).result?.data as { total: number; runs: never[] };
+    return { total: d.total, first: d.runs[0] };
+  };
+  const drive = async (entry: string, cmd: string, args: unknown, run: (...a: unknown[]) => unknown) => {
+    const real = actions[entry], before = (await runs()).total;
+    posted.length = 0;
+    actions[entry] = run as never;
+    const s = await send(cmd, args);
+    await tick();
+    for (let i = 0; i < 20; i++) await settle();
+    actions[entry] = real;
+    const res = (await read(s.id)) as AgentResult, end = posted.findIndex((m) => m.type === 'agent-finished' && m.id === s.id);
+    const told = posted.slice(0, end).filter((m) => /-result$/.test(m.type)), log = await runs();
+    return { code: res.error?.code, told, more: log.total - before, log: log.first };
+  };
+  const H = 'abcdef01';
+  for (const [entry, cmd, args, type, op, head, why] of [
+    ['applyTheme', 'apply-theme', { input: brand }, 'apply-result', 'apply', 'Apply theme did not finish', WHY],
+    ['buildComponents', 'build-components', { def: 'tag' }, 'component-result', 'components', 'Build set did not finish', WHY],
+    ['fileSetup', 'file-setup', {}, 'file-setup-result', 'filesetup', 'Set up file did not finish', WHY],
+    ['styleGuide', 'style-guide', {}, 'style-guide-result', 'styleguide', 'Style guides did not finish', WHY],
+    ['updateFile', 'update-file', { confirm: true, previewHash: H }, 'component-update-result', 'components', 'Update file did not finish', WHY],
+    ['drawSpecs', 'draw-specs', { def: 'tag' }, 'component-update-result', 'specs', 'Specs did not finish', WHY],
+    ['captureBaseline', 'capture-baseline', { def: 'tag' }, 'component-update-result', 'components', 'Record the sets did not finish', WHY],
+    ['updateComponents', 'update-components', { def: 'tag', confirm: true, previewHash: H }, 'component-update-result', 'components', 'Update file did not finish', WHY],
+    ['adoptMembers', 'adopt-members', { def: 'tag' }, 'component-update-result', 'components', 'Adopt members did not finish', WHY],
+    ['prune', 'prune', { input: brand, confirm: true, previewHash: H }, 'prune-result', 'prune', '', 'Clean up failed: Error: in set_value: no'],
+  ] as const) {
+    const t = await drive(entry, cmd, args, throwing), m = t.told[0] as { ok?: unknown; headline?: unknown; summary?: unknown } | undefined;
+    ok(t.code === 'handler-threw' && t.told.length === 1 && t.told[0].type === type && m?.ok === false && (m.headline ?? '') === head && m.summary === why
+      && t.more === 1 && JSON.stringify([t.log.op, t.log.by, t.log.cmd, t.log.verdict.ok, t.log.headline, t.log.summary]) === JSON.stringify([op, 'agent', cmd, false, head, why]),
+      `Q-MS37a threw/${cmd}: a write that threw leaves one failed run in History, with its reason (${JSON.stringify(t)})`);
+  }
+  const after = await drive('fileSetup', 'file-setup', {}, (...a) => { (a.find((x) => typeof (x as { post?: unknown })?.post === 'function') as { post: (m: unknown) => void }).post({ type: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: 'stand-in' }); throwing(); });
+  ok(after.told.length === 1 && after.more === 1 && after.log.headline === '✗ setup failed', `Q-MS37a one row: a run that gave its verdict and then threw keeps that one (${JSON.stringify(after)})`);
+  const check = await drive('updateFile', 'update-file', { confirm: false }, throwing);
+  ok(check.code === 'handler-threw' && check.told.length === 0 && check.more === 0, `Q-MS37a a check: one that threw wrote nothing, and leaves no row (${JSON.stringify(check)})`);
 }
 
 /* ── busy ───────────────────────────────────────────────────────────────────────────────────────────── */
@@ -1383,6 +1426,34 @@ section('#4656 update progress — an agent\'s update readings stream as progres
   const U = (done: number) => ({ id: r.id, phase: 'update', done, total: 2 });
   ok(JSON.stringify(streamed) === JSON.stringify([U(1), U(2), U(0)]),
     `#4656 update/streamed: each reading reaches onProgress, the hook the bridge streams from, as it arrives (${JSON.stringify(streamed)})`);
+}
+
+// #6714: an agent's update says its last set is under way only where a Stop would skip nothing: a work or finish reading
+// with no more to follow, never a check's. MUTATIONS, each by name: `!m.more` dropped from the dispatcher → `#6714
+// agent/more`; `m.phase === 'work'` dropped → `#6714 agent/last`.
+{
+  const noop = async () => undefined;
+  const said = async (more: boolean) => {
+    const got: unknown[] = [];
+    const d = createDispatcher({
+      actions: {
+        updateComponents: async (_def: unknown, _hash: unknown, _choices: unknown, _input: unknown, sink: { post(m: unknown): void }) => {
+          const read = (phase: string, done: number) => sink.post({ type: 'run-progress', run: 'update', phase, item: 'chip', done, total: 2, ...(more ? { more: true } : {}) });
+          read('check', 2); read('work', 0); read('work', 1); read('finish', 2); read('draw', 0);
+          sink.post({ type: 'component-update-result', ok: true, headline: 'Updated', summary: 'updated', lines: [] });
+        },
+        applyTheme: noop, buildComponents: noop, fileSetup: noop, styleGuide: noop, prune: noop, seedFromFile: noop, captureBaseline: noop, adoptMembers: noop, drawSpecs: noop, panelsClean: noop,
+      } as unknown as Parameters<typeof createDispatcher>[0]['actions'],
+      status: async () => ({}),
+      census: async () => null,
+      onProgress: (_id: string, _p: unknown, _item?: string, last?: true | 'usage') => { got.push(last ?? false); },
+    });
+    await d(envelope('update-components', { def: 'button' }), 'bridge');
+    return JSON.stringify(got);
+  };
+  const [alone, followed] = [await said(false), await said(true)];
+  ok(alone === '[false,false,true,true,"usage"]', `#6714 agent/last: the last set, the finish and each usage sheet say it, the check and an earlier set don't (${alone})`);
+  ok(followed === '[false,false,false,false,false]', `#6714 agent/more: with style guide tables to follow, none says it (${followed})`);
 }
 
 /* ── order ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -2025,13 +2096,17 @@ section('run-notice — a run that ends while minimized shows one short host not
   ok(notices.length === 0, `run-notice/full-window: with the full window up, a run's end shows no notice (${notices.length} shown)`);
 
   await toUi({ type: 'minimize-ui', minimized: true });
-  await toUi({ type: 'run-ended', line: 'Update file failed.' });
+  await toUi({ type: 'run-ended', line: 'Update file finished.' });
   const n = notices[0];
-  ok(notices.length === 1 && n.message === 'Update file failed.',
+  ok(notices.length === 1 && n.message === 'Update file finished.',
     `run-notice/shown: minimized, a run's end shows one notice with the panel's line (${JSON.stringify(notices.map((x) => x.message))})`);
   ok(n?.timeout === 6000 && !n?.error, `run-notice/snackbar: the notice stays 6000 ms and is not the host's error style (${JSON.stringify({ timeout: n?.timeout, error: n?.error })})`);
   ok(n?.button?.text === 'Restore' && typeof n?.button?.action === 'function', `run-notice/action: the notice's one button is Restore (${JSON.stringify(n?.button?.text)})`);
 
+  // Q-MS8 A: a failure takes Figma's red style, with the same time and button. MUTATION: `error` dropped from `run-ended-failed` → by name.
+  await toUi({ type: 'run-ended', line: 'Update file failed.', failed: true });
+  const bad = notices.pop();
+  ok(bad?.message === 'Update file failed.' && bad.error === true && bad.timeout === 6000 && bad.button?.text === 'Restore', `run-notice/failed: minimized, a failed run's notice is in the host's error style, with Restore (${JSON.stringify(bad)})`);
   await toUi({ type: 'run-ended', line: '   ' });
   await toUi({ type: 'run-ended', line: 42 });
   ok(notices.length === 1, `run-notice/empty: an empty or non-text line shows nothing (${notices.length} shown)`);
@@ -2161,12 +2236,12 @@ section('add-notice — a Docs or Components add shows one host notice with View
 section('agent-run — a command that writes the file is announced: busy on the bar and a host notice until its result is written (#2368)');
 {
   // Expected words typed here (DRAFT, the owner's to change), never read from `agent-run-notice.ts`.
-  type Notice = { message: string; timeout?: number; cancelled: boolean; resultStored: boolean };
+  type Notice = { message: string; timeout?: number; error?: boolean; button?: { text: string; action: () => boolean | void }; cancelled: boolean; resultStored: boolean };
   const notices: Notice[] = [];
   let watching: string | null = null;
   const stored = (id: string | null): boolean => !!id && !!root.getSharedPluginData(MAILBOX.ns, resultKey(id));
-  host.notify = (message: string, o: { timeout?: number } = {}) => {
-    const n: Notice = { message, timeout: o.timeout, cancelled: false, resultStored: stored(watching) };
+  host.notify = (message: string, o: Pick<Notice, 'timeout' | 'error' | 'button'> = {}) => {
+    const n: Notice = { message, ...o, cancelled: false, resultStored: stored(watching) };
     notices.push(n);
     return { cancel: () => { n.cancelled = true; } };
   };
@@ -2197,10 +2272,64 @@ section('agent-run — a command that writes the file is announced: busy on the 
     `#2368 busy/until-result: the bar is still busy at agent-finished and goes idle at the link state that publishes the result (${JSON.stringify(busyAt.slice(Math.max(0, fin - 1), idle + 1))})`);
   const head = String(r.result?.verdict && (r.result.verdict as { headline?: unknown }).headline || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
   const done = notices[1];
-  ok(notices.length === 2 && notices[0].cancelled && done?.message === `${r.ok ? 'Agent finished Set up file' : "Agent's Set up file did not finish"}${head ? ` — ${head}` : '.'}` && done.timeout === 6000,
+  ok(notices.length === 2 && notices[0].cancelled && done?.message === (r.ok ? `Agent finished Set up file${head ? ` — ${head}` : '.'}` : 'Agent’s Set up file didn’t finish. History says why.') && done.timeout === 6000,
     `#2368 notice/finish: at the finish the start notice is cancelled and one 6000 ms notice gives the headline (${JSON.stringify(notices)})`);
   ok(!notices[0].resultStored && done?.resultStored === true,
     `#2368 notice/after-result: the finish notice is shown only once the result is in the mailbox (${JSON.stringify(notices.map((n) => n.resultStored))})`);
+
+  // Q-MS8 A (owner, 2026-12-24): A FAILURE takes Figma's red style, in words with none of the error's, and only a failure
+  // does. History has a row for a run that posted a verdict, so its line sends the person there, or, minimized, has Restore.
+  // One that threw leaves a row too (Q-MS37a), and so does Layer edits', by its own path. The words are typed. `red` is Figma's `error`.
+  // MUTATIONS, each by name: `error` dropped from `agent-unfinished` → failed, threw; `!r.stopped` dropped (`agentDoneNotice`) →
+  // stopped; `!warned` dropped → warned; `where` always true, or `VERDICT_KINDS` not asked → cleaned;
+  // `announced.row` not set in `onThrew` → threw, or in `layerEdits` → layers; `onRan` dropped from
+  // `noteCommand` (`agent-link.ts`) → bridge; `strip` never true (`main.ts`) → failed, minimized.
+  const realSetup = actions.fileSetup, realUpdate = actions.updateFile, realClean = actions.panelsClean, realLayers = actions.layerEdits;
+  type Post = { post: (m: unknown) => void };
+  const posting = (type: string, ok: boolean, headline: string) => ((...a: unknown[]) => { a.map((x) => x as Post).find((x) => typeof x?.post === 'function')!.post({ type, ok, headline, summary: 'stand-in', lines: ['stand-in'] }); return Promise.resolve(); }) as never;
+  const ends: readonly (readonly [name: string, strip: boolean, line: string, red: boolean, button: string | undefined])[] = [
+    ['failed', false, 'Agent’s Set up file didn’t finish. History says why.', true, undefined],
+    ['failed', true, 'Agent’s Set up file didn’t finish. Open Prism3 to see why.', true, 'Restore'],
+    ['threw', false, 'Agent’s Set up file didn’t finish. History says why.', true, undefined],
+    ['threw', true, 'Agent’s Set up file didn’t finish. Open Prism3 to see why.', true, 'Restore'],
+    ['layers', false, 'Agent’s Layer edits didn’t finish. History says why.', true, undefined],
+    // History lists no row for this one's verdict.
+    ['cleaned', false, 'Agent’s Clean up usage didn’t finish.', true, undefined],
+    ['cleaned', true, 'Agent’s Clean up usage didn’t finish.', true, undefined],
+    // Over the bridge, whose result is published by another call than the mailbox's.
+    ['bridge', false, 'Agent’s Set up file didn’t finish. History says why.', true, undefined],
+    ['warned', false, 'Agent finished Set up file — file partly set up', false, undefined],
+    ['stopped', false, 'Agent’s Update file didn’t finish — stopped after tag', false, undefined],
+  ];
+  for (const [name, strip, line, red, button] of ends) {
+    if (strip) await toUi({ type: 'minimize-ui', minimized: true });
+    notices.length = 0;
+    const id = `run-ms8-${name}-${strip}`;
+    actions.fileSetup = name === 'threw' ? (() => { throw new Error('TypeError: x is null'); }) as never : name === 'warned' ? posting('file-setup-result', false, '⚠ file partly set up') : posting('file-setup-result', false, '✗ setup failed');
+    actions.updateFile = (async (...a: unknown[]) => {
+      await toUi({ type: 'agent-stop', id });
+      if (main.agentStop.asked()) main.agentStop.took();
+      await (posting('component-update-result', false, '⚠ stopped after tag') as (...x: unknown[]) => Promise<void>)(...a);
+    }) as never;
+    actions.panelsClean = posting('panels-clean-result', false, '');
+    actions.layerEdits = (cmd, _run, sink) => realLayers(cmd, () => Promise.reject(new Error('no')), sink);
+    if (name === 'layers') await send('set-properties', { version: 'V', edits: [{ id: 'LE1', props: { Label: 'x' } }] }, id);
+    else if (name === 'bridge') await toUi({ type: 'agent-command', command: { v: 1, id, cmd: 'file-setup', args: {}, issuedAt: new Date().toISOString() } });
+    else if (name === 'cleaned') await send('panels-clean', { of: 'specs', confirm: true, previewHash: 'h' }, id);
+    else if (name === 'stopped') await send('update-file', { confirm: true, previewHash: 'abcdef01' }, id); else await send('file-setup', {}, id);
+    await tick();
+    for (let i = 0; i < 40; i++) await settle();
+    actions.fileSetup = realSetup; actions.updateFile = realUpdate; actions.panelsClean = realClean; actions.layerEdits = realLayers;
+    const res = (name === 'bridge' ? (posted.find((m) => m.type === 'agent-result' && (m.result as AgentResult)?.id === id) as { result: AgentResult }).result : await read(id)) as AgentResult;
+    const last = notices.at(-1);
+    ok(notices[0]?.cancelled === true && res.ok === false && !!res.stopped === (name === 'stopped') && notices.length === 2 && last?.message === line && !!last.error === red && last.timeout === 6000 && last.button?.text === button,
+      `Q-MS8 notice/${name}${strip ? ', minimized' : ''}: an agent's run that ${{ failed: 'failed is said in red, and where the reason is', threw: 'threw is said in red, and where the reason is, since it leaves a row', layers: 'was Layer edits and threw says where the reason is too', cleaned: 'failed with no row in History is said in red, and claims no reason in the panel', bridge: 'came over the bridge and failed takes down its start notice and is said in red', warned: 'ended with a warning finished, and is not red', stopped: 'was stopped is not red' }[name]} (${JSON.stringify([res.ok, last])})`);
+    if (!strip) continue;
+    posted.length = 0;
+    if (button) last?.button?.action(); else await toUi({ type: 'minimize-ui', minimized: false });
+    for (let i = 0; i < 20; i++) await settle();
+    ok(posted.some((m) => m.type === 'ui-minimized' && m.minimized === false), `Q-MS8 notice/${name}, restored: the window is back${button ? ' by the notice’s button' : ''}`);
+  }
 
   // READS AND PREVIEWS: status, a read-back and a prune preview are not announced and leave the bar idle.
   notices.length = 0; posted.length = 0;

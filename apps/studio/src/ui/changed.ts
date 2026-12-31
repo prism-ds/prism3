@@ -8,7 +8,8 @@
  */
 import { h, hook } from '../shell/dom';
 import { leverManifest } from '@prism3/engine';
-import { brandState, getPath } from '../state/store';
+import { brandState, currentMode, getPath } from '../state/store';
+import { isDerived } from '../state/verdict';
 import { stepOfPath } from '../state/fills-input';
 import { chipChoice, subLine } from './lever-kit';
 
@@ -20,7 +21,10 @@ export const RESET_AUTOMATIC = 'Reset to automatic';
 export const changedCount = (n: number): string => `${n} changed`;
 export type Leaf = { readonly el: HTMLElement; readonly changed?: boolean; readonly below?: boolean;
   /** Its picker is open, so it stays while it is worked on, whatever the filter. */
-  readonly open?: boolean };
+  readonly open?: boolean;
+  /** Takes a changed lever with no rows of its own back (#5484, Q-CT25 A). `resetUnder` is the part of the lever the
+   *  button sits under, where that isn't the lever's end. */
+  readonly reset?: () => void; readonly resetUnder?: Element | null };
 export type Show = 'all' | 'changed' | 'below';
 
 /** A shade by its plain name: "Primary 650", "White". */
@@ -73,6 +77,25 @@ const describeChanged = (lever: HTMLElement): void => {
   on.setAttribute('aria-describedby', `${by} ${said.id}`);
 };
 
+/** "Reset to automatic" under a changed lever (#5484, Q-CT25 A), named by the lever. A mode that is read only offers
+ *  none. A Reset that asks first leaves focus to its confirm; otherwise focus goes to what the lever now has picked,
+ *  since the button is gone. */
+const addReset = (lever: HTMLElement, name: string, reset: () => void, under?: Element | null): void => {
+  if (isDerived(currentMode)) return;
+  const b = hook(h('button', 'p3-btn p3-btn-page p3-lever-reset'), 'lever-reset');
+  b.type = 'button';
+  b.append(h('span', 'p3-btn-label', RESET_AUTOMATIC));
+  b.setAttribute('aria-label', `${name}: ${RESET_AUTOMATIC}`);
+  const id = `#${CSS.escape(lever.id)}`;
+  b.onclick = () => {
+    reset();
+    if (document.querySelector(`${id} [data-p3$="-confirm"]`)) return;
+    const at = [`[aria-pressed="true"]`, `[aria-checked="true"]`, 'select', '[role="switch"]', 'input', 'button:not(.p3-info)'];
+    at.map((s) => document.querySelector<HTMLElement>(`${id} ${s}`)).find(Boolean)?.focus({ preventScroll: true });
+  };
+  if (under) under.after(b); else lever.append(b);
+};
+
 /** A changed lever with no rows of its own takes the rows' dot beside its name (`chrome.css`), so every setting a count
  *  counts is marked. Where the section's title is the lever's name (`promoteLever` hides the lever's own head), the
  *  title takes it. A row draws its own mark. */
@@ -82,9 +105,11 @@ export const markLevers = (leaves: readonly Leaf[]): void => {
     l.el.dataset.changed = 'true';
     const head = l.el.querySelector<HTMLElement>(':scope > .p3-lever-head');
     const name = head?.hidden ? l.el.closest('.p3-lsec')?.querySelector<HTMLElement>('.p3-lsec-title') : head?.querySelector<HTMLElement>(':scope > .p3-lever-name');
-    if (!name) continue;
-    name.dataset.changed = 'true';
-    describeChanged(l.el);
+    if (name) {
+      name.dataset.changed = 'true';
+      describeChanged(l.el);
+    }
+    if (l.reset) addReset(l.el, name?.textContent ?? '', l.reset, l.resetUnder);
   }
 };
 

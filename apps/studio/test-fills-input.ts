@@ -1207,6 +1207,7 @@ console.log('\n#6058 the Gradients switch');
   ok(palettes() === 'primary primary' && store.lastError === null && says.some((x) => /sunrise gradient/.test(x)), `#6058 a color removed while off falls to primary, and its confirm says so (${palettes()}, ${store.lastError}, ${JSON.stringify(says)})`);
   // Reset to the file's brand, saved with the gradients off: a new provenance, the same brand.
   store.putInput(beforeRemoval); F.setGradientsOn(true); F.setGradientsOn(false); offWith('sky');
+  store.modesPosted()('written');   // Update file, which is where the plugin's saved brand comes from
   const saved = structuredClone(store.brandState);
   store.brandState.radiusScale = 1.5; store.rebuild();
   store.resetToSaved(saved, 'x'); F.setGradientsOn(true); store.rebuild();
@@ -1225,6 +1226,26 @@ console.log('\n#6058 the Gradients switch');
     ok(palettes() === 'rose primary' && store.lastError === null, `#6183 renamed, Reset, renamed again: the gradient follows the last name (${palettes()}, ${store.lastError})`);
     store.restoreInput(undo.input, undo.provenance, undo.lastGood); F.setGradientsOn(true); store.rebuild();
     ok(palettes() === 'sea primary', `#6183 and Undo reset still has the name from before the Reset (${palettes()})`); }
+  // #6605: a brand loaded over the file's, and never written to it, keeps its set-aside gradients to itself. MUTATION: `same`
+  // made `true` in `resetToSaved` → the first fails; `inFile.add` dropped from `modesPosted` → the third.
+  const dusk = (): void => {
+    store.loadInput(structuredClone((exampleBrands as Record<string, BrandInput>).harbor), { kind: 'example', id: 'harbor' });
+    store.brandState.gradients = undefined;
+    F.addGradient(); F.renameGradient(0, 'dusk'); store.rebuild(); F.setGradientsOn(false); store.rebuild();
+  };
+  const names = (): string => F.readGradients().map((g) => g.name).join(' ');
+  fromSaved(); { F.setGradientsOn(false); store.rebuild(); const s = structuredClone(store.brandState); dusk();
+    const undo = store.resetToSaved(s, 'x')!; F.setGradientsOn(true); store.rebuild();
+    ok(!names().includes('dusk') && store.lastError === null, `#6605 Reset over another brand leaves that brand's gradient behind (${names()}, ${store.lastError})`);
+    store.restoreInput(undo.input, undo.provenance, undo.lastGood); F.setGradientsOn(true); store.rebuild();
+    ok(names() === 'dusk', `#6605 and Undo reset still has it (${names()})`); }
+  fromSaved(); { dusk(); const s = asSaved(); store.brandState.radiusScale = 1.5; store.rebuild(); store.resetToSaved(s, 'x'); F.setGradientsOn(true); store.rebuild();
+    ok(names() === 'dusk', `#6605 once Update file has written the loaded brand, it is the file's, and Reset keeps its gradient (${names()})`); }
+  // #7031: the run's result marks the brand that was posted, not the one on screen when it lands. MUTATION: `modesPosted`
+  // doing `inFile.add(provenance)` in place of `inFile.add(at)` → this arm, by name.
+  fromSaved(); { F.setGradientsOn(false); store.rebuild(); const landed = store.modesPosted(), s = structuredClone(store.brandState); dusk(); landed('written');
+    store.resetToSaved(s, 'x'); F.setGradientsOn(true); store.rebuild();
+    ok(!names().includes('dusk') && store.lastError === null, `#7031 a brand loaded while Update file runs isn't the file's: Reset leaves its gradient behind (${names()}, ${store.lastError})`); }
   fromSaved(); P.removeBrandColor(at); P.addBrandColor(); store.brandState.brandColors![store.brandState.brandColors!.length - 1]!.name = 'sky'; store.rebuild();
   F.setGradientsOn(true); store.rebuild();
   ok(palettes() === 'primary primary' && store.lastError === null, `#6183 removed, then another color takes the name: the stop stays on primary (${palettes()}, ${store.lastError})`);

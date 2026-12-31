@@ -84,7 +84,7 @@ export const setInDocs = (host: DocsHost, page: Any, id: string, brand: BrandInp
       const main = nested.find((x) => want.every(([k, v]) => planComponentName(x).split(', ').includes(`${k}=${v}`))) ?? nested[0];
       const type = c.type === 'TEXT' ? 'TEXT' : c.type === 'NESTED_INSTANCE' || c.type === 'INSTANCE_SWAP' ? 'INSTANCE' : 'FRAME', inner = c.nestTextInk ?? c.descendantFills ?? ink;
       const k = make(main ? { ...main.root, ...Object.fromEntries(Object.entries(c).filter(([key, v]) => v !== undefined && !['children', 'bound', 'type'].includes(key))), bound: { ...main.root.bound, ...c.bound } } : c, type, n, inner);
-      if (c.type === 'INSTANCE_SWAP') { const size = Number(k._own.width === 100 ? 16 : k._own.width); Object.assign(k._own, { width: size, height: size, strokes: paint(c.descendantFills ?? ink), strokeWeight: 2, strokeAlign: 'INSIDE', cornerRadius: 3 }); }
+      if (c.type === 'INSTANCE_SWAP' || String(c.nestTarget ?? '').startsWith('icon/')) { const size = Number(k._own.width === 100 ? 16 : k._own.width); Object.assign(k._own, { width: size, height: size, strokes: paint(c.descendantFills ?? ink), strokeWeight: 2, strokeAlign: 'INSIDE', cornerRadius: 3 }); }
       n._kids.push(k); k._setParent(n);
       if (type === 'INSTANCE') k._asInstance(null, {});
       if (main) fill(main.root, k, depth + 1, inner); else fill(c, k, depth, inner);

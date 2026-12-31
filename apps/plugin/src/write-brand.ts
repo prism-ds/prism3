@@ -35,7 +35,8 @@
  * Compiled under `tsconfig.main.json`. The executor and its port are `write-figma.ts`'s, so the shim drives this too.
  */
 import type { VarCollectionPlan } from '@prism3/engine/figma';
-import { applyVarCollectionPlan, type VariablesApi, type Migration, type Tick, type VarCollectionApplyResult } from './write-figma';
+import { withFaces } from './stand-in-faces';
+import { applyVarCollectionPlan, type LoadFace, type VariablesApi, type Migration, type Tick, type VarCollectionApplyResult } from './write-figma';
 
 /** What the layer writer did, for the run's report. `null` from a file with one brand: nothing was written. */
 export type BrandLayerResult = {
@@ -58,9 +59,9 @@ export const literalOnly = (plans: readonly VarCollectionPlan[]): VarCollectionP
   plans.map((p) => ({ ...p, rows: p.rows.map((r) => ({ ...r, aliasByMode: r.aliasByMode.map(() => null) })) }));
 
 /** Step 1: the collection, its modes and every twin's literal value. */
-export const writeBrandTwins = async (plans: readonly VarCollectionPlan[], vars: VariablesApi, mig?: Migration, tick?: Tick, bindIn?: readonly string[]) => {
+export const writeBrandTwins = async (plans: readonly VarCollectionPlan[], vars: VariablesApi, mig?: Migration, tick?: Tick, bindIn?: readonly string[], load?: LoadFace) => {
   if (!plans.length) return null;
-  return applyVarCollectionPlan(literalOnly(plans), vars, mig, tick, bindIn);
+  return applyVarCollectionPlan(literalOnly(plans), vars, mig, tick, bindIn, load);
 };
 
 /** The `brand` collection's variables before the write, and the modes it holds that this plan doesn't write: a brand removed, or
@@ -73,12 +74,12 @@ export const keptModesOf = async (plans: readonly VarCollectionPlan[], vars: Var
 };
 /** #5828: a twin made by this run holds Figma's blank value (0, white) on each kept mode, and the row it stands behind reads it
  *  from now on. A layer on that mode read the file's own brand there until now, so it is given that brand's value. */
-export const fillKeptModes = async (kept: Awaited<ReturnType<typeof keptModesOf>>, plans: readonly VarCollectionPlan[], vars: VariablesApi, tick?: Tick): Promise<void> => {
+export const fillKeptModes = async (kept: Awaited<ReturnType<typeof keptModesOf>>, plans: readonly VarCollectionPlan[], vars: VariablesApi, tick: Tick | undefined, load: LoadFace): Promise<void> => {
   if (!kept) return;
   const names = new Set(plans.flatMap((p) => p.rows.map((r) => r.name)));
   for (const v of await vars.getLocalVariablesAsync()) {
     const value = !kept.had.has(v.id) && names.has(v.name) ? v.valuesByMode?.[kept.house] : undefined;
-    if (value !== undefined && value !== null) for (const id of kept.modeIds) { v.setValueForMode(id, value as Parameters<typeof v.setValueForMode>[1]); tick?.wrote?.(v, id); }
+    if (value !== undefined && value !== null) for (const id of kept.modeIds) { await withFaces(load, () => v.setValueForMode(id, value as Parameters<typeof v.setValueForMode>[1])); tick?.wrote?.(v, id); }
   }
 };
 
@@ -164,9 +165,10 @@ export const bindBrandTwins = async (
   tick?: Tick,
   bindIn?: readonly string[],
   styles?: EffectStylesReader,
+  load?: LoadFace,
 ): Promise<BrandLayerResult | null> => {
   if (!plans.length || !first) return null;
-  const r = await applyVarCollectionPlan([...plans], vars, mig, tick, bindIn);
+  const r = await applyVarCollectionPlan([...plans], vars, mig, tick, bindIn, load);
   const plan = plans[0]!;
   const root = plan.rows[0]?.name.split('/')[0] ?? '';
   const { removed, kept } = await removeOrphanTwins(vars, plan.name, root, plan.rows.map((row) => row.name), tick, styles);

@@ -16,6 +16,10 @@
  * the add queue are left to Updates. An option changed asks for the drawn sheets again (`withOption`). Specs also has Draw
  * sheet for selection (#4365), for a component this file doesn't keep. It and the foot's button hold each other.
  *
+ * PEOPLE'S OWN WORK (build brief PR 9): under a row's state, how many of its drawings hold hand edits or notes, and Show on canvas
+ * for each. The host reads them after the state, so the lines arrive a moment later. Showing one moves the view and the
+ * selection, and writes nothing; one deleted since the read says so in its place.
+ *
  * HOW IT TALKS TO THE REST. It reads the file's settings through `lend.read` and saves through `lend.save`; the state is
  * asked for as the page opens and after each recount (`lend.state.open`). It draws its elements once and paints them in
  * place, so a repaint keeps focus, the search's words and the scroll. It names no legacy repaint tier (`test-shell-imports.ts`).
@@ -25,7 +29,7 @@
 import { subscribe } from '../state/store';
 import type { DocSettingsView } from '../state/host-session';
 import type { DocsOutput, DocsState, StyleGuideCatalog } from '../../../plugin/src/messages';
-import { DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsFoot, docsLines, offersRecommended, type DocsLast, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
+import { DOCS_EDIT_COPY, DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsEdits, docsFoot, docsLines, offersRecommended, type DocsLast, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
 import { changedOf, addOf, guidesChoiceOf, guidesRunOf, readSaved, type SavedStyleGuide } from '../state/style-guides';
 import { glyph, h, hook, pageHead, pendingLabel, setBusy, type Glyph } from './dom';
 import { guideOptions, segment } from './style-guides';
@@ -40,6 +44,8 @@ export type DocumentationLend = {
   readonly read: () => DocSettingsView | null;
   /** #4882: what each output is in the file, as last read, and whether this page is on screen, which asks for it. */
   readonly state: { readonly read: () => { readonly state: DocsState | null; readonly error: string | null } | null; readonly open: (on: boolean) => void };
+  /** #4882 (build brief PR 9): go to one drawing on the canvas, and the ones found deleted when somebody did. */
+  readonly canvas: { readonly show: (layer: string) => void; readonly gone: () => readonly string[] };
   /** #3170 Q3170.3 A: why a save to the file is off now (Update file's run is out, or the brand did not restore), or null. */
   readonly off: () => string | null;
   /** Keep the record in the file. #4864: `add` marks a choice that gives Update file something to draw, which the plugin
@@ -60,7 +66,7 @@ export type DocumentationLend = {
   readonly update: {
     readonly open: () => void;
     readonly busy: () => boolean;
-    readonly run: () => { readonly what: string; readonly stop: { readonly label: string; readonly disabled: boolean }; /** #6801: what each row of Docs' own run is doing. */ readonly rows?: Readonly<Partial<Record<DocsOutput, string>>> } | null;
+    readonly run: () => { readonly what: string; readonly stop: { readonly label: string; readonly disabled: boolean; readonly last: string | null }; /** #6801: what each row of Docs' own run is doing. */ readonly rows?: Readonly<Partial<Record<DocsOutput, string>>> } | null;
     /** #4882 (Q-DX7 A): how Docs' last run went, when it ended short. */
     readonly last: () => DocsLast | null;
     readonly stop: () => void;
@@ -184,6 +190,64 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   /** Set `el`'s words only when they change, so nothing is announced or redrawn twice. */
   const say = (el: HTMLElement, text: string): void => { if (el.textContent !== text) el.textContent = text; el.hidden = !text; };
 
+  /** #4882 (build brief PR 9): the lines for people's own work on a row, after its state. One drawing is named on the line; more
+   *  open as a list. */
+  const edits = (o: DocsOutput, after: HTMLElement): (() => void) => {
+    const list = hook(h('ul', 'p3-docs-state'), `docs-${o}-edits`), open = new Set<string>();
+    after.after(list);
+    let said = '';
+    const show = (e: { readonly layer: string; readonly name: string }): HTMLElement => {
+      if (lend.canvas.gone().includes(e.layer)) {
+        const gone = h('span', 'p3-docs-gone', DOCS_EDIT_COPY.gone);
+        gone.dataset.key = e.layer;
+        gone.tabIndex = -1;   // takes the focus of the button it replaces, so the words are read
+        return gone;
+      }
+      const b = hook(h('button', 'p3-btn p3-btn-ghost p3-docs-retry', DOCS_EDIT_COPY.show), `docs-${o}-show`);
+      b.type = 'button';
+      b.dataset.key = b.dataset.show = e.layer;
+      b.setAttribute('aria-label', DOCS_EDIT_COPY.showName(e.name));
+      b.onclick = () => lend.canvas.show(e.layer);
+      return b;
+    };
+    const paint = (): void => {
+      const r = lend.state.read()?.state?.[o], groups = r && !lend.update.run()?.rows?.[o] ? docsEdits(o, r) : [];
+      // The host refuses to move the view while a write holds the file.
+      const off = (): void => { const held = !!lend.update.run() || lend.sheet.read().busy; for (const b of list.querySelectorAll<HTMLButtonElement>('[data-show]')) b.disabled = held; };
+      const now = JSON.stringify([groups, lend.canvas.gone(), [...open]]);
+      if (now === said) { off(); return; }
+      said = now;
+      list.hidden = !groups.length;
+      const at = document.activeElement instanceof HTMLElement && list.contains(document.activeElement) ? document.activeElement.dataset.key : undefined;
+      list.replaceChildren(...groups.map((g) => {
+        const li = h('li', 'p3-docs-line'), mark = glyph(TONE.none), words = h('div', 'p3-docs-linetext'), one = g.items.length === 1;
+        li.dataset.tone = 'none';
+        mark.setAttribute('aria-hidden', 'true');
+        li.append(mark, words);
+        const line = h('div', 'p3-docs-edit');
+        line.append(h('span', undefined, g.text));
+        words.append(line);
+        if (one) { line.append(show(g.items[0])); return li; }
+        const more = hook(h('button', 'p3-btn p3-btn-ghost p3-docs-retry', open.has(g.key) ? DOCS_EDIT_COPY.hide : DOCS_EDIT_COPY.list), `docs-${o}-edits-list`);
+        more.type = 'button';
+        more.dataset.key = g.key;
+        more.setAttribute('aria-expanded', String(open.has(g.key)));
+        more.setAttribute('aria-label', DOCS_EDIT_COPY.listName(DOCS_ROW_COPY.name[o], g.text));
+        more.onclick = () => { if (!open.delete(g.key)) open.add(g.key); paint(); };
+        line.append(more);
+        if (open.has(g.key)) {
+          const ul = h('ul', 'p3-docs-edits');
+          ul.append(...g.items.map((e) => { const x = h('li', 'p3-docs-edit'); x.append(h('span', undefined, e.name), show(e)); return x; }));
+          words.append(ul);
+        }
+        return li;
+      }));
+      off();
+      if (at) list.querySelector<HTMLElement>(`[data-key="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
+    };
+    return paint;
+  };
+
   /** A row's card: its name, what it is, and its state in this file. */
   const row = (o: DocsOutput): { readonly card: HTMLElement; readonly headRow: HTMLElement; readonly desc: HTMLElement } => {
     const card = hook(h('section', 'p3-docs-card'), `docs-${o}`);
@@ -229,6 +293,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
       }));
       off();
     });
+    paints.push(edits(o, list));
     return { card, headRow, desc };
   };
 
@@ -455,7 +520,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     };
     const stop = hook(h('button', 'p3-btn p3-btn-page', ''), 'docs-stop');
     stop.type = 'button';
-    stop.onclick = () => lend.update.stop();
+    stop.onclick = () => { if (!lend.update.run()?.stop.disabled) lend.update.stop(); };
     foot.append(text, go, stop);
     root.append(foot);
     cleanups.push(() => foot.remove());
@@ -463,12 +528,15 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
       const run = lend.update.run(), r = lend.state.read(), f = docsFoot(r?.state ?? null, catalog()?.setUp !== false, lend.update.last()), busy = !run && lend.update.busy();
       const off = run ? null : lend.off();
       say(line, run ? run.what : off ?? (busy ? DOCS_FOOT_COPY.busy : r && !r.state && !f.opens ? DOCS_COPY.stateError : f.text));
-      say(more, run || off || busy ? '' : [f.waits, lend.update.themeDue() ? DOCS_FOOT_COPY.theme : null].filter(Boolean).join(' '));
+      // #6714: on the last item, why Stop is unavailable.
+      say(more, run ? run.stop.last ?? '' : off || busy ? '' : [f.waits, lend.update.themeDue() ? DOCS_FOOT_COPY.theme : null].filter(Boolean).join(' '));
       const had = document.activeElement === go || document.activeElement === stop;
       go.hidden = !!run;
       go.disabled = !!off || busy || !(f.runs.length || f.opens);
       stop.hidden = !run;
-      if (run) { stop.textContent = run.stop.label; stop.disabled = run.stop.disabled; }
+      // Unavailable, it keeps focus (`aria-disabled`, #6714), as the drawer's Stop does.
+      if (run) { stop.textContent = run.stop.label; stop.setAttribute('aria-disabled', String(run.stop.disabled)); }
+      if (run?.stop.last) stop.setAttribute('aria-describedby', more.id); else stop.removeAttribute('aria-describedby');
       if (had && document.activeElement !== go && document.activeElement !== stop) (run ? stop : go).focus({ preventScroll: true });
       // The offer's press left focus on the line while the file was read again. Moved elsewhere since, it stays there.
       if (follow && document.activeElement !== line) follow = false;

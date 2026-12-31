@@ -18,6 +18,9 @@ export type Added = {
   readonly modes: readonly string[];
   /** Modes of this brand the file already held, updated in place (a second add of the same brand). */
   readonly updated: readonly string[];
+  /** The colors already in the file that this add gave another value, by palette name, in the file's order (#6781): only a
+   *  brand added again changes any. */
+  readonly recolored: readonly string[];
   /** Each design.md field a brand mode cannot hold, by field, with what the file kept. */
   readonly dropped: BrandModes['dropped'];
 };
@@ -31,7 +34,7 @@ export const addToFile = (
     r = engine(file, incoming);
     assertEngineTakes(r.input);   // as the store asks it: a brand the engine refuses is never put in the file
   } catch (e) { return { refused: (e as Error).message }; }
-  return { added: { input: r.input, name: incoming.name ?? incoming.id, modes: r.modes.map((m) => m.name), updated: r.updated, dropped: r.dropped } };
+  return { added: { input: r.input, name: incoming.name ?? incoming.id, modes: r.modes.map((m) => m.name), updated: r.updated, recolored: r.recoloredPalettes, dropped: r.dropped } };
 };
 
 /** The result screen's rows for the fields the brand's modes could not hold, one line each, in the engine's order.

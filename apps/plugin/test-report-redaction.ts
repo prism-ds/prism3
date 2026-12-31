@@ -325,11 +325,13 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
 // `apps/studio/test-report.ts` (#3702); here each site's template is read from `main.ts`, so a site put back to the raw
 // message fails by name. The phrases are literals typed here.
 {
-  const src = (await import('node:fs')).readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
+  const fs = await import('node:fs'), main = fs.readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
+  // #6824: the engine's plan refusal is on the update's list of reasons, which writes the error itself.
+  const reasons = fs.readFileSync(new URL('./src/update-reasons.ts', import.meta.url), 'utf8');
   for (const phrase of ['No canvas labels for ${defId}: Figma refused the write (', '${notDrawn(set as unknown as PNode, defId)}: Figma refused the write (',
     'No specs sheet for ${def.id}: Figma refused the write (', 'not drawn, Figma refused the write (', 'the named version could not be saved (',
     'the engine could not plan it (']) {
-    const at = src.indexOf(phrase);
+    const src = phrase.startsWith('the engine') ? reasons : main, at = src.indexOf(phrase);
     ok(at >= 0 && src.startsWith('${failureDetail(e)})', at + phrase.length),
       `#3702 ${phrase.replace(/\$\{[^}]+\}/g, '…').replace(/ \($/, '')}: the site posts failureDetail(e) (${at < 0 ? 'phrase not found' : JSON.stringify(src.slice(at + phrase.length, at + phrase.length + 40))})`);
   }
@@ -397,7 +399,7 @@ const HELD_4253 = ['apply-summary.ts: marking the leftovers also failed (${f.mar
   site('update-apply.ts the cover', ua, /skipped: `not updated, Figma refused the write \(\$\{failureDetail\(e\)\}\)`/);
   site('update-apply.ts the About frame', ua, /skipped: `Figma refused the write \(\$\{failureDetail\(e\)\}\)`/);
   site('update-apply.ts the version save', ua, /refusedAll = `the named version could not be saved \(\$\{failureDetail\(err\)\}\)/);
-  ok((ua.match(/out\.stopped = failureDetail\(err\);/g) ?? []).length === 2 && !/out\.stopped = \(/.test(ua), '#4205 update-apply.ts a stopped set (both sites): the site posts failureDetail');
+  ok((ua.match(/out\.stopped = failureDetail\(err\);/g) ?? []).length === 3 && !/out\.stopped = \(/.test(ua), '#4205 update-apply.ts a stopped set (all three sites): the site posts failureDetail');
   site('update-apply.ts the run that threw', ua, /res\.failed = failureDetail\(err\);/);
   site('canvas-furniture.ts the canvas labels', cf, /No canvas labels for \$\{o\.def\}: Figma refused the write \(\$\{failureDetail\(e\)\}\)/);
   ok((mn.match(/const why = failureDetail\(e\);/g) ?? []).length >= 5 && !/const why = \(e as Error\)/.test(mn), '#4205 main.ts Update, Record, Adopt and Draw specs: each catch posts failureDetail');
@@ -477,7 +479,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['theme-ports.ts', '/Limited to (\\d+) modes?/i.exec(', 'data', "the mode probe's cap: only the number it parses is kept, posted as the refusal's count and agent data"],
   ['update-plan.ts', 'partRenames(defId, ledger)', 'engine', "the engine's rename refusal"],
   ['update-plan.ts', 'String((err as Error).message)', 'engine', "the engine's coordinate refusal"],
-  ['update-plan.ts', "Prism3's properties for this set contradict each other", 'engine', "the engine's property-plan refusal"],
+  ['update-plan.ts', 'WHY.contradicts(', 'engine', "the engine's property-plan refusal"],
   ['write-components.ts', 'm !== undefined && m !== null ? String(m) : String(err)', 'helper', '`refusalOf`, posted after `errorClass(err)` in the font misses'],
   ['write-figma.ts', "'setValueForMode refused the write'", 'data', 'cut by its own rule: `variable writes refused by Figma (` (#3702)'],
   ['write-text-styles.ts', "'setValueForMode refused the write'", 'data', '`cutRefused`, read only by mcp-steps.ts'],

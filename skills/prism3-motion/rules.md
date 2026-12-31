@@ -21,9 +21,11 @@ exit accelerates away, so it reads as gone without being watched.
 
 **R3. Leaving is faster than arriving.** An exit runs shorter than its entrance. Each arriving preset
 carries its exit half, `motion.preset.<name>.exit`: by default one step shorter, on the exit role, so
-`motion.preset.fade.exit` follows a `fade` entrance. Bind the exit half, not a step and a role. Where a
-change has no arriving preset, keep the exit at least one step shorter than the entrance. A person who dismissed something has already moved on. The
-reduced twins are in order, so a reduced exit is never longer than its reduced entrance.
+`motion.preset.fade.exit` follows a `fade` entrance. Bind the exit half, not a step and a role. Where
+something arrives or leaves without an arriving preset, keep the exit at least one step shorter than the
+entrance. A person who dismissed something has already moved on. A change in place, such as an accordion
+panel or a tab underline, plays on one preset both ways: nothing arrives or leaves. The reduced twins are
+in order, so a reduced exit is never longer than its reduced entrance.
 *Grounding:* KB `18-motion-foundations`, Tier 2, "exit faster by default".
 
 **R4. Springs move what a person touches; curves move what the system starts.** A drag release, a
@@ -34,6 +36,10 @@ velocity. Anything the system triggers (an open, a load, a state change) takes a
 `motion.spring.effects` when a touch drives them, and on a curve otherwise: the other springs
 are spatial. `motion.spring.soft` is for a large move that should settle slowly, with no bounce. A preset the brand points at a spring plays for that spring's settle time, so bind its
 `.duration` and `.easing` together.
+While a finger or pointer is down, the thing being dragged follows it, with no token in between. On
+release it goes to a resting place, the next slide or the open or closed sheet, on the spring. How far a
+drag or how fast a flick has to go to count, coasting and rubber-banding are product code's own: no token
+holds them.
 In CSS, which can't run a spring, play `motion.spring-easing.<name>` over `motion.spring-duration.<name>`, with
 the same name on both (#3510). A JavaScript animation library runs the spring itself from `motion.spring.*`.
 *Grounding:* KB `18-motion-foundations`, decision frameworks (spring or curve) and the spatial and
@@ -95,8 +101,9 @@ first few and let the rest arrive together, so a long list doesn't make the last
 
 **R12. Under reduced motion, motion a person didn't start stays still.** Parallax, coasting after a
 fling, a long scroll to an anchor and a chain of delayed steps are off, or collapse to their end
-state, under `prefers-reduced-motion`. Parallax doesn't move, a fling stops where the finger leaves,
-an anchor jump lands at once, and a chained sequence shows its last step on the preset's
+state, under `prefers-reduced-motion`. Parallax doesn't move. A flick doesn't coast or bounce: what was
+flicked lands at once on its nearest resting place, never between two. A dragged sheet still follows the
+finger, and takes its resting place at once on release, with no spring (R4's spring is off here). An anchor jump lands at once, and a chained sequence shows its last step on the preset's
 `.duration-reduced`. These are the motions most likely to trigger vestibular symptoms, and a fade
 can't stand in for them.
 *Grounding:* owner decision Q-MP17 A (#2857); KB `18-motion-foundations`, the reduce-motion contract;
@@ -110,6 +117,47 @@ its timings are the library's, not the brand's (R1). The same goes for a stock r
 the recipe's reduced form replaces it.
 *Grounding:* the #4632 test run, where a stack's stock animations played beside the recipe (#4638);
 R1 and R7.
+
+**R14. A length that follows distance is worked out in code, inside the brand's steps.** Where a longer
+move should take longer, such as a panel that can travel a little or a lot, compute the time in product
+code from the distance. The rate is that code's own. Its floor and its ceiling are two of the brand's
+duration steps, usually `motion.duration.fast` and `motion.duration.moderate`, so the result keeps the
+brand's pace. The ceiling goes past `moderate` only where the move replaces the whole screen (R6). Under reduced motion don't compute it: the move becomes its preset's short fade, and a long scroll
+lands at once (R12).
+*Grounding:* owner decision Q-MH9 A (#1756).
+
+## A slide that becomes a fade
+
+Shortening the time isn't enough under reduced motion: a slide still slides. Swap the movement for a fade.
+A sheet sliding up, on the `surface` preset:
+
+```css
+.sheet {
+  transform: translateY(100%);
+  visibility: hidden;
+  transition-property: transform, visibility;
+  transition-duration: var(--<root>-motion-preset-surface-exit-duration);
+  transition-timing-function: var(--<root>-motion-preset-surface-exit-easing);
+}
+.sheet[data-open] {
+  transform: none;
+  visibility: visible;
+  transition-duration: var(--<root>-motion-preset-surface-duration);
+  transition-timing-function: var(--<root>-motion-preset-surface-easing);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    transform: none;
+    opacity: 0;
+    transition-property: opacity, visibility;
+    transition-duration: var(--<root>-motion-preset-surface-exit-duration-reduced);
+  }
+  .sheet[data-open] {
+    opacity: 1;
+    transition-duration: var(--<root>-motion-preset-surface-duration-reduced);
+  }
+}
+```
 
 ## Gaps: what to do until a token exists
 

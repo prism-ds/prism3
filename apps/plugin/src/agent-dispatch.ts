@@ -55,11 +55,11 @@ export type ActionSink = {
  *  `summary` (#2177), and without `causes`, the drawer's marks (#3326; an agent reads the same facts as `activity`'s
  *  `problems`, #3309). Destructured, so every other key keeps its place and the envelope is the one agents always had. */
 export const forAgent = (m: MainToUi): MainToUi => {
-  if (!('lines' in m) && !('causes' in m) && !('collisions' in m) && !('chosen' in m) && !('groups' in m)) return m;
+  if (!('lines' in m) && !('causes' in m) && !('collisions' in m) && !('chosen' in m) && !('groups' in m) && !('added' in m) && !('pages' in m)) return m;
   // #1909: `collisions` and `chosen` are the panel's alone (its Skip or Rename list); `main.ts` sends them only to the
   // panel, and this drops them too, so an agent's verdict keeps its keys whatever posts it. #4878: `groups`, a prune
-  // preview's rows for Clean up, likewise (an agent reads the same items in `prunePlan`).
-  const { lines: _drawerOnly, causes: _marks, collisions: _panelOnly, chosen: _panelChoices, groups: _cleanRows, ...rest } = m as MainToUi & { lines?: unknown; causes?: unknown; collisions?: unknown; chosen?: unknown; groups?: unknown };
+  // preview's rows for Clean up, likewise (an agent reads the same items in `prunePlan`). #5484: `added` and `pages`, Start's counts, too (its `data` has them).
+  const { lines: _drawerOnly, causes: _marks, collisions: _panelOnly, chosen: _panelChoices, groups: _cleanRows, added: _startsStep, pages: _startsPages, ...rest } = m as MainToUi & { lines?: unknown; causes?: unknown; collisions?: unknown; chosen?: unknown; groups?: unknown; added?: unknown; pages?: unknown };
   return rest as MainToUi;
 };
 
@@ -184,7 +184,7 @@ type Deps = {
   now?: () => Date;
   /** Each progress reading as it arrives (the bridge streams these). */
   /** `item` (#5823): the set an update's reading is on, beside the reading, so the envelope's `progress` is unchanged. */
-  onProgress?(id: string, p: AgentProgress, item?: string): void;
+  onProgress?(id: string, p: AgentProgress, item?: string, last?: true | 'usage'): void;
   /** Each console line as it is printed during a command (the bridge streams these). */
   onLog?(id: string, line: string): void;
   /** Each terminal verdict as it lands, so the panel's status pills show an agent's command the way they
@@ -201,6 +201,9 @@ type Deps = {
    *  from its write. */
   onStart?(id: string, cmd: AgentCmd, apply?: boolean, def?: string, confirm?: boolean): void;
   onFinish?(id: string, cmd: AgentCmd): void;
+  /** The command threw before it posted a verdict, so the panel has none to show for it. Told before `onFinish`. A read's
+   *  refused args are the agent's to fix, and are not told. */
+  onThrew?(cmd: AgentCmd, e: unknown): void;
   /** A valid command the plugin declines before it runs (#1957): a write whose operation is already
    *  running. Asked before `onStart`, so a declined command is never shown as running; what it returns is
    *  the error the agent gets and the message the panel is sent. */
@@ -436,7 +439,11 @@ export const createDispatcher = (deps: Deps) => {
               ? { at: now().toISOString(), phase: 'table', done: m.done, total: m.total, chunkMs: m.tableMs }
               : { at: now().toISOString(), phase: m.run as 'apply-theme' | 'update', done: m.done, total: m.total, chunkMs: 0 };
           if (progress.length < PROGRESS_CAP) progress.push(p);
-          deps.onProgress?.(c.id, p, m.type === 'run-progress' && m.run === 'update' && m.item ? m.item : undefined);
+          // #6714: an update's last set, its usage sheets or its finish, with nothing to follow. A check's readings never say
+          // it: a Stop then still skips every write.
+          const past = m.type === 'run-progress' && m.run === 'update' && !m.more ? m : null;
+          const last = past?.phase === 'draw' ? 'usage' as const : past && (past.phase === 'finish' || (past.phase === 'work' && past.done + 1 >= past.total)) ? true as const : undefined;
+          deps.onProgress?.(c.id, p, m.type === 'run-progress' && m.run === 'update' && m.item ? m.item : undefined, last);
         } else {
           // The panel's per-line copy of the summary (#2177) is the drawer's alone: the agent's verdict is the message
           // without it, byte for byte what it was before the drawer drew lines. The panel's forward keeps it.
@@ -462,6 +469,7 @@ export const createDispatcher = (deps: Deps) => {
           ? (scanFacts ??= createScanFacts())(factsHost(deps, c.cmd), (c as Extract<ValidCommand, { cmd: 'scan-facts' }>).args, sink.data)
           : ROUTES[c.cmd as Exclude<AgentCmd, DevCmd>](c, deps.actions, sink, deps)));
     } catch (e) {
+      if (!verdicts.length && !(e instanceof ReadRefusal)) try { deps.onThrew?.(c.cmd, e); } catch { /* a reader; see `forward` */ }
       // #3147: a read whose args this file cannot serve is the agent's to fix, not a plugin defect.
       return {
         ...failedResult({ id: c.id, cmd: c.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt },

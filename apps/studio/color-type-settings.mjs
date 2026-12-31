@@ -48,7 +48,7 @@ export const STAGES = [
     [`${P} › Add a color to primary`, `${at('lever-primary-pins')} ${at('pin-add')}`],
     [`${P} › Add a color to a brand color`, `${at('lever-brand-colors')} ${at('pin-add')}`],
     [`${P} › Add a color to the neutrals`, `${at('lever-neutral-pins')} ${at('pin-add')}`],
-    [`${P} › Brand color`, at('brand-color-color')], [`${P} › Brand color, name`, at('brand-color-name')], [`${P} › Brand color, remove`, at('brand-color-remove')],
+    [`${P} › Brand color`, at('brand-color-color')], [`${P} › Brand color, hex`, at('brand-color-hex')], [`${P} › Brand color, name`, at('brand-color-name')], [`${P} › Brand color, remove`, at('brand-color-remove')],
     [`${P} › Add brand color`, at('brand-color-add')],
     [`${P} › Neutral source, Follow primary`, at('neutral-source-follow')], [`${P} › Neutral source, Custom tint`, at('neutral-source-custom')], [`${P} › Neutral source, Pinned`, at('neutral-source-pinned')],
   ] },
@@ -59,10 +59,13 @@ export const STAGES = [
   ] },
   { place: 'color-palettes', state: 'Pinned', press: [[at('neutral-source-pinned')]], settings: [
     [`${P} › Pinned neutral`, at('neutral-anchor-color')], [`${P} › Pinned neutral, hex`, at('neutral-anchor-hex')] ] },
-  { place: 'color-palettes', state: 'the status colors', press: [[at('palettes-advanced')]], settings: each(STATUS, (r) => ['auto', 'custom', 'use:primary', 'use:accent'].map((v) =>
-    [`${P} › ${r} color, ${v}`, `${at(`status-${r}-source`)} option[value="${v}"]`])) },
-  { place: 'color-palettes', state: 'custom status colors', press: each(STATUS, (r) => [[at(`status-${r}-source`), 'custom']]), settings: each(STATUS, (r) => [
-    [`${P} › ${r}, custom color`, at(`status-${r}-color`)], [`${P} › ${r}, custom color, hex`, at(`status-${r}-hex`)]]) },
+  // #5484: a status color's choices open under its tile, one color at a time.
+  ...STATUS.split(' ').flatMap((r) => [
+    { place: 'color-palettes', state: `the ${r} color`, press: [[at(`status-tile-${r}`)]], settings: ['auto', 'custom', 'use:primary', 'use:accent'].map((v) =>
+      [`${P} › ${r} color, ${v}`, `${at(`status-${r}-source`)} option[value="${v}"]`]) },
+    { place: 'color-palettes', state: `a custom ${r} color`, press: [[at(`status-${r}-source`), 'custom']], settings: [
+      [`${P} › ${r}, custom color`, at(`status-${r}-color`)], [`${P} › ${r}, custom color, hex`, at(`status-${r}-hex`)]] },
+  ]),
 
   { place: 'color-fills', state: 'as it opens', settings: [
     [`${S} › Inverse fill palette`, at('surface-band-palette')],
@@ -168,8 +171,8 @@ for (const place of ['color-fills', 'color-interactive', 'color-contrast']) {
 export const PARTS = { color: ['color-palettes', 'color-fills', 'color-contrast'], interactive: ['color-interactive'], type: ['type'] };
 
 /** Controls that set nothing: help, the ways around the page, and a picker's own parts. */
-const NOT_SETTINGS = [at('lever-info'), at('palettes-advanced'), at('type-advanced'), '.p3-jump-link', '.p3-next', at('step-picker') + ' *', at('value-picker') + ' *',
-  at('changed-filters') + ' *', at('italic-reset'),
+const NOT_SETTINGS = [at('lever-info'), '[data-p3^="status-tile-"]', at('type-advanced'), '.p3-jump-link', '.p3-next', at('step-picker') + ' *', at('value-picker') + ' *',
+  at('changed-filters') + ' *', at('italic-reset'), at('lever-reset'),
   at('mode-line-back'),   // #5484: the filters only hide rows; Reset only takes a choice back; the mode line's button only changes the mode in view
   // #5484: Contrast's group opens and closes, two lines lead to another view or mode, and a fix sets a color its own row sets.
   at('contrast-how-toggle'), at('contrast-near-link'), at('contrast-other-mode'), at('contrast-fix') + ' *'];

@@ -47,7 +47,9 @@ export type HostMessage =
       /** #6009: refused because the file's brand changed since this panel last read or wrote it; null otherwise. */
       brandMoved: BrandMoved | null;
       /** #5828: what became of the modes the post named (`messages.ts`); absent when nothing was written, or the host didn't say. */
-      modes?: 'written' | 'part' }
+      modes?: 'written' | 'part';
+      /** #5484: the variables and styles it created; absent when the host did not say. */
+      added?: { readonly variables: number; readonly styles: number } }
   // `causes` (#3326): why the run is not clean, as the writer sent it (`Cause`); `null` from a host that sends none, or a
   // malformed list.
   | { kind: 'component-result'; ok: boolean; headline: string; summary: string; completed: boolean; lines: readonly string[] | null; causes: readonly Cause[] | null;
@@ -65,6 +67,7 @@ export type HostMessage =
       sets?: number;
       /** #6801: the run only drew usage sheets: how many components'. */ usage?: number;
       /** #6801: the Docs outputs the run was to draw and didn't, in whole or in part. */ missed?: readonly ('usage' | 'cover')[];
+      /** #6883: how many pages' canvas color the run set. */ canvas?: number;
       /** #6419: how each set the applied update reached went; absent when the host did not say. */
       results?: readonly SetResult[] }
   /** #6419: a named version was saved, before the writes it covers. */
@@ -74,13 +77,18 @@ export type HostMessage =
   // skeleton get laid" is separately true and separately actionable from a theme or component write,
   // so it needs its own verdict slot and cannot overwrite theirs.
   /** `completed` (#6016): not ok, but the setup ran to its end, so a run goes on. */
-  | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string; completed?: true }
+  /** #5484: the file's brand is new to this person on this computer. */
+  | { kind: 'file-first-seen' }
+  /** `pages` (#5484): how many it made; absent when the host did not say. */
+  | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string; completed?: true; pages?: number }
   // #3394 — the agent link's color overrides: a preview, or a write, its own row (Q3394.7 A).
   | { kind: 'override-result'; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: readonly string[] | null }
   // #5329 — the agent's node writes, one operation, "Layer edits": its run's verdict, the panel's only (Q5316.1 A).
   | { kind: 'layer-edits-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null }
   // #259 — the outcome of a `style-guide` run, its own slot.
   | { kind: 'style-guide-result'; ok: boolean; headline: string; summary: string; stopped?: { done: number; total: number }; lines: readonly string[] | null;
+    /** #6865: why specimens are unbound, when that is all the run fell short of; Update file goes on. */
+    short?: string;
     /** The cleanup offer (Q412 A, #2816): the tables the generator no longer draws that the run left, empty when none. */
     retired: readonly { id: string; name: string; unrecorded?: true }[] }
   // Q412 A — the confirmed cleanup's outcome: the tables removed, by node id.
@@ -126,7 +134,7 @@ export type HostMessage =
       writes?: true }
   // A style guide's reading arrives as phase `table` (#1778): `done` of `total` tables drawn.
   // #5823: an update's or Apply Theme's (#4656) arrives as its run's name, an update's with the set it is on (`item`).
-  | { kind: 'agent-progress'; id: string; phase: 'build' | 'wire' | 'retry' | 'table' | 'update' | 'apply-theme'; done: number; total: number; item?: string }
+  | { kind: 'agent-progress'; id: string; phase: 'build' | 'wire' | 'retry' | 'table' | 'update' | 'apply-theme'; done: number; total: number; item?: string; last?: true | 'usage' }
   | { kind: 'agent-finished'; id: string }
   // #1957: a write the main thread declined because a run of the same operation was already going. Not a
   // verdict, so it is its own kind: `cmd` is the operation's agent-command name, `agent` whose request it was.
@@ -151,6 +159,7 @@ export type HostMessage =
   // #2909 — the file's Documentation settings (`apps/plugin/src/doc-settings.ts`): the usage-panel and cover switches,
   // and the Style guides tab's choices as the panel last saved them (`null` until it has). `error` when a save was refused.
   | { kind: 'docs-state'; seq: number; state: DocsState | null; busy: boolean; error: string | null }
+  | { kind: 'layers-gone'; ids: string[] }
   | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; sheetLeaveOut?: boolean; error: string | null }
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
@@ -195,9 +204,13 @@ export type HostMessage =
   // #5011: `refused`, each def the check refused (two or more sets of its name) and why, so the Updates drawer names it.
   | { kind: 'update-check'; seq?: number; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; refused?: readonly { readonly def: string; readonly reason: string }[]; error: string | null;
       /** #4100: the icons nothing builds any more. */ retire?: IconOfferView;
-      /** #5556: the sizes the brand turned off that the file still holds. */ sizes?: SizesOfferView }
+      /** #5556: the sizes the brand turned off that the file still holds. */ sizes?: SizesOfferView;
+      /** #6636: the sets an update also moves to their pages, and whether it redraws About this library. */ moves?: MovesView }
   // #3302 Q3302.1–.3 A — how far that check has got: `done` of `total` sets, the one being checked now, and the one just checked.
   | { kind: 'update-check-progress'; seq?: number; done: number; total: number; next: string | null; set: CheckedSetView | null };
+
+/** #6636: see `update-check`'s `moves`. */
+export type MovesView = { readonly sets: number; readonly about: boolean };
 
 /** A set as the as-built ledger reads it (#2909 Q2909.8 A, `apps/plugin/src/as-built-ledger.ts`). */
 export type SetDueView = { readonly state: 'current' | 'unrecorded' } | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' | 'labels' }
@@ -220,7 +233,8 @@ export type SizesOfferView = { readonly offer: readonly { readonly def: string; 
 export type IconOfferView = { readonly offer: readonly { readonly id: string; readonly name: string }[]; readonly kept: readonly { readonly name: string; readonly why: string }[] };
 /** A set as the scoped check reads it (#2909, `CheckedSet` in `apps/plugin/src/messages.ts`). */
 export type CheckedSetView = {
-  readonly def: string; readonly hash: string; readonly members: number; readonly update: number; readonly add: number; readonly drop: number;
+  /** #6824: `drawn` is its place in the file and what is due around it. */
+  readonly def: string; readonly hash: string; readonly drawn?: string; readonly members: number; readonly update: number; readonly add: number; readonly drop: number;
   readonly handEdited: number; readonly noBaseline: number; readonly blocked: boolean; readonly upToDate: boolean;
   /** #6631 — which hand edits those are, as one print: a choice made over them holds only while it reads the same. */
   readonly edits: string;
@@ -234,6 +248,8 @@ export type CheckedSetView = {
   readonly breaks?: string;
   /** #5466 — the layers the update rebuilds with a new id, as one line. Absent when none. */
   readonly rebuilds?: string;
+  /** #6823 — the sentence in `rebuilds` that Overwrite, chosen for each of `needs`, makes untrue. */
+  readonly overwriteEnds?: { readonly line: string; readonly needs: readonly string[] };
   /** #3711 (Q-UF2 A) — those changes, each named, and how many in all, for the callout before the run. Absent otherwise. */
   readonly changes?: { readonly count: number; readonly lines: readonly string[]; readonly kinds?: ChangeKinds };
 };
@@ -379,7 +395,7 @@ export interface HostCommit {
   noteRunning(rows: readonly ActivityRunning[]): void;
   /** #533 (Q110 A): a run the panel started has ended (`run-ended`), with the Activity drawer's short line; the main
    *  thread shows it only while the window is the link strip. Figma only; inert on the web. */
-  noteRunEnded(line: string): void;
+  noteRunEnded(line: string, failed: boolean): void;
   /** #2909 Q2909.8 A: start the background hand-edit pass (`hand-edits-request`). Figma only; inert on the web. */
   requestHandEdits(): void;
   /** #2909 Q2909.8 A: the full check, scoped to `defs` (`update-check-request`), against the panel's brand `input`
@@ -399,7 +415,9 @@ export interface HostCommit {
   /** #2909: update `defs` in place under the check's hash (`update-sets`). Figma only; inert on the web. */
   postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>,
     /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean,
-    /** #5556: the sets ticked to remove their turned-off sizes, by def. */ dropSizes?: readonly string[]): void;
+    /** #5556: the sets ticked to remove their turned-off sizes, by def. */ dropSizes?: readonly string[],
+    /** #6824: each set as the person's check read it, by def (`seenOf`), so one changed since waits by itself. */ seen?: Readonly<Record<string, readonly [string, string]>>,
+    /** #6824: the sets that check couldn't update, by def. */ blocked?: readonly string[]): void;
   /** Register a callback for host→UI notifications: the result of an `apply-theme` write, the #109
    *  read-back seed summary, the #131 knob-rehydration (the persisted `BrandInput`, typed `unknown`
    *  here to keep this DOM layer free of the engine type import) or its #480 loud refusal when the
@@ -559,6 +577,13 @@ const causesOf = (x: unknown): readonly Cause[] | null => {
   return out;
 };
 
+/** #6636: kept only when it counts at least one set, so a check with no move reads as it did before. */
+const movesOf = (v: unknown): { moves?: MovesView } => {
+  const x = v as { sets?: unknown; about?: unknown } | null | undefined;
+  const sets = count(x?.sets);
+  return sets ? { moves: { sets, about: x!.about === true } } : {};
+};
+
 const seqOf = (x: unknown): { seq?: number } => (count(x) === null ? {} : { seq: count(x)! });
 const count = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : null);
 /** A build's progress reading, from the panel's own build or an agent's: `null` when the numbers are
@@ -679,9 +704,14 @@ const checkedSet = (x: unknown): CheckedSetView[] => {
   const n = (['members', 'update', 'add', 'drop', 'handEdited', 'noBaseline'] as const).map((k) => count(c[k]));
   if (n.some((v) => v === null)) return [];
   const [members, update, add, drop, handEdited, noBaseline] = n as number[];
-  return [{ def: c.def, hash: c.hash, members, update, add, drop, handEdited, edits: str(c.edits) ? c.edits : `${handEdited}`, noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
-    ...(c.blocked && Array.isArray(c.reasons) && c.reasons.some(str) ? { reasons: (c.reasons as unknown[]).filter(str) } : {}), ...(str(c.breaks) ? { breaks: c.breaks } : {}), ...(str(c.rebuilds) ? { rebuilds: c.rebuilds } : {}),
+  return [{ def: c.def, hash: c.hash, ...(str(c.drawn) ? { drawn: c.drawn } : {}), members, update, add, drop, handEdited, edits: str(c.edits) ? c.edits : `${handEdited}`, noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
+    ...(c.blocked && Array.isArray(c.reasons) && c.reasons.some(str) ? { reasons: (c.reasons as unknown[]).filter(str) } : {}), ...(str(c.breaks) ? { breaks: c.breaks } : {}), ...(str(c.rebuilds) ? { rebuilds: c.rebuilds } : {}), ...endsOf(c.overwriteEnds),
     ...changesOf(c.changes) }];
+};
+/** #6823: a sentence and at least one set, or none. */
+const endsOf = (x: unknown): { overwriteEnds?: CheckedSetView['overwriteEnds'] } => {
+  const e = x as { line?: unknown; needs?: unknown } | null | undefined;
+  return e && str(e.line) && Array.isArray(e.needs) && e.needs.length && e.needs.every(str) ? { overwriteEnds: { line: e.line, needs: e.needs as string[] } } : {};
 };
 /** #3711 (Q-UF2 A): a set's changes for files that use the library: a count above 0 and every line a string, or none. */
 const changesOf = (x: unknown): { changes?: CheckedSetView['changes'] } => {
@@ -768,13 +798,20 @@ const docsStateOf = (v: unknown): DocsState | null => {
       stale: rows(r.stale).flatMap((y) => (str(y.id) ? [{ id: y.id, why: (Array.isArray(y.why) ? y.why : []).filter((w): w is DocsWhy => DOCS_WHY.has(w)) }] : [])),
       ...(r.unknown ? { unknown: ids(r.unknown) } : {}), ...(r.off ? { off: ids(r.off) } : {}), ...(r.waits ? { waits: ids(r.waits) } : {}),
       ...(r.failed ? { failed: rows(r.failed).flatMap((y) => (str(y.reason) ? [{ ...(str(y.id) ? { id: y.id } : {}), reason: y.reason }] : [])) } : {}),
-      ...(Array.isArray(r.edited) ? { edited: rows(r.edited).flatMap((y) => (str(y.layer) && str(y.id) ? [{ layer: y.layer, name: str(y.name) ? y.name : '', id: y.id, ...(y.aside === true ? { aside: true as const } : {}) }] : [])) } : {}),
+      ...(Array.isArray(r.edited) ? { edited: rows(r.edited).flatMap((y) => (str(y.layer) && str(y.id) ? [{ layer: y.layer, name: str(y.name) ? y.name : '', id: y.id, ...(y.aside === true ? { aside: true as const } : {}), ...(y.unsure === true ? { unsure: true as const } : {}),
+        ...(y.written === true ? { written: true as const } : {}), ...(y.elsewhere === true ? { elsewhere: true as const } : {}) }] : [])) } : {}),
+      ...(r.stays === true ? { stays: true as const } : {}),
     };
   };
   const guides = rowOf(o.guides), usage = rowOf(o.usage), specs = rowOf(o.specs), cover = rowOf(o.cover);
   return guides && usage && specs && cover ? { guides, usage, specs, cover } : null;
 };
 
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+const addedOf = (v: unknown): { added?: { variables: number; styles: number } } => {
+  const { variables, styles } = (v ?? {}) as { variables?: unknown; styles?: unknown };
+  return isCount(variables) && isCount(styles) ? { added: { variables, styles } } : {};
+};
 /** One entry per `MainToUi` kind, keyed by the union itself, so a kind added in `messages.ts` is a compile
  *  error here until it is either handled or declared `null`. `null` means the kind is not this adapter's:
  *  it is dropped here, as any unknown `type` is. Every entry is a function or `null`, never a call, so the
@@ -783,7 +820,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'apply-result': (m) => {
     const collisions = m.ok ? null : collisionsOf(m.collisions);
     return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null,
-      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true, ...((m.brandMoved as { variables?: unknown }).variables === true ? { variables: true as const } : {}) } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}) };
+      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true, ...((m.brandMoved as { variables?: unknown }).variables === true ? { variables: true as const } : {}) } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}), ...addedOf(m.added) };
   },
   // The default says "built" without a count, because an older host that sends no headline sends no
   // counts to put in one either.
@@ -793,9 +830,10 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'component-result': (m) => ({ ...verdict('component-result', m, '✓ built', '✗ build failed'), completed: m.completed === true, lines: linesOf(m.lines), causes: causesOf(m.causes), ...(linesOf(m.alsoBuilt) ? { alsoBuilt: linesOf(m.alsoBuilt)! } : {}) }),
   'component-update-result': (m) => ({ ...verdict('component-update-result', m, '✓ checked', '✗ check failed'), lines: linesOf(m.lines),   // #2265
     publish: typeof m.publish === 'string' && m.publish ? m.publish : null, causes: causesOf(m.causes), completed: m.completed === true, ...(m.look === true ? { look: true as const } : {}),
-    ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}), ...(typeof m.usage === 'number' && Number.isInteger(m.usage) && m.usage >= 0 ? { usage: m.usage } : {}), ...(Array.isArray(m.missed) && m.missed.length ? { missed: m.missed.filter((x): x is 'usage' | 'cover' => x === 'usage' || x === 'cover') } : {}), ...(Array.isArray(m.results) ? { results: resultsOf(m.results) } : {}) }),   // #2858, #3326, #3711, #4067
+    ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}), ...(typeof m.usage === 'number' && Number.isInteger(m.usage) && m.usage >= 0 ? { usage: m.usage } : {}), ...(Array.isArray(m.missed) && m.missed.length ? { missed: m.missed.filter((x): x is 'usage' | 'cover' => x === 'usage' || x === 'cover') } : {}), ...(typeof m.canvas === 'number' && Number.isInteger(m.canvas) && m.canvas > 0 ? { canvas: m.canvas } : {}), ...(Array.isArray(m.results) ? { results: resultsOf(m.results) } : {}) }),   // #2858, #3326, #3711, #4067
   'version-saved': (m) => (typeof m.title === 'string' && m.title ? { kind: 'version-saved', title: m.title } : null),   // #6419
-  'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}) }),   // #1558
+  'file-first-seen': () => ({ kind: 'file-first-seen' }),
+  'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}), ...(isCount(m.pages) ? { pages: m.pages } : {}) }),   // #1558
   // #3394: the plugin always sends a headline; one that arrives without falls back to the summary's first words.
   'override-result': (m) => {
     const summary = String(m.summary ?? '');
@@ -811,7 +849,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const st = m.stopped && typeof m.stopped === 'object' ? tableReading(m.stopped as { done?: unknown; total?: unknown }) : null;
     // Q412 A: an offer entry that is not an id and a name is dropped; a malformed list offers nothing.
     const retired = offered(m.retired);
-    return { ...verdict('style-guide-result', m, '✓ style guide written', '✗ style guide failed'), ...(st ? { stopped: st } : {}), lines: linesOf(m.lines), retired };
+    return { ...verdict('style-guide-result', m, '✓ style guide written', '✗ style guide failed'), ...(st ? { stopped: st } : {}), ...(typeof m.short === 'string' ? { short: m.short } : {}), lines: linesOf(m.lines), retired };
   },
   'style-guide-cleanup-result': (m) => ({   // Q412 A
     kind: 'style-guide-cleanup-result', ok: !!m.ok, summary: String(m.summary ?? ''),
@@ -992,6 +1030,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'component-manifest': (m) => ({ kind: 'component-manifest', text: str(m.text) && m.text ? m.text : null, error: str(m.error) && m.error ? m.error : null }),
   // #4881. An answer with no list is dropped (the panel keeps what it knew); ids that are not strings are dropped.
   'docs-leads': (m) => (Array.isArray(m.leads) ? { kind: 'docs-leads', leads: (m.leads as unknown[]).filter(str) } : null),
+  // #4882: the layers asked for that the file no longer holds.
+  'layers-gone': (m) => (Array.isArray(m.ids) ? { kind: 'layers-gone', ids: (m.ids as unknown[]).filter(str) } : null),
   // #4882 (PR 11). A selection with no name to say reads as nothing selected.
   'sheet-pick': (m) => {
     const x = (m.pick ?? {}) as Record<string, unknown>, p = x.picked as Record<string, unknown> | null | undefined;
@@ -1033,7 +1073,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'update-check': (m) => ({ kind: 'update-check', ...seqOf(m.seq), previewHash: str(m.previewHash) ? m.previewHash : '', missing: Array.isArray(m.missing) ? (m.missing as unknown[]).filter(str) : [],
     sets: Array.isArray(m.sets) ? (m.sets as unknown[]).flatMap(checkedSet) : [], error: str(m.error) && m.error ? m.error : null,
     // #5011: only when the check refused a set, so a check that refused none reads as it did before.
-    ...((refused) => (refused.length ? { refused } : {}))(Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) && r.reason ? [{ def: r.def, reason: r.reason }] : []; }) : []), ...iconOfferOf(m.retire), ...sizesOfferOf(m.sizes) }),
+    ...((refused) => (refused.length ? { refused } : {}))(Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) && r.reason ? [{ def: r.def, reason: r.reason }] : []; }) : []), ...iconOfferOf(m.retire), ...sizesOfferOf(m.sizes), ...movesOf(m.moves) }),
   // #3302: a reading with a count of the wrong type is dropped; a set that does not read as one is left out of it.
   'update-check-progress': (m) => {
     const done = count(m.done), total = count(m.total);
@@ -1048,7 +1088,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     // #5823: an update's sets and Apply Theme's stages count as a style guide's tables do.
     const run = raw && (raw.phase === 'update' || raw.phase === 'apply-theme') ? tableReading(raw) : null;
     const p = t ? { phase: 'table' as const, ...t } : run ? { phase: raw!.phase as 'update' | 'apply-theme', ...run } : raw ? progressReading(raw) : null;
-    return p && isId(m.id) ? { kind: 'agent-progress', id: m.id, ...p, ...(run && isId(m.item) ? { item: m.item } : {}) } : null;
+    return p && isId(m.id) ? { kind: 'agent-progress', id: m.id, ...p, ...(run && isId(m.item) ? { item: m.item } : {}), ...(run && (m.last === true || m.last === 'usage') ? { last: m.last } : {}) } : null;
   },
   'agent-log': null,
   'agent-started': (m) => (isId(m.id) && typeof m.cmd === 'string'
@@ -1159,7 +1199,7 @@ const figmaCommit = (): HostCommit => ({
     post({ type: 'due-request', input: input as ApplyTheme['input'], seq, unsaved, ...(modesWere ? { modesWere } : {}) });
   },
   requestDocsState(seq) {
-    post({ type: 'docs-state-request', seq });
+    post({ type: 'docs-state-request', seq, edits: true });
   },
   requestHandEdits() {
     post({ type: 'hand-edits-request' });
@@ -1179,14 +1219,14 @@ const figmaCommit = (): HostCommit => ({
   noteRunning(rows) {
     post({ type: 'activity-running', rows: [...rows] });
   },
-  noteRunEnded(line) {
-    post({ type: 'run-ended', line });
+  noteRunEnded(line, failed) {
+    post({ type: 'run-ended', line, ...(failed ? { failed: true } : {}) });
   },
   requestUpdateCheck(defs, input, seq) {
     post({ type: 'update-check-request', defs: [...defs], input: input as ApplyTheme['input'], seq });
   },
-  postUpdateSets(defs, previewHash, handEdits, input, sets, retire, holdCover, dropSizes) {
-    post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}), ...(dropSizes?.length ? { dropSizes: [...dropSizes] } : {}), ...(holdCover ? { holdCover: true } : {}) });
+  postUpdateSets(defs, previewHash, handEdits, input, sets, retire, holdCover, dropSizes, seen, blocked) {
+    post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}), ...(dropSizes?.length ? { dropSizes: [...dropSizes] } : {}), ...(holdCover ? { holdCover: true } : {}), ...(seen ? { seen: { ...seen } } : {}), ...(blocked?.length ? { blocked: [...blocked] } : {}) });
   },
   postUpdateStop() {
     post({ type: 'update-stop' });

@@ -42,7 +42,7 @@
  * answer overtaken by a newer request never shows`.
  */
 import { readFileSync } from 'node:fs';
-import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, NO_PICKS, cleared, pickedOf, picksAfter, ticksUsed, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, seenOf, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, NO_PICKS, cleared, pickedOf, picksAfter, ticksUsed, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -325,12 +325,12 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
     const got = [at(['theme', 'update', 'sets', 'guides'], 1), at(['theme', 'sets', 'update', 'guides'], 2)];
     ok(same(got, [['BUTTON', 'BADGE', 'AVATAR', UPDATE_COPY.guides], ['BUTTON', 'BADGE', UPDATE_COPY.guides]]), `#6758 left out: the sets to add are named, unless they were added first (${JSON.stringify(got)})`);
   }
-  // A set the second check can't read is no set that changed: the rest are held to what was reviewed, as before.
-  // (mutation: `refused` ignored → this arm)
+  // #6824: what the update is held to, set by set: the person's own check, with its place from the last one. One either check couldn't
+  // read has no entry, so the plugin leaves it. (mutation: the last check's hash sent for every set → this arm)
   {
-    const was = [{ def: 'button', hash: 'a' }, { def: 'badge', hash: 'b' }] as never;
-    const got = [recheckHolds(['button', 'badge'], was, [{ def: 'button', hash: 'a' }] as never, ['badge']), recheckHolds(['button', 'badge'], was, [{ def: 'button', hash: 'z' }] as never, ['badge']), recheckHolds(['button', 'badge'], was, [{ def: 'button', hash: 'a' }] as never)];
-    ok(same(got, [true, false, false]), `#6758 second check, one unread: it doesn't read as changed, and another that did still does (${JSON.stringify(got)})`);
+    const was = [{ def: 'button', hash: 'a', drawn: '1' }, { def: 'badge', hash: 'b', drawn: '1' }] as never;
+    const got = seenOf(['button', 'badge'], was, [{ def: 'button', hash: 'z', drawn: '2' }] as never);
+    ok(same(got, { button: ['a', '2'] }), `#6824 held to: the hash the person reviewed, never the last check's, and no entry for a set it couldn't read (${JSON.stringify(got)})`);
   }
   ok(same(updateDefsOf(tp, check, ['badge', 'divider']), ['button', 'badge']),
     'Q3137.2 A update: the panel sets join the ticked Due sets in the update step, less one the check blocked');
@@ -379,9 +379,8 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
   ok(same(updateDefsOf({ ...tk, theme: true }, tb, []), ['button']) && same(updateDefsOf({ ...tk, theme: false }, tb, []), []),
     '#3421 order: a set blocked only by Theme\'s variables rides a run with Theme, and not one without');
   ok(recheckFirst(['button'], ['button'], tb), '#3421 order: such a set is checked again after Theme, not applied under the check\'s hash');
-  ok(recheckHolds(['button'], [{ def: 'button', hash: 'a', themeBlocked: true }] as never, [{ def: 'button', hash: 'b' }] as never)
-    && !recheckHolds(['button'], [{ def: 'button', hash: 'a' }] as never, [{ def: 'button', hash: 'b' }] as never),
-    '#3421 order: after Theme a theme-blocked set may read otherwise; any other set must read as reviewed');
+  ok(same(seenOf(['button'], [{ def: 'button', hash: 'a', drawn: '1', themeBlocked: true }] as never, [{ def: 'button', hash: 'b', drawn: '2' }] as never), { button: ['b', '2'] }),
+    '#3421 order: after Theme a theme-blocked set may read otherwise, so it is held to the check after it');
   ok(UPDATE_COPY.keptLine({ members: 12, changes: ['border → color/x'] }) === '12 variants keep out 1 of Prism3’s values: border → color/x',
     'Q39 A copy: a Kept edits set\'s line names its members and each change held back');
 }
@@ -415,8 +414,9 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
     ['2 variants share the coordinate size=medium (1:2, 1:3) — the set is refused rather than one picked', 'Can’t update yet — 2 variants share one name, size=medium. Rename or remove the extra one in Figma.'],
     ["the variants disagree on the axis list ([size] vs [size,tone]), so Figma cannot read the set's properties (#1780)", 'Can’t update yet — its variants don’t all have the same properties. Fix the variant names in Figma.'],
     // D3721.1 b: a shape not known here gets one fixed line and Report a problem, never the engine's words.
-    ["the set's property definitions could not be read", 'Can’t update yet — the check gave a reason Studio doesn’t recognize. Report it with Report a problem.'],
-    ['Prism3 names a variant that is not a coordinate: x (#1234)', 'Can’t update yet — the check gave a reason Studio doesn’t recognize. Report it with Report a problem.'],
+    ["the set's property definitions could not be read", 'Can’t update yet — Figma can’t read its properties. Fix the variant names in Figma.'],
+    ['Prism3 names a variant that is not a coordinate: x (#1234)', 'Can’t update yet — Prism3 couldn’t plan its update. The fault is Prism3’s, not your file’s. Report it with Report a problem.'],
+    ['a reason that is not on the plugin’s list', 'Can’t update yet — the check gave a reason Studio doesn’t recognize. Report it with Report a problem.'],
   ];
   for (const [line, want] of cases) ok(B([line]) === want, `#3713 reason: "${line.slice(0, 40)}…" reads "${want}" (got "${B([line])}")`);
   ok(B(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'fonts: A B will not load, so text could not be written']) === 'Can’t update yet — it needs 3 variables this file doesn’t have. Add Theme to this update to write them. 2 more reasons.',
@@ -443,7 +443,7 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
   ] as const) ok(blockedReason([line]) === said, `#6758 waits: the row gives the reason (got "${blockedReason([line])}")`);
   // Each "It waits" line the plugin's source writes, whatever it fills in, is one the row reads. (mutation: a reworded one → this arm)
   {
-    const src = ['item-edits.ts', 'update-plan.ts'].map((f) => readFileSync(new URL(`../plugin/src/${f}`, import.meta.url), 'utf8')).join('\n');
+    const src = ['update-reasons.ts'].map((f) => readFileSync(new URL(`../plugin/src/${f}`, import.meta.url), 'utf8')).join('\n');
     const lines = [...src.matchAll(/`(It waits(?:[^`$]|\$\{(?:[^{}`]|`[^`]*`)*\})*)`/g)].map((m) => m[1].replace(/\$\{(?:[^{}`]|`[^`]*`)*\}/g, 'x'));
     const lost = lines.filter((l) => /doesn’t recognize/.test(blockedReason([l])));
     ok(lines.length >= 3 && !lost.length, `#6758 waits: every such line in the plugin's source is read (${lines.length} lines; not read ${JSON.stringify(lost)})`);
@@ -671,9 +671,14 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     const PAGES = ['↳ Flush Icon Button', '↳ Code Cell'];
     const pitems = cleanItemsOf({ groups: { ...groups, pages: PAGES }, panels: null, tables: [], setName: String });
     const prow = pitems.filter((x) => x.group === 'pages');
-    ok(same(prow.map((x) => [x.key, x.name, x.line, x.word, x.n]), PAGES.map((p) => [`page=${p}`, p.slice(2), 'Page a move left empty · its sets are on their new pages', 'Empty', 1]))
+    ok(same(prow.map((x) => [x.key, x.name, x.line, x.word, x.n]), PAGES.map((p) => [`page=${p}`, p.slice(2), 'Page a move left empty · Prism3 can’t tell who made it', 'Empty', 1]))
       && pitems.at(-1)?.group === 'pages' && same(prow[0]?.tile, { row: 'setup' }),
       `#5392 rows: each empty former page its own row, last, named as the file's page list shows it (${JSON.stringify(prow.map((x) => [x.name, x.line, x.word]))})`);
+    // #6846: the host gives each page a reason, as it gives a style, so its row starts unticked and keeps its own line.
+    // MUTATION: the page keys left out of the host's `why` → `#6846 main/pages start unticked` in `test-prune-main`.
+    const asked = cleanItemsOf({ groups: { ...groups, pages: PAGES, why: { [`page=${PAGES[0]}`]: { w: 'unchecked' } } }, panels: null, tables: [], setName: String }).filter((x) => x.group === 'pages');
+    ok(same(asked.map((x) => [x.why, x.line]), [['unchecked', 'Page a move left empty · Prism3 can’t tell who made it'], [undefined, 'Page a move left empty · Prism3 can’t tell who made it']])
+      && same(cleanRemovalOf(asked, new Set([`page=${PAGES[1]}`])).prune?.also, [`page=${PAGES[0]}`]), `#6846 rows: a page with a reason starts unticked, and ticking it is what tells the prune to take it (${JSON.stringify(asked.map((x) => [x.why, x.line]))})`);
     ok(cleanItemsOf({ groups, panels: null, tables: [], setName: String }).every((x) => x.group !== 'pages'), '#5392 rows: an older host sends no pages and draws no page row');
     const pr = cleanRemovalOf(prow, new Set([`page=${PAGES[1]}`]));
     ok(same(pr.prune?.pages, [PAGES[1]]), `#5392 removal: a held page is named to the prune by its full name (${JSON.stringify(pr.prune)})`);
@@ -789,6 +794,10 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
 // #4882 PR 1: Docs' outputs in one set of words, typed here by hand.
 ok(UPDATE_COPY.groupDocs === 'Docs' && UPDATE_COPY.groupDocsOnly === 'Docs', `#4882 words: a run's group and the list's group both read Docs (${UPDATE_COPY.groupDocs}, ${UPDATE_COPY.groupDocsOnly})`);
 ok(UPDATE_COPY.panels === 'Usage' && UPDATE_COPY.panelsCount(1) === '1 component' && UPDATE_COPY.panelsCount(12) === '12 components', `#4882 words: the Usage row counts components (${UPDATE_COPY.panels}, ${UPDATE_COPY.panelsCount(12)})`);
+
+// #6883, DRAFT words typed here: the pages whose canvas color a run set, on its result in the Queue, History and Docs.
+ok(UPDATE_COPY.receiptSub(1, 1, '0:12', 0, 38) === '1 of 1 done · took 0:12 · canvas color set on 38 pages' && UPDATE_COPY.docsSub(1, 0, 0, '0:12', 1) === '1 drawn, 0 failed, 0 not run · took 0:12 · canvas color set on 1 page' && UPDATE_COPY.receiptSub(1, 1, null) === '1 of 1 done',
+  `#6883 words: a result says how many pages were recolored, and nothing where none was (${UPDATE_COPY.receiptSub(1, 1, '0:12', 0, 38)})`);
 
 console.log(`\n${executed - failed}/${executed} passed`);
 if (failed) process.exit(1);

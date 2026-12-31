@@ -49,7 +49,7 @@ export const oldPageNav = plansOf('page-nav').slice(0, 1).flatMap((p) => ['mediu
   walk(q.root);
   return q;
 }));
-export const all = [...plansOf('page-nav'), ...oldPageNav, ...next, ...older, ...oldIcon, ...oldLink, ...linkNow, ...plansOf('icon'), ...plansOf('focus-ring')];
+export const all = [...plansOf('page-nav'), ...oldPageNav, ...next, ...older, ...oldIcon, ...oldLink, ...linkNow, ...plansOf('icon'), ...plansOf('focus-ring'), ...plansOf('code-input-cell'), ...plansOf('provider-logo'), ...plansOf('flush-icon-button'), ...plansOf('tooltip'), ...plansOf('radio-control')];
 
 /* ── the host: the shared shim, plus what a document has ── */
 type Criteria = { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } };
@@ -77,7 +77,10 @@ export const planComps = (n: AnatomyPlan['root']): string[] => [
   ...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value),
   ...((n.children ?? []) as AnatomyPlan['root'][]).flatMap(planComps),
 ];
+/** What a test's Theme step has written: a variable's name, to the value it comes to now. */
+export const themed: Record<string, unknown> = {};
 export const shim = makeShim({
+  varOverrides: themed,
   liveVars: new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0']),
   styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
   effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
@@ -98,11 +101,13 @@ Object.assign(root, {
 for (const p of pages) p.parent = root;
 export const posted: any[] = [];
 export const empty = async () => [];
+/** What Figma sends a plugin of an edit made since its last message. The edits here land on the nodes themselves, so it goes ahead of each check. */
+const edited: ((e: unknown) => void)[] = [];
 Object.assign(shim, {
   showUI: () => undefined,
   ui: { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
   clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
-  on: () => undefined,
+  on: (ev: string, fn: (e: unknown) => void) => { if (ev === 'documentchange') edited.push(fn); },
   createPage: () => { const p = mkPage(''); p.parent = root; return p; },
   setCurrentPageAsync: async () => undefined,
   listAvailableFontsAsync: empty, getLocalPaintStylesAsync: empty, getLocalGridStylesAsync: empty,
@@ -131,6 +136,7 @@ await import('./src/main');
 const realTimeout = globalThis.setTimeout;
 export const send = async (msg: unknown, kinds: readonly string[], ms = 120_000): Promise<any> => {
   posted.length = 0;
+  if ((msg as { type?: string }).type === 'update-check-request') for (const fn of edited) fn({ documentChanges: [{ type: 'PROPERTY_CHANGE', node: { type: 'FRAME' }, properties: ['fills'] }] });
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage(msg);
   for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise((res) => realTimeout(res, 2))) {
     const r = posted.find((m) => m?.type === 'refused' || kinds.includes(m?.type));

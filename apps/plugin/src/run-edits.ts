@@ -26,13 +26,13 @@
 import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH } from './reactions';
-import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, nodesByPath, propId, type Art, type Baseline, type Spot, type Edits, type SnapNode } from './member-baseline';
+import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, filledModes, mainSignature, nodesByPath, ownProps, placeSaid, placeUnlaid, propId, unlikeMoved, type Art, type Baseline, type Spot, type Edits, type SnapNode } from './member-baseline';
 
 /** One layer as it read. `own` is what it is, `type` what a text or effect style sets, `place` what its parent writes on it,
  *  `links` its component properties, `driven` what one can drive (shown or hidden, a nested instance's values), `moves` a
  *  variant's prototype links, `art` the drawing of the vectors it holds,
- *  `spot` where it is, out of the flow. */
-type Layer = { name: string; art?: Art; spot?: Spot; path: string; live: unknown; under: string; kids: string; own: string; type: string; place: string; links: string; driven: string; moves: string };
+ *  `spot` where it is, out of the flow, `turns` whether a property shows it now, and its place without what Figma works out. */
+type Layer = { name: string; art?: Art; spot?: Spot; turns?: { shown: boolean; place: string }; path: string; live: unknown; under: string; kids: string; own: string; type: string; place: string; links: string; driven: string; moves: string };
 export type Look = Map<string, Layer>;
 type Live = { id?: unknown; removed?: unknown; parent?: unknown; children?: readonly unknown[]; type?: unknown; getSharedPluginData?(ns: string, k: string): string };
 
@@ -43,7 +43,8 @@ const linksOf = (n: unknown): string => hashOf(linkSig((n as { componentProperty
 const partOf = (n: unknown): string => layerPart(n as { name?: string });
 const layerOf = (n: SnapNode, path: string, under: string): Layer => {
   const s = layerSig(n), at = n.at!;
-  return { name: partOf(at.live), ...(at.art ? { art: at.art } : {}), ...(at.spot ? { spot: at.spot } : {}), path, live: at.live, under, kids: at.kids.join(), own: hashOf(s.own), type: hashOf(s.type), place: hashOf(s.place), links: hashOf(s.links), driven: hashOf(s.driven), moves: at.moves ?? '' };
+  const turns = (n.componentPropertyReferences as Record<string, string> | null | undefined)?.visible ? { turns: { shown: n.visible !== false, place: hashOf(placeUnlaid(s.place)) } } : {};
+  return { name: partOf(at.live), ...turns, ...(at.art ? { art: at.art } : {}), ...(at.spot ? { spot: at.spot } : {}), path, live: at.live, under, kids: at.kids.join(), own: hashOf(s.own), type: hashOf(s.type), place: hashOf(placeSaid(n, s.place)), links: hashOf(s.links), driven: hashOf(s.driven), moves: at.moves ?? '' };
 };
 /** The look a snapshot taken for one holds, with no further read of the host. */
 export const lookOf = (snap: SnapNode): Look => {
@@ -59,8 +60,20 @@ export const lookOf = (snap: SnapNode): Look => {
 export const lookAt = (node: unknown, isVariant = true): Look => lookOf(liveSnap(node, isVariant));
 export const isGone = (n: unknown): boolean => { try { return 'removed' in (n as Live) && (n as Live).removed === true; } catch { return true; } };
 
-/** A variant as the run's own check read it: the hashes its record would hold, and each instance's main and own values. */
-export type AsRead = { name: string; base: Baseline; nests: Map<string, { main: string; rest: string; props: Record<string, { value: string; set: boolean }> }> };
+/** A variant as the run's own check read it: the hashes its record would hold, and each instance's main and own values. `theirs`:
+ *  those of `rest` its main has too. `sized`: the sides it has a size of its own on. */
+export type AsRead = { name: string; base: Baseline; nests: Map<string, { main: string; rest: Record<string, string>; theirs: Set<string>; sized: Set<string>; props: Record<string, { value: string; set: boolean }>; unlike: unknown }> };
+/** What every instance says of itself, whatever is set on it. */
+const ALWAYS = new Set(['type', 'kids', 'refs', 'isExposedInstance']);
+/** THE SIDES A LISTED SIZE IS THE INSTANCE'S OWN ON (review of #6869). Resizing by hand takes the binding off, so there is no value left to
+ *  compare. It is its own where its main still binds that side, or where neither does and it is held at another size than its main's. */
+const ownSizes = (n: SnapNode, rest: Record<string, unknown>, of: Record<string, unknown>): Set<string> => new Set((['width', 'height'] as const).filter((k) => {
+  if (!(n.overridden as string[] | undefined)?.includes(k) || k in rest) return false;
+  if (k in of) return true;
+  let main: unknown;
+  try { main = (n.main as Record<string, unknown> | null | undefined)?.[k]; } catch { return false; }
+  return n[k === 'width' ? 'layoutSizingHorizontal' : 'layoutSizingVertical'] === 'FIXED' && Math.abs(Number(n[k]) - Number(main)) > 0.5;
+}));
 export const asRead = (name: string, snap: SnapNode): AsRead => {
   const nests: AsRead['nests'] = new Map();
   for (const [p, n] of nodesByPath(snap)) {
@@ -68,20 +81,30 @@ export const asRead = (name: string, snap: SnapNode): AsRead => {
     const m = n.mainComponent as { name?: string; parent?: { name?: string; type?: string } | null } | undefined;
     // Where the host lists no overrides, a value the main hands down can't be told from one set here, so none is compared.
     const { main: _m, props: own, ...rest } = JSON.parse(instSignature(n) ?? '{}') as { main?: unknown; props?: [string, unknown, unknown][] };
-    const set = new Set((own ?? []).map(([k]) => k)), props: Record<string, { value: string; set: boolean }> = {};
+    const set = new Set([...(own ?? []), ...(Array.isArray(n.overridden) ? ownProps(n) : [])].map(([k]) => k)), props: Record<string, { value: string; set: boolean }> = {};
     for (const [k, v] of Object.entries((n.componentProperties ?? {}) as Record<string, { value?: unknown }>)) { const id = propId(k); props[id] = { value: JSON.stringify(v?.value), set: set.has(id) }; }
-    nests.set(p, { main: m?.parent?.type === 'COMPONENT_SET' ? `${m.parent.name}/${m.name}` : m?.name ?? '', rest: JSON.stringify(rest), props });
+    for (const k of filledModes(n)) delete (rest as Record<string, unknown>)[k];   // #6864: it says nothing
+    const said = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, JSON.stringify(v)])), of = Object.keys(said).some((k) => !ALWAYS.has(k)) || (n.overridden as string[] | undefined)?.some((k) => k === 'width' || k === 'height') ? mainSignature(n) : {};
+    const theirs = new Set(Object.keys(said).filter((k) => said[k] === JSON.stringify(of[k])));
+    nests.set(p, { main: m?.parent?.type === 'COMPONENT_SET' ? `${m.parent.name}/${m.name}` : m?.name ?? '', rest: said, theirs, sized: ownSizes(n, rest, of), props, unlike: n.unlike });
   }
   return { name, base: baselineOf(snap), nests };
 };
 /** What a person changed on a variant between the run's check and its set's turn, or null. The run has written other sets
  *  meanwhile, so an instance is compared on what was set on it and on which component it is of, `renamed` saying what this
- *  run calls each component it renamed. */
+ *  run calls each component it renamed.
+ *
+ *  A VALUE THE INSTANCE ONLY TAKES FROM ITS MAIN IS NOBODY'S EDIT (#6864). Figma lists a width or a height as set on an instance
+ *  that still follows its main's (a nested focus ring, #3477), so an update of the nested set moved it here. One the main has too, at
+ *  the check and now, is passed over. One that was the instance's own, or is now, counts. */
 export const changedSince = (was: AsRead, snap: SnapNode, renamed: ReadonlyMap<string, string>): Edits | null => {
   const now = asRead(was.name, snap), d = baselineDiff(was.base, now.base);
   const changed = d.changed.filter((p) => {
     const a = was.nests.get(p), b = now.nests.get(p);
-    if (!a || !b || (renamed.get(a.main) ?? a.main) !== b.main || a.rest !== b.rest) return true;
+    if (!a || !b || (renamed.get(a.main) ?? a.main) !== b.main) return true;
+    const follows = (x: typeof a, k: string): boolean => (k in x.rest ? x.theirs.has(k) : !x.sized.has(k));
+    if (Object.keys({ ...a.rest, ...b.rest }).some((k) => a.rest[k] !== b.rest[k] && !(follows(a, k) && follows(b, k)))) return true;
+    if (unlikeMoved(a.unlike, b.unlike)) return true;   // #6900
     // A property on one side only is one this run added to the nested set or took off it.
     return Object.keys(a.props).some((k) => { const x = a.props[k], y = b.props[k]; return !!y && (x.set || y.set) && x.value !== y.value; });
   });
@@ -151,12 +174,14 @@ const between = (was: Look, now: Look): Edits => {
 
 const NO_LINKS = hashOf([]);
 /** What a person changed on a variant while its set's own properties were being changed. Those writes re-link layers and move
- *  what a property drives, so on a layer that had a link neither is compared; `renamed` is the parts the update renames. */
+ *  what a property drives, so on a layer that had a link neither is compared; `renamed` is the parts the update renames. One a
+ *  property has just shown or hidden is compared without its fill or hug, which Figma works out only while it shows (#6864). */
 export const acrossSetWrites = (was: Look, now: Look, renamed: ReadonlyMap<string, string>): Edits | null => {
   const kids = (l: Layer): string => l.kids.split(',').map((k) => renamed.get(k) ?? k).join();
   const bare = (l: Look, other: Look): Look => new Map([...l].map(([id, x]) => {
     const linked = [x, other.get(id)].some((y) => y && y.links !== NO_LINKS);
-    return [id, { ...x, name: renamed.get(x.name) ?? x.name, links: '', driven: linked ? '' : x.driven, kids: linked && (x.live as Live).type === 'INSTANCE' ? '' : kids(x) }] as const;
+    const y = other.get(id), turned = x.turns && y?.turns && x.turns.shown !== y.turns.shown;
+    return [id, { ...x, ...(turned ? { place: x.turns!.place } : {}), name: renamed.get(x.name) ?? x.name, links: '', driven: linked ? '' : x.driven, kids: linked && (x.live as Live).type === 'INSTANCE' ? '' : kids(x) }] as const;
   }));
   const e = between(bare(was, now), bare(now, was));
   return any(e) ? e : null;

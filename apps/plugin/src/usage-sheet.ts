@@ -22,6 +22,7 @@
  * (`mark`), which need the host's layout.
  */
 import { SECTION_W, SHEET_PAD, badgePart, ensureDocsParts, followWidth, headerPart, kitOf, rowPart, sectionPart, stagePart, textPart, type DocsPart, type DocsPartsApi, type DocsPartsPage, type Kit, type PartNode } from './docs-parts';
+import { watchDraw, type DrawWatch } from './draw-watch';
 import { CODE_STYLE, TOOL_MONO, variantValues } from './doc-block';
 import { NON_TEXT_FLOOR, codeRuns, fixedInk, groundExample, groundCaption, groundIn, type PNode, type PanelApi, type PanelVariable } from './doc-panel';
 import { anatomyMembers, find, partMarkers, reveal, type MarkedSpecimen, type AnatomyMark } from './part-markers';
@@ -100,10 +101,10 @@ export const usageExamples = (set: PNode, plan: UsagePlan): string[] =>
   plan.sheets.flatMap((s) => s.sections).flatMap((s) => (s.stages ?? []).flatMap((g) => shownOn(set, g).found.map(({ e, m }) => `${m.id} ${captionOf(e, m)}`)));
 
 /** Show the specs' tab in the headers of a component's usage sheets, or take it off. Whether anything changed. */
-export const usageTabs = (frame: PNode, on: boolean): boolean => {
+export const usageTabs = (frame: Pick<PNode, 'children'>, on: boolean, sheets = (frame.children ?? []).length): boolean => {
   let moved = false;
   for (const sheet of frame.children ?? []) {
-    const header = sheet.children?.[0] as unknown as Placed | undefined, tab = `Tab ${(frame.children ?? []).length + 1}`, t = find(header as unknown as PNode, tab), key = Object.keys(header?.componentProperties ?? {}).find((x) => x.replace(/#[^#]*$/, '') === `${tab} name`);
+    const header = sheet.children?.[0] as unknown as Placed | undefined, tab = `Tab ${sheets + 1}`, t = find(header as unknown as PNode, tab), key = Object.keys(header?.componentProperties ?? {}).find((x) => x.replace(/#[^#]*$/, '') === `${tab} name`);
     if (!t || !key || (t.visible !== false) === on) continue;
     if (on) header!.setProperties?.({ [key]: SPECS_TAB });
     t.visible = on;
@@ -119,13 +120,15 @@ const PLAIN: Record<string, readonly [Face, 'ink' | 'quiet']> = { Title: ['headi
 
 /** Draw the plan's sheets. `made` lists every layer made here that isn't in the frame yet, for the caller to take back
  *  if the host refuses partway (`wholeDraw`). */
-export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPartsPage, set: PNode, plan: UsagePlan, ctx: UsageContext, made: PNode[] = []): Promise<UsageDrawing> => {
+export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPartsPage, set: PNode, plan: UsagePlan, ctx: UsageContext, made: PNode[] = [], w: DrawWatch = watchDraw()): Promise<UsageDrawing> => {
   const misses: string[] = [], grounds: string[] = [], W = USAGE_WORDS;
   const miss = (m: string): void => { if (!misses.includes(m)) misses.push(m); };
   const got = await ensureDocsParts(api, partsPage, [headerPart, sectionPart, stagePart, rowPart, badgePart, textPart]);
   got.misses.forEach(miss);
   made.length = 0;   // the shared parts are the file's from here on
-  const k = await kitOf(api, partsPage, miss);
+  const kit = await kitOf(api, partsPage, miss);
+  /** What each text says is noted as it's written, for a word somebody types on it before the sheet is finished (`draw-watch.ts`). */
+  const k: Kit = { ...kit, text: async (...a) => { const t = await kit.text(...a); w.said(t); return t; } };
   const vars = (api.variables ? await api.variables.getLocalVariablesAsync() : []) as readonly PanelVariable[];
 
   // THE PARTS, each ready only where every font in it loads: a word can't be written into one otherwise.
@@ -142,18 +145,20 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
   }
   for (const part of [got.parts.header, got.parts.text]) if (part && ready.has(part)) followWidth(part);
 
-  const drop = (n: PartNode | undefined): void => { (n as unknown as PNode | undefined)?.remove?.(); };
+  const drop = (n: PartNode | undefined): void => { if (n) w.dropped(n); (n as unknown as PNode | undefined)?.remove?.(); };
   const add = (into: PartNode, n: PartNode): PartNode => { into.appendChild?.(n); return n; };
   /** An instance of a part in `into`, `width` wide, its words set by name; or the same words as plain texts. */
   const place = async (part: PartNode | undefined, into: PartNode, say: Record<string, string>, width: number, name: DocsPart): Promise<PartNode> => {
     const i = part && ready.has(part) ? part.createInstance!() as Placed : undefined;
     if (i) {
       made.push(i as unknown as PNode);
+      w.copy(i, part);
       add(into, i);
       if (Math.abs(Number(i.width ?? width) - width) > 0.5) i.layoutSizingHorizontal = 'FILL';
       const own = Object.keys(i.componentProperties ?? {}), props: Record<string, string> = {};
       for (const [word, text] of Object.entries(say)) { const key = own.find((x) => x.replace(/#[^#]*$/, '') === word); if (key) props[key] = text; else miss(`${part!.name} has no ${word}`); }
       i.setProperties?.(props);
+      w.said(i);
       return i;
     }
     const f = k.frame(name === 'row' ? 'Row' : 'Words', 'VERTICAL', { itemSpacing: 4, padding: { t: 12, r: 0, b: 12, l: 0 } });
@@ -201,6 +206,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     const n = await place(plainRow, into, { Name: name.text, 'Value 1': text || ' ' }, SECTION_W, 'row'), own = linkTo(r.def);
     if (runs.length || links.length) await dress(textIn(n, 'Value 1'), runs, links);
     if (own || name.runs.length) await dress(textIn(n, 'Name'), name.runs, own ? [{ at: 0, to: name.text.length, id: own }] : []);
+    await w.seal(n);
   };
 
   // A brand added to the file holds each role again, hidden, and none of those follows the mode (#6523).
@@ -212,6 +218,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     // A layer can't go in an instance, so the stage is the part's copy, detached.
     const s = v?.detachInstance?.() ?? k.wide(k.rounded(k.frame('Stage', 'HORIZONTAL', { itemSpacing: 48, padding: { t: 56, r: 40, b: 56, l: 40 } })), SECTION_W);
     if (v) made.push(s as unknown as PNode);
+    w.came(s);
     s.name = 'Stage';
     return add(into, s);
   };
@@ -220,7 +227,8 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     const i = m.createInstance?.();
     if (!i) { miss(`an example of ${plan.def}`); return undefined; }
     made.push(i);
-    // The name a hand-edit check knows an example by: what is in it is the set's, and no edit of the sheet (`printView`).
+    w.copy(i, m);
+    // The name a hand-edit check knows an example by: what is in it is the set's, and no edit of the sheet but for words typed on it (`examplesRead`).
     i.name = 'specimen';
     const f = k.frame('Example', 'VERTICAL', { itemSpacing: 12 }), stage = room ? k.frame('Numbered', 'VERTICAL') : f;
     f.clipsContent = false;
@@ -271,13 +279,14 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       add(two, col);
       k.wide(col, width);
       const b = badge(type), mark = b?.createInstance?.();
-      if (mark) { made.push(mark as unknown as PNode); add(col, mark); } else add(col, await k.text('Label', type === 'do' ? 'Do' : 'Don’t', 'badge', 'ink'));
+      if (mark) { made.push(mark as unknown as PNode); w.copy(mark, b); add(col, mark); await w.seal(mark); } else add(col, await k.text('Label', type === 'do' ? 'Do' : 'Don’t', 'badge', 'ink'));
       for (const [i, item] of items.entries()) {
         const { text, runs } = codeRuns(item), t = await k.text('Item', text, 'body', 'ink'), line = k.frame(`Item ${i + 1}`, 'VERTICAL', { padding: { t: 14, r: 0, b: 14, l: 0 } });
         add(line, t); add(col, line);
         k.wide(line, inner); k.wide(t, inner);
         if (i < items.length - 1) k.ruled(line);
         await dress(t as unknown as PNode, runs);
+        await w.seal(line);
       }
       // As tall as the other one.
       try { col.layoutSizingVertical = 'FILL'; } catch { /* each hugs its own */ }
@@ -286,6 +295,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
 
   const outer = k.frame(`${plan.title} usage`, 'HORIZONTAL', { itemSpacing: USAGE_GAP });
   outer.clipsContent = false;
+  w.root = outer as unknown as PNode;
   const tabs = plan.sheets.map((s) => W.sheets[s.id]);
   for (const s of plan.sheets) {
     const sheet = add(outer, k.frame(W.sheets[s.id], 'VERTICAL'));
@@ -298,22 +308,28 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       if (i >= tabs.length) { t.visible = false; continue; }
       if (here) for (const n of t.children ?? []) if (n.type === 'TEXT') k.paint(n, 'ink'); else n.visible = true;
     }
+    if (ctx.specs) { usageTabs({ children: [sheet as unknown as PNode] }, true, plan.sheets.length); w.said(header); }
+    await w.seal(header);
     const body = add(sheet, k.frame('Body', 'HORIZONTAL', { itemSpacing: SHEET_PAD, padding: { t: SHEET_PAD, r: SHEET_PAD, b: SHEET_PAD, l: SHEET_PAD } }));
     k.wide(body, USAGE_SHEET_W);
     const notes = add(body, k.frame('Notes', 'VERTICAL', { itemSpacing: 40 })), main = add(body, k.frame('Sections', 'VERTICAL', { itemSpacing: SHEET_PAD }));
     k.wide(notes, NOTES_W); k.wide(main, SECTION_W);
+    for (const h of [sheet, body, notes, main]) await w.seal(h, true);
     for (const n of s.notes) {
       const lines = n.text.map(codeRuns), runs: [number, number][] = [];
       let at = 0;
       for (const l of lines) { runs.push(...l.runs.map(([a, b]): [number, number] => [a + at, b + at])); at += l.text.length + 1; }
       const i = await place(got.parts.text, notes, { Title: n.title, Description: lines.map((l) => l.text).join('\n') }, NOTES_W, 'text');
       if (runs.length || n.list) await dress(textIn(i, 'Description'), runs, [], n.list);
+      await w.seal(i);
     }
     for (const x of s.sections) {
       const sec = add(main, k.frame(x.title, 'VERTICAL')), line = codeRuns(x.line);
       k.wide(sec, SECTION_W);
+      await w.seal(sec, true);
       const h = await place(got.parts.section, sec, { Title: x.title, Description: line.text }, SECTION_W, 'section');
       if (line.runs.length) await dress(textIn(h, 'Description'), line.runs);
+      await w.seal(h);
       if (x.stages?.length || x.marks?.length) {
         const stages = add(sec, k.frame('Stages', 'VERTICAL', { itemSpacing: STAGE_GAP }));
         k.wide(stages, SECTION_W);
@@ -327,7 +343,6 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       await ctx.pause?.();
     }
   }
-  if (ctx.specs) usageTabs(outer as unknown as PNode, true);
   const markers = partMarkers(api, misses);
-  return { frame: outer as unknown as PNode, misses, grounds, built: got.built, mark: () => markers.drawMarkers(marked, { into: (a) => a.stage! }) };
+  return { frame: outer as unknown as PNode, misses, grounds, built: got.built, mark: () => markers.drawMarkers(marked) };
 };

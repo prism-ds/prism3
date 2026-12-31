@@ -838,5 +838,24 @@ console.log('\n17. #4472: in Brand B\'s modes, a primary row writes on Brand B\'
   ok(I.interactivePaletteOf(text) === 'primary', `#4472 the file's own light still writes on primary (${I.interactivePaletteOf(text)})`);
 }
 
+// #6601: in an added brand's mode, a link pick writes that brand's palette. The committed prism3 example holds Brand B.
+// The palette name is typed, and the resolved path is the engine's own. MUTATION: `setLinkFamilyOverride` reading
+// `theme.linkPalette` without `inMode` → both checks in each mode fail.
+console.log('\n#6601 a link pick on an added brand writes that brand\'s palette');
+// A step that clears the link's floor in each appearance, so the engine keeps the pick as it is.
+for (const [mode, step] of [['brand-b-light', '800'], ['brand-b-dark', '200']] as const) {
+  reset();
+  store.setCurrentMode(mode);
+  I.writeInteractiveRow(mode, row('text.link.rest'), step);
+  const held = nameOf(I.overrideHeldOf(mode, row('text.link.rest')));
+  const path = (resolveAllModes(brandTheme(structuredClone(store.brandState))).find((m) => m.mode === mode)?.roles as Record<string, { path?: string }>)['text.link.rest']?.path;
+  ok(held === `brand-b-primary ${step}` && !!path?.endsWith(`.brand-b-primary.${step}`), `#6601 ${mode}: the pick holds brand-b-primary ${step} and resolves there (${held}, ${path})`);
+  const states = ['rest', 'hover', 'pressed', 'visited', 'focused'].map((st) => store.brandState.overrides?.[mode]?.[`text.link.${st}`]?.palette);
+  ok(states.every((x) => x === 'brand-b-primary'), `#6601 ${mode}: all five link states are on brand-b-primary (${states.join(', ')})`);
+  I.writeInteractiveRow(mode, row('text.link.rest'), undefined);
+  ok(pristine(), `#6601 ${mode}: Reset leaves the brand as loaded`);
+  store.setCurrentMode('light');
+}
+
 console.log(`\n${executed - failed}/${executed} interactive-input assertions passed.`);
 if (failed) process.exit(1);

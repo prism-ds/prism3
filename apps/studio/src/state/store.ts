@@ -210,6 +210,8 @@ export const initSession = (input: BrandInput, origin: Origin, baseline?: BrandI
   took = true;
 };
 
+/** How many times the engine has refused the working brand: a refusal in the same words is still a new one (#5484). */
+export let refusals = 0;
 /** Whether the working brand, as it stood before the edit being resolved, is one the engine took. False only for a brand
  *  that arrived refused (a file's, or a reset to one): its edits stay, since each may be a step toward a brand that opens. */
 let took = true;
@@ -237,6 +239,7 @@ const resolve = (): boolean => {
     writePersist();   // persist the last-good brand (web only — the plugin injects no writer; best-effort)
     return false;
   } catch (e) {
+    refusals++;
     lastError = studioMessage((e as Error).message, brandState);   // a floor refusal in the studio's words (Q67 B)
     if (took) brandState = structuredClone(lastGoodInput);
     return took;
@@ -479,14 +482,16 @@ export const earlierModeNames = (): ModesWere | undefined => {
   });
   return out.length ? Object.fromEntries(out) : undefined;
 };
+/** The loads whose brand Update file has written to the file: the brand they hold is the file's (#6605). */
+const inFile = new WeakSet<Provenance>();
 /** Theme is posted: each mode's name rides with it. What came of it is said with `modes` on its result: the file holds those
  *  names, or the write stopped part-way and may have, or (absent) nothing was written. Written, it is also the save Reset
  *  goes back to, so each color is kept with it as it was posted. */
 export const modesPosted = (): ((modes: 'written' | 'part' | null) => void) => {
-  const sent = brandSlugs().map((name) => [entryOf(name), name] as const);
+  const at = provenance, sent = brandSlugs().map((name) => [entryOf(name), name] as const);
   const { now, file } = colorsNow(), holds = new Map((structuredClone(lastGoodInput).brandColors ?? []).flatMap((c) => (now.has(c.name) ? [[now.get(c.name)!, c] as const] : [])));
   // The brand is stored last, so a run that stopped part-way left the last save's colors as what Reset puts back.
-  return (modes) => { if (modes === 'written') file.holds = holds; for (const [e, name] of sent) { if (modes === 'written') { e.held = name; e.tried = []; } else if (modes === 'part') e.tried = [name, ...e.tried.filter((n) => n !== name)]; } };
+  return (modes) => { if (modes === 'written') { file.holds = holds; inFile.add(at); } for (const [e, name] of sent) { if (modes === 'written') { e.held = name; e.tried = []; } else if (modes === 'part') e.tried = [name, ...e.tried.filter((n) => n !== name)]; } };
 };
 /** Work kept from an earlier session, on screen again: its modes' names in the file with it. */
 export const bringModeNames = (were: ModesWere | undefined): void => { for (const [name, names] of Object.entries(were ?? {})) entriesNow().set(name, { held: null, tried: [...names] }); };
@@ -517,9 +522,11 @@ export const resetToSaved = (saved: BrandInput | null, name: string): UndoLoad |
   for (const c of list) { const same = held.find(([, h]) => canonical(h) === canonical(c)); if (same) r.now.set(c.name, same[0]); }
   had.file.holds = new Map(list.map((c) => [r.now.get(c.name)!, c]));
   r.file = had.file;
-  // The file's brand is this same brand, saved with its gradients off, so the ones kept beside it go with it (#6058).
+  // The file's brand is this same brand, saved with its gradients off, so the ones kept beside it go with it (#6058). A
+  // load the file never took is another brand, so its gradients stay with it, for Undo reset (#6605).
   let fell: string[] = [];
-  if (kept && !to.baseline.gradients) {
+  const same = !saved || was.origin.kind === 'file' || inFile.has(was);
+  if (kept && same && !to.baseline.gradients) {
     keptGradients.set(to, kept);
     const back = new Set(r.now.values()), known = new Set([...had.now.values(), ...held.map(([id]) => id)]);
     // A color removed before the last save was on primary already, and its removal said so.

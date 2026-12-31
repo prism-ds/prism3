@@ -20,15 +20,16 @@
  *   · why a set waits put in its hash, or a set let go read by its own plan there (`frees`) → `held back/each`; what an update changes left out of the hash → `held back/real`;
  *   · a set let go with nothing said (`freesLine`) → `left out/each`; a designer's own set asked too (`setBuiltByPrism3`) → `left out/a designer's own`;
  *   · Overwrite not counted → `overwrite/both`; a listed variant not compared whole (`changedSince` in `ownSince`) → `switched while saving/each`;
+ *   · #6897: a pinned side passed over as before (`workedOut` alone) → `pinned size/…`; held as its bare number → `pinned size/each`; its component's own not asked (`isSize`) → `pinned size/its component's`;
  *   · an earlier name taken for a person's edit (`recordLeft`) → `left/kept`; `turned` dropped → `turned/kept`.
  */
 import { ok, SMALL, SMALL_CUR, MED, below, page, screens, chain, place, CHAIN, runOf, red, row, setOf, state, wrote, note, during, clean, send, done, shim } from './merged-edits-world';
 import { readdirSync, readFileSync } from 'node:fs';
 import { instancesOf } from './src/icon-retire';
 import { moveInstances } from './src/set-combine';
-import { recheckHolds } from '../studio/src/state/update-file';
+import { seenOf } from '../studio/src/state/update-file';
 import { DEPRECATED_MARK } from './src/update-plan';
-import { baselineDiff, baselineOf, faceMark, faceOf, readBaseline, readLeft, recordLeft, snapshotMember, withRenamedMains, type Baseline, type SnapNode } from './src/member-baseline';
+import { baselineDiff, baselineOf, faceMark, faceOf, readBaseline, readLeft, recordLeft, setInsides, snapshotMember, withRenamedMains, type Baseline, type SnapNode } from './src/member-baseline';
 
 const MED_CUR = 'selection=selected, size=medium';
 const linkIn = (m: any): any => below(m).find((n) => n.name === 'link');
@@ -170,11 +171,11 @@ console.log('three deep, and a set whose updates are off');
   type Reason = [string, (nav: (n: string) => any) => void, { defs?: string[]; how?: string; free?: string; row?: string }];
   const add = (x: string): void => { for (const m of setOf().children) m.name += x; };
   const REASONS: Reason[] = [
-    ['refused, over an option somebody added', () => add(', mine=yes'), { row: 'Its own line says why' }],
-    ['refused, over an option somebody renamed', () => { for (const m of setOf().children) m.name = m.name.replace('size=', 'scale='); }, { row: 'Its own line says why' }],
-    ['refused, a variant there twice', () => { const c = shim.createComponentFromNode(shim.createFrame()); c.name = MED; setOf().appendChild(c); }, { row: 'Its own line says why' }],
+    ['refused, over an option somebody added', () => add(', mine=yes'), { row: 'Its row in Updates says why' }],
+    ['refused, over an option somebody renamed', () => { for (const m of setOf().children) m.name = m.name.replace('size=', 'scale='); }, { row: 'Its row in Updates says why' }],
+    ['refused, a variant there twice', () => { const c = shim.createComponentFromNode(shim.createFrame()); c.name = MED; setOf().appendChild(c); }, { row: 'Its row in Updates says why' }],
     ["unreadable, the set's properties", () => { Object.defineProperty(setOf(), 'componentPropertyDefinitions', { configurable: true, get: () => { throw new Error('Component set has existing errors'); } }); }, {}],
-    ...['description', 'id'].map((k): Reason => [`refused, its ${k} can't be read`, () => { Object.defineProperty(setOf(), k, { configurable: true, get: () => { throw new Error(`in get_${k}: not now`); } }); }, { row: 'Its own line says why' }]),
+    ...['description', 'id'].map((k): Reason => [`refused, its ${k} can't be read`, () => { Object.defineProperty(setOf(), k, { configurable: true, get: () => { throw new Error(`in get_${k}: not now`); } }); }, { row: 'Its row in Updates says why' }]),
     ['waiting, over an edit of its own', (nav) => red(nav(SMALL)), { row: 'edited by hand' }],
     ['updated, with that variant kept', () => undefined, { row: 'edited by hand' }],
     ['updated, accepting its edits', () => undefined, { how: 'accept', row: 'edited by hand' }],
@@ -200,6 +201,28 @@ console.log('three deep, and a set whose updates are off');
   ok(REASONS.length === 16 && !wrong.length, `left out/each: for each of ${REASONS.length} reasons a set or a variant isn't rewritten, Link waits and the switch survives, or both the check and the result say what changes (${wrong.join('; ') || 'all'})`);
 }
 {
+  // #6823: Link waits for nav item's edited variant. Each row says which sets Overwrite must be chosen for, and the words it ends.
+  const { nav } = await chain();
+  red(nav(SMALL));
+  const r = await runOf(CHAIN), link = rowOf(r.check, 'link'), item = rowOf(r.check, 'nav-item');
+  const ends = (x: any): string => `${x.overwriteEnds?.needs?.join()}:${String(x.rebuilds ?? '').includes(x.overwriteEnds?.line ?? '\u0000')}`;
+  ok(ends(link) === 'nav-item:true' && ends(item) === 'nav-item:true', `overwrite/ends: Link's wait and nav item's both end with Overwrite on nav item (${ends(link)}; ${ends(item)})`);
+}
+{
+  // #6823 (review of #6867): Link waits for nav item, which waits for page nav too. Overwrite on nav item alone ends neither.
+  const { nav } = await chain(true), pageNav = page.children.find((n) => n.name === 'page-nav') as any;
+  red(nav(SMALL)); red(pageNav.children.find((m: any) => String(m.name).includes('size=small')));
+  const r = await runOf([...CHAIN, 'page-nav']), needs = [...rowOf(r.check, 'link').overwriteEnds?.needs ?? []].sort().join();
+  ok(needs === 'nav-item,page-nav', `overwrite/two deep: Link's wait ends only with Overwrite on nav item and on page nav (${needs}; ${rowOf(r.check, 'link').rebuilds})`);
+}
+{
+  // A wait Overwrite can't end keeps its line: a layer added by hand to a variant that stays, which Overwrite keeps too.
+  const { nav } = await chain();
+  note(nav(MED_CUR));
+  const r = await runOf(CHAIN), link = rowOf(r.check, 'link');
+  ok(String(link.rebuilds ?? '').includes('a layer added or removed by hand') && !link.overwriteEnds, `overwrite/not ended: where Overwrite can't end the wait, no choice takes the line (${JSON.stringify(link.overwriteEnds ?? null)}; ${link.rebuilds})`);
+}
+{
   // Stopped once Link is written: what is left was about to be rewritten, so it is nobody's work, and the next run does it.
   const { nav, links } = await chain();
   const from = links[0].remove; links[0].remove = function (this: any) { from.call(this); (shim.ui as any).onmessage({ type: 'update-stop' }); };
@@ -219,7 +242,8 @@ console.log('three deep, and a set whose updates are off');
     if (detached) { const l = linkIn(m); m.children.splice(m.children.indexOf(l), 1); note(m); }
     const r = await runOf(CHAIN), at = rowOf(r.check, 'link').rebuilds ?? '', line = r.lines.filter((x) => x.includes('my nav item')).join();
     const named = at.includes('Its update changes 1 component moved out of a set ("my nav item")') && at.includes('detach that instance first') && line.startsWith('link: Its update changed 1 component moved out of a set ("my nav item")');
-    if (!told || !links.every((x) => x.removed) || m.removed || (detached ? !!at || !!line : !named)) says.push(`${what}: ${told} [${at}] [${line}]`);
+    const carried = (r.res?.results ?? []).flatMap((x: any) => x.loose ?? []).join();
+    if (!told || !links.every((x) => x.removed) || m.removed || (detached ? !!at || !!line : !named) || carried !== (detached ? '' : 'my nav item') || (!detached && r.res?.look !== true)) says.push(`${what}: ${told} [${at}] [${line}] carried [${carried}]`);
   }
   ok(!says.length, `moved out/named: a variant moved out whose Link still changes is named in the check and in the result, and one whose Link was detached isn't touched (${says.join('; ') || 'all 3'})`);
   // Moved out while the version saves: nobody was shown it.
@@ -525,10 +549,47 @@ const calm = (before: File, was: [string, string], after: File, now: [string, st
   const same = (of: (n: any) => string, type: string): boolean => of(at(type, 2)) === of(at(type, 3)), mark = (n: any): string => faceMark(n, snap);
   ok(!same(mark, 'FRAME') && same(mark, 'INSTANCE') && !same(faceOf, 'FRAME') && !same(faceOf, 'INSTANCE'), `grid/mark: other columns set by hand show in both reads of a variant, and those of a nested component only in the one that isn't kept through the run`);
 }
+console.log('a size set inside a nested component, on a layer pinned both ways or scaling (#6897)');
+{
+  // A bar in the nested Link, in a box 100 wide in the small one and 140 in the medium one. Figma lists its width in both, whoever set it.
+  const bar = (m: any, pin: string, of: number, width: number, box: Record<string, unknown> = {}): void => {
+    linkIn(m).editInside('bar', { width });
+    Object.assign(linkIn(m).findAll((n: any) => n.name === 'bar')[0], { constraints: { horizontal: pin, vertical: 'MIN' }, parent: { id: linkIn(m).id, type: 'INSTANCE', width: of, height: 20, ...box } });
+  };
+  const AUTO = { layoutMode: 'HORIZONTAL' };
+  const CASES: [string, string, number, number, string, Record<string, unknown>?][] = [
+    ['pinned, only followed', 'STRETCH', 90, 130, 'merges'], ['scaling, only followed', 'SCALE', 90, 126, 'merges'],
+    ['pinned, set on the one that goes', 'STRETCH', 60, 130, 'waits'], ['scaling, set on the one that goes', 'SCALE', 60, 126, 'waits'],
+    ['pinned, set on the one that stays', 'STRETCH', 90, 60, 'waits'], ['pinned, set on both to one width', 'STRETCH', 60, 60, 'waits'],
+    ['pinned in auto layout, one width', 'STRETCH', 60, 60, 'merges', AUTO], ['pinned in auto layout, two', 'STRETCH', 90, 130, 'waits', AUTO],
+  ];
+  const wrong: string[] = [];
+  for (const [what, pin, mine, theirs, want, box] of CASES) {
+    const { nav } = await chain();
+    await runOf(['icon', 'focus-ring', 'link']);
+    const small = nav(SMALL);
+    bar(small, pin, 100, mine, box); bar(nav(MED), pin, 140, theirs, box);
+    const r = await runOf(['nav-item']), got = small.removed ? 'merges' : row(r).includes(SMALL) && lineOf(r, 'nav-item').startsWith('nav-item: not updated.') && lineOf(r, 'nav-item').includes(SMALL) ? 'waits' : 'not named';
+    if (got !== want) wrong.push(`${what}: ${got}`);
+  }
+  ok(CASES.length === 8 && !wrong.length, `pinned size/each: a size somebody set makes the set wait, with the variant named, and one that only followed what holds it lets it merge (${wrong.join('; ') || 'all'})`);
+
+  // Beside its own component, 200 wide, whose bar is 180: what is listed is an edit only where it isn't what the component gives it.
+  const read = async (pin: string, of: number, size: Record<string, unknown>): Promise<string> => {
+    const layer = (id: string, up: any, set: Record<string, unknown>): any => ({ id, type: 'RECTANGLE', name: 'bar', width: 180, height: 4, constraints: { horizontal: pin, vertical: 'MIN' }, parent: up, ...set });
+    const main: any = { id: '9:1', type: 'COMPONENT', name: 'size=small', width: 200, height: 20 }, n: any = { id: '2:1', type: 'INSTANCE', name: 'link', width: of, height: 20, getMainComponentAsync: async () => main, overrides: [{ id: 'I2:1;9:2', overriddenFields: ['width'] }] };
+    const own = layer('9:2', main, {}), at = layer('I2:1;9:2', n, size);
+    main.findAll = (f: any) => [own].filter(f); n.findAll = (f: any) => [at].filter(f);
+    return [...setInsides(await snapshotMember({ name: 'm', type: 'COMPONENT', id: '1:1', children: [n] }))].map(([k, v]) => `${k}=${v}`).join();
+  };
+  const got = await Promise.all([read('STRETCH', 300, { width: 280 }), read('SCALE', 300, { width: 270 }), read('STRETCH', 300, { width: 100, layoutSizingHorizontal: 'FILL' }), read('STRETCH', 300, { width: 180 }), read('SCALE', 300, { width: 180 }), read('STRETCH', 300, { width: undefined })]);
+  ok(got.join('|') === '||' + '|link › bar: width=["STRETCH",-120]|link › bar: width=["SCALE",0.6]|link › bar: width=unread', `pinned size/its component's: one that follows in a wider instance, or fills, is no edit; one that kept the old width is; and one Figma won't say is never taken for untouched (${got.join('|')})`);
+}
 console.log('held back, through the check Studio makes before it writes (#6824)');
 {
-  // Studio checks every set, a person or a refusal holds one back, and Studio checks the rest again before it writes (`recheckHolds`). A set that reads
-  // otherwise there ends the whole run, so nothing that only comes from which sets were asked about may move it.
+  // Studio checks every set, a person or a refusal holds one back, and Studio checks the rest again before it writes (`seenOf`). A set that reads
+  // otherwise there is left, and what counts on it waits, so nothing that only comes from which sets were asked about may move it.
+  const same = (defs: string[], first: any, again: any): boolean => { const was = seenOf(defs, first.sets, again.sets); return again.sets.every((x: any) => was[x.def]?.[0] === x.hash); };
   const AGAIN = 'orientation=horizontal, selection=unselected, expansion=none, state=rest', check = (defs: string[]): Promise<any> => send({ type: 'update-check-request', defs }, ['update-check']);
   const HELD: [string, string, (nav: (n: string) => any) => void, string][] = [
     ['one another waits for, over an edit', 'nav-item', (nav) => red(nav(SMALL)), "isn't part of this update"],
@@ -544,15 +605,15 @@ console.log('held back, through the check Studio makes before it writes (#6824)'
   const wrong: string[] = [];
   for (const [what, back, make, why] of HELD) {
     const { nav, links } = await chain(); make(nav);
-    const first = await check(CHAIN), rest = CHAIN.filter((d) => d !== back), again = await check(rest), refused = again.refused.map((x: any) => x.def);
-    const holds = recheckHolds(rest, first.sets, again.sets, refused), moved = again.sets.filter((x: any) => x.hash !== rowOf(first, x.def)?.hash).map((x: any) => x.def);
-    const res = await send({ type: 'update-sets', defs: rest, previewHash: again.previewHash, handEdits: 'keep' }, ['component-update-result']), line = lineOf(res, 'link');
+    const first = await check(CHAIN), rest = CHAIN.filter((d) => d !== back), again = await check(rest);
+    const holds = same(rest, first, again), moved = again.sets.filter((x: any) => x.hash !== rowOf(first, x.def)?.hash).map((x: any) => x.def);
+    const res = await send({ type: 'update-sets', defs: rest, previewHash: again.previewHash, handEdits: 'keep', seen: seenOf(rest, first.sets, again.sets) }, ['component-update-result']), line = lineOf(res, 'link');
     const waits = links.every((m) => !m.removed) && line.includes('not updated') && line.includes(why);
     const went = [...(back === 'icon' ? [] : ['icon: 1 updated in place']), 'focus-ring: already up to date'].every((x) => res.lines.some((l: string) => l.startsWith(x)));
     if (!holds || !went || !waits) wrong.push(`${what}: ${holds ? 'goes on' : `stops over ${moved.join()}`} [${line}] ${res.headline}`);
   }
   ok(HELD.length === 9 && !wrong.length, `held back/each: with one set held back for each of ${HELD.length} reasons, the rest read as they did, the run goes on, and Link waits where it must (${wrong.join('; ') || 'all'})`);
-  // The other direction: what really changed between the two checks still stops it.
+  // The other direction: what really changed between the two checks still shows.
   const REAL: [string, string[], (nav: (n: string) => any, links: any[]) => void][] = [
     ['the nav item edited', CHAIN, (nav) => red(nav(SMALL))],
     ['the Link in one switched', CHAIN, (nav) => { const l = linkIn(nav(MED)); l.swapComponent(linkSet().children.find((x: any) => x.name === String(l.mainComponent.name).replace('selection=unselected', 'selection=selected'))); }],
@@ -564,8 +625,8 @@ console.log('held back, through the check Studio makes before it writes (#6824)'
   for (const [what, defs, change] of REAL) {
     const { nav, links } = await chain(), first = await check(CHAIN); change(nav, links);
     const again = await check(defs);
-    if (recheckHolds(defs, first.sets, again.sets, again.refused.map((x: any) => x.def))) missed.push(what);
+    if (same(defs, first, again)) missed.push(what);
   }
-  ok(REAL.length === 5 && !missed.length, `held back/real: each of ${REAL.length} real changes between the two checks still stops the run (${missed.join('; ') || 'all'})`);
+  ok(REAL.length === 5 && !missed.length, `held back/real: each of ${REAL.length} real changes between the two checks still reads as one (${missed.join('; ') || 'all'})`);
 }
 done();

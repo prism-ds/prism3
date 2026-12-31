@@ -29,8 +29,8 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
-import { DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelPrint, readPanelTag, usageModes, writePanelTag } from './src/doc-panel';
-import { docPanelDue, drawDocPanel } from './src/usage-draw';
+import { DOC_PANEL_NS, leadsPanel, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelItems, panelPrint, panelRead, panelUnedited, printV5, readPanelTag, recordBarePrints, rerecordDocPanels, usageModes, writePanelTag } from './src/doc-panel';
+import { docPanelDue, drawDocPanel, leftLine } from './src/usage-draw';
 import { planUsage } from './src/usage-plan';
 import { earlierBox, isEarlierDocs, settleEarlier, settleSheets } from './src/sheet-place';
 import { earlierIn } from './src/earlier-docs';
@@ -38,6 +38,8 @@ import { settleRtl } from './src/rtl-block';
 import { isRtlNode, seatNewSet } from './src/canvas-furniture';
 import { readSetMark, movedSetsOf } from './src/set-moved';
 import { STAMP_KEY } from './src/write-components';
+import { mainsOf, shownOn } from './src/shown-words';
+import { USAGE_EDITS, editedPanels, panelsCleanCount } from './src/panel-census';
 import { persistInput } from './src/persist-figma';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -180,7 +182,7 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   const f = await file('text-field'); await f.draw();
   const shown = f.sheets().findAll((n: Any) => n.type === 'INSTANCE' && ['Example', 'Numbered'].includes(n.parent.name)), last = f.set.children.at(-1);
   for (const i of shown) i._asInstance(last, { ...Object.fromEntries(Object.entries(i.componentProperties).filter(([, v]: Any) => v.type !== 'VARIANT')), 'New part#9:9': { type: 'BOOLEAN', value: false } });
-  const real = shown.length > 5 && shown.some((i: Any) => i._over.has('componentProperties')), o = await f.draw();
+  const real = shown.length > 5 && shown.some((i: Any) => i._over.has('height')), o = await f.draw();
   is([real, o.replaced, o.kept, f.page.children.some(isEarlierDocs)], [true, 1, [], false], 'merged/sheets whose examples an update moved aren’t read as edited');
 }
 {
@@ -305,12 +307,209 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   is([/^13:/.test(plan), await f.due()], [true, 1], '#3205 look/sheets drawn in an earlier look are due');
 }
 {
+  // #6847: the sheets drawn before the numbers kept off the words. Typed here: their plan began `13:u1:`.
+  const before = async (edit: boolean): Promise<unknown[]> => {
+    const f = await file(); await f.draw();
+    const s = f.sheets(), plan = s.getSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PLAN);
+    s.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PLAN, plan.replace(/^13:u\d+:/, '13:u1:'));
+    if (edit) s.findAll((n: Any) => n.type === 'TEXT' && n.name === 'Caption')[0].characters = 'Our caption';
+    const due = await f.due(), o = await f.draw(), earlier = earlierIn(f.page.children.filter(isEarlierDocs));
+    return [due, o.replaced, o.kept, earlier.map((n: Any) => n.id === s.id && n.findAll((x: Any) => x.characters === 'Our caption').length), await f.due()];
+  };
+  is(await before(false), [1, 1, [], [], 0], '#6847 due/sheets nobody touched are due once, and replaced');
+  is(await before(true), [1, 0, ['Divider usage (edited)'], [1], 0], '#6847 due/sheets somebody edited are due too, and theirs is kept whole in Earlier docs');
+}
+{
   // A size removed from the set makes the sheets that showed it due.
   const f = await file('tag'); await drawDocPanel(f.api, f.set, def('tag'), { names });
   const dueNow = async (): Promise<number> => docPanelDue(f.api, f.set, planUsage(def('tag'), { modes: (await usageModes(f.api)).modes, names }));
   const was = await dueNow();
   f.set._kids.splice(0, f.set._kids.length, ...f.set._kids.filter((m: Any) => !/size=large/.test(m.name)));
   is([was, await dueNow()], [0, 1], 'shown/a size turned off makes its component’s sheets due');
+}
+{
+  // #6881: words typed on a row, which Figma lists nowhere (`height, width`, before and after), and the ways a copy can be changed by its properties.
+  const rowOf = (n: Any): Any => n.findAll((x: Any) => x.type === 'INSTANCE' && x.findOne((t: Any) => t.name === 'Value 1'))[0];
+  const typed = (n: Any): void => { const t = rowOf(n).findOne((x: Any) => x.name === 'Value 1'); for (const face of ['Regular', 'Medium', 'Semi Bold', 'Bold']) for (const fam of ['Inter', t.fontName.family]) f0.host.loaded.add(`${fam}|${face}`); f0.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = 'Our own words.'; };
+  let f0 = await file(); await f0.draw();
+  const lists = (): string[] => [...new Set((rowOf(f0.sheets()).overrides as Any[]).filter((o) => o.id === rowOf(f0.sheets()).id).flatMap((o) => o.overriddenFields))].sort() as string[];
+  const before = lists(); typed(f0.sheets());
+  is([before, lists()], [['height', 'width'], ['height', 'width']], '#6881 premise: the host lists the same before and after a row is reworded');
+  const s = f0.sheets(), clean = async (): Promise<number> => (await panelsCleanCount({ root: f0.api.root } as Any)).removable;
+  is(await clean(), 0, '#6881 usage/Clean up doesn’t offer a sheet with a reworded row');
+  is((await editedPanels({ root: f0.api.root } as Any, [s], USAGE_EDITS, async () => undefined)).map((x) => [x.id, x.unsure]), [['divider', undefined]], '#6881 usage/Docs is told it was edited');
+  const o = await f0.draw();
+  is([o.replaced, o.kept, s.removed, s.findAll((x: Any) => x.characters === 'Our own words.').length], [0, ['Divider usage (edited)'], false, 1], '#6881 usage/a reworded row keeps its sheet, words and all');
+  // A SHEET THE BUILD BEFORE DREW: its print never read the words.
+  const age = async (n: Any): Promise<void> => n.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PRINT, await printV5(n));
+  f0 = await file(); await f0.draw(); const same = f0.sheets(); await age(same);
+  is([await clean(), (await editedPanels({ root: f0.api.root } as Any, [same], USAGE_EDITS, async () => undefined)).map((x) => x.unsure)], [0, [true]], '#6881 earlier build/on its own it can’t be told: Clean up leaves it, and Docs is told so');
+  const again = await f0.draw();
+  is([again.replaced, again.kept, same.removed], [1, [], true], '#6881 earlier build/it says what the new sheets say, so it is replaced');
+  f0 = await file(); await f0.draw(); const mine = f0.sheets(); await age(mine); typed(mine);
+  const kept = await f0.draw(), line = panelItems(kept)[0] ?? '';
+  is([kept.replaced, kept.kept, mine.removed], [0, ['Divider usage (kept)'], false], '#6881 earlier build/it says something else, so it is kept, and not called edited');
+  ok(line.includes('can’t tell whether anybody changed them, so it is kept as "Divider usage (kept)" in Earlier docs') && !line.includes('edited by hand'), `#6881 earlier build/and the run says why (${line})`);
+  // One that can't be told isn't recorded again as drawn, so its words are never taken for Prism3's.
+  f0 = await file(); await f0.draw(); const left = f0.sheets(); await age(left); typed(left);
+  is([await rerecordDocPanels(f0.set), left.getSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PRINT).slice(0, 2)], [0, '5:'], '#6881 earlier build/an update doesn’t record it as Prism3’s');
+  await recordBarePrints({ root: f0.api.root } as Any);
+  is(left.getSharedPluginData(DOC_PANEL_NS, 'docPanelBare'), '', '#6881 earlier build/nor does List item’s update');
+}
+{
+  // #6881: what a copy shows, over layers typed by hand in Figma's shape: a variant is listed among the properties, and a nested
+  // copy's are read beside the ones it has in the component.
+  const text = (id: string, characters: string, more: Any = {}): Any => ({ id, type: 'TEXT', name: 'text', characters, visible: true, children: undefined, ...more });
+  const props = (o: Record<string, [string, unknown]>, k = 'value'): Any => Object.fromEntries(Object.entries(o).map(([n, [type, v]]) => [n, { type, [k]: v }]));
+  const look = async (name: string, nested: string, variant: string, over: Any = {}): Promise<unknown[]> => {
+    const set: Any = { type: 'COMPONENT_SET', name, componentPropertyDefinitions: props({ Type: ['VARIANT', 'plain'], 'Name#1:0': ['TEXT', 'Name'], 'Icon#1:1': ['INSTANCE_SWAP', '9:1'] }, 'defaultValue') };
+    const inner = (label: string): Any => ({ id: 'n', type: 'INSTANCE', name: 'badge', componentProperties: props({ 'Label#2:0': ['TEXT', label], State: ['VARIANT', 'on'] }), children: [text('b', label, { componentPropertyReferences: { characters: 'Label#2:0' } })] });
+    const main: Any = { type: 'COMPONENT', name: 'Type=x', parent: set, children: [text('a', 'Fixed'), inner('Beta')] };
+    const copy: Any = { id: 'c', type: 'INSTANCE', name, overrides: [{ id: 'c', overriddenFields: ['height', 'width'] }], getMainComponentAsync: async () => main,
+      componentProperties: props({ Type: ['VARIANT', variant], 'Name#1:0': ['TEXT', 'Name'], 'Icon#1:1': ['INSTANCE_SWAP', '9:2'] }), children: [text('a', over.text ?? 'Fixed', { visible: !over.hidden }), inner(nested)] };
+    const sheet: Any = { type: 'FRAME', children: [copy] };
+    return shownOn(sheet, await mainsOf(sheet)).map((s) => [s.what, s.value, s.listed]);
+  };
+  is(await look('_Docs-row', 'Beta', 'plain'), [], '#6881 shows/a copy as its component has it shows nothing of its own');
+  is(await look('_Docs-row', 'Mine', 'head', { text: 'Reworded' }), [['Type', '"head"', false], ['text', '"Reworded"', false], ['Label#2:0', '"Mine"', false]], '#6881 shows/a part’s variant, a text tied to no property, and a word in a copy inside it');
+  is(await look('_Docs-row', 'Beta', 'plain', { hidden: true }), [['visible', 'false', false]], '#6881 shows/a layer somebody hid');
+  is(await look('Button', 'Beta', 'head'), [], '#6881 shows/which variant a documented component’s copy shows is the set’s');
+}
+/** Every text a person could type on, in a sheet: `examples`, the ones in its examples. */
+const typeable = (n: Any, examples: boolean): Any[] => { const inside = new Set(n.findAll((x: Any) => x.name === 'specimen').flatMap((x: Any) => x.findAll((t: Any) => t.type === 'TEXT'))); return n.findAll((x: Any) => x.type === 'TEXT' && inside.has(x) === examples); };
+const retype = (f: F, t: Any, words = 'Our own words.'): void => { f.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = words; };
+const holding = (f: F, words = 'Our own words.'): number => f.host.pages.flatMap((p: Any) => p.findAll((t: Any) => t.type === 'TEXT' && t.characters === words)).length;
+const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)).length;
+{
+  // #6887: somebody types while the new sheet is drawn, at one wait after another, on the sheet that was there and on the new one.
+  for (const which of ['old', 'new'] as const) {
+    let points = 0; const lost: string[] = [], piled: string[] = [];
+    for (let at = 0; at < 2000; at += 9) {
+      const f = await file(); await f.draw();
+      const old = f.sheets(); let n = 0, typed = false;
+      f.host.wait = () => {
+        if (n++ < at || typed) return;
+        const sheet = which === 'old' ? old : f.host.pages.flatMap((p: Any) => p.findAll((x: Any) => / usage$/.test(x.name) && x !== old && x.type === 'FRAME'))[0], all = sheet && !sheet.removed ? typeable(sheet, false) : [];
+        if (all.length) { typed = true; retype(f, all[at % all.length]); }
+      };
+      const o = await f.draw(); f.host.wait = null;
+      if (!typed) { if (n <= at) break; continue; }
+      points++;
+      if (holding(f) !== 1 || (which === 'old' && o.kept[0] !== 'Divider usage (edited)' && !old.removed && old !== f.sheets() && copies(f) !== 1)) lost.push(`wait ${at}`);
+      await f.draw(); if (holding(f) !== 1) lost.push(`wait ${at}, one draw later`);
+      await f.draw(); await f.draw(); if (copies(f) !== 1) piled.push(`wait ${at}: ${copies(f)}`);
+    }
+    ok(points > 5, `#6887 ${which}/premise: somebody typed at ${points} points of the draw`);
+    is(lost, [], `#6887 ${which}/words typed on the ${which} sheet while it’s drawn are kept, by this draw and the next`);
+    is(piled, [], `#6887 ${which}/and as one copy, however often it is drawn after`);
+  }
+  // On an example of the new sheet, which its component's words tell apart.
+  {
+    let points = 0; const lost: string[] = [];
+    for (let at = 0; at < 3000; at += 25) {
+      const f = await file('button'); let n = 0, typed = false;
+      f.host.wait = () => { if (n++ < at || typed) return; const s = f.host.pages.flatMap((p: Any) => p.findAll((x: Any) => / usage$/.test(x.name) && x.type === 'FRAME'))[0], t = s && typeable(s, true)[0]; if (t) { typed = true; retype(f, t); } };
+      await f.draw(); f.host.wait = null;
+      if (!typed) { if (n <= at) break; continue; }
+      points++; await f.draw(); await f.draw();
+      if (holding(f) !== 1 || copies(f) !== 1) lost.push(`wait ${at}: ${holding(f)} left, ${copies(f)} copies`);
+    }
+    ok(points > 1 && !lost.length, `#6887 new/words typed on an example of the new sheet while it’s drawn, at ${points} points, are kept, as one copy (${lost.join('; ') || 'none lost'})`);
+  }
+  // FIGMA REPAINTS BY ITSELF (#2379): a paint bound to a variable takes the color it resolves to, over the one it was written with. The
+  // stand-in leaves it, so it is replayed here at every wait and as the sheet lands on its page. Nobody touches anything.
+  {
+    const f = await file('button'), repaint = (root: Any): void => { for (const n of [root, ...root.findAll(() => true)]) for (const k of ['fills', 'strokes']) if (Array.isArray(n._own[k])) n._own[k] = n._own[k].map((p: Any) => { const id = p.boundVariables?.color?.id, v = id && f.host.valueAt(n, id); if (!v) return p; painted++; return { ...p, color: { r: v.r, g: v.g, b: v.b }, opacity: v.a ?? 1 }; }); };
+    let painted = 0; const all = (): void => { for (const p of f.host.pages) for (const c of p.children) if (c.type === 'FRAME') repaint(c); }, put = f.page.appendChild;
+    f.host.wait = all; Object.defineProperty(f.page, 'appendChild', { configurable: true, value: (c: Any) => { put(c); all(); } });
+    const kept: string[] = []; for (let i = 0; i < 4; i++) { const o = await f.draw(); kept.push(...o.kept); }
+    is([painted > 0, kept, copies(f), await panelRead(f.sheets())], [true, [], 0, 'same'], '#6887 untouched/drawn four times while Figma repaints it: no copy, and it reads as nobody’s');
+  }
+  // Somebody else's edit, which reaches this computer only once the draw hands the thread back (a real file, 2026-12-30).
+  for (const which of ['old', 'new', 'nobody'] as const) {
+    const f = await file('button'); await f.draw(); const old = f.sheets(); let waits = 0;
+    const settle = async (): Promise<void> => { waits++; const s = which === 'old' ? old : f.page.children.find((x: Any) => / usage$/.test(x.name) && x !== old); if (which !== 'nobody') retype(f, typeable(s, false)[0]); };
+    const again = (): Promise<Any> => drawDocPanel(f.api, f.set, def('button'), { names, settle: async () => { waits++; } });
+    await drawDocPanel(f.api, f.set, def('button'), { names, settle }); await again(); await again();
+    is([waits > 1, holding(f), copies(f)], [true, which === 'nobody' ? 0 : 1, which === 'nobody' ? 0 : 1], `#6887 late/${which === 'nobody' ? 'nobody’s: the wait leaves no copy' : `an edit of the ${which} sheet that arrives as the draw ends is kept, as one copy`}`);
+  }
+  {
+    // The set itself, changed by somebody else as the draw ends: the sheet follows one that was moved, and one whose variants changed is due.
+    const f = await file('button'); await f.draw(); const at0 = at(f.sheets());
+    await drawDocPanel(f.api, f.set, def('button'), { names, settle: async () => { f.set.x += 300; } });
+    is([at(f.sheets()), await f.due()], [[at0[0] + 300, at0[1]], 0], '#6887 late/a set moved as the draw ends has its sheets under it');
+    const shown = f.sheets().findAll((x: Any) => x.name === 'specimen').map((x: Any) => x.mainComponent), was = await f.due();
+    await drawDocPanel(f.api, f.set, def('button'), { names, settle: async () => { const gone = f.set.children.find((m: Any, i: number) => i > 0 && shown.includes(m)); f.set._kids.splice(f.set._kids.indexOf(gone), 1); } });
+    is([was, await f.due()], [0, 1], '#6887 late/a variant removed as the draw ends leaves the sheets due');
+    await f.draw(); is([await f.due(), copies(f)], [0, 0], '#6887 late/and the next draw settles it, with no copy');
+  }
+  {
+    // The first sheets a set gets replace nothing, so nothing is waited for.
+    const f = await file(); let waits = 0; await drawDocPanel(f.api, f.set, def('divider'), { names, settle: async () => { waits++; } });
+    is(waits, 0, '#6887 late/a first draw doesn’t wait');
+  }
+  // Not a word of a text only: a layer somebody put on the new sheet, a color, a layer they took out.
+  for (const [what, act] of [
+    ['a layer added', (f: F, s: Any) => { const t = f.host.node('RECTANGLE'); s.appendChild(t); }],
+    ['a row recolored', (_f: F, s: Any) => { typeable(s.children[0], false).at(-1).fills = []; }],
+    ['a section renamed', (_f: F, s: Any) => { s.findAll((x: Any) => x.name === 'Properties' && x.type === 'FRAME')[0].name = 'Our properties'; }],
+  ] as [string, (f: F, s: Any) => void][]) {
+    const f = await file(); await f.draw(); const old = f.sheets(); let done = false;
+    f.host.wait = () => { const s = f.host.pages.flatMap((p: Any) => p.findAll((x: Any) => / usage$/.test(x.name) && x !== old && x.type === 'FRAME'))[0]; if (!done && s?.children[1]?.findAll((x: Any) => x.name === 'Accessibility').length && s.children[0].findAll((x: Any) => x.name === 'Properties').length) { done = true; act(f, s); } };
+    await f.draw(); f.host.wait = null;
+    const mine = f.sheets(), o = await f.draw();
+    is([done, o.kept, mine.removed], [true, ['Divider usage (edited)'], false], `#6887 new/${what} while it is drawn: the next draw keeps it`);
+  }
+  // A draw that fails after somebody typed on the new sheet leaves it, and says so; one nobody touched leaves nothing.
+  for (const typed of [true, false]) {
+    const f = await file(); await f.draw(); const old = f.sheets(), was = f.host.pages.flatMap((p: Any) => p.children).length; let said = '';
+    f.host.failInstance = 30;
+    f.host.wait = () => { const s = f.host.pages.flatMap((p: Any) => p.findAll((x: Any) => / usage$/.test(x.name) && x !== old && x.type === 'FRAME'))[0], t = s && typeable(s, false)[0]; if (typed && t && !holding(f)) retype(f, t); };
+    try { await f.draw(); } catch (e) { said = leftLine(e, 'divider').join(); } f.host.wait = null; f.host.failInstance = Infinity;
+    is([holding(f), said.includes('so it is kept as "Divider usage (edited)"'), old.removed, f.host.pages.flatMap((p: Any) => p.children).length - was], [typed ? 1 : 0, typed, false, typed ? 1 : 0], `#6887 stopped partway/${typed ? 'a new sheet somebody typed on stays, and the run says so' : 'one nobody touched is taken back whole'}`);
+  }
+}
+{
+  // #6886, owner decision 2026-12-29: words typed on an example are an edit of its sheet.
+  const f = await file('button'), examples = async (): Promise<Any[]> => { await f.draw(); return typeable(f.sheets(), true); };
+  const all = await examples(), s = f.sheets();
+  const same = await panelUnedited(null, s), missed: string[] = [];
+  for (const t of all) { const was = t.characters; retype(f, t); if (await panelUnedited(null, s)) missed.push(`${t.parent.name}/${t.name}`); retype(f, t, was); }
+  is([all.length > 10, same, missed, await panelUnedited(null, s)], [true, true, [], true], `#6886 usage/each of ${all.length} words on its examples counts, and put back it doesn’t`);
+  // The sheets a build before drew: whatever their print says, no build wrote a word on an example.
+  retype(f, all[0]); s.setSharedPluginData(DOC_PANEL_NS, 'docExamples', '');
+  const reads: unknown[] = [await panelRead(s)];
+  s.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PRINT, await printV5(s)); reads.push(await panelRead(s));
+  is(reads, ['edited', 'edited'], '#6886 earlier build/a retyped example is known to be somebody’s');
+  const o = await f.draw();
+  is([o.kept, s.removed, holding(f)], [['Buttons usage (edited)'], false, 1], '#6886 usage/and the next draw keeps the sheet');
+}
+{
+  // Nobody typed: no copy, however often it is drawn, whatever happens to the component meanwhile.
+  const f = await file('button'); await f.draw();
+  const kept: string[] = [];
+  for (const [what, act] of [
+    ['drawn again', () => undefined],
+    // Figma carries a component's new words to its copies; the stand-in copies once, so it is written here.
+    ['its component reworded', () => { for (const n of [...f.set.children, ...f.sheets().findAll((x: Any) => x.name === 'specimen')]) for (const t of n.findAll((x: Any) => x.type === 'TEXT')) t._own.characters = 'New label'; for (const [k, d] of Object.entries((f.set.componentPropertyDefinitions ?? {}) as Record<string, Any>)) if (d.type === 'TEXT') { d.defaultValue = 'New label'; for (const x of f.sheets().findAll((y: Any) => y.name === 'specimen')) x._retype(k, 'New label'); } }],
+    ['its component gone from the file', () => { f.host.unreadable = (m) => !!m && f.set.children.includes(m); }],
+  ] as [string, () => void][]) { act(); const o = await f.draw(); f.host.unreadable = null; if (o.kept.length || !o.replaced) kept.push(`${what}: ${o.kept}`); }
+  is([kept, copies(f)], [[], 0], '#6886 untouched/a sheet nobody typed on leaves no copy: drawn again, its component reworded, or its component unreadable');
+  // Its component can't be read, and nothing says what the examples said: kept, and not called edited.
+  const s = f.sheets(); s.setSharedPluginData(DOC_PANEL_NS, 'docExamples', ''); f.host.unreadable = (m) => !!m && f.set.children.includes(m);
+  is(await panelRead(s), 'unsure', '#6886 can’t be told/an example with no component to read, on a sheet that didn’t record its words');
+  f.host.unreadable = null;
+}
+{
+  // Every component's sheets, just drawn, read as nobody's: one that didn't would leave a copy at each update.
+  const f = await file(), host = f.host, brand = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, wrong: string[] = []; let n = 0;
+  for (const d of componentDefs.filter((x) => leadsPanel(x.id))) {
+    const set = setInDocs(host, f.page, d.id, brand, (_: unknown, k: number) => k < 24); await drawDocPanel(f.api, set, d, { names });
+    const s = f.page.children.find((x: Any) => readPanelTag(x)?.def === d.id), was = s && await panelRead(s);
+    n++; if (was !== 'same') wrong.push(`${d.id}: ${was}`);
+    s?.remove(); set.remove();
+  }
+  ok(n > 30 && !wrong.length, `#6887 fresh/none of ${n} components’ new sheets reads as somebody’s (${wrong.join(', ') || 'none'})`);
 }
 console.log(failed ? `\n${failed} FAILED of ${count}` : `\n✅ ALL PASS — ${count} assertions executed`);
 if (failed) process.exit(1);

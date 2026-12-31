@@ -44614,9 +44614,13 @@ const bannerWithHuggingBody = (): ComponentDef => {
           measured++;
           const where = `${id} ${w.brand} ${density} ${size}`;
           const v = (name: string | undefined) => (name ? num(w.root, at(w.root, name.replace(/\//g, '.'))) : 0);
-          const gap = v(holder?.bound?.itemSpacing);
+          // #6970: WHAT THE HOST DRAWS between the two, not what is bound. Figma ignores item spacing on a row set
+          // `SPACE_BETWEEN`, so at the row's own width the space is only the text side's trailing padding.
+          const spread = holder?.primaryAxisAlignItems === 'SPACE_BETWEEN';
+          const textSide = id === 'switch-row' ? find(row, 'textStack') : undefined;
+          const gap = (spread ? 0 : v(holder?.bound?.itemSpacing)) + v(textSide?.bound?.paddingRight);
           if (!(holder?.layoutMode === 'HORIZONTAL' && gap === GAP_PX[density][size]))
-            offGap.push(`${where}: gap ${gap}px (${holder?.bound?.itemSpacing}) — want ${GAP_PX[density][size]}`);
+            offGap.push(`${where}: gap ${gap}px at the row's own width (item spacing ${holder?.bound?.itemSpacing}${spread ? ', ignored by a spread row' : ''}) — want ${GAP_PX[density][size]}`);
           // THE HELPER TEXT'S START: one gap past the control cell, which hugs the control (comfortable; the option rows).
           if (density !== 'comfortable' || !find(row, 'description')) continue;
           starts++;
@@ -44644,6 +44648,12 @@ const bannerWithHuggingBody = (): ComponentDef => {
   ok(measured >= 8 * 3 * worlds.length && worlds.length >= 4, `#3173: every row, size and density measured in every corpus brand (${measured}, ${worlds.length} brands)`);
   ok(starts >= 6 * worlds.length, `#3173: the helper text start is measured on both option rows at every size (${starts})`);
   ok(offGap.length === 0, `#3173 gap: the control-to-label gap is 8/12/12 at comfortable, 6/8/8 compact, 12/16/16 spacious, in px, on all three rows in every corpus brand${offGap.length ? ` — OFF: ${offGap.slice(0, 4).join('; ')}` : ''}`);
+  // #6970, right to left: the row is mirrored, so the space is the text side's LEFT padding, toward the switch.
+  const rtlSwitch = figmaAnatomySet(componentDefs.find((d) => d.id === 'switch-row')!, { swapTarget: 'FPO' });
+  const rtlRows = rtlSwitch.map((p) => mirrorPlan(componentDefs.find((d) => d.id === 'switch-row')!, p));
+  const rtlGap = rtlRows.map((p) => find(p.root as PN, 'textStack')?.bound);
+  ok(rtlRows.length > 0 && rtlGap.every((b) => b?.paddingRight === 'space/0' && /^space\/(100|150)$/.test(b.paddingLeft ?? '')),
+    `#6970 right to left: a Switch row's text column holds the row's gap on its left, toward the switch (${rtlGap.map((b) => `${b?.paddingLeft}|${b?.paddingRight}`).join(', ')})`);
   ok(offStart.length === 0, `#3173 description start: the label and the description start together, one gap past a leading control (at the row's start on Switch.Row, #5435)${offStart.length ? ` — OFF: ${offStart.slice(0, 4).join('; ')}` : ''}`);
 }
 
@@ -53282,7 +53292,7 @@ arm: {
     'row row SPACE_BETWEEN/CENTER pad space/0|space/0',
     '  controlCell row CENTER/CENTER',
     '    control -> switch-control',
-    '  textStack column MIN/MAX',
+    '  textStack column MIN/MAX pad space/150|space/0',
     '    label "Switch label"',
     '    description "Supporting text"',
   ]);
@@ -56340,6 +56350,9 @@ arm: {
       // #4601 review should-fix: a distance names a token that exists, or it would ship as a reference to nothing.
       ['a distance that names no token', { 'toast/enter': { 'toast.transform': { distance: 'distance.huge' } } }, /motionPersonality\.patterns\.toast\/enter\.toast\.transform\.distance: unknown distance 'distance\.huge' \(have: distance\.nudge\)/],
       ['a space step that does not exist', { 'toast/enter': { 'toast.transform': { distance: 'space.9999' } } }, /motionPersonality\.patterns\.toast\/enter\.toast\.transform\.distance: unknown space step 'space\.9999' \(have: space\.0, /],
+      // #6777: a distance is a step. A number is refused, and told which space step to write: the nearest one.
+      ['a distance typed as the px of a step', { 'toast/enter': { 'toast.transform': { distance: 24 } } }, /motionPersonality\.patterns\.toast\/enter\.toast\.transform\.distance: a distance is a token path, not a number \(got 24\); write 'space\.300' \(24px\), or another space step/],
+      ['a distance typed between two steps', { 'toast/enter': { 'toast.transform': { distance: 25 } } }, /distance: a distance is a token path, not a number \(got 25\); write 'space\.300' \(24px\)/],
       // #4601 owner decision A: a track never names the opposite half's preset.
       ['an entrance on an exit half', { 'toast/enter': { 'toast.opacity': { preset: 'preset.fade.exit' } } }, /motionPersonality\.patterns: pattern 'toast\/enter' track 'toast\.opacity': an entrance plays on an entering half, not 'fade\.exit'/],
       ['an exit on an entering half', { 'toast/exit': { 'toast.opacity': { preset: 'preset.fade' } } }, /motionPersonality\.patterns: pattern 'toast\/exit' track 'toast\.opacity': an exit plays on an exit half, 'fade\.exit', not 'fade'/],
@@ -56348,13 +56361,25 @@ arm: {
       const msg = refusal(() => brandTheme(withMotion({ patterns })));
       ok(want.test(msg), `#2857 Q-PT15 A: ${label} is refused by name (got ${JSON.stringify(msg.slice(0, 160))})`);
     }
-    // What stays allowed: an existing space step, a px distance, another entering preset on an entrance, and an in-place
+    // What stays allowed: an existing space step, another entering preset on an entrance, and an in-place
     // preset on an exit.
-    const fine = refusal(() => brandTheme(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.025' }, 'toast.opacity': { preset: 'preset.pop' } }, 'toast/exit': { 'toast.opacity': { preset: 'preset.crossfade' } }, 'dialog/bottom/enter': { 'panel.transform': { distance: 24 } } } })));
-    ok(fine === '', `#4601: an existing space step, a px distance, another entering preset and an in-place exit are accepted (${JSON.stringify(fine.slice(0, 160))})`);
+    const fine = refusal(() => brandTheme(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.025' }, 'toast.opacity': { preset: 'preset.pop' } }, 'toast/exit': { 'toast.opacity': { preset: 'preset.crossfade' } }, 'dialog/bottom/enter': { 'panel.transform': { distance: 'space.300' } } } })));
+    ok(fine === '', `#4601: an existing space step, another entering preset and an in-place exit are accepted (${JSON.stringify(fine.slice(0, 160))})`);
     ok(validateBrandInput(withMotion({ patterns: { 'dialog/enter': { 'panel.transform': { scale: 1.2 } } } }) as never).length > 0
       && validateBrandInput(withMotion({ patterns: { 'dialog/enter': { 'panel.transform': { scale: 0.9, reduced: 'fade' } } } }) as never).length === 0,
       '#2857 Q-PT15 A: the brand-input schema takes a track override and refuses a start scale above 1');
+    ok(validateBrandInput(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: 24 } } } }) as never).length > 0
+      && validateBrandInput(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.300' } } } }) as never).length === 0,
+      '#6777: the brand-input schema refuses a distance typed as a number and takes a space step');
+    // The CLI and the agent tools refuse at this schema, before `brandTheme` is reached, so the words are held here too.
+    const atSchema = (distance: unknown) => validateBrandInput(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance } } } }) as never).join(' | ');
+    const typedRows: [unknown, string][] = [[24, "got 24); write 'space.300' (24px)"], ['24px', `got "24px"); write 'space.300' (24px)`], ['25', `got "25"); write 'space.300' (24px)`],
+      [0, "got 0); write 'space.025' (2px)"], [-8, "got -8); write 'space.025' (2px)"]];
+    for (const [typed, says] of typedRows) {
+      const want = `motionPersonality.patterns.toast/enter.toast.transform.distance: a distance is a token path, not a number (${says}, or another space step`;
+      ok(atSchema(typed) === want && refusal(() => brandTheme(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: typed } } } }))).includes(want),
+        `#6777: a distance typed as ${JSON.stringify(typed)} gets the same words from the brand-input schema and the engine (${atSchema(typed)})`);
+    }
   }
 
   // (7) THE AGENT FILE'S motion_patterns: every pattern, its tracks spelled as tokens, its reduced kinds resolved. One
@@ -57683,7 +57708,7 @@ import { resolveHexAnchors } from './hex-anchors';
   const aiDoc = buildAiMetadata(mappedTheme, buildTree(mappedTheme).tree) as any;
   // Phase 2 takes 0.9: motion_presets gains each arriving preset's exit half, and motion_patterns joins.
   // #5123 step 4 takes 0.10: the icons block gains `coverage`. #6001 takes 0.11: `composited_over` may be a list.
-  ok(aiDoc.$schema === 'prism3-ai-metadata/0.11' && aiSchema.$id === 'prism3-ai-metadata/0.11' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
+  ok(aiDoc.$schema === 'prism3-ai-metadata/0.12' && aiSchema.$id === 'prism3-ai-metadata/0.12' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
     && Object.values<any>(aiDoc.motion_presets).every((p) => typeof p.token === 'string' && typeof p.resolves_to === 'object'),
     `#3076 / #2857 / #5123: the sidecar is schema 0.11 since composited_over takes a list (#6001), with icons and their coverage, the preset tokens and the patterns in it (got $schema ${aiDoc.$schema}, $id ${aiSchema.$id})`);
   const xErrs = validateJsonSchema(JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-defs.schema.json'), 'utf8')), JSON.parse(JSON.stringify(xdoc)));
@@ -59454,7 +59479,7 @@ import { resolveHexAnchors } from './hex-anchors';
     ['tempo', (i) => withMotion(i, { tempo: i.motionPersonality?.tempo === 'relaxed' ? 'snappy' : 'relaxed' })],
     ['easing roles', (i) => withMotion(i, { easingRoles: { enter: 'calm', exit: 'linear' } })],
     ['preset slots', (i) => withMotion(i, { presets: { surface: { duration: 'duration.slow', easing: 'easing.calm', delay: 'delay.show', exit: { duration: 'duration.fast' } }, press: { easing: 'spring.snappy' } } })],
-    ['track overrides', (i) => withMotion(i, { patterns: { 'toast/enter': { 'toast.transform': { distance: 6, reduced: 'off' } }, 'dialog/enter': { 'panel.transform': { scale: 0.9 } }, 'tooltip/show': { 'tooltip.opacity': { preset: 'preset.fade' } } } })],
+    ['track overrides', (i) => withMotion(i, { patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.200', reduced: 'off' } }, 'dialog/enter': { 'panel.transform': { scale: 0.9 } }, 'tooltip/show': { 'tooltip.opacity': { preset: 'preset.fade' } } } })],
     ['per-mode tempo and roles', (i) => withMotion(i, {}, { tempo: i.motionPersonality?.tempo === 'relaxed' ? 'snappy' : 'relaxed', easings: { enter: 'calm' } })],
   ];
   const brands = Object.entries({ ...exampleBrands(), minimal: MINIMAL_BRAND }) as Array<[string, BrandInput]>;

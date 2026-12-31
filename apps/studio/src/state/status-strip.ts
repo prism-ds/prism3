@@ -63,6 +63,8 @@ export type StripRun = {
   readonly updated: { readonly done: number; readonly total: number; readonly finished: boolean } | null;
   /** #6801: the usage sheet being drawn and how many are done, kept apart from the update's own count. */
   readonly drawing?: RunReading | null;
+  /** #6714: the cover step's apply has said it is finishing, past its last Stop read. */
+  readonly coverPast?: boolean;
   /** #4476: some reading of this run said the host is throttling it. Kept to the run's end, so the note explains a slow
    *  run to a designer who comes back to the window. */
   readonly throttled?: boolean;
@@ -83,9 +85,14 @@ export const withThrottleNote = (line: string, throttled: boolean | undefined): 
 /** The run after it was heard from without a reading of its own (a build's or a style guide's progress, a step's start). */
 export const heard = (r: StripRun, now: number, throttled = false): StripRun => ({ ...r, heardAt: now, throttled: !!r.throttled || throttled });
 
+/** #3308: a reading from the cover step's apply. It is heard, never kept: its count is not the update's, which `stepEnded`
+ *  would take it for. #6714: only that it is finishing is. */
+export const coverHeard = (r: StripRun, phase: RunReading['phase'], now: number, throttled = false): StripRun =>
+  ({ ...heard(r, now, throttled), ...(phase === 'finish' ? { coverPast: true } : {}) });
+
 /** The run as a step ends and the next starts: the update's count is kept for the verdict, the step's reading goes. */
 export const stepEnded = (r: StripRun, now: number): StripRun => ({
-  ...r, heardAt: now, reading: null, drawing: null,
+  ...r, heardAt: now, reading: null, drawing: null, coverPast: false,
   updated: r.reading?.run === 'update' ? { done: r.reading.done, total: r.reading.total, finished: r.reading.phase === 'finish' } : r.updated,
 });
 
@@ -135,7 +142,8 @@ export type StripView =
       /** #5190: the read after open's pages (not an agent's run), which the rail and the minimized strip show too. */
       readonly read?: { readonly done: number; readonly total: number } }
   | { readonly kind: 'running'; readonly what: string; readonly n: string; readonly fill: number | null; readonly still: string | null;
-      readonly stop: { readonly label: string; readonly disabled: boolean } };
+      /** `last` (#6714): the run is on its last item, so Stop is unavailable, and this line says why. */
+      readonly stop: { readonly label: string; readonly disabled: boolean; readonly last: string | null } };
 
 /** Apply Theme's seven write stages, by the key the host sends (`APPLY_STAGES` in `apps/plugin/src/apply-theme.ts`). */
 export type ApplyStageKey = 'float' | 'color' | 'styles' | 'grid' | 'type-vars' | 'text-styles' | 'motion';
@@ -188,12 +196,22 @@ export const STRIP_COPY = {
   throttled: 'Figma slows plugins while its window is hidden — keep it visible to finish sooner.',
   stopAfter: (what: string): string => `Stop after ${what}`,
   stopping: (what: string): string => `Stopping after ${what}…`,
+  /** #6714 (owner decision B, 2026-12-27), DRAFT: why Stop is unavailable on a run's last item. Then the same once the
+   *  last set is written and the update is finishing, and, for a style guide that names no table, its last one. */
+  lastItem: (what: string): string => `${what} is the last item`,
+  lastFinishing: 'The last item is finishing',
+  lastTable: 'This table is the last item',
   /** Each step's words once it is done, for the run's result. */
   done: { setup: 'File set up', theme: 'Theme applied', sets: 'Sets added', guides: 'Style guides drawn', specs: 'Specs drawn', cover: 'Cover page drawn' } as Record<Exclude<StepKey, 'update'>, string>,
   updated: (n: number): string => `${sets(n)} updated`,
+  /** #6823, DRAFT for the owner: said with the run's result, not only in the step's lines. */
+  changedOutside: (names: readonly string[]): string => `${names.length === 1 ? '1 component' : `${names.length} components`} moved out of a set changed: ${names.slice(0, 3).map((x) => `“${x}”`).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.`,
   fileUpdated: 'File updated',
   stoppedAfter: (what: string): string => `Stopped after ${what}`,
   stoppedAt: (what: string): string => `Stopped at ${what}`,
+  /** #6873, DRAFT: To add tried every set and some failed, so it stopped at none of them; then the steps that didn't run after it. */
+  setsFailed: (n: number): string => `${sets(n)} ${n === 1 ? 'wasn’t' : 'weren’t'} added`,
+  notRun: (steps: readonly string[]): string => `Not run: ${steps.join(', ')}. `,
   updatedOf: (n: number, of: number): string => `${n} of ${of} updated`,
   kept: (n: number, rest: number): string => `${n === 1 ? 'The 1 set updated keeps its changes' : `The ${n} sets updated keep their changes`}; the other ${rest} ${rest === 1 ? 'is' : 'are'} unchanged.`,
   /** #4992 S4: Activity is the Updates drawer's History tab, so the line names it (approved by the owner, 2026-12-07). */
@@ -225,6 +243,8 @@ export type StripStep = {
   readonly queue: { readonly id: string; readonly at: number; readonly of: number } | null;
   /** #6801: Docs' own Update file, whose update step only draws usage sheets. */
   readonly docs?: boolean;
+  /** #6714: nothing follows this step, so on its last item Stop has nothing left to skip. */
+  readonly ends?: true;
 };
 
 /** The strip, from what the panel holds now. Running wins over an agent's run (#3189), which wins over the read after
@@ -283,13 +303,25 @@ export const stripView = (x: {
       count = STRIP_COPY.of(step.queue.at, step.queue.of);
       fill = step.queue.of ? (step.queue.at - 1) / step.queue.of : null;
     }
+    // #6714: whether Stop would still skip anything. It is read between steps, between sets and before the update's first
+    // write. The update and the cover are both the host's in-place apply, so they are out of work only once its readings
+    // say so: the update on its last set, finishing, or drawing usage sheets, which reads no Stop; the cover once it is
+    // finishing. Every other step is never interrupted, and the build queue is out of work on its last set.
+    let last: string | null = null;
+    if (step.ends && !step.stopping) {
+      if (step.step === 'update') {
+        if (run.drawing) last = STRIP_COPY.lastItem(stopOn);
+        else if (r?.run === 'update' && r.phase === 'work' && r.done + 1 >= r.total) last = STRIP_COPY.lastItem(stopOn);
+        else if (r?.run === 'update' && r.phase === 'finish') last = STRIP_COPY.lastFinishing;
+      } else if (step.step === 'cover' ? run.coverPast : step.step !== 'sets' || (step.queue && step.queue.at >= step.queue.of)) last = STRIP_COPY.lastItem(stopOn);
+    }
     // #4476: a throttled run says why it is slow, in place of "Still working on…", which it explains.
     // #5621: and once it has said nothing for a minute, how long ago it last moved.
     const quiet = x.now - run.heardAt, moved = lastMoved(quiet);
     const said = run.throttled ? STRIP_COPY.throttled : quiet >= SILENCE_MS ? STRIP_COPY.still(on) : null;
     const still = said && moved ? `${said}${said.endsWith('.') ? ' ' : ' · '}${moved}` : said;
     return { kind: 'running', what, n: count ? `${count} · ${clock}` : clock, fill, still,
-      stop: { label: step.stopping ? STRIP_COPY.stopping(stopOn) : STRIP_COPY.stopAfter(stopOn), disabled: step.stopping } };
+      stop: { label: step.stopping ? STRIP_COPY.stopping(stopOn) : STRIP_COPY.stopAfter(stopOn), disabled: step.stopping || !!last, last } };
   }
   if (x.agent) {
     const { run: kind, phase, done, total } = x.agent;
@@ -305,7 +337,7 @@ export const stripView = (x: {
 };
 
 /** One step's result, as Update file's run records it (`StepResult`). */
-type Result = { readonly step: StepKey; readonly ok: boolean; readonly headline: string; readonly warn?: true; readonly sets?: number; readonly usage?: number; readonly missed?: readonly ('usage' | 'cover')[] };
+type Result = { readonly step: StepKey; readonly ok: boolean; readonly headline: string; readonly warn?: true; readonly sets?: number; readonly usage?: number; readonly missed?: readonly ('usage' | 'cover')[]; readonly failed?: number };
 
 /** Update file's run's result once it has ended (#3170; Activity draws it since #4859). `stopped`: the person asked it to stop. The update's
  *  count is the run's (`StripRun.updated`): a reading of `finish` with fewer sets done than ticked is the host's stop at a
@@ -321,6 +353,8 @@ export const stripVerdict = (x: {
   readonly icons?: boolean;
   /** #6419: how many of a person's edits the run kept: it is then the file that was updated, never only a count of sets. */
   readonly edits?: number;
+  /** #6823: the components moved out of a set that the update changed, by name. */
+  readonly loose?: readonly string[];
   /** #6801: Docs' own run, said in Docs' words. */
   readonly docs?: boolean;
 }): StripVerdict => {
@@ -350,6 +384,9 @@ export const stripVerdict = (x: {
     const early = x.stopped && /^⚠\s*stopped\b/iu.test(failed.headline);
     // #6758: and one heard during the check, before any set, reads as every other stop does: a warning, by what it came after.
     if (early && /^⚠\s*stopped before\b/iu.test(failed.headline)) return { tone: 'warn', what: STRIP_COPY.stoppedAfter(STRIP_COPY.theCheck), n: clock, say: toastLine('run-stopped', STRIP_COPY.theCheck, clock), stopped: true, sub: `${failed.headline.replace(/^⚠\s*(.)/u, (_m, c: string) => c.toUpperCase())}. ${STRIP_COPY.details}` };
+    // #6873: a set that failed didn't stop the ones after it, so the run says how many weren't added.
+    if (failed.failed) return { tone: 'bad', what: STRIP_COPY.setsFailed(failed.failed), n: clock, say: '', stopped: false,
+      sub: `${u ? `${STRIP_COPY.updated(x.results.find((r) => r.step === 'update')?.sets ?? u.done)}. ` : ''}${failed.headline.replace(/^[✓✗⚠]\s*/, '')}. ${short ? STRIP_COPY.notRun(x.steps.slice(x.results.length).map(stepName)) : ''}${STRIP_COPY.details}` };
     // Where it stopped: the set the update was writing, else the step.
     const at = failed.step === 'update' && u && x.run.seen[u.done] ? x.nameOf(x.run.seen[u.done]) : stepName(failed.step);
     return { tone: 'bad', what: STRIP_COPY.stoppedAt(at), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : x.docs ? tally : clock, say: early ? toastLine('run-stopped', STRIP_COPY.theCheck, clock) : '', stopped: early,
@@ -369,7 +406,8 @@ export const stripVerdict = (x: {
   const whole = x.docs ? STRIP_COPY.docsDrawn : STRIP_COPY.fileUpdated;
   if (missed.size) return { tone: 'warn', what: STRIP_COPY.docsShort, say: toastLine('run-finished', STRIP_COPY.docsShort, 0, clock), stopped: false, n: tally, sub: `${warned}${STRIP_COPY.details}` };
   const what = words.length === 1 && !(x.edits && wrote) ? words[0] : whole;
-  return { tone: problems ? 'warn' : 'ok', what, say: toastLine('run-finished', wrote ? whole : what, wrote, clock, wrote ? x.edits : 0), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
+  const moved = x.loose?.length ? `${STRIP_COPY.changedOutside(x.loose)} ` : '';
+  return { tone: problems ? 'warn' : 'ok', what, say: toastLine('run-finished', wrote ? whole : what, wrote, clock, wrote ? x.edits : 0), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${moved}${STRIP_COPY.details}` };
 };
 
 /** What `main.ts` lends the Updates drawer of the strip (#3170 part 2; #4992 S4): the strip now, from the run and the clock
