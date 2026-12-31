@@ -625,6 +625,8 @@ export const banner: ComponentDef = {
       'Stack banners. Show the most serious one.',
       'Give a banner a second action, or show the inline link and the action together. Link to the details in the body instead.',
       'Borrow the info tone for a promotion. Use neutral.',
+      // DRAFT words (owner, Q-CB1 A on #7067, 2026-12-31).
+      'Put a form control such as Counter in a Bold status banner. Its colors are made for the page, so parts of it can\'t be read on the solid fill.',
       'Mark a banner present at page load as role="alert"',
       'Let a dismissed banner come back on reload',
     ],
@@ -660,7 +662,7 @@ export const banner: ComponentDef = {
       'HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the space between the text and an action under it (space.150); the page under Components rather than a new feedback section.',
       'HELD FOR THE OWNER (#5047, DRAFT wording): the sentences that say where the action sits and that Figma draws the inline link on its own line (the description, the `actions` and `link` props, usage, the implementation line and the code notes).',
       'HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal\'s own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.',
-      'HELD FOR THE OWNER (#3038, DRAFT wording): the words that describe Bold (the usage paragraph, the setting\'s option, tip and description, and the code notes).',
+      'HELD FOR THE OWNER (#3038, DRAFT wording): the words that describe Bold (the usage paragraph, the guidance to keep form controls out of a Bold status banner (Q-CB1 A), the setting\'s option, tip and description, and the code notes).',
       'HELD FOR THE OWNER (#3225, DRAFT): the link gap is space.050, about one word space, and since #5047 the space between the body text and the link\'s own line in Figma; the link text is the nested Link\'s own label, set on the instance as the action\'s "Action" is, because a host property cannot reach a nested instance\'s layer.',
     ],
     unverified: [

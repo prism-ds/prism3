@@ -63,6 +63,7 @@ Use a Banner for an important message the user should see and may need to act on
 - Stack banners. Show the most serious one.
 - Give a banner a second action, or show the inline link and the action together. Link to the details in the body instead.
 - Borrow the info tone for a promotion. Use neutral.
+- Put a form control such as Counter in a Bold status banner. Its colors are made for the page, so parts of it can't be read on the solid fill.
 - Mark a banner present at page load as role="alert"
 - Let a dismissed banner come back on reload
 
