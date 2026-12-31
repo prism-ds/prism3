@@ -1969,10 +1969,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       after.push(count);
     }
     // #6636 (owner decision A, 2026-12-27): what else this run does, said above the button, only while sets will move: with a
-    // step that moves them (the in-place update, the cover's, or Set up file).
+    // step that moves them (the in-place update, the cover's, or Set up file). "About this library" is redrawn only by the
+    // in-place update and the cover's step, never by Set up file alone. After Set up file has made the Cover page there is one
+    // to draw it on; after Set up file the cover's step alone has nothing else to write, so on a file already set up it may
+    // leave a current frame as it is, and the line doesn't promise it.
     const moves = answered?.moves;
     if (moves && !r.agent && steps.some((s) => s === 'update' || s === 'cover' || s === 'setup')) {
-      after.push(hook(h('p', 'p3-sub p3-upd-summaryline', UPDATE_COPY.alsoMoves(moves.sets, moves.about || steps.includes('setup'))), 'update-also-moves'));
+      const setup = steps.includes('setup');
+      const about = steps.includes('update') ? moves.about || setup : steps.includes('cover') && (setup ? !f.setUp : moves.about);
+      after.push(hook(h('p', 'p3-sub p3-upd-summaryline', UPDATE_COPY.alsoMoves(moves.sets, about)), 'update-also-moves'));
     }
     // #3711 (Q-UF2 A): the callout directly above the button it qualifies; #3712 (Q-UD2): the foot's last message row,
     // a boxed warning with its glyph.
