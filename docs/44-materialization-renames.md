@@ -345,8 +345,8 @@ one that bites.
    and `color`'s four appearance modes are renamed through `renameMode` (`write-figma.ts:370`), keyed
    by index for the first mode and by name for the rest. Nothing here covers a mode rename, and the
    swap does not need one — but it is the same class of problem and it is undecided.
-   *(Decided 2026-11-11, #1040: modes get no record, because Prism3 never renames a mode in a built
-   file, custom modes included. The reason and what a designer does instead: §9.1.)*
+   *(Decided 2026-11-11, #1040: modes get no rename record in the engine. #5828 since follows an added
+   mode's rename made in the panel; it never follows a change to the name of one of the engine's own modes. §9.1.)*
 4. **Styles are excluded.** `text-styles`, `shadow-styles` and `gradient-styles` hold zero variables;
    a rename there is a different API. Consistent with `shadow`'s exclusion from `PROJECTED_ROOTS`,
    and unaddressed.
@@ -453,7 +453,7 @@ pre-pass from §3 — which is theirs, not the mechanism's.
   file themed before #1013 faces up to three migrations rather than one, and the cost #1032 named is
   real and now partly spent. That is an argument for landing the remaining two **together**, not for
   re-litigating this one.
-- ~~Mode renames (§6.3).~~ **Closed by #1040: Prism3 never renames a mode in a built file (§9.1).**
+- ~~Mode renames (§6.3).~~ **Closed by #1040, superseded in part by #5828 (§9.1).**
 
 ---
 
@@ -464,6 +464,16 @@ left both undecided. #1040 asked each for either a record under a named mechanis
 that it needs none.
 
 ### 9.1 Decided (2026-11-11, #1040): Prism3 never renames a mode in a built file, custom modes included
+
+> **Superseded in part (#5828, owner decision A, 2026-12-24; recorded in `docs/47-brands-as-modes.md` §4.12).**
+> Update file now follows a rename made in the panel: the added mode is renamed in place, so frames set to it
+> stay on it. A mode under a name Update file needs for another also steps aside as `‹name›-2`: one from a
+> removed brand (#5828), one a person made by hand (#5279), or one from before Prism3 kept track of its
+> modes, which it can't tell is its own (#6782). A custom mode moved off a generated high-contrast name as a
+> file opens is renamed too (Q-HC2). Two things below still hold: Update file never follows a change to the
+> name of one of the engine's own modes, and a rename the panel never saw, such as one in a design.md opened
+> there, arrives as a new mode and leaves the old one. The text below is the decision as made on 2026-11-11, and what it says
+> about custom modes, and about what the code does, is no longer current.
 
 **The decision (owner, Q172 A).** Modes get no rename record, because no apply renames a mode that a
 file already holds. That covers the engine's own modes (`color`'s appearance modes, `layout`'s

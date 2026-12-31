@@ -3586,6 +3586,7 @@ Type: dimension. Bound by 32 component(s).
 |  |  | middleLine | shape: text (2 of 4) |
 | slider | `header-gap` | field | every member (120 of 120) |
 | switch-row | `pad-x` | row | every member (4 of 4) |
+|  |  | textStack | every member (4 of 4) |
 | tab-item | `pad-y`, `reserve-height` | container | every member (30 of 30) |
 |  |  | content | every member (30 of 30) |
 |  |  | reserve | every member (30 of 30) |
@@ -3752,7 +3753,8 @@ Type: dimension. Bound by 45 component(s).
 | slider | `gap` | container | every member (120 of 120) |
 | step-item | `size.medium.gap` | container | size: medium (8 of 16) |
 | steps | `size.medium.gap` | items | size: medium (2 of 4) |
-| switch-row | `size.medium.pad-y`, `size.small.gap` | row | every member (4 of 4) |
+| switch-row | `size.medium.pad-y`, `size.small.gap` | row | size: medium (2 of 4) |
+|  |  | textStack | size: small (2 of 4) |
 | tab-item | `size.large.gap`, `size.medium.gap` | content | size: large, medium (20 of 30) |
 | tag | `group-gap` (not drawn), `size.large.check-gap`, `size.large.dismissible.visible-gap` (not drawn), `size.large.underline.inset` (not drawn), `size.medium.dismissible.visible-gap` (not drawn), `size.medium.select.gap`, `size.small.padding-x`, `size.small.select.padding-end` | content | size: medium, small (25 of 45) |
 |  |  | labelCheck | size: large (15 of 45) |
@@ -3803,7 +3805,7 @@ Type: dimension. Bound by 27 component(s).
 | segmented-control-segment | `size.small.padding-x` | content | size: small (10 of 30) |
 | sign-in-button | `size.large.apple.gap`, `size.large.facebook.gap`, `size.large.google.padding-x`, `size.large.google.padding-x-visual`, `size.medium.apple.padding-x-visual`, `size.medium.facebook.padding-x-visual`, `size.medium.google.padding-x`, `size.medium.google.padding-x-visual`, `size.small.apple.padding-x-visual`, `size.small.facebook.padding-x-visual`, `size.small.google.padding-x`, `size.small.google.padding-x-visual` | container | every member (96 of 96) |
 | slider | `inputs-gap` | inputs | every member (120 of 120) |
-| switch-row | `size.medium.gap` | row | size: medium (2 of 4) |
+| switch-row | `size.medium.gap` | textStack | size: medium (2 of 4) |
 | tab-item | `size.small.padding-x` | content | size: small (10 of 30) |
 | tag | `size.large.select.gap`, `size.medium.padding-x`, `size.medium.select.padding-end` | content | size: large, medium (25 of 45) |
 | textarea | `size.large.pad-y` | control | size: large · state: disabled, filled, hover, read-only, rest (80 of 336) |
