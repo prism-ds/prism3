@@ -19,8 +19,8 @@
  *   · the text's side not turned in `mirrorPlan` → `rtl/side`; `set('textAlignHorizontal'` back to `LEFT` → `new/drawn`;
  *   · the two fields left out of the as-built record → `hand/kept`.
  *
- * NOT HERE: words typed over the set's own value. In Figma they change the property's default, and an update of any set
- * puts that back today (#6417).
+ * NOT HERE: words typed over the set's own value. In Figma they change the property's default, which an update of any set
+ * keeps (#6417, `test-made-properties.ts`).
  */
 import { makeShim, type Node, type Page } from './component-shim';
 import { planSetToPluginJs } from '@prism3/engine/paste';

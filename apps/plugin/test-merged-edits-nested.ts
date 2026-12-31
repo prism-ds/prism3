@@ -20,6 +20,7 @@
  *   · why a set waits put in its hash, or a set let go read by its own plan there (`frees`) → `held back/each`; what an update changes left out of the hash → `held back/real`;
  *   · a set let go with nothing said (`freesLine`) → `left out/each`; a designer's own set asked too (`setBuiltByPrism3`) → `left out/a designer's own`;
  *   · Overwrite not counted → `overwrite/both`; a listed variant not compared whole (`changedSince` in `ownSince`) → `switched while saving/each`;
+ *   · #6897: a pinned side passed over as before (`workedOut` alone) → `pinned size/…`; held as its bare number → `pinned size/each`; its component's own not asked (`isSize`) → `pinned size/its component's`;
  *   · an earlier name taken for a person's edit (`recordLeft`) → `left/kept`; `turned` dropped → `turned/kept`.
  */
 import { ok, SMALL, SMALL_CUR, MED, below, page, screens, chain, place, CHAIN, runOf, red, row, setOf, state, wrote, note, during, clean, send, done, shim } from './merged-edits-world';
@@ -28,7 +29,7 @@ import { instancesOf } from './src/icon-retire';
 import { moveInstances } from './src/set-combine';
 import { seenOf } from '../studio/src/state/update-file';
 import { DEPRECATED_MARK } from './src/update-plan';
-import { baselineDiff, baselineOf, faceMark, faceOf, readBaseline, readLeft, recordLeft, snapshotMember, withRenamedMains, type Baseline, type SnapNode } from './src/member-baseline';
+import { baselineDiff, baselineOf, faceMark, faceOf, readBaseline, readLeft, recordLeft, setInsides, snapshotMember, withRenamedMains, type Baseline, type SnapNode } from './src/member-baseline';
 
 const MED_CUR = 'selection=selected, size=medium';
 const linkIn = (m: any): any => below(m).find((n) => n.name === 'link');
@@ -547,6 +548,42 @@ const calm = (before: File, was: [string, string], after: File, now: [string, st
   const at = (type: string, gridColumnCount: number): any => ({ type: 'COMPONENT', name: 'm', children: [{ type, name: 'cards', layoutMode: 'GRID', gridColumnCount, children: [] }] }), snap = { name: 'm', type: 'COMPONENT' } as SnapNode;
   const same = (of: (n: any) => string, type: string): boolean => of(at(type, 2)) === of(at(type, 3)), mark = (n: any): string => faceMark(n, snap);
   ok(!same(mark, 'FRAME') && same(mark, 'INSTANCE') && !same(faceOf, 'FRAME') && !same(faceOf, 'INSTANCE'), `grid/mark: other columns set by hand show in both reads of a variant, and those of a nested component only in the one that isn't kept through the run`);
+}
+console.log('a size set inside a nested component, on a layer pinned both ways or scaling (#6897)');
+{
+  // A bar in the nested Link, in a box 100 wide in the small one and 140 in the medium one. Figma lists its width in both, whoever set it.
+  const bar = (m: any, pin: string, of: number, width: number, box: Record<string, unknown> = {}): void => {
+    linkIn(m).editInside('bar', { width });
+    Object.assign(linkIn(m).findAll((n: any) => n.name === 'bar')[0], { constraints: { horizontal: pin, vertical: 'MIN' }, parent: { id: linkIn(m).id, type: 'INSTANCE', width: of, height: 20, ...box } });
+  };
+  const AUTO = { layoutMode: 'HORIZONTAL' };
+  const CASES: [string, string, number, number, string, Record<string, unknown>?][] = [
+    ['pinned, only followed', 'STRETCH', 90, 130, 'merges'], ['scaling, only followed', 'SCALE', 90, 126, 'merges'],
+    ['pinned, set on the one that goes', 'STRETCH', 60, 130, 'waits'], ['scaling, set on the one that goes', 'SCALE', 60, 126, 'waits'],
+    ['pinned, set on the one that stays', 'STRETCH', 90, 60, 'waits'], ['pinned, set on both to one width', 'STRETCH', 60, 60, 'waits'],
+    ['pinned in auto layout, one width', 'STRETCH', 60, 60, 'merges', AUTO], ['pinned in auto layout, two', 'STRETCH', 90, 130, 'waits', AUTO],
+  ];
+  const wrong: string[] = [];
+  for (const [what, pin, mine, theirs, want, box] of CASES) {
+    const { nav } = await chain();
+    await runOf(['icon', 'focus-ring', 'link']);
+    const small = nav(SMALL);
+    bar(small, pin, 100, mine, box); bar(nav(MED), pin, 140, theirs, box);
+    const r = await runOf(['nav-item']), got = small.removed ? 'merges' : row(r).includes(SMALL) && lineOf(r, 'nav-item').startsWith('nav-item: not updated.') && lineOf(r, 'nav-item').includes(SMALL) ? 'waits' : 'not named';
+    if (got !== want) wrong.push(`${what}: ${got}`);
+  }
+  ok(CASES.length === 8 && !wrong.length, `pinned size/each: a size somebody set makes the set wait, with the variant named, and one that only followed what holds it lets it merge (${wrong.join('; ') || 'all'})`);
+
+  // Beside its own component, 200 wide, whose bar is 180: what is listed is an edit only where it isn't what the component gives it.
+  const read = async (pin: string, of: number, size: Record<string, unknown>): Promise<string> => {
+    const layer = (id: string, up: any, set: Record<string, unknown>): any => ({ id, type: 'RECTANGLE', name: 'bar', width: 180, height: 4, constraints: { horizontal: pin, vertical: 'MIN' }, parent: up, ...set });
+    const main: any = { id: '9:1', type: 'COMPONENT', name: 'size=small', width: 200, height: 20 }, n: any = { id: '2:1', type: 'INSTANCE', name: 'link', width: of, height: 20, getMainComponentAsync: async () => main, overrides: [{ id: 'I2:1;9:2', overriddenFields: ['width'] }] };
+    const own = layer('9:2', main, {}), at = layer('I2:1;9:2', n, size);
+    main.findAll = (f: any) => [own].filter(f); n.findAll = (f: any) => [at].filter(f);
+    return [...setInsides(await snapshotMember({ name: 'm', type: 'COMPONENT', id: '1:1', children: [n] }))].map(([k, v]) => `${k}=${v}`).join();
+  };
+  const got = await Promise.all([read('STRETCH', 300, { width: 280 }), read('SCALE', 300, { width: 270 }), read('STRETCH', 300, { width: 100, layoutSizingHorizontal: 'FILL' }), read('STRETCH', 300, { width: 180 }), read('SCALE', 300, { width: 180 }), read('STRETCH', 300, { width: undefined })]);
+  ok(got.join('|') === '||' + '|link › bar: width=["STRETCH",-120]|link › bar: width=["SCALE",0.6]|link › bar: width=unread', `pinned size/its component's: one that follows in a wider instance, or fills, is no edit; one that kept the old width is; and one Figma won't say is never taken for untouched (${got.join('|')})`);
 }
 console.log('held back, through the check Studio makes before it writes (#6824)');
 {

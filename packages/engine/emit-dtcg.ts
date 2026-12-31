@@ -34,6 +34,7 @@ import { overrideNameErrors } from './override-names';
 import { buildTree, Stats } from './tree';
 import { isEntry } from './entry-point';
 import { iconSuccessor } from './icon-set';
+import { typedDistanceRefusal } from './motion-patterns';
 export { buildTree };
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -230,6 +231,9 @@ const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string
     throw new Error(`the brand input schema uses the keyword "${k}" at ${path || 'the brand input'}, which the validator doesn't check yet. Teach emit-dtcg.ts's validator the keyword before the schema uses it.`);
   if (schema.$ref) return validate(data, defs[schema.$ref.split('/').pop()!], defs, path, `$defs.${schema.$ref.split('/').pop()}`);
   const at = path || 'the brand input';
+  // #6777: a typed distance is told the nearest step, in the engine's words, not the field's fixed example.
+  const typed = sp.endsWith('.properties.distance') ? typedDistanceRefusal(data) : null;
+  if (typed) return [`${at}: ${typed}`];
   if (schema.oneOf) {
     if (schema.oneOf.some((s: any, i: number) => validate(data, s, defs, path, `${sp}.oneOf[${i}]`).length === 0)) return [];
     // An object or list that has the type of exactly one branch: report THAT branch's errors (`primary.l is 2; …`), not

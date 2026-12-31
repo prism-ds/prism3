@@ -58,6 +58,8 @@ const fileMessages = () => list({
   'file-brand-refused': { type: 'banner', level: 'danger', say: FILE_BRAND, actions: TO_START },
   /** #1994. */
   'file-brand-unreadable': { type: 'banner', level: 'danger', say: FILE_BRAND, actions: TO_START },
+  /** #5484 (Q-FR4 A), DRAFT: the first time this person opens a file that already has a brand. */
+  'file-set-up': { type: 'banner', level: 'info', say: (name: string) => ({ title: `This file is set up with ${name}.` }), actions: [{ label: 'See what’s in this file', hook: 'file-summary-open' }] },
   /** #3697 R9: the file's brand, held because it arrived after the designer acted. */
   'file-brand-held': { type: 'banner', level: 'info', say: () => ({ title: 'This file holds a saved brand.', body: 'Your choice came first, so it stays on screen.' }),
     actions: [{ label: "Load the file's brand", hook: 'error-fix' }] },
