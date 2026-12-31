@@ -5155,6 +5155,11 @@
           "$type": "duration",
           "$value": "231ms",
           "$description": "spring effects settle time — 231ms, the time the effects spring takes to settle on its target; play spring-easing effects over it"
+        },
+        "soft": {
+          "$type": "duration",
+          "$value": "653ms",
+          "$description": "spring soft settle time — 653ms, the time the soft spring takes to settle on its target; play spring-easing soft over it"
         }
       },
       "preset": {

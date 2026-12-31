@@ -40680,7 +40680,7 @@ arm: {
   const hid = (name: string, sec: number): Row => [`motion/${name}`, sec, null];
   const al = (name: string, sec: number, target: string): Row => [`motion/${name}`, sec, `motion/${target}`];
   // Each spring's settle time, read once off the emitted brief (the same in every brand: springs ignore tempo).
-  const SETTLES: Row[] = [hid('spring-duration/snappy', 0.317), hid('spring-duration/gentle', 0.435), hid('spring-duration/bouncy', 0.36), hid('spring-duration/effects', 0.231)];
+  const SETTLES: Row[] = [hid('spring-duration/snappy', 0.317), hid('spring-duration/gentle', 0.435), hid('spring-duration/bouncy', 0.36), hid('spring-duration/effects', 0.231), hid('spring-duration/soft', 0.653)];
   // The twelve presets' TIMING slots (#2857, Q-MS1 A; phase 2 adds pop and press, Q-PT4 A and Q-PT7 A, and moves `move`
   // to normal, Q-PT5 A): duration on its step, no delay (the 0ms primitive), and the reduced twin of its step. Then each
   // arriving preset's exit half (Q-PT3 A), one step shorter, at `preset/<name>/exit/*`. Typed per brand, since the
@@ -40749,6 +40749,7 @@ arm: {
     ['motion/spring/gentle', spring(0.2), null, true],
     ['motion/spring/bouncy', spring(0.4), null, true],
     ['motion/spring/effects', spring(0), null, true],
+    ['motion/spring/soft', spring(0), null, true],
     ...([['state', 'default'], ['fade', 'enter'], ['crossfade', 'default'], ['move', 'default'], ['reveal', 'enter'], ['draw', 'default'],
       ['surface', 'enter'], ['expand', 'default'], ['step', 'default'], ['settle', 'enter'], ['pop', 'enter'], ['press', 'default']] as const).map(([p, role]): ERow => [
       `motion/preset/${p}/easing`, role === 'enter' ? bez(0, 0, 0.2, 1) : bez(0.2, 0, 0, 1), `motion/easing-role/${role}`, false]),
@@ -40841,7 +40842,7 @@ arm: {
     const shipped = buildTree(refLegacyTheme()).tree[REF_LEGACY_ROOT].motion.spring as Record<string, { $value: Spring }>;
     const shippedErr = Object.entries(shipped).map(([k, v]) => [k, errorOf(v.$value)] as const);
     // Four since #2857: the effects spring (G1 A, stiffness 1600), sampled finer than 5ms so it keeps the same bound.
-    ok(shippedErr.map(([k]) => k).join() === 'snappy,gentle,bouncy,effects' && shippedErr.every(([, e]) => e <= SPRING_EASING_ERROR_BOUND),
+    ok(shippedErr.map(([k]) => k).join() === 'snappy,gentle,bouncy,effects,soft' && shippedErr.every(([, e]) => e <= SPRING_EASING_ERROR_BOUND),
       `#3510: each shipped spring's linear() curve stays within ${SPRING_EASING_ERROR_BOUND} of the analytic spring over its settle time (${shippedErr.map(([k, e]) => `${k} ${e.toFixed(4)}`).join(', ')})`);
     const sweep: Spring[] = [];
     for (const damping of [0.1, 0.3, 0.5, 0.7, 0.9, 1]) for (const stiffness of [50, 200, 500, 800, SPRING_MAX_STIFFNESS]) sweep.push({ damping, stiffness });
@@ -40882,10 +40883,10 @@ arm: {
     // The CSS-only source carries exactly the linearEasing leaves; the projection carries none of them.
     const cssOnly = buildCssOnly(buildTree(refLegacyTheme()).tree) as any;
     const projected = buildOverlaySet(buildTree(refLegacyTheme()).tree).base as any;
-    ok(Object.keys(cssOnly[REF_LEGACY_ROOT].motion).join() === 'spring-easing' && Object.keys(cssOnly[REF_LEGACY_ROOT].motion['spring-easing']).join() === 'snappy,gentle,bouncy,effects'
+    ok(Object.keys(cssOnly[REF_LEGACY_ROOT].motion).join() === 'spring-easing' && Object.keys(cssOnly[REF_LEGACY_ROOT].motion['spring-easing']).join() === 'snappy,gentle,bouncy,effects,soft'
       && !('$extensions' in cssOnly[REF_LEGACY_ROOT].motion['spring-easing'].snappy)
-      && !('spring-easing' in projected[REF_LEGACY_ROOT].motion) && Object.keys(projected[REF_LEGACY_ROOT].motion['spring-duration']).join() === 'snappy,gentle,bouncy,effects',
-      '#3510: the CSS-only source holds the four spring-easing curves and nothing else; the projection holds the durations and not the curves');
+      && !('spring-easing' in projected[REF_LEGACY_ROOT].motion) && Object.keys(projected[REF_LEGACY_ROOT].motion['spring-duration']).join() === 'snappy,gentle,bouncy,effects,soft',
+      '#3510: the CSS-only source holds the five spring-easing curves and nothing else where no preset is on a spring; the projection holds the durations and not the curves');
   }
 
   // Apply Theme writes it: the motion var plan carries the collection, same rows, typed per row.
@@ -56087,6 +56088,18 @@ arm: {
       `#2857 Q-MS3 A spring: a spring-eased preset plays for the spring's settle time, fades for min(settle, 100ms) under reduced motion, and its composite is springTransition (${sp.preset.settle.duration.$value}, ${sp.preset.settle['duration-reduced'].$value}, ${sp.preset.settle.transition.$type})`);
     const proj = JSON.stringify(buildBase(buildTree(brandTheme(withMotion({ presets: { settle: { easing: 'spring.gentle' } } }))).tree));
     ok(!proj.includes('springTransition') && !proj.includes('spring-easing.gentle}'), '#2857 spring preset: the conforming projection omits the spring composite and the spring curve slot (#642)');
+    // #1756: the CSS build still ships the combined value. It reads it from the CSS-only source, as a transition over
+    // the preset's own three slots.
+    const css = (buildCssOnly(buildTree(brandTheme(withMotion({ presets: { settle: { easing: 'spring.soft' } } }))).tree) as any).prism.motion.preset.settle.transition;
+    ok(css?.$type === 'transition' && JSON.stringify(css.$value) === '{"duration":"{prism.motion.preset.settle.duration}","timingFunction":"{prism.motion.preset.settle.easing}","delay":"{prism.motion.preset.settle.delay}"}' && !('$extensions' in css),
+      `#1756: a spring preset's combined transition ships to the CSS build, over its own duration, easing and delay (${JSON.stringify(css)})`);
+    // The exit half ships its own, over the exit's slots: `surface` closing on a spring.
+    const out = (buildCssOnly(buildTree(brandTheme(withMotion({ presets: { surface: { exit: { easing: 'spring.effects' } } } }))).tree) as any).prism.motion.preset.surface.exit?.transition;
+    ok(out?.$type === 'transition' && JSON.stringify(out.$value) === '{"duration":"{prism.motion.preset.surface.exit.duration}","timingFunction":"{prism.motion.preset.surface.exit.easing}","delay":"{prism.motion.preset.surface.exit.delay}"}',
+      `#1756: an exit half on a spring ships its combined transition to the CSS build too (${JSON.stringify(out)})`);
+    const soft = treeOf(withMotion({})).motion;
+    ok(JSON.stringify(soft.spring?.soft?.$value) === JSON.stringify({ damping: 1, stiffness: 200 }) && /^linear\(/.test(soft['spring-easing']?.soft?.$value ?? ''),
+      `#1756: motion.spring.soft is damping 1, stiffness 200 (the owner's value for now, 2026-12-31), with a CSS linear() curve (${JSON.stringify(soft.spring?.soft?.$value)}, ${soft['spring-duration']?.soft?.$value})`);
     const mismatch = refusal(() => brandTheme(withMotion({ presets: { settle: { easing: 'spring.gentle', duration: 'duration.slow' } } })));
     ok(/motionPersonality\.presets\.settle\.duration: a preset eased by the spring 'gentle' plays for its settle time, so its duration is 'spring-duration\.gentle' \(got 'duration\.slow'\)/.test(mismatch),
       `#2857 spring rule: a spring easing with a step duration is refused by name (${JSON.stringify(mismatch)})`);
@@ -59208,9 +59221,9 @@ import { resolveHexAnchors } from './hex-anchors';
   // Every easing target compiles on an arriving preset, with the duration the spring rule pairs it with.
   const easingRefused = targets.easing.map((t) => [t.path, compileWith({ surface: { easing: t.path, duration: durationTargetsFor(m, t.path)[0]!.path } })])
     .filter(([, err]) => err).map(([p, err]) => `${p}: ${err}`);
-  ok(easingRefused.length === 0 && targets.easing.length === 4 + 6 + 4,
-    `#4571 every easing target the editor offers compiles, 4 roles + 6 curves + 4 springs (${targets.easing.length} offered; refused: ${easingRefused.join(' | ') || 'none'})`);
-  ok(targets.easing.map((t) => t.group).join(',') === [...Array(4).fill('role'), ...Array(6).fill('curve'), ...Array(4).fill('spring')].join(','),
+  ok(easingRefused.length === 0 && targets.easing.length === 4 + 6 + 5,
+    `#4571 every easing target the editor offers compiles, 4 roles + 6 curves + 5 springs (${targets.easing.length} offered; refused: ${easingRefused.join(' | ') || 'none'})`);
+  ok(targets.easing.map((t) => t.group).join(',') === [...Array(4).fill('role'), ...Array(6).fill('curve'), ...Array(5).fill('spring')].join(','),
     `#4571 easing targets list roles first, then curves, then springs (Q-ME1 A) (${targets.easing.map((t) => t.group).join(',')})`);
   const stepRefused = durationTargetsFor(m, 'easing-role.enter').map((t) => [t.path, compileWith({ fade: { duration: t.path } })]).filter(([, e]) => e);
   ok(stepRefused.length === 0 && durationTargetsFor(m, 'easing-role.enter').length === 9,
