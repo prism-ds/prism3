@@ -89,7 +89,7 @@ import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from '
 import { setByHand, setByHandOver, unsaidOn } from './by-hand';
 import { formerInks, settingInks } from './former-inks';
 import { WHY, type Reason } from './update-reasons';
-import { recordedEdits, type Recorded } from './recorded-edits';
+import { recordedEdits, type Judged, type Recorded } from './recorded-edits';
 import { asRead, changedSince as changedInRun, type AsRead } from './run-edits';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
 
@@ -1414,7 +1414,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   }));
   // #6969: the edits a record holds as built, for each variant the update would write.
   const asRecorded = new Map([...reads].flatMap(([l, r]) => { const x = recordedOf(defId, r.m, r.now, r.edit, planned.get(l.target)!, layerMap); return x ? [[l, x] as const] : []; }));
-  const recordedOn = recordedEdits([...asRecorded.values()], ports);
+  const values = new Set<string>();
+  const recordedOn = recordedEdits([...asRecorded.values()], ports, (v) => values.add(v));
   const recorded = [...asRecorded.values()].every((x) => x.settled) ? [] : [...asRecorded].flatMap(([l, x]) => {
     const paths = x.settled ? recordedOn(x) : [];
     return paths.some((p) => !x.baseline.accepted?.includes(p)) ? [{ member: l.m.name, paths }] : [];
@@ -1803,7 +1804,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   });
   // #6907: AND WHAT EACH HAND EDIT HOLDS NOW. A node's hash leaves out the drawing of its vectors, and the ink and words set inside a
   // nested part, so one of those edited a second time read as the edit the person had chosen Overwrite for.
-  const previewHash = fnv(JSON.stringify([body, fingerprint, ...(prints.length ? [prints] : [])]));
+  // #7012: and each value set in place of a variable, which no node's hash holds where it is a size.
+  const previewHash = fnv(JSON.stringify([body, fingerprint, ...(prints.length ? [prints] : []), ...(values.size ? [{ values: [...values].sort() }] : [])]));
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
   return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
@@ -2087,7 +2089,7 @@ export type UpdateTarget = {
 /** The ports, from the FILE's catalogues. A resolver built from the plan would map every id to the name
  *  the comparison hopes for, and see no difference anywhere (`test-roundtrip.ts` says the same). */
 /** The read ports, and the variables `drawn.ts` resolves a paint against (#2379). */
-export type UpdatePorts = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar> };
+export type UpdatePorts = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar>; judged?: Judged };
 export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
   const vars = await host.variables.getLocalVariablesAsync();
   const texts = await host.getLocalTextStylesAsync();
@@ -2572,12 +2574,14 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   /** #5890: told each set as it was read, for a run to say what changed on it since. */
   onView?: (preview: SetPreview, view: HostSetView) => void,
   /** #6824: the defs whose set is not as the person's check read it, so each waits, and nothing counts on what it would add. */
-  changed?: ReadonlyMap<string, Reason>): Promise<UpdatePreview> => {
+  changed?: ReadonlyMap<string, Reason>,
+  /** #7012: what this run's checks found of each value without its variable, read and added to. */
+  judged?: Judged): Promise<UpdatePreview> => {
   // #3364: before any kept read is looked up, the file's variables as they are now, so an edited value drops them.
   if (keptViews) await keptViews.under(file);
   // #3177: every set below is found in one read of the file, never by a search of the whole file per set.
   const host = await runHost(file, breathe);
-  const ports = await hostPorts(host);
+  const ports: UpdatePorts = { ...await hostPorts(host), ...(judged ? { judged } : {}) };
   const out: UpdatePreview = { sets: [], missing: [], refused: [] };
   const found: { preview: SetPreview; set: LiveSet; lead: boolean; off?: true }[] = [];
   // The file's modes for the panels' Theming, read once, and only when a target has a panel to check.

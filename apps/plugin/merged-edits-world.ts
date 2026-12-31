@@ -49,7 +49,7 @@ export const oldPageNav = plansOf('page-nav').slice(0, 1).flatMap((p) => ['mediu
   walk(q.root);
   return q;
 }));
-export const all = [...plansOf('page-nav'), ...oldPageNav, ...next, ...older, ...oldIcon, ...oldLink, ...linkNow, ...plansOf('icon'), ...plansOf('focus-ring'), ...plansOf('code-input-cell'), ...plansOf('provider-logo'), ...plansOf('flush-icon-button'), ...plansOf('tooltip')];
+export const all = [...plansOf('page-nav'), ...oldPageNav, ...next, ...older, ...oldIcon, ...oldLink, ...linkNow, ...plansOf('icon'), ...plansOf('focus-ring'), ...plansOf('code-input-cell'), ...plansOf('provider-logo'), ...plansOf('flush-icon-button'), ...plansOf('tooltip'), ...plansOf('radio-control')];
 
 /* ── the host: the shared shim, plus what a document has ── */
 type Criteria = { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } };
@@ -77,7 +77,10 @@ export const planComps = (n: AnatomyPlan['root']): string[] => [
   ...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value),
   ...((n.children ?? []) as AnatomyPlan['root'][]).flatMap(planComps),
 ];
+/** What a test's Theme step has written: a variable's name, to the value it comes to now. */
+export const themed: Record<string, unknown> = {};
 export const shim = makeShim({
+  varOverrides: themed,
   liveVars: new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0']),
   styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
   effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
