@@ -32,7 +32,7 @@ const SHOWN = ['id', 'name', 'aliases', 'category', 'status', 'inherits', 'summa
   ...['usage', 'do', 'dont', 'implementation', 'contentGuidelines'].map((k) => `docs.${k}`),
   ...['primaryPurpose', 'whenToUse', 'avoidWhen', 'commonPartners'].map((k) => `ai.${k}`),
   ...['composesWith', 'alternativeTo', 'supersedes', 'supersededBy', 'replacesPatterns'].map((k) => `composition.${k}`)];
-const WITHHELD = ['ai.triggerKeywords', 'ai.generationPriority', 'composition.planned', 'syncBoundary'];
+const WITHHELD = ['ai.triggerKeywords', 'ai.generationPriority', 'composition.planned', 'syncBoundary', 'rightToLeft'];
 
 let failed = 0;
 let executed = 0;
