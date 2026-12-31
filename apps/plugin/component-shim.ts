@@ -539,6 +539,10 @@ export type ShimOpts = {
    * reference's own `id` (`73:…`) as an INSTANCE_SWAP default, and a node without `identities` has none.
    */
   liveComponents?: boolean;
+  /** #5636 — THE CATALOG COMPONENTS SOMEBODY DREW AS ONE COMBINED SHAPE, by name: a `BOOLEAN_OPERATION` and no vector, in the paint it is given here.
+   *  An instance's shape shows its component's paint until one is written on it, and Figma then lists that under the shape's own id. */
+  // A live component on the page that holds a `BOOLEAN_OPERATION` is read the same, with no name given here.
+  combinedShapes?: (name: string) => unknown[] | undefined;
   /** #2645 — THE COMPONENT PROPERTIES A CATALOG COMPONENT DECLARES, by its name, for an instance of a `comps` or
    *  `fileNodes` entry, which is a name with nothing behind it. Keyed as Figma keys them (`label#1:2`). An instance of
    *  a LIVE member (`liveRoot`) reads its set's real definitions instead, the ones the executor declared. */
@@ -2063,6 +2067,13 @@ export const makeShim = (opts: ShimOpts = {}) => {
           ...(opts.identities ? { key: keyIn(name, owner) } : {}),
           createInstance: () => {
             const inst = created(mkNode('INSTANCE')); const vec = mkNode('VECTOR'); inst.findOne = () => null;
+            const drawnBy = main ? undefined : opts.combinedShapes?.(name), its = ((main?.children as Node[] | undefined) ?? []).find((c) => c.type === 'BOOLEAN_OPERATION');
+            if (drawnBy || its) {
+              vec.type = 'BOOLEAN_OPERATION'; vec.name = its?.name ?? 'Union'; vec.id = `I${String(inst.id)};${its ? String(its.id) : `union:${name}`}`;
+              Object.defineProperty(vec, 'fills', { configurable: true, enumerable: true, get(this: Node) { return this._ink ?? (its ? its.fills : opts.combinedShapes!(name)); }, set(this: Node, v: unknown) { this._ink = v; } });
+              Object.defineProperty(inst, '_union', { enumerable: false, value: vec });
+              inst.children = [vec];
+            }
             // #2456 — ITS TEXT LAYERS, reached by a search as on the host, never as children (an instance's contents
             // are its main's): the text of the main it points at NOW, so a swap moves them. A catalog component has one
             // per TEXT property `compTexts` gives it, at the default metrics.
@@ -2176,6 +2187,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
             // component (or its set) in place leaves the instance pointing at it under the new name. A catalog name has none.
             const mainNow = { type: 'COMPONENT', ...(opts.identities ? { key: keyIn(name, owner) } : {}), ...(main ? { width: main.width, height: main.height } : {}) };
             const ownerNode = main?.parent as Node | null | undefined;
+            if (drawnBy) {
+              const union = { name: 'Union', type: 'BOOLEAN_OPERATION', id: `union:${name}`, get fills() { return opts.combinedShapes!(name); }, strokes: [] };
+              Object.defineProperties(mainNow, { componentPropertyDefinitions: { enumerable: false, value: {} }, children: { enumerable: false, value: [union] }, findAll: { enumerable: false, value: (f: (x: unknown) => boolean) => [union].filter(f) } });
+            }
             Object.defineProperty(mainNow, 'name', { enumerable: true, get: () => (main ? String(main.name) : name) });
             if (main) Object.defineProperty(mainNow, 'id', { enumerable: false, get: () => main.id });
             // #6881 — and its layers, as Figma's live node has them: a copy is read beside its component.
@@ -2183,7 +2198,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
             // #3038 — and its texts, those inside what it nests included, as the host's own `findAll` reaches them.
             if (main) Object.defineProperty(mainNow, 'findAll', { enumerable: false, value: (f: (x: Node) => boolean): Node[] => {
               const texts = (n: Node): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => (c.type === 'TEXT' ? [c] : c.type === 'INSTANCE' ? (c.findAll as (g: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT') : texts(c)));
-              return texts(main).filter(f);
+              return [...((main.children as Node[] | undefined) ?? []).filter((c) => c.type === 'BOOLEAN_OPERATION'), ...texts(main)].filter(f);
             } });
             // #4070 — and the property definitions Figma's live node holds: a variant's on its set (`parent`), a plain
             // component's on itself. Non-enumerable, so the descriptor still serializes as before.
@@ -2978,7 +2993,8 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         const inner = [...((t._innerTexts as Map<unknown, Node> | undefined) ?? [])].filter(([m, x]) => ('_ink' in x || '_shown' in x) && (!live || texts.has(m)));
         // #2781: and an instance inside whose own properties were set here (`nestedItems`).
         const nested = ((t.children as Node[] | undefined) ?? []).filter((c) => c.type === 'INSTANCE' && c._setHere);
-        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['height', 'width'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
+        const union = t._union as Node | undefined;
+        return [...(union?._ink ? [{ id: union.id, overriddenFields: ['fills', 'boundVariables'] }] : []), ...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['height', 'width'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
       }
       // #5896: a layer inside the instance, edited there: it is listed under its own id, and a search answers with it. `null` takes every such edit back.
       if (k === 'editInside') return (name: string | null, set: Record<string, unknown> = {}) => { if (name === null) { inside.clear(); return; } inside.set(name, { name, ...set, type: 'TEXT', id: `I${String(t.id)};${name}`, fields: Object.keys(set) }); };

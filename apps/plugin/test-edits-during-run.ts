@@ -119,6 +119,13 @@ const settled = (w: World): boolean => w.set.children.every((m) => !m.getSharedP
 }
 
 console.log('An edit at each wait between variants (#5890)');
+{
+  // #6921: "Strokes included in layout" turned over by hand before the variant's turn. Mutation: left out of `stand`'s `extra` → `before/strokes in layout`.
+  const w = await world(), a = w.members[7] as Layer & { strokesIncludedInLayout: boolean }, was = a.strokesIncludedInLayout;
+  const { lines } = await run(w, { at: 3, edit: () => { a.strokesIncludedInLayout = !was; } });
+  const n = await check(w);
+  ok(typeof was === 'boolean' && a.strokesIncludedInLayout === !was && !wrote(a) && line(lines, LEFT).includes(a.name) && n.edited.join('|') === a.name, `before/strokes in layout #6921: the setting stays, the result names the variant, and the next check counts it (${was} → ${a.strokesIncludedInLayout}; ${line(lines, LEFT)}; ${n.edited.join('|')})`);
+}
 for (const choice of ['keep', 'overwrite', 'accept'] as const) {
   // Mutations: `begin` returning true whatever it finds → `before/kept`; `leftOut` dropped → `before/named`.
   const w = await world(), a = w.members[7], b = w.members[8], c = w.members[9];
@@ -293,6 +300,24 @@ for (const [when, at] of [['before its turn', 0], ['inside its write', 4], ['aft
       await run(w, { t: { def: 'tab-item', plans: older } });
       ok(stays(), `own wait/${what}, next update (${part}): and the updates after it leave it (${JSON.stringify(shape(inst))})`);
     }
+  }
+}
+{
+  // #7025: "expose properties" turned off on Text field's label during its own wait, and during a later layer's, when the label is written and what is
+  // left is to expose it. Mutations in the exposure write (`write-components.ts`): neither asked → both; `theirs` alone → `a later wait`.
+  const now = figmaAnatomySet(componentDefs.find((d) => d.id === 'text-field')!, { swapTarget: SWAP_TARGET }).slice(0, 4), older = spaced(now), t: UpdateTarget = { def: 'text-field', plans: now };
+  for (const [when, at] of [['its own wait', 'label'], ['a later wait', 'leadingVisual']] as const) {
+    const w = await world(older, [...now, ...older]), m = w.members[2], label = named(m, 'label') as any, waits = named(m, at) as any;
+    let live = false, done = false;
+    Object.defineProperty(waits, 'getMainComponentAsync', { configurable: true, writable: true, enumerable: false, value: async () => {
+      if (live && !done && m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[') && m.getSharedPluginData('prism3', LEFT_KEY)) { label.isExposedInstance = false; done = true; }
+      return waits.mainComponent;
+    } });
+    const was = label.isExposedInstance, { lines } = await run(w, { t, before: () => { live = true; } });
+    ok(was === true && done && label.isExposedInstance === false && line(lines, 'while the update').includes(m.name) && (await check(w, t)).edited.join() === m.name, `exposed off/${when} #7025: it stays off, the result names the variant, and the next check counts it, alone (${done}, ${label.isExposedInstance}; ${line(lines, 'while the update')})`);
+    await run(w, { t });
+    await run(w, { t: { def: 'text-field', plans: older } });
+    ok(label.isExposedInstance === false, `exposed off/${when}, next update #7025: and the updates after it leave it`);
   }
 }
 // Three sets whose variants hold a glyph drawn in place.

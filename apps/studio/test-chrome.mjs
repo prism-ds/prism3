@@ -240,7 +240,7 @@
  *     emission's `background.primary`, by name (`EXPECT_INTERACTIVE_SPECIMENS`), both hosts, both themes, every mode.
  *   · CONTROLS REPRESENTED: each of the 10 keys once and shown, every row by its literal role (3 columns × 22, and
  *     the 4 link families), strays fail; no Show advanced; the columns Primary, Neutral, Destructive in that order in
- *     the levers, the jump links and the preview; each jump link resolves to, and focuses, its own group.
+ *     the levers and the preview; no "Jump to" links (Q-CG1 A).
  *   · THE TEXT ROW (Q32), on Interactive and on Brand's Style guide: per column and state, the ink is the emission's
  *     `interactive.‹c›.text.‹s›`, no edge, and the ground over the page is the emitted wash (the page at rest).
  *   · RATIO BADGES: each prints the emission's measured contrast for its role, every mode.
@@ -261,8 +261,7 @@
  *   S5.2 mutations (each after a `wip:` commit): a row writing the light key while previewing Dark → `interactive:
  *   previewing Dark, primary 400 writes modeAnchors.dark.primary and not the light anchor (Q34)`; the Text row
  *   dropped → `text buttons: color-interactive primary has no Text row` and `text buttons: brand primary has no Text
- *   row`; the columns reordered → `… the levers draw the columns in the owner's order …`; a jump link aimed at the
- *   wrong group → `… the jump link "Neutral" resolves to its own column group (neutral) …`.
+ *   row`; the columns reordered → `… the levers draw the columns in the owner's order …`.
  *
  * S4f ADDS (section 18; the owner's QA of 2026-10-02 on Color › Surfaces & fills, #2016, #1971):
  *   · BACKGROUND FILLS AS ROWS (QA-B1, QA-B3, QA-B7): its seven rows by role, in order, each a swatch, its name with
@@ -958,13 +957,13 @@ const PALETTES_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="primary-h
  *  controls, for the previewed mode (owner decision Q22). */
 const FILLS_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="surface-base-pick"]',
   '[data-p3="surface-band-palette"]', '[data-p3="surface-band-step-pick"]', '[data-p3="surface-secondary-pick"]', '[data-p3="surface-tertiary-pick"]',
-  '[data-p3="surface-inverse-secondary-pick"]', '[data-p3="surface-inverse-tertiary-pick"]', '[data-p3="fill-pick"]', '[data-p3="fills-jump-link"]', '[data-p3="raised-surface-link"]', '[data-p3="icons-unpair"]',
+  '[data-p3="surface-inverse-secondary-pick"]', '[data-p3="surface-inverse-tertiary-pick"]', '[data-p3="fill-pick"]', '[data-p3="raised-surface-link"]', '[data-p3="icons-unpair"]',
   '[data-p3="gradients-switch"]', '[data-p3="gradient-name"]', '[data-p3="gradient-remove"]', '[data-p3="gradient-kind"]', '[data-p3="gradient-angle"]',
   '[data-p3="gradient-interpolation"]', '[data-p3="gradient-stop-palette"]', '[data-p3="gradient-stop-step"]', '[data-p3="gradient-stop-position"]',
   '[data-p3="gradient-stop-add"]', '[data-p3="gradient-add"]', '[data-p3="glass-role-add"]', '[data-p3="fills-continue"]'];
 /** Color › Interactive in the two panes (S5.2): the controls its levers must render, by hook, at the top of the
  *  levers (the jump links, then Actions; the rest of the page is section 19's). */
-const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="interactive-jump-link"]', '[data-p3="action-palette-select"]',
+const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="action-palette-select"]',
   '[data-p3="int-pick"]'];
 /** Color › Contrast in the two panes (#4804): the three contrast controls, moved here from Surfaces & fills and
  *  Interactive, and the way on to Type. */
@@ -1061,6 +1060,8 @@ const CONTROL_KINDS = [['p3-brand', 'brand switcher'], ['p3-verdict', 'verdict']
   ['p3-jump-link', 'jump link'],
   // #5484: a status color's tile on Palettes.
   ['p3-stile', 'status tile'],
+  // #5484 (Grays A): a step of the gray ramp, which copies its hex.
+  ['p3-gramp-step', 'ramp step'],
   // S6.3's value picker, first measured open on Depth & motion (S9.2): each value is a button of its own.
   ['p3-vpick', 'picker value'],
   // S13.1: the brand menu's import box; S12: the start window's paste (measured since S13.1 counts every textarea).
@@ -1081,6 +1082,8 @@ const INSPECT_LEGACY = ['[data-p3="token-list"]',
   // S4a: Color › Surfaces & fills' preview draws the Style guide's legacy sections (owner decision Q5), in a host
   // pinned light the same way. Its specimens are held to the brand's page color in section 16.
   '[data-p3="surfaces-style-guide"]',
+  // #5484: Color's sample page, first in Surfaces & fills' and Interactive's previews. Section 5484-sample holds its colors.
+  '[data-p3="color-sample"]',
   // S5.2: Color › Interactive's preview, the same way. Its specimens are held to the brand's page color in section 19.
   '[data-p3="interactive-style-guide"]',
   // #4804: Color › Contrast's preview, the same way. Its sections are held to the brand's page color in test:smoke.
@@ -1294,6 +1297,8 @@ const turnSwitch = async (page, sel) => {
   if (await agree.count()) await hooks.click(agree);
 };
 const openHow = async (page) => { const t = page.locator('[data-p3="contrast-how-toggle"][aria-expanded="false"]'); if (await t.count() && await t.isVisible()) await hooks.click(t); };
+/** #5484: the sections of Surfaces & fills and Interactive are closed groups; most cases are about what is in them. */
+const openFolds = async (page) => { for (const f of (await page.locator('[data-p3="section-fold"][aria-expanded="false"]').all()).reverse()) if (await f.isVisible()) await hooks.click(f); };
 const goPlace = async (page, place, folded = false) => {
   const { narrow, rail, at } = await page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return { narrow: f?.dataset.w === 'narrow', rail: f?.dataset.shell === 'rail', at: f?.dataset.place ?? '' }; });
   const [tabSel, subSel] = PLACE_CLICKS[place];
@@ -1309,6 +1314,7 @@ const goPlace = async (page, place, folded = false) => {
   await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, place);
   // #5484: the settings that measure contrast sit in a closed group; most cases here are about them, so it is opened as a person would.
   if (place === 'color-contrast' && !folded) await openHow(page);
+  if (['color-fills', 'color-interactive'].includes(place) && !folded) await openFolds(page);
   await within(page, `goPlace(${place}): the fonts`, page.evaluate(() => document.fonts.ready.then(() => true)));
 };
 
@@ -6195,6 +6201,17 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       ok(await posted(0) === '', `${where}: opening writes nothing to the queue, though a listed one isn't built`);
       await hooks.click(rowOf('textarea'));
       ok(await posted(1) === '+rtl/textarea' && (await rows())['Textarea'] === 'on: 72 variants', `${where}: a tick is listed and queued`);
+      // #6776: a reset takes the tick back, so its set leaves the queue, and Undo reset puts both back. The listed Password field,
+      // never queued here, is left out of both. MUTATION: `queueFollows` answering without its write → `a reset takes it out`;
+      // Undo reset's `queueSets` dropped → `Undo reset queues it again`.
+      await hooks.click(page.locator('[data-p3="bar-reset"]'), WAIT);
+      await postMsg(page, { type: 'saved-input', input: listedArabic });
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+      const reset = await posted(1);
+      ok(reset === '-rtl/textarea' && (await rows())['Textarea'] === 'off: 72 variants', `${where}: a reset takes it out of the queue with the list (${reset})`);
+      await hooks.click(page.locator('[data-p3="undo-reset"]'), WAIT);
+      const back = await posted(1);
+      ok(back === '+rtl/textarea' && (await rows())['Textarea'] === 'on: 72 variants', `${where}: Undo reset queues it again (${back})`);
       await hooks.click(rowOf('textarea'));
       ok(await posted(1) === '-rtl/textarea' && (await rows())['Textarea'] === 'off: 72 variants', `${where}: unticked, it leaves the list and the queue`);
       await hooks.click(rowOf('select'));
@@ -6227,6 +6244,52 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       const off = await page.evaluate(() => { const n = document.getElementById('p3-rtl-textarea'); return { rows: document.querySelectorAll('[data-p3="rtl-set"][aria-disabled="true"]').length, all: document.querySelector('[data-p3="rtl-all"]').disabled, title: n.title }; });
       ok(off.rows === 13 && off.all && !!off.title && await posted(0) === '' && (await rows())['Textarea'] === 'off, held: 72 variants', `${where}: while a write runs every box waits, and says why (${JSON.stringify(off)})`);
     }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6776: what a reset and an Undo leave in the queue. The queue here holds what a teammate or an agent put there for a brand not
+// yet saved, and none of it may be taken out. Mutations, each failing by name: `queueFollows` taking every queued set the brand
+// doesn't list → `only its own tick`; `undoLastLoad` wrapped in `queueFollows` → `Undo reset leaves`.
+{
+  const where = '#6776 figma, the queue';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    const q = (r) => page.locator(`[data-p3="${r}"]`), rowOf = (id) => page.locator(`#p3-rtl-${id}`);
+    const posted = async (n) => { await page.waitForFunction((k) => window.__rtlq.length >= k, n, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); return page.evaluate(() => window.__rtlq.splice(0).join(' ')); };
+    const arabic = (rtlComponents) => ({ ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents });
+    const queued = async (ids) => { await postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, due: {}, queued: ids }); await goPlace(page, 'brand'); await hooks.need(page, '[data-p3="rtl-set"]'); };
+    await page.evaluate(() => { window.__rtlq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'add-queue') window.__rtlq.push(`${m.on ? '+' : '-'}${m.ids.join()}`); }); });
+    await postMsg(page, { type: 'restore-input', input: arabic(['text-field']) });
+    // Textarea is queued and only the saved brand lists it; Number input is queued and neither does.
+    await queued(['rtl/textarea', 'rtl/number-input']);
+    await hooks.click(rowOf('select'));
+    const tick = await posted(1);
+    await hooks.click(q('bar-reset'), WAIT);
+    await postMsg(page, { type: 'saved-input', input: arabic(['text-field', 'textarea']) });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+    const reset = await posted(1);
+    ok(tick === '+rtl/select' && reset === '-rtl/select', `${where}: a reset takes out only its own tick (${tick}; ${reset})`);
+    await hooks.click(q('undo-reset'), WAIT);
+    const undone = await posted(1);
+    ok(undone === '+rtl/select', `${where}: Undo reset leaves what was queued before the reset (${undone})`);
+    // Undo load: a design.md that lists a queued set is loaded, and taken back.
+    await hooks.click(q('rail-start'));
+    await openPaste(hooks, page);
+    await hooks.fill(q('start-paste'), readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8')
+      .replace(/^typography:$/m, 'rtlComponents: [number-input]\ntypography:\n  scripts: { arabic: { font: Noto Sans Arabic } }'));
+    await hooks.click(q('start-import'));
+    await page.waitForTimeout(150);
+    if (await q('start-guard-discard').count()) await hooks.click(q('start-guard-discard'));
+    await queued(['rtl/textarea', 'rtl/number-input']);
+    ok((await rowOf('number-input').getAttribute('aria-checked')) === 'true' && await posted(0) === '', `${where}: a load that lists a queued set writes nothing`);
+    await hooks.click(q('undo-load'), WAIT);
+    await page.waitForTimeout(300);
+    await goPlace(page, 'brand');
+    await hooks.need(page, '[data-p3="rtl-set"]');
+    const loadUndone = await posted(0);
+    ok((await rowOf('number-input').getAttribute('aria-checked')) === 'false' && loadUndone === '', `${where}: Undo load leaves the queue as it was (${loadUndone})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
@@ -6854,7 +6917,7 @@ for (const host of ['web', 'figma']) {
     icons: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="icon-rows"] .p3-fillrow [data-p3="fill-pick"]')].map((b) => ({ role: b.dataset.role, disabled: b.disabled, text: b.querySelector('.p3-btn-label')?.textContent ?? '' })),
     pairNote: document.querySelector('[data-p3="levers-pane"] [data-p3="icons-paired"] p')?.textContent ?? null,
     unpair: document.querySelector('[data-p3="levers-pane"] [data-p3="icons-unpair"]')?.textContent ?? null,
-    jumps: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="fills-jump-link"]')].map((a) => ({ text: a.textContent, to: document.querySelector(a.getAttribute('href'))?.querySelector('.p3-lsec-title')?.textContent ?? null })),
+    jumps: document.querySelectorAll('[data-p3="levers-pane"] .p3-jump').length,
   }), [FILLS_LEVERS.map(([, hk]) => hk), [...SURFACE_ROW_ROLES, ...FOREGROUND_ROW_ROLES, ...FILL_ROW_ROLES, ...TEXT_ROW_ROLES, ...BORDER_ROW_ROLES, ...ICON_ROW_ROLES, ...FIELD_ROW_ROLES, ...READONLY_ROW_ROLES, ...SUBTLE_INK_ROW_ROLES], DERIVED_CONTROL_QUERY]);
   // The scrim, read-only (S4c): one row, no control, its primitive and opacity in Light, from the emission's own
   // alias and that primitive's alpha.
@@ -6896,13 +6959,13 @@ for (const host of ['web', 'figma']) {
   const badLock = ICON_ROW_ROLES.filter((r) => !free.includes(r)).filter((r) => { const b = c.icons.find((x) => x.role === r); return !b || !b.disabled || b.text !== `Follows ${twin(r)}`; });
   ok(c.icons.length === ICON_ROW_ROLES.length && badLock.length === 0, `${host}: paired, each of the other ${ICON_ROW_ROLES.length - 2} icon rows is locked and names its text color${badLock.length ? ` — not: ${badLock.slice(0, 4).map((r) => `${r} ${JSON.stringify(c.icons.find((x) => x.role === r))}`).join(', ')}` : ''}`);
   ok(c.pairNote === 'Icons follow their text color, except tertiary. Unpair them to set icons on their own.' && c.unpair === 'Unpair icons from text', `${host}: the Icon section's note and button are the approved copy — read ${JSON.stringify([c.pairNote, c.unpair])}`);
-  // Jump links (Q49): one per section, each to its own section, in order.
-  ok(JSON.stringify(c.jumps.map((j) => j.text)) === JSON.stringify(c.jumps.map((j) => j.to)) && c.jumps.length === 10, `${host}: a jump link to each of the 10 sections, each naming its target — read ${JSON.stringify(c.jumps)}`);
+  // Q-CG1 A (2026-12-31): no "Jump to" links here; the closed sections are the list.
+  ok(c.jumps === 0, `${host}: Surfaces & fills draws no "Jump to" links (${c.jumps})`);
   ok(JSON.stringify([...c.fieldRows].sort()) === JSON.stringify([...FIELD_ROW_ROLES].sort()), `${host}: the Fields section holds exactly the emitted field roles' rows — holds ${JSON.stringify(c.fieldRows)}`);
   // The approved copy (S4c, owner decisions Q26, Q27, Q29; Q23 for "Text color"), read as rendered. Literal.
   const copy = await page.evaluate(() => ({
     intro: document.querySelector('[data-p3="fills-levers"] .p3-intro')?.textContent ?? null,
-    titles: [...document.querySelectorAll('[data-p3="fills-levers"] .p3-lsec-title')].map((n) => n.textContent),
+    titles: [...document.querySelectorAll('[data-p3="fills-levers"] .p3-lsec .p3-lsec-title')].map((n) => n.textContent),
     descs: Object.fromEntries([...document.querySelectorAll('[data-p3="fills-levers"] .p3-lsec')].map((n) => [n.querySelector('.p3-lsec-title')?.textContent, n.querySelector('.p3-lsec-desc')?.textContent ?? null])),
     // The preview's own section descriptions, by title, as rendered (Q23: the levers side copies them).
     previewDescs: Object.fromEntries([...document.querySelectorAll('[data-p3="section-head"]')].map((n) => [n.querySelector('[data-p3="section-title"]')?.textContent, n.querySelector('[data-p3="section-description"]')?.textContent ?? null])),
@@ -7401,6 +7464,8 @@ const fillsControls = (page) => page.evaluate(DERIVED_CONTROLS, [FILLS_SCOPE, DE
 const DERIVED_CONTROLS_FLOOR = 140;
 /** RX1 A's "way to" link on this page (#3093): it edits nothing, so a derived mode leaves it live. */
 const FILLS_STAYS_LIVE = ['raised-surface-link'];
+// #5484 (Q-CT1 A): a closed section's line only opens it, so a derived mode leaves it live, as a way in is.
+const opensOnly = (c) => c.hook === 'section-fold';
 /** At least this many of them enabled in Light: all but the 29 icon rows locked while paired. 114 measured. */
 if (runs('18-s4d')) {
 // #1966: the focus ring's row picks any palette's step, blocks what the engine refuses, writes the mode in view alone, and a
@@ -7516,7 +7581,7 @@ for (const host of ['web', 'figma']) {
     await showMode(page, mode);
     ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode}: the mode control shows the mode, the levers pane says what it is made from, and Surfaces & fills is drawn, before the read`);
     const cs = await fillsControls(page);
-    const live = cs.filter((c) => !c.disabled && !FILLS_STAYS_LIVE.includes(c.hook));
+    const live = cs.filter((c) => !c.disabled && !FILLS_STAYS_LIVE.includes(c.hook) && !opensOnly(c));
     const ways = cs.filter((c) => FILLS_STAYS_LIVE.includes(c.hook));
     ok(ways.length === FILLS_STAYS_LIVE.length && ways.every((c) => !c.disabled), `#3093: ${host} ${mode}: the Dialog panel row's link stays live (${JSON.stringify(ways)})`);
     const unpair = cs.find((c) => c.hook === 'icons-unpair');
@@ -8478,10 +8543,7 @@ for (const host of ['web', 'figma']) {
         strayRows: [...pane.querySelectorAll('.p3-fillrow:not([data-p3="outline-hover-rest"])')].map((n) => n.dataset.role).filter((r) => !roles.includes(r)),
         advanced: [...pane.querySelectorAll('button, a, [role="button"]')].filter((b) => /advanced/i.test(`${b.textContent} ${b.getAttribute('data-p3') ?? ''} ${b.getAttribute('aria-label') ?? ''}`)).map((b) => b.textContent.trim()),
         columns: [...pane.querySelectorAll('[data-p3="interactive-column"]')].map((n) => [n.dataset.column, n.querySelector('.p3-lsec-title')?.firstChild?.textContent]),
-        jumps: [...pane.querySelectorAll('[data-p3="interactive-jump-link"]')].map((a) => {
-          const to = a.hash ? document.getElementById(a.hash.slice(1)) : null;
-          return { col: a.dataset.column, text: a.textContent, target: to ? [to.getAttribute('data-p3'), to.dataset.column, to.querySelector('.p3-lsec-title')?.firstChild?.textContent] : null };
-        }),
+        jumps: pane.querySelectorAll('.p3-jump').length,
         preview: [...document.querySelectorAll('[data-p3="interactive-style-guide"] [data-p3="style-guide-palette"] .sg-rn')].map((n) => n.textContent).filter((t) => t !== 'Disabled'),
       };
     }, [INTERACTIVE_LEVERS.map(([, hk]) => hk), [...INTERACTIVE_ROW_ROLES, ...DISABLED_COLOR_ROLES.map(([r]) => r)]]);
@@ -8498,17 +8560,7 @@ for (const host of ['web', 'figma']) {
     const wantCols = INTERACTIVE_COLUMNS.map(([col, name]) => [col, `${name} interactive colors`]);
     ok(JSON.stringify(c.columns) === JSON.stringify(wantCols), `${host}: the levers draw the columns in the owner's order, Primary, Neutral, Destructive (Q33) — drew ${JSON.stringify(c.columns)}`);
     ok(JSON.stringify(c.preview) === JSON.stringify(INTERACTIVE_COLUMNS.map(([, n]) => n)), `${host}: the preview draws the columns in the same order — drew ${JSON.stringify(c.preview)}`);
-    ok(JSON.stringify(c.jumps.map((j) => j.col)) === JSON.stringify(INTERACTIVE_COLUMNS.map(([col]) => col)), `${host}: a jump link per column, in order — ${JSON.stringify(c.jumps.map((j) => j.col))}`);
-    for (const j of c.jumps) ok(!!j.target && j.target[0] === 'interactive-column' && j.target[1] === j.col && j.target[2] === `${j.text} interactive colors`,
-      `${host}: the jump link "${j.text}" resolves to its own column group (${j.col}) — targets ${JSON.stringify(j.target)}`);
-    // Following a link moves focus to the group it names, and leaves the preview where it was (V1).
-    const view0 = (await previewView(page)).view;
-    for (const [col] of INTERACTIVE_COLUMNS.slice().reverse()) {
-      await hooks.click(page.locator(`[data-p3="interactive-jump-link"][data-column="${col}"]`));
-      const f = await page.evaluate(() => ({ hook: document.activeElement?.getAttribute('data-p3'), col: document.activeElement?.dataset.column }));
-      ok(f.hook === 'interactive-column' && f.col === col, `${host}: following the ${col} jump link focuses its group (${JSON.stringify(f)})`);
-    }
-    ok((await previewView(page)).view === view0, `V1: ${host} following a jump link never moves the preview's home (${view0})`);
+    ok(c.jumps === 0, `${host}: Interactive draws no "Jump to" links (Q-CG1 A) (${c.jumps})`);
     ok(errors.length === 0, `${host} Interactive levers: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `S5.2 represented ${host}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -8773,17 +8825,16 @@ for (const host of ['web', 'plugin']) {
     const u2 = await persisted(page);
     ok(u1 === true && u2 && !('statusSubtleInks' in u2), `#5185 contrast: the subtle inks switch writes true, and off unsets the key (${u1}, then ${JSON.stringify(u2?.statusSubtleInks)})`);
     await goPlace(page, 'color-interactive');
-    // An accent column: promoted, it is last in the levers, the jump links and the preview; removed, it is gone.
+    // An accent column: promoted, it is last in the levers and the preview; removed, it is gone.
     await hooks.click(page.locator('[data-p3="column-add-open"]'));
     await hooks.selectOption(page.locator('[data-p3="column-promote-select"]'), 'accent');
     await hooks.click(page.locator('[data-p3="column-promote"]'));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="interactive-column"][data-column="accent"]'), null, { timeout: 5000 }).catch(() => {});
     const acc = await page.evaluate(() => ({
       levers: [...document.querySelectorAll('[data-p3="interactive-column"]')].map((n) => n.dataset.column),
-      jumps: [...document.querySelectorAll('[data-p3="interactive-jump-link"]')].map((n) => n.dataset.column),
       preview: [...document.querySelectorAll('[data-p3="interactive-style-guide"] [data-p3="style-guide-palette"] .sg-rn')].map((n) => n.textContent).filter((t) => t !== 'Disabled'),
     }));
-    ok(JSON.stringify(acc) === JSON.stringify({ levers: ['primary', 'neutral', 'destructive', 'accent'], jumps: ['primary', 'neutral', 'destructive', 'accent'], preview: ['Primary', 'Neutral', 'Destructive', 'Accent'] }),
+    ok(JSON.stringify(acc) === JSON.stringify({ levers: ['primary', 'neutral', 'destructive', 'accent'], preview: ['Primary', 'Neutral', 'Destructive', 'Accent'] }),
       `interactive: a promoted accent is the last column in the levers, the jump links and the preview (Q33, Q39) — ${JSON.stringify(acc)}`);
     await hooks.click(page.locator('[data-p3="interactive-column"][data-column="accent"] [data-p3="column-remove"]'));
     await page.waitForFunction(() => !document.querySelector('[data-p3="interactive-column"][data-column="accent"]'), null, { timeout: 5000 }).catch(() => {});
@@ -8925,7 +8976,6 @@ if (runs('19')) {
         leverIn: Object.fromEntries([...pane.querySelectorAll('.p3-lever')].map((n) => [n.getAttribute('data-p3'), n.closest('[data-p3="lever-section"], [data-p3="interactive-column"]')?.querySelector('.p3-lsec-title')?.firstChild?.textContent])),
         preview: { Links: prev('Links'), Disabled: prev('Disabled'), Interactive: prev('Interactive') },
         previewTitles: [...document.querySelectorAll('[data-p3="interactive-style-guide"] .psec-t')].map((n) => n.textContent),
-        landmark: pane.querySelector('[data-p3="interactive-jump"]')?.getAttribute('aria-label'),
         add: pane.querySelector('[data-p3="column-add-open"]')?.textContent?.trim() ?? null,
         // The button sets lever's info toggletip, the text its own info button controls (`aria-controls`).
         // #3335 (Q3335.2 A): no longer a toggletip, the visible line above Add button set.
@@ -8934,7 +8984,7 @@ if (runs('19')) {
         visible: [...pane.querySelectorAll('.p3-lsec, .p3-intro, .p3-jump'), document.querySelector('[data-p3="interactive-style-guide"]')].map((n) => {
           const c = n.cloneNode(true); for (const t of c.querySelectorAll('.p3-tip')) t.remove();
           return `${c.textContent} ${[...c.querySelectorAll('[aria-label], [title]')].map((x) => `${x.getAttribute('aria-label') ?? ''} ${x.getAttribute('title') ?? ''}`).join(' ')}`;
-        }).join(' ') + ` ${pane.querySelector('[data-p3="interactive-jump"]')?.getAttribute('aria-label') ?? ''}`,
+        }).join(' '),
       };
     });
     ok(JSON.stringify(copy.sections) === JSON.stringify(EXPECT_INTERACTIVE_SECTIONS),
@@ -8946,7 +8996,6 @@ if (runs('19')) {
     const wantLinks = EXPECT_INTERACTIVE_SECTIONS.find(([n]) => n === 'Links')[1];
     ok(copy.preview.Links === wantLinks, `Q23: the preview's Links description is the levers' ("${copy.preview.Links}")`);
     ok((copy.preview.Interactive ?? '').endsWith(` ${EVERY_SET}`), `Q53: the preview's Interactive description ends "${EVERY_SET}" ("${copy.preview.Interactive}")`);
-    ok(copy.landmark === 'Button sets', `Q53: the jump links' landmark is "Button sets" ("${copy.landmark}")`);
     // The button sets lever's info text is the owner's (approved verbatim, 2026-10-02), the Studio's own for this
     // page; the engine's description (which says "columns") stays as MCP and the emission read it. Literal.
     ok(copy.setsTip === 'Make a button set from any brand color, with its own fill, text, border and states.', `Q53, Q3335.2 A: the button sets' approved text is the line above Add button set — read ${JSON.stringify(copy.setsTip)}`);
@@ -9150,7 +9199,7 @@ if (runs('19')) {
       const ctls = await page.evaluate(DERIVED_CONTROLS, ['[data-p3="levers-pane"] :is([data-p3="lever-section"], [data-p3="interactive-column"], [data-p3="column-add"])', DERIVED_CONTROL_QUERY]);
       const d = {
         n: ctls.length,
-        enabled: ctls.filter((c) => !c.disabled).map((c) => c.hook),
+        enabled: ctls.filter((c) => !c.disabled && !opensOnly(c)).map((c) => c.hook),
         hooks: [...new Set(ctls.map((c) => c.hook))],
         line: await page.evaluate(() => document.querySelector('[data-p3="levers-derived-note"] .p3-sg-warn-text')?.textContent ?? null),
       };
@@ -9462,6 +9511,7 @@ for (const w of [1280, 800]) {
           await page.locator('[data-p3="color-sub-interactive"]').focus();
           await page.keyboard.press('Enter');
           await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'color-interactive');
+          await openFolds(page);
           await page.evaluate(() => document.fonts.ready);
         } else await goPlace(page, 'color-interactive');
         const g = await page.evaluate((rungSels) => {
@@ -9521,6 +9571,7 @@ for (const { w, h } of WIDTHS) {
           await page.locator('[data-p3="color-sub-interactive"]').focus();
           await page.keyboard.press('Enter');
           await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'color-interactive');
+          await openFolds(page);
           await page.evaluate(() => document.fonts.ready);
         } else await goPlace(page, 'color-interactive');
         const where = `${host} ${theme} ${w} / color-interactive`;
@@ -11879,35 +11930,38 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     ok(d2.tops.every((t) => t === 0), `QA-B9: changing the mode on Surfaces & fills does not move the preview (scrollTops ${JSON.stringify([...new Set(d2.tops)])})`);
     await chooseAnyMode(page, 'light');
 
-    // (f) A jump link eases its section to the top of the levers pane, under the visible "Jump to:".
+    // (f) A jump link eases its section to the top of the levers pane, under the visible "Jump to:". On Type: Color's two
+    // pages dropped theirs (Q-CG1 A).
+    await goPlace(page, 'type');
     const lab = await page.evaluate(() => ({
-      text: document.querySelector('[data-p3="fills-jump"] [data-p3="jump-label"]')?.textContent ?? null,
-      first: document.querySelector('[data-p3="fills-jump"]')?.firstElementChild?.getAttribute('data-p3') ?? null,
-      name: document.querySelector('[data-p3="fills-jump"]')?.getAttribute('aria-label') ?? null,
+      text: document.querySelector('[data-p3="type-jump"] [data-p3="jump-label"]')?.textContent ?? null,
+      first: document.querySelector('[data-p3="type-jump"]')?.firstElementChild?.getAttribute('data-p3') ?? null,
+      name: document.querySelector('[data-p3="type-jump"]')?.getAttribute('aria-label') ?? null,
     }));
-    ok(lab.text === 'Jump to:' && lab.first === 'jump-label', `QA-B17: on Surfaces & fills the jump links' visible label reads "Jump to:", first in the links (${JSON.stringify(lab)})`);
+    ok(lab.text === 'Jump to:' && lab.first === 'jump-label', `QA-B17: on Type the jump links' visible label reads "Jump to:", first in the links (${JSON.stringify(lab)})`);
     ok(lab.name === 'Sections on this page', `QA-B17: the jump links' landmark keeps its accessible name "Sections on this page" ("${lab.name}")`);
     const jumpTo = async (i) => {
       await setTop('levers-pane', 0);
       await takeGlideLog(page);
-      await hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(i));
+      await hooks.click(page.locator('[data-p3="type-jump-link"]').nth(i));
       const f = await frames('levers');
       const j = await page.evaluate((k) => {
         const pane = document.querySelector('[data-p3="levers-pane"]');
-        const s = document.querySelector(`#p3-lsec-fills-${k}`);
+        const s = document.querySelector(`#p3-lsec-type-${k}`);
         return { rel: Math.round(s.getBoundingClientRect().top - pane.getBoundingClientRect().top), top: Math.round(pane.scrollTop),
           focus: document.activeElement?.id ?? null, view: document.querySelector('[data-p3="preview-body"]')?.dataset.view };
       }, i);
       return { f, j };
     };
-    const ja = await jumpTo(6);
-    ok(Math.abs(ja.j.rel) <= 2 && ja.j.focus === 'p3-lsec-fills-6', `QA-B17: the Border jump link lands its section at the top of the levers pane, and focuses it (${JSON.stringify(ja.j)})`);
+    const ja = await jumpTo(2);
+    ok(Math.abs(ja.j.rel) <= 2 && ja.j.focus === 'p3-lsec-type-2', `QA-B17: the Scale jump link lands its section at the top of the levers pane, and focuses it (${JSON.stringify(ja.j)})`);
     ok(ja.f.g.between >= 2, `QA-B17: without reduced motion a jump link glides through positions on its way (${ja.f.g.between} in-between over ${ja.f.g.steps} steps)`);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const jb = await jumpTo(4);
+    const jb = await jumpTo(3);
     ok(Math.abs(jb.j.rel) <= 2 && atOnce(jb.f.g) && between(jb.f.tops) === 0, `QA-B17: under reduced motion a jump link lands at once (top at ${jb.j.rel}px, ${jb.f.g.steps} step(s), in frames ${jb.f.g.inFrames}, frames ${JSON.stringify([...new Set(jb.f.tops)])})`);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
 
+    await goPlace(page, 'color-fills');
     // (e) Both panes keep their place per page, for the session: Surfaces & fills → Palettes → back.
     const L = await setTop('levers-pane', 700), P = await setTop('preview-body', 900);
     ok(L > 0 && P > 0, `QA-I11: both panes on Surfaces & fills scroll (levers ${L}, preview ${P}), so the restore is observable`);
@@ -11939,8 +11993,6 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     ok(lands(b1), `QA-B9: editing the link palette on Interactive brings the preview's Links section into view, its top ${b1.pad}px under the body's or the preview at its end (top at ${b1.rel}px, scrollTop ${b1.top} of ${b1.max})`);
     ok(fb.g.between >= 2, `QA-B9: without reduced motion the Interactive reveal glides through positions on its way (${fb.g.between} in-between over ${fb.g.steps} steps)`);
     ok(b1.view === 'interactive' && b1.place === 'color-interactive', `QA-B9: an edit on Interactive never changes the preview's page or view (V1) — ${b1.place} / ${b1.view}`);
-    const ilab = await page.evaluate(() => ({ text: document.querySelector('[data-p3="interactive-jump"] [data-p3="jump-label"]')?.textContent ?? null, name: document.querySelector('[data-p3="interactive-jump"]')?.getAttribute('aria-label') ?? null }));
-    ok(ilab.text === 'Jump to:' && ilab.name === 'Button sets', `QA-B17: on Interactive the jump links' visible label reads "Jump to:", and the landmark keeps "Button sets" (${JSON.stringify(ilab)})`);
     // (g) Type (S6.3): an edit in a Type lever section eases the preview to the section it pairs with (Q23): the
     // type scale to Scale; a limit (the caption floor) to Scale too, its pair by the scope (§3); a weight tick to
     // Weights and styles. Pairs typed here.
@@ -12802,13 +12854,13 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(surf?.source === 'follows enter' && surf.shown[0] === 'duration.moderate · 300ms' && surf.shown[2] === 'None',
       `${where}: surface follows enter, and its duration shows its token and the ms it resolves to (${JSON.stringify(surf)})`);
     ok(rows.every((r) => !r.reset && r.advisory === 0), `${where}: an untouched brand draws no reset and no advisory`);
-    // The pickers list everything the engine accepts (Q-ME1 A): 4 roles, 6 curves and 4 springs; the nine steps; no
+    // The pickers list everything the engine accepts (Q-ME1 A): 4 roles, 6 curves and 5 springs; the nine steps; no
     // delay and the four delay steps.
     await hooks.click(page.locator(presetPick('surface', 'own', 'easing')));
     await hooks.need(page, '[data-p3="value-picker"]');
     const ez = await pickerValues(page);
-    ok(ez.length === 14 && ez.slice(0, 4).every((v) => v.path.startsWith('easing-role.')) && ez.slice(4, 10).every((v) => v.path.startsWith('easing.')) && ez.slice(10).every((v) => v.path.startsWith('spring.')),
-      `${where}: the easing picker lists 4 roles, then 6 curves, then 4 springs (${ez.map((v) => v.path).join(', ')})`);
+    ok(ez.length === 15 && ez.slice(0, 4).every((v) => v.path.startsWith('easing-role.')) && ez.slice(4, 10).every((v) => v.path.startsWith('easing.')) && ez.slice(10).every((v) => v.path.startsWith('spring.')),
+      `${where}: the easing picker lists 4 roles, then 6 curves, then 5 springs (${ez.map((v) => v.path).join(', ')})`);
     await page.keyboard.press('Escape');
     await hooks.click(page.locator(presetPick('surface', 'own', 'duration')));
     await hooks.need(page, '[data-p3="value-picker"]');
@@ -17124,7 +17176,7 @@ console.log(`\n#2175 — Pinned, the third neutral source\n${'='.repeat(78)}`);
       underChoice: blk ? blk.previousElementSibling === hue : null,
       state: hue?.querySelector('.p3-lever-state')?.textContent.trim() ?? '',
       switches: levers?.querySelectorAll('[role="switch"]').length ?? -1,
-      titles: [...(levers?.querySelectorAll('.p3-lsec-title') ?? [])].map((t) => t.textContent.trim()),
+      titles: [...(levers?.querySelectorAll('.p3-lsec-title:not(.p3-allhead)') ?? [])].map((t) => t.textContent.trim()),
     };
   });
   const fit = (page) => page.evaluate(() => {
@@ -17519,7 +17571,7 @@ const EXPECT_HEADINGS = {
     L1: ['Typeface library', 'Font family for each text type', 'Scale', 'Text types', 'Every text type'],
     L2: ['Type scale', 'Headings scale between mobile and desktop', 'Display', 'Largest display size', 'Title', 'Body', 'Label', 'Caption',
       'Caption sizes', 'Eyebrow', 'Code', 'Weights', 'Underlined link styles', 'Underline thickness and offset', 'Line height', 'Letter spacing'],
-    L3: ['Show advanced settings', 'Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights it ships'],
+    L3: ['Show advanced settings', 'Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights Display comes in'],
     TH: ['Family', 'Size', 'Desktop', 'Mobile', 'Size · fixed', 'All screens', 'Size · one size on every screen'],
   },
   // #4812: Shape & depth, Depth merged in and every setting shown: Base radius and Shadow tint are sections of their
@@ -19101,7 +19153,7 @@ const RO_EXCEPTIONS = [
   'lever-info',
   // #3079 (Q3079.2 A): Type's two folds became its one Show advanced settings switch, a disclosure too.
   'type-advanced',   // #4812: Shape & depth's two folds went
-  'fills-jump-link', 'interactive-jump-link', 'type-jump-link',   // #5185: Type's jump links
+  'type-jump-link',   // #5185: Type's jump links
   'shape-see-components', 'components-density-link', 'type-fluid-layout', 'type-arabic-link',
   // #2909 Q2909.3 A: Control shape's read-only line on Shape only opens its home.
   'shape-control-shape-link',
@@ -19111,6 +19163,8 @@ const RO_EXCEPTIONS = [
   'disabled-colors-link',
   // #5484: Motion's tiles and their "more" choose what the stage shows, and All details is navigation: none writes.
   'motion-tile', 'motion-wall-more', 'motion-details', 'preset-tweak-details',
+  // #5484: a closed section's line only opens it.
+  'section-fold',
   // #5484: the filters hide rows, and write nothing.
   'changed-filter-all', 'changed-filter-changed', 'changed-filter-below',
   // #5484 step 6: the line's own button shows the mode this one is made from.
@@ -19519,11 +19573,12 @@ for (const host of ['web', 'figma']) {
               const shut = await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="lever-info"]')?.getAttribute('aria-expanded'));
               ok(!!txs && !txs.held && txs.mark === null && shut === 'false',
                 `${at}: #4872: the open tip's × is help too, so a derived mode leaves it live, and it closes the tip (× ${JSON.stringify(txs)}; then expanded ${shut})`);
-              await page.locator('[data-p3="levers-pane"]').evaluate((n) => { n.scrollTop = 0; });
-              await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="fills-jump-link"]').last());
-              await page.waitForFunction(() => document.querySelector('[data-p3="levers-pane"]').scrollTop > 100, null, { timeout: 5000 }).catch(() => {});
-              const top = await page.locator('[data-p3="levers-pane"]').evaluate((n) => n.scrollTop);
-              ok(top > 100, `${at}: a Jump to link scrolls the levers pane in a derived mode (RX1 A) — scrollTop ${top}`);
+              const fold = page.locator('[data-p3="levers-pane"] [data-p3="section-fold"]').last();
+              const was = await fold.getAttribute('aria-expanded');
+              await hooks.click(fold);
+              const now = await fold.getAttribute('aria-expanded');
+              await hooks.click(fold);
+              ok(was !== null && now !== null && was !== now, `${at}: a section's line opens and closes it in a derived mode (RX1 A) — ${was} then ${now}`);
               await page.locator('[data-p3="levers-pane"]').evaluate((n) => { n.scrollTop = 0; });
             }
             if (SHOTS && place === 'color-fills' && mode !== 'hc-dark') {
@@ -31044,8 +31099,8 @@ const CASES = [
   // Kept edits.
   { name: 'a Kept edits set with no usage panel, on Keep, is sent for the panel with its edits kept', file: { due: { button: DUE, tag: KEPT }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [], sent: ['update button,tag'] },
   { name: 'a set whose choice has no row now is sent for its panel without it', theme: true, file: { due: { button: DUE, tag: DUE }, stored: { tag: CUR }, hands: ['tag'], extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [['tag', 'overwrite'], 'theme'], sent: ['update button,tag'] },
-  // Updates off: the plugin leaves the set as it is, whatever is sent (`update-apply.ts`, `updatesOff`; #2956).
-  { name: 'a set with its updates off and no usage panel is sent for the panel, for the plugin to leave', file: { due: { button: DUE, tag: { state: 'off', by: 'designer' } }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [], sent: ['update button,tag'] },
+  // Updates off: the run leaves the set as it is (#2956), so it isn't sent for a panel either (#6661).
+  { name: 'a set with its updates off and no usage panel is not sent for one', file: { due: { button: DUE, tag: { state: 'off', by: 'designer' } }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [], sent: ['update button'] },
   // Queued.
   { name: 'a queued set, unticked, is not built', file: { due: { button: DUE }, queued: ['badge', 'divider'] }, act: ['badge'], sent: ['update button', 'build divider'] },
   { name: 'a queued set, unticked, that a ticked one nests is named on that row', file: { due: { button: DUE }, queued: ['icon', 'tag'] }, act: ['icon'], rows: [['[data-id="tag"] [data-p3="update-add-needs"]', '+ Focus ring, Icon']], sent: ['update button', 'build tag'] },
@@ -33535,7 +33590,10 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
       `#4465: the eased reveal glides the preview (to ${revealTop}, ${reveal.all} scrolls) with no scroll inside a frame callback (${reveal.inFrame}${reveal.said.length ? `: ${reveal.said.join(' | ')}` : ''})`);
     step = 'a jump link';
     await page.keyboard.press('Escape');
-    await hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(2));
+    await goPlace(page, 'type');
+    await rest();
+    await tally();
+    await hooks.click(page.locator('[data-p3="type-jump-link"]').nth(2));
     await page.evaluate(() => new Promise((res) => {
       const p = document.querySelector('[data-p3="levers-pane"]');
       let last = -1, still = 0;
@@ -33677,7 +33735,8 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
       await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
       await move('a Border step', 'preview-body', () => hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first()));
       await page.keyboard.press('Escape');
-      await move('a jump link', 'levers-pane', () => hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(2)));
+      await goPlace(page, 'type');
+      await move('a jump link', 'levers-pane', () => hooks.click(page.locator('[data-p3="type-jump-link"]').nth(2)));
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -35620,7 +35679,7 @@ try {
   }
   // 2. The heading, on Surfaces & fills, and 3c. border.tertiary's picker rated on every ground it is held to.
   await goPlace(page, 'color-fills');
-  const titles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec-title')].map((t) => t.textContent));
+  const titles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec-title:not(.p3-allhead)')].map((t) => t.textContent));
   ok(titles[0] === 'Page background fills' && !titles.includes('Background fills'), `${where}: #5185 Surfaces & fills' first section is "Page background fills" — read ${JSON.stringify(titles.slice(0, 3))}`);
   const bt = EMITTED_AT('light', 'border.tertiary'), bp = EMITTED_AT('light', 'background.primary'), bs = EMITTED_AT('light', 'background.secondary');   // a field's ground since #6691
   const worst = Math.min(contrastOf(bt, bp), contrastOf(bt, bs));
@@ -38185,6 +38244,67 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
 }
 } // 5484-status-tiles
 
+if (runs('5484-weights')) {
+console.log(`\n#5484 — a text type says which weights it comes in: each name's sample, number, style count and lock\n${'='.repeat(78)}`);
+// The control is the chip it was (#4807); the line beside it is what is new. EXPECTED: the words and the numbers
+// Prism3's eyebrow has are typed (three sizes, emphasis alone at 500).
+// MUTATIONS → by name (type.ts): every line's count read from the whole type → `counts its own styles`; the lock reason
+// left off the line → `says why on its line`; the sample's weight not set → `drawn at its number`; its family not set →
+// `the type's font`; its style not set → `leans as its styles do`; the numbers read from Light's in every mode →
+// `the number the mode in view has`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]) {
+  const where = `5484-weights ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);
+    await hooks.need(page, '[data-p3="weights-row"] [data-p3="weight-cell"]');
+    const read = () => page.evaluate(() => {
+      const row = document.querySelector('[data-p3="weights-row"][data-group="eyebrow"]');
+      return { label: row.querySelector('.p3-field-label').textContent, sum: row.querySelector('.p3-tships-sum').textContent,
+        lines: [...row.querySelectorAll('[data-p3="weight-line"]')].map((l) => ({ role: l.querySelector('[data-p3="weight-cell"]').dataset.role,
+          num: l.querySelector('.p3-wrow-num').textContent, styles: l.querySelector('.p3-wrow-styles').textContent,
+          why: l.querySelector('.p3-wrow-why')?.textContent ?? null, said: l.querySelector('[data-p3="weight-cell"]').getAttribute('aria-description'),
+          drawn: l.querySelector('.p3-wrow-ag').style.fontWeight, face: l.querySelector('.p3-wrow-ag').style.fontFamily,
+          lean: getComputedStyle(l.querySelector('.p3-wrow-ag')).fontStyle,
+          tied: (l.querySelector('[data-p3="weight-cell"]').getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent) })) };
+    });
+    step = 'as built';
+    const was = await read();
+    const of = (x, r) => x.lines.find((l) => l.role === r);
+    ok(was.label === 'Weights Eyebrow comes in' && was.sum === '1 ticked, 3 sizes: 3 styles', `${where}: #5484 the field says which type and what the ticks make (${JSON.stringify([was.label, was.sum])})`);
+    ok(of(was, 'emphasis').num === '500' && of(was, 'emphasis').styles === '3 styles' && of(was, 'subtle').styles === 'None', `${where}: #5484 each weight's line counts its own styles (${JSON.stringify(was.lines.map((l) => [l.role, l.num, l.styles]))})`);
+    ok(of(was, 'emphasis').drawn === '500' && of(was, 'subtle').drawn === '300', `${where}: #5484 each sample is drawn at its number (${JSON.stringify(was.lines.map((l) => [l.role, l.drawn]))})`);
+    ok(of(was, 'emphasis').why !== null && was.lines.every((l) => l.why === l.said), `${where}: #5484 a locked weight says why on its line, the words the check describes itself with (${JSON.stringify(was.lines.map((l) => [l.role, l.why]))})`);
+    ok(was.lines.every((l) => l.face.includes('Inter') && l.lean === 'normal'), `${where}: #5484 each sample is drawn upright in the type's font (${JSON.stringify(was.lines.map((l) => [l.face, l.lean]))})`);
+    ok(JSON.stringify(of(was, 'emphasis').tied.slice(0, 2)) === '["500","3 styles"]' && of(was, 'emphasis').tied.length === 3, `${where}: #5484 a check is described by its number, count and reason (${JSON.stringify(of(was, 'emphasis').tied)})`);
+    step = 'ticking subtle';
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-cell"][data-role="subtle"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] .p3-tships-sum')?.textContent === '2 ticked, 3 sizes: 6 styles', null, { timeout: 5000 }).catch(() => {});
+    const now = await read();
+    ok(now.sum === '2 ticked, 3 sizes: 6 styles' && of(now, 'subtle').styles === '3 styles' && of(now, 'emphasis').why === null, `${where}: #5484 a second tick adds its styles and frees the first (${JSON.stringify([now.sum, now.lines.map((l) => [l.role, l.styles, l.why])])})`);
+    step = 'italic only';
+    await hooks.click(page.locator('[data-p3="italic-row"][data-group="eyebrow"] .p3-chip', { hasText: 'Italic only' }));
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] .p3-wrow-ag')).fontStyle === 'italic', null, { timeout: 5000 }).catch(() => {});
+    const leaned = await read();
+    ok(leaned.lines.every((l) => l.lean === 'italic'), `${where}: #5484 each sample leans as its styles do (${JSON.stringify(leaned.lines.map((l) => l.lean))})`);
+    step = 'a number of Dark\'s own';
+    await chooseMode(page, 'dark');
+    await hooks.click(page.locator('[data-p3="weight-pick"][data-role="max"]'));
+    await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="800"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-line"]:last-child .p3-wrow-num')?.textContent === '800', null, { timeout: 5000 }).catch(() => {});
+    const dark = of(await read(), 'max').num;
+    await chooseMode(page, 'light');
+    const light = of(await read(), 'max').num;
+    ok(dark === '800' && light === '700', `${where}: #5484 each line shows the number the mode in view has (${JSON.stringify({ dark, light })})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-weights
+
 if (runs('5484-names')) {
 console.log(`\n#5484 — a Color or Type row leads with its plain name, and its token is one step away\n${'='.repeat(78)}`);
 // Q-CT3 A. No row of these pages draws a token name. Each token a row is for is at the foot of the picker the row opens,
@@ -38238,6 +38358,53 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The Grays choices (the owner's A, 2026-12-24): a line under each, and one full ramp that follows the pick. EXPECTED: the
+// three lines are typed; the ramp's hexes are held against the PREVIEW's neutral ramp, which another renderer draws.
+// MUTATIONS → by name: the ramp not redrawn on a change (color-palettes.ts) → `follows the pick`; no pinned mark → `the gray
+// entered is marked`.
+for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
+  const where = `5484-names ${host} ${theme} 1280, grays`;
+  const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
+  const look = () => page.evaluate(() => {
+    const pane = document.querySelector('[data-p3="levers-pane"]'), src = pane.querySelector('[data-p3="neutral-source"]');
+    const steps = [...pane.querySelectorAll('[data-p3="neutral-ramp-step"]')];
+    return { lines: [...src.querySelectorAll('[role="radio"]')].map((b) => [b.textContent, document.getElementById(b.getAttribute('aria-describedby'))?.textContent ?? null]),
+      ramp: steps.map((b) => b.dataset.copy.slice(1)), pinned: steps.filter((b) => b.dataset.pinned).map((b) => b.getAttribute('aria-label')),
+      preview: [...document.querySelectorAll('[data-p3="palette"][data-palette="neutral"] .p3-sqk-hex')].map((n) => n.textContent) };
+  });
+  try {
+    await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+    await goPlace(page, 'color-palettes');
+    const a = await look();
+    ok(JSON.stringify(a.lines) === JSON.stringify([['Follow primary', 'Grays lean slightly toward your brand color.'], ['Custom tint', 'You choose the color grays lean toward, and how strongly.'], ['Pinned', 'One gray you enter is kept exactly. The rest are built around it.']]),
+      `${where}: #5484 each Grays choice has its line (${JSON.stringify(a.lines)})`);
+    ok(a.ramp.length === 20 && JSON.stringify(a.ramp) === JSON.stringify(a.preview) && a.pinned.length === 0, `${where}: #5484 one full ramp, the preview's own (${a.ramp.length} steps, ${a.preview.length} in the preview, pinned ${a.pinned.length})`);
+    await hooks.click(page.locator('[data-p3="neutral-source-pinned"]'));
+    await hooks.fill(page.locator('[data-p3="neutral-anchor-hex"]'), '#5c6670');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    const b = await look();
+    ok(JSON.stringify(b.ramp) !== JSON.stringify(a.ramp) && JSON.stringify(b.ramp) === JSON.stringify(b.preview), `${where}: #5484 the ramp follows the pick (${b.ramp.slice(8, 12).join(' ')})`);
+    ok(b.pinned.length === 1 && /, the gray you entered: copy #5c6670$/.test(b.pinned[0]), `${where}: #5484 the gray entered is marked, as typed (${JSON.stringify(b.pinned)})`);
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="neutral-ramp-step"]').first());
+    await page.waitForFunction(() => document.getElementById('sg-copy-status')?.textContent === 'Copied', null, { timeout: 5000 }).catch(() => {});
+    const got = await page.evaluate(() => window.__copied);
+    ok(JSON.stringify(got) === JSON.stringify([`#${b.ramp[0]}`]), `${where}: #5484 pressing a step copies its hex (${JSON.stringify(got)})`);
+    // One Tab stop for the twenty steps, and the arrows move a step and a row.
+    const stops = await page.evaluate(() => document.querySelectorAll('[data-p3="neutral-ramp-step"][tabindex="0"]').length);
+    await page.locator('[data-p3="levers-pane"] [data-p3="neutral-ramp-step"][tabindex="0"]').focus();
+    const at = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="neutral-ramp-step"]')].indexOf(document.activeElement));
+    const from = await at();
+    await page.keyboard.press('ArrowRight');
+    const right = await at();
+    await page.keyboard.press('ArrowDown');
+    const down = await at();
+    ok(stops === 1 && right === from + 1 && down === from + 6, `${where}: #5484 the ramp is one Tab stop, and the arrows move in it (${JSON.stringify([stops, from, right, down])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // Motion's and Layout's rows too (Q-CT19 A): a plain name, and the token one step away with Copy. EXPECTED is typed: a row
@@ -38617,6 +38784,75 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
   } finally { await ctx.close(); }
 }
 } // 5484-fix
+
+if (runs('5484-folds')) {
+console.log(`\n#5484 — Surfaces & fills and Interactive: closed, counted groups\n${'='.repeat(78)}`);
+// Q-CT1 A. EXPECTED is typed: the sections that stay open, the ones that close, and how many settings each holds on the
+// example brand. MUTATIONS → by name: a fold counting the page (`mine`, section-fold.ts) → `each says how many settings it
+// holds`; `mustOpen` answering false (color-fills.ts) → `a filter opens the groups it keeps something in`; `data-open` not
+// hiding (chrome.css) → `closed, a group shows its line and nothing else`.
+const FOLDS = {
+  'color-fills': { open: ['Page background fills', 'Scrim'], closed: ['Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'], rows: ['Text color', 14, 'text.primary'] },
+  'color-interactive': { open: ['Interactive settings'], closed: ['Primary interactive colors', 'Neutral interactive colors', 'Destructive interactive colors', 'Links', 'Disabled colors'], rows: ['Disabled colors', 5, 'disabled.fill'] },
+};
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-folds ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  const look = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec')].filter((s) => s.checkVisibility()).map((s) => {
+    const f = s.querySelector('[data-p3="section-fold"]');
+    return { title: s.querySelector('.p3-lsec-title').firstChild.textContent.trim(), fold: !!f, open: s.dataset.open ?? 'true', said: f?.getAttribute('aria-expanded') ?? null, name: f?.getAttribute('aria-label') ?? null, n: Number(f?.querySelector('.p3-secfold-n')?.textContent ?? 1),
+      held: s.querySelectorAll('.p3-pick[data-role]').length, seen: [...s.querySelectorAll('.p3-pick, .p3-lever, .p3-lsec-desc')].filter((x) => x.checkVisibility()).length, over: s.scrollWidth > s.clientWidth + 1 };
+  }));
+  let step = 'opening';
+  try {
+    for (const [place, want] of Object.entries(FOLDS)) {
+      step = place;
+      await goPlace(page, place, true);
+      const a = await look(), closed = a.filter((s) => s.fold);
+      ok(JSON.stringify([a.filter((s) => !s.fold).map((s) => s.title), closed.map((s) => s.title)]) === JSON.stringify([want.open, want.closed]), `${where}: #5484 ${place} opens on its few choices, then a group for every other section (${JSON.stringify(a.map((s) => s.title))})`);
+      ok(closed.every((s) => s.open === 'false' && s.said === 'false' && s.seen === 0 && !s.over), `${where}: #5484 ${place}: closed, a group shows its line and nothing else (${JSON.stringify(closed.filter((s) => s.seen || s.over).map((s) => [s.title, s.seen, s.over]))})`);
+      const [title, n, role] = want.rows, g = closed.find((s) => s.title === title);
+      ok(g.n === n && g.held === n && g.name === `${title}, ${n} settings`, `${where}: #5484 ${place}: each says how many settings it holds (${JSON.stringify([g.n, g.held, g.name])})`);
+      const row = page.locator(`.p3-pick[data-role="${role}"]`), fold = page.locator('.p3-lsec', { has: row }).locator('[data-p3="section-fold"]');
+      ok(!(await row.isVisible()), `${where}: #5484 ${place}: a row in a closed group is out of sight`);
+      await fold.focus();
+      await page.keyboard.press('Enter');
+      ok(await row.isVisible() && (await fold.getAttribute('aria-expanded')) === 'true', `${where}: #5484 ${place}: Enter opens a group`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-folds-${host}-${place}.png`) });
+      await hooks.click(row);
+      await hooks.click(page.locator('[data-p3="step-picker-step"]').nth(12));
+      ok(await page.locator('[data-p3="step-picker"]').isVisible(), `${where}: #5484 ${place}: an edit leaves its group open`);
+      await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+      await hooks.click(fold);
+      ok(!(await row.isVisible()), `${where}: #5484 ${place}: a press closes it again`);
+      await hooks.click(page.locator('[data-p3="changed-filter-changed"]'));
+      ok(await row.isVisible(), `${where}: #5484 ${place}: a filter opens the groups it keeps something in`);
+      await hooks.click(page.locator('[data-p3="changed-filter-all"]'));
+      ok(!(await row.isVisible()), `${where}: #5484 ${place}: All closes them again`);
+      // Search, from the review of #6966: it counted rows in closed groups and showed none of them. EXPECTED is typed.
+      const [query, hit] = { 'color-fills': ['text', 'text.primary'], 'color-interactive': ['disabled', 'disabled.fill'] }[place];
+      const found = page.locator(`.p3-pick[data-role="${hit}"]`);
+      await hooks.click(page.locator('[data-p3="search-open"]'));
+      await hooks.fill(page.locator('[data-p3="search-input"]'), query);
+      await page.waitForTimeout(150);
+      ok(await found.isVisible(), `${where}: #5484 ${place}: a search shows what it matches in a closed group ("${query}")`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-folds-${host}-${place}-search.png`) });
+      await hooks.fill(page.locator('[data-p3="search-input"]'), '');
+      await page.waitForTimeout(150);
+      ok(!(await found.isVisible()), `${where}: #5484 ${place}: the search cleared, the group is closed again`);
+      await page.keyboard.press('Escape');
+    }
+    step = 'a way in';
+    await goPlace(page, 'color-contrast');
+    await hooks.click(page.locator('[data-p3="disabled-colors-link"]'));
+    await page.waitForFunction(() => document.querySelector('[data-section="disabled-colors"]')?.dataset.open === 'true', null, { timeout: 5000 }).catch(() => {});
+    ok(await page.locator('.p3-pick[data-role="disabled.fill"]').isVisible(), `${where}: #5484 the link to the disabled colors opens their group`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-folds
 
 if (runs('5484-changed')) {
 console.log(`\n#5484 — what a person changed: the mark, Reset, the counts and the two filters\n${'='.repeat(78)}`);
@@ -40902,6 +41138,129 @@ for (const theme of ['light', 'dark']) {
 }
 } // 3757
 // =============================================================================================
+// #5484 — COLOR'S SAMPLE PAGE (owner decisions Q-CT2 A, Q-CT10 B; round three)
+// =============================================================================================
+// The fuller sample opens Surfaces & fills' and Interactive's previews. What it must draw is typed here from the coverage
+// table the owner took (comment 8035736174, "Fuller sample"), with round three's card, and never read from
+// `preview/sample.ts`. Each part is found by the word it shows and held to the hex the engine's committed emission gives the
+// role typed beside it, in Light and in Dark (docs/34).
+// Mutations: the Wrong field's edge drawn in `field.border.rest` → `a field with an error`, by name; the glass left out →
+// `glass`; the sample painted once and never again → `turning Controls sit on over redraws the sample`.
+if (runs('5484-sample')) {
+console.log(`\n#5484 — Color's sample page\n${'='.repeat(78)}`);
+/** [what a setting can change, the part's word (null: it shows none), the color of each paint by role]. */
+const COVERS = [
+  ['the page', null, { fill: 'background.primary' }],
+  ['the second page background', 'Second', { fill: 'background.secondary', ink: 'text.primary' }], ['the third page background', 'Third', { fill: 'background.tertiary' }],
+  ['a card', 'Card', { fill: 'foreground.primary', edge: 'border.primary' }], ['an inverse section', 'An inverse section', { ink: 'inverse.text.primary' }],
+  ['the main button at rest', 'Save', { fill: 'interactive.primary.fill.rest', ink: 'interactive.primary.on-fill' }],
+  ['the main button hovered', 'Save', { fill: 'interactive.primary.fill.hover' }], ['the main button pressed', 'Save', { fill: 'interactive.primary.fill.pressed' }],
+  ['the main button with focus', 'Save', { fill: 'interactive.primary.fill.rest', ring: 'border.focus' }],
+  ['a disabled button', 'Save', { fill: 'disabled.fill', ink: 'disabled.on-fill' }],
+  ['an outline button', 'Save', { edge: 'interactive.primary.border.rest', ink: 'interactive.primary.text.rest' }],
+  ['a gray button', 'Save', { fill: 'interactive.neutral.fill.rest', ink: 'interactive.neutral.on-fill' }],
+  ['a delete button', 'Delete', { fill: 'interactive.destructive.fill.rest', ink: 'interactive.destructive.on-fill' }],
+  ['a button on an inverse section', 'Button', { fill: 'inverse.interactive.primary.fill.rest', ink: 'inverse.interactive.primary.on-fill' }],
+  ['a link on an inverse section', 'A link', { ink: 'inverse.text.link.rest' }],
+  ['a link', 'See how it works', { ink: 'text.link.rest' }], ['a visited link', 'A link you visited', { ink: 'text.link.visited' }],
+  ...['success', 'warning', 'danger', 'info'].flatMap((s) => { const n = s[0].toUpperCase() + s.slice(1);
+    return [[`${s}, bold`, n, { fill: `foreground.${s}`, ink: `text.on-${s}` }], [`${s}, subtle`, n, { fill: `foreground.${s}-subtle`, ink: `text.${s}` }], [`the ${s} icon`, null, { ink: `icon.${s}` }]]; }),
+  ['primary text', 'Plan the week in one place', { ink: 'text.primary' }], ['secondary text', 'Secondary text looks like this, for details and dates.', { ink: 'text.secondary' }],
+  ...['primary', 'secondary', 'brand'].map((k) => [`the ${k} icon`, null, { ink: `icon.${k}` }]),
+  ...['primary', 'secondary', 'tertiary'].map((k) => [`the ${k} border`, null, { edge: `border.${k}` }]),
+  ['a field and its placeholder', 'Placeholder', { edge: 'field.border.rest', ink: 'field.placeholder' }], ['a field being typed in', 'Typing', { edge: 'border.focus', ink: 'text.primary', ring: 'border.focus' }],
+  ['a field with an error', 'Wrong', { edge: 'border.danger', ink: 'text.primary' }], ['a disabled field', 'Disabled', { edge: 'disabled.border', ink: 'disabled.text' }],
+  ['the scrim', 'Dialog', { fill: 'scrim.default' }], ['a dialog', 'Dialog', { fill: 'foreground.raised', ink: 'text.primary' }], ['glass', 'Glass', { fill: 'glass.surface' }],
+  ['a button on a card', 'On a card', { fill: 'interactive.primary.fill.rest' }], ['a field on a card', 'A field on a card', { edge: 'field.border.rest' }],
+];
+const emitted = (() => {
+  const out = join(REPO, 'packages/engine/out');
+  const base = JSON.parse(readFileSync(join(out, 'prism3.tokens.json'), 'utf8')), dark = structuredClone(base);
+  const root = Object.keys(base).find((k) => !k.startsWith('$'));
+  const put = (src, dst) => { for (const [k, v] of Object.entries(src)) { if (k.startsWith('$')) continue; if (v && typeof v === 'object' && '$value' in v) dst[k] = v; else put(v, dst[k] ??= {}); } };
+  put(JSON.parse(readFileSync(join(out, 'prism3.dark.overlay.tokens.json'), 'utf8')), dark);
+  const at = (tree, path, seen = 0) => {
+    const v = path.split('.').reduce((n, k) => n?.[k], tree)?.$value;
+    if (v && typeof v === 'object' && typeof v.hex === 'string') return `${v.hex.slice(0, 7)}${v.alpha < 1 ? Math.round(v.alpha * 255).toString(16).padStart(2, '0') : ''}`.toLowerCase();
+    const m = typeof v === 'string' && seen < 20 ? /^\{(.+)\}$/.exec(v) : null;
+    return m ? at(tree, m[1], seen + 1) : typeof v === 'string' ? v.toLowerCase() : null;
+  };
+  return (mode, role) => at(mode === 'dark' ? dark : base, `${root}.color.${role}`);
+})();
+const roles = [...new Set(COVERS.flatMap(([, , p]) => Object.values(p)))];
+const missing = roles.filter((r) => !/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(emitted('light', r) ?? '') || !emitted('dark', r));
+ok(missing.length === 0, `#5484 sample: the emission gives every role typed here a color in Light and Dark (${roles.length} roles${missing.length ? `; missing ${missing.join(', ')}` : ''})`);
+/** Every part the sample draws: its word and its painted colors as hexes. Read off the page, never off its attributes. */
+const READ = () => {
+  const hex = (v) => { const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(v); return m ? `#${[m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join('')}${m[4] !== undefined ? Math.round(Number(m[4]) * 255).toString(16).padStart(2, '0') : ''}` : v; };
+  const root = document.querySelector('[data-p3="preview-body"] [data-p3="color-sample"]');
+  if (!root) return null;
+  const ground = root.querySelector('[data-p3="specimen"]');
+  const box = ground.getBoundingClientRect();
+  const all = [...ground.querySelectorAll('*')].filter((n) => !n.closest('svg'));
+  return {
+    first: root.parentElement.firstElementChild === root,
+    parts: [ground, ...all].map((n) => { const c = getComputedStyle(n), shown = n.checkVisibility() && n.getBoundingClientRect().width > 0; return { shown, text: n === ground ? '' : (n.textContent ?? '').trim(), fill: hex(c.backgroundColor), ink: hex(c.color),
+      edge: parseFloat(c.borderTopWidth) > 0 ? hex(c.borderTopColor) : null, ring: c.outlineStyle === 'solid' && parseFloat(c.outlineWidth) >= 2 ? hex(c.outlineColor) : null }; }).filter((x) => x.shown),
+    out: all.filter((n) => { const r = n.getBoundingClientRect(); return r.right > box.right + 0.5 || r.left < box.left - 0.5 || (getComputedStyle(n).display !== 'inline' && n.scrollWidth > n.clientWidth + 1); }).map((n) => `${n.className} "${(n.textContent ?? '').slice(0, 24)}"`),
+    stops: [...root.querySelectorAll('button, a, input, select, textarea, [tabindex]')].length,
+    pictures: [...root.querySelectorAll('[data-gradient]')].map((n) => [n.dataset.gradient, getComputedStyle(n).backgroundImage.split('(')[0]]),
+  };
+};
+const uncovered = (got, mode) => COVERS.filter(([, word, p]) => !got.parts.some((x) => (word === null || x.text === word) && Object.entries(p).every(([k, r]) => x[k] === emitted(mode, r)))).map(([what]) => what);
+for (const host of ['web', 'figma']) for (const [w, h, theme] of [[1280, 900, 'light'], [760, 900, 'dark'], [380, 640, 'light'], [380, 640, 'dark']]) {
+  if (host === 'web' && w === 380 && theme === 'light') continue;
+  const where = `${host} ${theme} ${w} / #5484 sample`;
+  const { ctx, page, errors } = await open({ host, theme, w, h });
+  try {
+    for (const place of ['color-fills', 'color-interactive']) {
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+      await goPlace(page, place);
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+      for (const mode of ['light', 'dark']) {
+        await pickMode(page, mode);
+        await settle(page);
+        const got = await page.evaluate(READ);
+        const lost = got ? uncovered(got, mode) : ['the sample'];
+        ok(lost.length === 0, `${where}: ${place} in ${mode} draws each of the ${COVERS.length} things its settings change${lost.length ? ` — not ${lost.join('; ')}` : ''}`);
+        if (!got) continue;
+        ok(got.first && got.out.length === 0, `${where}: ${place} in ${mode} opens on the sample, and nothing in it is cut or outside its card${got.out.length ? ` — ${got.out.slice(0, 3).join('; ')}` : ''}`);
+        ok(JSON.stringify(got.pictures) === JSON.stringify([['brand', 'linear-gradient'], ['glow', 'radial-gradient']]), `${where}: ${place} in ${mode} draws each gradient the brand has (${JSON.stringify(got.pictures)})`);
+        ok(got.stops === 0, `${where}: ${place} in ${mode}: the sample is a picture, with nothing to Tab to (${got.stops})`);
+      }
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+// The sample follows the settings: Controls sit on (round two's one gap), a glass fill and a button set the brand adds.
+{
+  const where = 'web light 1280 / #5484 sample';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(page, 'color-fills');
+    const cardField = async () => (await page.evaluate(READ)).parts.find((x) => x.text === 'A field on a card')?.edge;
+    const press = async (sel) => { await hooks.click(page.locator(sel)); await settle(page); };
+    const was = await cardField();
+    const other = await page.evaluate(() => (document.querySelector('[data-p3="interactive-ground-choice-page"]').getAttribute('aria-checked') === 'true' ? 'floor' : 'page'));
+    await press(other === 'page' ? '[data-p3="interactive-ground-choice-page"]' : '[data-p3="interactive-ground-choice-floor"]');
+    const now = await cardField();
+    ok(!!was && !!now && was !== now, `${where}: turning Controls sit on over redraws the sample's field on a card (${was} → ${now})`);
+    await press('[data-p3="glass-role-add"]');
+    await hooks.fill(page.locator('[data-p3="glass-name-input"]'), 'header');
+    await press('[data-p3="glass-name-add"]');
+    ok((await page.evaluate(READ)).parts.some((x) => x.text === 'Glass header'), `${where}: a glass fill the brand adds is drawn, by its name`);
+    await goPlace(page, 'color-interactive');
+    await press('[data-p3="column-add-open"]');
+    const set = await page.evaluate(() => [...document.querySelector('[data-p3="column-promote-select"]').options].find((x) => !x.disabled && x.value)?.value);
+    await hooks.selectOption(page.locator('[data-p3="column-promote-select"]'), set);
+    await press('[data-p3="column-promote"]');
+    const name = set[0].toUpperCase() + set.slice(1);
+    ok((await page.evaluate(READ)).parts.some((x) => x.text === name), `${where}: a button set the brand adds is drawn, by its name (${name})`);
+    ok(errors.length === 0, `${where}: 0 console errors while editing${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+} // 5484-sample
+// =============================================================================================
 // #5480 — THE PREVIEW'S TEXT ROWS FOLLOW THE BRAND'S TEXT BUTTON HOVER (owner, 2026-12-16)
 // =============================================================================================
 // `buttonTextHover` (Text button hover, #2324): under `text`, the default, a text button's hover and pressed change only
@@ -41166,6 +41525,119 @@ for (const what of ['a choice after a collision', 'a refused brand beside the op
 }
 } // 6646
 
+// =============================================================================================
+// #5484 — TYPE'S SAMPLE: the text styles in use (owner decision Q-CT10 B; round three)
+// =============================================================================================
+// Below the five lines section 3138 and test:smoke hold, Type's sample draws what the owner's coverage table lists for it
+// (comment 8035736174): an eyebrow, code, the five weights, an italic, an underlined link, the sizes on a phone, and Arabic
+// when it is on. The values are the Prism3 brand's, typed here from its emission, and read off the page's computed styles.
+// Mutations: the five weights drawn at one number → `the five weights`; the italic drawn upright → `an italic and a link`;
+// the Arabic line drawn while Arabic is off → `no Arabic line while Arabic is off`; that line at the Latin size and 1.5 →
+// `the brand's Arabic body style`; the link drawn upright → `all slanted`; the notes dropped → `each say so`.
+if (runs('5484-type-sample')) {
+console.log(`\n#5484 — Type's sample\n${'='.repeat(78)}`);
+const READ = () => {
+  const sec = document.querySelector('[data-p3="type-style-guide"] [data-sg-section="type-sample"]'), box = sec?.querySelector('.sg-ground')?.getBoundingClientRect();
+  if (!box) return null;
+  const face = (c) => c.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+  const rows = [...sec.querySelectorAll('[data-p3="type-sample-more"]')].filter((r) => r.checkVisibility());
+  return {
+    rows: rows.map((r) => { const t = r.querySelector('.tsm-text'), c = getComputedStyle(t); return { id: r.dataset.line ?? r.dataset.group, note: r.querySelector('[data-p3="type-sample-note"]')?.textContent ?? null,
+      face: face(c), text: t.textContent, upper: c.textTransform === 'uppercase', dir: c.direction, lang: t.lang,
+      parts: [...t.querySelectorAll('span')].map((n) => { const s = getComputedStyle(n); return { text: n.textContent, face: face(s), weight: Number(s.fontWeight), italic: s.fontStyle === 'italic', line: s.textDecorationLine === 'underline' }; }),
+      size: parseFloat(c.fontSize), lead: Math.round((parseFloat(c.lineHeight) / parseFloat(c.fontSize)) * 100) / 100 }; }),
+    out: rows.flatMap((r) => [...r.querySelectorAll('*')]).filter((n) => { const q = n.getBoundingClientRect(); return q.width && (q.right > box.right + 0.5 || q.left < box.left - 0.5); }).map((n) => n.textContent.slice(0, 24)),
+  };
+};
+const inBrand = async (page, w) => { if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); };
+for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900, 'dark'], ['figma', 760, 700, 'light'], ['figma', 380, 640, 'dark']]) {
+  const where = `${host} ${theme} ${w} / #5484 type sample`;
+  const { ctx, page, errors } = await open({ host, theme, w, h });
+  try {
+    await goPlace(page, 'type');
+    if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    for (const mode of ['light', 'dark']) {
+      await pickMode(page, mode);
+      await settle(page);
+      const got = await page.evaluate(READ);
+      const row = (id) => got?.rows.find((r) => r.id === id);
+      ok(JSON.stringify(got?.rows.map((r) => r.id)) === JSON.stringify(['eyebrow', 'code', 'weights', 'styles', 'phone']), `${where}: in ${mode}, no Arabic line while Arabic is off, and each other line is drawn — ${JSON.stringify(got?.rows.map((r) => r.id))}`);
+      if (!got) continue;
+      ok(row('eyebrow')?.upper && row('code')?.face === 'JetBrains Mono', `${where}: in ${mode}, the eyebrow is in capitals and code is in the brand's code font (${row('eyebrow')?.upper}, ${row('code')?.face})`);
+      const weights = row('weights')?.parts.map((p) => [p.text, p.weight]);
+      ok(JSON.stringify(weights) === JSON.stringify([['Subtle', 300], ['Default', 400], ['Emphasis', 500], ['Strong', 600], ['Max', 700]]), `${where}: in ${mode}, the five weights are each drawn at their number (${JSON.stringify(weights)})`);
+      const [it, link] = row('styles')?.parts ?? [];
+      ok(it?.italic && !it.line && link?.line && !link.italic, `${where}: in ${mode}, an italic and a link are drawn, one slanted and one underlined (${JSON.stringify([it, link])})`);
+      ok(row('phone')?.text === 'Display 3xl 48px · Title md 20px · Body md 16px', `${where}: in ${mode}, the sizes on a phone are the brand's ("${row('phone')?.text}")`);
+      ok(got.out.length === 0, `${where}: in ${mode}, no line runs past its card${got.out.length ? ` — ${got.out.join('; ')}` : ''}`);
+    }
+    // Arabic, turned on in Brand › Languages.
+    await inBrand(page, w);
+    await goPlace(page, 'brand');
+    await hooks.click(page.locator('[data-p3="language-arabic"]'));
+    await goPlace(page, 'type');
+    if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    await settle(page);
+    const ar = (await page.evaluate(READ))?.rows.find((r) => r.id === 'arabic');
+    ok(ar?.parts[0]?.face === 'Noto Sans Arabic' && ar.dir === 'rtl' && ar.lang === 'ar', `${where}: with Arabic on, a line of it is drawn in the brand's Arabic font, right to left and marked as Arabic (${JSON.stringify(ar && [ar.parts[0]?.face, ar.dir, ar.lang])})`);
+    // What the brand ships for `type.body.md.default` in Arabic: one size up from Latin's 16, a line height of 1.45, at 400.
+    ok(ar?.size === 18 && ar.lead === 1.45 && ar.parts[0]?.weight === 400, `${where}: the Arabic line is the brand's Arabic body style, 18px at 1.45 and 400 (${JSON.stringify(ar && [ar.size, ar.lead, ar.parts[0]?.weight])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+// The lines follow the settings: a weight's number, a type's italics; and Brand's Style guide keeps its five lines.
+{
+  const where = 'web light 1280 / #5484 type sample';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);
+    await hooks.click(page.locator('[data-p3="weight-pick"][data-role="max"]'));
+    await hooks.click(page.locator('[data-p3="value-picker-value"][data-value="900"]'));
+    await settle(page);
+    const max = (await page.evaluate(READ)).rows.find((r) => r.id === 'weights')?.parts.find((p) => p.text === 'Max')?.weight;
+    ok(max === 900, `${where}: setting Max to 900 draws it at 900 (${max})`);
+    await hooks.click(page.locator('[data-p3="lever-type-body"] [data-p3="italic-choice-upright"]'));
+    await settle(page);
+    const styles = (await page.evaluate(READ)).rows.find((r) => r.id === 'styles')?.parts.map((p) => p.text);
+    ok(JSON.stringify(styles) === '["An underlined link"]', `${where}: with body upright, the one text type with italics, no italic is drawn (${JSON.stringify(styles)})`);
+    await hooks.click(page.locator('[data-p3="lever-type-body"] [data-p3="italic-choice-only"]'));
+    await settle(page);
+    const slant = (await page.evaluate(READ)).rows.filter((r) => ['weights', 'styles', 'phone'].includes(r.id)).flatMap((r) => r.parts);
+    ok(slant.length === 10 && slant.every((p) => p.italic), `${where}: with body on Italic only, the weights, the italic, the link and the phone sizes are all slanted (${slant.filter((p) => !p.italic).map((p) => p.text).join(', ') || `${slant.length} parts`})`);
+    await goPlace(page, 'brand');
+    const guide = await page.evaluate(() => [document.querySelectorAll('[data-p3="brand-style-guide"] [data-p3="type-sample-line"]').length, document.querySelectorAll('[data-p3="brand-style-guide"] [data-p3="type-sample-more"]').length]);
+    ok(guide[0] === 5 && guide[1] === 0, `${where}: Brand's Style guide keeps its five lines (${guide[0]}, and ${guide[1]} of the new ones)`);
+    // A Default weight set in Dark alone moves Latin there. Arabic keeps the brand's base number, as its token does.
+    // Mutation: the body's own weight in place of `scriptWeightIn` → this, by name.
+    await hooks.click(page.locator('[data-p3="language-arabic"]'));
+    await goPlace(page, 'type');
+    await pickMode(page, 'dark');
+    await openTypeAdvanced(page);
+    await hooks.click(page.locator('[data-p3="weight-pick"][data-role="default"]'));
+    await hooks.click(page.locator('[data-p3="value-picker-value"][data-value="300"]'));
+    await settle(page);
+    const dark = (await page.evaluate(READ)).rows, latin = dark.find((r) => r.id === 'weights')?.parts.find((p) => p.text === 'Default')?.weight, arab = dark.find((r) => r.id === 'arabic')?.parts[0]?.weight;
+    ok(latin === 300 && arab === 400, `${where}: with Default at 300 in Dark, Latin is drawn at 300 there and Arabic stays at the 400 its token has (${latin}, ${arab})`);
+    ok(errors.length === 0, `${where}: 0 console errors while editing${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+// A body font this device lacks: each new line set in it says so, as the five lines above do (#3138, Q1 A).
+{
+  const where = 'web light 1280 / #5484 type sample, a body font not installed';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(page, 'type');
+    await hooks.fill(page.locator('[data-p3="face-add-input"]'), 'Nowhere Sans');
+    await hooks.click(page.locator('[data-p3="face-add"]'));
+    await hooks.selectOption(page.locator('[data-p3="family-select"][data-group="body"]'), 'Nowhere Sans');
+    await settle(page);
+    const said = Object.fromEntries((await page.evaluate(READ)).rows.map((r) => [r.id, r.note])), want = 'Nowhere Sans isn’t installed on this computer, so the preview shows a similar font. Your brand still saves Nowhere Sans.';
+    ok(['weights', 'styles', 'phone'].every((id) => said[id] === want) && 'code' in said && !said.code?.includes('Nowhere Sans'), `${where}: the weights, the italic and link, and the phone sizes each say so, and code, in its own font, doesn't name it (${JSON.stringify(said)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+} // 5484-type-sample
 // =============================================================================================
 // 5827. The panel shows Studio's drawn icon for a warning, a success or a failure, never `⚠`, `✓` or `✗` (owner decision,
 //       2026-12-22). Every page in this suite is watched for the characters (`onMark`); this section posts messages that
@@ -41959,6 +42431,58 @@ for (const place of ['drawer', 'rail']) {
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #6713 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6814: Remove pressed from the keyboard, on rows whose answer draws no result line of its own (Earlier docs here). EXPECTED,
+// typed: focus on the drawer while the removal is out, then on a control of the drawer, never on the page. Mutations, each
+// failing by name: the disabled guard out of the repaint → `#6814 … while it runs`; `removePressed` never set → `#6814 … answered`.
+for (const w of [380, 1280]) {
+  const where = `6814 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+  const at = () => page.evaluate(() => { const a = document.activeElement; return a === document.body ? 'BODY' : a.dataset.key ?? a.getAttribute('data-p3'); });
+  let step = 'open';
+  try {
+    await updatesOpen(page);
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 0, summary: 'Nothing', previewHash: 'h1', groups: { styles: [], variables: [], modes: [], collections: [], furniture: [] } });
+    const sets = [{ set: 's1', name: 'Checkbox', n: 2 }, { set: 's2', name: 'Slider', n: 2 }];
+    await postMsg(page, { type: 'panels-clean-result', of: 'earlier', ok: true, applied: false, drawn: 4, removable: 4, removed: 0, kept: 0, sets });
+    await settle(page);
+    step = 'Remove';
+    await hooks.click(page.locator('[data-key="clean-pick=earlier=s1"]'), WAIT);
+    await page.locator('[data-p3="clean-prune-confirm"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const running = await at();
+    ok(running === 'update-drawer', `#6814 ${where}: while it runs, focus stays on the drawer (${running})`);
+    step = 'the answer';
+    await postMsg(page, { type: 'panels-clean-result', of: 'earlier', ok: true, applied: true, drawn: 2, removable: 2, removed: 2, kept: 0, sets: [sets[1]] });
+    await settle(page);
+    const answered = await at();
+    ok(answered === 'clean-pick=earlier=s2', `#6814 ${where}: answered, focus goes to the next control, the row left (${answered})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6814 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6420: at 380 an Updates off row's Turn updates back on stands under its reason, which keeps the row's width; wider, it
+// stays beside it. EXPECTED, typed: a reason of at most two 16px lines, and where the button stands against it. MUTATION: the
+// narrow grid for `.p3-upd-turnon` out of `chrome.css` → `#6420 … 380`.
+for (const w of [380, 760]) {
+  const where = `6420 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+  let step = 'open';
+  try {
+    await updatesOpen(page);
+    await postMsg(page, { type: 'file-sets', present: ['badge', 'tag'], setUp: true, due: { tag: { state: 'due', reason: 'definition' }, badge: { state: 'off', by: 'auto' } } });
+    await hooks.click(page.locator('[data-key="updates-off"]'), WAIT);
+    await settle(page);
+    const got = await page.evaluate(() => { const row = document.querySelector('[data-p3="update-off-row"]'); const r = row.querySelector('[data-p3="update-off-reason"]').getBoundingClientRect(), b = row.querySelector('[data-p3="update-turn-on"]').getBoundingClientRect();
+      return { height: Math.round(r.height), under: b.top >= r.bottom, beside: b.left >= r.right, inside: b.right <= row.getBoundingClientRect().right }; });
+    ok(got.height <= 40 && got.inside && (w === 380 ? got.under : got.beside), `#6420 ${where}: the reason reads in two lines at most, the button ${w === 380 ? 'under' : 'beside'} it (${JSON.stringify(got)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6420 the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 6712

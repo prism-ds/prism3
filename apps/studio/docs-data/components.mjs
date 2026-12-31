@@ -6,7 +6,8 @@
  * `FIELDS` is an allow-list, so a field the engine adds stays off the site until someone puts it here, and
  * `test-docs-components.ts` fails by name until that choice is made. Left out on purpose: `ai.triggerKeywords` and
  * `ai.generationPriority` (search metadata for agents), `composition.planned` (components that aren't built) and
- * `syncBoundary` (a maintainer record). A building block, an id that starts with `_`, gets no page of its own.
+ * `syncBoundary` (a maintainer record) and `rightToLeft` (for an agent going from a Figma set to its component, #6741).
+ * A building block, an id that starts with `_`, gets no page of its own.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

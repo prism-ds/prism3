@@ -31207,7 +31207,8 @@ arm: {
     // ink into a swapped icon instance cannot paint the instance itself; and since #864 a GLYPH's own ink
     // travels the same channel, because the node `createNodeFromSvg` returns is a FRAME wrapping the
     // outline — the frame is the artboard, so a fill on it paints a square BEHIND the glyph.
-    ok(paintJs.includes("x.type==='VECTOR'"), 'anatomy/paint: ink reaches the VECTORs inside the node — for a swapped instance that is the only reachable outline, and for a GLYPH the wrapper frame is the artboard, so painting it would paint a square behind the glyph');
+    // A combined shape in an icon somebody drew takes it as a vector does (#5636), so the filter names both, short for the paste budget.
+    ok(paintJs.includes('node.findAll(x=>/^(VEC|BOO)/.test(x.type))'), 'anatomy/paint: ink reaches the VECTORs and combined shapes inside the node — for a swapped instance that is the only reachable outline, and for a GLYPH the wrapper frame is the artboard, so painting it would paint a square behind the glyph');
     // Read back from the ARRAY, not the node: a paint binding lives on the paint object, so
     // `node.boundVariables.fills` is not where it is — the read-back would silently always pass.
     ok(paintJs.includes('arr[0].boundVariables.color') && paintJs.includes('DISCARDED (paint set'),
@@ -40751,7 +40752,7 @@ arm: {
   const hid = (name: string, sec: number): Row => [`motion/${name}`, sec, null];
   const al = (name: string, sec: number, target: string): Row => [`motion/${name}`, sec, `motion/${target}`];
   // Each spring's settle time, read once off the emitted brief (the same in every brand: springs ignore tempo).
-  const SETTLES: Row[] = [hid('spring-duration/snappy', 0.317), hid('spring-duration/gentle', 0.435), hid('spring-duration/bouncy', 0.36), hid('spring-duration/effects', 0.231)];
+  const SETTLES: Row[] = [hid('spring-duration/snappy', 0.317), hid('spring-duration/gentle', 0.435), hid('spring-duration/bouncy', 0.36), hid('spring-duration/effects', 0.231), hid('spring-duration/soft', 0.653)];
   // The twelve presets' TIMING slots (#2857, Q-MS1 A; phase 2 adds pop and press, Q-PT4 A and Q-PT7 A, and moves `move`
   // to normal, Q-PT5 A): duration on its step, no delay (the 0ms primitive), and the reduced twin of its step. Then each
   // arriving preset's exit half (Q-PT3 A), one step shorter, at `preset/<name>/exit/*`. Typed per brand, since the
@@ -40820,6 +40821,7 @@ arm: {
     ['motion/spring/gentle', spring(0.2), null, true],
     ['motion/spring/bouncy', spring(0.4), null, true],
     ['motion/spring/effects', spring(0), null, true],
+    ['motion/spring/soft', spring(0), null, true],
     ...([['state', 'default'], ['fade', 'enter'], ['crossfade', 'default'], ['move', 'default'], ['reveal', 'enter'], ['draw', 'default'],
       ['surface', 'enter'], ['expand', 'default'], ['step', 'default'], ['settle', 'enter'], ['pop', 'enter'], ['press', 'default']] as const).map(([p, role]): ERow => [
       `motion/preset/${p}/easing`, role === 'enter' ? bez(0, 0, 0.2, 1) : bez(0.2, 0, 0, 1), `motion/easing-role/${role}`, false]),
@@ -40912,7 +40914,7 @@ arm: {
     const shipped = buildTree(refLegacyTheme()).tree[REF_LEGACY_ROOT].motion.spring as Record<string, { $value: Spring }>;
     const shippedErr = Object.entries(shipped).map(([k, v]) => [k, errorOf(v.$value)] as const);
     // Four since #2857: the effects spring (G1 A, stiffness 1600), sampled finer than 5ms so it keeps the same bound.
-    ok(shippedErr.map(([k]) => k).join() === 'snappy,gentle,bouncy,effects' && shippedErr.every(([, e]) => e <= SPRING_EASING_ERROR_BOUND),
+    ok(shippedErr.map(([k]) => k).join() === 'snappy,gentle,bouncy,effects,soft' && shippedErr.every(([, e]) => e <= SPRING_EASING_ERROR_BOUND),
       `#3510: each shipped spring's linear() curve stays within ${SPRING_EASING_ERROR_BOUND} of the analytic spring over its settle time (${shippedErr.map(([k, e]) => `${k} ${e.toFixed(4)}`).join(', ')})`);
     const sweep: Spring[] = [];
     for (const damping of [0.1, 0.3, 0.5, 0.7, 0.9, 1]) for (const stiffness of [50, 200, 500, 800, SPRING_MAX_STIFFNESS]) sweep.push({ damping, stiffness });
@@ -40953,10 +40955,10 @@ arm: {
     // The CSS-only source carries exactly the linearEasing leaves; the projection carries none of them.
     const cssOnly = buildCssOnly(buildTree(refLegacyTheme()).tree) as any;
     const projected = buildOverlaySet(buildTree(refLegacyTheme()).tree).base as any;
-    ok(Object.keys(cssOnly[REF_LEGACY_ROOT].motion).join() === 'spring-easing' && Object.keys(cssOnly[REF_LEGACY_ROOT].motion['spring-easing']).join() === 'snappy,gentle,bouncy,effects'
+    ok(Object.keys(cssOnly[REF_LEGACY_ROOT].motion).join() === 'spring-easing' && Object.keys(cssOnly[REF_LEGACY_ROOT].motion['spring-easing']).join() === 'snappy,gentle,bouncy,effects,soft'
       && !('$extensions' in cssOnly[REF_LEGACY_ROOT].motion['spring-easing'].snappy)
-      && !('spring-easing' in projected[REF_LEGACY_ROOT].motion) && Object.keys(projected[REF_LEGACY_ROOT].motion['spring-duration']).join() === 'snappy,gentle,bouncy,effects',
-      '#3510: the CSS-only source holds the four spring-easing curves and nothing else; the projection holds the durations and not the curves');
+      && !('spring-easing' in projected[REF_LEGACY_ROOT].motion) && Object.keys(projected[REF_LEGACY_ROOT].motion['spring-duration']).join() === 'snappy,gentle,bouncy,effects,soft',
+      '#3510: the CSS-only source holds the five spring-easing curves and nothing else where no preset is on a spring; the projection holds the durations and not the curves');
   }
 
   // Apply Theme writes it: the motion var plan carries the collection, same rows, typed per row.
@@ -41074,7 +41076,7 @@ arm: {
     && cs.files.has('./cs/x.component-contracts.json') && cs.files.has('./cs/x.component-defs.specs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-contracts.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.2' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.3' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.
@@ -56163,6 +56165,18 @@ arm: {
       `#2857 Q-MS3 A spring: a spring-eased preset plays for the spring's settle time, fades for min(settle, 100ms) under reduced motion, and its composite is springTransition (${sp.preset.settle.duration.$value}, ${sp.preset.settle['duration-reduced'].$value}, ${sp.preset.settle.transition.$type})`);
     const proj = JSON.stringify(buildBase(buildTree(brandTheme(withMotion({ presets: { settle: { easing: 'spring.gentle' } } }))).tree));
     ok(!proj.includes('springTransition') && !proj.includes('spring-easing.gentle}'), '#2857 spring preset: the conforming projection omits the spring composite and the spring curve slot (#642)');
+    // #1756: the CSS build still ships the combined value. It reads it from the CSS-only source, as a transition over
+    // the preset's own three slots.
+    const css = (buildCssOnly(buildTree(brandTheme(withMotion({ presets: { settle: { easing: 'spring.soft' } } }))).tree) as any).prism.motion.preset.settle.transition;
+    ok(css?.$type === 'transition' && JSON.stringify(css.$value) === '{"duration":"{prism.motion.preset.settle.duration}","timingFunction":"{prism.motion.preset.settle.easing}","delay":"{prism.motion.preset.settle.delay}"}' && !('$extensions' in css),
+      `#1756: a spring preset's combined transition ships to the CSS build, over its own duration, easing and delay (${JSON.stringify(css)})`);
+    // The exit half ships its own, over the exit's slots: `surface` closing on a spring.
+    const out = (buildCssOnly(buildTree(brandTheme(withMotion({ presets: { surface: { exit: { easing: 'spring.effects' } } } }))).tree) as any).prism.motion.preset.surface.exit?.transition;
+    ok(out?.$type === 'transition' && JSON.stringify(out.$value) === '{"duration":"{prism.motion.preset.surface.exit.duration}","timingFunction":"{prism.motion.preset.surface.exit.easing}","delay":"{prism.motion.preset.surface.exit.delay}"}',
+      `#1756: an exit half on a spring ships its combined transition to the CSS build too (${JSON.stringify(out)})`);
+    const soft = treeOf(withMotion({})).motion;
+    ok(JSON.stringify(soft.spring?.soft?.$value) === JSON.stringify({ damping: 1, stiffness: 200 }) && /^linear\(/.test(soft['spring-easing']?.soft?.$value ?? ''),
+      `#1756: motion.spring.soft is damping 1, stiffness 200 (the owner's value for now, 2026-12-31), with a CSS linear() curve (${JSON.stringify(soft.spring?.soft?.$value)}, ${soft['spring-duration']?.soft?.$value})`);
     const mismatch = refusal(() => brandTheme(withMotion({ presets: { settle: { easing: 'spring.gentle', duration: 'duration.slow' } } })));
     ok(/motionPersonality\.presets\.settle\.duration: a preset eased by the spring 'gentle' plays for its settle time, so its duration is 'spring-duration\.gentle' \(got 'duration\.slow'\)/.test(mismatch),
       `#2857 spring rule: a spring easing with a step duration is refused by name (${JSON.stringify(mismatch)})`);
@@ -59284,9 +59298,9 @@ import { resolveHexAnchors } from './hex-anchors';
   // Every easing target compiles on an arriving preset, with the duration the spring rule pairs it with.
   const easingRefused = targets.easing.map((t) => [t.path, compileWith({ surface: { easing: t.path, duration: durationTargetsFor(m, t.path)[0]!.path } })])
     .filter(([, err]) => err).map(([p, err]) => `${p}: ${err}`);
-  ok(easingRefused.length === 0 && targets.easing.length === 4 + 6 + 4,
-    `#4571 every easing target the editor offers compiles, 4 roles + 6 curves + 4 springs (${targets.easing.length} offered; refused: ${easingRefused.join(' | ') || 'none'})`);
-  ok(targets.easing.map((t) => t.group).join(',') === [...Array(4).fill('role'), ...Array(6).fill('curve'), ...Array(4).fill('spring')].join(','),
+  ok(easingRefused.length === 0 && targets.easing.length === 4 + 6 + 5,
+    `#4571 every easing target the editor offers compiles, 4 roles + 6 curves + 5 springs (${targets.easing.length} offered; refused: ${easingRefused.join(' | ') || 'none'})`);
+  ok(targets.easing.map((t) => t.group).join(',') === [...Array(4).fill('role'), ...Array(6).fill('curve'), ...Array(5).fill('spring')].join(','),
     `#4571 easing targets list roles first, then curves, then springs (Q-ME1 A) (${targets.easing.map((t) => t.group).join(',')})`);
   const stepRefused = durationTargetsFor(m, 'easing-role.enter').map((t) => [t.path, compileWith({ fade: { duration: t.path } })]).filter(([, e]) => e);
   ok(stepRefused.length === 0 && durationTargetsFor(m, 'easing-role.enter').length === 9,
@@ -61367,6 +61381,28 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
 }
 
+// ── #6741: the reference files name the right-to-left sets ───────────────────────────────────────────────
+// The names are written here, not read from `RTL_CHOICES`, so a generator that drops one or names one wrong fails.
+{
+  const WITH = ['card-number-field', 'checkbox-group', 'checkbox-row', 'choice-tile', 'choice-tile-group', 'number-input', 'password-field', 'radio-group', 'radio-row', 'select', 'switch-row', 'text-field', 'textarea'];
+  const read = (p: string): any => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
+  const entries = read('./out/components/components.ai.json').components as Record<string, { rightToLeft?: { figmaSet: string; note: string } }>;
+  const named = Object.entries(entries).filter(([, e]) => e.rightToLeft).map(([id, e]) => `${id}=${e.rightToLeft!.figmaSet}`).sort();
+  ok(JSON.stringify(named) === JSON.stringify(WITH.map((id) => `${id}=rtl/${id}`).sort()),
+    `#6741 components.ai.json names a right-to-left set on each component that can have one, and on no other (${named.join(', ') || 'none'})`);
+  ok(WITH.every((id) => /dir="rtl"/.test(entries[id]?.rightToLeft?.note ?? '')), '#6741 each says code uses the same component with dir="rtl"');
+  const conv = read('../../docs/public/reference/figma-conventions.json').components as { rightToLeft?: { prefix: string; partPrefix: string; rule: string; parts: string[] }; list: Array<{ id: string; rightToLeftSet?: string }> };
+  const listed = conv.list.filter((c) => c.rightToLeftSet).map((c) => `${c.id}=${c.rightToLeftSet}`).sort();
+  ok(JSON.stringify(listed) === JSON.stringify(WITH.map((id) => `${id}=rtl/${id}`).sort()),
+    `#6741 figma-conventions names the right-to-left set of each component that can have one (${listed.join(', ') || 'none'})`);
+  const r = conv.rightToLeft;
+  ok(r?.prefix === 'rtl/' && r.partPrefix === '_rtl/' && r.rule.includes('"rtl/<id>"') && r.rule.includes('"_rtl/"')
+    && JSON.stringify([...r.parts].sort()) === JSON.stringify(['_rtl/field-label', '_rtl/field-message', '_rtl/icon', '_rtl/switch-control']),
+    '#6741 figma-conventions explains the rtl/ and _rtl/ prefixes and lists the hidden parts');
+  const built = [...new Set(rtlSets(WITH, componentDefs).filter((s) => s.hidden).map((s) => s.name.replace(/^(_rtl\/[^/]+).*$/, '$1')))].sort();
+  ok(JSON.stringify(built) === JSON.stringify([...(r?.parts ?? [])].sort()), `#6741 and they are the hidden sets the planner builds for the whole list (${built.join(', ')})`);
+}
+
 // ── #5477: figma-conventions.json lists a standalone def as components, not as a component set ──────────
 {
   const conv = JSON.parse(readFileSync(new URL('../../docs/public/reference/figma-conventions.json', import.meta.url), 'utf8')) as { components: { list: Array<{ id: string; figmaName: string; kind: string }> } };
@@ -62353,6 +62389,15 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ok(/"old-thing" has no right-to-left version/.test(refusal(['old-thing'])), '#6653 an id nothing renames is still refused');
   } finally { rows.pop(); }
   ok(/"old-text-field" has no right-to-left version/.test(refusal(['old-text-field'])), '#6653 fixture: without the rename the old id is refused');
+}
+
+// ── #6825: Switch row's right-to-left note says what draws it ────────────────────────────────────────────
+// The note is part of the member plan. It said no Figma projection stated the mirrored row, which `rtl/switch-row` does.
+{
+  const def = componentDefs.find((d) => d.id === 'switch-row')!;
+  const note = (def.anatomy?.codeOnly ?? []).find((e) => e.class === 'right-to-left')?.description ?? '';
+  const drawn = rtlSets(['switch-row'], componentDefs).some((s) => s.name === 'rtl/switch-row');
+  ok(drawn && note.includes('`rtl/switch-row`') && !/nothing does/.test(note), `#6825 switch-row's right-to-left note names the set that draws it (${note})`);
 }
 
 // ── #5976 — HOVER AND PRESSED GO THE SAME WAY (owner Q-R10.11 B, 2026-12-23) ──

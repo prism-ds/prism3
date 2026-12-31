@@ -33,8 +33,8 @@ flick to dismiss and a swipe settle on a `motion.spring.*` token, because they c
 velocity. Anything the system triggers (an open, a load, a state change) takes a preset. Use
 `motion.spring.snappy` by default, `motion.spring.gentle` for a large surface, and
 `motion.spring.bouncy` only for a deliberately expressive moment. Opacity and color go on
-`motion.spring.effects` when a touch drives them, and on a curve otherwise: the other three springs
-are spatial. A preset the brand points at a spring plays for that spring's settle time, so bind its
+`motion.spring.effects` when a touch drives them, and on a curve otherwise: the other springs
+are spatial. `motion.spring.soft` is for a large move that should settle slowly, with no bounce. A preset the brand points at a spring plays for that spring's settle time, so bind its
 `.duration` and `.easing` together.
 While a finger or pointer is down, the thing being dragged follows it, with no token in between. On
 release it goes to a resting place, the next slide or the open or closed sheet, on the spring. How far a

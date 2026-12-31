@@ -4,4 +4,6 @@
 
 **Settled by hand.** In `write-components.ts`, `during` is #7090's, which gives a build its own watch, and `asked` is #7092's, which says which style write a wait is for. `main.ts` keeps both sides' imports. No PR's reach entry names a set, so the shared one is empty.
 
+**Settled by hand against `main`.** Six other plugin fixes landed first as one PR (#7111, revision 135), so this is 136. In `member-baseline.ts` and `run-edits.ts` both sides stay: #6965's record of where a layer sits beside #6921's of whether strokes count in a layout, and #7092's check of Prism3's own style writes beside #6953's of a swapped default. `rtl-components.ts` keeps #7083's reading of old ids and #6741's set names. `main` took component schema 2.2.0 for `rightToLeft`, so Bold's new `bannerStyle` value is 2.3.0.
+
 **One new test.** #7090, #7092 and #6965 each keep a different kind of edit, and they share the record a build leaves and the watch a run keeps. `test-edits-together.ts` makes all three on one set, and all three on a single variant, then updates it three times.

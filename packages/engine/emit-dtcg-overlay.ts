@@ -93,8 +93,12 @@ export const isConformingLeaf = (n: Node): boolean => typeof n.$type === 'string
  *
  * `linearEasing` is a spring sampled into a CSS `linear()` function (`spring.ts`, owner decision Q-SP1 E). DTCG
  * has no type for it, so it stays out of the conforming projection like any other custom type (#642).
+ *
+ * `springTransition` is a preset's composite where the preset is eased by a spring (#1756): aliases of its own duration,
+ * easing and delay slots. DTCG's `transition` can't hold a `linear()` curve, so the projection leaves it out, and the
+ * CSS-only source writes it as a `transition`, whose stock shorthand transform joins the three.
  */
-export const CSS_ONLY_TYPES: ReadonlySet<string> = new Set(['linearEasing']);
+export const CSS_ONLY_TYPES: ReadonlySet<string> = new Set(['linearEasing', 'springTransition']);
 
 /**
  * THE CSS-ONLY SOURCE (#3510): the leaves of a `CSS_ONLY_TYPES` type, with no `$extensions`, as a third Style
@@ -114,10 +118,12 @@ export const buildCssOnly = (tree: unknown): unknown => {
     if (!n || typeof n !== 'object') return undefined;
     if (isLeaf(n)) {
       if (typeof n.$type !== 'string' || !CSS_ONLY_TYPES.has(n.$type)) return undefined;
-      if (typeof n.$value !== 'string') throw new Error(`emit-dtcg-overlay: CSS-only leaf ${path} (\`${n.$type}\`) must hold a CSS string, got ${typeof n.$value}`);
+      const composite = n.$type === 'springTransition';
+      if (!composite && typeof n.$value !== 'string') throw new Error(`emit-dtcg-overlay: CSS-only leaf ${path} (\`${n.$type}\`) must hold a CSS string, got ${typeof n.$value}`);
       if (((n.$extensions as Node | undefined)?.prism3 as Node | undefined)?.modes)
         throw new Error(`emit-dtcg-overlay: CSS-only leaf ${path} varies by mode, which the CSS-only source cannot carry (#3510)`);
-      return stripExtensions(n);
+      const leaf = stripExtensions(n) as Node;
+      return composite ? { ...leaf, $type: 'transition' } : leaf;
     }
     const out: Node = {};
     for (const [k, v] of Object.entries(n as Node)) {

@@ -1,0 +1,5 @@
+## (2026-12-30) — Surfaces & fills and Interactive open on their few choices, with the rest in closed, counted groups (#5484)
+
+**What changed.** On Surfaces & fills, Page background fills and Scrim stay open; on Interactive, Interactive settings does. Every other section is one line that says how many settings it holds, how many were changed and how many are below contrast, and opens on a press (Q-CT1 A). The filters moved down to sit over the groups they filter, under a line that counts them all.
+
+**Why / what a diff cannot show.** A closed group keeps its rows in the page and hides them, so search, the filters, the "Jump to" links and the links from other pages still find a row and open its group. A group with an open picker or a refused edit can't close over it. What is open lasts for the session and is not saved. A newly added button set arrives open: without that it arrived closed, and `5484-settings` failed on it. The browser suites open every group when they visit these pages; `5484-folds` is what holds that they start closed.

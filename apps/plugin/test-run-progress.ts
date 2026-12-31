@@ -423,6 +423,29 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   ok(rest.every((id) => v?.lines?.some((l: string) => l.includes(id))) || rest.every((id) => v?.summary?.includes(id)), `stop/boundary: the verdict names the sets it left (${(v?.lines ?? []).find((l: string) => l.startsWith('Stopped')) ?? v?.summary})`);
 }
 
+// ── #6596: a set with nothing to write, through a stop: the check's count and the verdict's ── (mutation: `with changes`
+// dropped from `haltedHeadline` → `#6596 stop/counts, said`). Divider is current; Badge and Tag are out of date.
+{
+  outOfDate();
+  await send({ type: 'update-sets', defs: SETS, previewHash: await hashFor(), handEdits: 'keep' }, ['component-update-result']);
+  for (const id of ['badge', 'tag']) for (const m of membersOf(id)) (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, 'memberStamp', stampOf(m).replace(/\|[^|]*$/, '|0'));
+  const hash = (await send({ type: 'update-check-request', defs: SETS }, ['update-check'])).previewHash as string;
+  let first: string | null = null;
+  onPost = (m) => {
+    if (m?.type === 'run-progress' && m.run === 'update' && m.phase === 'work' && m.done === 0 && !first) {
+      first = m.item;
+      (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-stop' });
+    }
+  };
+  const v = await send({ type: 'update-sets', defs: SETS, previewHash: hash, handEdits: 'keep' }, ['component-update-result']);
+  onPost = null;
+  const checked = readings(posted).find((m) => m.phase === 'check')?.total;
+  const left = (v?.lines ?? []).find((l: string) => l.startsWith('Stopped')) ?? '';
+  ok(checked === 3 && readings(posted).at(-1)?.total === 2, `#6596 stop/counts: the check counts the 3 sets given, the run the 2 it has something to write (${checked}, ${readings(posted).at(-1)?.total})`);
+  ok(!!first && v?.headline === `⚠ stopped after ${first}: 1 of 2 sets with changes updated` && !left.includes('divider'),
+    `#6596 stop/counts, said: the verdict says its count is of the sets with changes, and doesn't list the other as left (${v?.headline}; ${left})`);
+}
+
 // ── Stop before the first write ──
 {
   outOfDate();

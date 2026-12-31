@@ -28,7 +28,7 @@
 import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH } from './reactions';
-import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, filledModes, mainSignature, nodesByPath, ownProps, placeSaid, placeUnlaid, propId, sameSpot, placeDiffers, unlikeMoved, type Art, type Baseline, type Spot, type Edits, type SnapNode } from './member-baseline';
+import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, filledModes, mainSignature, nodesByPath, ownProps, placeSaid, placeUnlaid, propId, sameSpot, placeDiffers, unlikeMoved, type Art, type Baseline, type Spot, type Edits, type SnapNode, type Unlike } from './member-baseline';
 
 /** One layer as it read. `own` is what it is, `type` what a text or effect style sets, `place` what its parent writes on it,
  *  `links` its component properties, `driven` what one can drive (shown or hidden, a nested instance's values), `moves` a
@@ -190,18 +190,38 @@ const asStyled = (w: StyleWrite & { was: Styles }): boolean => {
   return (['text', 'effect'] as const).every((k) => (k === to.k && to.id && now[k].id === to.id) || (now[k].value === w.was[k].value && (now[k].id === w.was[k].id || (k === to.k && now[k].id === to.id))));
 };
 
+/** #6953: THE LAYERS PRISM3 HAS JUST SWITCHED TO ANOTHER COMPONENT, by id. Moving the default of a swap property switches it in every variant at
+ *  once, and all a layer shows is then the new one's. `swapped` is each property moved and the component it now names. `false` for one that is
+ *  somebody's: it names another component, or holds a look of its own it didn't have before, or can't be read against its component. */
+export const switchedIn = (was: SnapNode, now: SnapNode, swapped: ReadonlyMap<string, string>): Map<string, boolean> => {
+  // By id: the update may have renamed the layer, or one around it, since the first read.
+  const before = new Map([...nodesByPath(was).values()].map((n) => [n.at?.id, n])), out = new Map<string, boolean>();
+  for (const n of nodesByPath(now).values()) {
+    const then = before.get(n.at?.id);
+    const to = swapped.get((n.componentPropertyReferences as Record<string, string> | null | undefined)?.mainComponent ?? '');
+    // One that shows what it did before wasn't switched, and is compared as any other layer.
+    if (n.type !== 'INSTANCE' || to === undefined || idOf(n.main) === idOf(then?.main)) continue;
+    const a = then?.unlike as Unlike | null | undefined, b = n.unlike as Unlike | null | undefined;
+    const read = (u: typeof a): boolean => !!u && Object.keys(u.abs).some((k) => k.startsWith('.|'));
+    // Where the one it showed before can't be read (a library's, or deleted), there is no look to hold this one against.
+    out.set(n.at!.id, idOf(n.main) === to && read(b) && (!read(a) || !Object.keys(b!.look).some((k) => a!.abs[`.|${k}`] !== b!.abs[`.|${k}`])));
+  }
+  return out;
+};
+
 const NO_LINKS = hashOf([]);
 /** What a person changed on a variant while its set's own properties were being changed. Those writes re-link layers and move
  *  what a property drives, so on a layer that had a link neither is compared; `renamed` is the parts the update renames. One a
+ *  property has just switched to another component (`switched`, #6953) isn't compared, and one that is somebody's counts. One a
  *  property has just shown or hidden is compared without its fill or hug, which Figma works out only while it shows (#6864). */
-export const acrossSetWrites = (was: Look, now: Look, renamed: ReadonlyMap<string, string>): Edits | null => {
+export const acrossSetWrites = (was: Look, now: Look, renamed: ReadonlyMap<string, string>, switched?: ReadonlyMap<string, boolean>): Edits | null => {
   const kids = (l: Layer): string => l.kids.split(',').map((k) => renamed.get(k) ?? k).join();
-  const bare = (l: Look, other: Look): Look => new Map([...l].map(([id, x]) => {
+  const bare = (l: Look, other: Look, side: string): Look => new Map([...l].map(([id, x]) => {
     const linked = [x, other.get(id)].some((y) => y && y.links !== NO_LINKS);
     const y = other.get(id), turned = x.turns && y?.turns && x.turns.shown !== y.turns.shown;
-    return [id, { ...x, ...(turned ? { place: x.turns!.place } : {}), name: renamed.get(x.name) ?? x.name, links: '', driven: linked ? '' : x.driven, kids: linked && (x.live as Live).type === 'INSTANCE' ? '' : kids(x) }] as const;
+    return [id, { ...x, ...(turned ? { place: x.turns!.place } : {}), ...(switched?.has(id) ? { own: switched.get(id) ? '' : side, type: '', place: '' } : {}), name: renamed.get(x.name) ?? x.name, links: '', driven: linked ? '' : x.driven, kids: linked && (x.live as Live).type === 'INSTANCE' ? '' : kids(x) }] as const;
   }));
-  const e = between(bare(was, now), bare(now, was));
+  const e = between(bare(was, now, 'was'), bare(now, was, 'now'));
   return any(e) ? e : null;
 };
 

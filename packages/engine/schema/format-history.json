@@ -18,13 +18,15 @@
       {"version":"1.12","by":"claude/specs-hit-target-3917","shape":"c2a9885e9ec2a8ec","note":"spec.hitTarget: the smallest area a press reaches, by binding, for the sizes the brand keeps (#3917)"},
       {"version":"2.0","by":"claude/radio-dot-1px-6677","shape":"68c51dd3ef6624e0","note":"80 removed from the brand settings' radioDot; no field moves (#6677)"},
       {"version":"2.1","by":"claude/2934-card-row","shape":"1819368d3a5177ec","note":"a part's optional columnGap: the space across a grid (#2934)"},
-      {"version":"2.2","by":"claude/3038-banner-bold","shape":"8a9246c2803fe532","note":"`bold` added to the values of the brand settings' `bannerStyle` (#3038)"}
+      {"version":"2.2","by":"claude/6741-rtl-reference","shape":"29f1663f7a7d6abf","note":"a component's optional rightToLeft: its right-to-left Figma set and what code uses (#6741)"},
+      {"version":"2.3","by":"claude/3038-banner-bold","shape":"e00ace39f9ff856b","note":"`bold` added to the values of the brand settings' `bannerStyle` (#3038)"}
     ],
     "prism3-component-docs": [
       {"version":"1.2","by":"seed (#4458)","shape":"885b169d98506e43","note":"The version on main when this record began (#4458). Earlier versions predate it."},
       {"version":"1.3","by":"feat/motion-patterns","shape":"60348d54f6333cc6","note":"motion.patterns: the motion patterns a def plays, by name, beside the prose generated from them (#2857 phase 2)"},
       {"version":"1.4","by":"claude/822-content-model","shape":"184ebdff5eb42d54","note":"the optional contentModel: each content prop's kind, budget and overflow, joined with what the def states (#822)"},
-      {"version":"1.5","by":"claude/4250-iconbutton-aria","shape":"18f37099e3d91099","note":"a prop's optional requiredOneOf: the required choice it belongs to, of which a consumer sets exactly one prop (#4250)"}
+      {"version":"1.5","by":"claude/4250-iconbutton-aria","shape":"18f37099e3d91099","note":"a prop's optional requiredOneOf: the required choice it belongs to, of which a consumer sets exactly one prop (#4250)"},
+      {"version":"1.6","by":"claude/6741-rtl-reference","shape":"43e4e96985e26bad","note":"a component's optional rightToLeft: its right-to-left Figma set and what code uses (#6741)"}
     ],
     "prism3-file-facts": [
       {"version":"0.1","by":"seed (#4458)","shape":"ba9956b6b3faf7e5","note":"The version on main when this record began (#4458). Earlier versions predate it."},

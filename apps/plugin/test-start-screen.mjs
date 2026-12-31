@@ -128,6 +128,8 @@ const post = (page, msg) => page.evaluate((m) => window.postMessage({ pluginMess
  * *after* the app had booted correctly, reporting a layout fact as a boot failure.
  */
 const waitStartGuard = (page) => page.locator('[data-p3="start-guard-discard"]').waitFor({ timeout: 500 }).then(() => true, () => false);
+/** #5484: Surfaces & fills' and Interactive's sections are closed groups; these cases are about what is in them. */
+const openFolds = async (page) => { for (const f of (await page.locator('[data-p3="section-fold"][aria-expanded="false"]').all()).reverse()) if (await f.isVisible()) await hooks.click(f); };
 /** #5345 step 2: the menu no longer lists examples, so an example is loaded the way a designer does: through Start (the
  *  menu's "Add a brand…" opens it when it is not already showing), over the overwrite confirm Start raises on edits. */
 const openStartFromMenu = async (page) => {
@@ -1441,6 +1443,7 @@ console.log('\n5c. a change to the contrast count is heard (#6331)');
   ok(quiet.length === 0 && /^All /.test(await line()), `#6331 an edit that breaks nothing says nothing — ${JSON.stringify(quiet)}, ${JSON.stringify(await line())}`);
   await hooks.click(page.locator('[data-p3="tab-color"]'));
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   const row = page.locator('[data-p3="fill-pick"][aria-label^="Danger: "]').first();
   await hooks.click(row);
   await hooks.need(page, '[data-p3="step-picker-step"]');
@@ -3063,6 +3066,7 @@ console.log('\n12. focus stays on the page after the last row goes and after the
     await waitStart(page, false);
     await hooks.click(page.locator('[data-p3="tab-color"]'));
     await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+    await openFolds(page);
     for (let i = 0; i < 2; i++) { await press(page, 'column-add-open'); await hooks.need(page, '[data-p3="column-promote"]'); await press(page, 'column-promote'); }
     await page.waitForFunction(() => document.querySelectorAll('[data-p3="column-remove"]').length === 2, null, { timeout: 3000 }).catch(() => {});
     const sets = await page.locator('[data-p3="column-remove"]').count();
