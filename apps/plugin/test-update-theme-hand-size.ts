@@ -11,7 +11,9 @@
  *
  * Mutations this fails by name:
  *   · what the check found not kept for the run (`judged`) → `same size/…`, `lost variable/…`; not handed to the update (`applyUpdate`) → `same size/updated`;
- *   · a size set by hand left out of the set's hash (`values`) → `during the run/a hand-set dot sized again …`; one that fills read by its size (`sizing`) → `filling/updated`; kept past its run or check (`pressed`) → `afresh/…`.
+ *   · a size set by hand left out of the set's hash (`values`) → `during the run/a hand-set dot sized again …`; one that fills read by its size (`sizing`) → `filling/updated`;
+ *   · an answer kept without the value it was given for (`asked`) → `during the run/a dot that had only lost its variable, …`;
+ *   · what the check found not handed to the look right before a page move (`stillAsRead`) → `another page/moved`; kept past its run or check (`pressed`) → `afresh/…`.
  *
  * INDEPENDENCE (docs/34): sizes, counts and the words are typed here; what is read is the layers and what `main.ts` posted.
  */
@@ -94,15 +96,18 @@ console.log('Theme changes the variable a hand-set size is compared with, earlie
 }
 
 console.log('a change somebody makes during the run is still caught');
-const LEFT: [what: string, when: 'meanwhile' | 'late', theme: number, edit: () => void, read: () => boolean][] = [
+const LEFT: [what: string, when: 'meanwhile' | 'late', theme: number, edit: () => void, read: () => boolean, px?: number][] = [
   ['a hand-set dot sized again while Theme writes', 'meanwhile', HAND, () => resize(hit()[0], 12), () => byHand(hit()[0], 12)],
   ['one sized again after the check again', 'late', HAND, () => resize(hit()[0], 12), () => byHand(hit()[0], 12)],
   ['one sized to what Theme writes', 'meanwhile', 12, () => resize(hit()[0], 12), () => byHand(hit()[0], 12)],
   ['another dot sized to what Theme writes', 'meanwhile', HAND, () => resize(other(), HAND), () => byHand(other())],
+  // No edit when the check read it, and one by the time the set would be written.
+  ['a dot that had only lost its variable, sized while Theme writes', 'meanwhile', 14, () => resize(hit()[0], 12), () => byHand(hit()[0], 12), WAS],
+  ['a dot that had only lost its variable, sized after the check again', 'late', 14, () => resize(hit()[0], 12), () => byHand(hit()[0], 12), WAS],
 ];
 const other = (): any => set().children.find((m: any) => /selection=checked.*size=large, state=rest$/.test(m.name));
-for (const [what, when, theme, edit, read] of LEFT) {
-  await world();
+for (const [what, when, theme, edit, read, px] of LEFT) {
+  await world(px);
   const r = await press({ theme, [when]: edit });
   ok(r.said.includes(CHANGED) && read() && set().children.every((m: any) => m.getSharedPluginData(NS, STAMP_KEY).endsWith('|1')), `during the run/${what}: the set is left as it is, and says so (${r.said.slice(0, 120)})`);
 }
@@ -118,5 +123,36 @@ console.log('a check outside a run compares with the file as it is');
   await world(WAS);
   themed[SIZE] = 14;
   ok(edited(await check()) === hit().length, `afresh/after a run: and once a run has ended (${edited(await check())})`);
+}
+
+console.log('a set that goes to another page in that run is moved too');
+{
+  // The code cell, on the page an earlier Prism3 built it on, one corner set by hand. The run reads it once more right before the move.
+  const CELL = 'code-input-cell', CORNER = 'radius/md';
+  await fresh();
+  page.children.splice(0);
+  themed[CORNER] = WAS;
+  const built = await applyComponentPlan(plansOf(CELL), shim as never);
+  if (built.misses.length) throw new Error(`premise: ${built.misses[0]}`);
+  const cell = page.children.find((n) => n.name === CELL) as any, was: any = shim.createPage(), now: any = shim.createPage();
+  was.name = '↳ Code Cell'; now.name = '↳ Code input';
+  now.appendChild(cell);
+  const root = cell.children[0], ask = (): Promise<any> => send({ type: 'update-check-request', defs: [CELL] }, ['update-check']);
+  const run = (c: any, handEdits: string, seen?: unknown): Promise<any> => send({ type: 'update-sets', defs: [CELL], previewHash: c.previewHash, handEdits, ...(seen ? { seen } : {}) }, ['component-update-result']);
+  root.setBoundVariable('topLeftRadius', null); root.topLeftRadius = HAND;
+  await run(await ask(), 'accept');
+  for (const m of cell.children) {
+    const { accepted: _a, ...b } = recordOf(m);
+    m.setSharedPluginData(NS, BASELINE_KEY, JSON.stringify(b)); m.setSharedPluginData(NS, UNPROVEN_KEY, '');
+    const [v, p] = m.getSharedPluginData(NS, STAMP_KEY).split('|'); m.setSharedPluginData(NS, STAMP_KEY, `${v}|${p}|1`);
+  }
+  was.appendChild(cell);
+  const first = await ask();
+  await send({ type: 'update-run', n: ++n, on: true, steps: ['theme', 'update'] }, [], 5);
+  themed[CORNER] = HAND;
+  const again = await ask(), res = await run(again, 'keep', seenOf([CELL], first.sets, again.sets));
+  await send({ type: 'update-run', n, on: false }, [], 5);
+  const moved = (res?.lines ?? []).find((l: string) => l.startsWith('Moved to its page')) ?? '';
+  ok(first.sets[0].handEdited === 1 && now.children.includes(cell) && moved.includes(CELL) && root.topLeftRadius === HAND && !root.boundVariables?.topLeftRadius, `another page/moved: the set goes to its page, its hand-set corner kept (${first.sets[0].handEdited}; ${moved}; ${root.topLeftRadius}; ${(res?.lines ?? [])[0]?.slice(0, 120)})`);
 }
 done();
