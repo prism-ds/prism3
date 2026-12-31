@@ -3,9 +3,8 @@
  *
  * WHAT IT DRAWS, in v6's order, from the page's sections in `shell/pages.ts`: the page intro; Primary;
  * Brand colors, with a row per color and the dashed add; Neutrals (one source of three: Follow primary, Custom
- * tint or Pinned, then the pinned color while pinned, then chroma); and behind "Show 4 advanced", the four status
- * colors (R2: Palettes keeps the manifest's `advanced` flag; #2175 cleared it on `neutral.anchor`). Last, the way
- * on to the next sub-page. Each manifest key homed here draws its `lever-*` block at most once, and `neutral.anchor`
+ * tint or Pinned, then the pinned color while pinned, then chroma); and the four status colors as tiles (#5484), the
+ * one pressed with its choices under them. Last, the way on to the next sub-page. Each manifest key homed here draws its `lever-*` block at most once, and `neutral.anchor`
  * draws its block only while pinned: unpinned, its control is the Pinned choice in the source.
  *
  * HOW IT REPAINTS: by store subscription only (plan §5). A control writes the brand through
