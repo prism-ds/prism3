@@ -76,7 +76,7 @@ export const STAGES = [
     ...fill(both('foreground.primary foreground.secondary foreground.tertiary')),
     ...fill(`${both(under('foreground.', `brand ${STATUS} ${SUBTLE}`))} ${under('text.', ON)}`),
     ...fill(both(under('text.', TEXT_INKS))),
-    ...fill(both(under('border.', INKS))),
+    ...fill(both(under('border.', `${INKS} focus`))),
     ...fill(both('field.fill field.border.rest field.border.hover field.placeholder')),
   ] },
   { place: 'color-fills', state: 'icons unpaired', press: [[at('icons-unpair')]], settings: [[`${S} › Pair icons with text`, at('icons-pair')]],
