@@ -62,6 +62,22 @@ export const DOCS_FOOT_COPY = {
   theme: 'Your theme changes aren’t in this file yet, so sheets are drawn from the theme it has. Apply them in Updates.',
 } as const;
 
+/** #4882 (build brief PR 9): people's own work on a row's drawings, counted by drawing, and the way to each. DRAFT for the owner. */
+export const DOCS_EDIT_COPY = {
+  edited: (n: number): string => `${n} edited by hand`,
+  written: (n: number): string => `${n} with notes written in`,
+  writtenStays: ' A redraw never touches them.',
+  earlier: (n: number): string => `${n} edited by hand, kept in Earlier docs`,
+  unsure: (n: number): string => `${n} drawn by an earlier version, so Prism3 can’t tell whether anybody edited ${n === 1 ? 'it' : 'them'}`,
+  cover: 'Edited by hand',
+  show: 'Show on canvas',
+  showName: (name: string): string => `Show on canvas: ${name}`,
+  list: 'Show list',
+  hide: 'Hide list',
+  listName: (row: string, text: string): string => `List for ${row}: ${text}`,
+  gone: 'No longer in this file',
+} as const;
+
 /** One line of a row: `due` asks for a run, `bad` says one failed, `none` is only information. `retry`: the line offers
  *  Try again, the foot's own Update file. */
 export type DocsLine = { readonly tone: 'ok' | 'due' | 'bad' | 'none'; readonly text: string; readonly retry?: true };
@@ -156,8 +172,24 @@ export const docsLines = (o: DocsOutput, r: DocsRow, last: DocsLast | null = nul
   if (r.drawn.length && last?.noted?.[o]) out.push({ tone: 'none', text: sentence(last.noted[o]!) });
   if (r.unknown?.length) out.push({ tone: 'none', text: c.unknown(count(o, r.unknown.length)) });
   if (r.off?.length) out.push({ tone: 'none', text: c.off(count(o, r.off.length), r.off.length) });
-  if (r.choice === 'none' && r.drawn.length) out.push({ tone: 'none', text: r.stays ? c.stays : c.noneKeeps });
+  // Said beside its Show on canvas instead, once the cover's edits are read (`docsEdits`).
+  if (r.choice === 'none' && r.drawn.length && !(r.stays && r.edited?.length)) out.push({ tone: 'none', text: r.stays ? c.stays : c.noneKeeps });
   return out.length ? out : [{ tone: 'none', text: c.notDrawn }];
+};
+
+/** #4882 (build brief PR 9): what a row holds of people's own, said apart by what becomes of it, each with the drawings to go to. */
+export type DocsEdits = { readonly key: 'edited' | 'written' | 'earlier' | 'unsure'; readonly text: string; readonly items: readonly { readonly layer: string; readonly name: string }[] };
+export const docsEdits = (o: DocsOutput, r: DocsRow): DocsEdits[] => {
+  const c = DOCS_EDIT_COPY, all = r.edited ?? [];
+  const group = (key: DocsEdits['key'], text: (n: number) => string): DocsEdits[] => {
+    // One set aside that somebody moved out of Earlier docs is not said to be there.
+    const items = all.filter((e) => (e.unsure ? 'unsure' : e.written ? 'written' : e.aside && !e.elsewhere ? 'earlier' : 'edited') === key).map(({ layer, name }) => ({ layer, name }));
+    if (!items.length) return [];
+    // One is named on the line itself.
+    const said = o === 'cover' ? (r.stays ? DOCS_ROW_COPY.stays : c.cover) : `${text(items.length)}${items.length === 1 ? `: ${items[0].name}` : ''}`;
+    return [{ key, text: key === 'written' ? `${said}.${c.writtenStays}` : said, items }];
+  };
+  return [...group('edited', c.edited), ...group('written', c.written), ...group('earlier', c.earlier), ...group('unsure', c.unsure)];
 };
 
 /** The components whose usage sheet is behind and whose component is not, which Docs' Update file updates (`DocsRow.waits`). */
