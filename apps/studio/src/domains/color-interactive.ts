@@ -43,7 +43,7 @@ import { isDerived, resolvedModes } from '../state/verdict';
 import { groundHexOf, rolesIn, stepOfPath, stepsOf } from '../state/fills-input';
 import {
   BUILT_IN_COLUMNS, DISABLED_FOLLOWS, DISABLED_ROWS, LINK_ROWS, addAccent, addSetOptions, isTextLinkRow, linkSurfacesOf, anchorOf, baselineRoleOf, unanchored, unoverridden, interactivePaletteOf, interactiveRowsFor,
-  REST_LABEL, landOnDisabledColors, overrideHeldOf, pickerPalettesOf, removeAccent, setLandOnDisabledColors, setLever, setLinkPalette, setLinkRung, stepKeyOf, writeInteractiveRow,
+  REST_LABEL, landOnDisabledColors, overrideHeldOf, pickerPalettesOf, removeAccent, resetChoice, setLandOnDisabledColors, setLever, setLinkPalette, setLinkRung, stepKeyOf, writeInteractiveRow,
   type InteractiveRow, type LinkRungState,
 } from '../state/interactive-input';
 import { paletteRefOptions } from '../levers/controls';
@@ -159,7 +159,8 @@ const idOf = (col: string): string => `p3-icol-${col.replace(/[^a-z0-9-]/gi, '-'
 /** A resolved role, with the two fields a translucent role carries. */
 type IRole = { hex: string; path?: string; ratio?: number; min?: number; against?: string; alpha?: number; tint?: { opacity: number } };
 /** Something drawn that search can hide and a refusal can mark. `rows` are the items inside a block. */
-type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock; refmark?: HTMLElement; changed?: boolean; below?: boolean; open?: boolean };
+type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock; refmark?: HTMLElement; changed?: boolean; below?: boolean; open?: boolean;
+  reset?: () => void; resetUnder?: Element | null };
 
 const rowHook = (role: string): string => `int-row-${role.replace(/\./g, '-')}`;
 
@@ -190,6 +191,9 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
   let refusedHere: string | null = null;
   const edit = pageEdit((k) => { lastEdited = k; refusedHere = null; });   // the shared edit (#2487 B5)
 
+  /** A choice's own way back to automatic (#5484, Q-CT25 A), under it once changed. */
+  const resetting = (key: string) => (): void => edit(key, () => resetChoice(key));
+
   // ── an enum lever as chips (#1675's rule: two to four options) ──────────────────────────────────
   const enumLever = (key: string): Item => {
     if (key === 'outlineInteraction') return methodLever();
@@ -201,7 +205,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     c.set(String(value), !!word);
     b.ctl.append(c.el);
     sayPersonality(b, key);
-    return { el: b.el, said: b.said, key, block: b, changed: leverChanged(key) };
+    return { el: b.el, said: b.said, key, block: b, changed: leverChanged(key), reset: resetting(key) };
   };
 
   // ── The outline hover method, as two short choices (#3116, the owner's Q3116.2 A; labels DRAFT) ─────────────
@@ -227,7 +231,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       f.append(lab, wash.el);
       b.ctl.append(f);
     }
-    return { el: b.el, said: b.said, key: 'outlineInteraction', block: b, changed: leverChanged('outlineInteraction') };
+    return { el: b.el, said: b.said, key: 'outlineInteraction', block: b, changed: leverChanged('outlineInteraction'), reset: resetting('outlineInteraction') };
   };
 
   // ── Wash opacity (#3335, the owner's Q3335.3 A and Q3335.4 A; every string a DRAFT for the owner) ─────────
@@ -255,7 +259,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       said.push(capWord(st));
     }
     b.ctl.append(grid, hook(subLine(WASH_COPY.hint[method as keyof typeof WASH_COPY.hint] ?? WASH_COPY.hint['overlay-neutral']), 'outline-wash-hint'));
-    return [{ el: b.el, said: `${b.said} ${said.join(' ')}`.toLowerCase(), key: 'outlineWash', block: b, changed: brandState.outlineWash !== undefined }];
+    return [{ el: b.el, said: `${b.said} ${said.join(' ')}`.toLowerCase(), key: 'outlineWash', block: b, changed: brandState.outlineWash !== undefined, reset: resetting('outlineWash') }];
   };
 
   // ── Outline & text hover, per button set (#3071; per set since #3335, Q3335.5 A; under Fill since #3116; DRAFT copy) ──
@@ -332,7 +336,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       s.select.setAttribute('aria-describedby', line.id);   // read with the select, as a taken color's reason is (#3608)
       b.setState(line);
     }
-    return { el: b.el, said: b.said, key: 'actionPalette', block: b, changed: leverChanged('actionPalette') };
+    return { el: b.el, said: b.said, key: 'actionPalette', block: b, changed: leverChanged('actionPalette'), reset: resetting('actionPalette') };
   };
   const linkPalette = (): Item => {
     const L = leverOf('linkPalette')!;
@@ -345,7 +349,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     if (theme.notes.some((n) => /WCAG 1\.4\.1/.test(n))) {
       b.setState(hook(stateLine(`Links in ${theme.linkPalette} match body text color: underline them (WCAG 1.4.1).`, 'warn'), 'link-palette-warning'));
     }
-    return { el: b.el, said: b.said, key: 'linkPalette', block: b, changed: brandState.linkPalette !== undefined };
+    return { el: b.el, said: b.said, key: 'linkPalette', block: b, changed: brandState.linkPalette !== undefined, reset: resetting('linkPalette') };
   };
 
   // ── rows ───────────────────────────────────────────────────────────────────────────────────────
@@ -719,7 +723,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       grid.append(f);
     }
     b.ctl.append(grid);
-    return { el: b.el, said: b.said, key: 'linkStateRungs', block: b, changed: Object.values(brandState.linkStateRungs ?? {}).some((v) => v !== undefined) };
+    return { el: b.el, said: b.said, key: 'linkStateRungs', block: b, changed: Object.values(brandState.linkStateRungs ?? {}).some((v) => v !== undefined), reset: resetting('linkStateRungs') };
   };
   const linkFamilies = (): Item[] => {
     const box = hook(h('div', 'p3-fillrows'), 'link-rows');

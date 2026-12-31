@@ -48,6 +48,7 @@ import {
   SCRIM_ROLE, SURFACE_TOKENS, alsoGroundsOf, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, groundHexOf, setInverseTier, setSurfaceBase, setSurfaceTier, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
   type FillRow, type InverseTier, type PageTier,
 } from '../state/fills-input';
+import { resetChoice } from '../state/interactive-input';
 import { GLASS_NAME_HINT, GLASS_SOURCES, addGlassRole, glassLabel, glassNameRefusal, readGlassRoles, removeGlassRole, setGlassAlpha, setGlassSource, sourceOf } from '../state/glass-input';
 import { DOMAINS, ICONS_DESC, pageOfTab, type PageData, type Section } from '../shell/pages';
 import { componentsPage, setComponentsPage } from '../state/components-page';
@@ -86,7 +87,8 @@ const GRADIENTS_OFF = {
 } as const;
 
 /** Something drawn that search can hide and a refusal can mark. */
-type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock; refmark?: HTMLElement; changed?: boolean; below?: boolean; open?: boolean };
+type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock; refmark?: HTMLElement; changed?: boolean; below?: boolean; open?: boolean;
+  reset?: () => void; resetUnder?: Element | null };
 
 /** A row's name on its own, away from its section's title: "Primary border", "Danger icon, inverse", "Icon on brand",
  *  "Primary foreground". A label that already says what it is ("Field border") is left as it is. */
@@ -319,6 +321,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     return [{ el: b.el, said: `${b.said} default inverse background fills primary secondary tertiary inverse fill palette ${Object.values(SURFACE_TOKENS).join(' ')}`, key: 'surfaces', block: b }];
   };
 
+  /** A choice's own way back to automatic (#5484, Q-CT25 A), under it once changed. */
+  const resetting = (key: string) => (): void => edit(key, () => resetChoice(key));
+
   /** The Scrim section (S4f, QA-B10): out of Background fills into its own section, as the preview's Scrim section is.
    *  Since #3050 (owner Q825 B) it is the `scrimStrength` lever's block: Standard / Strong as chips (the label and
    *  option names are DRAFTS), then the scrim's read-only row, which reads out the step the choice gives this mode. */
@@ -337,7 +342,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     }
     // #3093: the panel over the scrim follows it. A section draws its first item, so the block and the row share one box.
     const raised = raisedRow();
-    const item: Item = { el: b.el, said: `${b.said} scrim ${SCRIM_ROLE}`, key: 'scrimStrength', block: b, changed: leverChanged('scrimStrength') };
+    const item: Item = { el: b.el, said: `${b.said} scrim ${SCRIM_ROLE}`, key: 'scrimStrength', block: b, changed: leverChanged('scrimStrength'), reset: resetting('scrimStrength') };
     if (!raised) return [item];
     const box = hook(h('div', 'p3-fillrows'), 'scrim-rows');
     box.append(b.el, raised.el);
@@ -353,7 +358,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const c = choice(L?.label ?? 'Controls sit on', 'interactive-ground-choice', opts, (v) => edit('interactiveGround', () => setInteractiveGround(v)));
     c.set(brandInteractiveGround());
     b.ctl.append(c.el);
-    return [{ el: b.el, said: `${b.said} controls interactive ground page floor`, key: 'interactiveGround', block: b, changed: leverChanged('interactiveGround') }];
+    return [{ el: b.el, said: `${b.said} controls interactive ground page floor`, key: 'interactiveGround', block: b, changed: leverChanged('interactiveGround'), reset: resetting('interactiveGround') }];
   };
 
   /** #3093: the panel over the scrim, `foreground.raised`, read-only: a fill row's swatch, name and role, and in place
@@ -747,15 +752,17 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     note.append(h('p', 'p3-icon-pair-note', paired
       ? 'Icons follow their text color, except tertiary. Unpair them to set icons on their own.'
       : 'Icons are set on their own. Pair them to follow their text color again.'), btn);
+    // Pairing again is this choice's automatic (Q-CT25 A), so its Reset asks exactly as Pair does.
+    const pair = (): void => {
+      if (!iconOverrideCount()) { edit('icons', () => pairIcons()); return; }
+      confirmPair = true;
+      render();
+    };
     if (paired) {
       btn.onclick = () => edit('icons', () => unpairIcons());
       confirmPair = false;
     } else {
-      btn.onclick = () => {
-        if (!iconOverrideCount()) { edit('icons', () => pairIcons()); return; }
-        confirmPair = true;
-        render();
-      };
+      btn.onclick = pair;
       const n = iconOverrideCount();
       if (confirmPair && n && !isDerived(currentMode)) {
         note.append(inlineConfirm('icons-pair-confirm', {
@@ -771,7 +778,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // The lever block heads the section's box, above the line that says which mode the rows edit: the pairing is
     // brand-wide, the rows are the previewed mode's.
     box.el.prepend(b.el);
-    return [box, { el: b.el, said: b.said, key: 'icons', block: b, changed: leverChanged('iconContrast') }, ...rest];
+    return [box, { el: b.el, said: b.said, key: 'icons', block: b, changed: leverChanged('iconContrast'), reset: pair }, ...rest];
   };
   const fields = (): Item[] => rows('fields', FIELD_ROWS);
 
@@ -782,12 +789,12 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   const gradients = (): Item[] => {
     const b = leverBlock('gradients', { forId: 'p3-gradients-switch' });
     const on = !!brandState.gradients;
-    const sw = switchButton('p3-gradients-switch', 'Gradients', 'gradients-switch',
-      (v) => {
-        if (v || !ownGradients().length) { edit('gradients', () => setGradientsOn(v)); return; }
-        confirmGradients = true;
-        render();
-      });
+    const turn = (v: boolean): void => {
+      if (v || !ownGradients().length) { edit('gradients', () => setGradientsOn(v)); return; }
+      confirmGradients = true;
+      render();
+    };
+    const sw = switchButton('p3-gradients-switch', 'Gradients', 'gradients-switch', turn);
     sw.set(on);
     b.el.querySelector('.p3-lever-head')?.append(sw.el);
     // #6058: turning off asks when the brand has gradients of its own, as turning a mode off does, and lists them.
@@ -933,7 +940,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       list.append(addRow);
       b.ctl.append(list);
     }
-    return [{ el: b.el, said: `${b.said} stops`, key: 'gradients', block: b, changed: on }];
+    return [{ el: b.el, said: `${b.said} stops`, key: 'gradients', block: b, changed: on, reset: () => turn(false), resetUnder: b.el.querySelector('.p3-lever-head') }];
   };
 
   const ROWS: Record<string, () => Item[]> = { surfaces, controlGround, scrim, glass, foreground, fills, text, border, icon, fields, gradients };
