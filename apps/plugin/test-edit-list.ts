@@ -16,7 +16,8 @@
  *   · the list made whether or not it is asked for → `only for the panel`;
  *   · `zeroOpacity` not read → `shown where Prism3 keeps it invisible`;
  *   · an edit with nothing to say of it dropped (`UNSURE` returned as no fields) → `an older record`, `an older record, beside an added layer`;
- *   · each variable's name asked of Figma again → `names`.
+ *   · each variable's name asked of Figma again → `names`;
+ *   · a layer Figma won't read let through (`idAt`'s catch dropped) → `deleted meanwhile`.
  */
 import { makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -145,6 +146,18 @@ for (const newer of [false, true]) {
   names = 0; await w.check(false); const without = names;
   names = 0; const l = checkedSetOf((await w.check()).sets[0]!, 'button').list ?? [], withIt = names;
   ok(without > 0 && l.length === 576 && l.every((e) => e.fields[0]?.prism3Color) && withIt === without, `#5484 names: 576 recolored labels listed, each with Prism3's color, with no variable's name asked for again (${without} without the list, ${withIt} with it)`);
+}
+{
+  // Figma throws on any read of a deleted layer. The check has read this one by the time it lists the edits, and hands the thread back in between.
+  const w = await world('tag'), m = at(w), l = kid(m, L), gone = (): never => { throw new Error(`in get_id: The node with id "${l.id}" does not exist`); };
+  l.fills = RED;
+  const read = (await w.check(false)).sets[0]!, was = l.id;
+  let listed = false;
+  const id = Object.getOwnPropertyDescriptor(l, 'id');
+  Object.defineProperty(l, 'id', { configurable: true, get: () => (/edit-list/.test(new Error().stack ?? '') ? (listed = true, gone()) : was) });
+  const r = await w.check(), s = r.sets[0], got = s ? checkedSetOf(s, 'tag').list ?? [] : [];
+  if (id) Object.defineProperty(l, 'id', id);
+  ok(listed && !r.refused.length && s?.previewHash === read.previewHash && got.length === 1 && got[0]!.id === m.id && got[0]!.fields[0]?.yours === '#CC1A1A', `#5484 deleted meanwhile: a layer Figma won't read as the list is made is still listed, shown as its variant, and the set is checked as it was (${JSON.stringify(r.refused)}; ${JSON.stringify(got)})`);
 }
 {
   const w = await world('tag');

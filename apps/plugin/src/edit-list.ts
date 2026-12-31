@@ -129,17 +129,20 @@ export const variantWords = (name: string): string => name.split(', ').map((x) =
 const lastOf = (p: string): string => p.split('/').pop()!.replace(/#\d+$/, '');
 /** The live layer at a record's path, so it can be shown; the variant itself where there is none (`nodesByPath`'s names). */
 const idAt = (live: unknown, path: string, own: string): string => {
-  let n = live as { id?: string; children?: readonly unknown[] } | undefined;
-  if (path !== '.') for (const seg of path.split('/')) {
-    const seen = new Map<string, number>();
-    n = (n?.children as { id?: string; name?: string; children?: readonly unknown[] }[] | undefined)?.find((c) => {
-      const at = String(c.name).replace(/^↳ /, ''), k = (seen.get(at) ?? 0) + 1;
-      seen.set(at, k);
-      return (k === 1 ? at : `${at}#${k}`) === seg;
-    });
-    if (!n) return own;
-  }
-  return n?.id ?? own;
+  // Figma refuses to read a layer deleted since the check read it. The list decides nothing, so it can't be what fails the check.
+  try {
+    let n = live as { id?: string; children?: readonly unknown[] } | undefined;
+    if (path !== '.') for (const seg of path.split('/')) {
+      const seen = new Map<string, number>();
+      n = (n?.children as { id?: string; name?: string; children?: readonly unknown[] }[] | undefined)?.find((c) => {
+        const at = String(c.name).replace(/^↳ /, ''), k = (seen.get(at) ?? 0) + 1;
+        seen.set(at, k);
+        return (k === 1 ? at : `${at}#${k}`) === seg;
+      });
+      if (!n) return own;
+    }
+    return n?.id ?? own;
+  } catch { return own; }
 };
 
 const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: ReadonlyMap<string, string>, ports: Ports, brand: string, parts: Map<string, Part>, nodes: Map<string, SnapNode>, causes: ReturnType<typeof handEditCauses>): ListedEdit['fields'] => {
