@@ -3154,3 +3154,12 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
    the uppercase tracked band `.mtbl-tbl thead th` draws in `styles.css`, on the chrome's 10px. Scoped to the preview's
    table: Inspect's Contrast and Tokens tables are `.ctable` too, and keep their own header. */
 .mo-ramp tr:first-child > th { font-size: var(--p3-fs-10); font-weight: var(--p3-fw-bold); letter-spacing: var(--p3-ls-wide); text-transform: uppercase; color: var(--p3-text-2); background: var(--p3-fill-1); }
+
+/* #5484: the four status colors as tiles, two to a row, the open one edged as a picked choice is. */
+.p3-stiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--p3-space-100); }
+.p3-stile { display: grid; justify-items: start; gap: var(--p3-space-025); min-width: 0; margin: 0; padding: var(--p3-space-100); border: var(--p3-focus-width) solid var(--p3-edge); border-radius: var(--p3-radius-md); background: none; color: var(--p3-text); font: inherit; cursor: pointer; }
+.p3-stile[aria-expanded="true"] { border-color: var(--p3-text); }
+.p3-stile:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
+.p3-stile-sw { display: block; justify-self: stretch; height: var(--p3-space-300); forced-color-adjust: none; }
+.p3-stile-n { font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); }
+.p3-stile-v { font-size: var(--p3-fs-12); color: var(--p3-text-2); overflow-wrap: anywhere; }

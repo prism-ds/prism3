@@ -44,7 +44,7 @@ A lever is one brand setting, such as the primary color, the type scale or the c
 
 Component settings, such as how buttons place their icons, are in the **Components** area, beside the list of component sets. See [Build components](build-components.md). <!-- src: apps/studio/src/shell/pages.ts@"id: 'components', label: 'Components', home".."{ title: 'Component " -->
 
-Some sections start folded. Open them with the "Show N advanced settings" button under the section list. <!-- src: apps/studio/src/ui/lever-kit.ts@"export const advancedLabel" -->
+On **Type**, some settings start folded. Open them with the "Show N advanced settings" button under the section list. <!-- src: apps/studio/src/ui/lever-kit.ts@"export const advancedLabel" -->
 
 A brand file, from an agent or an earlier version, may carry personality words, which fill settings the file leaves unset. A control they fill says so; pick another value on it to change it. <!-- src: apps/studio/src/ui/lever-kit.ts@"export const PERSONALITY_SOURCE"#29442b09 -->
 On **Palettes**, your colors are pinned as anchors on their ramps and never shifted. <!-- src: apps/studio/src/shell/pages.ts@"id: 'palettes', label" -->
