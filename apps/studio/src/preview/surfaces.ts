@@ -30,10 +30,11 @@
  * SPECIMENS SIT ON THE BRAND'S PAGE (plan §9.1). Each contrast-checking section's ground is a specimen root painted
  * with the brand's own `background.primary` for the mode the preview shows (the Page surface), never the chrome's card.
  *
+ * THE SAMPLE FIRST (#5484): the brand in use, above the sections (`preview/sample.ts`).
+ *
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier. Nothing else moves
  * it: no scroll, no focus, no lever (V1).
  */
-import type { ResolvedGradient } from '@prism3/engine';
 import { currentMode, rp, subscribe, theme } from '../state/store';
 import { resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
@@ -43,18 +44,11 @@ import { backgroundSection, borderSection, fieldsSection, focusRingSection, fore
 import { SG_SURFACES, el, ground, groupCards, oppositeOf, palSection, sgContext, specimen, tokenPillSpan, type SgRole } from './sections/kit';
 import { liveRegion } from './sections/copy';
 import { themeBadgeMarks } from './badge-marks';
+import { gradientCss, mountColorSample } from './sample';
 
 /** The line naming the Foreground section's ground (#1971), with the palette step the engine measures
  *  `foreground.brand` against in the previewed mode. APPROVED (owner, 2026-10-04, GR1). */
 export const FLOOR_GROUND_LABEL = (step: string): string => `On the contrast floor (${step})`;
-
-/** The CSS for a RESOLVED gradient: the engine's stops, at their positions, interpolated as it says. */
-const gradientCss = (g: ResolvedGradient): string => {
-  const stops = g.stops.slice().sort((a, b) => a.position - b.position).map((s) => `${s.hex} ${Math.round(s.position * 100)}%`).join(', ');
-  return g.kind === 'radial'
-    ? `radial-gradient(${g.shape} at ${Math.round(g.center[0] * 100)}% ${Math.round(g.center[1] * 100)}% in ${g.interpolation}, ${stops})`
-    : `linear-gradient(${g.angle}deg in ${g.interpolation}, ${stops})`;
-};
 
 /** Mount the Surfaces & fills preview into `host`. Subscriptions are released through `cleanups`. */
 export const mountSurfacesPreview = (host: HTMLElement, cleanups: (() => void)[]): void => {
@@ -63,6 +57,7 @@ export const mountSurfacesPreview = (host: HTMLElement, cleanups: (() => void)[]
   card.dataset.theme = 'light';
   stack.append(card);
   host.replaceChildren(stack);
+  const sample = mountColorSample(stack);
   liveRegion();
 
   const paint = (): void => {
@@ -74,6 +69,7 @@ export const mountSurfacesPreview = (host: HTMLElement, cleanups: (() => void)[]
       paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
     });
     const c = ctx(true);
+    sample(c);
     // #1971 (Q81): Background, a ground itself, without badges: its identity line has no ratio (#5585).
     const plain = ctx(false);
     // The Page surface: the brand's own `background.primary`, with its own ink and border set.

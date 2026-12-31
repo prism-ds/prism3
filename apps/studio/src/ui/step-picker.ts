@@ -46,6 +46,8 @@ export type StepPickerOpts = {
   /** True when a step below the floor cannot be chosen (a link, #2990): it stays in the grid, marked and
    *  focusable, but `aria-disabled` and its click does nothing. Otherwise a below-floor step is marked only. */
   readonly blockBelow?: boolean;
+  /** Which steps can't be chosen, where that isn't every one below the floor (a focus ring, #1966): by the step's hex. */
+  readonly blocks?: (hex: string) => boolean;
   /** True when the role is overridden now, so Return to Auto has something to undo. */
   readonly overridden: boolean;
   /** False for a control with no Auto to return to (the page surface, Q21 and Q45): no Return to Auto. */
@@ -109,7 +111,7 @@ export const stepPicker = (o: StepPickerOpts): { el: HTMLElement; focusCurrent: 
   /** A step's ratio, its mark and its name. `pending` while the host has yet to measure it. */
   const paint = (b: HTMLButtonElement, s: PickerStep, ratio: number | null, below: boolean, cur: boolean, pending = false): void => {
     if (below) b.dataset.below = 'true';
-    const blocked = !!o.blockBelow && (below || pending);
+    const blocked = o.blocks ? o.blocks(s.hex) : !!o.blockBelow && (below || pending);
     if (blocked) b.setAttribute('aria-disabled', 'true');
     else b.removeAttribute('aria-disabled');
     b.setAttribute('aria-label', `${shown.palette} ${s.key}${ratio !== null ? `, ${fmtRatio(ratio)}` : ''}${below ? ', below floor' : ''}${blocked && below ? STEP_BLOCKED : ''}${cur ? ', current' : ''}`);

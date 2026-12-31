@@ -305,6 +305,15 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
     `Q3137.1 A panels: a Due set is left out (its update draws the panel), and the rest are listed in catalog order (${JSON.stringify(panelSetsOf(CATP, FP))})`);
   ok(same(panelSetsOf(CATP, FP, ['badge']), ['divider']), 'Q3137.1 A panels: a queued set is left out too: its build draws the panel');
   ok(same(panelSetsOf(CATP, { ...FP, unpaneled: undefined }), []) && same(panelSetsOf(CATP, null), []), 'Q3137.1 A panels: with panels off (no list from the host), or before any read, the group is empty');
+  // #6661: a set whose updates are off is one the run leaves as it is, so it is neither listed nor counted; back once on.
+  {
+    const off = { ...FP, due: { ...FP.due, badge: { state: 'off', by: 'designer' } } };
+    ok(same(panelSetsOf(CATP, off), ['divider']), `#6661 panels: a set with its updates off isn't listed (${JSON.stringify(panelSetsOf(CATP, off))})`);
+    const only = { ...off, unpaneled: ['badge'] };
+    const parts = badgeParts(CATP, only as never, null, []);
+    ok(parts.panels === false && defaultTicks(CATP, only).panels === false, `#6661 panels: and with only it lacking a panel, Updates counts no usage panel (${JSON.stringify(parts)})`);
+    ok(same(panelSetsOf(CATP, { ...only, due: { ...FP.due, badge: { state: 'current' } } }), ['badge']), '#6661 panels: listed again once its updates are back on');
+  }
   const tp = defaultTicks(CATP, FP);
   ok(tp.panels === true && same([...tp.update], ['button']), `Q3137.1 A ticks: the group's one tick is on by default, beside the due sets (${tp.panels})`);
   ok(defaultTicks(CATP, { ...FP, unpaneled: ['button'] }).panels === false, 'Q3137.1 A ticks: with nothing to list (only a Due set lacks its panel), no tick is on');

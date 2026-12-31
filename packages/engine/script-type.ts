@@ -2,7 +2,7 @@
  *  weight in Arabic, from the brand's Latin ones. PURE.
  *
  *  Both emitters read it: Figma's `script` collection (`emit-figma-script.ts`) and the token files and CSS (`tree.ts`). So a
- *  website and a Figma file can't come to differ. One thing differs on purpose: Figma binds a line height only as whole
+ *  website and a Figma file can't come to differ. Studio's Type preview reads it too (`preview/sections/type-sample.ts`). One thing differs on purpose: Figma binds a line height only as whole
  *  pixels, where code keeps the ratio, as Latin's does.
  */
 import type { Theme } from './theme';
@@ -31,7 +31,7 @@ export const scriptSizesOf = (s: ResolvedScript, ladder: number[], group: TypeGr
  * Q-RC5 A). The heaviest is the `max` role's number, and one at the engine's default (900) limits nothing. The limit is
  * never under the role's own Latin number there, so a role the brand sets heavier than its `max` stays level with Latin.
  */
-export const scriptWeightIn = (theme: Theme, set: ScriptInput, role: WeightRoleName, mode: string | null): number => {
+export const scriptWeightIn = (theme: Pick<Theme, 'typography'>, set: ScriptInput, role: WeightRoleName, mode: string | null): number => {
   const base = theme.typography.weightRoles;
   const held = (mode && theme.typography.weightRolesByMode?.[mode]) || base;
   const of = (rows: typeof base, r: WeightRoleName): number => rows.find((x) => x.role === r)!.value;
@@ -56,7 +56,7 @@ const checkValues = (scripts: NonNullable<Theme['typography']['scripts']>): void
 };
 
 /** The brand's scripts, each setting checked and settled. None for a brand with no `scripts`. */
-export const scriptsOf = (theme: Theme): ResolvedScript[] => {
+export const scriptsOf = (theme: Pick<Theme, 'typography'>): ResolvedScript[] => {
   if (!theme.typography.scripts?.length) return [];
   checkValues(theme.typography.scripts);
   return theme.typography.scripts.map(([name, s]): ResolvedScript => ({
