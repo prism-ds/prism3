@@ -34,7 +34,7 @@ import type { Point, WindowAt } from './window-place';
 import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups, PruneHold, DocsState } from './messages';
 import { createRunGuard, guardFor, writes, busyMessage } from './run-guard';
 import { createUndoStep } from './undo-step';
-import { announces, agentDoneNotice } from './agent-run-notice';
+import { announces, agentDoneNotice, threwVerdict } from './agent-run-notice';
 import { tellFigma, tellFigmaDev, type NoticeId } from './notices';
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
@@ -4192,6 +4192,7 @@ const layerEdits = async (_cmd: NodeWriteCmd, run: () => Promise<NodeWriteResult
     const failed: MainToUi = { type: 'layer-edits-result', ok: false, headline: LAYER_EDITS_COPY.threwHeadline, summary: failure, lines: [failure] };
     try { activityLog.post(failed, 'agent', agentCmd); } catch { /* a reader */ }
     postToUi(failed);
+    if (announced) announced.row = true;
     throw e;
   }
   sink.data(r);
@@ -4243,7 +4244,7 @@ let agentCheck = false;
 /** #6717: whether the last agent command was one that writes, so its stored result closes with the run or, late, by itself. */
 let agentWrote = false;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
-let announced: { id: string; cmd: string; notice: { cancel: () => void } | null } | null = null;
+let announced: { id: string; cmd: string; notice: { cancel: () => void } | null; /** It threw, and left a row in History. */ row?: true } | null = null;
 /** #4864: the last add's notice (Docs', and Components' since #4940), cancelled by the next add's (`add-notice.ts`); never
  *  an agent's or a run's. */
 let addNotice: { cancel: () => void } | null = null;
@@ -4287,6 +4288,18 @@ const dispatch = createDispatcher({
       try { announced?.notice?.cancel(); } catch { /* a notice; never fails the command */ }
       announced = { id, cmd, notice: sayNotice('agent-running', [cmd]) };
     }
+  },
+  // Q-MS37a (owner, 2026-12-30): a write that threw leaves a failed row in History, as Layer edits' does, where it left none and
+  // only the agent was told why. The agent's own result is the same as before.
+  onThrew: (cmd, e) => {
+    // Heads the report knows how to cut (`DETAIL_HEADS`), each whole.
+    const why = cmd === 'prune' ? `Clean up failed: ${failureDetail(e)}` : `write failed: ${failureDetail(e)}`;
+    const failed = agentWrote ? threwVerdict(cmd, why) : null;
+    if (!failed) return;
+    const log = (): void => activityLog.post(failed, 'agent', cmd);
+    try { if (cmd === 'draw-specs') activityLog.asSpecs(log); else log(); } catch { /* a reader */ }
+    postToUi(failed);
+    if (announced) announced.row = true;
   },
   onFinish: (id, cmd) => { if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && cmd === 'run-code') undo.end(); agentCmd = null; agentStop.finish(id); postToUi({ type: 'agent-finished', id, cmd }); },
   // #4992 S5 (B9): a run a person stopped short from the drawer answers `stopped: { by: 'person', at }`.
