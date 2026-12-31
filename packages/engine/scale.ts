@@ -91,10 +91,11 @@ export type TagStyle = 'pill' | 'underline';
 export type DialogTitleSize = 'large' | 'medium' | 'small';
 /** The `bannerStyle` FORM lever (#2924, owner Q693 A, Q707 A): the surface every banner draws. `tinted` (the default,
  *  today's banner) fills it with the tone's tint, `color.foreground.{tone}-subtle`; `outlined` fills it with the page
- *  color, `color.background.primary`, and keeps the 1px tone edge. One brand-wide value, never a per-instance variant: a
- *  value setting that moves one fill binding per tone and no structure. Bold (#3038) is not offered. Applied to a def
+ *  color, `color.background.primary`, and keeps the 1px tone edge; `bold` (#3038) fills the four status tones with their solid
+ *  color, with everything on them in the color contracted to it and no visible edge, and leaves neutral as at Tinted. One
+ *  brand-wide value, never a per-instance variant: a value setting that moves colors and no structure. Applied to a def
  *  before projection, like `dialogTitleSize` — see `applyBannerStyle`. */
-export type BannerStyle = 'tinted' | 'outlined';
+export type BannerStyle = 'tinted' | 'outlined' | 'bold';
 /** The `currentIndicator` FORM lever (#3345, owner decision 2026-11-03, Q2 A: a brand setting): how wide the 2px bar
  *  under the current page's link is. `partial` (the default, Q10 B) is round(0.5 × the title's width), centered under
  *  the title; `full` runs under the whole title, as every brand's current link drew it before #3345. The thickness is 2px either way.

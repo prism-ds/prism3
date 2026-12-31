@@ -50,12 +50,18 @@
  * rest, so a disabled ghost Counter draws none (the Oct 9 proposal's item 3c.3, answered by the paint grammar).
  *
  * `state`: rest, focus-visible, disabled. Hover and pressed belong to each button, which carries its own reactions
- * (#2574), so this set carries none. 2 appearances × 3 sizes × 3 states = 18 members.
+ * (#2574), so this set carries none.
+ *
+ * `surface` (#3038, owner decision Q3 A of 2026-12-30, which replaces Q-CC29c B on #3554): default or inverse, as on Button, Link
+ * and Icon button. Nothing nests a Counter, so nothing else could tell it that it sits on a dark ground. The projector binds the
+ * `color.inverse.*` counterpart of every color here; the two buttons and the ring follow by name. The nested label and message
+ * have no inverse version. 2 appearances × 3 sizes × 3 states × 2 surfaces = 36 members.
  */
 import { ComponentDef } from '../component-schema';
 import { fieldEdgeWidths, FOCUS_EDGE_DEFAULT_NOTE } from './text-field';
 import { TILE_GLYPHS } from '../tile-glyphs';
 import { DIALOG_MESSAGE_REGION } from '../shared-rules';
+import { INVERSE_BAND, NOT_ON_BRAND } from '../contrast-rules';
 
 /** The two stepper buttons: one nest, two cells. Each nests FlushIconButton (neutral) with `state` exposed (Q283.7). */
 const stepper = {
@@ -65,7 +71,7 @@ const stepper = {
     kind: 'nest-exposed' as const,
     variant: { shape: 'flush', size: 'medium', surface: 'default', tone: 'neutral', state: 'rest' },
     expose: ['state'],
-    follow: ['size'],
+    follow: ['size', 'surface'],
     // Q287 A: outline nests flush, ghost nests round. A disabled Counter starts both buttons disabled.
     variantWhen: {
       appearance: { outline: { shape: 'flush' }, ghost: { shape: 'round' } },
@@ -76,7 +82,7 @@ const stepper = {
   // It keys only `disabled.icon.on-fill`, which the disabled branch asks for where the disabled fill lands: on a
   // disabled outline Counter both glyphs draw in `color.disabled.on-fill`, the value's ink on that fill. Ghost draws no
   // fill and keys no `disabled.icon`, so its glyphs keep the flush button's own `color.disabled.icon`.
-  hostInk: 'icon' as const,
+  hostInk: { icon: 'icon' as const },
 };
 
 export const counter: ComponentDef = {
@@ -104,6 +110,7 @@ export const counter: ComponentDef = {
     { name: 'step', type: 'number', default: 1, required: false, description: 'How much one press or one arrow key changes the value.' },
     { name: 'appearance', type: "enum: 'outline' | 'ghost'", values: ['outline', 'ghost'], default: 'outline', required: false, description: 'outline draws the field edge around the row, with the minus and plus glyphs inside it. ghost draws no box, and the minus and plus are light circles at each end.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The row height (36, 44 or 56px at the default density), the value type (14, 16 or 18px) and the glyph (20, 20 or 24px). Each button keeps a hit area of at least 44×44px in code at every size.' },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the counter sits on. default for a normal page; inverse for ${INVERSE_BAND}, where the value, the field, the minus and plus buttons and the focus indicator take their inverse colors. ${NOT_ON_BRAND} The label and the help text have no inverse version, so leave both off there and name the counter with hideLabel on.` },
     { name: 'helpText', type: 'string | node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the counter, such as the reason for a limit ("Limit 5 per order").' },
     { name: 'showMessage', type: 'boolean', default: false, required: false, description: 'Shows the help text below the counter. Off by default.' },
     { name: 'decrementLabel', type: 'string', required: false, description: 'The minus button\'s accessible name. Defaults to "Decrease" followed by the label, such as "Decrease quantity". In a list of line items, include the item: "Decrease quantity, Trail runner".' },
@@ -117,8 +124,10 @@ export const counter: ComponentDef = {
   variants: {
     appearance: ['outline', 'ghost'],
     size: ['medium', 'small', 'large'],
+    // Last, so a set built before it gains `surface=default`, its look today (#3038).
+    surface: ['default', 'inverse'],
   },
-  axisKinds: { appearance: 'authoring', size: 'authoring' },
+  axisKinds: { appearance: 'authoring', size: 'authoring', surface: 'authoring' },
 
   // Appearance leads, so a ghost member resolves no box paint (every box key is `outline.*`). The value ink is
   // stated per appearance, identical. The `disabled.*` keys are the cross-cutting disabled branch.
@@ -262,7 +271,7 @@ export const counter: ComponentDef = {
         nests: 'focus-ring',
         inset: 'ring-offset',
         strokeInset: 'ring-width',
-        nesting: { kind: 'nest-fixed', variant: { surface: 'default' } },
+        nesting: { kind: 'nest-fixed', variant: { surface: 'default' }, follow: ['surface'] },
         note: 'The shared focus ring on ghost, 2px outside the round buttons, while the value has keyboard focus. Outline draws no ring: its edge becomes the 2px focus edge.',
       },
       message: {
@@ -344,7 +353,7 @@ export const counter: ComponentDef = {
   },
 
   figmaProperties: {
-    variantAxes: ['appearance', 'size'],
+    variantAxes: ['appearance', 'size', 'surface'],
     stateAxis: { name: 'state', values: ['rest', 'focus-visible', 'disabled'] },
     gridAxis: 'state',
     texts: { value: { part: 'value', default: '1' } },
@@ -363,6 +372,7 @@ export const counter: ComponentDef = {
       '2.1.1 Keyboard (the arrow, Page Up, Page Down, Home and End keys change the value; the buttons are not needed)',
       '4.1.3 Status Messages (a button press announces the new value through the shared polite live region)',
       '1.4.11 Non-text Contrast (the outline edge is the field edge; the glyphs target 3:1 against the page)',
+      '1.4.3 Contrast (Minimum) (the value clears 4.5:1 on both surfaces, measured in every mode of the example brands)',
       '2.4.7 Focus Visible (the 2px focus edge on outline, the shared focus ring around the row on ghost)',
       '2.5.8 Target Size (Minimum) (24×24, as intent, through each button\'s code-side hit area)',
       '2.5.5 Target Size (Enhanced) (targets 44×44 for each button at every size, through its code-side hit area)',
@@ -387,6 +397,7 @@ export const counter: ComponentDef = {
       'Set max when stock or a per-order limit exists, and state the limit in the message',
       'Name the buttons for the item in a list of line items ("Increase quantity, Trail runner")',
       'Show a button at its limit as inactive rather than hiding it, so the row does not move',
+      'Set `surface=inverse` on a band filled with `inverse.background.primary`, with the label and the help text off',
     ],
     implementation: [
       'Leave each button its 44×44px hit area in code, at least 44px apart center to center',
@@ -427,6 +438,7 @@ export const counter: ComponentDef = {
 
   notes: {
     contested: [
+      'HELD FOR THE OWNER (#3038, DRAFT wording): the `surface` prop\'s description and the line about it in the guidance.',
       'The nested label\'s required marker stays in the Figma panel (#4555, owner decision C, 2026-12-22): Figma exposes a nested instance whole, so one setting can\'t be left out. The marker is off by default, code has no `required` prop, and the guidance says not to use it.',
       'Appearance order: `outline` first, as Q283.4 A spelled it, so the Figma default and the code default are outline, while the wireframe decision made ghost the MVP. If ghost should be what a designer inserts, the order flips (an owner call).',
       'The value in Figma defaults to "1", the Oct 9 draft, while the code default is min, which defaults to 0 (Q283.7). A product card usually starts at 1; the two defaults differ on purpose until the owner says otherwise.',
@@ -438,6 +450,7 @@ export const counter: ComponentDef = {
       'The outline edge clears 3:1 through `color.field.border.rest`, gated for the field family, not re-measured here.',
     ],
     evolution: [
+      '2026-12-30 #3038, owner decision Q3 A: the `surface` option, default or inverse, 18 to 36 variants. It replaces Q-CC29c B (#3554), which had Counter take its dark colors from a host: no component nests a Counter, so no host could. Field label and Field message have no inverse version, so the label and the help text stay off on a dark band.',
       '2026-12-23 #5483, owner decision 5 A: the outline\'s corner is `radius.md` (4px in most brands), the buttons\' and fields\'. It still doesn\'t follow Control shape (Q-CS4 B).',
       // Moved from `contested` (#4390): decided, so it is evolution.
       FOCUS_EDGE_DEFAULT_NOTE,

@@ -1,6 +1,6 @@
 # Token usage
 
-Where each token is bound: by which component, on which part, and at which variants and states. 315 of 957 emitted tokens are bound by at least one component.
+Where each token is bound: by which component, on which part, and at which variants and states. 317 of 957 emitted tokens are bound by at least one component.
 
 Two sources feed each entry. **Keys** are the binding keys in the component definition. **Parts** are where the design-file projection draws the token; "where" lists the axis values a part is bound at, leaves out any axis bound at every value, and counts the members. A key marked "not drawn" names the token but no member draws it; another key on the row does.
 
@@ -31,7 +31,7 @@ Type: dimension. Bound by 32 component(s).
 | choice-tile | `unchecked.border-width` | container | selection: unchecked (60 of 120) |
 | code-input-cell | `border-width.disabled`, `border-width.filled`, `border-width.hover`, `border-width.rest`, `caret-width` | caret | state: focus-visible (8 of 48) |
 |  |  | container | state: disabled, filled, hover, rest (32 of 48) |
-| counter | `ghost.inline.border-width.disabled`, `ghost.inline.border-width.focus-visible`, `ghost.inline.border-width.rest`, `outline.block.border-width.disabled`, `outline.block.border-width.rest`, `outline.inline.border-width.disabled`, `outline.inline.border-width.rest` | control | every member (15 of 18) |
+| counter | `ghost.inline.border-width.disabled`, `ghost.inline.border-width.focus-visible`, `ghost.inline.border-width.rest`, `outline.block.border-width.disabled`, `outline.block.border-width.rest`, `outline.inline.border-width.disabled`, `outline.inline.border-width.rest` | control | every member (30 of 36) |
 | divider | `horizontal.false.height`, `horizontal.line.height`, `horizontal.line.width` (not drawn), `rule.stroke`, `vertical.false.width`, `vertical.line.height` (not drawn), `vertical.line.width` | container | labeled: false (10 of 14) |
 |  |  | leadingRule | inset: none · labeled: true (4 of 14) |
 |  |  | rule | labeled: false (10 of 14) |
@@ -92,7 +92,7 @@ Type: dimension. Bound by 6 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | banner | `edge.full-bleed.edge-side` | container | edge: full-bleed (5 of 10) |
-| counter | `ghost.block.border-width.disabled`, `ghost.block.border-width.focus-visible`, `ghost.block.border-width.rest` | control | appearance: ghost (9 of 18) |
+| counter | `ghost.block.border-width.disabled`, `ghost.block.border-width.focus-visible`, `ghost.block.border-width.rest` | control | appearance: ghost (18 of 36) |
 | nav-item | `edge-none`, `edge-start.horizontal.selected`, `edge-start.horizontal.unselected`, `edge-start.vertical.unselected` | container | every member (48 of 48) |
 | step-item | `connector-side` | connectorH | orientation: horizontal (8 of 16) |
 |  |  | connectorV | orientation: vertical (8 of 16) |
@@ -179,7 +179,7 @@ Type: color. Bound by 10 component(s).
 |---|---|---|---|
 | card-number-field | `border.focus-visible`, `border.focus-visible-filled` | control | state: focus-visible, focus-visible-filled · status: default (6 of 84) |
 | code-input-cell | `border.focus-visible`, `border.focus-visible-filled` | container | state: focus-visible, focus-visible-filled · status: default (8 of 48) |
-| counter | `outline.border.focus-visible` | control | appearance: outline · state: focus-visible (3 of 18) |
+| counter | `outline.border.focus-visible` | control | appearance: outline · state: focus-visible · surface: default (3 of 36) |
 | focus-ring | `border` | ring | surface: default (1 of 2) |
 | number-input | `border.focus-visible`, `border.focus-visible-filled` | control | state: focus-visible, focus-visible-filled · status: default (6 of 84) |
 | password-field | `border.focus-visible`, `border.focus-visible-filled` | control | state: focus-visible, focus-visible-filled · status: default (6 of 84) |
@@ -264,7 +264,7 @@ Type: color. Bound by 18 component(s).
 | button-destructive | (projection only) | container | appearance: filled, text (432 of 576) |
 | button-neutral | (projection only) | container | appearance: filled, text (432 of 576) |
 | checkbox-control | (projection only) | control | selection: checked, indeterminate (36 of 90) |
-| counter | (projection only) | control | appearance: ghost (9 of 18) |
+| counter | (projection only) | control | appearance: ghost (18 of 36) |
 | flush-icon-button | (projection only) | container | shape: flush (60 of 120) |
 | icon-button | (projection only) | container | appearance: filled, ghost (144 of 216) |
 | icon-button-destructive | (projection only) | container | appearance: filled, ghost (144 of 216) |
@@ -307,7 +307,7 @@ Type: color. Bound by 24 component(s).
 | checkbox-control | `disabled.border` | control | selection: unchecked · state: disabled (6 of 90) |
 | choice-tile | `disabled.border` | container | state: disabled (24 of 120) |
 | code-input-cell | `disabled.border` | container | state: disabled (8 of 48) |
-| counter | `disabled.border` | control | appearance: outline · state: disabled (3 of 18) |
+| counter | `disabled.border` | control | appearance: outline · state: disabled · surface: default (3 of 36) |
 | flush-icon-button | `disabled.border` | container | shape: round · state: disabled · surface: default (6 of 120) |
 | icon-button | `disabled.border` | container | appearance: outline · state: disabled · surface: default (6 of 216) |
 | icon-button-destructive | `disabled.border` | container | appearance: outline · state: disabled · surface: default (6 of 216) |
@@ -337,7 +337,7 @@ Type: color. Bound by 18 component(s).
 | card-number-field | `disabled.fill` | control | state: disabled (12 of 84) |
 | checkbox-control | `disabled.fill` | control | selection: checked, indeterminate · state: disabled (12 of 90) |
 | code-input-cell | `disabled.fill` | container | state: disabled (8 of 48) |
-| counter | `disabled.fill` | control | appearance: outline · state: disabled (3 of 18) |
+| counter | `disabled.fill` | control | appearance: outline · state: disabled · surface: default (3 of 36) |
 | icon-button | `disabled.fill` | container | appearance: filled · state: disabled · surface: default (6 of 216) |
 | icon-button-destructive | `disabled.fill` | container | appearance: filled · state: disabled · surface: default (6 of 216) |
 | icon-button-neutral | `disabled.fill` | container | appearance: filled · state: disabled · surface: default (6 of 216) |
@@ -399,9 +399,9 @@ Type: color. Bound by 20 component(s).
 | card-number-field | `disabled.icon.on-fill`, `disabled.label.on-fill` | leadingVisual | state: disabled (12 of 84) |
 |  |  | placeholder | state: disabled (12 of 84) |
 | checkbox-control | `disabled.icon.on-fill` | glyph | selection: checked, indeterminate · state: disabled (12 of 90) |
-| counter | `disabled.icon.on-fill`, `disabled.label.on-fill` | decrement | appearance: outline · state: disabled (3 of 18) |
-|  |  | increment | appearance: outline · state: disabled (3 of 18) |
-|  |  | value | appearance: outline · state: disabled (3 of 18) |
+| counter | `disabled.icon.on-fill`, `disabled.label.on-fill` | decrement | appearance: outline · state: disabled · surface: default (3 of 36) |
+|  |  | increment | appearance: outline · state: disabled · surface: default (3 of 36) |
+|  |  | value | appearance: outline · state: disabled · surface: default (3 of 36) |
 | icon-button | `disabled.icon.on-fill` | icon | appearance: filled · state: disabled · surface: default (6 of 216) |
 | icon-button-destructive | `disabled.icon.on-fill` | icon | appearance: filled · state: disabled · surface: default (6 of 216) |
 | icon-button-neutral | `disabled.icon.on-fill` | icon | appearance: filled · state: disabled · surface: default (6 of 216) |
@@ -443,7 +443,7 @@ Type: color. Bound by 17 component(s).
 | checkbox-row | `disabled.indicator`, `disabled.label` | (not drawn) | — |
 | choice-tile | `disabled.indicator`, `disabled.label` | description | state: disabled (24 of 120) |
 |  |  | label | state: disabled (24 of 120) |
-| counter | `disabled.label` | value | appearance: ghost · state: disabled (3 of 18) |
+| counter | `disabled.label` | value | appearance: ghost · state: disabled · surface: default (3 of 36) |
 | field-label | `disabled.indicator`, `disabled.label` | indicator | state: disabled (12 of 24) |
 |  |  | label | state: disabled (12 of 24) |
 | menu-item | `disabled.indicator`, `disabled.label` | description | state: disabled (3 of 15) |
@@ -493,7 +493,7 @@ Type: color. Bound by 12 component(s).
 | card-number-field | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | checkbox-control | `unchecked.border` | control | selection: unchecked · state: focus-visible, pressed, rest · status: default (9 of 90) |
 | code-input-cell | `border` | container | state: filled, rest · status: default (8 of 48) |
-| counter | `outline.border` | control | appearance: outline · state: rest (3 of 18) |
+| counter | `outline.border` | control | appearance: outline · state: rest · surface: default (3 of 36) |
 | number-input | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | password-field | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | radio-control | `unchecked.border` | control | selection: unchecked · state: focus-visible, pressed, rest · status: default (9 of 60) |
@@ -530,7 +530,7 @@ Type: color. Bound by 9 component(s).
 |---|---|---|---|
 | card-number-field | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | code-input-cell | `fill` | container | state: filled, focus-visible, focus-visible-filled, hover, rest (40 of 48) |
-| counter | `outline.fill` | control | appearance: outline · state: focus-visible, rest (6 of 18) |
+| counter | `outline.fill` | control | appearance: outline · state: focus-visible, rest · surface: default (6 of 36) |
 | number-input | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | password-field | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | search-field | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
@@ -746,12 +746,13 @@ Type: color. Bound by 1 component(s).
 
 ### `color.icon.primary`
 
-Type: color. Bound by 11 component(s).
+Type: color. Bound by 12 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | _breadcrumb-separator | `icon` | chevronGlyph | type: chevron (1 of 2) |
 |  |  | slashGlyph | type: slash (1 of 2) |
+| banner | `neutral.indicator` | neutralGlyph | tone: neutral (2 of 10) |
 | card-number-field | `icon` | leadingVisual | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | icon | `icon`, `tone.primary` (not drawn) | glyph | every member (63 of 63) |
 | list-item | `icon`, `indicator` | bullet | type: unordered (4 of 12) |
@@ -1537,10 +1538,11 @@ Type: color. Bound by 2 component(s).
 
 ### `color.inverse.border.focus`
 
-Type: color. Bound by 1 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| counter | (projection only) | control | appearance: outline · state: focus-visible · surface: inverse (3 of 36) |
 | focus-ring | (projection only) | ring | surface: inverse (1 of 2) |
 
 ### `color.inverse.border.secondary`
@@ -1553,13 +1555,14 @@ Type: color. Bound by 1 component(s).
 
 ### `color.inverse.disabled.border`
 
-Type: color. Bound by 7 component(s).
+Type: color. Bound by 8 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | (projection only) | container | appearance: outline · inset: default · state: disabled · surface: inverse (12 of 576) |
 | button-destructive | (projection only) | container | appearance: outline · inset: default · state: disabled · surface: inverse (12 of 576) |
 | button-neutral | (projection only) | container | appearance: outline · inset: default · state: disabled · surface: inverse (12 of 576) |
+| counter | (projection only) | control | appearance: outline · state: disabled · surface: inverse (3 of 36) |
 | flush-icon-button | (projection only) | container | shape: round · state: disabled · surface: inverse (6 of 120) |
 | icon-button | (projection only) | container | appearance: outline · state: disabled · surface: inverse (6 of 216) |
 | icon-button-destructive | (projection only) | container | appearance: outline · state: disabled · surface: inverse (6 of 216) |
@@ -1567,13 +1570,14 @@ Type: color. Bound by 7 component(s).
 
 ### `color.inverse.disabled.fill`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | (projection only) | container | appearance: filled · inset: default · state: disabled · surface: inverse (12 of 576) |
 | button-destructive | (projection only) | container | appearance: filled · inset: default · state: disabled · surface: inverse (12 of 576) |
 | button-neutral | (projection only) | container | appearance: filled · inset: default · state: disabled · surface: inverse (12 of 576) |
+| counter | (projection only) | control | appearance: outline · state: disabled · surface: inverse (3 of 36) |
 | icon-button | (projection only) | container | appearance: filled · state: disabled · surface: inverse (6 of 216) |
 | icon-button-destructive | (projection only) | container | appearance: filled · state: disabled · surface: inverse (6 of 216) |
 | icon-button-neutral | (projection only) | container | appearance: filled · state: disabled · surface: inverse (6 of 216) |
@@ -1597,7 +1601,7 @@ Type: color. Bound by 7 component(s).
 
 ### `color.inverse.disabled.on-fill`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -1610,19 +1614,39 @@ Type: color. Bound by 6 component(s).
 | button-neutral | (projection only) | label | appearance: filled · inset: default · state: disabled · surface: inverse (12 of 576) |
 |  |  | leadingVisual | appearance: filled · inset: default · leading: true · state: disabled · surface: inverse (6 of 576) |
 |  |  | trailingVisual | appearance: filled · inset: default · state: disabled · surface: inverse · trailing: true (6 of 576) |
+| counter | (projection only) | decrement | appearance: outline · state: disabled · surface: inverse (3 of 36) |
+|  |  | increment | appearance: outline · state: disabled · surface: inverse (3 of 36) |
+|  |  | value | appearance: outline · state: disabled · surface: inverse (3 of 36) |
 | icon-button | (projection only) | icon | appearance: filled · state: disabled · surface: inverse (6 of 216) |
 | icon-button-destructive | (projection only) | icon | appearance: filled · state: disabled · surface: inverse (6 of 216) |
 | icon-button-neutral | (projection only) | icon | appearance: filled · state: disabled · surface: inverse (6 of 216) |
 
 ### `color.inverse.disabled.text`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | (projection only) | label | appearance: outline, text · state: disabled · surface: inverse (36 of 576) |
 | button-destructive | (projection only) | label | appearance: outline, text · state: disabled · surface: inverse (36 of 576) |
 | button-neutral | (projection only) | label | appearance: outline, text · state: disabled · surface: inverse (36 of 576) |
+| counter | (projection only) | value | appearance: ghost · state: disabled · surface: inverse (3 of 36) |
+
+### `color.inverse.field.border.rest`
+
+Type: color. Bound by 1 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| counter | (projection only) | control | appearance: outline · state: rest · surface: inverse (3 of 36) |
+
+### `color.inverse.field.fill`
+
+Type: color. Bound by 1 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| counter | (projection only) | control | appearance: outline · state: focus-visible, rest · surface: inverse (6 of 36) |
 
 ### `color.inverse.foreground.tertiary`
 
@@ -2146,12 +2170,13 @@ Type: color. Bound by 1 component(s).
 
 ### `color.inverse.text.primary`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | badge | `neutral.count.contained.bold.label`, `neutral.status.contained.bold.label` | count | emphasis: bold · size: medium · style: contained · tone: neutral · type: count (1 of 50) |
 |  |  | label | emphasis: bold · style: contained · tone: neutral · type: status (2 of 50) |
+| counter | (projection only) | value | state: focus-visible, rest · surface: inverse (12 of 36) |
 | title | (projection only) | label | surface: inverse (14 of 28) |
 | tooltip | `label` | label | every member (4 of 4) |
 
@@ -2269,12 +2294,13 @@ Type: color. Bound by 27 component(s).
 |  |  | bodyText | every member (10 of 10) |
 |  |  | closeLine | every member (10 of 10) |
 |  |  | iconLine | tone: danger, info, success, warning (8 of 10) |
+|  |  | neutralIconLine | tone: neutral (2 of 10) |
 | breadcrumb-item | `label` | label | kind: current · separator: chevron (2 of 10) |
 | card-number-field | `label` | value | state: filled, focus-visible-filled, read-only (36 of 84) |
 | card-row | `label` | title | every member (1 of 1) |
 | checkbox-row | `label` | label | every member (6 of 6) |
 | code-input-cell | `label` | digit | state: filled, focus-visible-filled (16 of 48) |
-| counter | `ghost.label`, `outline.label` | value | state: focus-visible, rest (12 of 18) |
+| counter | `ghost.label`, `outline.label` | value | state: focus-visible, rest · surface: default (12 of 36) |
 | dialog | `body`, `label` | placeholder | every member (64 of 64) |
 |  |  | title | title: both, title (32 of 64) |
 | field-label | `primary.indicator`, `primary.label` | indicator | emphasis: primary · state: rest (6 of 24) |
@@ -2715,7 +2741,7 @@ Type: dimension. Bound by 22 component(s).
 | button-neutral | `ring-offset` | focusRing | state: focus-visible (96 of 576) |
 | checkbox-control | `ring-offset` | focusRing | state: focus-visible (18 of 90) |
 | choice-tile | `ring-offset` | focusRing | state: focus-visible (24 of 120) |
-| counter | `ring-offset` | focusRing | appearance: ghost · state: focus-visible (3 of 18) |
+| counter | `ring-offset` | focusRing | appearance: ghost · state: focus-visible (6 of 36) |
 | flush-icon-button | `ring-offset` | focusRing | state: focus-visible (24 of 120) |
 | focus-ring | `offset.control` | (not drawn) | — |
 | icon-button | `ring-offset` | focusRing | state: focus-visible (36 of 216) |
@@ -2766,8 +2792,8 @@ Type: dimension. Bound by 30 component(s).
 | checkbox-control | `ring-width` | focusRing | state: focus-visible (18 of 90) |
 | choice-tile | `ring-width` | focusRing | state: focus-visible (24 of 120) |
 | code-input-cell | `border-width.focus-visible`, `border-width.focus-visible-filled` | container | state: focus-visible, focus-visible-filled (16 of 48) |
-| counter | `outline.block.border-width.focus-visible`, `outline.inline.border-width.focus-visible`, `ring-width` | control | appearance: outline · state: focus-visible (3 of 18) |
-|  |  | focusRing | appearance: ghost · state: focus-visible (3 of 18) |
+| counter | `outline.block.border-width.focus-visible`, `outline.inline.border-width.focus-visible`, `ring-width` | control | appearance: outline · state: focus-visible (6 of 36) |
+|  |  | focusRing | appearance: ghost · state: focus-visible (6 of 36) |
 | flush-icon-button | `ring-width` | focusRing | state: focus-visible (24 of 120) |
 | focus-ring | `width` | ring | every member (2 of 2) |
 | icon-button | `ring-width` | focusRing | state: focus-visible (36 of 216) |
@@ -2905,6 +2931,8 @@ Type: dimension. Bound by 18 component(s).
 |  |  | organizationGlyph | shape: square · size: large · type: icon (1 of 30) |
 |  |  | personGlyph | shape: circular · size: large · type: icon (1 of 30) |
 | banner | `glyph-size` | iconCell | tone: danger, info, success, warning (8 of 10) |
+|  |  | neutralGlyph | tone: neutral (2 of 10) |
+|  |  | neutralIconCell | tone: neutral (2 of 10) |
 |  |  | toneGlyph | tone: danger, info, success, warning (8 of 10) |
 | card-number-field | `size.large.mark-height` | cardMark | size: large (28 of 84) |
 | choice-tile | `size.medium.icon` | visual | size: medium (40 of 120) |
@@ -3305,7 +3333,7 @@ Type: dimension. Bound by 27 component(s).
 | card-number-field | `radius` | control | every member (84 of 84) |
 | choice-tile | `radius` | container | every member (120 of 120) |
 | code-input-cell | `size.large.radius`, `size.medium.radius`, `size.small.radius` | container | size: large, medium, small (36 of 48) |
-| counter | `radius` | control | every member (18 of 18) |
+| counter | `radius` | control | every member (36 of 36) |
 | icon-button | `radius.square` | container | shape: square (108 of 216) |
 | icon-button-destructive | `radius.square` | container | shape: square (108 of 216) |
 | icon-button-neutral | `radius.square` | container | shape: square (108 of 216) |
@@ -3420,7 +3448,7 @@ Type: dimension. Bound by 26 component(s).
 | card-number-field | `size.large.height` | control | size: large (28 of 84) |
 | checkbox-row | `size.large.min-height` | row | size: large (2 of 6) |
 | choice-tile | `size.large.min-height` | container | size: large (40 of 120) |
-| counter | `size.large.height` | control | size: large (6 of 18) |
+| counter | `size.large.height` | control | size: large (12 of 36) |
 | flush-icon-button | `size.large.round` | container | shape: round · size: large (20 of 120) |
 | icon-button | `size.large.side` | container | size: large (72 of 216) |
 | icon-button-destructive | `size.large.side` | container | size: large (72 of 216) |
@@ -3453,7 +3481,7 @@ Type: dimension. Bound by 28 component(s).
 | button-neutral | `size.medium.height` | container | size: medium (192 of 576) |
 | card-number-field | `size.medium.height` | control | size: medium (28 of 84) |
 | checkbox-row | `size.medium.min-height` | row | size: medium (2 of 6) |
-| counter | `size.medium.height` | control | size: medium (6 of 18) |
+| counter | `size.medium.height` | control | size: medium (12 of 36) |
 | divider | `vertical.false.height` | container | inset: middle-inset, none · labeled: false · orientation: vertical (4 of 14) |
 | flush-icon-button | `size.medium.round` | container | shape: round · size: medium (20 of 120) |
 | focus-ring | `nominal-side` | ring | every member (2 of 2) |
@@ -3503,7 +3531,7 @@ Type: dimension. Bound by 26 component(s).
 | card-number-field | `size.small.height` | control | size: small (28 of 84) |
 | checkbox-row | `size.small.min-height` | row | size: small (2 of 6) |
 | choice-tile | `size.small.min-height` | container | size: small (40 of 120) |
-| counter | `size.small.height` | control | size: small (6 of 18) |
+| counter | `size.small.height` | control | size: small (12 of 36) |
 | flush-icon-button | `size.small.round` | container | shape: round · size: small (20 of 120) |
 | icon-button | `size.small.side` | container | size: small (72 of 216) |
 | icon-button-destructive | `size.small.side` | container | size: small (72 of 216) |
@@ -3555,8 +3583,8 @@ Type: dimension. Bound by 32 component(s).
 | choice-tile-group | `pad-x`, `pad-y` | container | every member (48 of 48) |
 |  |  | descriptionCell | every member (48 of 48) |
 | code-input-cell | `pad` | content | every member (48 of 48) |
-| counter | `ghost.size.large.pad-x`, `ghost.size.medium.pad-x`, `ghost.size.small.pad-x`, `pad-y` | control | every member (15 of 18) |
-|  |  | entry | every member (18 of 18) |
+| counter | `ghost.size.large.pad-x`, `ghost.size.medium.pad-x`, `ghost.size.small.pad-x`, `pad-y` | control | every member (30 of 36) |
+|  |  | entry | every member (36 of 36) |
 | dialog | `pad-none` | body | every member (64 of 64) |
 |  |  | footer | footer: fill, inline, stacked (48 of 64) |
 |  |  | header | every member (64 of 64) |
@@ -3625,7 +3653,7 @@ Type: dimension. Bound by 33 component(s).
 | checkbox-row | `help-text-gap` | textStack | every member (6 of 6) |
 | choice-tile | `help-text-gap` | texts | every member (120 of 120) |
 | choice-tile-group | `help-text-lift` | descriptionLift | every member (48 of 48) |
-| counter | `size.medium.value-pad`, `size.small.value-pad` | entry | size: medium, small (12 of 18) |
+| counter | `size.medium.value-pad`, `size.small.value-pad` | entry | size: medium, small (24 of 36) |
 | field-label | `gap` | container | every member (24 of 24) |
 | link | `size.medium.gap`, `size.small.gap`, `size.x-small.gap` | container | size: medium, small, x-small (192 of 256) |
 | list | `size.x-small.gap` | container | size: x-small (3 of 12) |
@@ -3717,8 +3745,8 @@ Type: dimension. Bound by 45 component(s).
 |  |  | descriptionCell | every member (48 of 48) |
 | code-input | `cell-gap`, `root-gap` | container | every member (48 of 48) |
 |  |  | items | every member (48 of 48) |
-| counter | `root-gap`, `size.large.value-pad` | container | every member (18 of 18) |
-|  |  | entry | size: large (6 of 18) |
+| counter | `root-gap`, `size.large.value-pad` | container | every member (36 of 36) |
+|  |  | entry | size: large (12 of 36) |
 | dialog | `title-gap` | titleBox | title: both, description, title (48 of 64) |
 | divider | `vertical.middle-inset.pad-block` | container | inset: middle-inset · labeled: false · orientation: vertical (2 of 14) |
 | link | `size.large.gap` | container | size: large (64 of 256) |
@@ -3791,7 +3819,7 @@ Type: dimension. Bound by 27 component(s).
 |  |  | content | size: large, medium (80 of 120) |
 | choice-tile-group | `tile-gap` | items | every member (48 of 48) |
 |  |  | line | columns: 2, 3, 4 (36 of 48) |
-| counter | `outline.size.medium.pad-x`, `outline.size.small.pad-x` | control | appearance: outline · size: medium, small · state: disabled, rest (4 of 18) |
+| counter | `outline.size.medium.pad-x`, `outline.size.small.pad-x` | control | appearance: outline · size: medium, small · state: disabled, rest (8 of 36) |
 | divider | `vertical.gap` | container | inset: middle-inset, none · orientation: vertical (6 of 14) |
 | list | `size.small.gap` | container | size: small (3 of 12) |
 |  |  | items | size: small (3 of 12) |
@@ -3828,7 +3856,7 @@ Type: dimension. Bound by 27 component(s).
 | card-number-field | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | card-row | `gap` | container | every member (1 of 1) |
 | choice-tile | `size.large.pad-y`, `size.medium.pad-x` | container | selection: unchecked · size: large, medium (40 of 120) |
-| counter | `outline.size.large.pad-x` | control | appearance: outline · size: large · state: disabled, rest (2 of 18) |
+| counter | `outline.size.large.pad-x` | control | appearance: outline · size: large · state: disabled, rest (4 of 36) |
 | dialog | `gap`, `header-gap`, `placement.bottom.pad`, `placement.full.pad` | body | placement: bottom, full (32 of 64) |
 |  |  | footer | footer: fill, inline, stacked · placement: bottom, full (24 of 64) |
 |  |  | header | every member (64 of 64) |
@@ -3939,7 +3967,7 @@ Type: typography. Bound by 12 component(s).
 | accordion | `size.large.panel-type` | placeholder | size: large, hidden at expansion=collapsed (16 of 48) |
 | card-number-field | `size.large.type` | placeholder | size: large · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: large · state: filled, focus-visible-filled, read-only (12 of 84) |
-| counter | `size.large.type` | value | size: large (6 of 18) |
+| counter | `size.large.type` | value | size: large (12 of 36) |
 | link | `size.large.type.default.standalone.rest` | label | size: large · state: rest · style: standalone · weight: default (4 of 256) |
 | list-item | `size.large.text` | number | size: large · type: ordered (1 of 12) |
 | number-input | `size.large.type` | placeholder | size: large · state: disabled, focus-visible, hover, rest (16 of 84) |
@@ -3993,13 +4021,14 @@ Type: typography. Bound by 22 component(s).
 | banner | `body-type` | bodyText | every member (10 of 10) |
 |  |  | closeLine | every member (10 of 10) |
 |  |  | iconLine | tone: danger, info, success, warning (8 of 10) |
+|  |  | neutralIconLine | tone: neutral (2 of 10) |
 | breadcrumb-item | `size.medium.type` | label | kind: current · separator: chevron · size: medium (1 of 10) |
 | card-number-field | `size.medium.type` | placeholder | size: medium · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: medium · state: filled, focus-visible-filled, read-only (12 of 84) |
 | checkbox-row | `size.large.text` | label | size: large (2 of 6) |
 | choice-tile | `size.large.text` | label | size: large (40 of 120) |
 | code-input-cell | `size.small.type` | digit | size: small · state: filled, focus-visible-filled (4 of 48) |
-| counter | `size.medium.type` | value | size: medium (6 of 18) |
+| counter | `size.medium.type` | value | size: medium (12 of 36) |
 | dialog | `body-type`, `description-type` | description | title: both, description (32 of 64) |
 |  |  | placeholder | every member (64 of 64) |
 | field-label | `size.large.regular.text` | indicator | size: large · weight: regular (4 of 24) |
@@ -4082,7 +4111,7 @@ Type: typography. Bound by 27 component(s).
 | choice-tile | `help-text.large.text`, `size.medium.text` | description | size: large (40 of 120) |
 |  |  | label | size: medium (40 of 120) |
 | choice-tile-group | `help-text.large.text` | description | size: large (16 of 48) |
-| counter | `size.small.type` | value | size: small (6 of 18) |
+| counter | `size.small.type` | value | size: small (12 of 36) |
 | field-label | `size.medium.regular.text` | indicator | size: medium · weight: regular (4 of 24) |
 |  |  | label | size: medium · weight: regular (4 of 24) |
 | link | `size.small.type.default.standalone.rest` | label | size: small · state: rest · style: standalone · weight: default (4 of 256) |
@@ -4497,9 +4526,9 @@ Drawn, not declared: `color.border.transparent`
 
 ### banner
 
-28 token(s); 10 design-file member(s).
+29 token(s); 10 design-file member(s).
 
-`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `icon.size.sm`, `radius.md`, `radius.none`, `space.0`, `space.050`, `space.150`, `space.200`, `space.550`, `type.body.md.default`
+`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.primary`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `icon.size.sm`, `radius.md`, `radius.none`, `space.0`, `space.050`, `space.150`, `space.200`, `space.550`, `type.body.md.default`
 
 Declared, not drawn: `space.550`
 
@@ -4611,11 +4640,11 @@ Declared, not drawn: `color.disabled.text`
 
 ### counter
 
-25 token(s); 18 design-file member(s).
+33 token(s); 36 design-file member(s).
 
-`border-width.hairline`, `border-width.none`, `color.border.focus`, `color.border.transparent`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.disabled.text`, `color.field.border.rest`, `color.field.fill`, `color.text.primary`, `focus.ring.offset`, `focus.ring.width`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.100`, `space.150`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
+`border-width.hairline`, `border-width.none`, `color.border.focus`, `color.border.transparent`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.disabled.text`, `color.field.border.rest`, `color.field.fill`, `color.inverse.border.focus`, `color.inverse.disabled.border`, `color.inverse.disabled.fill`, `color.inverse.disabled.on-fill`, `color.inverse.disabled.text`, `color.inverse.field.border.rest`, `color.inverse.field.fill`, `color.inverse.text.primary`, `color.text.primary`, `focus.ring.offset`, `focus.ring.width`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.100`, `space.150`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
 
-Drawn, not declared: `color.border.transparent`
+Drawn, not declared: `color.border.transparent`, `color.inverse.border.focus`, `color.inverse.disabled.border`, `color.inverse.disabled.fill`, `color.inverse.disabled.on-fill`, `color.inverse.disabled.text`, `color.inverse.field.border.rest`, `color.inverse.field.fill`, `color.inverse.text.primary`
 
 ### dialog
 
@@ -5019,7 +5048,7 @@ Drawn, not declared: `color.border.transparent`
 
 ## Tokens no component binds
 
-320 semantic token(s) and 322 primitive(s). Primitives (`core.*`) are listed apart — components bind semantic roles, which alias the primitives, so an unbound primitive is expected.
+318 semantic token(s) and 322 primitive(s). Primitives (`core.*`) are listed apart — components bind semantic roles, which alias the primitives, so an unbound primitive is expected.
 
 ### Semantic
 
@@ -5032,7 +5061,7 @@ Drawn, not declared: `color.border.transparent`
 - **color.glass** — `color.glass.surface`
 - **color.icon** — `color.icon.link.visited`, `color.icon.on-danger`, `color.icon.on-info`, `color.icon.on-success`, `color.icon.on-warning`
 - **color.interactive** — `color.interactive.destructive.fill.focused`, `color.interactive.destructive.fill.selected`, `color.interactive.destructive.indicator.hover`, `color.interactive.destructive.indicator.pressed`, `color.interactive.destructive.indicator.rest`, `color.interactive.destructive.subtle-fill.selected`, `color.interactive.neutral.fill.focused`, `color.interactive.neutral.fill.selected`, `color.interactive.neutral.overlay.selected`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.subtle-fill.selected`, `color.interactive.primary.fill.focused`
-- **color.inverse** — `color.inverse.background.secondary`, `color.inverse.background.tertiary`, `color.inverse.border.brand`, `color.inverse.border.danger`, `color.inverse.border.info`, `color.inverse.border.primary`, `color.inverse.border.success`, `color.inverse.border.tertiary`, `color.inverse.border.warning`, `color.inverse.field.border.hover`, `color.inverse.field.border.rest`, `color.inverse.field.caret`, `color.inverse.field.fill`, `color.inverse.field.placeholder`, `color.inverse.foreground.brand`, `color.inverse.foreground.brand-subtle`, `color.inverse.foreground.danger`, `color.inverse.foreground.danger-subtle`, `color.inverse.foreground.info`, `color.inverse.foreground.info-subtle`, `color.inverse.foreground.primary`, `color.inverse.foreground.secondary`, `color.inverse.foreground.success`, `color.inverse.foreground.success-subtle`, `color.inverse.foreground.warning`, `color.inverse.foreground.warning-subtle`, `color.inverse.icon.brand`, `color.inverse.icon.danger`, `color.inverse.icon.info`, `color.inverse.icon.link.visited`, `color.inverse.icon.primary`, `color.inverse.icon.secondary`, `color.inverse.icon.tertiary`, `color.inverse.icon.warning`, `color.inverse.interactive.destructive.fill.focused`, `color.inverse.interactive.destructive.fill.selected`, `color.inverse.interactive.destructive.indicator.hover`, `color.inverse.interactive.destructive.indicator.pressed`, `color.inverse.interactive.destructive.indicator.rest`, `color.inverse.interactive.destructive.subtle-fill.selected`, `color.inverse.interactive.neutral.fill.focused`, `color.inverse.interactive.neutral.fill.selected`, `color.inverse.interactive.neutral.indicator.hover`, `color.inverse.interactive.neutral.indicator.pressed`, `color.inverse.interactive.neutral.indicator.rest`, `color.inverse.interactive.neutral.overlay.selected`, `color.inverse.interactive.neutral.subtle-fill.hover`, `color.inverse.interactive.neutral.subtle-fill.pressed`, `color.inverse.interactive.neutral.subtle-fill.selected`, `color.inverse.interactive.primary.fill.focused`, `color.inverse.interactive.primary.fill.selected`, `color.inverse.interactive.primary.indicator.hover`, `color.inverse.interactive.primary.indicator.pressed`, `color.inverse.interactive.primary.indicator.rest`, `color.inverse.interactive.primary.subtle-fill.selected`, `color.inverse.text.brand`, `color.inverse.text.danger`, `color.inverse.text.info`, `color.inverse.text.link.visited`, `color.inverse.text.secondary`, `color.inverse.text.success`, `color.inverse.text.warning`
+- **color.inverse** — `color.inverse.background.secondary`, `color.inverse.background.tertiary`, `color.inverse.border.brand`, `color.inverse.border.danger`, `color.inverse.border.info`, `color.inverse.border.primary`, `color.inverse.border.success`, `color.inverse.border.tertiary`, `color.inverse.border.warning`, `color.inverse.field.border.hover`, `color.inverse.field.caret`, `color.inverse.field.placeholder`, `color.inverse.foreground.brand`, `color.inverse.foreground.brand-subtle`, `color.inverse.foreground.danger`, `color.inverse.foreground.danger-subtle`, `color.inverse.foreground.info`, `color.inverse.foreground.info-subtle`, `color.inverse.foreground.primary`, `color.inverse.foreground.secondary`, `color.inverse.foreground.success`, `color.inverse.foreground.success-subtle`, `color.inverse.foreground.warning`, `color.inverse.foreground.warning-subtle`, `color.inverse.icon.brand`, `color.inverse.icon.danger`, `color.inverse.icon.info`, `color.inverse.icon.link.visited`, `color.inverse.icon.primary`, `color.inverse.icon.secondary`, `color.inverse.icon.tertiary`, `color.inverse.icon.warning`, `color.inverse.interactive.destructive.fill.focused`, `color.inverse.interactive.destructive.fill.selected`, `color.inverse.interactive.destructive.indicator.hover`, `color.inverse.interactive.destructive.indicator.pressed`, `color.inverse.interactive.destructive.indicator.rest`, `color.inverse.interactive.destructive.subtle-fill.selected`, `color.inverse.interactive.neutral.fill.focused`, `color.inverse.interactive.neutral.fill.selected`, `color.inverse.interactive.neutral.indicator.hover`, `color.inverse.interactive.neutral.indicator.pressed`, `color.inverse.interactive.neutral.indicator.rest`, `color.inverse.interactive.neutral.overlay.selected`, `color.inverse.interactive.neutral.subtle-fill.hover`, `color.inverse.interactive.neutral.subtle-fill.pressed`, `color.inverse.interactive.neutral.subtle-fill.selected`, `color.inverse.interactive.primary.fill.focused`, `color.inverse.interactive.primary.fill.selected`, `color.inverse.interactive.primary.indicator.hover`, `color.inverse.interactive.primary.indicator.pressed`, `color.inverse.interactive.primary.indicator.rest`, `color.inverse.interactive.primary.subtle-fill.selected`, `color.inverse.text.brand`, `color.inverse.text.danger`, `color.inverse.text.info`, `color.inverse.text.link.visited`, `color.inverse.text.secondary`, `color.inverse.text.success`, `color.inverse.text.warning`
 - **color.text** — `color.text.brand`, `color.text.link.visited`
 - **container** — `container.max`
 - **control** — `control.size.lg.inset`, `control.size.lg.track`, `control.size.lg.width`

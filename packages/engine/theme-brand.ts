@@ -326,7 +326,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     { path: 'searchFieldStyle', value: input.searchFieldStyle, options: ['follow', 'outline', 'underline'] },
     { path: 'tagStyle', value: input.tagStyle, options: ['pill', 'underline'] },
     { path: 'dialogTitleSize', value: input.dialogTitleSize, options: ['large', 'medium', 'small'] },
-    { path: 'bannerStyle', value: input.bannerStyle, options: ['tinted', 'outlined'] },
+    { path: 'bannerStyle', value: input.bannerStyle, options: ['tinted', 'outlined', 'bold'] },
     { path: 'layout.cardGap', value: input.layout?.cardGap, options: CARD_GAPS },
     { path: 'currentIndicator', value: input.currentIndicator, options: ['full', 'partial'] },
     { path: 'buttonIcons', value: input.buttonIcons, options: ['attached', 'edges'] },

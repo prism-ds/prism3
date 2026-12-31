@@ -206,13 +206,13 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['large', 'Large'], ['medium', 'Medium'], ['small', 'Small']),
     tip: 'The title size of every dialog and sheet: the large, medium or small label style.',
     description: 'The title of every dialog and sheet: the large, medium or small label style, at Emphasis weight. One dialog can still be changed by hand in Figma.' },
-  // #2924 (owner Q693 A, Q707 A: Tinted and Outlined, Bold held on #3038) — label and option labels are the owner's DRAFT
+  // #2924 (owner Q693 A, Q707 A: Tinted and Outlined; Bold since #3038, its words DRAFT) — label and option labels are the owner's DRAFT
   // (Q2 on #2924, joins the wording pass); the description is the wireframe's Q2 A draft. Its home in the Studio is
   // Components › Banner (Q578: component settings live with their components).
   { key: 'bannerStyle', group: 'form', kind: 'value', label: 'Banner style', control: 'enum', default: 'tinted',
-    options: enumOpts(['tinted', 'Tinted'], ['outlined', 'Outlined']),
-    tip: 'The surface of every banner: filled with its tone\'s tint, or outlined in the tone.',
-    description: 'The surface of every banner. Tinted fills it with the tone’s tint; Outlined draws the edge in the tone on the page color. Either way the edge and glyph clear 3:1.' },
+    options: enumOpts(['tinted', 'Tinted'], ['outlined', 'Outlined'], ['bold', 'Bold']),
+    tip: 'The surface of every banner: a tint of its tone, an outline in it, or solid.',
+    description: 'The surface of every banner. Tinted fills it with the tone’s tint; Outlined draws the edge in the tone on the page color; Bold fills it with the solid tone and draws everything on it in one color. A neutral banner stays light in Bold. In every style the glyph clears 3:1.' },
   // #3345 (owner decision 2026-11-03, Q2 A: a brand setting) — key, label and option labels are the owner's (Q3 A). It moves
   // no token and no binding: the current item's bar is drawn at the item's width or at half of it, centered. 2px either
   // way. #4981 (owner decision 2026-12-06 Q3): the bar moved from Link to NavItem's box, and Full width replaces Partial

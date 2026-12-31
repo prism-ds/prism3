@@ -19,8 +19,8 @@
  * `document`/`window` reference is a COMPILE error — the two-context split is enforced by types.
  */
 import { movedSetsOf, type MarkNode } from './set-moved';
-import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote, typeLeftBehindNotes } from './apply-summary';
-import { ENGINE_VERSION, currentDefId, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
+import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, buildMeanwhileLines, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote, typeLeftBehindNotes } from './apply-summary';
+import { ENGINE_VERSION, currentDefId, currentRtlComponents, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
 // #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
@@ -58,7 +58,7 @@ import { tagStyleNote } from './tag-style-note';
 import { gridSkippedNote } from './write-grid-styles';
 import { animationStylesLeftNotes, animationStylesNote } from './write-animation-styles';
 import { styleRenamedNote } from './rename-styles';
-import { applyComponentPlan, partialWriteOf } from './write-components';
+import { applyComponentPlan, partialWriteOf, type ComponentApplyResult } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { rereadAfter } from './run-read';
 import { onVersion, saveBeforeBuild, saveVersion, type Press } from './version-title';
@@ -1352,6 +1352,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     const usage = await panelsAddedNow();
     // #6186: each declared font fallback that landed, one line per set, part and face, as Update file says it (#4068).
     const fontLines: string[] = [];
+    // #6139: what somebody changed on each set while it was built.
+    const during: { id: string; m: ComponentApplyResult['meanwhile'] }[] = [];
     // #6121: the run's own way to ask for a font, handed to the executor in place of the host's: once per face over every set
     // it builds, where each text of each variant asked again. A face Figma refuses is asked for again, so each text still says so.
     const once = facade(figma, { loadFontAsync: fontLoader(figma) });
@@ -1433,6 +1435,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       // #6186: a face that isn't installed is not a failed binding once the component's own fallback landed: its line says so.
       const fb = splitFontFallbacks(built.misses, project(target));
       built.misses = fb.misses;
+      if (built.meanwhile) during.push({ id: target.id, m: built.meanwhile });
       fontLines.push(...fb.fallbacks.map((f) => fallbackLine(target.id, f)));
       // THE AS-BUILT LEDGER (#2909 Q2909.8 A): a set this build landed whole, every member fresh or already this plan's,
       // is recorded as built from the def it was materialized to. A set holding a member from another plan (`stale`) is
@@ -1558,24 +1561,27 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       // its own, as the agent link's `activity` below already lists it. Its count joins the headline's.
       const depMissed = alsoBuilt.filter((d) => d.misses > 0);
       const own = r.set !== null && r.misses.length === r.skipped;
-      const ok = own && !depMissed.length;
+      const unfinished = during.flatMap(({ id, m }) => { const l = buildMeanwhileLines(id, m, true); return l.length ? [{ id, l }] : []; });
+      const ok = own && !depMissed.length && !unfinished.length;
       const buildCauses = [...(own ? [] : r.set === null
         ? [cause('bad', def.id, CAUSE_WHAT.failed, [head[0], ...(missNote ? [missNote] : [])])]
         : [cause('warn', def.id, CAUSE_WHAT.built, [...(missNote ? [missNote] : []), ...(r.stale && staleItem ? [staleItem] : [])])]),
-        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [missesLine(d.misses)]))];
+        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [missesLine(d.misses)])),
+        ...unfinished.map((d) => cause('warn', d.id, CAUSE_WHAT.built, d.l.map((x) => x.slice(`${d.id}: `.length))))];
       // A missing furniture template makes the run a warning (Q284.3 A, `withTemplateWarning`); a missing `_Doc-block` is
       // the run's note, with the fix that works on this file (#3467 Q2 A, Q5 A; `fix` is read before the settle, above).
       postVerdict(withTemplateWarning({
         type: 'component-result' as const,
         ok,
         completed: r.set !== null,
-        headline: componentHeadline(r.added, r.skipped, r.misses.length - r.skipped - r.stale + depMissed.reduce((n, d) => n + d.misses, 0), r.stale, r.refsRelinked),
+        headline: componentHeadline(r.added, r.skipped, r.misses.length - r.skipped - r.stale + depMissed.reduce((n, d) => n + d.misses, 0) + during.reduce((n, d) => n + (d.m?.left.length ?? 0), 0), r.stale, r.refsRelinked),
         ...fromClauses([
           ...head.map((x) => [', ', x] as const), [', ', missNote], ['. ', staleItem],
           ['. ', alsoBuiltItem(alsoBuilt)], ...pageHeaderItems(headers).map((x) => ['. ', x] as const),
           ['. ', firstPageGone ? FIRST_PAGE_GONE.replace('r', 'R') : ''],
           ...furnitureItems(furniture, 'build').map((x) => ['. ', x] as const), ['. ', docBlockLine(furniture, 'build')],
           ...fontLines.map((x, i) => [i ? ' ' : '. ', x] as const),
+          ...during.flatMap(({ id, m }) => buildMeanwhileLines(id, m)).map((x) => [' ', x] as const),
         ]),
         causes: buildCauses, ...(alsoBuilt.length ? { alsoBuilt: alsoBuilt.map((d) => d.id) } : {}), // #3359: so the panel's run skips them
       }, furniture, 'build'), sink);
@@ -2034,7 +2040,7 @@ const brandHasScript = (brand: BrandInput | null | undefined): boolean => Object
 /** What a set's sheet is drawn from in this brand. */
 const specKeyOf = (set: PNode, def: ComponentDef, brand: BrandInput | null, materialize: (d: ComponentDef) => ComponentDef, turned: unknown): string => {
   const arabic = brandHasScript(brand);
-  return specKey(set, def, { materialize, ...(brand?.name ? { brand: brand.name } : {}), rtl: arabic ? [...brand!.rtlComponents ?? []].filter((id) => id === def.id || RTL_CHOICES[id as keyof typeof RTL_CHOICES]) : null, turned: arabic ? turned as PNode | null : null });
+  return specKey(set, def, { materialize, ...(brand?.name ? { brand: brand.name } : {}), rtl: arabic ? currentRtlComponents(brand!.rtlComponents ?? []).filter((id) => id === def.id || RTL_CHOICES[id as keyof typeof RTL_CHOICES]) : null, turned: arabic ? turned as PNode | null : null });
 };
 /** The components whose spec is kept and is to draw, or drawn and behind, outside Chosen too (#5411): Update file's Specs row, and
  *  what its step draws. */

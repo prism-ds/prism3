@@ -9,6 +9,7 @@
  *
  * PURE: no `node:*`, no import of the component catalog.
  */
+import { followDefRenames } from './def-renames';
 
 /** The components a brand may list, the ones a listed component nests first. A row's `cut` names the only values its set
  *  is built at on an axis: Textarea offers no footer, or the message and the counter (Q2 A). A component joins by a row
@@ -17,6 +18,14 @@ export const RTL_CHOICES: Readonly<Record<string, { cut?: Readonly<Record<string
   'text-field': {}, select: {}, textarea: { cut: { footer: ['none', 'both'] } }, 'password-field': {}, 'card-number-field': {}, 'number-input': {},
   'checkbox-row': {}, 'radio-row': {}, 'checkbox-group': {}, 'radio-group': {}, 'choice-tile': {}, 'choice-tile-group': {},
   'switch-row': {},
+};
+
+/** #6653: the list as it reads today. A brand saved before a component was renamed lists its old id: that is read as
+ *  today's, and every save writes today's. Two different ids of one component name it once; an entry written twice is kept
+ *  twice, so it is saved as it is and refused by name. Every reader of the list reads it here. */
+export const currentRtlComponents = (ids: readonly string[]): string[] => {
+  const now = ids.map((id) => (typeof id === 'string' ? followDefRenames(id) : id));
+  return now.filter((id, i) => !now.some((other, j) => j < i && other === id && ids[j] !== ids[i]));
 };
 
 /** What a right-to-left set's name starts with, and what a hidden part's starts with (the `_` keeps it unpublished). */
@@ -33,7 +42,7 @@ export const rtlComponentsErrors = (input: unknown, scripts: object | undefined)
   if (input === undefined) return [];
   if (!Array.isArray(input)) return ['rtlComponents: must be a list of components, such as [text-field]'];
   const names = Object.keys(RTL_CHOICES);
-  const e = input.flatMap((id, i) => (!names.includes(id) ? [`rtlComponents: ${JSON.stringify(id)} has no right-to-left version; choose from ${names.join(', ')}`]
+  const e = input.flatMap((id, i) => (typeof id !== 'string' || !names.includes(followDefRenames(id)) ? [`rtlComponents: ${JSON.stringify(id)} has no right-to-left version; choose from ${names.join(', ')}`]
     : input.indexOf(id) < i ? [`rtlComponents: lists '${id}' twice`] : []));
   if (input.length && !Object.keys(scripts ?? {}).length) e.push('rtlComponents: needs a right-to-left script; set typography.scripts.arabic first');
   return e;

@@ -470,10 +470,14 @@
         {
           "value": "outlined",
           "label": "Outlined"
+        },
+        {
+          "value": "bold",
+          "label": "Bold"
         }
       ],
-      "tip": "The surface of every banner: filled with its tone's tint, or outlined in the tone.",
-      "description": "The surface of every banner. Tinted fills it with the tone’s tint; Outlined draws the edge in the tone on the page color. Either way the edge and glyph clear 3:1."
+      "tip": "The surface of every banner: a tint of its tone, an outline in it, or solid.",
+      "description": "The surface of every banner. Tinted fills it with the tone’s tint; Outlined draws the edge in the tone on the page color; Bold fills it with the solid tone and draws everything on it in one color. A neutral banner stays light in Bold. In every style the glyph clears 3:1."
     },
     {
       "key": "currentIndicator",

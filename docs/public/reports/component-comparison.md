@@ -374,7 +374,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | black, blue, dark, light, neutral, outline, white | sign-in-button |
 |  | contained, inline | badge |
 |  | inline, standalone | link |
-| surface | default, inverse | button, button-destructive, button-neutral, flush-icon-button, focus-ring, icon-button, icon-button-destructive, icon-button-neutral, link, title |
+| surface | default, inverse | button, button-destructive, button-neutral, counter, flush-icon-button, focus-ring, icon-button, icon-button-destructive, icon-button-neutral, link, title |
 | title | both, description, none, title | dialog |
 | tone | danger, info, neutral, success, warning | badge, banner |
 |  | brand, danger, info, inherit, primary, secondary, success, tertiary, warning | icon |
@@ -1012,6 +1012,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 | surface | button | default | default, inverse |
 |  | button-destructive | default | default, inverse |
 |  | button-neutral | default | default, inverse |
+|  | counter | default | default, inverse |
 |  | flush-icon-button | default | default, inverse |
 |  | focus-ring | default | default, inverse |
 |  | icon-button | default | default, inverse |

@@ -1171,6 +1171,8 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
   // Title (#2456): 8 rows, sizes across. The earlier row order is ramp (2) × weight (2) × surface (2), the grouped one
   // surface × ramp × weight, so a row stays only where 4r + 2w + s = 4s + 2r + w, that is 2r + w = 3s: (body, regular,
   // default) and (label, bold, inverse). Of the 6 rows that move, 3 are body's (4 members) and 3 label's (3, no x-small): 21.
+  // Counter (#3038): 12 rows of 3 states, appearance (2) × surface (2) × size (3) earlier and surface × appearance × size grouped,
+  // so a row stays only where the two sit alike: (outline, default) and (ghost, inverse). Six rows stay, 6 × 3 = 18 move.
   // Every other def: none, its layout is the one it had.
   const MOVES_BY_DEF: Record<string, number> = {
     button: 360, 'button-destructive': 360, 'button-neutral': 360,
@@ -1178,6 +1180,7 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
     link: 192,
     'flush-icon-button': 60,
     title: 21,
+    counter: 18,
   };
   // THE DEFS WITH A BACKDROP: the ones above, the only ones whose rows split by `surface`. Focus ring has `surface`
   // too, but as its grid axis (two columns), so it gets two column labels and no backdrop (held for the owner, #2502).

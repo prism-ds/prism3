@@ -30,6 +30,7 @@
 import { BrandInput } from './theme';
 import { copyBaseSurfaces, withOwnSurfaces } from './custom-surfaces';
 import { currentRadioDot } from './scale';
+import { currentRtlComponents } from './rtl-components';
 
 export type DesignMd = { input: BrandInput; prose: string };
 
@@ -378,7 +379,9 @@ const serValue = (v: unknown): string => {
  *  written with its own `surfaces.<name>` (`{}` where it has none), so `parseDesignMd` can tell this file from one
  *  written before #1946, which has no such key. */
 export const toDesignMd = (input: BrandInput, prose = ''): string => {
-  const fm = Object.entries(withOwnSurfaces(input) as Record<string, unknown>)
+  // #6653: a renamed component in `rtlComponents` is written under its id today.
+  const now = Array.isArray(input.rtlComponents) ? { ...input, rtlComponents: currentRtlComponents(input.rtlComponents) } : input;
+  const fm = Object.entries(withOwnSurfaces(now) as Record<string, unknown>)
     .filter(([, v]) => v !== undefined)
     .map(([k, v]) => `${k}: ${serValue(v)}`);
   const body = prose.trim();

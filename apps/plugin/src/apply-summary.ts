@@ -289,6 +289,14 @@ export const partialWriteNote = (f: PartialWriteFacts): string => {
   return item ? ` — ${item}` : '';
 };
 
+/** #6139, DRAFT: what somebody changed on a set while it was being built, by name. `due`: only what is left to do. */
+export const buildMeanwhileLines = (set: string, m: { left: readonly string[]; kept: readonly string[] } | undefined, due = false): string[] => {
+  const say = (l: readonly string[], then: (one: boolean) => string): string[] => (l.length
+    ? [`${set}: ${l.length} variant${l.length === 1 ? '' : 's'} ${then(l.length === 1)}: ${l.slice(0, 8).join('; ')}${l.length > 8 ? ` and ${l.length - 8} more` : ''}.`] : []);
+  return [...say(m?.left ?? [], (one) => `not finished, because ${one ? 'it was' : 'they were'} deleted or renamed while the build was running`),
+    ...(due ? [] : say(m?.kept ?? [], (one) => `built, with ${one ? 'an edit' : 'edits'} made while the build was running kept`))];
+};
+
 /** #4185 B (owner decision 2026-11-19, option b): the build's engine-internal miss lines (`<part>.<field> -> UNCLAIMED`,
  *  `-> DISCARDED`, issue numbers) leave the designer's screen. Activity shows this one line per set instead; the lines
  *  themselves go to the in-memory run log (`activityLog.annotate`, which an agent and a maintainer read) and the console.

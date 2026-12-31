@@ -13958,6 +13958,17 @@
           "description": "The row height (36, 44 or 56px at the default density), the value type (14, 16 or 18px) and the glyph (20, 20 or 24px). Each button keeps a hit area of at least 44×44px in code at every size."
         },
         {
+          "name": "surface",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "required": false,
+          "values": [
+            "default",
+            "inverse"
+          ],
+          "description": "The ground the counter sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one, where the value, the field, the minus and plus buttons and the focus indicator take their inverse colors. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. The label and the help text have no inverse version, so leave both off there and name the counter with hideLabel on."
+        },
+        {
           "name": "helpText",
           "type": "string | node",
           "required": false,
@@ -14016,6 +14027,13 @@
             "large"
           ],
           "kind": "authoring"
+        },
+        "surface": {
+          "values": [
+            "default",
+            "inverse"
+          ],
+          "kind": "authoring"
         }
       },
       "accessibility": {
@@ -14025,6 +14043,7 @@
           "2.1.1 Keyboard (the arrow, Page Up, Page Down, Home and End keys change the value; the buttons are not needed)",
           "4.1.3 Status Messages (a button press announces the new value through the shared polite live region)",
           "1.4.11 Non-text Contrast (the outline edge is the field edge; the glyphs target 3:1 against the page)",
+          "1.4.3 Contrast (Minimum) (the value clears 4.5:1 on both surfaces, measured in every mode of the example brands)",
           "2.4.7 Focus Visible (the 2px focus edge on outline, the shared focus ring around the row on ghost)",
           "2.5.8 Target Size (Minimum) (24×24, as intent, through each button's code-side hit area)",
           "2.5.5 Target Size (Enhanced) (targets 44×44 for each button at every size, through its code-side hit area)"
@@ -14047,7 +14066,8 @@
         "do": [
           "Set max when stock or a per-order limit exists, and state the limit in the message",
           "Name the buttons for the item in a list of line items (\"Increase quantity, Trail runner\")",
-          "Show a button at its limit as inactive rather than hiding it, so the row does not move"
+          "Show a button at its limit as inactive rather than hiding it, so the row does not move",
+          "Set `surface=inverse` on a band filled with `inverse.background.primary`, with the label and the help text off"
         ],
         "dont": [
           "Turn on the label's required marker; a counter always holds a value, so it can't be left empty",
@@ -16269,7 +16289,7 @@
       "category": "feedback",
       "status": "draft",
       "summary": "A persistent message in the page flow about an important state, with an optional action.",
-      "description": "A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button beside the text, or under it when the banner is narrow, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone with no glyph for a message that carries no status. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).",
+      "description": "A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button beside the text, or under it when the banner is narrow, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone for a message that carries no status, with no glyph unless you turn one on. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).",
       "props": [
         {
           "name": "tone",
@@ -16283,7 +16303,7 @@
             "danger",
             "neutral"
           ],
-          "description": "How serious the message is. Sets the fill, the edge and the glyph. Match it to the message: danger for an error that blocks the user, warning for a risk, success for a finished process, info for other status news, and neutral for a message with no status, such as an announcement or a membership offer. Neutral sits on the secondary background with a neutral edge and shows no glyph."
+          "description": "How serious the message is. Sets the fill, the edge and the glyph. Match it to the message: danger for an error that blocks the user, warning for a risk, success for a finished process, info for other status news, and neutral for a message with no status, such as an announcement or a membership offer. Neutral sits on the secondary background with a neutral edge, and shows no glyph unless icon is set."
         },
         {
           "name": "edge",
@@ -16324,9 +16344,9 @@
         },
         {
           "name": "icon",
-          "type": "node | false",
+          "type": "node | boolean",
           "required": false,
-          "description": "Replaces the tone glyph, or false to hide it in a dense layout. The glyph is hidden from assistive technology either way."
+          "description": "A node replaces the tone glyph, and false hides it in a dense layout. The neutral tone shows no glyph by default: true gives it the info glyph, in the text color. The glyph is hidden from assistive technology in every case."
         },
         {
           "name": "actions",
@@ -16424,12 +16444,13 @@
         }
       },
       "docs": {
-        "usage": "Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something (\"Retry\"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.",
+        "usage": "Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something (\"Retry\"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. Bold fills it with the solid tone, for a brand that wants its messages to stand out; a neutral banner stays light. It is a brand setting, not a prop. In a Bold brand, recolor what you put in the rich body: its own text, link and icon colors are made for the page.",
         "do": [
           "Match the tone to how serious the message is",
           "Name the issue in the title, and say what to do next in the body",
           "Give the action a verb that says what it does",
           "Use the neutral tone for an announcement or an offer, which carries no status",
+          "Turn on the neutral tone's icon where it sits among banners that have one, so their text lines up",
           "End a one-line message with an inline link when its action goes somewhere"
         ],
         "dont": [
@@ -16438,6 +16459,7 @@
           "Stack banners. Show the most serious one.",
           "Give a banner a second action, or show the inline link and the action together. Link to the details in the body instead.",
           "Borrow the info tone for a promotion. Use neutral.",
+          "Put a form control such as Counter in a Bold status banner. Its colors are made for the page, so parts of it can't be read on the solid fill.",
           "Mark a banner present at page load as role=\"alert\"",
           "Let a dismissed banner come back on reload"
         ],
@@ -16577,6 +16599,10 @@
         {
           "class": "brand-setting",
           "disposition": "LOWERED"
+        },
+        {
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED"
         }
       ]
     },

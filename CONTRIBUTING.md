@@ -262,7 +262,8 @@ npx tsx packages/engine/lint-stranded-collections.ts # no collection ships that 
 npx tsx packages/engine/lint-ramp-steps.ts          # a studio ramp's authored step list is a SUBSET of
 npx tsx packages/engine/lint-ramp-values.ts         # the VALUE half of the ramp class, and the actual
 npx tsx packages/engine/lint-paint.ts               # the component tier's colour bindings (#758), each role on its own kind of paint (#5564), and no
-                                                    # small text in a large-text ink (#2305)
+                                                    # small text in a large-text ink (#2305); a nested component's text,
+                                                    # glyphs and focus ring read on its host's fill, in every state (#3038)
 npx tsx packages/engine/lint-paint-placement.ts      # which NODE carries the colour (#933). The gate above
 npx tsx packages/engine/lint-rung-names.ts          # a def's size enum names the ENGINE's rungs, not a
 npx tsx packages/engine/lint-shape-index.ts         # a published docs/34 shape NUMBER never means

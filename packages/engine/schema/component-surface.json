@@ -827,8 +827,8 @@
       ]
     },
     "counter": {
-      "members": 18,
-      "sha256": "bb486d90c4e360c45cb993ea4e8a336b7be2c2a1e323500b98b76b7264bbfdec",
+      "members": 36,
+      "sha256": "e48d842f8cd4b8e77b2448a5640832ae27eda4d08ae50aea57648193196bc8da",
       "properties": [
         "label:BOOLEAN",
         "message:BOOLEAN",
@@ -924,12 +924,13 @@
     },
     "banner": {
       "members": 10,
-      "sha256": "9a815c89b26c9a5a191997d037005d4e0430d470b38903ce5d5f7382d6d957a8",
+      "sha256": "95692c0f1620aba444990d073044e0f8ab6050e84fbc95708ed5d3fc5a980d06",
       "properties": [
         "actions:BOOLEAN",
         "body:BOOLEAN",
         "close:BOOLEAN",
         "icon:BOOLEAN",
+        "neutral icon:BOOLEAN",
         "rich body:BOOLEAN",
         "title:BOOLEAN",
         "↳ body content:SLOT",

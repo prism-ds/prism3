@@ -925,8 +925,9 @@ export const CONTRACT_VERSION = '20.0.0';
  *   space across a grid. Only a part that is a grid has the key.
  * 2.2.0 (the schema, MINOR): `prism3-component-defs/2.2`, a component's optional `rightToLeft`: its right-to-left set's
  *   name and what code uses (#6741). Only a component that can have the set has the key.
+ * 2.3.0 (the schema, MINOR): `prism3-component-defs/2.3`, `bold` added to the values of the brand settings' `bannerStyle` (#3038).
  */
-export const COMPONENT_SCHEMA_VERSION = '2.2.0';
+export const COMPONENT_SCHEMA_VERSION = '2.3.0';
 export const COMPONENT_CONTRACT_VERSION = '9.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */

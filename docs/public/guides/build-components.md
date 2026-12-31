@@ -25,7 +25,7 @@ On a file that isn't set up yet, the same run sets it up first. See [Set up a fi
 
 ## What a build does
 
-For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#79d8ba12 -->
+For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#cbe146b1 -->
 
 - builds any set the chosen one contains first, such as the icon and focus ring inside a button, and Scrim before Dialog, whose examples are drawn on one;
 - creates the set's page if the file does not have it, and switches Figma to that page;
@@ -63,6 +63,8 @@ A set that can't be built for this brand is listed with the reason: "Can't be bu
 
 Adding a set never replaces one the file already holds. The plugin finds the set by name and adds only what is missing. <!-- src: apps/plugin/src/apply-summary.ts@"* same outcomes. The".."* (`applyComponentPlan"#68cb2d2d -->
 A set already in the file is brought up to date in place instead, also under **Components**, with your hand edits kept unless you choose otherwise. See [Update sets in place](update-a-file-safely.md#update-sets-in-place). <!-- src: apps/studio/src/state/update-file.ts@"  components: 'Components'," -->
+
+Something you change on a variant while its set is still being added is kept, and the set's result names the variant. The next check lists it as edited by hand. <!-- src: apps/plugin/src/apply-summary.ts@"export const buildMeanwhileLines"#4a4af1ff -->
 
 Only one write runs at a time, from the panel or an agent: a build asked for while another write runs reads "is already running. Try again when it finishes." <!-- src: apps/plugin/src/run-guard.ts@"/** The refusal's words".."export const busyMessage" -->
 
