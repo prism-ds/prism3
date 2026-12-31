@@ -751,7 +751,7 @@ section('writes — the dry run writes nothing');
   // file-state fingerprint inside the hash can see it.
   childNamed(membersOf(b.set)[3], 'content').opacity = 0.5;
   const moved = await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }]);
-  const text = (x: typeof moved) => JSON.stringify({ ...x.sets[0], previewHash: '', editsPrint: '' });
+  const text = (x: typeof moved) => JSON.stringify({ ...x.sets[0], previewHash: '', editsPrint: '', editList: [] });
   ok(text(moved) === text(twice), 'premise: the preview reads the same with the node edited again');
   ok(moved.sets[0].previewHash !== twice.sets[0].previewHash, 'writes/hash: a file that moved after the preview reads a different hash, even where the preview text did not');
   // #6631: which edits a set holds, as the panel holds a Keep, Overwrite or Accept to. The count is the same both times. Mutations:
