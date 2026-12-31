@@ -40,7 +40,8 @@ import { stopNumber } from '../state/named-stop';
 import { DOMAINS, LAYOUT_LABELS, pageOfTab, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { addRowButton, leverBlock, leverOf, promoteLever, slider, sliderReadout, stateLine, textField, tokenLabel, type LeverBlock, keepFocus, sayPersonality, setText } from '../ui/lever-kit';
+import { addRowButton, leverBlock, leverOf, promoteLever, slider, sliderReadout, stateLine, textField, plainLabel, type LeverBlock, keepFocus, sayPersonality, setText } from '../ui/lever-kit';
+import { nameNote } from '../ui/token-line';
 import { noteSectionEdit } from '../preview/follow-edit';
 import { valuePicker, type PickerValue, type ValuePickerOpts } from '../ui/value-picker';
 import { must } from '../must';
@@ -238,7 +239,7 @@ export const mountLayoutLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       t.el.inputMode = 'numeric';
       t.set(String(px));
       const unit = h('span', 'p3-bp-unit', 'px');
-      row.append(tokenLabel(`breakpoint.${name}`, name, id), t.el, unit);
+      row.append(nameNote(`breakpoint.${name}`, name, `breakpoint.${name}`, id), t.el, unit);
       if (j === 0) {
         // D13: the first breakpoint is fixed at 0px.
         t.el.disabled = true;
@@ -309,12 +310,12 @@ export const mountLayoutLevers = (host: HTMLElement, cleanups: (() => void)[]): 
           const name = `${g.bp} ${label.toLowerCase()}`;
           const btn = pickButton(key, id, role, name, now, ov !== undefined);
           btn.dataset.bp = g.bp;
-          r.append(tokenLabel(token, label, id), btn);
+          r.append(plainLabel(token, label, id), btn);
           grp.append(r);
           said.push(label, token);
           const resolved = field === 'columnOverrides' ? g.columns : field === 'gutterOverrides' ? g.gutterPx : g.marginPx;
           const pk = pickerFor(key, id, {
-            name, hint: field === 'columnOverrides' ? LAYOUT_DRAFT.columnsHint : LAYOUT_DRAFT.gapHint,
+            name, token, hint: field === 'columnOverrides' ? LAYOUT_DRAFT.columnsHint : LAYOUT_DRAFT.gapHint,
             values, current: ov ?? resolved, reset: { label: LAYOUT_COPY.toAuto, enabled: ov !== undefined },
             onPick: (v) => edit(key, () => write(v)), onReset: () => edit(key, () => write(undefined)),
           });
