@@ -43,7 +43,7 @@ import { composite, contrast, hexToRgb } from '@prism3/engine';
 import { isDerived } from '../state/verdict';
 import {
   BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOREGROUND_ROWS, ICON_ROWS, PAIR_ICONS_CONFIRM, TEXT_ROWS, addGradient, addStop, bandOf, bandPalettes, editGradient, gradStopHex,
-  iconOverrideCount, iconsPaired, lockedTo, overrideOf, pageOf, pagePalettes, pairIcons, paletteOf, readGradients, removeGradient, removeStop, renameGradient, ringGroundsOf, ringPalettes, rolesIn,
+  iconOverrideCount, iconsPaired, lockedTo, overrideOf, pageOf, pagePalettes, pairIcons, paletteOf, readGradients, removeGradient, removeStop, renameGradient, rateRing, ringGroundsOf, ringPalettes, rolesIn,
   setBandPalette, setBandStep, setCenter, gradientLine, ownGradients, setGradientsOn, setRoleOverride, setRowOverride, setStopPalette, setStopPosition, setStopStep,
   SCRIM_ROLE, SURFACE_TOKENS, alsoGroundsOf, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, clearRingResets, resetStrandedRings, ringResetNotice, groundHexOf, setInverseTier, setSurfaceBase, setSurfaceTier, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
   type FillRow, type InverseTier, type PageTier,
@@ -594,7 +594,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // What the role is measured against, and its floor. A field fill is judged by its value ink on it.
     // A role held to its floor on more grounds than its own (`border.tertiary`, #5185) passes them as `also`, so the
     // picker rates each step at its worst across all of them and says so, and the row's ratio is that worst too.
-    const also = tf ? [] : r.ring ? ringGroundsOf(mode, r.ring) : alsoGroundsOf(res, roles);
+    const also = tf ? [] : r.ring ? ringGroundsOf(mode, r.ring).map((g) => g.hex) : alsoGroundsOf(res, roles);
     const against = tf
       ? (roles[tf.ink] ? { hex: roles[tf.ink]!.hex, name: tf.ink, floor: tf.floor } : null)
       : res.against && res.against !== 'self' && (res.min ?? 0) > 0
@@ -659,7 +659,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
         current: transparent || wash || !at || at.palette !== palette ? null : { palette, step: at.step },
         against,
         // #1966: the engine refuses a ring under its floor, so the picker doesn't offer one.
-        blockBelow: !!r.ring,
+        ...(r.ring ? { blocks: (hex: string) => rateRing(mode, r.ring!, hex).refused } : {}),
         overridden: ov !== undefined,
         autoShade: transparent ? undefined : ov === undefined ? atName : resolvedShade(baselineRoleOf(r.role, mode, unoverridden(r.role, mode))),
         onPick: (p, step) => edit(key, () => (r.ring ? setRoleOverride(mode, r.role, p, step) : setRowOverride(mode, r, step))),

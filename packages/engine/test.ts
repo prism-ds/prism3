@@ -62620,7 +62620,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // EXPECTED is typed or measured here: the surfaces a ring is drawn on, 3:1, and a blend written here for the see-through ones, on the
 // colors the brand resolves with no pick. ACTUAL is whether the engine builds the brand with the pick.
 // MUTATIONS → by name: `refuseFaintRing` not called → (a); a surface dropped from `FOCUS_RING_SURFACES` → (b);
-// `focusRingGrounds` without its filter → (c); `autoRing` read from the pick, not the ring before it → (a).
+// `focusRingGrounds` asking 3:1 everywhere, or nothing where Automatic is under it → (c); `autoRing` read from the pick, not the ring before it → (a).
 {
   const BASE = { id: 'p1966', primary: { l: 0.5753, c: 0.2302, h: 259.73 }, neutral: { hue: 259.73, chroma: 0.005 }, customModes: [{ name: 'brand-two', base: 'dark' }], surfaces: { 'brand-two': {} } };
   const build = (more: object = {}) => resolveAllModes(brandTheme({ ...BASE, ...more } as unknown as BrandInput));
@@ -62647,11 +62647,19 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
   ok(took > 40 && refused > 40 && wrong.length === 0, `#1966 (a): a picked ring is taken at 3:1 or more on every surface it is drawn on, page and band, light, dark and a mode of the brand's own, and refused under it (${took} taken, ${refused} refused; wrong: ${wrong.slice(0, 3).join(' | ') || 'none'})`);
   ok(JSON.stringify([FOCUS_RING_SURFACES['border.focus'], FOCUS_RING_SURFACES['inverse.border.focus']]) === JSON.stringify([PAGE, BAND]), `#1966 (b): the surfaces a ring answers for are the typed ${PAGE.length} and ${BAND.length} (${JSON.stringify(FOCUS_RING_SURFACES)})`);
-  // A third tier at a mid gray: the automatic ring is under 3:1 there too, so that tier refuses nothing and the page still does.
-  const gray = { surfaces: { light: { tertiary: 500 }, 'brand-two': {} } }, g = build(gray).find((m) => m.mode === 'light')!.roles;
-  const autoOn = contrast(hexToRgb(g['border.focus']!.hex), hexToRgb(g['background.tertiary']!.hex));
-  ok(autoOn < 3 && pick('light', 'border.focus', 'primary', '600', gray) === null && /is .* on background\.primary|on background\.secondary|on foreground\./.test(pick('light', 'border.focus', 'primary', '200', gray) ?? ''),
-    `#1966 (c): a tier the automatic ring misses too (${autoOn.toFixed(2)}:1) refuses no pick, and the other surfaces still do`);
+  // A third tier at a mid gray, where the automatic ring is under 3:1 too: there a pick needs at least Automatic's own ratio, and 3:1 everywhere
+  // else. Automatic's own step is always taken.
+  const faint: string[] = [], bars: string[] = []; let kept = 0, less = 0;
+  for (const [role, on, field, tier] of [['border.focus', PAGE, { tertiary: 300 }, 'background.tertiary'], ['inverse.border.focus', BAND, { inverseTertiary: 600 }, 'inverse.background.tertiary']] as const) {
+    const gray = { surfaces: { light: field, 'brand-two': {} } }, roles = build(gray).find((m) => m.mode === 'light')!.roles as Record<string, any>, auto = hexToRgb(roles[role].hex);
+    bars.push(contrast(auto, hexToRgb(roles[tier].hex)).toFixed(2));
+    for (const st of steps) {
+      const short = on.flatMap((k) => seen(roles, k)).some((g) => contrast(st.rgb, g) < Math.min(3, contrast(auto, g))), why = pick('light', role, 'primary', st.key, gray);
+      if (why === null) kept++; else less++;
+      if ((why !== null) !== short || (why !== null && st.key === roles[role].path.split('.').pop())) faint.push(`${role} ${st.key}: ${why ?? 'taken'}`);
+    }
+  }
+  ok(bars.every((b) => Number(b) < 3) && kept > 5 && less > 5 && faint.length === 0, `#1966 (c): on a tier the automatic ring misses too (${bars.join(' and ')}:1), a pick is taken at Automatic's ratio or more and refused under it (${kept} taken, ${less} refused; wrong: ${faint.slice(0, 3).join(' | ') || 'none'})`);
   // One mode's pick is that mode's: every other mode is byte for byte as it was, high contrast included, and high contrast takes none.
   const moved = [['light', '900'], ['dark', '100'], ['brand-two', '100']].map(([mode, step]) => {
     const lit = build({ overrides: { [mode!]: { 'border.focus': { palette: 'neutral', step } } } });

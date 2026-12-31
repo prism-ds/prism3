@@ -7399,7 +7399,7 @@ const FILLS_STAYS_LIVE = ['raised-surface-link'];
 if (runs('18-s4d')) {
 // #1966: the focus ring's row picks any palette's step, blocks what the engine refuses, writes the mode in view alone, and a
 // page moved under a pick puts the ring back on Automatic with a line. ORACLE: 3:1 against the hexes the page paints, and the
-// stored brand. MUTATIONS → by name: `blockBelow` dropped (color-fills.ts) → `can't be picked`; `resetStrandedRings` not called → `goes back`.
+// stored brand. MUTATIONS → by name: `blocks` dropped (color-fills.ts) → `can't be picked`; the row's `onPick` writing Light always → `is stored on`; `resetStrandedRings` not called → `goes back`.
 for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   const PICK = (role) => `[data-p3="levers-pane"] [data-p3="fill-pick"][data-role="${role}"]`;
@@ -7432,6 +7432,22 @@ for (const host of ['web', 'figma']) {
       const ov = (await persisted(page))?.overrides ?? {};
       ok(JSON.stringify([ov.light?.['border.focus'], ov.light?.['inverse.border.focus'], ov.dark?.['border.focus']]) === JSON.stringify([{ palette: 'neutral', step: '900' }, { palette: 'neutral', step: '100' }, undefined]), `web #1966: both picks are Light's alone (${JSON.stringify(ov.light)})`);
     }
+    // A pick lands on the mode in view, an added brand's included, and on no other. The stored brand is read, mode by mode.
+    if (host === 'web') for (const mode of ['dark', 'brand-b-dark']) {
+      step = `a pick in ${mode}`;
+      const before = (await persisted(page))?.overrides ?? {};
+      await showMode(page, mode);
+      await hooks.click(page.locator(PICK('border.focus')));
+      await hooks.need(page, PK);
+      await hooks.selectOption(page.locator(`${PK} [data-p3="step-picker-palette"]`), 'neutral');
+      await hooks.click(page.locator(`${PK} [data-p3="step-picker-step"][data-step="100"]`));
+      await page.waitForFunction((s) => document.querySelector(s)?.dataset.changed === 'true', PICK('border.focus'), { timeout: 5000 }).catch(() => {});
+      await page.keyboard.press('Escape');
+      const after = (await persisted(page))?.overrides ?? {}, want = { ...before, [mode]: { ...before[mode], 'border.focus': { palette: 'neutral', step: '100' } } };
+      const by = (o) => JSON.stringify(Object.entries(o).map(([k, v]) => [k, Object.entries(v).sort()]).sort());
+      ok(by(after) === by(want), `web #1966: a ring picked in ${mode} is stored on ${mode} alone (${JSON.stringify(Object.fromEntries(Object.entries(after).map(([k, v]) => [k, v['border.focus'] ?? null])))})`);
+    }
+    if (host === 'web') await showMode(page, 'light');
     step = 'a page moved under the ring';
     await hooks.click(page.locator(PICK('border.focus')));
     await hooks.need(page, PK);

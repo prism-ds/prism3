@@ -185,7 +185,7 @@ It is a default. A brand that sets `actionPalette`, `roleColors.action`, `action
 
 Automatic stays the default. A brand can point `border.focus`, and `inverse.border.focus` on the inverse band, at any palette step in light, dark or a mode of its own, through `overrides`. High contrast and the other generated modes keep the automatic ring.
 
-Any other override under its floor is applied with a warning. A ring under 3:1 is refused, because nothing else on the control shows a keyboard user where they are. The surfaces it answers for are `FOCUS_RING_SURFACES` (`packages/engine/modes.ts`): the page and card ladders, the raised panel, the quiet status backgrounds, Menu's highlight and a selected item in a vertical nav, and on the band its own ladders and status backgrounds. A surface the automatic ring misses too, such as a tier set to a mid gray, refuses nothing. The ring's own background always counts.
+Any other override under its floor is applied with a warning. A ring under 3:1 is refused, because nothing else on the control shows a keyboard user where they are. The surfaces it answers for are `FOCUS_RING_SURFACES` (`packages/engine/modes.ts`): the page and card ladders, the raised panel, the quiet status backgrounds, Menu's highlight and a selected item in a vertical nav, and on the band its own ladders and status backgrounds. Where the automatic ring is under 3:1 too, as on a tier set to a mid gray, a pick has to reach at least Automatic's ratio there. On the ring's own background it always needs 3:1.
 
 In Studio, the Focus rows on Surfaces & fills use the step picker, with the refused steps blocked. If a background on that page moves so that a picked ring falls under 3:1, the ring goes back to Automatic and its row says so.
 

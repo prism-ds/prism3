@@ -65,8 +65,8 @@ export const floorResetText = (mode: FloorMode, palette: string, step: string): 
 
 /** The line under a focus ring's row when a background moved under the brand's pick and the studio put the ring back on
  *  Automatic (#1966), as a floor off its grounds is. DRAFT. */
-export const ringResetText = (mode: string, palette: string, step: string): string =>
-  `This ring is back on Automatic: ${palette} ${step} is under 3:1 on a background in ${label(mode)}.`;
+export const ringResetText = (modeName: string, palette: string, step: string): string =>
+  `This ring is back on Automatic: ${palette} ${step} is under 3:1 on a background in ${modeName}.`;
 
 /** The first mode whose set `floorStep` is on none of its grounds, with its valid steps, or null. */
 export const floorOffGround = (input: BrandInput): { mode: FloorMode; step: number; palette: string; steps: string[] } | null => {

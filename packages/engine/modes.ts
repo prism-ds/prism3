@@ -642,15 +642,16 @@ export const FOCUS_RING_SURFACES: Readonly<Record<'border.focus' | 'inverse.bord
   'border.focus': [...FOCUS_RING_GROUNDS, 'foreground.raised', ...SEMANTICS.map((r) => `foreground.${r}-subtle`), 'interactive.neutral.overlay.hover', 'interactive.primary.subtle-fill.selected'],
   'inverse.border.focus': [...FOCUS_RING_GROUNDS.map((g) => `inverse.${g}`), ...SEMANTICS.map((r) => `inverse.foreground.${r}-subtle`)],
 };
-/** The colors a picked ring has to clear its floor on in a mode, its own ground first (#1966): every color a surface above
- *  shows as, less those the automatic ring misses too (a tier the brand set to a mid gray), where no pick is held to more
- *  than Automatic gives. Its own ground is never left out. The engine's refusal and Studio's step picker both read this. */
-export const focusRingGrounds = (m: Pick<ModeResult, 'roles' | 'autoRing'>, key: keyof typeof FOCUS_RING_SURFACES, format: Theme['colorFormat'] = 'hex'): Array<{ surface: string; rgb: RGB }> => {
+/** The colors a picked ring answers for in a mode, its own ground first, and the ratio it needs on each (#1966): its floor on
+ *  every color a surface above shows as. Where the automatic ring is under that too (a tier the brand set to a mid gray), the
+ *  ratio Automatic has, so a pick is never fainter than Automatic. On its own ground it is always the floor. The engine's
+ *  refusal and Studio's step picker both read this. */
+export const focusRingGrounds = (m: Pick<ModeResult, 'roles' | 'autoRing'>, key: keyof typeof FOCUS_RING_SURFACES, format: Theme['colorFormat'] = 'hex'): Array<{ surface: string; rgb: RGB; min: number }> => {
   const ring = m.roles[key];
   if (!ring) return [];
   const auto = hexToRgb(m.autoRing?.[key] ?? ring.hex);
-  return FOCUS_RING_SURFACES[key].flatMap((surface) => shownColors(m.roles, surface, format).map((rgb) => ({ surface, rgb })))
-    .filter(({ surface, rgb }) => surface === ring.against || contrast(auto, rgb) >= ring.min);
+  return FOCUS_RING_SURFACES[key].flatMap((surface) => shownColors(m.roles, surface, format)
+    .map((rgb) => ({ surface, rgb, min: surface === ring.against ? ring.min : Math.min(ring.min, contrast(auto, rgb)) })));
 };
 /** #1966, owner 2026-12-27 (A): A PICKED FOCUS RING UNDER ITS FLOOR IS REFUSED, where any other override is applied and
  *  warned. A ring that can't be seen fails the person using a keyboard, and nothing else on the control says where they are.
@@ -660,12 +661,13 @@ const refuseFaintRing = (theme: Theme, results: ModeResult[], ramps: ReadonlyMap
     const ref = theme.overrides?.[m.mode as ModeName]?.[key], ring = m.roles[key];
     if (!ref || !ring) continue;
     const grounds = focusRingGrounds(m, key, theme.colorFormat);
-    const worst = (c: RGB): { surface: string; ratio: number } => grounds.map(({ surface, rgb }) => ({ surface, ratio: contrast(c, rgb) })).reduce((a, b) => (b.ratio < a.ratio ? b : a));
-    const at = worst(hexToRgb(ring.hex));
-    if (at.ratio >= ring.min) continue;
+    // The surface it falls furthest short on. Read from the hex, as `focusRingGrounds` reads Automatic's, so its own step is never short.
+    const miss = (hx: string) => grounds.map((g) => ({ ...g, ratio: contrast(hexToRgb(hx), g.rgb) })).filter((g) => g.ratio < g.min).sort((a, b) => a.ratio / a.min - b.ratio / b.min)[0];
+    const at = miss(ring.hex);
+    if (!at) continue;
     const steps = must(ramps.get(ref.palette), ref.palette), i = steps.findIndex((s) => s.key === ref.step);
-    const near = steps.map((s, j) => ({ s, off: Math.abs(j - i) })).filter(({ s }) => worst(s.rgb).ratio >= ring.min).sort((a, b) => a.off - b.off)[0];
-    throw new Error(`overrides.${m.mode}.${key}: ${ref.palette}.${ref.step} is ${formatRatio(at.ratio)} on ${at.surface}, and a focus ring needs ${ring.min}:1 on every surface it is drawn on. `
+    const near = steps.map((s, j) => ({ s, off: Math.abs(j - i) })).filter(({ s }) => !miss(hex(s.rgb))).sort((a, b) => a.off - b.off)[0];
+    throw new Error(`overrides.${m.mode}.${key}: ${ref.palette}.${ref.step} is ${formatRatio(at.ratio)} on ${at.surface}, and a focus ring needs ${at.min === ring.min ? `${ring.min}:1 on every surface it is drawn on` : `at least the automatic ring's ${formatRatio(at.min)} there`}. `
       + (near ? `The nearest step of ${ref.palette} that works is ${near.s.key}.` : `No step of ${ref.palette} works, so pick another palette, or remove the override to use the automatic ring.`));
   }
 };

@@ -34,12 +34,13 @@
  * writes are surface writes, like the Page's and the band's, never `setRoleOverride`: `setSurfaceTier` (the
  * page's type) and `setInverseTier` (the band's type). Auto clears the input, pruning as an override clears.
  */
-import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex, hexToRgb, rgbToOklch, PAGE_MIN_L, focusRingGrounds } from '@prism3/engine';
+import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex, hexToRgb, rgbToOklch, PAGE_MIN_L, contrast, focusRingGrounds } from '@prism3/engine';
 import { brandState, getPath, inMode, keepGradients, keptNow, setPath, theme } from './store';
 import { resolvedModes } from './verdict';
 import { STATUS_ROLES } from './palette-input';
 import { floorResetText, groundStepsOf, ringResetText } from './floor-refusal';
 import { groundHexer } from './contrast-pairs';
+import { modeLabel } from './mode-label';
 
 /** A resolved role, the slice the levers read. `alpha` is set on a translucent role (a wash: the scrim, the
  *  veils), whose `hex` is its opaque base, never the color anyone sees. */
@@ -53,12 +54,17 @@ export const alsoGroundsOf = (role: FillRole, roles: Readonly<Record<string, Fil
   const a = role.alsoAgainst;
   return a && a.min === role.min ? shownColors(roles, a.against).map(hex) : [];
 };
-/** A focus ring's role, and the colors its pick has to clear 3:1 on in `mode`, as hexes, its own ground first (#1966): the
- *  engine's own list, which it refuses a pick by, so the picker blocks what the engine would. */
+/** A focus ring's role, and the colors its pick answers for in `mode`, its own ground first, each with the ratio it needs
+ *  (#1966): the engine's own list, which it refuses a pick by, so the picker blocks what the engine would. */
 export type RingRole = 'border.focus' | 'inverse.border.focus';
-export const ringGroundsOf = (mode: string, role: RingRole): string[] => {
+export const ringGroundsOf = (mode: string, role: RingRole): Array<{ hex: string; min: number }> => {
   const m = resolvedModes(theme).find((x) => x.mode === mode);
-  return m ? focusRingGrounds(m, role, theme.colorFormat).map((g) => hex(g.rgb)) : [];
+  return m ? focusRingGrounds(m, role, theme.colorFormat).map((g) => ({ hex: hex(g.rgb), min: g.min })) : [];
+};
+/** A ring in `color`: its lowest ratio over those, and whether the engine refuses it. */
+export const rateRing = (mode: string, role: RingRole, color: string): { ratio: number; refused: boolean } => {
+  const on = ringGroundsOf(mode, role).map((g) => ({ min: g.min, ratio: contrast(hexToRgb(color), hexToRgb(g.hex)) }));
+  return { ratio: Math.min(...on.map((g) => g.ratio)), refused: on.some((g) => g.ratio < g.min) };
 };
 /** The palettes a ring picks from (#1966): the one it is on, then every other but success, warning and danger, whose
  *  colors would read as a status around a control (#4604). Info stays, since Automatic itself uses it. */
@@ -415,7 +421,7 @@ export const resetStrandedRings = (): void => {
     const held = mode && role ? brandState.overrides?.[mode]?.[role] : undefined;
     if (!mode || !role || !held) return;
     setRoleOverride(mode, role, '', undefined);
-    ringResets.push({ mode, role, brand: brandState, text: ringResetText(mode, held.palette, String(held.step)) });
+    ringResets.push({ mode, role, brand: brandState, text: ringResetText(modeLabel(mode), held.palette, String(held.step)) });
   }
 };
 
