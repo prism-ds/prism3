@@ -56083,9 +56083,13 @@ arm: {
     const css = (buildCssOnly(buildTree(brandTheme(withMotion({ presets: { settle: { easing: 'spring.soft' } } }))).tree) as any).prism.motion.preset.settle.transition;
     ok(css?.$type === 'transition' && JSON.stringify(css.$value) === '{"duration":"{prism.motion.preset.settle.duration}","timingFunction":"{prism.motion.preset.settle.easing}","delay":"{prism.motion.preset.settle.delay}"}' && !('$extensions' in css),
       `#1756: a spring preset's combined transition ships to the CSS build, over its own duration, easing and delay (${JSON.stringify(css)})`);
+    // The exit half ships its own, over the exit's slots: `surface` closing on a spring.
+    const out = (buildCssOnly(buildTree(brandTheme(withMotion({ presets: { surface: { exit: { easing: 'spring.effects' } } } }))).tree) as any).prism.motion.preset.surface.exit?.transition;
+    ok(out?.$type === 'transition' && JSON.stringify(out.$value) === '{"duration":"{prism.motion.preset.surface.exit.duration}","timingFunction":"{prism.motion.preset.surface.exit.easing}","delay":"{prism.motion.preset.surface.exit.delay}"}',
+      `#1756: an exit half on a spring ships its combined transition to the CSS build too (${JSON.stringify(out)})`);
     const soft = treeOf(withMotion({})).motion;
     ok(JSON.stringify(soft.spring?.soft?.$value) === JSON.stringify({ damping: 1, stiffness: 200 }) && /^linear\(/.test(soft['spring-easing']?.soft?.$value ?? ''),
-      `#1756 Q-MH4 A: motion.spring.soft is damping 1, stiffness 200, with a CSS linear() curve (${JSON.stringify(soft.spring?.soft?.$value)}, ${soft['spring-duration']?.soft?.$value})`);
+      `#1756: motion.spring.soft is damping 1, stiffness 200 (the owner's value for now, 2026-12-31), with a CSS linear() curve (${JSON.stringify(soft.spring?.soft?.$value)}, ${soft['spring-duration']?.soft?.$value})`);
     const mismatch = refusal(() => brandTheme(withMotion({ presets: { settle: { easing: 'spring.gentle', duration: 'duration.slow' } } })));
     ok(/motionPersonality\.presets\.settle\.duration: a preset eased by the spring 'gentle' plays for its settle time, so its duration is 'spring-duration\.gentle' \(got 'duration\.slow'\)/.test(mismatch),
       `#2857 spring rule: a spring easing with a step duration is refused by name (${JSON.stringify(mismatch)})`);

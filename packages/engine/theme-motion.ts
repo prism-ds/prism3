@@ -135,8 +135,8 @@ export const BUILTIN_CURVES: Readonly<Record<string, Bezier>> = {
 };
 /** The springs, by perceptual outcome. `effects` (Q-MP4 A, G1 A) moves opacity and color and never overshoots:
  *  critically damped, the M3 effects-default pair. Its Figma bounce is 0. `soft` (Q-MH4 A, #1756) is the slow one
- *  that never bounces: critically damped too, and much less stiff. Its value is a recommendation until the owner gives
- *  the frequency it comes from (stiffness = (2π × frequency in Hz)², at mass 1). */
+ *  that never bounces: critically damped too, and much less stiff. The owner chose 200 for now (2026-12-31); a
+ *  frequency given later converts as stiffness = (2π × Hz)², at mass 1. */
 export const SPRINGS: Readonly<Record<string, { damping: number; stiffness: number }>> = {
   snappy: { damping: 0.9, stiffness: 700 },   // M3 standard spatial — fast settle, no overshoot
   gentle: { damping: 0.8, stiffness: 380 },   // M3 expressive spatial — natural settle
