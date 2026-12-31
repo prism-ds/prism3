@@ -40,8 +40,10 @@
  * `editsPrintOf` → every one of them, the edit already there being printed no longer.
  *
  * "STROKES INCLUDED IN LAYOUT" (#6921). Mutations: the plan not asked in `editsOn` → `survival/strokes in layout …`, `strokes/…`; the revision not
- * asked (`since`) → `strokes/before #4599`; the plan taken as the
- * one it was built from, moved or not → `strokes/pill to underline`, `strokes/underline to pill`; a kept one taken for one accepted (`finishUpdated`) → `strokes/next version`; an accepted one not recorded → `strokes/accepted`.
+ * asked (`since`) → `strokes/before #4599`; the plan taken as the one it was built from, moved or not → `strokes/pill to underline`, `strokes/underline to pill`;
+ * a kept one recorded as it stands (`strokesKept`) → `strokes/next version`, `strokes/uneven sides`; `OWN_BOX` not asked → `strokes/own box`; the setting not written on
+ * a variant's own box (`claimDefaults`) → `strokes/own box, overwritten`; one accepted earlier asked about → `strokes/accepted before`; the padding, or a grid, not asked
+ * → `strokes/looks`, `strokes/grid`. `test-edits-after-stop.ts` holds a close part-way (`close/strokes in layout`).
  *
  * UPDATES OFF (#2956, owner decisions 2026-11-17): `survival/off auto` (an update that cannot apply around a hand edit
  * turns the set's updates off by itself, the rest still written), `/off reopen` (a fresh check reads the mark off the
@@ -59,6 +61,7 @@ import { makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
+import { drawnWith, strokesByHand } from './src/strokes-in';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { BASELINE_KEY } from './src/member-baseline';
 import { checkedSetOf, handEditsOf, previewUpdate, sentOf, type UpdateTarget } from './src/update-plan';
@@ -300,6 +303,53 @@ for (const k of KINDS) {
       const r = await run(w, 'keep', b);
       ok(off(a) !== off(b) && quiet === 0 && r.listed.join('|') === `${ON} content` && at(kid(of(), 'content')) === true, `strokes/${what} #6921: an untouched set reads as untouched when its brand moves the setting, and a person's is still found (${off(a)} on, then ${off(b)}; ${quiet}; ${JSON.stringify(r.listed)})`);
     }
+  }
+  {
+    // A variant's own box with no stroke (review of #7022): until revision 131 an update never turned the setting off there, so a Badge that lost
+    // its border still has it on. Nobody's edit, before an update or after one, and one somebody turns on now is.
+    const badges = plansOf('badge'), more = badges.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
+    const w = await world('badge', badges, ['color/keep/changed']), all = (): (Node & Data)[] => w.set().children as never, bare = all().filter((m) => !(m.strokes as unknown[]).length);
+    for (const m of all()) m.setSharedPluginData('prism3', STAMP_KEY, m.getSharedPluginData('prism3', STAMP_KEY).replace(/\d+$/, '130'));
+    for (const m of bare) m.strokesIncludedInLayout = true;
+    const count = async (l: AnatomyPlan[]): Promise<number> => (await previewUpdate(w.host, [{ def: 'badge', plans: l }])).sets[0].handEdits.length;
+    const update = async (l: AnatomyPlan[], handEdits: 'keep' | 'overwrite') => { const t = [{ def: 'badge', plans: l }], pre = await previewUpdate(w.host, t); return (await applyUpdate(w.host, w.api as any, t, previewHashOf(pre), { choices: { handEdits } })).outcomes[0]; };
+    const was = [await count(badges), await count(more)], o = await update(badges, 'keep'), after = await count(badges);
+    ok(bare.length > 0 && was.join() === '0,0' && o.updated.length === badges.length && after === 0 && bare.every((m) => at(m) === false), `strokes/own box #6921: ${bare.length} untouched Badges an earlier build left it on read as untouched, before and after an update that turns it off (${was.join()}; ${o.updated.length} updated; ${after}; ${bare.filter((m) => at(m)).length} still on)`);
+    bare[0].strokesIncludedInLayout = true;
+    const mine = await count(badges);
+    await update(more, 'overwrite');
+    ok(mine === 1 && at(bare[0]) === false && await count(more) === 0, `strokes/own box, overwritten #6921: turned on by hand after that it is an edit, and Overwrite turns it off (${mine}; ${String(at(bare[0]))}; ${await count(more)})`);
+  }
+  {
+    // Sides of different weights, as Tag's underline has: once the plan moves the layer can't say, but an edit a run kept is on record.
+    const line = figmaAnatomySet(materializeForBrand(componentDefs.find((x) => x.id === 'tag')!, { id: 'x', primary: { l: 0.55, c: 0.15, h: 262 }, tagStyle: 'underline' } as never), { swapTarget: SWAP_TARGET });
+    const fill = (v: string): AnatomyPlan[] => line.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: v }; return q; });
+    const w = await world('tag', line, ['color/keep/changed', 'space/999']), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
+    of().strokesIncludedInLayout = true;
+    const [one, a, b] = [await run(w, 'keep', line), await run(w, 'keep', fill('color/keep/changed')), await run(w, 'keep', fill('space/999'))];
+    ok([one, a, b].every((r) => r.listed.join('|') === `${ON} .`) && one.o.updated.length > 0 && at(of()) === true,
+      `strokes/uneven sides #6921: one a run has kept is still kept by the next two versions (${one.o.updated.length} updated first; ${JSON.stringify([one.listed, a.listed, b.listed])}; ${String(at(of()))})`);
+  }
+  {
+    // Accepted with a build that recorded nothing of the setting, and the brand's lever moved it: the layer was left as it was, so it isn't an edit now.
+    const line = figmaAnatomySet(materializeForBrand(componentDefs.find((x) => x.id === 'tag')!, { id: 'x', primary: { l: 0.55, c: 0.15, h: 262 }, tagStyle: 'underline' } as never), { swapTarget: SWAP_TARGET });
+    for (const [what, a, b] of [['pill to underline', plans, line], ['underline to pill', line, plans]] as const) {
+      const w = await world('tag', a, [...new Set(b.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))]), of = (): Node & Data => (w.set().children as Node[]).find((m) => m.name === ON)! as never;
+      of().opacity = 0.5;
+      await run(w, 'accept', b);
+      const count = async (): Promise<number> => (await previewUpdate(w.host, [{ def: 'tag', plans: b }])).sets[0].handEdits.length, now = await count();
+      const { strokesIn, ...rec } = JSON.parse(of().getSharedPluginData('prism3', BASELINE_KEY)) as Record<string, unknown>;
+      of().setSharedPluginData('prism3', BASELINE_KEY, JSON.stringify(rec));
+      ok(now === 0 && !!strokesIn && await count() === 0, `strokes/accepted before, ${what} #6921: an edit accepted with this build or an earlier one stays accepted (${now}, ${await count()}; ${JSON.stringify(strokesIn)})`);
+    }
+  }
+  {
+    // The two answers no set above needs. A heavier border is reserved in the padding as a plain number, so it is out of the layout. A grid isn't asked.
+    const red = [{ type: 'SOLID' }], alias = { type: 'VARIABLE_ALIAS', id: 'V:a' }, box = { type: 'FRAME', name: 'x', strokes: red, strokeWeight: 2, paddingTop: 9, paddingRight: 8, paddingBottom: 8, paddingLeft: 8 };
+    const ids = { paddingRight: alias, paddingBottom: alias, paddingLeft: alias };
+    ok(drawnWith({ ...box, boundVariables: ids } as never) === '0' && drawnWith({ ...box, boundVariables: { ...ids, paddingTop: alias } } as never) === '1' && drawnWith({ ...box, strokes: [] } as never) === '0', 'strokes/looks #6921: a weight reserved in the padding is out of the layout, one that isn\'t is in it, and with no border it is off');
+    const rec = { v: 4, nodes: { '.': 'x' } } as never, ask = (layoutMode: string): string[] => strokesByHand(rec, { v: 4, nodes: {}, strokesIn: { '.': '0' } } as never, 'v|p|131', 'v|p|131', { ...box, children: [] } as never, () => ({ type: 'FRAME', layoutMode, strokeInLayout: true }) as never);
+    ok(ask('HORIZONTAL').join() === '.' && !ask('GRID').length, `strokes/grid #6921: a row's setting is asked about, and a grid's isn't (${ask('HORIZONTAL').join()}; ${ask('GRID').join() || 'none'})`);
   }
   {
     // Drawn before #4599, with every border out of the layout. Nobody touched it but for one setting turned on.

@@ -8,7 +8,12 @@
  *     (`drawnWith`), since the engine works the setting out from them. A value neither they nor today's plan give is somebody's. Where they
  *     can't say, nobody can, and it isn't claimed: every variant of a rebranded set would read as edited.
  *
- * ONE THING IS RECORDED: a value somebody accepted as baseline (`Baseline.strokesIn`), which is then as built.
+ * RECORDED ONLY ON A LAYER AN UPDATE KEPT (`Baseline.strokesIn`), so no untouched variant's record moves: Prism3's value where a person's is still an
+ * edit, which then differs from it whatever later plans say, and the value itself where they accepted it, or where it is an earlier drawing left
+ * on a layer kept for something else.
+ *
+ * A VARIANT'S OWN BOX WITH NO STROKE SAYS NOTHING BEFORE `OWN_BOX`. Until then an update wrote the setting there only beside a stroke, so a Badge that
+ * lost its border has it on still, and reads like one somebody turned on. It shows nothing with no stroke, and the update turns it off.
  *
  * Not asked of a grid, where Prism3 doesn't write it, a slot, where it doesn't always, or a nested instance, whose component holds it.
  */
@@ -18,6 +23,8 @@ import type { AnatomyPlan } from '@prism3/engine/components';
 type Part = AnatomyPlan['root'];
 /** The `EXECUTOR_REVISION` that first counted a border in the layout (#4599). */
 const SINCE = 76;
+/** The one that first wrote it on a variant's own box with no stroke (#6921). It moves with that PR's number, should another take this one. */
+const OWN_BOX = 131;
 
 /** The plan's part at a path of the file, `layers` the ledger's renames. #6968: a part the plan has since put in another box is still the plan's, so
  *  where nothing is planned at its path, the one part of its name is asked. Two of a name can't say which. */
@@ -48,13 +55,27 @@ export const strokesByHand = (stored: Baseline, now: Baseline, stamp: string, bu
   if (!plan || plan === 'adopted') return [];
   let layers: Map<string, SnapNode> | undefined;
   return Object.entries(now.strokesIn ?? {}).flatMap(([p, v]) => {
-    if (stored.nodes[p] === undefined || stored.strokesIn?.[p] === v) return [];
+    // One accepted before the record held this was kept from every update since, so what it shows is no newer than that.
+    if (stored.nodes[p] === undefined || stored.strokesIn?.[p] !== undefined || stored.accepted?.includes(p)) return stored.strokesIn?.[p] !== undefined && stored.strokesIn[p] !== v ? [p] : [];
     const at = partAt(p);
     if (at?.type !== 'FRAME' || !at.layoutMode || at.layoutMode === 'GRID' || v === (at.strokeInLayout === true ? '1' : '0')) return [];
+    layers ??= nodesByPath(snap);
+    const n = layers.get(p)!;
+    if (p === '.' && v === '1' && Number(rev) < OWN_BOX && !(n.strokes as unknown[] | undefined)?.length) return [];
     if (since && plan === built.split('|')[1]) return [p];
     if (!since && v === '0') return [];   // off on every box then
-    layers ??= nodesByPath(snap);
-    const drew = drawnWith(layers.get(p)!);
+    const drew = drawnWith(n);
     return drew === null || drew === v ? [] : [p];
   });
+};
+
+/** For the record of a variant an update has just finished: which of the layers it kept hold a person's setting, and what to record of each kept one
+ *  whose value isn't today's plan's. `stamp` is the one it had before. */
+export const strokesKept = (prior: Baseline | null, now: Baseline, entry: { keep: ReadonlySet<string>; accept?: boolean }, stamp: string, built: string, snap: SnapNode, partAt?: (p: string) => Part | undefined): { theirs: Set<string>; record: Record<string, string> } => {
+  const theirs = new Set(prior && partAt ? strokesByHand(prior, now, stamp, built, snap, partAt).filter((p) => entry.keep.has(p)) : []);
+  const record = Object.fromEntries(Object.entries(now.strokesIn ?? {}).flatMap(([p, v]) => {
+    const today = partAt?.(p)?.strokeInLayout === true ? '1' : '0';
+    return !entry.keep.has(p) || v === today || !partAt?.(p) ? [] : [[p, theirs.has(p) && !entry.accept ? today : v]];
+  }));
+  return { theirs, record };
 };

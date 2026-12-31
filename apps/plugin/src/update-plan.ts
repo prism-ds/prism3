@@ -774,8 +774,8 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
       if (doubt && (doubt.look || (doubt.props && !setAsPlanned(n, partAt(p), names)) || doubt.inside.some((e) => writesInside(e, partAt(p)) && !insideAsPlanned(e, partAt(p), names, false, formerInks(plan, partAt(p)?.name ?? ''))))) edit.changed.push(p);
     }
   }
-  // #6921: and "Strokes included in layout", which no record holds. One an update was writing when it closed can't say.
-  const strokes = plan && (!m.updating || m.left) ? strokesByHand(m.baseline, now, m.stamp, memberStamp(plan), m.snap, partAt) : [];
+  // #6921: and "Strokes included in layout", which the record holds only where one was kept.
+  const strokes = plan ? strokesByHand(m.baseline, now, m.stamp, memberStamp(plan), m.snap, partAt) : [];
   edit.changed.push(...strokes.filter((p) => !edit.changed.includes(p)));
   // #4392: the member's own size, against the one Prism3 builds, or the one somebody accepted.
   const offPlan = !!plan && KEEPS_SIZE.has(plan.component) && sizeMoved([plan.root.placementWidth ?? null, plan.root.placementHeight ?? null], now.size);
