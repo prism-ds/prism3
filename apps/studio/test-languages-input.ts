@@ -15,6 +15,7 @@
  * `the last one unticked leaves the brand as it was`; Select all taking the held rows → `Select all lists the rest`.
  */
 import { brandTheme, buildTree, EXAMPLE_BRANDS_JSON as exampleBrands, toDesignMd, type BrandInput } from '@prism3/engine';
+import { DEF_RENAMES, type DefRename } from '../../packages/engine/def-renames';
 import * as store from './src/state/store';
 import * as L from './src/state/languages-input';
 import { LANGUAGES_COPY, ownWords, rtlWords } from './src/domains/languages';
@@ -130,6 +131,15 @@ console.log('\n7. Choosing the components (PR 11b)');
   load({ ...arabic, rtlComponents: ['radio-row', 'radio-group'] } as BrandInput);
   L.setRtlListed(['radio-group'], false);
   ok(list() === '["radio-row"]' && chosen() === 'Radio row', `a row the brand lists itself outlives its group (${list()})`);
+  // #6653: a brand that lists a component by an older id shows it ticked, and the next tick writes today's id. No listed
+  // component has been renamed yet, so the rename is put in for these rows.
+  const rows = DEF_RENAMES as DefRename[];
+  rows.push({ def: 'old-text-field', kind: 'def', to: 'text-field', issue: 6653 });
+  load({ ...arabic, rtlComponents: ['old-text-field'] } as BrandInput);
+  ok(chosen() === 'Text field', `an older id shows as the component it is today (${chosen()})`);
+  L.setRtlListed(['select'], true);
+  ok(list() === '["text-field","select"]', `and the next tick writes today's id (${list()})`);
+  rows.pop();
   const plain = load(brands.prism3);
   const why = L.setRtlListed(['select'], true);
   ok(typeof why === 'string' && now() === plain, `without Arabic the engine refuses, and the brand is left as it was (${why})`);

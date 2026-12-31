@@ -83,6 +83,7 @@ import { glyphInkBox } from './icon-map';
 import { standaloneComponentNames } from './anatomy-figma';
 import { mirrorPath, mirrorPlan, rtlSets, unstatedParts, type RtlNodePlan, type RtlPlan, type RtlSet } from './rtl-plan';
 import { RTL_CHOICES, rtlComponentsErrors } from './rtl-components';
+import { DEF_RENAMES, type DefRename } from './def-renames';
 import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, REMOVED_ICON_NAMES, iconSuccessor } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
@@ -62231,6 +62232,32 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(said === 'rampStrength: "bogus" is invalid — must be one of held/classic', `#5976 the setting refuses a value it does not list, by name (got ${JSON.stringify(said)})`);
   const prop = JSON.parse(readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8')).properties.rampStrength;
   ok(JSON.stringify(prop?.enum) === '["held","classic"]' && prop?.default === 'held', `#5976 the schema lists rampStrength as held or classic, default held (got ${JSON.stringify(prop?.enum)}, ${prop?.default})`);
+}
+
+// ── #6653: a brand that lists a component by an older id is read as today's id ──────────────────────────────
+// No listed component has been renamed yet, so the rename is put into the rows the brand build reads, for this block.
+{
+  const rows = DEF_RENAMES as DefRename[];
+  ok(JSON.stringify(COMPONENT_RENAMES.filter((r) => r.kind === 'def')) === JSON.stringify(rows), '#6653 the ledger holds the same def renames the brand build reads');
+  const base = structuredClone((exampleBrands().prism3 as BrandInput));
+  const listing = (rtlComponents: string[]): BrandInput => ({ ...base, typography: { ...base.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents }) as BrandInput;
+  const refusal = (ids: string[]): string => rtlComponentsErrors(ids, { arabic: {} }).join(' | ');
+  rows.push({ def: 'old-text-field', kind: 'def', to: 'text-field', issue: 6653 });
+  try {
+    const old = listing(['old-text-field', 'select']);
+    ok(refusal(old.rtlComponents!) === '' && !!brandTheme(old), `#6653 a brand that lists the old id builds (${refusal(old.rtlComponents!) || 'no refusal'})`);
+    const names = rtlSets(['old-text-field'], componentDefs).map((x) => x.name);
+    ok(names.includes('rtl/text-field'), `#6653 and gets the set under today's name (${names.join(', ')})`);
+    const saved = JSON.parse(serializeBrandInput(old)).input.rtlComponents as string[];
+    ok(JSON.stringify(saved) === '["text-field","select"]', `#6653 a save writes today's id (${JSON.stringify(saved)})`);
+    const written = parseDesignMd(toDesignMd(old)).input.rtlComponents;
+    ok(JSON.stringify(written) === '["text-field","select"]', `#6653 and so does design.md (${JSON.stringify(written)})`);
+    const both = listing(['old-text-field', 'text-field']);
+    ok(refusal(both.rtlComponents!) === '' && JSON.stringify(JSON.parse(serializeBrandInput(both)).input.rtlComponents) === '["text-field"]', '#6653 both ids of one component name it once');
+    ok(/lists 'old-text-field' twice/.test(refusal(['old-text-field', 'old-text-field'])), '#6653 the same id twice is still refused');
+    ok(/"old-thing" has no right-to-left version/.test(refusal(['old-thing'])), '#6653 an id nothing renames is still refused');
+  } finally { rows.pop(); }
+  ok(/"old-text-field" has no right-to-left version/.test(refusal(['old-text-field'])), '#6653 fixture: without the rename the old id is refused');
 }
 
 // ── #5976 — HOVER AND PRESSED GO THE SAME WAY (owner Q-R10.11 B, 2026-12-23) ──

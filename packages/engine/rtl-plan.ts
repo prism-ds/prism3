@@ -30,7 +30,7 @@
 import { ICON_DEF_ID, figmaAnatomySet, iconComponentName, planSetProperties, standaloneComponentName } from './anatomy-figma';
 import type { ComponentDef, PartDef } from './component-schema';
 import { RTL_MIRRORED_GLYPHS } from './icon-set';
-import { RTL_CHOICES } from './rtl-components';
+import { currentRtlComponents, RTL_CHOICES } from './rtl-components';
 import { type RtlNodePlan, type RtlPlan, mirrorLayout, outOfFlow } from './rtl-layout';
 
 export type { RtlFields, RtlNodePlan, RtlPlan } from './rtl-layout';
@@ -198,7 +198,7 @@ export const rtlSets = (ids: readonly string[] | undefined, defs: readonly Compo
     sets.set(id, { name, source: id, mirrors: id, hidden, plans: built });
     return name;
   };
-  for (const id of ids ?? []) {
+  for (const id of currentRtlComponents(ids ?? [])) {
     if (!LISTED.includes(id)) throw new Error(`rtlSets: '${id}' has no right-to-left version`);
     add(id);
   }

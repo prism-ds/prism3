@@ -9,6 +9,7 @@
  *
  * PURE: no `node:*`, no import of the component catalog.
  */
+import { followDefRenames } from './def-renames';
 
 /** The components a brand may list, the ones a listed component nests first. A row's `cut` names the only values its set
  *  is built at on an axis: Textarea offers no footer, or the message and the counter (Q2 A). A component joins by a row
@@ -19,13 +20,17 @@ export const RTL_CHOICES: Readonly<Record<string, { cut?: Readonly<Record<string
   'switch-row': {},
 };
 
+/** #6653: the list as it reads today. A brand saved before a component was renamed lists its old id: that is read as
+ *  today's, and every save writes today's. Both ids of one component name it once. Every reader of the list reads it here. */
+export const currentRtlComponents = (ids: readonly string[]): string[] => [...new Set(ids.map((id) => followDefRenames(id)))];
+
 /** Every refusal for the field, by name; empty when it is valid. `scripts` is the brand's `typography.scripts`: every
  *  script the engine takes reads right to left, so any one of them will do. An empty list is the setting turned off. */
 export const rtlComponentsErrors = (input: unknown, scripts: object | undefined): string[] => {
   if (input === undefined) return [];
   if (!Array.isArray(input)) return ['rtlComponents: must be a list of components, such as [text-field]'];
   const names = Object.keys(RTL_CHOICES);
-  const e = input.flatMap((id, i) => (!names.includes(id) ? [`rtlComponents: ${JSON.stringify(id)} has no right-to-left version; choose from ${names.join(', ')}`]
+  const e = input.flatMap((id, i) => (typeof id !== 'string' || !names.includes(followDefRenames(id)) ? [`rtlComponents: ${JSON.stringify(id)} has no right-to-left version; choose from ${names.join(', ')}`]
     : input.indexOf(id) < i ? [`rtlComponents: lists '${id}' twice`] : []));
   if (input.length && !Object.keys(scripts ?? {}).length) e.push('rtlComponents: needs a right-to-left script; set typography.scripts.arabic first');
   return e;
