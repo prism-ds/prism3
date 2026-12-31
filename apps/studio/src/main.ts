@@ -40,7 +40,7 @@ import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
 import { brandNames, lastChange, type SummaryRead } from './state/start-summary';
 import { badgeParts, badgeSum } from './state/update-file';
-import { activitySteps, fileHistory, onRunsKeptHere, runsKeptHere, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
+import { activitySteps, fileHistory, onRunsKeptHere, runsKeptHere, kindOf, OP_TITLE, ROW_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { startSaid, startEnded, startStepOf, NOTHING_DONE, stepsShown, type StartDone, type StartRead } from './state/start-steps';
 import { starterToAdd } from './state/starter-set';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
@@ -156,6 +156,19 @@ const onCard = (m: Message | null, ...ids: readonly MessageId[]): void => {
   if (m) frame?.cards.put(m);
 };
 const toStart = (): void => { setPage('start'); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
+/** Whether the work is being kept (#5484 step 7), on a card of its own beside whatever else is true: in the browser, or, in the
+ *  plugin, on this computer. */
+const syncSaving = (): void => {
+  if (PRISM3_HOST === 'figma') {
+    // Q5976.4.5: this computer isn't keeping the unsaved work, or not all of it.
+    const kept = keptNow !== 'all' && unsavedWork() ? keptNow : 'all';
+    onCard(kept === 'none' ? message('work-not-kept', [], firstRun() ? undefined : exportDesignMd) : kept === 'no-review' ? message('review-not-kept', [], toStart) : null, 'work-not-kept', 'review-not-kept');
+    return;
+  }
+  // #6055: another tab saved since, so this one has stopped. #6060: the last write was not kept (site data blocked, or no space left).
+  const now = saving?.state();
+  onCard(now === 'other-tab' ? message('other-tab-saved', [], openOtherTabs, keepThisTabs) : now === 'off' ? message('not-saving', [], exportDesignMd) : null, 'other-tab-saved', 'not-saving');
+};
 /** The refusals told so far: one more, and a dismissed card comes back, since the person tried again. */
 let refusalsSaid = 0;
 /** An edit the engine refused, and a Reset that moved a gradient's color, each on a card (#5484 step 7). A file's brand that
@@ -171,6 +184,22 @@ const syncRefused = (): void => {
   const fell = restoreFailure ? undefined : undoLoad?.fell;
   onCard(fell ? message('reset-gradients', [fell], () => undoLastLoad(), () => { if (undoLoad) undoLoad = { ...undoLoad, fell: undefined }; syncErrorBar(); }) : null, 'reset-gradients');
 };
+/** The file's own brand held back, and work kept on this computer, each on a card (#5484 step 7; #3697 R9, Q5976.4.5). None
+ *  while the file's brand can't be opened, and none but the question itself while a replacement waits on its answer. */
+const syncOffers = (): void => {
+  if (PRISM3_HOST === 'figma') {
+    const quiet = !!restoreFailure || (!!heldRestore && pendingLoad?.origin.kind === 'file');
+    onCard(heldRestore && !quiet ? message('file-brand-held', [], takeHeldRestore) : null, 'file-brand-held');
+    const gone = quiet ? null : book.discarded();
+    onCard(gone ? message('kept-work-discarded', [gone], () => { book.undoDiscard(); offersMoved(); }, () => { book.closeDiscarded(); offersMoved(); }) : null, 'kept-work-discarded');
+    // Once the file has said what it holds.
+    const o = quiet ? undefined : offerNow();
+    if (o) showOffer(o); else onCard(null, 'kept-work', 'kept-work-cant-open');
+    onCard(notRead && !quiet ? message('kept-work-unread', [], () => { notRead = false; syncErrorBar(); }) : null, 'kept-work-unread');
+  }
+};
+/** An offer whose card was dismissed comes back where a brand is chosen or written. */
+const recallOffers = (): void => { if (PRISM3_HOST === 'figma') for (const id of ['file-brand-held', 'kept-work', 'kept-work-cant-open'] as const) frame?.cards.recall(id); };
 const syncErrorBar = (): void => {
   // THE INVARIANT, STATED WHERE IT CAN BE VIOLATED (#772): an engine error must never be held with no
   // surface rendering it. That is #388 in one line, and checking it here catches every route to it —
@@ -191,26 +220,16 @@ const syncErrorBar = (): void => {
   // The file's brand is the plugin's alone, and so are its messages.
   // On a card since step 7, and the strip says nothing else about a brand that isn't the file's until one loads.
   if (PRISM3_HOST === 'figma') onCard(restoreFailure && message(restoreFailure.kind === 'unreadable' ? 'file-brand-unreadable' : 'file-brand-refused', [restoreFailure.reason], toStart), 'file-brand-refused', 'file-brand-unreadable');
+  syncSaving();
   if (PRISM3_HOST === 'figma') summaryCard();
   syncRefused();
+  // #4206: a stored brand migrated at load says what changed, until it is dismissed, a brand loads, or a Theme write lands.
+  onCard(migratedNote, 'file-brand-updated', 'saved-brand-updated');
+  syncOffers();
   if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(null);
-  // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
-  else if (saving?.state() === 'other-tab') globalErr.show(message('other-tab-saved', [lastError], openOtherTabs, keepThisTabs));
-  // #6060: the last write was not kept (site data blocked, or no space left).
-  // Q5976.4.5: the plugin's own: this computer isn't keeping the unsaved work, or not all of it.
-  else if (PRISM3_HOST === 'figma' && keptNow !== 'all' && unsavedWork()) globalErr.show(keptNow === 'none' ? message('work-not-kept', [], firstRun() ? undefined : exportDesignMd) : message('review-not-kept', []));
-  else if (saving?.state() === 'off') globalErr.show(message('not-saving', [], exportDesignMd));
   // #3697 Q-R9.1 A: the offer taken over unsaved edits stages the load, and the usual replace confirm takes the offer's
   // place: the same sentence and the same two buttons the brand menu draws, under the same hooks.
   else if (PRISM3_HOST === 'figma' && heldRestore && pendingLoad?.origin.kind === 'file') globalErr.show(overwriteConfirm(pendingLoad));
-  // #3697 R9: the file's brand, held because it arrived after the designer acted, with the action that loads it.
-  else if (PRISM3_HOST === 'figma' && heldRestore) globalErr.show(message('file-brand-held', [], takeHeldRestore));
-  // #4206: a stored brand migrated at load says what changed, until it is closed, a brand loads, or a Theme write lands.
-  else if (migratedNote) globalErr.show(migratedNote);
-  // Q5976.4.5: work an earlier session kept for this file, offered once the file has said what it holds.
-  else if (PRISM3_HOST === 'figma' && book.discarded()) globalErr.show(message('kept-work-discarded', [book.discarded()!], () => { book.undoDiscard(); offersMoved(); }, () => { book.closeDiscarded(); offersMoved(); }));
-  else if (PRISM3_HOST === 'figma' && offerNow()) showOffer(offerNow()!);
-  else if (PRISM3_HOST === 'figma' && notRead) globalErr.show(message('kept-work-unread', [], () => { notRead = false; syncErrorBar(); }));
   else globalErr.show(null);
   syncChromeHeight();   // the bar lives in the chrome; showing it moves everything sticky below
 };
@@ -545,10 +564,10 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (raw.kind === 'file-sets' && raw.seq !== undefined && raw.seq !== setsSeq) return;
   if ((raw.kind === 'update-check' || raw.kind === 'update-check-progress') && raw.seq !== undefined && raw.seq !== checkSeq) return;
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before
-  // `reduce` checks it, and the strip says what changed once it loads. A current brand comes through untouched.
+  // `reduce` checks it, and a card says what changed once it loads. A current brand comes through untouched.
   if (raw.kind === 'file-first-seen') { pointAtStart = true; syncErrorBar(); return; }
   const mg = raw.kind === 'restore-input' ? migrateStoredInput(raw.input) : null;
-  const migrated = PRISM3_HOST === 'figma' && mg?.notes.length ? message('file-brand-updated', [mg.notes], () => closeMigratedNote()) : null;
+  const migrated = PRISM3_HOST === 'figma' && mg?.notes.length ? message('file-brand-updated', [mg.notes, !!mg.look], () => closeMigratedNote()) : null;
   const m: typeof raw = mg && raw.kind === 'restore-input' && mg.input !== raw.input ? { ...raw, input: mg.input } : raw;   // a repair with nothing to say still counts (#4165)
   const prev = host;
   host = reduce(prev, m);
@@ -638,7 +657,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
     loadBrand(storedInput(m.input), { kind: 'file' }, !sameBrand);
     if (m.sent && !lastError) commit.postBrandTaken(m.sent);   // #6009
     if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
-    else if (migrated) { migratedNote = migrated; syncErrorBar(); }
+    else if (migrated) { noteUpdated(migrated); syncErrorBar(); }
   }
   // #1994: the two restores that load nothing. `reduce` dropped a blob `brandTheme` refuses with no effect,
   // so its reason is read again here; an unreadable one arrives as the host's own message. Only while
@@ -1508,8 +1527,9 @@ const keepThisTabs = (): void => {
 
 /** WORK NOT IN THE FILE YET, KEPT ON THIS COMPUTER (Q5976.4.5, owner decision A, 2026-12-23; plugin only). Figma's close
  *  can't wait or ask, so the unsaved work is sent to be kept as the person works (`keepWork`), and what an earlier session
- *  kept is offered in the strip, never applied by itself. The main thread holds it (`apps/plugin/src/kept-edits.ts`). */
+ *  kept is offered on a card, never applied by itself. The main thread holds it (`apps/plugin/src/kept-edits.ts`). */
 let keptRead: { file: string; session: string; sets: readonly unknown[] } | null = null;
+subscribe('page', () => { if (page === 'start') recallOffers(); });
 /** Set once the kept work and the file's own brand have both been heard, and what is offered is known. */
 let keepReady = false;
 let notRead = false;
@@ -1545,14 +1565,16 @@ const keepWork = (): void => {
 };
 const offersMoved = (): void => { syncErrorBar(); keepWork(); };
 const showOffer = (o: Offer): void => {
-  const drop = (): void => { if (o.sure) book.discard(o); else book.later(o); offersMoved(); };
+  // Each said afresh: two kept in one minute read the same, and a card that is away stays away for the same words.
+  const discard = o.sure ? (): void => { frame?.cards.drop('kept-work-discarded'); book.discard(o); offersMoved(); } : undefined;
+  const later = o.sure ? undefined : (): void => { frame?.cards.drop('kept-work'); frame?.cards.drop('kept-work-cant-open'); book.later(o); offersMoved(); };
   const opens = o.brand ? openable(o.brand, lastApplied) : null;
   if (o.brand && !opens) {
     const text = briefFile(o.brand.input);
-    globalErr?.show(message('kept-work-cant-open', [o], () => { download(...text); }, drop));
+    onCard(message('kept-work-cant-open', [o], () => { download(...text); }, discard, later), 'kept-work', 'kept-work-cant-open');
     return;
   }
-  globalErr?.show(message('kept-work', [o, lastApplied, keptRead!.file], () => {
+  onCard(message('kept-work', [o, lastApplied, keptRead!.file], () => {
     const here = unsavedWork(), hereFrom = book.from();
     if (opens) {
       // The brand on screen, edited or the file's own, goes to Undo load, as any load leaves it. Edits made this session are
@@ -1571,7 +1593,7 @@ const showOffer = (o: Offer): void => {
     } else if (o.start && !opens) setPage('start');
     book.opened(o);
     barChanged(); offersMoved();
-  }, drop));
+  }, discard, later), 'kept-work', 'kept-work-cant-open');
 };
 
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`; owner decision 2026-12-02): at once, no confirm, with one Undo.
@@ -1954,6 +1976,7 @@ const barActions: BarActions = {
   saveBrief: () => { void runExport(SAVE_FIRST_KEY, () => downloadBrief(lastGoodInput), barChanged); },
   saveTokens: () => { void runExport(SAVE_FIRST_KEY, exportTokens, barChanged); },
   undoLoad: () => undoLastLoad(),
+  showUnsaved: () => { for (const id of ['other-tab-saved', 'not-saving'] as const) frame?.cards.recall(id); },
   reset: () => resetBrand(),
   toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; barChanged(); },
   closeExport: () => { exportMenuOpen = false; barChanged(); },
@@ -2256,8 +2279,10 @@ let heldMigrated: Message | null = null;
 let heldSent = 0;
 let migratedNote: Message | null = null;
 const closeMigratedNote = (): void => { migratedNote = null; syncErrorBar(); };
+/** Each load's is a new one, though its words may be the last one's: a card that went by itself comes back for it. */
+const noteUpdated = (m: Message): void => { frame?.cards.drop(m.id); migratedNote = m; };
 /** #5068: the web's boot shows the note for a brand migrated from the browser's storage (`entry.ts`). */
-export const showMigratedNote = (notes: readonly string[], saved: boolean): void => { migratedNote = message('saved-brand-updated', [notes, saved], closeMigratedNote); syncErrorBar(); };
+export const showMigratedNote = (notes: readonly string[], look: boolean, saved: boolean): void => { noteUpdated(message('saved-brand-updated', [notes, look, saved], closeMigratedNote)); syncErrorBar(); };
 /** #3697 R9: the designer has acted — chosen a brand (the sibling guards' identity test) or edited the placeholder. */
 const userActed = (): boolean => provenance !== bootProvenance || isDirty(brandState, bootProvenance);
 /** #3697 R9, Q-R9.1 A: the offer taken. It goes through `stageLoad`, the one place that decides whether a replacement
@@ -2276,7 +2301,7 @@ const heldRestoreLoaded = (): void => {
   heldRestore = null;
   if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
   else {
-    if (heldMigrated) migratedNote = heldMigrated;
+    if (heldMigrated) noteUpdated(heldMigrated);
     // #6009: the host is told the panel shows the file's brand, and Undo load tells it that it is off again (#6141).
     if (heldSent) {
       commit.postBrandTaken(heldSent);
@@ -2428,7 +2453,8 @@ const drawGuides = (o: StyleGuideOptions): void => {
 const cleanUpGuides = (ids: readonly string[]): void => {
   setHost({ styleGuideCleanup: 'pending' });
   hostChanged();
-  commit.cleanUpStyleGuide(ids);
+  // The ones no run offered are listed as nobody's, and go only while they still are (#7028).
+  commit.cleanUpStyleGuide(ids, ids.filter((id) => !host.styleGuideRetired.some((t) => t.id === id)));
 };
 
 /** #4365: whether a write holds the file, so no sheet can be drawn: any run, a person's or an agent's, a sheet's own included. */
@@ -2959,9 +2985,15 @@ const updateFileLend: UpdateFileLend = {
   stopAgent: (id) => { if (id === 'own:styleguide') commit.cancelStyleGuide(); else if (id === 'own:components') stopSets(); else if (id === 'own:remap') commit.stopRemap(); else commit.postAgentStop(id); },
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean,
+  unseen: (run, write, open) => {
+    onCard(run === null ? null : run.kind === 'bad' ? message('run-failed', [run.docs, run.verdict], open.result) : message('run-look', [run.docs, run.stopped, run.edits], open.result), 'run-failed', 'run-look');
+    // A read of a brand that can't be opened has its own card, which says what to do.
+    const told = write && !(write.k === 'readback' && restoreFailure) ? write : null;
+    onCard(told && message('write-failed', [ROW_TITLE[told.k], told.agent, told.kind === 'bad'], open.history), 'write-failed');
+  },
   queueSets,
   // Asked as the Updates drawer opens: a refused brand's card, if it was dismissed, comes back, since that is what it blocks.
-  check: (theme) => { if (restoreFailure) { frame?.cards.recall('file-brand-refused'); frame?.cards.recall('file-brand-unreadable'); } askFileSets(theme); },
+  check: (theme) => { recallOffers(); if (restoreFailure) { frame?.cards.recall('file-brand-refused'); frame?.cards.recall('file-brand-unreadable'); } askFileSets(theme); },
   checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); askCheck(defs, theme); },
   run: (steps, sets, update, holdCover, docs) => {
     if (updateRun || restoreFailure || noBrand()) return;

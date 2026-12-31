@@ -123,7 +123,7 @@ export type SgContract = readonly {
   roles: Record<string, { against: string; min: number; model?: string; legibleFor?: string }>;
 }[];
 
-export type { SwatchType, ValueFormat, StyleGuideOptions, DimensionDisplay, FontDisplay } from './messages';
+export type { SwatchType, ValueFormat, StyleGuideOptions, FontDisplay } from './messages';
 import { prism3Built } from './canvas-furniture';
 import { readPlaced, type PlacedReaders } from './style-guide-placed';
 import { OVERVIEW_ID, OVERVIEW_WORDS, overviewTables, type OverviewPart } from './style-guide-overview';
@@ -199,8 +199,8 @@ export interface SgCell {
 
 /** A phase-2 row's specimen. A color row has none: its `display` names the swatch. */
 export type SgSpecimen =
-  /** A `_style-guide-spacing-cells` member at the value's width, its sized layer's width bound to the variable. */
-  | { kind: 'spacing'; member: 'filled' | 'line' }
+  /** A bar at the value's width, which is bound to the variable. */
+  | { kind: 'spacing' }
   /** The swatches set's `type=radius` member, its four corners bound to the variable. */
   | { kind: 'radius' }
   /** The swatches set's `type=radius` member, its `radius-example` layer's stroke weight bound to the variable and its
@@ -233,6 +233,8 @@ export interface SgRow {
   /** The name below the table's shared prefix: what ramp order sorts on and a miss report names the row by. */
   token: string;
   display: SwatchType;
+  /** A color that lets what is behind it through, in any mode. Asked of the color: Color sample can set `display` to anything. */
+  sheer?: true;
   cells: SgCell[];
   /** Phase 2: the specimen, when the row is not a color. */
   specimen?: SgSpecimen;
@@ -462,9 +464,6 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
   const format = options.valueFormat ?? 'hex';
   const wantTypes = (options.types ?? [...PHASE_TYPES]).map((t) => t.toLowerCase());
   const known = PHASE_TYPES.map((t) => t.toLowerCase());
-  // AN ARG THAT NO LONGER DOES ANYTHING (owner decision 20): the agent link accepts it, so an older caller does not
-  // break, and the result says it was ignored.
-  if (options.retired?.includes('pixels')) notes.push('pixels is no longer an option and was ignored: every value column prints its base value in px');
   for (const t of wantTypes) if (!known.includes(t)) notes.push(`${t}: not in this phase — this phase draws ${PHASE_TYPES.join(', ')}`);
   const wantColor = wantTypes.includes('color');
 
@@ -585,6 +584,7 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
           name: v.name,
           token: display(v),
           display: options.display && options.display !== 'auto' ? options.display : auto,
+          ...(translucent ? { sheer: true as const } : {}),
           cells,
         };
       });
@@ -1018,11 +1018,8 @@ const planVariableTables = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
   return out;
 };
 
-/** A phase-2 row's specimen. A DIMENSION draws ONE spacing style for the whole run (owner decision 18, 2026-09-29: "a
- *  stylistic choice, never chosen by role"; a table that mixes the filled bar and the bracket reads as a bug): the
- *  `dimensionDisplay` option, `filled` by default, `auto` meaning `filled`. A radius is the one exception, and not a
- *  spacing style: it draws the radius swatch, a corner, whatever the option. A font variable binds the property it is
- *  for, or the Customize override. */
+/** A phase-2 row's specimen. A dimension draws a bar, but for a radius, which draws a corner. A font variable binds the property
+ *  it is for, or the one the Font sample option names. */
 const specimenOf = (type: string, kind: VarKind, options: StyleGuideOptions): SgSpecimen => {
   // A border width draws the radius example's stroke at the width (#2506), and an opacity its swatch at the opacity
   // (#2353): like a radius, a specimen of the property itself, never a spacing bar.
@@ -1030,7 +1027,7 @@ const specimenOf = (type: string, kind: VarKind, options: StyleGuideOptions): Sg
   if (type === 'opacity') return { kind: 'opacity' };
   if (type === 'dimension') {
     if (kind === 'radius') return { kind: 'radius' };
-    return { kind: 'spacing', member: options.dimensionDisplay === 'line' ? 'line' : 'filled' };
+    return { kind: 'spacing' };
   }
   const f = options.fontDisplay ?? 'auto';
   const bind: FontKind | null = f === 'auto' ? kind as FontKind : f === 'generic' ? null
@@ -1661,6 +1658,31 @@ export interface SgPage {
 
 /** How long a page's Dev Mode links may take to read before the run goes on without them. */
 const DEV_LINKS_MS = 10_000;
+/** The links added in Dev Mode on a page, by the id of the layer each is on, or null where they can't be read. */
+type DevLinks = ReadonlyMap<string, readonly { url: string; name?: string }[]>;
+type DevLinksOn = (p: SgPage) => Promise<DevLinks | null>;
+/** Reads each page's Dev Mode links once, the first time it is asked. */
+const devLinksReader = (): DevLinksOn => {
+  const on = new Map<SgPage, Promise<DevLinks | null>>();
+  const read = async (p: SgPage): Promise<DevLinks | null> => {
+    try {
+      const by = new Map<string, { url: string; name?: string }[]>();
+      // One a component gives its instances is the component's, and stays on it.
+      for (const d of await within(p.getDevResourcesAsync!({ includeChildren: true }), DEV_LINKS_MS)) if (!d.inheritedNodeId) { if (!by.has(d.nodeId)) by.set(d.nodeId, []); by.get(d.nodeId)!.push({ url: d.url, name: d.name }); }
+      return by;
+    } catch { return null; }
+  };
+  return (p) => {
+    if (!p.getDevResourcesAsync) return Promise.resolve(new Map());
+    if (!on.has(p)) on.set(p, read(p));
+    return on.get(p)!;
+  };
+};
+/** #6542: whether somebody added a Dev Mode link on `f` or on a layer in it. Where they can't be read, one may be there, so it counts as one. */
+const linkedInDev = async (f: SgNode, p: SgPage, dev: DevLinksOn): Promise<boolean> => {
+  const links = await dev(p);
+  return !links || (links.size > 0 && (links.has(String(f.id)) || !!f.findOne?.((n) => links.has(String((n as SgNode).id)))));
+};
 
 export interface StyleGuideApi {
   root: {
@@ -2587,10 +2609,10 @@ const emptyGroup = (g: SgNode): boolean => {
 /** The card on page `p`, and not a designer's copy of it. */
 const cardOn = (p: SgPage): SgNode | null => (p.children as readonly SgNode[]).find((n) => n.type === 'FRAME' && markedOwn(n, CARD_KEY)) ?? null;
 /** The card goes with the page's last sheet, unless somebody has written on it or put something in it. */
-const dropCard = (p: SgPage): void => {
+const dropCard = async (p: SgPage, dev: DevLinksOn): Promise<void> => {
   const card = cardOn(p);
   if (!card || (p.children as readonly SgNode[]).some((n) => isOurGroup(n) && isSheetLook(n))) return;
-  if (!carriesNotes(card) && textsAsLeft(card)) card.remove?.();
+  if (!carriesNotes(card) && textsAsLeft(card) && !await linkedInDev(card, p, dev)) card.remove?.();
 };
 /** Where the generator last put `n`, or null with no record. */
 const recordOf = (n: SgNode): { x: number; y: number } | null => {
@@ -2632,14 +2654,18 @@ const whereLeft = (f: SgNode, p: SgPage): 'copied' | 'moved' | null => {
   const at = recordOf(f);
   return !onPage(f, p) || !at || !near(num(f.x), at.x) || !near(num(f.y), at.y) ? 'moved' : null;
 };
+/** Whether a section holds what a run keeps of somebody's (#7028): words typed over its heading, or a layer they put beside its
+ *  blocks. The run takes the print again with it there, so the print alone would then call the section untouched. */
+const holdsTheirs = (f: SgNode): boolean => isSheetLook(f) && ((f.children ?? []) as SgNode[]).some((b) => readRecord(b, PART_KEY) !== 'table' || ((b.children ?? []) as SgNode[]).some((k) => readRecord(k, PART_KEY) === 'header' && !asWritten(k)));
 /** Whether a designer changed the table `f` on page `p` since the generator last wrote it, and how: what a run asks of a
- *  superseded table, and Clean up of every table once Docs' style guides are None (#5411). */
-const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' | 'moved' | 'edited' | 'unedited'> => {
+ *  superseded table, and Clean up of every table once Docs' style guides are None (#5411). Its Dev Mode links are asked for
+ *  last, and only of a table nothing else keeps: they take a call of their own (#6542). */
+const touchedOf = async (f: SgNode, p: SgPage, dev: DevLinksOn): Promise<'unrecorded' | 'copied' | 'moved' | 'edited' | 'unedited'> => {
   const print = readRecord(f, PRINT_KEY);
   if (!print) return 'unrecorded';
   const where = whereLeft(f, p);
   if (where) return where;
-  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) ? 'unedited' : 'edited';
+  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) && !holdsTheirs(f) && !await linkedInDev(f, p, dev) ? 'unedited' : 'edited';
 };
 /** Whether a row's name in `f` is a designer's own. The print leaves names out (owner decision 15), so a table edited only
  *  there reads as unedited; removing it would lose the words, which a rerun keeps. Read from the cells and the record, which
@@ -2666,28 +2692,39 @@ const nameColumnPrint = async (f: SgNode): Promise<string> => {
  *  are None. An edited, moved, copied or renamed table is not one (owner decision 2026-12-22, A, as usage panels are),
  *  nor one with a Name column drawn before that column's print was kept: whether it was changed can't be told. */
 export const untouchedTables = async (pages: readonly SgPage[], tick: () => Promise<void> = async () => undefined): Promise<{ id: string; name: string }[]> => {
-  const out: { id: string; name: string }[] = [];
+  const out: { id: string; name: string }[] = [], dev = devLinksReader();
   for (const p of pages) for (const f of framesIn(p)) {
     if (!readRecord(f, TABLE_KEY)) continue;
-    if (f.remove && !hasOwnNames(f) && readRecord(f, NAME_PRINT_KEY) === await nameColumnPrint(f) && await touchedOf(f, p) === 'unedited') out.push({ id: String(f.id), name: String(f.name) });
+    if (f.remove && !hasOwnNames(f) && readRecord(f, NAME_PRINT_KEY) === await nameColumnPrint(f) && await touchedOf(f, p, dev) === 'unedited') out.push({ id: String(f.id), name: String(f.name) });
     await tick();
   }
   return out;
 };
 /** #4994: how many tables Prism3 drew are in the file, changed since or not. */
 export const tablesDrawn = (pages: readonly SgPage[]): number => pages.reduce((n, p) => n + framesIn(p).filter((f) => !!readRecord(f, TABLE_KEY)).length, 0);
+/** Whether a sheet, or the card beside them, holds words of somebody's outside its sections (#7028): typed over its header, its notes
+ *  or the column an earlier build drew, or a text they put in one. A run keeps them all. */
+const wroteOn = (g: SgNode): boolean => {
+  const theirs = (n: SgNode): boolean => ((n.children ?? []) as SgNode[]).some((k) => !asWritten(k) || !readRecord(k, PART_KEY));
+  if (markedOwn(g, CARD_KEY)) return theirs(g);
+  // The Overview's note is beside its sections.
+  return [...((g.children ?? []) as SgNode[]), ...layersOf(g)].some((n) => { const part = readRecord(n, PART_KEY); return part === 'group-header' ? !asWritten(n) : (part === 'notes' || part === 'column') && theirs(n); });
+};
 /** #4882: the tables somebody changed by hand, and the ones set aside in Earlier docs. A table only moved is not one, nor is a
- *  designer's copy of one, nor one with no record of what it held. */
+ *  designer's copy of one, nor one with no record of what it held. And the sheets somebody wrote on outside a table (#7028), by the
+ *  group they show, or `card`. */
 export const editedTables = async (pages: readonly SgPage[], tick: () => Promise<void>): Promise<DocsEdited[]> => {
-  const out: DocsEdited[] = [];
+  // Nothing is removed on this list's word, so where Dev Mode links can't be read it doesn't call every table changed.
+  const out: DocsEdited[] = [], links = devLinksReader(), dev: DevLinksOn = async (p) => await links(p) ?? new Map();
   // The marked frames alone, by the host's indexed search: a component page's own frames are never read.
-  const marked = (p: SgPage): readonly SgNode[] => (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [TABLE_KEY, EARLIER_KEY] } }) ?? framesIn(p)) as readonly SgNode[];
+  const marked = (p: SgPage): readonly SgNode[] => (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [TABLE_KEY, EARLIER_KEY, GROUP_KEY, CARD_KEY] } }) ?? framesIn(p)) as readonly SgNode[];
   for (const p of pages) for (const f of marked(p)) {
     await tick();
+    if ((markedOwn(f, CARD_KEY) || (isOurGroup(f) && isSheetLook(f))) && wroteOn(f)) out.push({ layer: String(f.id), name: String(f.name), id: readRecord(f, GROUP_KEY) || 'card' });
     const aside = readRecord(f, EARLIER_KEY), key = aside || readRecord(f, TABLE_KEY);
     if (!key) continue;
     const names = readRecord(f, NAME_PRINT_KEY);
-    if (aside || (markedOwn(f, MARK_KEY) && ((names && names !== await nameColumnPrint(f)) || hasOwnNames(f) || await touchedOf(f, p) === 'edited')))
+    if (aside || (markedOwn(f, MARK_KEY) && ((names && names !== await nameColumnPrint(f)) || hasOwnNames(f) || await touchedOf(f, p, dev) === 'edited')))
       out.push({ layer: String(f.id), name: String(f.name), id: key, ...(aside ? { aside: true as const } : {}) });
   }
   return out;
@@ -3099,7 +3136,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const during = async <T>(step: string, f: () => Promise<T>): Promise<T> => { const at = Date.now(); try { return await f(); } finally { spent[step] = (spent[step] ?? 0) + Date.now() - at; } };
   /** Where a row is, for a miss: its table and its token. */
   const placeOf = (row: SgRow): string => `${plan.tables.find((t) => t.rows.includes(row))?.title ?? ''}\u241f${row.token}`;
-  const devOn = new Map<SgPage, Promise<ReadonlyMap<string, readonly { url: string; name?: string }[]>>>();
+  const dev = devLinksReader();
   const sheet = sheetWriter({
     createFrame: () => keep(api.createFrame()), made: keep, whole: () => { made.length = 0; }, parts: parts?.parts ?? {}, ensureFont, paint: colorPaint,
     groundOf: (row, i) => { const g = (groundFor(row, row.cells[i], catalog.variables.find((v) => v.id === row.variableId)!.variableCollectionId) as { id?: string } | undefined)?.id; return g && g !== pageColor?.id ? g : null; },
@@ -3144,15 +3181,9 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       return i;
     },
     devLinks: async (n) => {
-      const p = api.root.children.find((x) => topOf(n, x));
-      if (!p?.getDevResourcesAsync) return new Map();
-      if (!devOn.has(p)) devOn.set(p, within(p.getDevResourcesAsync({ includeChildren: true }), DEV_LINKS_MS).then((all) => {
-        const by = new Map<string, { url: string; name?: string }[]>();
-        // One a component gives its instances is the component's, and stays on it.
-        for (const d of all) if (!d.inheritedNodeId) { if (!by.has(d.nodeId)) by.set(d.nodeId, []); by.get(d.nodeId)!.push({ url: d.url, name: d.name }); }
-        return by;
-      }).catch(() => { const m = 'Links added in Dev Mode couldn’t be read, so any on a style guide’s rows aren’t kept'; if (!misses.includes(m)) misses.push(m); return new Map(); }));
-      return devOn.get(p)!;
+      const p = api.root.children.find((x) => topOf(n, x)), links = p ? await dev(p) : new Map<string, never[]>();
+      if (!links) { const m = 'Links added in Dev Mode couldn’t be read, so any on a style guide’s rows aren’t kept'; if (!misses.includes(m)) misses.push(m); }
+      return links ?? new Map();
     },
     modeNamed: (name) => {
       const c = catalog.collections.find((x) => x.id === pageColor?.variableCollectionId), m = c?.modes.find((x) => x.name.toLowerCase() === name.toLowerCase());
@@ -3212,7 +3243,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const retireEarlier = async (f: SgNode, p: SgPage): Promise<void> => {
     const name = String(f.name), top = topOf(f, p);
     if (top && top !== f) emptied.add(top);
-    if (f.remove && !hasOwnNames(f) && readRecord(f, NAME_PRINT_KEY) === await nameColumnPrint(f) && await touchedOf(f, p) === 'unedited') { f.remove(); swapped.removed++; return; }
+    if (f.remove && !hasOwnNames(f) && readRecord(f, NAME_PRINT_KEY) === await nameColumnPrint(f) && await touchedOf(f, p, dev) === 'unedited') { f.remove(); swapped.removed++; return; }
     writeRecord(f, EARLIER_KEY, readRecord(f, TABLE_KEY));
     writeRecord(f, TABLE_KEY, '');
     await keepEarlier(f, p);
@@ -3352,7 +3383,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const verdictOf = async (f: SgNode, p: SgPage, colId: string): Promise<KeepReason | 'unedited'> => {
     if (!collectionIds.has(colId)) return 'no-collection';
     if (!plan.tables.length) return 'nothing-drawn';
-    return touchedOf(f, p);
+    return touchedOf(f, p, dev);
   };
   // A REMOVED TABLE'S SUBTREE IS NEVER READ AGAIN (#2704). `framesOn` is gathered before the loop and holds every frame
   // on the page, the frames inside each table too (its grid, its cells, its header instance's sublayers). The host
@@ -3411,7 +3442,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   for (const p of drawnOn) {
     for (const g of (p.children as readonly SgNode[]).filter((n) => emptied.has(n) && isOurGroup(n) && !isSheetLook(n))) {
       const grid = guidesGridOf(g);
-      if (!emptyGroup(g)) { if (grid?.layoutMode === 'GRID') closeGrid(grid); continue; }
+      if (!emptyGroup(g) || await linkedInDev(g, p, dev)) { if (grid?.layoutMode === 'GRID') closeGrid(grid); continue; }
       const lead = sheetsOn(p)[0];
       if (lead && groupAt(g) && newGroups.has(lead) && num(g.y) < num(lead.y) && placeAt(lead, num(g.x), num(g.y), unplaced)) writeRecord(lead, GROUP_AT_KEY, `${num(g.x)},${num(g.y)}`);
       g.remove?.();
@@ -3508,7 +3539,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     freedGroupsOn.set(p, freedGroups);
     for (const g of (p.children as readonly SgNode[]).filter((n) => isOurGroup(n))) {
       const grid = guidesGridOf(g);
-      if (emptyGroup(g)) {
+      if (emptyGroup(g) && !await linkedInDev(g, p, dev)) {
         const name = String(g.name);
         if (groupAt(g)) freedGroups.push({ x: num(g.x), y: num(g.y) });
         g.remove?.();
@@ -3518,7 +3549,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       }
       if (grid?.layoutMode === 'GRID') closeGrid(grid);
     }
-    dropCard(p);
+    await dropCard(p, dev);
   }
 
   /** The pages this run lays out: every page with groups on a full run, only the pages it drew on otherwise (#1778). */
@@ -3673,19 +3704,19 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
  * Prune stale pattern: the run's result is the dry list, and this acts only on a fresh read. A table is removed only
  * when it is one of `ids`, still carries the generator's key, the generator still does not draw it (an unfiltered plan
  * of the file as it is now), the file still holds its collection, and the plan draws something (a file whose variables
- * moved to a library reads an empty catalog). Anything else is left, and its id comes back in `left`. `none` (#5411): Docs'
- * style guides are None, so a table the plan draws may go too, but only while nobody has changed it (`untouchedTables`,
- * read again here).
+ * moved to a library reads an empty catalog). Anything else is left, and its id comes back in `left`. `untouched`
+ * (#5411): the ones of `ids` listed because nobody had changed them, once Docs' style guides are None. Those go whether or not
+ * the plan draws them, and only while that is still so (`untouchedTables`, read again here): one typed on since stays (#7028).
  */
-export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[], none = false): Promise<{ removed: string[]; left: string[] }> => {
+export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[], untouched: readonly string[] = []): Promise<{ removed: string[]; left: string[] }> => {
   await api.loadAllPagesAsync();
   const { catalog } = await catalogOf(api);
   const plan = planStyleGuide(catalog, contract, {});
   const planned = new Set(plan.tables.map((t) => t.key));
   const collectionIds = collectionIdsOf(catalog);
   const want = new Set(ids);
-  const free = new Set(none ? (await untouchedTables(api.root.children)).map((t) => t.id) : []);
-  const removed: string[] = [];
+  const held = new Set(untouched), free = new Set(held.size ? (await untouchedTables(api.root.children)).map((t) => t.id) : []);
+  const removed: string[] = [], dev = devLinksReader();
   // A removed table's subtree is never read again (#2704).
   const gone = new Set<string>();
   for (const p of api.root.children) {
@@ -3695,7 +3726,7 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
       const id = f.id === undefined ? '' : String(f.id);
       if (gone.has(id) || !want.has(id)) continue;
       const k = readRecord(f, TABLE_KEY);
-      if (!f.remove || !(readRecord(f, EARLIER_KEY) || free.has(id) || (k && !planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1])))) continue;
+      if (!f.remove || !(held.has(id) ? free.has(id) : (readRecord(f, EARLIER_KEY) || (k && !planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1]))))) continue;
       const name = String(f.name);
       const top = topOf(f, p);
       if (top && top !== f && isOurGroup(top)) from.add(top);
@@ -3708,10 +3739,10 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
     // holding some closes up.
     for (const g of from) {
       const grid = guidesGridOf(g);
-      if (emptyGroup(g)) g.remove?.();
+      if (emptyGroup(g) && !await linkedInDev(g, p, dev)) g.remove?.();
       else if (grid?.layoutMode === 'GRID') closeGrid(grid);
     }
-    if (from.size) dropCard(p);
+    if (from.size) await dropCard(p, dev);
   }
   return { removed, left: [...want] };
 };

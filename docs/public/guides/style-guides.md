@@ -76,16 +76,17 @@ If your file has sheets with a column of text at their left, the next **Update f
 
 ## Options
 
-| Option | What it does |
-|---|---|
-| **Aliases** | On a color sheet, names the palette step each value comes from. |
-| **REM** | Shows each length in REM beside its pixels, at a 16px base. |
-| **Color value** | **Hex**, **RGB-A**, **HSL** or **HSB**. |
-| **Color sample** | How each swatch is drawn: from each token's role, as a generic sample, or as text, border, icon or transparency. |
+Under **Options** on the Style guides row in Docs. Change one, and the sheets already drawn are drawn again with it on the next **Update file**.
 
-<!-- src: apps/studio/src/shell/style-guides.ts@"body.append(grp('sg-group-all".."lever('Text decoration" -->
-The other options in the panel were for the earlier tables. The sheets don't use them.
-Options appear only for the kinds this file keeps. <!-- src: apps/studio/src/state/style-guides.ts@"/** The kinds a selection".."export const hasLengths"#865e16a3 -->
+| Option | What it does | Shown when the file keeps |
+|---|---|---|
+| **Aliases** | Names the token each value comes from. | Colors, gradients, font variables or grids |
+| **REM** | Shows each length in REM too, at a 16px base. | Lengths or grids |
+| **Color value** | **Hex**, **RGB-A**, **HSL** or **HSB**. | Colors, gradients or effects |
+| **Color sample** | How each swatch is drawn: from each token's role, as a generic sample, or as text, border, icon or transparency. | Colors |
+| **Font sample** | Which property a font variable's sample is bound to. By default, the one it is for. | Font variables |
+
+<!-- src: apps/studio/src/shell/style-guides.ts@"const from = [".."lever('Font sample" -->
 
 ## Where the tables go
 
@@ -97,4 +98,4 @@ A rerun finds each table it drew before and updates it in place, reporting token
 A table whose group is gone is deleted only if the plugin drew it and nobody has changed it since. A table someone edited, moved or copied is left in place and reported. <!-- src: apps/plugin/src/style-guide.ts@"*   5. A SUPERSEDED ".."*      it and nothing"#6e73227e -->
 A run limited to chosen tables never deletes another table. <!-- src: tools/figma-mcp/README.md@"is reported in `result.verdict.summary`".."table as stale; run "#f8c24fdb -->
 
-Tables for groups Prism3 no longer draws are offered for removal in the Updates drawer's **Clean up** tab. <!-- src: apps/studio/src/state/update-file.ts@"tabClean: 'Clean up'" --> See [Update a Figma file](update-a-file-safely.md#remove-what-the-brand-no-longer-uses). When Docs keeps no style guides, so is every table nobody has changed. A table someone edited, moved or copied stays. <!-- src: apps/plugin/src/style-guide.ts@"export const untouchedTables".."return out;"#01e0aa70 -->
+Tables for groups Prism3 no longer draws are offered for removal in the Updates drawer's **Clean up** tab. <!-- src: apps/studio/src/state/update-file.ts@"tabClean: 'Clean up'" --> See [Update a Figma file](update-a-file-safely.md#remove-what-the-brand-no-longer-uses). When Docs keeps no style guides, so is every table nobody has changed. A table someone edited, moved or copied stays. <!-- src: apps/plugin/src/style-guide.ts@"export const untouchedTables".."return out;"#37f6158c -->
