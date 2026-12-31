@@ -56,7 +56,7 @@ import { SET_GAP, STAMP_KEY, placeNewSet, pageBox, reachOf } from './write-compo
 import { builtByPrism3, earlierLone, readBaseline } from './member-baseline';
 import { readUpdatesOff } from './updates-off';
 import { LABEL_COLUMN_KEY, labelColumns, readLabelColumn } from './label-columns';
-import { panelItems, type PanelOutcome } from './doc-panel';
+import { panelItems, UNPRINTED, type PanelOutcome } from './doc-panel';
 import { isSheetNode } from './sheet-place';
 import type { Cause } from './messages';
 import { cause, mergeCauses, CAUSE_WHAT } from './causes';
@@ -335,7 +335,40 @@ const taggedIn = (api: Pick<FurnitureApi, 'root'>, parent: FurnitureParent): XNo
 
 /** What a restyle sets, as `InstanceNode.overrides` lists it. The draw writes none of these on an instance. */
 const RESTYLED = /^(fills|fillStyleId|strokes|strokeStyleId|strokeWeight|effects|effectStyleId|opacity|blendMode|cornerRadius|(top|bottom)(Left|Right)Radius|fontName|fontSize|textStyleId|textCase|textDecoration|letterSpacing|lineHeight|textAlign(Horizontal|Vertical)|explicitVariableModes)$/;
-const near = (a: number | undefined, b: number): boolean => Math.abs((a ?? 0) - b) <= 0.5;
+/** What the draw does write there, or Figma lists for it, beside `UNPRINTED` (size, place, the tag): the words and the bracket. */
+const DRAWS = new Set(['characters', 'styledTextSegments', 'componentProperties', 'componentPropertyReferences', 'boundVariables', 'visible', 'layoutSizingHorizontal', 'layoutSizingVertical']);
+const listed = (n: XNode): string[] => (n.overrides ?? []).flatMap((o) => (o.overriddenFields ?? []).map(String));
+/** Whether somebody set something on a piece. A field that is neither above counts (a new name, a lock, a link), unless most of
+ *  the set's pieces of its kind list it: then it is what Figma says of every one, not what a person did to this one. */
+const setByHand = (n: XNode, kin: readonly XNode[]): boolean => listed(n).some((f) => RESTYLED.test(f)
+  || (!DRAWS.has(f) && !UNPRINTED.has(f) && !(kin.length > 2 && kin.filter((k) => listed(k).includes(f)).length * 2 > kin.length)));
+const near = (a: number | undefined, b: number): boolean => Math.abs((a ?? 0) - b) <= 0.501;
+
+/**
+ * THE MEMBERS AT THE SIZE THEY WERE LAID OUT AT (#7014 review). A theme or a nested component changes a member's size where
+ * it stands, and the labels drawn around it no longer fit. Its place holds until the next layout, and the layout puts 24
+ * between rows and columns and 24 inside the set's frame, so the places say the sizes: a row ends 24 above the next one, the
+ * last 24 inside the frame. Columns are read from the right (`far`, the frame's inner edge plus 24), since a column narrower
+ * than the set's label column (`label-columns.ts`) holds its members centered in it.
+ */
+const asLaid = (set: XNode, members: readonly GridMember[], far: number): GridMember[] => {
+  const GAP = 24, min = readLabelColumn(set);
+  const each = (vs: number[]): number[] => vs.sort((a, b) => a - b).filter((v, i, all) => !i || !near(v, all[i - 1]));
+  // Every member's place, one the plan no longer has too: it took a row or a column when the grid was laid.
+  const kids = set.children ?? [], tops = each(kids.map((k) => k.y ?? 0));
+  const tall = (y: number): number => (tops.find((t) => t > y + 0.5) ?? set.height ?? 0) - GAP - y;
+  const wide: { x: number; w: number }[] = [];
+  let edge = far - GAP;
+  for (const x of each(kids.filter((k) => members.some((m) => near(k.y, m.y))).map((k) => k.x ?? 0)).reverse()) {
+    const inset = x - (edge - min);
+    wide.push({ x, w: inset > 0.5 ? min - 2 * inset : edge - x });
+    edge = (inset > 0.5 ? edge - min : x) - GAP;
+  }
+  const now = (k: 'width' | 'height', at: 'x' | 'y', v: number): number => Math.max(...members.filter((m) => near(m[at], v)).map((m) => m[k]));
+  const dw = new Map(wide.map(({ x, w }) => [x, w - now('width', 'x', x)] as const)), dh = new Map(tops.map((y) => [y, tall(y) - now('height', 'y', y)] as const));
+  const by = (m: ReadonlyMap<number, number>, v: number): number => [...m].find(([k]) => near(k, v))?.[1] ?? 0;
+  return members.map((m) => ({ ...m, width: m.width + by(dw, m.x), height: m.height + by(dh, m.y) }));
+};
 
 /**
  * THE PIECES PRISM3 DREW FOR `set` THAT NOBODY HAS CHANGED (#7009), the only ones a redraw removes. Figma keeps the hidden
@@ -345,10 +378,12 @@ const near = (a: number | undefined, b: number): boolean => Math.abs((a ?? 0) - 
  * longer on its free side (a row label's left, a column label's top), which its own words could also have made.
  *
  * READ BEFORE THE SET IS WRITTEN: an update moves the grid the pieces were drawn around, so its check reads this and the
- * draw after the write is handed the ids. `moves` are the check's renames, so a member still under its old name has its cell.
+ * draw after the write is handed the ids. Read at the members' sizes now and at the ones they were laid out at (`asLaid`),
+ * whichever more pieces fit. `moves` are the check's renames, so a member still under its old name has its cell.
  *
  * A SET SOMEBODY MOVED left its pieces where it was (#2485). Its mark says where that is (`set-moved.ts`), and they are read
- * around that place where more of them fit there than beside the set.
+ * around that place where more of them fit there than beside the set. Pieces dragged all together read the same way: which
+ * side moved can't be told (`set-moved.ts`), so they are drawn again beside the set.
  */
 export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, moves: readonly { from: string; to: string }[] = []): XNode[] => {
   const parent = set.parent as FurnitureParent | null | undefined;
@@ -365,8 +400,13 @@ export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout:
   const setId = String(set.id ?? '');
   const widest = readLabelColumn(set);
 
-  const around = (at: { x: number; y: number }, pool: readonly XNode[]): XNode[] => {
-    const plan = planFurniture(at, members, { ...layout, colVals }, defId);
+  // The last column's right edge, by the set's frame, and by an even pitch where a kept row below made the frame wider.
+  const xs = [...new Set(members.map((m) => m.x))].sort((a, b) => a - b);
+  const grids = [members, asLaid(set, members, set.width ?? 0), ...(xs.length > 1 ? [asLaid(set, members, xs.length * (xs[1] - xs[0]) + 24)] : [])];
+  const around = (at: { x: number; y: number }, pool: readonly XNode[]): XNode[] =>
+    grids.map((g) => fit(at, pool, g)).reduce((a, b) => (b.length > a.length ? b : a));
+  const fit = (at: { x: number; y: number }, pool: readonly XNode[], grid: readonly GridMember[]): XNode[] => {
+    const plan = planFurniture(at, grid, { ...layout, colVals }, defId);
     const out: XNode[] = [];
     const take = (kind: FurnitureTag['kind'], fits: (n: XNode) => boolean): XNode | undefined => {
       const n = pool.find((c) => readTag(c)?.kind === kind && !out.includes(c) && fits(c));
@@ -379,7 +419,9 @@ export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout:
     const asPlaced = (n: XNode, side: 'Top' | 'Left'): boolean => {
       const from = labels && labelMember(labels, side);
       if (!from) return true;
-      const variant = Object.entries(n.componentProperties ?? {}).flatMap(([k, v]) => { const p = v as { type?: unknown; value?: unknown } | null; return p?.type === 'VARIANT' ? [`${k}=${String(p.value)}`] : []; });
+      let props: Readonly<Record<string, unknown>> = {};
+      try { props = n.componentProperties ?? {}; } catch { /* a `_Label` set with errors: not read */ }
+      const variant = Object.entries(props).flatMap(([k, v]) => { const p = v as { type?: unknown; value?: unknown } | null; return p?.type === 'VARIANT' ? [`${k}=${String(p.value)}`] : []; });
       return !variant.length || variantProps(variant.join(',')) === variantProps(from.name);
     };
     for (const c of plan.columns)
@@ -397,13 +439,17 @@ export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout:
         && (near(h(n), r.height) || (h(n) > r.height && (n.layoutSizingVertical !== 'FIXED' || (!!labels && labelMember(labels, 'Left')?.layoutSizingVertical === 'FIXED'))))) ?? []);
       right = found.length === here.length ? Math.min(edge, ...found.map((n) => n.x ?? 0)) - LEVEL_GAP : null;
     }
+    // A narrow column's members are centered to a whole pixel, so the width worked back from their place is up to 1 off.
+    const slack = grid === members ? 0.501 : 1.001;
     for (const b of [...plan.backdrops, ...plan.scrims])
-      take('backdrop', (n) => near(n.x, b.x) && near(n.y, b.y) && near(w(n), b.width) && near(h(n), b.height));
+      take('backdrop', (n) => near(n.x, b.x) && near(n.y, b.y) && Math.abs(w(n) - b.width) <= slack && near(h(n), b.height));
     return out;
   };
 
-  const own = (kids: readonly unknown[]): XNode[] => (kids as readonly XNode[]).filter((c) => !c.removed && c.type === 'INSTANCE' && readTag(c)?.def === defId && c.visible !== false
-    && !(c.overrides ?? []).some((o) => (o.overriddenFields ?? []).some((f) => RESTYLED.test(String(f)))));
+  const own = (kids: readonly unknown[]): XNode[] => {
+    const all = (kids as readonly XNode[]).filter((c) => !c.removed && c.type === 'INSTANCE' && readTag(c)?.def === defId && c.visible !== false);
+    return all.filter((c) => !setByHand(c, all.filter((k) => readTag(k)?.kind === readTag(c)?.kind)));
+  };
   const beside = around({ x: set.x ?? 0, y: set.y ?? 0 }, own(parent.children));
   const mark = readSetMark(set)?.furniture;
   if (!mark) return beside;

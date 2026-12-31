@@ -1284,6 +1284,13 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
       // stricter than the draw → this.
       const all = furnitureOn(page).filter((n) => tagOf(n).def === id).length, read = drawnPieces(fakeTemplates(), set, furnitureLayout(plans), id).length;
       if (read !== all) unread.push(`${id} ${read} of ${all}`);
+      // And with its variants grown since, by an amount of their own for each size.
+      const kids = set.children as FNode[], sizes = kids.map((m) => [Number(m.width), Number(m.height)]);
+      const size = (m: FNode, w: number, h: number): void => { for (const [k, v] of [['width', w], ['height', h]] as const) Object.defineProperty(m, k, { value: v, writable: true, configurable: true, enumerable: true }); };
+      kids.forEach((m, i) => { const by = String(m.name).includes('size=large') ? 9 : 3; size(m, sizes[i][0] + by, sizes[i][1] + by - 1); });
+      const grown = drawnPieces(fakeTemplates(), set, furnitureLayout(plans), id).length;
+      kids.forEach((m, i) => size(m, sizes[i][0], sizes[i][1]));
+      if (grown !== all) unread.push(`${id} grown ${grown} of ${all}`);
     }
     const sets = page.children.filter((c) => c.type === 'COMPONENT_SET').sort((a, b) => Number(a.x) - Number(b.x));
     const furn = furnitureOn(page);
@@ -1762,6 +1769,36 @@ section('kept — a copied, moved, retyped, resized or restyled label or backdro
   await changed('detached', (v) => set1(byText(v, 'Rest'), { type: 'FRAME' }), 'a detached label');
   await changed('swapped', (v) => set1(byText(v, 'Rest'), { componentProperties: { Text: { type: 'VARIANT', value: 'Top' }, surface: { type: 'VARIANT', value: 'inverse' } } }), 'a label switched to its inverse variant');
 
+  await changed('hidden', (v) => set1(byText(v, 'Rest'), { visible: false }), 'a hidden label');
+  // Every other field Figma lists for a change by hand (#7014 review), read off its type and typed here.
+  const f = await world(small);
+  const fields = ['name', 'locked', 'hyperlink', 'reactions', 'strokeAlign', 'dashPattern'];
+  const others = furnitureOn(f.page).filter((n) => tagOf(n).kind === 'label').slice(0, fields.length).map((n, i) => set1(n, { overrides: [{ id: 'I;1', overriddenFields: ['characters', fields[i]] }] }));
+  await f.update();
+  ok(others.every(there), `kept/set by hand: a label with a new name, a lock, a link, a prototype link or another stroke stays (removed: ${JSON.stringify(fields.filter((_, i) => !there(others[i])))})`);
+  // Every label given another color at once is still somebody's work. Mutation: the paint fields left to the rule below → this.
+  const c = await world(small), colored = furnitureOn(c.page).filter((n) => tagOf(n).kind === 'label').map((n) => set1(n, { overrides: [{ id: 'I;1', overriddenFields: ['fills'] }] }));
+  await c.update();
+  ok(colored.length === 33 && colored.every(there), `kept/all restyled: 33 labels recolored together all stay (${colored.filter((n) => !there(n)).length} removed)`);
+  // A field Figma lists on every piece says nothing about one of them, so it holds none back.
+  const e = await world(small), all = [...furnitureOn(e.page)];
+  for (const n of all.filter((x) => tagOf(x).kind === 'label')) set1(n, { overrides: [{ id: 'I;1', overriddenFields: ['characters', 'aFieldOnAll'] }] });
+  await e.update();
+  ok(all.every((n) => n.removed) && furnitureOn(e.page).length === 42, `kept/listed on every piece: a field all 33 labels list is the draw's own, so all are drawn again (${furnitureOn(e.page).length} on the page)`);
+
+  // THE VARIANTS CHANGED SIZE where they stand, as a theme changes them (#7014 review), and the labels are drawn around the
+  // sizes before. Each update draws the same 42 again, and a copy stays. Mutation: the laid-out sizes not read (`asLaid`) → these.
+  for (const [how, dx, dy] of [['taller', 0, 4], ['wider', 2, 0], ['both ways', 4, 4], ['smaller', -3, -3]] as const) {
+    const g = await world(), note = copyOf(byText(g, 'Rest'), g.samples, { x: 40, y: 40 }), counts: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      for (const c of g.set.children as FNode[]) set1(c, { width: Number(c.width) + dx, height: Number(c.height) + dy });
+      const r = await g.update();
+      counts.push(r.res.refusedAll ?? `${furnitureOn(g.page).length} (${furnitureOn(g.page).filter((n) => tagOf(n).kind === 'backdrop').length} backdrop, ${r.drawn[0]?.cleared} cleared)`);
+    }
+    ok(JSON.stringify(counts) === JSON.stringify(['42 (1 backdrop, 42 cleared)', '42 (1 backdrop, 42 cleared)']) && there(note),
+      `kept/grown ${how}: two updates in a row, each after the variants changed size, leave 42 pieces (${JSON.stringify(counts)})`);
+  }
+
   // IN PLACE: nothing about the set moved, and one label is missing, so it is drawn again. A piece changed where it stands
   // holds its place; a copy lying on its original stays with one original under it.
   const p = await world();
@@ -1790,9 +1827,13 @@ section('kept — a copied, moved, retyped, resized or restyled label or backdro
   // A SET SOMEBODY MOVED takes its own pieces along, and still leaves the copies on the page it came from.
   const m = await world();
   const own = [...furnitureOn(m.page)], left = copyOf(byText(m, 'Rest'), m.page, { x: -900, y: -900 });
+  // Another set's label under one of them, at the bottom of the page: not this set's to take.
+  const others2 = copyOf(byText(m, 'Hover'), m.page, { x: Number(byText(m, 'Hover').x), y: Number(byText(m, 'Hover').y) });
+  (others2.setSharedPluginData as (a: string, b: string, v: string) => void)('prism3', 'furniture', JSON.stringify({ v: 1, def: 'button', set: 'S:another', kind: 'label' }));
+  m.page.children.unshift(...m.page.children.splice(m.page.children.indexOf(others2), 1));
   m.samples.appendChild(m.set);
   const toSamples = await drawFurniture(m.fApi, m.set, furnitureLayout(m.plans), 'button');
-  ok(own.every((n) => n.removed) && there(left) && toSamples.cleared === 42 && toSamples.kept === 1 && furnitureOn(m.samples).length === 42,
+  ok(own.every((n) => n.removed) && there(left) && there(others2) && toSamples.cleared === 42 && toSamples.kept === 1 && furnitureOn(m.samples).length === 42,
     `kept/moved set: its 42 pieces leave the old page and a copy there stays (${own.filter((n) => !n.removed).length} left over, copy ${there(left) ? 'kept' : 'removed'}, ${toSamples.cleared} cleared)`);
 }
 
