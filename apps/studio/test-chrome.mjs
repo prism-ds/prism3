@@ -41783,7 +41783,7 @@ for (const place of ['drawer', 'rail']) {
   } finally { await ctx.close(); }
 }
 // #6738, #6725: the same row by the two other routes, the drawer left open. Each count below answers at once, so no repaint
-// need fall between the change and its answer. Mutations, each failing by name: `takeCount` not reading `moves` → `#6738`; `agent-finished` dropped from `brandMoved` in `main.ts` →
+// need fall between the change and its answer. Mutations, each failing by name: `takeCount` not reading `moves` → `#6738`; `movesSeen` not kept in `takeCount` → `… not read or checked again and again`; `agent-finished` dropped from `brandMoved` in `main.ts` →
 // `#6725: while that count is out`.
 for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 'after an agent applies Theme']]) {
   const where = `6712 figma light 1280 ${issue}`;
@@ -41797,6 +41797,9 @@ for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 
     await updatesOpen(page);
     await pRest(page);
     const before = await theme();
+    // The reads of the file and checks asked so far, so what each act asks for is counted from just before it.
+    const asks = () => page.evaluate(() => [window.__h.reads, window.__h.checks]);
+    let from;
     if (issue === '#6738') {
       step = 'the run, refused';
       await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
@@ -41808,6 +41811,7 @@ for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 
       await page.waitForFunction((n) => window.__h.seq > n, run, WAIT);
       await settle(page);
       step = 'Load';
+      from = await asks();
       await hooks.click(page.locator('[data-p3="brand-moved-load"]'), WAIT);
       await page.waitForFunction(() => window.__saved > 0, null, WAIT);
       // The file's brand is another one than the panel's, and from here the file and the panel agree.
@@ -41818,6 +41822,7 @@ for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 
       await hooks.click(page.locator('[data-key="receipt-done"]').first(), WAIT);
     } else {
       step = "the agent's run";
+      from = await asks();
       // The count that covers the write is held back, as a large file's is slow: until it lands the row says neither.
       const asked = await page.evaluate(() => { const H = window.__h; H.post({ type: 'agent-started', id: 'ag-t', cmd: 'apply-theme', writes: true, apply: true, busy: true }); H.theme = false; H.count = false; H.post({ type: 'agent-finished', id: 'ag-t', cmd: 'apply-theme' }); return H.seq; });
       await page.waitForFunction((n) => window.__h.seq > n, asked, WAIT);
@@ -41831,6 +41836,15 @@ for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 
     await pRest(page);
     const after = await theme();
     ok(JSON.stringify(before) === '["true",true,false]' && JSON.stringify(after) === '["false",false,true]', `${where}: ${how}, Theme reads Up to date and is unticked, the drawer left open ([ticked, differs, up to date], before and after: ${JSON.stringify([before, after])})`);
+    // Each read of the file asks another count, so a count taken twice would read it again and again. Typed: what each act
+    // costs from just before it, and nothing more 1.5 s on.
+    step = 'the reads';
+    const asked = async () => (await asks()).map((n, k) => n - from[k]);
+    const first = await asked();
+    await page.waitForTimeout(1500);
+    const later = await asked();
+    const most = issue === '#6738' ? [1, 1] : [2, 2];
+    ok(JSON.stringify([first, later]) === JSON.stringify([most, most]), `${where}: ${how}, the file is not read or checked again and again ([file-sets-request, update-check-request] since before it, then 1.5 s on: ${JSON.stringify([first, later])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
