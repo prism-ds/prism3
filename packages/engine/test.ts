@@ -61283,12 +61283,12 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const read = (p: string): any => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
   const entries = read('./out/components/components.ai.json').components as Record<string, { rightToLeft?: { figmaSet: string; note: string } }>;
   const named = Object.entries(entries).filter(([, e]) => e.rightToLeft).map(([id, e]) => `${id}=${e.rightToLeft!.figmaSet}`).sort();
-  ok(JSON.stringify(named) === JSON.stringify(WITH.map((id) => `${id}=rtl/${id}`)),
+  ok(JSON.stringify(named) === JSON.stringify(WITH.map((id) => `${id}=rtl/${id}`).sort()),
     `#6741 components.ai.json names a right-to-left set on each component that can have one, and on no other (${named.join(', ') || 'none'})`);
   ok(WITH.every((id) => /dir="rtl"/.test(entries[id]?.rightToLeft?.note ?? '')), '#6741 each says code uses the same component with dir="rtl"');
   const conv = read('../../docs/public/reference/figma-conventions.json').components as { rightToLeft?: { prefix: string; partPrefix: string; rule: string; parts: string[] }; list: Array<{ id: string; rightToLeftSet?: string }> };
   const listed = conv.list.filter((c) => c.rightToLeftSet).map((c) => `${c.id}=${c.rightToLeftSet}`).sort();
-  ok(JSON.stringify(listed) === JSON.stringify(WITH.map((id) => `${id}=rtl/${id}`)),
+  ok(JSON.stringify(listed) === JSON.stringify(WITH.map((id) => `${id}=rtl/${id}`).sort()),
     `#6741 figma-conventions names the right-to-left set of each component that can have one (${listed.join(', ') || 'none'})`);
   const r = conv.rightToLeft;
   ok(r?.prefix === 'rtl/' && r.partPrefix === '_rtl/' && r.rule.includes('"rtl/<id>"') && r.rule.includes('"_rtl/"')
