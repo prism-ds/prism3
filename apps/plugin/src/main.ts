@@ -119,9 +119,9 @@ import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, t
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
 import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError, labelAfterBuilds, setNameOf, sourceIdOf } from './build-deps';
 import type { DepHost } from './build-deps';
-import { createAgentLink } from './agent-link';
+import { createAgentLink, headlineOf } from './agent-link';
 import { createAgentStop, STOPPABLE } from './agent-stop';
-import { createActivityLog, type ActivityProblem } from './activity-log';
+import { createActivityLog, VERDICT_KINDS, type ActivityProblem } from './activity-log';
 import { REMAP_PREFIX, createKeptEdits, type KeptEdits } from './kept-edits';
 import { changeWatch, type ChangePage } from './scan-changed';
 import { HISTORY_KEY, keepRun, readHistory, runnerName, type KeptRun } from './history-record';
@@ -4355,15 +4355,16 @@ export const agentLink = createAgentLink({
   schedule: (fn, ms) => setTimeout(fn, ms),
   cancel: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
   onStored: () => { if (agentWrote) undo.wrote(); },
-  onState: (state) => {
-    postToUi({ type: 'agent-link-state', state });
-    // #2368: the announced run's result is written once the link publishes it as its last command: its start notice
-    // gives way to the finish notice, with the command's headline.
-    const done = agentDoneNotice(announced, state.lastCommand);
+  onState: (state) => { postToUi({ type: 'agent-link-state', state }); },
+  // #2368: the announced run's result is written once the link publishes it as its last command: its start notice gives
+  // way to the finish notice.
+  onRan: (r) => {
+    const strip = beforeStrip !== null, done = agentDoneNotice(announced, r, headlineOf(r), VERDICT_KINDS, strip);
     if (!done || !announced) return;
     try { announced.notice?.cancel(); } catch { /* a notice; never fails the command */ }
     announced = null;
-    sayNotice(state.lastCommand?.ok ? 'agent-finished' : 'agent-unfinished', [done]);
+    if (done.end === 'failed') sayNotice('agent-unfinished', [done.line], strip && done.where ? () => { setMinimized(false); } : undefined);
+    else sayNotice(done.end === 'finished' ? 'agent-finished' : 'agent-ended', [done.line]);
   },
 });
 // Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows
@@ -4484,7 +4485,7 @@ onUiMessage((msg: UiToMain) => {
     case 'run-ended': {
       // #533 (Q110 A): a short completion notice, only while minimized to the strip; the detail stays in Activity.
       const n = runNotice(msg.line, beforeStrip !== null);
-      if (n) sayNotice('run-ended', [n], () => { setMinimized(false); });
+      if (n) sayNotice(msg.failed === true ? 'run-ended-failed' : 'run-ended', [n], () => { setMinimized(false); });
       return;
     }
     case 'hand-edits-request':
