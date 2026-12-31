@@ -6,4 +6,4 @@
 
 **It also stayed out of date.** Docs plans the sheets with the default options to say what is due, so a file with another Color sample held palettes that plan didn't: the sheet read as behind after every update. The test asks for that too.
 
-**`EXECUTOR_REVISION` 133** is its gate's ask, since `style-guide.ts` changed. It names no set, so no component reads as due.
+**`EXECUTOR_REVISION` 134** is its gate's ask, since `style-guide.ts` changed. It names no set, so no component reads as due.

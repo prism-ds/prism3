@@ -14,4 +14,4 @@
 
 **Not covered:** a heading recolored or resized, which is lost the same way (#7045). Nothing records what a heading looked like.
 
-**`EXECUTOR_REVISION` 133** is its gate's ask, since `style-guide.ts` changed. It names no set, so no component reads as due.
+**`EXECUTOR_REVISION` 134** is its gate's ask, since `style-guide.ts` changed. It names no set, so no component reads as due.
