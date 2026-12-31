@@ -104,7 +104,15 @@
  * AND A SIZE SOMEBODY GAVE A MEMBER AND ACCEPTED (#4392, `Baseline.size`), for the sets in `KEEPS_SIZE` only. The node hashes leave
  * sizes out, since a theme change moves them, so a skeleton somebody resized in its set was put back without a word. `editsOn`
  * compares the size it stands at with the one its plan builds, so a record holds a size only where the two differ and that was
- * accepted. Every other set, and a layer inside a member, is #6294.
+ * accepted.
+ *
+ * AND WHERE A LAYER OUT OF THE FLOW SITS (#6294, `Baseline.place`): a focus ring, a badge, a spinner, a pinned icon or bar, and an
+ * icon set in a box with no auto layout. Per axis: its place, its size, its parent's size, the edge it is pinned to, and whether
+ * the size is its own. NUMBERS, NOT A HASH, because a theme change resizes the parent and Figma then moves what is pinned in it, so
+ * the check asks where the pin should have put the layer (`sameSpot`), never whether it is where it was. Compared where both records
+ * hold the path, so a record from before it says nothing, and the first update of such a variant still puts a moved layer back.
+ * Limits: a move of less than `DRIFT` on a layer pinned to the middle or the far edge, since Figma's own rounding can move those as far
+ * (JOB 172 of #6142); of a pixel or less on one pinned to scale, and on any layer once its parent has changed size; and a layer in the flow.
  *
  * AND WHICH OF ITS LAYERS HOLD AN EDIT A PERSON ACCEPTED (#6969, `Baseline.accepted`). Accept as baseline records the edit as built, so nothing
  * differs from then on, and the next update that wrote the variant overwrote it unsaid. The paths are kept beside the hashes, and an
@@ -193,8 +201,11 @@ export type SnapNode = Record<string, unknown> & { name: string; type: string; l
 /** The node, its id, what it holds (the parts of a box; of an instance, the ids of its main's layers), and the fields a
  *  build writes that no record holds. */
 type SnapAt = { id: string; live: unknown; kids: string[]; extra: unknown[]; moves?: string; art?: Art; spot?: Spot };
-/** Where a layer out of the flow is on each axis: its place, its size, its parent's size, and what it is pinned to. */
-export type Spot = { at: number; size: number; box: number; pin: string }[];
+/** Where a layer out of the flow is on each axis: its place, its size, its parent's size, what it is pinned to, and whether the
+ *  size is its own (#6294): not a variable's, not a hug or a fill, and not one an instance only takes from its component. */
+export type Spot = { at: number; size: number; box: number; pin: string; own: boolean }[];
+/** The same as a record holds it. */
+type Placed = [at: number, size: number, box: number, pin: string, own: 0 | 1][];
 /** The drawing of the vectors a layer holds, as `artworkSignature` reads it, and the size of the layer, since they scale with it. */
 export type Art = { paths: string; w: number; h: number };
 /** #5890: paths a person changed while an update ran, as the record spells them. */
@@ -205,7 +216,7 @@ export type Edits = { changed: Set<string>; added: Set<string>; removed: Set<str
  *  beside the node hashes rather than in the root's, so a record written before reactions existed hashes every node
  *  as it did and reads unchanged: a record without the field makes no claim about reactions either way, and the
  *  same `v` reads both. Absent too where the host has no reactions to read. */
-export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>; words?: Record<string, string>; held?: Record<string, string>; size?: Size;
+export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>; words?: Record<string, string>; held?: Record<string, string>; size?: Size; place?: Record<string, Placed>;
   /** #6969: the paths whose edit a person accepted, recorded above as built. An update that writes the variant keeps them (`recorded-edits.ts`). */ accepted?: string[];
   /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string>;
   /** #6900: as `instTwin`, asked for only where the two differ (`sizedTwins`). */ instSized?: (p: string, moved: string[] | null) => string[];
@@ -218,6 +229,39 @@ const sizeOf = (n: SnapNode): Size => {
   const at = (k: 'width' | 'height', mode: unknown): number | null => (mode === 'FIXED' && !bound[k] && typeof n[k] === 'number' ? round(n[k]) as number : null);
   return [at('width', down ? n.counterAxisSizingMode : n.primaryAxisSizingMode), at('height', down ? n.primaryAxisSizingMode : n.counterAxisSizingMode)];
 };
+/** #6294: the spot of a layer its parent doesn't lay out, or `undefined`. `main` is an instance's component, where it was read. */
+const spotOf = (n: Record<string, unknown>, up: Record<string, unknown> | null | undefined, main?: Record<string, unknown> | null): Spot | undefined => {
+  if (n.layoutPositioning !== 'ABSOLUTE' && !(n.type === 'INSTANCE' && up && (up.layoutMode ?? 'NONE') === 'NONE')) return undefined;
+  const pins = (n.constraints ?? {}) as { horizontal?: string; vertical?: string }, bound = (n.boundVariables ?? {}) as Record<string, unknown>;
+  return ([['x', 'width', pins.horizontal, n.layoutSizingHorizontal], ['y', 'height', pins.vertical, n.layoutSizingVertical]] as const).map(([k, side, pin = 'MIN', sizing]) => {
+    const size = Number(n[side]);
+    const follows = !!bound[side] || sizing === 'HUG' || sizing === 'FILL' || (n.type === 'INSTANCE' && !(main && Math.abs(Number(main[side]) - size) > 0.5));
+    // A layer that follows both edges, or scales, was given its size there, whatever its component's is now.
+    return { at: Number(n[k]), size, box: Number(up?.[side]), pin, own: !bound[side] && (pin === 'STRETCH' || pin === 'SCALE' || !follows) };
+  });
+};
+/**
+ * THE SAME SPOT. A layer pinned to the middle or the far edge moves by itself when its parent changes size, which Prism3's own
+ * writes do (a padding, a text style), and a theme. So it is where it was, or where Figma puts it: `d` is how far its parent grew, and
+ * `own` how far it did, which moves it too where Figma holds its far edge. FIGMA PUTS IT ON A WHOLE PIXEL (JOB 172 of #6142: a spinner
+ * due at 26.5 stood at 27), so where either grew, up to a pixel is Figma's: half for where it was, half for where it is.
+ * `recorded` (#6294): `a` is a record, and a theme can have changed the parent's size any number of times since, back to where it was
+ * included. EACH CHANGE CAN LEAVE HALF A PIXEL BEHIND, AND THEY ADD UP: a spinner at 27 is due at 23.5 and stands at 24, then is due at
+ * 27.5 and stands at 28. So one pinned to the middle or the far edge is allowed `DRIFT`. One pinned near doesn't move with its parent.
+ */
+/** Seven odd changes since the last update, and the half a pixel a record can hold. More would read as an edit, and a move of less by
+ *  hand is not seen: no record can tell the two apart. */
+const DRIFT = 4.02;
+export const sameSpot = (a: Spot, b: Spot, recorded = false): boolean => a.every((x, i) => {
+  const y = b[i], d = y.box - x.box, own = y.size - x.size, by = x.pin === 'MAX' ? 1 : x.pin === 'CENTER' ? 0.5 : 0, scale = x.pin === 'SCALE' && x.box ? y.box / x.box : null;
+  const slack = recorded && by ? DRIFT : d || own || (recorded && (scale !== null || !Number.isInteger(x.at))) ? 1.02 : 0.02;
+  const near = (is: number, due: number[], by: number): boolean => due.some((to) => Object.is(is, to) || Math.abs(is - to) < by);
+  if (!near(y.at, [x.at, x.at + d * by, x.at + (d - own) * by, ...(scale === null ? [] : [x.at * scale])], slack)) return false;
+  if (!y.own) return true;
+  // One that took its size from its component, and now has another.
+  if (!x.own) return false;
+  return near(y.size, [x.size, ...(x.pin === 'STRETCH' ? [x.size + d] : []), ...(scale === null ? [] : [x.size * scale])], x.pin === 'STRETCH' || scale !== null ? 1.02 : 0.5);
+});
 /** The sets whose members keep a size somebody gave them in the set (#4392). A set joins only while the sizes it is built at have
  *  never changed: a record is read against today's plan, so a changed one would read as an edit. */
 export const KEEPS_SIZE: ReadonlySet<string> = new Set(['skeleton']);
@@ -543,10 +587,7 @@ const stand = (out: SnapNode, n: LiveNode, isRoot: boolean): void => {
     if (drawn.length) art = { paths: JSON.stringify(drawn), w: Number(n.width), h: Number(n.height) };
   } catch { /* unread, as `kids` */ }
   let spot: Spot | undefined;
-  if (!isRoot && at('layoutPositioning') === 'ABSOLUTE') {
-    const up = n.parent as LiveNode | null | undefined, pins = (at('constraints') ?? {}) as { horizontal?: string; vertical?: string };
-    spot = ([['x', 'width', pins.horizontal], ['y', 'height', pins.vertical]] as const).map(([k, size, pin]) => ({ at: Number(at(k)), size: Number(at(size)), box: Number(up?.[size]), pin: pin ?? 'MIN' }));
-  }
+  if (!isRoot) spot = spotOf(Object.fromEntries(['type', 'layoutPositioning', 'constraints', 'boundVariables', 'layoutSizingHorizontal', 'layoutSizingVertical', 'x', 'y', 'width', 'height'].map((k) => [k, at(k)])), n.parent as LiveNode | null | undefined);
   const value: SnapAt = { id: String(n.id ?? ''), live: n, kids, ...(art ? { art } : {}), ...(spot ? { spot } : {}), extra: [round(at('rotation')), at('blendMode'), ...(n.type === 'INSTANCE' ? [innerInk(n), setInside(n, undefined, SET_ON).flatMap((x) => wordsOn(x))] : [])], ...(isRoot ? { moves: hashOf(at('reactions') ?? null) } : {}) };
   Object.defineProperty(out, 'at', { enumerable: false, value });
 };
@@ -568,8 +609,8 @@ export const liveSnap = (raw: unknown, isRoot = true): SnapNode => {
 /** `forLook` (#5890): with what a look of it needs (`at`). */
 export const snapshotMember = async (root: unknown, forLook = false): Promise<SnapNode> => {
   const seen = new Map<unknown, Record<string, unknown> | null>();
-  const walk = async (raw: unknown, parentWidth: unknown, parentHeight: unknown, isRoot = false): Promise<SnapNode> => {
-    const n = raw as LiveNode;
+  const walk = async (raw: unknown, up?: SnapNode): Promise<SnapNode> => {
+    const n = raw as LiveNode, isRoot = !up;
     // A native slot is read under its PART's name (#5789), so every reader finds it by the plan's. Its layer's own name is kept
     // beside it for the hash, which records before this hold it in.
     const name = String(n.name ?? ''), part = isRoot ? name : layerPart(n);
@@ -586,7 +627,7 @@ export const snapshotMember = async (root: unknown, forLook = false): Promise<Sn
     Object.assign(out, gridFields(n));
     for (const [k, to] of [['textStyleId', 'textStyleName'], ['effectStyleId', 'effectStyleName']] as const)
       if (typeof out[k] === 'string' && out[k]) out[to] = await styleNameOf(out[k] as string);
-    Object.defineProperty(out, 'parent', { enumerable: false, value: { width: parentWidth, height: parentHeight } });
+    Object.defineProperty(out, 'parent', { enumerable: false, value: { width: up?.width, height: up?.height, layoutMode: up?.layoutMode } });
     if (out.type === 'INSTANCE') {
       const live = await liveMainOf(n);
       const main = describeMain(live);
@@ -621,11 +662,11 @@ export const snapshotMember = async (root: unknown, forLook = false): Promise<Sn
     try { kids = Array.isArray(n.children) ? (n.children as unknown[]) : []; } catch { kids = []; }
     if (kids.length) {
       out.children = [];
-      for (const k of kids) out.children.push(await walk(k, out.width, out.height));
+      for (const k of kids) out.children.push(await walk(k, out));
     }
     return out;
   };
-  return walk(root, undefined, undefined, true);
+  return walk(root);
 };
 
 /**
@@ -1072,7 +1113,7 @@ const fieldsAt = (stored: Baseline, now: Baseline, p: string): string[] | null =
 };
 
 /** Which check flagged a path: the hash `baselineDiff` compared there, or the path's being added or removed. */
-export type CauseVia = 'ink' | 'words' | 'held' | 'inst' | 'own' | 'tint' | 'nodes' | 'art' | 'reactions' | 'added' | 'removed';
+export type CauseVia = 'ink' | 'words' | 'held' | 'inst' | 'own' | 'tint' | 'nodes' | 'art' | 'place' | 'reactions' | 'added' | 'removed';
 /** One flagged path and why: the comparison that flagged it, and the fields that differ from the record (`null` where
  *  the record holds no field digest for it: written before #5266, or under another `fv`). */
 export type HandEditCause = { path: string; via: CauseVia; fields: string[] | null };
@@ -1088,6 +1129,7 @@ export const handEditCauses = (stored: Baseline, now: Baseline): HandEditCause[]
     if (p === REACTIONS_PATH) return 'reactions';
     if (inkDiffers(stored, now, p)) return 'ink';
     if (wordsDiffer(stored, now, p)) return 'words';
+    if (!hashDiffers(stored, now, p) && !artDiffers(stored, now, p)) return 'place';
     if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] ? 'inst' : heldDiffers(stored, now, p) ? 'held' : 'art';
     if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p] ? 'own' : 'art';
     if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) return now.tint[p] !== stored.tint[p] ? 'tint' : 'art';
@@ -1107,6 +1149,7 @@ export const handEditCauseLine = (set: string, member: string, c: HandEditCause)
       : c.via === 'reactions' ? 'its prototype reactions'
       : c.via === 'ink' ? 'the color of the words inside it'
       : c.via === 'words' ? 'the words inside it'
+      : c.via === 'place' ? 'where it sits, or its size (moved or resized)'
         : c.fields === null ? 'fields not recorded (a record from before #5266)'
           : c.fields.length ? c.fields.join(', ') : 'no recorded field differs (an update that kept this edit, an artwork change or a hash collision can each read this way)'
   } — compared by ${c.via}`;
@@ -1147,6 +1190,7 @@ export const baselineOf = (snap: SnapNode): Baseline => {
   const twin: Record<string, string> = {};
   const filled: Record<string, Hashes[]> = {};
   const fields: Record<string, string> = {};
+  const place: Record<string, Placed> = {};
   let ink: Record<string, string> | undefined, words: Record<string, string> | undefined, held: Record<string, string> | undefined;
   for (const [path, n] of nodesByPath(snap)) {
     if (typeof n.innerInk === 'string') { ink ??= {}; if (n.innerInk) ink[path] = fnv(n.innerInk); }
@@ -1165,10 +1209,12 @@ export const baselineOf = (snap: SnapNode): Baseline => {
     if (tw !== null) twin[path] = fnv(tw);
     const sig = artworkSignature(n);
     if (sig !== null) art[path] = fnv(sig);
+    const spot = path === '.' ? undefined : spotOf(n, n.parent as Record<string, unknown> | undefined, n.main as Record<string, unknown> | undefined);
+    if (spot?.every((x) => [x.at, x.size, x.box].every(Number.isFinite))) place[path] = spot.map((x) => [round(x.at), round(x.size), round(x.box), x.pin, x.own ? 1 : 0]) as Placed;
     const other = respelled(n);
     if (other.length) filled[path] = other.map(hashesOf);
   }
-  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), ...(words ? { words } : {}), ...(held ? { held } : {}), fields, fv: FIELDS_V };
+  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), ...(words ? { words } : {}), ...(held ? { held } : {}), ...(Object.keys(place).length ? { place } : {}), fields, fv: FIELDS_V };
   // Never recorded: non-enumerable, so neither a copy nor the JSON written holds it.
   Object.defineProperty(b, 'instTwin', { value: twin, enumerable: false });
   Object.defineProperty(b, 'instSized', { value: (p: string, moved: string[] | null) => sizedTwins(nodesByPath(snap).get(p), moved).map(fnv), enumerable: false });
@@ -1307,7 +1353,7 @@ const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean =>
   inkDiffers(stored, now, p) || wordsDiffer(stored, now, p) || heldDiffers(stored, now, p) || restDiffers(stored, now, p);
 /** #6900: is what is set by value the only thing that differs at `p`? */
 export const heldAlone = (stored: Baseline, now: Baseline, p: string): boolean =>
-  heldDiffers(stored, now, p) && !inkDiffers(stored, now, p) && !wordsDiffer(stored, now, p) && !restDiffers(stored, now, p) && !artDiffers(stored, now, p);
+  heldDiffers(stored, now, p) && !inkDiffers(stored, now, p) && !wordsDiffer(stored, now, p) && !restDiffers(stored, now, p) && !artDiffers(stored, now, p) && !placeDiffers(stored, now, p);
 const restDiffers = (stored: Baseline, now: Baseline, p: string): boolean => sigDiffers(stored, now, p)
   // #6864: nor where only a sizing mode that says nothing does. Never recorded, so an earlier record holds as it was written.
   && !now.filled?.[p]?.some((x) => !sigDiffers(stored, { ...now, ...Object.fromEntries(Object.entries(x).map(([k, v]) => [k, { [p]: v }])) } as Baseline, p));
@@ -1320,6 +1366,12 @@ const sigDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
 /** Does path `p`'s artwork differ (#2343 PR 2)? Only where BOTH records hold it. */
 const artDiffers = (stored: Baseline, now: Baseline, p: string): boolean =>
   stored.art?.[p] !== undefined && now.art?.[p] !== undefined && now.art[p] !== stored.art[p];
+
+/** Did somebody move or resize the layer at `p` (#6294)? Only where BOTH records say where it sits. */
+export const placeDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
+  const a = stored.place?.[p], b = now.place?.[p], read = (l: Placed): Spot => l.map(([at, size, box, pin, own]) => ({ at, size, box, pin, own: own === 1 }));
+  return !!a && !!b && !sameSpot(read(a), read(b), true);
+};
 
 /** #5896: does the record at `p` show a layer built with the `keys` fields of `n`? By its whole hash, or, where another field
  *  was edited since, by its field digest. A record with neither can't show it, so it doesn't. */
@@ -1344,6 +1396,7 @@ export const baselineDiff = (stored: Baseline, now: Baseline): { changed: string
   // The artwork (#2343 PR 2), node by node, only where BOTH records hold it: a redraw reads at the frame holding the
   // vectors, once, whether or not its own hash moved too.
   for (const p of Object.keys(stored.art ?? {})) if (artDiffers(stored, now, p) && !changed.includes(p)) changed.push(p);
+  for (const p of Object.keys(stored.place ?? {})) if (placeDiffers(stored, now, p) && !changed.includes(p)) changed.push(p);
   return { changed, added, removed };
 };
 
@@ -1367,18 +1420,18 @@ const EDITED = 'edited';
  */
 export const asEdited = (now: Baseline, was: Baseline | null, e: Edits): Baseline => {
   const out = JSON.parse(JSON.stringify(now)) as Baseline;
-  const maps = ['nodes', 'art', 'own', 'tint', 'inst', 'ink', 'words', 'held', 'fields'] as const;
+  const maps = ['nodes', 'art', 'own', 'tint', 'inst', 'ink', 'words', 'held', 'place', 'fields'] as const;
   const put = (p: string, from: Baseline | null): void => {
     for (const k of maps) {
       const v = from && (k !== 'fields' || from.fv === out.fv) ? from[k]?.[p] : undefined;
-      if (v !== undefined) (out[k] ??= {})[p] = v; else delete out[k]?.[p];
+      if (v !== undefined) ((out[k] ??= {}) as Record<string, unknown>)[p] = v; else delete out[k]?.[p];
     }
   };
   for (const p of e.changed) {
     if (p === REACTIONS_PATH) { out.reactions = was?.reactions !== undefined && was.reactions !== now.reactions ? was.reactions : EDITED; continue; }
     if (now.nodes[p] === undefined) continue;
     put(p, was);
-    if (out.nodes[p] === undefined || !(hashDiffers(out, now, p) || artDiffers(out, now, p))) { put(p, null); out.nodes[p] = EDITED; }
+    if (out.nodes[p] === undefined || !(hashDiffers(out, now, p) || artDiffers(out, now, p) || placeDiffers(out, now, p))) { put(p, null); out.nodes[p] = EDITED; }
   }
   for (const p of e.added) put(p, null);
   for (const p of e.removed) if (now.nodes[p] === undefined) out.nodes[p] = was?.nodes[p] ?? EDITED;
@@ -1456,14 +1509,14 @@ export const keepOverLeft = (node: unknown, keep: Iterable<string>): void => {
   try {
     const before = new Set((JSON.parse(plainPaths(n.getSharedPluginData!(NS, UPDATING_KEY))) as unknown[]).map(String));
     const now = { ...was } as Record<string, unknown>;
-    const maps = ['nodes', 'art', 'own', 'tint', 'inst', ...(left.ink && was.ink ? ['ink' as const] : []), ...(left.words && was.words ? ['words' as const] : []), ...(left.held && was.held ? ['held' as const] : []), ...(was.fv === left.fv ? ['fields' as const] : [])] as const;
+    const maps = ['nodes', 'art', 'own', 'tint', 'inst', ...(left.ink && was.ink ? ['ink' as const] : []), ...(left.words && was.words ? ['words' as const] : []), ...(left.held && was.held ? ['held' as const] : []), ...(left.place && was.place ? ['place' as const] : []), ...(was.fv === left.fv ? ['fields' as const] : [])] as const;
     let took = false;
     for (const p of keep) {
       if (before.has(p)) continue;
       took = true;
       if (p === REACTIONS_PATH) { now.reactions = left.reactions; continue; }
       for (const k of maps) {
-        const to = { ...(now[k] as Record<string, string> | undefined) }, hash = left[k]?.[p];
+        const to = { ...(now[k] as Record<string, unknown> | undefined) }, hash = left[k]?.[p];
         if (hash === undefined) delete to[p]; else to[p] = hash;
         now[k] = to;
       }
@@ -1545,6 +1598,7 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   if (stored.words) record.words = stored.words;
   if (stored.held) record.held = stored.held;
   if (stored.size) record.size = stored.size;
+  if (stored.place) record.place = stored.place;   // never added to an older record: nothing proves it (#6294)
   if (stored.accepted) record.accepted = stored.accepted;
   record.fields = fields;
   record.fv = FIELDS_V;

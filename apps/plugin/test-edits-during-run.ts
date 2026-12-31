@@ -18,7 +18,7 @@ import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, recordKeepsNow, type UpdateTarget } from './src/update-plan';
 import { recordMade } from './src/made-properties';
 import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, type ApplyHost, type ApplyResult, type UpdateChoices } from './src/update-apply';
-import { LEFT_KEY, UPDATING_KEY } from './src/member-baseline';
+import { LEFT_KEY, UPDATING_KEY, writeBaseline } from './src/member-baseline';
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 
 let failed = 0, executed = 0;
@@ -322,8 +322,10 @@ for (const def of ['tooltip', 'image', 'progress'] as const) {
   for (const x of w.members) x.setSharedPluginData('prism3', 'memberStamp', x.getSharedPluginData('prism3', 'memberStamp').replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
   const { r } = await run(w, { t, at: 3, edit: () => { for (const m of scaled) {
     const f = glyph(m) as any, k = 2 / 3;
-    // As a bound size moves it: `resize` would take the binding off, which nobody did.
-    for (const side of ['width', 'height']) Object.defineProperty(f, side, { configurable: true, writable: true, enumerable: true, value: f[side] * k });
+    // As a bound size moves it: `resize` would take the binding off, which nobody did. One pinned to scale has no size but its
+    // parent's (Image), so there the parent is what changed; alone, it is somebody's resize (#6294).
+    const by = f.constraints?.horizontal === 'SCALE' ? [f, f.parent] : [f];
+    for (const n of by) for (const side of ['width', 'height']) Object.defineProperty(n, side, { configurable: true, writable: true, enumerable: true, value: n[side] * k });
     for (const v of f.children) v.vectorPaths = v.vectorPaths.map((p: { data: string }) => ({ ...p, data: p.data.replace(/-?\d*\.?\d+/g, (x) => String(Math.fround(Number(x) * k))) }));
     if (drawn) vector(m).vectorPaths = vector(m).vectorPaths.map((p: { data: string }) => ({ ...p, data: p.data.replace(/\d+(\.\d+)?/, (x) => String(Number(x) + 1)) }));
   } } });
@@ -571,6 +573,7 @@ console.log('Nobody editing, every set (#5890)');
         const bind = m.setBoundVariable;
         Object.defineProperty(m, 'setBoundVariable', { configurable: true, writable: true, enumerable: false, value: (...a: unknown[]) => { if (spinner.layoutPositioning === 'ABSOLUTE') spinner.x = spinner.x; const out = bind.apply(m, a); if (spinner.layoutPositioning === 'ABSOLUTE') spinner.x = spinner.x; return out; } });
       }
+      await writeBaseline(m);   // the real pixels above are what Prism3 built, so the record holds them (#6294)
     }
     const { r } = await run(w, { t });
     ok(pinned >= 9 && !r.outcomes[0].meanwhile && r.outcomes[0].updated.length === now.length && (await check(w, t)).edited.length === 0, `job 172/nobody's edit (minimum width ${least}${how}): Comfortable to Compact updates all ${now.length} pending Buttons, ${pinned} with the spinner in the middle, and none reads as changed by somebody (${JSON.stringify(r.outcomes[0].meanwhile?.left ?? [])})`);

@@ -28,7 +28,7 @@
 import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH } from './reactions';
-import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, filledModes, mainSignature, nodesByPath, ownProps, placeSaid, placeUnlaid, propId, unlikeMoved, type Art, type Baseline, type Spot, type Edits, type SnapNode } from './member-baseline';
+import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, filledModes, mainSignature, nodesByPath, ownProps, placeSaid, placeUnlaid, propId, sameSpot, placeDiffers, unlikeMoved, type Art, type Baseline, type Spot, type Edits, type SnapNode } from './member-baseline';
 
 /** One layer as it read. `own` is what it is, `type` what a text or effect style sets, `place` what its parent writes on it,
  *  `links` its component properties, `driven` what one can drive (shown or hidden, a nested instance's values), `moves` a
@@ -103,7 +103,7 @@ export const changedSince = (was: AsRead, snap: SnapNode, renamed: ReadonlyMap<s
   const now = asRead(was.name, snap), d = baselineDiff(was.base, now.base);
   const changed = d.changed.filter((p) => {
     const a = was.nests.get(p), b = now.nests.get(p);
-    if (!a || !b || (renamed.get(a.main) ?? a.main) !== b.main) return true;
+    if (!a || !b || (renamed.get(a.main) ?? a.main) !== b.main || placeDiffers(was.base, now.base, p)) return true;
     const follows = (x: typeof a, k: string): boolean => (k in x.rest ? x.theirs.has(k) : !x.sized.has(k));
     if (Object.keys({ ...a.rest, ...b.rest }).some((k) => a.rest[k] !== b.rest[k] && !(follows(a, k) && follows(b, k)))) return true;
     if (unlikeMoved(a.unlike, b.unlike)) return true;   // #6900
@@ -131,16 +131,9 @@ const sameArt = (a?: Art, b?: Art): boolean => {
 };
 /** Is the layer itself, whatever its parent writes on it, as it was? */
 const same = (a: Layer, b: Layer): boolean => a.own === b.own && sameArt(a.art, b.art);
-/** THE SAME PLACE. A layer pinned to the middle or the far edge moves by itself when its parent changes size, which Prism3's own
- *  writes do (a padding, a text style). So it is where it was, or where Figma puts it: `d` is how far its parent grew, and `own`
- *  how far it did, which moves it too where Figma holds its far edge. FIGMA PUTS IT ON A WHOLE PIXEL (JOB 172 of #6142: a spinner
- *  due at 26.5 stood at 27), so where either grew, up to a pixel is Figma's: half for where it was, half for where it is.
- *  Compared only across a wait. Prism3's writes between two waits can move a layer by several roundings, and nobody can have
- *  touched it then: `still` reads it after them. */
-const samePlace = (a: Layer, b: Layer): boolean => a.place === b.place && a.spot?.length === b.spot?.length && (a.spot ?? []).every((x, i) => {
-  const y = b.spot![i], d = y.box - x.box, own = y.size - x.size, by = x.pin === 'MAX' ? 1 : x.pin === 'CENTER' ? 0.5 : 0;
-  return [x.at, x.at + d * by, x.at + (d - own) * by, ...(x.pin === 'SCALE' && x.box ? [x.at * y.box / x.box] : [])].some((to) => Object.is(y.at, to) || Math.abs(y.at - to) < (d || own ? 1.02 : 0.02));
-});
+/** THE SAME PLACE (`sameSpot`). Compared only across a wait. Prism3's writes between two waits can move a layer by several roundings,
+ *  and nobody can have touched it then: `still` reads it after them. */
+const samePlace = (a: Layer, b: Layer): boolean => a.place === b.place && a.spot?.length === b.spot?.length && (!a.spot || sameSpot(a.spot, b.spot!));
 const renamed = (a: Layer, b: Layer): boolean => a.path !== '.' && a.name !== b.name;
 /** A layer somebody renamed reads as the as-built record reads one: gone under its old name, and added, with all it holds,
  *  under the new. `true` where `id` is one, or is inside one. */
