@@ -62270,6 +62270,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     const both = listing(['old-text-field', 'text-field']);
     ok(refusal(both.rtlComponents!) === '' && JSON.stringify(JSON.parse(serializeBrandInput(both)).input.rtlComponents) === '["text-field"]', '#6653 both ids of one component name it once');
     ok(/lists 'old-text-field' twice/.test(refusal(['old-text-field', 'old-text-field'])), '#6653 the same id twice is still refused');
+    const twice = JSON.parse(serializeBrandInput(listing(['select', 'select']))).input.rtlComponents as string[];
+    ok(JSON.stringify(twice) === '["select","select"]', `#6653 an id written twice is saved as written (${JSON.stringify(twice)})`);
     let odd = '';
     try { serializeBrandInput(listing([5] as unknown as string[])); toDesignMd(listing([null] as unknown as string[])); } catch (e) { odd = (e as Error).message; }
     ok(odd === '', `#6653 an entry that is no name is still written as it is, for the build to refuse (${odd})`);

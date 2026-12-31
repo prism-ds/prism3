@@ -21,8 +21,12 @@ export const RTL_CHOICES: Readonly<Record<string, { cut?: Readonly<Record<string
 };
 
 /** #6653: the list as it reads today. A brand saved before a component was renamed lists its old id: that is read as
- *  today's, and every save writes today's. Both ids of one component name it once. Every reader of the list reads it here. */
-export const currentRtlComponents = (ids: readonly string[]): string[] => [...new Set(ids.map((id) => (typeof id === 'string' ? followDefRenames(id) : id)))];
+ *  today's, and every save writes today's. Two different ids of one component name it once; an entry written twice is kept
+ *  twice, so it is saved as it is and refused by name. Every reader of the list reads it here. */
+export const currentRtlComponents = (ids: readonly string[]): string[] => {
+  const now = ids.map((id) => (typeof id === 'string' ? followDefRenames(id) : id));
+  return now.filter((id, i) => !now.some((other, j) => j < i && other === id && ids[j] !== ids[i]));
+};
 
 /** Every refusal for the field, by name; empty when it is valid. `scripts` is the brand's `typography.scripts`: every
  *  script the engine takes reads right to left, so any one of them will do. An empty list is the setting turned off. */
