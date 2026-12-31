@@ -47,7 +47,8 @@ To get a newer version later, download its ZIP file and replace the three files 
 
 ## 3. Set your brand
 
-1. Under **Start from your brand color**, type your color's hex code, then choose **Start from this color**. The plugin moves to **Theme**. <!-- src: apps/studio/src/shell/start-area.ts@"'Start from this color', adding" -->
+1. Under **Start from your brand color**, type your color's hex code, then choose **Start from this color**. <!-- src: apps/studio/src/shell/start-area.ts@"'Start from this color', adding" -->
+   Start now shows three steps, with the first one done. Choose **Change it in Theme**. <!-- src: apps/studio/src/state/start-steps.ts@"change: 'Change it in Theme'" -->
 2. Open the **Brand** tab. Type a **Brand name**, then a **Token namespace**: one short lowercase word, such as `acme`. It starts every token name. <!-- src: apps/studio/src/domains/brand.ts@"label: 'Brand name', forId".."label: 'Token namespace', forId" -->
 3. Choose **Rename namespace**, then **Rename every token path**. The warning is for a brand already in use. Yours is new, so nothing breaks. <!-- src: apps/studio/src/domains/brand.ts@"action: 'Rename every token path',".."'Rename namespace'" -->
 4. Under **Modes**, tick **Dark**. A brand started from a color has only Light on.
@@ -77,10 +78,11 @@ To get a newer version later, download its ZIP file and replace the three files 
 3. From Figma's Assets panel, drag `button` into the frame.
 4. Select the frame. In the right sidebar, under Appearance, choose Apply variable mode, then `color`, then `dark`.
 
-**Check:** the frame turns nearly black and the button shifts to its dark color. You have a themed Button.
+**Check:** the frame turns nearly black. You have a themed Button.
 
 ## What to do next
 
 - Change the brand: [Theme a brand](theme-a-brand.md). Then choose **Updates** and **Update file** to bring the file up to date. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 - Add more components: [Build components](build-components.md).
 - Give the tokens to a developer: [Export tokens](export-tokens.md).
+- Use them in code: [Use the tokens in an app](use-tokens-in-an-app.md).
