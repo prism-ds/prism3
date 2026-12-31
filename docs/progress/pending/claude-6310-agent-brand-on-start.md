@@ -7,3 +7,5 @@ command runs, Start's choices wait. **Why / what a diff cannot show.** The saved
 drew these in the old strip; the messages moved to cards since, so it was ported by hand. A restore with a `sent` number is
 the only signal that an agent wrote it: both `sendBrand` posts of `restore-input` are agent paths. The hold decision must be
 read before `bootRestoreSeen` is set, or the #3697 boot hold is lost.
+
+Q-SA1 B (the owner, 2026-12-31): the two cards with a button (`agent-brand-waits`, `agent-brand-replaced`) stay until pressed or dismissed. The message list says so (`stays`), and the ten-second timer skips them. The plain card still goes by itself. `test-start-screen.mjs` waits past ten seconds on both, and fails by name with the flag ignored.
