@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A circular alias error names only the circle.** A variable that only
+  aliased into a circle was reported as circular too, and blocked the export
+  until the circle was fixed. The message now lists the variables in the circle
+  and no others.
 - **Text whose name contains "ease" keeps its value.** A text variable named
   `font/family/release` or `copy/increase` exported as an easing curve,
   `[0, 0, 1, 1]`, because "ease" matched inside another word. A font scope now
