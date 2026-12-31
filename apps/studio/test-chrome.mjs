@@ -43120,8 +43120,9 @@ for (const host of ['web', 'figma']) {
     await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), brief);
     await hooks.click(page.locator('[data-p3="start-import"]'));
-    const said = await page.locator('[data-p3="start-import-error"]').textContent();
-    ok(said.includes('shadow.tint.hue: "cool" is invalid — must be a number'), `${where}: #6059 the brief is refused, and Start names the field (${JSON.stringify(said)})`);
+    // #5484 step 6: the sentence names the line, and Details the field.
+    const said = [await page.locator('[data-p3="start-import-error"]').textContent(), await page.locator('[data-p3="why-text"]').textContent()];
+    ok(said[0].endsWith(' Fix line 5, then import it again.') && said[1] === 'shadow.tint.hue: "cool" is invalid — must be a number', `${where}: #6059 the brief is refused, and Start names the line, with the field in Details (${JSON.stringify(said)})`);
     await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), brief.replace('tint: { hue: cool', 'tint: { hue: 262'));
     await hooks.click(page.locator('[data-p3="start-import"]'));
