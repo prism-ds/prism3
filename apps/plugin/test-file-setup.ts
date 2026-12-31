@@ -800,13 +800,14 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
       return p;
     };
     await scaffoldSkeleton(api, TAXONOMY);
-    const iconPage = pageOf(`${NEST_PREFIX}Icon button`);
+    const iconPage = Object.assign(pageOf(`${NEST_PREFIX}Icon button`), { id: 'P:icon' });
     const iconSets = ICON.map((id, i) => node(`i${i}`, id, 'COMPONENT_SET', i * 200, {}, [stamped(`im${i}`)]));
     for (const n of iconSets) iconPage.appendChild(n);
-    const old = pageOf(`${NEST_PREFIX}Flush Icon Button`);
+    const old = Object.assign(pageOf(`${NEST_PREFIX}Flush Icon Button`), { id: 'P:flush' });
     const header = node('h1', '_Section-header', 'INSTANCE', 0);
     const flushSets = OLD_FLUSH.map((id, i) => node(`f${i}`, id, 'COMPONENT_SET', i * 200, {}, [stamped(`fm${i}`)]));
-    const label = node('l1', 'label', 'INSTANCE', 0, { furniture: JSON.stringify({ v: 1, def: FLUSH[0], set: 'f0', kind: 'label' }) });
+    const label = node('l1', 'label', 'INSTANCE', 0, { furniture: JSON.stringify({ v: 1, def: FLUSH[0], set: 'f0', kind: 'label', as: { at: { on: 'P:flush', x: 0, y: 0 } } }) });
+    (label as unknown as { setSharedPluginData(ns: string, k: string, v: string): void }).setSharedPluginData = (_ns, k, v) => { label.data[k] = v; };
     for (const n of [header, ...flushSets, label]) old.appendChild(n);
     extra(old, node);
     return { api, children, removed, iconPage, iconSets, old, header, flushSets, label };
@@ -823,6 +824,9 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
     const iconRight = Math.max(...w.iconSets.map((n) => n.x + n.width));
     ok(w.flushSets.every((n) => n.x >= iconRight + 160) && w.iconSets.every((n, i) => n.x === i * 200),
       `flush/placed: they land after Icon button's three, a set gap past them, which do not move (${w.flushSets.map((n) => n.x).join(', ')})`);
+    // #7009: the label's record of where its set stood follows it to the new page. Mutation: `moveOwn` left out → this.
+    const stood = JSON.parse(w.label.data.furniture).as.at;
+    ok(stood.on === 'P:icon' && stood.x === w.flushSets[0].x && stood.x > 0 && stood.y === w.flushSets[0].y, `flush/record: the label's record says its set is where it now is (${JSON.stringify(stood)}, set at ${w.flushSets[0].x},${w.flushSets[0].y})`);
     ok(w.removed.length === 0 && w.children.length === before && w.children.includes(w.old) && JSON.stringify(w.old.children) === JSON.stringify([w.header]),
       `flush/never-delete: the old page stays, holding only its header, kept${w.removed.length ? ` — REMOVED: ${w.removed.join(', ')}` : ''}`);
     ok(JSON.stringify(r.emptied) === JSON.stringify([`${NEST_PREFIX}Flush Icon Button`]) && emptiedLine(r.emptied) === 'Flush Icon Button is now empty, safe to delete.',

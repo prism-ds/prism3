@@ -267,7 +267,12 @@ export const TYPE_VIEW_COPY = {
   currentEntry: (values: string): string => `Current · ${values}`,
   currentNote: 'Set as steps from the default; pick a value to replace it.',
   menuAria: (g: string, what: string, value: string): string => `${g}, ${what}: ${value}. Pick a value`,
-  shipsLabel: 'Weights it ships',
+  /** #5484 (the weights redraw): every string here is a DRAFT, pending the owner's approval. */
+  shipsLabel: (g: string): string => `Weights ${g} comes in`,
+  shipsSays: (g: string): string => `${g} gets text styles at every size for each weight you tick.`,
+  shipsSum: (ticked: number, sizes: number): string => `${ticked} ticked, ${sizes} ${sizes === 1 ? 'size' : 'sizes'}:`,
+  shipsNone: 'None',
+  shipsWhere: (g: string): string => `This chooses which weights ${g} has, in every mode and brand. What number each name means is set under Weights, for every text type at once. A mode or added brand can set its own.`,
   fontStyleFor: (weight: string): string => `Font style for ${weight}`,
   addExtra: (g: string, v: string, px: number): string => `Add ${g} ${v}, ${px}px`,
   captionSmRefused: 'Caption md is already 10px. Sizes stay in order.',
@@ -1036,9 +1041,29 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const has = new Set(comps.map((c) => c.weightRole));
     const row = hook(h('div', 'p3-field'), 'weights-row');
     row.dataset.group = g;
-    const head = h('div', 'p3-tships-head');
-    head.append(h('span', 'p3-field-label', TYPE_VIEW_COPY.shipsLabel), hook(h('span', 'p3-sub', S63.styles(comps.length)), 'weights-count'));
-    const cells = h('div', 'p3-tships');
+    const name = S63.groupName(g);
+    const sum = h('div', 'p3-sub p3-tships-sum');
+    sum.append(h('span', 'p3-tships-n', TYPE_VIEW_COPY.shipsSum(has.size, new Set(comps.map((c) => c.variant)).size)), ' ', hook(h('span', 'p3-tships-k', S63.styles(comps.length)), 'weights-count'));
+    const cells = h('div', 'p3-wrows');
+    // Each name's sample, in this text type's face at the number the name has in the mode in view, drawn as the weight
+    // pickers draw theirs: a face that lacks it draws the nearest it has, synthesis off.
+    const fams = ty.familiesByMode?.[currentMode] ?? ty.families;
+    const face = fams.find((f) => f.group === g)?.stack[0];
+    const values = ty.weightRolesByMode?.[currentMode] ?? ty.weightRoles;
+    // Upright, unless the type's styles in the mode in view are italic (Italic only, or a mode or brand that sets it).
+    const italic = comps.some((x) => x.italicDefaultByMode?.[currentMode] ?? x.italicDefault);
+    const sample = (role: string): HTMLElement => {
+      const n = values.find((w) => w.role === role)!.value;
+      const known = knownWeightsOf(face), drawn = known && !known.includes(n) ? nearestWeight(known, n) : n;
+      const e = h('span', 'p3-wrow-ag', 'Ag');
+      e.dataset.content = '';   // the brand's own font at its own weight: brand content, not chrome
+      e.setAttribute('aria-hidden', 'true');
+      e.style.fontFamily = fams.some((f) => f.group === g) ? stackOf(g) : 'inherit';
+      e.style.fontWeight = String(drawn);
+      if (italic) e.style.fontStyle = 'italic';
+      if (drawn !== n) e.style.setProperty('font-synthesis', 'none');
+      return e;
+    };
     for (const r of roleOrder) {
       // #5224: a weight the face lacks can't be picked, so its box is disabled with the reason (the engine refuses the
       // pick by name). A box already checked that the face lacks is a derived weight the engine moved; it reads the same.
@@ -1057,9 +1082,20 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const required = (REQUIRED_WEIGHT_ROLES as Record<string, { role: string } | undefined>)[g]?.role;
       const writable = new Set([...has].filter((x) => x === required || !faceLacks(ty, g, x)));
       c.onclick = () => { if (c.getAttribute('aria-disabled') !== 'true') edit(`type.${g}`, () => toggleCategoryWeight(g, r, roleOrder, writable)); };
-      cells.append(c);
+      const styles = comps.filter((x) => x.weightRole === r).length;
+      const line = hook(h('div', 'p3-wrow'), 'weight-line');
+      const num = h('span', 'p3-wrow-num', String(values.find((w) => w.role === r)!.value));
+      const count = h('span', 'p3-wrow-styles', styles ? S63.styles(styles) : TYPE_VIEW_COPY.shipsNone);
+      line.append(c, sample(r), num, count);
+      // The number, the count and the reason go with their check for a screen reader, not only beside it.
+      const said = [num, count];
+      if (lock) { const why = h('span', 'p3-sub p3-wrow-why', lock); line.append(why); said.push(why); }
+      said.forEach((n, i) => { n.id = `p3-wrow-${g}-${r}-${i}`; });
+      c.setAttribute('aria-describedby', said.map((n) => n.id).join(' '));
+      cells.append(line);
     }
-    row.append(head, cells);
+    row.append(h('span', 'p3-field-label', TYPE_VIEW_COPY.shipsLabel(name)), h('p', 'p3-sub p3-wrow-says', TYPE_VIEW_COPY.shipsSays(name)), sum, cells,
+      h('p', 'p3-sub p3-wrow-says', TYPE_VIEW_COPY.shipsWhere(name)));
     return row;
   };
   /** Italic styles, three single-select chips (owner decision Q6; chips, not a segmented control, #2192): Upright,
@@ -1181,7 +1217,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       if (rows) b.ctl.append(rows);
     }
     if (g === 'title') words.push(TYPE_VIEW_COPY.addExtra('title', '2xs', 16), S63.titleFloorLabel);
-    words.push(TYPE_VIEW_COPY.shipsLabel, S63.italicsLabel, ...ITALIC_CHIPS.map((x) => x.l), S63.pinLabel);
+    words.push(TYPE_VIEW_COPY.shipsLabel(S63.groupName(g)), S63.italicsLabel, ...ITALIC_CHIPS.map((x) => x.l), S63.pinLabel);
     // #3093: the card says the manifest's words for every lever it draws, so a search by any of them finds it.
     words.push(...['typography.weights', 'typography.italics', 'typography.italicDefault', ...(g === 'title' ? ['typography.titleFloor'] : []),
       ...(g === 'caption' ? ['typography.captionFloor', 'typography.sizeFloor'] : []), ...(g === 'display' ? ['typography.displayCeiling'] : [])].map(wordsOf));
