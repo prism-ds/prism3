@@ -41246,6 +41246,17 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900
     await goPlace(page, 'brand');
     const guide = await page.evaluate(() => [document.querySelectorAll('[data-p3="brand-style-guide"] [data-p3="type-sample-line"]').length, document.querySelectorAll('[data-p3="brand-style-guide"] [data-p3="type-sample-more"]').length]);
     ok(guide[0] === 5 && guide[1] === 0, `${where}: Brand's Style guide keeps its five lines (${guide[0]}, and ${guide[1]} of the new ones)`);
+    // A Default weight set in Dark alone moves Latin there. Arabic keeps the brand's base number, as its token does.
+    // Mutation: the body's own weight in place of `scriptWeightIn` → this, by name.
+    await hooks.click(page.locator('[data-p3="language-arabic"]'));
+    await goPlace(page, 'type');
+    await pickMode(page, 'dark');
+    await openTypeAdvanced(page);
+    await hooks.click(page.locator('[data-p3="weight-pick"][data-role="default"]'));
+    await hooks.click(page.locator('[data-p3="value-picker-value"][data-value="300"]'));
+    await settle(page);
+    const dark = (await page.evaluate(READ)).rows, latin = dark.find((r) => r.id === 'weights')?.parts.find((p) => p.text === 'Default')?.weight, arab = dark.find((r) => r.id === 'arabic')?.parts[0]?.weight;
+    ok(latin === 300 && arab === 400, `${where}: with Default at 300 in Dark, Latin is drawn at 300 there and Arabic stays at the 400 its token has (${latin}, ${arab})`);
     ok(errors.length === 0, `${where}: 0 console errors while editing${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
 }
@@ -41260,7 +41271,7 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900
     await hooks.selectOption(page.locator('[data-p3="family-select"][data-group="body"]'), 'Nowhere Sans');
     await settle(page);
     const said = Object.fromEntries((await page.evaluate(READ)).rows.map((r) => [r.id, r.note])), want = 'Nowhere Sans isn’t installed on this computer, so the preview shows a similar font. Your brand still saves Nowhere Sans.';
-    ok(['weights', 'styles', 'phone'].every((id) => said[id] === want) && said.code === null, `${where}: the weights, the italic and link, and the phone sizes each say so, and code doesn't (${JSON.stringify(said)})`);
+    ok(['weights', 'styles', 'phone'].every((id) => said[id] === want) && 'code' in said && !said.code?.includes('Nowhere Sans'), `${where}: the weights, the italic and link, and the phone sizes each say so, and code, in its own font, doesn't name it (${JSON.stringify(said)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
 }
