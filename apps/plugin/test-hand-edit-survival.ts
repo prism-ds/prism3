@@ -39,6 +39,12 @@
  * by (`survival/<kind> printed`). A kind added to the table is asked too. Mutation: the variant's own path (`.`) left out of the list in
  * `editsPrintOf` → every one of them, the edit already there being printed no longer.
  *
+ * "STROKES INCLUDED IN LAYOUT" (#6921). Mutations: the plan not asked in `editsOn` → `survival/strokes in layout …`, `strokes/…`; the revision not
+ * asked (`since`) → `strokes/before #4599`; the plan taken as the one it was built from, moved or not → `strokes/pill to underline`, `strokes/underline to pill`;
+ * a kept one recorded as it stands (`strokesKept`) → `strokes/next version`, `strokes/uneven sides`; `OWN_BOX` not asked → `strokes/own box`; the setting not written on
+ * a variant's own box (`claimDefaults`) → `strokes/own box, overwritten`; one accepted earlier asked about → `strokes/accepted before`; the padding, or a grid, not asked
+ * → `strokes/looks`, `strokes/grid`. `test-edits-after-stop.ts` holds a close part-way (`close/strokes in layout`).
+ *
  * UPDATES OFF (#2956, owner decisions 2026-11-17): `survival/off auto` (an update that cannot apply around a hand edit
  * turns the set's updates off by itself, the rest still written), `/off reopen` (a fresh check reads the mark off the
  * set), `/off plain edit` (an edit the update applies around never turns it on), `/off skip` and `/off report` (a set
@@ -54,9 +60,11 @@
 import { makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
+import { materializeForBrand } from './src/brand-def';
+import { drawnWith, strokesByHand } from './src/strokes-in';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { BASELINE_KEY } from './src/member-baseline';
-import { checkedSetOf, handEditsOf, previewUpdate, sentOf, type UpdateTarget } from './src/update-plan';
+import { checkedSetOf, handEditsOf, previewUpdate, previewVerdict, sentOf, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 
 let failed = 0;
@@ -108,6 +116,7 @@ type Kind = { kind: string; def: string; member: string; edits: string; edit: (m
    *  plan rather than from the previous one (#3076's icon swaps), so a change to that reading fails by name. */
   rootConflict?: boolean };
 const TAG_MEMBER = 'type=select, selection=unselected, size=medium, state=rest';
+const BUTTON_MEMBER = planComponentName(plansOf('button').find((p) => p.root.strokeInLayout)!);
 const tagNode = (q: AnatomyPlan, path: string): PlanNode => path.split('/').reduce((a: PlanNode, s) => a.children!.find((c) => c.name === s)!, q.root);
 const rebindGap = (q: AnatomyPlan): void => { (tagNode(q, 'content').bound as Record<string, string>).itemSpacing = 'space/999'; };
 const repaintLabelBox = (q: AnatomyPlan): void => { tagNode(q, 'content/labelCheck').paints = { ...(tagNode(q, 'content/labelCheck').paints ?? {}), fills: 'color/keep/changed' }; };
@@ -149,6 +158,11 @@ const KINDS: Kind[] = [
     read: (m) => kid(m, 'content/labelCheck').opacity, want: 0.5, overlap: repaintLabelBox },
   { kind: 'layout', def: 'tag', member: TAG_MEMBER, edits: 'content/labelCheck', edit: (m) => { kid(m, 'content/labelCheck').layoutMode = 'VERTICAL'; },
     read: (m) => kid(m, 'content/labelCheck').layoutMode, want: 'VERTICAL', overlap: repaintLabelBox },
+  // #6921: "Strokes included in layout", on where Prism3 has it off and off where it has it on. The variant itself is one of them.
+  { kind: 'strokes in layout on (#6921)', def: 'tag', member: TAG_MEMBER, edits: 'content', edit: (m) => { kid(m, 'content').strokesIncludedInLayout = true; },
+    read: (m) => kid(m, 'content').strokesIncludedInLayout, want: true, overlap: rebindGap },
+  { kind: 'strokes in layout off (#6921)', def: 'button', member: BUTTON_MEMBER, edits: '.', edit: (m) => { m.strokesIncludedInLayout = false; },
+    read: (m) => m.strokesIncludedInLayout, want: false, overlap: () => { /* the root's fill is what both plans change */ } },
   { kind: 'link', def: 'tag', member: TAG_MEMBER, edits: 'content/labelCheck/label', edit: (m) => { kid(m, 'content/labelCheck/label').componentPropertyReferences = {}; },
     read: (m) => kid(m, 'content/labelCheck/label').componentPropertyReferences, want: {}, overlap: repaintLabelBox },
   { kind: 'reorder', def: 'tag', member: TAG_MEMBER, edits: 'content', edit: (m) => { (kid(m, 'content').insertChild as (i: number, c: Node) => void)(0, kid(m, 'content/labelCheck')); },
@@ -255,6 +269,167 @@ for (const e of EXPOSED) {
     if (calm || !listed || !wrote || (choice === 'overwrite' ? first !== true || b.pre.handEdits.length : !stays)) seen.push(`${choice}: ${JSON.stringify({ calm, listed: a.pre.handEdits.map((h) => h.path), first, then: part.isExposedInstance, updated: [a.o.updated.length, b.o.updated.length], content: [...a.o.content, ...b.o.content].slice(0, 2) })}`);
   }
   for (const [choice, word] of [['keep', 'kept'], ['accept', 'accepted'], ['overwrite', 'put back']] as const) { const bad = seen.find((x) => x.startsWith(choice)); ok(!bad, `survival/exposed off ${word} (${e.def}, ${e.part}) #7025${bad ? `: ${bad}` : ''}`); }
+}
+
+// ── "STROKES INCLUDED IN LAYOUT" (#6921) ── no record holds it, so the plan and the variant's stamp say whose it is: Prism3 has drawn it as its
+// plan has it since EXECUTOR_REVISION 76 (#4599), and had it off before. Tag's own box has it on, and its `content` off.
+{
+  const plans = plansOf('tag'), next = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
+  const ON = planComponentName(plans.find((p) => p.root.strokeInLayout && !tagNode(p, 'content').strokeInLayout)!);
+  type Data = { getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void };
+  const aged = async (rev?: number) => {
+    const w = await world('tag', plans, ['color/keep/changed']);
+    for (const m of w.set().children as unknown as (Node & Data)[]) {
+      if (rev) m.setSharedPluginData('prism3', STAMP_KEY, m.getSharedPluginData('prism3', STAMP_KEY).replace(/\d+$/, String(rev)));
+    }
+    return { w, at: (name: string) => (w.set().children as Node[]).find((m) => m.name === name)! };
+  };
+  const run = async (w: World, handEdits: 'keep' | 'overwrite' | 'accept', to = next) => {
+    const t = [{ def: 'tag', plans: to }], pre = await previewUpdate(w.host, t);
+    return { listed: pre.sets[0].handEdits.map((h) => `${h.member} ${h.path}`).sort(), o: (await applyUpdate(w.host, w.api as any, t, previewHashOf(pre), { choices: { handEdits } })).outcomes[0] };
+  };
+  const at = (m: Node): unknown => m.strokesIncludedInLayout;
+  {
+    const { w, at: of } = await aged();
+    of(ON).strokesIncludedInLayout = false;
+    kid(of(ON), 'content').strokesIncludedInLayout = true;
+    const mine = JSON.stringify([`${ON} .`, `${ON} content`]), kept = (): boolean => at(of(ON)) === false && at(kid(of(ON), 'content')) === true;
+    const a = await run(w, 'keep'), first = kept(), b = await run(w, 'keep', plans);
+    ok(JSON.stringify(a.listed) === mine && first && a.o.updated.length === plans.length, `strokes/both ways #6921: an update lists and keeps the setting somebody changed, on and off, and no other (${JSON.stringify(a.listed)}; ${a.o.updated.length} updated)`);
+    ok(JSON.stringify(b.listed) === mine && kept(), `strokes/again #6921: and the next one does (${JSON.stringify(b.listed)})`);
+    await run(w, 'overwrite');
+    ok(at(of(ON)) === true && at(kid(of(ON), 'content')) === false && (await run(w, 'keep', plans)).listed.length === 0, `strokes/overwrite #6921: Overwrite puts Prism3's back, and nothing reads as edited after (${String(at(of(ON)))}, ${String(at(kid(of(ON), 'content')))})`);
+  }
+  {
+    // Over two versions: what the first one kept is still an edit to the second, and none once it's put back.
+    const w = await world('tag', plans, ['color/keep/changed']), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
+    of().strokesIncludedInLayout = false;
+    await run(w, 'keep');
+    const b = await run(w, 'keep', plans), kept = at(of());
+    of().strokesIncludedInLayout = true;
+    const c = await run(w, 'keep');
+    ok(b.listed.join('|') === `${ON} .` && kept === false && !c.listed.length, `strokes/next version #6921: the next version lists and keeps it too, and not once it's put back by hand (${JSON.stringify(b.listed)}; ${String(kept)}; ${JSON.stringify(c.listed)})`);
+  }
+  {
+    // Accepted, it's as built: the next check counts nothing, a new version still keeps it (#6969), and turned back, it's Prism3's again.
+    const w = await world('tag', plans, ['color/keep/changed']), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
+    of().strokesIncludedInLayout = false;
+    await run(w, 'accept');
+    const quiet = (await previewUpdate(w.host, [{ def: 'tag', plans: next }])).sets[0].handEdits.length, b = await run(w, 'keep', plans), kept = at(of());
+    const still = (await previewUpdate(w.host, [{ def: 'tag', plans }])).sets[0].handEdits.length;
+    ok(quiet === 0 && b.listed.join('|') === `${ON} .` && kept === false && still === 0, `strokes/accepted #6921: accepted, it reads as built, and the next version keeps it (${quiet}, ${JSON.stringify(b.listed)}, ${String(kept)}, ${still})`);
+  }
+  {
+    // A brand's lever moves the setting itself: Tag's pill has it on, and its underline off. Nobody touched the set, so nothing reads as edited,
+    // either way. Turned on for `content`, where neither has it, it's still somebody's.
+    const line = figmaAnatomySet(materializeForBrand(componentDefs.find((x) => x.id === 'tag')!, { id: 'x', primary: { l: 0.55, c: 0.15, h: 262 }, tagStyle: 'underline' } as never), { swapTarget: SWAP_TARGET });
+    const off = (l: AnatomyPlan[]): number => l.filter((p) => p.root.strokeInLayout).length;
+    for (const [what, a, b] of [['pill to underline', plans, line], ['underline to pill', line, plans]] as const) {
+      const w = await world('tag', a, [...new Set(b.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))]), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
+      const quiet = (await previewUpdate(w.host, [{ def: 'tag', plans: b }])).sets[0].handEdits.length;
+      kid(of(), 'content').strokesIncludedInLayout = true;
+      const r = await run(w, 'keep', b);
+      ok(off(a) !== off(b) && quiet === 0 && r.listed.join('|') === `${ON} content` && at(kid(of(), 'content')) === true, `strokes/${what} #6921: an untouched set reads as untouched when its brand moves the setting, and a person's is still found (${off(a)} on, then ${off(b)}; ${quiet}; ${JSON.stringify(r.listed)})`);
+    }
+  }
+  {
+    // A variant's own box with no stroke (review of #7022): until revision 135 an update never turned the setting off there, so a Badge that lost
+    // its border still has it on. Nobody's edit, before an update or after one, and one somebody turns on now is.
+    const badges = plansOf('badge'), more = badges.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
+    const w = await world('badge', badges, ['color/keep/changed']), all = (): (Node & Data)[] => w.set().children as never, bare = all().filter((m) => !(m.strokes as unknown[]).length);
+    for (const m of all()) m.setSharedPluginData('prism3', STAMP_KEY, m.getSharedPluginData('prism3', STAMP_KEY).replace(/\d+$/, '130'));
+    for (const m of bare) m.strokesIncludedInLayout = true;
+    const count = async (l: AnatomyPlan[]): Promise<number> => (await previewUpdate(w.host, [{ def: 'badge', plans: l }])).sets[0].handEdits.length;
+    const update = async (l: AnatomyPlan[], handEdits: 'keep' | 'overwrite') => { const t = [{ def: 'badge', plans: l }], pre = await previewUpdate(w.host, t); return (await applyUpdate(w.host, w.api as any, t, previewHashOf(pre), { choices: { handEdits } })).outcomes[0]; };
+    const was = [await count(badges), await count(more)], o = await update(badges, 'keep'), after = await count(badges);
+    ok(bare.length > 0 && was.join() === '0,0' && o.updated.length === badges.length && after === 0 && bare.every((m) => at(m) === false), `strokes/own box #6921: ${bare.length} untouched Badges an earlier build left it on read as untouched, before and after an update that turns it off (${was.join()}; ${o.updated.length} updated; ${after}; ${bare.filter((m) => at(m)).length} still on)`);
+    bare[0].strokesIncludedInLayout = true;
+    const mine = await count(badges);
+    await update(more, 'overwrite');
+    ok(mine === 1 && at(bare[0]) === false && await count(more) === 0, `strokes/own box, overwritten #6921: turned on by hand after that it is an edit, and Overwrite turns it off (${mine}; ${String(at(bare[0]))}; ${await count(more)})`);
+  }
+  {
+    // Sides of different weights, as Tag's underline has: once the plan moves the layer can't say, but an edit a run kept is on record.
+    const line = figmaAnatomySet(materializeForBrand(componentDefs.find((x) => x.id === 'tag')!, { id: 'x', primary: { l: 0.55, c: 0.15, h: 262 }, tagStyle: 'underline' } as never), { swapTarget: SWAP_TARGET });
+    const fill = (v: string): AnatomyPlan[] => line.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: v }; return q; });
+    const w = await world('tag', line, ['color/keep/changed', 'space/999']), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
+    of().strokesIncludedInLayout = true;
+    const [one, a, b] = [await run(w, 'keep', line), await run(w, 'keep', fill('color/keep/changed')), await run(w, 'keep', fill('space/999'))];
+    ok([one, a, b].every((r) => r.listed.join('|') === `${ON} .`) && one.o.updated.length > 0 && at(of()) === true,
+      `strokes/uneven sides #6921: one a run has kept is still kept by the next two versions (${one.o.updated.length} updated first; ${JSON.stringify([one.listed, a.listed, b.listed])}; ${String(at(of()))})`);
+  }
+  {
+    // Owner decision A on #7022: where nobody can say, the update writes Prism3's and names the variants, on one line in the check and the result.
+    const line = figmaAnatomySet(materializeForBrand(componentDefs.find((x) => x.id === 'tag')!, { id: 'x', primary: { l: 0.55, c: 0.15, h: 262 }, tagStyle: 'underline' } as never), { swapTarget: SWAP_TARGET });
+    const more = line.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
+    const said = async (w: World, to: AnatomyPlan[]) => {
+      const t = [{ def: 'tag', plans: to }], pre = await previewUpdate(w.host, t), res = await applyUpdate(w.host, w.api as any, t, previewHashOf(pre), { choices: { handEdits: 'keep' } });
+      const of = (l: string[]): string[] => l.filter((x) => x.includes('"Strokes included in layout"'));
+      return { edits: pre.sets[0].handEdits.length, unsure: pre.sets[0].strokesUnsure ?? [], check: of(previewVerdict(pre).lines), result: of(applyVerdict(res).lines) };
+    };
+    const w = await world('tag', line, ['color/keep/changed']), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
+    const quiet = await said(w, line);
+    of().strokesIncludedInLayout = true;
+    const one = await said(w, more), after = await said(w, more);
+    ok(!quiet.check.length && one.edits === 0 && at(of()) === false && one.check.length === 1 && one.check[0].includes(`to change on 1 variant, and`) && one.check[0].includes(ON) && one.result.length === 1 && one.result[0].includes(`changed on 1 variant, and`) && one.result[0].includes(ON) && !after.check.length && !after.result.length,
+      `strokes/named #6921: one it can't tell about is written, and named in the check and the result, and not again (${JSON.stringify([quiet.check, one, after.check, after.result])})`);
+    // A run that stops part-way: the variants it has changed by then are named, and no others, since the run that finishes finds Prism3's value on them.
+    for (const after of [1, 3, 8]) {
+      const s = await world('tag', line, ['color/keep/changed']), five = (s.set().children as Node[]).slice(0, 5);
+      for (const m of five) m.strokesIncludedInLayout = true;
+      const t = [{ def: 'tag', plans: more }], pre = await previewUpdate(s.host, t);
+      let n = 0;
+      const res = await applyUpdate(s.host, s.api as any, t, previewHashOf(pre), { chunk: 1, yieldTo: async () => { if (++n >= after) throw new Error('the host stopped'); }, choices: { handEdits: 'keep' } });
+      const v = applyVerdict(res).lines.filter((l) => l.includes('"Strokes included in layout"')), changed = five.filter((m) => at(m) === false).map((m) => m.name), o = res.outcomes[0];
+      ok(!!o.stopped && pre.sets[0].strokesUnsure?.length === 5 && changed.length > 0 && JSON.stringify(o.strokesUnsure ?? []) === JSON.stringify(changed) && v.length === 1 && v[0].includes(`changed on ${changed.length} variant`),
+        `strokes/named, stopped at ${after} #6921: the result names each variant it had changed (${changed.length} changed, ${o.updated.length} finished; ${JSON.stringify(o.strokesUnsure)}; ${v.length} line)`);
+    }
+    const x = await world('tag', line, [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))]), many = await said(x, plans);
+    ok(many.unsure.length > 3 && many.check.length === 1 && many.result.length === 1 && [...many.check, ...many.result].every((l) => l.endsWith(` and ${many.unsure.length - 3} more.`)), `strokes/named, one line #6921: ${many.unsure.length} variants take one line, three of them by name (${JSON.stringify(many.result)})`);
+  }
+  {
+    // Accepted with a build that recorded nothing of the setting, and the brand's lever moved it: the layer was left as it was, so it isn't an edit now.
+    const line = figmaAnatomySet(materializeForBrand(componentDefs.find((x) => x.id === 'tag')!, { id: 'x', primary: { l: 0.55, c: 0.15, h: 262 }, tagStyle: 'underline' } as never), { swapTarget: SWAP_TARGET });
+    for (const [what, a, b] of [['pill to underline', plans, line], ['underline to pill', line, plans]] as const) {
+      const w = await world('tag', a, [...new Set(b.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))]), of = (): Node & Data => (w.set().children as Node[]).find((m) => m.name === ON)! as never;
+      of().opacity = 0.5;
+      await run(w, 'accept', b);
+      const count = async (): Promise<number> => (await previewUpdate(w.host, [{ def: 'tag', plans: b }])).sets[0].handEdits.length, now = await count();
+      const { strokesIn, ...rec } = JSON.parse(of().getSharedPluginData('prism3', BASELINE_KEY)) as Record<string, unknown>;
+      of().setSharedPluginData('prism3', BASELINE_KEY, JSON.stringify(rec));
+      ok(now === 0 && !!strokesIn && await count() === 0, `strokes/accepted before, ${what} #6921: an edit accepted with this build or an earlier one stays accepted (${now}, ${await count()}; ${JSON.stringify(strokesIn)})`);
+    }
+  }
+  {
+    // A layer accepted for something else, then this setting changed on it (second review of #7022): at once, and after a version that kept the layer.
+    for (const [what, then] of [['at once', next], ['after a version', plans]] as const) {
+      const w = await world('tag', plans, ['color/keep/changed']), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
+      const listed = async (): Promise<number> => (await previewUpdate(w.host, [{ def: 'tag', plans: then }])).sets[0].handEdits.length;
+      of().opacity = 0.5;
+      await run(w, 'accept');
+      if (then === plans) await run(w, 'keep', plans);
+      const quiet = await listed();
+      of().strokesIncludedInLayout = !at(of());
+      ok(quiet === 0 && await listed() === 1, `strokes/on an accepted layer, ${what} #6921: changed on a layer accepted for something else, it is listed (${quiet}, then ${await listed()})`);
+    }
+  }
+  {
+    // The two answers no set above needs. A heavier border is reserved in the padding as a plain number, so it is out of the layout. A grid isn't asked.
+    const red = [{ type: 'SOLID' }], alias = { type: 'VARIABLE_ALIAS', id: 'V:a' }, box = { type: 'FRAME', name: 'x', strokes: red, strokeWeight: 2, paddingTop: 9, paddingRight: 8, paddingBottom: 8, paddingLeft: 8 };
+    const ids = { paddingRight: alias, paddingBottom: alias, paddingLeft: alias };
+    ok(drawnWith({ ...box, boundVariables: ids } as never) === '0' && drawnWith({ ...box, boundVariables: { ...ids, paddingTop: alias } } as never) === '1' && drawnWith({ ...box, strokes: [] } as never) === '0', 'strokes/looks #6921: a weight reserved in the padding is out of the layout, one that isn\'t is in it, and with no border it is off');
+    const rec = { v: 4, nodes: { '.': 'x' } } as never, ask = (layoutMode: string): string[] => strokesByHand(rec, { v: 4, nodes: {}, strokesIn: { '.': '0' } } as never, 'v|p|135', 'v|p|135', { ...box, children: [] } as never, () => ({ type: 'FRAME', layoutMode, strokeInLayout: true }) as never);
+    ok(ask('HORIZONTAL').join() === '.' && !ask('GRID').length, `strokes/grid #6921: a row's setting is asked about, and a grid's isn't (${ask('HORIZONTAL').join()}; ${ask('GRID').join() || 'none'})`);
+  }
+  {
+    // Drawn before #4599, with every border out of the layout. Nobody touched it but for one setting turned on.
+    const { w, at: of } = await aged(70);
+    for (const m of w.set().children as Node[]) m.strokesIncludedInLayout = false;
+    kid(of(ON), 'content').strokesIncludedInLayout = true;
+    const a = await run(w, 'keep');
+    ok(a.listed.join('|') === `${ON} content` && at(kid(of(ON), 'content')) === true && a.o.updated.length === plans.length && (w.set().children as Node[]).every((m) => at(m) === !!plans.find((p) => planComponentName(p) === m.name)!.root.strokeInLayout),
+      `strokes/before #4599: what an earlier Prism3 drew isn't read as somebody's, and takes today's (${JSON.stringify(a.listed)})`);
+  }
 }
 
 // ── MORE EDITS THAN A LIST SHOWS (#6462) ── the same edit on every one of Button's 576 variants, then an update that changes

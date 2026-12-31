@@ -119,6 +119,13 @@ const settled = (w: World): boolean => w.set.children.every((m) => !m.getSharedP
 }
 
 console.log('An edit at each wait between variants (#5890)');
+{
+  // #6921: "Strokes included in layout" turned over by hand before the variant's turn. Mutation: left out of `stand`'s `extra` → `before/strokes in layout`.
+  const w = await world(), a = w.members[7] as Layer & { strokesIncludedInLayout: boolean }, was = a.strokesIncludedInLayout;
+  const { lines } = await run(w, { at: 3, edit: () => { a.strokesIncludedInLayout = !was; } });
+  const n = await check(w);
+  ok(typeof was === 'boolean' && a.strokesIncludedInLayout === !was && !wrote(a) && line(lines, LEFT).includes(a.name) && n.edited.join('|') === a.name, `before/strokes in layout #6921: the setting stays, the result names the variant, and the next check counts it (${was} → ${a.strokesIncludedInLayout}; ${line(lines, LEFT)}; ${n.edited.join('|')})`);
+}
 for (const choice of ['keep', 'overwrite', 'accept'] as const) {
   // Mutations: `begin` returning true whatever it finds → `before/kept`; `leftOut` dropped → `before/named`.
   const w = await world(), a = w.members[7], b = w.members[8], c = w.members[9];

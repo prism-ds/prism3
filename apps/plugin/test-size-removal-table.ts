@@ -96,7 +96,7 @@ const ROWS: Row[] = [
     put(frame, 'layoutMode', 'VERTICAL'), put(frame, 'layoutWrap', 'WRAP'), put(frame, 'itemSpacing', 77), put(frame, 'counterAxisSpacing', 77), put(frame, 'paddingTop', 77), put(frame, 'paddingRight', 77), put(frame, 'paddingBottom', 77), put(frame, 'paddingLeft', 77),
     put(frame, 'primaryAxisAlignItems', 'MAX'), put(frame, 'counterAxisAlignItems', 'MAX'), put(frame, 'layoutSizingHorizontal', 'FILL'), put(frame, 'layoutSizingVertical', 'FILL'), put(frame, 'layoutGrow', 5), put(frame, 'layoutPositioning', 'ABSOLUTE'),
     put(frame, 'constraints', { horizontal: 'MAX', vertical: 'MAX' }), put(root, 'minWidth', 7), put(root, 'maxWidth', 7), put(root, 'minHeight', 7), put(root, 'maxHeight', 7), put(frame, 'targetAspectRatio', { x: 3, y: 1 })] },
-  { what: 'Strokes counted in layout', noticed: 'No', happens: GONE, changes: [put(frame, 'strokesIncludedInLayout', (n: any) => !n.strokesIncludedInLayout, 'whether strokes count in its layout')] },
+  { what: 'Strokes counted in layout', noticed: 'Yes', happens: KEPT, changes: [put(frame, 'strokesIncludedInLayout', (n: any) => !n.strokesIncludedInLayout)] },
   { what: 'Rotated, flipped, masked or locked; corner smoothing, layout guides, stacking order, or "space between" on wrapped rows', noticed: 'Yes', happens: KEPT, changes: [
     put(frame, 'rotation', 45), { ...put(frame, 'relativeTransform', [[-1, 0, 9], [0, 1, 0]]), name: 'flipped' }, put(frame, 'isMask', true), put(frame, 'locked', true), put(root, 'cornerSmoothing', 0.6),
     put(root, 'layoutGrids', [{ pattern: 'GRID' }]), put(frame, 'itemReverseZIndex', true), put(frame, 'counterAxisAlignContent', 'SPACE_BETWEEN')] },
@@ -235,6 +235,8 @@ for (const r of ROWS) {
     ok(said.length > 0 && !missing.length, `guide/${r.what}: the guide names each (${missing.join(', ') || 'all'})`);
   }
 }
+// #6921: the record holds it since, so the guide's list of what leaves no trace mustn't.
+ok(said.length > 0 && !/strokes/i.test(said), 'guide/Strokes counted in layout: the guide no longer lists it as leaving no trace');
 
 /* A variant renamed, duplicated or added: each has a line of its own, and what stays differs. */
 const NAMED: Row = { what: 'A variant renamed, duplicated or added', noticed: 'Yes', happens: 'Kept. A copy under the same name holds back the whole set, so nothing in it is written or removed. One renamed to another size isn’t part of the size any more, and stays', changes: [] };
