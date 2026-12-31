@@ -138,8 +138,8 @@ import { dropFor as dropViewsFor, dropViews, keepView, keptView, notePrint, vari
 import { breakingOf, type CheckProgress } from './update-plan';
 import { WHY, type Reason } from './update-reasons';
 import { isRetired, retireNames } from './icon-retire';
-import { sizesLeftOut, sizesOfferOf } from './size-removal';
-import { locateSets, previewUpdate, OVER, type HostSetView, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf, recordLateLinks, hasScriptMode, notPrism3s, WAITS_FOR_THEME } from './update-plan';
+import { bySize, freeSizes, sizeOf, sizesLeftOut, sizesOfferOf, type SizeOff } from './size-removal';
+import { locateSets, markedIn, removable, previewUpdate, OVER, type HostSetView, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf, recordLateLinks, hasScriptMode, notPrism3s, WAITS_FOR_THEME } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
@@ -1770,6 +1770,48 @@ const movedNow = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'names'
     return await movedSetsOf(byDef, async (id) => (await figma.getNodeByIdAsync(id)) as unknown as MarkNode | null, docSettingsNow().panels);
   } catch { return []; }
 };
+/** #6967: the present sets with a size the Sizes setting turned off and an earlier update kept, that could go now. Nothing in
+ *  the record says so: the set was recorded while something used the size, and its instances have moved since. First what is cheap:
+ *  only the variants marked retired are asked for their instances, so a file with none reads nothing more. Then the check's own
+ *  answer over the sets that leaves, so a size it would keep (edited by hand) never lists its set. One it can't read is
+ *  listed, and the check names why. `recount`: the badge's, which asks again as a slider moves, takes the last answer
+ *  while Figma has reported no change. Only lists the set: the removal counts and reads each size again itself. Never throws. */
+let freedMemo: { key: string; freed: string[] } | null = null;
+const freedNow = async (read: FileRead, input: BrandInput | undefined, recount = false): Promise<string[]> => {
+  try {
+    const brand = brandOf(input), sizing = sizePlanFor(brand);
+    if (!sizing) return [];
+    const since = viewEpoch(), key = `${since} ${JSON.stringify(brand!.componentSizes)}`;
+    if (recount && watchingSets && freedMemo?.key === key) return freedMemo.freed;
+    const cat = setsOf(brand), sets: { def: string; off: SizeOff[]; nodes: Map<string, unknown> }[] = [];
+    for (const id of read.ids) {
+      const d = cat.find(id), src = sourceIdOf(id), all = (componentDefs.find((x) => x.id === src)?.variants as Record<string, readonly string[] | undefined> | undefined)?.size;
+      if (!d || !all || read.off[id] || !sizing.kept[src] || all.every((s) => sizing.kept[src].includes(s) && !sizing.nestedOnly[src]?.[s])) continue;
+      const single = !!d.figmaProperties?.emitAsComponents, names = [id, ...formerDefIds(id)];
+      const kids = single ? read.nodes.filter((_, i) => read.kinds[i] === 'COMPONENT' && read.names[i].startsWith(`${id}/`))
+        : [read.nodes[names.map((x) => read.names.findIndex((nm, i) => nm === x && read.kinds[i] === 'COMPONENT_SET')).find((i) => i >= 0) ?? -1]].filter(Boolean);
+      const host = single ? { children: kids } : kids[0];
+      const marked = host ? markedIn(host, single) : new Set<string>();
+      if (!marked.size) continue;
+      const nodes = new Map(((host as { children?: readonly { id: string; name: string }[] }).children ?? []).filter((c) => marked.has(c.id)).map((c) => [c.id, c] as const));
+      const off = [...nodes.values()].map((c) => ({ id: c.id, member: single ? `size=${c.name.slice(id.length + 1)}` : c.name })).filter((c) => { const s = sizeOf(c.member); return all.includes(s) && (!sizing.kept[src].includes(s) || !!sizing.nestedOnly[src]?.[s]); });
+      if (off.length) sets.push({ def: id, off, nodes });
+    }
+    const free = sets.length ? await freeSizes(sets, rootOver(read) as never, breathe) : new Map<string, Set<string>>();
+    const freed: string[] = [];
+    if (free.size) {
+      const tick = pacer(breathe), targets: UpdateTarget[] = [];
+      for (const id of free.keys()) try { targets.push(await updateTargetOf(cat.find(id)!, cat, sizing, tick)); } catch { freed.push(id); }
+      const r = await previewUpdate(figma as unknown as UpdateHost, targets, breathe, undefined, { view: keptView, under: printViews, begin: beginView });
+      freed.push(...r.refused.map((x) => x.def));
+      const found = targets.filter((t) => !r.missing.includes(t.def) && !r.refused.some((x) => x.def === t.def));
+      // A blocked set's instances aren't counted by the check, so it is listed on the count above, under Can't update yet.
+      r.sets.forEach((p, i) => { if (p.blockers.length ? [...bySize(p.sizesOff ?? [])].some(([s, l]) => free.get(found[i].def)!.has(s) && !l.some((x) => x.why)) : removable(p).length) freed.push(found[i].def); });
+    }
+    freedMemo = viewEpoch() === since ? { key, freed } : null;
+    return freed;
+  } catch { return []; }
+};
 const offOf = (found: Pick<Found, 'nodes' | 'kinds' | 'names'>, ids: readonly string[]): Record<string, UpdatesOff> => {
   const sets = new Map<string, SearchNode>();
   found.nodes.forEach((n, i) => { if (found.kinds[i] === 'COMPONENT_SET' && !sets.has(found.names[i])) sets.set(found.names[i], n); });
@@ -2358,8 +2400,8 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     await printYielding(print, needsPrint(ledger, present, now));
     // #4809: a set the census found with no panel is the Usage panels group's, not Due for its panel format.
     // #5012 (Q5012.1 B): the sets moved away from their furniture, from the read's own nodes.
-    const moved = await movedNow(read);
-    const due = await timed('due (file)', () => dueOf(ledger, present, now, print, { ...read.off, ...unlistedIn(present, setsOf(brandOf(input))) }, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved));
+    const moved = await movedNow(read), freed = await freedNow(read, input);
+    const due = await timed('due (file)', () => dueOf(ledger, present, now, print, { ...read.off, ...unlistedIn(present, setsOf(brandOf(input))) }, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved, freed));
     // #5412: what drawing a spec would build first, read from the same search.
     // #4809: a legacy Docs record is decided by the census this read ran, so Docs learns whether panels count as added.
     // #5414: and the cover, by the file's own.
@@ -2488,7 +2530,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: u
     const { ids: present, paneled, off } = cached ?? read!;
     // #5012: read afresh each recount from the last read's nodes, so a set dragged since is counted (a move does not
     // drop the cached sets, `movesSets`: the move is read here instead, with no page load).
-    const moved = read ? await movedNow(read) : [];
+    const moved = read ? await movedNow(read) : [], freed = read ? await freedNow(read, input, true) : [];
     // #3137 Q3137.3 A: the panels switch is read each time (one root read), so turning it on recounts with no page load;
     // the census is the last read's (`panelCache`), kept beside its sets.
     const unpaneled = unpaneledNow(present, paneled);
@@ -2501,7 +2543,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: u
     await printYielding(print, needsPrint(ledger, present, now));
     const differs = themeDiffers(input), waiting = differs ? null : await themeFontsNow(input);
     const theme = differs || !!waiting?.due;
-    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme, modesWere), brands: heldBrands(), ...(waiting?.fonts.length ? { themeFonts: waiting.fonts } : {}), due: dueOf(ledger, present, now, print, { ...off, ...unlistedIn(present, setsOf(brandOf(input))) }, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
+    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme, modesWere), brands: heldBrands(), ...(waiting?.fonts.length ? { themeFonts: waiting.fonts } : {}), due: dueOf(ledger, present, now, print, { ...off, ...unlistedIn(present, setsOf(brandOf(input))) }, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved, freed), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
@@ -2825,6 +2867,14 @@ const seatSet = async (setId: string, defId: string): Promise<void> => {
   } catch { /* the set stays where the executor placed it */ }
 };
 
+/** One def as an update reads it, but for its usage panel. */
+const updateTargetOf = async (d: ComponentDef, cat: Catalog, sizing: ReturnType<typeof sizePlanFor>, tick: () => Promise<void>): Promise<UpdateTarget> => {
+  const plans: AnatomyPlan[] = [], script = cat.scriptMode(d.id);
+  for (const p of cat.members(d)) { plans.push(p); await tick(); }
+  // #5556: read against its component's own sizes for a right-to-left set (#5510).
+  const sizes = await sizesLeftOut(componentDefs.find((x) => x.id === sourceIdOf(d.id))!, sizing, plans, tick);
+  return { def: d.id, plans: cat.whole(d, plans), ...(script ? { scriptMode: script } : {}), ...(sizes ? { sizes } : {}), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}) };
+};
 /** #4237: the brand's levers are worked out once for the run (`materializerFor`), not once a def, and the thread is
  *  handed back once about `PACE_MS` of projection has run (#3170's cadence), where every set's projection was one turn:
  *  the Update check and apply held the thread 470–620 ms on a full library before their first page read. */
@@ -2854,11 +2904,7 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
     // #3354: projected a member at a time, the thread handed back once about `PACE_MS` has run, as the read at open does
     // (#3301): drained in one go it is `figmaAnatomySet`, and Button's 576 members held Figma's main thread in one turn.
     try {
-      const plans: AnatomyPlan[] = [], script = cat.scriptMode(d.id);
-      for (const p of cat.members(d)) { plans.push(p); await tick(); }
-      // #5556: read against its component's own sizes for a right-to-left set (#5510).
-      const sizes = await sizesLeftOut(componentDefs.find((x) => x.id === sourceIdOf(d.id))!, sizing, plans, tick);
-      targets.push({ def: d.id, plans: cat.whole(d, plans), ...(script ? { scriptMode: script } : {}), ...(sizes ? { sizes } : {}), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(leadsPanel(d.id) && keeps(panels, d.id) ? { doc: { def: d, names: defName, rtl: hasRtl(cat) } } : {}) });
+      targets.push({ ...await updateTargetOf(d, cat, sizing, tick), ...(leadsPanel(d.id) && keeps(panels, d.id) ? { doc: { def: d, names: defName, rtl: hasRtl(cat) } } : {}) });
     } catch (e) { refused.push({ def: d.id, reason: WHY.noPlan(e) }); }
     if (Array.isArray(log)) log.push({ stage: 'target', ms: 0, def: d.id });
   }
