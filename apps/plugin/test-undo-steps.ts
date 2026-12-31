@@ -189,7 +189,7 @@ log('\nApply Theme');
   w.send({ type: 'apply-theme', input: A });
   await wait(CLOSED);
   const before = w.undo.commits;
-  w.send({ type: 'style-guide', options: {} }); w.send({ type: 'style-guide-cleanup', ids: ['1:1'] }); w.send({ type: 'add-queue', ids: ['button'], on: true });
+  w.send({ type: 'style-guide', options: {} }); w.send({ type: 'style-guide-cleanup', ids: ['1:1'], untouched: [] }); w.send({ type: 'add-queue', ids: ['button'], on: true });
   await wait(CLOSED);
   ok(w.posted.filter((m) => m.type === 'refused').length === 2 && w.undo.commits === before, `#6717 refused: a write refused behind a run commits nothing, and leaves the run's step open (${w.undo.commits - before} commits)`);
   w.hooks.midway = null; go();
@@ -271,7 +271,7 @@ log('\nWrites outside a run');
   ok(w.data.get(DOCS) !== older, '#6717 check of an older file: and the record stays');
   // Clean up's own removal of style-guide tables holds the file itself, beside `guarded`.
   const s = w.undo.commits;
-  await w.answer({ type: 'style-guide-cleanup', ids: ['1:1'] }, 'style-guide-cleanup-result'); await wait(CLOSED);
+  await w.answer({ type: 'style-guide-cleanup', ids: ['1:1'], untouched: [] }, 'style-guide-cleanup-result'); await wait(CLOSED);
   ok(w.undo.commits === s + 2, `#6717 table cleanup: its step opens and closes as every run's does (${w.undo.commits - s} commits)`);
   // A plugin closed inside the wait closes the step first.
   await w.theme(B);
