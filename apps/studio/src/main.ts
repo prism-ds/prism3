@@ -1941,6 +1941,7 @@ const barActions: BarActions = {
   saveBrief: () => { void runExport(SAVE_FIRST_KEY, () => downloadBrief(lastGoodInput), barChanged); },
   saveTokens: () => { void runExport(SAVE_FIRST_KEY, exportTokens, barChanged); },
   undoLoad: () => undoLastLoad(),
+  showUnsaved: () => { for (const id of ['other-tab-saved', 'not-saving'] as const) frame?.cards.recall(id); },
   reset: () => resetBrand(),
   toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; barChanged(); },
   closeExport: () => { exportMenuOpen = false; barChanged(); },

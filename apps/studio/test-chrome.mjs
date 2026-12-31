@@ -34873,12 +34873,48 @@ for (const w of [1280, 380]) {
     await hooks.click(page.locator('[data-p3="saving-keep-this"]')); await settle(page);
     const f = await word();
     ok(e2?.[0] === 'Not saved' && f?.[0] === 'Saved', `${where}: another tab: "Not saved" as another tab saves a newer brand, and "Saved" once this one is kept (${JSON.stringify([e2, f])})`);
+    // Q-MS27, Q-MS38 (owner, 2026-12-30): each message about saving, dismissed, comes back when "Not saved" is pressed, and the
+    // word stays pressable meanwhile. MUTATION: `showUnsaved` doing nothing (main.ts), or one id left out → by name.
+    step = 'pressed';
+    const up = (id) => page.evaluate((k) => !!document.querySelector(`[data-message="${k}"]`)?.checkVisibility() || !!document.querySelector('[data-p3="message-line"]')?.checkVisibility(), id);
+    const pressed = async (id) => {
+      const line = page.locator('[data-p3="message-line"]');
+      if (await line.isVisible()) { await hooks.click(line); await settle(page); }
+      await hooks.click(page.locator(`[data-message="${id}"] [data-p3="message-dismiss"]`)); await settle(page);
+      const away = await up(id), still = (await word())?.[0];
+      await hooks.click(page.locator('[data-p3="bar-not-saved"]')); await settle(page);
+      return [away, still, await up(id)];
+    };
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await type('#2266aa');
+    const g = await pressed('not-saving');
+    // What it names, and where focus goes as the word it stood on turns to "Saved".
+    const named = await page.locator('[data-p3="bar-not-saved"]').getAttribute('aria-label');
+    await page.locator('[data-p3="bar-not-saved"]').focus();
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; const n = document.querySelector('[data-p3="primary-hex"]'); n.value = '#2277aa'; n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); });
+    await settle(page);
+    const on = await page.evaluate(() => document.activeElement?.dataset.p3);
+    await page.evaluate(() => { const k = 'prism3:brandInput', v = JSON.parse(localStorage.getItem(k)); v.input.name = 'Made elsewhere too'; localStorage.setItem(k, JSON.stringify(v)); window.dispatchEvent(new StorageEvent('storage', { key: k })); });
+    await settle(page);
+    const i2 = await pressed('other-tab-saved');
+    ok(JSON.stringify([g, i2]) === '[[false,"Not saved",true],[false,"Not saved",true]]', `${where}: Q-MS27 pressed: a dismissed message about saving is back, whichever it was (${JSON.stringify([g, i2])})`);
+    ok(named === 'Not saved, show the message' && on === 'brand-switcher', `${where}: Q-MS27 pressed: its name says what it does, and focus isn't lost when the brand is saved again (${JSON.stringify([named, on])})`);
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
+    const l2 = page.locator('[data-p3="message-line"]');
+    if (await l2.isVisible()) { await hooks.click(l2); await settle(page); }
+    await hooks.click(page.locator('[data-p3="saving-keep-this"]')); await settle(page);
     step = 'no room';
     await goPlace(page, 'brand');
     await hooks.fill(page.locator('[data-p3="brand-name"]'), 'A brand with a name far too long for the top bar to show whole, however wide the window that it is drawn in happens to be on the day, even at twelve hundred and eighty pixels across it');
     await page.waitForFunction(() => document.querySelector('[data-p3="frame"]').dataset.barFit === 'trim', null, WAIT).catch(() => {});
     const d = await word();
     ok(d?.[0] === null, `${where}: no room: the word goes where the brand's name has to be cut (${JSON.stringify(d)})`);
+    // MUTATION: `:not([data-saved="false"])` dropped from its rule (chrome.css) → by name.
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'Another brand with a name far too long for the top bar to show whole, however wide the window that it is drawn in happens to be on the day, even at twelve hundred and eighty pixels across it');
+    await settle(page);
+    const d2 = await page.evaluate(() => { const n = document.querySelector('[data-p3="bar-not-saved"]'), r = n?.getBoundingClientRect(); return [document.querySelector('[data-p3="frame"]').dataset.barFit, !!n?.checkVisibility() && r.right <= innerWidth && r.width > 0]; });
+    ok(JSON.stringify(d2) === '["trim",true]', `${where}: Q-MS27 no room: "Not saved" stays, whole, and the brand's name gives way (${JSON.stringify(d2)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) { ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`); } finally { await ctx.close(); }
 }
