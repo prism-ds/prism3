@@ -44,7 +44,7 @@ const TODAY: readonly (readonly [label: string, m: Message, level: string, line:
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
   ['replace-brand, with none', message('replace-brand', ['a new brand', null, 'Prism3'], noop, noop), 'confirm warning', 'Replace the current brand with a new brand? Undo load brings Prism3 back until your next edit.', null,
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
-  ['replace-brand, with no undo', message('replace-brand', ['this file’s brand', null, null], noop, noop), 'confirm warning', 'Replace the current brand with this file’s brand?', null,
+  ['replace-brand, the file’s brand with none', message('replace-brand', ['this file’s brand', null, 'Prism3'], noop, noop), 'confirm warning', 'Replace the current brand with this file’s brand? Undo load brings Prism3 back until your next edit.', null,
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
   ['file-brand-held', message('file-brand-held', [], noop, noop), 'banner info', 'This file holds a saved brand. Your choice came first, so it stays on screen.', null, [["Load the file's brand", 'error-fix']]],
   ['file-brand-updated', message('file-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', "This file's saved brand was updated to load in this version: One. Two. Update file saves the change to the file.", null, [['Close', 'restore-migrated-close']]],
@@ -90,7 +90,7 @@ console.log('\n2. The list');
 const held = new Set([...TODAY.map(([, m]) => m.id), 'saved-brand-refused']);
 ok(Object.keys(MESSAGES).every((id) => held.has(id as MessageId)), `#5484 every message in the list is held here (${Object.keys(MESSAGES).filter((id) => !held.has(id as MessageId)).join(', ') || 'none missing'})`);
 const pressed: string[] = [];
-const m = message('replace-brand', ['a', null, null], () => pressed.push('replace'), () => pressed.push('cancel'));
+const m = message('replace-brand', ['a', null, 'b'], () => pressed.push('replace'), () => pressed.push('cancel'));
 m.actions[0].run(); m.dismiss!.run();
 ok(J(pressed) === '["replace","cancel"]', `#5484 runs: the buttons run what they were given, in the list's order, the dismissing one last (${J(pressed)})`);
 
