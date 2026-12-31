@@ -8060,7 +8060,7 @@ for (const theme of ['light', 'dark']) {
       for (const st of steps) {
         await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="${st}"]`));
         await page.waitForFunction((k) => document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"] [aria-pressed="true"]')?.dataset.step === k, st, { timeout: 5000 }).catch(() => {});
-        const bar = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? e.textContent?.trim() ?? '' : ''; });
+        const bar = await page.evaluate(() => document.querySelector('[data-message="change-refused"]')?.textContent.trim() ?? '');
         if (bar) refused.push(`${st}: ${bar}`);
       }
       ok(refused.length === 0, `#2227: previewing ${mode}, every offered floor step builds, and the error bar stays quiet${refused.length ? ` — ${refused.join(' | ')}` : ''}`);
@@ -8087,7 +8087,7 @@ for (const theme of ['light', 'dark']) {
     await page.keyboard.press('Escape');
   };
   const text = (sel) => page.evaluate((q) => { const e = document.querySelector(q); return e ? e.textContent.trim() : null; }, sel);
-  const bar = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? e.textContent?.trim() ?? '' : ''; });
+  const bar = () => page.evaluate(() => document.querySelector('[data-message="change-refused"]')?.textContent.trim() ?? '');
   const engineOnScreen = () => page.evaluate((src) => new RegExp(src).test(document.body.innerText), ENGINE_WORDS.source);
   // #2228: the floor button's COMPUTED accessible name (CDP), never its attribute, in the two states the #2179 sweep
   // never reaches: an Auto floor that follows no tier, and a picked step. THE ORACLE is literal: the owner's option 1 on
@@ -10933,7 +10933,7 @@ for (const host of ['web', 'figma']) {
     {
       const vp = (k) => page.locator(k === 'min' ? '[data-p3="type-min-viewport"]' : '[data-p3="type-max-viewport"]');
       const line = () => page.evaluate(() => document.querySelector('[data-p3="type-viewport-refused"]')?.textContent?.trim() ?? null);
-      const bar = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && !e.hidden && !!e.textContent?.trim(); });
+      const bar = () => page.evaluate(() => !!document.querySelector('[data-message="change-refused"]'));
       ok((await line()) === null, `#2068: on the 375/1280 default, no viewport refusal is shown (${await line()})`);
       const before = JSON.stringify(await persisted(page));
       for (const [k, v, back, why, what] of [
@@ -14095,9 +14095,9 @@ for (const host of ['web', 'figma']) {
     await page.keyboard.press('ArrowLeft');
     await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.layout.containerNarrow === 700; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const narrowed = await layoutPersisted(page);
-    const refusedBar = await page.locator('[data-p3="error-bar"]:visible').count();
+    const refusedBar = await page.locator('[data-message="change-refused"]').count();
     ok(narrowed?.containerNarrow === 700 && narrowed?.containerMax === 1400 && refusedBar === 0,
-      `#6158 Layout: the narrow container slider writes containerNarrow 700, leaves containerMax at 1400 and raises no error (${JSON.stringify(narrowed)}, ${refusedBar} error bars)`);
+      `#6158 Layout: the narrow container slider writes containerNarrow 700, leaves containerMax at 1400 and raises no error (${JSON.stringify(narrowed)}, ${refusedBar} refused)`);
     const pick = async (role, bp, value) => {
       await hooks.click(page.locator(`[data-p3="${role}"][data-bp="${bp}"]`));
       await hooks.click(page.locator(`[data-p3="value-picker-value"][data-value="${value}"]`));
@@ -16039,44 +16039,53 @@ for (const { w, h } of WIDTHS) {
           const pf = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="update-drawer"]'), focus: document.activeElement?.getAttribute('data-p3') ?? null }));
           ok(!pf.open && pf.focus === 'update-file', `${where}: drawer focus: Escape closes the drawer back to its button (${JSON.stringify(pf)})`);
         }
+        // ── a refused edit, on its card (web) ──
+        if (host === 'web') {
+          const refuse = () => page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
+          const card = () => page.evaluate(() => { const c = document.querySelector('[data-message="change-refused"]'), t = (k) => c?.querySelector(`[data-p3="${k}"]`)?.textContent ?? null; return c && { level: c.dataset.level, title: t('message-title'), body: t('message-body'), detail: t('message-detail-text'), open: c.querySelector('details').open, buttons: [...c.querySelectorAll('.p3-msgcard-acts button')].map((b) => b.textContent), strip: document.querySelector('[data-p3="error-bar"]')?.hidden }; });
+          const heard = () => page.evaluate(() => window.__said);
+          await page.evaluate(() => { window.__said = 0; const l = document.querySelector('[data-p3="message-status"]'); new MutationObserver(() => { if (l.textContent) window.__said += 1; }).observe(l, { childList: true, characterData: true, subtree: true }); });
+          await refuse();
+          await hooks.need(page, '[data-message="change-refused"]', { timeout: 5000 }).catch(() => {});
+          await settle(page);
+          const c = await card();
+          ok(c && JSON.stringify([c.level, c.title, c.body, c.open, c.buttons, c.strip]) === JSON.stringify(['warning', 'That change wasn’t applied', 'Details says why. You’re seeing your last working theme.', false, ['Dismiss'], true]) && /background\.secondary/.test(c.detail),
+            `${where}: #5484 a refused edit is said on a card in plain words, the engine's own behind a closed Details, and nothing on the strip (${JSON.stringify(c)})`);
+          // #2124 review, finding 4: a standing refusal is read once, not on each rebuild.
+          for (let i = 0; i < 2; i++) { await refuse(); await settle(page); }
+          ok(await heard() === 1, `${where}: #5484 the same refusal after 2 more tries is read once (${await heard()})`);
+          if (SHOTS) await page.screenshot({ path: join(SHOTS, `s131-studio-${theme}-${w}-refused.png`) });
+          // Dismissed, it stays away until the person tries again. Mutation: `recall` dropped from `syncRefused` → by name.
+          // One line in a small window: opened first.
+          const line = page.locator('[data-p3="message-line"]');
+          if (await line.isVisible()) { await hooks.click(line); await settle(page); }
+          await hooks.click(page.locator('[data-message="change-refused"] [data-p3="message-dismiss"]')); await settle(page);
+          const away = await card();
+          // Redrawn with no new try, it stays away. MUTATION: `refusals !== refusalsSaid` dropped from `syncRefused` → by name.
+          for (const h of ['rail-start', 'rail-theme']) { await hooks.click(page.locator(`[data-p3="${h}"]`)); await settle(page); }
+          ok(await card() === null, `${where}: #5484 a refusal that was dismissed stays away while pages are opened and nothing is tried`);
+          await refuse(); await settle(page);
+          ok(away === null && await card() !== null, `${where}: #5484 a refusal that was dismissed comes back when the same change is tried again (${JSON.stringify([away, !!(await card())])})`);
+        } else {
         // ── the error strip ──
-        if (host === 'web') await page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
-        else await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), S131_NOTED);
+        await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), S131_NOTED);
         await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && !e.hidden; }, null, { timeout: 5000 }).catch(() => {});
         const st = await page.evaluate(STRIP_PROBE);
-        ok(st.mounted && st.shown && (host === 'web' ? /background\.secondary/ : /Link styles use the default text types/).test(st.text ?? ''), `${where}: the error strip shows the refusal, naming the field, or in the panel what changed as the brand loaded ("${String(st.text).slice(0, 70)}")`);
+        ok(st.mounted && st.shown && /Link styles use the default text types/.test(st.text ?? ''), `${where}: the error strip shows what changed as the brand loaded ("${String(st.text).slice(0, 70)}")`);
         ok(theme === 'dark' ? st.groundLum < DARK_GROUND_MAX : st.groundLum > LIGHT_GROUND_MIN,
           `${where}: the error strip's ground follows the ${theme} theme (luminance ${st.groundLum}, ${theme === 'dark' ? `below ${DARK_GROUND_MAX}` : `above ${LIGHT_GROUND_MIN}`})`);
         ok(st.textR >= TEXT_MIN && st.glyphR >= NONTEXT_MIN, `${where}: the error strip's line clears ${TEXT_MIN}:1 (${st.textR}:1) and its glyph ${NONTEXT_MIN}:1 (${st.glyphR}:1)`);
         ok(st.fullWidth && st.underBar, `${where}: the error strip is full width and sits right under the top bar (strip ${JSON.stringify(st.rect)}, bar ends ${st.barBottom})`);
-        // #2124 review, finding 4: the strip is role="alert", so the same error, re-shown after each rebuild, must leave its
-        // text untouched (no mutation, the same text node), or a standing error is announced again on every edit.
-        // The web's: a restore in the panel is a new note each time, and the refused one's card is held to the same in 5484-card.
-        if (host === 'web') {
-        await page.evaluate(() => {
-          const line = document.querySelector('[data-p3="error-bar"] .p3-errstrip-text');
-          window.__stripNode = line.firstChild; window.__stripMuts = 0;
-          new MutationObserver((ms) => { window.__stripMuts += ms.length; }).observe(line, { childList: true, characterData: true, subtree: true });
-        });
-        for (let i = 0; i < 2; i++) {
-          await page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
-          await page.waitForTimeout(150);
-        }
-        const same = await page.evaluate(() => { const line = document.querySelector('[data-p3="error-bar"] .p3-errstrip-text'); return { muts: window.__stripMuts, node: line.firstChild === window.__stripNode, text: line.textContent.slice(0, 40) }; });
-        ok(same.muts === 0 && same.node, `${where}: error strip: the same error after 2 more rebuilds leaves its text untouched (${same.muts} mutations, same text node ${same.node}, "${same.text}")`);
-        }
         const ms = await measure(page, `${where} / error strip`, host, w);
-        // The web's refusal is an edit on the opening page, so the whole column is held. The plugin's is a restore, which
-        // loads a brand of its own (no second brand color, so Palettes draws fewer levers), and at 380 × 420 its long line
-        // fills the levers pane (as the legacy card did, in the same row: #2105). So there the strip's own
-        // nodes are held, to the same bars.
-        if (host === 'web') check(ms, `${where} / error strip`, column, narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
-        else {
+        // A restore loads a brand of its own (no second brand color, so Palettes draws fewer levers), and at 380 × 420 its long line
+        // fills the levers pane (#2105), so the strip's own nodes are held, to the same bars.
+        {
           const dim = ms.text.filter((t) => /error-bar|p3-errstrip/.test(t.el) || /That change|saved brand/.test(t.el)).filter((t) => t.r < TEXT_MIN);
           ok(ms.text.length > 0 && dim.length === 0 && ms.shadows.length === 0 && ms.inline.length === 0 && ms.unparsed.length === 0,
             `${where} / error strip: the chrome around the plugin's strip draws no dim strip text, no shadow and no inline value (${dim.map((t) => `${t.el} ${t.r}:1`).join(' | ') || 'clean'})`);
         }
-        if (SHOTS) await page.screenshot({ path: join(SHOTS, `s131-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-strip.png`) });
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `s131-plugin-${theme}-${w}-strip.png`) });
+        }
         // #4222 (owner A): a refused restore's strip says its own frame; the engine's sentence sits under it, behind a
         // closed Details the alert does not read. The words checked absent are the issue's: the sentence is the author's.
         if (host === 'figma') {
@@ -34793,8 +34802,8 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
 {
   const where = '#4472 Reset, a gradient turned off';
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 380, h: 420 });
-  const strip = async () => { await settle(page); return page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? e.querySelector('.p3-errstrip-text')?.textContent ?? '' : null; }); };
-  const LINE = 'Reset changed a color to primary in a gradient you turned off. The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.';
+  const strip = async () => { await settle(page); return page.evaluate(() => { const c = document.querySelector('[data-message="reset-gradients"]'); return c ? ['message-title', 'message-body'].map((k) => c.querySelector(`[data-p3="${k}"]`).textContent).join(' ') : null; }); };
+  const LINE = 'Reset changed a color to primary in a gradient you turned off The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.';
   let step = 'the brand';
   try {
     const colors = (h) => [...(BOOT_INPUT.brandColors ?? []), { name: 'sky', oklch: { l: 0.6, c: 0.1, h } }];
@@ -34809,8 +34818,9 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
       await postMsg(page, { type: 'saved-input', input: saved });
       await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
       const said = await strip();
-      // MUTATION: `undoLoad?.fell` dropped from `syncErrorBar` → the second, by name.
-      ok(said === says, `${where}: with ${says ? 'another' : 'its'} color saved under its name, the strip says ${says ? 'so' : 'nothing'} (${JSON.stringify(said)})`);
+      // MUTATION: `undoLoad?.fell` dropped from `syncRefused` → the second, by name.
+      ok(said === says, `${where}: with ${says ? 'another' : 'its'} color saved under its name, the card says ${says ? 'so' : 'nothing'} (${JSON.stringify(said)})`);
+      if (says) await hooks.click(page.locator('[data-p3="message-line"]'), WAIT);   // one line at 380 × 420
       await hooks.click(page.locator(says ? '[data-p3="reset-gradients-undo"]' : '[data-p3="undo-reset"]'), WAIT);
       await page.waitForFunction(() => !!document.querySelector('[data-p3="bar-reset"]'), null, WAIT).catch(() => {});
     }
