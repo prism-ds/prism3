@@ -11876,6 +11876,9 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     // (g) Type (S6.3): an edit in a Type lever section eases the preview to the section it pairs with (Q23): the
     // type scale to Scale; a limit (the caption floor) to Scale too, its pair by the scope (§3); a weight tick to
     // Weights and styles. Pairs typed here.
+    // #5484: the list side opens on Font families, with Scale close under it, so the window is short enough to hide Scale.
+    // (#5533's arm, a type sample line fitted above Scale, went with the sample's move to a side of its own.)
+    await page.setViewportSize({ width: 1280, height: 760 });
     await goPlace(page, 'type');
     await within(page, 'Type: opening the advanced scale and sections', openTypeAdvanced(page), 2 * STEP_MS);
     // #4127: each wait on the way names its step, so a stall here fails by name, not at the 600s watchdog.
@@ -11899,20 +11902,12 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     await typeEdit('caption sm back', EXTRA('caption', 'sm'), 'Scale');
     await typeEdit('a link tick', '[data-p3="link-cell"][data-group="eyebrow"]', 'Weights and styles');
     await typeEdit('the same tick back', '[data-p3="link-cell"][data-group="eyebrow"]', 'Weights and styles');
-    // #5533: a type sample line the fit draws smaller. The fit ran in the observer, at the next frame's layout, so the reveal
-    // that measured in the edit read the line at its own size, taller, and landed off its target once it shrank: CI's
-    // DM Sans Bold at 160px did that at 1280 (#5384). The list is narrowed here so a line is fitted on every runner; the
-    // premise checks one line says both sizes. Mutation: `fitTypeSamplesNow()` dropped from `revealEdit` → these, by name.
-    await page.addStyleTag({ content: '[data-p3="preview-body"] .tsm-list{max-width:240px}' });
-    await typeEdit('the type scale, a sample line fitted (#5533)', '[data-p3="type-scale-compact"]', 'Scale');
-    const fitted5533 = await page.evaluate(() => [...document.querySelectorAll('[data-p3="type-sample-size"]')].filter((n) => !n.hidden && n.textContent).length);
-    ok(fitted5533 > 0, `#5533 premise: with the sample list at 240px, a type sample line is fitted and says both sizes (${fitted5533} lines)`);
-    await typeEdit('the type scale back, a sample line fitted (#5533)', '[data-p3="type-scale-default"]', 'Scale');
     // Focusing a Type lever, and opening a picker, are not edits: the preview stays where it is.
     await setTop('preview-body', 0);
     await hooks.click(page.locator('[data-p3="weight-pick"][data-role="strong"]'));
     const tf = await frames('preview');
     ok(tf.tops.every((t) => t === 0), `QA-B9: opening a value picker on Type does not move the preview (scrollTops ${JSON.stringify([...new Set(tf.tops)])})`);
+    await page.setViewportSize({ width: 1280, height: 900 });
     // (h) #5195: every pair in PAIRS_FILLS, not Border and Fields alone. One edit in each lever section, from the end of the
     // preview its pair is wholly out of view at, brings that pair into view. "Into view" is any of the section, since a row
     // deep in a tall section lands on its own card (#2832, section 21b). Under reduced motion, so each reveal is one step.
@@ -14648,7 +14643,8 @@ for (const host of ['web', 'figma']) {
 // #3700: a mode chosen while the header's fit is still owed. S7 Shape edits goes from Brand, where five modes put the
 // select in the header at 1280, to Shape, where the radios fit, and chooses the custom mode at once. #4812: since the
 // tab is "Shape & depth", its longer title leaves five radios no room at 1280 (the select, as on Brand; #4422 is the
-// header's room for five), so this arm crosses from Brand to Type, whose short title still fits them. On CI the choice
+// header's room for five), so this arm crossed from Brand to Type, whose short title fits them, until #5484 put a wider switch in that title's
+// place; Layout's title is as short. On CI the choice
 // could land before the fit: it read the select, the fit then hid it, and `selectOption` waited 30 s. Natural speed
 // hits that window only some of the time, so here every frame is slowed 600 ms from Brand on, which holds the fit
 // back (`data-fit-pending` set) when Shape opens, every run. EXPECTED: the window is there (the first check, so a
@@ -14665,11 +14661,11 @@ for (const host of ['web', 'figma']) {
 // owed: Shape opens with Brand's select still shown and its fit still owed — fit radios, data-fit-pending false`,
 // 10 runs of 10; with the recorded transition, 0 of 30 under the same pause.
 {
-  const where = '#3700 web light 1280, Brand to Type with the fit owed';
+  const where = '#3700 web light 1280, Brand to Layout with the fit owed';
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'brand');
-    // Brand B (#1729) removed first: this case needs five modes, the count at which Type's header fits radios once the
+    // Brand B (#1729) removed first: this case needs five modes, the count at which Layout's header fits radios once the
     // fit has run, so the window it holds open is the one #3700 found. Six never fit radios at 1280.
     await hooks.click(page.locator('[data-p3="file-brand-remove"]').first());
     await hooks.click(page.locator('[data-p3="file-brand-confirm-go"]'));
@@ -14684,7 +14680,7 @@ for (const host of ['web', 'figma']) {
       window.cancelAnimationFrame = (id) => clearTimeout(id);
     });
     // #4605: the window is the app's own signal, read at the moment it is raised, never at a moment the test picks. The
-    // header sets `data-fit-pending` when its observer sees Type's header, and clears it once the fit has run (600 ms
+    // header sets `data-fit-pending` when its observer sees Layout's header, and clears it once the fit has run (600 ms
     // later here). A read after `goPlace` landed on either side of that on a slow runner: before the flag was set
     // ("fit select, data-fit-pending false") or after the fit had run ("fit radios"). So the transition is recorded as it
     // happens, with the control's state at that instant, and the arm waits on the record.
@@ -14692,17 +14688,17 @@ for (const host of ['web', 'figma']) {
       window.__p3FitOwed = null;
       const mo = new MutationObserver(() => {
         const w = document.querySelector('[data-p3="mode-control"]')?.parentElement;
-        if (window.__p3FitOwed || document.querySelector('[data-p3="frame"]')?.dataset.place !== 'type' || !w?.hasAttribute('data-fit-pending')) return;
+        if (window.__p3FitOwed || document.querySelector('[data-p3="frame"]')?.dataset.place !== 'layout' || !w?.hasAttribute('data-fit-pending')) return;
         window.__p3FitOwed = { fit: w.dataset.fit ?? null, pending: true };
         mo.disconnect();
       });
       mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-fit-pending', 'data-place'] });
     });
-    await goPlace(page, 'type');
+    await goPlace(page, 'layout');
     // `requestAnimationFrame` is slowed above, so the wait polls on an interval rather than on frames.
     await page.waitForFunction(() => window.__p3FitOwed !== null, null, { polling: 50, timeout: 10000 }).catch(() => {});
     const owed = await page.evaluate(() => window.__p3FitOwed ?? { fit: null, pending: false });
-    ok(owed.fit === 'select' && owed.pending, `${where}: Type opens with Brand's select still shown and its fit still owed — fit ${owed.fit}, data-fit-pending ${owed.pending}`);
+    ok(owed.fit === 'select' && owed.pending, `${where}: Layout opens with Brand's select still shown and its fit still owed — fit ${owed.fit}, data-fit-pending ${owed.pending}`);
     await chooseAnyMode(page, 'wireframe');
     const now = await page.evaluate(() => { const w = document.querySelector('[data-p3="mode-control"]')?.parentElement;
       return { fit: w?.dataset.fit ?? null, checked: document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode ?? null }; });
@@ -24591,7 +24587,7 @@ const paintInter = (page) => page.addInitScript((b64) => {
 }, interB64);
 for (const host of ['web', 'figma']) {
   const where = `§3138 ${host} light 1280`;
-  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900, prep: host === 'web' ? paintInter : undefined });
+  const { ctx, page, errors } = await open({ samples: true, host, theme: 'light', w: 1280, h: 900, prep: host === 'web' ? paintInter : undefined });
   let step = 'open';
   try {
     if (host === 'figma') {
@@ -24678,7 +24674,7 @@ for (const host of ['web', 'figma']) {
     });
     await page.route(/^https:\/\/fonts\.gstatic\.com\//, (r) => r.fulfill({ status: 200, contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' }, body: woff2 }));
   };
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, prep });
+  const { ctx, page, errors } = await open({ samples: true, host: 'web', theme: 'light', w: 1280, h: 900, prep });
   let step = 'open';
   try {
     step = 'the Type page, on Prism3';
