@@ -170,8 +170,9 @@ export const DERIVED_READONLY_NOTE = (m: string, instead: string): string => `${
  *  #5484: Motion's tiles, their "more" and the Tracks section's pattern choose what is shown, All details and its way back
  *  are navigation, and its tables are read-only: none writes.
  *  #5484: the filters over Surfaces & fills and Interactive only hide rows.
- *  #4872: an ⓘ's open tip (`.p3-tip`) and its × close help, so they stay live as the ⓘ does. */
-const STAYS_LIVE = ['.p3-filters', '.p3-mo-tile', '.p3-mo-more', '.p3-mo-nav', '.p3-mo-pattern', '.p3-mo-ref', '.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
+ *  #4872: an ⓘ's open tip (`.p3-tip`) and its × close help, so they stay live as the ⓘ does.
+ *  #5484: a status color's tile on Palettes only opens its choices. */
+const STAYS_LIVE = ['.p3-stile', '.p3-filters', '.p3-mo-tile', '.p3-mo-more', '.p3-mo-nav', '.p3-mo-pattern', '.p3-mo-ref', '.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
 /** Everything a keyboard or a pointer can operate (#1991's reach: native controls, ARIA widgets, editable regions and
  *  anything in the tab order). */
 const OPERABLE = ['button', 'select', 'textarea', 'input:not([type="hidden"])', 'a[href]', '[contenteditable]:not([contenteditable="false"])',
@@ -870,7 +871,8 @@ export const mountFrame = (app: HTMLElement, opts: {
       }
     }
     rail.paint(homeView ? null : areaOfPage(page), firstRun() && !homeView);
-    if (layout !== lastLayout) { root.dataset.layout = layout; lastLayout = layout; }
+    // #7032: the short window's first row is for the panes alone, so it is set again as they come and go.
+    if (layout !== lastLayout) { root.dataset.layout = layout; lastLayout = layout; syncSticky(); }
     root.dataset.pane = pane;
     for (const b of paneButtons) b.setAttribute('aria-pressed', String(b === paneButtons[pane === 'settings' ? 0 : 1]));
 

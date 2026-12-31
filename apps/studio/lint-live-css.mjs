@@ -46,7 +46,8 @@
  * refuses a baseline that would forget a live rule: a key that left `styles.css` (or lost a property)
  * while the sweep still finds its selector drawn is refused unless named with `--allow '<key>'`, so a
  * deliberate removal is stated, never absorbed. A key whose selector no page draws any more drops out
- * on its own and is printed, because then its markup is gone and the oracle says it is dead.
+ * on its own and is printed, because then its markup is gone and the oracle says it is dead; an `--allow` naming it is
+ * noted, not refused.
  *
  * ONE PARSE ON PURPOSE. The check and the accept both read `styles.css` through `parse()` below. That is
  * not the DRY trap (shape 2): what the check compares is the subject at two moments, and the independent
@@ -266,6 +267,19 @@ export const compare = (baseline, current) => {
   return { removed, shrunk, unprotected };
 };
 
+/** What an accept does with each rule it would forget (`forgotten`: `compare`'s removed and shrunk). A key no page draws
+ *  drops on its own, so an `--allow` naming it is met already, not a mistake (#6898): the check can tell you to allow a
+ *  rule whose markup the same change removed, and only the sweep finds that out. `unused` is an `--allow` naming nothing forgotten. */
+export const forgetVerdict = (forgotten, seen, allow) => {
+  const refused = [], dropped = [], used = new Set(), met = new Set();
+  for (const { key, lost } of forgotten) {
+    if (!seen[key]) { dropped.push(`${key} (no page draws it now${allow.includes(key) ? ', so it needed no --allow' : ''})`); met.add(key); continue; }
+    if (allow.includes(key)) { used.add(key); continue; }
+    refused.push(lost ? `${key} lost ${lost.join(', ')}` : `${key} was removed`);
+  }
+  return { refused, dropped, used, unused: allow.filter((k) => !used.has(k) && !met.has(k)) };
+};
+
 const witness = (w) => `${w.suite}, ${w.host} ${w.scheme}`;
 
 const check = async () => {
@@ -368,14 +382,8 @@ const accept = async () => {
 
   // Memory: what the old baseline protected and this accept would forget.
   // The same matching the check uses (#2234), so an insert or a reorder is not something an accept forgets.
-  const refused = [], dropped = [], used = new Set();
   const forget = compare({ live: old.live, dead: old.dead ?? [] }, current);
-  for (const { key, lost } of [...forget.removed, ...forget.shrunk]) {
-    if (!seen[key]) { dropped.push(`${key} (no page draws it now)`); continue; }
-    if (allow.includes(key)) { used.add(key); continue; }
-    refused.push(lost ? `${key} lost ${lost.join(', ')}` : `${key} was removed`);
-  }
-  const unused = allow.filter((k) => !used.has(k));
+  const { refused, dropped, used, unused } = forgetVerdict([...forget.removed, ...forget.shrunk], seen, allow);
   if (unused.length) { console.error(`✗ live-css --accept: --allow names ${unused.join(', ')}, which this accept does not forget. Check the key.`); process.exit(1); }
   if (refused.length) {
     console.error('✗ live-css --accept refuses to forget live rules. Each still matches a drawn element:');
