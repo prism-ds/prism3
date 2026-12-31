@@ -449,7 +449,7 @@ const setInside = (n: LiveNode, list = overridesOf(n), fields = /^(componentProp
 /** WHAT THE LAYERS INSIDE AN INSTANCE SHOW THAT ITS COMPONENT'S OWN DON'T (#6900), by value and by name, so neither Figma's list nor an id is
  *  asked. `v` is what it shows, and the rest is what the plan is asked with (`insideAsPlanned`). */
 export type Inside = { at: string; k: 'icon' | 'visible' | 'opacity' | 'fills' | 'strokes' | 'characters' | 'component' | 'prop'; layer: string; v: string;
-  /** The paint or the property's value, as it is. */ raw?: unknown; prop?: string; /** The component a swapped one is of, or its set, and its name. */ of?: string; name?: string; };
+  /** The paint or the property's value, as it is. */ raw?: unknown; prop?: string; /** #5636: the paints of the combined shapes in an icon that show their component's color, beside what else in it is colored. */ left?: unknown[]; /** The component a swapped one is of, or its set, and its name. */ of?: string; name?: string; };
 const VECTORS = 'vectors', ICON = '|icon|';
 const INSIDE = ['visible', 'opacity', 'fills', 'strokes', 'characters'] as const;
 type PropsOf = Record<string, { type?: unknown; value?: unknown }>;
@@ -473,7 +473,11 @@ const shownInside = async (n: LiveNode, main: LiveNode, seen: Map<unknown, Recor
   const mine = inks(here.filter((s) => !untouched.has(s)).map((s) => s.v)), its = inks(there.filter((s) => !s.combined).map((s) => s.v));
   // Which vectors they are: an icon redrawn in a run has new ones, and nobody set what those show (`unlikeMoved`).
   abs[VECTORS] = here.map(({ v }) => String(v.id ?? '').replace(/^.*;/, '')).join();
-  if (mine.size || its.size || here.length) note({ at: '', k: 'icon', layer: '', v: [...mine.keys()].join(), raw: [...mine.values()] }, [...mine.keys()].join() === [...its.keys()].join());
+  if (mine.size || its.size || here.length) {
+    // How many of them are colored is part of the value: put back by hand beside a vector, one leaves the same colors showing.
+    const own = here.filter((s) => s.combined).length - untouched.size;
+    note({ at: '', k: 'icon', layer: '', v: `${[...mine.keys()].join()}${own ? `+${own}` : ''}`, raw: [...mine.values()], ...(untouched.size ? { left: [...untouched].map((s) => plain(s.v.fills)) } : {}) }, [...mine.keys()].join() === [...its.keys()].join());
+  }
   const textsOn = (x: LiveNode): unknown[] => Object.values((x.componentProperties ?? {}) as PropsOf).filter((p) => p?.type === 'TEXT').map((p) => p.value);
   const lone = (x: LiveNode, name: unknown): LiveNode | undefined => { const f = (y: LiveNode): LiveNode[] => kidsIn(y).flatMap((c) => [...(c.type === 'INSTANCE' && c.name === name ? [c] : []), ...(c.type === 'INSTANCE' ? [] : f(c))]), l = f(x); return l.length === 1 ? l[0] : undefined; };
   const walk = async (a: LiveNode, b: LiveNode, path: string, words: unknown[]): Promise<void> => {
