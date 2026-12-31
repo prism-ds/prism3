@@ -184,5 +184,13 @@ await Promise.all(BACK.map(async ([what, wants, back, is]) => {
   const r = await w.update(), seen = await w.check(), rest = readBaseline(w.members[0]!)!, p = Object.keys(rest.nodes).find((x) => x.endsWith('control'))!;
   ok(r.outcomes[0]!.updated.length === w.members.length && under(m, 'control')!.opacity === 0.4 && alone(seen, m) && rest.inst?.[p] !== undefined, `#6968 kept: an update keeps a faded control and still names it, and gives the untouched ones a record that can match (${r.outcomes[0]!.updated.length} updated; ${seen.counts.handEdited})`);
 }
+// #7025: "expose properties" turned off, under this record, in an update that writes the row. Mutation: the `keptIds` line dropped from the exposure write (`write-components.ts`) → all three.
+for (const [id, part] of [['checkbox-row', 'checkbox-control'], ['radio-row', 'radio-control'], ['switch-row', 'switch-control']] as const) {
+  const w = await world(id, part, 'control', true), m = w.members[1]!, on = (x: Kid): unknown => under(x, 'control')!.isExposedInstance;
+  w.aged();
+  under(m, 'control')!.isExposedInstance = false;
+  const seen = await w.check(), r = await w.update(), after = await w.check();
+  ok(alone(seen, m) && r.outcomes[0]!.updated.length === w.members.length && on(m) === false && w.members.every((x) => x === m || on(x) === true) && alone(after, m), `#7025 exposed off (${id}): named, kept by the update, and named after it, alone (${said(seen)}; ${r.outcomes[0]!.updated.length} updated; ${String(on(m))}; ${said(after)})`);
+}
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 if (failed) process.exit(1);

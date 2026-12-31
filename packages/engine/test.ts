@@ -31138,7 +31138,8 @@ arm: {
     // ink into a swapped icon instance cannot paint the instance itself; and since #864 a GLYPH's own ink
     // travels the same channel, because the node `createNodeFromSvg` returns is a FRAME wrapping the
     // outline — the frame is the artboard, so a fill on it paints a square BEHIND the glyph.
-    ok(paintJs.includes("x.type==='VECTOR'"), 'anatomy/paint: ink reaches the VECTORs inside the node — for a swapped instance that is the only reachable outline, and for a GLYPH the wrapper frame is the artboard, so painting it would paint a square behind the glyph');
+    // A combined shape in an icon somebody drew takes it as a vector does (#5636), so the filter names both, short for the paste budget.
+    ok(paintJs.includes('node.findAll(x=>/^(VEC|BOO)/.test(x.type))'), 'anatomy/paint: ink reaches the VECTORs and combined shapes inside the node — for a swapped instance that is the only reachable outline, and for a GLYPH the wrapper frame is the artboard, so painting it would paint a square behind the glyph');
     // Read back from the ARRAY, not the node: a paint binding lives on the paint object, so
     // `node.boundVariables.fills` is not where it is — the read-back would silently always pass.
     ok(paintJs.includes('arr[0].boundVariables.color') && paintJs.includes('DISCARDED (paint set'),
@@ -62281,6 +62282,15 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(said === 'rampStrength: "bogus" is invalid — must be one of held/classic', `#5976 the setting refuses a value it does not list, by name (got ${JSON.stringify(said)})`);
   const prop = JSON.parse(readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8')).properties.rampStrength;
   ok(JSON.stringify(prop?.enum) === '["held","classic"]' && prop?.default === 'held', `#5976 the schema lists rampStrength as held or classic, default held (got ${JSON.stringify(prop?.enum)}, ${prop?.default})`);
+}
+
+// ── #6825: Switch row's right-to-left note says what draws it ────────────────────────────────────────────
+// The note is part of the member plan. It said no Figma projection stated the mirrored row, which `rtl/switch-row` does.
+{
+  const def = componentDefs.find((d) => d.id === 'switch-row')!;
+  const note = (def.anatomy?.codeOnly ?? []).find((e) => e.class === 'right-to-left')?.description ?? '';
+  const drawn = rtlSets(['switch-row'], componentDefs).some((s) => s.name === 'rtl/switch-row');
+  ok(drawn && note.includes('`rtl/switch-row`') && !/nothing does/.test(note), `#6825 switch-row's right-to-left note names the set that draws it (${note})`);
 }
 
 // ── #5976 — HOVER AND PRESSED GO THE SAME WAY (owner Q-R10.11 B, 2026-12-23) ──
