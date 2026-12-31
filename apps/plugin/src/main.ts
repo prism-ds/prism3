@@ -3816,16 +3816,19 @@ const sendFonts = async (): Promise<void> => {
  * `removeRetiredTables` re-reads the file and removes only a listed table the generator still does not draw. Never
  * reached by a run: a run only lists.
  */
-const styleGuideCleanup = async (ids: string[], sink: ActionSink): Promise<void> => {
+const styleGuideCleanup = async (ids: string[], untouched: string[], sink: ActionSink): Promise<void> => {
   try {
     // Pages first, one per turn (#3110): `removeRetiredTables`' own `loadAllPagesAsync` then has nothing left to load.
     await loadPagesYielding();
     // #6421: refused, nothing is removed.
     if (ids.length) await saveVersion(figma, { run: 'tables' });
-    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids, guidesNone());
+    // Listed as nobody's while style guides were None: not removed once they are kept again.
+    const back = guidesNone() ? [] : ids.filter((id) => untouched.includes(id));
+    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids.filter((id) => !back.includes(id)), untouched);
+    left.push(...back);
     const n = removed.length;
     const summary = n ? `${n} table${n === 1 ? '' : 's'} removed: ${removed.join(', ')}` : 'No table removed';
-    sink.post({ type: 'style-guide-cleanup-result', ok: left.length === 0, removed: ids.filter((id) => !left.includes(id)), summary: left.length ? `${summary}. ${left.length} not removed: Prism3 draws ${left.length === 1 ? 'it' : 'them'} again, or ${left.length === 1 ? 'it was' : 'they were'} already deleted` : summary });
+    sink.post({ type: 'style-guide-cleanup-result', ok: left.length === 0, removed: ids.filter((id) => !left.includes(id)), summary: left.length ? `${summary}. ${left.length} not removed: Prism3 draws ${left.length === 1 ? 'it' : 'them'} again, or ${left.length === 1 ? 'it was' : 'they were'} changed or deleted since` : summary });
   } catch (e) {
     sink.post({ type: 'style-guide-cleanup-result', ok: false, removed: [], summary: `Clean up failed: ${failureDetail(e)}` });
   }
@@ -3915,7 +3918,7 @@ const tablesClean = async (confirm: boolean, previewHash: string | null, sink: A
     if (!confirm) { issued.docs.add(hash); sink.data({ panelsClean: { previewHash: hash } }); sink.post({ type: 'panels-clean-result', of, ok: true, applied: false, drawn: c.drawn, removable: c.free.length, removed: 0, kept: 0, sets: setsOf(c.free) }); return; }
     staleDocs(previewHash, hash);
     if (c.free.length) await saveVersion(figma, { run: 'panels', specs: false, tables: true });
-    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, c.free.map((t) => t.id), true);
+    const ids = c.free.map((t) => t.id), { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids, ids);
     gone = removed.length; missed = left.length;
     const after = await count();
     sink.data({ panelsClean: { removed: removed.length, kept: after.drawn, tables: c.free.filter((t) => !left.includes(t.id)).map((t) => t.id) } });
@@ -4660,7 +4663,7 @@ onUiMessage((msg: UiToMain) => {
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.
       { const holder = guard.held(); if (holder) { uiSink.post(refusal('style-guide', false, holder)); return; } }
       { const newer = newerRefusal('style-guide', false); if (newer) { uiSink.post(newer); return; } }
-      void guard.run('style-guide', () => { undo.start(); return styleGuideCleanup(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], uiSink); }).finally(() => { undo.end(); docsAgain(); });
+      void guard.run('style-guide', () => { undo.start(); const of = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []); return styleGuideCleanup(of(msg.ids), of(msg.untouched), uiSink); }).finally(() => { undo.end(); docsAgain(); });
       return;
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.

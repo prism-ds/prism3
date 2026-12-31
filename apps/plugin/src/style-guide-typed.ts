@@ -9,7 +9,7 @@
  * BY LAYER, so typing one row's value on another is told. A layer the record doesn't name is a copy of a row, or a row of a
  * duplicated page: it is nobody's words while it says exactly what some row said.
  *
- * The section's heading is left out: it moves to the new section with its words.
+ * A heading is left out: it moves to the new section with its words, and a copy of one is asked by what Prism3 wrote on it.
  */
 import { readRecord, writeRecord } from './file-record';
 import type { SgNode } from './style-guide';
@@ -21,10 +21,8 @@ const kids = (n: SgNode): SgNode[] => (n.children ?? []) as SgNode[];
 const says = (n: SgNode): string[] => (n.type === 'TEXT' ? [n] : ((n as { findAllWithCriteria?(c: { types: ['TEXT'] }): readonly SgNode[] }).findAllWithCriteria?.({ types: ['TEXT'] }) ?? n.findAll?.((t) => t.type === 'TEXT') ?? []) as SgNode[]).map((t) => String(t.characters));
 const whole = (words: readonly string[]): string => JSON.stringify(words);
 /** The rows of a block, and the shapes on its stage. */
-const rowsIn = (block: SgNode, part: (n: SgNode) => string): SgNode[] => {
-  const heading = kids(block).find((k) => part(k) === 'header');
-  return kids(block).filter((k) => k !== heading).flatMap((k) => (part(k) === 'stage' ? kids(k) : [k]));
-};
+const rowsIn = (block: SgNode, part: (n: SgNode) => string): SgNode[] =>
+  kids(block).filter((k) => part(k) !== 'header').flatMap((k) => (part(k) === 'stage' ? kids(k) : [k]));
 
 export type Said = Readonly<Record<string, string>>;
 export const saidIn = (block: SgNode, part: (n: SgNode) => string, hash: (s: string) => string): Said =>

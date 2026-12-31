@@ -1082,7 +1082,7 @@ section('busy — a second write of an operation, while one is running, is refus
   ok(rpc.ok === false && rpc.error?.code === 'busy' && !calls.includes('prune'),
     `busy/one hold: an agent's prune delete arriving mid Apply Theme is refused as busy (${rpc.error?.code})`);
   posted.length = 0;
-  await toUi({ type: 'style-guide-cleanup', ids: [] });
+  await toUi({ type: 'style-guide-cleanup', ids: [], untouched: [] });
   const sgc = refusals(false);
   ok(sgc.length === 1 && isRefusal(sgc[0], false, 'style-guide') && !posted.some((m) => m.type === 'style-guide-cleanup-result'),
     `busy/one hold: the panel's style-guide cleanup arriving mid Apply Theme is refused, naming Theme as the holder, and never runs (${JSON.stringify(sgc[0])})`);

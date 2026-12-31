@@ -2629,6 +2629,9 @@ const whereLeft = (f: SgNode, p: SgPage): 'copied' | 'moved' | null => {
   const at = recordOf(f);
   return !onPage(f, p) || !at || !near(num(f.x), at.x) || !near(num(f.y), at.y) ? 'moved' : null;
 };
+/** Whether a section holds what a run keeps of somebody's (#7028): words typed over its heading, or a layer they put beside its
+ *  blocks. The run takes the print again with it there, so the print alone would then call the section untouched. */
+const holdsTheirs = (f: SgNode): boolean => isSheetLook(f) && ((f.children ?? []) as SgNode[]).some((b) => readRecord(b, PART_KEY) !== 'table' || ((b.children ?? []) as SgNode[]).some((k) => readRecord(k, PART_KEY) === 'header' && !asWritten(k)));
 /** Whether a designer changed the table `f` on page `p` since the generator last wrote it, and how: what a run asks of a
  *  superseded table, and Clean up of every table once Docs' style guides are None (#5411). */
 const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' | 'moved' | 'edited' | 'unedited'> => {
@@ -2636,7 +2639,7 @@ const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' 
   if (!print) return 'unrecorded';
   const where = whereLeft(f, p);
   if (where) return where;
-  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) ? 'unedited' : 'edited';
+  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) && !holdsTheirs(f) ? 'unedited' : 'edited';
 };
 /** Whether a row's name in `f` is a designer's own. The print leaves names out (owner decision 15), so a table edited only
  *  there reads as unedited; removing it would lose the words, which a rerun keeps. Read from the cells and the record, which
@@ -2673,14 +2676,24 @@ export const untouchedTables = async (pages: readonly SgPage[], tick: () => Prom
 };
 /** #4994: how many tables Prism3 drew are in the file, changed since or not. */
 export const tablesDrawn = (pages: readonly SgPage[]): number => pages.reduce((n, p) => n + framesIn(p).filter((f) => !!readRecord(f, TABLE_KEY)).length, 0);
+/** Whether a sheet, or the card beside them, holds words of somebody's outside its sections (#7028): typed over its header, its notes
+ *  or the column an earlier build drew, or a text they put in one. A run keeps them all. */
+const wroteOn = (g: SgNode): boolean => {
+  const theirs = (n: SgNode): boolean => ((n.children ?? []) as SgNode[]).some((k) => !asWritten(k) || !readRecord(k, PART_KEY));
+  if (markedOwn(g, CARD_KEY)) return theirs(g);
+  // The Overview's note is beside its sections.
+  return [...((g.children ?? []) as SgNode[]), ...layersOf(g)].some((n) => { const part = readRecord(n, PART_KEY); return part === 'group-header' ? !asWritten(n) : (part === 'notes' || part === 'column') && theirs(n); });
+};
 /** #4882: the tables somebody changed by hand, and the ones set aside in Earlier docs. A table only moved is not one, nor is a
- *  designer's copy of one, nor one with no record of what it held. */
+ *  designer's copy of one, nor one with no record of what it held. And the sheets somebody wrote on outside a table (#7028), by the
+ *  group they show, or `card`. */
 export const editedTables = async (pages: readonly SgPage[], tick: () => Promise<void>): Promise<DocsEdited[]> => {
   const out: DocsEdited[] = [];
   // The marked frames alone, by the host's indexed search: a component page's own frames are never read.
-  const marked = (p: SgPage): readonly SgNode[] => (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [TABLE_KEY, EARLIER_KEY] } }) ?? framesIn(p)) as readonly SgNode[];
+  const marked = (p: SgPage): readonly SgNode[] => (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [TABLE_KEY, EARLIER_KEY, GROUP_KEY, CARD_KEY] } }) ?? framesIn(p)) as readonly SgNode[];
   for (const p of pages) for (const f of marked(p)) {
     await tick();
+    if ((markedOwn(f, CARD_KEY) || (isOurGroup(f) && isSheetLook(f))) && wroteOn(f)) out.push({ layer: String(f.id), name: String(f.name), id: readRecord(f, GROUP_KEY) || 'card' });
     const aside = readRecord(f, EARLIER_KEY), key = aside || readRecord(f, TABLE_KEY);
     if (!key) continue;
     const names = readRecord(f, NAME_PRINT_KEY);
@@ -3670,18 +3683,18 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
  * Prune stale pattern: the run's result is the dry list, and this acts only on a fresh read. A table is removed only
  * when it is one of `ids`, still carries the generator's key, the generator still does not draw it (an unfiltered plan
  * of the file as it is now), the file still holds its collection, and the plan draws something (a file whose variables
- * moved to a library reads an empty catalog). Anything else is left, and its id comes back in `left`. `none` (#5411): Docs'
- * style guides are None, so a table the plan draws may go too, but only while nobody has changed it (`untouchedTables`,
- * read again here).
+ * moved to a library reads an empty catalog). Anything else is left, and its id comes back in `left`. `untouched`
+ * (#5411): the ones of `ids` listed because nobody had changed them, once Docs' style guides are None. Those go whether or not
+ * the plan draws them, and only while that is still so (`untouchedTables`, read again here): one typed on since stays (#7028).
  */
-export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[], none = false): Promise<{ removed: string[]; left: string[] }> => {
+export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[], untouched: readonly string[] = []): Promise<{ removed: string[]; left: string[] }> => {
   await api.loadAllPagesAsync();
   const { catalog } = await catalogOf(api);
   const plan = planStyleGuide(catalog, contract, {});
   const planned = new Set(plan.tables.map((t) => t.key));
   const collectionIds = collectionIdsOf(catalog);
   const want = new Set(ids);
-  const free = new Set(none ? (await untouchedTables(api.root.children)).map((t) => t.id) : []);
+  const held = new Set(untouched), free = new Set(held.size ? (await untouchedTables(api.root.children)).map((t) => t.id) : []);
   const removed: string[] = [];
   // A removed table's subtree is never read again (#2704).
   const gone = new Set<string>();
@@ -3692,7 +3705,7 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
       const id = f.id === undefined ? '' : String(f.id);
       if (gone.has(id) || !want.has(id)) continue;
       const k = readRecord(f, TABLE_KEY);
-      if (!f.remove || !(readRecord(f, EARLIER_KEY) || free.has(id) || (k && !planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1])))) continue;
+      if (!f.remove || !(held.has(id) ? free.has(id) : (readRecord(f, EARLIER_KEY) || (k && !planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1]))))) continue;
       const name = String(f.name);
       const top = topOf(f, p);
       if (top && top !== f && isOurGroup(top)) from.add(top);

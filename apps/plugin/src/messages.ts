@@ -156,8 +156,9 @@ export type UiToMain =
   /** THE STYLE-GUIDE CLEANUP, CONFIRMED (Q412 A, #2816): remove the tables the designer confirmed from a run's offer
    *  (`style-guide-result`'s `retired`), by node id. The Prune stale pattern: the run's result is the dry list, the page
    *  asks, and the main thread re-reads the file and removes only a listed table the generator still does not draw.
+   *  `untouched`: the ones of `ids` listed because nobody had changed them (#5411), each of which goes only while that is so.
    *  Answered with one `style-guide-cleanup-result`. */
-  | { type: 'style-guide-cleanup'; ids: string[] }
+  | { type: 'style-guide-cleanup'; ids: string[]; untouched: string[] }
   /** OPT-IN PRUNE (#1521) — remove the styles/variables/collections a config change dropped.
    *
    *  A SEPARATE ACTION FROM `apply-theme`, never a flag on it, for the #479 / #1152 reason: a theme apply
