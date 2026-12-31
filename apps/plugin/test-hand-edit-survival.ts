@@ -39,8 +39,9 @@
  * by (`survival/<kind> printed`). A kind added to the table is asked too. Mutation: the variant's own path (`.`) left out of the list in
  * `editsPrintOf` → every one of them, the edit already there being printed no longer.
  *
- * "STROKES INCLUDED IN LAYOUT" (#6921). Mutations: `strokesInDiffer` never → `survival/strokes in layout …`; the plan not asked in `editsOn` →
- * `strokes/older record`; the revision not asked there → `strokes/before #4599`; the record of a kept one taken as it stands (`finishUpdated`) → `strokes/next version`.
+ * "STROKES INCLUDED IN LAYOUT" (#6921). Mutations: the plan not asked in `editsOn` → `survival/strokes in layout …`, `strokes/…`; the revision not
+ * asked (`since`) → `strokes/before #4599`; the plan taken as the
+ * one it was built from, moved or not → `strokes/pill to underline`, `strokes/underline to pill`; a kept one taken for one accepted (`finishUpdated`) → `strokes/next version`; an accepted one not recorded → `strokes/accepted`.
  *
  * UPDATES OFF (#2956, owner decisions 2026-11-17): `survival/off auto` (an update that cannot apply around a hand edit
  * turns the set's updates off by itself, the rest still written), `/off reopen` (a fresh check reads the mark off the
@@ -57,6 +58,7 @@
 import { makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
+import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { BASELINE_KEY } from './src/member-baseline';
 import { checkedSetOf, handEditsOf, previewUpdate, sentOf, type UpdateTarget } from './src/update-plan';
@@ -238,8 +240,8 @@ for (const k of KINDS) {
     `survival/${k.kind} printed: counted as one more hand edit, it reads as other edits, in the check and in the pass after load (${was.n} → ${is.n}; ${was.edits} → ${is.edits}; pass ${was.pass} → ${is.pass})`);
 }
 
-// ── "STROKES INCLUDED IN LAYOUT", FROM A RECORD THAT DOESN'T SAY (#6921) ── every file built before this has one. Prism3 has drawn the setting
-// as its plan has it since EXECUTOR_REVISION 76 (#4599), and had it off before. Tag's own box has it on, and its `content` off.
+// ── "STROKES INCLUDED IN LAYOUT" (#6921) ── no record holds it, so the plan and the variant's stamp say whose it is: Prism3 has drawn it as its
+// plan has it since EXECUTOR_REVISION 76 (#4599), and had it off before. Tag's own box has it on, and its `content` off.
 {
   const plans = plansOf('tag'), next = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
   const ON = planComponentName(plans.find((p) => p.root.strokeInLayout && !tagNode(p, 'content').strokeInLayout)!);
@@ -247,14 +249,11 @@ for (const k of KINDS) {
   const aged = async (rev?: number) => {
     const w = await world('tag', plans, ['color/keep/changed']);
     for (const m of w.set().children as unknown as (Node & Data)[]) {
-      const { strokesIn, ...b } = JSON.parse(m.getSharedPluginData('prism3', BASELINE_KEY)) as Record<string, unknown>;
-      if (!strokesIn) throw new Error('premise: a new record says whether strokes count');
-      m.setSharedPluginData('prism3', BASELINE_KEY, JSON.stringify(b));
       if (rev) m.setSharedPluginData('prism3', STAMP_KEY, m.getSharedPluginData('prism3', STAMP_KEY).replace(/\d+$/, String(rev)));
     }
     return { w, at: (name: string) => (w.set().children as Node[]).find((m) => m.name === name)! };
   };
-  const run = async (w: World, handEdits: 'keep' | 'overwrite', to = next) => {
+  const run = async (w: World, handEdits: 'keep' | 'overwrite' | 'accept', to = next) => {
     const t = [{ def: 'tag', plans: to }], pre = await previewUpdate(w.host, t);
     return { listed: pre.sets[0].handEdits.map((h) => `${h.member} ${h.path}`).sort(), o: (await applyUpdate(w.host, w.api as any, t, previewHashOf(pre), { choices: { handEdits } })).outcomes[0] };
   };
@@ -265,13 +264,13 @@ for (const k of KINDS) {
     kid(of(ON), 'content').strokesIncludedInLayout = true;
     const mine = JSON.stringify([`${ON} .`, `${ON} content`]), kept = (): boolean => at(of(ON)) === false && at(kid(of(ON), 'content')) === true;
     const a = await run(w, 'keep'), first = kept(), b = await run(w, 'keep', plans);
-    ok(JSON.stringify(a.listed) === mine && first && a.o.updated.length === plans.length, `strokes/older record #6921: an update lists and keeps the setting somebody changed, on and off, and no other (${JSON.stringify(a.listed)}; ${a.o.updated.length} updated)`);
-    ok(JSON.stringify(b.listed) === mine && kept(), `strokes/older record, again #6921: and the next one does (${JSON.stringify(b.listed)})`);
+    ok(JSON.stringify(a.listed) === mine && first && a.o.updated.length === plans.length, `strokes/both ways #6921: an update lists and keeps the setting somebody changed, on and off, and no other (${JSON.stringify(a.listed)}; ${a.o.updated.length} updated)`);
+    ok(JSON.stringify(b.listed) === mine && kept(), `strokes/again #6921: and the next one does (${JSON.stringify(b.listed)})`);
     await run(w, 'overwrite');
     ok(at(of(ON)) === true && at(kid(of(ON), 'content')) === false && (await run(w, 'keep', plans)).listed.length === 0, `strokes/overwrite #6921: Overwrite puts Prism3's back, and nothing reads as edited after (${String(at(of(ON)))}, ${String(at(kid(of(ON), 'content')))})`);
   }
   {
-    // From a record that does say, over two versions: what the first one kept is still an edit to the second, and none once it's put back.
+    // Over two versions: what the first one kept is still an edit to the second, and none once it's put back.
     const w = await world('tag', plans, ['color/keep/changed']), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
     of().strokesIncludedInLayout = false;
     await run(w, 'keep');
@@ -281,12 +280,34 @@ for (const k of KINDS) {
     ok(b.listed.join('|') === `${ON} .` && kept === false && !c.listed.length, `strokes/next version #6921: the next version lists and keeps it too, and not once it's put back by hand (${JSON.stringify(b.listed)}; ${String(kept)}; ${JSON.stringify(c.listed)})`);
   }
   {
+    // Accepted, it's as built: the next check counts nothing, a new version still keeps it (#6969), and turned back, it's Prism3's again.
+    const w = await world('tag', plans, ['color/keep/changed']), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
+    of().strokesIncludedInLayout = false;
+    await run(w, 'accept');
+    const quiet = (await previewUpdate(w.host, [{ def: 'tag', plans: next }])).sets[0].handEdits.length, b = await run(w, 'keep', plans), kept = at(of());
+    const still = (await previewUpdate(w.host, [{ def: 'tag', plans }])).sets[0].handEdits.length;
+    ok(quiet === 0 && b.listed.join('|') === `${ON} .` && kept === false && still === 0, `strokes/accepted #6921: accepted, it reads as built, and the next version keeps it (${quiet}, ${JSON.stringify(b.listed)}, ${String(kept)}, ${still})`);
+  }
+  {
+    // A brand's lever moves the setting itself: Tag's pill has it on, and its underline off. Nobody touched the set, so nothing reads as edited,
+    // either way. Turned on for `content`, where neither has it, it's still somebody's.
+    const line = figmaAnatomySet(materializeForBrand(componentDefs.find((x) => x.id === 'tag')!, { id: 'x', primary: { l: 0.55, c: 0.15, h: 262 }, tagStyle: 'underline' } as never), { swapTarget: SWAP_TARGET });
+    const off = (l: AnatomyPlan[]): number => l.filter((p) => p.root.strokeInLayout).length;
+    for (const [what, a, b] of [['pill to underline', plans, line], ['underline to pill', line, plans]] as const) {
+      const w = await world('tag', a, [...new Set(b.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))]), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
+      const quiet = (await previewUpdate(w.host, [{ def: 'tag', plans: b }])).sets[0].handEdits.length;
+      kid(of(), 'content').strokesIncludedInLayout = true;
+      const r = await run(w, 'keep', b);
+      ok(off(a) !== off(b) && quiet === 0 && r.listed.join('|') === `${ON} content` && at(kid(of(), 'content')) === true, `strokes/${what} #6921: an untouched set reads as untouched when its brand moves the setting, and a person's is still found (${off(a)} on, then ${off(b)}; ${quiet}; ${JSON.stringify(r.listed)})`);
+    }
+  }
+  {
     // Drawn before #4599, with every border out of the layout. Nobody touched it but for one setting turned on.
     const { w, at: of } = await aged(70);
     for (const m of w.set().children as Node[]) m.strokesIncludedInLayout = false;
-    of(ON).strokesIncludedInLayout = true;
+    kid(of(ON), 'content').strokesIncludedInLayout = true;
     const a = await run(w, 'keep');
-    ok(a.listed.join('|') === `${ON} .` && a.o.updated.length === plans.length && (w.set().children as Node[]).every((m) => at(m) === !!plans.find((p) => planComponentName(p) === m.name)!.root.strokeInLayout),
+    ok(a.listed.join('|') === `${ON} content` && at(kid(of(ON), 'content')) === true && a.o.updated.length === plans.length && (w.set().children as Node[]).every((m) => at(m) === !!plans.find((p) => planComponentName(p) === m.name)!.root.strokeInLayout),
       `strokes/before #4599: what an earlier Prism3 drew isn't read as somebody's, and takes today's (${JSON.stringify(a.listed)})`);
   }
 }

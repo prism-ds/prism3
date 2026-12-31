@@ -67,6 +67,7 @@ import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
 import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { partsOf, strokesByHand } from './strokes-in';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
 import { isGone, lookAt, type RunEdits } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
@@ -3612,6 +3613,7 @@ const writeComponentSet = async (
   // measured reason: `planSetLayout`'s cells are `JSON.stringify`d wholesale into the paste payload, so a
   // field added there costs ~19 KB of payload on Button for something the payload never reads. Both
   // derivations call `planComponentName`, so the key agrees with `spec.name` by construction.
+  const planByMember = new Map(plans.map((p) => [planComponentName(p), p] as const));
   const stampByMember = new Map(plans.map((p) => [planComponentName(p), memberStamp(p)] as const));
   // A SET PRISM3 BUILT (#2865, owner decision A is scoped to one): some member carries a stamp, read before this run writes
   // any. The check's `descriptionDue` reads the same thing (`counts.members > counts.unstamped`). A set no member of which
@@ -3677,7 +3679,12 @@ const writeComponentSet = async (
       if (during?.lost(mName, m)) { updated.delete(mName); return null; }
       const since = during?.since(mName, m, snap);
       let now = baselineOf(snap);
-      const accepted = acceptedIn(prior, now, entry.keep, !!entry.accept, since ?? undefined);   // #6969: before the hashes below are put back
+      // #6921: "Strokes included in layout" set by hand. The record can't show it, so a kept one isn't one accepted before, and an accepted one is recorded.
+      const spec = planByMember.get(mName), boxes = now.strokesIn ?? {};
+      const strokes = new Set(spec && prior ? strokesByHand(prior, now, stampByMember.get(mName) ?? '', stampByMember.get(mName) ?? '', snap, partsOf(spec)).filter((p) => entry.keep.has(p)) : []);
+      const settled = Object.entries(prior?.strokesIn ?? {}).filter(([p, v]) => entry.keep.has(p) && boxes[p] === v).concat(entry.accept ? [...strokes].map((p) => [p, boxes[p]]) : []);
+      const accepted = acceptedIn(prior, now, entry.keep, !!entry.accept, since ?? undefined)   // #6969: before the hashes below are put back
+        .filter((p) => entry.accept || !strokes.has(p) || prior?.accepted?.includes(p));
       if (!entry.accept) for (const p of entry.keep) if (prior?.nodes[p] !== undefined) now.nodes[p] = prior.nodes[p];
       // Reactions kept as a hand edit keep their recorded hash too (#2466), for the same reason.
       if (!entry.accept && entry.keep.has(REACTIONS_PATH) && prior?.reactions !== undefined) now.reactions = prior.reactions;
@@ -3710,11 +3717,6 @@ const writeComponentSet = async (
         else if (prior.held[p] !== undefined) now.held[p] = prior.held[p];
         else delete now.held[p];
       }
-      // And whether its strokes count in its layout (#6921). Where the record doesn't say, nor does this one, and the check asks the plan.
-      if (!entry.accept && now.strokesIn) for (const p of entry.keep) {
-        if (prior?.strokesIn?.[p] !== undefined) now.strokesIn[p] = prior.strokesIn[p];
-        else delete now.strokesIn[p];
-      }
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
       if (!entry.accept) for (const p of entry.keep) {
         if (prior?.tint?.[p] !== undefined) now.tint = { ...(now.tint ?? {}), [p]: prior.tint[p] };
@@ -3731,7 +3733,7 @@ const writeComponentSet = async (
       // #4392: the size somebody gave it and accepted, and a size accepted before on a box still kept.
       const size = !KEEPS_SIZE.has(plans[0]!.component) || !entry.keep.has('.') || (entry.accept && since?.changed.has('.')) ? undefined : entry.accept ? now.size : prior?.size;
       if (since) now = asEdited(now, prior, since);
-      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(size ? { size } : {}), ...(accepted.length ? { accepted } : {}), ...(m.id ? { id: String(m.id) } : {}) }));
+      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(size ? { size } : {}), ...(settled.length ? { strokesIn: Object.fromEntries(settled) } : {}), ...(accepted.length ? { accepted } : {}), ...(m.id ? { id: String(m.id) } : {}) }));
     } catch (err) { return `${mName}.asBuilt -> NOT RECORDED (${failureDetail(err)})`; }
     // THE STAMP, LAST (§7): only now does the member read current. Then the marker comes off.
     m.setSharedPluginData?.(NS, STAMP_KEY, stampByMember.get(mName) ?? '');

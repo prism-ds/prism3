@@ -48,6 +48,7 @@ import { instancesInFile } from './live-instances';
 import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, nestVariantMatch, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets, setNameOf, sourceIdOf } from './build-deps';
+import { partsOf, strokesByHand } from './strokes-in';
 import { ledgerDropsAxis, ledgerNames, madeNameOf, madeOn } from './made-properties';
 import { bareName, twinsOn } from './own-links';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
@@ -726,8 +727,6 @@ export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'mo
  * The dry run of one set, pure: the plan for `defId` against the set as `host` holds it.
  * `ports` resolve the host's variable and style ids to names, from the host's own catalogues.
  */
-/** The `EXECUTOR_REVISION` that first counted a border in the layout (#4599). */
-const STROKES_IN_SINCE = 76;
 /**
  * A MEMBER'S HAND EDITS (#2265, #5891): the one rule, for the check and for the status read (`handEditsOf`). `null` with no
  * as-built record.
@@ -742,16 +741,7 @@ const STROKES_IN_SINCE = 76;
 export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, names?: Names): { changed: string[]; added: string[]; removed: string[] } | null => {
   if (!m.baseline) return null;
   const edit = baselineDiff(m.baseline, now);
-  let planned: Map<string, AnatomyPlan['root']> | undefined;
-  // #6968: a part the plan has since put in another box is still the plan's, so where nothing is planned at its path, the one part of its
-  // name is asked. Two of a name can't say which.
-  const partAt = (p: string): AnatomyPlan['root'] | undefined => {
-    planned ??= nodesByPath(plan!.root as unknown as SnapNode) as unknown as NonNullable<typeof planned>;
-    const names = p.split('/').map((x) => layers.get(x) ?? x), same = planned.get(names.join('/'));
-    if (same) return same;
-    const moved = [...planned.values()].filter((n) => n.name === names[names.length - 1]);
-    return moved.length === 1 ? moved[0] : undefined;
-  };
+  const partAt = plan ? partsOf(plan, layers) : () => undefined;
   // #6900: a default of the nested set that moves to or from what Prism3 sets moves the record of it, with nothing changed. A part that
   // holds just what the plan sets has nothing of anybody's to keep.
   if (plan && edit.changed.some((p) => heldAlone(m.baseline!, now, p))) {
@@ -784,12 +774,9 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
       if (doubt && (doubt.look || (doubt.props && !setAsPlanned(n, partAt(p), names)) || doubt.inside.some((e) => writesInside(e, partAt(p)) && !insideAsPlanned(e, partAt(p), names, false, formerInks(plan, partAt(p)?.name ?? ''))))) edit.changed.push(p);
     }
   }
-  // #6921: a record from before `Baseline.strokesIn`, or of an edit an update kept with one, can't say whether a box counted its strokes. Prism3
-  // has drawn that as its plan says since `STROKES_IN_SINCE`, and never before, so what it isn't by that is somebody's. A grid's isn't written, nor always a slot's.
-  if (plan && planHalf(m.stamp) !== 'adopted') for (const [p, v] of Object.entries(now.strokesIn ?? {})) {
-    const part = m.baseline.nodes[p] === undefined || m.baseline.strokesIn?.[p] !== undefined || edit.changed.includes(p) ? undefined : partAt(p);
-    if (part?.type === 'FRAME' && part.layoutMode && part.layoutMode !== 'GRID' && v !== (part.strokeInLayout === true && Number(revHalf(m.stamp)) >= STROKES_IN_SINCE ? '1' : '0')) edit.changed.push(p);
-  }
+  // #6921: and "Strokes included in layout", which no record holds. One an update was writing when it closed can't say.
+  const strokes = plan && (!m.updating || m.left) ? strokesByHand(m.baseline, now, m.stamp, memberStamp(plan), m.snap, partAt) : [];
+  edit.changed.push(...strokes.filter((p) => !edit.changed.includes(p)));
   // #4392: the member's own size, against the one Prism3 builds, or the one somebody accepted.
   const offPlan = !!plan && KEEPS_SIZE.has(plan.component) && sizeMoved([plan.root.placementWidth ?? null, plan.root.placementHeight ?? null], now.size);
   const resized = offPlan && (!m.baseline.size || sizeMoved(m.baseline.size, now.size));
@@ -800,6 +787,7 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   if (m.left) {
     const since = baselineDiff(m.left, now);
     if (resized) since.changed.push('.');
+    since.changed.push(...strokes);
     return { changed: [...new Set([...changed, ...since.changed])], added: since.added, removed: since.removed };
   }
   if (!plan) return { changed, added: [], removed: [] };
@@ -1168,18 +1156,19 @@ const cantTell = (m: HostMember, b: Baseline): boolean => !!(m.unproven || b.unp
  *   · So does a record that can't show an edit (`cantTell`).
  *   · And what a person wrote that no record holds (`theirsOn`).
  */
-const recordKeeps = (m: HostMember): string | null => {
+const recordKeeps = (m: HostMember, plan?: AnatomyPlan, layers?: ReadonlyMap<string, string>): string | null => {
   const b = m.baseline;
   if (!b) return RETIRE_COPY.record;
-  const e = baselineDiff(b, baselineOf(m.snap));
-  const differs = e.changed.length + e.added.length + e.removed.length;
+  const now = baselineOf(m.snap), e = baselineDiff(b, now);
+  const differs = e.changed.length + e.added.length + e.removed.length + (plan ? strokesByHand(b, now, m.stamp, memberStamp(plan), m.snap, partsOf(plan, layers)).length : 0);
   return m.theirs?.() || (differs && !m.updating) ? RETIRE_COPY.edited
     : differs || cantTell(m, b) ? RETIRE_COPY.early : null;
 };
 /** The same, read afresh off the live variant: the removal asks again, as the check asked. */
 export const recordKeepsNow = async (c: unknown, name: string, t: { def: string; sizes?: SizesLeftOut }, ledger?: readonly ComponentRename[]): Promise<string | null> => {
   const m = await readMember(c, name);
-  return recordKeeps(linkedLate(t.def, m, baselineOf(m.snap), t.sizes?.off.get(coordKey(name) ?? ''), partRenames(t.def, ledger), ledger));
+  const plan = t.sizes?.off.get(coordKey(name) ?? ''), layers = partRenames(t.def, ledger);
+  return recordKeeps(linkedLate(t.def, m, baselineOf(m.snap), plan, layers, ledger), plan, layers);
 };
 
 /** #6969: a variant as `recordedEdits` reads it, or null where its record says nothing. */
@@ -1288,7 +1277,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // #4929: a member an earlier update already kept and marked deprecated is done, unless the plan now renames it.
     if (!planned.has(target) && read.sizesOff?.has(target)) {
       for (const { m } of ours) {
-        const why = recordKeeps(linkedLate(defId, m, baselineOf(m.snap), read.sizesOff.get(target), layerMap, ledger));
+        const why = recordKeeps(linkedLate(defId, m, baselineOf(m.snap), read.sizesOff.get(target), layerMap, ledger), read.sizesOff.get(target), layerMap);
         sizesOff.push({ member: m.name, id: m.id, ...(why ? { why } : {}) });
       }
       continue;
