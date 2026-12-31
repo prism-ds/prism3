@@ -2426,6 +2426,13 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-review-control .p3-btn[aria-pressed="true"] { font-weight: var(--p3-fw-emphasis); border: var(--p3-bw-thick) solid var(--p3-rail-sel-ink); padding-inline: calc(var(--p3-space-150) - var(--p3-bw-thick) + var(--p3-bw-hairline)); }
 .p3-review-note { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
 .p3-review-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* #5484 (Q-FR4 A): a set-up file's summary: the brand, then three figures side by side, one under another in a narrow window. */
+.p3-start-main[hidden] { display: none; }
+.p3-start-brand { display: flex; align-items: center; gap: var(--p3-space-150); }
+.p3-start-swatch { flex: 0 0 auto; width: var(--p3-ctl-h); height: var(--p3-ctl-h); border-radius: var(--p3-radius-md); }
+.p3-start-stats { display: flex; flex-wrap: wrap; gap: var(--p3-space-200); margin: var(--p3-space-200) 0; padding: 0; list-style: none; }
+.p3-start-stat { flex: 1 1 calc(4 * var(--p3-ctl-h)); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); padding-top: var(--p3-space-150); }
+.p3-start-stat > p { margin: 0; }
 .p3-review-foot { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-150) var(--p3-space-300); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); background: var(--p3-bg-page); }
 .p3-review-foot[hidden] { display: none; }
 .p3-review-finish { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }

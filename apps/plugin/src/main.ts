@@ -289,6 +289,19 @@ const keptHere = (prefix?: string): KeptEdits => createKeptEdits({
   deleteAsync: (k) => figma.clientStorage.deleteAsync(k), keysAsync: () => figma.clientStorage.keysAsync(),
 }, { id: () => fileId(guard.ran()), name: () => figma.root.name, now: () => Date.now() }, KEPT_SESSION, prefix);
 const keptEdits = keptHere();
+/** #5484 (Q-FR4 A): which files with a brand this person has met on this computer, so the panel points at Start's summary of
+ *  one a teammate set up once, and never at their own. Kept beside the file, in `clientStorage`; nothing is written to it. */
+const SEEN_PREFIX = 'prism3:seen-file:';
+const seenKey = (): string => `${SEEN_PREFIX}${fileId(guard.ran()) ?? figma.root.name}`;
+const markFileSeen = (): void => { void Promise.resolve().then(() => figma.clientStorage.setAsync(seenKey(), true)).catch(() => {/* storage unavailable: nothing is pointed at */}); };
+const pointAtSummary = async (): Promise<void> => {
+  try {
+    const key = seenKey();
+    if (await figma.clientStorage.getAsync(key)) return;
+    await figma.clientStorage.setAsync(key, true);
+    postToUi({ type: 'file-first-seen' });
+  } catch {/* storage unavailable: not knowing is not the first time */}
+};
 let keptSaid: 'all' | 'no-review' | 'none' = 'all';
 const isPoint = (v: unknown): v is Point =>
   !!v && typeof v === 'object' && Number.isFinite((v as Point).x) && Number.isFinite((v as Point).y);
@@ -657,6 +670,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     }
     // #6009: the file holds `input` now. An agent's write is sent to the panel, unless an edit was made there while it ran:
     // the panel keeps that, and its next Update file asks, since the brand it knows is still the one before.
+    markFileSeen();   // #5484: a brand this person wrote here is no news to them
     const seen = fileWritten = { mark: markOf(input), values: guarded.result.held, coming: '', data: themeData(figma.root), sure: !!guarded.result.held };
     if (sink === uiSink) { if (!undone) fileSeen = seen; }
     else if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
@@ -3731,6 +3745,7 @@ const restoreToUi = (): void => {
     // with neither, a library file or nothing (#2879, `fileKindToUi`).
     if (input) postToUi({ type: 'restore-input', input });
     else void fileKindToUi();
+    if (input) void pointAtSummary();   // #5484
   } catch (e) {
     postToUi({ type: 'restore-input-error', message: e instanceof UnrecognizedPersistedInputError ? e.message : failureDetail(e) });   // #4253: a host throw as its class
   }

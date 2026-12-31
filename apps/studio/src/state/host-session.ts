@@ -619,7 +619,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return s.specLeads.join() === m.leads.join() ? s : { ...s, specLeads: m.leads };
     // #4808: Reset's read is the brand session's, not the host's (`main.ts` resets with it), so the session is unchanged.
     // Q5976.4.5: the work kept on this computer is `main.ts`'s to offer.
-    case 'saved-input': case 'kept-edits': case 'edits-kept': case 'version-saved':
+    case 'saved-input': case 'kept-edits': case 'edits-kept': case 'version-saved': case 'file-first-seen':
       return s;
     case 'docs-state': {
       // An answer older than the one held is dropped. While a write holds the file it reads nothing, so the last one stands; with
@@ -746,7 +746,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
     case 'docs-leads': return next === prev ? [] : ['host'];
     case 'sheet-pick': return ['host'];
-    case 'kept-edits': case 'edits-kept': case 'version-saved': return [];
+    case 'kept-edits': case 'edits-kept': case 'version-saved': case 'file-first-seen': return [];
     case 'saved-input': return [];   // #4808: the reset `main.ts` runs with it tells the store's own topics
     case 'file-sets': return ['host:update', 'host:components'];
     case 'file-due': return next === prev ? [] : JSON.stringify(next.addQueue) === JSON.stringify(prev.addQueue) ? ['host:update'] : ['host:update', 'host:components'];
