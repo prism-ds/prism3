@@ -12892,14 +12892,14 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     const panel = await page.evaluate((k) => {
       const box = document.querySelector(`[data-p3="motion-track-panel"][data-motion-track="${k}"]`);
       const q = (r) => [...box.querySelectorAll(`[data-p3="${r}"] option`)].map((o) => ({ v: o.value, t: o.textContent, on: o.selected }));
-      return { preset: q('motion-track-preset'), distance: q('motion-track-distance'), reduced: q('motion-track-reduced'), px: !!box.querySelector('[data-p3="motion-track-px"]'),
+      return { preset: q('motion-track-preset'), distance: q('motion-track-distance'), reduced: q('motion-track-reduced'),
         inputs: box.querySelectorAll('input').length, name: box.getAttribute('aria-label'), all: [...document.querySelectorAll('[data-p3="motion-track-panel"]')].map((n) => n.dataset.motionTrack),
         stage: document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern ?? null };
     }, track);
     ok(panel.name === 'toast · transform' && JSON.stringify(panel.all) === '["toast.opacity","toast.transform"]' && panel.stage === 'toast/enter' && panel.preset.length === 12 && panel.preset.every((o) => !o.v.endsWith('.exit')) && panel.preset.find((o) => o.on)?.t === 'fade (default)',
       `${where}: choosing Toast enter shows its two tracks and puts it on the stage; the transform's presets are the twelve entering halves, fade marked the default (${JSON.stringify([panel.all, panel.stage, panel.preset.map((o) => o.t)])})`);
-    ok(panel.distance[0]?.t === 'distance.nudge · 8px (default)' && panel.distance.some((o) => o.v === 'space.400') && panel.px && panel.inputs === 1,
-      `${where}: a slide offers its distance as a token or px, the engine's marked, and no start scale (${JSON.stringify(panel.distance.slice(0, 3))})`);
+    ok(panel.distance[0]?.t === 'distance.nudge · 8px (default)' && panel.distance.some((o) => o.v === 'space.400') && panel.inputs === 0 && panel.distance.slice(1).every((o) => /^(distance\.[a-z0-9-]+|space\.[0-9]+)$/.test(o.v)),
+      `${where}: a slide offers its distance as a token only, the engine's marked, with no number to type and no start scale (${JSON.stringify(panel.distance.slice(0, 3))})`);
     ok(JSON.stringify(panel.reduced.map((o) => o.t)) === '["fade","keep","off (default)"]' && panel.reduced.find((o) => o.on)?.v === 'off',
       `${where}: the reduced kinds, the engine's own (off: the toast also fades) marked (${JSON.stringify(panel.reduced)})`);
     await hooks.selectOption(own('motion-track-preset'), 'pop');
@@ -12984,7 +12984,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       return { n: box.querySelectorAll('select, input').length, enabled: document.querySelectorAll('[data-p3="motion-track-panel"] :is(select, input):not(:disabled)').length,
         line: document.querySelector('[data-p3="tracks-brand-wide"]')?.textContent ?? null, choose: !document.querySelector('[data-p3="motion-track-pattern"]').disabled };
     });
-    ok(dk.n === 4 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are brand-wide. Preview Light to edit them.',
+    ok(dk.n === 3 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are brand-wide. Preview Light to edit them.',
       `#4571 ${host}: previewing Dark, every track control is disabled under one line (${JSON.stringify(dk)})`);
     if (host === 'web') {
       const dd = await page.evaluate(() => document.querySelector('[data-p3="motion-track-distance"]')?.value ?? null);
