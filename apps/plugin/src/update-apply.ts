@@ -238,6 +238,8 @@ export type SetOutcome = {
   mergedSlots?: string[];
   /** #6953 — the icons this run took as renamed, and replaced. */
   renamedIcons?: RenamedIcon[];
+  /** #6953 — the icons this set's swaps start on that more than one component in the file is called, so none was put in. */
+  iconsTwice?: string[];
   renamed: number;
   deprecated: string[];
   /** #5556 — how many members the brand's Sizes setting removed, and the ones it kept, each with what keeps it. `sizesLeft`:
@@ -1005,18 +1007,21 @@ type SinceCheck = { members: ReadonlyMap<string, AsRead>; definitions: HostSetVi
  *  the members now show. One the
  *  check named as someone's own keeps its default, as a text's or a switch's does (#5915 review). Where Prism3's has a `twin` of
  *  its name (#5930), that one is the one kept, and Prism3's is moved. */
-const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<string>, live: LiveSet, twins: ReturnType<typeof twinsOf>): { name: string; to: string }[] => {
+const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<string>, live: LiveSet, twins: ReturnType<typeof twinsOf>): { swaps: { name: string; to: string }[]; twice: string[] } => {
   const planned = planSetProperties(t.plans).filter((w) => w.type === 'INSTANCE_SWAP' && (twins.has(w.name) || !theirs.has(w.name)));
-  if (!planned.length) return [];
-  const comps = new Map((api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly { name?: string; id?: string }[]).map((c) => [String(c.name ?? ''), String(c.id ?? '')] as const));
+  if (!planned.length) return { swaps: [], twice: [] };
+  // A name two components hold names neither, as in the build (`oneComp`): the default stays, and the result says so (review of #6960).
+  const comps = new Map<string, string>();
+  for (const c of api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly { name?: string; id?: string }[]) { const k = String(c.name ?? ''); comps.set(k, comps.has(k) ? '' : String(c.id ?? '')); }
   let defs: NonNullable<LiveSet['componentPropertyDefinitions']>;
   try { defs = live.componentPropertyDefinitions ?? {}; } catch { defs = {}; }
   const now = new Map(Object.keys(defs).map((k) => [k.replace(/#[^#]*$/, ''), defs[k]] as const));
   for (const [name, { own }] of twins) now.set(name, defs[own]);
-  return planned.flatMap((w) => {
-    const to = comps.get((w as { swapTarget?: string }).swapTarget ?? '');
+  const targetOf = (w: object): string => (w as { swapTarget?: string }).swapTarget ?? '';
+  return { twice: [...new Set(planned.map(targetOf).filter((x) => comps.get(x) === ''))], swaps: planned.flatMap((w) => {
+    const to = comps.get(targetOf(w));
     return to && now.get(w.name)?.type === 'INSTANCE_SWAP' && now.get(w.name)!.defaultValue !== to ? [{ name: w.name, to }] : [];
-  });
+  }) };
 };
 
 /** #6953: the swap properties whose icon somebody changed on this variant, of the layers this run leaves (`keep`). A layer kept for anything else
@@ -1129,7 +1134,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   /** #6660: each variant this update leaves, as it reads before the set's properties change. */
   const others: [LiveNode, SnapNode][] = [];
   const theirs = new Set([...(p.keptProperties ?? []), ...(p.renamedProperties ?? []).map((x) => x.name)]);
-  const swaps = swapDefaults(api, t, theirs, live, twinsOf(live, t.plans, readMade(live)));
+  const { swaps, twice } = swapDefaults(api, t, theirs, live, twinsOf(live, t.plans, readMade(live)));
+  if (twice.length) out.iconsTwice = twice;
   // The ledger holds every rename a def has had, so it is asked of the layers the file holds.
   const renames = partRenames(t.def, opts.ledger);
   const renamesHere = renames.size > 0 && [...since.members.values()].some((m) => Object.keys(m.base.nodes).some((x) => x.split('/').some((k) => renames.has(k))));
@@ -2368,6 +2374,9 @@ export const updateLog = (r: ApplyResult): { set: string; lines: string[]; notKe
   return r.outcomes.map((o) => ({ set: o.set, lines: misses.get(o.set) ?? [], notKept: o.notKept ?? [] })).filter((x) => x.lines.length || x.notKept.length);
 };
 
+/** #6953, DRAFT: an icon left as it was, as the name Prism3 looks for isn't one component's alone. */
+export const iconTwiceLine = (name: string): string => `an icon was left as it was. This file has more than one component called "${name}", and Prism3 can't tell which to use. Rename the one it shouldn't use, then run Update file again.`;
+
 /** #4068 (DRAFT wording for the owner): a part written in the fallback face its component declares. */
 export const fallbackLine = (set: string, f: FontFallback): string =>
   `${set}: ${f.face} isn't installed, so ${n(f.count, f.part)} ${f.count === 1 ? 'uses' : 'use'} ${f.used}, as the component allows.`;
@@ -2598,6 +2607,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     }
     if (o.carried) lines.push(`${o.set}: ${n(o.carried.instances, 'instance')} carried into the slot, ${n(o.carried.items, 'item')} in all.${o.carried.limits.length ? ` Outside the slot's limits: ${o.carried.limits.join('; ')}.` : ''}`);
     for (const k of o.keptDefaults ?? []) lines.push(keptDefaultLine(o.set, k));
+    for (const x of o.iconsTwice ?? []) lines.push(`${o.set}: ${iconTwiceLine(x)}`);
     // #4068 (DRAFT wording for the owner): a declared font fallback, one line per part and face, never ⚠.
     for (const f of o.fallbacks ?? []) lines.push(fallbackLine(o.set, f));
     const at = lines.length;

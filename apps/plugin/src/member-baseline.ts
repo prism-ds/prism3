@@ -149,7 +149,7 @@
  * record, and `capture-baseline` records them again.
  */
 import { COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, keptAxisValue, renameCoordinate, sourceIdOf, type ComponentRename } from '@prism3/engine';
-import { componentDefs, figmaAnatomyMembers, layerPart, planComponentName } from '@prism3/engine/components';
+import { brandIconNames, componentDefs, figmaAnatomyMembers, layerPart, planComponentName } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH, readReactions, reactionsSignature, type ReadReaction } from './reactions';
 
@@ -1692,10 +1692,12 @@ export const withRenamedMains = <B extends Baseline | null | undefined>(stored: 
 };
 
 /** #6953: IS THE ICON AT `p` THE ONE THE RECORD NAMES, RENAMED BY SOMEBODY? The record holds a name and no id, so a renamed component reads
- *  as swapped for another. It is taken for renamed only while the file has none by `name`, the plan's, and never for one Prism3 made. */
+ *  as swapped for another. It is taken for renamed only while the file has none by `name`, the plan's, and never for one Prism3 made, nor for one
+ *  called what Prism3 calls another of its icons: somebody chose that one. */
+const CORE_ICONS: ReadonlySet<string> = new Set(brandIconNames(undefined).map((x) => `icon/${x}`));
 export const renamedByHand = (stored: Baseline, now: Baseline, p: string, n: SnapNode, name: string): boolean => {
   const m = n.mainComponent as Main | undefined, was = stored.inst?.[p], live = n.main as (Up & DataNode) | undefined;
-  if (!was || !m || !live || m.parent?.type === 'COMPONENT_SET' || m.name === name || inkDiffers(stored, now, p) || wordsDiffer(stored, now, p) || heldDiffers(stored, now, p)) return false;
+  if (!was || !m || !live || m.parent?.type === 'COMPONENT_SET' || m.name === name || CORE_ICONS.has(String(m.name)) || inkDiffers(stored, now, p) || wordsDiffer(stored, now, p) || heldDiffers(stored, now, p)) return false;
   try {
     return [instSignature(n), instTwin(n)].some((s) => s !== null && fnv(JSON.stringify({ ...JSON.parse(s) as object, main: name })) === was)
       && !live.getSharedPluginData?.(NS, 'memberStamp') && !stillThere(live, { id: name.slice(0, name.indexOf('/')), pairs: [['', name.slice(name.indexOf('/') + 1)]] });

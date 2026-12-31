@@ -21,6 +21,11 @@ leaves the variants alone, so no test saw it.
   holds a component's name and not its id, so once Prism3 has drawn a new `icon/search` nobody can tell the two apart. Nor from an icon of somebody's own whose
   original was deleted. So the check and the result name each icon taken as renamed, its variants, and how to keep it (`renamedIcons`).
 
+**Two icons of one name** (review of #6960). The default was looked up by name and the last component in the file won, so a brand's own `icon/search` gave way
+to a copy on another page, and with both of one name the record saw no change. Now a name held twice moves nothing, as in the build, and the result says so (`iconsTwice`).
+
+**An icon under another of Prism3's own names** (`icon/copy` where `icon/search` was) isn't taken for renamed: somebody chose it, and it stays a kept edit.
+
 **The order therefore matters.** Rename, then update Icon and Search field in one run: Prism3's icon goes in. Update Icon alone first, and Search field keeps the
 renamed icon as somebody's choice until Overwrite.
 

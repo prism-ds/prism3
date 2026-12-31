@@ -18,6 +18,8 @@
  *     → `renamed/and changed`; not named in the check, or in the result → `renamed/named before`, `renamed/named after`;
  *   · an icon accepted as the baseline not counted → `accepted/kept`; nor on a variant the check names nothing on → `accepted/the up to date`, `accepted/a layer …`;
  *   · one accepted taken for renamed → `renamed/and accepted`; the layer looked up by its path, which the update renames → `switch/renamed layer`;
+ *   · the last of two icons of a name taken → `twice/kept`; not said in the result → `twice/named`; one under another of Prism3's names taken for renamed →
+ *     `renamed/not a rename`;
  *   · only the variants the run writes asked for an icon of somebody's → `chosen/a layer …`.
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
@@ -185,17 +187,29 @@ for (const how of ['the up to date', 'a layer added by hand'] as const) {
   ok(held && !named && r.updated === (how === 'the up to date' ? 1 : 5) && w.icon(a).mainComponent!.name === MINE, `accepted/${how}: a variant the run doesn't write keeps the icon accepted on it (${w.icon(a).mainComponent!.name}; ${r.updated} updated; ${r.why})`);
 }
 
+{
+  // The brand's own search icon, and after it in the file another of that name, as on a backup page. Nothing says which one is meant.
+  const w = await world(), theirs = w.comp(SEARCH), own: Comp = { ...theirs, id: 'OWN:1', key: 'own' } as Comp, find = w.shim.root.findAllWithCriteria;
+  w.shim.root = { ...w.shim.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.includes('COMPONENT') ? [own, ...find(c)] : find(c)) };
+  w.set.editComponentProperty(w.key, { defaultValue: own.id });
+  await w.record();
+  const before = w.set.children.every((m) => w.icon(m).mainComponent!.id === own.id), r = await w.run();
+  ok(before && w.set.children.every((m) => w.icon(m).mainComponent!.id === own.id) && w.set.componentPropertyDefinitions[w.key].defaultValue === own.id && r.updated === 6 && w.spaced() === 6, `twice/kept: with two icons of the name in the file, the one the set shows stays, as its default does (${w.icon(w.set.children[0]).mainComponent!.id}; ${r.updated} updated, ${r.left.length} left; ${r.why})`);
+  const said = r.lines.split('\n').filter((l) => l.includes(`more than one component called "${SEARCH}"`));
+  ok(said.length === 1 && said[0].startsWith('search-field: ') && !(await (await world()).run()).lines.includes('more than one'), `twice/named: the result says so once, by name, and says nothing where there is one (${said[0] ?? 'nothing'})`);
+}
+
 console.log('An icon somebody renamed (#6953)');
-for (const how of ['renamed', 'still there', 'Prism3\'s'] as const) {
-  const w = await world(), old = w.comp(OLD);
+for (const how of ['renamed', 'still there', 'Prism3\'s', 'another core name'] as const) {
+  const w = await world(), called = how === 'another core name' ? 'icon/copy' : OLD, old = w.comp(OLD);
   // The document, for the one question asked of it: which names it holds.
-  const names = how === 'still there' ? [OLD, SEARCH] : [OLD];
-  const at: Comp = { ...old, name: OLD, type: 'COMPONENT', parent: { type: 'PAGE', name: 'Icons', parent: { type: 'DOCUMENT', findAllWithCriteria: () => names.map((name) => ({ name })) } }, getSharedPluginData: (_ns, k) => (how === 'Prism3\'s' && k === 'memberStamp' ? 'icon|0123456789abcdef|1' : '') };
+  const names = how === 'still there' ? [OLD, SEARCH] : [called];
+  const at: Comp = { ...old, name: called, type: 'COMPONENT', parent: { type: 'PAGE', name: 'Icons', parent: { type: 'DOCUMENT', findAllWithCriteria: () => names.map((name) => ({ name })) } }, getSharedPluginData: (_ns, k) => (how === 'Prism3\'s' && k === 'memberStamp' ? 'icon|0123456789abcdef|1' : '') };
   // Renamed, nothing about the layer changes but the name of what it shows.
   for (const m of w.set.children) w.icon(m).mainComponent = at;
   const edited = (await w.check()).states.filter((s) => s.state === 'handEdited').length;
   if (how === 'renamed') ok(edited === 0, `renamed/not an edit: with no icon by the old name, the six that show the renamed one aren't read as edited (${edited})`);
-  else ok(edited === 6, `renamed/not a rename: ${how === 'still there' ? 'with the old name still in the file' : 'where the other icon is one Prism3 made'}, they were swapped, and read as edited (${edited})`);
+  else ok(edited === 6, `renamed/not a rename: ${how === 'still there' ? 'with the old name still in the file' : how === 'another core name' ? 'where it is called what Prism3 calls another of its icons' : 'where the other icon is one Prism3 made'}, they were swapped, and read as edited (${edited})`);
 }
 {
   // The whole of it in one run: the file's own search icon is renamed, then Icon and Search field are updated together.
