@@ -94,9 +94,9 @@ export const MESSAGES = { ...FILE, ...list({
   'not-saving': { type: 'banner', level: 'warning', say: () => ({ title: 'This browser isn’t saving your edits.', body: 'Download design.md to keep them.' }),
     actions: [{ label: SAVE_FIRST.brief, hook: 'saving-download' }] },
   /** #160, #722, #1033: one sentence for every load that replaces a brand. `edits`: what the edits at risk are to, or null
-   *  with none; `undo`: the brand Undo load brings back, or null when it offers none (#5979, #1037). */
-  'replace-brand': { type: 'confirm', level: 'warning', say: (by: string, edits: string | null, undo: string | null) => ({ title: `Replace the current brand with ${by}?`,
-    ...(edits !== null ? { body: `Your edits to ${edits} are not saved anywhere else.` } : undo !== null ? { body: `Undo load brings ${undo} back until your next edit.` } : {}) }),
+   *  with none; `undo`: the brand Undo load brings back (#5979, #1037). */
+  'replace-brand': { type: 'confirm', level: 'warning', say: (by: string, edits: string | null, undo: string) => ({ title: `Replace the current brand with ${by}?`,
+    body: edits !== null ? `Your edits to ${edits} are not saved anywhere else.` : `Undo load brings ${undo} back until your next edit.` }),
   actions: [{ label: 'Replace brand', hook: 'overwrite-replace' }], dismiss: { label: 'Cancel', hook: 'overwrite-cancel' } },
   /** #5068 (approved the same day): the web saves the migrated brand back at once, so it names no save step, but where
    *  nothing was written back (`saved` false, #5729, DRAFT). */

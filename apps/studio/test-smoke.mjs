@@ -5677,6 +5677,31 @@ await hooks.arm('smoke arm 28 of 42', async () => {
   ok(errs.length === 0, `Undo load: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+// D, leaving while Undo load is offered (#6141, owner decision A): a reload drops the offer, so the browser asks first,
+// though the brand loaded has no edits of its own. An untouched example replaces nothing of anyone's, so it offers no Undo
+// load and leaving asks nothing; a rename, then New project, offers it. EXPECTED typed here. Mutation that fails here BY
+// NAME: `syncLeaving` without its `undoLoad` term (`main.ts`) → `#6141 with Undo load offered, leaving asks first`.
+{
+  const [atRisk] = BRANDS;
+  const { ctx, page, drain } = await openBrand(atRisk);
+  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const asks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  const before = await asks();
+  await tabClick(page, 'brand');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
+  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]');
+  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]'));
+  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="overwrite-confirm"]');
+  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="overwrite-replace"]'));
+  await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
+  const offered = await page.locator(undo).count();
+  const during = await asks();
+  ok(before === false && offered === 1 && during === true, `#6141 with Undo load offered, leaving asks first (before ${before}, undo-load drawn ${offered}, asks ${during})`);
+  const errs = drain();
+  ok(errs.length === 0, `leave with Undo load: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
 });
 // D, the start window (review of 48e5a430). Q-BK2 A scopes Undo load to EVERY load the designer chooses, and New brand
 // reopens the start window over the current brand, so an example picked there can replace edits too. The case above
@@ -5894,7 +5919,7 @@ for (const width of [1280, 380]) {
 // leave-page prompt is armed while the brand has unsaved edits and disarmed when it has none, read by dispatching a
 // cancelable `beforeunload` (an armed page cancels it). EXPECTED typed here: the filenames' shapes and the armed state
 // at each step. Mutations that fail here BY NAME (measured): a guard that arms but never disarms (`syncLeaving` calling
-// `sync(true)` only when dirty) → `#3982 after Replace brand loads an untouched example, leaving no longer asks`; a
+// `sync(true)` only when dirty) → `#3982 once the offer is over and nothing is unsaved, leaving no longer asks`; a
 // download that also drops the staged load (`saveTokens` clearing `pendingLoad`) → `#3982 Download tokens leaves the
 // confirm open`. On main's source the arm fails `#3982 leaving after an edit asks first`.
 await hooks.arm('smoke arm 31 of 42', async () => {
@@ -5920,7 +5945,15 @@ await hooks.arm('smoke arm 31 of 42', async () => {
   ok(await leaveAsks() === true, '#3982 with the confirm still open after the downloads, leaving still asks (nothing loaded)');
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="overwrite-replace"]'));
   await page.waitForSelector(confirm, { state: 'detached', timeout: 5000 }).catch(() => {});
-  ok(await leaveAsks() === false, '#3982 after Replace brand loads an untouched example, leaving no longer asks');
+  // #6141: the load put an Undo load on offer, so leaving still asks. An edit ends the offer, and Reset takes the edit
+  // back, which leaves nothing unsaved and no Undo load.
+  ok(await leaveAsks() === true, '#6141 after Replace brand, leaving asks while Undo load is offered');
+  await tabClick(page, 'brand');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'edited-after-the-load');
+  await hooks.click(page.locator('[data-p3="bar-reset"]'));
+  const offer = await page.locator('[data-p3="bar-main"] [data-p3="undo-load"]').count();
+  const last = await leaveAsks();
+  ok(offer === 0 && last === false, `#3982 once the offer is over and nothing is unsaved, leaving no longer asks (undo-load drawn ${offer}, asks ${last})`);
   const errs = drain();
   ok(errs.length === 0, `#3982 save before replacing: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
@@ -7401,7 +7434,15 @@ await hooks.arm('#6055 the other tab saves again', async () => {
   await a.waitForFunction(() => /Imported/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   const during = await leaves();
   await hooks.click(a.locator('[data-p3="saving-keep-this"]'));
-  ok(during && !(await leaves()), `#6055 an import with no edits asks before leaving while this tab isn't saving, and not once it is (${during})`);
+  // #6141: keeping this one puts the other tab's brand on offer, held here only, so leaving still asks. An edit ends the
+  // offer and Reset takes the edit back, and then saving again is enough.
+  const offered = await leaves();
+  ok(offered, `#6141 the other tab's brand on offer asks before leaving (${offered})`);
+  await tabClick(a, 'brand');
+  await hooks.fill(nameField(a), 'edited-after-keeping');
+  await hooks.click(a.locator('[data-p3="bar-reset"]'));
+  const after = await leaves();
+  ok(during && !after, `#6055 an import with no edits asks before leaving while this tab isn't saving, and not once it is (${during}, then ${after})`);
   const errs = drain();
   ok(errs.length === 0, `#6055 0 console errors as the other tab saves again${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
