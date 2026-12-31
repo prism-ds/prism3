@@ -1805,7 +1805,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   // #6907: AND WHAT EACH HAND EDIT HOLDS NOW. A node's hash leaves out the drawing of its vectors, and the ink and words set inside a
   // nested part, so one of those edited a second time read as the edit the person had chosen Overwrite for.
   // #7012: and each value set in place of a variable, which no node's hash holds where it is a size.
-  const previewHash = fnv(JSON.stringify([body, fingerprint, ...(prints.length ? [prints] : []), ...(values.size ? [{ values: [...values].sort() }] : [])]));
+  // #7042: `recorded` is left out, as Theme writes it down earlier in the same run (`unnotedEdits`). The values it is told by are in `values`.
+  const previewHash = fnv(JSON.stringify([{ ...body, recorded: undefined }, fingerprint, ...(prints.length ? [prints] : []), ...(values.size ? [{ values: [...values].sort() }] : [])]));
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
   return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
@@ -2393,6 +2394,47 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
     if (d.changed.length + d.added.length + d.removed.length > 0) { edited++; logCauses(t.def, m.name, m.baseline!, now, new Set([...d.changed, ...d.added, ...d.removed])); }
   }
   return { members: v.view.members.length, edited, edits: editsPrint(prints) };
+};
+
+type Bare = { name?: string; type?: string; children?: readonly Bare[]; boundVariables?: Record<string, unknown> } & Record<string, unknown>;
+/** #7042: does this layer, or one in it, hold a number or a color of its own where its plan binds a variable? One look at each layer the plan has. */
+const holdsPlain = (n: Bare, part: AnatomyPlan['root'], layers: ReadonlyMap<string, string>): boolean => {
+  const bound = Object.keys(part.bound ?? {}), its = (bound.length && n.boundVariables) || {};
+  if (bound.some((k) => !its[k] && !(k === 'strokeWeight' && its.strokeTopWeight))) return true;
+  if (Object.keys(part.paints ?? {}).some((k) => { const p = n[k] as { boundVariables?: { color?: unknown } }[] | undefined; return Array.isArray(p) && !!p.length && !p[0]!.boundVariables?.color; })) return true;
+  if (n.type === 'INSTANCE' || !part.children?.length) return false;
+  return (n.children ?? []).some((c) => { const name = String(c.name ?? ''), at = part.children!.find((x) => x.name === (layers.get(name) ?? name)); return !!at && holdsPlain(c, at, layers); });
+};
+/**
+ * THE EDITS A SET'S RECORDS HOLD AS BUILT WITH NOTHING SAYING A PERSON MADE THEM (#7042), each variant with its layers. One accepted before #6969 is told by a
+ * value that isn't what the plan's variable comes to, so Theme writing that value would hide it for good. Asked before Theme's first write, against the brand the file
+ * has. The set is read only where some layer holds a value with no variable, which none does in a set nobody touched.
+ * One on a variant with a layer added or removed by hand counts too: no update writes that variant until the layer is put right, and one does then.
+ */
+export const unnotedEdits = async (host: UpdateHost, t: UpdateTarget, names: () => Promise<UpdatePorts>, breathe?: () => Promise<void>): Promise<{ member: string; variant: unknown; paths: string[] }[]> => {
+  const layers = partRenames(t.def), planOf = new Map(t.plans.map((p) => { const name = planComponentName(p); return [coordKey(name) ?? name, p] as const; }));
+  const ids = [t.def, ...formerDefIds(t.def)], coord = [...planOf.keys()][0] ?? '', axis = coord.slice(0, coord.indexOf('='));
+  // A single def's components are `<id>/<value>`, or its id alone (`readSingleView`).
+  const kids = t.single ? (host.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly Bare[]).flatMap((c) => { const name = String(c.name ?? ''), id = ids.find((x) => name === x || name.startsWith(`${x}/`)); return id ? [[c, name === id ? '' : `${axis}=${name.slice(id.length + 1)}`] as const] : []; })
+    : locateSets(host, t).found.flatMap((s) => (s.children ?? []) as readonly Bare[]).map((c) => [c, String(c.name ?? '')] as const);
+  let since = Date.now(), plain = false;
+  for (const [c, name] of kids) {
+    const plan = planOf.get(coordKey(name) ?? name);
+    if (plan && holdsPlain(c, plan.root, layers)) { plain = true; break; }
+    if (breathe && Date.now() - since >= PACE_MS) { await breathe(); since = Date.now(); }
+  }
+  if (!plain) return [];
+  const ports = await names(), v = await locateView(host, t, breathe, ports.drawVars);
+  if (v.kind !== 'found') return [];
+  const all = ownedView(v.view).members.flatMap((x) => {
+    const plan = planOf.get(coordKey(x.name) ?? x.name);
+    if (!x.stamp || !x.baseline || !plan) return [];
+    const now = baselineOf(x.snap), m = linkedLate(t.def, x, now, plan, layers), e = editsOn(m, now, plan, layers, ports)!, rec = recordedOf(t.def, m, now, { ...e, added: [], removed: [] }, plan, layers);
+    return rec ? [e.added.length + e.removed.length ? { ...rec, settled: false } : rec].map((r) => ({ m, r })) : [];
+  });
+  await breathe?.();
+  const on = recordedEdits(all.map((x) => x.r), withSetSlots(ports, v.view.definitions));
+  return all.flatMap(({ m, r }) => { const paths = on(r).filter((p) => !r.baseline.accepted?.includes(p)); return paths.length ? [{ member: m.name, variant: m.live?.(), paths }] : []; });
 };
 
 export type UpdatePreview = {

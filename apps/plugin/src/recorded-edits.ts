@@ -15,6 +15,7 @@
  *      variant Capture baseline recorded, or an update wrote with no record, carries it untouched, and a field a later plan binds read as edited. So is another variable or style than the plan names, where the plan hasn't moved: Prism3 only ever writes the one it names.
  *
  * WHAT AN UPDATE LEARNS HERE IT WRITES DOWN, on the up-to-date variants too (`SetPreview.recorded`): the proof is gone once a version changes them all.
+ * SO DOES THEME, BEFORE ITS FIRST WRITE (#7042, `unnotedEdits`): the third proof is gone once the variable comes to the value the edit holds.
  *
  * WHAT IT CANNOT SAY: an edit accepted before #6969 on a variant whose plan has moved, where no variant that is up to date holds the same. Nothing in the file tells that from what an older Prism3 drew.
  *
@@ -29,7 +30,8 @@
  */
 import { diffAnatomy, planComponentName, type AnatomyPlan, type HostNode, type ReadPorts } from '@prism3/engine/components';
 import type { DrawVar } from './drawn';
-import { baselineDiff, nodesByPath, type Baseline, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, baselineDiff, nodesByPath, readBaseline, type Baseline, type SnapNode } from './member-baseline';
+import { NS } from './persist-figma';
 
 export const NOT_A_PERSONS: ReadonlySet<string> = new Set([
   'member', 'children', 'type', 'glyphSvg',
@@ -111,4 +113,12 @@ export const recordedEdits = (all: readonly Recorded[], ports: Ports, onValue?: 
     for (const o of of(m)) if (held(o.path) && !out.has(o.path) && ((o.plain && m.samePlan) || upToDate().has(o.key))) out.add(o.path);
     return [...out];
   };
+};
+
+/** Writes down, on a variant's own record, that a person made the edits at `paths`: the first proof, which no later version or theme takes away. */
+export const noteAccepted = (node: unknown, paths: readonly string[]): boolean => {
+  const n = node as { id?: unknown; setSharedPluginData?(ns: string, k: string, v: string): void } | undefined, rec = n && readBaseline(n);
+  if (!rec || (rec.id && rec.id !== String(n!.id ?? ''))) return false;
+  n!.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...rec, accepted: [...new Set([...(rec.accepted ?? []), ...paths])] }));
+  return true;
 };
