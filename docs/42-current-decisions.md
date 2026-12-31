@@ -118,6 +118,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | a Modes sheet shows every color role in every mode and brand, where a file has more than Light and Dark or more than one brand; roles that differ between brands come first; ten columns to a row | 2026-12-22 | `docs/45-style-guide-generator.md` | #4488 |
 | a redrawn row keeps the notes and links on it | 2026-12-24 | `docs/45-style-guide-generator.md` | #6524 |
 | a style guide sheet has two notes under its header, How to choose and Watch for, and no side column, so it is 1720 wide; How to read these is one card, first on Semantic tokens; what a person wrote in the column is kept under the notes | 2026-12-26 | `docs/45-style-guide-generator.md` | #3928 |
+| a section somebody typed on is kept whole | 2026-12-29 | `docs/45-style-guide-generator.md` | #6896 |
 | the reference brand's secondary text is fitted on the page (Q-TXT1 A: `secondaryTextGround: page`, light and dark only) | 2026-10-31 | `docs/06-surface-and-content-color-model.md` | #3221 |
 | the code POC's arm 1 ships `@prism3/web-components` and `@prism3/css` (Q83 A, Q87 A) | 2026-11-07 | `docs/35-naming-and-packaging.md` §9.1 | #3408 |
 | the class and custom-element prefix is `p3-` (Q97 A); the CSS custom-property prefix (Q98) is still open | 2026-11-07 | `docs/35-naming-and-packaging.md` §9.2 | #3408 |

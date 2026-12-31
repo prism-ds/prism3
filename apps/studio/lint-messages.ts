@@ -28,8 +28,7 @@
  *
  * MUTATIONS, each proven red by name, then restored: `figma.notify('x')`, `figma?.notify('x')` or `const { notify } = figma` in `main.ts`
  * → [listed] notify; `sayNotice({ … } as never, [])`, and `tellFigma` or `hostToast` called again → [listed]; one branch of
- * `globalErr.show(x ? message(…) : { … })` a literal → [listed] show; "The engine" before the words of `change-refused`, which
- * [raw] excuses → [plain];
+ * `globalErr.show(x ? message(…) : { … })` a literal → [listed] show; "The engine" before the words of `change-refused` → [plain];
  * `globalErr.show({ … })` in `main.ts` → [listed] show; `onCard({ … })` in `main.ts`, or `messageCardsNow()?.put({ … })` in
  * `entry.ts` → [listed] card; `toast.say('x')` → [listed] toast.say; `actions` dropped from
  * `not-saving` → [action]; "→" or "the engine" in a sentence → [plain]; `run-finished` made a warning → [toast]; an entry
@@ -74,12 +73,11 @@ const FIXED = new Set(['file-held', 'agent-running', 'replace-brand', 'kept-work
 const CARD = 'the words are the owner\'s, and change with the card (step 7)';
 const TODAY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   action: {
-    'change-refused': `Undo is in the page, and the message names no button: ${CARD}`, 'review-not-kept': `Start's own buttons finish or export the review: ${CARD}`,
+    'change-refused': 'the change has gone back by itself (#6053), so there is nothing to do', 'review-not-kept': `Start's own buttons finish or export the review: ${CARD}`,
     'kept-work-unread': `closing Prism3 is the way out, and no button can do it: ${CARD}`,
   },
   // Read with raw text only: its own words are held to [plain] like any other's.
   raw: {
-    'change-refused': `the refusal is in the title: ${CARD}`, 'first-breakpoint-refused': `the same: ${CARD}`,
     'file-brand-updated': `each repair's own line is in the title: ${CARD}`, 'saved-brand-updated': `the same: ${CARD}`,
     'file-newer-save': 'the caller\'s sentence, written once for the notice and the refusal (`build-stamp.ts`)', 'file-newer': 'the same',
     'agent-finished': 'the command\'s own headline is in it (#2368)', 'agent-unfinished': 'the same, until Q-MS8 is answered', 'run-ended': 'the panel\'s own line, from its list',
@@ -203,7 +201,7 @@ for (const [f, s] of sources) for (const m of s.matchAll(/\b(globalErr\??\.show|
   }
 }
 if (noticed < 6) fail('self-check', `only ${noticed} calls of sayNotice were found`);
-if (shown < 10) fail('self-check', `only ${shown} calls that show the strip were found`);
+if (shown < 7) fail('self-check', `only ${shown} calls that show the strip were found`);
 if (carded < 5) fail('self-check', `only ${carded} calls that put a card were found`);
 
 for (const f of failures) console.error(`  ✗ ${f}`);

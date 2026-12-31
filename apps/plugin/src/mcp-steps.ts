@@ -443,7 +443,7 @@ export const runFont = (raw: unknown) => writeStep(raw, 'font', async (host, d, 
   await standIn(host, r, filled);
   if (cut?.resolved) r.resolvedCuts = cut.resolved;
   const mig = await beginMigration(host.variables);
-  const res = await applyVarCollectionPlan(cut ? cut.plans : d.plans as VarCollectionPlan[], host.variables, mig);
+  const res = await applyVarCollectionPlan(cut ? cut.plans : d.plans as VarCollectionPlan[], host.variables, mig, undefined, undefined, (f) => host.loadFontAsync(f));
   Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses, refused: res.refused });
 });
 
@@ -468,7 +468,7 @@ export const runBrand = (raw: unknown) => writeStep(raw, 'brand', async (host, d
     plans = spellScriptTwins(plans, d.scriptTwins as [string, string][], await availableStylesByFamily(fontPreloadApiOf(host)), fallbacks);
     await standIn(host, r, fallbacks);
   }
-  const res = await applyVarCollectionPlan(d.literal ? literalOnly(plans) : plans, host.variables, mig, undefined, d.bindIn as string[] | undefined);
+  const res = await applyVarCollectionPlan(d.literal ? literalOnly(plans) : plans, host.variables, mig, undefined, d.bindIn as string[] | undefined, (f) => host.loadFontAsync(f));
   Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses, refused: res.refused });
   if (d.cleanup && plans[0]?.rows[0]) Object.assign(r, await removeOrphanTwins(host.variables, plans[0].name, plans[0].rows[0].name.split('/')[0]!, null, undefined, host));
 });
