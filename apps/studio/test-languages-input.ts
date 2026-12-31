@@ -14,8 +14,7 @@
  * letters reads as installed`; `setRtlListed` storing what a group brings → `a tick stores what was ticked`; an empty list kept →
  * `the last one unticked leaves the brand as it was`; Select all taking the held rows → `Select all lists the rest`.
  */
-import { brandTheme, buildTree, EXAMPLE_BRANDS_JSON as exampleBrands, toDesignMd, type BrandInput } from '@prism3/engine';
-import { DEF_RENAMES, type DefRename } from '../../packages/engine/def-renames';
+import { brandTheme, buildTree, DEF_RENAMES, EXAMPLE_BRANDS_JSON as exampleBrands, toDesignMd, type BrandInput, type DefRename } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as L from './src/state/languages-input';
 import { LANGUAGES_COPY, ownWords, rtlWords } from './src/domains/languages';
