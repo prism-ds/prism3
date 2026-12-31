@@ -151,6 +151,7 @@
 import { COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, keptAxisValue, renameCoordinate, sourceIdOf, type ComponentRename } from '@prism3/engine';
 import { componentDefs, figmaAnatomyMembers, layerPart, planComponentName } from '@prism3/engine/components';
 import { NS } from './persist-figma';
+import { isCombined, takesInk } from './icon-shapes';
 import { REACTIONS_PATH, readReactions, reactionsSignature, type ReadReaction } from './reactions';
 
 export const BASELINE_KEY = 'memberAsBuilt';
@@ -457,14 +458,22 @@ const shownInside = async (n: LiveNode, main: LiveNode, seen: Map<unknown, Recor
   const said: Inside[] = [], abs: Record<string, string> = {};
   const note = (e: Inside, same: boolean): void => { const key = `${e.at}|${e.k}|${e.prop ?? ''}`; abs[key] = fnv(e.v); if (!same) said.push(e); };
   // THE ICONS ARE READ TOGETHER, wherever they sit: Prism3 paints every vector of a part alike, and redrawing an icon replaces them.
-  const inks = (x: LiveNode): Map<string, unknown> => {
-    const all = (x as { findAll?: (f: (v: LiveNode) => boolean) => LiveNode[] }).findAll?.((v) => v.type === 'VECTOR') ?? [];
+  // `combined` says which are, in the order they come: asking each its type again is a call to Figma for every vector in the file.
+  const shapes = (x: LiveNode): { v: LiveNode; combined: boolean }[] => {
+    const kinds: boolean[] = [], all = (x as { findAll?: (f: (v: LiveNode) => boolean) => LiveNode[] }).findAll?.((v) => { const type = v.type, yes = takesInk({ type }); if (yes) kinds.push(isCombined({ type })); return yes; }) ?? [];
+    return all.map((v, i) => ({ v, combined: kinds[i]! }));
+  };
+  const inks = (all: LiveNode[]): Map<string, unknown> => {
     return new Map(all.filter((v) => [v.fills, v.strokes].some((x) => Array.isArray(x) && x.length)).map((v) => [`${inkOf(plain(v.fills))}${inkOf(plain(v.strokes))}`, plain(v.fills)] as const).sort(([a], [b]) => (a < b ? -1 : 1)));
   };
-  const mine = inks(n), its = inks(main);
+  // A COMBINED SHAPE COUNTS ONLY WHERE IT SHOWS ANOTHER COLOR THAN ITS COMPONENT'S (#5636): Prism3 left them alone before, so on an older file
+  // one still shows its component's color beside vectors that show the part's, and nobody set that.
+  const here = shapes(n), there = shapes(main), theirs = there.filter((s) => s.combined), ink = (v: LiveNode): string => `${inkOf(plain(v.fills))}${inkOf(plain(v.strokes))}`;
+  const untouched = new Set(here.filter((s) => s.combined).filter((s, i) => !!theirs[i] && ink(s.v) === ink(theirs[i]!.v)));
+  const mine = inks(here.filter((s) => !untouched.has(s)).map((s) => s.v)), its = inks(there.filter((s) => !s.combined).map((s) => s.v));
   // Which vectors they are: an icon redrawn in a run has new ones, and nobody set what those show (`unlikeMoved`).
-  abs[VECTORS] = ((n as { findAll?: (f: (v: LiveNode) => boolean) => LiveNode[] }).findAll?.((v) => v.type === 'VECTOR') ?? []).map((v) => String(v.id ?? '').replace(/^.*;/, '')).join();
-  if (mine.size || its.size) note({ at: '', k: 'icon', layer: '', v: [...mine.keys()].join(), raw: [...mine.values()] }, [...mine.keys()].join() === [...its.keys()].join());
+  abs[VECTORS] = here.map(({ v }) => String(v.id ?? '').replace(/^.*;/, '')).join();
+  if (mine.size || its.size || here.length) note({ at: '', k: 'icon', layer: '', v: [...mine.keys()].join(), raw: [...mine.values()] }, [...mine.keys()].join() === [...its.keys()].join());
   const textsOn = (x: LiveNode): unknown[] => Object.values((x.componentProperties ?? {}) as PropsOf).filter((p) => p?.type === 'TEXT').map((p) => p.value);
   const lone = (x: LiveNode, name: unknown): LiveNode | undefined => { const f = (y: LiveNode): LiveNode[] => kidsIn(y).flatMap((c) => [...(c.type === 'INSTANCE' && c.name === name ? [c] : []), ...(c.type === 'INSTANCE' ? [] : f(c))]), l = f(x); return l.length === 1 ? l[0] : undefined; };
   const walk = async (a: LiveNode, b: LiveNode, path: string, words: unknown[]): Promise<void> => {
@@ -475,7 +484,7 @@ const shownInside = async (n: LiveNode, main: LiveNode, seen: Map<unknown, Recor
       if (!t) continue;
       const drives = { ...(t.componentPropertyReferences as object | null), ...(c.componentPropertyReferences as object | null) } as Record<string, unknown>;
       for (const k of INSIDE) {
-        if (drives[k] || c[k] === undefined || t[k] === undefined || (c.type === 'VECTOR' && (k === 'fills' || k === 'strokes')) || (k === 'characters' && words.includes(c[k]))) continue;
+        if (drives[k] || c[k] === undefined || t[k] === undefined || (takesInk(c) && (k === 'fills' || k === 'strokes')) || (k === 'characters' && words.includes(c[k]))) continue;
         const say = (v: unknown): string => (k === 'fills' || k === 'strokes' ? inkOf(plain(v)) : JSON.stringify(round(plain(v))));
         note({ at, k, layer: String(c.name), v: say(c[k]), raw: plain(c[k]) }, say(c[k]) === say(t[k]));
       }

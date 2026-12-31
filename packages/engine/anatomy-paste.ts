@@ -981,7 +981,7 @@ ${LITERAL_FILL_SLOT}
     // painted square behind the glyph. True of a swapped instance (a HOST pushing ink down) and true of a
     // \`GLYPH\`, whose wrapper is the artboard Figma's SVG importer returned; one field, one meaning, from
     // whichever side. Verified to survive createComponentFromNode.
-    const vecs=node.findAll?node.findAll(x=>x.type==='VECTOR'):[];
+    const vecs=node.findAll?node.findAll(x=>/^(VEC|BOO)/.test(x.type)):[];
     if(vecs.length===0)misses.push(n.name+'.descendantFills -> '+n.descendantFills+' (no VECTOR inside this node to paint)');
     for(const vec of vecs){const p=paint(n.descendantFills,'descendantFills');if(p)vec.fills=[p];}
   }

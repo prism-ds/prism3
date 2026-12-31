@@ -31138,7 +31138,8 @@ arm: {
     // ink into a swapped icon instance cannot paint the instance itself; and since #864 a GLYPH's own ink
     // travels the same channel, because the node `createNodeFromSvg` returns is a FRAME wrapping the
     // outline — the frame is the artboard, so a fill on it paints a square BEHIND the glyph.
-    ok(paintJs.includes("x.type==='VECTOR'"), 'anatomy/paint: ink reaches the VECTORs inside the node — for a swapped instance that is the only reachable outline, and for a GLYPH the wrapper frame is the artboard, so painting it would paint a square behind the glyph');
+    // A combined shape in an icon somebody drew takes it as a vector does (#5636), so the filter names both, short for the paste budget.
+    ok(paintJs.includes('node.findAll(x=>/^(VEC|BOO)/.test(x.type))'), 'anatomy/paint: ink reaches the VECTORs and combined shapes inside the node — for a swapped instance that is the only reachable outline, and for a GLYPH the wrapper frame is the artboard, so painting it would paint a square behind the glyph');
     // Read back from the ARRAY, not the node: a paint binding lives on the paint object, so
     // `node.boundVariables.fills` is not where it is — the read-back would silently always pass.
     ok(paintJs.includes('arr[0].boundVariables.color') && paintJs.includes('DISCARDED (paint set'),

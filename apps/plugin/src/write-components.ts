@@ -56,6 +56,7 @@
  * whole suite green; the trigger retired it rather than leaving two mechanisms for one guarantee.
  */
 import { isSheetNode } from './sheet-place';
+import { takesInk } from './icon-shapes';
 import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, keepsMainsLock, applyInnerOverrides, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
@@ -2996,7 +2997,8 @@ const writeComponentSet = async (
         // a painted square behind the glyph. True of a swapped instance, where a HOST is pushing ink down,
         // and true of a `GLYPH`, whose wrapper is the artboard Figma's importer returned. One field, one
         // meaning, from whichever side.
-        const vecs = node.findAll ? node.findAll((x) => x.type === 'VECTOR') : [];
+        // A combined shape in an icon somebody drew is colored as a vector is (#5636, owner decision Q5636.1 A).
+        const vecs = node.findAll ? node.findAll(takesInk) : [];
         if (vecs.length === 0)
           misses.push(`${n.name}.descendantFills -> ${n.descendantFills} (no VECTOR inside this node to paint)`);
         for (const vec of vecs) {
