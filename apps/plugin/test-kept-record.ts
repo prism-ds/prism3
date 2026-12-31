@@ -16,6 +16,9 @@
  * Mutations this fails by name:
  *   · the part not asked (`plansOwn` always false) → `untouched`, and every edit, no longer alone;
  *   · taken as Prism3's without asking (`plansOwn` always true) → every edit;
+ *   · what a plan says that no question covers let pass (`ASKED`, a `part` in `nestOverrides`) → `put back, icon color`, `put back, words inside`; its bindings not asked by
+ *     Prism3's definition → `put back, padding`, `another width`; or by the variable's name → `a width the file's component has`; its sizing → `put back, sizing`;
+ *     its exposure → `taken out of the exposed ones`;
  *   · one question of it left out → the edit it names: the variant → `other variant`; its place → `stretched`, `filled`, `out of the flow`; the component's fields
  *     (`likeMain`) → `faded`, `hidden`, `stroke`, `rebound`, `least width`; its size → `dragged`; its values (`setAsPlanned`) → `typed`; its layers (`inside`) → `recolored inside`; turned → `turned`; its link → `linked`.
  */
@@ -64,8 +67,8 @@ const figma = (page: Page) => {
   };
 };
 
-const world = async (id: string, part: string, at = 'control', later = false, built: (l: AnatomyPlan[]) => AnatomyPlan[] = (l) => l) => {
-  const nested = plansOf(part), plans = plansOf(id), all = [...nested, ...plans], page: Page = { children: [] };
+const world = async (id: string, part: string, at = 'control', later = false, built: (l: AnatomyPlan[]) => AnatomyPlan[] = (l) => l, wants?: (part: any) => void /* eslint-disable-line @typescript-eslint/no-explicit-any */) => {
+  const nested = plansOf(part), plans = plansOf(id).map((p) => { if (!wants) return p; const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; for (const n of nodesOf(q.root as unknown as P)) if (n.name === at) wants(n); return q; }), all = [...nested, ...plans], page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])], styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
     comps: [...new Set([SWAP_TARGET, ...all.flatMap((p) => nodesOf(p.root as unknown as P)).flatMap((n) => [n.swapTarget, n.nestTarget])])].filter((c): c is string => !!c && c !== part),
@@ -89,7 +92,7 @@ const world = async (id: string, part: string, at = 'control', later = false, bu
   const next = later ? (JSON.parse(JSON.stringify(plans)) as AnatomyPlan[]) : plans;
   if (later) for (const p of next) for (const n of nodesOf(p.root as unknown as P) as (P & { bound?: Record<string, string> })[]) if (n.bound?.itemSpacing) n.bound.itemSpacing = 'space/0';
   const targets = [{ def: id, plans: next }];
-  return { api, members, aged, check: async () => (await previewUpdate(host, targets)).sets[0]!, after: () => handEditsOf(host, targets[0]!), update: async () => applyUpdate(host, api, targets, previewHashOf(await previewUpdate(host, targets)), {}) };
+  return { api, members, aged, component: (c: Kid): Kid => { const m = c.mainComponent as { name: string; parent: { name: string } }; return sets().find((x) => x.name === m.parent.name)!.children!.find((x) => x.name === m.name)!; }, check: async () => (await previewUpdate(host, targets)).sets[0]!, after: () => handEditsOf(host, targets[0]!), update: async () => applyUpdate(host, api, targets, previewHashOf(await previewUpdate(host, targets)), {}) };
 };
 type W = Awaited<ReturnType<typeof world>>;
 type Seen = { handEdits: { member: string; path: string }[]; counts: { handEdited: number } };
@@ -106,6 +109,7 @@ const EDITS: [string, (c: Kid) => void][] = [
   ['stretched', (c) => { c.layoutAlign = 'STRETCH'; }],
   ['filled', (c) => { c.layoutGrow = 1; }],
   ['out of the flow', (c) => { set(c, 'layoutPositioning', 'ABSOLUTE'); }],
+  ['taken out of the exposed ones', (c) => { c.isExposedInstance = false; }],
   ['turned', (c) => { set(c, 'rotation', 45); }],
   ['linked', (c) => { set(c, 'componentPropertyReferences', { visible: 'mine#1:1' }); }],
   ['recolored inside', (c) => { for (const v of (c.findAll as (f: (x: Node) => boolean) => Node[])((x) => x.type === 'VECTOR')) v.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 1 }]; }],
@@ -145,6 +149,28 @@ for (const held of [false, true]) {
   const seen = await w.check();
   ok(calm.counts.handEdited === 0 && seen.counts.handEdited === 1 && seen.handEdits.length === 1 && seen.handEdits[0]!.path.endsWith('item3'), `#6968 typed (${held ? 'newer' : 'older'} record): a number the plan sets is nobody's edit, and one typed over it is named, alone (${calm.counts.handEdited}, ${seen.counts.handEdited})`);
 }
+// What the plan wants on the part and its component doesn't have, put back to the component's own by a person (review of #7016). Made-up plans on the row's
+// control: real ones do each of these to a part of Counter, Dialog, Slider, Banner, Password field or a field's label. Nobody can tell the untouched ones apart
+// from it here, so those stay named as they were.
+type Any = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- a plan's part, a field at a time
+const vectors = (c: Kid): Node[] => (c.findAll as (f: (x: Node) => boolean) => Node[])((x) => x.type === 'VECTOR');
+const BACK: [string, (part: Any) => void, (c: Kid, comp: Kid) => void, (c: Kid) => unknown][] = [
+  ['icon color', (p) => { p.descendantFills = 'color/icon/danger'; }, (c) => { for (const v of vectors(c)) v.fills = []; }, (c) => vectors(c).map((v) => (v.fills as unknown[]).length)],
+  ['padding', (p) => { p.bound = { ...p.bound, paddingTop: 'space/0' }; }, (c) => { delete (c.boundVariables as Any).paddingTop; }, (c) => !!(c.boundVariables as Any).paddingTop],
+  ['another width', (p) => { p.bound = { ...p.bound, width: 'space/0' }; }, (c, comp) => { (c.boundVariables as Any).width = (comp.boundVariables as Any).width; }, (c) => (c.boundVariables as Any).width.id],
+  // Prism3's component binds what the plan does, and the file's own one doesn't.
+  ['a width the file\'s component has', () => {}, (c, comp) => { for (const x of [comp, c]) (x.boundVariables as Any).width = { type: 'VARIABLE_ALIAS', id: 'V:space/0' }; }, (c) => (c.boundVariables as Any).width.id],
+  ['words inside', (p) => { p.nestOverrides = [{ part: 'glyph', property: 'label', type: 'TEXT', value: 'Mine' }]; }, () => {}, () => 'as its component'],
+  ['sizing', (p) => { p.instanceSizing = { primaryAxisSizingMode: 'AUTO' }; }, (c, comp) => { set(c, 'primaryAxisSizingMode', comp.primaryAxisSizingMode); }, (c) => c.primaryAxisSizingMode],
+];
+await Promise.all(BACK.map(async ([what, wants, back, is]) => {
+  const w = await world('checkbox-row', 'checkbox-control', 'control', true, undefined, wants), m = w.members[1]!, c = under(m, 'control')!;
+  w.aged();
+  back(c, w.component(c));
+  const mine = JSON.stringify(is(c)), seen = await w.check();
+  await w.update();
+  ok(seen.handEdits.some((h) => h.member === m.name && h.path.endsWith('control')) && JSON.stringify(is(c)) === mine, `#6968 put back, ${what}: a control given its component's own where the plan wants another is named, and kept (${said(seen)}; ${mine} → ${JSON.stringify(is(c))})`);
+}));
 {
   // An update that writes both: the edit is kept and still named, and the rest are recorded afresh.
   const w = await world('checkbox-row', 'checkbox-control', 'control', true), m = w.members[1]!;

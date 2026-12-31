@@ -45,7 +45,7 @@
  */
 import { cantMove, saidInstance, setOnPlaced, type OldMember } from './set-combine';
 import { instancesInFile } from './live-instances';
-import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, nestVariantMatch, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
+import { componentDefs, figmaAnatomyMembers, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, nestVariantMatch, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets, setNameOf, sourceIdOf } from './build-deps';
 import { ledgerDropsAxis, ledgerNames, madeNameOf, madeOn } from './made-properties';
@@ -70,7 +70,7 @@ import { planUsage } from './usage-plan';
 import { isSheetNode } from './sheet-place';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { artworkSignature, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldAlone, likeMain, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type Inside, type Unlike, type OwnershipRead, type SnapNode } from './member-baseline';
+import { artworkSignature, filledModes, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldAlone, likeMain, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type Inside, type Unlike, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOnWhite, pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -848,16 +848,40 @@ const setAsPlanned = (n: SnapNode, part: AnatomyPlan['root'] | undefined, names?
 };
 /** #6968: is the whole hash all a record holds of a nested part? */
 const wholeOnly = (stored: Baseline, now: Baseline, p: string): boolean => stored.nodes[p] !== undefined && now.inst?.[p] !== undefined && stored.inst?.[p] === undefined && stored.own?.[p] === undefined;
-/** #6968: IS A NESTED PART JUST AS PRISM3 BUILDS IT? The variant the plan names, with the plan's values, link and place in the row, every other field and
- *  layer as its component has them, and not turned. An update would write nothing else, so nothing of anybody's is lost. Any doubt is a no. */
+/** #6968: all that `plansOwn` asks about. A plan that says anything else of a part writes something the questions don't cover (a color, a component or a
+ *  text inside it, a place out of the flow), and there a part put back to its component's own look is a person's edit. */
+const ASKED: ReadonlySet<string> = new Set(['name', 'type', 'children', 'nestTarget', 'nestVariant', 'nestExpose', 'nestOverrides', 'nestTexts', 'bound', 'layoutAlign', 'layoutGrow', 'instanceSizing', 'visibleProp', 'visible']);
+/** What Prism3's own component binds on itself, by set and variant. */
+const rootBounds = new Map<string, Map<string, Record<string, string>>>();
+const boundOnMain = (set: string, variant: string): Record<string, string> => {
+  if (!rootBounds.has(set)) {
+    const def = componentDefs.find((d) => d.id === set);
+    rootBounds.set(set, new Map(def ? [...figmaAnatomyMembers(def, {})].map((p) => [coordKey(planComponentName(p)) ?? '', p.root.bound as Record<string, string>] as const) : []));
+  }
+  return rootBounds.get(set)!.get(coordKey(variant) ?? '') ?? {};
+};
+/** #6968: IS A NESTED PART JUST AS PRISM3 BUILDS IT? The variant the plan names, with the plan's values, link, exposure and place in the row, every other
+ *  field and layer as its component has them, and not turned. An update would write nothing else, so nothing of anybody's is lost. Any doubt is a
+ *  no, and so is a plan that wants the part otherwise than its component has it (`ASKED`, `bound`). */
 const plansOwn = (n: SnapNode, part: AnatomyPlan['root'] | undefined, names?: Names): boolean => {
   const main = n.mainComponent as { name?: string; parent?: { name?: string; type?: string } | null } | undefined, u = n.unlike as Unlike | null | undefined;
   if (part?.type !== 'NESTED_INSTANCE' || !part.nestVariant || n.turned || main?.parent?.type !== 'COMPONENT_SET' || main.parent.name !== part.nestTarget) return false;
+  if (Object.entries(part).some(([k, v]) => v !== undefined && !ASKED.has(k)) || part.nestOverrides?.some((o) => 'part' in o && o.part)) return false;
   const is = new Map(coordPairs(main.name ?? '')), want = Object.entries(part.nestVariant), links = Object.entries((n.componentPropertyReferences ?? {}) as Record<string, string>);
-  return is.size === want.length && want.every(([a, v]) => is.get(a) === v)
+  // What the plan binds on the part, its component binds too, and the part holds it: by Prism3's own definition, and by the variable's name where the file gives it.
+  const its = boundOnMain(part.nestTarget!, main.name ?? ''), held = (n.boundVariables ?? {}) as Record<string, { id?: unknown } | undefined>;
+  const bound = Object.entries(part.bound ?? {}).every(([k, v]) => {
+    if (its[k] !== v || !held[k]) return false;
+    const got = names?.varName?.(String(held[k]!.id));
+    return !names?.varName || got === v || !!got?.endsWith(`/${v}`);
+  });
+  const idle: readonly string[] = filledModes(n);
+  return bound && is.size === want.length && want.every(([a, v]) => is.get(a) === v)
+    && (n.isExposedInstance === true) === !!part.nestExpose?.length
+    && Object.entries(part.instanceSizing ?? {}).every(([k, v]) => n[k] === v || idle.includes(k))
     && (n.layoutAlign ?? 'INHERIT') === (part.layoutAlign ?? 'INHERIT') && Number(n.layoutGrow ?? 0) === Number(part.layoutGrow ?? 0) && (n.layoutPositioning ?? 'AUTO') === 'AUTO'
     && links.length === (part.visibleProp ? 1 : 0) && links.every(([f, id]) => f === 'visible' && id.slice(0, id.lastIndexOf('#')) === part.visibleProp)
-    && !!u && !u.inside.length && likeMain(n) && setAsPlanned(n, part, names, true);
+    && !u?.inside.length && !!u && likeMain(n) && setAsPlanned(n, part, names, true);
 };
 /** #6900: does an update write that on a layer inside the part? Where it doesn't, an older record's silence loses nothing. */
 const writesInside = (e: Inside, part: AnatomyPlan['root'] | undefined): boolean =>
