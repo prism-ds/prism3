@@ -294,6 +294,24 @@ for (const [when, at] of [['before its turn', 0], ['inside its write', 4], ['aft
     }
   }
 }
+{
+  // #7025: "expose properties" turned off on Text field's label during its own wait, and during a later layer's, when the label is written and what is
+  // left is to expose it. Mutations in the exposure write (`write-components.ts`): neither asked → both; `theirs` alone → `a later wait`.
+  const now = figmaAnatomySet(componentDefs.find((d) => d.id === 'text-field')!, { swapTarget: SWAP_TARGET }).slice(0, 4), older = spaced(now), t: UpdateTarget = { def: 'text-field', plans: now };
+  for (const [when, at] of [['its own wait', 'label'], ['a later wait', 'leadingVisual']] as const) {
+    const w = await world(older, [...now, ...older]), m = w.members[2], label = named(m, 'label') as any, waits = named(m, at) as any;
+    let live = false, done = false;
+    Object.defineProperty(waits, 'getMainComponentAsync', { configurable: true, writable: true, enumerable: false, value: async () => {
+      if (live && !done && m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[') && m.getSharedPluginData('prism3', LEFT_KEY)) { label.isExposedInstance = false; done = true; }
+      return waits.mainComponent;
+    } });
+    const was = label.isExposedInstance, { lines } = await run(w, { t, before: () => { live = true; } });
+    ok(was === true && done && label.isExposedInstance === false && line(lines, 'while the update').includes(m.name) && (await check(w, t)).edited.join() === m.name, `exposed off/${when} #7025: it stays off, the result names the variant, and the next check counts it, alone (${done}, ${label.isExposedInstance}; ${line(lines, 'while the update')})`);
+    await run(w, { t });
+    await run(w, { t: { def: 'text-field', plans: older } });
+    ok(label.isExposedInstance === false, `exposed off/${when}, next update #7025: and the updates after it leave it`);
+  }
+}
 // Three sets whose variants hold a glyph drawn in place.
 const glyph = (n: Layer): Layer => { for (const c of n.children ?? []) { if (c.name.endsWith('Glyph')) return c; const d = c.type === 'INSTANCE' ? undefined : glyph(c); if (d) return d; } return undefined as unknown as Layer; };
 for (const def of ['tooltip', 'image', 'progress'] as const) {

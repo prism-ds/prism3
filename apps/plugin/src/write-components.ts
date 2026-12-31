@@ -3781,7 +3781,8 @@ const writeComponentSet = async (
       // so it becomes a native slot here as on a fresh build (#2417). A slot the member already held is left alone.
       await toSlots(wr(existing), spec.root, parts, expose, spec.name);
       for (const inst of expose) {
-        if (inst.isExposedInstance === true) continue;
+        // #7025: a part kept as a hand edit keeps this too, and so does one somebody changed since it was written.
+        if (inst.isExposedInstance === true || keptIds.has(String(inst.id)) || during?.theirs(inst)) continue;
         try { inst.isExposedInstance = true; }
         catch (err) { misses.push(`${spec.name}.nestExpose -> REFUSED (${failureDetail(err)})`); continue; }
         if (inst.isExposedInstance !== true)

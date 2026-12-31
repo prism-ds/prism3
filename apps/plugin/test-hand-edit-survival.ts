@@ -76,7 +76,8 @@ const planComps = (n: PlanNode): string[] => [
 ];
 type World = { host: ApplyHost; api: Record<string, any>; set: () => Node };
 /** A fresh file holding one set, built by the executor with identities on, as `test-update-apply.ts` builds it. */
-const world = async (id: string, plans: AnatomyPlan[], extraVars: string[]): Promise<World> => {
+/** `partly`: a set whose nested parts have words the shared stand-in's components don't, so its build names misses. */
+const world = async (id: string, plans: AnatomyPlan[], extraVars: string[], partly = false): Promise<World> => {
   const page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0', ...extraVars])],
@@ -86,7 +87,7 @@ const world = async (id: string, plans: AnatomyPlan[], extraVars: string[]): Pro
     page, liveRoot: true, identities: true, scaleConstrained: true,
   }) as any;
   const built = await applyComponentPlan(plans, api);
-  if (built.misses.length) throw new Error(`premise: ${id} built with ${built.misses.length} miss(es): ${built.misses[0]}`);
+  if (built.misses.length && !partly) throw new Error(`premise: ${id} built with ${built.misses.length} miss(es): ${built.misses[0]}`);
   const host = { ...api, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n) => n.type === 'COMPONENT_SET') : api.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
   return { host, api, set: () => page.children.find((n) => n.type === 'COMPONENT_SET') as Node };
 };
@@ -227,6 +228,33 @@ for (const k of KINDS) {
   const is = await read();
   ok(was.n === 1 && is.n === 2 && was.edits !== '' && is.edits !== was.edits && was.pass === was.edits && is.pass === is.edits,
     `survival/${k.kind} printed: counted as one more hand edit, it reads as other edits, in the check and in the pass after load (${was.n} → ${is.n}; ${was.edits} → ${is.edits}; pass ${was.pass} → ${is.pass})`);
+}
+
+// ── "EXPOSE PROPERTIES" TURNED OFF ON A NESTED PART (#7025) ── on one variant of every component that has such a part. Keep and Accept hold it,
+// through the next update too, and Overwrite turns it back on. The plan each update writes changes the root's fill alone. The list is typed, as a part no longer asked about would go unseen.
+// Mutation: the `keptIds` line dropped from the exposure write (`write-components.ts`) → every `/exposed off … kept` and `… accepted`.
+const EXPOSED = componentDefs.flatMap((d) => {
+  const all = plansOf(d.id), at = (n: PlanNode, path: string): string[] => (n.children ?? []).flatMap((c) => [...(c.nestExpose?.length ? [`${path}${c.name}`] : []), ...at(c, `${path}${c.name}/`)]);
+  const p = all.find((x) => at(x.root, '').length);
+  return p ? [{ def: d.id, plans: [p, ...all.filter((x) => x !== p).slice(0, 1)], part: at(p.root, '')[0] }] : [];
+});
+ok(['checkbox-row', 'radio-row', 'switch-row', 'text-field', 'select', 'checkbox-group'].every((id) => EXPOSED.some((e) => e.def === id)), `survival/exposed off, asked of every component with such a part (${EXPOSED.length}: ${EXPOSED.map((e) => e.def).join(', ')})`);
+for (const e of EXPOSED) {
+  const paint = (v: string) => e.plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: v }; return q; });
+  const name = planComponentName(e.plans[0]), seen: string[] = [];
+  for (const choice of ['keep', 'accept', 'overwrite'] as const) {
+    const w = await world(e.def, e.plans, ['color/keep/changed', 'color/keep/later'], true);
+    const members = w.set().children as Node[], part = kid(members.find((m) => m.name === name)!, e.part);
+    if (part.isExposedInstance !== true) throw new Error(`premise: ${e.def} ${e.part} was not built exposed`);
+    const calm = (await previewUpdate(w.host, [{ def: e.def, plans: paint('color/keep/changed') }])).sets[0].handEdits.length;
+    part.isExposedInstance = false;
+    const once = async (v: string) => { const t = [{ def: e.def, plans: paint(v) }], pre = await previewUpdate(w.host, t), r = await applyUpdate(w.host, w.api as any, t, previewHashOf(pre), { choices: { handEdits: choice } }); return { pre: pre.sets[0], o: r.outcomes[0] }; };
+    const a = await once('color/keep/changed'), first = part.isExposedInstance, b = await once('color/keep/later');
+    const listed = a.pre.handEdits.length === 1 && a.pre.handEdits[0].member === name && a.pre.handEdits[0].path === e.part, wrote = [a, b].every((x) => x.o.updated.includes(name) && !x.o.content.some((c) => c.includes('nestExpose')));
+    const stays = first === false && part.isExposedInstance === false;
+    if (calm || !listed || !wrote || (choice === 'overwrite' ? first !== true || b.pre.handEdits.length : !stays)) seen.push(`${choice}: ${JSON.stringify({ calm, listed: a.pre.handEdits.map((h) => h.path), first, then: part.isExposedInstance, updated: [a.o.updated.length, b.o.updated.length], content: [...a.o.content, ...b.o.content].slice(0, 2) })}`);
+  }
+  for (const [choice, word] of [['keep', 'kept'], ['accept', 'accepted'], ['overwrite', 'put back']] as const) { const bad = seen.find((x) => x.startsWith(choice)); ok(!bad, `survival/exposed off ${word} (${e.def}, ${e.part}) #7025${bad ? `: ${bad}` : ''}`); }
 }
 
 // ── MORE EDITS THAN A LIST SHOWS (#6462) ── the same edit on every one of Button's 576 variants, then an update that changes
