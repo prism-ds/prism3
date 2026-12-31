@@ -31043,8 +31043,8 @@ const CASES = [
   // Kept edits.
   { name: 'a Kept edits set with no usage panel, on Keep, is sent for the panel with its edits kept', file: { due: { button: DUE, tag: KEPT }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [], sent: ['update button,tag'] },
   { name: 'a set whose choice has no row now is sent for its panel without it', theme: true, file: { due: { button: DUE, tag: DUE }, stored: { tag: CUR }, hands: ['tag'], extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [['tag', 'overwrite'], 'theme'], sent: ['update button,tag'] },
-  // Updates off: the plugin leaves the set as it is, whatever is sent (`update-apply.ts`, `updatesOff`; #2956).
-  { name: 'a set with its updates off and no usage panel is sent for the panel, for the plugin to leave', file: { due: { button: DUE, tag: { state: 'off', by: 'designer' } }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [], sent: ['update button,tag'] },
+  // Updates off: the run leaves the set as it is (#2956), so it isn't sent for a panel either (#6661).
+  { name: 'a set with its updates off and no usage panel is not sent for one', file: { due: { button: DUE, tag: { state: 'off', by: 'designer' } }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [], sent: ['update button'] },
   // Queued.
   { name: 'a queued set, unticked, is not built', file: { due: { button: DUE }, queued: ['badge', 'divider'] }, act: ['badge'], sent: ['update button', 'build divider'] },
   { name: 'a queued set, unticked, that a ticked one nests is named on that row', file: { due: { button: DUE }, queued: ['icon', 'tag'] }, act: ['icon'], rows: [['[data-id="tag"] [data-p3="update-add-needs"]', '+ Focus ring, Icon']], sent: ['update button', 'build tag'] },

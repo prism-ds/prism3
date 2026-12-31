@@ -36,7 +36,7 @@
  *   hold/panel        while the confirm writes, the panel's own Update file run (`update-sets`) is refused by the write's hold.
  *   #5006: then spinner is recorded with kept changes and usage sheets are added.
  *   kept/groups       with no choice, spinner is listed and left out,
- *                     and the Usage panels group (focus-ring, skeleton) is checked and runs.
+ *                     and the Usage panels group (skeleton; not focus-ring, whose updates are off, #6661) is checked and runs.
  *   kept/choice       spinner's own overwrite (`choices.sets`) brings it into the check and the update, as the panel's
  *                     checklist does with that choice, under the panel's hash.
  *   kept/runs         the confirm with that choice runs over the panels group and spinner.
@@ -330,16 +330,16 @@ const spinnerDef = materializeForBrand(componentDefs.find((d) => d.id === 'spinn
 recordSets(root as never, { spinner: { ...entryFor(spinnerDef, figmaAnatomySet(spinnerDef, { swapTarget: SWAP_TARGET })), held: { members: 1, changes: ['a change kept back'] } } });
 writeDocSettings(root as never, { panels: true, cover: true, styleGuide: null });
 // Hand-typed: spinner under Kept edits; the Usage panels group is the sets with no panel, less the Due sets and the queue
-// (focus-ring and skeleton; tooltip is due); tooltip still blocked. The panels group is ticked by default, so its sets
+// and the sets with updates off (#6661): skeleton alone (tooltip is due, focus-ring is off); tooltip still blocked. The panels group is ticked by default, so its sets
 // are checked and run; spinner joins only with a choice other than Keep.
-const KEPT_GROUPS = { setup: 'missing', theme: 'brand', toAdd: ['tag'], due: [], blocked: ['tooltip'], kept: ['spinner'], off: ['focus-ring'], notChecked: ['icon'], panels: ['focus-ring', 'skeleton'], guides: [], specs: [], cover: 'missing' };
-const KEPT_SCOPE = ['focus-ring', 'skeleton', 'tooltip'];
-const KEPT_UPDATES = ['focus-ring', 'skeleton'];
-const CHOSEN_SCOPE = ['focus-ring', 'spinner', 'skeleton', 'tooltip'];
-const CHOSEN_UPDATES = ['focus-ring', 'skeleton', 'spinner'];
+const KEPT_GROUPS = { setup: 'missing', theme: 'brand', toAdd: ['tag'], due: [], blocked: ['tooltip'], kept: ['spinner'], off: ['focus-ring'], notChecked: ['icon'], panels: ['skeleton'], guides: [], specs: [], cover: 'missing' };
+const KEPT_SCOPE = ['skeleton', 'tooltip'];
+const KEPT_UPDATES = ['skeleton'];
+const CHOSEN_SCOPE = ['spinner', 'skeleton', 'tooltip'];
+const CHOSEN_UPDATES = ['skeleton', 'spinner'];
 // The panel's rule lists its scope Due first, then the panels group, then the Kept edits sets run; the check reads them in
 // catalog order (above).
-const CHOSEN_PANEL_SCOPE = ['tooltip', 'focus-ring', 'skeleton', 'spinner'];
+const CHOSEN_PANEL_SCOPE = ['tooltip', 'skeleton', 'spinner'];
 const CHOICE = { sets: { spinner: { handEdits: 'overwrite' } } };
 
 const keptDry = await agent({});
@@ -362,7 +362,7 @@ ok(same(aliasChosen.result?.result?.data, keptChosen.result?.result?.data) && sa
   `#5309 alias/choice: update-components with no def and spinner's overwrite checks as update-file does with it (${JSON.stringify({ sets: aliasChosen.result?.result?.data?.updateFile?.sets?.map((x: any) => x.def), updates: aliasChosen.result?.result?.data?.updateFile?.updates, error: aliasChosen.result?.error })})`);
 const keptRun = await agent({ confirm: true, previewHash: k1?.previewHash, choices: CHOICE });
 const kOutcomes: any[] = keptRun.result?.result?.data?.update?.outcomes ?? [];
-ok(keptRun.busy && same(kOutcomes.map((o) => o.def), ['focus-ring', 'spinner', 'skeleton']),
+ok(keptRun.busy && same(kOutcomes.map((o) => o.def), ['spinner', 'skeleton']),
   `kept/runs: the confirm with that choice runs the update over the panels group and spinner (${JSON.stringify({ busy: keptRun.busy, outcomes: kOutcomes.map((o) => o.def), headline: keptRun.result?.result?.verdict?.headline, error: keptRun.result?.error })})`);
 const fKept = await send({ type: 'file-sets-request' }, ['file-sets']);
 ok(same(stateOf(fKept), { skeleton: 'current', tooltip: 'due', 'focus-ring': 'off', spinner: 'current' }),
@@ -456,7 +456,7 @@ const undocumented = Object.keys(u?.groups ?? { none: 1 }).filter((k) => !new Re
 ok(undocumented.length === 0, `#5402 rows/documented: commands.json names every row in groups (missing: ${undocumented.join(', ') || 'none'})`);
 const SETS = { toAdd: ['tag'], due: [], blocked: ['tooltip'], kept: [], off: ['focus-ring'], notChecked: ['icon'] };
 const NOTHING = { panels: [], guides: [], specs: [], cover: null };
-const DOCS = { panels: ['focus-ring', 'skeleton'], guides: TABLES, specs: ['skeleton'], cover: 'missing' };
+const DOCS = { panels: ['skeleton'], guides: TABLES, specs: ['skeleton'], cover: 'missing' };
 writeDocSettings(root as never, { panels: true, cover: true, specs: { choice: 'chosen', list: ['skeleton'] }, styleGuide: { choice: 'all' } });
 persistInput(root as never, BRAND);
 await rows('all of them', BRAND, 'engine', { setup: 'missing', ...SETS, ...DOCS },
