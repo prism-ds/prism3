@@ -1788,7 +1788,16 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
   // THE VARIANTS CHANGED SIZE (#6984 review), as a theme does: in place, so the labels around them no longer fit. The check
   // reads the old sizes back off the places, and the update, which lays the set again, takes what the check read.
   // Mutations: `asLaid` not tried → `renamed/grown`; the ids not handed to the draw → `renamed/grown gone`.
-  const grow = (x: Awaited<ReturnType<typeof furnished>>, dw: number, dh: number): void => { for (const m of x.set.children as FNode[]) (m.resize as (w: number, h: number) => void).call(m, Number(m.width) + dw, Number(m.height) + dh); };
+  const grow = (x: Awaited<ReturnType<typeof furnished>>, dw: number, dh: number): void => {
+    for (const m of x.set.children as FNode[]) {
+      // The shim works a member's size out and ignores a resize, so the grown size is held here until something sets it.
+      let w = Number(m.width) + dw, h = Number(m.height) + dh;
+      Object.defineProperty(m, 'width', { configurable: true, get: () => w });
+      Object.defineProperty(m, 'height', { configurable: true, get: () => h });
+      for (const k of ['resize', 'resizeWithoutConstraints']) if (typeof (m as Record<string, unknown>)[k] === 'function') (m as Record<string, unknown>)[k] = (a: number, b: number) => { w = a; h = b; };
+    }
+    ok(Number((x.set.children as FNode[])[0]!.height) === 20 + dh && Number((x.set.children as FNode[])[0]!.width) === 20 + dw, `renamed/grown premise: the members read ${dw}×${dh} larger`);
+  };
   for (const [dw, dh] of [[0, 2], [0, 4], [2, 0], [4, 4]] as const) {
     const x = await furnished();
     grow(x, dw, dh);
