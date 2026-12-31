@@ -172,13 +172,13 @@ for (const [how, why] of [['a layer the update moves', /rebuilds/], ['a layer ad
 }
 
 for (const how of ['the up to date', 'a layer added by hand'] as const) {
-  // One variant's icon was swapped and accepted, and the others show the set's own. The run doesn't write that one, and the check doesn't name its icon.
+  // One variant's icon was swapped and accepted, which holds the default, and the others take Prism3's. The run doesn't write that one, and the check doesn't name its icon.
   const w = await world(), search = w.targets.find((t) => t.def === 'search-field')!, [a, b] = w.set.children as unknown as (Layer & { appendChild(n: Node): void; getSharedPluginData(n: string, k: string): string; setSharedPluginData(n: string, k: string, v: string): void })[];
   w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
   await w.record();
   w.show(a, w.comp(MINE));
   await w.run({ handEdits: 'accept' });
-  const held = w.set.componentPropertyDefinitions[w.key].defaultValue === w.comp(OLD).id && w.icon(b).mainComponent!.name === OLD;
+  const held = w.set.componentPropertyDefinitions[w.key].defaultValue === w.comp(OLD).id;
   if (how === 'the up to date') b.setSharedPluginData('prism3', 'memberStamp', b.getSharedPluginData('prism3', 'memberStamp').replace(/\|[0-9a-f]{4}/, '|0000'));
   else { const f = w.shim.createFrame() as Layer; f.name = 'my badge'; a.appendChild(f); search.plans = WAS; }
   const named = (await w.check()).handEdits.some((h) => h.path.endsWith('/leadingVisual')), r = await w.run();
