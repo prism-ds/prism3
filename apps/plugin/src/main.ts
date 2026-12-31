@@ -2766,7 +2766,7 @@ const checkSets = async (defs: readonly string[], input?: BrandInput, seq?: numb
     const { r, check } = await checkScoped(defs, input, (p, total, before) => over() || postToUi({
       type: 'update-check-progress', ...of, done: before + p.done, total, next: p.next,
       ...(p.set?.preview ? { set: checkedSetOf({ ...p.set.preview, breaking: breakingOf(p.set.preview) }, p.set.def) } : {}),
-    }), over, found);
+    }), over, found, pressed === null);   // #5484: a run's own check has nobody to read its lists
     // #6636: the moves are the file's, whichever sets the check was scoped to (`pageMoves`).
     const moves = r.pageMoves?.length ? { moves: { sets: r.pageMoves.length, about: !!r.about && r.about.state !== 'no-cover' } } : {};
     if (!over()) postToUi({ type: 'update-check', ...of, ...check, ...moves });
@@ -2782,7 +2782,7 @@ const issued = { sets: new Set<string>(), file: new Set<string>(), docs: new Set
 /** #4994 PR A: the scoped check itself, the panel's (`checkSets`) and the agent's `update-file`'s: the update's dry run
  *  over `defs`, its `previewHash`, and each set as the checklist reads it (`checkedSetOf`). `onProgress` gets each reading
  *  with the check's total and how many sets were settled before it started (a def the engine could not plan). */
-const checkScoped = async (defs: readonly string[], input: BrandInput | undefined, onProgress?: (p: CheckProgress, total: number, before: number) => void, over: () => boolean = () => false, asked?: Judged) => {
+const checkScoped = async (defs: readonly string[], input: BrandInput | undefined, onProgress?: (p: CheckProgress, total: number, before: number) => void, over: () => boolean = () => false, asked?: Judged, lists = false) => {
   const hand = async (): Promise<void> => { await breathe(); if (over()) throw OVER; };
   const { targets, refused, badBrand } = await updateTargets(defs, input);
   if (badBrand) throw new Error(`${badBrand.line} ${badBrand.why}`);
@@ -2793,7 +2793,7 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
   let usedAt: number | null = null;
   const preview = (reuse: boolean) => previewUpdate(figma as unknown as UpdateHost, targets, hand, undefined,
     { view: (id) => { const v = reuse ? keptView(id) : undefined; if (v) usedAt ??= viewEpoch(); return v; }, under: printViews, begin: beginView },
-    onProgress ? (p) => onProgress(p, total, refused.length) : undefined, retireNames(brandOf(input)?.icons), undefined, undefined, asked);
+    onProgress ? (p) => onProgress(p, total, refused.length) : undefined, retireNames(brandOf(input)?.icons), undefined, undefined, asked, lists);
   let r = await preview(true);
   // #6790: a change heard only once a kept read had been used: the check starts over, and reads every set itself.
   if (usedAt !== null) { await printViews(); await hand(); if (usedAt !== viewEpoch()) r = await preview(false); }

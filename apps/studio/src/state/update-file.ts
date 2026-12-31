@@ -41,7 +41,7 @@
  */
 import type { Catalog } from './component-catalog';
 import { displayNameOf, inListOrder, isPrivate, ltrIdOf, neededOf } from './component-groups';
-import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
+import type { ChangeKinds, CheckedSetView, FacetView, ListedEditView, MovedView, SetDueView } from '../write-adapter';
 import type { PruneGroups, PruneHold, PruneWhy, SetResult } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { keeps, type OutputChoice } from '../../../plugin/src/output-choice';
@@ -291,6 +291,14 @@ export const choicesHeld = (sets: Readonly<Record<string, HandEditChoice>> | und
 };
 /** A choice dropped, and the hand edits (`CheckedSetView.edits`) the check that dropped it read. */
 export type DroppedChoice = { readonly choice: HandEditChoice; readonly edits: string | null };
+/** #5484: a set's edits, one entry to a variant, in the order they were read. */
+export const editsByVariant = (list: readonly ListedEditView[]): { readonly variant: string; readonly edits: readonly ListedEditView[] }[] => {
+  const by = new Map<string, ListedEditView[]>();
+  for (const e of list) by.set(e.variant, [...(by.get(e.variant) ?? []), e]);
+  return [...by].map(([variant, edits]) => ({ variant, edits }));
+};
+/** #5484: up to this many variants show as the list opens; past it, the rest are one press away, and the press says how many. */
+export const EDITS_INLINE = 8;
 /** #3137 Q3137.5 A: up to this many names show inline in the Usage panels group; past it, under a closed disclosure. */
 export const PANELS_INLINE = 6;
 /** A set's statuses, as Components' list and the checklist show them (Q2909.8 A): Not in file, or To add once it is in
@@ -626,6 +634,18 @@ export const UPDATE_COPY = {
   turnOnName: (name: string): string => `Turn updates back on for ${name}`,
   // #3083 (the owner's Q3083.4 A, 2026-10-28; DRAFT): the short forms, for each set's own select (#5252: the foot's one
   // select went, the owner, 2026-12-10).
+  /** #5484 (Q-HE3 A), DRAFT for the owner: a set's row opens its edits. `n` null: not read yet. Each value stands after whose it is. */
+  editsShow: (n: number | null, open: boolean): string => `${open ? 'Hide' : 'Show'} ${n === null ? 'edits' : `${n} edit${n === 1 ? '' : 's'}`}`,
+  editsReading: 'Reading the edits…',
+  editsNone: 'Nothing here differs from what Prism3 wrote.',
+  editsMine: 'Yours:',
+  editsPrism3: 'Prism3’s:',
+  editsDid: { added: 'Layer added', removed: 'Layer removed' } as Record<'added' | 'removed', string>,
+  editsLeft: 'With a layer added or removed, Prism3 can’t update this variant. It stays as it is, whichever you choose.',
+  editsAll: (n: number): string => `Show all ${n} variants`,
+  editShow: 'Show in Figma',
+  /** Docs' own words for it. */
+  editGone: 'No longer in this file',
   handChoice: { keep: 'Keep', overwrite: 'Overwrite', accept: 'Accept as baseline' } as Record<HandEditChoice, string>,
   /** DRAFT for the owner (#6631): a choice made over other hand edits than the set holds now, and one made before the set's
    *  hand edits had been read. Then the same on the row of the run that dropped it. */
