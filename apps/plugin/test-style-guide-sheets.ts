@@ -11,6 +11,8 @@
  *      and kept whole in Earlier docs where someone did; the group they sat in goes, and the sheets take its place.
  *   5. STOPPED OR REFUSED PARTWAY: what is drawn stays, what is not is due, and the next run finishes it.
  *   6. CHOSEN: a run for one table draws one section, in its place, and touches no other.
+ *   7a. A DEV MODE LINK (#6542) alone keeps a section or an old table: through a run, Clean up and the removal. Mutation: `linkedInDev` always
+ *      false → every `7a`; dropped from `touchedOf` → `7a run/…`, `7a clean up/…`, `7a removal/…`; can't be read taken for none → `7a unread`.
  *   7. CLEAN UP offers Earlier docs on every run and removes only what is confirmed; None offers an unchanged section.
  *   7c. DRAWN BY THE BUILD BEFORE #6683 AND #6685: an untouched section is due and drawn again; one changed by hand is neither.
  *      One closed at any wait of that redraw is due again and finished next time, unless somebody has changed it.
@@ -25,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { brandTheme, parseDesignMd, resolveAllModes } from '@prism3/engine';
 import { DocsHost, brandFile } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
-import { behindSections, catalogFor, fingerprintOf, readCatalog, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
+import { behindSections, catalogFor, editedTables, fingerprintOf, readCatalog, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
 import type { StyleGuideOptions } from './src/messages';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -409,6 +411,72 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
     const all = await untouchedTables(h.host.pages);
     const res = await removeRetiredTables(h.host.api, contractOf('harbor'), all.map((t) => t.id), true);
     eq([res.removed, !!sheet.removed, sheet.removed ? null : named(sheet, 'Sections').children.length], [['Style guide — Text'], false, 0], `7: ${what} keeps the sheet when its last section goes`);
+  }
+}
+
+// -- 7a. a link added in Dev Mode, alone (#6542) ----------------------------------------------------------------------------
+{
+  const URL6542 = 'https://example.com/code', offered = async (h: File): Promise<string[]> => (await untouchedTables(h.host.pages)).map((t) => t.name.replace('Style guide — ', ''));
+  const clean = async (h: File, ids: string[]): Promise<string[]> => (await removeRetiredTables(h.host.api, contractOf('harbor'), ids, true)).removed;
+  for (const [what, on] of [['on the section', (s: Any) => s], ['on a row', (s: Any) => s.children[0].children[3]], ['on a layer in a row', (s: Any) => named(s.children[0].children[3], 'Mark')]] as [string, (s: Any) => Any][]) {
+    const h = file();
+    await run(h, { tables: ['Text', 'Border'] });
+    const all = await untouchedTables(h.host.pages), text = named(h.sem, 'Style guide — Text'), reads = h.host.devReads;
+    eq(all.length, 2, `7a: with no link, both sections are offered (${what})`);
+    // Added after the list was read, so the removal has to see it itself.
+    await on(text).addDevResourceAsync(URL6542);
+    eq([await clean(h, all.map((t) => t.id)), !!text.removed], [['Style guide — Border'], false], `7a removal/${what}: a section linked in Dev Mode since it was listed stays, and the other goes`);
+    eq(await offered(h), [], `7a clean up/${what}: and Clean up doesn't offer it`);
+    eq((await editedTables(h.host.pages, async () => undefined)).map((t) => t.name), ['Style guide — Text'], `7a edited/${what}: and it is listed as changed by hand`);
+    ok(h.host.devReads > reads, '7a: the links were asked for');
+    h.host.dev.splice(0);
+    eq(await offered(h), ['Text'], `7a clean up/${what}: and it is offered again once the link is taken off`);
+  }
+  {
+    // A component's own link shows on each copy of it, and is the component's.
+    const h = file();
+    await run(h, { tables: ['Text'] });
+    const at = named(h.sem, 'Style guide — Text').children[0].children[3];
+    h.host.dev.push({ url: URL6542, name: 'The part', nodeId: at.id, inheritedNodeId: at.mainComponent.id });
+    eq(await offered(h), ['Text'], '7a component/a link a row has from its component is nobody\'s edit');
+    // One call a page however many sections it has, and none where every section is kept for another reason.
+    h.host.devReads = 0;
+    await offered(h);
+    const one = h.host.devReads;
+    for (const n of named(h.sem, 'Sections').children) n.children[0].children[3].annotations = [{ label: 'Mine' }];
+    await offered(h);
+    eq([one, h.host.devReads], [1, 1], '7a calls/the links are read once, and not for a section a note already keeps');
+  }
+  {
+    const h = file();
+    await run(h, { tables: ['Text'] });
+    const all = await untouchedTables(h.host.pages);
+    h.host.noDev = true;
+    eq([await offered(h), await clean(h, all.map((t) => t.id)), (await editedTables(h.host.pages, async () => undefined)).length], [[], [], 0], '7a unread/where the links can\'t be read nothing is offered or removed, and no section is called changed');
+  }
+  // A run: a section Prism3 no longer draws, and a table of the look before that it draws again as a section.
+  for (const [what, link, noDev] of [['a link', true, false], ['no link', false, false], ['links that can\'t be read', false, true]] as [string, boolean, boolean][]) {
+    const h = file(), kept = link || noDev;
+    await run(h, { tables: ['Text', 'Border'] });
+    const gone = named(h.sem, 'Style guide — Text'), linked = gone.children[0].children[3];
+    if (link) await linked.addDevResourceAsync(URL6542);
+    h.host.noDev = noDev;
+    for (let i = h.host.vars.length; i--;) if (/color\/text\//.test(h.host.vars[i].name)) h.host.vars.splice(i, 1);
+    const r = await run(h, { tables: undefined, types: ['color'] });
+    eq([!!gone.removed, r.deleted, r.kept], [!kept, kept ? [] : ['Style guide — Text'], kept ? [{ name: 'Style guide — Text', reason: 'edited' }] : []], `7a run/no longer drawn, ${what}: the section is ${kept ? 'kept, and said to be' : 'removed'}`);
+    ok(!link || h.host.dev.some((d: Any) => d.url === URL6542 && d.nodeId === linked.id && !linked.removed), `7a run/no longer drawn, ${what}: and its link is still on it`);
+    const g = file(), at = oldGroup(g, 'semantic-colors', 'Semantic colors', 0, 0, 9000, 3000), old = await oldTable(g, KEY('text'), 'Text', at.grid, at.frame);
+    if (link) await old.children[0].addDevResourceAsync(URL6542);
+    g.host.noDev = noDev;
+    const v = await run(g, { tables: ['Text'] });
+    eq([!!old.removed, !kept || !!named(g.sem, 'Earlier docs')?.findOne((n: Any) => n === old), v.tables[0].status], [!kept, true, 'created'], `7a run/the look before, ${what}: the old table is ${kept ? 'kept in Earlier docs' : 'removed'}`);
+  }
+  for (const [what, on] of [['the sheet', (h: File) => h.sem.children.find((n: Any) => named(n, 'Sections'))], ['its header', (h: File) => h.sem.children.find((n: Any) => named(n, 'Sections')).children[0]]] as [string, (h: File) => Any][]) {
+    const h = file();
+    await run(h, { tables: ['Text'] });
+    const sheet = h.sem.children.find((n: Any) => named(n, 'Sections'));
+    await on(h).addDevResourceAsync(URL6542);
+    eq([await clean(h, (await untouchedTables(h.host.pages)).map((t) => t.id)), !!sheet.removed], [['Style guide — Text'], false], `7a sheet/a link on ${what} keeps the sheet when its last section goes`);
   }
 }
 

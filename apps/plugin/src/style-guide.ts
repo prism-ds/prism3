@@ -1661,6 +1661,31 @@ export interface SgPage {
 
 /** How long a page's Dev Mode links may take to read before the run goes on without them. */
 const DEV_LINKS_MS = 10_000;
+/** The links added in Dev Mode on a page, by the id of the layer each is on, or null where they can't be read. */
+type DevLinks = ReadonlyMap<string, readonly { url: string; name?: string }[]>;
+type DevLinksOn = (p: SgPage) => Promise<DevLinks | null>;
+/** Reads each page's Dev Mode links once, the first time it is asked. */
+const devLinksReader = (): DevLinksOn => {
+  const on = new Map<SgPage, Promise<DevLinks | null>>();
+  const read = async (p: SgPage): Promise<DevLinks | null> => {
+    try {
+      const by = new Map<string, { url: string; name?: string }[]>();
+      // One a component gives its instances is the component's, and stays on it.
+      for (const d of await within(p.getDevResourcesAsync!({ includeChildren: true }), DEV_LINKS_MS)) if (!d.inheritedNodeId) { if (!by.has(d.nodeId)) by.set(d.nodeId, []); by.get(d.nodeId)!.push({ url: d.url, name: d.name }); }
+      return by;
+    } catch { return null; }
+  };
+  return (p) => {
+    if (!p.getDevResourcesAsync) return Promise.resolve(new Map());
+    if (!on.has(p)) on.set(p, read(p));
+    return on.get(p)!;
+  };
+};
+/** #6542: whether somebody added a Dev Mode link on `f` or on a layer in it. Where they can't be read, one may be there, so it counts as one. */
+const linkedInDev = async (f: SgNode, p: SgPage, dev: DevLinksOn): Promise<boolean> => {
+  const links = await dev(p);
+  return !links || (links.size > 0 && (links.has(String(f.id)) || !!f.findOne?.((n) => links.has(String((n as SgNode).id)))));
+};
 
 export interface StyleGuideApi {
   root: {
@@ -2587,10 +2612,10 @@ const emptyGroup = (g: SgNode): boolean => {
 /** The card on page `p`, and not a designer's copy of it. */
 const cardOn = (p: SgPage): SgNode | null => (p.children as readonly SgNode[]).find((n) => n.type === 'FRAME' && markedOwn(n, CARD_KEY)) ?? null;
 /** The card goes with the page's last sheet, unless somebody has written on it or put something in it. */
-const dropCard = (p: SgPage): void => {
+const dropCard = async (p: SgPage, dev: DevLinksOn): Promise<void> => {
   const card = cardOn(p);
   if (!card || (p.children as readonly SgNode[]).some((n) => isOurGroup(n) && isSheetLook(n))) return;
-  if (!carriesNotes(card) && textsAsLeft(card)) card.remove?.();
+  if (!carriesNotes(card) && textsAsLeft(card) && !await linkedInDev(card, p, dev)) card.remove?.();
 };
 /** Where the generator last put `n`, or null with no record. */
 const recordOf = (n: SgNode): { x: number; y: number } | null => {
@@ -2633,13 +2658,14 @@ const whereLeft = (f: SgNode, p: SgPage): 'copied' | 'moved' | null => {
   return !onPage(f, p) || !at || !near(num(f.x), at.x) || !near(num(f.y), at.y) ? 'moved' : null;
 };
 /** Whether a designer changed the table `f` on page `p` since the generator last wrote it, and how: what a run asks of a
- *  superseded table, and Clean up of every table once Docs' style guides are None (#5411). */
-const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' | 'moved' | 'edited' | 'unedited'> => {
+ *  superseded table, and Clean up of every table once Docs' style guides are None (#5411). Its Dev Mode links are asked for
+ *  last, and only of a table nothing else keeps: they take a call of their own (#6542). */
+const touchedOf = async (f: SgNode, p: SgPage, dev: DevLinksOn): Promise<'unrecorded' | 'copied' | 'moved' | 'edited' | 'unedited'> => {
   const print = readRecord(f, PRINT_KEY);
   if (!print) return 'unrecorded';
   const where = whereLeft(f, p);
   if (where) return where;
-  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) ? 'unedited' : 'edited';
+  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) && !await linkedInDev(f, p, dev) ? 'unedited' : 'edited';
 };
 /** Whether a row's name in `f` is a designer's own. The print leaves names out (owner decision 15), so a table edited only
  *  there reads as unedited; removing it would lose the words, which a rerun keeps. Read from the cells and the record, which
@@ -2666,10 +2692,10 @@ const nameColumnPrint = async (f: SgNode): Promise<string> => {
  *  are None. An edited, moved, copied or renamed table is not one (owner decision 2026-12-22, A, as usage panels are),
  *  nor one with a Name column drawn before that column's print was kept: whether it was changed can't be told. */
 export const untouchedTables = async (pages: readonly SgPage[], tick: () => Promise<void> = async () => undefined): Promise<{ id: string; name: string }[]> => {
-  const out: { id: string; name: string }[] = [];
+  const out: { id: string; name: string }[] = [], dev = devLinksReader();
   for (const p of pages) for (const f of framesIn(p)) {
     if (!readRecord(f, TABLE_KEY)) continue;
-    if (f.remove && !hasOwnNames(f) && readRecord(f, NAME_PRINT_KEY) === await nameColumnPrint(f) && await touchedOf(f, p) === 'unedited') out.push({ id: String(f.id), name: String(f.name) });
+    if (f.remove && !hasOwnNames(f) && readRecord(f, NAME_PRINT_KEY) === await nameColumnPrint(f) && await touchedOf(f, p, dev) === 'unedited') out.push({ id: String(f.id), name: String(f.name) });
     await tick();
   }
   return out;
@@ -2679,7 +2705,8 @@ export const tablesDrawn = (pages: readonly SgPage[]): number => pages.reduce((n
 /** #4882: the tables somebody changed by hand, and the ones set aside in Earlier docs. A table only moved is not one, nor is a
  *  designer's copy of one, nor one with no record of what it held. */
 export const editedTables = async (pages: readonly SgPage[], tick: () => Promise<void>): Promise<DocsEdited[]> => {
-  const out: DocsEdited[] = [];
+  // Nothing is removed on this list's word, so where Dev Mode links can't be read it doesn't call every table changed.
+  const out: DocsEdited[] = [], links = devLinksReader(), dev: DevLinksOn = async (p) => await links(p) ?? new Map();
   // The marked frames alone, by the host's indexed search: a component page's own frames are never read.
   const marked = (p: SgPage): readonly SgNode[] => (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [TABLE_KEY, EARLIER_KEY] } }) ?? framesIn(p)) as readonly SgNode[];
   for (const p of pages) for (const f of marked(p)) {
@@ -2687,7 +2714,7 @@ export const editedTables = async (pages: readonly SgPage[], tick: () => Promise
     const aside = readRecord(f, EARLIER_KEY), key = aside || readRecord(f, TABLE_KEY);
     if (!key) continue;
     const names = readRecord(f, NAME_PRINT_KEY);
-    if (aside || (markedOwn(f, MARK_KEY) && ((names && names !== await nameColumnPrint(f)) || hasOwnNames(f) || await touchedOf(f, p) === 'edited')))
+    if (aside || (markedOwn(f, MARK_KEY) && ((names && names !== await nameColumnPrint(f)) || hasOwnNames(f) || await touchedOf(f, p, dev) === 'edited')))
       out.push({ layer: String(f.id), name: String(f.name), id: key, ...(aside ? { aside: true as const } : {}) });
   }
   return out;
@@ -3099,7 +3126,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const during = async <T>(step: string, f: () => Promise<T>): Promise<T> => { const at = Date.now(); try { return await f(); } finally { spent[step] = (spent[step] ?? 0) + Date.now() - at; } };
   /** Where a row is, for a miss: its table and its token. */
   const placeOf = (row: SgRow): string => `${plan.tables.find((t) => t.rows.includes(row))?.title ?? ''}\u241f${row.token}`;
-  const devOn = new Map<SgPage, Promise<ReadonlyMap<string, readonly { url: string; name?: string }[]>>>();
+  const dev = devLinksReader();
   const sheet = sheetWriter({
     createFrame: () => keep(api.createFrame()), made: keep, whole: () => { made.length = 0; }, parts: parts?.parts ?? {}, ensureFont, paint: colorPaint,
     groundOf: (row, i) => { const g = (groundFor(row, row.cells[i], catalog.variables.find((v) => v.id === row.variableId)!.variableCollectionId) as { id?: string } | undefined)?.id; return g && g !== pageColor?.id ? g : null; },
@@ -3144,15 +3171,9 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       return i;
     },
     devLinks: async (n) => {
-      const p = api.root.children.find((x) => topOf(n, x));
-      if (!p?.getDevResourcesAsync) return new Map();
-      if (!devOn.has(p)) devOn.set(p, within(p.getDevResourcesAsync({ includeChildren: true }), DEV_LINKS_MS).then((all) => {
-        const by = new Map<string, { url: string; name?: string }[]>();
-        // One a component gives its instances is the component's, and stays on it.
-        for (const d of all) if (!d.inheritedNodeId) { if (!by.has(d.nodeId)) by.set(d.nodeId, []); by.get(d.nodeId)!.push({ url: d.url, name: d.name }); }
-        return by;
-      }).catch(() => { const m = 'Links added in Dev Mode couldn’t be read, so any on a style guide’s rows aren’t kept'; if (!misses.includes(m)) misses.push(m); return new Map(); }));
-      return devOn.get(p)!;
+      const p = api.root.children.find((x) => topOf(n, x)), links = p ? await dev(p) : new Map<string, never[]>();
+      if (!links) { const m = 'Links added in Dev Mode couldn’t be read, so any on a style guide’s rows aren’t kept'; if (!misses.includes(m)) misses.push(m); }
+      return links ?? new Map();
     },
     modeNamed: (name) => {
       const c = catalog.collections.find((x) => x.id === pageColor?.variableCollectionId), m = c?.modes.find((x) => x.name.toLowerCase() === name.toLowerCase());
@@ -3212,7 +3233,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const retireEarlier = async (f: SgNode, p: SgPage): Promise<void> => {
     const name = String(f.name), top = topOf(f, p);
     if (top && top !== f) emptied.add(top);
-    if (f.remove && !hasOwnNames(f) && readRecord(f, NAME_PRINT_KEY) === await nameColumnPrint(f) && await touchedOf(f, p) === 'unedited') { f.remove(); swapped.removed++; return; }
+    if (f.remove && !hasOwnNames(f) && readRecord(f, NAME_PRINT_KEY) === await nameColumnPrint(f) && await touchedOf(f, p, dev) === 'unedited') { f.remove(); swapped.removed++; return; }
     writeRecord(f, EARLIER_KEY, readRecord(f, TABLE_KEY));
     writeRecord(f, TABLE_KEY, '');
     await keepEarlier(f, p);
@@ -3352,7 +3373,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const verdictOf = async (f: SgNode, p: SgPage, colId: string): Promise<KeepReason | 'unedited'> => {
     if (!collectionIds.has(colId)) return 'no-collection';
     if (!plan.tables.length) return 'nothing-drawn';
-    return touchedOf(f, p);
+    return touchedOf(f, p, dev);
   };
   // A REMOVED TABLE'S SUBTREE IS NEVER READ AGAIN (#2704). `framesOn` is gathered before the loop and holds every frame
   // on the page, the frames inside each table too (its grid, its cells, its header instance's sublayers). The host
@@ -3411,7 +3432,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   for (const p of drawnOn) {
     for (const g of (p.children as readonly SgNode[]).filter((n) => emptied.has(n) && isOurGroup(n) && !isSheetLook(n))) {
       const grid = guidesGridOf(g);
-      if (!emptyGroup(g)) { if (grid?.layoutMode === 'GRID') closeGrid(grid); continue; }
+      if (!emptyGroup(g) || await linkedInDev(g, p, dev)) { if (grid?.layoutMode === 'GRID') closeGrid(grid); continue; }
       const lead = sheetsOn(p)[0];
       if (lead && groupAt(g) && newGroups.has(lead) && num(g.y) < num(lead.y) && placeAt(lead, num(g.x), num(g.y), unplaced)) writeRecord(lead, GROUP_AT_KEY, `${num(g.x)},${num(g.y)}`);
       g.remove?.();
@@ -3508,7 +3529,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     freedGroupsOn.set(p, freedGroups);
     for (const g of (p.children as readonly SgNode[]).filter((n) => isOurGroup(n))) {
       const grid = guidesGridOf(g);
-      if (emptyGroup(g)) {
+      if (emptyGroup(g) && !await linkedInDev(g, p, dev)) {
         const name = String(g.name);
         if (groupAt(g)) freedGroups.push({ x: num(g.x), y: num(g.y) });
         g.remove?.();
@@ -3518,7 +3539,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       }
       if (grid?.layoutMode === 'GRID') closeGrid(grid);
     }
-    dropCard(p);
+    await dropCard(p, dev);
   }
 
   /** The pages this run lays out: every page with groups on a full run, only the pages it drew on otherwise (#1778). */
@@ -3685,7 +3706,7 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
   const collectionIds = collectionIdsOf(catalog);
   const want = new Set(ids);
   const free = new Set(none ? (await untouchedTables(api.root.children)).map((t) => t.id) : []);
-  const removed: string[] = [];
+  const removed: string[] = [], dev = devLinksReader();
   // A removed table's subtree is never read again (#2704).
   const gone = new Set<string>();
   for (const p of api.root.children) {
@@ -3708,10 +3729,10 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
     // holding some closes up.
     for (const g of from) {
       const grid = guidesGridOf(g);
-      if (emptyGroup(g)) g.remove?.();
+      if (emptyGroup(g) && !await linkedInDev(g, p, dev)) g.remove?.();
       else if (grid?.layoutMode === 'GRID') closeGrid(grid);
     }
-    if (from.size) dropCard(p);
+    if (from.size) await dropCard(p, dev);
   }
   return { removed, left: [...want] };
 };
