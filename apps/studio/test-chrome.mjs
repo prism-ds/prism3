@@ -15136,7 +15136,7 @@ const Q59_WORDS = "is auto-derived and can't be edited here.";
       ok(d.n >= 7 && d.enabled.length === d.n && d.link, `${at}: every Button option is live (${d.enabled.length}/${d.n}), the way to Shape too (${d.link})`);
       for (const hk of ['button-icons-choice-edges', 'button-content-size-choice-smaller', 'button-label-weight-choice-default', 'button-min-width-slider']) ok(d.hooks.includes(hk), `${at}: the ${hk} control is among the Button options`);
       const chips = { field: d.field.chips, tag: d.tag.chips, search: d.search.chips, dialog: d.dialog.chips, banner: d.banner.chips, radio: d.radio.chips, shared: d.shared };
-      const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 2, radio: 3, shared: 4 };
+      const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 3, radio: 3, shared: 4 };
       ok(Object.entries(counts).every(([k, n]) => chips[k].length === n && chips[k].every((x) => !x)) && d.field.link,
         `${at}: every family's settings chips are live (Field, Tag, Search, Dialog, Banner, Radio, Control shape), the way to Control shape too (${JSON.stringify(chips)})`);
       ok(!d.frameLine && d.listN > 20 && d.listHeld === 0, `${at}: the list is usable, with no frame hold over it (${d.listHeld} of ${d.listN} held, frame line ${d.frameLine})`);
@@ -15214,7 +15214,7 @@ const Q59_WORDS = "is auto-derived and can't be edited here.";
     ok(Object.values(d.lines).every((x) => x === LINE), `${at}: every settings block carries the derived line, in the frame's words (N-3 A) (${JSON.stringify(d.lines)})`);
     ok(d.n >= 7 && d.enabled.length === 0 && d.link, `${at}: every Button option is held (${d.n - d.enabled.length}/${d.n}), the way to Shape left live (RX1 A: ${d.link})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
     for (const hk of ['button-icons-choice-edges', 'button-content-size-choice-smaller', 'button-label-weight-choice-default', 'button-min-width-slider']) ok(d.hooks.includes(hk), `${at}: the ${hk} control is among the Button options held`);
-    const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 2, radio: 3, shared: 4 };
+    const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 3, radio: 3, shared: 4 };
     ok(Object.entries(counts).every(([k, n]) => d.chips[k].length === n && d.chips[k].every(Boolean)),
       `${at}: every family's settings chips are held (Field, Tag, Search, Dialog, Banner, Radio, Control shape) (${JSON.stringify(d.chips)})`);
     // #2096: the write itself is refused, not only the DOM's disabled flag. A scripted `input` and its release on the
@@ -15501,9 +15501,9 @@ for (const host of ['web', 'figma']) {
       const BN = r.banners;
       ok(!!BN && JSON.stringify(BN.ids) === JSON.stringify(['banner']) && BN.folds + BN.families === 0,
         `#2924: ${host} ${w}: the Banner section lists Banner as a row, with no family row and no fold (${JSON.stringify({ ids: BN?.ids, folds: BN?.folds, families: BN?.families })})`);
-      // The copy is the DRAFT on #2924 (Q2, the wireframe's words; Bold held on #3038), held here as literals.
-      ok(!!r.bO && r.bO.title === 'Banner options' && r.bO.desc === 'How banners draw their surface and edge.' && JSON.stringify(r.bO.chips) === JSON.stringify(['Tinted', 'Outlined']),
-        `#2924: ${host} ${w}: Banner options: its drafted title and description, and Banner style's chips, Tinted and Outlined (${JSON.stringify(r.bO)})`);
+      // The copy is the DRAFT on #2924 (Q2, the wireframe's words; Bold since #3038), held here as literals.
+      ok(!!r.bO && r.bO.title === 'Banner options' && r.bO.desc === 'How banners draw their surface and edge.' && JSON.stringify(r.bO.chips) === JSON.stringify(['Tinted', 'Outlined', 'Bold']),
+        `#2924: ${host} ${w}: Banner options: its drafted title and description, and Banner style's chips, Tinted, Outlined and Bold (${JSON.stringify(r.bO)})`);
       const RD = r.radios;
       ok(!!RD && JSON.stringify(RD.ids) === JSON.stringify(['radio-control', 'radio-group', 'radio-row']) && RD.folds + RD.families === 0,
         `#3086: ${host} ${w}: the Radio section lists the Radio page's three sets in one row, with no family row and no fold (${JSON.stringify({ ids: RD?.ids, folds: RD?.folds, families: RD?.families })})`);
@@ -15610,6 +15610,9 @@ for (const host of ['web', 'figma']) {
         const bnO = await persisted(page);
         ok(bnO?.bannerStyle === 'outlined' && JSON.stringify(bnO?.modeLevers) === JSON.stringify(before?.modeLevers),
           `#2924 Q54: previewing Dark, Banner options' Outlined writes bannerStyle: outlined and no per-mode value (${bnO?.bannerStyle}, ${JSON.stringify(bnO?.modeLevers)})`);
+        await hooks.click(page.locator('[data-p3="banner-options"] [data-p3="banner-style-choice-bold"]'));
+        await page.waitForFunction(() => document.querySelector('[data-p3="banner-options"] [data-p3="banner-style-choice-bold"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+        ok((await persisted(page))?.bannerStyle === 'bold', `#3038: Banner options' Bold writes bannerStyle: bold (${(await persisted(page))?.bannerStyle})`);
         await hooks.click(page.locator('[data-p3="banner-options"] [data-p3="banner-style-choice-tinted"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="banner-options"] [data-p3="banner-style-choice-tinted"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
         ok((await persisted(page))?.bannerStyle === 'tinted', `#2924: Banner options' Tinted writes bannerStyle: tinted (${(await persisted(page))?.bannerStyle})`);

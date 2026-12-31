@@ -11,7 +11,7 @@
  *   · `searchFieldStyle` (#2888) — the search field's own edge, which follows `fieldStyle` unless the brand sets it apart.
  *   · `tagStyle` (#2887) — the shape every tag draws: the pill, or one line under the tag.
  *   · `dialogTitleSize` (#2958) — the title size of every dialog: the large, medium or small label rung.
- *   · `bannerStyle` (#2924) — the surface every banner draws: the tone's tint, or the page color with the tone edge.
+ *   · `bannerStyle` (#2924) — the surface every banner draws: the tone's tint, the page color with the tone edge, or the solid tone.
  *   · weight availability (#1605, the runtime half of #1602) — which body weight roles the brand
  *     ships. Without it, `field-label` on a Ref Legacy file (`body: [default, emphasis]`) projects
  *     `body/<size>/strong`, a text style Ref Legacy never emits, and every bold member misses its style.

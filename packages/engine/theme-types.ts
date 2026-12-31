@@ -927,7 +927,7 @@ export type BrandInput = {
   searchFieldStyle?: SearchFieldStyle; // 'follow' (default) | 'outline' | 'underline' — the search field's own edge (#2888)
   tagStyle?: TagStyle;               // 'pill' (default) | 'underline' — the shape every tag draws (#2887)
   dialogTitleSize?: DialogTitleSize; // 'large' (default) | 'medium' | 'small' — the title size of every dialog (#2958)
-  bannerStyle?: BannerStyle;         // 'tinted' (default) | 'outlined' — the surface every banner draws (#2924)
+  bannerStyle?: BannerStyle;         // 'tinted' (default) | 'outlined' | 'bold' — the surface every banner draws (#2924)
   icons?: BrandIcons; // which brand icon stands in for each Prism3 icon, and the brand's art (#3076, `icon-map.ts`)
   /** The sizes each component keeps (#5556, `component-sizes.ts`; DRAFT name, owner-approved): component id → sizes.
    *  A component not listed keeps every size. Narrows each def before projection; every size token stays. */

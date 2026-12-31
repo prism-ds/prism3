@@ -16372,7 +16372,7 @@
         }
       },
       "docs": {
-        "usage": "Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something (\"Retry\"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.",
+        "usage": "Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something (\"Retry\"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. Bold fills it with the solid tone, for a brand that wants its messages to stand out; a neutral banner stays light. It is a brand setting, not a prop. In a Bold brand, recolor what you put in the rich body: its own text, link and icon colors are made for the page.",
         "do": [
           "Match the tone to how serious the message is",
           "Name the issue in the title, and say what to do next in the body",
@@ -16525,6 +16525,10 @@
         {
           "class": "brand-setting",
           "disposition": "LOWERED"
+        },
+        {
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED"
         }
       ]
     },

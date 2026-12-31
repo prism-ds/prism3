@@ -19,7 +19,7 @@ A message that sits in the page flow and stays until the user dismisses it or th
 
 Shown on the default member: tone `info`, edge `contained`.
 
-1. **Container** — The banner: the tone's tinted surface (the page color when the brand's Banner style is Outlined) with a 1px edge in the tone's border color, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.
+1. **Container** — The banner: the tone's tinted surface (the page color when the brand's Banner style is Outlined, the solid tone when it is Bold) with a 1px edge in the tone's border color, transparent in Bold, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.
 2. **Tone glyph** (optional) — The tone glyph, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color. An i in a circle for info, a check in a circle for success, an exclamation in a triangle for warning and in a circle for danger.
 3. **Content** — The text, and the action beside it or under it. It fills the row between the glyph and the close button.
 4. **Text column** — The title and the body, stacked. It keeps at least 200px; when the action does not fit beside that, the action moves under it.
@@ -42,7 +42,7 @@ Shown on the default member: tone `info`, edge `contained`.
 
 ## Usage guidelines
 
-Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something ("Retry"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.
+Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something ("Retry"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. Bold fills it with the solid tone, for a brand that wants its messages to stand out; a neutral banner stays light. It is a brand setting, not a prop. In a Bold brand, recolor what you put in the rich body: its own text, link and icon colors are made for the page.
 
 **In RTL.** The layout mirrors: the start edge is on the right. The tone glyph does not mirror.
 

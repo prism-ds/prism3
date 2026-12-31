@@ -5,7 +5,7 @@
  * ── THE OWNER'S SHAPE (the proposal on #2579, approved as recommended by Q327, 2026-10-16) ─────────────────────
  *
  * Four tones (`info | success | warning | danger`, FieldMessage's statuses and Badge's status tones less neutral),
- * subtle emphasis only (the tone's tint, no bold variant), and an `edge` axis for placement: `contained` (a rounded
+ * one emphasis per brand (the Banner style below, never a variant), and an `edge` axis for placement: `contained` (a rounded
  * box inside a section) or `full-bleed` (a page-top bar: square, built wider, edged top and bottom only; Q533.4, built on its
  * recommended answer for review). 4 × 2 = 8 members. No size axis (the brief
  * names none; density moves the spacing) and no state axis: a banner is not interactive, its buttons are.
@@ -20,7 +20,9 @@
  *
  * The brand's Banner style (#2924, owner Q693 A, Q707 A) moves the fill only: Tinted (the default) binds the tint above;
  * Outlined binds the page color, `color.background.primary`, and keeps the edge, the glyph and the inks. `applyBannerStyle`
- * rebinds the four `<tone>.fill` keys before projection. Bold, a solid tone fill, is held on #3038.
+ * rebinds the `<tone>.fill` keys before projection. Bold (#3038, owner decisions of 2026-12-30) fills the four status tones with
+ * their solid color, draws everything on them in the color contracted to it, and shows no edge; neutral stays as at Tinted (Q2
+ * B). The nested title, link, action and close take that color through `hostInk` (`levers.bannerStyle.boldInks` below).
  *
  * ── PARTS ─────────────────────────────────────────────────────────────────────────────────────────────────
  *
@@ -110,11 +112,16 @@ export const banner: ComponentDef = {
   paintKeys: ['{tone}.{slot}', '{slot}'],
 
   // The brand style settings that reach this def, and where (#3698 R5: `ComponentLevers` in `component-schema.ts`).
-  levers: { bannerStyle: { fills: ['info.fill', 'success.fill', 'warning.fill', 'danger.fill', 'neutral.fill'] } },
+  levers: { bannerStyle: {
+    fills: ['info.fill', 'success.fill', 'warning.fill', 'danger.fill', 'neutral.fill'],
+    // #3038: what each nested part takes on a solid fill, which it can't know it sits on. The action's icon is its spinner.
+    boldInks: { title: { text: 'label' }, link: { text: 'label', ring: 'icon' }, action: { text: 'label', icon: 'icon', ring: 'icon' }, close: { icon: 'icon', ring: 'icon' } },
+  } },
 
   tokens: {
     // ── PAINT per tone (Q327: subtle only, a full 1px border in the tone). The border is the BORDER role (Q346).
-    // The brand's Banner style (#2924) moves the fills only: `applyBannerStyle` binds `color.background.primary` at Outlined.
+    // The brand's Banner style (#2924) rebinds these: `applyBannerStyle` moves the fills at Outlined, and at Bold the status
+    // tones' fill, edge, glyph and words (#3038).
     'info.fill': 'color.foreground.info-subtle',
     'info.border': 'color.border.info',
     'info.icon': 'color.icon.info',
@@ -194,7 +201,7 @@ export const banner: ComponentDef = {
         radius: 'edge.{edge}.radius',
         strokeEdges: { top: 'border-width', right: 'edge.{edge}.edge-side', bottom: 'border-width', left: 'edge.{edge}.edge-side' },
         children: ['iconCell', 'content', 'closeCell'],
-        note: 'The banner: the tone\'s tinted surface (the page color when the brand\'s Banner style is Outlined) with a 1px edge in the tone\'s border color, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.',
+        note: 'The banner: the tone\'s tinted surface (the page color when the brand\'s Banner style is Outlined, the solid tone when it is Bold) with a 1px edge in the tone\'s border color, transparent in Bold, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.',
       },
       // THE CELLS (#5047): a square the glyph's own size over one invisible letter, which gives the row a baseline to align by.
       // The two cells and their letters carry no `note`, so the anatomy list and the usage panel name only what a reader sees.
@@ -407,7 +414,7 @@ export const banner: ComponentDef = {
         class: 'visual-treatment',
         disposition: 'lowered',
         description:
-          'the action\'s color — the nested Button\'s label is `color.text.primary`, the banner\'s own text color, on every tone and in both Banner styles. It stays that color at rest, hover, focus and press: override the Button\'s label color for all four, not only at rest. The underline stays, and keyboard focus shows the Button\'s own ring. The action is never disabled.',
+          'the action\'s color — the nested Button\'s label is the banner\'s own text color: `color.text.primary` on every tone in the Tinted and Outlined styles, and `color.text.on-{tone}` on a status tone in Bold. It stays that color at rest, hover, focus and press: override the Button\'s label color for all four, not only at rest. The underline stays, and keyboard focus shows the Button\'s own ring, recolored in Bold. The action is never disabled.',
       },
       // #5047 (owner decisions 2026-12-21 and 2026-12-22).
       {
@@ -472,7 +479,7 @@ export const banner: ComponentDef = {
         class: 'forced-colors',
         disposition: 'unsupported',
         description:
-          'forced colors — the edge is a border, so it stays in the system border color when the browser removes the fill.',
+          'forced colors — the edge is a border, so it stays in the system border color when the browser removes the fill. In Bold it is `color.border.transparent`, which shows nothing until the browser gives it the system color, so never leave the border out.',
       },
       {
         class: 'live-geometry',
@@ -491,7 +498,14 @@ export const banner: ComponentDef = {
         class: 'brand-setting',
         disposition: 'lowered',
         description:
-          'Banner style (the brand\'s bannerStyle setting) — the fill binds `color.foreground.{tone}-subtle` at Tinted, the default, and `color.background.primary` at Outlined. The edge (`color.border.{tone}`), the glyph (`color.icon.{tone}`) and the inks bind the same tokens in both. One value for every banner the brand ships: emit the one fill, never a prop.',
+          'Banner style (the brand\'s bannerStyle setting) — the fill binds `color.foreground.{tone}-subtle` at Tinted, the default, and `color.background.primary` at Outlined. The edge (`color.border.{tone}`), the glyph (`color.icon.{tone}`) and the inks bind the same tokens in both. At Bold a status tone fills with `color.foreground.{tone}`, the title, body, link and action are `color.text.on-{tone}`, the glyph and the close button are `color.icon.on-{tone}`, and the edge is `color.border.transparent`; the neutral tone keeps its Tinted tokens. One value for every banner the brand ships: emit the one style, never a prop.',
+      },
+      // #3038: what Figma can't hold, because it nests the buttons and the link at rest.
+      {
+        class: 'visual-treatment',
+        disposition: 'unsupported',
+        description:
+          'nested parts in Bold — on a status tone, set the color of the title, the link, the action and the close button from the banner, at rest, hover, focus and press alike: words in `color.text.on-{tone}`, the close icon and the action\'s spinner in `color.icon.on-{tone}`. The focus ring of the link, the action and the close button is `color.icon.on-{tone}` too. Their own colors are chosen for the page and can disappear on the solid fill. Figma nests each at rest, so it shows neither the ring nor the spinner in this color. Rich content in the body takes `color.text.on-{tone}` as well, its links and icons included.',
       },
     ],
   },
@@ -553,7 +567,7 @@ export const banner: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something ("Retry"). The brand\'s Banner style sets the surface for every banner: Tinted fills it with the tone\'s tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.',
+    usage: 'Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something ("Retry"). The brand\'s Banner style sets the surface for every banner: Tinted fills it with the tone\'s tint, Outlined with the page color, and both keep the edge in the tone. Bold fills it with the solid tone, for a brand that wants its messages to stand out; a neutral banner stays light. It is a brand setting, not a prop. In a Bold brand, recolor what you put in the rich body: its own text, link and icon colors are made for the page.',
     do: [
       'Match the tone to how serious the message is',
       'Name the issue in the title, and say what to do next in the body',
@@ -607,13 +621,14 @@ export const banner: ComponentDef = {
       'HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the space between the text and an action under it (space.150); the page under Components rather than a new feedback section.',
       'HELD FOR THE OWNER (#5047, DRAFT wording): the sentences that say where the action sits and that Figma draws the inline link on its own line (the description, the `actions` and `link` props, usage, the implementation line and the code notes).',
       'HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal\'s own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.',
-      'The brief\'s bold (high-contrast) emphasis is not built (Q327.1 A); it can follow, held on #3038.',
+      'HELD FOR THE OWNER (#3038, DRAFT wording): the words that describe Bold (the usage paragraph, the setting\'s option, tip and description, and the code notes).',
       'HELD FOR THE OWNER (#3225, DRAFT): the link gap is space.050, about one word space, and since #5047 the space between the body text and the link\'s own line in Figma; the link text is the nested Link\'s own label, set on the instance as the action\'s "Action" is, because a host property cannot reach a nested instance\'s layer.',
     ],
     unverified: [
       'That Figma reads the row\'s first baseline through the nested Title (#2456). It was measured through plain frames; a nested instance is a frame too, and has not been measured.',
       'One-line centering in the built component (#5047). The Figma test that settled it used plain frames: a cell hugging its line, where the built cells are 24 and 20px squares. Right to left was not in it, and there the action comes first in its row, so Figma may line the glyph up with the action\'s label instead of the text (Q-RC8 on #5510).',
       'The exact width at which the action moves under the text (#5047). Measured on a live file with "Retry" 65px wide there: with the close on it was at the end at 398 and under the text at 375, so the change works out at about 379; with the close off, at the end at 370 and under at 343, about 347. These widths depend on the label and the font. The action has been flush since (Q-BN5 A), 32px narrower at the default density, so the change works out at about 347 with the close on; with it off, "Retry" stays beside the text down to the 320 minimum. Those two are worked out, not measured. The shim reads the wrap, the line gap and the 200 back; it does not lay out a second line.',
+      'Two things about Bold on a live file (#3038): whether the pushed color holds when a designer switches the nested action to hover, and whether colors set by hand on placed banners survive a change from Tinted to Bold.',
       'That Update\'s property rename carries the SLOT property from richBody to ↳ body content in place (#3225, #5577). Measured on a live file (the trace on #5789): the slot\'s layer takes its property\'s name, so it reads ↳ body content too.',
       'That the native slot keeps a designer\'s body content across a tone or edge switch, as it does across the accordion\'s expansion switch.',
       'Whether the nested buttons\' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466).',
@@ -625,7 +640,8 @@ export const banner: ComponentDef = {
       '#5047 (owner decisions 2026-12-21 and 2026-12-22): the action moved from under the body to the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise; one rule in Figma and code, no axis, still 10 members. 320 was decided first and measured on a live file: Figma holds a minimum width in a row narrower than it, so 75px of the text ran past the edge of the banner at 343. The body text fills its column in place of hugging to a max width frozen at build, which ran up to 196px under an action beside it; the cost is that the inline link sits on its own line in Figma, where code keeps it after the last word (supersedes the Figma half of Q-BN4.1 A).',
       '#3554 Q-CC26 A (owner decision 2026-11-11): the close button\'s part and Figma property are `close`, as on Toast and Dialog, renamed in place through `COMPONENT_RENAMES`; the code prop stays `dismissible`. Accessible names stay per component: Banner names the message it dismisses ("Dismiss error message"), because several banners can share a page, while a Toast is one at a time ("Dismiss") and a Dialog closes ("Close").',
       '#3225 (owner decisions 2026-11-01: Q-BN2.1–.3 A, Q-BN2.4 B, Q-BN3.1–.4 A, Q-BN4.1–.3 A), from the reference brand\'s rebuild: a body text property beside the slot, which stays for rich content behind rich body (an Update carries edited bodies across); a neutral tone, last on the axis, background.secondary with border.tertiary and no glyph (8 to 10 members); an inline link after the body\'s last word, in a wrapping, baseline-aligned row, never with the action.',
-      '#2924 (owner Q693 A, Q707 A): a brand-wide Banner style, Tinted (the default) or Outlined, which moves the four fill bindings and nothing else. Bold, a solid tone fill, is held on #3038.',
+      '#2924 (owner Q693 A, Q707 A): a brand-wide Banner style, Tinted (the default) or Outlined, which moves the fill bindings and nothing else.',
+      '#3038 (owner decisions of 2026-12-30): the Bold style. Status fills are color.foreground.{tone}, as everywhere else; any darkening is done at that token, not here (Q1 A). The neutral tone keeps its light look (Q2 B); the inverse surface was the alternative. The inverse surface was also measured for the status tones and declined: its text and ring fall under their floors in 8 of 16 cells, where the on-tone colors pass in all of them.',
       'Q386 (#2808): no component requires the Neutral button families, so the dismiss nests FlushIconButton (neutral) with the close glyph fixed and no swap, as Dialog\'s close does (Q385), and the action nested the primary Button, preferring Button.Neutral only when the file had it, until #3038 below.',
       '#3038 and #5047 (owner decisions 2026-12-22): the action always nests the standard Button, and its label takes the banner\'s text color on every tone, Tinted and Outlined, with no change on hover or press and never disabled. It drew the brand color in a file with no Button.Neutral, so one banner looked two ways. Declined: hover and pressed colors in code only, which Figma would not show.',
       '#5577 (owner question 3 A, 2026-12-22): `icon` leads the panel, as in the owner\'s hand-set order, and `↳ link` stays under `body`, which hides it.',
