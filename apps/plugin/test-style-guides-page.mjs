@@ -133,8 +133,8 @@ const read = (page) => page.evaluate(() => {
         picks: seen(picks) ? [...picks.children].filter(seen).map((b) => `${b.textContent}${b.getAttribute('aria-checked') === 'true' ? '*' : ''}`) : null }];
     })),
     groupsShown: ['all', 'color', 'dimension', 'font', 'text'].filter((g) => at(`sg-group-${g}`)),
-    rem: on('[data-p3="sg-opt-rem"]'), nameCell: on('[data-p3="sg-opt-name-cell"]'), tokenNames: radios('sg-opt-token-names'),
-    switchRoles: [...document.querySelectorAll('[data-p3="sg-opt-rem"], [data-p3="sg-opt-name-cell"], [data-p3="sg-opt-aliases"]')].map((n) => n.getAttribute('role')),
+    rem: on('[data-p3="sg-opt-rem"]'), options: [...document.querySelectorAll('[data-p3="sg-options"] .p3-sg-lever-name')].map((n) => n.textContent),
+    switchRoles: [...document.querySelectorAll('[data-p3="sg-opt-rem"], [data-p3="sg-opt-aliases"]')].map((n) => n.getAttribute('role')),
     valueFormat: list('[data-p3="sg-opt-value-format"]'), colorSample: list('[data-p3="sg-opt-color-sample"]'), fontSample: list('[data-p3="sg-opt-font-sample"]'),
     layout: q('[data-p3="frame"]')?.dataset.layout ?? null, sent: window.__sent,
   };
@@ -214,8 +214,7 @@ const answering = (page) => page.evaluate(() => window.addEventListener('message
 }));
 const press = (page, hook) => hooks.click(page.locator(`[data-p3="${hook}"]`));
 /** H4–H9's defaults, as the page saves them: typed here. */
-const DEFAULT_OPT = { header: 'dark', aliases: true, description: true, nameCell: false, rem: false, valueFormat: 'hex', colorSample: 'auto',
-  dimensionDisplay: 'filled', fontSample: 'auto', paragraphSpacing: false, textDecoration: false, tokenNames: 'full' };
+const DEFAULT_OPT = { aliases: true, rem: false, valueFormat: 'hex', colorSample: 'auto', fontSample: 'auto' };
 
 // ── Q-DX1 A: the page, and what each row says ─────────────────────────────────────────────────────
 console.log('\none page, a row for each output (#4882, Q-DX1 A)');
@@ -374,34 +373,35 @@ console.log('\nChosen\'s one list, and the options, saved in the file (Q-DX1 A, 
   const shut = await page.evaluate(() => ({ list: document.querySelector('[data-p3="docs-guides-picks"]').checkVisibility(), open: document.querySelector('[data-p3="docs-guides-change"]').getAttribute('aria-expanded'), name: document.querySelector('[data-p3="docs-guides-change"]').getAttribute('aria-label') }));
   ok(canon(shut) === canon({ list: false, open: 'false', name: 'Change which style guides this file keeps' }), `one list: Done closes it, and its button says what it is (${JSON.stringify(shut)})`);
 
-  // The options, for the kinds the file keeps: Palettes and a font sheet, so no spacing and no text styles.
+  // The options, for the kinds the file keeps: Palettes and a font sheet, so no lengths and no REM. (mutation: `offers` always true →
+  // `options: the ones`)
   await press(page, 'docs-guides-options');
   st = await read(page);
   ok(canon(st.groupsShown) === canon(['all', 'color', 'font']), `options: a group for each kind the file keeps (${st.groupsShown})`);
+  ok(canon(st.options) === canon(['Aliases', 'Color value', 'Color sample', 'Font sample']), `options: the ones these sheets read, and no other (Q-DX6 A): ${st.options.join(', ')}`);
   ok(st.valueFormat?.value === 'hex' && canon(st.valueFormat.options) === canon(['Hex', 'RGB-A', 'HSL', 'HSB']), `H4: all four value formats, Hex by default (${JSON.stringify(st.valueFormat)})`);
   ok(st.colorSample?.value === 'auto' && canon(st.colorSample.options) === canon(['From each token’s role', 'Generic', 'Text', 'Border', 'Icon', 'Transparency']), `H5: "From each token’s role" and five overrides (${JSON.stringify(st.colorSample)})`);
-  ok(st.rem === false && st.nameCell === false, `H6, H9: REM and the Name cell are off by default (${st.rem}, ${st.nameCell})`);
   ok(st.fontSample?.value === 'auto' && canon(st.fontSample.options) === canon(['From each variable’s kind', 'Generic', 'Family', 'Size', 'Weight', 'Letter spacing', 'Line height']), `H7: the font sample list (${JSON.stringify(st.fontSample)})`);
-  ok(canon(st.tokenNames) === canon(['Full path*', 'Short']) && canon(st.switchRoles) === canon(['switch', 'switch', 'switch']), `#2372, SG5 A: Token names offers Full path and Short, and each option switch is a switch (${JSON.stringify([st.tokenNames, st.switchRoles])})`);
+  ok(canon(st.switchRoles) === canon(['switch']), `SG5 A: an on or off option is a switch (${JSON.stringify(st.switchRoles)})`);
   // Palettes drawn: an option asks for its sheets again. (mutation: `withOption` queuing nothing → this)
   await post(page, { type: 'style-guide-catalog', catalog: { ...CAT, tables: CAT.tables.map((t, i) => (i < 2 ? { ...t, drawn: 'current' } : { ...t })) } });
   await settle(page);
   const before = sentOf(await read(page), 'doc-settings-save').length;
-  await press(page, 'sg-opt-token-names-short');
+  await press(page, 'sg-opt-aliases');
   await posted(page, 'doc-settings-save', before + 1);
   st = await read(page);
-  ok(canon(lastSave(st)?.styleGuide) === canon({ opt: { tokenNames: 'short' }, added: [ALL_KEYS[0], ALL_KEYS[1]] }), `#5817, an option asks for the drawn sheets again: its save carries that option and those two tables alone (${JSON.stringify(lastSave(st)?.styleGuide)})`);
-  ok(await page.evaluate(() => document.activeElement?.dataset.key) === 'sg-opt-token-names=short', 'the option keeps focus through its save');
+  ok(canon(lastSave(st)?.styleGuide) === canon({ opt: { aliases: false }, added: [ALL_KEYS[0], ALL_KEYS[1]] }), `#5817, an option asks for the drawn sheets again: its save carries that option and those two tables alone (${JSON.stringify(lastSave(st)?.styleGuide)})`);
+  ok(await page.evaluate(() => document.activeElement?.dataset.key) === 'aliases', 'the option keeps focus through its save');
   ok(sentOf(st, 'style-guide').length === 0, 'Q2909.23 A: no change on the page draws anything');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
 
 // ── Q2909.23 A: a saved record is restored, and Update file draws with it ─────────────────────────
-// The record is typed here: Primary and Text by key, Token names Short, REM on. Update file's style guides post is
+// The record is typed here: Primary and Text by key, Color value HSL, REM on. Update file's style guides post is
 // asserted whole, by literal: the options a run takes, not the page's own spelling of them.
 console.log('\na saved record restored, and Update file draws with it (Q2909.23 A)');
-const SAVED = { tables: [ALL_KEYS[1], ALL_KEYS[3]], view: null, opt: { ...DEFAULT_OPT, tokenNames: 'short', rem: true } };
+const SAVED = { tables: [ALL_KEYS[1], ALL_KEYS[3]], view: null, opt: { ...DEFAULT_OPT, valueFormat: 'hsl', rem: true } };
 /** #4762 (owner decisions, 2026-12-02): SAVED with its two tables queued by Docs' add action, as the file keeps it. */
 const QUEUED = { ...SAVED, added: [ALL_KEYS[1], ALL_KEYS[3]] };
 /** Open Update file on a set-up file holding every set, and run its Style guides item alone. The file's tables are
@@ -455,13 +455,13 @@ const runGuides = async (page, catalog = CAT, readFails = null) => {
   await ready(page);
   await press(page, 'docs-guides-options');
   let st = await read(page);
-  ok(canon(st.rows.guides.choice) === canon(['None', 'All', 'Chosen*']) && st.rows.guides.picked === '2 chosen: Palettes, Color' && canon(st.tokenNames) === canon(['Full path', 'Short*']),
-    `Q2909.23 A: on open the page restores the file's record: Primary and Text's sheets, Token names Short (${JSON.stringify({ row: st.rows.guides, tokenNames: st.tokenNames })})`);
+  ok(canon(st.rows.guides.choice) === canon(['None', 'All', 'Chosen*']) && st.rows.guides.picked === '2 chosen: Palettes, Color' && st.valueFormat?.value === 'hsl',
+    `Q2909.23 A: on open the page restores the file's record: Primary and Text's sheets, Color value HSL (${JSON.stringify({ row: st.rows.guides, valueFormat: st.valueFormat })})`);
   ok(sentOf(st, 'doc-settings-save').length === 0, `Q2909.23 A: restoring saves nothing (${sentOf(st, 'doc-settings-save').length})`);
   const ticks = await runGuides(page);
   ok(ticks.theme === 'false' && ticks.guides === 'true', `#3422 Q44 A, #4762: on a set-up file that matches the brand the checklist opens with the theme unticked and the two queued style guides ticked (${JSON.stringify(ticks)})`);
-  // #2366 (owner decision A; #4086 review): while the run holds Style guides' Options (`fieldset.p3-sg-plain` disabled),
-  // every segmented choice in it draws Prism3's disabled skin by the `.p3-mode` mapping, as every other held control
+  // #2366 (owner decision A; #4086 review): while the run holds Style guides' row,
+  // its segmented choice draws Prism3's disabled skin by the `.p3-mode` mapping, as every other held control
   // does: the others the text skin (disabled text, no edge); the checked one, since #4803 (the owner, 2026-12-02 and
   // 2026-12-03), keeps the body ink with its edge dimmed to `held-edge` (`color.border.secondary`, #5205; the hairline `line-1` before) on a gray fill, `held-fill`, the one
   // chrome value made for it, visibly darker than the live page fill (never the live fill itself). Expected
@@ -473,7 +473,7 @@ const runGuides = async (page, catalog = CAT, readFails = null) => {
     const role = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
     const want = { text: role('--p3-disabled-text'), selFill: role('--p3-held-fill'), liveFill: role('--p3-bg-page'), selInk: role('--p3-text'), selEdge: role('--p3-held-edge') };
     probe.remove();
-    const tabs = [...document.querySelectorAll('[data-p3^="sg-opt-"].p3-seg-tab')];
+    const tabs = [...document.querySelectorAll('[data-p3="docs-guides"] .p3-seg-tab')];
     const clear = (c) => c === 'transparent' || /^rgba\(.*,\s*0\)$/.test(c);
     const on = (n) => ['aria-checked', 'aria-pressed', 'aria-selected'].some((a) => n.getAttribute(a) === 'true');
     const bad = tabs.flatMap((n) => {
@@ -485,12 +485,11 @@ const runGuides = async (page, catalog = CAT, readFails = null) => {
     });
     return { n: tabs.length, checked: tabs.filter(on).length, bad, want };
   });
-  ok(held.n >= 4 && held.checked >= 1 && held.bad.length === 0,
-    `#2366 held options: while the run holds Style guides' Options, each segmented choice draws the .p3-mode mapping: checked, a gray fill (not the live one), the live ink and a dimmed edge (#4803); the others, the text skin (${held.n} read, ${held.checked} checked) — ${held.bad.slice(0, 3).join('; ') || JSON.stringify(held.want)}`);
+  ok(held.n === 3 && held.checked >= 1 && held.bad.length === 0,
+    `#2366 held: while the run holds Style guides' row, its choice draws the .p3-mode mapping: checked, a gray fill (not the live one), the live ink and a dimmed edge (#4803); the others, the text skin (${held.n} read, ${held.checked} checked) — ${held.bad.slice(0, 3).join('; ') || JSON.stringify(held.want)}`);
   st = await read(page);
   const drawn = sentOf(st, 'style-guide')[0]?.options;
-  const WANT = { header: 'dark', aliases: true, description: true, titleCell: false, rem: true, valueFormat: 'hex', display: 'auto', dimensionDisplay: 'filled',
-    fontDisplay: 'auto', paragraphSpacing: false, textDecoration: false, tokenNames: 'short', tables: [ALL_KEYS[1], ALL_KEYS[3]] };
+  const WANT = { aliases: true, rem: true, valueFormat: 'hsl', display: 'auto', fontDisplay: 'auto', tables: [ALL_KEYS[1], ALL_KEYS[3]] };
   ok(canon(drawn) === canon(WANT), `Q2909.23 A, #4762: Update file draws the queued tables by key, with the saved options (${JSON.stringify(drawn)})`);
   ok(ticks.count === '2 tables', `#4480 Q2 A: with 2 tables queued, Update file's Style guides row says "2 tables" before the run (${JSON.stringify(ticks.count)})`);
   ok(sentOf(st, 'apply-theme').length === 0 && sentOf(st, 'build-components').length === 0, `an unticked item is not run: no theme, no sets (${sentOf(st, 'apply-theme').length}, ${sentOf(st, 'build-components').length})`);
@@ -502,7 +501,7 @@ const runGuides = async (page, catalog = CAT, readFails = null) => {
   ok(busy === null, `the run ends with the style guide's verdict: Update file is idle again (its name says a run: ${busy})`);
   // #4762: the run drew both queued tables, so they leave the queue; the settings stay as saved.
   st = await read(page);
-  ok(JSON.stringify(lastSave(st)?.styleGuide?.added) === '[]' && JSON.stringify(lastSave(st)?.styleGuide?.tables) === JSON.stringify([ALL_KEYS[1], ALL_KEYS[3]]) && lastSave(st)?.styleGuide?.opt?.tokenNames === 'short',
+  ok(JSON.stringify(lastSave(st)?.styleGuide?.added) === '[]' && JSON.stringify(lastSave(st)?.styleGuide?.tables) === JSON.stringify([ALL_KEYS[1], ALL_KEYS[3]]) && lastSave(st)?.styleGuide?.opt?.valueFormat === 'hsl',
     `#4762 drawn leaves the queue: after the run, the file's record keeps its settings and queues nothing (${JSON.stringify(lastSave(st)?.styleGuide)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
@@ -535,8 +534,7 @@ const runGuides = async (page, catalog = CAT, readFails = null) => {
   const st = await read(page);
   const drawn = sentOf(st, 'style-guide')[0]?.options;
   ok(ticks.count === '7 tables' && ticks.guides === 'true', `#4480 Q2 A, #4762, control: with nothing saved and every table stale, Update file's Style guides row says "7 tables", ticked (${JSON.stringify(ticks)})`);
-  const WANT = { header: 'dark', aliases: true, description: true, titleCell: false, rem: false, valueFormat: 'hex', display: 'auto', dimensionDisplay: 'filled',
-    fontDisplay: 'auto', paragraphSpacing: false, textDecoration: false, tokenNames: 'full' };
+  const WANT = { aliases: true, rem: false, valueFormat: 'hex', display: 'auto', fontDisplay: 'auto' };
   ok(canon(drawn) === canon(WANT), `Q2909.23 A, control: with nothing saved and every table stale, Update file draws every table with the defaults and no tables filter (${JSON.stringify(drawn)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
@@ -782,9 +780,18 @@ console.log('\nNone, All or Chosen, for specs and usage (#5410, #5411, #5416)');
   ok(canon(c.choice) === canon(['None', 'All', 'Chosen*']) && c.picked === '1 chosen: Badge' && c.picks === null && c.line === 'Others already drawn stay, and are kept up to date.', `#5410 specs: the row has the file's choice, its list closed (${JSON.stringify(c)})`);
   // #4365 PR 3: and one sheet for any component, with whether it shows the sections nobody has written (Q4365.4 A). DRAFT.
   const sheetWords = await page.evaluate(() => document.querySelector('[data-p3="docs-specs"]')?.textContent ?? '');
-  ok(sheetWords.endsWith('Or select any component in Figma, even one Prism3 didn’t make, and draw one sheet with its status, properties and specs.'
-    + 'Show sections that need an authorTurned off, the sheet says how many it leaves out. Anything somebody wrote stays.Draw sheet for selection… Drawing the sheet'),
-    `#4365: the row ends with Draw sheet, its words DRAFT (${JSON.stringify(sheetWords)})`);
+  ok(sheetWords.includes('Or select any component in Figma, even one Prism3 didn’t make, and draw one sheet with its status, properties and specs.'
+    + 'Draw sheet for selection… Drawing the sheet'),
+    `#4365: the row has Draw sheet, its words DRAFT (${JSON.stringify(sheetWords)})`);
+  // Q-DX10 A: the option for them is behind the row's Options. (mutation: the switch left on the row → this)
+  const unwritten = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-unwritten"]'), more = document.querySelector('[data-p3="docs-specs-options"]'); return { seen: b.checkVisibility(), on: b.getAttribute('aria-checked'), name: b.getAttribute('aria-label'), more: more.getAttribute('aria-label'), open: more.getAttribute('aria-expanded') }; });
+  const shut = await unwritten();
+  await press(page, 'docs-specs-options');
+  const open = await unwritten();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/specs-options.png` });
+  await press(page, 'docs-specs-options');
+  ok(canon([shut, open]) === canon([{ seen: false, on: 'true', name: 'Sections that need an author', more: 'Options for Specs', open: 'false' }, { seen: true, on: 'true', name: 'Sections that need an author', more: 'Options for Specs', open: 'true' }]),
+    `Q-DX10 A: Specs' Options holds "Sections that need an author", on by default (${JSON.stringify([shut, open])})`);
   await press(page, 'docs-specs-change');
   await hooks.click(page.locator('[data-p3="docs-specs-pick"][data-id="divider"]'));
   let s1 = await saves(1);
