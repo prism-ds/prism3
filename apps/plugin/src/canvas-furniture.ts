@@ -22,8 +22,9 @@
  * plugin. The plan supplies only which row and column each member is in (`planSetLayout`'s cells, by member name).
  *
  * PRISM3'S OWN, AND TAGGED SO. Every instance carries shared plugin data `prism3`/`furniture` naming its def and its
- * set. A rebuild or update clears the def's furniture on that parent, and the set's own on any other parent it was
- * moved from (`clearMovedFurniture`, #2485), and draws it fresh, so it never drifts from the grid; prune removes furniture whose set is gone or on another parent (`staleFurniture`). The update's hand-edit check and the as-built
+ * set. A rebuild or update clears the pieces that still read as the draw left them (`drawnPieces`, #7009), beside the set or
+ * where it was moved from (#2485), and draws them fresh, so they never drift from the grid. A copy keeps the tag, so the
+ * tag alone never decides: a piece somebody copied, moved, retyped or restyled stays, and the run says so. Prune removes furniture whose set is gone or on another parent (`staleFurniture`). The update's hand-edit check and the as-built
  * record read the set's members only, and furniture is never a member: it is never appended into the set, which is
  * what keeps both blind to it (`test-canvas-furniture.ts` `update/…` holds that).
  *
@@ -41,7 +42,7 @@
  * itself: they go on `↳ File Components`, a page only file setup may create, and an update's apply may write only
  * what its dry run showed.
  */
-import { markAnchor } from './set-moved';
+import { anchorMoved, markAnchor, readSetMark } from './set-moved';
 import { failureDetail } from './apply-summary';
 import { currentDefId } from '@prism3/engine';
 import { componentDefs, planSetLayout, CANVAS_FURNITURE, type AnatomyPlan } from '@prism3/engine/components';
@@ -227,6 +228,7 @@ export interface XNode {
   readonly width?: number;
   readonly height?: number;
   readonly removed?: boolean;
+  readonly overrides?: readonly { id?: unknown; overriddenFields?: readonly unknown[] }[];
   readonly parent?: unknown;
   readonly children?: readonly XNode[];
   characters?: string;
@@ -273,8 +275,10 @@ export interface FurnitureOutcome {
   backdrops: number;
   /** Scrims drawn behind the members (#2609); 0 for a def with none. */
   scrims: number;
-  /** Instances of this def's earlier furniture removed first: on the set's parent, and this set's on any other. */
+  /** Instances of this set's earlier furniture removed first, each still as it was drawn (`drawnPieces`). */
   cleared: number;
+  /** #7009: instances carrying this set's tag that were left alone: somebody copied, moved or changed them. */
+  kept?: number;
   /** #6016: Figma refused the draw, so the set has no labels, or only some; `skipped` says why. */
   refused?: true;
   /** A part not drawn, as the verdict sentence: a missing variant, a set with no parent, an ungrouped set. */
@@ -311,7 +315,8 @@ export const readTag = (n: XNode): FurnitureTag | null => {
 };
 const tag = (n: XNode, t: FurnitureTag): void => n.setSharedPluginData?.(FURNITURE_NS, FURNITURE_KEY, JSON.stringify(t));
 
-/** Remove `defId`'s furniture from `parent`'s top level. Returns how many instances went. */
+/** Remove `defId`'s furniture from `parent`'s top level, by its tag alone. ONLY FOR A SET THAT IS GONE (a build that makes it
+ *  again, `main.ts`): with a set standing, `clearDrawn` says which pieces are Prism3's. Returns how many instances went. */
 export const clearFurniture = (parent: FurnitureParent, defId: string): number => {
   let n = 0;
   for (const c of [...(parent.children as readonly XNode[])]) {
@@ -322,25 +327,111 @@ export const clearFurniture = (parent: FurnitureParent, defId: string): number =
   return n;
 };
 
-/**
- * THE FURNITURE A MOVED SET LEFT BEHIND (#2485): `set`'s own furniture, by its tag's set id, on any parent but
- * `parent`. A designer who moves a set to another page or into a frame leaves its labels and backdrop where they
- * were, and `clearFurniture` reads only the parent it draws on. Found file-wide by the tag, so only Prism3's own
- * furniture is ever touched: an untagged node (a hand-placed `inverse-bg`, Q172.5) never matches, and another set's
- * furniture never does either, even of the same def. Returns how many instances went.
- */
-export const clearMovedFurniture = (api: FurnitureApi, set: XNode, parent: FurnitureParent): number => {
-  const setId = String(set.id ?? '');
-  if (!setId) return 0;
-  const tagged = api.root.findAllWithCriteria({ types: ['INSTANCE'], sharedPluginData: { namespace: FURNITURE_NS, keys: [FURNITURE_KEY] } }) as readonly XNode[];
-  let n = 0;
-  for (const c of tagged) {
-    if (c.removed || c.parent === parent || readTag(c)?.set !== setId) continue;
-    c.remove?.();
-    n++;
-  }
-  return n;
+/** Every furniture instance in the file, and the ones on `parent`, each once. */
+const taggedIn = (api: Pick<FurnitureApi, 'root'>, parent: FurnitureParent): XNode[] => {
+  const all = [...(parent.children as readonly XNode[]), ...(api.root.findAllWithCriteria({ types: ['INSTANCE'], sharedPluginData: { namespace: FURNITURE_NS, keys: [FURNITURE_KEY] } }) as readonly XNode[])];
+  return [...new Map(all.filter((c) => !c.removed && readTag(c)).map((c) => [String(c.id), c] as const)).values()];
 };
+
+/** What a restyle sets, as `InstanceNode.overrides` lists it. The draw writes none of these on an instance. */
+const RESTYLED = /^(fills|fillStyleId|strokes|strokeStyleId|strokeWeight|effects|effectStyleId|opacity|blendMode|cornerRadius|(top|bottom)(Left|Right)Radius|fontName|fontSize|textStyleId|textCase|textDecoration|letterSpacing|lineHeight|textAlign(Horizontal|Vertical)|explicitVariableModes)$/;
+const near = (a: number | undefined, b: number): boolean => Math.abs((a ?? 0) - b) <= 0.5;
+
+/**
+ * THE PIECES PRISM3 DREW FOR `set` THAT NOBODY HAS CHANGED (#7009), the only ones a redraw removes. Figma keeps the hidden
+ * tag on a copy, and no draw recorded what it wrote, so a tagged piece is Prism3's only where it is what the draw makes of
+ * the set as it stands: the same word, place and size, not restyled, and not swapped. One piece to a place, the lowest,
+ * since a duplicate lands above its original. IN DOUBT, IT ISN'T LISTED, and stays. One change can't be read: a label made
+ * longer on its free side (a row label's left, a column label's top), which its own words could also have made.
+ *
+ * READ BEFORE THE SET IS WRITTEN: an update moves the grid the pieces were drawn around, so its check reads this and the
+ * draw after the write is handed the ids. `moves` are the check's renames, so a member still under its old name has its cell.
+ *
+ * A SET SOMEBODY MOVED left its pieces where it was (#2485). Its mark says where that is (`set-moved.ts`), and they are read
+ * around that place where more of them fit there than beside the set.
+ */
+export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, moves: readonly { from: string; to: string }[] = []): XNode[] => {
+  const parent = set.parent as FurnitureParent | null | undefined;
+  if (!parent?.children) return [];
+  // A member under its old name takes its new name's cell, and keeps the words its labels were drawn with.
+  const cellOf = new Map(layout.cells.map((c) => [c.name, c] as const));
+  const cells = [...layout.cells, ...moves.flatMap((m) => { const c = cellOf.get(m.to); return c && !cellOf.has(m.from) ? [{ ...c, name: m.from }] : []; })];
+  const newName = new Map(layout.cells.map((c) => [`${c.row}/${c.col}`, c.name] as const));
+  const members = gridMembers(set, cells).map((m) => ({ ...m, values: { ...valuesOf(newName.get(`${m.row}/${m.col}`)), ...m.values } }));
+  if (!members.length) return [];
+  const colVals = layout.colVals.map((v, col) => members.find((m) => m.col === col)?.values[layout.colKey] ?? v);
+  const labels = templatePicker(api)('COMPONENT_SET', LABEL_SET);
+  const w = (n: XNode): number => n.width ?? 0, h = (n: XNode): number => n.height ?? 0;
+  const setId = String(set.id ?? '');
+  const widest = readLabelColumn(set);
+
+  const around = (at: { x: number; y: number }, pool: readonly XNode[]): XNode[] => {
+    const plan = planFurniture(at, members, { ...layout, colVals }, defId);
+    const out: XNode[] = [];
+    const take = (kind: FurnitureTag['kind'], fits: (n: XNode) => boolean): XNode | undefined => {
+      const n = pool.find((c) => readTag(c)?.kind === kind && !out.includes(c) && fits(c));
+      if (n) out.push(n);
+      return n;
+    };
+    // The placeholder is the draw's own too: a label whose font would not load keeps it.
+    const says = (n: XNode, text: string): boolean => { const t = labelTextLayer(n); return typeof t !== 'string' && (t.characters === text || t.characters === 'Label'); };
+    /** Still the variant the draw placed. */
+    const asPlaced = (n: XNode, side: 'Top' | 'Left'): boolean => {
+      const from = labels && labelMember(labels, side);
+      if (!from) return true;
+      const variant = Object.entries(n.componentProperties ?? {}).flatMap(([k, v]) => { const p = v as { type?: unknown; value?: unknown } | null; return p?.type === 'VARIANT' ? [`${k}=${String(p.value)}`] : []; });
+      return !variant.length || variantProps(variant.join(',')) === variantProps(from.name);
+    };
+    for (const c of plan.columns)
+      take('label', (n) => says(n, c.text) && asPlaced(n, 'Top') && near((n.x ?? 0) + w(n) / 2, c.x + c.width / 2) && near((n.y ?? 0) + h(n), c.bottom)
+        && w(n) >= c.width - 0.5 && w(n) <= Math.max(c.width, widest) + 0.5);
+    // From the set outward: each column of row labels ends `LEVEL_GAP` left of the widest in the one before it, so one
+    // missing leaves the columns outside it in doubt.
+    let right: number | null = plan.rowsRight;
+    for (const level of [...new Set(plan.rows.map((r) => r.level))].sort((a, b) => a - b)) {
+      const edge: number | null = right;
+      if (edge === null) break;
+      const here = plan.rows.filter((r) => r.level === level);
+      const found: XNode[] = here.flatMap((r) => take('label', (n) => says(n, r.text) && asPlaced(n, 'Left') && near((n.x ?? 0) + w(n), edge) && near((n.y ?? 0) + h(n) / 2, r.y + r.height / 2)
+        // A thin row's label keeps its own height, which the draw never fixes.
+        && (near(h(n), r.height) || (h(n) > r.height && (n.layoutSizingVertical !== 'FIXED' || (!!labels && labelMember(labels, 'Left')?.layoutSizingVertical === 'FIXED'))))) ?? []);
+      right = found.length === here.length ? Math.min(edge, ...found.map((n) => n.x ?? 0)) - LEVEL_GAP : null;
+    }
+    for (const b of [...plan.backdrops, ...plan.scrims])
+      take('backdrop', (n) => near(n.x, b.x) && near(n.y, b.y) && near(w(n), b.width) && near(h(n), b.height));
+    return out;
+  };
+
+  const own = (kids: readonly unknown[]): XNode[] => (kids as readonly XNode[]).filter((c) => !c.removed && c.type === 'INSTANCE' && readTag(c)?.def === defId && c.visible !== false
+    && !(c.overrides ?? []).some((o) => (o.overriddenFields ?? []).some((f) => RESTYLED.test(String(f)))));
+  const beside = around({ x: set.x ?? 0, y: set.y ?? 0 }, own(parent.children));
+  const mark = readSetMark(set)?.furniture;
+  if (!mark) return beside;
+  const isAnchor = (c: XNode): boolean => String(c.id) === mark.id && !c.removed && parentIdOf(c) === mark.parent;
+  const anchor = (parent.children as readonly XNode[]).find(isAnchor) ?? taggedIn(api, parent).find(isAnchor);
+  const was = anchor && (anchor.parent as FurnitureParent | null | undefined);
+  if (!anchor || !was?.children || !anchorMoved(set, mark, anchor)) return beside;
+  const left = around({ x: (anchor.x ?? 0) - mark.dx, y: (anchor.y ?? 0) - mark.dy }, own(was.children).filter((c) => readTag(c)?.set === setId));
+  return left.length > beside.length ? left : beside;
+};
+
+/** Remove `drawnPieces`, or the ones a check read before the set was written (`ids`). Returns how many went, and how many
+ *  that carry this set's tag, or sit beside it with its def's, stayed. */
+export const clearDrawn = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, ids?: ReadonlySet<string>): { cleared: number; kept: number } => {
+  const parent = set.parent as FurnitureParent;
+  const ours = ids ?? new Set(drawnPieces(api, set, layout, defId).map((n) => String(n.id)));
+  let cleared = 0, kept = 0;
+  for (const c of taggedIn(api, parent)) {
+    const t = readTag(c)!;
+    if (ours.has(String(c.id))) { c.remove?.(); cleared++; }
+    else if (t.set === String(set.id ?? '') || (t.def === defId && parentIdOf(c) === parentIdOf(set))) kept++;
+  }
+  return { cleared, kept };
+};
+
+/** A variant name's axis values. */
+const valuesOf = (name: unknown): Record<string, string> =>
+  Object.fromEntries(String(name ?? '').split(', ').filter((kv) => kv.includes('=')).map((kv) => [kv.slice(0, kv.indexOf('=')), kv.slice(kv.indexOf('=') + 1)]));
 
 /** Members by cell, read off the set as the host holds it. A member whose name is not a coordinate is skipped. */
 const gridMembers = (set: XNode, cells: readonly { name: string; row: number; col: number }[]): GridMember[] => {
@@ -349,8 +440,7 @@ const gridMembers = (set: XNode, cells: readonly { name: string; row: number; co
   for (const m of set.children ?? []) {
     const cell = byName.get(String(m.name));
     if (!cell) continue;
-    const values = Object.fromEntries(String(m.name).split(', ').map((kv) => [kv.slice(0, kv.indexOf('=')), kv.slice(kv.indexOf('=') + 1)]));
-    out.push({ row: cell.row, col: cell.col, values, x: m.x ?? 0, y: m.y ?? 0, width: m.width ?? 0, height: m.height ?? 0 });
+    out.push({ row: cell.row, col: cell.col, values: valuesOf(m.name), x: m.x ?? 0, y: m.y ?? 0, width: m.width ?? 0, height: m.height ?? 0 });
   }
   return out;
 };
@@ -483,8 +573,8 @@ const prism3Scrim = (api: Pick<FurnitureApi, 'root'>): XNode | undefined => {
 };
 
 /** What a set's furniture lacks, as the dry run lists it (#2803). Each count is a part the draw would place and the page
- *  does not hold where the draw would place it; `clear` counts the def's furniture on the set's parent that no wanted
- *  part matched, which the draw clears. All zero when the furniture is current. */
+ *  does not hold where the draw would place it; `clear` counts the set's own drawn pieces (`drawnPieces`) on its parent that
+ *  no wanted part matched, which the draw clears. All zero when the furniture is current. */
 export interface FurnitureDue { labels: number; backdrops: number; clear: number; /** The usage panel to draw (#846, `docPanelDue`). */ panels?: number }
 export const furnitureDueCount = (d: FurnitureDue | undefined): number => (d ? d.labels + d.backdrops + d.clear + (d.panels ?? 0) : 0);
 
@@ -519,14 +609,14 @@ export const drawnOfDue = (due: FurnitureDue, outcomes: readonly FurnitureOutcom
  * run's Set up file line (`templatesLine`) already says so. A set whose inverse rows are not one block draws none, so
  * it is due none; its regroup is the members' change, and the apply redraws after it.
  *
- * WHAT COUNTS AS DRAWN is the def's tagged furniture on the set's parent, the instances the draw clears first, matched in place: a backdrop or scrim by its box,
+ * WHAT COUNTS AS DRAWN is the def's tagged furniture on the set's parent, matched in place: a backdrop or scrim by its box,
  * a column label by its center, its bottom and a width at least its column's (#2705: a label wider than its column is
  * as wide as its text, centered on the column), a row label by its vertical center (a thin row's label is centered
  * on it) and its right edge, which the draw sets column by column. Each drawn instance answers one wanted part. Text and a
  * label's own width are the template's and are not compared, so a label whose text the designer edited is not due.
  * Positions match within half a pixel.
  */
-export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string): FurnitureDue => {
+export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, ours: readonly XNode[] = drawnPieces(api, set, layout, defId)): FurnitureDue => {
   const none: FurnitureDue = { labels: 0, backdrops: 0, clear: 0 };
   const parent = set.parent as FurnitureParent | null | undefined;
   if (!parent || typeof parent.insertChild !== 'function') return none;
@@ -544,9 +634,9 @@ export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout
     ...(plan.backdrops.length && pick('COMPONENT', BACKDROP_COMPONENT)?.createInstance ? plan.backdrops : []),
     ...(plan.scrims.length && prism3Scrim(api)?.createInstance ? plan.scrims : []),
   ];
-  // Every instance of this def's furniture on the parent: what the draw clears first (`clearFurniture`).
-  const drawn = (parent.children as readonly XNode[]).filter((c) => !c.removed && readTag(c)?.def === defId);
-  const near = (a: number | undefined, b: number): boolean => Math.abs((a ?? 0) - b) <= 0.5;
+  // Every instance of this def's furniture on the parent, a changed one too: it holds its place (`drawFurniture`), after Prism3's own.
+  const isOurs = (n: XNode): boolean => ours.some((o) => o.id === n.id);
+  const drawn = (parent.children as readonly XNode[]).filter((c) => !c.removed && readTag(c)?.def === defId).sort((a, b) => Number(isOurs(b)) - Number(isOurs(a)));
   const take = (pool: XNode[], fits: (n: XNode) => boolean): boolean => {
     const i = pool.findIndex(fits);
     if (i < 0) return false;
@@ -580,23 +670,39 @@ export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout
   let dueBoxes = 0;
   for (const b of boxes)
     if (!take(drawnBoxes, (n) => near(n.x, b.x) && near(n.y, b.y) && near(w(n), b.width) && near(h(n), b.height))) dueBoxes++;
-  return { labels: due, backdrops: dueBoxes, clear: drawnLabels.length + drawnBoxes.length };
+  return { labels: due, backdrops: dueBoxes, clear: [...drawnLabels, ...drawnBoxes].filter(isOurs).length };
 };
 
 /**
- * Clear `defId`'s furniture on the set's parent and draw it fresh from the set's members. `layout` is the set's
+ * Clear the set's drawn furniture (`clearDrawn`; `ours` where the update's check read it) and draw it fresh from the set's members. `layout` is the set's
  * `planSetLayout` (`furnitureLayout`): it says which cell each member is in.
  *
  * THE PARENT IS READ OFF THE SET, never passed in: furniture goes beside the set, on whatever holds it, and never into
  * the set itself, where the update's hand-edit check and the as-built record would read it as a member.
  */
-export const drawFurniture = async (api: FurnitureApi, set: XNode, layout: FurnitureLayout, defId: string): Promise<FurnitureOutcome> => {
+export const drawFurniture = async (api: FurnitureApi, set: XNode, layout: FurnitureLayout, defId: string, ours?: ReadonlySet<string>): Promise<FurnitureOutcome> => {
+  const parent = set.parent as FurnitureParent | null | undefined;
+  const beside = (): XNode[] => ((parent?.children ?? []) as readonly XNode[]).filter((c) => !c.removed && readTag(c)?.def === defId);
+  const ids = ours ?? new Set(drawnPieces(api, set, layout, defId).map((n) => String(n.id)));
+  const isOurs = (c: XNode): boolean => ids.has(String(c.id));
+  const right = (n: XNode): number => (n.x ?? 0) + (n.width ?? 0), bottom = (n: XNode): number => (n.y ?? 0) + (n.height ?? 0);
+  const samePlace = (a: XNode, b: XNode): boolean => readTag(a)?.kind === readTag(b)?.kind && (readTag(a)?.kind === 'backdrop'
+    ? near(a.x, b.x ?? 0) && near(a.y, b.y ?? 0) && near(right(a), right(b)) && near(bottom(a), bottom(b))
+    : (near((a.x ?? 0) + right(a), (b.x ?? 0) + right(b)) && near(bottom(a), bottom(b))) || (near(right(a), right(b)) && near((a.y ?? 0) + bottom(a), (b.y ?? 0) + bottom(b))));
+  // #7009: A CHANGED PIECE STILL IN ITS PLACE HOLDS IT, as `furnitureDue` reads it, so a second one isn't drawn over it. A
+  // copy lying on its untouched original doesn't: the original is redrawn under it.
+  const mine = beside().filter(isOurs);
+  const held = beside().filter((c) => !isOurs(c) && !mine.some((m) => samePlace(m, c)));
+  const { cleared, kept } = parent && typeof parent.insertChild === 'function' ? clearDrawn(api, set, layout, defId, ids) : { cleared: 0, kept: 0 };
+  const stoodIds = new Set(beside().map((c) => c.id));
   const out = await drawFurnitureOnce(api, set, layout, defId);
+  out.cleared = cleared;
+  if (kept) out.kept = kept;
+  const drawn = beside().filter((c) => !stoodIds.has(c.id));
+  for (const c of drawn) if (held.some((k) => samePlace(k, c))) c.remove?.();
   // #5012 (Q5012.1 B): the set's mark, one node this draw made and where it sits against the set (`set-moved.ts`), so
   // the file read can tell when the set is moved away from it. Nothing drawn drops the mark's furniture anchor.
-  const parent = set.parent as FurnitureParent | null | undefined;
-  const mine = (parent?.children as readonly XNode[] | undefined)?.find((c) => !c.removed && readTag(c)?.def === defId && readTag(c)?.set === String(set.id ?? ''));
-  markAnchor(set, 'furniture', mine ?? null);
+  markAnchor(set, 'furniture', drawn.find((c) => !c.removed) ?? null);
   return out;
 };
 const drawFurnitureOnce = async (
@@ -608,7 +714,7 @@ const drawFurnitureOnce = async (
   const parent = set.parent as FurnitureParent | null | undefined;
   if (!parent || typeof parent.insertChild !== 'function')
     return { def: defId, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [`No canvas labels for ${defId}: the set has no parent to place them on`], fontMisses: [] };
-  const out: FurnitureOutcome = { def: defId, parent: parent.name ?? '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: clearFurniture(parent, defId) + clearMovedFurniture(api, set, parent), skipped: [], fontMisses: [] };
+  const out: FurnitureOutcome = { def: defId, parent: parent.name ?? '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [] };
   let members = gridMembers(set, layout.cells);
   if (!members.length) { out.skipped.push(`No labels for ${defId}: the set has no variant Prism3 lays out`); return out; }
   // ONLY OVER ONE INVERSE BLOCK (#2188 Q173): a set still laid out the earlier way has a band of inverse rows per
@@ -813,6 +919,8 @@ export const furnishUpdate = async (
   targets: readonly { def: string; plans: AnatomyPlan[] }[],
   /** The usage panel's draw for a set (#846), after its labels; absent, no panel is drawn. */
   panel?: (set: XNode, defId: string) => Promise<PanelOutcome>,
+  /** The ids of the set's drawn furniture as the check read it, before the set was written (`drawnPieces`). */
+  ours?: ReadonlySet<string>,
 ): Promise<FurnitureOutcome[]> => {
   const out: FurnitureOutcome[] = [];
   if (r.refusedAll) return out;
@@ -825,7 +933,7 @@ export const furnishUpdate = async (
     const sets = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly XNode[]).filter((n) => n.type === 'COMPONENT_SET' && n.name === name);
     if (sets.length !== 1) continue;
     try {
-      const f: FurnitureOutcome = labeled ? await drawFurniture(api, sets[0], furnitureLayout(t.plans), o.def) : bareFurniture(o.def);
+      const f: FurnitureOutcome = labeled ? await drawFurniture(api, sets[0], furnitureLayout(t.plans), o.def, ours) : bareFurniture(o.def);
       if (panel) withPanel(f, await panel(sets[0], o.def));
       out.push(f);
     }
@@ -929,6 +1037,8 @@ export const furnitureItems = (outcomes: readonly FurnitureOutcome[], action: 'b
   const parts: string[] = line ? [line] : [];
   for (const o of outcomes) {
     parts.push(...o.skipped);
+    // DRAFT wording for the owner (#7009).
+    if (o.kept) parts.push(`Kept ${o.kept} ${o.kept === 1 ? 'canvas label or backdrop' : 'canvas labels or backdrops'} for ${o.def} that may have been copied, moved or changed`);
     if (o.fontMisses.length) parts.push(`Some canvas labels for ${o.def} kept their placeholder text (${[...new Set(o.fontMisses)].join('; ')})`);
     if (o.backdropBinding === 'no-variable') parts.push(`The inverse backdrop for ${o.def} is not bound yet: run Update file with Theme ticked, then build again`);
     parts.push(...panelItems(o.panel));
