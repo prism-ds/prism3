@@ -6,3 +6,6 @@ settings, so it now shows `shadowByMode` for that mode. Only the number on scree
 
 The expected side of each new check is the engine's own shadow for the mode. A check that only named `hc-dark` would
 have missed the added brand's modes, which is why they are covered with two brands whose amounts differ.
+
+A black generated mode ships no tint hue, and the page reads none as "the grays have no hue", so the brand's hue shows there,
+as in Dark. Found in review.
