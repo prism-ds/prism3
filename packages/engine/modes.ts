@@ -57,7 +57,7 @@
  * surface steps: high contrast dark's raised panel (`HC_DARK_RAISED_STEP`).
  */
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
-import { RGB, contrast, floorRatio, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
+import { RGB, contrast, floorRatio, formatRatio, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
 import { Step } from './ramp';
 import { Theme, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps, OUTLINE_WASH_STEPS, OUTLINE_WASH_DEFAULTS } from './theme';
 
@@ -271,7 +271,9 @@ export type OverrideWarning = { role: string; ratio: number; min: number; agains
 // A contract a role carries beyond its own `against` (#1773): the page interactive fill's second ground,
 // `background.tertiary`. `tree.ts` counts each into `modeChecks` / `modePass` beside the per-role checks.
 export type TierCheck = { role: string; against: string; ratio: number; min: number };
-export type ModeResult = { mode: ModeName; surface: RGB; roles: Record<string, ResolvedRole>; tierChecks?: TierCheck[]; warnings?: OverrideWarning[] };
+export type ModeResult = { mode: ModeName; surface: RGB; roles: Record<string, ResolvedRole>; tierChecks?: TierCheck[]; warnings?: OverrideWarning[]; autoRing?: Record<string, string> };
+// `autoRing` (#1966): the hex Automatic gives each focus ring the brand picks for itself in this mode, only where it picks one.
+// `focusRingGrounds` reads it, so a pick answers for the surfaces the automatic ring clears.
 
 /**
  * Which role family carries an outline/text control's hover fill, for the selected method — and
@@ -630,6 +632,43 @@ export const focusRingPalette = (
 
 /** The grounds a moved focus ring keeps (#4604 review S2): the page and card ladders `border.focus`'s `sits_on` reads. */
 const FOCUS_RING_GROUNDS = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary'];
+
+/**
+ * THE SURFACES A FOCUS RING IS DRAWN ON (#1966), its own ground first. The page and card ladders, the raised panel and the
+ * quiet status backgrounds take a ring around a control on them. The last two are washes a ring is drawn inside: Menu's
+ * highlight (#5483) and the selected item of a vertical nav. No component on the inverse band draws a ring inside a wash.
+ */
+export const FOCUS_RING_SURFACES: Readonly<Record<'border.focus' | 'inverse.border.focus', readonly string[]>> = {
+  'border.focus': [...FOCUS_RING_GROUNDS, 'foreground.raised', ...SEMANTICS.map((r) => `foreground.${r}-subtle`), 'interactive.neutral.overlay.hover', 'interactive.primary.subtle-fill.selected'],
+  'inverse.border.focus': [...FOCUS_RING_GROUNDS.map((g) => `inverse.${g}`), ...SEMANTICS.map((r) => `inverse.foreground.${r}-subtle`)],
+};
+/** The colors a picked ring has to clear its floor on in a mode, its own ground first (#1966): every color a surface above
+ *  shows as, less those the automatic ring misses too (a tier the brand set to a mid gray), where no pick is held to more
+ *  than Automatic gives. Its own ground is never left out. The engine's refusal and Studio's step picker both read this. */
+export const focusRingGrounds = (m: Pick<ModeResult, 'roles' | 'autoRing'>, key: keyof typeof FOCUS_RING_SURFACES, format: Theme['colorFormat'] = 'hex'): Array<{ surface: string; rgb: RGB }> => {
+  const ring = m.roles[key];
+  if (!ring) return [];
+  const auto = hexToRgb(m.autoRing?.[key] ?? ring.hex);
+  return FOCUS_RING_SURFACES[key].flatMap((surface) => shownColors(m.roles, surface, format).map((rgb) => ({ surface, rgb })))
+    .filter(({ surface, rgb }) => surface === ring.against || contrast(auto, rgb) >= ring.min);
+};
+/** #1966, owner 2026-12-27 (A): A PICKED FOCUS RING UNDER ITS FLOOR IS REFUSED, where any other override is applied and
+ *  warned. A ring that can't be seen fails the person using a keyboard, and nothing else on the control says where they are.
+ *  Run once every mode is settled, since a wash the ring sits on is put after `resolveMode`. DRAFT words. */
+const refuseFaintRing = (theme: Theme, results: ModeResult[], ramps: ReadonlyMap<string, Step[]>): void => {
+  for (const m of results) for (const key of Object.keys(m.autoRing ?? {}) as Array<keyof typeof FOCUS_RING_SURFACES>) {
+    const ref = theme.overrides?.[m.mode as ModeName]?.[key], ring = m.roles[key];
+    if (!ref || !ring) continue;
+    const grounds = focusRingGrounds(m, key, theme.colorFormat);
+    const worst = (c: RGB): { surface: string; ratio: number } => grounds.map(({ surface, rgb }) => ({ surface, ratio: contrast(c, rgb) })).reduce((a, b) => (b.ratio < a.ratio ? b : a));
+    const at = worst(hexToRgb(ring.hex));
+    if (at.ratio >= ring.min) continue;
+    const steps = must(ramps.get(ref.palette), ref.palette), i = steps.findIndex((s) => s.key === ref.step);
+    const near = steps.map((s, j) => ({ s, off: Math.abs(j - i) })).filter(({ s }) => worst(s.rgb).ratio >= ring.min).sort((a, b) => a.off - b.off)[0];
+    throw new Error(`overrides.${m.mode}.${key}: ${ref.palette}.${ref.step} is ${formatRatio(at.ratio)} on ${at.surface}, and a focus ring needs ${ring.min}:1 on every surface it is drawn on. `
+      + (near ? `The nearest step of ${ref.palette} that works is ${near.s.key}.` : `No step of ${ref.palette} works, so pick another palette, or remove the override to use the automatic ring.`));
+  }
+};
 
 export const GROUND_INPUT: Record<string, string> = {
   'background.primary': 'base',
@@ -3264,6 +3303,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // because a ref naming a role absent in this mode is skipped, so the input and what applied are not
   // the same set.
   const overridden = new Set<string>();
+  const autoRing: Record<string, string> = {};
   const ov = withCaretTwin(withFillStateTwins(withIndicatorTwins(withIconTwins(withSelectedTwin(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), cfg.family, cfg.kind === 'hc'), roles, theme.iconContrast), roles, subtleEdge)));
   // A brand glass role (#3073) is put after this layer, from its source's final color, so an override aimed at one
   // would be skipped as "absent in this mode" without a word. Refused instead, pointing at the source.
@@ -3349,6 +3389,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       if (!steps) throw new Error(`overrides[${mode}]: unknown palette '${ref.palette}' (role '${rolePath}')`);
       const step = steps.find((s) => s.key === ref.step);
       if (!step) throw new Error(`overrides[${mode}]: unknown step '${ref.step}' in palette '${ref.palette}' (role '${rolePath}')`);
+      if (Object.prototype.hasOwnProperty.call(FOCUS_RING_SURFACES, rolePath)) autoRing[rolePath] = existing.hex;
       rgbByRole.set(rolePath, step.rgb);
       overridden.add(rolePath);
       applied.push({ rolePath, existing, palette: ref.palette, steps, step });
@@ -3604,7 +3645,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     if (!(ratio >= r.min)) warnings.push({ role, ratio, min: r.min, against: 'background.tertiary' });
   }
 
-  return { mode, surface: baseRgb, roles, ...(tierChecks.length ? { tierChecks } : {}), ...(warnings.length ? { warnings } : {}) };
+  return { mode, surface: baseRgb, roles, ...(tierChecks.length ? { tierChecks } : {}), ...(warnings.length ? { warnings } : {}), ...(Object.keys(autoRing).length ? { autoRing } : {}) };
 };
 
 /** How many genome rungs past `rest` a given interactive state sits: hover/focused 2, pressed/selected 4.
@@ -3676,6 +3717,7 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // The slider thumb's halo, for every brand whatever its outline method (#5185, owner Option A, 2026-12-09).
   settleIndicatorHalo(theme, results);
   refuseUnreadableWash(theme, results);
+  refuseFaintRing(theme, results, ramps);
   return results;
 };
 

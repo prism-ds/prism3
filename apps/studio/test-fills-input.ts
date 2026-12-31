@@ -45,7 +45,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addBrandAsModes, brandTheme, type BrandInput, GROUND_INPUT, resolveAllModes, toDesignMd } from '@prism3/engine';
+import { addBrandAsModes, brandTheme, type BrandInput, GROUND_INPUT, contrast, hexToRgb, resolveAllModes, toDesignMd } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as F from './src/state/fills-input';
@@ -388,8 +388,6 @@ const READ_ONLY: Record<string, string> = {
   'inverse.field.caret': 'the same on the band, following inverse.text.primary (#5564)',
   'scrim.default': 'a wash: no ramp step to swap in (a read-only row)',
   ...Object.fromEntries(VEILS.map((v) => [v, 'a wash: no ramp step to swap in'])),
-  'border.focus': 'the focus ring, customizable in #1966 (a read-only row)',
-  'inverse.border.focus': 'the focus ring, customizable in #1966 (a read-only row)',
   // #5637: always fully transparent, and the engine refuses an override on it, so there is nothing to edit and no row.
   // #5483: the selected segment's fill follows a role that has a row, override included.
   'foreground.selected': 'follows foreground.primary in light and high contrast, and foreground.tertiary in dark (no row)',
@@ -417,8 +415,8 @@ for (const role of Object.keys(LEVER_ROLES)) {
 }
 const declaredGone = [...Object.keys(LEVER_ROLES), ...Object.keys(READ_ONLY)].filter((r) => !fillsRoles.some((e) => e.role === r));
 ok(declaredGone.length === 0, `every declared lever and read-only role is still emitted${declaredGone.length ? ` — gone: ${declaredGone.join(', ')}` : ''}`);
-ok(JSON.stringify([...F.FOCUS_ROLES]) === JSON.stringify(['border.focus', 'inverse.border.focus']), `the read-only focus rows are border.focus and inverse.border.focus (${JSON.stringify(F.FOCUS_ROLES)})`);
-/** Q49's list, literally: the roles S4d gives rows (the focus rings read-only), by family. */
+ok(JSON.stringify(F.BORDER_ROWS.filter((r) => r.ring).map((r) => [r.role, r.ring])) === JSON.stringify([['border.focus', 'border.focus'], ['inverse.border.focus', 'inverse.border.focus']]), '#1966 the focus rings are two rows of the Border section, page and inverse');
+/** Q49's list, literally: the roles S4d gives rows (the focus rings are section 5b), by family. */
 const SEM5 = ['brand', 'success', 'warning', 'danger', 'info'];
 const T3 = ['primary', 'secondary', 'tertiary'];
 const Q49: Record<string, string[]> = {
@@ -487,6 +485,41 @@ for (const row of s4dRows) {
     ok(pristine(), `${row.role} in ${mode}: Auto leaves the brand byte-identical to the one loaded`);
   }
 }
+
+// ── 5b. #1966: the focus rings pick any palette's step at 3:1 or more ────────────────────────────────────
+// ORACLE: the engine. A step the picker blocks (`worstRatio` under 3 on `ringGroundsOf`) is one the engine refuses, and no other.
+// MUTATIONS → by name: `ringGroundsOf` returning the page alone → `offers exactly`; `resetStrandedRings` returning at once → `goes back to Automatic`.
+console.log('\n5b. The focus rings: the picker blocks what the engine refuses, and a moved background puts a stranded ring back');
+for (const [mode, role] of [['light', 'border.focus'], ['dark', 'border.focus'], ['light', 'inverse.border.focus'], ['brand-b-dark', 'inverse.border.focus']] as const) {
+  // Brand B's modes are the added brand's own, so its case runs on the whole default theme.
+  const on = mode === 'brand-b-dark' ? (exampleBrands as Record<string, BrandInput>).prism3! : prism3;
+  reset(on);
+  const grounds = F.ringGroundsOf(mode, role), pals = F.ringPalettes(mode, role), off: string[] = [];
+  let open = 0, shut = 0;
+  for (const p of [pals[0]!, 'neutral']) for (const s of store.theme.palettes.find((x) => x.palette === p)!.steps) {
+    const blocked = Math.min(...grounds.map((g) => contrast(hexToRgb(s.hex), hexToRgb(g)))) < 3;
+    reset(on);
+    F.setRoleOverride(mode, role, p, s.key);
+    let refused = false;
+    try { allModes(); } catch { refused = true; }
+    if (blocked) shut++; else open++;
+    if (refused !== blocked) off.push(`${p} ${s.key}`);
+  }
+  ok(open > 5 && shut > 5 && off.length === 0, `#1966 ${role} in ${mode}: the picker offers exactly the steps the engine takes (${open} open, ${shut} blocked; differ: ${off.slice(0, 4).join(', ') || 'none'})`);
+  ok(pals.includes('neutral') && pals.includes('info') && !['success', 'warning', 'danger'].some((p) => pals.includes(p)), `#1966 ${role} in ${mode}: it picks from the brand's palettes, neutral and info, and no other status (${pals.join(', ')})`);
+}
+reset();
+F.setRoleOverride('light', 'border.focus', 'primary', '450');
+F.setRoleOverride('dark', 'border.focus', 'primary', '400');
+store.rebuild();
+ok(store.lastError === null && F.ringResetNotice('light', 'border.focus') === null, '#1966 premise: a light and a dark ring are taken');
+F.setSurfaceBase('light', '200');
+F.resetStrandedRings();
+store.rebuild();
+ok(store.lastError === null && JSON.stringify(store.brandState.overrides) === JSON.stringify({ dark: { 'border.focus': { palette: 'primary', step: '400' } } }),
+  `#1966 a background moved under the light ring: that ring goes back to Automatic, dark keeps its own, and the background is taken (${JSON.stringify(store.brandState.overrides)}, ${store.lastError})`);
+ok(F.ringResetNotice('light', 'border.focus') === 'This ring is back on Automatic: primary 450 is under 3:1 on a background in Light.' && F.ringResetNotice('dark', 'border.focus') === null, `#1966 and its row says so (${JSON.stringify(F.ringResetNotice('light', 'border.focus'))})`);
+F.clearRingResets();
 
 // ── 6. S4d: the icon rows' lock (owner decision Q50; the engine's #1968) ─────────────────────────────────
 console.log('\n6. Icon rows: locked to their text role while icons match text, unlocked by Unpair (oracle: the engine)');

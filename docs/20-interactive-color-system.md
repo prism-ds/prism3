@@ -181,6 +181,14 @@ Q-R10.4 B, Q-BL2.4 A and Q-BL2.5 A. A black, white or gray hero gave a mid-gray 
 
 It is a default. A brand that sets `actionPalette`, `roleColors.action`, `actionAnchorStep`, a mode's own primary anchor or a mode's own primary palette (`modePalettes`) keeps exactly what it had. An added brand's gray hero takes the default in its own modes.
 
+#### Decided (2026-12-27, #1966): a brand can pick the focus ring's color in each mode, at 3:1 or more
+
+Automatic stays the default. A brand can point `border.focus`, and `inverse.border.focus` on the inverse band, at any palette step in light, dark or a mode of its own, through `overrides`. High contrast and the other generated modes keep the automatic ring.
+
+Any other override under its floor is applied with a warning. A ring under 3:1 is refused, because nothing else on the control shows a keyboard user where they are. The surfaces it answers for are `FOCUS_RING_SURFACES` (`packages/engine/modes.ts`): the page and card ladders, the raised panel, the quiet status backgrounds, Menu's highlight and a selected item in a vertical nav, and on the band its own ladders and status backgrounds. A surface the automatic ring misses too, such as a tier set to a mid gray, refuses nothing. The ring's own background always counts.
+
+In Studio, the Focus rows on Surfaces & fills use the step picker, with the refused steps blocked. If a background on that page moves so that a picked ring falls under 3:1, the ring goes back to Automatic and its row says so.
+
 #### Decided (2026-12-23, #5976): hover and pressed go the same way when a ramp runs out
 
 Each state used to turn round on its own at the end of a ramp (L-01), so a near-black button got darker on hover and then much lighter when pressed. Owner decision Q-R10.11 B: where there is no room for both states one way, both go the other. It covers the solid fill and the outline and text label of every button column, with the icon, border and selection mark that follow the label, on the page and the inverse band. `modes.ts` `statePair` holds it. Where neither side has the full two steps per state, both take the side with two different colors, away from the page first.
