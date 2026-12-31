@@ -86,7 +86,7 @@ import { coordinate } from './component-facts-model';
 import { varsById } from './drawn';
 import { definitionOf, readRecords } from './component-records';
 import { ASIDE, whyAside } from './shown-words';
-import { SHEET_KEY, SheetStopped, drawSheet, looseSheets, sheetsOf, writtenOn, type SheetApi, type SheetPlace, type SheetResult } from './component-sheet';
+import { SHEET_KEY, SheetStopped, drawSheet, looseSheets, readLooseSheet, sheetRead, sheetsOf, writtenOn, type SheetApi, type SheetPlace, type SheetResult } from './component-sheet';
 import { clearOrphanSpecPanels, homeOf, ownSpec, specFamily, specKey, specLead, specPanelBehind, specPanelRead, specPanelUnedited, specRecorded, specTargets, untabSpecs, type KeptSpec } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { coverRow, docsFailures, guidesRow, reasonIn, specsRow as specsDocsRow, usageRow, usageWaits, type SpecState } from './docs-state';
@@ -2549,6 +2549,8 @@ const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: u
   }
 };
 
+/** The specs sheets, as `editedPanels` reads them: a component's in its place, and one drawn from a selection wherever it is. */
+const SPEC_EDITS = { read: (n: PNode) => readSpecTag(n) ?? (readPanelTag(n) ? null : readLooseSheet(n)), recorded: specRecorded, reads: specPanelRead, onlyWritten: async (n: PNode) => (await sheetRead(n)) !== 'edited' };
 /** #4882: why each Docs output's last draw failed, while the plugin is open (`docs-state.ts`). */
 const docsFailed = docsFailures();
 const noteCover = (o: CoverOutcome): void => { docsFailed.note('cover', o.did === 'none' ? [] : ['cover'], o.did === 'none' && o.skipped ? { cover: o.skipped } : {}); };
@@ -2563,7 +2565,6 @@ const docsAgain = (): void => { const owed = docsOwed; docsOwed = null; if (owed
 const docsState = async (seq: number, edits: boolean): Promise<void> => {
   // A write that started since is over it, one already finished included.
   const mine = ++docsPass, runs = guard.runs(), over = (): boolean => mine !== docsPass || guard.runs() !== runs;
-  let told = false;
   docsOwed = null;
   const answer = (m: { state: DocsState | null; busy?: true; error?: string }): void => { postToUi({ type: 'docs-state', seq, ...m }); };
   const busy = (): void => {
@@ -2606,20 +2607,20 @@ const docsState = async (seq: number, edits: boolean): Promise<void> => {
     const outputs = ['guides', 'usage', 'specs', 'cover'] as const;
     const state = Object.fromEntries(outputs.map((o) => { const failed = docsFailed.of(o, rows[o]); return [o, failed.length ? { ...rows[o], failed } : rows[o]]; })) as unknown as DocsState;
     answer({ state });
-    told = true;
     if (!edits) return;
     // Half a slice: the thread is handed back between sheets only, and the largest usage panel is most of a slice by itself.
     const pace = pacer(breathe, PACE_MS / 2), tick = async (): Promise<void> => { await pace(); if (over()) throw OVER; };
     const frames = read.frames as readonly PNode[], api = { root: panelRootOf(frames) }, own = editedCover(root);
     answer({ state: {
-      guides: { ...state.guides, edited: await editedTables(figma.root.children as unknown as Parameters<typeof editedTables>[0], tick) },
+      guides: { ...state.guides, edited: (await editedTables(figma.root.children as unknown as Parameters<typeof editedTables>[0], tick)).map((e) => (e.aside && e.name.endsWith(ASIDE.unsure) ? { ...e, unsure: true as const } : e)) },
       usage: { ...state.usage, edited: await editedPanels(api, frames, USAGE_EDITS, tick) },
-      specs: { ...state.specs, edited: await editedPanels(api, frames, { read: readSpecTag, recorded: specRecorded, reads: specPanelRead }, tick) },
+      specs: { ...state.specs, edited: await editedPanels(api, frames, SPEC_EDITS, tick) },
       cover: { ...state.cover, edited: own ? [{ ...own, id: 'cover' }] : [] },
     } });
   } catch (e) {
     if (e !== OVER) answer({ state: null, error: (e as Error)?.message ?? String(e) });
-    else if (!told) busy();
+    // The layers were still being read when a run started: read again once it is over.
+    else busy();
   }
 };
 
@@ -3537,6 +3538,9 @@ const selectFrame = (id: string): void => {
 const selectLayers = async (ids: readonly string[]): Promise<void> => {
   const pageOf = (n: BaseNode | null): PageNode | null => { let p = n; while (p && p.type !== 'PAGE') p = p.parent; return p as PageNode | null; };
   const nodes = (await Promise.all(ids.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter((n): n is SceneNode => !!n && !n.removed && n.type !== 'PAGE' && n.type !== 'DOCUMENT');
+  // Looked at again as they are shown, never from a list made earlier: one deleted since is said, and the rest are still shown.
+  const gone = ids.filter((id) => !nodes.some((n) => n.id === id));
+  if (gone.length) postToUi({ type: 'layers-gone', ids: gone });
   const page = nodes.some((n) => pageOf(n) === figma.currentPage) ? figma.currentPage : pageOf(nodes[0] ?? null);
   if (!page || guard.held()) return;
   if (page !== figma.currentPage) await figma.setCurrentPageAsync(page);

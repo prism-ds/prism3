@@ -504,6 +504,26 @@ console.log('\nfrom the selection, through main.ts\n');
   sel = [set];
   ok((await run())?.lines[0] === 'Replaced the sheet for the selected component.', 'main/one sheet replaced says so as before');
   {
+    // PEOPLE'S OWN WORK, AND THE WAY TO IT (#4882, PR 9). The sheet has the words written above. (mutations: `onlyWritten` dropped from
+    // `SPEC_EDITS` → `edits/written`; `readLooseSheet` not asked → `edits/written`; `layers-gone` not posted → `edits/deleted`)
+    const own = page.children.find((n: Any) => n.name === 'Card specs'), byId = fig.getNodeByIdAsync, zoomed: string[][] = [];
+    let seq = 0;
+    const edits = async (): Promise<Any> => { const n = ++seq, done = (p: Any): boolean => p.type === 'docs-state' && p.seq === n && (!!p.error || !!p.state?.specs.edited); fig.ui.onmessage({ type: 'docs-state-request', seq: n, edits: true }); for (let i = 0; i < 4000 && !posts.some(done); i++) await new Promise((x) => setTimeout(x, 1)); const a = posts.find(done); return a?.error ?? a?.state?.specs.edited; };
+    const it = { layer: String(own.id), name: 'Card specs', id: 'Card' }, before = JSON.stringify(store), layers = page.findAll(() => true).length;
+    is(await edits(), [{ ...it, written: true }], 'edits/written: a sheet drawn from a selection, with only the words somebody wrote in its frame, is listed as that');
+    const t = own.findAll((x: Any) => x.type === 'TEXT' && String(x.characters).includes('S · L'))[0], was = t.characters; h.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = 'Mine.';
+    is(await edits(), [it], 'edits/edited: one with a word of ours reworded is an edit, whatever is written on it');
+    t.characters = was;
+    fig.getNodeByIdAsync = async (id: string) => (id === String(own.id) ? own : null); fig.setCurrentPageAsync = async () => undefined;
+    fig.viewport.scrollAndZoomIntoView = (ns: Any[]) => { zoomed.push(ns.map((n) => String(n.id))); };
+    const go = async (): Promise<Any[]> => { posts.length = 0; page.selection = []; fig.ui.onmessage({ type: 'select-layers', ids: [String(own.id)] }); for (let i = 0; i < 20; i++) await new Promise((x) => setImmediate(x)); return posts.filter((p) => p.type === 'layers-gone'); };
+    is([await go(), page.selection.map((n: Any) => String(n.id)), zoomed], [[], [String(own.id)], [[String(own.id)]]], 'edits/shown: it is selected and in view, and nothing is said to be gone');
+    is([JSON.stringify(store) === before, page.findAll(() => true).length === layers], [true, true], 'edits/read only: reading and showing write nothing');
+    fig.getNodeByIdAsync = async () => null;
+    is([await go(), page.selection.length, zoomed.length], [[{ type: 'layers-gone', ids: [String(own.id)] }], 0, 1], 'edits/deleted: one deleted since is named as gone, and the view stays');
+    fig.getNodeByIdAsync = byId; fig.viewport.scrollAndZoomIntoView = show; sel = [set];
+  }
+  {
     // A FILE THAT ONLY USES THE LIBRARY (#4882, PR 11): one placed copy, whose set is in another file. A write to it, or an import, is caught.
     const wrote: string[] = [], heard: (() => void)[] = [], stamp = '0.240.0|0123456789abcdef|3';
     const shut = (of: Any, more: Record<string, unknown>): Any => new Proxy(of, { get: (t, k) => (k in more ? more[k as string] : k === 'remote' ? true : /^(set|remove|append|insert)/.test(String(k)) ? () => { wrote.push(String(k)); } : t[k]), set: (_, k) => { wrote.push(String(k)); return true; } });

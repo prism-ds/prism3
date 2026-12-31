@@ -147,7 +147,7 @@ export type UiToMain =
    *  Dropped while a write holds the file. A frame that has gone is answered with a fresh `scan-scope`. */
   | { type: 'select-frame'; id: string }
   /** #5563: the layers that hold one of a remap's values, selected on the canvas and brought into view. On one page: the one in
-   *  view if it has any of them. Dropped while a write holds the file. */
+   *  view if it has any of them. Dropped while a write holds the file. The ones that have been deleted are named in `layers-gone`. */
   | { type: 'select-layers'; ids: string[] }
   /** Stop the running style guide AFTER THE TABLE IT IS DRAWING (owner decision P7, 2026-10-05). The tables already
    *  drawn stay. Nothing to cancel is not an error: the message is dropped. Only the panel posts it; an agent's run
@@ -508,8 +508,10 @@ export type DocsStale = { readonly id: string; readonly why: readonly DocsWhy[] 
 /** Why an item could not be drawn; with no `id`, the whole output's run ended before any. */
 export type DocsFailure = { readonly id?: string; readonly reason: string };
 /** Something somebody edited by hand: the layer's id and name, the item it is or was, and whether it is a copy set aside. `unsure`: an
- *  earlier build drew it without recording all its words, so it can't be told, and it is kept as an edited one is (#6881). */
-export type DocsEdited = { readonly layer: string; readonly name: string; readonly id: string; readonly aside?: true; readonly unsure?: true };
+ *  earlier build drew it without recording all its words, so it can't be told, and it is kept as an edited one is (#6881). `written`:
+ *  all that is new on it is what somebody wrote in its frames for that, which a redraw carries on. `elsewhere`: a copy set aside
+ *  that isn't in Earlier docs, since somebody moved it. */
+export type DocsEdited = { readonly layer: string; readonly name: string; readonly id: string; readonly aside?: true; readonly unsure?: true; readonly written?: true; readonly elsewhere?: true };
 /**
  * #4882: one output in this file (`docs-state.ts`). An item is a table key for the style guides, a component's id for usage
  * and specs, and `cover`. `drawn` are up to date (under None: drawn, and kept until Clean up); `toDraw` and `stale` are what
@@ -1015,6 +1017,8 @@ export type MainToUi =
   /** #4882: the answer to `docs-state-request`, by its `seq`. `state` is null while a write holds the file (`busy`), and when
    *  the file could not be read (`error`): the panel then keeps the last one it has, or says why. */
   | { type: 'docs-state'; seq: number; state: DocsState | null; busy?: true; error?: string }
+  /** #4882: of the layers `select-layers` named, the ones the file no longer holds. Not sent when it holds them all. */
+  | { type: 'layers-gone'; ids: string[] }
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */

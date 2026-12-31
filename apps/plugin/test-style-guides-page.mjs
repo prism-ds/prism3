@@ -172,7 +172,7 @@ const openPage = async (width = 1280, height = 820, record = RECORD) => {
     window.__file = file;
     window.addEventListener('message', (e) => {
       const m = e.data && e.data.pluginMessage;
-      if (m && /^(style-guide|docs-state|file-setup|doc-settings-save|file-sets|apply-theme|build-components|draw-specs|draw-sheet|panels-clean|update-check|update-sets|update-run|add-queue)/.test(m.type)) window.__sent.push(m);
+      if (m && /^(style-guide|docs-state|file-setup|doc-settings-save|file-sets|apply-theme|build-components|draw-specs|draw-sheet|panels-clean|update-check|update-sets|update-run|add-queue|select-layers)/.test(m.type)) window.__sent.push(m);
       if (!m || m.type !== 'doc-settings-save') return;
       const { guidesDrawn, guidesOver, ...sent } = m.settings, was = window.__file, own = was.styleGuide, sg = sent.styleGuide;
       const styleGuide = guidesDrawn ? { ...sg, ...own, added: ((own ?? sg).added ?? []).filter((k) => !guidesDrawn.includes(k)) } : sg ? { ...own, ...sg, ...(own?.opt && sg.opt ? { opt: { ...own.opt, ...sg.opt } } : {}) } : own;
@@ -268,6 +268,57 @@ console.log('\none page, a row for each output (#4882, Q-DX1 A)');
   ok(sentOf(await read(page), 'doc-settings-save').length === 0 && n >= 1, 'opening and reading the file saves nothing');
   // The marks are for the eye; the words carry the tone.
   ok(await page.evaluate(() => [...document.querySelectorAll('.p3-docs-line svg')].every((s) => s.getAttribute('aria-hidden') === 'true')), 'a line\'s mark is hidden from a screen reader');
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
+// ── PR 9: people's own work on a row, and the way to each drawing ────────────────────────────────────
+// The host's answers are typed here; `test-docs-choices.ts` and `test-component-sheet.ts` hold what it sends. MUTATIONS: the ask without
+// `edits` → `PR 9: asked`; the first answer dropping the edits held → `PR 9: a recount`; `layersGone` not read → `PR 9: deleted`; the
+// buttons not held → `PR 9: held`; focus left on the button that goes → `PR 9: deleted`.
+console.log("\npeople's own work, and Show on canvas (#4882, PR 9)");
+for (const width of [1280, 380]) {
+  const { page, errors } = await openPage(width, 900, { panels: true, cover: true, styleGuide: { choice: 'all', list: [], added: [] }, usage: { choice: 'all', list: [] }, specs: { choice: 'chosen', list: ['badge'] } });
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await posted(page, 'docs-state-request', 1);
+  const edits = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="documentation"] > section')].map((c) => {
+    const id = c.dataset.p3.replace('docs-', ''), ul = [...c.querySelectorAll('ul')].find((n) => n.dataset.p3 === `docs-${id}-edits`);
+    return [id, ul?.checkVisibility() ? [...ul.children].map((n) => n.textContent) : []];
+  })));
+  const all = (more) => ({ choice: 'all', drawn: ['a', 'b', 'c'], toDraw: [], stale: [], ...more }), first = { guides: all({ drawn: ALL_KEYS }), usage: all(), specs: all({ drawn: ['badge'] }), cover: all({ drawn: ['cover'] }) };
+  await answer(page, first);
+  ok(sentOf(await read(page), 'docs-state-request').every((m) => m.edits === true), `PR 9: asked: the page asks for the hand edits with the state (${width})`);
+  ok(Object.values(await edits()).every((x) => !x.length), `PR 9: before they are read, nothing is said of them (${width})`);
+  const second = { guides: { ...first.guides, edited: [{ layer: '1:1', name: 'Color / Text (edited)', id: 'k', aside: true }] },
+    usage: { ...first.usage, edited: [{ layer: '2:1', name: 'Button usage', id: 'button' }, { layer: '2:2', name: 'Text field usage', id: 'text-field' }, { layer: '2:3', name: 'Dialog usage', id: 'dialog' }] },
+    specs: { ...first.specs, edited: [{ layer: '3:1', name: 'Badge specs', id: 'badge', written: true }] }, cover: { ...first.cover, edited: [{ layer: '4:1', name: 'Cover', id: 'cover' }] } };
+  await answer(page, second);
+  let st = await edits();
+  ok(canon(st.guides) === canon(['1 edited by hand, kept in Earlier docs: Color / Text (edited)Show on canvas']) && canon(st.usage) === canon(['3 edited by handShow list'])
+    && canon(st.specs) === canon(['1 with notes written in: Badge specs. A redraw never touches them.Show on canvas']) && canon(st.cover) === canon(['Edited by handShow on canvas']), `PR 9: each row says what is somebody's own, by name where there is one (${width}: ${JSON.stringify(st)})`);
+  // The list, by the keyboard.
+  await page.locator('[data-p3="docs-usage-edits-list"]').focus();
+  await page.keyboard.press('Enter');
+  await settle(page);
+  const list = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-usage-edits-list"]'); return { open: b.getAttribute('aria-expanded'), focus: document.activeElement === b, name: b.getAttribute('aria-label'), items: [...document.querySelectorAll('li.p3-docs-edit')].map((n) => n.textContent), names: [...document.querySelectorAll('li.p3-docs-edit button')].map((n) => n.getAttribute('aria-label')), wide: document.documentElement.scrollWidth > innerWidth }; });
+  ok(canon(list) === canon({ open: 'true', focus: true, name: 'List for Usage: 3 edited by hand', items: ['Button usageShow on canvas', 'Text field usageShow on canvas', 'Dialog usageShow on canvas'], names: ['Show on canvas: Button usage', 'Show on canvas: Text field usage', 'Show on canvas: Dialog usage'], wide: false }), `PR 9: more than one open as a list, each with its own way there, and focus stays (${width}: ${JSON.stringify(list)})`);
+  if (process.env.SHOTS) for (const theme of ['light', 'dark']) { await page.emulateMedia({ colorScheme: theme }); await settle(page); await page.screenshot({ path: `${process.env.SHOTS}/edits-${width}-${theme}.png` }); }
+  await hooks.click(page.locator('[data-show="2:2"]'));
+  await posted(page, 'select-layers', 1);
+  ok(canon(sentOf(await read(page), 'select-layers').map((m) => m.ids)) === canon([['2:2']]) && sentOf(await read(page), 'doc-settings-save').length === 0, `PR 9: Show on canvas asks for that drawing alone, and saves nothing (${width})`);
+  // Deleted since: said in its place, with focus, and the others stay.
+  await post(page, { type: 'layers-gone', ids: ['2:2'] });
+  await settle(page);
+  const gone = await page.evaluate(() => ({ items: [...document.querySelectorAll('li.p3-docs-edit')].map((n) => n.textContent), focus: document.activeElement?.textContent }));
+  ok(canon(gone) === canon({ items: ['Button usageShow on canvas', 'Text field usageNo longer in this file', 'Dialog usageShow on canvas'], focus: 'No longer in this file' }), `PR 9: deleted since: it says so where its button was (${width}: ${JSON.stringify(gone)})`);
+  // A recount's first answer has no edits: the lines stay until the second.
+  await answer(page, first);
+  ok(canon((await edits()).usage[0]?.slice(0, 16)) === canon('3 edited by hand'), `PR 9: a recount keeps the lines until the edits are read again (${width})`);
+  await answer(page, { ...second, usage: { ...first.usage, edited: [second.usage.edited[0]] } });
+  ok(canon((await edits()).usage) === canon(['1 edited by hand: Button usageShow on canvas']), `PR 9: then says what is there now (${width}: ${JSON.stringify((await edits()).usage)})`);
+  await post(page, { type: 'agent-started', id: 's1', cmd: 'style-guide', busy: true });
+  await settle(page);
+  ok(await page.locator('[data-show="2:1"]').isDisabled(), `PR 9: held: while a write holds the file, the view can't be moved (${width})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
