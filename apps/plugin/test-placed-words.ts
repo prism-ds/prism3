@@ -11,6 +11,8 @@
  *   · placed copies not read (`copiesHeld` answering none) → every `<component>/…` but `untouched`;
  *   · only the words compared → `…/recolored`, `…/hidden`, `…/inside another`; the layer found by name alone → `…/renamed`;
  *   · a sheet's own copies read again as a person's (`read` empty) → `list-item/sheet named once`; one that can't be read passed over → `…/unread`;
+ *   · from the review of #7017: only the first variant's copies read → `…/second variant`; the set's layer found by its name alone → `…/renamed on the set`; copies on a
+ *     sheet left to `itemEdited` → `…/sheet, renamed`, `…/sheet, no component`; a variant that holds its Title asked too → `…/titled`;
  *   · a plan that keeps the layer held too (`plansText` false) → `plans/keeps it`; examples left out of List item's sheets → `list-item/example`.
  */
 import { figmaAnatomySet, componentDefs } from '@prism3/engine/components';
@@ -33,26 +35,28 @@ const under = (n: N): N[] => (n.children as N[]).flatMap((c) => [c, ...under(c)]
 const KINDS = [['toast', 'message', 'Status message', 'toasts'], ['banner', 'title', 'Title', 'banners'], ['list-item', 'label', 'List item', 'items']] as const;
 for (const [def, layer, words, noun] of KINDS) {
   const copies: N[] = [];
-  const text = mk('TEXT', layer, [], { characters: words }), main = mk('COMPONENT', 'size=medium', [mk('FRAME', 'content', [text])], { getInstancesAsync: async () => copies });
-  const set = mk('COMPONENT_SET', def, [main]);
-  const copy = (characters = words, listed: string[] = [], name: string = layer): N => {
-    const id = `${++ids}:2`, t = mk('TEXT', name, [], { id: `I${id};${text.id}`, characters });
-    const i = mk('INSTANCE', def, [mk('FRAME', 'content', [t], { id: `I${id};c` })], { id, getMainComponentAsync: async () => main });
+  const second: N[] = [], text = mk('TEXT', layer, [], { characters: words }), main = mk('COMPONENT', 'size=medium', [mk('FRAME', 'content', [text])], { getInstancesAsync: async () => copies });
+  const text2 = mk('TEXT', layer, [], { characters: words }), main2 = mk('COMPONENT', 'size=large', [mk('FRAME', 'content', [text2])], { getInstancesAsync: async () => second });
+  const set = mk('COMPONENT_SET', def, [main, main2]);
+  const copy = (characters = words, listed: string[] = [], name: string = layer, large = false): N => {
+    const id = `${++ids}:2`, t = mk('TEXT', name, [], { id: `I${id};${(large ? text2 : text).id}`, characters });
+    const i = mk('INSTANCE', def, [mk('FRAME', 'content', [t], { id: `I${id};c` })], { id, getMainComponentAsync: async () => (large ? main2 : main) });
     i.overrides = listed.length ? [{ id: t.id, overriddenFields: listed }] : [];
-    copies.push(i);
+    (large ? second : copies).push(i);
     return i;
   };
   const doc = (pages: N[]): N => { const d = mk('DOCUMENT', 'file', pages); return { root: { ...d, findAllWithCriteria: (c: { types: string[]; sharedPluginData?: { namespace: string; keys: string[] } }) => under(d).filter((n) => c.types.includes(n.type) && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!n.getSharedPluginData(c.sharedPluginData!.namespace, k)))) } }; };
   const said = async (pages: N[]): Promise<string> => (await editsHeld(doc([...pages, mk('PAGE', 'Components', [set])]) as never, def, set)).join(' | ');
   const page = (name: string, ...c: N[]): N => mk('PAGE', name, c);
   const line = (at: string): string => `It waits, because it would lose text edited by hand on the ${noun} in ${at}. Reset that text, then run Update file again`;
-  const is = (got: string, want: string, what: string): void => { ok(got === want, `${def}/${what} (${got || 'not held'})`); copies.splice(0); };
+  const is = (got: string, want: string, what: string): void => { ok(got === want, `${def}/${what} (${got || 'not held'})`); copies.splice(0); second.splice(0); };
 
   is(await said([page('Samples', copy(), copy(words, ['width', 'x', 'textAutoResize']))]), '', 'untouched: copies nobody changed, one resized among them, hold nothing');
   is(await said([page('Samples', copy('Ours'), copy())]), line('the page Samples'), 'typed: words typed on one hold the set, and its page is named');
   is(await said([page('Samples', copy(words, ['fills']))]), line('the page Samples'), 'recolored: a color set on the text holds it');
   is(await said([page('Samples', copy(words, ['visible']))]), line('the page Samples'), 'hidden: so does one hidden');
   is(await said([page('Samples', copy('Ours', [], 'my words'))]), line('the page Samples'), 'renamed: and one whose layer somebody renamed');
+  is(await said([page('Samples', copy(), copy('Ours', [], layer, true))]), line('the page Samples'), 'second variant: a copy of another variant is read too');
   is(await said([page('Samples', copy('A'), copy('B')), page('Checkout', copy('C'))]), line('the page Samples (2), the page Checkout'), 'counted: each page is named once, with how many');
   is(await said(['One', 'Two', 'Three', 'Four'].map((p) => page(p, copy('Ours')))), line('the page One, the page Two, the page Three and 1 more'), 'many: past three pages the rest are counted');
   is(await said([page('Samples', mk('COMPONENT', 'My card', [copy('Ours')]))]), line('the page Samples'), "own component: one in a person's own component holds it");
@@ -60,6 +64,25 @@ for (const [def, layer, words, noun] of KINDS) {
     // Listed on the outer instance alone, as Figma lists what was set on a copy inside a placed component.
     const i = copy(), t = under(i).find((x) => x.type === 'TEXT')!;
     is(await said([page('Samples', mk('INSTANCE', 'My card', [i], { overrides: [{ id: t.id, overriddenFields: ['fills'] }] }))]), line('the page Samples'), 'inside another: a color listed on the component it is inside holds it');
+  }
+  {
+    // The layer renamed on the set itself: found by the property that fills it, or, with none, as a text no other property fills.
+    const PROP = { toast: 'message#1:0', banner: '↳ title text#1:0', 'list-item': 'label#1:0' }[def], body = mk('TEXT', 'body', [], { characters: 'Body', componentPropertyReferences: { characters: 'body text#1:1' } });
+    main.children[0].children.push(body); body.parent = main.children[0];
+    for (const [how, refs] of [['a property fills it', { characters: PROP }], ['none does', undefined]] as const) {
+      text.name = 'mine'; text.componentPropertyReferences = refs;
+      is(await said([page('Samples', copy('Ours', [], 'mine'))]), line('the page Samples'), `renamed on the set, ${how}: words typed on a copy hold it`);
+      is(await said([page('Samples', copy(words, [], 'mine'))]), '', `renamed on the set, ${how}: a copy nobody changed holds nothing`);
+      const i = copy(words, [], 'mine'), t = mk('TEXT', 'body', [], { id: `I${i.id};${body.id}`, characters: 'Our body' }); i.children[0].children.push(t); t.parent = i.children[0];
+      is(await said([page('Samples', i)]), '', `renamed on the set, ${how}: nor do words typed on another text, which the update keeps`);
+    }
+    text.name = layer; delete text.componentPropertyReferences; main.children[0].children.pop();
+    // A variant that has its Title already loses nothing.
+    const extra = mk('TEXT', 'mine', [], { characters: words }), held = copy('Ours', [], 'mine');
+    main.children[0].children = [mk('INSTANCE', 'title'), extra];
+    under(held).find((x) => x.type === 'TEXT')!.id = `I${held.id};${extra.id}`;
+    is(await said([page('Samples', held)]), '', 'titled: a text somebody added beside the Title a variant holds already is not one that goes');
+    main.children[0].children = [text];
   }
   copy('Ours');   // in a component that was deleted: it has no parent, and Figma goes on listing it
   is(await said([]), '', 'deleted: one that is no longer in the file holds nothing');
@@ -78,6 +101,16 @@ for (const [def, layer, words, noun] of KINDS) {
     // An example on a usage sheet, whose record leaves out what is inside it.
     const eg = copy('Ours'); eg.name = 'specimen';
     is(await said([page('Tag', sheet('docPanel', eg))]), def === 'list-item' ? 'It waits, because it would lose lines on a sheet edited by hand: "Tag specs". Copy the words you need, delete that sheet, then run Update file again' : line('"Tag specs"'), 'example: words typed on an example on a usage sheet hold it');
+    // From the review of #7017. On a sheet: the layer renamed on the copy, and a copy whose component Figma won't return.
+    const onSheet = def === 'list-item' ? 'It waits, because it would lose lines on a sheet edited by hand: "Tag specs". Copy the words you need, delete that sheet, then run Update file again' : line('"Tag specs"');
+    for (const [ns, name] of [['specPanel', 'item1'], ['docPanel', 'specimen']]) {
+      const re = copy('Ours', [], 'my words'); re.name = name;
+      is(await said([page('Tag', sheet(ns, re))]), onSheet, `sheet, renamed (${ns}): words typed on a layer renamed there hold it`);
+      const lost = copy('Ours'); lost.name = name; lost.getMainComponentAsync = async () => null;
+      is(await said([page('Tag', sheet(ns, lost))]), onSheet, `sheet, no component (${ns}): so do those on a copy whose component Figma won't return`);
+      const fine = copy(words, [], 'my words'); fine.name = name;
+      is(await said([page('Tag', sheet(ns, fine))]), '', `sheet, renamed only (${ns}): a layer renamed with nothing else changed holds nothing`);
+    }
   }
 }
 {

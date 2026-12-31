@@ -22,6 +22,8 @@ type Root = Pick<PanelApi, 'root'>;
 
 /** The components that wait, each with the text layer that goes. */
 const GOES: Readonly<Record<string, string>> = { 'list-item': 'label', banner: 'title', toast: 'message' };
+/** The text properties that filled that layer, now and under the names before: they find it where somebody renamed it on the set. */
+const FILLED: Readonly<Record<string, readonly string[]>> = { 'list-item': ['label', 'text'], banner: ['↳ title text', 'title text'], toast: ['message'] };
 type Planned = { name?: string; type?: string; children?: readonly unknown[] };
 const plansText = (n: Planned, name: string): boolean => (n.type === 'TEXT' && n.name === name) || (n.children ?? []).some((c) => plansText(c as Planned, name));
 /** Whether an update to `plans` takes that layer away: one that keeps it loses nothing on it. */
@@ -37,18 +39,33 @@ const ownText = (n: PNode | null | undefined, name = 'label'): PNode | undefined
   return undefined;
 };
 
+/** Every text under `n` that isn't inside a component it nests. */
+const ownTexts = (n: PNode): PNode[] => (n.children ?? []).flatMap((c) => (c.type === 'TEXT' ? [c] : c.type === 'INSTANCE' ? [] : ownTexts(c)));
+/** The texts of variant `m` that go: the layer by its name, or by the property that fills it, since the update takes that property from every
+ *  copy whatever the layer is called. Where neither tells, each text no other property fills may be it. None once the variant holds a Title. */
+const goingOn = (m: PNode, def: string): PNode[] => {
+  const named = ownText(m, GOES[def]);
+  if (named) return [named];
+  if (instances(m).some((i) => i.name === 'title')) return [];
+  const fills = (t: PNode): string | undefined => (t.componentPropertyReferences as { characters?: string } | null | undefined)?.characters?.split('#')[0];
+  const all = ownTexts(m), by = all.filter((t) => FILLED[def].includes(fills(t) ?? ''));
+  return by.length ? by : all.filter((t) => !fills(t));
+};
+
 const instances = (n: PNode): PNode[] => (n.children ?? []).flatMap((c) => [...(c.type === 'INSTANCE' ? [c] : []), ...instances(c)]);
 type Item = { getMainComponentAsync?(): Promise<{ id?: string } | null>; findAll?(f: (n: PNode) => boolean): readonly PNode[] };
 /** The layers under `n` whose instance lists something set on them. Each instance lists its own, and an outer one those inside it. */
 const setOn = (n: PNode): Set<string> => new Set(instances(n).flatMap((i) => (Array.isArray(i.overrides) ? i.overrides as { id: string; overriddenFields: string[] }[] : []))
   .flatMap((o) => (o.overriddenFields.some((f) => !UNPRINTED.has(f)) ? [String(o.id)] : [])));
-/** Whether an item, or a banner, under `n` has words of its own, or a text something was set on. `own` holds each variant's text by the variant's id. */
-const itemEdited = async (n: PNode, own: ReadonlyMap<string, PNode>): Promise<boolean> => {
+/** Whether an item, or a banner, under `n` has words of its own, or a text something was set on. `own` holds each variant's texts that go, by the variant's id. */
+type Own = ReadonlyMap<string, readonly PNode[]>;
+const itemEdited = async (n: PNode, own: Own): Promise<boolean> => {
   const changed = setOn(n);
   for (const i of instances(n) as (PNode & Item)[]) {
-    const from = own.get(String((await i.getMainComponentAsync?.().catch(() => null))?.id ?? ''));
-    const text = from && i.findAll?.((x) => x.type === 'TEXT' && x.name === from.name)[0];
-    if (text && (text.characters !== from.characters || changed.has(String(text.id)))) return true;
+    for (const from of own.get(String((await i.getMainComponentAsync?.().catch(() => null))?.id ?? '')) ?? []) {
+      const text = i.findAll?.((x) => x.type === 'TEXT' && x.name === from.name)[0];
+      if (text && (text.characters !== from.characters || changed.has(String(text.id)))) return true;
+    }
   }
   return false;
 };
@@ -81,27 +98,32 @@ const copyEdited = (i: Copy, from: PNode): boolean => {
     if (q.type === 'INSTANCE' && Array.isArray(q.overrides) && (q.overrides as { id: string; overriddenFields: string[] }[]).some((o) => String(o.id) === String(text.id) && o.overriddenFields.some((f) => !UNPRINTED.has(f)))) return true;
   return false;
 };
-/** The pages with a person's own copies holding an edit that would go, each with how many where there are more. `read`: what Prism3
- *  drew and `editsHeld` has read by then, whose copies aren't a person's to name again. */
-const copiesHeld = async (set: PNode, own: ReadonlyMap<string, PNode>, read: ReadonlySet<string>, unread: Reason[], breathe?: () => Promise<void>): Promise<string[]> => {
-  const pages = new Map<string, number>();
+/** What Prism3 drew, by id, and what the line calls it. `lines`: a usage panel Prism3 types List items' words on, whose own record says
+ *  whether they were changed, so only its examples are read here. */
+type Drawn = ReadonlyMap<string, { name: string; lines?: boolean }>;
+/** Every copy of `set` holding an edit that would go, by the variant it is on: what it stands in, where Prism3 drew that, and else its page, with
+ *  how many where there are more. Read from the variants' own lists, so one whose layer was renamed, or whose component Figma won't return,
+ *  is read on a sheet as anywhere else. */
+const copiesHeld = async (set: PNode, own: Own, drawn: Drawn, unread: Reason[], breathe?: () => unknown): Promise<{ on: string[]; pages: string[] }> => {
+  const pages = new Map<string, number>(), on = new Set<string>();
   for (const m of set.children ?? []) {
-    const from = own.get(String(m.id));
-    if (!from) continue;
+    const froms = own.get(String(m.id));
+    if (!froms) continue;
     let copies: Copy[] = [];
     try { copies = inFile(await (m as { getInstancesAsync?(): Promise<readonly Copy[]> }).getInstancesAsync?.()); } catch (e) { unread.push(WHY.unreadIn(`the copies of ${String(set.name)}: ${String(m.name)}`, e)); }
     for (const [k, i] of copies.entries()) {
       if (k % 50 === 49) await breathe?.();
       let page = 'this file';
       try {
-        let drawn = false;
-        for (let p = i.parent as PNode | null | undefined; p; p = p.parent as PNode | null | undefined) { if (read.has(String(p.id))) { drawn = true; break; } if (p.type === 'PAGE') page = `the page ${String(p.name)}`; }
-        if (!drawn && copyEdited(i, from)) pages.set(page, (pages.get(page) ?? 0) + 1);
+        let example = false, at: { name: string; lines?: boolean } | undefined;
+        for (let p: PNode | null | undefined = i; p; p = p.parent as PNode | null | undefined) { example ||= p.name === 'specimen'; at ??= drawn.get(String(p.id)); if (p.type === 'PAGE') page = `the page ${String(p.name)}`; }
+        if ((at?.lines && !example) || !froms.some((from) => copyEdited(i, from))) continue;
+        if (at) on.add(at.name); else pages.set(page, (pages.get(page) ?? 0) + 1);
       } catch (e) { unread.push(WHY.unreadIn(`a copy of ${String(set.name)} on ${page}`, e)); }
     }
     await breathe?.();
   }
-  return [...pages].map(([p, n]) => (n > 1 ? `${p} (${n})` : p));
+  return { on: [...on], pages: [...pages].map(([p, n]) => (n > 1 ? `${p} (${n})` : p)) };
 };
 
 /** Why the List item, Banner or Toast set `set` waits: one line for the sets whose items were edited and the placed copies, one for the panels. Empty when
@@ -109,23 +131,24 @@ const copiesHeld = async (set: PNode, own: ReadonlyMap<string, PNode>, read: Rea
  *  was edited, so any edited one that still has them holds List item, one kept aside or duplicated too. A banner on a panel is
  *  read itself, since Prism3 types nothing on it. One that can't be read holds the set too, on a line of its own with the reason,
  *  and the rest are still read (#6758). DRAFT wording. */
-export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: () => Promise<void>): Promise<Reason[]> => {
-  const own = new Map(((set as PNode).children ?? []).flatMap((m) => { const t = ownText(m, GOES[def]); return t ? [[String(m.id), t] as const] : []; }));
+export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: () => unknown): Promise<Reason[]> => {
+  const own = new Map(((set as PNode).children ?? []).flatMap((m) => { const t = goingOn(m, def); return t.length ? [[String(m.id), t] as const] : []; }));
   if (!own.size) return [];
-  const sets: string[] = [], panels: string[] = [], unread: Reason[] = [], drawn = new Set<string>();
+  const sets: string[] = [], panels: string[] = [], unread: Reason[] = [], drawn = new Map<string, { name: string; lines?: boolean }>();
+  const also = (l: string[], more: readonly string[]): string[] => [...new Set([...l, ...more])];
   const edited = async (name: () => string, read: () => Promise<boolean>): Promise<boolean> => {
     try { return await read(); } catch (e) { unread.push(WHY.unreadIn(name(), e)); return false; }
   };
   const look = async (n: PNode, ns: string, key: string, read: (tag: Tag) => Promise<boolean>): Promise<void> => {
     let tag: Tag | null = null;
-    if (await edited(() => named(n, tag ?? {}), async () => { drawn.add(String(n.id)); tag = tagOn(n, ns, key); if (!tag) drawn.delete(String(n.id)); return !!tag && read(tag); })) panels.push(named(n, tag!));
+    if (await edited(() => named(n, tag ?? {}), async () => { tag = tagOn(n, ns, key); if (tag) drawn.set(String(n.id), { name: named(n, tag), lines: def === 'list-item' && key === DOC_PANEL_KEY }); return !!tag && read(tag); })) panels.push(named(n, tag!));
   };
   if (def !== 'list-item') {
     for (const [ns, key] of [[SPEC_PANEL_NS, SPEC_PANEL_KEY], [DOC_PANEL_NS, DOC_PANEL_KEY]]) for (const n of framesOf(api, ns, key)) {
       await look(n, ns, key, () => itemEdited(n, own));
       await breathe?.();
     }
-    const on = [...panels, ...await copiesHeld(set as PNode, own, drawn, unread, breathe)];
+    const c = await copiesHeld(set as PNode, own, drawn, unread, breathe), on = [...also(panels, c.on), ...c.pages];
     return [...unread, ...(on.length ? [def === 'toast' ? WHY.losesToasts(some(on)) : WHY.losesBanners(some(on))] : [])];
   }
   const list = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).filter((s) => s.name === 'list');
@@ -133,16 +156,17 @@ export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: 
   await breathe?.();
   for (const n of framesOf(api, SPEC_PANEL_NS, SPEC_PANEL_KEY)) await look(n, SPEC_PANEL_NS, SPEC_PANEL_KEY, () => itemEdited(n, own));
   for (const n of framesOf(api, DOC_PANEL_NS, DOC_PANEL_KEY)) {
-    await look(n, DOC_PANEL_NS, DOC_PANEL_KEY, async (tag) => (instances(n).some((i) => /^item\d+$/.test(String(i.name)) && ownText(i)) && (tag.state === 'kept' || !(await panelUnedited(api, n))))
+    await look(n, DOC_PANEL_NS, DOC_PANEL_KEY, async (tag) => (instances(n).some((i) => /^item\d+$/.test(String(i.name)) && (ownText(i) || ownTexts(i).length)) && (tag.state === 'kept' || !(await panelUnedited(api, n))))
       // #6701: the panel's record leaves out what is inside its examples, and Prism3 types nothing there.
       || itemEdited({ children: instances(n).filter((i) => i.name === 'specimen').map((i) => ({ children: [i] })) } as unknown as PNode, own));
     await breathe?.();
   }
-  for (const s of [...list, findDocBlock(api)]) if (s) drawn.add(String((s as PNode).id));
-  sets.push(...await copiesHeld(set as PNode, own, drawn, unread, breathe));
+  const ofSets = new Map([...list, findDocBlock(api)].flatMap((s) => (s?.children ?? []).map((m) => [String(m.id), { name: `${s!.name}: ${m.name}` }] as const)));
+  const c = await copiesHeld(set as PNode, own, new Map([...drawn, ...ofSets]), unread, breathe), inSets = new Set<string>([...ofSets.values()].map((x) => x.name));
+  const heldIn = [...also(sets, c.on.filter((x) => inSets.has(x))), ...c.pages], sheets = also(panels, c.on.filter((x) => !inSets.has(x)));
   return [
     ...unread,
-    ...(sets.length ? [WHY.losesItems(some(sets))] : []),
-    ...(panels.length ? [WHY.losesLines(panels.length, some(panels))] : []),
+    ...(heldIn.length ? [WHY.losesItems(some(heldIn))] : []),
+    ...(sheets.length ? [WHY.losesLines(sheets.length, some(sheets))] : []),
   ];
 };

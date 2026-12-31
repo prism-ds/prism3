@@ -301,6 +301,14 @@ const place = (w: World, main: Layer, typed: string | undefined, resets: boolean
     const next = await run(w, t, real, { choices: { handEdits } });
     ok(next.o.updated.length === 2 && !next.o.refused && w.members.every((m) => named(m, 'title')?.type === 'INSTANCE'), `#6701 placed/gone (${handEdits}): with that copy gone, both variants get the Title, and the copy nobody typed on holds nothing (${next.o.refused ?? next.v.headline})`);
   }
+  // From the review of #7017: the layer renamed on the set. That variant is left alone, but the property goes from the whole set, and the words with it.
+  for (const which of [[0], [0, 1]]) {
+    const w = await world(TOAST, SHIPPED), one = place(w, w.members[0], 'Added to bag', true); samples(w);
+    const text = one.text();
+    for (const k of which) named(w.members[k], 'message').name = 'my words';
+    const { o, pre } = await run(w, t, real);
+    ok(pre.blockers.includes(WHY6701 as never) && o.refused?.includes(WHY6701) === true && text.characters === 'Added to bag' && textProps(w).join() === 'message', `#6701 placed/renamed on ${which.length === 1 ? 'its variant' : 'both variants'}: Toast waits, and the words stay (${o.refused ?? 'updated'}; ${text.characters})`);
+  }
   // Typed after the check, before the first write.
   const w = await world(TOAST, SHIPPED), one = place(w, w.members[0], undefined, true); samples(w);
   const { o, pre } = await run(w, t, real, { since: () => { one.text().characters = 'Added to bag'; } });
