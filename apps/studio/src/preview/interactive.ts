@@ -19,7 +19,8 @@
  * each section's ground is a specimen root painted with the brand's own `background.primary` for the mode the
  * preview shows. Each group is one card on the pane's gray (Q5484.3 A, `groupCards`).
  *
- * THE SAMPLE FIRST (#5484): the brand in use, above the sections (`preview/sample.ts`).
+ * TWO SIDES (#5484): the brand in use (`preview/sample.ts`), and these sections, the full list. The preview header's switch
+ * shows one (`data-side-only`, `shell/frame.ts`).
  *
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier. Nothing else moves
  * it: no scroll, no focus, no lever (V1).
@@ -49,7 +50,8 @@ export const mountInteractivePreview = (host: HTMLElement, cleanups: (() => void
   card.dataset.theme = 'light';
   stack.append(card);
   host.replaceChildren(stack);
-  const sample = mountColorSample(stack);
+  card.dataset.sideOnly = 'list';
+  mountColorSample(stack, cleanups);
   liveRegion();
 
   const paint = (): void => {
@@ -60,7 +62,6 @@ export const mountInteractivePreview = (host: HTMLElement, cleanups: (() => void
       rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges: true,
       paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
     });
-    sample(c);
     const page = SG_SURFACES[0];
     // Only columns the engine resolved are drawn (an accent whose palette is gone resolves nothing).
     const columns = previewColumns().filter(([, col]) => !!c.role(cur, `interactive.${col}.fill.rest`));

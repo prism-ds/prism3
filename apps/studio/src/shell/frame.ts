@@ -64,7 +64,7 @@ import { REPORT_COPY } from '../state/report';
 import { mountCollisions, type CollisionsLend } from './collisions';
 import { mountBrandMoved, type BrandMovedLend } from './brand-moved';
 import type { StatusLend } from '../state/status-strip';
-import { aboutFoot, modeControl, modeLabel, verdictButton, type TokenList } from './preview';
+import { stepKey, aboutFoot, modeControl, modeLabel, verdictButton, type TokenList } from './preview';
 import { mountActivity, type ActivityLend } from './activity';
 import { mountBar, type BarLend } from './bar';
 import { mountHome, type HomeView } from './home';
@@ -91,6 +91,7 @@ import { mountLayoutPreview } from '../preview/layout';
 import { mountComponentsLevers } from '../domains/components';
 import { mountStart, type StartLend } from './start-area';
 import { mountComponentsPreview } from '../preview/components';
+import { chooseSide, onSideChange, showsList } from '../state/preview-side';
 import { cancelEasedScroll, dropEdits, revealEdit, takeSectionEdit, trackLeverSections } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 
@@ -128,14 +129,16 @@ const NEW_PAGES: Record<NewPageKey, {
   /** #5484 (Q-CT8 A): what a change here applies to while the previewed mode isn't Light, from the mode's name and the added
    *  brand it belongs to (null for none). The line at the top of the settings says it (`syncModeLine` below). Color and Type only. */
   readonly perMode?: (mode: string, brand: string | null) => string;
+  /** #5484 (Q-CT11 A): the preview has two sides, the sample and this, its full list. DRAFT for the owner. */
+  readonly list?: string;
 }> = {
   brand: { levers: mountBrandLevers, preview: mountBrandPreview },
-  palettes: { levers: mountPalettesLevers, preview: mountPalettesPreview, pinsLight: { why: PALETTES_LIGHT_NOTE_ID } },
-  fills: { levers: mountFillsLevers, preview: mountSurfacesPreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.colors },
-  interactive: { levers: mountInteractiveLevers, preview: mountInteractivePreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.colors },
+  palettes: { levers: mountPalettesLevers, preview: mountPalettesPreview, pinsLight: { why: PALETTES_LIGHT_NOTE_ID }, list: 'All colors' },
+  fills: { levers: mountFillsLevers, preview: mountSurfacesPreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.colors, list: 'All colors' },
+  interactive: { levers: mountInteractiveLevers, preview: mountInteractivePreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.colors, list: 'All colors' },
   // #4804: the contrast floor edits the previewed mode, as it did on Surfaces & fills, so the page is held in a derived mode.
-  contrast: { levers: mountContrastLevers, preview: mountContrastPreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.contrast },
-  type: { levers: mountTypeLevers, preview: mountTypePreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.type },
+  contrast: { levers: mountContrastLevers, preview: mountContrastPreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.contrast, list: 'All checks' },
+  type: { levers: mountTypeLevers, preview: mountTypePreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.type, list: 'All sizes' },
   motion: { levers: (host, cl) => motionSlot.get()!.mountMotionLevers(host, cl), preview: (host, cl) => motionSlot.get()!.mountMotionPreview(host, cl), derivedReadOnly: true, later: { slot: motionSlot, name: 'Motion' } },
   shape: { levers: mountShapeLevers, preview: mountShapePreview, derivedReadOnly: true },
   layout: { levers: mountLayoutLevers, preview: mountLayoutPreview, derivedReadOnly: true },
@@ -472,12 +475,54 @@ export const mountFrame = (app: HTMLElement, opts: {
   const previewTitle = hook(h('h2', 'p3-preview-title'), 'preview-title');
   previewTitle.id = 'p3-preview-title';
   const modes = modeControl(cleanups);
+  // #5484 (Q-CT11 A, Q-CT12 A): the switch between a preview's two sides, two words where the title was, underlined as the
+  // tabs are so it can't be taken for the Settings and Preview switch or the mode control. The title stays for a screen
+  // reader and names the switch. A page opens on the sample until the person chooses its list (`state/preview-side.ts`).
+  const sides = hook(h('div', 'p3-sides'), 'preview-sides');
+  sides.setAttribute('role', 'tablist');
+  sides.setAttribute('aria-labelledby', 'p3-preview-title');
+  const sideButtons = (['sample', 'list'] as const).map((side) => {
+    const b = hook(h('button', 'p3-tab', 'Sample'), `preview-side-${side}`);
+    b.type = 'button';
+    b.id = `p3-side-${side}`;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-controls', 'p3-preview-body');
+    b.onclick = () => { if (mounted === null) return; listVisit = false; chooseSide(mounted, side === 'list'); previewBody.scrollTo({ top: 0, behavior: 'instant' }); };
+    return b;
+  });
+  sides.addEventListener('keydown', (e) => {
+    const to = stepKey(sideButtons, e.target as HTMLElement, e.key);
+    if (to) { e.preventDefault(); to.focus(); to.click(); }
+  });
+  sides.append(...sideButtons);
+  /** Contrast was opened from the count of what fails, so it shows its checks for this visit. Never kept. */
+  let listVisit = false;
+  function syncSides(): void {
+    const words = mounted !== null ? NEW_PAGES[mounted].list : undefined;
+    previewTitle.classList.toggle('p3-sr', words !== undefined);
+    if (mounted === null || words === undefined) {
+      sides.remove();
+      delete previewBody.dataset.side;
+      previewBody.setAttribute('role', 'group');
+      previewBody.setAttribute('aria-labelledby', 'p3-preview-title');
+      return;
+    }
+    if (!sides.isConnected) previewTitle.after(sides);
+    const list = listVisit || showsList(mounted);
+    sideButtons[1].textContent = words;
+    sideButtons.forEach((b, i) => { const on = list === (i === 1); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    previewBody.dataset.side = list ? 'list' : 'sample';
+    previewBody.setAttribute('role', 'tabpanel');
+    previewBody.setAttribute('aria-labelledby', `p3-side-${previewBody.dataset.side}`);
+  }
+  cleanups.push(onSideChange(syncSides));
   previewHead.append(previewTitle, modes.el);
   // V1: the body shows the page's one home view, named by `data-view`. It changes on a tab or sub-page
   // change and on nothing else. Each domain slice draws its view here (S2 first).
   const previewBody = hook(h('div', 'p3-preview-body'), 'preview-body');
   // A group, not a region (Q197): it keeps the preview's title as its name, since the scroller can take focus, and
   // stays out of the landmarks.
+  previewBody.id = 'p3-preview-body';
   previewBody.setAttribute('role', 'group');
   previewBody.setAttribute('aria-labelledby', 'p3-preview-title');
   preview.append(previewHead, previewBody);
@@ -614,6 +659,8 @@ export const mountFrame = (app: HTMLElement, opts: {
     showAllPairs();
     pane = 'preview';
     if (page !== 'contrast') setPage('contrast'); else render();
+    listVisit = true;
+    syncSides();
     const row = previewBody.querySelector<HTMLElement>('[data-p3="contrast-row"]');
     row?.scrollIntoView({ block: 'nearest' });
     row?.focus({ preventScroll: true });
@@ -623,6 +670,8 @@ export const mountFrame = (app: HTMLElement, opts: {
     showNearLimit();
     pane = 'preview';
     render();
+    listVisit = true;
+    syncSides();
     previewBody.querySelector<HTMLElement>('[data-p3="contrast-filter-near"]')?.focus();
   }
   /** A Color › Contrast token link: the Tokens area, opened on that token's row. */
@@ -890,6 +939,8 @@ export const mountFrame = (app: HTMLElement, opts: {
         if (later && !later.slot.get()) openLater(moved, later); else mountPanes(moved);
       }
       mounted = moved;
+      listVisit = false;
+      syncSides();
       syncDerivedReadOnly();
       syncModeLine();
     }

@@ -23,6 +23,7 @@
 import type { BrandInput } from '@prism3/engine';
 import type { Origin } from './provenance';
 import { BRAND_KEY } from './persist-local';
+import { initSides } from './state/preview-side';
 import { createSaver, openStore, readSaved, savedFile, type Made, type Saved } from './saving';
 import { initTheme } from './shell/theme';
 import { BRANDS, BOOT_BRAND, brandState, firstRun, initSession, lastGoodInput, provenance, rebuild, restoreInput, setPersist, setPath, subscribe } from './state/store';
@@ -55,6 +56,7 @@ import { must } from './must';
 // blank. A refusal now boots the empty state and keeps what was refused, so step 7 can offer to export or clear it.
 // #6060: the storage is opened once, here, and may be blocked: `store` is null then and Studio runs without it.
 const store = PRISM3_HOST !== 'figma' ? openStore() : null;
+if (PRISM3_HOST !== 'figma') initSides(store);   // #5484: which side of each preview this person chose
 const saver = PRISM3_HOST !== 'figma' ? createSaver(store, savingChanged) : null;
 let couldNotOpen: Extract<Saved, { kind: 'refused' | 'unreadable' }> | null = null;
 // #5068: what the migration changed in the saved brand, one line each; null when it changed nothing.

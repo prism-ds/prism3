@@ -175,6 +175,18 @@ const sendThemePref = async (): Promise<void> => {
     /* storage unavailable: Match Figma */
   }
 };
+/** #5484: the previews this person left on their full list, kept as the theme is. A page name is a short word, and there are
+ *  five, so anything longer or more is refused rather than kept. */
+const LISTS_KEY = 'prism3:preview-lists';
+const isLists = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 16 && v.every((x) => typeof x === 'string' && x.length <= 32);
+const sendPreviewLists = async (): Promise<void> => {
+  try {
+    const v: unknown = await figma.clientStorage.getAsync(LISTS_KEY);
+    if (isLists(v)) postToUi({ type: 'preview-lists', pages: v });
+  } catch {
+    /* storage unavailable: every preview opens on its sample */
+  }
+};
 /** The desktop bridge's pairing token (#3204, the owner's Q3204.1 A): per person and per machine in `clientStorage`, the
  *  only place it is kept. Never written to the file, its plugin data or shared plugin data, which travel with the file. */
 const BRIDGE_TOKEN_KEY = 'prism3:bridge-token';
@@ -4437,6 +4449,7 @@ onUiMessage((msg: UiToMain) => {
           }).catch(() => {/* storage unavailable: off */});
       }
       void sendThemePref();
+      void sendPreviewLists();
       void keptEdits.read().then(({ sets, ok }) => { postToUi({ type: 'kept-edits', file: figma.root.name, session: KEPT_SESSION, ok, sets }); });
       sendHistory();
       if (typeof PRISM3_NETWORK !== 'boolean' || PRISM3_NETWORK) void sendBridgeToken();
@@ -4475,6 +4488,9 @@ onUiMessage((msg: UiToMain) => {
           postProgress('read', { phase: 'finish', item: null, done: pagesAtOpen, total: pagesAtOpen });
         }
       })();
+      return;
+    case 'set-preview-lists':
+      if (isLists(msg.pages)) void figma.clientStorage.setAsync(LISTS_KEY, msg.pages).catch(() => {/* best-effort */});
       return;
     case 'set-theme-pref':
       // The Theme menu's choice, kept per person (the owner's top-bar decision, 2026-10-05).

@@ -44,6 +44,7 @@ import { SG_SURFACES, el, ground, groupCards, oppositeOf, sgContext, type SgRole
 import { themeBadgeMarks } from './badge-marks';
 import { previewColumns } from './interactive';
 import { FLOOR_GROUND_LABEL } from './surfaces';
+import { mountColorSample } from './sample';
 
 /** Mount the Contrast preview into `host`. Subscriptions are released through `cleanups`. */
 export type ContrastView = 'sections' | 'grounds' | 'pairs';
@@ -78,6 +79,8 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
   card.append(swRow, body);
   stack.append(card);
   host.replaceChildren(stack);
+  card.dataset.sideOnly = 'list';   // #5484: the header's switch shows these checks, or the sample
+  mountColorSample(stack, cleanups);
   const nav: ContrastNav = {
     goPage: (p) => setPage(p),
     openTokens: (token) => lend?.tokens?.(token),

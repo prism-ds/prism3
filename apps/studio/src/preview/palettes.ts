@@ -27,6 +27,7 @@ import { resolvedModes } from '../state/verdict';
 import { STATUS_ROLES, anchorStepFor, neutralBoardText, pinStepFor, pinsOf, rolesByPalette } from '../state/palette-input';
 import { h, hook } from '../shell/dom';
 import { revealGroupAfterRepaint, takeEdit } from './follow-edit';
+import { mountColorSample } from './sample';
 
 /** Why the mode control is held on Palettes (PM1 B, #2321). DRAFT copy, for the owner. */
 export const PALETTES_LIGHT_NOTE = 'Shown in Light. The shades are the same in every mode.';
@@ -236,6 +237,9 @@ export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[]
   const note = hook(h('p', 'p3-note', PALETTES_LIGHT_NOTE), 'palettes-light-note');
   note.id = PALETTES_LIGHT_NOTE_ID;
   root.append(note, boards.brand.el, boards.neutral.el, boards.status.el, boards.alpha.el);
+  // #5484: the brand and neutral ramps are on both sides. The sample follows them, and the list side adds the rest.
+  boards.status.el.dataset.sideOnly = boards.alpha.el.dataset.sideOnly = 'list';
+  mountColorSample(root, cleanups, boards.status.el);
   let cache = new Map<string, HTMLElement>();
   let next = new Map<string, HTMLElement>();
   const keyed = (key: string, make: () => HTMLElement): HTMLElement => {

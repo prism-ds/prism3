@@ -14,11 +14,13 @@
 import type { ResolvedGradient, Theme } from '@prism3/engine';
 import { h } from '../shell/dom';
 import { brandControlShape } from '../state/shape-input';
-import { rp, theme } from '../state/store';
+import { currentMode, rp, subscribe, theme } from '../state/store';
+import { resolvedModes } from '../state/verdict';
+import { modeLabel } from '../shell/preview';
 import { previewColumns } from './interactive';
 import { buttonCornerPx } from './sections/button-layout';
 import { SG_ICON } from './sections/cards';
-import { SG_SURFACES, el, ground, hook, palSection, specimen, type SgCtx } from './sections/kit';
+import { SG_SURFACES, el, ground, hook, palSection, sgContext, specimen, type SgCtx, type SgRole } from './sections/kit';
 import { cssStack } from './sections/type-sample';
 
 /** The CSS for a RESOLVED gradient: the engine's stops, at their positions, interpolated as it says. */
@@ -53,6 +55,8 @@ const colorSample = (c: SgCtx, theme: Theme, o: ColorSampleOptions): HTMLElement
     const n = el(tag, cls, text);
     if (p.fill) n.style.background = clear(p.fill) ? 'transparent' : c.paint(cur, p.fill);
     if (p.edge) n.style.borderColor = c.paint(cur, p.edge);
+    // On Contrast, and wherever it shows: a part below its floor is ringed, dashed so color isn't the only sign.
+    if (Object.values(p).some((k) => c.fails(cur, k))) n.dataset.below = 'true';
     if (p.ink) specimen(n).style.color = c.paint(cur, p.ink);
     n.dataset.sgBinds = Object.entries(p).map(([k, r]) => `${k}=${r}`).join(' ');
     return n;
@@ -138,16 +142,24 @@ const colorSample = (c: SgCtx, theme: Theme, o: ColorSampleOptions): HTMLElement
   return out;
 };
 
-/** Put the sample first in a Color page's preview, and return its painter, which the page calls with the context it draws its
- *  own sections with. Its ground is pinned light, as every group's is (`groupCards`). */
-export const mountColorSample = (stack: HTMLElement): ((c: SgCtx) => void) => {
+/** Put the sample into a Color page's preview, before `before` (first when none is given), and draw it on every edit and
+ *  mode change. It is the preview's Sample side (`data-side-only`, `shell/frame.ts`). Its ground is pinned light, as every
+ *  group's is (`groupCards`). */
+export const mountColorSample = (stack: HTMLElement, cleanups: (() => void)[], before: Element | null = stack.firstElementChild): void => {
   const host = hook(h('div', 'p3-legacy-card p3-groups'), 'color-sample');
-  stack.prepend(host);
-  return (c) => {
+  host.dataset.sideOnly = 'sample';
+  stack.insertBefore(host, before);
+  const paint = (): void => {
+    const all = resolvedModes(theme);
+    const rolesByMode = new Map<string, Record<string, SgRole | undefined>>(all.map((x) => [x.mode as string, x.roles as Record<string, SgRole | undefined>]));
+    const cur: string = rolesByMode.has(currentMode) ? currentMode : rp.modes[0];
+    const c = sgContext({ rolesByMode, cur, opp: cur, namespace: theme.namespace, modeLabel, badges: false, paletteHex: () => null });
     // Only columns the engine resolved are drawn (an accent whose palette is gone resolves nothing).
-    const columns = previewColumns().filter(([, col]) => !!c.role(c.cur, `interactive.${col}.fill.rest`));
-    const sample = colorSample(c, theme, { columns, corner: buttonCornerPx(theme.dims, rp.modes, c.cur, brandControlShape(), 32) });
+    const columns = previewColumns().filter(([, col]) => !!c.role(cur, `interactive.${col}.fill.rest`));
+    const sample = colorSample(c, theme, { columns, corner: buttonCornerPx(theme.dims, rp.modes, cur, brandControlShape(), 32) });
     sample.querySelector<HTMLElement>('.sg-ground')!.dataset.theme = 'light';
     host.replaceChildren(sample);
   };
+  cleanups.push(subscribe('brand', paint), subscribe('mode', paint));
+  paint();
 };
