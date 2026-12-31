@@ -186,7 +186,7 @@ const fakeTemplates = (o: { labels?: boolean; backdrop?: boolean; scrim?: boolea
   const labelSet = {
     type: 'COMPONENT_SET', name: '_Label',
     children: [
-      { type: 'COMPONENT', name: topName, width: 35, height: 37, createInstance: () => labelInstance('Top', o.textNames, o.topChar) },
+      { type: 'COMPONENT', name: topName, width: 35, height: 37, children: [{ type: 'TEXT', name: 'text', characters: 'Label', width: 35 }], createInstance: () => labelInstance('Top', o.textNames, o.topChar) },
       { type: 'COMPONENT', name: leftName, width: 57, height: 16, children: [{ type: 'TEXT', name: 'text', characters: 'Label', width: 35 }], createInstance: () => labelInstance('Left', o.textNames) },
     ],
   };
@@ -1756,6 +1756,9 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
     x.page.insertChild(x.page.children.indexOf(of) + 1, c);
   };
   const retype = (c: Piece, to: string): void => { (c.children as FNode[])[0]!.characters = to; };
+  const labelsOf = (x: Awaited<ReturnType<typeof furnished>>): Piece[] => (oldOn(x.page) as Piece[]).filter((c) => tagOf(c).kind === 'label');
+  /** The `_Label` variant a piece reads as, as Figma lists an instance's properties. */
+  const variant = (c: Piece, side: 'Top' | 'Left'): void => { Object.defineProperty(c, 'componentProperties', { configurable: true, get: () => ({ Text: { type: 'VARIANT', value: side }, surface: { type: 'VARIANT', value: 'default' } }) }); };
   const CASES: [string, number, (x: Awaited<ReturnType<typeof furnished>>) => void][] = [
     ['the backdrop moved down', 1, (x) => { pieces(x).box.y = Number(pieces(x).box.y) + 2000; }],
     ['the backdrop moved up', 1, (x) => { pieces(x).box.y = Number(pieces(x).box.y) - 900; }],
@@ -1776,6 +1779,12 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
     ['a row label widened', 6, (x) => { const r = pieces(x).row; const end = Number(r.x) + Number(r.width); r.layoutSizingHorizontal = 'FIXED'; r.resize!(200, Number(r.height)); r.x = end - 200; }],
     ['a column label widened', 1, (x) => { const c = pieces(x).column; const mid = Number(c.x) + Number(c.width) / 2; c.layoutSizingHorizontal = 'FIXED'; c.resize!(300, Number(c.height)); c.x = mid - 150; }],
     ['a column label made taller', 1, (x) => { const c = pieces(x).column; const end = Number(c.y) + Number(c.height); c.layoutSizingVertical = 'FIXED'; c.resize!(Number(c.width), 120); c.y = end - 120; }],
+    ['a column label widened a little', 1, (x) => { const c = pieces(x).column; const mid = Number(c.x) + Number(c.width) / 2; c.layoutSizingHorizontal = 'FIXED'; c.resize!(80, Number(c.height)); c.x = mid - 40; }],
+    ['a label switched to another variant', 6, (x) => variant(pieces(x).row, 'Top')],
+    ['a label on the variant it was drawn with', 0, (x) => variant(pieces(x).row, 'Left')],
+    ['a field Figma lists on every label', 0, (x) => { for (const c of labelsOf(x)) c.overrides = [{ id: 'l', overriddenFields: ['somethingFigmaLists'] }]; }],
+    ['every label renamed at once', 22, (x) => { for (const c of labelsOf(x)) c.overrides = [{ id: 'l', overriddenFields: ['name'] }]; }],
+    ['every label locked at once', 22, (x) => { for (const c of labelsOf(x)) c.locked = true; }],
     ['a restyled label', 6, (x) => { (pieces(x).row as Record<string, unknown>).overrides = [{ id: 't', overriddenFields: ['fills'] }]; }],
     ['a hidden label', 6, (x) => { (pieces(x).row as Record<string, unknown>).visible = false; }],
   ];
@@ -1785,6 +1794,18 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
     const got = clearOf(x);
     ok(got === n0 - kept, `renamed/kept, ${name}: ${n0 - kept} listed to clear (${got})`);
   }
+  // ONLY AN EARLIER NAME'S PIECES ARE TAKEN BY ID: a piece of another component's, whatever is handed over, stays.
+  // Mutation: `clearFormer` taking every id it was handed → `renamed/another's id`.
+  {
+    const x = await furnished();
+    x.set.name = 'flush-icon-button';
+    const other = labelInstance('Left') as Piece;
+    other.setSharedPluginData!('prism3', 'furniture', JSON.stringify({ v: 1, def: 'tag', set: String(x.set.id), kind: 'label' }));
+    x.page.appendChild(other);
+    await drawFurniture(fakeTemplates(), x.set, furnitureLayout(oldPlans), 'flush-icon-button', new Set([String(other.id)]));
+    ok(x.page.children.includes(other), "renamed/another's id: a label of another component stays, though its id was handed to the draw");
+  }
+
   // THE VARIANTS CHANGED SIZE (#6984 review), as a theme does: in place, so the labels around them no longer fit. The check
   // reads the old sizes back off the places, and the update, which lays the set again, takes what the check read.
   // Mutations: `asLaid` not tried → `renamed/grown`; the ids not handed to the draw → `renamed/grown gone`.
