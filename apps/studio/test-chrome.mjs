@@ -37778,12 +37778,17 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
       await page.keyboard.press('Escape');
     };
     await fromNote('breakpoint.md', 'breakpoint.md');
-    ok(await page.getByRole('textbox', { name: /^md\b/ }).count() === 1, `${where}: #5484 the breakpoint's field is still named by its label`);
+    // The field has its own `aria-label`, so the tie is checked by the press. MUTATION → by name: `lab.htmlFor` not set
+    // (token-line.ts) → `a press on the breakpoint's name goes to its field`.
+    await hooks.click(page.locator(`${pane} .p3-fill-name[data-role="breakpoint.md"] label`));
+    const named = await page.evaluate(() => [document.activeElement?.tagName ?? null, document.activeElement?.getAttribute('aria-label') ?? null]);
+    ok(named[0] === 'INPUT' && /^md\b/.test(named[1] ?? ''), `${where}: #5484 a press on the breakpoint's name goes to its field (${JSON.stringify(named)})`);
     step = 'motion';
     await goPlace(page, 'motion');
     await openDetails(page);
     ok((await drawn()).length === 0, `${where}: #5484 no Motion row draws its token (${(await drawn()).slice(0, 3).join(', ')})`);
     await atFoot('[data-p3="easing-pick"][data-role="enter"]', 'motion.easing-role.enter');
+    await atFoot(presetPick('state', 'own', 'duration'), 'motion.preset.state.duration');
     step = "a brand's own curve";
     await addCurve(page, 'brisk');
     await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
