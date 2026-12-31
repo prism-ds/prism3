@@ -958,13 +958,13 @@ const PALETTES_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="primary-h
  *  controls, for the previewed mode (owner decision Q22). */
 const FILLS_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="surface-base-pick"]',
   '[data-p3="surface-band-palette"]', '[data-p3="surface-band-step-pick"]', '[data-p3="surface-secondary-pick"]', '[data-p3="surface-tertiary-pick"]',
-  '[data-p3="surface-inverse-secondary-pick"]', '[data-p3="surface-inverse-tertiary-pick"]', '[data-p3="fill-pick"]', '[data-p3="fills-jump-link"]', '[data-p3="raised-surface-link"]', '[data-p3="icons-unpair"]',
+  '[data-p3="surface-inverse-secondary-pick"]', '[data-p3="surface-inverse-tertiary-pick"]', '[data-p3="fill-pick"]', '[data-p3="raised-surface-link"]', '[data-p3="icons-unpair"]',
   '[data-p3="gradients-switch"]', '[data-p3="gradient-name"]', '[data-p3="gradient-remove"]', '[data-p3="gradient-kind"]', '[data-p3="gradient-angle"]',
   '[data-p3="gradient-interpolation"]', '[data-p3="gradient-stop-palette"]', '[data-p3="gradient-stop-step"]', '[data-p3="gradient-stop-position"]',
   '[data-p3="gradient-stop-add"]', '[data-p3="gradient-add"]', '[data-p3="glass-role-add"]', '[data-p3="fills-continue"]'];
 /** Color › Interactive in the two panes (S5.2): the controls its levers must render, by hook, at the top of the
  *  levers (the jump links, then Actions; the rest of the page is section 19's). */
-const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="interactive-jump-link"]', '[data-p3="action-palette-select"]',
+const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="action-palette-select"]',
   '[data-p3="int-pick"]'];
 /** Color › Contrast in the two panes (#4804): the three contrast controls, moved here from Surfaces & fills and
  *  Interactive, and the way on to Type. */
@@ -6857,7 +6857,7 @@ for (const host of ['web', 'figma']) {
     pairNote: document.querySelector('[data-p3="levers-pane"] [data-p3="icons-paired"] p')?.textContent ?? null,
     unpair: document.querySelector('[data-p3="levers-pane"] [data-p3="icons-unpair"]')?.textContent ?? null,
     focus: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="focus-row"]')].map((n) => ({ role: n.dataset.role, controls: [...n.querySelectorAll(q)].filter((x) => !x.closest('[data-p3="lever-info"]')).length })),
-    jumps: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="fills-jump-link"]')].map((a) => ({ text: a.textContent, to: document.querySelector(a.getAttribute('href'))?.querySelector('.p3-lsec-title')?.textContent ?? null })),
+    jumps: document.querySelectorAll('[data-p3="levers-pane"] .p3-jump').length,
   }), [FILLS_LEVERS.map(([, hk]) => hk), [...SURFACE_ROW_ROLES, ...FOREGROUND_ROW_ROLES, ...FILL_ROW_ROLES, ...TEXT_ROW_ROLES, ...BORDER_ROW_ROLES, ...ICON_ROW_ROLES, ...FIELD_ROW_ROLES, ...READONLY_ROW_ROLES, ...SUBTLE_INK_ROW_ROLES], DERIVED_CONTROL_QUERY]);
   // The scrim, read-only (S4c): one row, no control, its primitive and opacity in Light, from the emission's own
   // alias and that primitive's alpha.
@@ -6901,8 +6901,8 @@ for (const host of ['web', 'figma']) {
   const badLock = ICON_ROW_ROLES.filter((r) => !free.includes(r)).filter((r) => { const b = c.icons.find((x) => x.role === r); return !b || !b.disabled || b.text !== `Follows ${twin(r)}`; });
   ok(c.icons.length === ICON_ROW_ROLES.length && badLock.length === 0, `${host}: paired, each of the other ${ICON_ROW_ROLES.length - 2} icon rows is locked and names its text color${badLock.length ? ` — not: ${badLock.slice(0, 4).map((r) => `${r} ${JSON.stringify(c.icons.find((x) => x.role === r))}`).join(', ')}` : ''}`);
   ok(c.pairNote === 'Icons follow their text color, except tertiary. Unpair them to set icons on their own.' && c.unpair === 'Unpair icons from text', `${host}: the Icon section's note and button are the approved copy — read ${JSON.stringify([c.pairNote, c.unpair])}`);
-  // Jump links (Q49): one per section, each to its own section, in order.
-  ok(JSON.stringify(c.jumps.map((j) => j.text)) === JSON.stringify(c.jumps.map((j) => j.to)) && c.jumps.length === 10, `${host}: a jump link to each of the 10 sections, each naming its target — read ${JSON.stringify(c.jumps)}`);
+  // Q-CG1 A (2026-12-31): no "Jump to" links here; the closed sections are the list.
+  ok(c.jumps === 0, `${host}: Surfaces & fills draws no "Jump to" links (${c.jumps})`);
   ok(JSON.stringify([...c.fieldRows].sort()) === JSON.stringify([...FIELD_ROW_ROLES].sort()), `${host}: the Fields section holds exactly the emitted field roles' rows — holds ${JSON.stringify(c.fieldRows)}`);
   // The approved copy (S4c, owner decisions Q26, Q27, Q29; Q23 for "Text color"), read as rendered. Literal.
   const copy = await page.evaluate(() => ({
@@ -8414,10 +8414,7 @@ for (const host of ['web', 'figma']) {
         strayRows: [...pane.querySelectorAll('.p3-fillrow:not([data-p3="outline-hover-rest"])')].map((n) => n.dataset.role).filter((r) => !roles.includes(r)),
         advanced: [...pane.querySelectorAll('button, a, [role="button"]')].filter((b) => /advanced/i.test(`${b.textContent} ${b.getAttribute('data-p3') ?? ''} ${b.getAttribute('aria-label') ?? ''}`)).map((b) => b.textContent.trim()),
         columns: [...pane.querySelectorAll('[data-p3="interactive-column"]')].map((n) => [n.dataset.column, n.querySelector('.p3-lsec-title')?.firstChild?.textContent]),
-        jumps: [...pane.querySelectorAll('[data-p3="interactive-jump-link"]')].map((a) => {
-          const to = a.hash ? document.getElementById(a.hash.slice(1)) : null;
-          return { col: a.dataset.column, text: a.textContent, target: to ? [to.getAttribute('data-p3'), to.dataset.column, to.querySelector('.p3-lsec-title')?.firstChild?.textContent] : null };
-        }),
+        jumps: pane.querySelectorAll('.p3-jump').length,
         preview: [...document.querySelectorAll('[data-p3="interactive-style-guide"] [data-p3="style-guide-palette"] .sg-rn')].map((n) => n.textContent).filter((t) => t !== 'Disabled'),
       };
     }, [INTERACTIVE_LEVERS.map(([, hk]) => hk), [...INTERACTIVE_ROW_ROLES, ...DISABLED_COLOR_ROLES.map(([r]) => r)]]);
@@ -8434,17 +8431,7 @@ for (const host of ['web', 'figma']) {
     const wantCols = INTERACTIVE_COLUMNS.map(([col, name]) => [col, `${name} interactive colors`]);
     ok(JSON.stringify(c.columns) === JSON.stringify(wantCols), `${host}: the levers draw the columns in the owner's order, Primary, Neutral, Destructive (Q33) — drew ${JSON.stringify(c.columns)}`);
     ok(JSON.stringify(c.preview) === JSON.stringify(INTERACTIVE_COLUMNS.map(([, n]) => n)), `${host}: the preview draws the columns in the same order — drew ${JSON.stringify(c.preview)}`);
-    ok(JSON.stringify(c.jumps.map((j) => j.col)) === JSON.stringify(INTERACTIVE_COLUMNS.map(([col]) => col)), `${host}: a jump link per column, in order — ${JSON.stringify(c.jumps.map((j) => j.col))}`);
-    for (const j of c.jumps) ok(!!j.target && j.target[0] === 'interactive-column' && j.target[1] === j.col && j.target[2] === `${j.text} interactive colors`,
-      `${host}: the jump link "${j.text}" resolves to its own column group (${j.col}) — targets ${JSON.stringify(j.target)}`);
-    // Following a link moves focus to the group it names, and leaves the preview where it was (V1).
-    const view0 = (await previewView(page)).view;
-    for (const [col] of INTERACTIVE_COLUMNS.slice().reverse()) {
-      await hooks.click(page.locator(`[data-p3="interactive-jump-link"][data-column="${col}"]`));
-      const f = await page.evaluate(() => ({ hook: document.activeElement?.getAttribute('data-p3'), col: document.activeElement?.dataset.column }));
-      ok(f.hook === 'interactive-column' && f.col === col, `${host}: following the ${col} jump link focuses its group (${JSON.stringify(f)})`);
-    }
-    ok((await previewView(page)).view === view0, `V1: ${host} following a jump link never moves the preview's home (${view0})`);
+    ok(c.jumps === 0, `${host}: Interactive draws no "Jump to" links (Q-CG1 A) (${c.jumps})`);
     ok(errors.length === 0, `${host} Interactive levers: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `S5.2 represented ${host}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -8709,17 +8696,16 @@ for (const host of ['web', 'plugin']) {
     const u2 = await persisted(page);
     ok(u1 === true && u2 && !('statusSubtleInks' in u2), `#5185 contrast: the subtle inks switch writes true, and off unsets the key (${u1}, then ${JSON.stringify(u2?.statusSubtleInks)})`);
     await goPlace(page, 'color-interactive');
-    // An accent column: promoted, it is last in the levers, the jump links and the preview; removed, it is gone.
+    // An accent column: promoted, it is last in the levers and the preview; removed, it is gone.
     await hooks.click(page.locator('[data-p3="column-add-open"]'));
     await hooks.selectOption(page.locator('[data-p3="column-promote-select"]'), 'accent');
     await hooks.click(page.locator('[data-p3="column-promote"]'));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="interactive-column"][data-column="accent"]'), null, { timeout: 5000 }).catch(() => {});
     const acc = await page.evaluate(() => ({
       levers: [...document.querySelectorAll('[data-p3="interactive-column"]')].map((n) => n.dataset.column),
-      jumps: [...document.querySelectorAll('[data-p3="interactive-jump-link"]')].map((n) => n.dataset.column),
       preview: [...document.querySelectorAll('[data-p3="interactive-style-guide"] [data-p3="style-guide-palette"] .sg-rn')].map((n) => n.textContent).filter((t) => t !== 'Disabled'),
     }));
-    ok(JSON.stringify(acc) === JSON.stringify({ levers: ['primary', 'neutral', 'destructive', 'accent'], jumps: ['primary', 'neutral', 'destructive', 'accent'], preview: ['Primary', 'Neutral', 'Destructive', 'Accent'] }),
+    ok(JSON.stringify(acc) === JSON.stringify({ levers: ['primary', 'neutral', 'destructive', 'accent'], preview: ['Primary', 'Neutral', 'Destructive', 'Accent'] }),
       `interactive: a promoted accent is the last column in the levers, the jump links and the preview (Q33, Q39) — ${JSON.stringify(acc)}`);
     await hooks.click(page.locator('[data-p3="interactive-column"][data-column="accent"] [data-p3="column-remove"]'));
     await page.waitForFunction(() => !document.querySelector('[data-p3="interactive-column"][data-column="accent"]'), null, { timeout: 5000 }).catch(() => {});
@@ -8861,7 +8847,6 @@ if (runs('19')) {
         leverIn: Object.fromEntries([...pane.querySelectorAll('.p3-lever')].map((n) => [n.getAttribute('data-p3'), n.closest('[data-p3="lever-section"], [data-p3="interactive-column"]')?.querySelector('.p3-lsec-title')?.firstChild?.textContent])),
         preview: { Links: prev('Links'), Disabled: prev('Disabled'), Interactive: prev('Interactive') },
         previewTitles: [...document.querySelectorAll('[data-p3="interactive-style-guide"] .psec-t')].map((n) => n.textContent),
-        landmark: pane.querySelector('[data-p3="interactive-jump"]')?.getAttribute('aria-label'),
         add: pane.querySelector('[data-p3="column-add-open"]')?.textContent?.trim() ?? null,
         // The button sets lever's info toggletip, the text its own info button controls (`aria-controls`).
         // #3335 (Q3335.2 A): no longer a toggletip, the visible line above Add button set.
@@ -8870,7 +8855,7 @@ if (runs('19')) {
         visible: [...pane.querySelectorAll('.p3-lsec, .p3-intro, .p3-jump'), document.querySelector('[data-p3="interactive-style-guide"]')].map((n) => {
           const c = n.cloneNode(true); for (const t of c.querySelectorAll('.p3-tip')) t.remove();
           return `${c.textContent} ${[...c.querySelectorAll('[aria-label], [title]')].map((x) => `${x.getAttribute('aria-label') ?? ''} ${x.getAttribute('title') ?? ''}`).join(' ')}`;
-        }).join(' ') + ` ${pane.querySelector('[data-p3="interactive-jump"]')?.getAttribute('aria-label') ?? ''}`,
+        }).join(' '),
       };
     });
     ok(JSON.stringify(copy.sections) === JSON.stringify(EXPECT_INTERACTIVE_SECTIONS),
@@ -8882,7 +8867,6 @@ if (runs('19')) {
     const wantLinks = EXPECT_INTERACTIVE_SECTIONS.find(([n]) => n === 'Links')[1];
     ok(copy.preview.Links === wantLinks, `Q23: the preview's Links description is the levers' ("${copy.preview.Links}")`);
     ok((copy.preview.Interactive ?? '').endsWith(` ${EVERY_SET}`), `Q53: the preview's Interactive description ends "${EVERY_SET}" ("${copy.preview.Interactive}")`);
-    ok(copy.landmark === 'Button sets', `Q53: the jump links' landmark is "Button sets" ("${copy.landmark}")`);
     // The button sets lever's info text is the owner's (approved verbatim, 2026-10-02), the Studio's own for this
     // page; the engine's description (which says "columns") stays as MCP and the emission read it. Literal.
     ok(copy.setsTip === 'Make a button set from any brand color, with its own fill, text, border and states.', `Q53, Q3335.2 A: the button sets' approved text is the line above Add button set — read ${JSON.stringify(copy.setsTip)}`);
@@ -11805,35 +11789,38 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     ok(d2.tops.every((t) => t === 0), `QA-B9: changing the mode on Surfaces & fills does not move the preview (scrollTops ${JSON.stringify([...new Set(d2.tops)])})`);
     await chooseAnyMode(page, 'light');
 
-    // (f) A jump link eases its section to the top of the levers pane, under the visible "Jump to:".
+    // (f) A jump link eases its section to the top of the levers pane, under the visible "Jump to:". On Type: Color's two
+    // pages dropped theirs (Q-CG1 A).
+    await goPlace(page, 'type');
     const lab = await page.evaluate(() => ({
-      text: document.querySelector('[data-p3="fills-jump"] [data-p3="jump-label"]')?.textContent ?? null,
-      first: document.querySelector('[data-p3="fills-jump"]')?.firstElementChild?.getAttribute('data-p3') ?? null,
-      name: document.querySelector('[data-p3="fills-jump"]')?.getAttribute('aria-label') ?? null,
+      text: document.querySelector('[data-p3="type-jump"] [data-p3="jump-label"]')?.textContent ?? null,
+      first: document.querySelector('[data-p3="type-jump"]')?.firstElementChild?.getAttribute('data-p3') ?? null,
+      name: document.querySelector('[data-p3="type-jump"]')?.getAttribute('aria-label') ?? null,
     }));
-    ok(lab.text === 'Jump to:' && lab.first === 'jump-label', `QA-B17: on Surfaces & fills the jump links' visible label reads "Jump to:", first in the links (${JSON.stringify(lab)})`);
+    ok(lab.text === 'Jump to:' && lab.first === 'jump-label', `QA-B17: on Type the jump links' visible label reads "Jump to:", first in the links (${JSON.stringify(lab)})`);
     ok(lab.name === 'Sections on this page', `QA-B17: the jump links' landmark keeps its accessible name "Sections on this page" ("${lab.name}")`);
     const jumpTo = async (i) => {
       await setTop('levers-pane', 0);
       await takeGlideLog(page);
-      await hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(i));
+      await hooks.click(page.locator('[data-p3="type-jump-link"]').nth(i));
       const f = await frames('levers');
       const j = await page.evaluate((k) => {
         const pane = document.querySelector('[data-p3="levers-pane"]');
-        const s = document.querySelector(`#p3-lsec-fills-${k}`);
+        const s = document.querySelector(`#p3-lsec-type-${k}`);
         return { rel: Math.round(s.getBoundingClientRect().top - pane.getBoundingClientRect().top), top: Math.round(pane.scrollTop),
           focus: document.activeElement?.id ?? null, view: document.querySelector('[data-p3="preview-body"]')?.dataset.view };
       }, i);
       return { f, j };
     };
-    const ja = await jumpTo(6);
-    ok(Math.abs(ja.j.rel) <= 2 && ja.j.focus === 'p3-lsec-fills-6', `QA-B17: the Border jump link lands its section at the top of the levers pane, and focuses it (${JSON.stringify(ja.j)})`);
+    const ja = await jumpTo(2);
+    ok(Math.abs(ja.j.rel) <= 2 && ja.j.focus === 'p3-lsec-type-2', `QA-B17: the Scale jump link lands its section at the top of the levers pane, and focuses it (${JSON.stringify(ja.j)})`);
     ok(ja.f.g.between >= 2, `QA-B17: without reduced motion a jump link glides through positions on its way (${ja.f.g.between} in-between over ${ja.f.g.steps} steps)`);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const jb = await jumpTo(4);
     ok(Math.abs(jb.j.rel) <= 2 && atOnce(jb.f.g) && between(jb.f.tops) === 0, `QA-B17: under reduced motion a jump link lands at once (top at ${jb.j.rel}px, ${jb.f.g.steps} step(s), in frames ${jb.f.g.inFrames}, frames ${JSON.stringify([...new Set(jb.f.tops)])})`);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
 
+    await goPlace(page, 'color-fills');
     // (e) Both panes keep their place per page, for the session: Surfaces & fills → Palettes → back.
     const L = await setTop('levers-pane', 700), P = await setTop('preview-body', 900);
     ok(L > 0 && P > 0, `QA-I11: both panes on Surfaces & fills scroll (levers ${L}, preview ${P}), so the restore is observable`);
@@ -11865,8 +11852,6 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     ok(lands(b1), `QA-B9: editing the link palette on Interactive brings the preview's Links section into view, its top ${b1.pad}px under the body's or the preview at its end (top at ${b1.rel}px, scrollTop ${b1.top} of ${b1.max})`);
     ok(fb.g.between >= 2, `QA-B9: without reduced motion the Interactive reveal glides through positions on its way (${fb.g.between} in-between over ${fb.g.steps} steps)`);
     ok(b1.view === 'interactive' && b1.place === 'color-interactive', `QA-B9: an edit on Interactive never changes the preview's page or view (V1) — ${b1.place} / ${b1.view}`);
-    const ilab = await page.evaluate(() => ({ text: document.querySelector('[data-p3="interactive-jump"] [data-p3="jump-label"]')?.textContent ?? null, name: document.querySelector('[data-p3="interactive-jump"]')?.getAttribute('aria-label') ?? null }));
-    ok(ilab.text === 'Jump to:' && ilab.name === 'Button sets', `QA-B17: on Interactive the jump links' visible label reads "Jump to:", and the landmark keeps "Button sets" (${JSON.stringify(ilab)})`);
     // (g) Type (S6.3): an edit in a Type lever section eases the preview to the section it pairs with (Q23): the
     // type scale to Scale; a limit (the caption floor) to Scale too, its pair by the scope (§3); a weight tick to
     // Weights and styles. Pairs typed here.
@@ -19022,7 +19007,7 @@ const RO_EXCEPTIONS = [
   'lever-info',
   // #3079 (Q3079.2 A): Type's two folds became its one Show advanced settings switch, a disclosure too.
   'type-advanced',   // #4812: Shape & depth's two folds went
-  'fills-jump-link', 'interactive-jump-link', 'type-jump-link',   // #5185: Type's jump links
+  'type-jump-link',   // #5185: Type's jump links
   'shape-see-components', 'components-density-link', 'type-fluid-layout', 'type-arabic-link',
   // #2909 Q2909.3 A: Control shape's read-only line on Shape only opens its home.
   'shape-control-shape-link',
@@ -19438,11 +19423,10 @@ for (const host of ['web', 'figma']) {
               const shut = await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="lever-info"]')?.getAttribute('aria-expanded'));
               ok(!!txs && !txs.held && txs.mark === null && shut === 'false',
                 `${at}: #4872: the open tip's × is help too, so a derived mode leaves it live, and it closes the tip (× ${JSON.stringify(txs)}; then expanded ${shut})`);
-              await page.locator('[data-p3="levers-pane"]').evaluate((n) => { n.scrollTop = 0; });
-              await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="fills-jump-link"]').last());
-              await page.waitForFunction(() => document.querySelector('[data-p3="levers-pane"]').scrollTop > 100, null, { timeout: 5000 }).catch(() => {});
-              const top = await page.locator('[data-p3="levers-pane"]').evaluate((n) => n.scrollTop);
-              ok(top > 100, `${at}: a Jump to link scrolls the levers pane in a derived mode (RX1 A) — scrollTop ${top}`);
+              const fold = page.locator('[data-p3="levers-pane"] [data-p3="section-fold"][aria-expanded="false"]').last();
+              await hooks.click(fold);
+              const opened = await page.evaluate(() => document.querySelectorAll('[data-p3="levers-pane"] [data-p3="section-fold"][aria-expanded="true"]').length);
+              ok(opened > 0, `${at}: a closed section's line opens it in a derived mode (RX1 A) — ${opened} open`);
               await page.locator('[data-p3="levers-pane"]').evaluate((n) => { n.scrollTop = 0; });
             }
             if (SHOTS && place === 'color-fills' && mode !== 'hc-dark') {
@@ -33438,7 +33422,10 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
       `#4465: the eased reveal glides the preview (to ${revealTop}, ${reveal.all} scrolls) with no scroll inside a frame callback (${reveal.inFrame}${reveal.said.length ? `: ${reveal.said.join(' | ')}` : ''})`);
     step = 'a jump link';
     await page.keyboard.press('Escape');
-    await hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(2));
+    await goPlace(page, 'type');
+    await rest();
+    await tally();
+    await hooks.click(page.locator('[data-p3="type-jump-link"]').nth(2));
     await page.evaluate(() => new Promise((res) => {
       const p = document.querySelector('[data-p3="levers-pane"]');
       let last = -1, still = 0;
@@ -33580,7 +33567,8 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
       await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
       await move('a Border step', 'preview-body', () => hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first()));
       await page.keyboard.press('Escape');
-      await move('a jump link', 'levers-pane', () => hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(2)));
+      await goPlace(page, 'type');
+      await move('a jump link', 'levers-pane', () => hooks.click(page.locator('[data-p3="type-jump-link"]').nth(2)));
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

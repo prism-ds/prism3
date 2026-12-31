@@ -2,7 +2,7 @@
  * Color › Interactive, the levers panel (UI redesign S5.2; concept v6's Interactive page).
  *
  * WHAT IT DRAWS, from the page's sections in `shell/pages.ts`, titled as the preview's sections (owner decision
- * Q51): the intro, then jump links to each button set (Q33; "column" in code, never in copy, Q53);
+ * Q51): the intro ("column" in code, never in copy, Q53);
  * **Interactive** (the page-wide settings, the action palette and the outline hover, QA-I5; the strict contrast switch
  * moved to Color › Contrast in #4804; then a group per button set, Primary, Neutral, Destructive, then each accent, every color it carries as a
  * row, its hover and pressed under it, the Neutral set opening on its neutral emphasis, QA-I6; then the dashed add
@@ -52,7 +52,7 @@ import { modeLabel } from '../shell/preview';
 import { holdsBrands } from '../state/mode-label';
 import { glyph, h, hook } from '../shell/dom';
 import { leverInUse } from '../state/lever-in-use';
-import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, plainLabel, type LeverBlock, keepFocus, pageEdit, markRefused, sayPersonality } from '../ui/lever-kit';
+import { addRowButton, choice, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, plainLabel, type LeverBlock, keepFocus, pageEdit, markRefused, sayPersonality } from '../ui/lever-kit';
 import { scrollToStart } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 import { tokenNote } from '../ui/token-line';
@@ -143,7 +143,6 @@ export const BUTTON_SET_COPY = {
   select: 'Color for the new button set',
   remove: 'Remove button set',
   removeLabel: (name: string): string => `Remove the ${name} button set`,
-  landmark: 'Button sets',
 } as const;
 /** The link palette's Auto (owner decision Q36). */
 export const LINK_AUTO = 'Auto · follows action palette';
@@ -773,28 +772,6 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     return { els: [el], items: out };
   };
 
-  /** Jump links to each column group (Q33), at the top of the levers. */
-  const jumps = (): HTMLElement => {
-    const nav = hook(h('nav', 'p3-jump'), 'interactive-jump');
-    nav.setAttribute('aria-label', BUTTON_SET_COPY.landmark);
-    nav.append(jumpLabel());
-    for (const [col, , name] of columnsInOrder()) {
-      if (!rolesIn(currentMode)[`interactive.${col}.fill.rest`]) continue;
-      const a = hook(h('a', 'p3-jump-link', name), 'interactive-jump-link');
-      a.href = `#${idOf(col)}`;
-      a.dataset.column = col;
-      a.onclick = (e) => {
-        e.preventDefault();
-        const to = root.querySelector<HTMLElement>(`#${idOf(col)}`);
-        if (to?.dataset.open === 'false') to.querySelector<HTMLElement>('[data-p3="section-fold"]')!.click();
-        if (to) scrollToStart(to);   // QA-B17: eased, and at once under reduced motion
-        to?.focus({ preventScroll: true });
-      };
-      nav.append(a);
-    }
-    return nav;
-  };
-
   const render = (): void => {
     // What had focus, found again after the redraw (`keepFocus`, #2487 B5).
     const { had, key: focusKey, again } = keepFocus(root);
@@ -810,7 +787,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     if (landOnDisabledColors) openSection('interactive-disabled-colors');
     for (const p of parts.slice(1)) if (p.matches('.p3-lsec')) foldSection(p, `interactive-${p.dataset.column ?? p.dataset.section ?? 'links'}`, leaves, mustOpen(p));
     parts.splice(1, 0, allHead(FOLD_COPY.buttons, leaves), filterBar(leaves, show, modeLabel(currentMode), (s) => { show = s; render(); }));
-    parts.unshift(h('p', 'p3-intro', PAGE.intro), jumps());
+    parts.unshift(h('p', 'p3-intro', PAGE.intro));
 
     const next = hook(h('button', 'p3-btn p3-btn-page p3-next'), 'interactive-continue');
     next.type = 'button';
@@ -861,7 +838,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) {
       s.hidden = !!q && !s.querySelector(':is(.p3-lever[data-p3], .p3-fillrow-wrap):not([hidden])');
     }
-    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-jump, .p3-filters, .p3-allhead')) n.hidden = !!q || (show !== 'all' && n.matches('.p3-nextrow, .p3-jump'));
+    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-filters, .p3-allhead')) n.hidden = !!q || (show !== 'all' && n.matches('.p3-nextrow'));
     // #3335 (Q3335.2 A): the button sets lever draws no block of its own; it is the set cards and Add button set. A search
     // in its words (the manifest's, the page's line) shows the add row as its stand-in.
     const L = leverOf('interactivePalettes');
