@@ -17,6 +17,7 @@ import { handEditCauses, nodesByPath, type Baseline, type SnapNode } from './mem
 import { REACTIONS_PATH } from './reactions';
 import type { DrawVar } from './drawn';
 import { renamedPath } from './renamed-paths';
+import { num } from './spec-redlines';
 import type { ListedEdit } from './messages';
 
 type Part = AnatomyPlan['root'];
@@ -92,7 +93,7 @@ const theirs = (f: string, n: SnapNode, ports: Ports, brand: string): Value | nu
   if (f === 'visible') return { text: v === false ? 'Hidden' : 'Shown' };
   if (f === 'characters') return typeof v === 'string' ? { text: `“${v.length > 60 ? `${v.slice(0, 59)}…` : v}”` } : null;
   if (f === 'main') { const m = n.mainComponent as { name?: string; parent?: { name?: string; type?: string } | null } | undefined; return m?.name ? { text: m.parent?.type === 'COMPONENT_SET' ? `${m.parent.name} · ${variantWords(m.name)}` : m.name } : null; }
-  if (/Weight$|Radius$|^padding|Spacing$|^(min|max)?(width|height)$/i.test(f)) return typeof v === 'number' ? { text: `${Math.round(v * 100) / 100}px` } : null;
+  if (/Weight$|Radius$|^padding|Spacing$|^(min|max)?(width|height)$/i.test(f)) { const px = num(v); return px === undefined ? null : { text: `${px}px` }; }
   return null;
 };
 /** What Overwrite writes for a field, or null where it isn't certain. */
