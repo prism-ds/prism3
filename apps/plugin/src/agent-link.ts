@@ -100,6 +100,8 @@ export type AgentLinkDeps = {
   cancel(handle: unknown): void;
   /** #6717: a command's result is in the file, and the link record after it. */
   onStored?(): void;
+  /** A command ran, and the state that names it is published: its whole result, which the state sums up. */
+  onRan?(r: AgentResult): void;
   /** Called whenever the published state changes (the panel's control re-renders from it). */
   onState?(s: AgentLinkState): void;
   /** #4646 (Q2 A on #4677): the open file's name, read on each publish. Absent, or a throw, publishes null. */
@@ -198,7 +200,7 @@ export const sweepRead = (root: SharedDataPort, entries: readonly unknown[]): st
 };
 
 /** The headline the panel would show for a result, for the link record. */
-const headlineOf = (r: AgentResult): string => {
+export const headlineOf = (r: AgentResult): string => {
   if (r.error) return `✗ ${r.error.code}`;
   const v = r.result?.verdict as { headline?: unknown; summary?: unknown } | null | undefined;
   if (v && typeof v.headline === 'string') return v.headline;
@@ -368,6 +370,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
       storeResult(root, stamped({ ...r, id }, next));
       publish({ lastCommand: { id, cmd: r.cmd, ok: r.ok, finishedAt: r.finishedAt, headline: headlineOf(r) } });
       deps.onStored?.();
+      deps.onRan?.({ ...r, id });
       return r;
     } finally {
       busy = false;
@@ -425,6 +428,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
   /** Record a command transport B ran, so the link record and the panel show it like a mailbox one. */
   const noteCommand = (r: AgentResult): void => {
     publish({ lastCommand: { id: r.id, cmd: r.cmd, ok: r.ok, finishedAt: r.finishedAt, headline: headlineOf(r) } });
+    deps.onRan?.(r);
   };
 
   return {

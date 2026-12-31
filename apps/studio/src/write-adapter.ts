@@ -47,7 +47,9 @@ export type HostMessage =
       /** #6009: refused because the file's brand changed since this panel last read or wrote it; null otherwise. */
       brandMoved: BrandMoved | null;
       /** #5828: what became of the modes the post named (`messages.ts`); absent when nothing was written, or the host didn't say. */
-      modes?: 'written' | 'part' }
+      modes?: 'written' | 'part';
+      /** #5484: the variables and styles it created; absent when the host did not say. */
+      added?: { readonly variables: number; readonly styles: number } }
   // `causes` (#3326): why the run is not clean, as the writer sent it (`Cause`); `null` from a host that sends none, or a
   // malformed list.
   | { kind: 'component-result'; ok: boolean; headline: string; summary: string; completed: boolean; lines: readonly string[] | null; causes: readonly Cause[] | null;
@@ -77,7 +79,8 @@ export type HostMessage =
   /** `completed` (#6016): not ok, but the setup ran to its end, so a run goes on. */
   /** #5484: the file's brand is new to this person on this computer. */
   | { kind: 'file-first-seen' }
-  | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string; completed?: true }
+  /** `pages` (#5484): how many it made; absent when the host did not say. */
+  | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string; completed?: true; pages?: number }
   // #3394 — the agent link's color overrides: a preview, or a write, its own row (Q3394.7 A).
   | { kind: 'override-result'; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: readonly string[] | null }
   // #5329 — the agent's node writes, one operation, "Layer edits": its run's verdict, the panel's only (Q5316.1 A).
@@ -387,7 +390,7 @@ export interface HostCommit {
   noteRunning(rows: readonly ActivityRunning[]): void;
   /** #533 (Q110 A): a run the panel started has ended (`run-ended`), with the Activity drawer's short line; the main
    *  thread shows it only while the window is the link strip. Figma only; inert on the web. */
-  noteRunEnded(line: string): void;
+  noteRunEnded(line: string, failed: boolean): void;
   /** #2909 Q2909.8 A: start the background hand-edit pass (`hand-edits-request`). Figma only; inert on the web. */
   requestHandEdits(): void;
   /** #2909 Q2909.8 A: the full check, scoped to `defs` (`update-check-request`), against the panel's brand `input`
@@ -791,6 +794,11 @@ const docsStateOf = (v: unknown): DocsState | null => {
   return guides && usage && specs && cover ? { guides, usage, specs, cover } : null;
 };
 
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+const addedOf = (v: unknown): { added?: { variables: number; styles: number } } => {
+  const { variables, styles } = (v ?? {}) as { variables?: unknown; styles?: unknown };
+  return isCount(variables) && isCount(styles) ? { added: { variables, styles } } : {};
+};
 /** One entry per `MainToUi` kind, keyed by the union itself, so a kind added in `messages.ts` is a compile
  *  error here until it is either handled or declared `null`. `null` means the kind is not this adapter's:
  *  it is dropped here, as any unknown `type` is. Every entry is a function or `null`, never a call, so the
@@ -799,7 +807,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'apply-result': (m) => {
     const collisions = m.ok ? null : collisionsOf(m.collisions);
     return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null,
-      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true, ...((m.brandMoved as { variables?: unknown }).variables === true ? { variables: true as const } : {}) } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}) };
+      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true, ...((m.brandMoved as { variables?: unknown }).variables === true ? { variables: true as const } : {}) } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}), ...addedOf(m.added) };
   },
   // The default says "built" without a count, because an older host that sends no headline sends no
   // counts to put in one either.
@@ -812,7 +820,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}), ...(typeof m.usage === 'number' && Number.isInteger(m.usage) && m.usage >= 0 ? { usage: m.usage } : {}), ...(Array.isArray(m.missed) && m.missed.length ? { missed: m.missed.filter((x): x is 'usage' | 'cover' => x === 'usage' || x === 'cover') } : {}), ...(typeof m.canvas === 'number' && Number.isInteger(m.canvas) && m.canvas > 0 ? { canvas: m.canvas } : {}), ...(Array.isArray(m.results) ? { results: resultsOf(m.results) } : {}) }),   // #2858, #3326, #3711, #4067
   'version-saved': (m) => (typeof m.title === 'string' && m.title ? { kind: 'version-saved', title: m.title } : null),   // #6419
   'file-first-seen': () => ({ kind: 'file-first-seen' }),
-  'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}) }),   // #1558
+  'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}), ...(isCount(m.pages) ? { pages: m.pages } : {}) }),   // #1558
   // #3394: the plugin always sends a headline; one that arrives without falls back to the summary's first words.
   'override-result': (m) => {
     const summary = String(m.summary ?? '');
@@ -1196,8 +1204,8 @@ const figmaCommit = (): HostCommit => ({
   noteRunning(rows) {
     post({ type: 'activity-running', rows: [...rows] });
   },
-  noteRunEnded(line) {
-    post({ type: 'run-ended', line });
+  noteRunEnded(line, failed) {
+    post({ type: 'run-ended', line, ...(failed ? { failed: true } : {}) });
   },
   requestUpdateCheck(defs, input, seq) {
     post({ type: 'update-check-request', defs: [...defs], input: input as ApplyTheme['input'], seq });
