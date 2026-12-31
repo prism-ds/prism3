@@ -19,7 +19,7 @@ import { SAVE_FIRST } from './leave-guard';
 export type MessageType = 'banner' | 'confirm' | 'toast';
 type Button = { readonly label: string; /** The button's `data-p3`. */ readonly hook: string };
 type Words = { readonly title: string; readonly body?: string; /** Technical text, behind Details. */ readonly detail?: string | null;
-  /** The closing button's name, where it depends on what is said. */ readonly dismiss?: string };
+  /** The closing button's name, where it depends on what is said. */ readonly dismiss?: string; /** The level, where it does. */ readonly level?: MessageLevel };
 type Entry = { readonly type: MessageType; readonly level: MessageLevel;
   readonly say: (...args: any[]) => Words;
   /** Up to two. */
@@ -49,6 +49,11 @@ const PLAIN: readonly (readonly [RegExp, string])[] = [
 const plainOf = (why: string): string => /^The contrast floor has to match a page background in [^.]+\. Choose [\d, or]+ or return to Auto\.$/.test(why) ? why : PLAIN.find(([re]) => re.test(why))?.[1] ?? 'Details says why.';
 const NOT_APPLIED = (why: string): Words => ({ title: 'That change wasn’t applied', body: `${plainOf(why)} You’re seeing your last working theme.`, detail: why });
 
+/** A stored brand changed to load in this version, with what changed in Details, a line each. `look`: a setting is gone, or a name
+ *  is another one now, so it is a Warning, which stays (Q-MS10 A). */
+const UPDATED = (whose: string, notes: readonly string[], look: boolean, saves: string): Words => ({ title: `${whose} was updated for this version`,
+  body: [look ? 'Some names or settings are different now. Details lists them.' : 'Details lists what changed.', saves].filter(Boolean).join(' '), detail: notes.join('\n'), ...(look ? { level: 'warning' as const } : {}) });
+
 const KEPT_FOR = 'Prism3 keeps work that isn’t in the file for 30 days, on this computer only.';
 const DISCARD: Button = { label: 'Discard', hook: 'kept-drop' }, NOT_NOW: Button = { label: 'Not now', hook: 'kept-later' };
 /** The file's brand, and work kept beside the file: the plugin's alone. The web hears no host, so its page carries none of these. A test, which has no
@@ -61,9 +66,9 @@ const fileMessages = () => list({
   /** #3697 R9: the file's brand, held because it arrived after the designer acted. On a card, as the kept work is (#5484 step 7). DRAFT. */
   'file-brand-held': { type: 'banner', level: 'info', say: () => ({ title: 'This file has its own brand', body: 'You chose another first, so yours is on screen.' }),
     actions: [{ label: "Open the file's brand", hook: 'error-fix' }] },
-  /** #4206 (approved by the owner, 2026-12-07, #5087): a stored brand migrated as it loaded. */
-  'file-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[]) => ({ title: `This file's saved brand was updated to load in this version: ${notes.join(' ')}`, body: 'Update file saves the change to the file.' }),
-    dismiss: { label: 'Close', hook: 'restore-migrated-close' } },
+  /** #4206: a stored brand migrated as it loaded. On a card (#5484 step 7; Q-MS10 A), DRAFT. */
+  'file-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[], look = false) => UPDATED('This file’s brand', notes, look, 'Update file saves the change to the file.'),
+    dismiss: { label: 'Dismiss', hook: 'restore-migrated-close' } },
   /** Q5976.4.5: this computer isn't keeping the unsaved work, or not the file review. On a card (#5484 step 7). DRAFT, as every one of these. */
   'work-not-kept': { type: 'banner', level: 'warning', say: () => ({ title: 'This computer isn’t keeping your unsaved work', body: 'Update the file, or download design.md, before you close Prism3.' }),
     actions: [{ label: SAVE_FIRST.brief, hook: 'kept-download' }] },
@@ -114,11 +119,10 @@ export const MESSAGES = { ...FILE, ...list({
   'replace-brand': { type: 'confirm', level: 'warning', say: (by: string, edits: string | null, undo: string) => ({ title: `Replace the current brand with ${by}?`,
     body: edits !== null ? `Your edits to ${edits} are not saved anywhere else.` : `Undo load brings ${undo} back until your next edit.` }),
   actions: [{ label: 'Replace brand', hook: 'overwrite-replace' }], dismiss: { label: 'Cancel', hook: 'overwrite-cancel' } },
-  /** #5068 (approved the same day): the web saves the migrated brand back at once, so it names no save step, but where
-   *  nothing was written back (`saved` false, #5729, DRAFT). */
-  'saved-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[], saved = true) => ({ title: `The saved brand was updated to load in this version: ${notes.join(' ')}`,
-    ...(saved ? {} : { body: 'Your next edit saves the change in this browser.' }) }),
-  dismiss: { label: 'Close', hook: 'restore-migrated-close' } },
+  /** #5068: the web saves the migrated brand back at once, so it names no save step, but where nothing was written back
+   *  (`saved` false, #5729). */
+  'saved-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[], look = false, saved = true) => UPDATED('Your saved brand', notes, look, saved ? '' : 'Your next edit saves the change in this browser.'),
+    dismiss: { label: 'Dismiss', hook: 'restore-migrated-close' } },
 }) };
 export type MessageId = keyof typeof MESSAGES;
 type Args<K extends MessageId> = Parameters<(typeof MESSAGES)[K]['say']>;
@@ -134,7 +138,7 @@ export const message = <K extends MessageId>(id: K, args: Args<K>, ...runs: read
   const w = e.say(...args);
   const act = (b: Button, i: number, label = b.label): MessageAction[] => { const run = runs[i]; return run ? [{ ...b, label, run }] : []; };
   const all = e.actions ?? [];
-  return { id, type: e.type, level: e.level, title: w.title, body: w.body ?? null, detail: w.detail ?? null, actions: all.flatMap((b, i) => act(b, i)), dismiss: (e.dismiss && act(e.dismiss, all.length, w.dismiss)[0]) ?? null };
+  return { id, type: e.type, level: w.level ?? e.level, title: w.title, body: w.body ?? null, detail: w.detail ?? null, actions: all.flatMap((b, i) => act(b, i)), dismiss: (e.dismiss && act(e.dismiss, all.length, w.dismiss)[0]) ?? null };
 };
 /** A toast's words: it has no button and no Details. */
 export const toastLine = <K extends 'run-finished' | 'run-stopped' | 'write-finished' | 'write-stopped'>(id: K, ...args: Args<K>): string => message(id, args).title;
