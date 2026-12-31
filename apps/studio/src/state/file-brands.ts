@@ -15,7 +15,7 @@
  */
 import { brandHighContrastModes, brandModeName, brandModeSlug, brandPaletteName, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import { brandState, earlierModeNames, modeAdded, modeForgotten, modeRenamed, keptNow, moveColors, type ModesWere } from './store';
-import { brandLabel, customModeLabel, modeLabel } from './mode-label';
+import { brandLabel, customModeLabel, inSentence, modeLabel } from './mode-label';
 import { commitAtomic, copyMode, MODE_REFS, modeRemovalEffects, PALETTE_REFS, paletteRemovalEffects, removeMode, removePalette, renameMode, renamePalette } from './name-refs';
 
 /** Every line here is DRAFT for the owner (Q-AM1: the wording is a draft). "Main brand" is the brand menu's own term. */
@@ -190,14 +190,14 @@ export const removeBrand = (slug: string): string | null => {
 /** Rename a brand to what the person typed, everywhere its name is: its modes, its record and its colors. `slug` is the
  *  name it has after, `line` what to say when the name was refused (nothing is then written). */
 export const renameBrand = (slug: string, typed: string, shownMain: string): { slug: string; line: string | null } => {
-  const t = typed.trim(), kept = brandNameOf(slug), stays = (line: string | null) => ({ slug, line });
-  if (t === kept) return stays(null);
+  const t = typed.trim(), was = brandNameOf(slug), kept = inSentence(was), stays = (line: string | null) => ({ slug, line });
+  if (t === was) return stays(null);
   if (!/[a-z0-9]/i.test(t)) return stays(BRANDS_COPY.noName);
   const next = brandModeSlug(t);
   // Q-AM2 A: the same name in Figma and code, typed another way: only the name kept to show changes.
   if (next === slug) return stays(commitAtomic((b) => setBrandName(b, slug, typedName(t, slug))) === null ? null : BRANDS_COPY.refused(kept));
   const colors = colorsOf(brandState, slug);
-  if (!isFree(brandState, next, shownMain, colors.map((p) => p.slice(slug.length + 1)), slug)) return stays(BRANDS_COPY.taken(t, kept));
+  if (!isFree(brandState, next, shownMain, colors.map((p) => p.slice(slug.length + 1)), slug)) return stays(BRANDS_COPY.taken(inSentence(t), kept));
   const renamedColor = (p: string): string => brandPaletteName(ref(next), p.slice(slug.length + 1));
   const why = commitAtomic((b) => {
     const to = new Map(owned(b).filter((c) => c.brand === slug).map((c) => [c.name, c.recorded ? brandModeName(ref(next), c.base as 'light' | 'dark') : next]));
@@ -236,6 +236,6 @@ export const brandChangeLines = (held: readonly string[] | null, main: string, n
   const has = heldAs(held, now, were), kept = new Set(has.values());
   const added = now.filter((s) => !has.has(s)), gone = held.filter((s) => !kept.has(s));
   // A brand that is gone is named as the file's saved copy holds it (`saved`): the working brand no longer has it.
-  return [...(added.length ? [BRANDS_IN_FIGMA.adds(added.map((s) => brandNameOf(s)))] : []),
-    ...gone.map((s) => BRANDS_IN_FIGMA.drops(brandNameOf(s, saved ?? brandState), main, now.length > 0))];
+  return [...(added.length ? [BRANDS_IN_FIGMA.adds(added.map((s) => inSentence(brandNameOf(s))))] : []),
+    ...gone.map((s) => BRANDS_IN_FIGMA.drops(inSentence(brandNameOf(s, saved ?? brandState)), main, now.length > 0))];
 };

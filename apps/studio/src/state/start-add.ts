@@ -40,7 +40,7 @@ export const addToFile = (
   let r: BrandModes;
   try {
     r = engine(file, incoming);
-    r = { ...r, input: withTypedName(r.input, r.modes.map((m) => m.name), (incoming.name ?? incoming.id).trim()) };
+    r = { ...r, input: withTypedName(r.input, r.modes.map((m) => m.name), incoming.name?.trim() || incoming.id.trim()) };
     assertEngineTakes(r.input);   // as the store asks it: a brand the engine refuses is never put in the file
   } catch (e) { return { refused: (e as Error).message }; }
   return { added: { input: r.input, name: incoming.name ?? incoming.id, modes: r.modes.map((m) => m.name), updated: r.updated, recolored: r.recoloredPalettes, dropped: r.dropped } };

@@ -12,6 +12,9 @@ const MODE_LABEL: Record<string, string> = { light: 'Light', dark: 'Dark', 'hc-l
  *  modes' "HC" (`brand-b-hc-light` reads "Brand B HC Light"). The slug stays the mode's name everywhere else. */
 export const customModeLabel = (m: string): string => m.split('-').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ').replace(/ Hc (?=(Light|Dark)$)/, ' HC ') || m;
 export const modeLabel = (m: string): string => MODE_LABEL[m] ?? customModeLabel(m);
+/** A name as it goes inside a sentence: without the invisible characters that reorder text (a right-to-left override), so
+ *  it can't reorder the words around it. Alone, in its field or its menu row, a name is shown as typed. */
+export const inSentence = (name: string): string => name.replace(/\p{Bidi_Control}/gu, '');
 /** An added brand's name on screen: as it was typed (`customModes[].brandName`, Q-AM2 A), else its slug read as words. Each
  *  mode of `customModes` carries its `brand`, as a resolved theme's do. */
 export const brandLabel = (slug: string, customModes: readonly { brand?: string; brandName?: string }[] | undefined): string =>

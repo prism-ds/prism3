@@ -39241,6 +39241,37 @@ for (const what of ['added', 'renamed']) {
     ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// Review of #7063: the two places the typed name shows that only the page can hold, the brand list and Update file's line for
+// a brand it stops writing (named from the saved brand, which the working one no longer has). MUTATIONS → by name: the list's
+// name read off the short name (domains/brand.ts) → `the list shows`; `lend.read().savedBrand` dropped from
+// `shell/update-file.ts` → `Update file names`.
+{
+  const where = '4472-meet figma light 1280, the name as typed';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  const typed = 'BRAND & B';
+  const input = { ...BOOT_INPUT, customModes: BOOT_INPUT.customModes.map((c) => ({ ...c, brandName: typed })) };
+  const due = (seq) => postMsg(page, { type: 'file-due', seq, present: ['button'], theme: true, due: {}, queued: [], brands: ['brand-b'] });
+  const file = () => postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, due: { button: { state: 'current' } }, queued: [] });
+  let at = 'the file';
+  try {
+    await postMsg(page, { type: 'restore-input', input });
+    await due(4e6);
+    await goPlace(page, 'brand');
+    const shown = await page.evaluate(() => [document.querySelector('[data-p3="file-brand-name"]')?.value, document.querySelector('[data-p3="file-brand-remove"]')?.getAttribute('aria-label')]);
+    ok(shown[0] === typed && shown[1] === `Remove ${typed}`, `${where}: #4472 the list shows the name as typed (${JSON.stringify(shown)})`);
+    at = 'Remove';
+    await removeLast(page, 0);
+    await due(5e6);
+    await updatesOpen(page);
+    await file();
+    await hooks.need(page, '[data-p3="update-theme-brand"]', WAIT);
+    const line = await page.locator('[data-p3="update-theme-brand"]').first().textContent();
+    ok((line ?? '').startsWith(`Stops writing ${typed}.`), `${where}: #4472 Update file names a brand it stops writing as typed (${JSON.stringify(line)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 4472-meet
 
 if (runs('5484-starter')) {

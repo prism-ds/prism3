@@ -246,6 +246,13 @@ console.log('\n4b. The name as typed');
   ok(names.length > 0 && names.every((n) => n === 'Harbor & Co.'), `#4472 Q-AM2 design.md: an added design.md's name is kept as written (${J(names)})`);
   const plain = addToFile(structuredClone(store.brandState), structuredClone(ex.harbor!));
   ok(!('refused' in plain) && !J(plain.added.input).includes('brandName'), '#4472 Q-AM2 design.md: a name the short one already reads as adds no field');
+  // Review of #7063. MUTATIONS: `|| incoming.id` back to `?? incoming.id` → the first; `inSentence` returning its name → the second.
+  const blank = addToFile(structuredClone(store.brandState), { ...structuredClone(ex.harbor!), name: '   ' });
+  ok(!('refused' in blank) && !J(blank.added.input).includes('brandName'), `#4472 Q-AM2 design.md: a name of only spaces adds no field`);
+  load(ex.prism3);
+  FB.renameBrand('brand-b', 'Ab\u202e Co', 'Prism3'); store.rebuild();
+  const line = FB.brandChangeLines([], 'Prism3')[0] ?? '';
+  ok(line === 'Adds Ab Co.' && FB.brandNameOf(FB.addedBrands()[0]!) === 'Ab\u202e Co', `#4472 Q-AM2 sentence: a name that reorders text can't in a line, and is kept as typed (${J(line)})`);
 }
 
 console.log('\n5. What Update file says');

@@ -31,6 +31,7 @@ import {
   planModeOff, renameNamespace, setModeOff, setModeOn, setName, shownName, takeIdFromName,
 } from '../state/brand-input';
 import { BRANDS_COPY, BRANDS_IN_FIGMA, addBrandCopy, addedBrands, brandRemovalLines, renameBrand, brandNameOf } from '../state/file-brands';
+import { inSentence } from '../state/mode-label';
 import { baseOf, isDerived, verdictOf } from '../state/verdict';
 import { arabic, landOnLanguages, setLandOnLanguages } from '../state/languages-input';
 import { languagesRow } from './languages';
@@ -206,7 +207,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
       note.id = noteId;
       if (nameNote?.slug === slug) note.setAttribute('role', 'alert');
       row.append(line, hook(note, 'file-brand-note'));
-      if (confirm?.kind === 'brandremove' && confirm.slug === slug) row.append(brandRemoveConfirm(slug, name));
+      if (confirm?.kind === 'brandremove' && confirm.slug === slug) row.append(brandRemoveConfirm(slug, inSentence(name)));
       cl.append(row);
       syncs.push(() => nm.set(name));
     });
