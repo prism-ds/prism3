@@ -27,7 +27,7 @@
  * such as a text's own size or what somebody put in a slot, so that is held as a `risk` and the caller tries it on a copy first. What is on a layer `into`
  * doesn't have is `stuck`. A text a property fills is that property's, on whichever instance has it.
  */
-import { faceOf, layersIn, UNREAD, UNSEEN, valuesOf, workedOut } from './member-baseline';
+import { comesTo, faceOf, flows, isSide, isSize, layersIn, pinnedSize as sizeOf, pinOf, UNREAD, UNSEEN, valuesOf, workedOut, type PinnedSize as Size, type Side } from './member-baseline';
 import { canon } from './persist-figma';
 
 type Layer = Record<string, any>;
@@ -68,26 +68,6 @@ export const places = (n: Layer, at = '', out = new Map<string, Layer>()): Map<s
 /** Links as Figma takes them: `action` is the first of `actions` said again. */
 const links = (v: unknown, moved?: Moved): unknown[] => ((plain(v) ?? []) as { action?: unknown; actions?: Layer[] }[]).map(({ action, ...r }) =>
   ({ ...r, actions: (r.actions ?? (action ? [action as Layer] : [])).map((a) => (moved?.has(a?.destinationId) ? { ...a, destinationId: moved.get(a.destinationId) } : a)) }));
-type Side = 'width' | 'height';
-/** A side's size: `by` is the size itself, or for one pinned both ways what it differs from its holder's by, or for one that scales its share of it. */
-type Size = { pin: 'FIXED' | 'STRETCH' | 'SCALE'; by: number };
-const isSide = (f: string): f is Side => f === 'width' || f === 'height';
-const flows = (x: Layer, f: Side): boolean => /^(HUG|FILL)$/.test(String(x[f === 'width' ? 'layoutSizingHorizontal' : 'layoutSizingVertical']));
-/** What a layer is pinned to: a group has no size of its own. */
-const holder = (x: Layer): Layer | undefined => { let p = x.parent as Layer | undefined; while (p && /^(GROUP|BOOLEAN_OPERATION)$/.test(String(p.type))) p = p.parent; return p; };
-const pinOf = (x: Layer, f: Side): Size['pin'] => {
-  const up = holder(x), pin = x.constraints?.[f === 'width' ? 'horizontal' : 'vertical'];
-  // In auto layout a pin does nothing, unless the layer is out of the flow.
-  if (!(Number(up?.[f]) > 0) || (/^(HORIZONTAL|VERTICAL|GRID)$/.test(String(up?.layoutMode)) && x.layoutPositioning !== 'ABSOLUTE')) return 'FIXED';
-  return pin === 'STRETCH' || pin === 'SCALE' ? pin : 'FIXED';
-};
-const sizeOf = (x: Layer, f: Side, pin = pinOf(x, f)): Size => {
-  const of = Number(holder(x)?.[f]), size = Number(x[f]);
-  return pin === 'STRETCH' ? { pin, by: size - of } : pin === 'SCALE' ? { pin, by: size / of } : { pin: 'FIXED', by: size };
-};
-/** The size `s` comes to on `x`, where it is now. */
-const comesTo = (x: Layer, f: Side, s: Size): number => (s.pin === 'FIXED' ? s.by : s.pin === 'STRETCH' ? Number(holder(x)?.[f]) + s.by : Number(holder(x)?.[f]) * s.by);
-const isSize = (x: Layer, f: Side, s: Size): boolean => Math.abs(comesTo(x, f, s) - Number(x[f])) <= 0.5;
 /** How each side of a layer sizes: a text says it in one field. */
 export type Sizing = { text?: string; width?: string; height?: string };
 export const sizingOf = (x: Layer): Sizing => (x.type === 'TEXT' ? { text: String(x.textAutoResize) } : { width: String(x.layoutSizingHorizontal), height: String(x.layoutSizingVertical) });

@@ -488,7 +488,7 @@
               "additionalProperties": false,
               "properties": {
                 "preset": { "type": "string", "pattern": "^preset\\.[a-z0-9-]+(\\.exit)?$", "description": "preset.<name>, or preset.<name>.exit for an arriving preset's closing half." },
-                "distance": { "oneOf": [{ "type": "string", "pattern": "^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$" }, { "type": "number", "exclusiveMinimum": 0 }], "description": "A slide's distance: distance.<name>, space.<step>, or a number of px above 0." },
+                "distance": { "type": "string", "pattern": "^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$", "description": "A slide's distance: distance.<name> or space.<step>." },
                 "scale": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "A scale's start scale, above 0 and at most 1." },
                 "reduced": { "type": "string", "enum": ["fade", "keep", "off"], "description": "What the track does under reduced motion: fade (its movement becomes a fade), keep (it plays on the reduced duration) or off (it jumps to its end)." }
               }
