@@ -3893,7 +3893,7 @@ const tablesClean = async (confirm: boolean, previewHash: string | null, sink: A
     if (!confirm) { issued.docs.add(hash); sink.data({ panelsClean: { previewHash: hash } }); sink.post({ type: 'panels-clean-result', of, ok: true, applied: false, drawn: c.drawn, removable: c.free.length, removed: 0, kept: 0, sets: setsOf(c.free) }); return; }
     staleDocs(previewHash, hash);
     if (c.free.length) await saveVersion(figma, { run: 'panels', specs: false, tables: true });
-    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, c.free.map((t) => t.id), true);
+    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, c.free.map((t) => t.id), 'untouched');
     gone = removed.length; missed = left.length;
     const after = await count();
     sink.data({ panelsClean: { removed: removed.length, kept: after.drawn, tables: c.free.filter((t) => !left.includes(t.id)).map((t) => t.id) } });

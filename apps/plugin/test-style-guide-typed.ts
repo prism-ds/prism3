@@ -20,7 +20,7 @@
 import { readFileSync } from 'node:fs';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
-import { editedTables, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
+import { editedTables, removeRetiredTables, untouchedTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
 import type { StyleGuideOptions } from './src/messages';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -76,8 +76,17 @@ for (const layer of ['Name', 'Value 1', 'From 1', 'Value 2']) for (const [what, 
     ['a caption', /\/radius\//, 'Radius', (s) => { const t = named(s, 'Caption'); t.characters = MINE; return t; }],
     ['a head', COLOR, 'Text', (s) => { const t = named(s.children[0].children[1], 'Value 1'); t.characters = MINE; return t; }],
     ['a copied row', COLOR, 'Text', (s) => { const o = row(s, 'text/secondary'), c = o.mainComponent.createInstance(); c.name = o.name; o.parent.insertChild(4, c); const t = named(c, 'Name'); t.characters = MINE; return t; }],
+    ['a copy of the heading', COLOR, 'Text', (s) => { const o = s.children[0].children[0], c = o.clone(); o.parent.insertChild(1, c); const t = named(c, 'Title'); t.characters = MINE; return t; }],
+    ['a heading with a copy of it above', COLOR, 'Text', (s) => { const o = s.children[0].children[0]; o.parent.insertChild(0, o.clone()); const t = named(o, 'Title'); t.characters = MINE; return t; }],
     ['a text of their own', COLOR, 'Text', (s, f) => { const t = f.host.api.createText(); t.characters = MINE; s.children[0].appendChild(t); return t; }],
   ];
+  {
+    const f = file(COLOR);
+    await run(f, TEXT);
+    for (const n of [1, 2]) { const o = section(f, 'Text').children[0].children[0]; o.parent.insertChild(n, o.clone()); }
+    await run(f, TEXT);
+    eq([kept(f).length, section(f, 'Text').findAll((n: Any) => n.name === 'Title').length], [0, 1], '#7028 typed/two copies of the heading nobody typed on: nothing is kept aside, and one heading is left');
+  }
   for (const [what, keep, title, type] of typed) {
     const f = file(keep), o = { tables: [title] };
     await run(f, o);
@@ -276,15 +285,21 @@ for (const layer of ['Name', 'Value 1', 'From 1', 'Value 2']) for (const [what, 
 }
 
 // -- on the sheet (#7028) ---------------------------------------------------------------------------------------------------
-// Words outside a section's rows: over its heading, the sheet's header or its notes, or the card. (mutations: `touchedOf` not asking `retitled`
-// → `heading/`; `wroteOn` not asked → `sheet/`; the header left out of it → `sheet/the title`)
+// Words outside a section's rows: over its heading or beside its blocks, on the sheet's header or its notes, or the card. (mutations:
+// `touchedOf` not asking `holdsTheirs` → `heading/`, and not the layers beside its blocks → `beside/`; `wroteOn` not asked → `sheet/`; the header left out of it → `sheet/the title`)
 {
   const lists = async (f: File): Promise<string[]> => (await editedTables(f.pages, async () => undefined)).map((e) => e.name);
   const sheet = (f: File, title: string): Any => all(f, (n) => n.type === 'FRAME' && n.name === `Style guide — ${title}` && n.children.some((k: Any) => k.name === 'Body'))[0];
   const gone = (f: File, tail: RegExp): void => { f.host.vars.splice(0, f.host.vars.length, ...f.host.vars.filter((v) => !tail.test(v.name))); };
   const BOTH = /color\/(text|icon)\//;
   // The heading moves to the new rows with its words, and the section still reads as theirs after: no later run or Clean up takes it.
-  for (const layer of ['Title', 'Description']) {
+  const own = (f: File, box: Any): Any => { const t = f.host.api.createText(); t.name = 'Description'; box.appendChild(t); return t; };
+  const held: [string, (f: File, s: Any) => Any][] = [
+    ...['Title', 'Description'].map((layer): [string, (f: File, s: Any) => Any] => [`heading/${layer}`, (_f, s) => named(s.children[0].children[0], layer)]),
+    ['beside/a text of their own', (f, s) => own(f, s)],
+    ['beside/a text in a frame of theirs', (f, s) => { const box = f.host.api.createFrame(); s.insertChild(0, box); return own(f, box); }],
+  ];
+  for (const [at, pick] of held) {
     const after: [string, (f: File) => Promise<string[]>][] = [
       ['its tokens go', async (f) => { gone(f, BOTH); return (await run(f, {})).deleted; }],
       ['Clean up under None', async (f) => (await removeRetiredTables(f.host.api, null, all(f, (n) => !!n._data?.['prism3/prism3-style-guide']).map((n) => String(n.id)), true)).removed],
@@ -292,15 +307,25 @@ for (const layer of ['Name', 'Value 1', 'From 1', 'Value 2']) for (const [what, 
     for (const [what, act] of after) {
       const f = file(BOTH);
       await run(f, {});
-      const t = named(section(f, 'Text').children[0].children[0], layer);
+      const t = pick(f, section(f, 'Text'));
       t.characters = MINE;
       await run(f, {});
-      eq(await lists(f), ['Style guide — Text'], `#7028 heading/${layer}, after a run: Docs lists its section`);
+      eq(await lists(f), ['Style guide — Text'], `#7028 ${at}, after a run: Docs lists its section`);
       const took = await act(f);
-      ok(!t.removed && texts(section(f, 'Text')).includes(MINE) && !took.includes('Style guide — Text') && took.includes('Style guide — Icon'), `#7028 heading/${layer}, a run, then ${what}: the section stays, and one nobody typed on goes (${took.join(', ')})`);
+      ok(!t.removed && texts(section(f, 'Text')).includes(MINE) && !took.includes('Style guide — Text') && took.includes('Style guide — Icon'), `#7028 ${at}, a run, then ${what}: the section stays, and one nobody typed on goes (${took.join(', ')})`);
     }
   }
-  const own = (f: File, box: Any): Any => { const t = f.host.api.createText(); t.name = 'Description'; box.appendChild(t); return t; };
+  // Clean up under None lists only what nobody touched, so a section typed on since stays, though its tokens are gone. One a
+  // person picked by name from a run's own offer goes.
+  for (const [none, goes] of [['untouched', ['Style guide — Icon']], [true, ['Style guide — Icon', 'Style guide — Text']]] as const) {
+    const f = file(BOTH);
+    await run(f, {});
+    gone(f, BOTH);
+    const ids = (await untouchedTables(f.pages)).map((t) => t.id);
+    named(section(f, 'Text').children[0].children[0], 'Title').characters = MINE;
+    const took = (await removeRetiredTables(f.host.api, null, ids, none)).removed.filter((n) => / (Text|Icon)$/.test(n)).sort();
+    eq(took, goes, `#7028 listed/${none === true ? 'picked by name' : 'as untouched'}, then typed on: ${none === true ? 'both sections go' : 'only the other section goes'}`);
+  }
   const places: [string, string, (f: File) => Any][] = [
     ['the title', 'Style guide — Color', (f) => named(sheet(f, 'Color').children[0], 'Title')], ['the line under it', 'Style guide — Color', (f) => named(sheet(f, 'Color').children[0], 'Description')],
     ['a tab', 'Style guide — Color', (f) => named(sheet(f, 'Color').children[0], 'Tab 1 name')], ['a note', 'Style guide — Color', (f) => named(named(sheet(f, 'Color'), 'Notes').children[1], 'Description')],

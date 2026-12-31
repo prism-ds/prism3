@@ -2632,9 +2632,9 @@ const whereLeft = (f: SgNode, p: SgPage): 'copied' | 'moved' | null => {
   const at = recordOf(f);
   return !onPage(f, p) || !at || !near(num(f.x), at.x) || !near(num(f.y), at.y) ? 'moved' : null;
 };
-/** Whether somebody typed over a section's heading (#7028). A run moves the heading to the section's new rows with their words and
- *  takes the print with them on it, so the print alone would then call the section untouched. */
-const retitled = (f: SgNode): boolean => isSheetLook(f) && ((f.children ?? []) as SgNode[]).some((b) => ((b.children ?? []) as SgNode[]).some((k) => readRecord(k, PART_KEY) === 'header' && !asWritten(k)));
+/** Whether a section holds what a run keeps of somebody's (#7028): words typed over its heading, or a layer they put beside its
+ *  blocks. The run takes the print again with it there, so the print alone would then call the section untouched. */
+const holdsTheirs = (f: SgNode): boolean => isSheetLook(f) && ((f.children ?? []) as SgNode[]).some((b) => readRecord(b, PART_KEY) !== 'table' || ((b.children ?? []) as SgNode[]).some((k) => readRecord(k, PART_KEY) === 'header' && !asWritten(k)));
 /** Whether a designer changed the table `f` on page `p` since the generator last wrote it, and how: what a run asks of a
  *  superseded table, and Clean up of every table once Docs' style guides are None (#5411). */
 const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' | 'moved' | 'edited' | 'unedited'> => {
@@ -2642,7 +2642,7 @@ const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' 
   if (!print) return 'unrecorded';
   const where = whereLeft(f, p);
   if (where) return where;
-  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) && !retitled(f) ? 'unedited' : 'edited';
+  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) && !holdsTheirs(f) ? 'unedited' : 'edited';
 };
 /** Whether a row's name in `f` is a designer's own. The print leaves names out (owner decision 15), so a table edited only
  *  there reads as unedited; removing it would lose the words, which a rerun keeps. Read from the cells and the record, which
@@ -3688,9 +3688,9 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
  * of the file as it is now), the file still holds its collection, and the plan draws something (a file whose variables
  * moved to a library reads an empty catalog). Anything else is left, and its id comes back in `left`. `none` (#5411): Docs'
  * style guides are None, so a table the plan draws may go too, but only while nobody has changed it (`untouchedTables`,
- * read again here).
+ * read again here). `'untouched'`: the list held only those, so each goes only while that is still so, drawn or not (#7028).
  */
-export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[], none = false): Promise<{ removed: string[]; left: string[] }> => {
+export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[], none: boolean | 'untouched' = false): Promise<{ removed: string[]; left: string[] }> => {
   await api.loadAllPagesAsync();
   const { catalog } = await catalogOf(api);
   const plan = planStyleGuide(catalog, contract, {});
@@ -3708,7 +3708,7 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
       const id = f.id === undefined ? '' : String(f.id);
       if (gone.has(id) || !want.has(id)) continue;
       const k = readRecord(f, TABLE_KEY);
-      if (!f.remove || !(readRecord(f, EARLIER_KEY) || free.has(id) || (k && !planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1])))) continue;
+      if (!f.remove || !(free.has(id) || (none !== 'untouched' && (readRecord(f, EARLIER_KEY) || (k && !planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1])))))) continue;
       const name = String(f.name);
       const top = topOf(f, p);
       if (top && top !== f && isOurGroup(top)) from.add(top);
