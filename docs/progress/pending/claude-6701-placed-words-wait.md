@@ -11,7 +11,8 @@ an example on List item's own usage sheet hold it as well.
 - **Nothing waits for an update that keeps the layer.** The plans are asked (`plansText`), so a later release that has no such layer to drop isn't held.
 - **The layer is found by its id,** which in a copy ends in the variant's own layer's id. By name, a layer somebody renamed was missed.
 - **On the set, the name isn't enough either (from review).** Where somebody renamed that layer on a variant, the update leaves the variant alone but still takes the text property from the whole set, and the
-  words typed on its copies go with it. So the layer is also found by the property that fills it, and failing that as any text no other property fills.
+  words typed on its copies go with it. So the layer is also found by the property that fills it, and failing that as a text no other property fills and Prism3 no longer draws. Without that last part an up-to-date Banner's icon line and List item's number were taken for it: every sheet was
+  read, and `test-open-large-file` counted 431,276 host calls against its limit of 350,000. It is 248,197 now, as before.
 - **Copies on a sheet are read twice,** by the sheet's own reader and from the variant's list of copies. Only the second finds a renamed layer, or a copy whose component Figma won't return.
 - **Where the color is listed.** Figma lists what was set on a copy inside another instance on the outer one, so every instance around a copy is read.
 - **One test expected the opposite.** `test-text-overrides.ts` had a sheet whose tag is broken hold nothing. It is no sheet of Prism3's, so the item on it is now a person's copy, and it holds List item by its page.

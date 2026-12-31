@@ -13,6 +13,7 @@
  *   · a sheet's own copies read again as a person's (`read` empty) → `list-item/sheet named once`; one that can't be read passed over → `…/unread`;
  *   · from the review of #7017: only the first variant's copies read → `…/second variant`; the set's layer found by its name alone → `…/renamed on the set`; copies on a
  *     sheet left to `itemEdited` → `…/sheet, renamed`, `…/sheet, no component`; a variant that holds its Title asked too → `…/titled`;
+ *   · any unlinked text taken for the one that goes → `…/renamed on the set, iconLine` and `…, number`;
  *   · a plan that keeps the layer held too (`plansText` false) → `plans/keeps it`; examples left out of List item's sheets → `list-item/example`.
  */
 import { figmaAnatomySet, componentDefs } from '@prism3/engine/components';
@@ -77,6 +78,16 @@ for (const [def, layer, words, noun] of KINDS) {
       is(await said([page('Samples', i)]), '', `renamed on the set, ${how}: nor do words typed on another text, which the update keeps`);
     }
     text.name = layer; delete text.componentPropertyReferences; main.children[0].children.pop();
+    {
+      // Another text Prism3 draws and still will, linked to nothing: an edit on it isn't lost, so it is not taken for the one that goes.
+      const line = mk('TEXT', def === 'banner' ? 'iconLine' : 'number', [], { characters: '' });
+      if (def !== 'toast') {   // which draws no other text
+        main.children[0].children = [line]; line.parent = main.children[0];
+        const i = copy('2.', [], line.name); under(i).find((x) => x.type === 'TEXT')!.id = `I${i.id};${line.id}`;
+        is(await said([page('Samples', i)]), '', `renamed on the set, ${line.name}: a text Prism3 still draws is not taken for the one that goes`);
+        main.children[0].children = [text, body];
+      }
+    }
     // A variant that has its Title already loses nothing.
     const extra = mk('TEXT', 'mine', [], { characters: words }), held = copy('Ours', [], 'mine');
     main.children[0].children = [mk('INSTANCE', 'title'), extra];

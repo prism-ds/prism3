@@ -13,8 +13,9 @@
  * A DUPLICATE OF A PANEL COUNTS TOO, the one copy that does: the line says to copy what is needed, and duplicating the sheet is
  * how most people would. Everywhere else a duplicate is the designer's and its tag reads as none (`tagIsOwn`).
  */
+import { componentDefs } from '@prism3/engine/components';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, findDocBlock, panelUnedited, UNPRINTED, type PanelApi, type PNode } from './doc-panel';
-import { inFile } from './live-instances';
+import { instancesInFile } from './live-instances';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, tagIsOwn } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
 
@@ -42,14 +43,17 @@ const ownText = (n: PNode | null | undefined, name = 'label'): PNode | undefined
 /** Every text under `n` that isn't inside a component it nests. */
 const ownTexts = (n: PNode): PNode[] => (n.children ?? []).flatMap((c) => (c.type === 'TEXT' ? [c] : c.type === 'INSTANCE' ? [] : ownTexts(c)));
 /** The texts of variant `m` that go: the layer by its name, or by the property that fills it, since the update takes that property from every
- *  copy whatever the layer is called. Where neither tells, each text no other property fills may be it. None once the variant holds a Title. */
+ *  copy whatever the layer is called. Where neither tells, a text no other property fills may be it, unless it is one Prism3 still draws, such
+ *  as a list's number or the line beside a glyph. None once the variant holds a Title. */
 const goingOn = (m: PNode, def: string): PNode[] => {
   const named = ownText(m, GOES[def]);
   if (named) return [named];
-  if (instances(m).some((i) => i.name === 'title')) return [];
+  const layers = (n: PNode): PNode[] => (n.children ?? []).flatMap((c) => [c, ...(c.type === 'INSTANCE' ? [] : layers(c))]);
+  if (layers(m).some((x) => x.name === 'title' && x.type !== 'TEXT')) return [];
   const fills = (t: PNode): string | undefined => (t.componentPropertyReferences as { characters?: string } | null | undefined)?.characters?.split('#')[0];
   const all = ownTexts(m), by = all.filter((t) => FILLED[def].includes(fills(t) ?? ''));
-  return by.length ? by : all.filter((t) => !fills(t));
+  const drawn = componentDefs.find((d) => d.id === def)?.anatomy?.parts ?? {};
+  return by.length ? by : all.filter((t) => !fills(t) && !(String(t.name) in drawn));
 };
 
 const instances = (n: PNode): PNode[] => (n.children ?? []).flatMap((c) => [...(c.type === 'INSTANCE' ? [c] : []), ...instances(c)]);
@@ -98,6 +102,7 @@ const copyEdited = (i: Copy, from: PNode): boolean => {
     if (q.type === 'INSTANCE' && Array.isArray(q.overrides) && (q.overrides as { id: string; overriddenFields: string[] }[]).some((o) => String(o.id) === String(text.id) && o.overriddenFields.some((f) => !UNPRINTED.has(f)))) return true;
   return false;
 };
+const pageOf = (n: PNode): string => { let p: PNode | null | undefined = n; while (p && p.type !== 'PAGE') p = p.parent as PNode | null | undefined; return p ? `the page ${String(p.name)}` : 'this file'; };
 /** What Prism3 drew, by id, and what the line calls it. `lines`: a usage panel Prism3 types List items' words on, whose own record says
  *  whether they were changed, so only its examples are read here. */
 type Drawn = ReadonlyMap<string, { name: string; lines?: boolean }>;
@@ -110,16 +115,18 @@ const copiesHeld = async (set: PNode, own: Own, drawn: Drawn, unread: Reason[], 
     const froms = own.get(String(m.id));
     if (!froms) continue;
     let copies: Copy[] = [];
-    try { copies = inFile(await (m as { getInstancesAsync?(): Promise<readonly Copy[]> }).getInstancesAsync?.()); } catch (e) { unread.push(WHY.unreadIn(`the copies of ${String(set.name)}: ${String(m.name)}`, e)); }
+    try { copies = await instancesInFile<Copy>(m as { getInstancesAsync?(): Promise<readonly Copy[]> }); } catch (e) { unread.push(WHY.unreadIn(`the copies of ${String(set.name)}: ${String(m.name)}`, e)); }
     for (const [k, i] of copies.entries()) {
       if (k % 50 === 49) await breathe?.();
-      let page = 'this file';
       try {
         let example = false, at: { name: string; lines?: boolean } | undefined;
-        for (let p: PNode | null | undefined = i; p; p = p.parent as PNode | null | undefined) { example ||= p.name === 'specimen'; at ??= drawn.get(String(p.id)); if (p.type === 'PAGE') page = `the page ${String(p.name)}`; }
+        // Up to what Prism3 drew and no further: a file holds thousands of these, and each step up is a call to Figma.
+        for (let p: PNode | null | undefined = i; p && !at; p = p.parent as PNode | null | undefined) { at = drawn.get(String(p.id)); example ||= !at && p.name === 'specimen'; }
         if ((at?.lines && !example) || !froms.some((from) => copyEdited(i, from))) continue;
-        if (at) on.add(at.name); else pages.set(page, (pages.get(page) ?? 0) + 1);
-      } catch (e) { unread.push(WHY.unreadIn(`a copy of ${String(set.name)} on ${page}`, e)); }
+        if (at) { on.add(at.name); continue; }
+        const page = pageOf(i);
+        pages.set(page, (pages.get(page) ?? 0) + 1);
+      } catch (e) { unread.push(WHY.unreadIn(`a copy of ${String(set.name)} on ${pageOf(i)}`, e)); }
     }
     await breathe?.();
   }
