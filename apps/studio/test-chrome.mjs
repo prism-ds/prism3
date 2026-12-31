@@ -43108,6 +43108,80 @@ ok(COUNT === 511, `#5484 the list holds every Color and Type setting there was o
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the
 // shards saw, and runs them once, where the whole suite runs them itself.
 enter('end');
+// #6636 (owner decision A, 2026-12-27): one line above Update file says what else a run does, only while something will move.
+// The words are typed here. MUTATIONS, each → its arms by name: the line not drawn → `says what else moves`, `one set`; drawn
+// whatever the run's steps → `no update step`; `movesOf` dropped (`write-adapter.ts`) → `says what else moves`, `one set`.
+// About is redrawn by the update and cover steps alone: said of any run with a move → `Set up file and To add`, `not set up,
+// Theme held`; `|| setup` dropped from the update's case → `Set up file and an update`.
+if (runs('6636')) {
+console.log(`\n#6636 — Updates says what else a run moves\n${'='.repeat(78)}`);
+const FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['badge'],
+  due: { button: { state: 'current' }, icon: { state: 'current' }, 'focus-ring': { state: 'current' }, tag: { state: 'due', reason: 'definition' } } };
+const CHECK = (moves) => ({ type: 'update-check', previewHash: 'H-6636', missing: [], refused: [], ...(moves ? { moves } : {}), sets: [
+  { def: 'tag', hash: 't', members: 30, update: 4, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false }] });
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `6636 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 800, scale: SHOTS ? 2 : 1 });
+  try {
+    await postMsg(page, FILE);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, FILE);
+    const read = async (moves) => {
+      await postMsg(page, CHECK(moves));
+      await settle(page);
+      return page.evaluate(() => {
+        const line = document.querySelector('[data-p3="update-also-moves"]'), go = document.querySelector('[data-p3="update-go"]');
+        const b = line?.getBoundingClientRect(), g = go?.getBoundingClientRect();
+        return { text: line?.textContent ?? null, above: !!b && !!g && b.height > 0 && b.bottom <= g.top, go: go?.disabled === false };
+      });
+    };
+    const none = await read(null);
+    ok(none.text === null && none.go, `${where}: no set to move: no line (${JSON.stringify(none)})`);
+    const three = await read({ sets: 3, about: true });
+    ok(three.text === 'Also moves 3 sets to their pages, and updates About this library.' && three.above,
+      `${where}: says what else moves, on one line above Update file (${JSON.stringify(three)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6636-${theme}-${w}.png`) });
+    const one = await read({ sets: 1, about: false });
+    ok(one.text === 'Also moves 1 set to its page.', `${where}: one set, on a file with no Cover page (${JSON.stringify(one)})`);
+    await read({ sets: 3, about: true });
+    await hooks.click(pBox(page, 'tag'), WAIT);
+    const held = await read({ sets: 3, about: true });
+    ok(held.text === null && held.go, `${where}: no update step, Tag held and Badge still to add: no line (${JSON.stringify(held)})`);
+    ok(errors.length === 0, `${where}: no page error (${errors.join(' | ')})`);
+  } finally { await ctx.close(); }
+}
+// Runs with Set up file in them, on the review's two files. Each opens its own panel.
+const setupRun = async (label, file, press, moves, want) => {
+  const where = `6636 figma ${label}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 800 });
+  try {
+    await postMsg(page, file);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, file);
+    await postMsg(page, CHECK(moves));
+    await settle(page);
+    for (const id of press) await hooks.click(pBox(page, id), WAIT);
+    // Unticking Theme reads the file again, so the host answers that too.
+    await postMsg(page, file);
+    await postMsg(page, CHECK(moves));
+    await settle(page);
+    const got = await page.evaluate(() => ({ text: document.querySelector('[data-p3="update-also-moves"]')?.textContent ?? null, go: document.querySelector('[data-p3="update-go"]')?.disabled === false,
+      on: [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-pick')].filter((r) => r.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') === 'true').map((r) => r.dataset.id) }));
+    ok(got.text === want && got.go && errors.length === 0, `${where}: the line reads ${JSON.stringify(want)} (${JSON.stringify(got)})`);
+  } finally { await ctx.close(); }
+};
+const PART = { ...FILE, setupIncomplete: ['_Label'] };
+const FRESH = { ...FILE, setUp: false };
+const MOVES = 'Also moves 3 sets to their pages.';
+const BOTH = 'Also moves 3 sets to their pages, and updates About this library.';
+await setupRun('Set up file and To add', PART, ['setup', 'tag'], { sets: 3, about: true }, MOVES);
+await setupRun('Set up file and an update', PART, ['setup'], { sets: 3, about: false }, BOTH);
+await setupRun('not set up, Theme held', FRESH, ['theme', 'tag'], { sets: 3, about: false }, MOVES);
+await setupRun('not set up, Set up file and Theme', FRESH, ['tag'], { sets: 3, about: false }, BOTH);
+} // 6636
+
 if (MODE === 'list') {
   console.log(`SECTIONS ${JSON.stringify(REACHED)}`);
   server.close();

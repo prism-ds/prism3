@@ -2712,11 +2712,13 @@ const checkSets = async (defs: readonly string[], input?: BrandInput, seq?: numb
     // #3302 Q3302.1–.3 A: how far the check has got, for the dialog's foot and its rows: once every set is found, then as
     // each is checked. A def the engine could not plan is checked already. Each set's line is its own preview's, ahead of
     // what the answer works out over every set (`CheckProgress`); the answer below replaces it.
-    const { check } = await checkScoped(defs, input, (p, total, before) => over() || postToUi({
+    const { r, check } = await checkScoped(defs, input, (p, total, before) => over() || postToUi({
       type: 'update-check-progress', ...of, done: before + p.done, total, next: p.next,
       ...(p.set?.preview ? { set: checkedSetOf({ ...p.set.preview, breaking: breakingOf(p.set.preview) }, p.set.def) } : {}),
     }), over);
-    if (!over()) postToUi({ type: 'update-check', ...of, ...check });
+    // #6636: the moves are the file's, whichever sets the check was scoped to (`pageMoves`).
+    const moves = r.pageMoves?.length ? { moves: { sets: r.pageMoves.length, about: !!r.about && r.about.state !== 'no-cover' } } : {};
+    if (!over()) postToUi({ type: 'update-check', ...of, ...check, ...moves });
   } catch (e) {
     if (over()) return;
     postToUi({ type: 'update-check', ...of, previewHash: '', missing: [], refused: [], sets: [], error: failureDetail(e) });   // #6758: a run's second check ends in Activity, so in the form a report cuts
