@@ -13,11 +13,12 @@
  */
 import type { ControlShape } from '@prism3/engine';
 import { currentMode, rebuild, setPage, subscribe } from '../state/store';
-import { editableInstead, isDerived } from '../state/verdict';
+import { madeFrom, isDerived } from '../state/verdict';
+import { MODE_NOTE } from '../state/mode-label';
 import { brandControlShape, setControlShape } from '../state/shape-input';
 import { glyph, h, hook } from '../shell/dom';
 import { choice, keepFocus, leverBlock, leverOf } from '../ui/lever-kit';
-import { BUTTON_OPTIONS_COPY, densityLine } from './button-options';
+import { densityLine } from './button-options';
 import { SHAPE_COPY } from './shape';
 import { TYPE_COPY } from './type';
 import { homeLine } from '../ui/home-line';
@@ -47,7 +48,7 @@ export const mountSharedOptions = (hostEl: HTMLElement, cleanups: (() => void)[]
     const parts: HTMLElement[] = [];
     if (derived) {
       const note = hook(h('p', 'p3-sg-note p3-sg-warn'), 'shared-options-derived');
-      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', BUTTON_OPTIONS_COPY.derived(modeName(currentMode), editableInstead(currentMode))));
+      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', MODE_NOTE.derived(modeName(currentMode), modeName(madeFrom(currentMode)))));
       parts.push(note);
     }
     // #5510 (owner decision L5 A): the right-to-left components are set in Brand › Languages. The line shows while Arabic is off too.

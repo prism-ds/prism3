@@ -84,7 +84,7 @@ import { coverDue, coverIsWork, coverLine, drawCover, editedCover, holdsCover, r
 import { readFacts, targetOf, type FactsHost } from './component-facts';
 import { coordinate } from './component-facts-model';
 import { varsById } from './drawn';
-import type { Judged } from './recorded-edits';
+import { noteAccepted, type Judged } from './recorded-edits';
 import { definitionOf, readRecords } from './component-records';
 import { ASIDE, whyAside } from './shown-words';
 import { SHEET_KEY, SHEET_NS, SheetStopped, drawSheet, looseSheets, readLooseSheet, sheetRead, sheetsOf, writtenOn, type SheetApi, type SheetPlace, type SheetResult } from './component-sheet';
@@ -140,7 +140,7 @@ import { breakingOf, type CheckProgress } from './update-plan';
 import { WHY, type Reason } from './update-reasons';
 import { isRetired, retireNames } from './icon-retire';
 import { bySize, freeSizes, sizeOf, sizesLeftOut, sizesOfferOf, type SizeOff } from './size-removal';
-import { hostPorts, locateSets, markedIn, removable, previewUpdate, OVER, type HostSetView, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf, recordLateLinks, hasScriptMode, notPrism3s, WAITS_FOR_THEME } from './update-plan';
+import { hostPorts, locateSets, markedIn, removable, previewUpdate, OVER, type HostSetView, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, unnotedEdits, checkedSetOf, recordLateLinks, hasScriptMode, notPrism3s, WAITS_FOR_THEME } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
@@ -635,6 +635,26 @@ const BRAND_MOVED_LINE = "This file's brand changed since Prism3 last read it. N
 const BRAND_MOVED_UNREAD = "This file's brand changed since Prism3 last read it, and this version of Prism3 can't read it. Nothing was written. You can replace it with the one on screen.";
 const VALUES_MOVED_LINE = "Prism3 can't tell whether this file's variables and styles are still its saved brand's. Nothing was written. You can replace them with the brand on screen.";
 
+/**
+ * #7042: BEFORE THEME'S FIRST WRITE, the edits it could hide are written down on their variants (`unnotedEdits`), in every set the file holds, whether or not
+ * this run updates it. Against the brand the file has, which is the one its sets were drawn for. After the version is saved, so an Undo or a restore takes it back too.
+ * CAUGHT, a set at a time: a set that can't be read is no reason to refuse the theme.
+ */
+const noteEdits = async (): Promise<void> => {
+  const failed = (id: string, e: unknown): void => { console.log(`[prism3 #7042] ${id}: its hand edits couldn't be read before Theme (${(e as Error)?.name ?? 'Error'})`); };
+  try {
+    const read = await readPresent(), host = { ...hostApi(), root: rootOver(read) } as unknown as UpdateHost, cat = setsOf(brandOf(undefined)), tick = pacer(breathe);
+    let names: ReturnType<typeof hostPorts> | undefined;
+    for (const id of read.ids) try {
+      const d = cat.find(id), plans: AnatomyPlan[] = [];
+      if (!d?.figmaProperties) continue;
+      for (const p of cat.members(d)) { plans.push(p); await tick(); }
+      const found = await unnotedEdits(host, { def: d.id, plans: cat.whole(d, plans), ...(d.figmaProperties.emitAsComponents ? { single: true } : {}) }, () => (names ??= hostPorts(host)), breathe);
+      for (const x of found) if (noteAccepted(x.variant, x.paths)) console.log(`[prism3 #7042] ${id} › ${x.member}: ${x.paths.join(', ')} holds an edit its record has as built, written down before Theme`);
+    } catch (e) { failed(id, e); }
+  } catch (e) { failed('the file', e); }
+};
+
 const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown): Promise<void> => {
   let began: WriteNotes | null = null as WriteNotes | null;   // #5828: set once the write starts, so if it threw a mode may have its new name; #6009
   undone = false;
@@ -645,7 +665,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // The write sequence — fonts first, pre-flight, then the guarded executor calls — lives in
     // `apply-theme.ts` since #111, so the MCP paste harness can prove parity against this exact path. The
     // global `figma` is the host; everything below this line (the report) is unchanged.
-    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, (notes) => saveVersion(figma, { run: 'apply-theme' }).then(async () => { const known = await stopTheme(next, sink); if (known !== undefined) notes.start(known, true); began = notes; }), themePace(sink), choices, modesWere);
+    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, (notes) => saveVersion(figma, { run: 'apply-theme' }).then(async () => { await noteEdits(); const known = await stopTheme(next, sink); if (known !== undefined) notes.start(known, true); began = notes; }), themePace(sink), choices, modesWere);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
     // #6020: the brand is too large for the file to store, refused before the first write, as the two caps below are.
     if (!guarded.ok && guarded.brandSize) { sink.data({ brandSize: guarded.brandSize }); const line = brandSizeLine(guarded.brandSize); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
@@ -3822,16 +3842,19 @@ const sendFonts = async (): Promise<void> => {
  * `removeRetiredTables` re-reads the file and removes only a listed table the generator still does not draw. Never
  * reached by a run: a run only lists.
  */
-const styleGuideCleanup = async (ids: string[], sink: ActionSink): Promise<void> => {
+const styleGuideCleanup = async (ids: string[], untouched: string[], sink: ActionSink): Promise<void> => {
   try {
     // Pages first, one per turn (#3110): `removeRetiredTables`' own `loadAllPagesAsync` then has nothing left to load.
     await loadPagesYielding();
     // #6421: refused, nothing is removed.
     if (ids.length) await saveVersion(figma, { run: 'tables' });
-    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids, guidesNone());
+    // Listed as nobody's while style guides were None: not removed once they are kept again.
+    const back = guidesNone() ? [] : ids.filter((id) => untouched.includes(id));
+    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids.filter((id) => !back.includes(id)), untouched);
+    left.push(...back);
     const n = removed.length;
     const summary = n ? `${n} table${n === 1 ? '' : 's'} removed: ${removed.join(', ')}` : 'No table removed';
-    sink.post({ type: 'style-guide-cleanup-result', ok: left.length === 0, removed: ids.filter((id) => !left.includes(id)), summary: left.length ? `${summary}. ${left.length} not removed: Prism3 draws ${left.length === 1 ? 'it' : 'them'} again, or ${left.length === 1 ? 'it was' : 'they were'} already deleted` : summary });
+    sink.post({ type: 'style-guide-cleanup-result', ok: left.length === 0, removed: ids.filter((id) => !left.includes(id)), summary: left.length ? `${summary}. ${left.length} not removed: Prism3 draws ${left.length === 1 ? 'it' : 'them'} again, or ${left.length === 1 ? 'it was' : 'they were'} changed or deleted since` : summary });
   } catch (e) {
     sink.post({ type: 'style-guide-cleanup-result', ok: false, removed: [], summary: `Clean up failed: ${failureDetail(e)}` });
   }
@@ -3921,7 +3944,7 @@ const tablesClean = async (confirm: boolean, previewHash: string | null, sink: A
     if (!confirm) { issued.docs.add(hash); sink.data({ panelsClean: { previewHash: hash } }); sink.post({ type: 'panels-clean-result', of, ok: true, applied: false, drawn: c.drawn, removable: c.free.length, removed: 0, kept: 0, sets: setsOf(c.free) }); return; }
     staleDocs(previewHash, hash);
     if (c.free.length) await saveVersion(figma, { run: 'panels', specs: false, tables: true });
-    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, c.free.map((t) => t.id), true);
+    const ids = c.free.map((t) => t.id), { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids, ids);
     gone = removed.length; missed = left.length;
     const after = await count();
     sink.data({ panelsClean: { removed: removed.length, kept: after.drawn, tables: c.free.filter((t) => !left.includes(t.id)).map((t) => t.id) } });
@@ -4680,7 +4703,7 @@ onUiMessage((msg: UiToMain) => {
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.
       { const holder = guard.held(); if (holder) { uiSink.post(refusal('style-guide', false, holder)); return; } }
       { const newer = newerRefusal('style-guide', false); if (newer) { uiSink.post(newer); return; } }
-      void guard.run('style-guide', () => { undo.start(); return styleGuideCleanup(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], uiSink); }).finally(() => { undo.end(); docsAgain(); });
+      void guard.run('style-guide', () => { undo.start(); const of = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []); return styleGuideCleanup(of(msg.ids), of(msg.untouched), uiSink); }).finally(() => { undo.end(); docsAgain(); });
       return;
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.

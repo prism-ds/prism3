@@ -17,7 +17,12 @@
  *   · the `held()` check dropped from an end → `late end: …`;
  *   · a run's step closed only when it doesn't throw → `threw out`;
  *   · the stored result of an agent's write left open (`onStored`) → `agent build: … and the agent's result stays`;
- *   · a failed build no longer recording the other sets → `failed build: …`.
+ *   · a failed build no longer recording the other sets → `failed build: …`;
+ *   · the `run-code` arm run on the agent arm's undone file → `premise: run-code: there is a run to undo`;
+ *   · the heartbeat's timer no longer matched → `premise: the agent link's heartbeat is the timer held`.
+ *
+ * EVERY PLUGIN HERE SHARES THE GLOBAL `figma`, so one still running when the next arm opens writes to that arm's file
+ * (#7069). Each arm ends with its own plugin idle.
  *
  * On `main` before #6717 these fail: every arm named `… : one undo takes back the person's edit alone`.
  * Mutations, each failing by name:
@@ -39,6 +44,7 @@ import { materializeForBrand } from './src/brand-def';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { createUndoStep } from './src/undo-step';
+import { MAILBOX } from './src/agent-protocol';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -57,6 +63,13 @@ const CLOSED = 600;
 /** How soon the panel answers a result. */
 const SOON = 40;
 const until = async (f: () => boolean, ms = 60_000): Promise<void> => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error('premise: the plugin never answered'); await wait(2); } };
+
+/** THE LINK'S HEARTBEAT IS HELD (#7069). It rewrites `link` on a timer, and a beat that lands between a run's step closing
+ *  and the drag is taken back with the drag, which only happens when a loaded machine makes an arm that long. No arm here is
+ *  about the heartbeat, so its timer is never set. */
+let heldBeats = 0;
+const timer = globalThis.setTimeout;
+g.setTimeout = (f: () => void, ms?: number): unknown => (ms === MAILBOX.beatMs && f.name === 'beat' ? void heldBeats++ : timer(f, ms));
 
 let launches = 0;
 type Msg = { type: string; [k: string]: any };
@@ -189,7 +202,7 @@ log('\nApply Theme');
   w.send({ type: 'apply-theme', input: A });
   await wait(CLOSED);
   const before = w.undo.commits;
-  w.send({ type: 'style-guide', options: {} }); w.send({ type: 'style-guide-cleanup', ids: ['1:1'] }); w.send({ type: 'add-queue', ids: ['button'], on: true });
+  w.send({ type: 'style-guide', options: {} }); w.send({ type: 'style-guide-cleanup', ids: ['1:1'], untouched: [] }); w.send({ type: 'add-queue', ids: ['button'], on: true });
   await wait(CLOSED);
   ok(w.posted.filter((m) => m.type === 'refused').length === 2 && w.undo.commits === before, `#6717 refused: a write refused behind a run commits nothing, and leaves the run's step open (${w.undo.commits - before} commits)`);
   w.hooks.midway = null; go();
@@ -271,7 +284,7 @@ log('\nWrites outside a run');
   ok(w.data.get(DOCS) !== older, '#6717 check of an older file: and the record stays');
   // Clean up's own removal of style-guide tables holds the file itself, beside `guarded`.
   const s = w.undo.commits;
-  await w.answer({ type: 'style-guide-cleanup', ids: ['1:1'] }, 'style-guide-cleanup-result'); await wait(CLOSED);
+  await w.answer({ type: 'style-guide-cleanup', ids: ['1:1'], untouched: [] }, 'style-guide-cleanup-result'); await wait(CLOSED);
   ok(w.undo.commits === s + 2, `#6717 table cleanup: its step opens and closes as every run's does (${w.undo.commits - s} commits)`);
   // A plugin closed inside the wait closes the step first.
   await w.theme(B);
@@ -296,12 +309,28 @@ log('\nThe agent link');
   ok(stored(), "#6717 agent: and the agent's result stays");
   w.undo.undo();
   ok(w.values() === '[]' && !stored(), '#6717 agent: the second takes back the run, its result with it');
-  // `tools/figma-mcp/README.md`'s way to undo a run: `run-code`, through the bridge, in a development build.
-  const undoes = async (send: () => Promise<unknown>): Promise<boolean> => { await w.theme(A); await wait(CLOSED); g.PRISM3_DEV = true; await send(); await wait(SOON); g.PRISM3_DEV = false; return w.values() === '[]'; };
-  const code = envelope('run-code' as never, { code: 'figma.triggerUndo()' } as never, 'b6717');
-  ok(await undoes(async () => w.send({ type: 'agent-command', command: code })), '#6717 run-code: through the bridge, an undo straight after a run takes back the run');
+  // #7069: every plugin here shares the global `figma`, so this one is stopped before the next opens. Nothing is awaited since
+  // the undo, so no poll comes between.
   w.send({ type: 'agent-link', on: false });
 }
+
+{
+  // `tools/figma-mcp/README.md`'s way to undo a run: `run-code`, through the bridge, in a development build. A file of its own:
+  // on the one above, whose writes were undone, the run is refused, and an undo then takes back the link's claim instead (#7069).
+  const w = await themeWorld();
+  w.send({ type: 'agent-link', on: true });
+  const r = await w.theme(A); await wait(CLOSED);
+  ok(r.ok === true && w.values() !== '[]', `#7069 premise: run-code: there is a run to undo (${r.headline})`);
+  g.PRISM3_DEV = true;
+  w.send({ type: 'agent-command', command: envelope('run-code' as never, { code: 'figma.triggerUndo()' } as never, 'b6717') });
+  await wait(SOON);
+  g.PRISM3_DEV = false;
+  ok(w.values() === '[]', '#6717 run-code: through the bridge, an undo straight after a run takes back the run');
+  await until(() => w.posted.some((m) => m.type === 'agent-result'));   // the arm ends once its own command has answered
+  w.send({ type: 'agent-link', on: false });
+}
+
+ok(heldBeats > 0, `#7069 premise: the agent link's heartbeat is the timer held (${heldBeats} held)`);
 
 /* ── a run stopped partway: style guides ──────────────────────────────────────────────────────────────────────────── */
 log('\nA stopped run');

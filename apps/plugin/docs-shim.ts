@@ -237,7 +237,7 @@ export class DocsHost {
       _asInstance: (main: Any, props: Any) => { raw.mainComponent = main; raw.componentProperties = props; },
       /** A copy beside the original, with what it holds and its shared plugin data, as Figma's `clone` keeps them. */
       clone: () => {
-        const copy = (n: Any): Any => { const c = host.node(n.type); c._from(n); Object.assign(c._data, n._data); for (const k of n._kids) { const kc = copy(k); c._kids.push(kc); kc._setParent(c); } return c; };
+        const copy = (n: Any): Any => { const c = host.node(n.type); c._from(n); if (n.type === 'INSTANCE') c._asInstance(n.mainComponent, n.componentProperties); Object.assign(c._data, n._data); for (const k of n._kids) { const kc = copy(k); c._kids.push(kc); kc._setParent(c); } return c; };
         host.writes++;
         const c = copy(self);
         raw.parent?._kids.push(c); c._setParent(raw.parent);

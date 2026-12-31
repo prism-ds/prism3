@@ -48,7 +48,11 @@ const PLAIN: readonly (readonly [RegExp, string])[] = [
   [/at most seven breakpoints/, 'A brand can have seven breakpoints at most. Remove one.'],
   [/first breakpoint must be 0px/, 'The first breakpoint has to be 0px.'],
 ];
-const plainOf = (why: string): string => /^The contrast floor has to match a page background in [^.]+\. Choose [\d, or]+ or return to Auto\.$/.test(why) ? why : PLAIN.find(([re]) => re.test(why))?.[1] ?? 'Details says why.';
+/** A message beside a field: what to say, and the technical text kept for Details. */
+export type Said = { readonly text: string; readonly why: string | null };
+/** The same reason in plain words, or null where only Details can say it. A message beside a field asks it too (step 6). */
+export const plainReason = (why: string): string | null => /^The contrast floor has to match a page background in [^.]+\. Choose [\d, or]+ or return to Auto\.$/.test(why) ? why : PLAIN.find(([re]) => re.test(why))?.[1] ?? null;
+const plainOf = (why: string): string => plainReason(why) ?? 'Details says why.';
 const NOT_APPLIED = (why: string): Words => ({ title: 'That change wasn’t applied', body: `${plainOf(why)} You’re seeing your last working theme.`, detail: why });
 
 /** A stored brand changed to load in this version, with what changed in Details, a line each. `look`: a setting is gone, or a name
