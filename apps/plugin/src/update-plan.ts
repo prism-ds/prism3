@@ -48,7 +48,7 @@ import { instancesInFile } from './live-instances';
 import { componentDefs, figmaAnatomyMembers, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, nestVariantMatch, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets, setNameOf, sourceIdOf } from './build-deps';
-import { partsOf, strokesByHand } from './strokes-in';
+import { partsOf, strokesByHand, strokesRead } from './strokes-in';
 import { ledgerDropsAxis, ledgerNames, madeNameOf, madeOn } from './made-properties';
 import { bareName, twinsOn } from './own-links';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
@@ -305,6 +305,8 @@ export type SetPreview = {
   recorded?: { member: string; paths: string[] }[];
   /** #5891 — the members an update that didn't finish was part-way through (`editsOn`). Absent when none. */
   partWay?: string[];
+  /** #6921 — the variants where the update writes "Strokes included in layout" over a value that may be somebody's: named, not kept. Absent when none. */
+  strokesUnsure?: string[];
   /** #5984 — a record here misses links Prism3 added after it, so an update records them first. Absent when none does. */
   lateLinks?: true;
   blockers: Reason[];
@@ -847,6 +849,8 @@ const wholeOnly = (stored: Baseline, now: Baseline, p: string): boolean => store
 /** #6968: all that `plansOwn` asks about. A plan that says anything else of a part writes something the questions don't cover (a color, a component or a
  *  text inside it, a place out of the flow), and there a part put back to its component's own look is a person's edit. */
 const ASKED: ReadonlySet<string> = new Set(['name', 'type', 'children', 'nestTarget', 'nestVariant', 'nestExpose', 'nestOverrides', 'nestTexts', 'bound', 'layoutAlign', 'layoutGrow', 'instanceSizing', 'visibleProp', 'visible']);
+/** And of a value it sets on the part. */
+const OVERRIDE_KEYS: ReadonlySet<string> = new Set(['property', 'type', 'value']);
 /** What Prism3's own component binds on itself, by set and variant. */
 const rootBounds = new Map<string, Map<string, Record<string, string>>>();
 const boundOnMain = (set: string, variant: string): Record<string, string> => {
@@ -862,7 +866,8 @@ const boundOnMain = (set: string, variant: string): Record<string, string> => {
 const plansOwn = (n: SnapNode, part: AnatomyPlan['root'] | undefined, names?: Names): boolean => {
   const main = n.mainComponent as { name?: string; parent?: { name?: string; type?: string } | null } | undefined, u = n.unlike as Unlike | null | undefined;
   if (part?.type !== 'NESTED_INSTANCE' || !part.nestVariant || n.turned || main?.parent?.type !== 'COMPONENT_SET' || main.parent.name !== part.nestTarget) return false;
-  if (Object.entries(part).some(([k, v]) => v !== undefined && !ASKED.has(k)) || part.nestOverrides?.some((o) => 'part' in o && o.part)) return false;
+  // Nor a part the plan hides with no switch to show it, nor a value set with a key nobody reads here (a `part` among them).
+  if (Object.entries(part).some(([k, v]) => v !== undefined && !ASKED.has(k)) || (part.visible !== undefined && !part.visibleProp) || part.nestOverrides?.some((o) => Object.entries(o).some(([k, v]) => v !== undefined && !OVERRIDE_KEYS.has(k)))) return false;
   const is = new Map(coordPairs(main.name ?? '')), want = Object.entries(part.nestVariant), links = Object.entries((n.componentPropertyReferences ?? {}) as Record<string, string>);
   // What the plan binds on the part, its component binds too, and the part holds it: by Prism3's own definition, and by the variable's name where the file gives it.
   const its = boundOnMain(part.nestTarget!, main.name ?? ''), held = (n.boundVariables ?? {}) as Record<string, { id?: unknown } | undefined>;
@@ -1397,7 +1402,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const replacedLayers: { member: string; path: string; reason: string }[] = [];
   const rebuiltLayers = new Map<string, { members: number; ifOverwritten: number }>();
   const plannedRx = reactionMap(plans.map((p) => planComponentName(p)), plans[0]?.pressState);
-  const partWay: string[] = [];
+  const partWay: string[] = [], strokesUnsure: string[] = [];
   /** #6631: what each member's edits read as, by id, for the print. */
   const countedOn = new Map<string, string[]>();
   let lateLinks = false;
@@ -1448,6 +1453,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       if (more.length) { edit = { ...edit, changed: [...edit.changed, ...more] }; logRecorded(defId, m.name, more); }
     }
     const edited = !!edit && edit.changed.length + edit.added.length + edit.removed.length > 0;
+    // #6921: a layer with an edit on it is named already.
+    if (edit && !structural && strokesRead(m.baseline!, now, m.stamp, memberStamp(plan), m.snap, partsOf(plan, layerMap)).unsure.some((p) => !edit!.changed.includes(p))) strokesUnsure.push(m.name);
     const state: MemberState = (damaged.length || rxv.dangling) && !structural ? 'update'
       : !m.baseline ? 'noBaseline'
       : edited ? 'handEdited'
@@ -1775,6 +1782,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // Updates off, the apply writes nothing to the set (#2956), so nothing on it is rebuilt.
     ...(rebuiltLayers.size && !read.updatesOff ? { rebuiltLayers: [...rebuiltLayers].map(([path, r]) => ({ path, members: r.members, ...(r.ifOverwritten ? { ifOverwritten: r.ifOverwritten } : {}) })) } : {}),
     ...(partWay.length ? { partWay } : {}),
+    ...(strokesUnsure.length ? { strokesUnsure } : {}),
     ...(recorded.length ? { recorded } : {}),
     ...(lateLinks ? { lateLinks: true as const } : {}),
     needsChoice,
@@ -3240,12 +3248,15 @@ export const renamedPropertiesLine = (l: readonly { name: string; was: string }[
 export const mergedSlotsLine = (l: readonly string[]): string => `${n(l.length, 'second slot property', 'second slot properties')} merged into Prism3's own: ${names(l)}`;
 /** #5895, DRAFT: the properties an update removes, before (`made` false) and after. */
 export const removedPropertiesLine = (l: readonly string[], made: boolean): string => `${n(l.length, 'property', 'properties')} ${made ? 'removed' : 'to remove'}, with ${l.length === 1 ? 'its value' : 'their values'} on every instance: ${names(l)}`;
-/** What the check says of a set's properties, on a set it would write. */
+/** #6921, DRAFT: the variants where nobody can say whose the setting was, before (`made` false) and after. One line, however many. */
+export const strokesUnsureLine = (l: readonly string[], made: boolean): string => `"Strokes included in layout" ${made ? 'changed' : 'to change'} on ${n(l.length, 'variant')}, and Prism3 can't tell if somebody set it: ${l.slice(0, 3).join('; ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}`;
+/** What the check says of a set's properties, and of a layout setting it can't tell the owner of, on a set it would write. */
 const propertyNotes = (p: SetPreview): string[] => (p.blockers.length || upToDate(p) || p.updatesOff ? [] : [
   ...(p.properties.remove.length ? [removedPropertiesLine(p.properties.remove.map((x) => x.name), false)] : []),
   ...(p.keptProperties ? [keptPropertiesLine(p.keptProperties)] : []),
   ...(p.renamedProperties ? [renamedPropertiesLine(p.renamedProperties)] : []),
   ...(p.mergedSlots ? [mergedSlotsLine(p.mergedSlots)] : []),
+  ...(p.strokesUnsure ? [strokesUnsureLine(p.strokesUnsure, false)] : []),
 ]);
 /** The notes on a set's row in Update file: the layers rebuilt, the variants an unfinished update left, then its properties. */
 const rowNotes = (p: SetPreview): string => [rebuiltLine(p), partWayLine(p), ...mergeNotes(p), ...propertyNotes(p).map((l) => `${l}.`)].filter(Boolean).join(' ');

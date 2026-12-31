@@ -64,7 +64,7 @@ import { materializeForBrand } from './src/brand-def';
 import { drawnWith, strokesByHand } from './src/strokes-in';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { BASELINE_KEY } from './src/member-baseline';
-import { checkedSetOf, handEditsOf, previewUpdate, sentOf, type UpdateTarget } from './src/update-plan';
+import { checkedSetOf, handEditsOf, previewUpdate, previewVerdict, sentOf, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 
 let failed = 0;
@@ -305,7 +305,7 @@ for (const k of KINDS) {
     }
   }
   {
-    // A variant's own box with no stroke (review of #7022): until revision 132 an update never turned the setting off there, so a Badge that lost
+    // A variant's own box with no stroke (review of #7022): until revision 133 an update never turned the setting off there, so a Badge that lost
     // its border still has it on. Nobody's edit, before an update or after one, and one somebody turns on now is.
     const badges = plansOf('badge'), more = badges.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
     const w = await world('badge', badges, ['color/keep/changed']), all = (): (Node & Data)[] => w.set().children as never, bare = all().filter((m) => !(m.strokes as unknown[]).length);
@@ -329,6 +329,24 @@ for (const k of KINDS) {
     const [one, a, b] = [await run(w, 'keep', line), await run(w, 'keep', fill('color/keep/changed')), await run(w, 'keep', fill('space/999'))];
     ok([one, a, b].every((r) => r.listed.join('|') === `${ON} .`) && one.o.updated.length > 0 && at(of()) === true,
       `strokes/uneven sides #6921: one a run has kept is still kept by the next two versions (${one.o.updated.length} updated first; ${JSON.stringify([one.listed, a.listed, b.listed])}; ${String(at(of()))})`);
+  }
+  {
+    // Owner decision A on #7022: where nobody can say, the update writes Prism3's and names the variants, on one line in the check and the result.
+    const line = figmaAnatomySet(materializeForBrand(componentDefs.find((x) => x.id === 'tag')!, { id: 'x', primary: { l: 0.55, c: 0.15, h: 262 }, tagStyle: 'underline' } as never), { swapTarget: SWAP_TARGET });
+    const more = line.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
+    const said = async (w: World, to: AnatomyPlan[]) => {
+      const t = [{ def: 'tag', plans: to }], pre = await previewUpdate(w.host, t), res = await applyUpdate(w.host, w.api as any, t, previewHashOf(pre), { choices: { handEdits: 'keep' } });
+      const of = (l: string[]): string[] => l.filter((x) => x.includes('"Strokes included in layout"'));
+      return { edits: pre.sets[0].handEdits.length, unsure: pre.sets[0].strokesUnsure ?? [], check: of(previewVerdict(pre).lines), result: of(applyVerdict(res).lines) };
+    };
+    const w = await world('tag', line, ['color/keep/changed']), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
+    const quiet = await said(w, line);
+    of().strokesIncludedInLayout = true;
+    const one = await said(w, more), after = await said(w, more);
+    ok(!quiet.check.length && one.edits === 0 && at(of()) === false && one.check.length === 1 && one.check[0].includes(`to change on 1 variant, and`) && one.check[0].includes(ON) && one.result.length === 1 && one.result[0].includes(`changed on 1 variant, and`) && one.result[0].includes(ON) && !after.check.length && !after.result.length,
+      `strokes/named #6921: one it can't tell about is written, and named in the check and the result, and not again (${JSON.stringify([quiet.check, one, after.check, after.result])})`);
+    const x = await world('tag', line, [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))]), many = await said(x, plans);
+    ok(many.unsure.length > 3 && many.check.length === 1 && many.result.length === 1 && [...many.check, ...many.result].every((l) => l.endsWith(` and ${many.unsure.length - 3} more.`)), `strokes/named, one line #6921: ${many.unsure.length} variants take one line, three of them by name (${JSON.stringify(many.result)})`);
   }
   {
     // Accepted with a build that recorded nothing of the setting, and the brand's lever moved it: the layer was left as it was, so it isn't an edit now.
@@ -361,7 +379,7 @@ for (const k of KINDS) {
     const red = [{ type: 'SOLID' }], alias = { type: 'VARIABLE_ALIAS', id: 'V:a' }, box = { type: 'FRAME', name: 'x', strokes: red, strokeWeight: 2, paddingTop: 9, paddingRight: 8, paddingBottom: 8, paddingLeft: 8 };
     const ids = { paddingRight: alias, paddingBottom: alias, paddingLeft: alias };
     ok(drawnWith({ ...box, boundVariables: ids } as never) === '0' && drawnWith({ ...box, boundVariables: { ...ids, paddingTop: alias } } as never) === '1' && drawnWith({ ...box, strokes: [] } as never) === '0', 'strokes/looks #6921: a weight reserved in the padding is out of the layout, one that isn\'t is in it, and with no border it is off');
-    const rec = { v: 4, nodes: { '.': 'x' } } as never, ask = (layoutMode: string): string[] => strokesByHand(rec, { v: 4, nodes: {}, strokesIn: { '.': '0' } } as never, 'v|p|132', 'v|p|132', { ...box, children: [] } as never, () => ({ type: 'FRAME', layoutMode, strokeInLayout: true }) as never);
+    const rec = { v: 4, nodes: { '.': 'x' } } as never, ask = (layoutMode: string): string[] => strokesByHand(rec, { v: 4, nodes: {}, strokesIn: { '.': '0' } } as never, 'v|p|133', 'v|p|133', { ...box, children: [] } as never, () => ({ type: 'FRAME', layoutMode, strokeInLayout: true }) as never);
     ok(ask('HORIZONTAL').join() === '.' && !ask('GRID').length, `strokes/grid #6921: a row's setting is asked about, and a grid's isn't (${ask('HORIZONTAL').join()}; ${ask('GRID').join() || 'none'})`);
   }
   {

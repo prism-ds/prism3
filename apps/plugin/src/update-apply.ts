@@ -72,7 +72,7 @@ import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type Pa
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
-import { drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView } from './update-plan';
+import { drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView } from './update-plan';
 import { cantMove, moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -236,6 +236,8 @@ export type SetOutcome = {
   keptProperties?: string[];
   renamedProperties?: { name: string; was: string }[];
   mergedSlots?: string[];
+  /** #6921 — the variants it wrote "Strokes included in layout" on where nobody can say whose the value was. Absent when none. */
+  strokesUnsure?: string[];
   renamed: number;
   deprecated: string[];
   /** #5556 — how many members the brand's Sizes setting removed, and the ones it kept, each with what keeps it. `sizesLeft`:
@@ -1258,6 +1260,11 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   renameProps(false);
   const defsBefore = propertyKeys(live), madeBefore = readMade(live);
   for (const k of ['keptProperties', 'renamedProperties', 'mergedSlots'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
+  // #6921: of the variants the check named, the ones this run wrote, by the name they have now.
+  const sayUnsure = (): void => {
+    const l = (p.strokesUnsure ?? []).map((m) => p.renames.find((x) => x.from === m)?.to ?? m).filter((m) => out.updated.includes(m));
+    if (l.length) out.strokesUnsure = l;
+  };
   const defs = live.componentPropertyDefinitions ?? {};
   // #5890: a property somebody changed since the check keeps what they gave it.
   const asChecked = (k: string): boolean => {
@@ -1417,11 +1424,13 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       const want = pl ? memberStamp(pl) : '';
       return !!want && dataOf(m, STAMP_KEY) === want && !dataOf(m, UPDATING_KEY);
     });
+    sayUnsure();
     return out;
   }
   // #5984: the pass adds a missing link on every member, and records only the ones it updated.
   if (r.refsRelinked) await recordLateLinks(t.def, live, t.plans);
   out.updated = r.updatedInPlace ?? [];
+  sayUnsure();
   out.added = r.added;
   // The build's notes on the members it was told to leave alone are this run's skips, already reported above. So is a
   // miss that names one (#2477): the build's footprint check comparing a designer's own member, which the update left
@@ -2544,6 +2553,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       const all = o.leftBehind.instances;
       lines.push(`${o.set}: still on ${o.leftBehind.set} — ${all.slice(0, 10).join(', ')}${all.length > 10 ? ` and ${all.length - 10} more` : ''}.`);
     }
+    if (o.strokesUnsure) lines.push(`${o.set}: ${strokesUnsureLine(o.strokesUnsure, true)}.`);
     // #3421 (Q39 A; DRAFT wording, Q3421.2): the changes kept hand edits held back, by set, member count and change.
     if (o.held) lines.push(heldLine(o.set, o.held));
     // #5556: where each kept size is used, and how to remove what was left.

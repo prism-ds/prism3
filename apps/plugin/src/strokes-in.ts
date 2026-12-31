@@ -6,7 +6,7 @@
  *   · THE PLAN THE VARIANT WAS BUILT FROM is today's: Prism3 has drawn the setting as its plan says since `SINCE`, so another value is somebody's.
  *   · THE PLAN HAS MOVED, by a version or a brand's lever (Tag's pill has it on, and its underline off): the layer's other fields say what Prism3 drew
  *     (`drawnWith`), since the engine works the setting out from them. A value neither they nor today's plan give is somebody's. Where they
- *     can't say, nobody can, and it isn't claimed: every variant of a rebranded set would read as edited.
+ *     can't say, nobody can, and it isn't claimed: every variant of a rebranded set would read as edited. The update writes it, and names the variant.
  *
  * RECORDED ONLY ON A LAYER AN UPDATE KEPT (`Baseline.strokesIn`), so no untouched variant's record moves: Prism3's value where a person's is still an
  * edit, which then differs from it whatever later plans say, and the value itself where they accepted the layer, or where it is an earlier drawing left
@@ -24,7 +24,7 @@ type Part = AnatomyPlan['root'];
 /** The `EXECUTOR_REVISION` that first counted a border in the layout (#4599). */
 const SINCE = 76;
 /** The one that first wrote it on a variant's own box with no stroke (#6921). It moves with that PR's number, should another take this one. */
-const OWN_BOX = 132;
+const OWN_BOX = 133;
 
 /** The plan's part at a path of the file, `layers` the ledger's renames. #6968: a part the plan has since put in another box is still the plan's, so
  *  where nothing is planned at its path, the one part of its name is asked. Two of a name can't say which. */
@@ -49,25 +49,28 @@ export const drawnWith = (n: SnapNode): string | null => {
   return SIDES.some((s) => Number(n[`padding${s}`]) > 0 && !bound[`padding${s}`]) ? '0' : '1';
 };
 
-/** The boxes whose setting is somebody's. `stamp` is the variant's, `built` the stamp today's plan gives it, and `snap` the variant. */
-export const strokesByHand = (stored: Baseline, now: Baseline, stamp: string, built: string, snap: SnapNode, partAt: (p: string) => Part | undefined): string[] => {
-  const [, plan, rev] = stamp.split('|'), since = Number(rev) >= SINCE;
-  if (!plan || plan === 'adopted') return [];
+/** The boxes whose setting is somebody's (`theirs`), and the ones whose value isn't today's where nobody can say whose it is (`unsure`), which an
+ *  update writes and names (owner decision A on #7022). `stamp` is the variant's, `built` the stamp today's plan gives it, and `snap` the variant. */
+export const strokesRead = (stored: Baseline, now: Baseline, stamp: string, built: string, snap: SnapNode, partAt: (p: string) => Part | undefined): { theirs: string[]; unsure: string[] } => {
+  const theirs: string[] = [], unsure: string[] = [], [, plan, rev] = stamp.split('|'), since = Number(rev) >= SINCE;
+  if (!plan || plan === 'adopted') return { theirs, unsure };
   let layers: Map<string, SnapNode> | undefined;
-  return Object.entries(now.strokesIn ?? {}).flatMap(([p, v]) => {
+  for (const [p, v] of Object.entries(now.strokesIn ?? {})) {
     // One accepted before the record held this was kept from every update since, so what it shows is no newer than that.
-    if (stored.nodes[p] === undefined || stored.strokesIn?.[p] !== undefined || stored.accepted?.includes(p)) return stored.strokesIn?.[p] !== undefined && stored.strokesIn[p] !== v ? [p] : [];
+    if (stored.nodes[p] === undefined || stored.strokesIn?.[p] !== undefined || stored.accepted?.includes(p)) { if (stored.strokesIn?.[p] !== undefined && stored.strokesIn[p] !== v) theirs.push(p); continue; }
     const at = partAt(p);
-    if (at?.type !== 'FRAME' || !at.layoutMode || at.layoutMode === 'GRID' || v === (at.strokeInLayout === true ? '1' : '0')) return [];
+    if (at?.type !== 'FRAME' || !at.layoutMode || at.layoutMode === 'GRID' || v === (at.strokeInLayout === true ? '1' : '0')) continue;
     layers ??= nodesByPath(snap);
     const n = layers.get(p)!;
-    if (p === '.' && v === '1' && Number(rev) < OWN_BOX && !(n.strokes as unknown[] | undefined)?.length) return [];
-    if (since && plan === built.split('|')[1]) return [p];
-    if (!since && v === '0') return [];   // off on every box then
+    if (p === '.' && v === '1' && Number(rev) < OWN_BOX && !(n.strokes as unknown[] | undefined)?.length) continue;
+    if (since && plan === built.split('|')[1]) { theirs.push(p); continue; }
+    if (!since && v === '0') continue;   // off on every box then
     const drew = drawnWith(n);
-    return drew === null || drew === v ? [] : [p];
-  });
+    if (drew === null) unsure.push(p); else if (drew !== v) theirs.push(p);
+  }
+  return { theirs, unsure };
 };
+export const strokesByHand = (...a: Parameters<typeof strokesRead>): string[] => strokesRead(...a).theirs;
 
 /** For the record of a variant an update has just finished: which of the layers it kept hold a person's setting, and what to record of each kept one
  *  whose value isn't today's plan's. `stamp` is the one it had before. */
