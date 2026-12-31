@@ -540,6 +540,8 @@ export interface StyleGuideCatalog {
   notes: string[];
   /** #5411: with Docs' style guides on None, the drawn tables nobody has changed, by node id: Clean up offers them. */
   removable?: { id: string; name: string }[];
+  /** Q-HE7 A: and the ones that may hold somebody's work, which Clean up lists unticked. `unrecorded`: too old to tell. */
+  edited?: { id: string; name: string; unrecorded?: true }[];
 }
 /** Where one table of a run stands (owner decision P1, variant 1). `failed` carries its reason: the run goes on past
  *  it (P6). */

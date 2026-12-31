@@ -989,17 +989,17 @@ console.log('\nthe file\'s choice: None, All, Chosen (#5410, #5411, #5413)');
 {
   const HOLDS = drawnAs([undefined, 'current', undefined, 'current']);
   const { page, errors } = await openPage(1280, 820, { panels: true, cover: true, styleGuide: { ...SAVED, added: [] } });
-  await page.evaluate(([cat, free]) => {
+  await page.evaluate(([cat, free, edited]) => {
     window.__cat = cat;
     let none = false;
     window.addEventListener('message', (e) => {
       const m = e.data && e.data.pluginMessage;
       const say = (x) => window.postMessage({ pluginMessage: x }, '*');
       if (m && m.type === 'doc-settings-save') { none = window.__file.styleGuide?.choice === 'none'; say({ type: 'doc-settings', settings: window.__file }); }
-      if (m && m.type === 'style-guide-catalog-request') say({ type: 'style-guide-catalog', catalog: none ? { ...window.__cat, removable: free } : window.__cat });
-      if (m && m.type === 'style-guide-cleanup') { window.__cat = { ...window.__cat, tables: window.__cat.tables.map((t, i) => { if (i !== 3) return t; const { drawn, ...rest } = t; return rest; }) }; free.length = 0; say({ type: 'style-guide-cleanup-result', ok: true, removed: m.ids, summary: '1 table removed' }); }
+      if (m && m.type === 'style-guide-catalog-request') say({ type: 'style-guide-catalog', catalog: none ? { ...window.__cat, removable: free, edited } : window.__cat });
+      if (m && m.type === 'style-guide-cleanup') { window.__cat = { ...window.__cat, tables: window.__cat.tables.map((t, i) => { if (i !== 3) return t; const { drawn, ...rest } = t; return rest; }) }; for (const l of [free, edited]) l.splice(0, l.length, ...l.filter((t) => !m.ids.includes(t.id))); say({ type: 'style-guide-cleanup-result', ok: true, removed: m.ids, summary: '1 table removed' }); }
     });
-  }, [HOLDS, [{ id: '9:3', name: 'Style guide — Text' }]]);
+  }, [HOLDS, [{ id: '9:3', name: 'Style guide — Text' }], [{ id: '9:4', name: 'Style guide — Primary' }, { id: '9:5', name: 'Style guide — Neutral', unrecorded: true }]]);
   await post(page, { type: 'style-guide-catalog', catalog: HOLDS });
   await ready(page);
   const choice = async () => { const r = (await read(page)).rows.guides; return { on: r.choice.find((x) => x.endsWith('*')), picked: r.picked }; };
@@ -1037,15 +1037,18 @@ console.log('\nthe file\'s choice: None, All, Chosen (#5410, #5411, #5413)');
   ok(await row() === null, '#5410 panel: under None, Update file lists no style guides');
   await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
   await until(page, 'the tables listed', () => !!document.querySelector('[data-p3="clean-row-tables"]'));
-  const offer = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="clean-row-tables"]')].map((n) => ['.p3-upd-setname', '[data-p3="clean-row-line"]', '[data-p3="clean-row-word"]'].map((q) => n.querySelector(q)?.textContent ?? null)),
-    keep: document.querySelector('[data-p3="clean-tables-keep"]')?.textContent ?? null, go: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null }));
-  ok(canon(offer) === canon({ rows: [['Style guide — Text', 'Style guide · set to None in Docs', 'Set to None']], keep: 'Style guides edited by hand stay, and aren’t listed here.', go: 'Remove 1 item' }),
-    `#5411 panel: Clean up offers the table nobody changed, and says the others stay (${JSON.stringify(offer)})`);
+  const OFF = [['Style guide — Text', 'Style guide · set to None in Docs', 'Set to None', null, 'true'], ['Style guide — Primary', 'Edited, moved or copied since Prism3 drew it.', null, 'Edited', 'false'],
+    ['Style guide — Neutral', 'Too old for Prism3 to tell whether it was edited.', null, 'Not checked', 'false']];
+  const offer = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="clean-group-tables"] .p3-upd-qrow')].map((n) => [...['.p3-upd-setname', '[data-p3="clean-row-line"]', '[data-p3="clean-row-word"]', '[data-p3="clean-row-why"]'].map((q) => n.querySelector(q)?.textContent ?? null), n.querySelector('[data-p3="clean-pick"]')?.getAttribute('aria-checked') ?? null]),
+    go: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null }));
+  ok(canon(offer) === canon({ rows: OFF, go: 'Remove 1 item' }),
+    `#5411 panel: Clean up lists every table, and the edited one and the one too old to check start unticked, with why (Q-HE7 A) (${JSON.stringify(offer)})`);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/none.png` });
+  await hooks.click(page.locator('[data-p3="clean-pick"][aria-label="Style guide — Primary"]'));
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
   await posted(page, 'style-guide-cleanup', 1);
-  await until(page, 'the row gone', () => !document.querySelector('[data-p3="clean-row-tables"]'));
-  ok(canon(sentOf(await read(page), 'style-guide-cleanup').map((m) => [m.ids, m.untouched])) === canon([[['9:3'], ['9:3']]]), '#5411 panel: Remove asks for that table alone, as one nobody has changed (#7028), and its row goes');
+  await until(page, 'the rows gone', () => document.querySelectorAll('[data-p3="clean-group-tables"] .p3-upd-qrow').length === 1);
+  ok(canon(sentOf(await read(page), 'style-guide-cleanup').map((m) => [m.ids, m.untouched])) === canon([[['9:3', '9:4'], ['9:3']]]), '#5411 panel: Remove asks for the ticked ones alone, and says which was listed as nobody\'s (#7028), and their rows go');
   // Back to Chosen: the list is as it was, so Text, just removed, is drawn again, and Primary was never touched.
   await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
   await closeUpdates();
