@@ -18,7 +18,7 @@ export {
   applyTagStyle, applyWeightIntent, checkAnatomySet, fieldStyleFor, figmaAnatomyMembers, figmaAnatomyPlan,
   figmaAnatomySet, figmaTextStyleName, figmaVarName, glyphLayerOpacities, nestMissAdvice, nestVariantMatch,
   nestVariantMissAdvice, planBoundVars, planComponentName, planEffectStyles, planPaintVars,
-  planSetLayout, planSetProperties, planStamp, planTextStyles, resolveNestMember, resolveWeightIntent, scriptModeMiss, swapMissAdvice,
+  planSetLayout, planSetProperties, planStamp, planTextStyles, resolveNestMember, keepsMainsLock, resolveWeightIntent, scriptModeMiss, swapMissAdvice,
   isStandaloneComponentOf, standaloneComponentName,
 } from './anatomy-figma';
 export type { AnatomyPlan, ButtonLayout, FigmaNodePlan, ScriptModeRef, SwapFound, WeightAvailability } from './anatomy-figma';

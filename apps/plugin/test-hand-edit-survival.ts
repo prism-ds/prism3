@@ -305,7 +305,7 @@ for (const k of KINDS) {
     }
   }
   {
-    // A variant's own box with no stroke (review of #7022): until revision 133 an update never turned the setting off there, so a Badge that lost
+    // A variant's own box with no stroke (review of #7022): until revision 134 an update never turned the setting off there, so a Badge that lost
     // its border still has it on. Nobody's edit, before an update or after one, and one somebody turns on now is.
     const badges = plansOf('badge'), more = badges.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
     const w = await world('badge', badges, ['color/keep/changed']), all = (): (Node & Data)[] => w.set().children as never, bare = all().filter((m) => !(m.strokes as unknown[]).length);
@@ -379,7 +379,7 @@ for (const k of KINDS) {
     const red = [{ type: 'SOLID' }], alias = { type: 'VARIABLE_ALIAS', id: 'V:a' }, box = { type: 'FRAME', name: 'x', strokes: red, strokeWeight: 2, paddingTop: 9, paddingRight: 8, paddingBottom: 8, paddingLeft: 8 };
     const ids = { paddingRight: alias, paddingBottom: alias, paddingLeft: alias };
     ok(drawnWith({ ...box, boundVariables: ids } as never) === '0' && drawnWith({ ...box, boundVariables: { ...ids, paddingTop: alias } } as never) === '1' && drawnWith({ ...box, strokes: [] } as never) === '0', 'strokes/looks #6921: a weight reserved in the padding is out of the layout, one that isn\'t is in it, and with no border it is off');
-    const rec = { v: 4, nodes: { '.': 'x' } } as never, ask = (layoutMode: string): string[] => strokesByHand(rec, { v: 4, nodes: {}, strokesIn: { '.': '0' } } as never, 'v|p|133', 'v|p|133', { ...box, children: [] } as never, () => ({ type: 'FRAME', layoutMode, strokeInLayout: true }) as never);
+    const rec = { v: 4, nodes: { '.': 'x' } } as never, ask = (layoutMode: string): string[] => strokesByHand(rec, { v: 4, nodes: {}, strokesIn: { '.': '0' } } as never, 'v|p|134', 'v|p|134', { ...box, children: [] } as never, () => ({ type: 'FRAME', layoutMode, strokeInLayout: true }) as never);
     ok(ask('HORIZONTAL').join() === '.' && !ask('GRID').length, `strokes/grid #6921: a row's setting is asked about, and a grid's isn't (${ask('HORIZONTAL').join()}; ${ask('GRID').join() || 'none'})`);
   }
   {

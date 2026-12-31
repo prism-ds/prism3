@@ -59,6 +59,7 @@ import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGo
 import { drivenIn, freedIn, stillSays, type Driven, type Removed } from './freed-words';
 import { renamedPath, renameRecord } from './renamed-paths';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
+import type { Judged } from './recorded-edits';
 import { reorderPages, setPageCanvas, stripNestPrefix } from './file-setup';
 import { FORMER_PAGES, TAXONOMY } from './file-taxonomy';
 import { emptiedLine, pageMovesDue, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
@@ -1661,12 +1662,12 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
   if (!opts.furnish) { for (const o of res.outcomes) creditDrawn(o, []); return; }
   // #2734: which sets sit at exactly `SET_GAP` now, before a redraw can narrow the labels beside them.
   const snug = pageSnugSets(await liveSets(host, targets, preview, res, opts) as never);
-  // #2456: drawing sets an edited panel aside under another name, with a fresh one under its own, so what List item or Banner
+  // #2456: drawing sets an edited panel aside under another name, with a fresh one under its own, so what List item, Banner or Toast
   // waits for is named again after.
   type Out = ApplyResult['outcomes'][number];
-  const waits = async (o: Out): Promise<string> => { const t = targets.find((x) => x.def === o.def), set = t && await liveFor(host, t, o.set, opts.ledger); return set ? (await editsHeld(host as unknown as Pick<PanelApi, 'root'>, o.def, set)).join('; ') : ''; };
+  const waits = async (o: Out): Promise<string> => { const t = targets.find((x) => x.def === o.def), set = t && await liveFor(host, t, o.set, opts.ledger); return set ? (await editsHeld(host as unknown as Pick<PanelApi, 'root'>, o.def, set, opts.breathe)).join('; ') : ''; };
   const waited: [Out, string][] = [];
-  for (const o of res.outcomes) if (o.refused && waitsOnEdits(o.def)) waited.push([o, await waits(o)]);
+  for (const o of res.outcomes) if (o.refused && waitsOnEdits(targets.find((x) => x.def === o.def))) waited.push([o, await waits(o)]);
   // #6801: the usage sheets that are a set's only work are counted and said as each is drawn: nothing else reports them.
   const sheets = res.outcomes.filter((o) => o.furniture?.panels && !o.off && !o.refused);
   for (const o of res.outcomes) {
@@ -1770,7 +1771,9 @@ export const applyUpdate = async (
     /** #4100: the names this brand may retire (`retireNames`), which `choices.retire` is held to. */
     retireNames?: ReadonlySet<string>;
     /** #5622: whether a check gave this hash. Absent, every mismatch reads as the file having changed. */
-    issued?: (previewHash: string) => boolean } = {},
+    issued?: (previewHash: string) => boolean;
+    /** #7012: what the run's checks found of each value without its variable (`previewUpdate`). */
+    judged?: Judged } = {},
 ): Promise<ApplyResult> => {
   options.progress?.({ phase: 'check', item: null, done: 0, total: targets.length });
   // #3177: ONE READ OF THE FILE FOR THE RUN, a page per turn, shared by the dry run below, every set's lookups and the
@@ -1789,7 +1792,7 @@ export const applyUpdate = async (
   const seen = opts.choices?.seen, changed = new Map<string, Reason>(), differs = new Set<string>();
   let preview: UpdatePreview;
   for (;;) {
-    preview = await previewUpdate(host, targets, opts.breathe, opts.ledger, undefined, undefined, undefined, (p, view) => views.set(p, { ...view, definitions: view.definitions && JSON.parse(JSON.stringify(view.definitions)) }), changed);
+    preview = await previewUpdate(host, targets, opts.breathe, opts.ledger, undefined, undefined, undefined, (p, view) => views.set(p, { ...view, definitions: view.definitions && JSON.parse(JSON.stringify(view.definitions)) }), changed, opts.judged);
     const sets = preview.sets, was = changed.size;
     if (seen) for (const t of targets) {
       const p = sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)), then = seen[t.def];
@@ -1922,7 +1925,7 @@ export const applyUpdate = async (
     const owners = targets.filter((t) => movable().some((m) => moveOwner(m.set, opts.ledger) === t.def));
     if (!owners.length) return;
     await reread([], true);
-    const now = await previewUpdate(host, owners, opts.breathe, opts.ledger);   // a set's hash says whether its updates are off, too
+    const now = await previewUpdate(host, owners, opts.breathe, opts.ledger, undefined, undefined, undefined, undefined, undefined, opts.judged);   // a set's hash says whether its updates are off, too
     for (const t of owners) {
       const [was, is] = [preview, now].map((r) => r.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)));
       if (!was || !is || is.previewHash !== was.previewHash || is.place !== was.place) stays.add(t.def);
@@ -2055,8 +2058,8 @@ export const applyUpdate = async (
     if (again) res.rerecorded = (res.rerecorded ?? 0) + again;
   }
   // #2456: every usage panel holds List items, wherever it is, so each is read before List item is written.
-  // An edit made since the check, on anything that shows one, holds List item or Banner here as it does there (`item-edits.ts`).
-  for (const at of ready.filter(({ p }) => waitsOnEdits(p.set))) {
+  // An edit made since the check, on anything that shows one, holds List item, Banner or Toast here as it does there (`item-edits.ts`).
+  for (const at of ready.filter(({ t }) => waitsOnEdits(t))) {
     const { t, p } = at, panels = host as unknown as Pick<PanelApi, 'root'>, held = await editsHeld(panels, p.set, at.live, opts.breathe);
     if (!held.length) { if (p.set === 'list-item') await recordBarePrints(panels, opts.breathe); }
     else {

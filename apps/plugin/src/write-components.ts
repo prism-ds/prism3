@@ -56,7 +56,7 @@
  * whole suite green; the trigger retired it rather than leaving two mechanisms for one guarantee.
  */
 import { isSheetNode } from './sheet-place';
-import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyInnerOverrides, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
+import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, keepsMainsLock, applyInnerOverrides, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
@@ -331,6 +331,10 @@ export interface CompNode {
    *  same `AspectRatioLockMixin` as `unlockAspectRatio` — every type this executor creates carries it —
    *  so the call below needs no presence guard; `?.()` here matches the port's optional-everything rule. */
   lockAspectRatio?(): void;
+  /** The proportion the node is locked to, or null. An instance reads its main's until it is locked or unlocked itself. */
+  readonly targetAspectRatio?: { x: number; y: number } | null;
+  /** Takes every direct override off an instance, so it reads its main's again (#6882, `backToMainsLock`). */
+  removeOverrides?(): void;
   /** THE #827 STAMP, read and written on a MEMBER. Shared rather than private plugin data for the reason
    *  `persist-figma.ts` gives: the namespace is the collision boundary, and a stamp a second tool can
    *  read is a stamp a second tool can honor.
@@ -867,6 +871,36 @@ const NOT_UNBINDABLE: ReadonlySet<string> = new Set(['fills', 'strokes', 'effect
 
 /** The min and max sizes an in-place update clears from a node whose plan no longer sets them (#2976). */
 const MIN_MAX_SIZE = ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const;
+
+/** The proportion a node is locked to, or null. Figma holds it as a vector, at float32 (#2295). */
+const ratioOf = (n: unknown): number | null => {
+  const t = (n as { targetAspectRatio?: { x?: unknown; y?: unknown } | null } | null | undefined)?.targetAspectRatio;
+  return t && Number(t.x) > 0 && Number(t.y) > 0 ? Number(t.x) / Number(t.y) : null;
+};
+const sameRatio = (a: number | null, b: number): boolean => a !== null && Math.abs(a / b - 1) < 1e-4;
+/** What a build writes on a copy it places: its size, how it fills, where it sits, whether it shows, and the lock itself. */
+const PLACED_FIELDS: ReadonlySet<string> = new Set(['width', 'height', 'x', 'y', 'relativeTransform', 'name', 'parent', 'visible', 'boundVariables', 'constrainProportions', 'targetAspectRatio',
+  'layoutAlign', 'layoutGrow', 'layoutPositioning', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'layoutSizingHorizontal', 'layoutSizingVertical']);
+/**
+ * GIVE A COPY ITS COMPONENT'S LOCK BACK (#6882), in a file an earlier executor released it in. Taking the copy's overrides off
+ * is the way that leaves it as a new file has it: a lock written on the copy is the copy's own, and could stay on a card
+ * somebody swaps in later and squash it. That takes every override off, so only where Figma lists nothing but what a build
+ * writes; the caller and the parent write those again. Anything else on it, or in a layer inside it, is somebody's: it stays,
+ * and the copy is locked at the width it has. No `name` is a copy kept as a hand edit, which is only ever locked.
+ */
+const backToMainsLock = (node: CompNode, name: string | null, ratio: number): void => {
+  const list = (node as { overrides?: unknown }).overrides as readonly { id: string; overriddenFields: readonly string[] }[] | undefined;
+  if (name !== null && Array.isArray(list) && list.every((o) => o.id === node.id && o.overriddenFields.every((f: string) => PLACED_FIELDS.has(f)))) {
+    node.removeOverrides?.();
+    if (node.name !== name) node.name = name;
+  }
+  if (sameRatio(ratioOf(node), ratio)) return;
+  node.unlockAspectRatio?.();
+  const w = Number(node.width), fills = node.layoutSizingHorizontal === 'FILL';
+  node.resize?.(w, w / ratio);
+  node.lockAspectRatio?.();
+  if (fills) node.layoutSizingHorizontal = 'FILL';   // a resize can take it off
+};
 
 /**
  * THE REFERENCE BACK-OFF (#1664) — the waits, in ms, before each retry pass over the references the wire
@@ -2280,6 +2314,8 @@ const writeComponentSet = async (
    *  A build passes none of `ex`, `keep` or `path`, and runs exactly as it always has. */
   const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void; attach: (frame: Wr) => void }): Promise<Wr | null> => {
     let node: Wr;
+    /** The component a nested instance was made from or points at, when this file resolves it (#6882). */
+    let nestedMain: unknown;
     let kept = !!ex && (!!keep?.has(path) || !!during?.theirs(ex, n.type === 'GLYPH' ? { whole: true } : {}));
     if (kept && ex!.id != null) keptIds.add(String(ex!.id));
     /** #5890: did somebody change this layer during the wait just taken? From there it is kept as a hand edit is. */
@@ -2342,6 +2378,7 @@ const writeComponentSet = async (
         misses.push(`${n.name}${res.miss}`);
         return null;
       }
+      nestedMain = res ? res.member : nested;
       if (ex) {
         // IN PLACE: the nested instance stays and is swapped to the member the plan now resolves to. A target the
         // file cannot resolve is reported below, as on a build, and the instance is left pointing where it did.
@@ -2560,6 +2597,7 @@ const writeComponentSet = async (
     if (!ex) node.name = n.name;
     // THE NODE'S OWN FIELDS, every one of them, in the order a build writes them — skipped whole for a node edited by
     // hand (`kept`). The children below are visited either way: each has its own record and its own verdict.
+    const lockOfMain = keepsMainsLock(n) ? ratioOf(nestedMain) : null;
     const own = async (): Promise<{ id: string; name: string } | undefined> => {
       if (ex) during?.wrote(ex);
       // NODE-VISIBILITY BOOLEAN (#1331): a hidden-by-default part is BUILT hidden; its `leading icon` switch
@@ -2575,7 +2613,9 @@ const writeComponentSet = async (
       // `constrainProportions` form this replaced: that needed an `in` guard because it lives on
       // `LayoutMixin`, which not every node type has. `unlockAspectRatio` is on `AspectRatioLockMixin`,
       // which all four types built here carry, so a guard would only hide a port that had gone wrong.
-      node.unlockAspectRatio?.();
+      // Except a copy that takes its proportion from its component (#6882): released, a Card row's cards stayed 540 tall
+      // at every width. Lockstep with the paste executor.
+      if (!lockOfMain) node.unlockAspectRatio?.();
 
       // #1567 — HELD for the re-apply after `claimDefaults` (see the note at that call). Captured here rather
       // than re-resolved down there so the two writes cannot disagree about which style this node takes.
@@ -3006,6 +3046,18 @@ const writeComponentSet = async (
       if (n.literalTint && tintVecs.some((v) => !literalHeld((v as { fills?: unknown }).fills, [n.literalTint!]))) misses.push(`${n.name}.literalTint -> DISCARDED (literal ${n.literalTint} set, not retained)`);
       return appliedStyle;
     };
+    // A COPY THAT TAKES ITS PROPORTION FROM ITS COMPONENT (#6882): Card row's Images. A new one has the lock already. One an earlier
+    // executor released gets it back, before the writes below, which put back what `backToMainsLock` takes off. Only one still as
+    // tall as its component, with no lock: that is what the release left. A height somebody gave it stays, and so does a shape
+    // somebody locked it to, which the record behind `kept` doesn't compare. A card kept as a hand edit gets
+    // its shape back too, and keeps every edit; one swapped for another card is left alone.
+    if (lockOfMain && !sameRatio(ratioOf(node), lockOfMain)
+      && (!ex || (ratioOf(ex) === null && Math.abs(Number(ex.height) - Number((nestedMain as CompNode).height)) < 0.5))
+      && (!ex || !kept || await asked(() => mainIs(ex, nestedMain)))) {
+      if (ex) during?.wrote(ex);
+      backToMainsLock(node, kept ? null : n.name, lockOfMain);
+      if (!sameRatio(ratioOf(node), lockOfMain)) misses.push(`${n.name}.targetAspectRatio -> DISCARDED (its component is locked to ${Math.round(lockOfMain * 1000) / 1000}, reads ${String(ratioOf(node))}; it won't keep its shape as it resizes)`);
+    }
     const appliedStyle = kept ? undefined : await own();
     // INTO THE MEMBER BEFORE THE KEPT CHILDREN MOVE IN (#5047). A frame made by this update is loose until its parent takes
     // it, and a slot moved into it is then outside its component. MEASURED live: a slot that goes out and back keeps its id
