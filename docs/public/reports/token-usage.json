@@ -7063,6 +7063,21 @@
             }
           }
         },
+        "banner": {
+          "keys": [
+            "neutral.indicator"
+          ],
+          "parts": {
+            "neutralGlyph": {
+              "members": 2,
+              "where": {
+                "tone": [
+                  "neutral"
+                ]
+              }
+            }
+          }
+        },
         "card-number-field": {
           "keys": [
             "icon"
@@ -18867,6 +18882,14 @@
                   "warning"
                 ]
               }
+            },
+            "neutralIconLine": {
+              "members": 2,
+              "where": {
+                "tone": [
+                  "neutral"
+                ]
+              }
             }
           }
         },
@@ -23675,6 +23698,22 @@
                   "info",
                   "success",
                   "warning"
+                ]
+              }
+            },
+            "neutralGlyph": {
+              "members": 2,
+              "where": {
+                "tone": [
+                  "neutral"
+                ]
+              }
+            },
+            "neutralIconCell": {
+              "members": 2,
+              "where": {
+                "tone": [
+                  "neutral"
                 ]
               }
             },
@@ -33515,6 +33554,14 @@
                   "warning"
                 ]
               }
+            },
+            "neutralIconLine": {
+              "members": 2,
+              "where": {
+                "tone": [
+                  "neutral"
+                ]
+              }
             }
           }
         },
@@ -38018,6 +38065,7 @@
         "color.foreground.warning-subtle",
         "color.icon.danger",
         "color.icon.info",
+        "color.icon.primary",
         "color.icon.success",
         "color.icon.warning",
         "color.text.primary",

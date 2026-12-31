@@ -924,12 +924,13 @@
     },
     "banner": {
       "members": 10,
-      "sha256": "dbe9a19ab00356aabace0c2f600b95b1842ad48a3afeaf3368bbf8be385688a8",
+      "sha256": "95692c0f1620aba444990d073044e0f8ab6050e84fbc95708ed5d3fc5a980d06",
       "properties": [
         "actions:BOOLEAN",
         "body:BOOLEAN",
         "close:BOOLEAN",
         "icon:BOOLEAN",
+        "neutral icon:BOOLEAN",
         "rich body:BOOLEAN",
         "title:BOOLEAN",
         "↳ body content:SLOT",

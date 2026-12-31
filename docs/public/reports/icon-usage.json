@@ -140,6 +140,17 @@
           "how": "nested"
         },
         {
+          "part": "neutralGlyph",
+          "glyph": "status-info-solid",
+          "source": "icon set",
+          "how": "drawn",
+          "when": {
+            "tone": [
+              "neutral"
+            ]
+          }
+        },
+        {
           "part": "toneGlyph",
           "glyph": "status-{tone}-solid",
           "source": "icon set",

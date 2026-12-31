@@ -9771,7 +9771,11 @@ arm: {
       if (r.placementWidth !== BUILT[width]) wrong.push(`${name} built at ${r.placementWidth}`);
       for (const c of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'])
         if (r.bound?.[c] !== CORNER[width]) wrong.push(`${name} ${c} ${r.bound?.[c]}`);
-      const g = glyphs(r).filter((n) => n.name !== 'close');
+      const g = glyphs(r).filter((n) => n.name !== 'close' && n.name !== 'neutralGlyph');
+      // #3038 (owner decision 2026-12-30): the neutral tone's own glyph, off by default, in every style; no other tone has one.
+      const ng = find(r, 'neutralGlyph'), nc = find(r, 'neutralIconCell');
+      if (tone !== 'neutral' ? ng || nc : ng?.nestTarget !== 'icon/status-info-solid' || ng.descendantFills !== 'color/icon/primary' || ng.bound?.width !== 'icon/size/md' || [ng, nc].some((n) => n?.visible !== false || n.visibleProp !== 'neutral icon'))
+        wrong.push(`${name} neutral icon ${ng?.nestTarget ?? 'none'} in ${ng?.descendantFills}, shown ${ng?.visible ?? true}/${nc?.visible ?? true}, by ${ng?.visibleProp}/${nc?.visibleProp}`);
       if (GLYPH[tone] === null ? g.length !== 0 : (g.length !== 1 || g[0].nestTarget !== GLYPH[tone] || g[0].descendantFills !== `color/icon/${tone}` || g[0].bound?.width !== 'icon/size/md'))
         wrong.push(`${name} glyph ${g.map((n) => `${n.nestTarget} in ${n.descendantFills}`).join(', ') || 'none'}`);
       // The title's ink is the nested Title's (#2456), whose default surface binds text.primary (`title/ink`).
@@ -9839,7 +9843,7 @@ arm: {
       `banner #3225 body: on all 10 members the body row stacks the body text, then the link on its own line (shown, behind body); the body text fills the column with no max width (#5047 A) and drives body text; the link is an inline, default-weight, medium Link, off; the rich body is an empty slot, off${bodyWrong.length ? ` — ${bodyWrong.join('; ')}` : ''}`);
     // ONE-LINE CENTERING (#5047, owner answer A): the root lines its children up on the text's first baseline, and each glyph
     // sits centered, out of the flow, over one invisible line of the body type in a square of its own size. Typed from the
-    // decision and the Figma test that passed. Neutral has no glyph, so no cell for one.
+    // decision and the Figma test that passed. Neutral has a cell of its own, off by default (#3038).
     const lineWrong = set.flatMap((m) => {
       const cellOff = (cell: string, line: string, glyph: string, size: string): string[] => {
         const c = find(m.root, cell), l = find(m.root, line), g = find(m.root, glyph);
@@ -9847,7 +9851,7 @@ arm: {
           && c.children.length === 2 && l?.type === 'TEXT' && l.zeroOpacity === true && l.characters === 'x' && !l.propertyRef && l.textStyle === find(m.root, 'bodyText')?.textStyle && g?.absoluteCenter === true ? [] : [cell];
       };
       const off = [...(m.root.counterAxisAlignItems === 'BASELINE' ? [] : [`root ${m.root.counterAxisAlignItems}`]),
-        ...(m.coord.tone === 'neutral' ? (find(m.root, 'iconCell') ? ['a glyph cell on neutral'] : []) : cellOff('iconCell', 'iconLine', 'toneGlyph', 'icon/size/md')),
+        ...(m.coord.tone === 'neutral' ? (find(m.root, 'iconCell') ? ['a status glyph cell on neutral'] : cellOff('neutralIconCell', 'neutralIconLine', 'neutralGlyph', 'icon/size/md')) : cellOff('iconCell', 'iconLine', 'toneGlyph', 'icon/size/md')),
         ...cellOff('closeCell', 'closeLine', 'close', 'icon/size/sm')];
       return off.length ? [`${planComponentName(m)} ${off.join(', ')}`] : [];
     });
@@ -9961,8 +9965,8 @@ arm: {
       ...Object.entries(fp.texts ?? {}).map(([k, t]: [string, any]) => t.figmaName ?? k),
       ...Object.entries(fp.booleans ?? {}).map(([k, b]: [string, any]) => (typeof b === 'object' && b.figmaName) || k),
     ];
-    ok(JSON.stringify(propNames) === JSON.stringify(['↳ body text', 'title', 'body', 'rich body', 'icon', 'actions', '↳ link', 'close']),
-      `banner Figma properties: ↳ body text, title, body, rich body, icon, actions, ↳ link, close (#5476), all lowercase (Q345, #3225), the close named as Toast's and Dialog's (#3554 Q-CC26 A), and no second action (Q533.1) (got ${propNames.join(', ')})`);
+    ok(JSON.stringify(propNames) === JSON.stringify(['↳ body text', 'title', 'body', 'rich body', 'icon', 'neutral icon', 'actions', '↳ link', 'close']),
+      `banner Figma properties: ↳ body text, title, body, rich body, icon, neutral icon (#3038), actions, ↳ link, close (#5476), all lowercase (Q345, #3225), the close named as Toast's and Dialog's (#3554 Q-CC26 A), and no second action (Q533.1) (got ${propNames.join(', ')})`);
     // Q533.1 from the other side: the banner's one action is not grouped, so Button group neither pairs with Banner nor
     // says in its prose that it holds a banner's actions (review on #2786).
     const bg = componentDefs.find((d) => d.id === 'button-group')!;
@@ -10003,6 +10007,7 @@ arm: {
         [edge, 'background.primary', 3, `${style}: the ${t} edge against the page`],
         // A status tone's glyph on its fill; the neutral tone has none, and its edge is what carries the shape on a fill
         // close to the page (1.08–1.22:1), so the edge is held against the fill too.
+        ...(t === 'neutral' ? [['icon.primary', fill, 3, `${style}: the neutral tone's optional icon on its fill`]] : []),
         t === 'neutral' ? [edge, fill, 3, `${style}: the ${t} edge against its fill`] : [`icon.${t}`, fill, 3, `${style}: the ${t} glyph on its fill`],
         // #3225 (Q-BN4 all A): the inline link's rest ink on the fill, in every tone.
         ['text.link.rest', fill, 4.5, `${style}: the inline link on the ${t} fill`],
@@ -10017,7 +10022,7 @@ arm: {
       ] as [string, string, number, string][];
     }));
     ok(actionInk === 'text.primary', `#3038 banner action ink: ${actionInk}`);
-    ok(PAIRS.length === 90, `banner contrast covers 90 pairs, 9 per tone in each of the 2 Banner styles (got ${PAIRS.length})`);
+    ok(PAIRS.length === 92, `banner contrast covers 92 pairs, 9 per tone and the neutral icon in each of the 2 Banner styles (got ${PAIRS.length})`);
     for (const [a, b, floor, what] of PAIRS) {
       const { measured, low, min } = measure(a, b, floor);
       ok(measured === CELLS && low.length === 0,
@@ -41397,7 +41402,8 @@ arm: {
   // took it past.
   // All three re-measured 2026-12-22, with the swap target that ships (#5143): LAST read 33,608 B there against 32,838 B
   // with the bare name. Every chunk also gained 156 B (#4417): `__cls`, and `REFUSED (<class>: …)` on a refused font.
-  const PIN = { first: 27_985, middle: 29_393, last: 33_764 } as const; // typed by hand
+  // LAST raised to 34,403 by #3038: Banner's last variant, the neutral one, carries its optional icon, three more layers (639 B).
+  const PIN = { first: 27_985, middle: 29_393, last: 34_403 } as const; // typed by hand
   const worst = { first: { id: '', bytes: 0 }, middle: { id: '', bytes: 0 }, last: { id: '', bytes: 0 } };
   for (const def of componentDefs) {
     for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'icon/placeholder' }), 1)) {   // what ships (#5143)
@@ -44315,6 +44321,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
     // aligned on the text's first baseline, so the glyph stays beside the first line, which is what this rule protects.
     'banner.iconCell':
       "the text is one invisible letter in a fixed square, so centering places the glyph on that one line, and the banner's row holds the line level with the first line of its text.",
+    'banner.neutralIconCell': 'as banner.iconCell, for the neutral tone\'s own glyph (#3038): one invisible letter in a fixed square.',
     // #5435 (owner decision A, 2026-12-16): Switch.Row's root pairs its text column (the label, and the description
     // under it) with the switch's line-box cell, centered and `space-between`, so the switch trails at fill width. The
     // ONE row family exempt from Q?3 A: the owner chose the settings-row convention, the switch centered on the
@@ -52909,7 +52916,7 @@ arm: {
     'field-message': { errorGlyph: 'never', warningGlyph: 'never', successGlyph: 'never' },
     'checkbox-control': { checkGlyph: 'never', dashGlyph: 'never' }, 'switch-row': { control: 'mirrors' },
     image: { markerGlyph: 'never', errorGlyph: 'never' }, avatar: { personGlyph: 'never', organizationGlyph: 'never' },
-    spinner: { ringGlyph: 'never' }, progress: { arcGlyph: 'mirrors' }, banner: { toneGlyph: 'never' },
+    spinner: { ringGlyph: 'never' }, progress: { arcGlyph: 'mirrors' }, banner: { toneGlyph: 'never', neutralGlyph: 'never' },
     '_accordion-indicator': { chevronDownGlyph: 'never', chevronUpGlyph: 'never', plusGlyph: 'never', minusGlyph: 'never' },
     'list-item': { icon: 'never' }, link: { trailingVisual: 'mirrors' },
     '_breadcrumb-separator': { chevronGlyph: 'mirrors', slashGlyph: 'never' }, breadcrumbs: { backGlyph: 'mirrors' },
@@ -58034,11 +58041,11 @@ import { resolveHexAnchors } from './hex-anchors';
   }
   ok(!Object.keys(slotsDoc.slots ?? {}).some((k) => k.startsWith('icon.') || k.startsWith('provider-logo.') || k.startsWith('progress.')),
     '#5123 step 4: icon-slots.json lists no slot for the icon set itself, a provider logo or a component-owned glyph');
-  // Every slot, with its kind, typed (#5173 review S1): 29 drawn, 9 nested, 28 slots, 66 in all. A sample would let one
+  // Every slot, with its kind, typed (#5173 review S1; Banner's neutral glyph since #3038). A sample would let one
   // slot go missing; a count alone would pass a swap of one key for another, so the whole set is compared by key.
   const DRAWN = ['_accordion-indicator.chevronDownGlyph', '_accordion-indicator.chevronUpGlyph', '_accordion-indicator.minusGlyph', '_accordion-indicator.plusGlyph',
     '_breadcrumb-separator.chevronGlyph', '_breadcrumb-separator.slashGlyph', 'avatar.organizationGlyph', 'avatar.personGlyph',
-    'banner.toneGlyph', 'breadcrumbs.backGlyph',
+    'banner.neutralGlyph', 'banner.toneGlyph', 'breadcrumbs.backGlyph',
     'checkbox-control.checkGlyph', 'checkbox-control.dashGlyph', 'field-message.errorGlyph', 'field-message.successGlyph', 'field-message.warningGlyph',
     'menu-item.checkGlyph', 'menu-item.chevronGlyph', 'nav-item.collapsedGlyph', 'nav-item.expandedGlyph',
     'pagination-item.gapGlyph', 'pagination-item.nextGlyph', 'pagination-item.previousGlyph', 'select.chevronGlyph',
@@ -58056,8 +58063,8 @@ import { resolveHexAnchors } from './hex-anchors';
   const gotSlots: Record<string, { kind?: string }> = slotsDoc.slots ?? {};
   const slotsMissing = Object.keys(ALL_SLOTS).filter((k) => !(k in gotSlots)), slotsExtra = Object.keys(gotSlots).filter((k) => !(k in ALL_SLOTS));
   const slotsKind = Object.keys(ALL_SLOTS).filter((k) => k in gotSlots && gotSlots[k]!.kind !== ALL_SLOTS[k]).map((k) => `${k}: ${gotSlots[k]!.kind}, not ${ALL_SLOTS[k]}`);
-  ok(Object.keys(ALL_SLOTS).length === 66 && Object.keys(gotSlots).length === 66 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
-    `#5123 step 4: icon-slots.json lists exactly the 66 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
+  ok(Object.keys(ALL_SLOTS).length === 67 && Object.keys(gotSlots).length === 67 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
+    `#5123 step 4: icon-slots.json lists exactly the 67 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
 
   // THE COVERAGE REPORT. A brand that draws close and status-info, and maps plus to its own add.
   const ART = 'M4 4h16v16H4z', ART2 = 'M6 6h12v12H6z';

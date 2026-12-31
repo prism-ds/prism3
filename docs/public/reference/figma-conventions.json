@@ -3807,6 +3807,10 @@
             "type": "BOOLEAN"
           },
           {
+            "name": "neutral icon",
+            "type": "BOOLEAN"
+          },
+          {
             "name": "rich body",
             "type": "BOOLEAN"
           }

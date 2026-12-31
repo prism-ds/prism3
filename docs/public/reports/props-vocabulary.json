@@ -1987,7 +1987,7 @@
       "components": [
         {
           "id": "banner",
-          "type": "node | false"
+          "type": "node | boolean"
         },
         {
           "id": "choice-tile",
@@ -2023,7 +2023,7 @@
         }
       ],
       "types": [
-        "node | false",
+        "node | boolean",
         "slot"
       ],
       "valueSets": []

@@ -1273,7 +1273,7 @@
           ]
         },
         "icon": {
-          "type": "node | false"
+          "type": "node | boolean"
         },
         "link": {
           "type": "{ label: string; href: string }, never with actions"

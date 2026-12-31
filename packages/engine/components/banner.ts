@@ -52,6 +52,12 @@
  * type in code and by test and docs in Figma). In code it follows the body's last word. In Figma it sat there too, after a
  * body text that hugged up to a max width frozen at build, until #5047 (below) put it on its own line.
  *
+ * ── #3038: THE NEUTRAL TONE'S ICON (owner decision 2026-12-30) ─────────────────────────────────────────────────────────
+ *
+ * A neutral banner can show the info glyph, off by default, in every Banner style. One switch has one default for the whole set,
+ * and `icon` is on, so the neutral tone has a cell and a switch of its own. Its ink is `color.icon.primary`, as strong as the
+ * words: the info blue would claim a status. It is keyed `indicator`, not `icon`, which stays the mark of a status.
+ *
  * ── #5047: WHERE THE ACTION SITS (owner decisions 2026-12-21 and 2026-12-22) ─────────────────────────────────────────
  *
  * ONE WIDTH RULE. `content` is a row that wraps: the text column, then the action. The action sits at the end of the row,
@@ -81,15 +87,15 @@ export const banner: ComponentDef = {
   tileGlyph: TILE_GLYPHS['banner'],
   summary: 'A persistent message in the page flow about an important state, with an optional action.',
   description:
-    'A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button beside the text, or under it when the banner is narrow, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone with no glyph for a message that carries no status. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).',
+    'A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button beside the text, or under it when the banner is narrow, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone for a message that carries no status, with no glyph unless you turn one on. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).',
 
   props: [
-    { name: 'tone', type: "enum: 'info' | 'success' | 'warning' | 'danger' | 'neutral'", values: ['info', 'success', 'warning', 'danger', 'neutral'], default: 'info', required: false, description: 'How serious the message is. Sets the fill, the edge and the glyph. Match it to the message: danger for an error that blocks the user, warning for a risk, success for a finished process, info for other status news, and neutral for a message with no status, such as an announcement or a membership offer. Neutral sits on the secondary background with a neutral edge and shows no glyph.' },
+    { name: 'tone', type: "enum: 'info' | 'success' | 'warning' | 'danger' | 'neutral'", values: ['info', 'success', 'warning', 'danger', 'neutral'], default: 'info', required: false, description: 'How serious the message is. Sets the fill, the edge and the glyph. Match it to the message: danger for an error that blocks the user, warning for a risk, success for a finished process, info for other status news, and neutral for a message with no status, such as an announcement or a membership offer. Neutral sits on the secondary background with a neutral edge, and shows no glyph unless icon is set.' },
     { name: 'edge', type: "enum: 'contained' | 'full-bleed'", values: ['contained', 'full-bleed'], default: 'contained', required: false, description: 'contained is a rounded box with an edge on all four sides, inside a section or card. full-bleed is a bar across the top of the page, for a message about the whole app: square corners, and an edge on the top and bottom only, so it runs edge to edge.' },
     { name: 'title', type: 'node', required: false, description: 'A short heading that names the issue ("Payment failed"), with no period at the end. When present, it labels the banner\'s region.' },
     { name: 'children', type: 'node', required: true, description: 'The body: what happened and what to do next, in one or two sentences. Usually plain text; it can hold a short list or other rich content instead. Never repeat the title.' },
     { name: 'headingLevel', type: "enum: 2 | 3 | 4 | 5 | 6", values: ['2', '3', '4', '5', '6'], default: '2', required: false, description: 'The heading level of the title, matched to where the banner sits in the page outline, so the outline stays in order.' },
-    { name: 'icon', type: 'node | false', required: false, description: 'Replaces the tone glyph, or false to hide it in a dense layout. The glyph is hidden from assistive technology either way.' },
+    { name: 'icon', type: 'node | boolean', required: false, description: 'A node replaces the tone glyph, and false hides it in a dense layout. The neutral tone shows no glyph by default: true gives it the info glyph, in the text color. The glyph is hidden from assistive technology in every case.' },
     { name: 'actions', type: 'node, never with link', required: false, description: 'One flush text Button that resolves the message, with its label in the banner\'s text color on every tone. The label keeps that color on hover, focus and press. Never show it disabled: leave the action out until it can run. It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower, where its label lines up with the text. Name it by what it does ("Retry", "Update billing"). A banner carries one action at most, so a banner with actions takes no link.' },
     { name: 'link', type: '{ label: string; href: string }, never with actions', required: false, description: 'A link at the end of the body sentence, for a one-line message whose action goes somewhere ("Faster checkout by becoming a member. Join"). It renders as an inline Link, underlined, appended to the body paragraph, and wraps with it. The design file shows it on its own line under the body text; in code it follows the last word. A banner carries one action at most, so a banner with a link takes no actions. Name the outcome where it fits ("Become a member").' },
     { name: 'dismissible', type: 'boolean', default: false, required: false, description: 'Whether the banner shows a close button. Set it together with onDismiss. Leave a banner about a condition that still blocks the user not dismissible.' },
@@ -139,6 +145,7 @@ export const banner: ComponentDef = {
     // non-text bar (#2569, #6691); no glyph, so no `neutral.icon`.
     'neutral.fill': 'color.foreground.primary',
     'neutral.border': 'color.border.tertiary',
+    'neutral.indicator': 'color.icon.primary',   // #3038: its optional glyph
     // ── INK (Q327.4 A): the title and the body in primary text, in every tone.
     'label': 'color.text.primary',
     'body': 'color.text.primary',
@@ -200,7 +207,7 @@ export const banner: ComponentDef = {
         gap: 'gap',
         radius: 'edge.{edge}.radius',
         strokeEdges: { top: 'border-width', right: 'edge.{edge}.edge-side', bottom: 'border-width', left: 'edge.{edge}.edge-side' },
-        children: ['iconCell', 'content', 'closeCell'],
+        children: ['iconCell', 'neutralIconCell', 'content', 'closeCell'],
         note: 'The banner: the tone\'s tinted surface (the page color when the brand\'s Banner style is Outlined, the solid tone when it is Bold) with a 1px edge in the tone\'s border color, transparent in Bold, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.',
       },
       // THE CELLS (#5047): a square the glyph's own size over one invisible letter, which gives the row a baseline to align by.
@@ -240,6 +247,34 @@ export const banner: ComponentDef = {
         presentWhen: { tone: ['info', 'success', 'warning', 'danger'] },
         optional: true,
         note: 'The tone glyph, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color. An i in a circle for info, a check in a circle for success, an exclamation in a triangle for warning and in a circle for danger.',
+      },
+      // #3038: the neutral tone's own cell, off by default. The same square and baseline as `iconCell`.
+      neutralIconCell: {
+        kind: 'box',
+        role: 'presentation',
+        optional: true,
+        size: 'glyph-size',
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fixed', y: 'fixed' } },
+        presentWhen: { tone: ['neutral'] },
+        children: ['neutralIconLine', 'neutralGlyph'],
+      },
+      neutralIconLine: {
+        kind: 'text',
+        type: 'body-type',
+        strut: true,
+        characters: 'x',
+        presentWhen: { tone: ['neutral'] },
+      },
+      neutralGlyph: {
+        kind: 'vector',
+        mirror: 'never',
+        glyph: 'status-info-solid',
+        size: 'glyph-size',
+        paintSlot: 'indicator',
+        stackCentered: true,
+        presentWhen: { tone: ['neutral'] },
+        optional: true,
+        note: 'The neutral tone\'s glyph, an i in a circle in the text color, hidden from assistive technology. Off by default.',
       },
       // THE WIDTH RULE (#5047): a row that wraps. The text column fills it down to 200px; when the action no longer fits
       // beside that, it moves to a second line. `center` centers the two on each other while they share a line.
@@ -466,7 +501,7 @@ export const banner: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
-          'the neutral tone — polite (`role="status"`) when inserted, as info, success and warning are; a region read in order when present at load. No glyph: `icon` has nothing to show, and `false` is the same.',
+          'the neutral tone — polite (`role="status"`) when inserted, as info, success and warning are; a region read in order when present at load. No glyph unless `icon` is set: `true` shows the info glyph (`status-info-solid`) in `color.icon.primary`, never in the info color, in every Banner style. `false` and leaving it out are the same.',
       },
       // #3225 (Q-BN2.1 A).
       {
@@ -529,6 +564,8 @@ export const banner: ComponentDef = {
       // #5047: the cell and the glyph in it, on one switch. The cell alone would do for a new file; in one built before the
       // cells, Update keeps the glyph's own link, and a layer linked to a switch must not be written against it.
       icon: { part: ['iconCell', 'toneGlyph'], default: true, together: true },
+      // #3038: its own switch, because one Figma property has one default. In code it is `icon`.
+      neutralIcon: { part: ['neutralIconCell', 'neutralGlyph'], default: false, figmaName: 'neutral icon', figmaOnly: true, together: true },
       actions: { part: 'actions', default: false },
       link: { part: 'link', default: false, figmaName: '↳ link' },
       dismissible: { part: ['closeCell', 'close'], default: false, figmaName: 'close', together: true },
@@ -573,6 +610,7 @@ export const banner: ComponentDef = {
       'Name the issue in the title, and say what to do next in the body',
       'Give the action a verb that says what it does',
       'Use the neutral tone for an announcement or an offer, which carries no status',
+      'Turn on the neutral tone\'s icon where it sits among banners that have one, so their text lines up',
       'End a one-line message with an inline link when its action goes somewhere',
     ],
     implementation: [
@@ -618,6 +656,7 @@ export const banner: ComponentDef = {
 
   notes: {
     contested: [
+      'HELD FOR THE OWNER (#3038, DRAFT): the Figma switch\'s name, `neutral icon`; its color, color.icon.primary; the words about it in the `icon` prop, the description and the guidance.',
       'HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the space between the text and an action under it (space.150); the page under Components rather than a new feedback section.',
       'HELD FOR THE OWNER (#5047, DRAFT wording): the sentences that say where the action sits and that Figma draws the inline link on its own line (the description, the `actions` and `link` props, usage, the implementation line and the code notes).',
       'HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal\'s own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.',
@@ -634,6 +673,7 @@ export const banner: ComponentDef = {
       'Whether the nested buttons\' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466).',
     ],
     evolution: [
+      '#3038 (owner decision 2026-12-30): the neutral tone can show the info glyph, off by default, in every Banner style. In Figma it is a switch of its own, since `icon` is on by default and one property has one default; in code it is `icon`.',
       'The title is the shared Title, nested and not exposed (#2456, owner decision of 2026-12-26; Q-TR7 A). Before, it was the banner\'s own text with a `↳ title text` property in the panel.',
       '#5047 (owner answer A, 2026-12-22): one-line centering. The glyph and the close button line up with the first line of the text through Figma\'s baseline alignment, tested on a live file on one line, on three, and with the action under the text. The cost is an invisible letter in the glyph\'s cell and one in the close button\'s. Declined: a one-line variant, which doubles the set and has to be switched by hand, and code only. Before it, a one-line banner with an action set its text 2, 6 or 10px below the glyph\'s center by density.',
       'Q-BN5 A (owner decision 2026-12-23, #5047): the action nests the flush Button, so its label lines up with the text when it wraps under it, in Figma and in code. On a live file the padded button put the label about 17px in from the text. Declined: leaving it, and lining it up in code only, because Figma cannot tell that a row has wrapped. A flush button never fills on hover, so a brand with a filled text hover does not see one here.',
