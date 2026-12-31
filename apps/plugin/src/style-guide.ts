@@ -2632,6 +2632,9 @@ const whereLeft = (f: SgNode, p: SgPage): 'copied' | 'moved' | null => {
   const at = recordOf(f);
   return !onPage(f, p) || !at || !near(num(f.x), at.x) || !near(num(f.y), at.y) ? 'moved' : null;
 };
+/** Whether somebody typed over a section's heading (#7028). A run moves the heading to the section's new rows with their words and
+ *  takes the print with them on it, so the print alone would then call the section untouched. */
+const retitled = (f: SgNode): boolean => isSheetLook(f) && ((f.children ?? []) as SgNode[]).some((b) => ((b.children ?? []) as SgNode[]).some((k) => readRecord(k, PART_KEY) === 'header' && !asWritten(k)));
 /** Whether a designer changed the table `f` on page `p` since the generator last wrote it, and how: what a run asks of a
  *  superseded table, and Clean up of every table once Docs' style guides are None (#5411). */
 const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' | 'moved' | 'edited' | 'unedited'> => {
@@ -2639,7 +2642,7 @@ const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' 
   if (!print) return 'unrecorded';
   const where = whereLeft(f, p);
   if (where) return where;
-  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) ? 'unedited' : 'edited';
+  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) && !retitled(f) ? 'unedited' : 'edited';
 };
 /** Whether a row's name in `f` is a designer's own. The print leaves names out (owner decision 15), so a table edited only
  *  there reads as unedited; removing it would lose the words, which a rerun keeps. Read from the cells and the record, which
@@ -2676,14 +2679,24 @@ export const untouchedTables = async (pages: readonly SgPage[], tick: () => Prom
 };
 /** #4994: how many tables Prism3 drew are in the file, changed since or not. */
 export const tablesDrawn = (pages: readonly SgPage[]): number => pages.reduce((n, p) => n + framesIn(p).filter((f) => !!readRecord(f, TABLE_KEY)).length, 0);
+/** Whether a sheet, or the card beside them, holds words of somebody's outside its sections (#7028): typed over its header, its notes
+ *  or the column an earlier build drew, or a text they put in one. A run keeps them all. */
+const wroteOn = (g: SgNode): boolean => {
+  const theirs = (n: SgNode): boolean => ((n.children ?? []) as SgNode[]).some((k) => !asWritten(k) || !readRecord(k, PART_KEY));
+  if (markedOwn(g, CARD_KEY)) return theirs(g);
+  // The Overview's note is beside its sections.
+  return [...((g.children ?? []) as SgNode[]), ...layersOf(g)].some((n) => { const part = readRecord(n, PART_KEY); return part === 'group-header' ? !asWritten(n) : (part === 'notes' || part === 'column') && theirs(n); });
+};
 /** #4882: the tables somebody changed by hand, and the ones set aside in Earlier docs. A table only moved is not one, nor is a
- *  designer's copy of one, nor one with no record of what it held. */
+ *  designer's copy of one, nor one with no record of what it held. And the sheets somebody wrote on outside a table (#7028), by the
+ *  group they show, or `card`. */
 export const editedTables = async (pages: readonly SgPage[], tick: () => Promise<void>): Promise<DocsEdited[]> => {
   const out: DocsEdited[] = [];
   // The marked frames alone, by the host's indexed search: a component page's own frames are never read.
-  const marked = (p: SgPage): readonly SgNode[] => (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [TABLE_KEY, EARLIER_KEY] } }) ?? framesIn(p)) as readonly SgNode[];
+  const marked = (p: SgPage): readonly SgNode[] => (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [TABLE_KEY, EARLIER_KEY, GROUP_KEY, CARD_KEY] } }) ?? framesIn(p)) as readonly SgNode[];
   for (const p of pages) for (const f of marked(p)) {
     await tick();
+    if ((markedOwn(f, CARD_KEY) || (isOurGroup(f) && isSheetLook(f))) && wroteOn(f)) out.push({ layer: String(f.id), name: String(f.name), id: readRecord(f, GROUP_KEY) || 'card' });
     const aside = readRecord(f, EARLIER_KEY), key = aside || readRecord(f, TABLE_KEY);
     if (!key) continue;
     const names = readRecord(f, NAME_PRINT_KEY);

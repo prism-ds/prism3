@@ -12,13 +12,15 @@
  *   earlier/…   one an earlier version drew, with no record of its words: no copy while it reads as drawn; else kept, "(kept)".
  *   refused/…   at any write Figma refuses, the typed words are still in the file, and the next run ends with one copy.
  *
+ *   heading/…, sheet/…   words typed outside the rows (#7028): kept by every run and by Clean up, and listed in Docs.
+ *
  * INDEPENDENCE (docs/34): what is typed and what should be kept are written here, and a row is found by its token's name. An
  * earlier version's file is made by taking off the record this version adds. MUTATIONS, each failing by name, are in the PR.
  */
 import { readFileSync } from 'node:fs';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
-import { editedTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
+import { editedTables, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
 import type { StyleGuideOptions } from './src/messages';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -271,6 +273,54 @@ for (const layer of ['Name', 'Value 1', 'From 1', 'Value 2']) for (const [what, 
   }
   ok(writes > 20 && left > writes / 4 && !lost.length, `#6896 refused/at any of ${writes} writes the typed words are still in the file (${left} left them in place; lost at: ${lost.slice(0, 9).join(', ') || 'none'})`);
   ok(!wrong.length, `refused/and the next run ends with one copy (not at: ${wrong.slice(0, 9).join(', ') || 'none'})`);
+}
+
+// -- on the sheet (#7028) ---------------------------------------------------------------------------------------------------
+// Words outside a section's rows: over its heading, the sheet's header or its notes, or the card. (mutations: `touchedOf` not asking `retitled`
+// → `heading/`; `wroteOn` not asked → `sheet/`; the header left out of it → `sheet/the title`)
+{
+  const lists = async (f: File): Promise<string[]> => (await editedTables(f.pages, async () => undefined)).map((e) => e.name);
+  const sheet = (f: File, title: string): Any => all(f, (n) => n.type === 'FRAME' && n.name === `Style guide — ${title}` && n.children.some((k: Any) => k.name === 'Body'))[0];
+  const gone = (f: File, tail: RegExp): void => { f.host.vars.splice(0, f.host.vars.length, ...f.host.vars.filter((v) => !tail.test(v.name))); };
+  const BOTH = /color\/(text|icon)\//;
+  // The heading moves to the new rows with its words, and the section still reads as theirs after: no later run or Clean up takes it.
+  for (const layer of ['Title', 'Description']) {
+    const after: [string, (f: File) => Promise<string[]>][] = [
+      ['its tokens go', async (f) => { gone(f, BOTH); return (await run(f, {})).deleted; }],
+      ['Clean up under None', async (f) => (await removeRetiredTables(f.host.api, null, all(f, (n) => !!n._data?.['prism3/prism3-style-guide']).map((n) => String(n.id)), true)).removed],
+    ];
+    for (const [what, act] of after) {
+      const f = file(BOTH);
+      await run(f, {});
+      const t = named(section(f, 'Text').children[0].children[0], layer);
+      t.characters = MINE;
+      await run(f, {});
+      eq(await lists(f), ['Style guide — Text'], `#7028 heading/${layer}, after a run: Docs lists its section`);
+      const took = await act(f);
+      ok(!t.removed && texts(section(f, 'Text')).includes(MINE) && !took.includes('Style guide — Text') && took.includes('Style guide — Icon'), `#7028 heading/${layer}, a run, then ${what}: the section stays, and one nobody typed on goes (${took.join(', ')})`);
+    }
+  }
+  const own = (f: File, box: Any): Any => { const t = f.host.api.createText(); t.name = 'Description'; box.appendChild(t); return t; };
+  const places: [string, string, (f: File) => Any][] = [
+    ['the title', 'Style guide — Color', (f) => named(sheet(f, 'Color').children[0], 'Title')], ['the line under it', 'Style guide — Color', (f) => named(sheet(f, 'Color').children[0], 'Description')],
+    ['a tab', 'Style guide — Color', (f) => named(sheet(f, 'Color').children[0], 'Tab 1 name')], ['a note', 'Style guide — Color', (f) => named(named(sheet(f, 'Color'), 'Notes').children[1], 'Description')],
+    ['a text of their own in the notes', 'Style guide — Color', (f) => own(f, named(sheet(f, 'Color'), 'Notes'))], ['the card', 'How to read these', (f) => named(all(f, (n) => n.name === 'How to read these' && n.type === 'FRAME')[0], 'Description')],
+  ];
+  for (const [what, name, at] of places) {
+    const f = file(BOTH);
+    await run(f, {});
+    const t = at(f);
+    t.characters = MINE;
+    const was = await lists(f);
+    await run(f, {}, { brand: 'Another brand' });
+    eq([was, await lists(f), t.removed ?? false, t.characters], [[name], [name], false, MINE], `#7028 sheet/${what}: Docs lists it, and a run keeps the words and goes on listing it`);
+  }
+  // Every sheet of a whole file, untouched, after a first run and after one that refreshes its words.
+  const host = wholeFile(read, ['light', 'dark']), fc = host.page('↳ File Components'), f: File = { host, fc, pages: ['↳ Primitive tokens', '↳ Semantic tokens', '↳ Grids & layouts'].map((n) => host.page(n)) };
+  await run(f, {});
+  const first = await lists(f);
+  await run(f, {}, { brand: 'Another brand' });
+  eq([all(f, (n) => n.name === 'Notes').length > 8, first, await lists(f)], [true, [], []], '#7028 untouched/a whole file: nothing is listed, before or after its words change');
 }
 
 if (failed) { console.error(`${failed} of ${ran} FAILED`); process.exit(1); }
