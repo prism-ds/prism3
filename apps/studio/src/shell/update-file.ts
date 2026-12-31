@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, notesAfter, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, notesAfter, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, editsByVariant, EDITS_INLINE, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
@@ -119,6 +119,8 @@ export type UpdateFileLend = {
     readonly liveDue: LiveDue | null;
     /** #6065: the brand changed since `liveDue` was counted, and the count that covers it hasn't answered yet. */
     readonly counting: boolean;
+    /** #6738: a number that changes each time the brand or the file's theme moves, so a count taken before is out of date. */
+    readonly moves: number;
     readonly catalog: Catalog;
     /** The run that is out, or null. */
     readonly run: UpdateRun | null;
@@ -203,12 +205,16 @@ export type UpdateFileLend = {
       readonly noted: (output: 'guides' | 'usage' | 'specs' | 'cover') => string | null };
     /** #4992 S5 (boards B8–B10): the agent's write out now, or null (and on the web). */
     readonly agent?: AgentRunView | null;
+    /** #5484: the layers a Show in Figma found no longer in the file. */
+    readonly layersGone: readonly string[];
     /** #5823: a person's write out now that is not Update file's run, or null. */
     readonly own?: AgentRunView | null;
   };
   /** #2956 (owner decisions 2026-11-17): turn the set's updates off (`off`) or back on (`updates-off`); `theme` is Theme's
    *  tick, which picks the brand the read that follows measures against. */
   readonly setUpdatesOff: (def: string, off: boolean, theme: boolean) => void;
+  /** #5484: select a layer in Figma and bring it into view (`select-layers`). */
+  readonly showLayer: (id: string) => void;
   /** #5866 (Q5866.10 A): the endings nobody has seen yet, for their cards, and what their buttons open. Null once seen. */
   readonly unseen: (run: { readonly kind: Kind; readonly stopped: boolean; readonly docs: boolean; readonly verdict: string; readonly edits: number } | null, write: UnseenWrite | null,
     open: { readonly result: () => void; readonly history: () => void }) => void;
@@ -453,11 +459,16 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let removeOut = false;
   /** The sets this opening asked the scoped check for, or null before it has (Q2909.8 A). */
   let checkedFor: readonly string[] | null = null;
+  /** #5484: the sets whose edits are open, and the ones whose every variant is shown. */
+  const editsOpen = new Set<string>(), editsAll = new Set<string>();
   /** #3422 Q44 A: the live recount as this opening found it. Theme's default and its state read it, and the first read
    *  asks against the brand it picks, so the button's count, the Queue and the counts agree for the whole opening. */
   let liveAtOpen: LiveDue | null = null;
   /** #6065: `liveAtOpen` was counted before the brand's last change, so the next answer replaces it (`takeCount`). */
   let countOut = false;
+  /** #6738: `moves` as this drawer last saw it. A move it did not see being counted still leaves `liveAtOpen` out of date:
+   *  no repaint need come between the move and its answer. */
+  let movesSeen = 0;
   /** #6172: the failed count Check again was pressed over, until another lands: the next one is then taken (`takeCount`). */
   let failedCount: LiveDue | null = null;
   /** #6065: a checkbox or a hand-edit choice was changed in this opening, so an answer that lands leaves them alone. */
@@ -552,6 +563,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     ticks = null;
     liveAtOpen = r.liveDue;
     countOut = r.counting;
+    movesSeen = r.moves;
     failedCount = null;
     touched = false;
     if (!ask) return;
@@ -1265,7 +1277,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     };
     // The full check, over the due sets (and, #3137 Q3137.2 A, the panel sets while listed in), once per opening, as soon
     // as the ledger's answer is in.
-    const scope = checkScopeOf(forDocs ? due.filter((id) => t.update.has(id)) : due, t, panelSets, keptSets);
+    // #5484: and a Kept edits set whose edits are open, which the check reads to list them.
+    const scope = [...new Set([...checkScopeOf(forDocs ? due.filter((id) => t.update.has(id)) : due, t, panelSets, keptSets), ...(forDocs ? [] : keptSets.filter((id) => editsOpen.has(id)))])];
     // #4100: with no set due, the check still runs while the file holds an icon nothing builds any more, to say which can go.
     // The answer held from before is not this check's, so nothing is read from it (`r` was taken before the ask).
     const asks0 = !rereading && (scope.length > 0 || (!!f.retired && !forDocs)) && checkedFor === null;
@@ -1369,6 +1382,72 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       return sw;
     };
     const droppedLine = (id: string): HTMLElement[] => (dropped.has(id) ? [line('update-choice-dropped', dropped.get(id)!)] : []);
+    /** #5484 (Q-HE3 A): what a set's row says of its edits: the press that opens them, and, open, the list drawn under the row. Each edit is
+     *  the check's own (`CheckedSetView.list`). `c` undefined: a Kept edits set the check hasn't read, which the press asks for. */
+    const editsOf = (id: string, c: CheckedSetView | undefined): { readonly press: HTMLElement[]; readonly list: HTMLElement | null } => {
+      const busy = !!r.agent || !!r.own || !!r.run;
+      const all = c?.list ?? [], isOpen = editsOpen.has(id), key = `edits=${id}`, box = `p3-upd-edits-${id}`;
+      if (c && !all.length && !isOpen) return { press: [], list: null };
+      const words = UPDATE_COPY.editsShow(c && all.length ? all.length : null, isOpen);
+      const press = btn('p3-btn p3-btn-ghost p3-upd-editlink', 'update-edits-show', key, words, () => {
+        if (!editsOpen.delete(id)) { editsOpen.add(id); if (!c) checkedFor = null; } else editsAll.delete(id);
+        refocus = key;
+        paint();
+      });
+      press.setAttribute('aria-label', `${words}: ${nameOf(id)}`);
+      // Its words say which way it goes, so it carries no `aria-expanded` to say it twice.
+      if (!isOpen) return { press: [press], list: null };
+      press.setAttribute('aria-controls', box);
+      const by = editsByVariant(all), some = editsAll.has(id) || by.length <= EDITS_INLINE ? by : by.slice(0, EDITS_INLINE);
+      const wrap = hook(h('div', 'p3-upd-edits'), 'update-edits');
+      wrap.id = box;
+      wrap.dataset.id = id;
+      if (!all.length) { wrap.append(line('update-edits-none', c ? UPDATE_COPY.editsNone : UPDATE_COPY.editsReading)); return { press: [press], list: wrap }; }
+      const ul = h('ul', 'p3-upd-editlist');
+      ul.setAttribute('role', 'list');
+      ul.setAttribute('aria-label', `${UPDATE_COPY.editsShow(all.length, false).replace(/^\S+ /, '')}: ${nameOf(id)}`);
+      const value = (whose: string, text: string, color: string | undefined): HTMLElement => {
+        const v = h('span', 'p3-upd-editval', `${whose} `);
+        if (color) { const sw = h('span', 'p3-upd-editsw'); sw.setAttribute('aria-hidden', 'true'); sw.style.background = color; v.append(sw); }
+        v.append(h('span', 'p3-upd-editword', text));
+        return v;
+      };
+      some.forEach(({ variant, edits }, i) => {
+        const li = hook(h('li', 'p3-upd-edit'), 'update-edit');
+        li.append(h('p', 'p3-upd-editname', variant));
+        edits.forEach((e, j) => {
+          const row = h('div', 'p3-upd-editrow'), what = h('div', 'p3-upd-editwhat');
+          const said = (t: string): HTMLElement => { const p = h('p', 'p3-upd-editline'); p.append(h('span', undefined, t)); return p; };
+          if (e.did) what.append(said(`${UPDATE_COPY.editsDid[e.did]}: ${e.layer}`));
+          for (const f of e.fields) {
+            const p = said(e.layer ? `${e.layer} · ${f.what}` : f.what);
+            if (f.yours !== undefined) p.append(value(UPDATE_COPY.editsMine, f.yours, f.yoursColor));
+            if (f.prism3 !== undefined && !e.left) p.append(value(UPDATE_COPY.editsPrism3, f.prism3, f.prism3Color));
+            what.append(p);
+          }
+          row.append(what);
+          if (e.id && r.layersGone.includes(e.id)) {
+            // It takes the focus of the button it replaces, so the words are read, as Docs' does.
+            const gone = hook(h('span', 'p3-upd-editline', UPDATE_COPY.editGone), 'update-edit-gone');
+            gone.dataset.key = `edit=${id}/${i}/${j}`;
+            gone.tabIndex = -1;
+            row.append(gone);
+          } else if (e.id) {
+            const show = btn('p3-btn p3-btn-ghost p3-upd-editlink', 'update-edit-show', `edit=${id}/${i}/${j}`, UPDATE_COPY.editShow, () => { if (!busy) lend.showLayer(e.id); });
+            // The host doesn't move the view while a write holds the file. It keeps its focus, and says it is off.
+            if (busy) show.setAttribute('aria-disabled', 'true');
+            show.setAttribute('aria-label', `${UPDATE_COPY.editShow}: ${[variant, e.layer].filter(Boolean).join(', ')}`);
+            row.append(show);
+          }
+          li.append(row);
+        });
+        if (edits.some((e) => e.left)) li.append(hook(h('p', 'p3-upd-editline', UPDATE_COPY.editsLeft), 'update-edit-left'));
+        ul.append(li);
+      });
+      wrap.append(ul);
+      if (some.length < by.length) wrap.append(btn('p3-btn p3-btn-ghost p3-upd-editlink', 'update-edits-all', `edits-all=${id}`, UPDATE_COPY.editsAll(by.length), () => { editsAll.add(id); refocus = `edit=${id}/${EDITS_INLINE}/0`; paint(); }));
+      return { press: [press], list: wrap };
+    };
     const word = (role: string, text: string): HTMLElement => hook(h('span', 'p3-upd-word', text), role);
     /** A component row's ⋯ (#5198 slice 1): a menu of the row's own actions, drawn while open, each item its words over its
      *  second line (the Q4 board's). Escape closes it, focus back on ⋯; ArrowDown, ArrowUp, Home and End move along its
@@ -1584,6 +1663,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // foot's one "Hand edits" select is gone; each set carries its own choice, which the update sends by def (`sets`).
       const hand = sw === 'hand';
       if (hand) extra.unshift(...droppedLine(id));
+      // An unticked set waits as it is, so its edits are not in question.
+      const edits = hand && shown && on && !unchecked && !held ? editsOf(id, shown) : null;
+      if (edits) extra.push(...edits.press);
       (held ? afterTheme : comps.list).append(pickRow({ role: 'update-due-row', id, tile: { comp: id }, name, line: held && !why ? null : check, held: !on || unchecked, end: menu, extra, late: held,
         // #5867: a held row still says why it is due: the reason, then that it is held.
         ...(unchecked && on ? { heldLine: UPDATE_COPY.notChecked } : why ? { heldLine: `${why.textContent} · ${UPDATE_COPY.held}` } : {}),
@@ -1595,6 +1677,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           if (on) next.delete(id); else next.add(id);
           ticks = { ...t, update: next };
         }, on ? `add-due=${id}` : `remove-due=${id}`) }));
+      if (edits?.list) comps.list.append(edits.list);
     }
     pendingLines = pending;
     if (afterTheme.children.length) {
@@ -1616,6 +1699,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // #6631: so the choice is kept as its tick or untick too, for when Theme makes it a row with a checkbox.
       if (!unchecked && (t.kept.get(id) ?? 'keep') !== 'keep') counted.push(true);
       const shownK = (t.kept.get(id) ?? 'keep') !== 'keep' ? lineOf(id) : undefined;
+      const edits = unchecked ? null : editsOf(id, lineOf(id));
       // The owner (2026-12-09, #5200): "Hand-edited" is a quiet badge right after the name; the choice stands alone in the
       // status column, named by its old label (`keptChoice`), so the second line keeps the row's full width. The badge is
       // a hairline pill of its own (`.p3-upd-handbadge`, the owner's option B; #5251: not the top bar count's class): the Style guide's tag fills with `fill-1`, the
@@ -1626,7 +1710,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         word: null, badge: handBadge(),
         extra: [...droppedLine(id), ...(shownK ? [hook(h('p', 'p3-sub p3-upd-setline p3-upd-will', UPDATE_COPY.checked(shownK, t.theme, nameOf)), 'update-set-check'),
           // #5466: overwriting a hand edit is where a layer kept from moving is rebuilt.
-          ...(shownK.rebuilds && (!shownK.blocked || shownK.themeBlocked) && notesOf(shownK) ? [line('update-set-rebuilds', notesOf(shownK))] : [])] : [])] }));
+          ...(shownK.rebuilds && (!shownK.blocked || shownK.themeBlocked) && notesOf(shownK) ? [line('update-set-rebuilds', notesOf(shownK))] : [])] : []), ...(edits?.press ?? [])] }));
+      if (edits?.list) comps.list.append(edits.list);
     }
     // #5207: the after-Theme rows follow Kept edits in the run, as the Queue draws them.
     drawnRows.push(...lateRows);
@@ -2377,6 +2462,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const takeCount = (r: ReturnType<UpdateFileLend['read']>): void => {
     if (!open || r.run) return;
     if (r.counting) { countOut = true; return; }
+    if (r.moves !== movesSeen) { countOut = true; movesSeen = r.moves; }
     if (failedCount && r.liveDue && r.liveDue !== failedCount) { countOut = true; failedCount = null; }
     if (!countOut) return;
     const was = themeDueOf(liveAtOpen), now = themeDueOf(r.liveDue);
