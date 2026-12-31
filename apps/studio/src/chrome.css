@@ -2780,6 +2780,9 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-upd-keptsel > .p3-ico { right: var(--p3-space-075); }
 .p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-keptsel) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: var(--p3-space-075); }
 .p3-frame[data-w="narrow"] .p3-upd-pick > .p3-selwrap.p3-upd-keptsel { grid-column: 3 / -1; grid-row: 2; justify-self: start; margin-block-start: 0; }
+/* #6420: and an Updates off row's Turn updates back on, so its reason has the row's width. */
+.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-turnon) { display: grid; grid-template-columns: auto auto minmax(0, 1fr); row-gap: var(--p3-space-075); }
+.p3-frame[data-w="narrow"] .p3-upd-pick > .p3-upd-turnon { grid-column: 3; grid-row: 2; justify-self: start; }
 /* #5198 slice 2 (the q4-theme-slide board): the Theme row's chevron, a ghost icon button in the row's end column; and the
    slide-over that takes the Queue's place. Its head is back, the level's title and its counts on the right, ruled off
    from the list; its rows are the Queue's 40px rows (tile, name, then the right-hand column), with no checkbox. A value's
