@@ -52,7 +52,7 @@ export const typeSamplePicks = (ty: Typography): TypeComposite[] => {
 };
 
 /** A family stack as CSS, each name quoted, so the first face reads back exactly. */
-const cssStack = (stack: readonly string[]): string =>
+export const cssStack = (stack: readonly string[]): string =>
   stack.map((f) => (/^[a-z-]+$/.test(f) ? f : `"${f.replace(/"/g, '')}"`)).join(', ');
 
 /** The widest word of a line, as drawn: each run of non-spaces measured on its own. `.tsm-text` never breaks inside a word

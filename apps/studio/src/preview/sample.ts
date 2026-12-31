@@ -1,0 +1,153 @@
+/**
+ * Color's sample page (#5484; owner decisions Q-CT2 A and Q-CT10 B, the fuller sample as round three drew it): the open
+ * brand in use, above the full lists on Color › Surfaces & fills and Interactive. Every word here is DRAFT for the owner.
+ *
+ * WHAT IT COVERS is the coverage table the owner took: `test-chrome.mjs` section `5484-sample` holds that list typed by
+ * hand, and reads each part's color off the page against the engine's own answer.
+ *
+ * EVERY PAINTED PART NAMES ITS ROLES (`data-sg-binds`, `fill=` `ink=` `edge=`, as the Interactive section's buttons do), so
+ * a test holds each to what it paints.
+ *
+ * A PICTURE, NOT CONTROLS. A button here is a span, so nothing takes a Tab stop or says it can be pressed. Its text is
+ * read out as text. Its fonts and corner are the brand's own.
+ */
+import type { ResolvedGradient, Theme } from '@prism3/engine';
+import { h } from '../shell/dom';
+import { brandControlShape } from '../state/shape-input';
+import { rp, theme } from '../state/store';
+import { previewColumns } from './interactive';
+import { buttonCornerPx } from './sections/button-layout';
+import { SG_ICON } from './sections/cards';
+import { SG_SURFACES, el, ground, hook, palSection, specimen, type SgCtx } from './sections/kit';
+import { cssStack } from './sections/type-sample';
+
+/** The CSS for a RESOLVED gradient: the engine's stops, at their positions, interpolated as it says. */
+export const gradientCss = (g: ResolvedGradient): string => {
+  const stops = g.stops.slice().sort((a, b) => a.position - b.position).map((s) => `${s.hex} ${Math.round(s.position * 100)}%`).join(', ');
+  return g.kind === 'radial'
+    ? `radial-gradient(${g.shape} at ${Math.round(g.center[0] * 100)}% ${Math.round(g.center[1] * 100)}% in ${g.interpolation}, ${stops})`
+    : `linear-gradient(${g.angle}deg in ${g.interpolation}, ${stops})`;
+};
+
+type Paint = { readonly fill?: string; readonly ink?: string; readonly edge?: string };
+/** Names the built-in button sets go by here. A set the brand added goes by its own. */
+const SET_WORDS: Readonly<Record<string, string>> = { neutral: 'Gray', destructive: 'Delete' };
+const STATUS = ['success', 'warning', 'danger', 'info'] as const;
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+type ColorSampleOptions = {
+  /** Every button set the brand ships, as [name, column]. */
+  readonly columns: ReadonlyArray<readonly [string, string]>;
+  /** A control's corner, in px. */
+  readonly corner: number;
+};
+
+const colorSample = (c: SgCtx, theme: Theme, o: ColorSampleOptions): HTMLElement => {
+  const { cur } = c;
+  const families = theme.typography.familiesByMode?.[cur] ?? theme.typography.families;
+  const face = (group: string): string => cssStack(families.find((f) => f.group === group)?.stack ?? []);
+  /** The engine's `transparent` resolves with black's hex and no alpha, so its path says it (`sections/fields.ts`). */
+  const clear = (k: string): boolean => !!c.role(cur, k)?.path?.endsWith('.transparent');
+  /** One painted part: its colors, each from the role it names. */
+  const part = (cls: string, text: string | undefined, p: Paint, tag = 'span'): HTMLElement => {
+    const n = el(tag, cls, text);
+    if (p.fill) n.style.background = clear(p.fill) ? 'transparent' : c.paint(cur, p.fill);
+    if (p.edge) n.style.borderColor = c.paint(cur, p.edge);
+    if (p.ink) specimen(n).style.color = c.paint(cur, p.ink);
+    n.dataset.sgBinds = Object.entries(p).map(([k, r]) => `${k}=${r}`).join(' ');
+    return n;
+  };
+  const row = (cls: string, ...nodes: Node[]): HTMLElement => { const n = el('div', cls); n.append(...nodes); return n; };
+  const quiet = (cls: string, text: string): HTMLElement => part(cls, text, { ink: 'text.secondary' }, 'p');
+  const control = (text: string, p: Paint): HTMLElement => { const b = part('p3-smp-btn', text, p); b.style.borderRadius = `${o.corner}px`; return b; };
+  const filled = (col: string, text: string, state = 'rest', inv = ''): HTMLElement =>
+    control(text, { fill: `${inv}interactive.${col}.fill.${state}`, ink: `${inv}interactive.${col}.on-fill` });
+  const field = (text: string, p: Paint): HTMLElement => part('p3-smp-field', text, p);
+  const rest = { fill: 'field.fill', edge: 'field.border.rest', ink: 'field.placeholder' };
+  /** A control over the name of what it shows. */
+  const named = (b: HTMLElement, name: string): HTMLElement => row('p3-smp-state', b, quiet('p3-smp-cap', name));
+  const ringed = (b: HTMLElement, offset: number): HTMLElement => {
+    b.style.outline = `2px solid ${c.paint(cur, 'border.focus')}`;
+    b.style.outlineOffset = `${offset}px`;
+    b.dataset.sgBinds += ' ring=border.focus';
+    return b;
+  };
+
+  const body = el('p', 'p3-smp-p');
+  body.append(part('', 'Tasks, notes and dates stay together. ', { ink: 'text.primary' }),
+    part('p3-smp-link', 'See how it works', { ink: 'text.link.rest' }), ' · ', part('p3-smp-link', 'A link you visited', { ink: 'text.link.visited' }));
+  const title = part('p3-smp-title', 'Plan the week in one place', { ink: 'text.primary' }, 'p');
+  title.style.fontFamily = face('title');
+
+  const card = part('p3-smp-card', undefined, { fill: 'foreground.primary', edge: 'border.primary' }, 'div');
+  card.append(part('p3-smp-b', 'A card on the page', { ink: 'text.primary' }, 'p'),
+    row('p3-smp-row', filled('primary', 'On a card'), filled('neutral', 'Gray'), field('A field on a card', rest)));
+
+  const dark = part('p3-smp-card p3-smp-row', undefined, { fill: 'inverse.background.primary', edge: 'inverse.border.primary' }, 'div');
+  dark.append(part('p3-smp-b', 'An inverse section', { ink: 'inverse.text.primary' }), filled('primary', 'Button', 'rest', 'inverse.'),
+    part('p3-smp-link', 'A link', { ink: 'inverse.text.link.rest' }));
+
+  const icons = ['primary', 'secondary', 'brand', ...STATUS].map((k) => { const i = part('p3-smp-ico', undefined, { ink: `icon.${k}` }); i.innerHTML = SG_ICON; return i; });
+  icons.forEach((i) => i.setAttribute('aria-hidden', 'true'));
+
+  // The page under the scrim, dimmed, with the dialog's own panel over both.
+  const scrim = part('p3-smp-pic', undefined, { fill: 'background.primary' }, 'div');
+  const wash = part('p3-smp-wash', undefined, { fill: 'scrim.default' }, 'div');
+  wash.append(part('p3-smp-panel p3-smp-b', 'Dialog', { fill: 'foreground.raised', ink: 'text.primary' }));
+  scrim.append(wash);
+  // Glass over a picture: the only way to see through it. Each fill the brand has.
+  const glass = row('p3-smp-pic p3-smp-behind', ...['surface', ...Object.keys(theme.glassRoles ?? {})]
+    .filter((g) => c.role(cur, `glass.${g}`)).map((g) => part('p3-smp-panel p3-smp-glass', g === 'surface' ? 'Glass' : `Glass ${g.replace(/-/g, ' ')}`, { fill: `glass.${g}`, ink: 'text.primary' })));
+  glass.style.background = `linear-gradient(120deg, ${c.paint(cur, 'foreground.brand')}, ${c.paint(cur, 'foreground.info')})`;
+  const gradients = (theme.gradient?.gradientsByMode?.[cur] ?? theme.gradient?.gradients ?? []).map((g) => {
+    const n = el('div', 'p3-smp-pic');
+    n.dataset.gradient = g.name;
+    n.style.background = gradientCss(g);
+    return n;
+  });
+
+  const sec = palSection('Sample', 'Your brand’s colors in use.');
+  sec.classList.add('p3-smp');
+  sec.append(
+    part('p3-smp-tag', 'New', { edge: 'border.primary', ink: 'text.primary' }), title, body,
+    quiet('p3-smp-p', 'Secondary text looks like this, for details and dates.'),
+    quiet('p3-smp-sec', 'Buttons, in every state'),
+    row('p3-smp-row p3-smp-states',
+      ...(['rest', 'hover', 'pressed'] as const).map((s) => named(filled('primary', 'Save', s), cap(s))),
+      named(ringed(filled('primary', 'Save'), 2), 'Focus'),
+      named(control('Save', { fill: 'disabled.fill', ink: 'disabled.on-fill' }), 'Disabled'),
+      named(control('Save', { edge: 'interactive.primary.border.rest', ink: 'interactive.primary.text.rest' }), 'Outline'),
+      ...o.columns.filter(([, col]) => col !== 'primary').map(([n, col]) => named(filled(col, col === 'destructive' ? 'Delete' : 'Save'), SET_WORDS[col] ?? n))),
+    quiet('p3-smp-sec', 'Fields'),
+    row('p3-smp-row', field('Placeholder', rest), ringed(field('Typing', { ...rest, edge: 'border.focus', ink: 'text.primary' }), -1),
+      field('Wrong', { ...rest, edge: 'border.danger', ink: 'text.primary' }), field('Disabled', { fill: 'field.fill', edge: 'disabled.border', ink: 'disabled.text' })),
+    quiet('p3-smp-sec', 'Status'),
+    row('p3-smp-grid', ...STATUS.map((s) => part('p3-smp-chip', cap(s), { fill: `foreground.${s}-subtle`, ink: `text.${s}` })),
+      ...STATUS.map((s) => part('p3-smp-chip', cap(s), { fill: `foreground.${s}`, ink: `text.on-${s}` }))),
+    quiet('p3-smp-sec', 'Icons and borders'),
+    row('p3-smp-row', ...icons, row('p3-smp-row p3-smp-lines', ...['primary', 'secondary', 'tertiary'].map((k) => part('p3-smp-line', undefined, { edge: `border.${k}` })))),
+    quiet('p3-smp-sec', 'Page backgrounds and a card'),
+    row('p3-smp-grid', ...([['Page', 'background.primary'], ['Second', 'background.secondary'], ['Third', 'background.tertiary'], ['Card', 'foreground.primary']] as const)
+      .map(([n, k]) => part('p3-smp-chip', n, { fill: k, edge: 'border.primary', ink: 'text.primary' }))),
+    card, dark,
+    quiet('p3-smp-sec', gradients.length ? 'Dialog, glass and gradients' : 'Dialog and glass'),
+    row('p3-smp-grid p3-smp-pics', scrim, glass, ...gradients),
+  );
+  const out = ground(c, sec, SG_SURFACES[0]);
+  out.querySelector<HTMLElement>('.sg-ground')!.style.fontFamily = face('body');
+  return out;
+};
+
+/** Put the sample first in a Color page's preview, and return its painter, which the page calls with the context it draws its
+ *  own sections with. Its ground is pinned light, as every group's is (`groupCards`). */
+export const mountColorSample = (stack: HTMLElement): ((c: SgCtx) => void) => {
+  const host = hook(h('div', 'p3-legacy-card p3-groups'), 'color-sample');
+  stack.prepend(host);
+  return (c) => {
+    // Only columns the engine resolved are drawn (an accent whose palette is gone resolves nothing).
+    const columns = previewColumns().filter(([, col]) => !!c.role(c.cur, `interactive.${col}.fill.rest`));
+    const sample = colorSample(c, theme, { columns, corner: buttonCornerPx(theme.dims, rp.modes, c.cur, brandControlShape(), 32) });
+    sample.querySelector<HTMLElement>('.sg-ground')!.dataset.theme = 'light';
+    host.replaceChildren(sample);
+  };
+};
