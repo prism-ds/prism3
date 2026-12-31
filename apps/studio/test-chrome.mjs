@@ -39809,6 +39809,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
         await settle(page);
         const inv = await page.evaluate(() => { const e = document.querySelector('[data-p3="preview-body"] .sg-surfstack [data-p3="token-pill"]'); return e && [getComputedStyle(e).backgroundColor, e.textContent]; });
         ok(inv?.[0] === 'rgba(0, 0, 0, 0)' && /inverse/.test(inv?.[1] ?? ''), `${at}: #6912 the inverse ground's token chip shows the pane behind it too (${JSON.stringify(inv)})`);
+        // #7010: and the `inverse` badge beside it. MUTATION: the `.tpill-wrap > .tpill-inv` rule (chrome.css) dropped → this arm.
+        const badge = await page.evaluate(() => { const e = document.querySelector('[data-p3="preview-body"] .sg-surfstack [data-p3="token-pill-inverse"]'); return e && getComputedStyle(e).backgroundColor; });
+        ok(badge === 'rgba(0, 0, 0, 0)', `${at}: #7010 the badge beside it shows the pane behind it, not a white box (${badge})`);
         await pickGround('background.primary');
         await settle(page);
       }
