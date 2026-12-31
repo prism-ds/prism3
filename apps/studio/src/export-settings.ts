@@ -45,7 +45,7 @@
  * one. See `declarationDefects()` for which half of the enforcement is load-bearing.
  */
 
-import { buildOverlaySet, mediaOverlayFiles, stripExtensions } from '@prism3/engine';
+import { buildOverlaySet, mediaOverlayFiles, stripExtensions, treeBrands } from '@prism3/engine';
 
 // ===========================================================================================
 // Sources — what the tokens came from, which is the gate. NOT the host (#720).
@@ -609,7 +609,8 @@ export const fileNames = (tree: unknown, slug: string, s: SettingsState): readon
  * WHAT THE DOWNLOAD IS (#2552, owner decision Q250 A): the base plus one overlay per mode, each with every
  * `$extensions` removed, so a token carries only `$value`, `$type` and `$description`, and the overlays a media query
  * applies (`mediaOverlayFiles`, #5790), which never carry any. Byte for byte the engine's committed
- * `out/<slug>.base.tokens.json`, overlays and media overlays at the default settings.
+ * `out/<slug>.base.tokens.json`, overlays and media overlays at the default settings. A file with an added brand
+ * also gets `<slug>.brands.json` (`brandsFile`, #6232), which says whose each overlay is.
  *
  * NEVER THE SINGLE-FILE TREE. `<brand>.tokens.json` keeps every non-default mode inside `$extensions`,
  * because DTCG has no modes, so it is internal: offered as a download it either ships our metadata or,
@@ -669,8 +670,17 @@ export const exportLayers = (tree: unknown, metadata = false): ReadonlyArray<{ r
   ];
 };
 
-export const exportDtcg = (tree: unknown, slug: string, s: SettingsState, metadata = false): readonly OutFile[] =>
-  exportLayers(tree, metadata).flatMap(({ layer, tree: t }) => projectDtcg(t, `${slug}.${layer}`, s));
+/** #6232: which overlay is which brand's which color mode, in a file with an added brand, as the CLI and
+ *  `export_theme` write it. Not a token file, so no shape setting applies. None for a file with one brand. */
+const brandsFile = (tree: unknown, slug: string): readonly OutFile[] => {
+  const brands = treeBrands(tree);
+  return brands.length ? [{ name: `${slug}.brands.json`, text: `${JSON.stringify(brands, null, 2)}\n` }] : [];
+};
+
+export const exportDtcg = (tree: unknown, slug: string, s: SettingsState, metadata = false): readonly OutFile[] => [
+  ...exportLayers(tree, metadata).flatMap(({ layer, tree: t }) => projectDtcg(t, `${slug}.${layer}`, s)),
+  ...brandsFile(tree, slug),
+];
 
 export const exportFileNames = (tree: unknown, slug: string, s: SettingsState, metadata = false): readonly string[] =>
   exportDtcg(tree, slug, s, metadata).map((f) => f.name);
