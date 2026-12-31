@@ -870,7 +870,8 @@ export const mountFrame = (app: HTMLElement, opts: {
       }
     }
     rail.paint(homeView ? null : areaOfPage(page), firstRun() && !homeView);
-    if (layout !== lastLayout) { root.dataset.layout = layout; lastLayout = layout; }
+    // #7032: the short window's first row is for the panes alone, so it is set again as they come and go.
+    if (layout !== lastLayout) { root.dataset.layout = layout; lastLayout = layout; syncSticky(); }
     root.dataset.pane = pane;
     for (const b of paneButtons) b.setAttribute('aria-pressed', String(b === paneButtons[pane === 'settings' ? 0 : 1]));
 

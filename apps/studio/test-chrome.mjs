@@ -37196,6 +37196,14 @@ for (const [host, w, h] of [['web', 320, 256], ['figma', 380, 380], ['figma', 76
     await settle(page);
     const c2 = await shortRead(page);
     ok(c2.top === 0 && c2.row === 0, `#6328 ${where}: and so does the first one again (${JSON.stringify(c2)})`);
+    // #7032: Start isn't in the panes. MUTATION: `syncSticky` not called as the layout changes (`frame.ts`) → by name.
+    step = 'Start, and back';
+    await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+    await settle(page);
+    const c3 = await shortRead(page);
+    ok(c3.top === 0 && c3.row === 0, `#7032 ${where}: back from Start, the title row is under the bar, not behind it (${JSON.stringify(c3)})`);
     if (w === 760) await hooks.click(page.locator('[data-p3="tab-shape"]'), WAIT); else await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'shape');
     await settle(page);
     step = 'the keys';
