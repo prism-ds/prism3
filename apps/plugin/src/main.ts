@@ -3265,7 +3265,7 @@ const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant
   const node = own ?? target.target, facts = await readFacts(node, figma as unknown as FactsHost, { from: own ? undefined : target.from, pause });
   if (!facts.members.length) return 'Figma gives no variants for this component.';
   // A right-to-left set read by itself has its plans whether or not the brand still lists it.
-  const alone = picksTurned && !own ? sourceIdOf(setNameOf(facts.name)) : '', add = !!brand && alone in RTL_CHOICES && !currentRtlComponents(brand.rtlComponents ?? []).includes(alone);
+  const alone = picksTurned && !own ? sourceIdOf(setNameOf(facts.name)) : '', add = !!brand && alone in RTL_CHOICES && !brand.rtlComponents?.includes(alone);
   const sets = add ? setsFor({ ...brand, rtlComponents: [...brand.rtlComponents ?? [], alone] } as BrandInput) : run.sets();
   // Only a brand with a right-to-left script has the section, and any other file isn't searched. A component off the list of those a
   // brand can have has a set beside it or none, so no other page is loaded to look for one.

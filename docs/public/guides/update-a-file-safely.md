@@ -109,7 +109,7 @@ Open **Updates** again to check afresh. <!-- src: apps/studio/src/state/update-f
 
 ### Flush icon button: three components are now one
 
-Flush icon button used to be three components, one per color. It is now one, with a **tone** setting: neutral, the default, or primary. <!-- src: packages/engine/component-renames.ts@"{ def: 'flush-icon-button-neutral', kind: 'def'".."{ def: 'flush-icon-button', kind: 'combine'" --> In a file built before, update the flush icon button and the sets that nest it together, and this is what happens:
+Flush icon button used to be three components, one per color. It is now one, with a **tone** setting: neutral, the default, or primary. <!-- src: packages/engine/component-renames.ts@"{ def: 'flush-icon-button-destructive', kind: 'drop'".."{ def: 'flush-icon-button', kind: 'combine'" --> In a file built before, update the flush icon button and the sets that nest it together, and this is what happens:
 
 | In the file | After the update |
 |---|---|
