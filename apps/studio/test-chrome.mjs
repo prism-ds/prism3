@@ -16138,7 +16138,7 @@ for (const { w, h } of WIDTHS) {
           const lg = await page.evaluate(() => {
             const e = document.querySelector('[data-p3="error-bar"]');
             return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
-              detail: !!e?.querySelector('[data-p3="error-detail"]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
+              detail: !!e?.querySelector('.p3-errstrip-detail'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
           });
           ok(lg.shown && lg.line.startsWith("This file's saved brand was updated to load") && /Link styles use the default text types/.test(lg.line) && lg.close === 'Close' && !lg.detail && lg.brand.includes('legacy-brand'),
             `${where}: #4206 a stored brand with an empty link list loads, and the strip names the change with a Close (${JSON.stringify({ ...lg, line: lg.line.slice(0, 90) })})`);
