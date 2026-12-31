@@ -400,7 +400,7 @@ export type ApplyResult = {
   aboutOnly?: true;
   /** #3170 Q3170.4 A — the person stopped the run ("Stop after <set>"): it finished the set it was on and wrote no set
    *  after it. `after` is the last set finished (null when the stop came before the first set), `done` of `total` the sets written, `left` the sets not touched. Absent when the run was not stopped. */
-  halted?: { after: string | null; done: number; total: number; left: string[];
+  halted?: { after: string | null; done: number; total: number; /** #6596: the sets the run was given: those past `total` had nothing to write. */ given: number; left: string[];
     /** #3326 PR 1 review S1: the def id of each set in `left`, in the same order. A set's name in the file is not its
      *  def id (a library names its sets its own way), and a cause's `subject` is always a def id. */
     leftDefs: string[];
@@ -1954,7 +1954,7 @@ export const applyUpdate = async (
     const leftDefs = [...ready.slice(done).map((x) => x.t.def), ...furnishing.map((p) => p.def)];
     // A set whose only work was its furniture is drawn in `settle`, after the sets: stopped, it is left as it is too.
     res.outcomes = res.outcomes.filter((o) => !furnishing.some((p) => p.set === o.set));
-    res.halted = { after: done ? ready[done - 1].p.set : null, done, total: ready.length, left, leftDefs };
+    res.halted = { after: done ? ready[done - 1].p.set : null, done, total: ready.length, given: targets.length, left, leftDefs };
     opts.progress?.({ phase: 'finish', item: null, done, total: ready.length });
   };
   if (opts.stop?.()) { halt(0); return res; }
@@ -2368,9 +2368,10 @@ export const fallbackLine = (set: string, f: FontFallback): string =>
  *  unless the run stopped, refused a set, or the re-spacing moved a set the check did not list. */
 const wroteTo = (o: SetOutcome): boolean => !o.refused && !o.stopped && !o.off && !isIdle(o) && !o.asPreviewed;
 
-/** #3170 Q3170.4 A, DRAFT wording: a run the person stopped at a set boundary. */
+/** #3170 Q3170.4 A, DRAFT wording: a run the person stopped at a set boundary. #6596, DRAFT "with changes": the check and
+ *  the Queue count every set the run was given, this counts those it had something to write, so it says which. */
 const haltedHeadline = (h: NonNullable<ApplyResult['halted']>): string =>
-  h.after ? `⚠ stopped after ${h.after}: ${h.done} of ${n(h.total, 'set')} updated` : h.moved ? '⚠ stopped before the first set: no sets updated' : '⚠ stopped before writing: nothing updated';   // #6014: the middle one is DRAFT
+  h.after ? `⚠ stopped after ${h.after}: ${h.done} of ${n(h.total, 'set')}${h.total < h.given ? ' with changes' : ''} updated` : h.moved ? '⚠ stopped before the first set: no sets updated' : '⚠ stopped before writing: nothing updated';   // #6014: the middle one is DRAFT
 const haltedLine = (h: NonNullable<ApplyResult['halted']>): string =>
   `${h.after ? `Stopped after ${h.after}, as asked.` : h.moved ? 'Stopped before the first set, as asked.' : 'Stopped before the first write, as asked. Nothing was written.'}${h.left.length ? ` Not updated, and still due: ${h.left.join(', ')}.` : ''}`;
 
