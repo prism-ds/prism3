@@ -98,7 +98,7 @@ export const patternsReachedBy = (patterns: readonly MotionPattern[], preset: st
   patterns.filter((p) => p.tracks.some((tr) => tr.preset === preset || tr.preset === `${preset}.exit`)).map((p) => p.name);
 
 /** What a track override may set (Q-PT15 A): a preset path (`preset.<name>` or `preset.<name>.exit`), a distance (a
- *  `distance.*` name or a space step; a px number is also accepted), a start scale (above 0, at most 1) and a reduced
+ *  `distance.*` name or a space step), a start scale (above 0, at most 1) and a reduced
  *  kind. The lists `resolvePatterns` checks. */
 export const trackTargets = (presets?: readonly string[]): { preset: string[]; distance: string[]; reduced: readonly ReducedKind[] } => ({
   preset: presetPaths(presets).map((p) => `preset.${p}`),

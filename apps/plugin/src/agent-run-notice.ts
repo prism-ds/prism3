@@ -26,6 +26,7 @@
  * `test-start-screen.mjs` drive both.
  */
 import type { AgentResult } from './agent-protocol';
+import type { MainToUi } from './messages';
 import { guardFor, NODE_WRITE_COMMANDS } from './run-guard';
 
 /** The command in operation words: the Activity drawer's titles, as `agent-link-ui.ts` `AGENT_CMD_WORDS` has them. A
@@ -39,6 +40,23 @@ export const AGENT_RUN_WORDS: Readonly<Record<string, string>> = {
   // #5329 Q5316.1 A (approved title): every node write is the one Layer edits operation. The notices it
   // fills, "Agent running Layer edits — …" and "Agent finished Layer edits — done", are approved (2026-12-13).
   ...Object.fromEntries(NODE_WRITE_COMMANDS.map((c) => [c, 'Layer edits'])),
+};
+
+/** The verdict that says a command's run threw, by the operation History lists it under (Q-MS37a, owner, 2026-12-30), or
+ *  `null`: an operation History has no row for, or Layer edits, which posts its own. The headline is Layer edits' own
+ *  (approved 2026-12-14) with the operation's name; `why` is its line. */
+const VERDICT_OF = {
+  'apply-theme': 'apply-result', 'build-components': 'component-result', 'file-setup': 'file-setup-result', 'style-guide': 'style-guide-result',
+  'update-components': 'component-update-result', 'update-file': 'component-update-result', 'draw-specs': 'component-update-result',
+  'capture-baseline': 'component-update-result', 'adopt-members': 'component-update-result',
+} as const;
+export const threwVerdict = (cmd: string, why: string): MainToUi | null => {
+  const said = { ok: false, headline: `${words(cmd)} did not finish`, summary: why, lines: [why] };
+  // `applied`: a prune that only counted is a preview, and History lists none.
+  if (cmd === 'prune') return { type: 'prune-result', ok: false, applied: true, count: 0, summary: why };
+  if (cmd === 'set-override') return { type: 'override-result', preview: false, applied: false, ...said };
+  const type = (VERDICT_OF as Readonly<Record<string, (typeof VERDICT_OF)[keyof typeof VERDICT_OF] | undefined>>)[cmd];
+  return type ? { type, ...said } as MainToUi : null;
 };
 
 /** The commands whose call writes only with `confirm: true`; without it each is a preview. */
@@ -71,12 +89,12 @@ export const agentStartLine = (cmd: string): string => `Agent running ${words(cm
  *  a failure, and the panel's own (`kindOf`) says neither is. Their headlines are Prism3's words, so they stay.
  *
  *  A FAILURE'S HEADLINE IS LEFT OUT, as it can be Figma's own error. `where`: History has a row for a run that posted a
- *  verdict of a kind it lists, so the notice may send the person there. One that threw or was refused left none, nor does
- *  Clean up usage, and only the agent is told why.
+ *  verdict of a kind it lists, and for one that threw and left a row (`announced.row`, Q-MS37a), so the notice may send the
+ *  person there. One that was refused left none, nor does Clean up usage, and only the agent is told why.
  *  `minimized`: the window is the strip, so it has to be opened. DRAFT. */
 export type AgentDone = { readonly end: 'finished' | 'other' | 'failed'; readonly line: string; /** The panel has something to show for it. */ readonly where: boolean };
 export const agentDoneNotice = (
-  announced: { readonly id: string; readonly cmd: string } | null,
+  announced: { readonly id: string; readonly cmd: string; readonly row?: boolean } | null,
   r: Pick<AgentResult, 'id' | 'ok' | 'error' | 'stopped' | 'result'>,
   headline: string,
   /** The verdicts History has a row for (`VERDICT_KINDS`), handed in: Studio's site bundles this file, and not that list. */
@@ -84,7 +102,7 @@ export const agentDoneNotice = (
   minimized = false,
 ): AgentDone | null => {
   if (!announced || r.id !== announced.id) return null;
-  const run = words(announced.cmd), posted = r.error ? null : r.result?.verdict, where = !!posted && listed[(posted as { type: string }).type] !== undefined;
+  const run = words(announced.cmd), posted = r.error ? null : r.result?.verdict, where = posted ? listed[(posted as { type: string }).type] !== undefined : announced.row === true;
   const warned = !!posted && headline.startsWith('⚠');
   if (!r.ok && !r.stopped && !warned) return { end: 'failed', where, line: `Agent’s ${run} didn’t finish.${where ? minimized ? ' Open Prism3 to see why.' : ' History says why.' : ''}` };
   const h = headline.replace(/^[^\p{L}\p{N}]+/u, '').trim();

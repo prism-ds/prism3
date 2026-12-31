@@ -25,6 +25,7 @@
  *   · `SITS` emptied → `fills/its copy can't`;
  *   · #6883, a size inside: a pinned side let go as before (`workedOut` alone) → `inside/STRETCH`, `inside/SCALE`, `inside/named`; one that only followed held too
  *     → `inside/followed`; held as its bare number → `inside/filling`; the second `putBack` in `restore` dropped → `inside/after its resize`; `sizesIn` dropped → `slot size/dropped`;
+ *   · #6884: `flows` reading the horizontal sizing for both sides → `size/fills across`; a pinned side let go as before → `nested/…`;
  *   · #6917: a copy left on the page that is open, and judged by it (`besidePage` and the second look dropped) → `link/page`, `link/scrolls`;
  *   · from its review: a copy's size compared with its component alone → `inside/copy set back`; one in a swapped instance compared with the old variant's → `inside/swapped`;
  *     `settled` putting nothing back → `other side/…`; its answer dropped → `other side/named`; a height never written → `inside/height`; the second `putBack`'s answer dropped
@@ -257,6 +258,11 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
   await moveInstances([w], undefined, true);
   ok(fills.width === 560 && fills.height === 20, `size/fills: one that fills is left to fill (${fills.width}×${fills.height})`);
   ok(fixed.width === 400 && hugs.width === 560, `size/hugs: a set width stays, and one that hugs is Figma's to work out (${fixed.width}, ${hugs.width})`);
+  // #6884: each side is asked how it sizes on its own.
+  const across = pair(), tall = make(across.from, { '|layoutSizingHorizontal': 'FILL', '|layoutSizingVertical': 'FIXED' }, { keeps: (f) => f.startsWith('layoutSizing') });
+  tall.resize(400, 90);
+  const grew = await moveInstances([across], undefined, true);
+  ok(tall.mainComponent === across.to && tall.width === 560 && tall.height === 90 && !grew.stayed.length && !grew.misses.length, `#6884 size/fills across: one that fills across, with a height set by hand, takes its new width and keeps that height (${tall.width}×${tall.height})`);
   // #6883: a bar inside, 40 narrower than its variant (360 of 400, and 520 of 560), or nine tenths of it.
   const barred = (pin: string): { from: any; to: any } => { const p = pair({ bar: true }); p.to.children.push({ ...p.from.children[1], id: 'new:bar' }); for (const m of [p.from, p.to]) Object.assign(m.children[1], { parent: m, height: 4, width: pin === 'SCALE' ? m.width * 0.9 : m.width - 40, constraints: { horizontal: pin, vertical: 'MIN' } }); return p; };
   for (const pin of ['MIN', 'STRETCH', 'SCALE']) {
@@ -290,6 +296,16 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
     i.at('.1').resize(100, 4);
     const can = await cantMove([p], true), r = await moveInstances([p], undefined, true);
     ok(can.length === 1 && r.stayed.length === 1 && r.stayed[0].fields.includes('width') && i.mainComponent === p.from && i.at('.1').width === 100 && !r.misses.length, `#6883 inside/named: where Figma won't take it, the instance stays with it, and the size is why (${i.at('.1').width}; ${r.stayed.map((s) => s.fields.join()).join('|')})`);
+  }
+  // #6884: the layer inside is a component somebody resized, which also lists what it shows.
+  for (const pin of ['STRETCH', 'SCALE']) for (const refuses of [false, true]) {
+    const p = barred(pin);
+    for (const m of [p.from, p.to]) Object.assign(m.children[1], { type: 'INSTANCE', componentProperties: {}, getMainComponentAsync: async () => ({ id: 'button' }) });
+    const i = make(p.from, {}, { refuses: (f, m) => refuses && f === 'width' && m === p.to });
+    i.at('.1').resize(100, 4);
+    const r = await moveInstances([p], undefined, true);
+    ok(Math.abs(i.at('.1').width - 100) < 0.01 && !r.misses.length && (refuses ? i.mainComponent === p.from && !!r.stayed[0]?.fields.includes('width') : i.mainComponent === p.to && !r.stayed.length),
+      `#6884 nested/${pin}, ${refuses ? 'refused' : 'taken'}: a width set on a component inside is ${refuses ? 'why the instance stays, with it' : 'there after'} (${i.at('.1').width}; ${r.stayed.map((x) => x.fields.join()).join('|')})`);
   }
   // From the review of #6899.
   {

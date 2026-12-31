@@ -15,6 +15,10 @@
  * given and not `sourceIdOf` of it: `partRenames` → `part`; `renameProperty` → `property`; `renameCoordinate`, or the axis
  * list in `dryRunSet` → `variant`, and its merge list → `merge`; `formerDefIds` → `component`; `nestTextCarriesOf` → `nested text`; `combineOf` → `readers`;
  * `ledgerNames` or `ledgerDropsAxis` without it → `gone`; `isRtlName` reading today's ids only → `name`.
+ *
+ * #6652, failing for both directions: the kept paths left under the old names (the loop over `entry.keep` in `applySet`) → `edit on it`,
+ * `edit in it`, `edit accepted`, `edit held`, `edit stopped`; the record left under them (`renameRecord`) → `edit on it`, `edit in it`, `edit stopped`;
+ * the in-progress mark left under them → `edit closed`; a refused record passed over → `edit unrecorded`; the check asking the old name whether the update touches the layer (`inPlan`) → `edit held`.
  */
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, rtlSets, type AnatomyPlan } from '@prism3/engine/components';
 import { combineOf, currentDefId, formerDefIds, keptAxisValue, keptSwitch, ledgerForMember, sourceIdOf, type ComponentRename } from '@prism3/engine';
@@ -22,6 +26,7 @@ import { makeShim, type Node, type Page } from './component-shim';
 import { SWAP_TARGET } from './src/build-deps';
 import { isRtlName } from './src/canvas-furniture';
 import { ledgerDropsAxis, ledgerNames, recordMade } from './src/made-properties';
+import { BASELINE_KEY } from './src/member-baseline';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 import { nestTextCarryFor, previewUpdate, type UpdateTarget } from './src/update-plan';
 import { applyComponentPlan } from './src/write-components';
@@ -90,8 +95,8 @@ for (const set of [NOW, `rtl/${NOW}`]) {
   ok(String(node().name) === was && !others.length && members().length === plans.length && members().every((m) => /validity=/.test(String(m.name)) && !!under(m, 'well')) && members().some((m) => /size=middling/.test(String(m.name))) && !!key('typed words') && !!key('hint'),
     `premise: the file holds the set under every old name (${node().name}, ${members().length} members, ${members()[0]!.name}, ${Object.keys(defs()).filter((k) => k.includes('#')).join(', ')}${others.length ? `, ${others[0]}` : ''})`);
 
-  // What a person did: the text of a placed copy, and a variant's own edit. On a layer that isn't renamed: one on a layer that is, or in it, is lost
-  // in both directions today, which is #6652.
+  // What a person did: the text of a placed copy, and a variant's own edit. On a layer that isn't renamed: `Edits on a renamed
+  // layer` below holds the ones that are on it, or in it.
   const main = members().find((m) => /size=middling/.test(String(m.name)))!;
   const placed = (shim.root.findAllWithCriteria({ types: ['COMPONENT'] }) as (Node & { createInstance(): Node })[]).find((c) => c.name === main.name)!.createInstance();
   (placed.setProperties as (p: object) => void)({ [key('typed words')!]: 'Leave it at the desk', [key('hint')!]: 'Anything we should know?' });
@@ -117,6 +122,88 @@ for (const set of [NOW, `rtl/${NOW}`]) {
   ok(typed() === 'entered text: Leave it at the desk | placeholder: Anything we should know?', `property: the placed copy still says what was typed into it (${typed()})`);
   const post = (await previewUpdate(host, targets, undefined, LEDGER)).sets[0];
   ok(!!post && !post.setRename && !post.counts.add && !post.counts.drop && !post.counts.rename && !post.properties.rename.length && !post.properties.add.length && !post.properties.remove.length, `settled: a second check finds nothing left to rename (${JSON.stringify([post?.counts, post?.properties.rename])})`);
+}
+
+console.log('\nEdits on a renamed layer');
+for (const set of [NOW, `rtl/${NOW}`]) {
+  // #6652: the layer is `well` when the edit is made and `control` after the update. Every value is typed here and read off the layer.
+  const plans = plansOf(set), old = olden(plans, set.replace(NOW, WAS)), targets: UpdateTarget[] = [{ def: set, plans }];
+  const inner = String((under(((await fileWith(old, plans)).node().children as Node[])[0]!, 'well')!.children as Node[]).find((c) => c.type !== 'INSTANCE')!.name);
+  const layerOf = (m: Node, on: string): Node => (on === 'in' ? under(under(m, 'well') ?? under(m, 'control')!, inner)! : (under(m, 'well') ?? under(m, 'control'))!);
+  const start = async (on: string) => { const f = await fileWith(old, plans), m = (): Node => (f.node().children as Node[])[0]!; layerOf(m(), on).opacity = 0.5; return { ...f, m }; };
+  const update = async (f: Awaited<ReturnType<typeof start>>, handEdits: 'keep' | 'overwrite' | 'accept', next = plans, more: object = {}) => {
+    const t = [{ def: set, plans: next }], pre = await previewUpdate(f.host, t, undefined, LEDGER);
+    return { p: pre.sets[0]!, o: (await applyUpdate(f.host, f.shim, t, previewHashOf(pre), { ledger: LEDGER, choices: { handEdits }, ...more })).outcomes[0]! };
+  };
+  /** A later version that draws the same layer another way. */
+  const later = plans.map((q) => { const r = JSON.parse(JSON.stringify(q)) as AnatomyPlan; for (const n of nodesOf(r.root)) if (n.name === 'control' || n.name === 'body') n.bound = { ...(n.bound ?? {}), itemSpacing: 'space/0' }; return r; });
+  for (const on of ['on', 'in']) {
+    const path = `body/well${on === 'in' ? `/${inner}` : ''}`, now = path.replace('well', 'control');
+    const f = await start(on), { p, o } = await update(f, 'keep');
+    ok(p.handEdits.map((h) => h.path).join() === path && layerOf(f.m(), on).opacity === 0.5 && !!under(f.m(), 'control') && o.updated.length === plans.length && !o.content.length && !o.identity.length,
+      `edit ${on} it: ${set} keeps it, and updates the rest of the variant (${layerOf(f.m(), on).opacity}; listed ${p.handEdits.map((h) => h.path).join()}; ${o.updated.length} updated; ${o.content[0] ?? 'nothing amiss'})`);
+    const check = (await previewUpdate(f.host, targets, undefined, LEDGER)).sets[0]!;
+    ok(check.handEdits.map((h) => h.path).join() === now && !check.handEdits[0]!.structural, `edit ${on} it: ${set}'s next check lists it once, under the layer's name today, and as no layer gone (${check.handEdits.map((h) => h.path).join()})`);
+    const again = await update(f, 'keep', later);
+    ok(layerOf(f.m(), on).opacity === 0.5 && again.o.updated.length === plans.length, `edit ${on} it: ${set}'s next version keeps it too (${layerOf(f.m(), on).opacity}; ${again.o.updated.length} updated)`);
+    layerOf(f.m(), on).opacity = 1;
+    const undone = (await previewUpdate(f.host, [{ def: set, plans: later }], undefined, LEDGER)).sets[0]!;
+    // Not asked of the one inside: this ledger renames the property its text is linked to as well, and a kept link's record has the old name.
+    if (on === 'on') ok(!undone.handEdits.length, `edit ${on} it: once ${set}'s is undone by hand, nothing reads as edited (${undone.handEdits.map((h) => h.path).join() || 'none'})`);
+    const over = await start(on), w = await update(over, 'overwrite');
+    ok(layerOf(over.m(), on).opacity !== 0.5 && w.o.updated.length === plans.length, `edit ${on} it: Overwrite still puts ${set}'s own back (${layerOf(over.m(), on).opacity})`);
+  }
+  {
+    // Accepted before the rename: the record holds it as built, by the old name.
+    const f = await start('on');
+    await update(f, 'accept', plans);
+    await update(f, 'keep', later);
+    ok(under(f.m(), 'control')?.opacity === 0.5, `edit accepted: ${set} keeps it at the update after the rename (${under(f.m(), 'control')?.opacity})`);
+  }
+  {
+    // The rename and a change of the same layer in one version: what the edit holds back is said.
+    const f = await start('on'), { p, o } = await update(f, 'keep', later);
+    ok(p.handEdits[0]?.conflict === true && under(f.m(), 'control')?.opacity === 0.5 && !!o.held?.changes.length && !o.held.changes.some((c) => c.includes('well')), `edit held: ${set}'s update says what it holds back, by the layer's name today (${JSON.stringify(p.handEdits[0])}; ${JSON.stringify(o.held)})`);
+  }
+  {
+    // The host refuses the record: the set stops with the reason, and the run after keeps the edit.
+    const f = await start('on'), m = f.m() as Node & { setSharedPluginData(ns: string, k: string, v: string): void }, real = m.setSharedPluginData;
+    m.setSharedPluginData = (ns, k, v) => { if (k === BASELINE_KEY) throw new Error('the host refused the write'); real.call(m, ns, k, v); };
+    const { o } = await update(f, 'keep');
+    m.setSharedPluginData = real;
+    const at = layerOf(f.m(), 'on').opacity;
+    await update(f, 'keep');
+    ok(!!o?.stopped?.includes('refused the write') && at === 0.5 && under(f.m(), 'control')?.opacity === 0.5, `edit unrecorded: ${set}'s update stops where the record can't be written, and the next one keeps the edit (${o?.stopped}; ${at}, ${under(f.m(), 'control')?.opacity})`);
+  }
+  {
+    // Closed part-way, at each wait: Prism3 is gone, so nothing after it runs, and only the in-progress mark says which edits Keep had taken on.
+    const lost: string[] = [];
+    let waits = 0;
+    for (let at = 1; at <= 5; at++) {
+      const f = await start('on'), all = (): Node[] => f.node().children as Node[];
+      for (const m of all()) layerOf(m, 'on').opacity = 0.5;
+      let k = 0;
+      const seen = previewHashOf(await previewUpdate(f.host, targets, undefined, LEDGER));
+      void applyUpdate(f.host, f.shim, targets, seen, { ledger: LEDGER, choices: { handEdits: 'keep' }, chunk: 1, yieldTo: async () => { if (++k >= at) await new Promise<void>(() => {}); } } as never);
+      for (let i = 0; i < 2000 && k < at; i++) await new Promise((r) => setTimeout(r, 0));
+      if (k < at) break;
+      waits++;
+      const listed = (await previewUpdate(f.host, targets, undefined, LEDGER)).sets[0]!.handEdits.length;
+      await update(f, 'keep');
+      const kept = all().filter((m) => layerOf(m, 'on').opacity === 0.5).length;
+      if (listed !== plans.length || kept !== plans.length) lost.push(`wait ${at}: ${listed} listed, ${kept} kept`);
+    }
+    ok(waits === 5 && !lost.length, `edit closed: closed at each of ${waits} waits, ${set}'s edits are all still listed, and kept by the next run (${lost.join('; ') || `${plans.length} of ${plans.length} each time`})`);
+  }
+  {
+    // Stopped once the layers have their new names: the next run still finds the edit, and keeps it.
+    const f = await start('on');
+    let yields = 0;
+    const s = await update(f, 'keep', plans, { chunk: 1, yieldTo: async () => { if (++yields === 3) throw new Error('the host stopped'); } });
+    const check = (await previewUpdate(f.host, targets, undefined, LEDGER)).sets[0]!;
+    await update(f, 'keep');
+    ok(!!s.o.stopped && check.handEdits.map((h) => h.path).join() === 'body/control' && under(f.m(), 'control')?.opacity === 0.5, `edit stopped: ${set}'s is still listed after a stop, and kept by the next run (${s.o.stopped}; ${check.handEdits.map((h) => h.path).join()}; ${under(f.m(), 'control')?.opacity})`);
+  }
 }
 
 console.log('\nVariants merged into one');
