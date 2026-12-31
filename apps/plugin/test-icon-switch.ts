@@ -169,23 +169,20 @@ for (const [how, why] of [['a layer the update moves', /rebuilds/], ['a layer ad
   search.plans = WAS;
   const r = await w.run();
   ok(after && !said && first.updated === 6 && r.updated === 6 && kept(), `accepted/kept: an icon accepted as the baseline is still shown after the next update, which writes the rest (${w.shows()}; ${first.updated}, then ${r.updated} updated; ${r.why})`);
-  // One variant to update, and five up to date, which the check names nothing on.
-  const [a] = w.set.children, stamp = (a as unknown as { getSharedPluginData(n: string, k: string): string }).getSharedPluginData('prism3', 'memberStamp');
-  (a as unknown as { setSharedPluginData(n: string, k: string, v: string): void }).setSharedPluginData('prism3', 'memberStamp', stamp.replace(/\|[0-9a-f]{4}/, '|0000'));
-  const one = await w.run();
-  ok(one.updated === 1 && kept(), `accepted/the up to date: with one variant to update, the five that aren't written keep theirs too (${w.shows()}; ${one.updated} updated; ${one.why})`);
 }
 
-{
-  // One with a layer added by hand after it was accepted: left whole, and the check names the layer, not the icon.
-  const w = await world(), search = w.targets.find((t) => t.def === 'search-field')!, [a] = w.set.children;
+for (const how of ['the up to date', 'a layer added by hand'] as const) {
+  // One variant's icon was swapped and accepted, and the others show the set's own. The run doesn't write that one, and the check doesn't name its icon.
+  const w = await world(), search = w.targets.find((t) => t.def === 'search-field')!, [a, b] = w.set.children as unknown as (Layer & { appendChild(n: Node): void; getSharedPluginData(n: string, k: string): string; setSharedPluginData(n: string, k: string, v: string): void })[];
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
+  await w.record();
   w.show(a, w.comp(MINE));
   await w.run({ handEdits: 'accept' });
-  const f = w.shim.createFrame() as Layer; f.name = 'my badge'; (a as unknown as { appendChild(n: Node): void }).appendChild(f);
-  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id }); w.show(a, w.comp(MINE));
-  search.plans = WAS;
-  const r = await w.run();
-  ok(r.updated === 5 && w.icon(a).mainComponent!.name === MINE, `accepted/a layer added by hand: the one left whole keeps its icon (${w.icon(a).mainComponent!.name}; ${r.updated} updated; ${r.why})`);
+  const held = w.set.componentPropertyDefinitions[w.key].defaultValue === w.comp(OLD).id && w.icon(b).mainComponent!.name === OLD;
+  if (how === 'the up to date') b.setSharedPluginData('prism3', 'memberStamp', b.getSharedPluginData('prism3', 'memberStamp').replace(/\|[0-9a-f]{4}/, '|0000'));
+  else { const f = w.shim.createFrame() as Layer; f.name = 'my badge'; a.appendChild(f); search.plans = WAS; }
+  const named = (await w.check()).handEdits.some((h) => h.path.endsWith('/leadingVisual')), r = await w.run();
+  ok(held && !named && r.updated === (how === 'the up to date' ? 1 : 5) && w.icon(a).mainComponent!.name === MINE, `accepted/${how}: a variant the run doesn't write keeps the icon accepted on it (${w.icon(a).mainComponent!.name}; ${r.updated} updated; ${r.why})`);
 }
 
 console.log('An icon somebody renamed (#6953)');
