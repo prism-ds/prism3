@@ -117,7 +117,7 @@ const WRITES: [string, unknown, string[]][] = [
   ['build-components', { type: 'build-components', def: 'divider', input: A }, ['component-result']],
   ['file-setup', { type: 'file-setup' }, ['file-setup-result']],
   ['style-guide', { type: 'style-guide' }, ['style-guide-result']],
-  ['style-guide-cleanup', { type: 'style-guide-cleanup', ids: ['1:2'] }, ['style-guide-cleanup-result']],
+  ['style-guide-cleanup', { type: 'style-guide-cleanup', ids: ['1:2'], untouched: [] }, ['style-guide-cleanup-result']],
   ['prune', { type: 'prune', input: A, confirm: true, previewHash: 'x' }, ['prune-result']],
   ['update-sets', { type: 'update-sets', defs: ['divider'], previewHash: 'x', handEdits: 'keep', input: A }, ['component-update-result']],
   ['draw-specs', { type: 'draw-specs' }, ['component-result', 'specs-result']],

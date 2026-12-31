@@ -59,7 +59,7 @@ import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGo
 import { drivenIn, freedIn, stillSays, type Driven, type Removed } from './freed-words';
 import { renamedPath, renameRecord } from './renamed-paths';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
-import type { Judged } from './recorded-edits';
+import { noteAccepted, type Judged } from './recorded-edits';
 import { reorderPages, setPageCanvas, stripNestPrefix } from './file-setup';
 import { FORMER_PAGES, TAXONOMY } from './file-taxonomy';
 import { emptiedLine, pageMovesDue, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
@@ -2057,8 +2057,7 @@ export const applyUpdate = async (
     // #6969: and which edits an up-to-date variant's record holds as built, while the others still show it.
     for (const x of p.recorded ?? []) {
       const m = kidsOf(live).find((c) => namesFor(t!).coordOf(String(c.name ?? '')) === x.member);
-      const rec = m && readBaseline(m);
-      if (rec && (!rec.id || rec.id === idOf(m))) (m as { setSharedPluginData?(ns: string, k: string, v: string): void }).setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...rec, accepted: [...new Set([...(rec.accepted ?? []), ...x.paths])] }));
+      if (m) noteAccepted(m, x.paths);
     }
     for (const m of kidsOf(live)) {
       // A copy carries the record of the member it was copied from (#2300): only a member's own record is upgraded.
