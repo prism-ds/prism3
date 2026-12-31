@@ -125,6 +125,9 @@ export const sheetsOf = (nodes: readonly unknown[], of: Tag): PNode[] => {
   const all = (nodes as readonly PNode[]).flatMap((n) => { const t = n.removed ? null : tagOf(n); return t && sameComponent(t, of) ? [{ n, t }] : []; });
   return all.filter((x) => x.t.at !== undefined || all.length < 2).map((x) => x.n);
 };
+/** A sheet by itself, as a panel's tag is read: Prism3's own, drawn from a selection and with no panel's tag. One from before a sheet
+ *  named its own layer may be somebody's copy, so it is no one's here. */
+export const readLooseSheet = (n: PNode): { def: string; state: 'live' } | null => { const t = tagOf(n); return t?.at === undefined ? null : { def: t.name, state: 'live' }; };
 /** The components with a finished sheet on this page, each once. */
 export const sheetsHere = (page: { readonly children: readonly unknown[] }): Tag[] => (page.children as readonly PNode[]).reduce<Tag[]>((all, n) => {
   const t = n.removed || !dataOf(n, SHEET_FROM) ? null : tagOf(n);   // written last, so only on a whole one

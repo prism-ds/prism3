@@ -1319,6 +1319,11 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 /* The anchor's diamond: a small square turned on its corner, in the text color, beside the step. */
 .p3-ancmark { display: inline-block; flex: none; width: var(--p3-dot); height: var(--p3-dot); margin-right: var(--p3-space-075); background: var(--p3-text); transform: rotate(45deg); }
 .p3-sqk-step .p3-ancmark { margin-right: var(--p3-space-050); }
+/* #5484: an added color's dot, and the legend that says what the two shapes mean. */
+.p3-pinmark { display: inline-block; flex: none; width: var(--p3-dot); height: var(--p3-dot); margin-right: var(--p3-space-050); border-radius: var(--p3-radius-pill); background: var(--p3-text); }
+.p3-pal-legend { margin: 0; font-size: var(--p3-fs-12); color: var(--p3-text-2); }
+.p3-pal-legend:not([hidden]) { display: flex; flex-wrap: wrap; gap: var(--p3-space-050) var(--p3-space-200); }
+.p3-pal-legend-item { display: inline-flex; align-items: center; gap: var(--p3-space-025); }
 .p3-sqrow { display: grid; gap: var(--p3-space-100); }
 /* A strip: a specimen root. Its inline paint is the brand's page color, seen only where the squares leave it
    uncovered (a short last strip, the translucent opacity squares); why it stays: `specimenRoot` in preview/palettes.ts. */
@@ -1328,10 +1333,11 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 }
 .p3-sq { display: block; aspect-ratio: 1; position: relative; }
 .p3-sq[data-anchor="true"] { outline: var(--p3-bw-thick) solid var(--p3-text); outline-offset: calc(-1 * var(--p3-bw-thick)); z-index: 1; }
+.p3-sq[data-pin="true"] { outline: var(--p3-bw-thick) dashed var(--p3-text); outline-offset: calc(-1 * var(--p3-bw-thick)); z-index: 1; }
 .p3-sqk { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); line-height: var(--p3-lh-compact); }
 .p3-sqk-item { display: grid; gap: var(--p3-space-025); padding: 0 var(--p3-space-050); min-width: 0; overflow: hidden; }
 .p3-sqk-step { font-weight: var(--p3-fw-emphasis); }
-.p3-sqk-item[data-anchor="true"] .p3-sqk-step { font-weight: var(--p3-fw-strong); }
+.p3-sqk-item:is([data-anchor="true"], [data-pin="true"]) .p3-sqk-step { font-weight: var(--p3-fw-strong); }
 .p3-sqk-hex { color: var(--p3-text-2); overflow: hidden; text-overflow: ellipsis; }
 [data-per="5"] :is(.p3-sqs, .p3-sqk) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 [data-per="5"] .p3-palh { grid-template-columns: auto minmax(0, 1fr); }
@@ -2209,6 +2215,12 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-docs-line[data-tone="bad"] > .p3-ico { color: var(--p3-bad-icon); }
 .p3-docs-line[data-tone="bad"] { color: var(--p3-bad-text); }
 .p3-docs-line[data-tone="none"] { color: var(--p3-text-2); }
+/* People's own work on a row (#4882): each drawing, and Show on canvas. */
+.p3-docs-state[hidden] { display: none; }
+.p3-docs-edits { display: grid; margin: 0; padding: 0; list-style: none; }
+.p3-docs-edit { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--p3-space-050); min-width: 0; overflow-wrap: anywhere; }
+/* The line itself keeps a text line's height, so its words stand by its mark. */
+div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-docs-linetext { display: grid; justify-items: start; gap: var(--p3-space-050); min-width: 0; }
 /* Chosen's one list, for sheets and components alike: what is chosen, then the search and the boxes behind Change. */
 .p3-docs-pick, .p3-docs-picklist { display: grid; gap: var(--p3-space-100); min-width: 0; }
@@ -2420,6 +2432,13 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-review-control .p3-btn[aria-pressed="true"] { font-weight: var(--p3-fw-emphasis); border: var(--p3-bw-thick) solid var(--p3-rail-sel-ink); padding-inline: calc(var(--p3-space-150) - var(--p3-bw-thick) + var(--p3-bw-hairline)); }
 .p3-review-note { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
 .p3-review-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* #5484 (Q-FR4 A): a set-up file's summary: the brand, then three figures side by side, one under another in a narrow window. */
+.p3-start-main[hidden] { display: none; }
+.p3-start-brand { display: flex; align-items: center; gap: var(--p3-space-150); }
+.p3-start-swatch { flex: 0 0 auto; width: var(--p3-ctl-h); height: var(--p3-ctl-h); border-radius: var(--p3-radius-md); }
+.p3-start-stats { display: flex; flex-wrap: wrap; gap: var(--p3-space-200); margin: var(--p3-space-200) 0; padding: 0; list-style: none; }
+.p3-start-stat { flex: 1 1 calc(4 * var(--p3-ctl-h)); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); padding-top: var(--p3-space-150); }
+.p3-start-stat > p { margin: 0; }
 .p3-review-foot { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-150) var(--p3-space-300); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); background: var(--p3-bg-page); }
 .p3-review-foot[hidden] { display: none; }
 .p3-review-finish { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
@@ -3176,3 +3195,16 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
    the uppercase tracked band `.mtbl-tbl thead th` draws in `styles.css`, on the chrome's 10px. Scoped to the preview's
    table: Inspect's Contrast and Tokens tables are `.ctable` too, and keep their own header. */
 .mo-ramp tr:first-child > th { font-size: var(--p3-fs-10); font-weight: var(--p3-fw-bold); letter-spacing: var(--p3-ls-wide); text-transform: uppercase; color: var(--p3-text-2); background: var(--p3-fill-1); }
+
+/* #5484: the four status colors as tiles, two to a row, the open one edged as a picked choice is. */
+.p3-stiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--p3-space-100); }
+.p3-stile { display: grid; justify-items: start; gap: var(--p3-space-025); min-width: 0; margin: 0; padding: var(--p3-space-100); border: var(--p3-focus-width) solid var(--p3-edge); border-radius: var(--p3-radius-md); background: none; color: var(--p3-text); font: inherit; cursor: pointer; }
+.p3-stile[aria-expanded="true"] { border-color: var(--p3-text); }
+/* Forced colors turns both edges into system colors that read alike, so the open tile's edge is also twice as wide. */
+@media (forced-colors: active) {
+  .p3-stile[aria-expanded="true"] { border-width: calc(2 * var(--p3-focus-width)); border-color: Highlight; padding: calc(var(--p3-space-100) - var(--p3-focus-width)); }
+}
+.p3-stile:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
+.p3-stile-sw { display: block; justify-self: stretch; height: var(--p3-space-300); forced-color-adjust: none; }
+.p3-stile-n { font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); }
+.p3-stile-v { font-size: var(--p3-fs-12); color: var(--p3-text-2); overflow-wrap: anywhere; }

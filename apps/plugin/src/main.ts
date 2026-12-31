@@ -86,7 +86,7 @@ import { coordinate } from './component-facts-model';
 import { varsById } from './drawn';
 import { definitionOf, readRecords } from './component-records';
 import { ASIDE, whyAside } from './shown-words';
-import { SHEET_KEY, SheetStopped, drawSheet, looseSheets, sheetsOf, writtenOn, type SheetApi, type SheetPlace, type SheetResult } from './component-sheet';
+import { SHEET_KEY, SHEET_NS, SheetStopped, drawSheet, looseSheets, readLooseSheet, sheetRead, sheetsOf, writtenOn, type SheetApi, type SheetPlace, type SheetResult } from './component-sheet';
 import { clearOrphanSpecPanels, homeOf, ownSpec, specFamily, specKey, specLead, specPanelBehind, specPanelRead, specPanelUnedited, specRecorded, specTargets, untabSpecs, type KeptSpec } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { coverRow, docsFailures, guidesRow, reasonIn, specsRow as specsDocsRow, usageRow, usageWaits, type SpecState } from './docs-state';
@@ -289,6 +289,19 @@ const keptHere = (prefix?: string): KeptEdits => createKeptEdits({
   deleteAsync: (k) => figma.clientStorage.deleteAsync(k), keysAsync: () => figma.clientStorage.keysAsync(),
 }, { id: () => fileId(guard.ran()), name: () => figma.root.name, now: () => Date.now() }, KEPT_SESSION, prefix);
 const keptEdits = keptHere();
+/** #5484 (Q-FR4 A): which files with a brand this person has met on this computer, so the panel points at Start's summary of
+ *  one a teammate set up once, and never at their own. Kept beside the file, in `clientStorage`; nothing is written to it. */
+const SEEN_PREFIX = 'prism3:seen-file:';
+const seenKey = (): string => `${SEEN_PREFIX}${fileId(guard.ran()) ?? figma.root.name}`;
+const markFileSeen = (): void => { void Promise.resolve().then(() => figma.clientStorage.setAsync(seenKey(), true)).catch(() => {/* storage unavailable: nothing is pointed at */}); };
+const pointAtSummary = async (): Promise<void> => {
+  try {
+    const key = seenKey();
+    if (await figma.clientStorage.getAsync(key)) return;
+    await figma.clientStorage.setAsync(key, true);
+    postToUi({ type: 'file-first-seen' });
+  } catch {/* storage unavailable: not knowing is not the first time */}
+};
 let keptSaid: 'all' | 'no-review' | 'none' = 'all';
 const isPoint = (v: unknown): v is Point =>
   !!v && typeof v === 'object' && Number.isFinite((v as Point).x) && Number.isFinite((v as Point).y);
@@ -657,6 +670,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     }
     // #6009: the file holds `input` now. An agent's write is sent to the panel, unless an edit was made there while it ran:
     // the panel keeps that, and its next Update file asks, since the brand it knows is still the one before.
+    markFileSeen();   // #5484: a brand this person wrote here is no news to them
     const seen = fileWritten = { mark: markOf(input), values: guarded.result.held, coming: '', data: themeData(figma.root), sure: !!guarded.result.held };
     if (sink === uiSink) { if (!undone) fileSeen = seen; }
     else if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
@@ -2553,6 +2567,9 @@ const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: u
   }
 };
 
+/** The specs sheets, as `editedPanels` reads them: a component's in its place, and one drawn from a selection wherever it is. A sheet with
+ *  no record of what it held is one somebody changed while it was drawn (`drawSheet`), so it is read, as the next draw reads it. */
+const SPEC_EDITS = { read: (n: PNode) => readSpecTag(n) ?? (readPanelTag(n) ? null : readLooseSheet(n)), recorded: (n: PNode) => specRecorded(n) || !!n.getSharedPluginData?.(SHEET_NS, SHEET_KEY), reads: specPanelRead, onlyWritten: async (n: PNode) => (await sheetRead(n)) !== 'edited' };
 /** #4882: why each Docs output's last draw failed, while the plugin is open (`docs-state.ts`). */
 const docsFailed = docsFailures();
 const noteCover = (o: CoverOutcome): void => { docsFailed.note('cover', o.did === 'none' ? [] : ['cover'], o.did === 'none' && o.skipped ? { cover: o.skipped } : {}); };
@@ -2567,7 +2584,6 @@ const docsAgain = (): void => { const owed = docsOwed; docsOwed = null; if (owed
 const docsState = async (seq: number, edits: boolean): Promise<void> => {
   // A write that started since is over it, one already finished included.
   const mine = ++docsPass, runs = guard.runs(), over = (): boolean => mine !== docsPass || guard.runs() !== runs;
-  let told = false;
   docsOwed = null;
   const answer = (m: { state: DocsState | null; busy?: true; error?: string }): void => { postToUi({ type: 'docs-state', seq, ...m }); };
   const busy = (): void => {
@@ -2610,20 +2626,20 @@ const docsState = async (seq: number, edits: boolean): Promise<void> => {
     const outputs = ['guides', 'usage', 'specs', 'cover'] as const;
     const state = Object.fromEntries(outputs.map((o) => { const failed = docsFailed.of(o, rows[o]); return [o, failed.length ? { ...rows[o], failed } : rows[o]]; })) as unknown as DocsState;
     answer({ state });
-    told = true;
     if (!edits) return;
     // Half a slice: the thread is handed back between sheets only, and the largest usage panel is most of a slice by itself.
     const pace = pacer(breathe, PACE_MS / 2), tick = async (): Promise<void> => { await pace(); if (over()) throw OVER; };
     const frames = read.frames as readonly PNode[], api = { root: panelRootOf(frames) }, own = editedCover(root);
     answer({ state: {
-      guides: { ...state.guides, edited: await editedTables(figma.root.children as unknown as Parameters<typeof editedTables>[0], tick) },
+      guides: { ...state.guides, edited: (await editedTables(figma.root.children as unknown as Parameters<typeof editedTables>[0], tick)).map((e) => (e.aside && e.name.endsWith(ASIDE.unsure) ? { ...e, unsure: true as const } : e)) },
       usage: { ...state.usage, edited: await editedPanels(api, frames, USAGE_EDITS, tick) },
-      specs: { ...state.specs, edited: await editedPanels(api, frames, { read: readSpecTag, recorded: specRecorded, reads: specPanelRead }, tick) },
+      specs: { ...state.specs, edited: await editedPanels(api, frames, SPEC_EDITS, tick) },
       cover: { ...state.cover, edited: own ? [{ ...own, id: 'cover' }] : [] },
     } });
   } catch (e) {
     if (e !== OVER) answer({ state: null, error: (e as Error)?.message ?? String(e) });
-    else if (!told) busy();
+    // The layers were still being read when a run started: read again once it is over.
+    else busy();
   }
 };
 
@@ -3546,7 +3562,12 @@ const selectFrame = (id: string): void => {
  *  a write holds the file, as `selectFrame` is. */
 const selectLayers = async (ids: readonly string[]): Promise<void> => {
   const pageOf = (n: BaseNode | null): PageNode | null => { let p = n; while (p && p.type !== 'PAGE') p = p.parent; return p as PageNode | null; };
-  const nodes = (await Promise.all(ids.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter((n): n is SceneNode => !!n && !n.removed && n.type !== 'PAGE' && n.type !== 'DOCUMENT');
+  const unread = new Set<string>();
+  const nodes = (await Promise.all(ids.map((id) => figma.getNodeByIdAsync(id).catch(() => { unread.add(id); return null; })))).filter((n): n is SceneNode => !!n && !n.removed && n.type !== 'PAGE' && n.type !== 'DOCUMENT');
+  // Looked at again as they are shown, never from a list made earlier: one deleted since is said, and the rest are still shown.
+  // One Figma wouldn't read isn't called deleted.
+  const gone = ids.filter((id) => !unread.has(id) && !nodes.some((n) => n.id === id));
+  if (gone.length) postToUi({ type: 'layers-gone', ids: gone });
   const page = nodes.some((n) => pageOf(n) === figma.currentPage) ? figma.currentPage : pageOf(nodes[0] ?? null);
   if (!page || guard.held()) return;
   if (page !== figma.currentPage) await figma.setCurrentPageAsync(page);
@@ -3731,6 +3752,7 @@ const restoreToUi = (): void => {
     // with neither, a library file or nothing (#2879, `fileKindToUi`).
     if (input) postToUi({ type: 'restore-input', input });
     else void fileKindToUi();
+    if (input) void pointAtSummary();   // #5484
   } catch (e) {
     postToUi({ type: 'restore-input-error', message: e instanceof UnrecognizedPersistedInputError ? e.message : failureDetail(e) });   // #4253: a host throw as its class
   }
