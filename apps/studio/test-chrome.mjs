@@ -41116,6 +41116,85 @@ for (const what of ['a choice after a collision', 'a refused brand beside the op
 } // 6646
 
 // =============================================================================================
+// #5484 — TYPE'S SAMPLE: the text styles in use (owner decision Q-CT10 B; round three)
+// =============================================================================================
+// Below the five lines section 3138 and test:smoke hold, Type's sample draws what the owner's coverage table lists for it
+// (comment 8035736174): an eyebrow, code, the five weights, an italic, an underlined link, the sizes on a phone, and Arabic
+// when it is on. The values are the Prism3 brand's, typed here from its emission, and read off the page's computed styles.
+// Mutations: the five weights drawn at one number → `the five weights`; the italic drawn upright → `an italic and a link`;
+// the Arabic line drawn while Arabic is off → `no Arabic line while Arabic is off`.
+if (runs('5484-type-sample')) {
+console.log(`\n#5484 — Type's sample\n${'='.repeat(78)}`);
+const READ = () => {
+  const sec = document.querySelector('[data-p3="type-style-guide"] [data-sg-section="type-sample"]'), box = sec?.querySelector('.sg-ground')?.getBoundingClientRect();
+  if (!box) return null;
+  const face = (c) => c.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+  const rows = [...sec.querySelectorAll('[data-p3="type-sample-more"]')].filter((r) => r.checkVisibility());
+  return {
+    rows: rows.map((r) => { const t = r.querySelector('.tsm-text'), c = getComputedStyle(t); return { id: r.dataset.line ?? r.dataset.group, note: r.querySelector('[data-p3="type-sample-note"]')?.textContent ?? null,
+      face: face(c), text: t.textContent, upper: c.textTransform === 'uppercase', dir: c.direction, lang: t.lang,
+      parts: [...t.querySelectorAll('span')].map((n) => { const s = getComputedStyle(n); return { text: n.textContent, face: face(s), weight: Number(s.fontWeight), italic: s.fontStyle === 'italic', line: s.textDecorationLine === 'underline' }; }) }; }),
+    out: rows.flatMap((r) => [...r.querySelectorAll('*')]).filter((n) => { const q = n.getBoundingClientRect(); return q.width && (q.right > box.right + 0.5 || q.left < box.left - 0.5); }).map((n) => n.textContent.slice(0, 24)),
+  };
+};
+const inBrand = async (page, w) => { if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); };
+for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900, 'dark'], ['figma', 760, 700, 'light'], ['figma', 380, 640, 'dark']]) {
+  const where = `${host} ${theme} ${w} / #5484 type sample`;
+  const { ctx, page, errors } = await open({ host, theme, w, h });
+  try {
+    await goPlace(page, 'type');
+    if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    for (const mode of ['light', 'dark']) {
+      await pickMode(page, mode);
+      await settle(page);
+      const got = await page.evaluate(READ);
+      const row = (id) => got?.rows.find((r) => r.id === id);
+      ok(JSON.stringify(got?.rows.map((r) => r.id)) === JSON.stringify(['eyebrow', 'code', 'weights', 'styles', 'phone']), `${where}: in ${mode}, no Arabic line while Arabic is off, and each other line is drawn — ${JSON.stringify(got?.rows.map((r) => r.id))}`);
+      if (!got) continue;
+      ok(row('eyebrow')?.upper && row('code')?.face === 'JetBrains Mono', `${where}: in ${mode}, the eyebrow is in capitals and code is in the brand's code font (${row('eyebrow')?.upper}, ${row('code')?.face})`);
+      const weights = row('weights')?.parts.map((p) => [p.text, p.weight]);
+      ok(JSON.stringify(weights) === JSON.stringify([['Subtle', 300], ['Default', 400], ['Emphasis', 500], ['Strong', 600], ['Max', 700]]), `${where}: in ${mode}, the five weights are each drawn at their number (${JSON.stringify(weights)})`);
+      const [it, link] = row('styles')?.parts ?? [];
+      ok(it?.italic && !it.line && link?.line && !link.italic, `${where}: in ${mode}, an italic and a link are drawn, one slanted and one underlined (${JSON.stringify([it, link])})`);
+      ok(row('phone')?.text === 'Display 3xl 48px · Title md 20px · Body md 16px', `${where}: in ${mode}, the sizes on a phone are the brand's ("${row('phone')?.text}")`);
+      ok(got.out.length === 0, `${where}: in ${mode}, no line runs past its card${got.out.length ? ` — ${got.out.join('; ')}` : ''}`);
+    }
+    // Arabic, turned on in Brand › Languages.
+    await inBrand(page, w);
+    await goPlace(page, 'brand');
+    await hooks.click(page.locator('[data-p3="language-arabic"]'));
+    await goPlace(page, 'type');
+    if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    await settle(page);
+    const ar = (await page.evaluate(READ))?.rows.find((r) => r.id === 'arabic');
+    ok(ar?.parts[0]?.face === 'Noto Sans Arabic' && ar.dir === 'rtl' && ar.lang === 'ar', `${where}: with Arabic on, a line of it is drawn in the brand's Arabic font, right to left and marked as Arabic (${JSON.stringify(ar && [ar.parts[0]?.face, ar.dir, ar.lang])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+// The lines follow the settings: a weight's number, a type's italics; and Brand's Style guide keeps its five lines.
+{
+  const where = 'web light 1280 / #5484 type sample';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);
+    await hooks.click(page.locator('[data-p3="weight-pick"][data-role="max"]'));
+    await hooks.click(page.locator('[data-p3="value-picker-value"][data-value="900"]'));
+    await settle(page);
+    const max = (await page.evaluate(READ)).rows.find((r) => r.id === 'weights')?.parts.find((p) => p.text === 'Max')?.weight;
+    ok(max === 900, `${where}: setting Max to 900 draws it at 900 (${max})`);
+    await hooks.click(page.locator('[data-p3="lever-type-body"] [data-p3="italic-choice-upright"]'));
+    await settle(page);
+    const styles = (await page.evaluate(READ)).rows.find((r) => r.id === 'styles')?.parts.map((p) => p.text);
+    ok(JSON.stringify(styles) === '["An underlined link"]', `${where}: with body upright, the one text type with italics, no italic is drawn (${JSON.stringify(styles)})`);
+    await goPlace(page, 'brand');
+    const guide = await page.evaluate(() => [document.querySelectorAll('[data-p3="brand-style-guide"] [data-p3="type-sample-line"]').length, document.querySelectorAll('[data-p3="brand-style-guide"] [data-p3="type-sample-more"]').length]);
+    ok(guide[0] === 5 && guide[1] === 0, `${where}: Brand's Style guide keeps its five lines (${guide[0]}, and ${guide[1]} of the new ones)`);
+    ok(errors.length === 0, `${where}: 0 console errors while editing${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+} // 5484-type-sample
+// =============================================================================================
 // 5827. The panel shows Studio's drawn icon for a warning, a success or a failure, never `⚠`, `✓` or `✗` (owner decision,
 //       2026-12-22). Every page in this suite is watched for the characters (`onMark`); this section posts messages that
 //       carry them, leading and mid-line, to each surface that shows one, and reads the icons drawn and the names they
