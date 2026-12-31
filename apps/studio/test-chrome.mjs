@@ -6065,7 +6065,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
     await page.evaluate(() => { window.__live = document.querySelector('[data-p3="language-font-missing"]').closest('[aria-live="polite"]'); });
     await hooks.fill(q('language-font'), 'Absent Arabic');
     await page.keyboard.press('Tab');
-    const says = host === 'figma' ? 'Not in this Figma: Absent Arabic. Arabic text can’t show until it’s installed.' : 'Not installed on this device: Absent Arabic. The brand still saves it.';
+    const says = host === 'figma' ? 'Absent Arabic isn’t in this Figma, so Arabic text can’t show until it’s installed. Your brand still saves Absent Arabic.' : 'Absent Arabic isn’t installed on this computer, so the preview shows a similar font. Your brand still saves Absent Arabic.';
     await page.waitForFunction((t) => document.querySelector('[data-p3="language-font-missing"]')?.textContent === t, says, { timeout: 5000 }).catch(() => {});
     ok(await text('language-font-missing') === says, `${where}: a font that isn't here warns (${await text('language-font-missing')})`);
     ok(await page.evaluate(() => !!window.__live?.isConnected && window.__live.contains(document.querySelector('[data-p3="language-font-missing"]'))),
@@ -6324,7 +6324,7 @@ for (const typing of [false, true]) {
     if (typing) {
       const field = await q('language-font').inputValue();
       const warn = await q('language-font-missing').textContent();
-      ok(warn === `Not in this Figma: ${field}. Arabic text can’t show until it’s installed.`, `${where}: the field shows the font the brand holds (field "${field}", warning "${warn}")`);
+      ok(warn === `${field} isn’t in this Figma, so Arabic text can’t show until it’s installed. Your brand still saves ${field}.`, `${where}: the field shows the font the brand holds (field "${field}", warning "${warn}")`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -7367,13 +7367,16 @@ const VISIBLE_WORDS = () => {
  *  Until #4519 these reads waited on a `.p3-state` note that no longer renders, so each wait ran out its 5 s, silently,
  *  and the read after it had lost the state it was written to wait for. (mutation: the note never prepended, `frame.ts`
  *  → each `#4519` arm, by name) */
+/** #5484 step 6, DRAFT: the line over a mode that can't be edited, by the mode control's names. Typed here: what each is made from. */
+const DERIVED_FROM = { 'HC light': 'Light', 'HC dark': 'Dark', Wireframe: 'Light' };
+const DERIVED_LINE = (name) => `${name} is made from ${DERIVED_FROM[name]}. Switch to ${DERIVED_FROM[name]} to edit.`;
 const derivedNoteShown = (page, mode) => page.waitForFunction((m) => {
   const pane = document.querySelector('[data-p3="levers-pane"]');
   const shown = [...document.querySelectorAll('[data-p3="mode-option"]')].some((b) => b.dataset.mode === m && b.getAttribute('aria-checked') === 'true')
     || document.querySelector('[data-p3="mode-select"]')?.value === m;
   return shown && !!pane?.querySelector('[data-p3="surfaces-group"]')
     && pane.firstElementChild?.getAttribute('data-p3') === 'levers-derived-note'
-    && (pane.firstElementChild.textContent ?? '').includes('is auto-derived');
+    && (pane.firstElementChild.textContent ?? '').includes(' is made from ');
 }, mode, { timeout: 5000 }).then(() => true, () => false);
 /** Show `mode` in the preview: its radio, or the select when the radios do not all fit. */
 const showMode = async (page, mode) => {
@@ -7443,7 +7446,7 @@ for (const host of ['web', 'figma']) {
     `${host}: in Light the page's controls edit, Unpair included (${light.filter((c) => !c.disabled).length} of ${light.length} enabled; Unpair ${JSON.stringify(lightUnpair)})`);
   for (const mode of ['hc-light', 'hc-dark', 'wireframe']) {
     await showMode(page, mode);
-    ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode}: the mode control shows the mode, the levers pane says it is auto-derived, and Surfaces & fills is drawn, before the read`);
+    ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode}: the mode control shows the mode, the levers pane says what it is made from, and Surfaces & fills is drawn, before the read`);
     const cs = await fillsControls(page);
     const live = cs.filter((c) => !c.disabled && !FILLS_STAYS_LIVE.includes(c.hook));
     const ways = cs.filter((c) => FILLS_STAYS_LIVE.includes(c.hook));
@@ -7648,7 +7651,7 @@ for (const host of ['web', 'figma']) {
     `${host} Q61: unpaired, the Icon section shows the approved note and an enabled "Pair icons with text" in place of the paired note and Unpair — read ${JSON.stringify(s1)}`);
   for (const mode of ['hc-light', 'hc-dark', 'wireframe']) {
     await showMode(page, mode);
-    ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode} Q61: the mode control shows the mode, the levers pane says it is auto-derived, and Surfaces & fills is drawn, before the read`);
+    ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode} Q61: the mode control shows the mode, the levers pane says what it is made from, and Surfaces & fills is drawn, before the read`);
     const s = await page.evaluate(ICON_SECTION);
     ok(s.pair === 'Pair icons with text' && s.pairDisabled === true, `${host} ${mode} Q61: the Pair button is drawn and disabled (Q59; by the read-only panel since N-3 A, #1984) — read ${JSON.stringify(s)}`);
   }
@@ -8164,7 +8167,7 @@ for (const theme of ['light', 'dark']) {
     await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nid: floor-off\nprimary: { l: 0.55, c: 0.15, h: 262 }\nneutral: { hue: 262, chroma: 0.006 }\nsurfaces:\n  light: { floorStep: 400 }\n---\n');
     await hooks.click(page.locator('[data-p3="start-import"]'));
     await hooks.need(page, '[data-p3="start-import-error"]');
-    const WANT_IMPORT = 'Line 6: This design.md loaded, but the engine refused it: The contrast floor has to match a page background in Light. Choose 050 or 100, or remove floorStep to use Auto.';
+    const WANT_IMPORT = 'This design.md couldn’t be loaded. The contrast floor has to match a page background in Light. Choose 050 or 100, or remove floorStep to use Auto. Fix line 6, then import it again.';
     const imp = await text('[data-p3="start-import-error"]');
     ok(imp === WANT_IMPORT, `#2250: a pasted brief with floor 400 is refused with the studio sentence, "${WANT_IMPORT}" — read ${JSON.stringify(imp)}`);
     ok(!(await engineOnScreen()), '#2250: the engine\'s floor sentence is nowhere on the page after the refused paste');
@@ -9081,9 +9084,9 @@ if (runs('19')) {
         n: ctls.length,
         enabled: ctls.filter((c) => !c.disabled).map((c) => c.hook),
         hooks: [...new Set(ctls.map((c) => c.hook))],
-        line: await page.evaluate(() => document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null),
+        line: await page.evaluate(() => document.querySelector('[data-p3="levers-derived-note"] .p3-sg-warn-text')?.textContent ?? null),
       };
-      ok(d.line === `${label} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`, `Q59: previewing ${label}, the panel's derived line shows (N-3 A) ("${d.line}")`);
+      ok(d.line === DERIVED_LINE(label), `Q59: previewing ${label}, the panel's derived line shows (N-3 A) ("${d.line}")`);
       ok(d.n >= DERIVED_CONTROLS_FLOOR && d.enabled.length === 0,
         `Q59: previewing ${label}, every control on Interactive is disabled (${d.n - d.enabled.length}/${d.n}, floor ${DERIVED_CONTROLS_FLOOR})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
       for (const hk of ['action-palette-select', 'link-palette-select', 'neutral-emphasis-chips-subtle', 'link-rung-hover', 'column-add-open', 'int-pick'])
@@ -9100,8 +9103,8 @@ if (runs('19')) {
       const ctls = all.filter((c) => c.hook !== 'disabled-colors-link');
       ok(all.some((c) => c.hook === 'disabled-colors-link' && !c.disabled), `#5428: previewing ${label}, the line to the disabled colors stays usable, as navigation does (RX1 A)`);
       const enabled = ctls.filter((c) => !c.disabled).map((c) => c.hook);
-      const line = await page.evaluate(() => document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null);
-      ok(line === `${label} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.` && ctls.length >= 6 && enabled.length === 0,
+      const line = await page.evaluate(() => document.querySelector('[data-p3="levers-derived-note"] .p3-sg-warn-text')?.textContent ?? null);
+      ok(line === DERIVED_LINE(label) && ctls.length >= 6 && enabled.length === 0,
         `#4804: previewing ${label}, every control on Contrast is disabled under the derived line (${ctls.length - enabled.length}/${ctls.length})${enabled.length ? ` — enabled ${[...new Set(enabled)].join(', ')}` : ''} (${JSON.stringify(line)})`);
       for (const hk of ['surface-floor-pick', 'strict-contrast-switch', 'subtle-inks-switch', 'disabled-full-switch', 'disabled-min-chips-3'])
         ok(ctls.some((c) => c.hook === hk), `#4804: previewing ${label}, the ${hk} control is among those held disabled on Contrast`);
@@ -10567,9 +10570,9 @@ for (const host of ['web', 'figma']) {
         // RX1 A (#1984): the way to Layout only navigates, so it stays live with the info buttons and Show advanced.
         const ctls = [...pane.querySelectorAll('[data-p3="lever-section"] :is(button, select, input)')].filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="type-fluid-layout"], [data-p3="type-arabic-link"]'));
         return { n: ctls.length, enabled: ctls.filter((n) => !n.matches(':disabled')).map((n) => n.getAttribute('data-p3') ?? n.tagName), hooks: [...new Set(ctls.map((n) => n.getAttribute('data-p3')))],
-          line: document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null };
+          line: document.querySelector('[data-p3="levers-derived-note"] .p3-sg-warn-text')?.textContent ?? null };
       });
-      ok(d.line === `${label} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`, `Q59: previewing ${label}, the panel's derived line shows (N-3 A) on Type ("${d.line}")`);
+      ok(d.line === DERIVED_LINE(label), `Q59: previewing ${label}, the panel's derived line shows (N-3 A) on Type ("${d.line}")`);
       ok(d.n >= DERIVED_CONTROLS_FLOOR && d.enabled.length === 0,
         `Q59: previewing ${label}, every control on Type is disabled, the advanced sections included (${d.n - d.enabled.length}/${d.n}, floor ${DERIVED_CONTROLS_FLOOR})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
       for (const hk of ['family-select', 'face-add-input', 'face-add', 'family-all-apply', 'type-scale-compact', 'type-size-desktop', 'type-size-mobile',
@@ -11325,7 +11328,7 @@ for (const host of ['web', 'figma']) {
 
 // =============================================================================================
 // 20d. #2103: the plugin's font status, on the brand's page, in the brand's own status text roles. The figma host's
-//      labels are the host-list arm of `faceStatus` ("✓ N styles", "✓ Figma has it", "⚠ Figma lacks it"), which
+//      labels are the host-list arm of `faceStatus` ("✓ N styles", "✓ Figma has it", "⚠ Not in this Figma"), which
 //      `test:smoke` never draws: the web has no host list. Each is painted in the brand's `text.success` (✓) or
 //      `text.warning` (⚠) for the mode on screen, on the brand's page color, which the studio does not own.
 //
@@ -11337,7 +11340,7 @@ for (const host of ['web', 'figma']) {
 //      BOTH ARMS ARE EXERCISED, NOT ASSUMED (docs/34: represented, not counted). The host's font list is fed in this
 //      test only, by the `font-list` message the plugin's main thread sends, posted twice per state: Inter with 36
 //      styles ("✓ 36 styles"), then Inter with no count ("✓ Figma has it"). Every corpus brand also sets a face the
-//      list leaves out (JetBrains Mono), so "⚠ Figma lacks it" is drawn in both. A label drawn zero times in any
+//      list leaves out (JetBrains Mono), so "⚠ Not in this Figma" is drawn in both. A label drawn zero times in any
 //      brand × mode fails as NOT EXERCISED. No shipped code changes.
 //
 //      Mutation (#2103): the label painted in the old fixed colors (`stat.style.color = st.ok ? 'var(--ok)' :
@@ -11349,7 +11352,7 @@ console.log(`\n#2103 — the plugin's font status, in the brand's status text ro
 const FIGMA_FONT_STATUS = [
   { cls: 'tf-stat ok', icon: 'check', text: '36 styles', role: 'text.success', lists: ['styles'] },
   { cls: 'tf-stat ok', icon: 'check', text: 'Figma has it', role: 'text.success', lists: ['bare'] },
-  { cls: 'tf-stat no', icon: 'warn', text: 'Figma lacks it', role: 'text.warning', lists: ['styles', 'bare'] },
+  { cls: 'tf-stat no', icon: 'warn', text: 'Not in this Figma', role: 'text.warning', lists: ['styles', 'bare'] },
 ];
 const FIGMA_FONT_LISTS = { styles: { families: ['Inter'], styles: [36] }, bare: { families: ['Inter'], styles: [0] } };
 /** #4806: whether a brand's committed emission names Inter as its only typeface (the oracle is the emission, not the
@@ -11458,7 +11461,7 @@ const figmaStatusSeen = new Map();   // `${brand} / ${mode} / ${text}` -> { draw
     } finally { await ctx.close(); }
   }
   for (const lab of FIGMA_FONT_STATUS) {
-    // #4806: "⚠ Figma lacks it" draws only for a face the posted list lacks. A brand whose committed emission names
+    // #4806: "⚠ Not in this Figma" draws only for a face the posted list lacks. A brand whose committed emission names
     // Inter alone (Harbor, since code styles ship only for a brand that names a code face) has none, so it must draw
     // the label zero times there; every other brand must draw it, and at least one does.
     const missingLabel = lab.cls.includes(' no');
@@ -12787,7 +12790,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     const dk = await page.evaluate(() => ({ n: document.querySelectorAll('[data-p3="preset-pick"]').length, enabled: document.querySelectorAll('[data-p3="preset-pick"]:not(:disabled)').length,
       line: document.querySelector('[data-p3="presets-brand-wide"]')?.textContent ?? null }));
     // 36 own slots, and on web surface's exit, still open from above, 3 more.
-    ok(dk.n === (host === 'web' ? 39 : 36) && dk.enabled === 0 && dk.line === 'Presets are brand-wide. Preview Light to edit them.',
+    ok(dk.n === (host === 'web' ? 39 : 36) && dk.enabled === 0 && dk.line === 'Presets are the same in every mode. Switch to Light to edit them.',
       `#4571 previewing Dark, every preset picker is disabled under one line (${JSON.stringify(dk)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -12972,7 +12975,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       return { n: box.querySelectorAll('select, input').length, enabled: document.querySelectorAll('[data-p3="motion-track-panel"] :is(select, input):not(:disabled)').length,
         line: document.querySelector('[data-p3="tracks-brand-wide"]')?.textContent ?? null, choose: !document.querySelector('[data-p3="motion-track-pattern"]').disabled };
     });
-    ok(dk.n === 4 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are brand-wide. Preview Light to edit them.',
+    ok(dk.n === 4 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are the same in every mode. Switch to Light to edit them.',
       `#4571 ${host}: previewing Dark, every track control is disabled under one line (${JSON.stringify(dk)})`);
     if (host === 'web') {
       const dd = await page.evaluate(() => document.querySelector('[data-p3="motion-track-distance"]')?.value ?? null);
@@ -13184,7 +13187,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       nums: document.querySelectorAll('[data-p3="curve-num"]').length, enabled: document.querySelectorAll('[data-p3="curve-num"]:not(:disabled)').length,
       handles: document.querySelectorAll('[data-p3="curve-handle"]').length, focusable: document.querySelectorAll('[data-p3="curve-handle"][tabindex]').length,
       add: document.querySelectorAll('[data-p3="curve-add-name"], [data-p3="curve-add"], [data-p3="curve-remove"]').length }));
-    ok(dk.line === 'Curves are brand-wide. Preview Light to edit them.' && dk.nums === 4 && dk.enabled === 0 && dk.handles === 2 && dk.focusable === 0 && dk.add === 0,
+    ok(dk.line === 'Curves are the same in every mode. Switch to Light to edit them.' && dk.nums === 4 && dk.enabled === 0 && dk.handles === 2 && dk.focusable === 0 && dk.add === 0,
       `${where}: previewing Dark, the curve editor is read-only under one line (${JSON.stringify(dk)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -14319,9 +14322,9 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) for (const the
         const pane = document.querySelector('[data-p3="levers-pane"]');
         const ctls = [...pane.querySelectorAll('[data-p3="lever-section"] :is(button, select, input)')].filter((n) => !n.matches('[data-p3="lever-info"]'));
         return { n: ctls.length, enabled: ctls.filter((n) => !n.matches(':disabled')).map((n) => n.getAttribute('data-p3') ?? n.tagName), hooks: [...new Set(ctls.map((n) => n.getAttribute('data-p3')))],
-          line: document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null, sections: document.querySelectorAll('[data-p3="layout-style-guide"] .psec').length };
+          line: document.querySelector('[data-p3="levers-derived-note"] .p3-sg-warn-text')?.textContent ?? null, sections: document.querySelectorAll('[data-p3="layout-style-guide"] .psec').length };
       });
-      ok(d.line === `${label} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`, `Q59: previewing ${label}, the panel's derived line shows (N-3 A) on Layout ("${d.line}")`);
+      ok(d.line === DERIVED_LINE(label), `Q59: previewing ${label}, the panel's derived line shows (N-3 A) on Layout ("${d.line}")`);
       ok(d.n >= LAYOUT_DERIVED_FLOOR && d.enabled.length === 0, `Q59: previewing ${label}, every control on Layout is disabled (${d.n - d.enabled.length}/${d.n}, floor ${LAYOUT_DERIVED_FLOOR})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
       for (const hk of ['bp-input', 'bp-remove', 'bp-add', 'layout-columns-pick', 'bp-cols-pick', 'bp-gutter-pick', 'bp-margin-pick', 'container-max-range', 'container-narrow-range'])
         ok(d.hooks.includes(hk), `Q59: previewing ${label}, the ${hk} control on Layout is among those held disabled`);
@@ -14752,12 +14755,12 @@ for (const [host, drawn] of [['web', false], ['figma', true]]) {
         // #4812: the page has no Show advanced, so no disclosure stays live.
         const ctls = [...pane.querySelectorAll('[data-p3="lever-section"] :is(button, select, input)')].filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="shape-see-components"], [data-p3="shape-control-shape-link"]'));
         return { n: ctls.length, enabled: ctls.filter((n) => !n.matches(':disabled')).map((n) => n.getAttribute('data-p3') ?? n.tagName), hooks: [...new Set(ctls.map((n) => n.getAttribute('data-p3')))],
-          line: document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null,
+          line: document.querySelector('[data-p3="levers-derived-note"] .p3-sg-warn-text')?.textContent ?? null,
           preview: [...document.querySelectorAll('[data-p3="shape-style-guide"] .psec-t')].map((t) => t.textContent),
           radius: [...document.querySelectorAll('[data-p3="shape-style-guide"] [data-p3="radius-row"]')].map((r) => [r.dataset.step, r.querySelector('[data-p3="shape-row-label"]')?.textContent ?? null,
             r.querySelector('.shp-sw')?.style.borderRadius ?? null]) };
       });
-      ok(d.line === `${label} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`, `Q59: previewing ${label}, the panel's derived line shows (N-3 A) on Shape ("${d.line}")`);
+      ok(d.line === DERIVED_LINE(label), `Q59: previewing ${label}, the panel's derived line shows (N-3 A) on Shape ("${d.line}")`);
       // #2909: Control shape's four chips left for Components, so the floor is five, not nine.
       ok(d.n >= 5 && d.enabled.length === 0, `Q59: previewing ${label}, every control on Shape is disabled, Base radius included (${d.n - d.enabled.length}/${d.n})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
       for (const hk of ['density-choice-compact', 'radius-scale-slider', 'base-radius-pick', 'shadow-softness', 'shadow-tint-amount']) ok(d.hooks.includes(hk), `Q59: previewing ${label}, the ${hk} control on Shape is among those held disabled`);
@@ -15071,7 +15074,7 @@ for (const host of ['web', 'figma']) {
 // The blocks' own hold and the write's refusal (#2096) stay as the guard for a mode written while the pin is up (the
 // next arm, Q3129.17 A).
 /** The derived line's words, typed (N-3 A): the blocks and the frame say the same. */
-const Q59_WORDS = "is auto-derived and can't be edited here.";
+const Q59_WORDS = ' is made from ';
 {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
@@ -15222,7 +15225,7 @@ const Q59_WORDS = "is auto-derived and can't be edited here.";
       };
     });
     const at = `#3129 Q3129.17 A: ${label} written while Components is up`;
-    const LINE = `${label} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`;
+    const LINE = DERIVED_LINE(label);
     ok(wrote === true, `${at}: the write is made past the pin's hold (the hidden radio was held: ${wrote})`);
     ok(Object.values(d.lines).every((x) => x === LINE), `${at}: every settings block carries the derived line, in the frame's words (N-3 A) (${JSON.stringify(d.lines)})`);
     ok(d.n >= 7 && d.enabled.length === 0 && d.link, `${at}: every Button option is held (${d.n - d.enabled.length}/${d.n}), the way to Shape left live (RX1 A: ${d.link})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
@@ -19007,7 +19010,7 @@ const RO_EDITABLE = ['light', 'dark'];
 // dropped from Contrast's `NEW_PAGES` entry (`frame.ts`) → `#1984 … on color-contrast: every setting in the levers pane is
 // held …`, by name, in each derived mode.
 const RO_PLACES = ['color-fills', 'color-interactive', 'color-contrast', 'type', 'motion', 'shape', 'layout'];   // #4812: Depth is on Shape & depth; #4804: Contrast
-const RO_LINE = (name) => `${name} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`;
+const RO_LINE = DERIVED_LINE;
 /** RX1 A's exceptions, by hook: help, the Show advanced folds, the Jump to links, the "way to" links, Continue. */
 const RO_EXCEPTIONS = [
   'lever-info',
@@ -19025,6 +19028,8 @@ const RO_EXCEPTIONS = [
   'motion-tile', 'motion-wall-more', 'motion-details', 'preset-tweak-details',
   // #5484: the filters hide rows, and write nothing.
   'changed-filter-all', 'changed-filter-changed', 'changed-filter-below',
+  // #5484 step 6: the line's own button shows the mode this one is made from.
+  'levers-derived-go',
   // #5484: Contrast's fold only shows settings; the pairs near the limit and another mode are places to look.
   'contrast-how-toggle', 'contrast-near-link', 'contrast-other-mode',
   'fills-continue', 'interactive-continue', 'contrast-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
@@ -19346,7 +19351,7 @@ const RO_READ = ([q, exceptions, noteClasses]) => {
   } : null;
   return {
     region: !!region, settings: settings.length, live, exceptions: excs.length, deadExc, controls: settings.length, ctlFocus,
-    lines: lines.length, text: line?.textContent ?? null, inPane: !!line && !!pane?.contains(line),
+    lines: lines.length, text: line?.querySelector('.p3-sg-warn-text')?.textContent ?? null, inPane: !!line && !!pane?.contains(line),
     inRegion: !!line && !!region?.contains(line), lineFocus, look,
   };
 };
@@ -19441,6 +19446,22 @@ for (const host of ['web', 'figma']) {
               await page.screenshot({ path: join(SHOTS, `v2-1984-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-${mode}-fills.png`) });
             }
           }
+        }
+        // #5484 step 6: the line's button opens the mode this one is made from, where the settings are live, and focus goes to
+        // the first of them. MUTATION: `leversNoteGo.onclick` given 'light' → `HC dark …` by name; `editIn` without its focus → both.
+        for (const [mode, name, to] of [['hc-dark', 'HC dark', 'dark'], ['wireframe', 'Wireframe', 'light']]) {
+          step = `${mode}: the line's button`;
+          await roShowMode(page, mode);
+          await goPlace(page, 'color-fills');
+          const go = page.locator('[data-p3="levers-derived-go"]');
+          const says = await go.textContent();
+          await hooks.click(go);
+          await page.waitForFunction(() => !document.querySelector('[data-p3="levers-derived-note"]'), null, { timeout: 5000 }).catch(() => {});
+          const now = await page.evaluate(() => ({
+            mode: [...document.querySelectorAll('[data-p3="mode-option"]')].find((b) => b.getAttribute('aria-checked') === 'true')?.dataset.mode ?? document.querySelector('[data-p3="mode-select"]')?.value,
+            line: !!document.querySelector('[data-p3="levers-derived-note"]'), focus: !!document.activeElement?.closest('[data-p3="levers-region"]') }));
+          ok(says === `Switch to ${DERIVED_FROM[name]}` && now.mode === to && !now.line && now.focus,
+            `${where}: #5484 ${name}: "${says}" opens the mode it is made from, with focus in the settings (${JSON.stringify(now)})`);
         }
         for (const mode of RO_EDITABLE) {
           step = `show ${mode}`;
@@ -24510,8 +24531,8 @@ const sampleLines = async (page) => {
   await cdp.detach();
   return lines;
 };
-const FALLBACK_WEB = "Instrument Serif isn't installed on this device — shown in a fallback font.";
-const FIGMA_CUT = "Instrument Serif can't load in this preview — shown in a fallback font. It has no 600 cut, so Apply skips this style in Figma.";
+const FALLBACK_WEB = 'Instrument Serif isn’t installed on this computer, so the preview shows a similar font. Your brand still saves Instrument Serif.';
+const FIGMA_CUT = 'Instrument Serif isn’t installed on this computer, so the preview shows a similar font. It has no 600 weight, so Figma skips this style.';
 const WEIGHT_NOTE = 'Instrument Serif has 2 styles: Regular and Italic. 500 and 600 have no cut.';
 const LOADED_CUT = 'Instrument Serif has no 600 cut — shown at 400, its nearest. Browsers fake 600 by thickening 400.';
 /** Prism3's brief as it was before decision 3: display and title ask for 500 and 600, which Instrument Serif lacks. */
@@ -35724,6 +35745,8 @@ ok(!!FIXTURE_2075 && JSON.parse(FIXTURE_2075).format?.startsWith('prism3-file-fa
 // The write messages the panel must never post from Start (the build plan's Not in scope: no theme applied, no rebind,
 // no component placed).
 const WRITES_2075 = ['apply-theme', 'build-components', 'update-sets', 'file-setup', 'prune', 'style-guide', 'update-file'];
+/** #5484 step 6: the technical text behind a message beside a field, as [is it open, what it says], or null with no Details. */
+const whySays = (page) => page.evaluate(() => { const d = document.querySelector('[data-p3="why"]'); return d ? [d.open, d.querySelector('[data-p3="why-text"]')?.textContent ?? null] : null; });
 const readStart = (page) => page.evaluate(() => {
   const q = (k) => document.querySelector(`[data-p3="${k}"]`);
   const txt = (n) => n?.textContent?.trim() ?? null;
@@ -36498,7 +36521,9 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       await hooks.click(page.locator('[data-p3="review-from-file"]'));
       await postMsg(page, { type: 'scan-error', message: 'the page could not be loaded' });
       await hooks.need(page, '[data-p3="review-error"]', WAIT);
-      ok((await readStart(page)).error === 'The scan stopped: the page could not be loaded', `#2075 ${where}: a failed scan says so in the plugin's words`);
+      // #5484 step 6: plain words and what to do; the plugin's own text is in Details, which opens closed.
+      const stoppedAt = [(await readStart(page)).error, await whySays(page)];
+      ok(JSON.stringify(stoppedAt) === JSON.stringify(['The scan stopped. Scan again.', [false, 'the page could not be loaded']]), `#2075 ${where}: a failed scan says so, with the plugin's words in Details (${JSON.stringify(stoppedAt)})`);
     }
     // #5345 (1a): Start holds the sources the start dialog held. An example opens as a new project.
     step = 'the sources';
@@ -36784,11 +36809,11 @@ for (const what of ['offline', 'late', 'left', 'refused', "another build's"]) {
     const { coverage, bindingSummary, ...rest } = JSON.parse(FIXTURE_2075 ?? '{}');
     await scan({ ...rest, usage: { ...rest.usage, radii: undefined } });
     await hooks.need(page, '[data-p3="review-error"]', WAIT);
-    const said = (await readStart(page)).error;
+    const said = (await readStart(page)).error, why = await whySays(page);
     await hooks.click(page.locator('[data-p3="rail-theme"]'));
     await hooks.click(page.locator('[data-p3="rail-start"]'));
     const back = (await readStart(page)).error;
-    ok(said === 'This file is not a scan Prism3 can read: it has no coverage, bindingSummary or usage.radii' && back === said, `#6061 an incomplete scan says what is missing, and Start is not blank after (${JSON.stringify([said, back])})`);
+    ok(said === 'This file isn’t a Prism3 scan.' && JSON.stringify(why) === '[false,"it has no coverage, bindingSummary or usage.radii"]' && back === said, `#6061 an incomplete scan says what is missing in Details, and Start is not blank after (${JSON.stringify([said, why, back])})`);
     await hooks.click(page.locator('[data-p3="review-over"]'));
     await scan({ ...rest, coverage, bindingSummary });
     await hooks.need(page, '[data-p3="review-coverage"]', WAIT);
@@ -37014,24 +37039,31 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
 {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   const brief = (...more) => ['---', 'name: Checked', 'id: checked', 'primary: { l: 0.55, c: 0.15, h: 262 }', 'neutral: { hue: 262, chroma: 0.006 }', ...more, '---', ''].join('\n');
-  const REFUSED = 'This design.md loaded, but the engine refused it: ', FIX = ' Fix it in the design.md, then import it again.';
+  // #5484 step 6, DRAFT: the sentence is plain and names the line; the engine's own words are in Details, closed.
+  const says = (plain, line) => `This design.md couldn’t be loaded. ${plain} Fix line ${line}, then import it again.`;
   const CASES = [
-    ['a misspelled setting', brief('densty: compact'), `Line 6: ${REFUSED}densty: Prism3 has no setting by this name. Did you mean density?${FIX}`],
-    ['a word where a number goes', brief('shadow:', '  tint: { hue: cool, amount: 0.2 }'), `Line 7: ${REFUSED}shadow.tint.hue: "cool" is invalid — must be a number.${FIX}`],
-    ['a gradient position in percent', brief('gradients:', '  - name: hero', '    stops:', '      - { palette: primary, step: 600, position: 0% }', '      - { palette: primary, step: 300, position: 1 }'), `Line 9: ${REFUSED}gradients[0].stops[0].position: "0%" is invalid — must be a number.${FIX}`],
+    ['a misspelled setting', brief('densty: compact'), says('It has a setting that Prism3 doesn’t know.', 6), 'densty: Prism3 has no setting by this name. Did you mean density?'],
+    ['a word where a number goes', brief('shadow:', '  tint: { hue: cool, amount: 0.2 }'), says('One of its settings has a value that can’t be used there.', 7), 'shadow.tint.hue: "cool" is invalid — must be a number'],
+    ['a gradient position in percent', brief('gradients:', '  - name: hero', '    stops:', '      - { palette: primary, step: 600, position: 0% }', '      - { palette: primary, step: 300, position: 1 }'), says('One of its settings has a value that can’t be used there.', 9), 'gradients[0].stops[0].position: "0%" is invalid — must be a number'],
   ];
   try {
     await hooks.click(page.locator('[data-p3="rail-start"]'));
     await openPaste(hooks, page);
     const was = (await readStart(page)).brand, box = page.locator('[data-p3="start-paste"]');
-    for (const [what, text, want] of CASES) {
+    for (const [what, text, want, why] of CASES) {
       await hooks.fill(box, text);
       await hooks.click(page.locator('[data-p3="start-import"]'));
       await page.waitForFunction((w) => document.querySelector('[data-p3="start-import-error"]')?.textContent === w, want, WAIT).catch(() => {});
-      const got = [await page.evaluate(() => document.querySelector('[data-p3="start-import-error"]')?.textContent ?? null), (await readStart(page)).brand === was, await box.inputValue().catch(() => null) === text];
-      ok(JSON.stringify(got) === JSON.stringify([want, true, true]), `#6059 ${what} is refused with its line, and the brand and the text stay (${JSON.stringify(got)})`);
+      const got = [await page.evaluate(() => document.querySelector('[data-p3="start-import-error"]')?.textContent ?? null), (await readStart(page)).brand === was, await box.inputValue().catch(() => null) === text, await whySays(page)];
+      ok(JSON.stringify(got) === JSON.stringify([want, true, true, [false, why]]), `#6059 ${what} is refused with its line, and the brand and the text stay (${JSON.stringify(got)})`);
       if (!(await box.count())) { await hooks.click(page.locator('[data-p3="rail-start"]')); await openPaste(hooks, page); }
     }
+    // #5484 step 6: Details opens on the engine's words, and Copy says it copied. A mutation: `whyBox` drawn open → each case above.
+    await hooks.click(page.locator('[data-p3="why"] summary'));
+    await hooks.click(page.locator('[data-p3="why-copy"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="why-copy"]')?.textContent !== 'Copy', null, WAIT).catch(() => {});
+    const opened = await page.evaluate(() => [document.querySelector('[data-p3="why-text"]')?.checkVisibility(), document.querySelector('[data-p3="why-copy"]')?.textContent, document.activeElement?.getAttribute('data-p3'), !!document.querySelector('[data-p3="start-import-error"] [data-p3="why"]')]);
+    ok(JSON.stringify(opened) === '[true,"Copied","why-copy",false]', `#5484 Details beside a refused import opens on the engine's words, Copy copies them and keeps focus, and none of it is in the alert (${JSON.stringify(opened)})`);
     await hooks.fill(box, brief('density: compact'));
     await hooks.click(page.locator('[data-p3="start-import"]'));
     await page.waitForFunction(() => /Checked/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, WAIT).catch(() => {});
