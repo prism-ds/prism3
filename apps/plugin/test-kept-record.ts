@@ -77,12 +77,12 @@ const world = async (id: string, part: string, at = 'control', later = false) =>
   const host = { ...api, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? sets() : api.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
   const members = sets().find((s) => s.name === id)!.children!;
   /** The record as that update left it: another whole hash for the control, the digest of the control as it stands, and no hash of its own. */
-  const aged = (): void => { for (const m of members as any[]) {
+  const aged = (held = false): void => { for (const m of members as any[]) {
     const b = JSON.parse(m.getSharedPluginData('prism3', BASELINE_KEY)), p = Object.keys(b.nodes).find((x) => x.endsWith(`/${at}`));
     if (!p) continue;
     b.nodes[p] = '0ld0ld00';
     for (const k of ['own', 'inst', 'tint', 'art']) delete b[k]?.[p];
-    for (const k of ['held', 'ink', 'words']) delete b[k];
+    if (!held) for (const k of ['held', 'ink', 'words']) delete b[k];
     m.setSharedPluginData('prism3', BASELINE_KEY, JSON.stringify(b));
   } };
   // Another gap on the row, for an update to write.
@@ -107,7 +107,7 @@ const EDITS: [string, (c: Kid, w: W) => void][] = [
   ['out of the flow', (c) => { set(c, 'layoutPositioning', 'ABSOLUTE'); }],
   ['turned', (c) => { set(c, 'rotation', 45); }],
   ['linked', (c) => { set(c, 'componentPropertyReferences', { visible: 'mine#1:1' }); }],
-  ['other variant', (c, w) => { const s = (w.api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as Kid[]).find((x) => x.name === (c.mainComponent as { parent: { name: string } }).parent.name)!; (c.swapComponent as (x: unknown) => void)(s.children!.find((x) => x.name !== (c.mainComponent as { name: string }).name && /state=rest/.test(x.name))); }],
+  ['other variant', (c, w) => { const s = (w.api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as Kid[]).find((x) => x.name === (c.mainComponent as { parent: { name: string } }).parent.name)!; (c.swapComponent as (x: unknown) => void)(s.children!.find((x) => { const is = (c.mainComponent as { name: string }).name; return x.name !== is && x.name.replace(/selection=\w+/, '') === is.replace(/selection=\w+/, ''); })); }],
   ['recolored inside', (c) => { for (const v of (c.findAll as (f: (x: Node) => boolean) => Node[])((x) => x.type === 'VECTOR')) v.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 1 }]; }],
 ];
 
@@ -129,14 +129,14 @@ for (const [id, part] of [['checkbox-row', 'checkbox-control'], ['radio-row', 'r
     ok(alone(seen, m) && later?.edited === 1, `#6968 ${what} (${id}): a control ${what} by hand is named, alone (${seen.counts.handEdited}, ${later?.edited}; ${[...new Set(seen.handEdits.map((h) => h.path))].join() || 'none'})`);
   }));
 }
-{
-  // A part with a value of its own: Pagination's numbers, which the plan sets.
+// A part with a value of its own: Pagination's numbers, which the plan sets. `held`: a record an update since #6900 has written on.
+for (const held of [false, true]) {
   const w = await world('pagination', 'pagination-item', 'item3'), m = w.members.find((x) => under(x, 'item3'))!, part = under(m, 'item3')!, k = Object.keys(part.componentProperties as Props).find((x) => x.startsWith('label'))!;
-  w.aged();
+  w.aged(held);
   const calm = await w.check();
   (part.setProperties as (p: object) => void)({ [k]: '40' });
   const seen = await w.check();
-  ok(calm.counts.handEdited === 0 && seen.counts.handEdited === 1 && seen.handEdits.length === 1 && seen.handEdits[0]!.path.endsWith('item3'), `#6968 typed: a number the plan sets is nobody's edit, and one typed over it is named, alone (${calm.counts.handEdited}, ${seen.counts.handEdited})`);
+  ok(calm.counts.handEdited === 0 && seen.counts.handEdited === 1 && seen.handEdits.length === 1 && seen.handEdits[0]!.path.endsWith('item3'), `#6968 typed (${held ? 'newer' : 'older'} record): a number the plan sets is nobody's edit, and one typed over it is named, alone (${calm.counts.handEdited}, ${seen.counts.handEdited})`);
 }
 {
   // An update that writes both: the edit is kept and still named, and the rest are recorded afresh.
