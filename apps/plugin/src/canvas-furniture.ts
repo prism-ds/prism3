@@ -382,9 +382,9 @@ const formerFurniture = (parent: FurnitureParent, set: XNode, layout: FurnitureL
       if (edge === null) break;
       const here = plan.rows.filter((r) => r.level === level);
       // A row thinner than its label keeps the label's own height, centered and never fixed (#2568).
-      const found = here.map((r) => take(labels, (n) => says(n, r.text) && near((n.x ?? 0) + w(n), edge) && near((n.y ?? 0) + h(n) / 2, r.y + r.height / 2)
+      const found: (XNode | undefined)[] = here.map((r) => take(labels, (n) => says(n, r.text) && near((n.x ?? 0) + w(n), edge) && near((n.y ?? 0) + h(n) / 2, r.y + r.height / 2)
         && (near(h(n), r.height) || (h(n) > r.height && n.layoutSizingVertical !== 'FIXED'))));
-      const lefts = found.flatMap((n) => (n ? [n.x ?? 0] : []));
+      const lefts: number[] = found.flatMap((n) => (n ? [n.x ?? 0] : []));
       right = lefts.length ? Math.min(...lefts) - LEVEL_GAP : null;
     }
     const setAt = at(set);
