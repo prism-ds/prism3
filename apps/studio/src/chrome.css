@@ -1994,8 +1994,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 /* #5484: a control that doesn't fit beside its name takes the next line, never the name's room. */
 .p3-sg-lever:not(.p3-sg-lever-wide) { display: flex; flex-wrap: wrap; justify-content: space-between; }
 .p3-sg-lever:not(.p3-sg-lever-wide) > .p3-sg-hint { flex: 1 0 100%; }
-/* A choice is `width: 100%` in its column; beside a name it takes its options' own width, so it stays there when both fit. */
-.p3-sg-lever:not(.p3-sg-lever-wide) > .p3-choice { width: auto; }
 /* L3 (TY2 A, SH1 A, #2215): a lever inside an option group reads as a field (held decision 7, as Interactive's Neutral
    emphasis): fs-14 / fw-emphasis / lh-compact in primary ink. What follows its row (the control under a wide lever's
    name, or the lever's own hint under a name and its control) starts space-050 after it: the lever's row gap. */

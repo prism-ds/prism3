@@ -3,13 +3,13 @@
  * list this file was a page of its own, with a tree and a run; the choice is now the row's (`documentation.ts`) and the run
  * is Update file's.
  *
- * Each option is saved as it changes, and the sheets already drawn are drawn again with it (`withOption`). #4488's next
- * sheets fix several of these, and the ones no sheet reads then go (Q-DX6 A).
+ * Each option is saved as it changes, and the sheets already drawn are drawn again with it (`withOption`). Only the ones a
+ * sheet reads are here (Q-DX6 A), each while the file keeps such a sheet (`READ_BY`).
  *
- * Copy: approved by the owner (H4–H10), or shipped. Classes take the `p3-` scope; state is in ARIA attributes.
+ * Copy: approved by the owner (H4–H10), shipped, or marked DRAFT. Classes take the `p3-` scope; state is in ARIA attributes.
  */
 import type { StyleGuideCatalog, StyleGuideKind } from '../../../plugin/src/messages';
-import { guidesChoiceOf, hasLengths, kindsOf, type PageOptions, type SavedStyleGuide } from '../state/style-guides';
+import { guidesChoiceOf, kindsOf, offers, type PageOptions, type SavedStyleGuide } from '../state/style-guides';
 import { glyph, h, hook, switchEl } from './dom';
 
 /** The options, for the kinds of table the file keeps, or every kind while it keeps none. `save` is told the whole set. */
@@ -34,8 +34,6 @@ export const guideOptions = (cat: StyleGuideCatalog | null, rec: SavedStyleGuide
     wrap.append(s, glyph('chev'));
     return wrap;
   };
-  const seg = (key: keyof PageOptions, opts: readonly (readonly [string, string])[], label: string): HTMLElement =>
-    segment(`sg-opt-${kebab(String(key))}`, label, opts, String(opt[key]), (v) => put(key, v)).el;
   const lever = (label: string, ctl: HTMLElement, hint = '', wide = false): HTMLElement => {
     const el = h('div', wide ? 'p3-sg-lever p3-sg-lever-wide' : 'p3-sg-lever');
     el.append(h('span', 'p3-sg-lever-name', label), ctl);
@@ -54,32 +52,23 @@ export const guideOptions = (cat: StyleGuideCatalog | null, rec: SavedStyleGuide
   const c = cat ? guidesChoiceOf(cat, rec) : null;
   const kept = cat ? cat.tables.flatMap((t, i) => (c!.choice !== 'chosen' || c!.list.includes(t.key) ? [i] : [])) : [];
   const k = cat ? kindsOf(cat, new Set(kept)) : new Set<StyleGuideKind>();
-  body.append(grp('sg-group-all', 'All tables', [
-    lever('Table header', seg('header', [['dark', 'Dark'], ['light', 'Light']], 'Table header'), 'The header row’s fill.'),
-    lever('Aliases', sw('aliases', 'Aliases'), 'Show the variable each value aliases, as a chip beside it.'),
-    lever('Description', sw('description', 'Description'), 'Adds each variable’s description to its row.'),
-    // DRAFT for the owner (#2372): the label, the two choices' wording and the placement.
-    lever('Token names', seg('tokenNames', [['full', 'Full path'], ['short', 'Short']], 'Token names'), 'Full path prints each variable’s whole name, as its alias chips do. Short drops the part the table’s title already names.'),
-    lever('Name cell', sw('nameCell', 'Name cell'), 'Adds a name you can edit to each row, such as “Text Primary”. A rerun keeps your edits.'),
-    ...(hasLengths(k) ? [lever('REM', sw('rem', 'REM'), 'Shows each length in REM too, in its own cell, at a 16px base.')] : []),
-  ]));
-  if (k.has('color')) body.append(grp('sg-group-color', 'Color', [
+  const from = [
+    // DRAFT for the owner (#4882): the heading and both hints, which spoke of the earlier tables' chips and cells.
+    ...(offers(k, 'aliases') ? [lever('Aliases', sw('aliases', 'Aliases'), 'Names the token each value comes from, beside it.')] : []),
+    ...(offers(k, 'rem') ? [lever('REM', sw('rem', 'REM'), 'Shows each length in REM too, at a 16px base.')] : []),
+  ];
+  if (from.length) body.append(grp('sg-group-all', 'Values', from));
+  if (offers(k, 'valueFormat')) body.append(grp('sg-group-color', 'Color', [
     lever('Color value', select('sg-opt-value-format', 'valueFormat', 'Color value', [['hex', 'Hex'], ['rgba', 'RGB-A'], ['hsl', 'HSL'], ['hsb', 'HSB']]),
-      'How each value cell prints the color. A translucent hex adds its alpha as a percentage.', true),
-    lever('Color sample', select('sg-opt-color-sample', 'colorSample', 'Color sample', [['auto', 'From each token’s role'], ['default', 'Generic'], ['text', 'Text'], ['border', 'Border'], ['icon', 'Icon'], ['transparency', 'Transparency']]),
-      'By default a text role draws “Aa”, a border role an outline, an icon role a diamond, and a translucent value a checkerboard.', true),
+      'How each color is written. A translucent hex adds its alpha as a percentage.', true),
+    ...(offers(k, 'colorSample') ? [lever('Color sample', select('sg-opt-color-sample', 'colorSample', 'Color sample', [['auto', 'From each token’s role'], ['default', 'Generic'], ['text', 'Text'], ['border', 'Border'], ['icon', 'Icon'], ['transparency', 'Transparency']]),
+      'By default a text role draws “Aa”, a border role an outline, an icon role a diamond, and a translucent value a checkerboard.', true)] : []),
   ]));
-  if (k.has('dimension')) body.append(grp('sg-group-dimension', 'Spacing and size', [
-    lever('Dimension display', seg('dimensionDisplay', [['filled', 'Filled bar'], ['line', 'Bracket']], 'Dimension display'), 'One style for every dimension row, drawn at its value. A radius draws a rounded corner either way.'),
-  ]));
-  if (k.has('font')) body.append(grp('sg-group-font', 'Font variables', [
+  if (offers(k, 'fontSample')) body.append(grp('sg-group-font', 'Font variables', [
     lever('Font sample', select('sg-opt-font-sample', 'fontSample', 'Font sample', [['auto', 'From each variable’s kind'], ['generic', 'Generic'], ['family', 'Family'], ['size', 'Size'], ['weight', 'Weight'], ['letterSpacing', 'Letter spacing'], ['lineHeight', 'Line height']]),
-      '“Abc 123” with one property bound to the variable. By default each variable binds the property it is for.', true),
+      'A sample with one property bound to the variable. By default each variable binds the property it is for.', true),
   ]));
-  if (k.has('text')) body.append(grp('sg-group-text', 'Text styles', [
-    lever('Paragraph spacing', sw('paragraphSpacing', 'Paragraph spacing')),
-    lever('Text decoration', sw('textDecoration', 'Text decoration')),
-  ]));
+  if (!body.children.length) body.append(h('p', 'p3-sub', 'These sheets have no options.'));   // DRAFT (#4882)
   return body;
 };
 
