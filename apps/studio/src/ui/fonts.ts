@@ -59,6 +59,15 @@ export type HostFonts = {
   readonly hostFontStyles: ReadonlyMap<string, number>;
   readonly hostFontStyleNames?: ReadonlyMap<string, readonly string[]>;
 };
+/** A font that isn't here, said one way wherever it is said (#5484 step 6). DRAFT, round one's words.
+ *  `here`: this computer can't draw it, so a preview stands in; `figma` is what follows where Figma has it.
+ *  `figma`: the file's Figma can't load it, so nothing is written with it. */
+const nameList = (fonts: readonly string[]): string => (fonts.length < 2 ? fonts.join('') : `${fonts.slice(0, -1).join(', ')} and ${fonts[fonts.length - 1]}`);
+export const FONT_MISSING = {
+  lead: (fonts: readonly string[]): string => `${nameList(fonts)} ${fonts.length > 1 ? 'aren’t' : 'isn’t'} installed on this computer, so the preview shows ${fonts.length > 1 ? 'similar fonts' : 'a similar font'}.`,
+  here: (fonts: readonly string[]): string => `${FONT_MISSING.lead(fonts)} Your brand still saves ${fonts.length > 1 ? 'them' : fonts[0]}.`,
+  figma: (fonts: readonly string[]): string => `${nameList(fonts)} ${fonts.length > 1 ? 'aren’t' : 'isn’t'} in this Figma, so text styles that use ${fonts.length > 1 ? 'them' : 'it'} are skipped. Your brand still saves ${fonts.length > 1 ? 'them' : fonts[0]}.`,
+} as const;
 export type FaceStatus = { ok: boolean; label: string; title: string; fallbackPreview: boolean };
 /** What the library table's status column reports for one face. With no host list (web) the probe is the
  *  only source; once the host has answered, its list decides and the probe only says whether the specimen is
@@ -72,7 +81,7 @@ export const faceStatus = (name: string, fonts: HostFonts): FaceStatus => {
     return {
       ok: here,
       label: here ? '✓ Installed' : '⚠ Not installed',
-      title: here ? `${name} resolves on this device` : `${name} is not installed here — the preview falls back`,
+      title: here ? `${name} is installed on this computer.` : FONT_MISSING.here([name]),
       fallbackPreview: !rendersHere,
     };
   }
@@ -80,9 +89,8 @@ export const faceStatus = (name: string, fonts: HostFonts): FaceStatus => {
   if (styles === undefined) {
     return {
       ok: false,
-      label: '⚠ Figma lacks it',
-      title: `This Figma cannot load "${name}", so every text style asking for it will be skipped. `
-        + 'Spelling is exact — case and spaces included.',
+      label: '⚠ Not in this Figma',
+      title: `${FONT_MISSING.figma([name])} Check the spelling: capitals and spaces count.`,
       fallbackPreview: true,
     };
   }
@@ -138,12 +146,12 @@ export { nearestCut };
 
 /** The notes a brand-face line can carry. DRAFT under `docs/voice-standard.md` (owner decision Q5 A: as drafted). */
 export const FACE_NOTE = {
-  fallbackFigma: (family: string): string => `${family} can't load in this preview — shown in a fallback font. Figma uses ${family}.`,
-  /** The family is missing from this Figma too, so "Figma uses it" would be false; the Faces table says it lacks it. */
-  fallbackPreview: (family: string): string => `${family} can't load in this preview — shown in a fallback font.`,
+  fallbackFigma: (family: string): string => `${FONT_MISSING.lead([family])} Figma uses ${family}.`,
+  /** The family is missing from this Figma too, so "Figma uses it" would be false. */
+  fallbackPreview: (family: string): string => FONT_MISSING.figma([family]),
   fallbackFigmaCut: (family: string, w: number): string =>
-    `${family} can't load in this preview — shown in a fallback font. It has no ${w} cut, so Apply skips this style in Figma.`,
-  fallbackWeb: (family: string): string => `${family} isn't installed on this device — shown in a fallback font.`,
+    `${FONT_MISSING.lead([family])} It has no ${w} weight, so Figma skips this style.`,
+  fallbackWeb: (family: string): string => FONT_MISSING.here([family]),
   cutFigma: (family: string, w: number, near: number): string =>
     `${family} has no ${w} cut — shown at ${near}, its nearest. Apply skips this style in Figma.`,
   cutWeb: (family: string, w: number, near: number): string =>

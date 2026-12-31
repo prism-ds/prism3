@@ -68,7 +68,7 @@ Renaming and removing change nothing in a Figma file until Update file. See [Whe
 
 ## Add Arabic type
 
-Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. To show it, set the frame's `script` mode to `arabic` in Figma. <!-- src: packages/engine/emit-figma-script.ts@"export const SCRIPT_COLLECTION = 'script';" --> The token files and the CSS hold them too: text under `lang="ar"` takes the Arabic type. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#31cc7518 -->
+Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. To show it, set the frame's `script` mode to `arabic` in Figma. <!-- src: packages/engine/emit-figma-script.ts@"export const SCRIPT_COLLECTION = 'script';" --> The token files and the CSS hold them too: text under `lang="ar"` takes the Arabic type. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
 Arabic starts with Noto Sans Arabic, and **Arabic font** changes it. A font that isn't installed is saved with a warning. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
 
 Sizes, line heights and weights come from Prism3. To change one, set it under `typography.scripts.arabic` in the brand's `design.md`; Studio keeps it and says how many are set. Turning Arabic off removes its settings, and asks first if any came from `design.md`. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
@@ -96,18 +96,18 @@ Each tab shows its levers on one side and a preview on the other. <!-- src: apps
 
 - The row of mode names in the preview header (Light, Dark, …) switches the preview between the brand's modes. <!-- src: apps/studio/src/shell/preview.ts@"select.setAttribute("#d4f6626b -->
 - The **Palettes** tab always shows Light, and the mode control is off while it is open: "Shown in Light. The shades are the same in every mode." <!-- src: apps/studio/src/preview/palettes.ts@"/** Why the mode control is held on Palettes".."export const PALETTES_LIGHT_NOTE " -->
-- A derived mode, such as a high-contrast one, is shown but not edited. Studio says "is auto-derived and can't be edited here" and names the mode to switch to. So is the Dark of a brand an earlier version made as a custom mode started from Light. <!-- src: apps/studio/src/shell/frame.ts@"export const DERIVED_READONLY_NOTE" -->
+- A derived mode, such as a high-contrast one, is shown but not edited. Studio names the mode it is made from, with a button that switches to it. So is the Dark of a brand an earlier version made as a custom mode started from Light. <!-- src: apps/studio/src/state/mode-label.ts@"export const MODE_NOTE"#07f6367a -->
 - **Contrast**, under **Color**, shows each pair against its floor in every mode, and the verdict in the preview header opens it. <!-- src: apps/studio/src/shell/pages.ts@"id: 'color', label: 'Color'".."id: 'contrast', label: 'Contrast'" --> <!-- src: apps/studio/src/shell/preview.ts@"export const VERDICT_NAME" -->
 - **Tokens**, in the rail, lists every token the brand exports, with its value in each mode. <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'tokens', label: 'Tokens'" --> <!-- src: apps/studio/src/shell/frame.ts@"export const TOKENS_COPY" -->
 
-A contrast miss is reported, never blocked. On **Foreground fills**, for example, a pick below its floor is marked, not refused. <!-- src: apps/studio/src/shell/pages.ts@"{ title: 'Foreground " -->
+A contrast miss is reported, never blocked. On **Foreground fills**, for example, a pick below its floor is marked, not refused. <!-- src: apps/studio/src/shell/pages.ts@"{ title: 'Foreground " --> Text links and the focus ring are the exceptions: a step too low for them can't be picked.
 
 ## Where your work is kept
 
 - On the web, Studio keeps your working brand in this browser and reopens it next time. <!-- src: apps/studio/src/persist-local.ts@"/** Storage key for the working".."catch { return { text }; }"#b6f9f70a -->
 - After a reload, Studio still knows you have edits: choosing another brand asks before it replaces them. <!-- src: apps/studio/src/persist-local.ts@"export const restoreSession".."}\n};"#c104504b -->
 - If another tab has saved since, this one stops saving and asks which brand to keep. **Undo load** brings the other back until your next edit. <!-- src: apps/studio/src/shell/bar.ts@"undo.textContent = 'Undo load'" -->
-- If this browser can't save, because site data is blocked or there is no space left, Studio says so and offers your `design.md`. <!-- src: apps/studio/src/state/messages.ts@"title: 'This browser isn’t saving your edits.'" -->
+- If this browser can't save, because site data is blocked or there is no space left, Studio says so and offers your `design.md`. <!-- src: apps/studio/src/state/leave-guard.ts@"brief: 'Download design.md'" -->
 - In the Figma plugin, the brand is kept in the Figma file each time Update file writes the theme, and the plugin restores it when the file opens again. <!-- src: apps/plugin/src/apply-theme.ts@"// Persist the exact".."persistInput(host.root"#ede61fb0 --> <!-- src: apps/plugin/src/main.ts@"const restoreToUi = ".."if (input) postToUi("#a19584ae -->
 
 If a stored brand can't be opened, the web Studio offers it as a download instead of discarding it: a `design.md`, or the saved text as it is when Studio can't read it. <!-- src: apps/studio/src/saving.ts@"export const savedFile".."text/markdown'];" -->
@@ -115,7 +115,7 @@ If a stored brand can't be opened, the web Studio offers it as a download instea
 ## Import and export a design.md brief
 
 A `design.md` is a brand written as a short document: settings at the top, prose below. <!-- src: packages/engine/mcp.ts@"description: 'Generate a token" -->
-Studio reads both the Prism3 form and the standard design.md form, <!-- src: apps/studio/src/state/start-input.ts@"export const validateDesignMd".."try { input = parseDesignMd(text).input; }\n    catch (e) { return parseRefusal(text, e); }"#a5f87d82 --> which lists colors as a flat `colors:` map. <!-- src: packages/engine/standard-design-md.ts@"export const isStandardDesignMd".."Object.keys(std.colors" -->
+Studio reads both the Prism3 form and the standard design.md form, <!-- src: apps/studio/src/state/start-input.ts@"export const validateDesignMd".."try { input = parseDesignMd(text).input; }\n    catch (e) { return parseRefusal(text, e); }"#2707489a --> which lists colors as a flat `colors:` map. <!-- src: packages/engine/standard-design-md.ts@"export const isStandardDesignMd".."Object.keys(std.colors" -->
 
 - Import: **Import a design.md** on Start: choose **Upload…**, or **Paste** the brief and choose **Import**. <!-- src: apps/studio/src/shell/start-area.ts@"const importWay = (lend: StartLend)".."START_COPY.importMd, START_COPY.importHint" -->
 - Export: open **Export** in the rail and choose **Download** on **Brand brief**, under **Keep or move this brand**. The file is named `<brand>.design.md`. <!-- src: apps/studio/src/export-settings.ts@"label: 'Brand brief'" --> <!-- src: apps/studio/src/export-settings.ts@"title: 'Keep or move this brand'" -->

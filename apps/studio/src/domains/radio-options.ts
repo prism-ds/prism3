@@ -13,12 +13,12 @@
  */
 import type { RadioDotShare } from '@prism3/engine';
 import { currentMode, lastError, rebuild, subscribe } from '../state/store';
-import { editableInstead, isDerived } from '../state/verdict';
+import { madeFrom, isDerived } from '../state/verdict';
+import { MODE_NOTE } from '../state/mode-label';
 import { brandRadioDot, setRadioDot } from '../state/shape-input';
 import { RADIO_DESC } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
 import { choice, leverBlock, leverOf, keepFocus } from '../ui/lever-kit';
-import { BUTTON_OPTIONS_COPY } from './button-options';
 
 /** The block's copy. DRAFT for the owner (#3086), in Banner options' pattern. */
 export const RADIO_OPTIONS_COPY = {
@@ -60,7 +60,7 @@ export const mountRadioOptions = (hostEl: HTMLElement, cleanups: (() => void)[],
     const derived = isDerived(currentMode);
     if (derived) {
       const note = hook(h('p', 'p3-sg-note p3-sg-warn'), 'radio-options-derived');
-      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', BUTTON_OPTIONS_COPY.derived(modeName(currentMode), editableInstead(currentMode))));
+      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', MODE_NOTE.derived(modeName(currentMode), modeName(madeFrom(currentMode)))));
       parts.push(note);
     }
     parts.push(dot());

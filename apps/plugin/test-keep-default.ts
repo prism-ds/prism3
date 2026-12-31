@@ -31,6 +31,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { prebuildDependencies } from './src/build-deps';
 import { previewUpdate } from './src/update-plan';
+import { recordMade } from './src/made-properties';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 
 let failed = 0;
@@ -94,6 +95,8 @@ console.log('placed instances keep their look when a default moves (#5577)');
   const was: ComponentDef = { ...now, figmaProperties: { ...fp, booleans: { ...fp.booleans, showLabel: { ...(fp.booleans!.showLabel as object), default: true } as NonNullable<typeof fp.booleans>[string] } } };
   const run = async (ledger = COMPONENT_RENAMES) => {
     const w = await world(project(was), project(now));
+    // #6417: with no keep entry, only the record says the default is Prism3's to move.
+    if (ledger !== COMPONENT_RENAMES) recordMade(w.set(), project(was), []);
     const key = Object.keys(w.set().componentPropertyDefinitions as object).find((k) => k.split('#')[0] === 'label')!;
     const def = (): unknown => (w.set().componentPropertyDefinitions as Record<string, { defaultValue?: unknown }>)[key]?.defaultValue;
     const on = String((w.set().children as Node[])[0].name);
