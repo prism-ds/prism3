@@ -38,7 +38,7 @@
  * stays open on its row and a choice in it keeps its focus. It never names a legacy repaint tier and never
  * imports `main.ts` (`test-shell-imports.ts`).
  */
-import { brandState, currentMode, inMode, rebuild, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { lastError, brandState, currentMode, inMode, rebuild, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { composite, contrast, hexToRgb } from '@prism3/engine';
 import { isDerived } from '../state/verdict';
 import {
@@ -59,10 +59,13 @@ import { glyph, h, hook } from '../shell/dom';
 import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, switchButton, plainLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
 import { noteSectionEdit, scrollToStart } from '../preview/follow-edit';
 import { tokenNote } from '../ui/token-line';
+import { FOLD_COPY, allHead, foldSection, searchFolds } from '../ui/section-fold';
 import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, resolvedShade, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
 import { baselineRoleOf, unoverridden } from '../state/interactive-input';
 import { fmtRatio, stepPicker, worstRatio, type StepPickerOpts } from '../ui/step-picker';
 
+/** The sections that stay open: Page background fills and Scrim. Every one after them is a fold (#5484, Q-CT1 A). */
+const FIRST_FOLD = 2;
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'fills')!;
 /** The page the Continue button opens: the next Color sub-page, by the store's page key. */
 const NEXT = { label: 'Interactive', page: 'interactive' } as const;
@@ -977,6 +980,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       a.onclick = (e) => {
         e.preventDefault();
         const to = root.querySelector<HTMLElement>(`#p3-lsec-fills-${i}`);
+        if (to?.dataset.open === 'false') to.querySelector<HTMLElement>('[data-p3="section-fold"]')!.click();
         if (to) scrollToStart(to);   // QA-B17: eased, and at once under reduced motion
         to?.focus({ preventScroll: true });
       };
@@ -997,7 +1001,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const leaves = leavesNow();
     markLevers(leaves);
     for (const p of parts) drawCount(p.querySelector('.p3-lsec-title'), leaves.filter((l) => l.changed && p.contains(l.el)).length);
-    parts.unshift(h('p', 'p3-intro', PAGE.intro), jumps(), filterBar(leaves, show, modeLabel(currentMode), (s) => { show = s; render(); }));
+    parts.forEach((p, i) => { if (i >= FIRST_FOLD) foldSection(p, `fills-${i}`, leaves, mustOpen(p)); });
+    parts.splice(FIRST_FOLD, 0, allHead(FOLD_COPY.all, leaves), filterBar(leaves, show, modeLabel(currentMode), (s) => { show = s; render(); }));
+    parts.unshift(h('p', 'p3-intro', PAGE.intro), jumps());
     const next = hook(h('button', 'p3-btn p3-btn-page p3-next'), 'fills-continue');
     next.type = 'button';
     next.append(h('span', 'p3-btn-label', `Continue to ${NEXT.label}`), glyph('chevr'));
@@ -1021,6 +1027,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   };
 
 
+  /** A section with something in it that can't be out of sight: a filter's match, an open picker, a refused edit. */
+  const mustOpen = (sec: HTMLElement): boolean => show !== 'all' || !!sec.querySelector('[data-p3="step-picker"]') || (!!lastError && items.some((it) => it.key === lastEdited && sec.contains(it.el)));
+
   const leavesNow = (): Leaf[] => [...items.filter((it) => it.changed !== undefined), ...surfLeaves];
 
   /** Search (Q3): hide what does not match, report the count. While there is no search, the filter's own hiding (#5484). */
@@ -1032,8 +1041,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) {
       s.hidden = !!q && !s.querySelector(':is(.p3-lever, .p3-fillrow-wrap):not([hidden])');
     }
-    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-jump, .p3-filters, .p3-rows-sub, .p3-icon-pair')) n.hidden = !!q || (show !== 'all' && n.matches('.p3-nextrow, .p3-jump'));
+    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-jump, .p3-filters, .p3-allhead, .p3-rows-sub, .p3-icon-pair')) n.hidden = !!q || (show !== 'all' && n.matches('.p3-nextrow, .p3-jump'));
     if (!q) applyShow(root, leavesNow(), show, '.p3-lsec, .p3-lever, .p3-fillrows, .p3-modegroup', held ? root.querySelector(held) : document.activeElement);
+    searchFolds(root, q);
     setSearchHits(q ? shown.filter((it) => !it.el.hidden).length : null);
   };
 
