@@ -20447,7 +20447,8 @@ const MS_WIDTHS = [640, 860, 380, 1280];
 /** The preview header as drawn: which control shows, and every width the checks above compare. Runs in the page. */
 const MS_READ = () => {
   const head = document.querySelector('[data-p3="preview-head"]');
-  const title = document.querySelector('[data-p3="preview-title"]');
+  // #5484: on a page whose preview has two sides, the switch between them stands where the title did, so it is what must fit.
+  const title = document.querySelector('[data-p3="preview-sides"]') ?? document.querySelector('[data-p3="preview-title"]');
   const group = document.querySelector('[data-p3="mode-control"]');
   const sel = document.querySelector('[data-p3="mode-select"]');
   const shown = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden';
