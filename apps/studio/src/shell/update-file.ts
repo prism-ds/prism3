@@ -98,7 +98,7 @@ import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
 import type { CheckedSetView, IconOfferView, MovesView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
-import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
+import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UnseenWrite, type UpdateReading, historyWords } from './activity';
 import { mountToast } from './toast';
 import type { KeptRow } from '../../../plugin/src/history-record';
 import type { HostSession, UpdateProgress } from '../state/host-session';
@@ -207,6 +207,9 @@ export type UpdateFileLend = {
   /** #2956 (owner decisions 2026-11-17): turn the set's updates off (`off`) or back on (`updates-off`); `theme` is Theme's
    *  tick, which picks the brand the read that follows measures against. */
   readonly setUpdatesOff: (def: string, off: boolean, theme: boolean) => void;
+  /** #5866 (Q5866.10 A): the endings nobody has seen yet, for their cards, and what their buttons open. Null once seen. */
+  readonly unseen: (run: { readonly kind: Kind; readonly stopped: boolean; readonly docs: boolean; readonly verdict: string; readonly edits: number } | null, write: UnseenWrite | null,
+    open: { readonly result: () => void; readonly history: () => void }) => void;
   /** #3137 Q3137.7 A: count the drawn usage panels (`confirm` false), or remove the unedited ones (`panels-clean`). */
   readonly panelsClean: (confirm: boolean, hold?: readonly string[], of?: 'specs' | 'earlier' | 'cover', /** #4488: the drawings in Earlier docs to remove. */ take?: readonly string[]) => void;
   /** #3129: queue `ids` in the file (`on`), or take them out (`add-queue`). `add`: Components' own add (#4940); Update
@@ -308,7 +311,7 @@ type Receipt = { readonly groups: readonly { readonly title: string; readonly ro
   /** #6419: the edits the run kept, and the version it saved first. */
   readonly edits: number; readonly version: string | null; /** #6883: the pages whose canvas color it set. */ readonly canvas: number;
   readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean;
-  /** #5866 (Q5866.10 A): a toast says this run's end, so the button is left alone; and whether the person stopped it. */
+  /** #5866 (Q5866.10 A): a toast says this run's end, so no card does; and whether the person stopped it. */
   readonly toast: boolean; readonly stopped: boolean; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean };
 /** #6801: the tile and the output of each row of a Docs run. */
 const DOCS_TILE = { guides: 'style-guides', usage: 'usage-panels', specs: 'usage-panels', cover: 'setup' } as const;
@@ -317,9 +320,6 @@ const outputOf = (key: string): keyof typeof DOCS_TILE | null => (key === 'panel
  *  set: a module-level call would keep this plugin-only view in the web bundle (`test-prod-bundle.ts`). */
 const isCounted = (title: string): boolean => title === UPDATE_COPY.components || title === UPDATE_COPY.groupDocsOnly || title === UPDATE_COPY.cantUpdate;
 const KIND_MARK = { ok: 'check', warn: 'warn', bad: 'error' } as const;
-/** #5866: the worse of two results nobody has seen, for the one word the button has room for. */
-const KIND_RANK = { ok: 1, warn: 2, bad: 3 } as const;
-const worseOf = (a: Kind | null, b: Kind | null): Kind | null => (a && b ? (KIND_RANK[b] > KIND_RANK[a] ? b : a) : a ?? b);
 
 /** #4992 S2: the run's clock ticks once a second, as the status strip's does. */
 const TICK_MS = 1000;
@@ -341,11 +341,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   // its words ride the button's name, so the name says the same count.
   const badge = hook(h('span', 'p3-upd-badge'), 'update-badge');
   badge.setAttribute('aria-hidden', 'true');
-  // #4992 S4 (B12), #5866: a failure, or a run that left something to look at, not yet seen: its mark and word, in the
-  // count's place, until the message card (#5484) says them. Every other end is the toast's (Q5866.10 A).
-  const result = hook(h('span', 'p3-upd-result'), 'update-unseen');
-  result.setAttribute('aria-hidden', 'true');
-  button.append(hook(h('span', 'p3-btn-label', UPDATE_COPY.button), 'update-label'), badge, result);
+  // How a run ended is never the button's: a toast says it, or, a failure or something to look at, a card (Q5866.10 A).
+  button.append(hook(h('span', 'p3-btn-label', UPDATE_COPY.button), 'update-label'), badge);
   const layer = hook(h('div', 'p3-upd-layer'), 'update-layer');
   // #4992 S4: the status strip's polite line, kept since the strip went (#4219: only what Activity's line doesn't say,
   // "Still working on …" during a run, and the read after open), beside the top bar where the frame places it.
@@ -632,6 +629,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     paint();
     focusTab();
   };
+  const openHistory = (): void => { show(); if (activity) { tab = 'history'; paint(); focusTab(); } };
   const close = (): void => {
     if (!open) return;
     open = false;
@@ -1012,7 +1010,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const u = end?.reading;
     return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, canvas: u?.canvas ?? 0, version: u?.version ?? null,
       done: all.filter((x) => x.tone === 'ok' || x.tone === 'warn').length, total: all.length, seen: false,
-      // A stopped run that also left something to look at is said twice: by the toast, and by the button.
+      // A stopped run that also left something to look at is said twice: by the toast, and by a card.
       toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped, docs: lastDocs };
   };
   /** #5198 slice 5 (owner, 2026-12-09: "Held and Can't update are new results on it"): the run's rows for its receipt in
@@ -2355,9 +2353,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (k === 'prune') lend.pruneDelete(removal.prune); else if (k === 'panels') lend.panelsClean(true, removal.panels); else if (k === 'specs') lend.panelsClean(true, removal.specs, 'specs'); else if (k === 'earlier') lend.panelsClean(true, undefined, 'earlier', removal.earlier); else if (k === 'cover') lend.panelsClean(true, undefined, 'cover'); else lend.cleanUp(removal.tables);
     }
   };
-  /** #5866: what the Updates button draws, its count and an unseen result, held as it was when a run began until the run ends:
-   *  the host recounts after each step, and the button changes only once nothing runs. */
-  let drawn: { readonly parts: BadgeParts; readonly n: number; readonly unseenRun: Kind | null; readonly unseen: Kind | null } | null = null;
+  /** #5866: the count the Updates button draws, held as it was when a run began until the run ends: the host recounts after
+   *  each step, and the button changes only once nothing runs. */
+  let drawn: { readonly parts: BadgeParts; readonly n: number } | null = null;
+  /** #5866 (Q5866.10 A): the endings on their cards now, until they are seen. A new one in the last one's words is a new card. */
+  let onCards: { readonly run: Receipt | null; readonly write: UnseenWrite | null } = { run: null, write: null };
+  const cardEnds = (run: Receipt | null, write: UnseenWrite | null): void => {
+    if (run === onCards.run && write?.at === onCards.write?.at) return;
+    const open = { result: show, history: openHistory };
+    lend.unseen(run === onCards.run ? run : null, write?.at === onCards.write?.at ? write : null, open);
+    onCards = { run, write };
+    lend.unseen(run, write, open);
+  };
   /** #6065: the count of the brand's last change, taken by an open Queue as it lands. Theme's state always follows it. Its
    *  checkbox follows too, and the file is read again against the brand that picks, unless the person has changed a
    *  checkbox: theirs then stay, and the Theme row says it differs. #6172: so is the count after a failed one, once Check
@@ -2471,28 +2478,21 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
     const partsNow = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
     const nNow = badgeSum(partsNow);
-    // #4992 S4 (B4, B12): the receipt is seen once the Queue tab shows it in an open drawer; until then the button says so,
-    // its word in the count's place, and its name. #5866: a result History holds that nobody has seen, an agent's or a
-    // person's, says so too.
+    // #4992 S4 (B4, B12): the receipt is seen once the Queue tab shows it in an open drawer. Until then a card says how the
+    // run ended (#5866), as it does for a result History holds that nobody has seen, an agent's or a person's. What lands
+    // while something still runs waits for its end.
     if (receipt && open && tab === 'queue') receipt.seen = true;
-    const unseenRunNow = receipt && !receipt.seen && !receipt.toast ? receipt.kind : null;
-    const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null, word: null };
-    // #5866: the button's name says of History only what the button shows; the History tab marks the rest.
-    const inName: HistoryState = { ...hs, unseen: hs.word };
-    if (!drawn || jobOf(r) === null) drawn = { parts: partsNow, n: nNow, unseenRun: unseenRunNow, unseen: worseOf(unseenRunNow, hs.word) };
-    const { parts, n, unseenRun, unseen } = drawn;
-    // #5866: a run the person stopped never reads "Done".
-    const halted = !!unseenRun && !hs.word && !!receipt?.stopped;
-    const word = unseen && (halted ? UPDATE_COPY.unseenStopped : UPDATE_COPY.unseen[unseen]);
-    result.replaceChildren(...(unseen ? [glyph(KIND_MARK[unseen]), word!] : []));
-    result.dataset.kind = unseen ?? '';
-    result.hidden = !unseen;
-    badge.textContent = n && !unseen ? String(n) : '';
-    badge.hidden = !n || !!unseen;
-    const name = [unseenRun ? (halted ? UPDATE_COPY.unseenStoppedName : UPDATE_COPY.unseenName(unseenRun)) : n ? UPDATE_COPY.badgeName(parts) : '', historyWords(inName)].filter(Boolean);
+    const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null, look: null };
+    cardEnds(receipt && !receipt.seen && !receipt.toast ? receipt : null, jobOf(r) === null || hs.look?.at === onCards.write?.at ? hs.look : null);
+    // #5866: the button's name says of History only what runs; the History tab marks the rest.
+    const inName: HistoryState = { ...hs, unseen: null };
+    if (!drawn || jobOf(r) === null) drawn = { parts: partsNow, n: nNow };
+    const { parts, n } = drawn;
+    badge.textContent = n ? String(n) : '';
+    badge.hidden = !n;
+    const name = [n ? UPDATE_COPY.badgeName(parts) : '', historyWords(inName)].filter(Boolean);
     const named = !name.length ? '' : name[0].startsWith(UPDATE_COPY.button) ? name.join(', ') : [UPDATE_COPY.button, ...name].join(', ');
-    // The name opens with the words the button shows, "Updates Failed" (WCAG 2.5.3).
-    if (named) button.setAttribute('aria-label', unseen ? named.replace(UPDATE_COPY.button, `${UPDATE_COPY.button} ${word}`) : named); else button.removeAttribute('aria-label');
+    if (named) button.setAttribute('aria-label', named); else button.removeAttribute('aria-label');
     // #4219, #4992 S4: the strip's polite line, which the strip at the foot said until S4: "Still working on …" during a
     // run, and the read after open.
     const v = strip?.() ?? null;
@@ -2828,5 +2828,5 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   activity?.watch(paint);
   cleanups.push(() => layer.replaceChildren());
   paint();
-  return { button, layer, status, toast: toast.node, openHistory: () => { show(); if (activity) { tab = 'history'; paint(); focusTab(); } } };
+  return { button, layer, status, toast: toast.node, openHistory };
 };
