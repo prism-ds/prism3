@@ -645,6 +645,35 @@ button.sg-tcopy { cursor: pointer; line-height: inherit; margin: 0; user-select:
 .p3-marks .sg-ratio-mk[data-theme] { color: var(--p3-ok-icon); }
 .p3-marks .sg-ratio-no .sg-ratio-mk[data-theme] { color: var(--p3-bad-icon); }
 
+/* ── #5484: Color's sample page (`preview/sample.ts`): layout only. Every color is painted where it is drawn, from its role. */
+.p3-smp .sg-ground { display: flex; flex-direction: column; gap: var(--p3-space-150); font-size: var(--p3-fs-14); line-height: var(--p3-lh-normal); }
+.p3-smp-p { margin: 0; }
+.p3-smp-title { margin: 0; font-size: var(--p3-fs-20); line-height: var(--p3-lh-compact); font-weight: var(--p3-fw-strong); text-wrap: balance; }
+.p3-smp-link { text-decoration: underline; }
+.p3-smp-sec { margin: var(--p3-space-075) 0 0; }
+.p3-smp-cap { margin: 0; }
+.p3-smp :is(.p3-smp-sec, .p3-smp-cap, .p3-smp-tag, .p3-smp-chip) { font-size: var(--p3-fs-12); }
+.p3-smp-b { margin: 0; font-weight: var(--p3-fw-strong); }
+.p3-smp-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
+.p3-smp-states { align-items: flex-start; row-gap: var(--p3-space-150); }
+.p3-smp-state { display: flex; flex-direction: column; align-items: center; gap: var(--p3-space-075); }
+.p3-smp :is(.p3-smp-tag, .p3-smp-btn, .p3-smp-field, .p3-smp-card, .p3-smp-chip) { border: var(--p3-bw-hairline) solid transparent; }
+.p3-smp-tag { align-self: flex-start; border-radius: var(--p3-radius-pill); padding: var(--p3-space-025) var(--p3-space-100); }
+.p3-smp-btn { padding: var(--p3-space-075) var(--p3-space-150); font-weight: var(--p3-fw-strong); white-space: nowrap; }
+.p3-smp-field { flex: 1 1 calc(var(--p3-space-500) * 2.75); min-width: 0; border-radius: var(--p3-radius-md); padding: var(--p3-space-075) var(--p3-space-150); }
+.p3-smp-card { display: flex; flex-direction: column; gap: var(--p3-space-150); border-radius: var(--p3-radius-lg); padding: var(--p3-space-150); }
+.p3-smp-card.p3-smp-row { flex-direction: row; justify-content: space-between; }
+.p3-smp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(calc(var(--p3-space-300) * 3.75), 20%), 1fr)); gap: var(--p3-space-075); }
+.p3-smp-chip { border-radius: var(--p3-radius-md); padding: var(--p3-space-075) var(--p3-space-100); font-weight: var(--p3-fw-emphasis); }
+.p3-smp-ico svg { display: block; width: var(--p3-icon-xs); height: var(--p3-icon-xs); }
+.p3-smp-lines { flex: 1 1 calc(var(--p3-space-300) * 6); }
+.p3-smp-line { flex: 1; border-top: var(--p3-focus-width) solid; }
+.p3-smp-pics { grid-template-columns: repeat(auto-fit, minmax(calc(var(--p3-space-300) * 5), 1fr)); }
+.p3-smp-pic { display: flex; min-height: calc(var(--p3-space-300) * 3); border-radius: var(--p3-radius-lg); overflow: hidden; }
+.p3-smp-wash, .p3-smp-behind { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--p3-space-075); padding: var(--p3-space-150); }
+.p3-smp-panel { border-radius: var(--p3-radius-lg); padding: var(--p3-space-100) var(--p3-space-150); }
+.p3-smp-glass { backdrop-filter: blur(var(--p3-space-075)); }
+
 /* ── narrow (Q7): one column, one sticky top row, the tabs as a select ───────────────────── */
 .p3-frame[data-w="narrow"] .p3-head { display: contents; }
 .p3-frame[data-w="narrow"] .p3-bar {
