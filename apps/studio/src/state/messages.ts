@@ -64,10 +64,11 @@ const fileMessages = () => list({
   /** #4206 (approved by the owner, 2026-12-07, #5087): a stored brand migrated as it loaded. */
   'file-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[]) => ({ title: `This file's saved brand was updated to load in this version: ${notes.join(' ')}`, body: 'Update file saves the change to the file.' }),
     dismiss: { label: 'Close', hook: 'restore-migrated-close' } },
-  /** Q5976.4.5: this computer isn't keeping the unsaved work, or not the file review. DRAFT, as every one of these. */
-  'work-not-kept': { type: 'banner', level: 'warning', say: () => ({ title: 'This computer isn’t keeping your unsaved work.', body: 'Update the file, or download design.md, before you close Prism3.' }),
+  /** Q5976.4.5: this computer isn't keeping the unsaved work, or not the file review. On a card (#5484 step 7). DRAFT, as every one of these. */
+  'work-not-kept': { type: 'banner', level: 'warning', say: () => ({ title: 'This computer isn’t keeping your unsaved work', body: 'Update the file, or download design.md, before you close Prism3.' }),
     actions: [{ label: SAVE_FIRST.brief, hook: 'kept-download' }] },
-  'review-not-kept': { type: 'banner', level: 'warning', say: () => ({ title: 'This file review is too large to keep on this computer.', body: 'Finish it, or export the draft, before you close Prism3.' }) },
+  'review-not-kept': { type: 'banner', level: 'warning', say: () => ({ title: 'This file review is too large to keep on this computer', body: 'Finish it, or export the draft, before you close Prism3.' }),
+    actions: [{ label: 'Go to Start', hook: 'review-start' }] },
   /** Work an earlier session kept for this file. */
   'kept-work': { type: 'banner', level: 'info', say: (o: Offer, fileHolds: BrandInput | null, fileName: string) => ({ ...keptWords(o, fileHolds, fileName), detail: KEPT_FOR, dismiss: dropOf(o) }),
     actions: [{ label: 'Bring back', hook: 'kept-open' }], dismiss: { label: 'Discard', hook: 'kept-drop' } },
@@ -94,8 +95,8 @@ export const MESSAGES = { ...FILE, ...list({
     body: 'Studio started without it. Choosing a brand replaces it.',
     detail: why ?? 'It’s damaged, or another version of Studio saved it.' }),
   actions: [{ label: 'Export saved brand', hook: 'refused-brand-export' }, { label: 'Clear it', hook: 'refused-brand-clear' }] },
-  /** #6055. A refusal made meanwhile keeps its reason, behind Details. */
-  'other-tab-saved': { type: 'banner', level: 'warning', say: (refusal: string | null) => ({ title: 'Another tab has saved a newer brand, so this tab has stopped saving.', detail: refusal }),
+  /** #6055. On a card, as `not-saving` is (#5484 step 7). DRAFT, both. */
+  'other-tab-saved': { type: 'banner', level: 'warning', say: () => ({ title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.' }),
     actions: [{ label: 'Open the newer brand', hook: 'saving-open-other' }, { label: 'Keep this one', hook: 'saving-keep-this' }] },
   /** #388, #772. On a card, as the two after it are (#5484 step 7). */
   'change-refused': { type: 'banner', level: 'warning', say: NOT_APPLIED },
@@ -106,7 +107,7 @@ export const MESSAGES = { ...FILE, ...list({
     body: 'The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.', detail: names.join(', ') }),
   actions: [{ label: 'Undo reset', hook: 'reset-gradients-undo' }], dismiss: { label: 'Dismiss', hook: 'reset-gradients-close' } },
   /** #6060: site data blocked, or no space left. */
-  'not-saving': { type: 'banner', level: 'warning', say: () => ({ title: 'This browser isn’t saving your edits.', body: 'Download design.md to keep them.' }),
+  'not-saving': { type: 'banner', level: 'warning', say: () => ({ title: 'Your edits aren’t being saved', body: 'This browser is blocking storage, or it is full. Download a copy to keep your work.' }),
     actions: [{ label: SAVE_FIRST.brief, hook: 'saving-download' }] },
   /** #160, #722, #1033: one sentence for every load that replaces a brand. `edits`: what the edits at risk are to, or null
    *  with none; `undo`: the brand Undo load brings back (#5979, #1037). */

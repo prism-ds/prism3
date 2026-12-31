@@ -5,7 +5,7 @@
  *
  * WHAT IT HOLDS: moving the words into one list changed none of them. TODAY is typed here, word for word as the strip
  * showed each message on `main` at 09ba11f2, but the families that have moved to the card, whose words are round one's
- * DRAFT (#5484 step 7: a brand that can't be opened, and a refused change): its line, its Details, and its buttons with their hooks, in order.
+ * DRAFT (#5484 step 7: a brand that can't be opened, a refused change, and saving): its line, its Details, and its buttons with their hooks, in order.
  * INDEPENDENCE (docs/34): nothing here is built with `lineOf`'s parts or read from the list; `lineOf` is the one the strip
  * draws with. Mutations, each failing by name: a word changed in `MESSAGES` → that id; `lineOf` dropping the body → each
  * id with one; `act` numbering `dismiss` from 0 → `runs`; an id added to the list and not here → `every message`.
@@ -32,14 +32,12 @@ const KEPT_30 = 'Prism3 keeps work that isn’t in the file for 30 days, on this
 const TODAY: readonly (readonly [label: string, m: Message, level: string, line: string, detail: string | null, buttons: readonly (readonly [string, string])[]])[] = [
   ['file-brand-refused', message('file-brand-refused', [WHY], noop, noop), 'banner danger', FILE_LINE, WHY, [['Go to Start', 'file-brand-start']]],
   ['file-brand-unreadable', message('file-brand-unreadable', ['It is damaged.'], noop, noop), 'banner danger', FILE_LINE, 'It is damaged.', [['Go to Start', 'file-brand-start']]],
-  ['other-tab-saved', message('other-tab-saved', [null], noop, noop), 'banner warning', 'Another tab has saved a newer brand, so this tab has stopped saving.', null,
-    [['Open the newer brand', 'saving-open-other'], ['Keep this one', 'saving-keep-this']]],
-  ['other-tab-saved, over a refusal', message('other-tab-saved', [WHY], noop, noop), 'banner warning', 'Another tab has saved a newer brand, so this tab has stopped saving.', WHY,
+  ['other-tab-saved', message('other-tab-saved', [], noop, noop), 'banner warning', 'This brand is open in another tab The other tab has newer changes, so this tab has stopped saving.', null,
     [['Open the newer brand', 'saving-open-other'], ['Keep this one', 'saving-keep-this']]],
   ['change-refused', message('change-refused', [WHY], noop, noop), 'banner warning', 'That change wasn’t applied The first breakpoint has to be 0px. You’re seeing your last working theme.', WHY, []],
   ['first-breakpoint-refused', message('first-breakpoint-refused', [WHY], noop, noop), 'banner warning', 'That change wasn’t applied The first breakpoint has to be 0px. You’re seeing your last working theme.', WHY,
     [['Add a 0px breakpoint', 'error-fix']]],
-  ['not-saving', message('not-saving', [], noop, noop), 'banner warning', 'This browser isn’t saving your edits. Download design.md to keep them.', null, [['Download design.md', 'saving-download']]],
+  ['not-saving', message('not-saving', [], noop, noop), 'banner warning', 'Your edits aren’t being saved This browser is blocking storage, or it is full. Download a copy to keep your work.', null, [['Download design.md', 'saving-download']]],
   ['replace-brand, with edits', message('replace-brand', ['this file’s brand', 'the prism3 example', 'Prism3'], noop, noop), 'confirm warning', 'Replace the current brand with this file’s brand? Your edits to the prism3 example are not saved anywhere else.', null,
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
   ['replace-brand, with none', message('replace-brand', ['a new brand', null, 'Prism3'], noop, noop), 'confirm warning', 'Replace the current brand with a new brand? Undo load brings Prism3 back until your next edit.', null,
@@ -50,9 +48,9 @@ const TODAY: readonly (readonly [label: string, m: Message, level: string, line:
   ['file-brand-updated', message('file-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', "This file's saved brand was updated to load in this version: One. Two. Update file saves the change to the file.", null, [['Close', 'restore-migrated-close']]],
   ['saved-brand-updated', message('saved-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', 'The saved brand was updated to load in this version: One. Two.', null, [['Close', 'restore-migrated-close']]],
   ['saved-brand-updated, not written back', message('saved-brand-updated', [['One.'], false], noop, noop), 'banner info', 'The saved brand was updated to load in this version: One. Your next edit saves the change in this browser.', null, [['Close', 'restore-migrated-close']]],
-  ['work-not-kept', message('work-not-kept', [], noop), 'banner warning', 'This computer isn’t keeping your unsaved work. Update the file, or download design.md, before you close Prism3.', null, [['Download design.md', 'kept-download']]],
-  ['work-not-kept, on a first run', message('work-not-kept', [], undefined), 'banner warning', 'This computer isn’t keeping your unsaved work. Update the file, or download design.md, before you close Prism3.', null, []],
-  ['review-not-kept', message('review-not-kept', []), 'banner warning', 'This file review is too large to keep on this computer. Finish it, or export the draft, before you close Prism3.', null, []],
+  ['work-not-kept', message('work-not-kept', [], noop), 'banner warning', 'This computer isn’t keeping your unsaved work Update the file, or download design.md, before you close Prism3.', null, [['Download design.md', 'kept-download']]],
+  ['work-not-kept, on a first run', message('work-not-kept', [], undefined), 'banner warning', 'This computer isn’t keeping your unsaved work Update the file, or download design.md, before you close Prism3.', null, []],
+  ['review-not-kept', message('review-not-kept', [], noop), 'banner warning', 'This file review is too large to keep on this computer Finish it, or export the draft, before you close Prism3.', null, [['Go to Start', 'review-start']]],
   ['kept-work', message('kept-work', [KEPT, null, 'Shop'], noop, noop), 'banner info', 'A pasted design.md from Dec 22, 4:10 PM is kept on this computer and not in this file.', KEPT_30, [['Bring back', 'kept-open'], ['Discard', 'kept-drop']]],
   ['kept-work, from another file', message('kept-work', [{ ...KEPT, sure: false, file: 'Blog' }, null, 'Shop'], noop, noop), 'banner info', 'A pasted design.md from Dec 22, 4:10 PM is kept on this computer and not in this file. Made in “Blog”.', KEPT_30,
     [['Bring back', 'kept-open'], ['Not now', 'kept-drop']]],

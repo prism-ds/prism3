@@ -60,7 +60,7 @@ const SAMPLES: Readonly<Record<string, readonly unknown[]>> = {
   'file-brand-refused': ['A color is missing.'], 'file-brand-unreadable': ['It is damaged.'], 'file-brand-held': [], 'file-brand-updated': [['One link was added.']],
   'work-not-kept': [], 'review-not-kept': [], 'kept-work': [kept, null, 'Shop'], 'kept-work-cant-open': [kept], 'kept-work-discarded': [kept], 'kept-work-unread': [],
   'run-finished': ['File updated', 3, '0:48'], 'run-stopped': ['Button', '1 of 3 updated'], 'write-finished': ['Specs'], 'write-stopped': ['Specs'],
-  'saved-brand-refused': ['A color is missing.'], 'other-tab-saved': ['A color is missing.'], 'change-refused': ['A color is missing.'], 'first-breakpoint-refused': ['It starts above 0px.'],
+  'saved-brand-refused': ['A color is missing.'], 'other-tab-saved': [], 'change-refused': ['A color is missing.'], 'first-breakpoint-refused': ['It starts above 0px.'],
   'not-saving': [], 'replace-brand': ['a new brand', null, 'Harbor'], 'saved-brand-updated': [['One link was added.'], false],
   'file-held': ['apply-theme'], 'file-newer-save': ['A newer release wrote this file.'], 'file-newer': ['A newer release wrote this file.'], 'add-kept': [], 'add-again': [],
   'agent-running': ['update-file'], 'agent-finished': ['Agent finished Update file.'], 'agent-ended': ['Agent finished Set up file — file partly set up'], 'agent-unfinished': ['Agent’s Update file didn’t finish. History says why.'], 'run-ended': ['File updated'], 'run-ended-failed': ['Update file failed.'], 'agent-link-kept': [],
@@ -72,7 +72,7 @@ const FIXED = new Set(['file-held', 'agent-running', 'replace-brand', 'kept-work
 const CARD = 'the words are the owner\'s, and change with the card (step 7)';
 const TODAY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   action: {
-    'change-refused': 'the change has gone back by itself (#6053), so there is nothing to do', 'review-not-kept': `Start's own buttons finish or export the review: ${CARD}`,
+    'change-refused': 'the change has gone back by itself (#6053), so there is nothing to do',
     'kept-work-unread': `closing Prism3 is the way out, and no button can do it: ${CARD}`,
   },
   // Read with raw text only: its own words are held to [plain] like any other's.
@@ -200,8 +200,8 @@ for (const [f, s] of sources) for (const m of s.matchAll(/\b(globalErr\??\.show|
   }
 }
 if (noticed < 6) fail('self-check', `only ${noticed} calls of sayNotice were found`);
-if (shown < 7) fail('self-check', `only ${shown} calls that show the strip were found`);
-if (carded < 5) fail('self-check', `only ${carded} calls that put a card were found`);
+if (shown < 5) fail('self-check', `only ${shown} calls that show the strip were found`);
+if (carded < 7) fail('self-check', `only ${carded} calls that put a card were found`);
 
 for (const f of failures) console.error(`  ✗ ${f}`);
 if (failures.length) { console.error(`\n✗ lint-messages — ${failures.length} problem(s). Each rule is in this file's header.`); process.exit(1); }
