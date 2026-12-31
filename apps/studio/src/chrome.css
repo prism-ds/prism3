@@ -1599,7 +1599,14 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-tmenus:has(.p3-picker) { grid-template-columns: minmax(0, 1fr); }
 .p3-pick-tok { flex: none; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-10); }
 .p3-vpick-note { color: var(--p3-text-2); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); }
-.p3-tships-head { display: flex; align-items: flex-end; gap: var(--p3-space-100); }
+/* #5484: a text type's weights, a line each: the check, its sample, its number, its style count, and why it is locked. */
+.p3-wrow-says { margin: 0; }
+.p3-wrows { display: grid; gap: var(--p3-space-075); }
+.p3-wrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--p3-space-025) var(--p3-space-150); }
+.p3-wrow > .p3-tship { justify-self: start; }
+.p3-wrow-ag { font-size: var(--p3-fs-20); line-height: var(--p3-lh-compact); }
+.p3-wrow-num, .p3-wrow-styles { font-size: var(--p3-fs-12); color: var(--p3-text-2); white-space: nowrap; }
+.p3-wrow-why { grid-column: 1 / -1; }
 .p3-tships { display: flex; flex-wrap: wrap; gap: var(--p3-space-050); }
 /* #4807 (the owner, 2026-12-02): a weight or link check is drawn as the italic row's chip (`.p3-btn.p3-chip`): its height,
    padding and weight. Unchecked, it draws no check and keeps no room for one; checked, the check takes the start's

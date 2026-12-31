@@ -17407,7 +17407,7 @@ const EXPECT_HEADINGS = {
     L1: ['Typeface library', 'Font family for each text type', 'Scale', 'Text types', 'Every text type'],
     L2: ['Type scale', 'Headings scale between mobile and desktop', 'Display', 'Largest display size', 'Title', 'Body', 'Label', 'Caption',
       'Caption sizes', 'Eyebrow', 'Code', 'Weights', 'Underlined link styles', 'Underline thickness and offset', 'Line height', 'Letter spacing'],
-    L3: ['Show advanced settings', 'Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights it ships'],
+    L3: ['Show advanced settings', 'Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights Display comes in'],
     TH: ['Family', 'Size', 'Desktop', 'Mobile', 'Size · fixed', 'All screens', 'Size · one size on every screen'],
   },
   // #4812: Shape & depth, Depth merged in and every setting shown: Base radius and Shadow tint are sections of their
@@ -37914,6 +37914,47 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
   } finally { await ctx.close(); }
 }
 } // 5484
+
+if (runs('5484-weights')) {
+console.log(`\n#5484 — a text type says which weights it comes in: each name's sample, number, style count and lock\n${'='.repeat(78)}`);
+// The control is the chip it was (#4807); the line beside it is what is new. EXPECTED: the words and the numbers
+// Prism3's eyebrow has are typed (three sizes, emphasis alone at 500).
+// MUTATIONS → by name (type.ts): every line's count read from the whole type → `counts its own styles`; the lock reason
+// left off the line → `says why on its line`; the sample's weight not set → `drawn at its number`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]) {
+  const where = `5484-weights ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);
+    await hooks.need(page, '[data-p3="weights-row"] [data-p3="weight-cell"]');
+    const read = () => page.evaluate(() => {
+      const row = document.querySelector('[data-p3="weights-row"][data-group="eyebrow"]');
+      return { label: row.querySelector('.p3-field-label').textContent, sum: row.querySelector('.p3-tships-sum').textContent,
+        lines: [...row.querySelectorAll('[data-p3="weight-line"]')].map((l) => ({ role: l.querySelector('[data-p3="weight-cell"]').dataset.role,
+          num: l.querySelector('.p3-wrow-num').textContent, styles: l.querySelector('.p3-wrow-styles').textContent,
+          why: l.querySelector('.p3-wrow-why')?.textContent ?? null, said: l.querySelector('[data-p3="weight-cell"]').getAttribute('aria-description'),
+          drawn: l.querySelector('.p3-wrow-ag').style.fontWeight })) };
+    });
+    step = 'as built';
+    const was = await read();
+    const of = (x, r) => x.lines.find((l) => l.role === r);
+    ok(was.label === 'Weights Eyebrow comes in' && was.sum === '1 ticked, 3 sizes: 3 styles', `${where}: #5484 the field says which type and what the ticks make (${JSON.stringify([was.label, was.sum])})`);
+    ok(of(was, 'emphasis').num === '500' && of(was, 'emphasis').styles === '3 styles' && of(was, 'subtle').styles === 'None', `${where}: #5484 each weight's line counts its own styles (${JSON.stringify(was.lines.map((l) => [l.role, l.num, l.styles]))})`);
+    ok(of(was, 'emphasis').drawn === '500' && of(was, 'subtle').drawn === '300', `${where}: #5484 each sample is drawn at its number (${JSON.stringify(was.lines.map((l) => [l.role, l.drawn]))})`);
+    ok(of(was, 'emphasis').why !== null && was.lines.every((l) => l.why === l.said), `${where}: #5484 a locked weight says why on its line, the words the check describes itself with (${JSON.stringify(was.lines.map((l) => [l.role, l.why]))})`);
+    step = 'ticking subtle';
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-cell"][data-role="subtle"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] .p3-tships-sum')?.textContent === '2 ticked, 3 sizes: 6 styles', null, { timeout: 5000 }).catch(() => {});
+    const now = await read();
+    ok(now.sum === '2 ticked, 3 sizes: 6 styles' && of(now, 'subtle').styles === '3 styles' && of(now, 'emphasis').why === null, `${where}: #5484 a second tick adds its styles and frees the first (${JSON.stringify([now.sum, now.lines.map((l) => [l.role, l.styles, l.why])])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-weights
 
 if (runs('5484-names')) {
 console.log(`\n#5484 — a Color or Type row leads with its plain name, and its token is one step away\n${'='.repeat(78)}`);
