@@ -1598,6 +1598,12 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-tmenus:has(.p3-picker) { grid-template-columns: minmax(0, 1fr); }
 .p3-pick-tok { flex: none; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-10); }
 .p3-vpick-note { color: var(--p3-text-2); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); }
+ /* #5484 (Q-CT16 A): the five weight names as specimens. */
+.p3-tweights { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--p3-space-400) * 2), 1fr)); gap: var(--p3-space-100); }
+.p3-tweights > .p3-picker { grid-column: 1 / -1; }
+.p3-tweights > .p3-tweight { grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--p3-space-050); min-width: 0; }
+.p3-tweights > .p3-tweight > .p3-btn.p3-pick { display: grid; justify-items: start; gap: var(--p3-space-025); width: 100%; height: auto; min-width: 0; padding: var(--p3-space-100); white-space: normal; text-align: start; }
+.p3-tweight-ag { font-size: var(--p3-fs-20); line-height: var(--p3-lh-compact); }
 .p3-tships-head { display: flex; align-items: flex-end; gap: var(--p3-space-100); }
 .p3-tships { display: flex; flex-wrap: wrap; gap: var(--p3-space-050); }
 /* #4807 (the owner, 2026-12-02): a weight or link check is drawn as the italic row's chip (`.p3-btn.p3-chip`): its height,

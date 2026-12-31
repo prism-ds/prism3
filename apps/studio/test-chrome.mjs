@@ -10635,7 +10635,7 @@ console.log(`\nType (S6.3)\n${'='.repeat(78)}`);
  *  font family sections with Font families). */
 // #3079 (owner decision 2026-11-18 A): Scale, then Text types (the cards), then Every text type; the cards reveal the
 // preview's Scale and Every text type its Weights and styles.
-const TYPE_PAIRS = [['Typeface library', 'Font families'], ['Font family for each text type', 'Font families'], ['Scale', 'Scale'], ['Text types', 'Scale'], ['Every text type', 'Weights and styles']];
+const TYPE_PAIRS = [['Typeface library', 'Font families'], ['Font family for each text type', 'Font families'], ['Scale', 'Scale'], ['Weights', 'Weights and styles'], ['Text types', 'Scale'], ['Every text type', 'Weights and styles']];
 /** The S6.3 sections' descriptions, DRAFT, literal (the preview's paired section says the same, Q23). */
 // #3079: the levers' own copy (DRAFT); the preview keeps its sections' copy, so Scale's two descriptions now differ.
 const TYPE_S63_COPY = {
@@ -17416,9 +17416,9 @@ const EXPECT_HEADINGS = {
     // its lever's name; "Font families" is gone from the levers.
     // #3079 (owner decision 2026-11-18 A): Scale, one card per text type (each card's name an L2, its menus and rows L3),
     // then Every text type; read with Show advanced settings on.
-    L1: ['Typeface library', 'Font family for each text type', 'Scale', 'Text types', 'Every text type'],
+    L1: ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'],
     L2: ['Type scale', 'Headings scale between mobile and desktop', 'Display', 'Largest display size', 'Title', 'Body', 'Label', 'Caption',
-      'Caption sizes', 'Eyebrow', 'Code', 'Weights', 'Underlined link styles', 'Underline thickness and offset', 'Line height', 'Letter spacing'],
+      'Caption sizes', 'Eyebrow', 'Code', 'Underlined link styles', 'Underline thickness and offset', 'Line height', 'Letter spacing'],
     L3: ['Show advanced settings', 'Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights it ships'],
     TH: ['Family', 'Size', 'Desktop', 'Mobile', 'Size · fixed', 'All screens', 'Size · one size on every screen'],
   },
@@ -27670,7 +27670,7 @@ if (runs('3911')) {
 if (runs('3079')) {
 console.log(`\nType around the text types (#3079)\n${'='.repeat(78)}`);
 {
-  const SECTIONS = ['Typeface library', 'Font family for each text type', 'Scale', 'Text types'];
+  const SECTIONS = ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types'];
   const CARDS = ['display', 'title', 'body', 'label', 'caption', 'eyebrow', 'code'];
   const LH = ['1.05', '1.15', '1.25', '1.40', '1.50', '1.65', '1.75'];
   const LH_TOK = ['tight', 'snug', 'compact', 'cozy', 'normal', 'relaxed', 'loose'].map((r) => `line-height-role.${r}`);
@@ -35455,7 +35455,7 @@ const FLOOR_LINE_5185 = 'The background the 47 colors below are checked against.
 const FLOOR_NOT_5185 = 'Primary text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const FLOOR_NOT_SUBTLE_5185 = 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const UNDERLINE_5185 = { line: 'underline', thickness: '0.65px', offset: '3.25px' };   // 0.05em and 0.25em of 13px
-const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Text types'];
+const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types'];
 const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
 const where = '5185 web light 1280';
 try {
@@ -37931,6 +37931,36 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
   } finally { await ctx.close(); }
 }
 } // 5484
+
+if (runs('5484-specimens')) {
+console.log(`\n#5484 — the five weight numbers are on Type's first view, each drawn at its number (Q-CT16 A)\n${'='.repeat(78)}`);
+// EXPECTED is typed: Prism3's five names and numbers. MUTATIONS → by name: the section back under Show advanced
+// (pages.ts, type.ts) → `on the first view`; the sample's weight not set (type.ts) → `drawn at its number`; the pickers
+// appended among the tiles (type.ts) → `opens under all five`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-specimens ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'type');
+    await hooks.need(page, '[data-p3="weight-pick"]');
+    const read = await page.evaluate(() => ({ adv: document.querySelector('#p3-type-advanced')?.getAttribute('aria-checked'),
+      tiles: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="weight-row"]')].filter((r) => r.checkVisibility()).map((r) => [r.dataset.role, r.querySelector('.p3-btn-label').textContent.split(' ')[0], r.querySelector('.p3-tweight-ag').style.fontWeight]) }));
+    ok(read.adv === 'false' && JSON.stringify(read.tiles.map((t) => t.slice(0, 2))) === '[["subtle","300"],["default","400"],["emphasis","500"],["strong","600"],["max","700"]]',
+      `${where}: #5484 the five weight numbers are on the first view, Show advanced off (${JSON.stringify(read)})`);
+    ok(read.tiles.length === 5 && read.tiles.every((t) => t[1] === t[2]), `${where}: #5484 each specimen is drawn at its number (${JSON.stringify(read.tiles.map((t) => [t[1], t[2]]))})`);
+    step = 'the picker';
+    await hooks.click(page.locator('[data-p3="weight-pick"][data-role="default"]'));
+    await hooks.need(page, '[data-p3="value-picker"]');
+    const under = await page.evaluate(() => { const p = document.querySelector('[data-p3="value-picker"]').getBoundingClientRect();
+      return [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="weight-row"]')].every((r) => r.getBoundingClientRect().bottom <= p.top + 0.5); });
+    ok(under, `${where}: #5484 the picker opens under all five specimens`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-specimens
 
 if (runs('5484-names')) {
 console.log(`\n#5484 — a Color or Type row leads with its plain name, and its token is one step away\n${'='.repeat(78)}`);

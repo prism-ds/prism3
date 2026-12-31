@@ -238,8 +238,9 @@ export const PREVIEW_HEADING: Readonly<Record<string, string>> = {
   // preview's Font families, which keeps its title.
   'Typeface library': 'Font families',
   'Font family for each text type': 'Font families',
-  // Type (#3079): the cards hold each text type's sizes, so they reveal the preview's Scale section; Every text type
-  // holds the weights behind each name and the links, so it reveals Weights and styles.
+  // Type (#3079): the cards hold each text type's sizes, so they reveal the preview's Scale section; the weights behind
+  // each name (#5484, their own section) and Every text type's links reveal Weights and styles.
+  Weights: 'Weights and styles',
   'Text types': 'Scale',
   'Every text type': 'Weights and styles',
   // Shape (S7, owner decision D1 A): the base radius moves every radius size, so it reveals the preview's Radius.
