@@ -65,7 +65,7 @@ import { unplacedMiss } from './style-guide';
 import { blockHeadersLines, placeBlockHeaders, type BlockHeaderApi, type BlockHeaderDue } from './page-header';
 import { settleRtlAfterUpdate, stoodOver, type Stood } from './rtl-block';
 import { settleSheets } from './sheet-place';
-import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type FurnitureOutcome } from './canvas-furniture';
+import { moveOwn, readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type FurnitureOutcome, type XNode } from './canvas-furniture';
 import { rerecordSpecPanels } from './spec-panel';
 import { editsHeld, waitsOnEdits } from './item-edits';
 import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
@@ -1609,7 +1609,7 @@ const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], pr
       || (isLiveSpecPanel(k) && readSpecTag(k)?.set === idOf(set))) as { x?: number; y?: number }[];
     node.x = m.to.x;
     node.y = m.to.y;
-    for (const f of own) { f.x = Number(f.x ?? 0) + dx; f.y = Number(f.y ?? 0) + dy; }
+    for (const f of own) moveOwn(f as XNode, dx, dy);
     const t = targets.find((x) => (x.plans[0]?.component ?? x.def) === name);
     if (!t && old.has(name)) continue;   // #5629: an old set, which no target writes
     moved.push(name);

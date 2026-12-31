@@ -235,6 +235,7 @@ export interface XNode {
   characters?: string;
   visible?: boolean;
   readonly componentProperties?: Readonly<Record<string, unknown>>;
+  readonly componentPropertyDefinitions?: Readonly<Record<string, { type?: unknown; defaultValue?: unknown }>>;
   setProperties?(props: Record<string, string | boolean>): void;
   readonly fontName?: unknown;
   fills?: unknown;
@@ -306,10 +307,10 @@ export const furnitureLayout = (plans: AnatomyPlan[]): FurnitureLayout => planSe
 /**
  * WHAT THE DRAW WROTE ON ONE PIECE (#7014 review), kept in its tag so a later update compares and never works it out: the
  * piece's own node id, which a copy doesn't have; its place against the set, and its size; where the set stood (`at`); which
- * sides hug what they hold; its words, its name and its properties by name; and the fields Figma listed as overridden once it
+ * sides hug what they hold; its words, its name and its properties by name; whether it turned the bracket off; and the fields Figma listed as overridden once it
  * was drawn, where they are not ones the draw is known to write.
  */
-export interface Drawn { id: string; name: string; at: Spot; x: number; y: number; w: number; h: number; hug: string; text: string | null; props: Record<string, string>; listed?: string[] }
+export interface Drawn { id: string; name: string; at: Spot; x: number; y: number; w: number; h: number; hug: string; text: string | null; props: Record<string, string>; bare?: true; listed?: string[] }
 /** A place in the file: the node it is in, and where in it. */
 interface Spot { on: string; x: number; y: number }
 /** The tag on a furniture instance. `as` is absent on a piece drawn before #7009. */
@@ -324,7 +325,22 @@ export const readTag = (n: XNode): FurnitureTag | null => {
   } catch { return null; }
 };
 /** Tag a piece, placed and sized, with what the draw wrote on it. */
-const tag = (n: XNode, t: FurnitureTag, set: XNode): void => n.setSharedPluginData?.(FURNITURE_NS, FURNITURE_KEY, JSON.stringify({ ...t, as: readDrawn(n, set) }));
+const tag = (n: XNode, t: FurnitureTag, set: XNode, bare = false): void => n.setSharedPluginData?.(FURNITURE_NS, FURNITURE_KEY, JSON.stringify({ ...t, as: { ...readDrawn(n, set), ...(bare ? { bare } : {}) } }));
+
+/**
+ * PRISM3 MOVES A NODE (#7014 review): a set, or a piece that goes with it. Every place where it moves a set and its pieces
+ * goes through here: seating a new set, re-spacing a page, the right-to-left block, and a set changing pages. A piece's
+ * record holds where its set stood, so that shifts by the same amount, and whether somebody moved the piece reads the same
+ * after as before. `pages`: the ids of the page it left and the one it is on now.
+ */
+export const moveOwn = (n: XNode, dx: number, dy: number, pages?: { from: string; to: string }): void => {
+  n.x = (n.x ?? 0) + dx;
+  n.y = (n.y ?? 0) + dy;
+  const t = readTag(n), at = t?.as?.at;
+  if (!at || (!dx && !dy && !pages)) return;
+  // CAUGHT: the node is moved, and a record that can't be written only reads as in doubt.
+  try { n.setSharedPluginData?.(FURNITURE_NS, FURNITURE_KEY, JSON.stringify({ ...t, as: { ...t!.as, at: { on: pages && at.on === pages.from ? pages.to : at.on, x: at.x + dx, y: at.y + dy } } })); } catch { /* in doubt */ }
+};
 
 /** Remove `defId`'s furniture from `parent`'s top level, by its tag alone. ONLY FOR A SET THAT IS GONE (a build that makes it
  *  again, `main.ts`): with a set standing, `clearDrawn` says which pieces are Prism3's. Returns how many instances went. */
@@ -376,14 +392,30 @@ const readDrawn = (n: XNode, set: XNode): Drawn => {
 };
 /** Scrim under either of its names: Prism3 renames it itself (#6201), so going from one to the other is no swap. */
 const oneName = (name: string): string => (name === EARLIER_SCRIM ? SCRIM_DEF : name);
-/** Whether a piece still is what `as` says was drawn, its place aside. A side that hugged and still does takes the size of what
- *  it holds, so a restyled template moves it and nobody did. One swapped to another component goes by its name, or lacks a
- *  property it was drawn with. */
-const stillDrawn = (n: XNode, as: Drawn): boolean => {
-  const now = hugs(n), props = propsOf(n), name = String(n.name ?? '');
-  return (near(n.width, as.w) || (as.hug.includes('w') && now.includes('w'))) && (near(n.height, as.h) || (as.hug.includes('h') && now.includes('h')))
-    && wordsOf(n) === as.text && oneName(name) === oneName(as.name)
-    && (!props || Object.entries(as.props).every(([k, v]) => props[k] === v));
+/** A piece's template as the file holds it now: its name, what its properties are, and its variants. */
+interface Template { name: string; props: Readonly<Record<string, { type?: unknown; defaultValue?: unknown }>> | null; members: readonly XNode[] }
+const templatesNow = (api: Pick<FurnitureApi, 'root'>, defId: string): ((kind: FurnitureTag['kind']) => Template) => {
+  const read = (n: XNode | undefined): Template => {
+    let props: Template['props'] = null;
+    try { const d = n?.componentPropertyDefinitions; props = d ? Object.fromEntries(Object.entries(d).map(([k, v]) => [k.split('#')[0], v])) : null; } catch { /* a template set with errors */ }
+    return { name: String(n?.name ?? ''), props, members: n?.children ?? [] };
+  };
+  const pick = templatePicker(api), label = read(pick('COMPONENT_SET', LABEL_SET)), behind = read(SCRIM_BACKDROPS[defId] ? prism3Scrim(api) : pick('COMPONENT', BACKDROP_COMPONENT));
+  return (kind) => (kind === 'label' ? label : behind);
+};
+/**
+ * Whether a piece still is what `as` says was drawn, its place aside. A change to its TEMPLATE reaches every piece, and nobody
+ * touched one (#7014 review), so what differs from the record is somebody's only where it differs from the template as it is
+ * now too: its name, a property the template has, a switch it isn't on by default, words it could hold, and, for a label, a
+ * side the size of neither its words nor the template. One swapped to another component has a name or lacks a property.
+ */
+const stillDrawn = (n: XNode, as: Drawn, now: Template): boolean => {
+  const hug = hugs(n), props = propsOf(n), name = String(n.name ?? ''), words = wordsOf(n);
+  const side = (k: 'width' | 'height', c: string, was: number): boolean => near(n[k], was) || (as.hug.includes(c) && hug.includes(c)) || (as.text !== null && now.members.some((m) => variantProps(m.name) === variantProps(Object.entries(props ?? {}).filter(([p]) => now.props?.[p]?.type === 'VARIANT').map(([p, v]) => `${p}=${v}`).join(',')) && near(m[k], n[k] ?? 0)));
+  return side('width', 'w', as.w) && side('height', 'h', as.h)
+    && (words === as.text || (words === null && now.members.some((m) => typeof labelTextLayer(m) === 'string')))
+    && (oneName(name) === oneName(as.name) || name === now.name)
+    && (!props || Object.entries(as.props).every(([k, v]) => (k in props ? props[k].toLowerCase() === v.toLowerCase() || (!as.bare && now.props?.[k]?.type === 'BOOLEAN' && props[k] === String(now.props[k].defaultValue)) : !now.props || !(k in now.props))));
 };
 const near = (a: number | undefined, b: number): boolean => Math.abs((a ?? 0) - b) <= 0.501;
 
@@ -428,10 +460,8 @@ const asLaid = (set: XNode, members: readonly GridMember[], far: number): { grid
  * which then has another id too, and one cut and pasted, whose original is nowhere in the file (one to a place, and none where the set has its own).
  *
  * EACH PIECE SPEAKS FOR ITSELF, never by what most of them did (#7014 review): somebody who drags all the row labels moves most
- * of a set's pieces. One is unmoved where it still sits at its place against the set, or where it was drawn, the set having
- * left it there (#2485). Only when none of them does, and the set isn't where it was drawn either, are they asked together:
- * Prism3 re-spaced the set with its pieces since the draw, and somebody then moved the set. At least nine in ten must agree
- * on where it stood, or none is listed.
+ * of a set's pieces. One is unmoved where it still sits at its place against the set, or where the set stood when it left the
+ * piece there (#2485). Prism3's own moves keep that place true (`moveOwn`).
  *
  * WITH NO RECORD ON ANY, the set was last drawn before #7009, and they are worked out (`earlierPieces`), once: the draw that
  * follows records its own.
@@ -456,14 +486,8 @@ export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout:
   const standsIn = (p: Recorded): boolean => !ids.has(p.as.id) && !taken.has(place(p)) && !!taken.add(place(p));
   const pool = all.filter((p) => own(p) || (same(p.from, here) && (p.t.set !== setId || standsIn(p))));
   if (!pool.length) return earlierPieces(api, set, layout, defId, moves);
-  const stands = (p: Recorded): boolean => same(p.as.at, here);
-  let unmoved = pool.filter((p) => same(p.from, here) || (!stands(p) && same(p.from, p.as.at)));
-  if (!unmoved.length && !pool.some(stands)) {
-    const at = (o: Spot): Recorded[] => pool.filter((p) => same(p.from, o));
-    unmoved = pool.map((p) => at(p.from)).find((g) => g.length * 10 >= pool.length * 9) ?? [];
-  }
-  const kept = new Set(untouched(pool));
-  return unmoved.filter((p) => kept.has(p) && stillDrawn(p.n, p.as)).map((p) => p.n);
+  const template = templatesNow(api, defId);
+  return untouched(pool).filter((p) => (same(p.from, here) || same(p.from, p.as.at)) && stillDrawn(p.n, p.as, template(p.t.kind))).map((p) => p.n);
 };
 
 /**
@@ -935,7 +959,7 @@ const drawFurnitureOnce = async (
           }
           inst.x = right - (inst.width ?? 0);
           leftmost = Math.min(leftmost, inst.x);
-          tag(inst, { ...setTag, kind: 'label' }, set);
+          tag(inst, { ...setTag, kind: 'label' }, set, r.height < natural);
           out.rows++;
         }
         right = leftmost - LEVEL_GAP;
@@ -1027,7 +1051,7 @@ export const seatNewSet = (set: XNode, defId: string): number => {
   const at = placeNewSet(rest, frame.height, frame.width, reach);
   const dx = at ? at.x - frame.x : 0;
   if (!dx) return 0;
-  for (const c of [set, ...own]) c.x = (c.x ?? 0) + dx;
+  for (const c of [set, ...own]) moveOwn(c, dx, 0);
   return dx;
 };
 

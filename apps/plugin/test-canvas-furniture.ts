@@ -185,6 +185,8 @@ const fakeTemplates = (o: { labels?: boolean; backdrop?: boolean; scrim?: boolea
   const [topName, leftName] = o.variants ?? ['Text=Top, surface=default', 'Text=Left, surface=default'];
   const labelSet = {
     type: 'COMPONENT_SET', name: '_Label',
+    // As `furniture-templates.ts` builds it: two variant properties and the bracket switch.
+    componentPropertyDefinitions: { Text: { type: 'VARIANT' }, surface: { type: 'VARIANT' }, 'Show bracket#1:0': { type: 'BOOLEAN', defaultValue: true } },
     children: [
       { type: 'COMPONENT', name: topName, createInstance: () => labelInstance('Top', o.textNames, o.topChar) },
       { type: 'COMPONENT', name: leftName, createInstance: () => labelInstance('Left', o.textNames) },
@@ -912,6 +914,26 @@ section('columns — the Radio page, built before the fix: Update widens each se
     && JSON.stringify(res2.outcomes.filter((o) => o.setMoved).map((o) => o.set)) === JSON.stringify(['radio-row', 'radio-group'])
     && hitsOf().length === 0 && after.sets.every((p) => !p.setMove) && previewVerdict(after).headline === '✓ All sets up to date',
     `columns/labels shrink: 160 from a label reaching 50px further than it draws (${JSON.stringify(stretched)}, the dry run lists ${pre.sets.filter((p) => p.setMove).length} moves); ONE Update redraws them and puts radio-row and radio-group back at 160 (${JSON.stringify(gaps())}; at ${JSON.stringify(sets.map((x) => Number(x.x)))}, before the stretch ${JSON.stringify(settledAt)}), and the next dry run moves nothing (${previewVerdict(after).headline})`);
+}
+
+// THE SAME AFTER THE UPDATE'S OWN RE-SPACING (#7014 review), run for real: it moves radio-row and radio-group clear of the
+// widened set. Each piece's record holds where its set is now. radio-row is then moved with one caption, and every piece of
+// radio-group dragged off it.
+section('columns — pieces after an update re-spaced their sets (#7009)');
+{
+  const { page, api, sets, host, targets, furnish } = await radioPage();
+  const run = async () => applyUpdate(host as never, api as never, targets, previewHashOf(await previewUpdate(host, targets)), { furnish });
+  const res = await run(), of = (i: number): FNode[] => furnitureOn(page).filter((g) => tagOf(g).def === sets[i].name);
+  const at = (n: FNode) => (tagOf(n) as unknown as { as: { at: { on: string; x: number; y: number } } }).as.at;
+  const behind = [0, 1, 2].flatMap((i) => of(i).filter((n) => at(n).x !== Number(sets[i].x) || at(n).y !== Number(sets[i].y) || at(n).on !== page.id));
+  const moved = res.outcomes.filter((o) => o.setMoved).map((o) => o.set), counts = [0, 1, 2].map((i) => of(i).length);
+  ok(JSON.stringify(moved) === JSON.stringify(['radio-row', 'radio-group']) && behind.length === 0, `kept/re-spaced: ${JSON.stringify(moved)} moved, and all ${counts.reduce((a, b) => a + b, 0)} records hold where their set is (${behind.length} out of date)`);
+  const one = of(1)[0], dragged = of(2);
+  for (const n of [sets[1], one]) n.y = Number(n.y) + 3000;
+  for (const n of dragged) n.y = Number(n.y) - 2000;
+  await run();
+  ok(of(1).length === counts[1] && dragged.every((n) => !n.removed) && of(2).length === 2 * counts[2],
+    `kept/re-spaced, then moved with a caption, or all dragged: radio-row has its ${counts[1]} and none left behind (${of(1).length}), radio-group's ${counts[2]} dragged ones stay beside as many new (${of(2).length})`);
 }
 
 section('columns — the Radio page with a stale member: the update writes it, then settles, under ONE named version');
@@ -1939,15 +1961,37 @@ for (const old of [false, true]) {
     const lone = move(byText(part, 'Outline'), -200);
     await part.update();
     ok(furnitureOn(part.page).length === 43 && there(lone), `kept/moved with some: the 6 column labels moved with the set and the 35 left behind are drawn again, and one dragged on its own stays (${furnitureOn(part.page).length} in all)`);
-    // Prism3 re-spaced the set and its pieces since the draw, so no record says where they stood: nine in ten must agree.
-    // Mutation: two agreeing is enough → `kept/moved after a re-space, some dragged`.
-    for (const [how, drag, left, total] of [['one dragged', (w0: Awaited<ReturnType<typeof world>>) => [byText(w0, 'Outline')], 1, 43], ['some dragged', tops, 6, 84]] as const) {
-      const v2 = await world(), pieces = [...furnitureOn(v2.page)], dragged = drag(v2);
-      for (const n of [...pieces, v2.set]) move(n, 500);
-      for (const n of dragged) move(n, -70);
-      move(v2.set, 3000);
+    // PRISM3 MOVED THE SET FIRST (#7014 review), with the real functions: `seatNewSet`, for a set a build has just placed over
+    // something. Its pieces' records follow, so what somebody does next reads as on a set that never moved. Mutation: the
+    // record not moved with the piece (`moveOwn`) → these, and `kept/re-spaced …`.
+    const seated = async () => {
+      const w0 = await world();
+      w0.page.appendChild({ id: 'F:near', type: 'FRAME', name: 'near', x: Number(w0.set.x) - 400, y: Number(w0.set.y), width: 1200, height: 300 } as unknown as FNode);
+      return { ...w0, by: seatNewSet(w0.set as never, 'button') };
+    };
+    for (const [what, pick] of [['its backdrop', (w0: Awaited<ReturnType<typeof world>>) => [backdropOf(w0)]], ['one caption', (w0: Awaited<ReturnType<typeof world>>) => [byText(w0, 'Rest')]], ['nothing', () => []]] as const) {
+      const v2 = await seated();
+      for (const n of [...pick(v2), v2.set]) move(n, 4000);
       await v2.update();
-      ok(dragged.length === left && dragged.every(there) && furnitureOn(v2.page).length === total, `kept/moved after a re-space, ${how}: ${left === 1 ? 'the other 41 agree and are drawn again' : 'too few agree, so nothing is removed'} (${furnitureOn(v2.page).length} in all)`);
+      ok(v2.by !== 0 && furnitureOn(v2.page).length === 42, `kept/seated, then moved with ${what}: 42 pieces, none left behind (seated by ${v2.by}, ${furnitureOn(v2.page).length} in all)`);
+    }
+    const sat = await seated(), off2 = furnitureOn(sat.page).map((n) => set1(n, { y: Number(n.y) - 700 }));
+    await sat.update();
+    ok(sat.by !== 0 && off2.every(there) && furnitureOn(sat.page).length === 84, `kept/seated, then all dragged: 42 pieces dragged off the set stay (${off2.filter(there).length} of 42, ${furnitureOn(sat.page).length} in all)`);
+    // A CHANGE TO THE TEMPLATE (#7014 review) reaches every label, and is nobody's edit: `_Label` renamed, its bracket switch
+    // taken out, or off by default. The same on one label alone is somebody's. Mutation: the template as it is now not read → these.
+    for (const [what, edit, hand] of [
+      ['renamed', (l: Record<string, unknown>) => { l.name = '_label'; }, { name: '_label', kept: { name: 'My label' } }],
+      ['without its bracket switch', (l: Record<string, unknown>) => { l.componentPropertyDefinitions = { Text: { type: 'VARIANT' }, surface: { type: 'VARIANT' } }; }, { props: { 'Show bracket#1:0': null } as Record<string, unknown>, kept: { props: { surface: null } as Record<string, unknown> } }],
+      ['with its bracket off', (l: Record<string, unknown>) => { l.componentPropertyDefinitions = { Text: { type: 'VARIANT' }, surface: { type: 'VARIANT' }, 'Show bracket#1:0': { type: 'BOOLEAN', defaultValue: false } }; }, { props: { 'Show bracket#1:0': { type: 'BOOLEAN', value: false } } as Record<string, unknown>, kept: { props: { surface: { type: 'VARIANT', value: 'inverse' } } as Record<string, unknown> } }],
+    ] as [string, (l: Record<string, unknown>) => void, { name?: string; props?: Record<string, unknown>; kept: { name?: string; props?: Record<string, unknown> } }][]) {
+      const t = await world(), find = t.fApi.root.findAllWithCriteria, all = furnitureOn(t.page).filter((n) => tagOf(n).kind === 'label');
+      const put = (n: FNode, o: { name?: string; props?: Record<string, unknown> }): void => { if (o.name) set1(n, { name: o.name }); if (o.props) set1(n, { componentProperties: Object.fromEntries(Object.entries({ ...(n.componentProperties as object), ...o.props }).filter(([, v]) => v !== null)) }); };
+      t.fApi.root.findAllWithCriteria = (c) => { const got = find(c) as Record<string, unknown>[]; for (const l of got) if (l.name === '_Label') edit(l); return got; };
+      for (const n of all) put(n, hand);
+      put(all[0], hand.kept);
+      const still = drawnPieces(t.fApi, t.set, furnitureLayout(t.plans), 'button');
+      ok(all.length === 41 && still.length === 41 && !still.includes(all[0]), `kept/template ${what}: 41 of 42 read as drawn, all but the one somebody changed (${still.length})`);
     }
     // EVERY PIECE DRAGGED, the set where it was drawn: it is the pieces that moved, and they stay.
     const drag = await world(), group = furnitureOn(drag.page).map((n) => set1(n, { y: Number(n.y) - 700 }));
