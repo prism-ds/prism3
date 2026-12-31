@@ -851,6 +851,8 @@ const wholeOnly = (stored: Baseline, now: Baseline, p: string): boolean => store
 /** #6968: all that `plansOwn` asks about. A plan that says anything else of a part writes something the questions don't cover (a color, a component or a
  *  text inside it, a place out of the flow), and there a part put back to its component's own look is a person's edit. */
 const ASKED: ReadonlySet<string> = new Set(['name', 'type', 'children', 'nestTarget', 'nestVariant', 'nestExpose', 'nestOverrides', 'nestTexts', 'bound', 'layoutAlign', 'layoutGrow', 'instanceSizing', 'visibleProp', 'visible']);
+/** And of a value it sets on the part. */
+const OVERRIDE_KEYS: ReadonlySet<string> = new Set(['property', 'type', 'value']);
 /** What Prism3's own component binds on itself, by set and variant. */
 const rootBounds = new Map<string, Map<string, Record<string, string>>>();
 const boundOnMain = (set: string, variant: string): Record<string, string> => {
@@ -866,7 +868,8 @@ const boundOnMain = (set: string, variant: string): Record<string, string> => {
 const plansOwn = (n: SnapNode, part: AnatomyPlan['root'] | undefined, names?: Names): boolean => {
   const main = n.mainComponent as { name?: string; parent?: { name?: string; type?: string } | null } | undefined, u = n.unlike as Unlike | null | undefined;
   if (part?.type !== 'NESTED_INSTANCE' || !part.nestVariant || n.turned || main?.parent?.type !== 'COMPONENT_SET' || main.parent.name !== part.nestTarget) return false;
-  if (Object.entries(part).some(([k, v]) => v !== undefined && !ASKED.has(k)) || part.nestOverrides?.some((o) => 'part' in o && o.part)) return false;
+  // Nor a part the plan hides with no switch to show it, nor a value set with a key nobody reads here (a `part` among them).
+  if (Object.entries(part).some(([k, v]) => v !== undefined && !ASKED.has(k)) || (part.visible !== undefined && !part.visibleProp) || part.nestOverrides?.some((o) => Object.entries(o).some(([k, v]) => v !== undefined && !OVERRIDE_KEYS.has(k)))) return false;
   const is = new Map(coordPairs(main.name ?? '')), want = Object.entries(part.nestVariant), links = Object.entries((n.componentPropertyReferences ?? {}) as Record<string, string>);
   // What the plan binds on the part, its component binds too, and the part holds it: by Prism3's own definition, and by the variable's name where the file gives it.
   const its = boundOnMain(part.nestTarget!, main.name ?? ''), held = (n.boundVariables ?? {}) as Record<string, { id?: unknown } | undefined>;

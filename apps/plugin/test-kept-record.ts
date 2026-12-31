@@ -18,6 +18,7 @@
  *   · taken as Prism3's without asking (`plansOwn` always true) → every edit;
  *   · what a plan says that no question covers let pass (`ASKED`, a `part` in `nestOverrides`) → `put back, icon color`, `put back, words inside`; its bindings not asked by
  *     Prism3's definition → `put back, padding`, `another width`; or by the variable's name → `a width the file's component has`; its sizing → `put back, sizing`;
+ *     a part hidden with no switch → `put back, shown`; a key of a value it sets → `put back, a key nobody reads`;
  *     its exposure → `taken out of the exposed ones`;
  *   · one question of it left out → the edit it names: the variant → `other variant`; its place → `stretched`, `filled`, `out of the flow`; the component's fields
  *     (`likeMain`) → `faded`, `hidden`, `stroke`, `rebound`, `least width`; its size → `dragged`; its values (`setAsPlanned`) → `typed`; its layers (`inside`) → `recolored inside`; turned → `turned`; its link → `linked`.
@@ -161,6 +162,8 @@ const BACK: [string, (part: Any) => void, (c: Kid, comp: Kid) => void, (c: Kid) 
   // Prism3's component binds what the plan does, and the file's own one doesn't.
   ['a width the file\'s component has', () => {}, (c, comp) => { for (const x of [comp, c]) (x.boundVariables as Any).width = { type: 'VARIABLE_ALIAS', id: 'V:space/0' }; }, (c) => (c.boundVariables as Any).width.id],
   ['words inside', (p) => { p.nestOverrides = [{ part: 'glyph', property: 'label', type: 'TEXT', value: 'Mine' }]; }, () => {}, () => 'as its component'],
+  ['shown', (p) => { p.visible = false; }, (c) => { c.visible = true; }, (c) => c.visible],
+  ['a key nobody reads', (p) => { p.nestOverrides = [{ property: 'label', type: 'TEXT', value: 'Mine', later: true }]; }, () => {}, () => 'as its component'],
   ['sizing', (p) => { p.instanceSizing = { primaryAxisSizingMode: 'AUTO' }; }, (c, comp) => { set(c, 'primaryAxisSizingMode', comp.primaryAxisSizingMode); }, (c) => c.primaryAxisSizingMode],
 ];
 await Promise.all(BACK.map(async ([what, wants, back, is]) => {
