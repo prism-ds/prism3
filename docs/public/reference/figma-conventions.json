@@ -3262,13 +3262,20 @@
         "kind": "component set",
         "page": "↳ Counter",
         "section": "Components",
-        "members": 18,
+        "members": 36,
         "variantProperties": [
           {
             "name": "appearance",
             "values": [
               "outline",
               "ghost"
+            ]
+          },
+          {
+            "name": "surface",
+            "values": [
+              "default",
+              "inverse"
             ]
           },
           {
@@ -3797,6 +3804,10 @@
           },
           {
             "name": "close",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "neutral icon",
             "type": "BOOLEAN"
           },
           {

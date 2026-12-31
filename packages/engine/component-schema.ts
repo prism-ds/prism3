@@ -1216,35 +1216,34 @@ export type PartFields = {
    *
    *  Refused on any other kind and beside `paintSlot` (a part cannot both keep its own paint and name an ink). */
   fixedPaint?: true;
-  /** HOST-TO-NEST PAINT (owner decisions Q-FL1 A and Q-FL1.1 A, #3554): the slot of the HOST's paint that this nested
-   *  instance's glyph takes. A nest otherwise keeps the paint its own component draws, which is right everywhere but
-   *  where the host lays a ground under it that the nested component cannot know about: the disabled outline Counter
-   *  paints `color.disabled.fill`, and the nested FlushIconButton (no fill of its own) still inks its glyph for the
-   *  page, `color.disabled.icon`. A flush button has no member whose glyph takes the on-fill ink, so no `variantWhen`
-   *  can reach one.
+  /** HOST-TO-NEST PAINT (owner decisions Q-FL1 A and Q-FL1.1 A, #3554; a map since #3038): the inks of the HOST's that a
+   *  nested instance takes, by what is inside it. `text` is its words, `icon` its glyphs (a spinner included), `ring` its
+   *  focus ring; each names one of the host's own paint slots. A nest otherwise keeps the paint its own component draws,
+   *  which is right everywhere but where the host lays a ground under it that the nested component cannot know about: the
+   *  disabled outline Counter paints `color.disabled.fill`, and the nested FlushIconButton (no fill of its own) still inks
+   *  its glyph for the page.
    *
-   *  So the host answers the slot itself. At each coordinate the projector resolves the named slot through the HOST's
-   *  paint keys, the same lookup a glyph part of the host would get, the cross-cutting disabled branch included: where
-   *  the host's disabled fill lands, the on-fill form (`disabled.icon.on-fill`) is asked for first. Where the slot
-   *  resolves, the ink is written as `descendantFills` on the `NESTED_INSTANCE`, and both executors paint it on every
-   *  VECTOR inside the instance (a per-instance override, as on a swapped icon, #2380). Where it resolves nothing, the
-   *  plan carries nothing and the nested component keeps its own ink, so a host binds only the coordinates it needs
-   *  to change: the Counter binds `disabled.icon.on-fill` and no `disabled.icon`, so its ghost members, which draw no
-   *  fill, push nothing.
+   *  At each coordinate the projector resolves each named slot through the HOST's paint keys, the same lookup a part of
+   *  the host would get, the cross-cutting disabled branch included. Where a slot resolves nothing, the plan carries
+   *  nothing for it and the nested component keeps its own ink, so a host binds only the coordinates it needs to change:
+   *  the Counter binds `disabled.icon.on-fill` and no `disabled.icon`, so its ghost members, which draw no fill, push
+   *  nothing.
+   *
+   *  WHERE EACH LANDS. `text` is `nestTextInk`, on the one TEXT inside; `icon` is `descendantFills`, on every VECTOR inside.
+   *  Both executors write both as per-instance overrides. Figma nests a member at rest, which draws no focus ring and no
+   *  spinner, so there is no layer to color: `ring`, and an `icon` the built member draws no glyph for, are carried as
+   *  `nestCodeInk`, which no executor writes. It is a rule for code. Each ink holds in every state of the nested
+   *  component: one ink, no hover or pressed step.
    *
    *  ITS COST, STATED: in Figma the ink is an override on the instance. A designer who sets one nested button back
-   *  to `rest` on a disabled Counter keeps the on-fill ink on it until the host is updated.
+   *  to `rest` on a disabled Counter keeps the on-fill ink on it until the host is updated, and one who switches a nested
+   *  button to its focus state sees the ring's own color.
    *
-   *  `label` (#3038, owner decision 2026-12-22) is the same push for the nested component's WORDS: Banner's action takes the
-   *  banner's own text color, on every tone. The host's ink for the slot is written as `nestTextInk` on the
-   *  `NESTED_INSTANCE`, and both executors paint it on the one TEXT inside. It holds in every state of the nested
-   *  component, in code too: one ink, no hover or pressed step. On a `nest-fixed` part only, and the nested component must
-   *  draw exactly one text (checked at projection, where the registry is known). A nested icon keeps its own ink.
-   *
-   *  `icon` is the one slot a nested glyph has. On a `nest` part that is `nest-fixed` or `nest-exposed` only,
-   *  refused beside `fixedPaint` (a part cannot both keep its content's paint and push the host's), and refused on a
-   *  def that binds no key for the slot (a host ink no coordinate can resolve). */
-  hostInk?: 'icon' | 'label';
+   *  On a `nest` part that is `nest-fixed` or `nest-exposed` only. REFUSED: an empty map, a key other than the three, a
+   *  slot the projector has no word for or the def binds no key for, the map beside `fixedPaint`, and `text` on a
+   *  `nest-exposed` part. At projection, where the registry is known: a key for something the nested component never
+   *  draws, and `text` on one that does not draw exactly one text. */
+  hostInk?: HostInk;
   /** The STATES at which `hostInk` is pushed (#2606). Absent, it is pushed wherever the host keys the slot, which is right
    *  for a host that keys it only where it needs it (Counter). A field keys `icon` at rest too, for its own leading glyph,
    *  so without this the ink would sit as an override on the nested button in every state, and a button the designer sets
@@ -1253,6 +1252,12 @@ export type PartFields = {
    *  Refused without `hostInk`, when empty, when it names a state the def does not declare, and when the part is drawn
    *  at none of them. */
   hostInkStates?: readonly string[];
+  /** The MEMBERS at which `hostInk` is pushed (#3038), by variant axis, as `presentWhen` reads one. Absent, every member. A
+   *  Bold banner lays a solid fill under its four status tones and leaves the neutral tone as it is, and `label` resolves
+   *  there too, so without this the neutral banner's link would lose its own color.
+   *
+   *  Refused without `hostInk`, when empty, and when it names an axis or a value the def does not declare. */
+  hostInkWhen?: Readonly<Record<string, readonly string[]>>;
   /** READS THE DEF'S LITERAL RECORD (#2343 PR 5, `ComponentDef.literal`). `surface` on a `box`: its fills are the
    *  entry's `fill` with the entry's `wash` for the member's state laid over it, and its stroke is `edge`, drawn
    *  inside. `label` on a `text` part: its fill is `ink`, its copy `text` (no TEXT property claims it) and its font
@@ -1848,7 +1853,7 @@ export type OverlayKey = 'innerTarget' | 'size' | 'fixedPaint' | 'nests' | 'nest
 export type AbsoluteKey = 'when' | 'presentWhen' | 'inset' | 'nests' | 'nesting' | 'overrides' | 'strokeInset' | 'drawnInside';
 export type NestKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'height' | 'crossAxisFill' | 'grow' | 'aspectLock' | 'fixedPaint'
-  | 'literal' | 'nests' | 'nesting' | 'overrides' | 'hostInk' | 'hostInkStates' | 'prefersWhenBuilt' | 'nestItemPrefers' | 'nestTexts'
+  | 'literal' | 'nests' | 'nesting' | 'overrides' | 'hostInk' | 'hostInkStates' | 'hostInkWhen' | 'prefersWhenBuilt' | 'nestItemPrefers' | 'nestTexts'
   | 'nestPaddingBlock' | 'nestFill' | 'stackCentered';
 export type VectorKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'paintSlot' | 'inset'
@@ -2305,7 +2310,8 @@ export const WCAG_TITLES = {
  *     `border-width.hairline` to the brand's weight (`applyButtonLayout`, #576). The button family takes it by being the
  *     family; this opts in a def outside it (IconButton and FlushIconButton, owner decision 2026-11-19 Q6).
  *   · `dialogTitleSize` — `titleType`: the key holding the title's `type.label.<rung>.<role>` (`applyDialogTitleSize`).
- *   · `bannerStyle` — `fills`: the `<tone>.fill` keys Outlined rebinds to the page color (`applyBannerStyle`).
+ *   · `bannerStyle` — `fills`: the `<tone>.fill` keys Outlined rebinds to the page color and Bold to the solid tone;
+ *     `boldInks`: the `hostInk` each nested part takes at Bold, on the solid tones (`applyBannerStyle`).
  *   · `currentIndicator` — `bar`: the foot bar Partial draws at a share of the title's width (`applyCurrentIndicator`).
  *   · `outlineInteraction` — `opaqueFill: true`: the outline and text hover takes the opaque fill under `opaque-fill`
  *     (`applyOutlineInteraction`); every def without it keeps the wash.
@@ -2317,7 +2323,7 @@ export type ComponentLevers = {
   buttonLabelWeight?: { labels: true };
   buttonBorderWeight?: { edge: true };
   dialogTitleSize?: { titleType: string };
-  bannerStyle?: { fills: readonly string[] };
+  bannerStyle?: { fills: readonly string[]; boldInks: Readonly<Record<string, HostInk>> };
   currentIndicator?: { bar: string };
   outlineInteraction?: { opaqueFill: true };
 };
@@ -3751,6 +3757,11 @@ export const fillKey = (
 export const STATE_GATE = 'state';
 
 export const PAINT_SLOTS = ['fill', 'overlay', 'border', 'label', 'icon', 'indicator', 'caret', 'caret-end', 'body', 'line'] as const;
+export type PaintSlot = (typeof PAINT_SLOTS)[number];
+
+/** What inside a nested component a host may color (`PartDef.hostInk`, #3038): its words, its glyphs, its focus ring. */
+export const HOST_INK_KEYS = ['text', 'icon', 'ring'] as const;
+export type HostInk = Partial<Record<(typeof HOST_INK_KEYS)[number], PaintSlot>>;
 
 /**
  * The paint slots a SLOT-FREE template is allowed to answer (#758).
@@ -5056,7 +5067,7 @@ const visibleGapErrors = (def: ComponentDef): string[] => {
  *  the setting from the def. This refuses it at authoring instead. A def arriving as data meets only this check. */
 const LEVER_KEYS: Record<string, readonly string[]> = {
   controlShape: ['capsules', 'squares'], fieldStyle: ['frame', 'setting'], tagStyle: ['frame', 'row', 'labelRow', 'slot'], buttonLabelWeight: ['labels'], buttonBorderWeight: ['edge'],
-  dialogTitleSize: ['titleType'], bannerStyle: ['fills'], currentIndicator: ['bar'], outlineInteraction: ['opaqueFill'],
+  dialogTitleSize: ['titleType'], bannerStyle: ['fills', 'boldInks'], currentIndicator: ['bar'], outlineInteraction: ['opaqueFill'],
 };
 const leverErrors = (def: ComponentDef): string[] => {
   const errors: string[] = [];
@@ -5111,7 +5122,17 @@ const leverErrors = (def: ComponentDef): string[] => {
     if (setting === 'tagStyle') { part(setting, 'frame', entry.frame, true); for (const f of ['row', 'labelRow', 'slot']) part(setting, f, entry[f], false); }
     if (setting === 'dialogTitleSize' && (typeof entry.titleType !== 'string' || def.tokens[entry.titleType] === undefined))
       errors.push(`levers.dialogTitleSize.titleType names '${String(entry.titleType)}', which is not a bound tokens key`);
-    if (setting === 'bannerStyle') keys(setting, 'fills', entry.fills);
+    if (setting === 'bannerStyle') {
+      keys(setting, 'fills', entry.fills);
+      const inks = Object.entries((entry.boldInks ?? {}) as Record<string, object>);
+      if (!inks.length) errors.push('levers.bannerStyle.boldInks must name the nested parts that take an ink on a solid fill');
+      for (const [name, map] of inks) {
+        part(setting, 'boldInks', name, false);
+        if (parts[name] && parts[name].kind !== 'nest') errors.push(`levers.bannerStyle.boldInks names '${name}', a '${parts[name].kind}' part; only a nested component takes a host's ink`);
+        const wrong = Object.entries(map).filter(([k, slot]) => !(HOST_INK_KEYS as readonly string[]).includes(k) || !(PAINT_SLOTS as readonly string[]).includes(slot as string));
+        if (!Object.keys(map).length || wrong.length) errors.push(`levers.bannerStyle.boldInks.${name} must map text, icon or ring to a paint slot${wrong.length ? ` (got ${wrong.map(([k, v]) => `${k}: ${String(v)}`).join(', ')})` : ''}`);
+      }
+    }
     if (setting === 'currentIndicator') {
       part(setting, 'bar', entry.bar, true);
       const bar = typeof entry.bar === 'string' ? parts[entry.bar] : undefined;
@@ -6748,15 +6769,24 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       const builds = p.kind === 'nest' && (p.nesting?.kind === 'nest-fixed' || p.nesting?.kind === 'nest-exposed');
       if (!builds)
         e.push(`anatomy part '${n}' declares 'hostInk' but is kind '${p.kind}'${p.nesting ? ` with nesting '${p.nesting.kind}'` : ''} — only a 'nest' part that is 'nest-fixed' or 'nest-exposed' builds an instance the host can push its ink into (#3554)`);
-      if (p.hostInk !== 'icon' && p.hostInk !== 'label')
-        e.push(`anatomy part '${n}' declares hostInk '${String(p.hostInk)}' — only 'icon' and 'label' are slots a nested component's glyph and words have (#3554, #3038)`);
-      if (p.hostInk === 'label' && p.nesting?.kind === 'nest-exposed')
-        e.push(`anatomy part '${n}' declares hostInk 'label' with nesting 'nest-exposed' — a designer can switch it to a member whose label sits on its own fill, where the host's ink is not measured (#3038)`);
       if (p.fixedPaint)
         e.push(`anatomy part '${n}' declares both 'hostInk' and 'fixedPaint' — a part cannot keep its content's own paint and push the host's into it (#3554)`);
-      const slotKey = new RegExp(`(^|\\.)${p.hostInk}(\\.|$)`);
-      if (!Object.keys(def.tokens ?? {}).some((k) => slotKey.test(k)))
-        e.push(`anatomy part '${n}' declares hostInk '${String(p.hostInk)}' but the def binds no '${String(p.hostInk)}' paint key — no coordinate could resolve the ink it pushes (#3554)`);
+      const map = typeof p.hostInk === 'object' && p.hostInk !== null ? Object.entries(p.hostInk) : [];
+      if (!map.length)
+        e.push(`anatomy part '${n}' declares an empty 'hostInk' — name what takes the host's ink, one or more of [${HOST_INK_KEYS.join(', ')}] (#3038)`);
+      for (const [key, slot] of map) {
+        if (!(HOST_INK_KEYS as readonly string[]).includes(key)) {
+          e.push(`anatomy part '${n}' declares hostInk '${key}' — a host colors only what is inside the nested component: [${HOST_INK_KEYS.join(', ')}] (#3038)`);
+          continue;
+        }
+        if (key === 'text' && p.nesting?.kind === 'nest-exposed')
+          e.push(`anatomy part '${n}' declares hostInk 'text' with nesting 'nest-exposed' — a designer can switch it to a member whose words sit on its own fill, where the host's ink is not measured (#3038)`);
+        const slotKey = new RegExp(`(^|\\.)${slot}(\\.|$)`);
+        if (!(PAINT_SLOTS as readonly string[]).includes(slot))
+          e.push(`anatomy part '${n}' declares hostInk ${key} '${String(slot)}', which is not a paint slot — name one of [${PAINT_SLOTS.join(', ')}] (#3038)`);
+        else if (!Object.keys(def.tokens ?? {}).some((k) => slotKey.test(k)))
+          e.push(`anatomy part '${n}' declares hostInk ${key} '${slot}' but the def binds no '${slot}' paint key — no coordinate could resolve the ink it pushes (#3554)`);
+      }
     }
     if (p.hostInkStates !== undefined) {
       if (p.hostInk === undefined)
@@ -6770,6 +6800,18 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       const gate = p.presentWhen?.[STATE_GATE];
       if (p.hostInkStates.length && !p.hostInkStates.some((s) => built.includes(s) && (!gate || gate.includes(s))))
         e.push(`anatomy part '${n}' declares hostInkStates [${p.hostInkStates.join(', ')}], none of which is a state the part is drawn at — the ink would never be pushed (#2606)`);
+    }
+    if (p.hostInkWhen !== undefined) {
+      if (p.hostInk === undefined)
+        e.push(`anatomy part '${n}' declares 'hostInkWhen' without 'hostInk' — there is no ink for the members to limit (#3038)`);
+      if (!Object.keys(p.hostInkWhen).length)
+        e.push(`anatomy part '${n}' declares an empty 'hostInkWhen' — name an axis, or drop it (#3038)`);
+      for (const [axis, values] of Object.entries(p.hostInkWhen)) {
+        const has = variantsOf(def)[axis];
+        if (!has) e.push(`anatomy part '${n}' declares hostInkWhen on '${axis}', which is not one of the def's variant axes (#3038)`);
+        else if (!values.length || values.some((v) => !has.includes(v)))
+          e.push(`anatomy part '${n}' declares hostInkWhen ${axis} [${values.join(', ')}] — name one or more of [${has.join(', ')}] (#3038)`);
+      }
     }
     if (p.fixedPaint !== undefined) {
       if (p.kind !== 'slot' && p.kind !== 'overlay' && p.kind !== 'nest')

@@ -502,7 +502,8 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
     const res = await applyUpdate(f.host, f.api, targetsNow, previewHashOf(pre), more as never);
     return { pre: pre.sets[0], check: pre, res, said: applyVerdict(res).lines, post: (await previewUpdate(f.host as unknown as UpdateHost, targetsNow)).sets[0] };
   };
-  const walk = (n: Node, path = ''): string[] => (n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? [])).filter((c) => c.name !== 'title').flatMap((c) => [`${path}/${String(c.name)}:${String(c.id)}`, ...walk(c, `${path}/${String(c.name)}`)]);
+  // The neutral icon's cell is new to such a file (#3038), so it had no id to keep.
+  const walk = (n: Node, path = ''): string[] => (n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? [])).filter((c) => c.name !== 'title' && c.name !== 'neutralIconCell').flatMap((c) => [`${path}/${String(c.name)}:${String(c.id)}`, ...walk(c, `${path}/${String(c.name)}`)]);
   const ids = (f: File): string => members(f).map((m) => `${String(m.id)} ${walk(m).join()}`).join('\n');
   const titled = (f: File): number => members(f).filter((m) => titleOf(m)?.type === 'INSTANCE').length;
   {

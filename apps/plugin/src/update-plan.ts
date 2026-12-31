@@ -87,7 +87,7 @@ import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
 import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from './icon-retire';
 import { setByHand, setByHandOver, unsaidOn } from './by-hand';
-import { formerInks } from './former-inks';
+import { formerInks, settingInks } from './former-inks';
 import { WHY, type Reason } from './update-reasons';
 import { recordedEdits, type Judged, type Recorded } from './recorded-edits';
 import { asRead, changedSince as changedInRun, type AsRead } from './run-edits';
@@ -791,7 +791,7 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   if (plan && stillOpen(m.baseline)) {
     for (const [p, n] of nodesByPath(m.snap)) {
       const doubt = edit.changed.includes(p) ? null : heldDoubt(m.baseline, now, p, n);
-      if (doubt && (doubt.look || (doubt.props && !setAsPlanned(n, partAt(p), names)) || doubt.inside.some((e) => writesInside(e, partAt(p)) && !insideAsPlanned(e, partAt(p), names, false, formerInks(plan, partAt(p)?.name ?? ''))))) edit.changed.push(p);
+      if (doubt && (doubt.look || (doubt.props && !setAsPlanned(n, partAt(p), names)) || doubt.inside.some((e) => (writesInside(e, partAt(p)) || ((e.k === 'fills' || e.k === 'icon') && settingInks(plan.component, partAt(p)?.name ?? '').length > 0)) && !insideAsPlanned(e, partAt(p), names, false, formerInks(plan, partAt(p)?.name ?? ''))))) edit.changed.push(p);
     }
   }
   // #4392: the member's own size, against the one Prism3 builds, or the one somebody accepted.

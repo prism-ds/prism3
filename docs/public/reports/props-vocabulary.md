@@ -115,7 +115,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `hideTitle` | dialog | boolean | — |
 | `href` | 9 components | string | — |
 | `htmlFor` | field-label | string | — |
-| `icon` | 9 components | node \| false; slot | — |
+| `icon` | 9 components | node \| boolean; slot | — |
 | `iconPosition` | accordion | enum: 'leading' \| 'trailing' | [leading, trailing] in accordion |
 | `id` | 10 components | string | — |
 | `incrementLabel` | counter, number-input | string | — |
@@ -228,7 +228,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `submitOnEnter` | textarea | boolean | — |
 | `successPrefix` | field-message | string | — |
 | `suffix` | number-input, text-field | string | — |
-| `surface` | 10 components | enum: 'default' \| 'inverse' | [default, inverse] in 10 components |
+| `surface` | 11 components | enum: 'default' \| 'inverse' | [default, inverse] in 11 components |
 | `textValue` | menu-item | string | — |
 | `thumbLabels` | slider | [string, string] | — |
 | `title` | accordion, banner, card-row, dialog, popover, title | node; string; string \| node | — |

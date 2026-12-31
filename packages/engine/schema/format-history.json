@@ -17,7 +17,8 @@
       {"version":"1.11","by":"claude/exact-brand-color","shape":"d44b7bd16aa53ef4","note":"The brand settings' optional `fillEdges` (#5976): the button sets whose filled button draws an edge, each with its weight."},
       {"version":"1.12","by":"claude/specs-hit-target-3917","shape":"c2a9885e9ec2a8ec","note":"spec.hitTarget: the smallest area a press reaches, by binding, for the sizes the brand keeps (#3917)"},
       {"version":"2.0","by":"claude/radio-dot-1px-6677","shape":"68c51dd3ef6624e0","note":"80 removed from the brand settings' radioDot; no field moves (#6677)"},
-      {"version":"2.1","by":"claude/2934-card-row","shape":"1819368d3a5177ec","note":"a part's optional columnGap: the space across a grid (#2934)"}
+      {"version":"2.1","by":"claude/2934-card-row","shape":"1819368d3a5177ec","note":"a part's optional columnGap: the space across a grid (#2934)"},
+      {"version":"2.2","by":"claude/3038-banner-bold","shape":"8a9246c2803fe532","note":"`bold` added to the values of the brand settings' `bannerStyle` (#3038)"}
     ],
     "prism3-component-docs": [
       {"version":"1.2","by":"seed (#4458)","shape":"885b169d98506e43","note":"The version on main when this record began (#4458). Earlier versions predate it."},

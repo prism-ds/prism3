@@ -62,6 +62,7 @@ import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { facesOf } from './slot-carry';
+import { settingInks } from './former-inks';
 import { heldInside, keepShown, notKept, putBack, showingNested, type HeldInside, type KeepNode, type KeptDefault, type Shown } from './keep-default';
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
@@ -2310,8 +2311,8 @@ const writeComponentSet = async (
    *  A build passes none of `ex`, `keep` or `path`, and runs exactly as it always has. */
   const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void; attach: (frame: Wr) => void }): Promise<Wr | null> => {
     let node: Wr;
-    /** The component a nested instance was made from or points at, when this file resolves it (#6882). */
-    let nestedMain: unknown;
+    /** The component a nested instance was made from or points at, when this file resolves it (#6882), and the colors it draws by itself (#3038). */
+    let nestedMain: CompNode | undefined;
     let kept = !!ex && (!!keep?.has(path) || !!during?.theirs(ex, n.type === 'GLYPH' ? { whole: true } : {}));
     if (kept && ex!.id != null) keptIds.add(String(ex!.id));
     /** #5890: did somebody change this layer during the wait just taken? From there it is kept as a hand edit is. */
@@ -2374,7 +2375,7 @@ const writeComponentSet = async (
         misses.push(`${n.name}${res.miss}`);
         return null;
       }
-      nestedMain = res ? res.member : nested;
+      nestedMain = (res ? res.member : nested) as CompNode | undefined;
       if (ex) {
         // IN PLACE: the nested instance stays and is swapped to the member the plan now resolves to. A target the
         // file cannot resolve is reported below, as on a build, and the instance is left pointing where it did.
@@ -3017,6 +3018,18 @@ const writeComponentSet = async (
         }
       }
 
+      // A COLOR ANOTHER SETTING LEFT INSIDE IT (#3038, `settingInks`): Banner in Bold colors its title, link and close button, and
+      // in the other styles writes nothing there. So its own color is put back, on a layer that holds one of those colors. Only in
+      // place: a build has nothing left in it, so the paste payload has no twin.
+      const stale = ex && nestedMain && !n.nestTextInk && !n.descendantFills ? settingInks(component, n.name).flatMap((v) => byName.get(v)?.id ?? []) : [];
+      if (stale.length) for (const type of ['TEXT', 'VECTOR']) {
+        const drawn = nestedMain!.findAll?.((x) => x.type === type)[0] as { fills?: unknown } | undefined;
+        for (const x of (node.findAll?.((k) => k.type === type) ?? []) as CompNode[]) {
+          const id = (x.fills as { boundVariables?: { color?: { id?: string } } }[] | undefined)?.[0]?.boundVariables?.color?.id;
+          if (id && drawn && stale.includes(id)) wr(x).fills = drawn.fills;
+        }
+      }
+
       // THE PROVIDER GLYPH'S TINT (owner decision Q846 A): a literal solid on every VECTOR inside the nested provider logo,
       // in place of the file's own colors. Only SignInButton's black provider glyph on a dark fill carries one.
       // Lockstep with the paste twin.
@@ -3048,7 +3061,7 @@ const writeComponentSet = async (
     // somebody locked it to, which the record behind `kept` doesn't compare. A card kept as a hand edit gets
     // its shape back too, and keeps every edit; one swapped for another card is left alone.
     if (lockOfMain && !sameRatio(ratioOf(node), lockOfMain)
-      && (!ex || (ratioOf(ex) === null && Math.abs(Number(ex.height) - Number((nestedMain as CompNode).height)) < 0.5))
+      && (!ex || (ratioOf(ex) === null && Math.abs(Number(ex.height) - Number(nestedMain!.height)) < 0.5))
       && (!ex || !kept || await asked(() => mainIs(ex, nestedMain)))) {
       if (ex) during?.wrote(ex);
       backToMainsLock(node, kept ? null : n.name, lockOfMain);

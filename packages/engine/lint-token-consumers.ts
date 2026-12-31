@@ -98,9 +98,7 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
   // The subtle inks, `color.text.*-subtle` and `color.icon.*-subtle`, had entries here until #5185 slice B: they are
   // opt-in now, so they are not guaranteed and this register does not see them.
   { match: 'color.icon.on-*', count: 4,
-    reason: 'An icon on each status bold fill (`icon.on-brand` left with #5564: a complete step\'s check reads it). The status families carry the full role set (text, icon, fill, border, and the on-fill inks) so a consumer composes a status pattern from roles; components bind the subset their shapes need. The on-fill TEXT roles are read; no component puts an icon on a bold status fill.' },
-  { match: 'color.border.transparent', count: 1,
-    reason: 'The transparent edge (#5637). The projector binds it (`TRANSPARENT_EDGE`, `anatomy-figma.ts`) on every bordered part\'s member whose def paints no border, so no def names it and this gate\'s readers cannot see it.' },
+    reason: 'An icon on each status bold fill. Banner in Bold binds all four (#3038), but `applyBannerStyle` spells each from its tone, so this gate\'s readers cannot see them.' },
   { match: 'color.border.brand', count: 1,
     reason: 'The brand family\'s border role: its full role set (see `color.icon.on-*`).' },
   { match: 'color.foreground.brand-subtle', count: 1,

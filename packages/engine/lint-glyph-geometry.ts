@@ -145,7 +145,7 @@ const MUST_COVER = [
   '_accordion-indicator.chevronDownGlyph', '_accordion-indicator.chevronUpGlyph', '_accordion-indicator.plusGlyph', '_accordion-indicator.minusGlyph',
   // Progress's own glyphs (#2670), measured by the RING_GLYPH arm.
   'progress.ringGlyph', 'progress.arcGlyph', 'progress.fullRingGlyph', 'progress.dotGlyph',
-  'banner.toneGlyph',
+  'banner.toneGlyph', 'banner.neutralGlyph',
   'toast.successGlyph',
   // Avatar's last fallback (#4110, owner OD-A6 A): the glyph follows the shape.
   'avatar.personGlyph', 'avatar.organizationGlyph',
@@ -342,6 +342,8 @@ const arcSubpaths = (d: string): ArcSeg[][] => {
  * the def no longer gates on fails as a stale memory rather than as a silent exemption.
  */
 const FIXED_GLYPH: Record<string, { glyph: string; at: Record<string, readonly string[]>; why: string }> = {
+  // #3038 (owner decision 2026-12-30): the neutral banner's optional icon is the info mark.
+  'banner.neutralGlyph': { glyph: 'status-info-solid', at: { tone: ['neutral'] }, why: 'the neutral tone carries no status, so its glyph is named, not templated on the tone; off by default' },
   // #2666 (owner call 6 A, Q382 A) — the breadcrumb separator's two looks, one glyph per `type`. `glyph: '{type}'`
   // cannot express them: the vocabulary has no `chevron` glyph (the look is `chevron-right`), and a set-wide choice
   // between two fixed shapes is what Q382 decided.

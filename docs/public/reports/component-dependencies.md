@@ -199,9 +199,9 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | code-input | cell6 | nest | code-input-cell | nest-fixed | size=medium, status=default, state=rest | size, status | — |
 | code-input | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=regular, state=rest | — | emphasis, weight |
 | code-input | message | nest | field-message | nest-fixed | status=default | status | — |
-| counter | decrement | nest | flush-icon-button | nest-exposed | shape=flush, size=medium, surface=default, tone=neutral, state=rest | size | state |
-| counter | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
-| counter | increment | nest | flush-icon-button | nest-exposed | shape=flush, size=medium, surface=default, tone=neutral, state=rest | size | state |
+| counter | decrement | nest | flush-icon-button | nest-exposed | shape=flush, size=medium, surface=default, tone=neutral, state=rest | size, surface | state |
+| counter | focusRing | absolute | focus-ring | nest-fixed | surface=default | surface | — |
+| counter | increment | nest | flush-icon-button | nest-exposed | shape=flush, size=medium, surface=default, tone=neutral, state=rest | size, surface | state |
 | counter | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=regular, state=rest | size | emphasis, weight |
 | counter | message | nest | field-message | nest-fixed | status=default | — | — |
 | dialog | actionsFill | nest | button-group | nest-fixed | layout=fill | — | — |

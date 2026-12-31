@@ -5848,8 +5848,8 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-heig
     ['tagStyle', 'underline'],
     // #2958 (Q588b A): "Dialog title size" adds no token; Medium and Small move only the materialized Dialog def.
     ['dialogTitleSize', 'medium'], ['dialogTitleSize', 'small'],
-    // #2924 (Q707 A): "Banner style: Outlined" adds no token; it moves only the materialized Banner def.
-    ['bannerStyle', 'outlined'],
+    // #2924 (Q707 A): "Banner style: Outlined" and Bold (#3038) add no token; each moves only the materialized Banner def.
+    ['bannerStyle', 'outlined'], ['bannerStyle', 'bold'],
     // #3345, #4981 Q3 (Full is the default since #4981): "Current page indicator: Partial" adds no token; it moves only the materialized NavItem def's bar.
     ['currentIndicator', 'partial'],
   ];
