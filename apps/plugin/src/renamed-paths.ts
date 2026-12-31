@@ -19,8 +19,8 @@ const renamedRecord = (b: Baseline, renames: Renames): Baseline => Object.fromEn
   k === 'accepted' || k === 'unproven' ? (v as string[]).map((p) => renamedPath(p, renames))
     : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([p, x]) => [renamedPath(p, renames), x])) : v])) as Baseline;
 
-/** Move a variant's record to its layers' new names. One with no record has nothing to move. */
+/** Move a variant's record to its layers' new names. Nothing is written where it holds none of the old ones. A write the host refuses throws. */
 export const renameRecord = (node: unknown, renames: Renames): void => {
   const was = readBaseline(node);
-  if (was) (node as { setSharedPluginData?(ns: string, k: string, v: string): void }).setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify(renamedRecord(was, renames)));
+  if (was && Object.keys(was.nodes).some((p) => renamedPath(p, renames) !== p)) (node as { setSharedPluginData?(ns: string, k: string, v: string): void }).setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify(renamedRecord(was, renames)));
 };

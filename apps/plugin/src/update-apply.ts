@@ -1218,9 +1218,10 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       const coord = toCoord(String(c.name ?? ''));
       const entry = work.members.get(movedTo.get(coord) ?? coord);
       if (!entry) continue;
+      // #6652: with no wait between, so a stop finds the layers, the record and the paths kept under the same names. The record first: where
+      // the host refuses it, this variant's layers keep their names too, and the next run finds the edit where it was.
+      try { renameRecord(c, layerMap); } catch (err) { out.stopped = failureDetail(err); return out; }
       rename(c);
-      // #6652: with no wait between, so a stop finds the layers, the record and the paths kept under the same names.
-      renameRecord(c, layerMap);
       for (const l of [entry.keep, entry.edited]) if (l) { const at = [...l].map((x) => renamedPath(x, layerMap)); l.clear(); for (const x of at) l.add(x); }
       if (entry.keep.size) (c as { setSharedPluginData?(ns: string, k: string, v: string): void }).setSharedPluginData?.(NS, UPDATING_KEY, JSON.stringify([...entry.keep]));
     }

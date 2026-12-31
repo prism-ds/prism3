@@ -18,7 +18,7 @@
  *
  * #6652, failing for both directions: the kept paths left under the old names (the loop over `entry.keep` in `applySet`) → `edit on it`,
  * `edit in it`, `edit accepted`, `edit held`, `edit stopped`; the record left under them (`renameRecord`) → `edit on it`, `edit in it`, `edit stopped`;
- * the check asking the old name whether the update touches the layer (`inPlan`) → `edit held`.
+ * a refused record passed over → `edit unrecorded`; the check asking the old name whether the update touches the layer (`inPlan`) → `edit held`.
  */
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, rtlSets, type AnatomyPlan } from '@prism3/engine/components';
 import { combineOf, currentDefId, formerDefIds, keptAxisValue, keptSwitch, ledgerForMember, sourceIdOf, type ComponentRename } from '@prism3/engine';
@@ -26,6 +26,7 @@ import { makeShim, type Node, type Page } from './component-shim';
 import { SWAP_TARGET } from './src/build-deps';
 import { isRtlName } from './src/canvas-furniture';
 import { ledgerDropsAxis, ledgerNames, recordMade } from './src/made-properties';
+import { BASELINE_KEY } from './src/member-baseline';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 import { nestTextCarryFor, previewUpdate, type UpdateTarget } from './src/update-plan';
 import { applyComponentPlan } from './src/write-components';
@@ -163,6 +164,16 @@ for (const set of [NOW, `rtl/${NOW}`]) {
     // The rename and a change of the same layer in one version: what the edit holds back is said.
     const f = await start('on'), { p, o } = await update(f, 'keep', later);
     ok(p.handEdits[0]?.conflict === true && under(f.m(), 'control')?.opacity === 0.5 && !!o.held?.changes.length && !o.held.changes.some((c) => c.includes('well')), `edit held: ${set}'s update says what it holds back, by the layer's name today (${JSON.stringify(p.handEdits[0])}; ${JSON.stringify(o.held)})`);
+  }
+  {
+    // The host refuses the record: the set stops with the reason, and the run after keeps the edit.
+    const f = await start('on'), m = f.m() as Node & { setSharedPluginData(ns: string, k: string, v: string): void }, real = m.setSharedPluginData;
+    m.setSharedPluginData = (ns, k, v) => { if (k === BASELINE_KEY) throw new Error('the host refused the write'); real.call(m, ns, k, v); };
+    const { o } = await update(f, 'keep');
+    m.setSharedPluginData = real;
+    const at = layerOf(f.m(), 'on').opacity;
+    await update(f, 'keep');
+    ok(!!o?.stopped?.includes('refused the write') && at === 0.5 && under(f.m(), 'control')?.opacity === 0.5, `edit unrecorded: ${set}'s update stops where the record can't be written, and the next one keeps the edit (${o?.stopped}; ${at}, ${under(f.m(), 'control')?.opacity})`);
   }
   {
     // Stopped once the layers have their new names: the next run still finds the edit, and keeps it.
