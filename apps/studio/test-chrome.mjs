@@ -11816,7 +11816,7 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     ok(Math.abs(ja.j.rel) <= 2 && ja.j.focus === 'p3-lsec-type-2', `QA-B17: the Scale jump link lands its section at the top of the levers pane, and focuses it (${JSON.stringify(ja.j)})`);
     ok(ja.f.g.between >= 2, `QA-B17: without reduced motion a jump link glides through positions on its way (${ja.f.g.between} in-between over ${ja.f.g.steps} steps)`);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const jb = await jumpTo(4);
+    const jb = await jumpTo(3);
     ok(Math.abs(jb.j.rel) <= 2 && atOnce(jb.f.g) && between(jb.f.tops) === 0, `QA-B17: under reduced motion a jump link lands at once (top at ${jb.j.rel}px, ${jb.f.g.steps} step(s), in frames ${jb.f.g.inFrames}, frames ${JSON.stringify([...new Set(jb.f.tops)])})`);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
 
@@ -19423,10 +19423,12 @@ for (const host of ['web', 'figma']) {
               const shut = await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="lever-info"]')?.getAttribute('aria-expanded'));
               ok(!!txs && !txs.held && txs.mark === null && shut === 'false',
                 `${at}: #4872: the open tip's × is help too, so a derived mode leaves it live, and it closes the tip (× ${JSON.stringify(txs)}; then expanded ${shut})`);
-              const fold = page.locator('[data-p3="levers-pane"] [data-p3="section-fold"][aria-expanded="false"]').last();
+              const fold = page.locator('[data-p3="levers-pane"] [data-p3="section-fold"]').last();
+              const was = await fold.getAttribute('aria-expanded');
               await hooks.click(fold);
-              const opened = await page.evaluate(() => document.querySelectorAll('[data-p3="levers-pane"] [data-p3="section-fold"][aria-expanded="true"]').length);
-              ok(opened > 0, `${at}: a closed section's line opens it in a derived mode (RX1 A) — ${opened} open`);
+              const now = await fold.getAttribute('aria-expanded');
+              await hooks.click(fold);
+              ok(was !== null && now !== null && was !== now, `${at}: a section's line opens and closes it in a derived mode (RX1 A) — ${was} then ${now}`);
               await page.locator('[data-p3="levers-pane"]').evaluate((n) => { n.scrollTop = 0; });
             }
             if (SHOTS && place === 'color-fills' && mode !== 'hc-dark') {
