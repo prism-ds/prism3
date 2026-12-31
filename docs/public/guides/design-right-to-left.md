@@ -18,7 +18,7 @@ Arabic type works by itself. The components need it turned on first. <!-- src: p
 ## Turn it on
 
 1. In **Theme** › **Brand** › **Languages**, turn on **Arabic**. [Add Arabic type](theme-a-brand.md#add-arabic-type) covers the font and the sizes. <!-- src: apps/studio/src/domains/languages.ts@"arabic: 'Arabic'," -->
-2. Below the Arabic font, tick the components you need in the list of right-to-left components. In the plugin, each one you tick is added to Updates. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#31cc7518 -->
+2. Below the Arabic font, tick the components you need in the list of right-to-left components. In the plugin, each one you tick is added to Updates. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#80d34985 -->
 3. Choose **Updates**, keep **Theme** checked, and choose **Update file**. <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme'," --> <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 
 On the web, Studio saves your choices in the brand and builds nothing. Bring the brand into the plugin, then tick each new set on **Components**. Its name ends in "(right to left)". <!-- src: apps/plugin/src/catalog.ts@"const listed = (codeName: string): string =>" -->

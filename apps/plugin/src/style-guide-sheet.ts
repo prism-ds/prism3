@@ -958,7 +958,7 @@ export const sheetWriter = (h: SheetHost) => {
       for (const { c, block } of carried) {
         const there = [...all, ...drawnSoFar], to = sameRow(all, c) ?? sameRow(drawnSoFar, c);
         if (to) gone.push(...await writeCarried(to, c, given));
-        else if (!sameRow(there, { shown: c.shown }) && rowIn(next, c.shown)) later.push({ c, block, wrap, aside, typed: () => typedOn(block, said.get(block)!, h.part, h.hash), heading: () => moved.find((m) => m.from === block)?.heading });
+        else if (!sameRow(there, { shown: c.shown }) && rowIn(next, c.shown)) later.push({ c, block, wrap, aside, typed: () => typed(block), heading: () => moved.find((m) => m.from === block)?.heading });
         else gone.push(...allOf(c, goneWith(c, !!sameRow(there, { shown: c.shown }))));
       }
       if (carried.length) h.spent.notes = (h.spent.notes ?? 0) + Date.now() - at;
@@ -973,9 +973,10 @@ export const sheetWriter = (h: SheetHost) => {
         lay(f, 'VERTICAL', 0, SECTION_W);
       }
       // Asked last, with nothing waited for between a no and the swap, so words typed while the rows were drawn count too. A
-      // heading somebody retyped goes over to its group's new block; where the group is gone, it is theirs as a row's words are.
-      const retyped = (b: SgNode): boolean => !planned.some((x) => x.key === readRecord(b, BLOCK_KEY)) && kids(b).some((k) => h.part(k) === 'header' && !asWritten(k));
-      const into = unsure || old.some((b) => typedOn(b, said.get(b)!, h.part, h.hash) || retyped(b)) ? await aside(unsure) : null;
+      // heading that went over to its group's new block took its words along. One still here is a copy somebody made, or its group
+      // is gone, so words typed over it are theirs as a row's are.
+      const typed = (b: SgNode): boolean => typedOn(b, said.get(b)!, h.part, h.hash) || kids(b).some((k) => h.part(k) === 'header' && !asWritten(k));
+      const into = unsure || old.some(typed) ? await aside(unsure) : null;
       // The new section has the heading that was there, so the kept one gets a copy of it.
       if (into) {
         for (const { heading, from } of moved) headTo(from, heading);

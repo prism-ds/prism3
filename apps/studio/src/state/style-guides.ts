@@ -4,7 +4,7 @@
  * Adding tables by typed title was removed (#5404, owner decision 2026-12-14), and the tree that picked them by collection
  * with Docs as one page (#4882): people pick sheets (`docs-page.ts`), and an agent still names tables.
  *
- * H4–H9: the options and their defaults. REM is off (H6) and the Name cell off (H9).
+ * H4–H9: the options and their defaults. REM is off (H6). The ones no sheet reads were removed (#4882, Q-DX6 A).
  */
 import type { StyleGuideCatalog, StyleGuideKind, StyleGuideOptions } from '../../../plugin/src/messages';
 
@@ -13,23 +13,22 @@ export type BoxState = 'on' | 'mixed' | 'off';
 
 /** The kinds a selection holds, which decide the option groups shown (the owner's H1: no text options for color). */
 export const kindsOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>): Set<StyleGuideKind> => new Set([...sel].map((t) => cat.tables[t]?.kind).filter(Boolean) as StyleGuideKind[]);
-/** REM shows only when a length kind is selected. */
-export const hasLengths = (k: ReadonlySet<StyleGuideKind>): boolean => k.has('dimension') || k.has('font') || k.has('text');
+/** The kinds whose sheets read each option (#4882, Q-DX6 A): one is offered only while the file keeps a sheet it changes.
+ *  `test-style-guide-options.ts` draws the sheets with each to hold this. */
+export const READ_BY: { readonly [K in keyof PageOptions]: readonly StyleGuideKind[] } = {
+  aliases: ['color', 'font', 'gradient', 'grid'], rem: ['dimension', 'grid'], valueFormat: ['color', 'gradient', 'effect'], colorSample: ['color'], fontSample: ['font'],
+};
+export const offers = (k: ReadonlySet<StyleGuideKind>, option: keyof PageOptions): boolean => READ_BY[option].some((x) => k.has(x));
 
 /** The page's options and their defaults (H4–H9). */
 export type PageOptions = {
-  header: 'dark' | 'light'; aliases: boolean; description: boolean; nameCell: boolean; rem: boolean;
+  aliases: boolean; rem: boolean;
   valueFormat: 'hex' | 'rgba' | 'hsl' | 'hsb';
   colorSample: 'auto' | 'default' | 'text' | 'border' | 'icon' | 'transparency';
-  dimensionDisplay: 'filled' | 'line';
   fontSample: 'auto' | 'generic' | 'family' | 'size' | 'weight' | 'letterSpacing' | 'lineHeight';
-  paragraphSpacing: boolean; textDecoration: boolean;
-  /** The Token column (#2372): the full variable path, or the short name below the table's prefix. */
-  tokenNames: 'full' | 'short';
 };
 export const DEFAULT_OPTIONS: Readonly<PageOptions> = {
-  header: 'dark', aliases: true, description: true, nameCell: false, rem: false, valueFormat: 'hex', colorSample: 'auto',
-  dimensionDisplay: 'filled', fontSample: 'auto', paragraphSpacing: false, textDecoration: false, tokenNames: 'full',
+  aliases: true, rem: false, valueFormat: 'hex', colorSample: 'auto', fontSample: 'auto',
 };
 
 /** What a click on Draw posts. Every option goes, so the run draws what the page shows. The selection goes as table
@@ -38,9 +37,7 @@ export const DEFAULT_OPTIONS: Readonly<PageOptions> = {
 export const drawOptions = (cat: StyleGuideCatalog, sel: ReadonlySet<number>, o: PageOptions): StyleGuideOptions => {
   const all = cat.tables.length > 0 && cat.tables.every((_, i) => sel.has(i));
   return {
-    header: o.header, aliases: o.aliases, description: o.description, titleCell: o.nameCell, rem: o.rem,
-    valueFormat: o.valueFormat, display: o.colorSample, dimensionDisplay: o.dimensionDisplay, fontDisplay: o.fontSample,
-    paragraphSpacing: o.paragraphSpacing, textDecoration: o.textDecoration, tokenNames: o.tokenNames,
+    aliases: o.aliases, rem: o.rem, valueFormat: o.valueFormat, display: o.colorSample, fontDisplay: o.fontSample,
     ...(all ? {} : { tables: [...sel].sort((a, b) => a - b).map((i) => cat.tables[i].key) }),
   };
 };
@@ -70,10 +67,9 @@ export const savedOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>, view: 
 };
 
 const OPTION_VALUES: { readonly [K in keyof PageOptions]: readonly PageOptions[K][] } = {
-  header: ['dark', 'light'], aliases: [true, false], description: [true, false], nameCell: [true, false], rem: [true, false],
-  valueFormat: ['hex', 'rgba', 'hsl', 'hsb'], colorSample: ['auto', 'default', 'text', 'border', 'icon', 'transparency'],
-  dimensionDisplay: ['filled', 'line'], fontSample: ['auto', 'generic', 'family', 'size', 'weight', 'letterSpacing', 'lineHeight'],
-  paragraphSpacing: [true, false], textDecoration: [true, false], tokenNames: ['full', 'short'],
+  aliases: [true, false], rem: [true, false], valueFormat: ['hex', 'rgba', 'hsl', 'hsb'],
+  colorSample: ['auto', 'default', 'text', 'border', 'icon', 'transparency'],
+  fontSample: ['auto', 'generic', 'family', 'size', 'weight', 'letterSpacing', 'lineHeight'],
 };
 
 /** #5817: what a save sends: the fields of `next` that differ from the record as this panel last knew it, and of the options only
