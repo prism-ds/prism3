@@ -207,7 +207,7 @@ await build('dark', '[data-theme="dark"]');
 node build-tokens.mjs
 ```
 
-**Check:** it lists `src/tokens/light.css` and `src/tokens/dark.css`. It also warns that some type details don't fit CSS's `font` shorthand; that is expected. Import both files, light first, and use the `.button` rule from [Plain CSS](#plain-css). Set `data-theme="dark"` on `<html>`, and the page turns dark.
+**Check:** it lists `src/tokens/light.css` and `src/tokens/dark.css`. It also warns that some type details don't fit CSS's `font` shorthand; that is expected. Import both files, light first, and use the `body` and `.button` rules from [Plain CSS](#plain-css). Set `data-theme="dark"` on `<html>`, and the page turns dark.
 
 This build differs from the ready-made CSS in three ways. It doesn't follow the system's dark setting, it keeps type at desktop size and in your brand's own script, and its fonts have no fallback.
 
