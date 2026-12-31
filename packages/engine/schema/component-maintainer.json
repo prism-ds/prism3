@@ -5958,6 +5958,7 @@
       ],
       "notes": {
         "contested": [
+          "HELD FOR THE OWNER (#3038, DRAFT wording): the `surface` prop's description and the line about it in the guidance.",
           "The nested label's required marker stays in the Figma panel (#4555, owner decision C, 2026-12-22): Figma exposes a nested instance whole, so one setting can't be left out. The marker is off by default, code has no `required` prop, and the guidance says not to use it.",
           "Appearance order: `outline` first, as Q283.4 A spelled it, so the Figma default and the code default are outline, while the wireframe decision made ghost the MVP. If ghost should be what a designer inserts, the order flips (an owner call).",
           "The value in Figma defaults to \"1\", the Oct 9 draft, while the code default is min, which defaults to 0 (Q283.7). A product card usually starts at 1; the two defaults differ on purpose until the owner says otherwise.",
@@ -5969,6 +5970,7 @@
           "The outline edge clears 3:1 through `color.field.border.rest`, gated for the field family, not re-measured here."
         ],
         "evolution": [
+          "2026-12-30 #3038, owner decision Q3 A: the `surface` option, default or inverse, 18 to 36 variants. It replaces Q-CC29c B (#3554), which had Counter take its dark colors from a host: no component nests a Counter, so no host could. Field label and Field message have no inverse version, so the label and the help text stay off on a dark band.",
           "2026-12-23 #5483, owner decision 5 A: the outline's corner is `radius.md` (4px in most brands), the buttons' and fields'. It still doesn't follow Control shape (Q-CS4 B).",
           "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "2026-10-09: proposal as QuantityStepper, owning its edges (shape A, 54 members).",

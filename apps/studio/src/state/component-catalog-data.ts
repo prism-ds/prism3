@@ -1843,7 +1843,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 18,
+    "members": 36,
     "nests": [
       "field-label",
       "flush-icon-button",

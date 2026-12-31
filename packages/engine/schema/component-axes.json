@@ -596,9 +596,13 @@
         "disabled",
         "focus-visible",
         "rest"
+      ],
+      "surface": [
+        "default",
+        "inverse"
       ]
     },
-    "members": 18,
+    "members": 36,
     "properties": {
       "label": "BOOLEAN",
       "message": "BOOLEAN",

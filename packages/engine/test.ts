@@ -28045,16 +28045,18 @@ arm: {
     const RING: Record<string, string | undefined> = { outline: undefined, ghost: 'focus/ring/offset' };
     const plans = figmaAnatomySet(counter, { swapTarget: 'placeholder' });
     ok(JSON.stringify(counter.variants?.appearance) === JSON.stringify(['outline', 'ghost']) && JSON.stringify(counter.variants?.size) === JSON.stringify(SIZES)
-      && JSON.stringify(counter.figmaProperties?.stateAxis?.values) === JSON.stringify(STATES) && plans.length === 18,
-      `#2427 counter/axes: appearance [outline, ghost] (Q283.4 A), size medium first (Q283.6 B, now every ladder's rule under Q1 B), state [rest, focus-visible, disabled], 18 members (got ${JSON.stringify(counter.variants)} × ${JSON.stringify(counter.figmaProperties?.stateAxis?.values)} = ${plans.length})`);
+      && JSON.stringify(counter.figmaProperties?.stateAxis?.values) === JSON.stringify(STATES) && JSON.stringify(counter.variants?.surface) === JSON.stringify(['default', 'inverse']) && plans.length === 36,
+      `#2427 #3038 counter/axes: appearance [outline, ghost] (Q283.4 A), size medium first (Q283.6 B, now every ladder's rule under Q1 B), state [rest, focus-visible, disabled], surface [default, inverse] (Q3 A), 36 members (got ${JSON.stringify(counter.variants)} × ${JSON.stringify(counter.figmaProperties?.stateAxis?.values)} = ${plans.length})`);
     const offNest: string[] = [], offRow: string[] = [], offPaint: string[] = [], offRing: string[] = [], offLabel: string[] = [];
     for (const p of plans) {
       const name = planComponentName(p);
-      const ap = String(p.coord.appearance), st = String(p.coord.state), sz = String(p.size);
+      const ap = String(p.coord.appearance), st = String(p.coord.state), sz = String(p.size), sf = String(p.coord.surface);
+      // #3038: on the inverse surface each color is its `color.inverse` counterpart, spelled here and not by the projector.
+      const on = (v: string): string => (sf === 'inverse' ? v.replace(/^color\//, 'color/inverse/') : v);
       const control = p.root.children.find((c) => c.name === 'control');
       for (const side of ['decrement', 'increment']) {
         const n = control?.children.find((c) => c.name === side);
-        const want = { shape: SHAPE[ap], size: sz, surface: 'default', tone: 'neutral', state: st === 'disabled' ? 'disabled' : 'rest' };
+        const want = { shape: SHAPE[ap], size: sz, surface: sf, tone: 'neutral', state: st === 'disabled' ? 'disabled' : 'rest' };
         if (n?.nestTarget !== 'flush-icon-button' || JSON.stringify(n?.nestVariant) !== JSON.stringify(want) || JSON.stringify(n?.nestExpose) !== JSON.stringify(['state']))
           offNest.push(`${name}/${side}: ${n?.nestTarget} ${JSON.stringify(n?.nestVariant)} exposing ${JSON.stringify(n?.nestExpose)}, want ${JSON.stringify(want)}`);
       }
@@ -28076,7 +28078,7 @@ arm: {
         offRow.push(`${name}: min height ${control?.bound?.minHeight}, height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft ?? control?.paddingPx?.paddingLeft}/${control?.bound?.paddingRight ?? control?.paddingPx?.paddingRight}, value ${entry?.minWidth} wide`);
       const own = control ? shownPaints(planPaintVars({ ...control, children: [] })) : [];
       // Q-CC10 A (#3554): a disabled outline keeps a box, Text field's disabled fill and edge, literals.
-      const wantPaint = ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest'];
+      const wantPaint = (ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest']).map(on);
       // The edge weight (#3399): the hairline, and the focus width while the value has focus. Literals.
       // Ghost's transparent edge (#1758): nothing at the top and bottom, the hairline at the ends.
       const wantWeight = ap === 'ghost' ? 'border-width/none border-width/hairline border-width/none border-width/hairline'
@@ -28086,10 +28088,10 @@ arm: {
       if (JSON.stringify([...own].sort()) !== JSON.stringify([...wantPaint].sort())) offPaint.push(`${name}: box paints [${own.join(', ')}], want [${wantPaint.join(', ')}]`);
       const value = entry?.children.find((c) => c.name === 'value');
       // The value on the disabled outline fill takes the on-fill ink (#784); ghost's sits on the page.
-      const ink = st !== 'disabled' ? 'color/text/primary' : ap === 'outline' ? 'color/disabled/on-fill' : 'color/disabled/text';
+      const ink = on(st !== 'disabled' ? 'color/text/primary' : ap === 'outline' ? 'color/disabled/on-fill' : 'color/disabled/text');
       if (value?.paints?.fills !== ink) offPaint.push(`${name}: value ${value?.paints?.fills}, want ${ink}`);
       const ring = control?.children.find((c) => c.name === 'focusRing');
-      if ((st === 'focus-visible' && RING[ap] !== undefined) !== !!ring || (ring && ring.absoluteInset !== RING[ap])) offRing.push(`${name}: ring ${ring ? ring.absoluteInset : 'absent'}`);
+      if ((st === 'focus-visible' && RING[ap] !== undefined) !== !!ring || (ring && (ring.absoluteInset !== RING[ap] || ring.nestVariant?.surface !== sf))) offRing.push(`${name}: ring ${ring ? `${ring.absoluteInset}, ${ring.nestVariant?.surface}` : 'absent'}`);
     }
     ok(offNest.length === 0, `#2427 counter/nests: both buttons nest the neutral FlushIconButton exposing [state], outline → flush and ghost → round (Q287 A), at rest unless the Counter is disabled (Q283.7)${offNest.length ? ` — ${offNest.slice(0, 3).join('; ')}` : ''}`);
     ok(offLabel.length === 0, `#2427 counter/label-dims: the nested FieldLabel is primary and regular (#3200) at the Counter's size, disabled on the Counter's disabled members and at rest on the rest${offLabel.length ? ` — ${offLabel.slice(0, 3).join('; ')}` : ''}`);
@@ -28165,15 +28167,15 @@ arm: {
       const control = p.root.children.find((c) => c.name === 'control');
       for (const side of ['decrement', 'increment']) {
         const n = control?.children.find((c) => c.name === side);
-        const want = ap === 'outline' && st === 'disabled' ? 'color/disabled/on-fill' : undefined;
+        const want = ap === 'outline' && st === 'disabled' ? (p.coord.surface === 'inverse' ? 'color/inverse/disabled/on-fill' : 'color/disabled/on-fill') : undefined;
         if (n?.type !== 'NESTED_INSTANCE' || n.descendantFills !== want) off.push(`${planComponentName(p)}/${side}: ${n?.type} ${String(n?.descendantFills)}, want ${String(want)}`);
         if (n?.descendantFills) pairs.push({ at: `${planComponentName(p)}/${side}`, ink: n.descendantFills, ground: control?.paints?.fills });
       }
     }
-    ok(off.length === 0 && pairs.length === 6,
-      `#3554 counter/host-ink: on a disabled outline Counter both nested glyphs draw in color/disabled/on-fill (Q-FL1 A), pushed as descendantFills on the nested instance (Q-FL1.1 A); ghost and every enabled member push nothing (${pairs.length} pushed of 6${off.length ? ` — ${off.slice(0, 3).join('; ')}` : ''})`);
-    ok(pairs.every((x) => x.ground === 'color/disabled/fill'),
-      `#3554 counter/host-ink ground: every pushed glyph sits on the control's color/disabled/fill (${pairs.filter((x) => x.ground !== 'color/disabled/fill').map((x) => `${x.at} on ${String(x.ground)}`).join('; ') || 'ok'})`);
+    ok(off.length === 0 && pairs.length === 12,
+      `#3554 counter/host-ink: on a disabled outline Counter both nested glyphs draw in color/disabled/on-fill (Q-FL1 A), pushed as descendantFills on the nested instance (Q-FL1.1 A); ghost and every enabled member push nothing (${pairs.length} pushed of 12${off.length ? ` — ${off.slice(0, 3).join('; ')}` : ''})`);
+    ok(pairs.every((x) => x.ground === x.ink.replace('on-fill', 'fill')),
+      `#3554 counter/host-ink ground: every pushed glyph sits on the control's color/disabled/fill (${pairs.filter((x) => x.ground !== x.ink.replace('on-fill', 'fill')).map((x) => `${x.at} on ${String(x.ground)}`).join('; ') || 'ok'})`);
     const roleOf = (v: string) => v.replace(/^color\//, '').replace(/\//g, '.');
     const low: string[] = [];
     let measured = 0, expected = 0;
@@ -37096,12 +37098,14 @@ arm: {
             // The cell carries the code input's two statuses since Q-CC1 A (#3554); the Counter has no status axis.
             const statuses = id === 'counter' ? ['default'] : id === 'code-input-cell' ? ['default', 'error'] : Object.keys(ROLE);
             const sizes = fd.variants?.size ?? [];
-            expected += statuses.length * sizes.length * focusStates.length * RADII.length * 2;
+            // Only Counter has an inverse surface (#3038).
+            expected += statuses.length * sizes.length * focusStates.length * RADII.length * 2 * (id === 'counter' ? 2 : 1);
             for (const plan of members) {
               const c = plan.coord as Record<string, string>;
               const status = c.status ?? 'default';
-              seen.add(`${id}/${plan.size}/${status}/${c.state}`);
-              const at = `${id} ${plan.size}/${status}/${c.state}`;
+              seen.add(`${id}/${plan.size}/${status}/${c.state}/${c.surface ?? ''}`);
+              const at = `${id} ${plan.size}/${status}/${c.state}${c.surface ? `/${c.surface}` : ''}`;
+              const role = c.surface === 'inverse' ? ROLE[status]!.replace('color/', 'color/inverse/') : ROLE[status];
               const host = planWalk(plan.root).find((n) => n.name === frame);
               if (!host) { wrong.push(`${at}: no '${frame}' in the plan`); continue; }
               if (planWalk(plan.root).some((n) => n.name === 'focusRing' || n.nestTarget === 'focus-ring')) wrong.push(`${at} plan: a focus ring is nested`);
@@ -37128,7 +37132,7 @@ arm: {
                   if (node.strokeAlign !== 'INSIDE' || node.strokesIncludedInLayout !== false)
                     wrong.push(`${where}: stroke ${String(node.strokeAlign)}, in layout ${String(node.strokesIncludedInLayout)} — the edge must run in from the outer edge and move nothing`);
                   const paint = ((node.strokes as { boundVariables?: { color?: { id?: string } } }[] | undefined) ?? [])[0]?.boundVariables?.color?.id;
-                  if (paint !== ROLE[status]) wrong.push(`${where}: edge color ${String(paint)}, not ${ROLE[status]}`);
+                  if (paint !== role) wrong.push(`${where}: edge color ${String(paint)}, not ${role}`);
                   for (const corner of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'])
                     if (bv[corner]?.value !== R) wrong.push(`${where}: ${corner} ${String(bv[corner]?.value ?? node[corner])}, not the control radius ${R}`);
                   const rings = all.filter((n) => n !== node && (n.name === 'focusRing' || (Array.isArray(n.strokes) && (n.strokes as { boundVariables?: { color?: { id?: string } } }[]).some((p) => Object.values(ROLE).includes(p.boundVariables?.color?.id ?? '')))));
@@ -52116,8 +52120,8 @@ arm: {
       }
     }
     const say = (off: string[]): string => off.length ? ` — WRONG (${off.length}): ${off.slice(0, 3).join('; ')}` : '';
-    // 84 members x 5 fields x 2 field styles, and Counter's 18.
-    ok(brands.length >= 5 && checked === brands.length * 3 * (84 * 5 * 2 + 18) && oneOff.length === 0,
+    // 84 members x 5 fields x 2 field styles, and Counter's 36.
+    ok(brands.length >= 5 && checked === brands.length * 3 * (84 * 5 * 2 + 36) && oneOff.length === 0,
       `#1758 one-line field height: every member of the five fields and Counter stands at its size's height, in every committed brand, density and field style (${brands.length} brands, ${checked} checked)${say(oneOff)}`);
     ok(growOff.length === 0, `#1758 field growth: one line at 200% text grows every field, and Counter where two line boxes pass its minimum (${checked} checked)${say(growOff)}`);
     ok(centerOff.length === 0, `#1758 field centering: the glyphs, the value, the caret after it and Counter's buttons center in the box at any height (${checked} checked)${say(centerOff)}`);
@@ -53321,7 +53325,7 @@ arm: {
     ...[1, 2, 3, 4, 5, 6].map((n) => `    cell${n} -> code-input-cell`),
     '  message -> field-message',
   ]);
-  expectTree('Counter', memberOf(rtlSet(defOf('counter')), 'appearance=outline', 'size=medium', 'state=rest'), [
+  expectTree('Counter', memberOf(rtlSet(defOf('counter')), 'appearance=outline', 'size=medium', 'surface=default', 'state=rest'), [
     'container column MIN/MAX',
     '  label -> field-label',
     '  control row CENTER/CENTER pad space/150|space/150',
@@ -61206,9 +61210,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5445, `componentSizes: the catalog projects 5,445 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, Choice tile's 120 and its group's 48, less Flush icon button's destructive 60, #5629, plus Number input's 84) — got ${base}`);
+  ok(base === 5463, `componentSizes: the catalog projects 5,463 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, Choice tile's 120 and its group's 48, less Flush icon button's destructive 60, #5629, plus Number input's 84 and Counter's inverse 18, #3038) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
-  ok(members(narrowed(largeOff)) - base === -1588, `componentSizes: large off everywhere removes 1,588 members — got ${members(narrowed(largeOff)) - base}`);
+  ok(members(narrowed(largeOff)) - base === -1594, `componentSizes: large off everywhere removes 1,594 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.
   const allOff = Object.fromEntries(Object.entries(SIZE_CHOICES).map(([id, c]) => [id, c.sizes.filter((x) => !c.droppable.includes(x))]));
   const plan = resolveComponentSizes(allOff, componentDefs);
@@ -61219,7 +61223,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(plan.kept['flush-icon-button']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
     'componentSizes: Flush icon button keeps small; Button neutral, which Banner only prefers, drops it');
   const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
-  ok(members(allOffDefs) - base === -3158, `componentSizes: every size that can go off, off, removes 3,158 members — got ${members(allOffDefs) - base}`);
+  ok(members(allOffDefs) - base === -3170, `componentSizes: every size that can go off, off, removes 3,170 members — got ${members(allOffDefs) - base}`);
   const btn = allOffDefs.find((d) => d.id === 'button')!;
   ok(figmaVariantCount(btn) === 192 + 24, `componentSizes: Button with small off keeps 192 medium + 24 nested small text members — got ${figmaVariantCount(btn)}`);
   // #5701: the 24 are the ones Banner, Toast and Password field nest: text, no icon on either side, both surfaces, both

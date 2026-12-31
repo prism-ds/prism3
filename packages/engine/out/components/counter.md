@@ -17,7 +17,7 @@ A small whole-number quantity shown between a minus and a plus button, such as t
 
 ## Anatomy
 
-Shown on the default member: appearance `outline`, size `medium`.
+Shown on the default member: appearance `outline`, size `medium`, surface `default`.
 
 1. **Container** — The stack: an optional label above the row and an optional message below it. It hugs the row.
 2. **Label** (optional) — What is counted, such as "Quantity". Its label text, required marker, emphasis and weight surface on the Counter. Hidden by default: the label is always the value's accessible name, and shown only where nothing around the counter says what it counts.
@@ -35,6 +35,7 @@ Shown on the default member: appearance `outline`, size `medium`.
 | --- | --- | --- | --- |
 | `appearance` | `outline`, `ghost` | once, when authored | outline draws the field edge around the row, with the minus and plus glyphs inside it. ghost draws no box, and the minus and plus are light circles at each end. |
 | `size` | `medium`, `small`, `large` | once, when authored | The row height (36, 44 or 56px at the default density), the value type (14, 16 or 18px) and the glyph (20, 20 or 24px). Each button keeps a hit area of at least 44×44px in code at every size. |
+| `surface` | `default`, `inverse` | once, when authored | The ground the counter sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one, where the value, the field, the minus and plus buttons and the focus indicator take their inverse colors. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. The label and the help text have no inverse version, so leave both off there and name the counter with hideLabel on. |
 
 ### States
 
@@ -51,6 +52,7 @@ Use for a small whole-number quantity that usually changes by one, such as the i
 - Set max when stock or a per-order limit exists, and state the limit in the message
 - Name the buttons for the item in a list of line items ("Increase quantity, Trail runner")
 - Show a button at its limit as inactive rather than hiding it, so the row does not move
+- Set `surface=inverse` on a band filled with `inverse.background.primary`, with the label and the help text off
 
 ### Don't
 
@@ -75,6 +77,7 @@ Use for a small whole-number quantity that usually changes by one, such as the i
 - 2.1.1 Keyboard (the arrow, Page Up, Page Down, Home and End keys change the value; the buttons are not needed)
 - 4.1.3 Status Messages (a button press announces the new value through the shared polite live region)
 - 1.4.11 Non-text Contrast (the outline edge is the field edge; the glyphs target 3:1 against the page)
+- 1.4.3 Contrast (Minimum) (the value clears 4.5:1 on both surfaces, measured in every mode of the example brands)
 - 2.4.7 Focus Visible (the 2px focus edge on outline, the shared focus ring around the row on ghost)
 - 2.5.8 Target Size (Minimum) (24×24, as intent, through each button's code-side hit area)
 - 2.5.5 Target Size (Enhanced) (targets 44×44 for each button at every size, through its code-side hit area)
@@ -129,6 +132,7 @@ Write to the length given; past it, the last column says what the component does
 | `step` | number | `1` | no | How much one press or one arrow key changes the value. |
 | `appearance` | enum: 'outline' \| 'ghost' | `outline` | no | outline draws the field edge around the row, with the minus and plus glyphs inside it. ghost draws no box, and the minus and plus are light circles at each end. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The row height (36, 44 or 56px at the default density), the value type (14, 16 or 18px) and the glyph (20, 20 or 24px). Each button keeps a hit area of at least 44×44px in code at every size. |
+| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the counter sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one, where the value, the field, the minus and plus buttons and the focus indicator take their inverse colors. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. The label and the help text have no inverse version, so leave both off there and name the counter with hideLabel on. |
 | `helpText` | string \| node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the counter, such as the reason for a limit ("Limit 5 per order"). |
 | `showMessage` | boolean | `false` | no | Shows the help text below the counter. Off by default. |
 | `decrementLabel` | string | — | no | The minus button's accessible name. Defaults to "Decrease" followed by the label, such as "Decrease quantity". In a list of line items, include the item: "Decrease quantity, Trail runner". |
@@ -138,7 +142,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 18 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 36 members. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -154,7 +158,7 @@ The token names and px values here are the ones the default brand settings give.
 | `container/control/entry/value` | text | every member |
 | `container/control/increment` | instance | every member |
 | `container/message` | instance | every member |
-| `container/control/focusRing` | instance | 3 of 18 members |
+| `container/control/focusRing` | instance | 6 of 36 members |
 
 ### Spacing and size
 
@@ -318,23 +322,23 @@ Keyed by `size`.
 
 ### Color
 
-Keyed by `appearance`, `state`.
+Keyed by `appearance`, `surface`, `state`.
 
-**appearance=outline, state=rest**
+**appearance=outline, surface=default, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.field.border.rest` | — | — |
 | `container/control/entry/value` | — | — | `color.text.primary` | — |
 
-**appearance=outline, state=focus-visible**
+**appearance=outline, surface=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/entry/value` | — | — | `color.text.primary` | — |
 
-**appearance=outline, state=disabled**
+**appearance=outline, surface=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -343,34 +347,78 @@ Keyed by `appearance`, `state`.
 | `container/control/entry/value` | — | — | `color.disabled.on-fill` | — |
 | `container/control/increment` | — | — | — | `color.disabled.on-fill` |
 
-**appearance=ghost, state=rest**
+**appearance=outline, surface=inverse, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/control` | `color.inverse.field.fill` | `color.inverse.field.border.rest` | — | — |
+| `container/control/entry/value` | — | — | `color.inverse.text.primary` | — |
+
+**appearance=outline, surface=inverse, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/control` | `color.inverse.field.fill` | `color.inverse.border.focus` | — | — |
+| `container/control/entry/value` | — | — | `color.inverse.text.primary` | — |
+
+**appearance=outline, surface=inverse, state=disabled**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/control` | `color.inverse.disabled.fill` | `color.inverse.disabled.border` | — | — |
+| `container/control/decrement` | — | — | — | `color.inverse.disabled.on-fill` |
+| `container/control/entry/value` | — | — | `color.inverse.disabled.on-fill` | — |
+| `container/control/increment` | — | — | — | `color.inverse.disabled.on-fill` |
+
+**appearance=ghost, surface=default, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/control` | — | `color.border.transparent` | — | — |
 | `container/control/entry/value` | — | — | `color.text.primary` | — |
 
-**appearance=ghost, state=focus-visible**
+**appearance=ghost, surface=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/control` | — | `color.border.transparent` | — | — |
 | `container/control/entry/value` | — | — | `color.text.primary` | — |
 
-**appearance=ghost, state=disabled**
+**appearance=ghost, surface=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/control` | — | `color.border.transparent` | — | — |
 | `container/control/entry/value` | — | — | `color.disabled.text` | — |
 
+**appearance=ghost, surface=inverse, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/control` | — | `color.border.transparent` | — | — |
+| `container/control/entry/value` | — | — | `color.inverse.text.primary` | — |
+
+**appearance=ghost, surface=inverse, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/control` | — | `color.border.transparent` | — | — |
+| `container/control/entry/value` | — | — | `color.inverse.text.primary` | — |
+
+**appearance=ghost, surface=inverse, state=disabled**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/control` | — | `color.border.transparent` | — | — |
+| `container/control/entry/value` | — | — | `color.inverse.disabled.text` | — |
+
 ### Nesting and properties
 
 - `container/label` nests `field-label` at `size=medium, emphasis=primary, weight=regular, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `emphasis`, `weight`
-- `container/control/decrement` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
-- `container/control/increment` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
+- `container/control/decrement` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`, `surface`; exposes `state`
+- `container/control/increment` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`, `surface`; exposes `state`
 - `container/message` nests `field-message` at `status=default`
-- `container/control/focusRing` nests `focus-ring` at `surface=default`
+- `container/control/focusRing` nests `focus-ring` at `surface=default`; follows `surface`
 
 | Property | Type | Default |
 | --- | --- | --- |

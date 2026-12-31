@@ -4385,7 +4385,7 @@ section('field and Counter height — a set built at a fixed height hugs above a
   const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
   for (const [DEF, count, WANT, prop, typed] of [
     ['text-field', 84, FIELD, 'entered text', 'Ada'], ['password-field', 84, FIELD, 'entered text', '••••'], ['search-field', 84, FIELD, 'entered text', 'boots'],
-    ['card-number-field', 84, FIELD, 'entered text', '4111'], ['counter', 18, COUNTER, 'value', '7'],
+    ['card-number-field', 84, FIELD, 'entered text', '4111'], ['counter', 36, COUNTER, 'value', '7'],
   ] as const) {
     const plans = plansOf(DEF);
     const control = (p: AnatomyPlan): PlanNode => planChild(p.root, 'control');
