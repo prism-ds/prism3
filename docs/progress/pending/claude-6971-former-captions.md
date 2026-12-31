@@ -1,12 +1,15 @@
 ## (2026-12-30) — Old labels under an earlier set name are cleared (#6971)
 
-**What changed.** The furniture draw and its dry run take labels and backdrops tagged with the set's own id and an
-earlier name of its component, when each is one of the pieces the old draw made (`formerFurniture`,
-`canvas-furniture.ts`): same word, position and size, the backdrop behind the set, one piece to a place.
+**What changed.** Labels and a backdrop tagged with the set's own id and an earlier name of its component are removed
+when each is one of the pieces the old draw made (`formerFurniture`, `canvas-furniture.ts`). The update's check reads
+them before it writes and hands their ids to the draw.
 
 **Why / what a diff cannot show.** #5629 renamed `flush-icon-button-neutral` in place, and furniture is cleared by the
 def in its tag, so its 22 labels and backdrop stayed. There is no record of what a draw wrote, so the old draw is worked
-out again. The combine interleaves the two tones' rows, so the current layout is not where the old pieces are: the old
-grid is the neutral members packed back together. A restyle is not read. Whether a restyled piece should be removed at
-all is held for the owner (Q-6971 on the issue). A copy moved into a frame or to another page is removed by an older rule
-this does not change (#7009). Checked in the shim only.
+out again, by #7009's rule (#7014): the same word, place, size and variant, not restyled, one piece to a place, with
+the laid-out sizes read back off the members' places when a theme changed them. `asLaid` and the restyle test are copied
+from #7014; whichever lands second should keep one. Kept, so the captions double: a set whose old pieces were left by
+an earlier update that also changed the sizes, and the columns of row labels outside one that somebody changed. Whether
+to delete at all is held for the owner (Q-6971). A copy moved into a frame or to another page is removed by an older
+rule until #7014 lands. A copy left exactly on top goes on a later update, once the piece under it has gone. Checked in
+the shim only.
