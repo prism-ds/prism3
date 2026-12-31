@@ -26,6 +26,11 @@
  *     `made/default kept, TEXT`, `BOOLEAN` and `INSTANCE_SWAP`; the swap's default written all the same (`theirs`) → the last;
  *   · the build's DRIFTED line left on a kept default → `made/default no failure`;
  *   · a property the ledger renames no longer Prism3's (`ours.add(to)`) → `made/default after a rename`;
+ *   · #6417: a default written without asking whose it is (`defaultWas` → null) → `typed/kept`, `typed/named`, `typed/switch`;
+ *     the record taken from the plan and not the set (`recordDefaults`) → `typed/kept (recorded, second …)`; nothing recorded →
+ *     `typed/ours moves`, `typed/put back`, `typed/stopped`;
+ *     `noteDefaults` not called → `typed/noted`; `aboutToWrite` not called → `typed/closed`;
+ *     the words not taken as the set's (`withWords`) → `typed/no fault`, `typed/captured`;
  *   · a second property under one of Prism3's names not refused → `made/twin refused`, `made/slot refused`;
  *   · #5930: the executor finding a property by its name alone → `own/not taken`, `own/layers`;
  *   · a layer read by its name alone, not its place (`layersAt` as `first`) → `own/place`;
@@ -50,9 +55,9 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializerFor } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
-import { previewUpdate, previewVerdict, setUpToDate, checkedSetOf, type UpdateTarget } from './src/update-plan';
-import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
-import { ledgerNames, leftoverSlots, madeKeyOf, MADE_KEY, readMade, recordMade, slotsLeft, twinsOf } from './src/made-properties';
+import { captureBaselines, previewUpdate, previewVerdict, setUpToDate, checkedSetOf, type UpdateTarget } from './src/update-plan';
+import { applyUpdate, applyVerdict, previewHashOf, setResults, type ApplyHost } from './src/update-apply';
+import { DEFAULTS_KEY, defaultsMade, ledgerNames, leftoverSlots, madeKeyOf, MADE_KEY, readMade, recordMade, slotsLeft, twinsOf, wordsLost } from './src/made-properties';
 import { makeShim, type Node, type Page } from './component-shim';
 
 let failed = 0, executed = 0;
@@ -75,9 +80,9 @@ const dropped = plans.map((p) => {
   return q;
 });
 type Set = Node & { addComponentProperty(n: string, t: string, d: unknown): string; deleteComponentProperty(k: string): void; editComponentProperty(k: string, e: { name: string }): void; getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void };
-const world = async (record: boolean, plans = PLANS) => {
+const world = async (record: boolean, plans = PLANS, more: AnatomyPlan[] = []) => {
   const page: Page = { children: [] };
-  const all = [...plans, ...(plans === PLANS ? dropped : [])];
+  const all = [...plans, ...(plans === PLANS ? dropped : []), ...more];
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
@@ -285,19 +290,112 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
     ok(r.check.some((l) => l.includes(line)) && r.lines.some((l) => l.includes(line)) && !readMade(w.set)!.includes(key) && r.after.keptProperties?.join() === name && !r.after.properties.edit.length, `made/default named, ${type}: the check, the result and the next check name it, and it isn't recorded as Prism3's (${r.check.find((l) => l.includes('kept'))}; ${r.lines[0]}; ${JSON.stringify(r.after.keptProperties)})`);
     ok(r.headline.startsWith('✓') && !r.misses.length, `made/default no failure, ${type}: a default left as theirs isn't reported as something Prism3 couldn't make (${r.headline}; ${r.misses[0] ?? 'no miss'})`);
   }
-  // One Prism3 made has its default set back, as before, by its own name and by one the ledger renames.
+  // One Prism3 made, whose default is still the one it wrote, takes the plan's, by its own name and by one the ledger renames.
   for (const renamed of [false, true]) {
     const w = await world(true);
     const key = keysOf(w.set).find((k) => k.startsWith('label#'))!, id = key.slice(key.indexOf('#'));
     if (renamed) w.set.editComponentProperty(key, { name: 'Old label' });
     if (renamed) w.set.setSharedPluginData('prism3', MADE_KEY, JSON.stringify(readMade(w.set)!.map((k) => (k === key ? `Old label${id}` : k))));
-    (w.set as unknown as { editComponentProperty(k: string, e: { defaultValue: string }): void }).editComponentProperty(renamed ? `Old label${id}` : key, { defaultValue: 'mine' });
+    (w.set as unknown as { editComponentProperty(k: string, e: { defaultValue: string }): void }).editComponentProperty(renamed ? `Old label${id}` : key, { defaultValue: 'Older' });
+    w.set.setSharedPluginData('prism3', 'madeDefaults', JSON.stringify({ [id]: 'Older' }));
     const target: UpdateTarget = { def: 'tag', plans };
     const ledger = renamed ? [{ def: 'tag', kind: 'property-rename', from: 'Old label', to: 'label', issue: 1 }] as const : undefined;
     const pre = await previewUpdate(w.host, [target], undefined, ledger);
     await applyUpdate(w.host, w.api, [target], previewHashOf(pre), ledger ? { ledger } : {});
     const now = (w.set.componentPropertyDefinitions as Record<string, { defaultValue: unknown }>)[key]?.defaultValue;
-    ok(now === 'Tag' && !pre.sets[0].keptProperties, `made/default ${renamed ? 'after a rename' : 'of ours'}: Prism3's own label takes Prism3's default (${String(now)}; ${JSON.stringify(pre.sets[0].keptProperties)})`);
+    ok(now === 'Tag' && !pre.sets[0].keptProperties && !pre.sets[0].ownDefaults, `made/default ${renamed ? 'after a rename' : 'of ours'}: Prism3's own label takes Prism3's default (${String(now)}; ${JSON.stringify(pre.sets[0].keptProperties)})`);
+  }
+}
+{
+  // #6417: WORDS TYPED OVER A LABEL. In Figma, and in the stand-in, typing in a layer linked to a text property changes the property's
+  // default, so every variant shows them. Each word below is typed here, and read off the set or a layer after the update.
+  const labelIn = (s: Set, i: number): Node => (((s.children as Node[])[i].children as Node[]).find((c) => c.name === 'content')!.children as Node[]).flatMap((c) => [c, ...((c.children ?? []) as Node[])]).find((c) => c.name === 'label')!;
+  const defOf = (s: Set, name: string): unknown => Object.entries(s.componentPropertyDefinitions as Record<string, { defaultValue: unknown }>).find(([k]) => k.split('#')[0] === name)?.[1].defaultValue;
+  const words = (from: string, to: string): AnatomyPlan[] => JSON.parse(JSON.stringify(dropped).split(JSON.stringify(from)).join(JSON.stringify(to))) as AnatomyPlan[];
+  const setTo = (s: Set, name: string, v: unknown): void => { (s as unknown as { editComponentProperty(k: string, e: { defaultValue: unknown }): void }).editComponentProperty(keysOf(s).find((k) => k.split('#')[0] === name)!, { defaultValue: v }); };
+  const other = planPaintVars(plans[0].root).find((v) => v !== plans[0].root.paints?.fills)!;
+  for (const [record, why] of [[true, 'somebody changed it'], [false, 'Prism3 has no record of writing it']] as const) {
+    const w = await world(record);
+    labelIn(w.set, 0).characters = 'Buy now';
+    const premise = defOf(w.set, 'label') === 'Buy now' && labelIn(w.set, 5).characters === 'Buy now';
+    for (const [turn, choice] of [['first', 'keep'], ['second', 'keep'], ['third', 'overwrite']] as const) {
+      const target: UpdateTarget = { def: 'tag', plans: plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: turn === 'second' ? 'space/0' : other }; return q; }) };
+      const pre = await previewUpdate(w.host, [target]), res = await applyUpdate(w.host, w.api, [target], previewHashOf(pre), { choices: { handEdits: choice } });
+      const line = `1 default kept, as ${why}: "label"`, v = applyVerdict(res), o = res.outcomes[0];
+      ok(v.ok && !o.content.length && !pre.sets[0].changes.some((c) => c.field === 'characters'), `typed/no fault #6417 (${record ? 'recorded' : 'no record'}, ${turn} update, ${choice}): no variant is said to change its words, or to have the wrong ones (${v.headline}; ${o.content[0] ?? 'nothing amiss'})`);
+      ok(premise && defOf(w.set, 'label') === 'Buy now' && labelIn(w.set, 0).characters === 'Buy now' && labelIn(w.set, 5).characters === 'Buy now' && o.updated.length > 0,
+        `typed/kept #6417 (${record ? 'recorded' : 'no record'}, ${turn} update, ${choice}): the words typed over a label are still there, and the variants are updated (${String(defOf(w.set, 'label'))}; ${o.updated.length} updated)`);
+      ok(previewVerdict(pre).lines.some((l) => l.includes(line)) && String(checkedSetOf(pre.sets[0], 'tag').rebuilds).includes(line) && v.lines.some((l) => l.includes(line)) && setResults(res)[0].edits === 1 && !o.misses.some((x) => x.includes('DRIFTED')),
+        `typed/named #6417 (${record ? 'recorded' : 'no record'}, ${turn} update, ${choice}): the check, its row and the result name the property, and the receipt counts one edit (${v.lines[0]})`);
+    }
+  }
+  {
+    // Prism3's own words, never touched, still move with it, and move again.
+    const w = await world(true);
+    const at: unknown[] = [];
+    let from = 'Tag';
+    for (const to of ['Label', 'Chip']) { const r = await run(w, words('Tag', to)); at.push(defOf(w.set, 'label'), r.pre.sets[0].ownDefaults); from = to; }
+    ok(from === 'Chip' && JSON.stringify(at) === JSON.stringify(['Label', undefined, 'Chip', undefined]), `typed/ours moves #6417: a default nobody changed takes each new version's words (${JSON.stringify(at)})`);
+    // Typed over, then put back to what Prism3 last wrote: it's Prism3's again.
+    setTo(w.set, 'label', 'Mine');
+    await run(w, words('Tag', 'Pill'));
+    const kept = defOf(w.set, 'label');
+    setTo(w.set, 'label', 'Chip');
+    await run(w, words('Tag', 'Pill'));
+    ok(kept === 'Mine' && defOf(w.set, 'label') === 'Pill', `typed/put back #6417: words set back to the ones Prism3 wrote follow the next update (${String(kept)}, then ${String(defOf(w.set, 'label'))})`);
+  }
+  {
+    const w = await world(true);
+    setTo(w.set, 'check icon', false);
+    const r = await run(w, dropped);
+    ok(r.headline.startsWith('✓') && defOf(w.set, 'check icon') === false && r.lines.some((l) => l.includes('1 default kept, as somebody changed it: "check icon"')), `typed/switch #6417: a switch's default somebody turned off stays off, and is named (${String(defOf(w.set, 'check icon'))}; ${r.lines[0]})`);
+    for (const bad of ['{', '[1]', 'null']) { w.set.setSharedPluginData('prism3', DEFAULTS_KEY, bad); ok(JSON.stringify(defaultsMade(w.set)) === '{}', `typed/unreadable #6417: ${bad} reads as nothing recorded`); }
+  }
+  {
+    // A variant with no record can still be recorded: its words are the set's, and no reason to leave it out.
+    const w = await world(true), m = (w.set.children as Node[])[0] as unknown as { setSharedPluginData(ns: string, k: string, v: string): void };
+    labelIn(w.set, 0).characters = 'Buy now';
+    m.setSharedPluginData('prism3', 'memberAsBuilt', '');
+    const r = (await captureBaselines(w.host as never, [{ def: 'tag', plans }])).sets[0];
+    ok(r.recorded === 1, `typed/captured #6417: Capture baseline records a variant whose label somebody typed over (${r.recorded}; ${r.skipped.find((x) => x.differences)?.reason ?? 'no difference'})`);
+  }
+  {
+    // Tag is up to date and has no record, and the run writes another set. Tag's words are today's, so they are recorded then, and move later.
+    const D = plansOf('divider'), red = D.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.opacity = 0.5; return q; });
+    for (const typed of [false, true]) {
+      const w = await world(false, PLANS, D);
+      await applyComponentPlan(D, w.api);
+      if (typed) labelIn(w.set, 0).characters = 'Buy now';
+      const both: UpdateTarget[] = [{ def: 'tag', plans }, { def: 'divider', plans: red }];
+      const res = await applyUpdate(w.host, w.api, both, previewHashOf(await previewUpdate(w.host, both)));
+      const tag = res.outcomes.find((o) => o.def === 'tag');
+      await run(w, words('Tag', 'Chip'));
+      ok(!!res.version && !tag?.updated.length && defOf(w.set, 'label') === (typed ? 'Buy now' : 'Chip'), `typed/${typed ? 'not noted' : 'noted'} #6417: ${typed ? 'words somebody typed on an up-to-date set stay theirs' : "an up-to-date set's own words are recorded by a run that writes another, and follow the next version"} (${tag?.updated.length} updated; ${String(defOf(w.set, 'label'))})`);
+    }
+  }
+  {
+    // Each text property Prism3 has removed, with the words it shipped with, typed here. In a file with no record they are Prism3's, and any others hold the set.
+    const GONE = [['toast', 'message', 'Status message'], ['list-item', 'label', 'List item'], ['list-item', 'text', 'List item'], ['rtl/list-item', 'label', 'List item'], ['banner', '↳ title text', 'Title'], ['banner', 'title text', 'Title']] as const;
+    const wrong = GONE.filter(([def, name, word]) => wordsLost(def, name, `${name}#1:1`, word, {}) !== null || wordsLost(def, name, `${name}#1:1`, 'Mine', {})?.was !== word || wordsLost(def, name, `${name}#1:1`, word, { '#1:1': 'Older' })?.was !== 'Older');
+    ok(!wrong.length && JSON.stringify(wordsLost('tag', 'gone', 'gone#1:1', 'x', {})) === '{}', `typed/former words #6417: on each of the ${GONE.length}, Prism3's own words go, and others hold the set (${wrong.map((x) => x.join(' ')).join('; ') || 'all'})`);
+  }
+  {
+    // Figma closed right after the default was written: nothing the run does later is kept. A version with other words comes next.
+    const w = await world(true), s = w.set as unknown as { editComponentProperty(k: string, e: object): string; setSharedPluginData(ns: string, k: string, v: string): void }, edit = s.editComponentProperty, write = s.setSharedPluginData;
+    s.editComponentProperty = (k, e) => { const r = edit.call(w.set, k, e); s.setSharedPluginData = () => {}; return r; };
+    await run(w, words('Tag', 'Label'));
+    s.editComponentProperty = edit; s.setSharedPluginData = write;
+    const between = defOf(w.set, 'label');
+    await run(w, words('Tag', 'Chip'));
+    ok(between === 'Label' && defOf(w.set, 'label') === 'Chip', `typed/closed #6417: a default written just before a close is still Prism3's to the next version (${String(between)}, then ${String(defOf(w.set, 'label'))})`);
+  }
+  {
+    // An update that stops in the build has written the default already, and records it.
+    const w = await world(true), target: UpdateTarget = { def: 'tag', plans: words('Tag', 'Label') };
+    let yields = 0;
+    const res = await applyUpdate(w.host, w.api, [target], previewHashOf(await previewUpdate(w.host, [target])), { chunk: 1, yieldTo: async () => { if (++yields === 3) throw new Error('the host stopped'); } });
+    await run(w, words('Tag', 'Chip'));
+    ok(!!res.outcomes[0]?.stopped && defOf(w.set, 'label') === 'Chip', `typed/stopped #6417: a default a stopped update wrote is still Prism3's at the next (${String(defOf(w.set, 'label'))})`);
   }
 }
 {
@@ -389,6 +487,7 @@ const named = (n: Node, name: string): Node[] => [...(n.name === name ? [n] : []
     // An update on the set with no record: Prism3's default moves back, theirs doesn't, and only Prism3's is recorded.
     const w = await twin(false, listed);
     (w.set as unknown as { editComponentProperty(k: string, e: { defaultValue: string }): void }).editComponentProperty(w.ours, { defaultValue: 'Older' });
+    w.set.setSharedPluginData('prism3', 'madeDefaults', JSON.stringify({ [w.ours.slice(w.ours.indexOf('#'))]: 'Older' }));
     const r = await run(w, plans);
     ok(defaultOf(w.set, w.theirs) === 'mine' && defaultOf(w.set, w.ours) === 'Tag', `own/default #5930: listed ${listed}, an update writes the default of Prism3's "label", never theirs (${String(defaultOf(w.set, w.ours))}, ${String(defaultOf(w.set, w.theirs))})`);
     const line = '1 property kept, as Prism3 has no record of adding it: "label"';
