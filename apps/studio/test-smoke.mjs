@@ -679,7 +679,7 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  started count is reported, never waited on or compared: the expected count stays the committed files',
  *  independent of the page (docs/34). The URLs are compared, never counted. */
 const downloadSet = async (page, id, expect, row = 'dtcg') => {
-  const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).length;   // #5790: the media overlays too
+  const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || f === `${id}.brands.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).length;   // #5790: the media overlays too
   const seen = [];
   const on = (dl) => { seen.push(dl); };
   page.on('download', on);
@@ -4106,7 +4106,7 @@ s5aArm: for (const brand of BRANDS) {
   // The whole set is held by name, not one file of it (#5790).
   const id2c = brand.toLowerCase();
   const set2c = await downloadSet(page, id2c);
-  const want2c = readdirSync(OUT_DIR).filter((f) => f === `${id2c}.base.tokens.json` || (f.startsWith(`${id2c}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).sort();
+  const want2c = readdirSync(OUT_DIR).filter((f) => f === `${id2c}.base.tokens.json` || f === `${id2c}.brands.json` || (f.startsWith(`${id2c}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).sort();
   ok(want2c.length >= 4 && JSON.stringify(Object.keys(set2c).sort()) === JSON.stringify(want2c), `${brand}: the export downloads its ${want2c.length} token files, each valid JSON — ${set2c.why}`);
   const parsed = set2c[`${id2c}.base.tokens.json`] ?? null;
   ok(parsed !== null && Object.keys(parsed).length > 0, `${brand}: the exported token tree is not empty`);

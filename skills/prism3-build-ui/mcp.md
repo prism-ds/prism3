@@ -8,7 +8,7 @@ Part of the `prism3-build-ui` skill. Start at [`SKILL.md`](SKILL.md), which says
 
 - `list_components`, once, for what exists.
 - `get_component` for a component you place.
-- `get_tokens` for everything else: the page, a card you draw yourself, text, gaps and corners. Pass a group to choose
+- `get_tokens` for everything else: the page and its surfaces, text, gaps and corners. Pass a group to choose
   from it (`"names": ["color.text", "radius", "space"]`), or a token to read its whole entry. Ask for several names at once.
 
 **List, then get, before you compose.** Call `list_components` for every component's id, name, summary and

@@ -787,5 +787,26 @@ console.log('\n12. A brand with no typography key stays byte-identical when a si
   reset();
 }
 
+// #6587: in a mode the engine generated for an added brand, the italic control reads that brand's list. The committed prism3
+// example holds Brand B; `night` is an older custom mode with no brand record, which the engine treats as a brand (#5642).
+// The mode names are typed, and each is checked to be one the engine generated. MUTATION: `storedModeOf` returning null for a
+// mode the input doesn't hold → every generated-mode check fails.
+console.log('\n#6587 italic choice in an added brand\'s generated mode');
+{
+  store.initSession(structuredClone((exampleBrands as Record<string, BrandInput>).prism3), { kind: 'example', id: 'prism3' });
+  store.brandState.customModes!.push({ name: 'night', base: 'light' });
+  store.rebuild();
+  T.setAddedBrandItalic('night', 'title', true);
+  store.rebuild();
+  const listOf = (m: string): string => [...(T.addedBrandItalics(m) ?? ['(main)'])].join(',');
+  const made = (m: string): boolean => !!store.theme.customModes?.find((c) => c.name === m)?.generated;
+  for (const [mode, stored] of [['brand-b-hc-light', 'brand-b-light'], ['brand-b-hc-dark', 'brand-b-light'], ['night-hc-dark', 'night'], ['night-dark', 'night']] as const) {
+    ok(made(mode) && listOf(mode) === listOf(stored), `#6587 ${mode} shows its brand's italic list (${listOf(mode)}, the brand's ${listOf(stored)})`);
+  }
+  ok(listOf('night') === 'title' && listOf('brand-b-light') !== listOf('night'), `#6587 the two brands hold different lists (${listOf('brand-b-light')} / ${listOf('night')})`);
+  ok(T.addedBrandItalics('hc-light') === null && T.addedBrandItalics('dark') === null, '#6587 the main brand\'s generated modes still read the main brand');
+  reset();
+}
+
 console.log(`\n${executed - failed}/${executed} type-input assertions passed.`);
 if (failed) process.exit(1);

@@ -96,7 +96,7 @@ import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeP
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
-import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
+import type { CheckedSetView, IconOfferView, MovesView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
 import { mountToast } from './toast';
@@ -109,6 +109,8 @@ import { armEnter, entering, glyph, h, holdInert, holdPressed, hook, keepSpins, 
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
+  /** #5484: whether the page on screen is Start, drawing its steps. */
+  readonly onStart?: () => boolean;
   readonly read: () => {
     /** The file's sets and setup state, as the host last answered; `null` before the first answer. */
     readonly fileSets: FileSets | null;
@@ -156,7 +158,9 @@ export type UpdateFileLend = {
       /** #5011: the defs the check refused (two or more sets of a name), and why. */
       readonly refused?: readonly { readonly def: string; readonly reason: string }[];
       /** #4100: the icons nothing builds any more. */
-      readonly retire?: IconOfferView; readonly sizes?: SizesOfferView } | 'pending' | null;
+      readonly retire?: IconOfferView; readonly sizes?: SizesOfferView;
+      /** #6636: the sets an update also moves to their pages. */
+      readonly moves?: MovesView } | 'pending' | null;
     /** #3302 Q3302.1–.3 A: while the check is pending, how far it has got; null until every set is found. */
     readonly updateProgress: UpdateProgress | null;
     /** #3129 Q833 A: the file's add queue, as the host last read it or the panel last wrote it; null before the host has
@@ -351,6 +355,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   // over History or a Clean up that show it, nor in the strip, where Figma's own notice says it (#533).
   const toast = mountToast('run-toast', cleanups);
   activity?.onEnd((k, words) => {
+    // #5484: nor over Start's steps, which say what the run added.
+    if (k === 'update' && lend.onStart?.()) return;
     if (open && (tab === 'history' || (k === 'update' ? tab === 'queue' : k === 'prune' && tab === 'clean'))) return;
     if (!document.documentElement.hasAttribute('data-strip')) toast.say(words);
   });
@@ -514,6 +520,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const railLive = hook(h('p', 'p3-sr'), 'update-rail-live');
   railLive.setAttribute('role', 'status');
   let railSaid: string | null = null;
+  /** #5484 (Q-FR1 A): Start's steps draw the run themselves, its Stop beside it, so the rail waits until Start is left. */
+  const startHas = (): boolean => !!lend.onStart?.() && !!lend.read().run;
+  cleanups.push(subscribe('page', () => {
+    if (open || jobWas === null || railWait !== null || railed !== startHas()) return;
+    railed = !railed;
+    paint();
+  }));
   /** #4992 S5 (B9): the agent's run a person pressed Stop on, by id, until that run ends. */
   let agentStopping: string | null = null;
   /** #6646: no brand was chosen at the last repaint (`noBrand`). */
@@ -1972,6 +1985,17 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (saves) count.append('. ', hook(h('span', undefined, UPDATE_COPY.saves), 'update-saves'));
       after.push(count);
     }
+    // #6636 (owner decision A, 2026-12-27): what else this run does, said above the button, only while sets will move: with a
+    // step that moves them (the in-place update, the cover's, or Set up file). "About this library" is redrawn only by the
+    // in-place update and the cover's step, never by Set up file alone. After Set up file has made the Cover page there is one
+    // to draw it on; after Set up file the cover's step alone has nothing else to write, so on a file already set up it may
+    // leave a current frame as it is, and the line doesn't promise it.
+    const moves = answered?.moves;
+    if (moves && !r.agent && steps.some((s) => s === 'update' || s === 'cover' || s === 'setup')) {
+      const setup = steps.includes('setup');
+      const about = steps.includes('update') ? moves.about || setup : steps.includes('cover') && (setup ? !f.setUp : moves.about);
+      after.push(hook(h('p', 'p3-sub p3-upd-summaryline', UPDATE_COPY.alsoMoves(moves.sets, about)), 'update-also-moves'));
+    }
     // #3711 (Q-UF2 A): the callout directly above the button it qualifies; #3712 (Q-UD2): the foot's last message row,
     // a boxed warning with its glyph.
     // #4481 (owner decision A): one line counting the changes by what they do, then "Show the changes", which opens the
@@ -2438,7 +2462,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // Its own page has opened: that shows it from here, so the rail goes at once.
       if (job === null && jobOf(r) !== null) railed = false;
       else if (job === null && railed) railLinger = setTimeout(() => { railLinger = null; railed = false; paint(); }, RAIL_LINGER_MS);
-      if (job !== null && !open && !railed) railWait = setTimeout(() => { railWait = null; if (!open && jobWas === job) { railed = true; paint(); } }, RAIL_WAIT_MS);
+      if (job !== null && !open && !railed) railWait = setTimeout(() => { railWait = null; if (!open && jobWas === job && !startHas()) { railed = true; paint(); } }, RAIL_WAIT_MS);
       jobWas = job;
     }
     const solo = r.run ? null : ag ?? r.own ?? null;

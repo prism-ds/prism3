@@ -7783,6 +7783,39 @@ for (const [ROW, MEMBERS] of [['checkbox-row', 6], ['radio-row', 6]] as const) {
   ok(post.counts.current === MEMBERS && post.handEdits.length === 0, `${ROW} rows3173/current: the next dry run reads all ${MEMBERS} current (${JSON.stringify(post.counts)})`);
 }
 
+/* ── switch row's gap (#6970) ─────────────────────────────────────────────────────────────────────────── */
+section('switch row — a set built with its gap on the spread row takes it as the text column\'s trailing padding (#6970)');
+// THE FILE: Switch.Row as main built it: `gap` on the row, which spaces its children apart, so Figma ignores it and the
+// switch touches the label at the row's own width. THE UPDATE: today's plans. EXPECTED, typed here: all 4 members
+// update in place, every node keeping its id; the text column's trailing padding binds 8 (small) or 12 (medium); the
+// next dry run reads them current with no hand edit. Mutation: the padding taken off the def → `gap6970/padding`.
+{
+  const ROW = 'switch-row', MEMBERS = 4;
+  const def = componentDefs.find((x) => x.id === ROW)!;
+  const a = def.anatomy!;
+  const { padding: _p, ...stack } = a.parts.textStack;
+  const old = { ...def, anatomy: { ...a, parts: { ...a.parts, textStack: stack, row: { ...a.parts.row, gap: 'size.{size}.gap' } } } } as typeof def;
+  const newPlans = plansOf(ROW);
+  const w = await world(ROW, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), {
+    extraVars: newPlans.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]),
+    extraStyles: newPlans.flatMap((q) => planTextStyles(q.root)),
+  });
+  const before = identityOf(w.set());
+  const { pre, res } = await confirm(w, [{ def: ROW, plans: newPlans }]);
+  ok(pre.sets[0].counts.update === MEMBERS && applyVerdict(res).ok, `gap6970/applied: all ${MEMBERS} members update (${JSON.stringify(pre.sets[0].counts)}, ${applyVerdict(res).headline})`);
+  const after = identityOf(w.set());
+  const moved = [...before.members].filter(([name, b]) => after.members.get(name)?.id !== b.id || JSON.stringify([...after.members.get(name)!.kids]) !== JSON.stringify([...b.kids])).map(([n]) => n);
+  ok(moved.length === 0, `gap6970/kept: every member and node keeps its id (${moved.join('; ') || 'none moved'})`);
+  const gapIds: Record<string, string> = { small: await varIdOf(w, 'space/100'), medium: await varIdOf(w, 'space/150') };
+  const padded = membersOf(w.set()).map((m) => {
+    const b = (childNamed(m, 'textStack').boundVariables as Record<string, { id: string }> | undefined)?.paddingRight;
+    return [gapIds[/size=small/.test(String(m.name)) ? 'small' : 'medium'], b?.id];
+  });
+  ok(padded.length === MEMBERS && padded.every(([want, got]) => want === got), `gap6970/padding: each text column's trailing padding binds its size's gap (${JSON.stringify(padded)})`);
+  const post = (await previewUpdate(w.host, [{ def: ROW, plans: newPlans }])).sets[0];
+  ok(post.counts.current === MEMBERS && post.handEdits.length === 0, `gap6970/current: the next dry run reads all ${MEMBERS} current, none edited (${JSON.stringify(post.counts)})`);
+}
+
 /* ── switch row's trailing switch and description (#5435) ─────────────────────────────────────────────── */
 section('switch row — a set built before #5435 (owner decision A) takes the space-between root, the text column and the description, every node kept but the removed content frame (#5466)');
 // THE FILE: Switch.Row as main built it before #5435: the row centers one `content` box, which holds [label, controlCell]
