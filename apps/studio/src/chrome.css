@@ -529,8 +529,8 @@
 /* Q5484.3 A: Theme's previews stand on the levers panel's gray, one card for each group (`groupCards`). Motion keeps its own
    ground, and so do the component pages. */
 .p3-frame:not([data-place="motion"], [data-place="components"]) .p3-preview-body { background: var(--p3-levers-bg); }
-/* QA-B9, QA-B17: the two panes' eased scroll (an edit's reveal, a jump link) glides on the default transition's
-   duration and curve. A scroll takes no CSS curve, so `preview/follow-edit.ts` reads these and steps it. */
+/* QA-B9, QA-B17: the two panes' eased move (an edit's reveal, a jump link) runs on the default transition's duration
+   and curve. A scroll takes no CSS curve, so `preview/follow-edit.ts` jumps and animates the content on these. */
 .p3-frame { --p3-scroll-dur: var(--p3-transition-dur); --p3-scroll-ease: var(--p3-transition-ease); }
 /* The two panes scroll, so a keyboard can focus them; their ring sits inside their edge (S2). So does the export
    dialog's preview, a Tab stop that scrolls inside a scrolling column (#2523, owner decision Q229 A): drawn outside, its

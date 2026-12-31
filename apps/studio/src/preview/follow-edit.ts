@@ -29,19 +29,24 @@
  * where it is; and a further edit on the same lever, the preview left where it was, never moves it, so a value
  * change does not pull the preview back on every step. `revealEdit` holds the rule.
  *
- * EASED, ON THE STUDIO'S OWN MOTION TOKENS (QA-B9, QA-B17). `scrollTo({ behavior: 'smooth' })` takes neither a
- * duration nor a curve, so the scroll is stepped here, one position per animation frame, along the chrome's
- * default transition: `--p3-scroll-dur` and `--p3-scroll-ease`, which `chrome.css` sets on the two panes from
- * `--p3-transition-dur` and `--p3-transition-ease` (the default theme's `motion.preset.move.transition`, its duration and
- * timing function, read from the one composite so the two cannot drift apart). A value this cannot read
- * jumps, rather than inventing a curve of its own. The jump links scroll the same way (`scrollToStart`).
+ * ONE SCROLL, THEN THE MOVEMENT IS DRAWN (#4465, option B). The pane jumps to where it is going in one
+ * `scrollTo`, and its content is then drawn from where it was to where it is, by a transform animation on the
+ * pane's children, on the chrome's default transition: `--p3-scroll-dur` and `--p3-scroll-ease`, which
+ * `chrome.css` sets from `--p3-transition-dur` and `--p3-transition-ease` (the default theme's
+ * `motion.preset.move.transition`, read from the one composite so the two cannot drift apart). A value this cannot
+ * read draws no movement. The jump links scroll the same way (`scrollToStart`).
  *
- * REDUCED MOTION JUMPS. Under `prefers-reduced-motion: reduce` the scroll lands at once, in one step.
- * `instant`, not `auto`, on every step: `auto` would defer to the pane's CSS `scroll-behavior`, which would make
- * the answer depend on a stylesheet.
+ * WHY NOT A SCROLL PER FRAME (QA-B9's glide, until #4465): each script scroll needs a commit, and a commit that
+ * never completes freezes the page. The glide made 12 to 18 an edit.
+ *
+ * WHAT DIFFERS FROM A GLIDE. The scrollbar is at its destination at once. A hand scroll during the movement moves
+ * from the destination, and the movement still left is drawn on top of it until it ends.
+ *
+ * REDUCED MOTION JUMPS, with no animation. `instant`, not `auto`: `auto` would defer to the pane's CSS
+ * `scroll-behavior`, which would make the answer depend on a stylesheet.
  */
 
-import { afterFrame, nextTask } from '../ui/next-task';
+import { afterFrame } from '../ui/next-task';
 import { fitTypeSamplesNow } from './sections/type-sample';
 
 // ── the notes ─────────────────────────────────────────────────────────────────────────────────────
@@ -103,80 +108,44 @@ const msOf = (v: string): number => {
   return m ? Number(m[1]) * (m[2] === 's' ? 1000 : 1) : NaN;
 };
 
-/** A CSS `cubic-bezier(x1, y1, x2, y2)` as the progress function it names, or null. Solved for x by Newton's
- *  method, falling back to bisection where the slope is too flat to trust. */
-export const bezierOf = (v: string): ((x: number) => number) | null => {
-  const m = /^\s*cubic-bezier\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)\s*$/.exec(v);
-  if (!m) return null;
-  const [x1, y1, x2, y2] = m.slice(1).map(Number);
-  if (![x1, y1, x2, y2].every(Number.isFinite)) return null;
-  const at = (a: number, b: number, t: number): number => ((1 - 3 * b + 3 * a) * t + (3 * b - 6 * a)) * t * t + 3 * a * t;
-  const slope = (a: number, b: number, t: number): number => 3 * (1 - 3 * b + 3 * a) * t * t + 2 * (3 * b - 6 * a) * t + 3 * a;
-  return (x: number): number => {
-    if (x <= 0) return 0;
-    if (x >= 1) return 1;
-    let t = x;
-    for (let i = 0; i < 8; i++) {
-      const e = at(x1, x2, t) - x;
-      if (Math.abs(e) < 1e-6) return at(y1, y2, t);
-      const d = slope(x1, x2, t);
-      if (Math.abs(d) < 1e-6) break;
-      t -= e / d;
-    }
-    let lo = 0, hi = 1;
-    t = x;
-    for (let i = 0; i < 30; i++) {
-      const e = at(x1, x2, t) - x;
-      if (Math.abs(e) < 1e-6) break;
-      if (e > 0) hi = t; else lo = t;
-      t = (lo + hi) / 2;
-    }
-    return at(y1, y2, t);
-  };
+/** The movement being drawn on each scrolled element: how far from its destination it started, and the animations. */
+const running = new WeakMap<Element, { off: number; anims: Animation[] }>();
+
+/** End the movement drawn on `el`, leaving its content where its scroll already is. Returns how far the drawing
+ *  still had to go, so the next move can start from what is on screen. Call it BEFORE reading boxes inside `el`:
+ *  while the movement runs they are offset by it. */
+export const cancelEasedScroll = (el: Element): number => {
+  const m = running.get(el);
+  if (!m) return 0;
+  running.delete(el);
+  const done = m.anims[0]?.effect?.getComputedTiming().progress ?? 1;   // eased; null once it has ended
+  for (const a of m.anims) a.cancel();
+  return m.off * (1 - done);
 };
 
-/** The running scroll on each element, so a new one (or a release) cancels it: its pending frame and its pending scroll. */
-const running = new WeakMap<Element, () => void>();
+/** The boxes that move with `el`'s scroll: its children, looking through `display: contents` (the levers' region,
+ *  the narrow frame's head), and leaving what is stuck or fixed: in a very short window the frame scrolls, and its
+ *  bar stays at the top (#6328). */
+const movingIn = (el: Element): Element[] => [...el.children].flatMap((c) => {
+  const { display, position } = getComputedStyle(c);
+  if (display === 'contents') return movingIn(c);
+  return display === 'none' || position === 'sticky' || position === 'fixed' ? [] : [c];
+});
 
-/** Stop `el`'s running eased scroll where it is. */
-export const cancelEasedScroll = (el: Element): void => {
-  const stop = running.get(el);
-  if (stop) { stop(); running.delete(el); }
-};
-
-/** Scroll `el` to `top`: eased along the chrome's motion tokens, or at once under reduced motion. A scroll
- *  the viewer takes over (the position moves off the path between frames) stops the glide where they put it. */
-export const easedScrollTo = (el: Element, top: number): void => {
-  cancelEasedScroll(el);
+/** Scroll `el` to `top` in one scroll, then draw the movement along the chrome's motion tokens (none under reduced
+ *  motion). `carried` is what an ended movement had left to go (`cancelEasedScroll`). */
+export const easedScrollTo = (el: Element, top: number, carried = cancelEasedScroll(el)): void => {
   const to = Math.max(0, Math.min(Math.round(top), el.scrollHeight - el.clientHeight));
   const from = el.scrollTop;
-  const jump = (): void => el.scrollTo({ top: to, behavior: 'instant' });
-  if (Math.abs(to - from) < 1 || reducedMotion()) { jump(); return; }
+  if (Math.abs(to - from) >= 1) el.scrollTo({ top: to, behavior: 'instant' });
+  const off = carried + el.scrollTop - from;
+  if (Math.abs(off) < 1 || reducedMotion()) return;
   const cs = getComputedStyle(el);
-  const ms = msOf(cs.getPropertyValue('--p3-scroll-dur'));
-  const ease = bezierOf(cs.getPropertyValue('--p3-scroll-ease'));
-  if (!(ms > 0) || !ease) { jump(); return; }
-  let start: number | null = null;
-  let last = from;
-  let raf = 0;
-  let cancelTask: (() => void) | null = null;
-  const stop = (): void => { cancelAnimationFrame(raf); cancelTask?.(); };
-  // #4465: the frame callback times the step and computes where it lands; the scroll itself lands on the task after it
-  // (`nextTask`). A script scroll made inside a frame callback is where every fingerprinted CI stall waits forever.
-  const step = (now: number): void => {
-    start ??= now;
-    const p = Math.min(1, (now - start) / ms);
-    const y = p >= 1 ? to : Math.round(from + (to - from) * ease(p));
-    cancelTask = nextTask(() => {
-      cancelTask = null;
-      if (Math.abs(el.scrollTop - last) > 1) { running.delete(el); return; }   // the viewer took over
-      el.scrollTo({ top: y, behavior: 'instant' });
-      last = el.scrollTop;
-      if (p < 1) raf = requestAnimationFrame(step); else running.delete(el);
-    });
-  };
-  raf = requestAnimationFrame(step);
-  running.set(el, stop);
+  const duration = msOf(cs.getPropertyValue('--p3-scroll-dur'));
+  const easing = cs.getPropertyValue('--p3-scroll-ease').trim();
+  if (!(duration > 0) || !CSS.supports('animation-timing-function', easing)) return;
+  const anims = movingIn(el).map((c) => c.animate([{ transform: `translateY(${off}px)` }, { transform: 'none' }], { duration, easing }));
+  running.set(el, { off, anims });
 };
 
 /** What scrolls `el` into view: its nearest ancestor that scrolls vertically, else the page. */
@@ -198,8 +167,9 @@ const topIn = (sc: Element, el: Element): number => {
  *  'start' })` put it, eased as the reveal is. */
 export const scrollToStart = (el: Element): void => {
   const sc = scroller(el);
+  const carried = cancelEasedScroll(sc);
   // #6328: under the bar, where the bar stays over what scrolls.
-  easedScrollTo(sc, topIn(sc, el) - (parseFloat(getComputedStyle(sc).scrollPaddingTop) || 0));
+  easedScrollTo(sc, topIn(sc, el) - (parseFloat(getComputedStyle(sc).scrollPaddingTop) || 0), carried);
 };
 
 // ── the reveals ───────────────────────────────────────────────────────────────────────────────────
@@ -213,15 +183,16 @@ const inset = (body: HTMLElement): number => parseFloat(getComputedStyle(body.fi
 export const revealGroup = (body: HTMLElement, palette: string): boolean => {
   const el = [...body.querySelectorAll<HTMLElement>('[data-p3="palette"]')].find((n) => n.dataset.palette === palette);
   if (!el) return false;
+  const carried = cancelEasedScroll(body);
   const b = body.getBoundingClientRect(), r = el.getBoundingClientRect();
-  if (r.top >= b.top && r.bottom <= b.bottom) return true;
-  easedScrollTo(body, topIn(body, el) - inset(body));
+  const inView = r.top >= b.top && r.bottom <= b.bottom;
+  easedScrollTo(body, inView ? body.scrollTop : topIn(body, el) - inset(body), carried);
   return true;
 };
 
 /** `revealGroup` for an edit's repaint (#4235). Its read of the boxes, made in the callback that just rebuilt the
  *  preview, forced a synchronous layout on every edit, so the eased reveal waits a frame and reads the layout the
- *  browser has drawn by then: the glide steps a frame at a time anyway. Under reduced motion the jump stays in the edit
+ *  browser has drawn by then. Under reduced motion the jump stays in the edit
  *  itself, so no frame paints before it lands. Returns a cancel, for a later edit or a teardown. */
 export const revealGroupAfterRepaint = (body: HTMLElement, palette: string): (() => void) => {
   if (reducedMotion()) { revealGroup(body, palette); return () => {}; }
@@ -282,15 +253,21 @@ export const revealEdit = (body: HTMLElement, note: SectionEdit): boolean => {
   if (sameLever) return true;
   // #5533: the rebuilt preview's type sample lines are fitted first, so the boxes read below are the ones that land.
   fitTypeSamplesNow();
+  const carried = cancelEasedScroll(body);
+  easedScrollTo(body, revealTop(body, sec, note.role) ?? body.scrollTop, carried);
+  lastRest = body.scrollTop;
+  return true;
+};
+
+/** Where `body` scrolls to bring an edit's target into view, or null when it already is. */
+const revealTop = (body: HTMLElement, sec: HTMLElement, role: string | null): number | null => {
   const b = body.getBoundingClientRect();
-  const card = note.role ? roleCard(sec, note.role) : null;
+  const card = role ? roleCard(sec, role) : null;
   const r = (card ?? sec).getBoundingClientRect();
-  if (r.top >= b.top && r.bottom <= b.bottom) return true;
-  if (!card && r.top <= b.top && r.bottom >= b.bottom) return true;
+  if (r.top >= b.top && r.bottom <= b.bottom) return null;
+  if (!card && r.top <= b.top && r.bottom >= b.bottom) return null;
   const s = sec.getBoundingClientRect();
   const sectionOut = s.bottom <= b.top || s.top >= b.bottom;
   const top = !card || (sectionOut && r.bottom - s.top + inset(body) <= b.height) ? topIn(body, sec) : topIn(body, card);
-  easedScrollTo(body, top - inset(body));
-  lastRest = Math.max(0, Math.min(Math.round(top - inset(body)), body.scrollHeight - body.clientHeight));
-  return true;
+  return top - inset(body);
 };

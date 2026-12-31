@@ -8,8 +8,7 @@
  * never draws again. A scroll made in a task, not inside the frame's own callbacks, never waits on that commit: the
  * frame callback only computes, and the scroll lands on the next task, before the next frame.
  *
- * A MessageChannel message, not `setTimeout(0)`: it runs as the next task, with no timer clamp, so a glide driven by
- * requestAnimationFrame still moves once per frame. Returns a cancel.
+ * A MessageChannel message, not `setTimeout(0)`: it runs as the next task, with no timer clamp. Returns a cancel.
  */
 export const nextTask = (fn: () => void): (() => void) => {
   let live = true;

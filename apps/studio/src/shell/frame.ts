@@ -702,7 +702,7 @@ export const mountFrame = (app: HTMLElement, opts: {
         preview: drawn(previewBody) ? paneTop(previewBody) : was?.preview ?? 0,
       });
     }
-    // A glide in flight belongs to the page being released, and so does any edit note.
+    // A movement in flight belongs to the page being released, and so does any edit note.
     cancelEasedScroll(levers);
     cancelEasedScroll(previewBody);
     dropEdits();
@@ -803,7 +803,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     // (Palettes reveals its palette itself; Brand has no pairs) is never moved by this. Subscribed after the
     // preview, so the reveal measures the preview this edit repainted.
     paneCleanups.push(subscribe('brand', () => { const s = takeSectionEdit(); if (s) revealEdit(previewBody, s); }));
-    // QA-I11: back where this page was, at once (a restore is not an edit, and does not glide).
+    // QA-I11: back where this page was, at once (a restore is not an edit, and draws no movement).
     const at = scrollMemo.get(moved);
     levers.scrollTo({ top: at?.levers ?? 0, behavior: 'instant' });
     previewBody.scrollTo({ top: at?.preview ?? 0, behavior: 'instant' });
