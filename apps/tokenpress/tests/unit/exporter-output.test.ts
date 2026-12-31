@@ -215,4 +215,16 @@ describe('the alias cycle check (#6155)', () => {
   test('T16: a→b→a is reported once', async () => {
     expect(await cycles({ a: ['b'], b: ['a'] })).toEqual(['Circular alias dependency detected: a -> b -> a']);
   });
+
+  test('T16: a variable that points into a cycle is not reported as one (#6250)', async () => {
+    expect(await cycles({ a: ['b'], b: ['a'], c: ['a'] })).toEqual([
+      'Circular alias dependency detected: a -> b -> a',
+    ]);
+  });
+
+  test('T16: a cycle first reached from outside it names only its own variables (#6250)', async () => {
+    expect(await cycles({ c: ['a'], a: ['b'], b: ['a'] })).toEqual([
+      'Circular alias dependency detected: a -> b -> a',
+    ]);
+  });
 });

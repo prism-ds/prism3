@@ -195,7 +195,7 @@ export const DOMAINS = [
           // #2175 (owner, PN1 B): pinning is the third neutral source, so the pinned neutral lives here, not behind Show advanced.
           { title: 'Neutrals', rows: [{ ctl: 'neutral', keys: ['neutral.hue', 'neutral.chroma', 'neutral.anchor', 'neutral.pins'] }] },
           {
-            title: 'Status colors', advanced: true, rows: [
+            title: 'Status colors', desc: 'Press one to change it.', rows: [
               { ctl: 'status', keys: ['status.success'] }, { ctl: 'status', keys: ['status.warning'] },
               { ctl: 'status', keys: ['status.danger'] }, { ctl: 'status', keys: ['status.info'] },
             ],

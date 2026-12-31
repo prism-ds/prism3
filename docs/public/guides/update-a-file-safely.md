@@ -78,7 +78,7 @@ When a set in the Queue carries hand edits, its row shows **Hand-edited** after 
 
 - **Keep**, the default: each edit stays. A set whose edits hold back changes is listed under **Kept edits** until you choose **Overwrite** or **Accept as baseline** for it. <!-- src: apps/studio/src/state/update-file.ts@"keptSub: (n: number)" -->
 - **Overwrite**: the update writes Prism3's values over your edits.
-- **Accept as baseline**: your edits become the values later updates compare against.
+- **Accept as baseline**: your edits become the values later updates compare against, so they're no longer listed. If a later update would redraw a variant that has one, that edit is listed again and kept.
 
 A choice is for the edits the set had when you made it. If they change in Figma before the update writes the set, the choice is dropped, the row says so, and you choose again. <!-- src: apps/studio/src/state/update-file.ts@"choiceDropped: (c"#e171721b -->
 
@@ -184,7 +184,7 @@ A size that Toast, Banner or another component nests keeps the variants they use
 
 **Prism3 can't see other files.** If a file that uses this library has an instance of a size you remove, that instance keeps its look and stops updating. Check those files before you publish the library.
 
-A size that stayed is offered again the next time its set is out of date. To remove it sooner, swap its instances, then delete its variants by hand: while the size is off, updates don't bring it back. To bring a size back, add it to the list and import again: the next update builds it, or takes the mark off one that stayed. A size built again has new ids, so instances of the old one in other files don't reconnect.
+A size that stayed because something used it is offered again once nothing does: swap its instances, then open **Updates** again. While the size is off, updates don't bring it back. To bring a size back, add it to the list and import again: the next update builds it, or takes the mark off one that stayed. A size built again has new ids, so instances of the old one in other files don't reconnect.
 
 ## Unused icons
 
@@ -244,7 +244,7 @@ While Docs keeps no usage sheets, the tab lists the usage sheets it can remove, 
 Only a sheet that still holds what Prism3 drew is removed, and the rows count those alone. A sheet edited by hand stays, words typed on one of its examples included, and so does a kept set's. One an earlier version drew stays too, where that version didn't record all its words and Prism3 can't tell whether anybody changed them. <!-- src: apps/plugin/src/panel-census.ts@"export const removeUneditedPanels".."return { removed, kept, held, misses };\n};"#bb83ba8f -->
 The group says so: "Sheets edited by hand stay, and so do ones Prism3 can’t tell about. Choosing components in Docs draws the rest back." <!-- src: apps/studio/src/state/update-file.ts@"cleanPanelsKeep: 'Sheets" -->
 
-**Earlier docs**: when Prism3 redraws usage sheets that somebody edited by hand, it moves the edited ones whole into a frame called "Earlier docs" at the bottom of the page and draws new ones in their place. One it can't tell about goes there too, with "(kept)" after its name in place of "(edited)". <!-- src: apps/plugin/src/earlier-docs.ts@"export const EARLIER_NAME" --> The tab lists each of them, unticked, whatever Docs keeps. Copy out what you need, then tick the ones to remove. <!-- src: apps/studio/src/state/update-file.ts@"earlier: 'Earlier docs'"#f98b2f84 --> An agent isn't offered them.
+**Earlier docs**: when Prism3 redraws usage sheets that somebody edited by hand, it moves the edited ones whole into a frame called "Earlier docs" at the bottom of the page and draws new ones in their place. One it can't tell about goes there too, with "(kept)" after its name in place of "(edited)". <!-- src: apps/plugin/src/earlier-docs.ts@"export const EARLIER_NAME" --> The tab lists each of them, unticked, whatever Docs keeps. Copy out what you need, then tick the ones to remove. <!-- src: apps/studio/src/state/update-file.ts@"earlier: 'Earlier docs'"#f98b2f84 --> An agent isn't offered them. Each row of Docs also counts the sheets that hold your own work, those in Earlier docs included, and **Show on canvas** goes to each one. <!-- src: apps/studio/src/state/docs-page.ts@"export const DOCS_EDIT_COPY".."} as const;" -->
 
 Specs work the same way: while Docs › Specs is set to **None**, the tab lists each spec nobody has changed, and one edited by hand stays. Going back to **Chosen** finds the components you had chosen (picking a component while Docs is on **None** starts a new list instead), and the next update draws the ones that were removed. <!-- src: apps/studio/src/state/update-file.ts@"cleanSpecLine: 'Spec".."cleanSpecsKeep: 'Sheets" -->
 

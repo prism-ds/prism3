@@ -41,8 +41,6 @@ delete r.progress;return r;
 
 A finished answer has `ok`. Read `result.verdict.summary` for what happened and `result.data` for the detail; for `status`, everything is in `result.data.status`. A finished answer can be read once, so keep it.
 
-If an answer asks for something to be done in Prism3 itself, such as running **Update file** or changing a setting in Theme, first ask the person to close Prism3 and open it again.
-
 If your app already has the tools `figma_status` and `figma_run`, a Prism3 bridge is set up on this computer. It is connected to one open file, which may not be the one you were given. Call `figma_status`, and ask the person whether `talkingTo.file` is the file they mean. If it is, call `figma_run` with the same `cmd` and `args`, and `file` set to that name, and skip the scripts. If it isn't, use the scripts. If an answer has `fileChanged`, the bridge has moved to another file: stop, and check with the person before you go on.
 
 ## The order of work
@@ -56,7 +54,7 @@ Send one request at a time, and wait for its answer before the next.
 | 3. Write the brand | `apply-theme` | `{"input": <the brand>}` |
 | 4. Add the components | `build-components` | `{"def": "button"}`, once for each id on the list |
 
-Send the list once, right after the yes. Prism3 keeps it in the file and takes each component off as it lands, so if you stop partway, offer to carry on: add the ones you haven't added yet.
+Send the list once, right after the yes. Prism3 keeps it in the file and takes each component off as it lands, so if you stop partway, offer to carry on: add the ones you haven't added yet. The person can also add the rest with **Update file**.
 
 If step 2 or 3 isn't `ok`, stop: the rest needs it. If one component isn't `ok`, go on with the others and name it at the end. Prism3 adds what a component needs by itself.
 
@@ -121,6 +119,7 @@ A request that ran can still have `ok: false`. `result.verdict.summary` says why
 
 | You see | Do this |
 |---|---|
+| The summary says Theme has changes that aren't in the file yet, after `apply-theme` | The person has changes in Prism3 that they haven't saved, and nothing was written. Ask them to run **Update file** or discard them, then write the request again. Never work around it |
 | `result.data.conflicts`, after `apply-theme` | The file already has things under those names, and nothing was written. Show the person the list, and ask whether to skip or rename each. Write it again with `"collisions": {"<key>": "skip"}` or `"rename"` beside `input` |
 | `error` in `result.verdict`, after `add-queue` | It names an id Prism3 doesn't have, and none of the list was kept. Fix it, then send the whole list again |
 | Anything else | Give the person the summary, and ask before you try again |

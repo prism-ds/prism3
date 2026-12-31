@@ -17,6 +17,7 @@
  *   · a kept edit recorded as built (`finishUpdated`) → `older/still an edit`, `steps/still an edit`;
  *   · `shownInside` or `look` left out → `slot/look`, `slot/inside`; its icons, components or properties → `written/icon color`, `written/component inside`, `written/set two down`;
  *   · `nestTexts` written on a kept part → `written/first words`; swaps left out of `ownProps` → `written/swap (new)`, or of `setAsPlanned` → `written/swap, nobody's`;
+ *   · a former color taken as Prism3's on every variant (`where` not read) → `former/elsewhere`;
  *   · the `heldAlone` pass dropped → `default moved`; `former` not asked → `former/nobody's`; the swapped variant not compared → `written/component inside`;
  *   · a swap taken as planned where nothing names it → `pass/swap`; an icon's vectors not told apart → `during/icon`; `visible` left out of `INSIDE` → `slot/hidden inside`;
  *   · `asRead` taking what is set off the list again → `during`.
@@ -325,6 +326,18 @@ for (const [id, part, was, like] of [
   const rest = w.members().slice(1).map(paint);
   ok(now.length > 0 && first.includes(was) && calm.counts.handEdited === 0, `#6900 former/nobody's (${id}): an untouched older file isn't edited where Prism3 has changed an icon's color since (${JSON.stringify(calm.counts)})`);
   ok(named(seen, m, part) && paint(m).includes(others) && rest.every((x) => !x.includes(was)), `#6900 former/a person's (${id}): another color is named and kept, and the other variants take the new one (${JSON.stringify(seen.counts)}; ${paint(m)}; ${rest.join()})`);
+}
+{
+  // #6926: a former color is Prism3's only on the variants that had it. On another, in an older file, it is somebody's pick.
+  const part = 'leadingVisual', was = 'color/interactive/destructive/icon/rest';
+  const now = project(defOf('menu-item')).filter((p) => nodesOf(p.root as unknown as PlanNode).some((n) => n.name === part) && !/intent=destructive, state=focus-visible/.test(planComponentName(p))).slice(0, 2);
+  const w = await world('menu-item', 'figma', [...now, ...revised(now, (n) => { if (n.name === part) n.descendantFills = was; })], now);
+  w.age();
+  const calm = await w.check(now), m = w.members()[0];
+  const mine = (await w.api.variables.getLocalVariablesAsync()).find((v: { id: string }) => v.id === `V:${was}`);
+  for (const v of (under(m, part)!.findAll as (f: (n: Node) => boolean) => Node[])((n) => n.type === 'VECTOR')) v.fills = [w.api.variables.setBoundVariableForPaint({ type: 'SOLID', color: (({ r, g, b }) => ({ r, g, b }))(mine.resolveForConsumer().value), opacity: 1 }, 'color', mine)];
+  const seen = await w.check(now);
+  ok(now.length > 0 && calm.counts.handEdited === 0 && named(seen, m, part), `#6926 former/elsewhere (menu-item): a color Prism3 once set on other variants, picked on this one, is counted and named (${m.name}; ${JSON.stringify(seen.counts)})`);
 }
 {
   // Figma lists a part's size once a text is set on it, and keeps it listed. Put back, the text is no edit, though the part's size is bound.

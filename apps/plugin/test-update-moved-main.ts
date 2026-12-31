@@ -15,6 +15,9 @@
  * own offset, never read off `planFurniture` or `furnitureDue`. The due read is parsed by the panel's `toHostMessage`,
  * scoped by its `dueSetsOf`, and worded by its `UPDATE_COPY`.
  *
+ * #6636: its last arm reads the check's `moves` on the same file (`moves/none`, `moves/one`, `moves/about`). Removing
+ * `checkSets`' `moves` field (`main.ts`) fails `moves/one` and `moves/about`.
+ *
  * Mutations this fails by name (each run on this suite, 2026-12-18):
  *   · `dueOf`'s moved arm removed (`as-built-ledger.ts`) → `moved/recount`, `moved/due`, `moved/check`, `moved/run`;
  *   · `drawFurniture` writes no mark (`canvas-furniture.ts`) → `fixture`, `moved/recount`, `moved/due`, `moved/check`, `moved/run`;
@@ -230,6 +233,26 @@ ok(JSON.stringify(placesOf(MOVED)) === JSON.stringify(want),
 // 5. Settled: the redraw marked the set where it now is, so nothing reads due again.
 const f2 = asPanel(await send({ type: 'file-sets-request' }, ['file-sets']));
 ok(IDS.every((id) => f2?.due?.[id]?.state === 'current'), `moved/settled: after the run both sets read current (${JSON.stringify(whys(f2))})`);
+
+// 6. #6636 (owner decision A): the check also says what else a run does, for the line above Update file. A file with no set on
+// an earlier page says nothing. Then a Breadcrumb item set on the page an earlier version gave it: one set to move, and About
+// this library only once the file has a Cover page to hold it.
+const movesOf = async (): Promise<unknown> => (toHostMessage({ pluginMessage: await send({ type: 'update-check-request', defs: [] }, ['update-check']) }) as { moves?: unknown }).moves;
+const none = await movesOf();
+ok(none === undefined, `moves/none: a file with no set on an earlier page reports no move (${JSON.stringify(none)})`);
+const old = mkPage('↳ Breadcrumb Item');
+old.parent = root;
+const oldSet = shim.createComponentFromNode(shim.createFrame());
+const member = shim.createComponentFromNode(shim.createFrame());
+member.name = 'state=default';
+member.setSharedPluginData('prism3', 'memberStamp', '0.1.0|0123456789abcdef|1');
+Object.assign(oldSet, { type: 'COMPONENT_SET', name: 'breadcrumb-item', children: [member] });
+old.appendChild(oldSet);
+const bare = await movesOf();
+ok(JSON.stringify(bare) === '{"sets":1,"about":false}', `moves/one: a set on an earlier page is counted, with no About this library on a file with no Cover page (${JSON.stringify(bare)})`);
+mkPage('Cover').parent = root;
+const covered = await movesOf();
+ok(JSON.stringify(covered) === '{"sets":1,"about":true}', `moves/about: with a Cover page, the same run redraws About this library (${JSON.stringify(covered)})`);
 
 // THE SHEETS' OWN PLACE (Q5012.1 B): the frame a set's mark names, against where the mark says it sat, typed here: under the set,
 // at its left edge. Sheets from before the mark are a panel of the look before, so they are due already (`docPanelDue`).

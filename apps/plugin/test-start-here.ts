@@ -74,7 +74,7 @@ const labelsOf = (n: number): { press: string[]; check: string[] } => {
 /** What following each step presses and then looks for. */
 const FOLLOWED: Record<number, { press: string[]; check: string[] }> = {
   2: { press: [], check: ['Start', 'Start from your brand color'] },
-  3: { press: ['Start from your brand color', 'Start from this color', 'Theme', 'Brand', 'Brand name', 'Token namespace', 'Rename namespace', 'Rename every token path', 'Modes', 'Dark'], check: ['Light', 'Dark'] },
+  3: { press: ['Start from your brand color', 'Start from this color', 'Change it in Theme', 'Brand', 'Brand name', 'Token namespace', 'Rename namespace', 'Rename every token path', 'Modes', 'Dark'], check: ['Light', 'Dark'] },
   4: { press: ['Components', 'Button'], check: ['To add', 'Updates'] },
   5: { press: ['Updates', 'Set up file', 'Variables and styles', 'Button', 'Set up and update'], check: ['File updated'] },
 };
@@ -173,7 +173,12 @@ const picture = async (name: string): Promise<void> => {
     }
   };
   for (const words of p.shows) ok(await inFrame(words), `the picture "${name}" shows "${words}"`, `it is in ${p.guides.map((g) => `${g}.md`).join(' and ')}: take it again with --shots, and check the words around it`);
-  if (SHOT) writeFileSync(join(GUIDES, `img/${name}-${THEME}.png`), await page.screenshot({ clip: frame }));
+  if (SHOT) {
+    const png = await page.screenshot({ clip: frame });
+    writeFileSync(join(GUIDES, `img/${name}-${THEME}.png`), png);
+    // #6535: `test-docs-route.ts` holds a guide picture to 100 KB, so a heavier one is said here, as it is taken.
+    ok(png.length <= 100_000, `the picture "${name}" is at most 100 KB as taken (${png.length} bytes)`, `it was written: save img/${name}-${THEME}.png again with a 256-color palette before committing it`);
+  }
   await page.setViewportSize({ width: 1100, height: 620 });
 };
 
@@ -183,7 +188,7 @@ await picture('start');
 const hex = panel.getByLabel('Brand color hex');
 await hex.fill('#5b3df5');
 await press(3, 'Start from this color', button('Start from this color'));
-await has(3, 'Theme');
+await press(3, 'Change it in Theme', button('Change it in Theme'));
 await press(3, 'Brand');
 for (const [label, value] of [['Brand name', 'Acme'], ['Token namespace', 'acme']]) {
   await has(3, label);

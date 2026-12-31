@@ -147,7 +147,7 @@ export type UiToMain =
    *  Dropped while a write holds the file. A frame that has gone is answered with a fresh `scan-scope`. */
   | { type: 'select-frame'; id: string }
   /** #5563: the layers that hold one of a remap's values, selected on the canvas and brought into view. On one page: the one in
-   *  view if it has any of them. Dropped while a write holds the file. */
+   *  view if it has any of them. Dropped while a write holds the file. The ones that have been deleted are named in `layers-gone`. */
   | { type: 'select-layers'; ids: string[] }
   /** Stop the running style guide AFTER THE TABLE IT IS DRAWING (owner decision P7, 2026-10-05). The tables already
    *  drawn stay. Nothing to cancel is not an error: the message is dropped. Only the panel posts it; an agent's run
@@ -278,7 +278,7 @@ export type UiToMain =
   | { type: 'activity-running'; rows: ActivityRunning[] }
   /** #533 (Q110 A): a run the panel started has ended, and `line` is the Activity drawer's short line for it. The main
    *  thread shows it through `figma.notify` only while the window is the link strip (`run-notice.ts`). Writes nothing. */
-  | { type: 'run-ended'; line: string }
+  | { type: 'run-ended'; line: string; /** Q-MS8 A: it failed, so the notice takes Figma's red style. */ failed?: true }
   /** #5176 (owner decision A, 2026-12-14): a run History drew a result for, as it drew it, to keep in the file's History
    *  (`history-record.ts`). The main thread stamps who ran it and keeps the last 20. A small write of plugin data, never
    *  refused: it is the run's record, not a write to the design. */
@@ -508,8 +508,10 @@ export type DocsStale = { readonly id: string; readonly why: readonly DocsWhy[] 
 /** Why an item could not be drawn; with no `id`, the whole output's run ended before any. */
 export type DocsFailure = { readonly id?: string; readonly reason: string };
 /** Something somebody edited by hand: the layer's id and name, the item it is or was, and whether it is a copy set aside. `unsure`: an
- *  earlier build drew it without recording all its words, so it can't be told, and it is kept as an edited one is (#6881). */
-export type DocsEdited = { readonly layer: string; readonly name: string; readonly id: string; readonly aside?: true; readonly unsure?: true };
+ *  earlier build drew it without recording all its words, so it can't be told, and it is kept as an edited one is (#6881). `written`:
+ *  all that is new on it is what somebody wrote in its frames for that, which a redraw carries on. `elsewhere`: a copy set aside
+ *  that isn't in Earlier docs, since somebody moved it. */
+export type DocsEdited = { readonly layer: string; readonly name: string; readonly id: string; readonly aside?: true; readonly unsure?: true; readonly written?: true; readonly elsewhere?: true };
 /**
  * #4882: one output in this file (`docs-state.ts`). An item is a table key for the style guides, a component's id for usage
  * and specs, and `cover`. `drawn` are up to date (under None: drawn, and kept until Clean up); `toDraw` and `stale` are what
@@ -624,6 +626,9 @@ export type MainToUi =
    *  would make the summary's wording load-bearing, and the next edit to it would silently change what
    *  the pill claims. */
   | { type: 'apply-result'; ok: boolean; headline: string; summary: string;
+    /** #5484 (Q-FR1 A): the variables and styles this apply created, for Start's finished step. The panel's only, and absent
+     *  when nothing was written. */
+    added?: { variables: number; styles: number };
     /** The summary's items, one per line, for the Activity drawer (#2177): the same words as `summary`, split where
      *  the builder joins them (per axis, per note), without the joining separator. Built from the one list `summary`
      *  is joined from (`fromClauses` in `apply-summary.ts`), so the drawer never re-parses the prose. The agent link's
@@ -717,7 +722,8 @@ export type MainToUi =
    *  write, so it needs its own state to be pending in and its own verdict slot. `headline` obeys the same
    *  ≤24-char pill budget; `summary` names the pages created and any font miss on the template assets. */
   /** `completed` (#6016): with `ok: false`, the setup ran to its end and part of it was refused, so a run goes on. */
-  | { type: 'file-setup-result'; ok: boolean; completed?: boolean; headline: string; summary: string }
+  /** `pages` (#5484): how many it made, for Start's finished step. */
+  | { type: 'file-setup-result'; ok: boolean; completed?: boolean; headline: string; summary: string; pages?: number }
   /** Result of a `style-guide` run (#259) — the same `{ok, headline, summary}` shape, its own kind and slot.
    *  `summary` names the tables created and updated, the tokens added, removed or changed, and every skip. */
   | { type: 'style-guide-result'; ok: boolean; headline: string; summary: string;
@@ -860,6 +866,8 @@ export type MainToUi =
    *  file's shared-data. The UI loads it wholesale so it opens on the persisted brand, not defaults.
    *  Sent only when a trusted blob exists (genuine absence → not sent → UI keeps defaults; a
    *  stored-but-untrusted blob sends `restore-input-error` below instead, never this). */
+  /** #5484 (Q-FR4 A): the file holds a brand this person hasn't met on this computer. Sent once, after `restore-input`. */
+  | { type: 'file-first-seen' }
   | { type: 'restore-input'; input: BrandInput; /** #6009: what `brand-taken` answers with; none at open. */ sent?: number }
   /** Boot knob-rehydration found NOTHING (#1197): the file's shared-data holds no brand blob at all.
    *
@@ -1015,6 +1023,8 @@ export type MainToUi =
   /** #4882: the answer to `docs-state-request`, by its `seq`. `state` is null while a write holds the file (`busy`), and when
    *  the file could not be read (`error`): the panel then keeps the last one it has, or says why. */
   | { type: 'docs-state'; seq: number; state: DocsState | null; busy?: true; error?: string }
+  /** #4882: of the layers `select-layers` named, the ones the file no longer holds. Not sent when it holds them all. */
+  | { type: 'layers-gone'; ids: string[] }
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */
@@ -1042,7 +1052,10 @@ export type MainToUi =
       retire?: { offer: { id: string; name: string }[]; kept: { name: string; why: string }[] };
       /** #5556: the sizes the brand turned off that this file still holds: per set, the ones a ticked removal takes, and a
        *  line for each it keeps. */
-      sizes?: SizesOffer }
+      sizes?: SizesOffer;
+      /** #6636: what else an update of this file does beside the sets it was asked for, when sets will move to their pages:
+       *  how many, and whether "About this library" is redrawn (not on a file with no Cover page). Absent when none move. */
+      moves?: { sets: number; about: boolean } }
   /** #3302 Q3302.1–.3 A: how far the scoped check has got, before its answer: `done` sets of `total` checked, `next` the
    *  set being checked now (null when none is), and `set` the one just checked, as its own preview reads (the answer may
    *  still change its line, once every set's moves are worked out). The first, `done` 0, once every set is found. */

@@ -22,8 +22,9 @@
 import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import { SWAP_TARGET } from './src/build-deps';
-import { BASELINE_KEY, sameSpot, type Spot } from './src/member-baseline';
+import { BASELINE_KEY, baselineDiff, baselineOf, readBaseline, sameSpot, snapshotMember, type Spot } from './src/member-baseline';
 import { NS } from './src/persist-figma';
+import { renameRecord } from './src/renamed-paths';
 import { previewUpdate } from './src/update-plan';
 import { applyUpdate, previewHashOf, type ApplyHost, type HandEditChoice } from './src/update-apply';
 import { applyComponentPlan } from './src/write-components';
@@ -103,20 +104,34 @@ for (const c of CASES) {
 ok(causes.some((l) => /› focusRing: where it sits, or its size \(moved or resized\) — compared by place$/.test(l)), `named: the run log says it was moved or resized (${causes.find((l) => l.includes('focusRing'))})`);
 
 say('A theme change alone is nobody’s edit');
-/** The label of every variant takes another width, as a theme's type or density gives it, and Figma moves what is pinned: a stretched
- *  layer by both edges, one in the middle to a WHOLE pixel each time. */
-const grow = (w: { members(): Layer[] }, by: number): void => {
+/** What every variant measures changes with a theme, and Figma moves what is pinned: a stretched layer by both edges, one in the middle to a WHOLE
+ *  pixel each time, by its own size too. */
+const relaid = (w: { members(): Layer[] }, change: (m: Layer) => void): void => {
+  const fix = (n: Layer, k: string, value: number): void => { Object.defineProperty(n, k, { configurable: true, enumerable: true, value, writable: true }); };
   for (const m of w.members()) {
-    const label = under(m, 'label') as Layer, before = m.width, width = label.width + by, pins: [Layer, number][] = [];
-    for (const n of m.children) if (n.layoutPositioning === 'ABSOLUTE') pins.push([n, n.x]);
-    Object.defineProperty(label, 'width', { configurable: true, enumerable: true, value: width, writable: true });
-    const d = m.width - before;
-    for (const [n, x] of pins) {
-      if (n.constraints.horizontal === 'STRETCH') Object.defineProperty(n, 'width', { configurable: true, enumerable: true, value: n.width + d, writable: true });
-      if (n.constraints.horizontal === 'CENTER') n.x = Math.round(x + d / 2);
+    const before = { width: m.width, height: m.height }, pins = m.children.filter((n) => n.layoutPositioning === 'ABSOLUTE').map((n) => ({ n, x: n.x, y: n.y, width: n.width, height: n.height }));
+    change(m);
+    for (const p of pins) for (const [at, side, pin] of [['x', 'width', p.n.constraints.horizontal], ['y', 'height', p.n.constraints.vertical]] as const) {
+      const d = m[side] - before[side];
+      if (pin === 'STRETCH') fix(p.n, side, p[side] + d);
+      if (pin === 'CENTER') p.n[at] = Math.round(p[at] + (d - (p.n[side] - p[side])) / 2);
     }
   }
 };
+/** The label takes another width, as a theme's type gives it. */
+const grow = (w: { members(): Layer[] }, by: number): void => relaid(w, (m) => {
+  const label = under(m, 'label') as Layer;
+  Object.defineProperty(label, 'width', { configurable: true, enumerable: true, value: label.width + by, writable: true });
+});
+/** A density: every space variable, and the icon sizes, come to another number. The bindings stay. */
+const dense = (w: { members(): Layer[] }, space: number, icon: number): void => relaid(w, (m) => {
+  const walk = (n: any): void => {
+    for (const [k, v] of Object.entries((n.boundVariables ?? {}) as Record<string, { value?: number }>)) if (/^(padding|itemSpacing)/.test(k) && typeof v.value === 'number') v.value += space;
+    if (n.name === 'spinner') for (const side of ['width', 'height']) Object.defineProperty(n, side, { configurable: true, enumerable: true, value: n[side] + icon, writable: true });
+    for (const c of n.children ?? []) if (n.type !== 'INSTANCE') walk(c);
+  };
+  walk(m);
+});
 const button = planned('button').filter((p) => p.coord.surface === 'default');
 const pinned = [...button.filter((p) => p.coord.state === 'pending' && under(p.root as never, 'spinner')?.absoluteCenter).slice(0, 6), ...button.filter((p) => p.coord.state === 'focus-visible').slice(0, 6)];
 for (const [name, steps] of [['an even amount', [8]], ['a lot', [25]], ['an odd amount', [7]], ['narrower', [-5]], ['a fraction', [3.37]], ['there and back', [7, -7]], ['there and back, by a fraction', [0.6, -0.6]],
@@ -134,6 +149,39 @@ for (const [name, steps] of [['an even amount', [8]], ['a lot', [25]], ['an odd 
   (under(m, 'focusRing') as Layer).x += 6;
   grow(w, 4);
   ok((await w.listed(w.now)).join() === m.name, `theme/${name}, then moved: a ring somebody moves is listed after another theme change, alone`);
+}
+
+{
+  // Odd both ways: the paddings by 3, the spinner by 1 and then 2, and the height with them.
+  const w = await world('button', pinned), at = (): string => w.members().map((m) => box((under(m, 'spinner') ?? under(m, 'focusRing')) as Layer)).join(), was = at(), seen: string[] = [];
+  for (const [space, icon] of [[3, 1], [-3, -1], [3, 1], [-3, -1], [-1, 2], [1, -2]] as const) { dense(w, space, icon); seen.push(`${at() === was ? 'same' : 'moved'} ${(await w.listed()).length}`); }
+  ok(seen[0]!.startsWith('moved') && seen.every((x) => x.endsWith(' 0')), `#6294 density/there and back: untouched buttons list nothing at any of six density changes, three of them back (${seen.join(', ')})`);
+  const m = w.members().find((x) => under(x, 'spinner'))!;
+  (under(m, 'spinner') as Layer).x += 9;
+  dense(w, 3, 1);
+  ok((await w.listed()).join() === m.name, 'density/then moved: a spinner somebody moves is listed after the next change, alone');
+}
+
+say('With what else keeps an edit');
+{
+  // #6969: accepted, then an update that writes the variant. #6652: the ledger renames the layer first.
+  const plans = planned('menu-item').filter((p) => p.coord.state === 'focus-visible').slice(0, 3), w = await world('menu-item', plans), m = w.members()[1]!, ring = (): Layer => under(m, 'focusRing');
+  await w.update(w.now); await w.update(w.older);
+  ring().x = 7; ring().y = 9;
+  await w.update(w.older, { handEdits: 'accept' });
+  const quiet = (await w.listed()).length, said: string[] = [];
+  for (const next of [w.now, w.older]) { const r = await w.update(next); said.push(`${r.listed.join()} ${box(ring()).split(' ')[0]}`); }
+  ok(!quiet && said.every((x) => x === `${m.name} 7,9`), `accepted/next updates: a ring moved and accepted is quiet, then listed and kept by the updates that write its variant (${quiet}; ${said.join('; ')})`);
+  await w.update(w.now, { handEdits: 'overwrite' });
+  ok(ring().x !== 7 && !(await w.listed(w.now)).length, `accepted/overwrite: and goes back when Overwrite is chosen (${box(ring())})`);
+  ring().x = 7;
+  const was = record(m).place.focusRing;
+  renameRecord(m, new Map([['focusRing', 'halo']]));
+  ring().name = 'halo';
+  const now = record(m).place;
+  ok(JSON.stringify(now.halo) === JSON.stringify(was) && !now.focusRing, 'renamed/record: where a layer sits goes with it when an update renames the layer');
+  const edits = baselineDiff(readBaseline(m)!, baselineOf(await snapshotMember(m)));
+  ok(edits.changed.includes('halo'), `renamed/moved: and its move is still found under the new name (${JSON.stringify(edits)})`);
 }
 
 say('A record from before this');

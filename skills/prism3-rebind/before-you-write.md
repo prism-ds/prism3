@@ -72,6 +72,11 @@ Part of the `prism3-rebind` skill. Start at [`SKILL.md`](SKILL.md), which says w
     Fixing them in the build is a copy decision, not a technical one.
 19. **Plugin widgets inside a design frame** (a research-tool card, a third-party embed) are designer
     artifacts. Leave them out of the inventory and the build, and report them.
+20. **A flow section is not a source.** A section that walks through a flow for UX review, apart from the
+    design screens (often named "Flow"), is a UX reference. A source page laid out as one section per flow is
+    the design screens, and stays a source. Take the screens from the design screens, and where the two differ, the design screens win.
+    Don't clone or rebuild from the flow section. List each state that exists only there as "only in the
+    flow, not rebuilt".
 
 ### Read with the named commands
 

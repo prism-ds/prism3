@@ -5,7 +5,7 @@
  *
  * WHAT IT HOLDS: moving the words into one list changed none of them. TODAY is typed here, word for word as the strip
  * showed each message on `main` at 09ba11f2, but the families that have moved to the card, whose words are round one's
- * DRAFT (#5484 step 7: a brand that can't be opened): its line, its Details, and its buttons with their hooks, in order.
+ * DRAFT (#5484 step 7: a brand that can't be opened, and a refused change): its line, its Details, and its buttons with their hooks, in order.
  * INDEPENDENCE (docs/34): nothing here is built with `lineOf`'s parts or read from the list; `lineOf` is the one the strip
  * draws with. Mutations, each failing by name: a word changed in `MESSAGES` → that id; `lineOf` dropping the body → each
  * id with one; `act` numbering `dismiss` from 0 → `runs`; an id added to the list and not here → `every message`.
@@ -23,7 +23,7 @@ const ok = (cond: boolean, label: string): void => {
 const J = JSON.stringify;
 const noop = (): void => {};
 const FILE_LINE = "This file's brand couldn't be opened Update file and Clean up are off, so nothing in the file gets overwritten.";
-const WHY = 'The first breakpoint starts above 0px; set it to 0 or return to Auto.';
+const WHY = 'The first breakpoint must be 0px. This brand starts at 320px.';
 
 const KEPT: Offer = { key: 'k', at: new Date(2026, 11, 22, 16, 10).getTime(), file: 'Shop', sure: true, start: { paste: '---' } } as unknown as Offer;
 const KEPT_30 = 'Prism3 keeps work that isn’t in the file for 30 days, on this computer only.';
@@ -36,17 +36,18 @@ const TODAY: readonly (readonly [label: string, m: Message, level: string, line:
     [['Open the newer brand', 'saving-open-other'], ['Keep this one', 'saving-keep-this']]],
   ['other-tab-saved, over a refusal', message('other-tab-saved', [WHY], noop, noop), 'banner warning', 'Another tab has saved a newer brand, so this tab has stopped saving.', WHY,
     [['Open the newer brand', 'saving-open-other'], ['Keep this one', 'saving-keep-this']]],
-  ['change-refused', message('change-refused', [WHY], noop, noop), 'banner warning', "That change didn't apply: The first breakpoint starts above 0px; set it to 0 or return to Auto — you are seeing the last theme that resolved.", null, []],
-  ['first-breakpoint-refused', message('first-breakpoint-refused', [WHY], noop, noop), 'banner warning', "That change didn't apply: The first breakpoint starts above 0px; set it to 0 or return to Auto — you are seeing the last theme that resolved.", null,
+  ['change-refused', message('change-refused', [WHY], noop, noop), 'banner warning', 'That change wasn’t applied The first breakpoint has to be 0px. You’re seeing your last working theme.', WHY, []],
+  ['first-breakpoint-refused', message('first-breakpoint-refused', [WHY], noop, noop), 'banner warning', 'That change wasn’t applied The first breakpoint has to be 0px. You’re seeing your last working theme.', WHY,
     [['Add a 0px breakpoint', 'error-fix']]],
   ['not-saving', message('not-saving', [], noop, noop), 'banner warning', 'This browser isn’t saving your edits. Download design.md to keep them.', null, [['Download design.md', 'saving-download']]],
   ['replace-brand, with edits', message('replace-brand', ['this file’s brand', 'the prism3 example', 'Prism3'], noop, noop), 'confirm warning', 'Replace the current brand with this file’s brand? Your edits to the prism3 example are not saved anywhere else.', null,
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
   ['replace-brand, with none', message('replace-brand', ['a new brand', null, 'Prism3'], noop, noop), 'confirm warning', 'Replace the current brand with a new brand? Undo load brings Prism3 back until your next edit.', null,
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
-  ['replace-brand, with no undo', message('replace-brand', ['this file’s brand', null, null], noop, noop), 'confirm warning', 'Replace the current brand with this file’s brand?', null,
+  ['replace-brand, the file’s brand with none', message('replace-brand', ['this file’s brand', null, 'Prism3'], noop, noop), 'confirm warning', 'Replace the current brand with this file’s brand? Undo load brings Prism3 back until your next edit.', null,
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
   ['file-brand-held', message('file-brand-held', [], noop, noop), 'banner info', 'This file holds a saved brand. Your choice came first, so it stays on screen.', null, [["Load the file's brand", 'error-fix']]],
+  ['file-set-up', message('file-set-up', ['Harbor'], noop), 'banner info', 'This file is set up with Harbor.', null, [['See what’s in this file', 'file-summary-open']]],
   ['file-brand-updated', message('file-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', "This file's saved brand was updated to load in this version: One. Two. Update file saves the change to the file.", null, [['Close', 'restore-migrated-close']]],
   ['saved-brand-updated', message('saved-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', 'The saved brand was updated to load in this version: One. Two.', null, [['Close', 'restore-migrated-close']]],
   ['saved-brand-updated, not written back', message('saved-brand-updated', [['One.'], false], noop, noop), 'banner info', 'The saved brand was updated to load in this version: One. Your next edit saves the change in this browser.', null, [['Close', 'restore-migrated-close']]],
@@ -59,8 +60,8 @@ const TODAY: readonly (readonly [label: string, m: Message, level: string, line:
   ['kept-work-cant-open', message('kept-work-cant-open', [KEPT], noop, noop), 'banner warning', 'This version of Prism3 can’t open the theme edits kept from Dec 22, 4:10 PM. Download them as design.md.', KEPT_30, [['Download design.md', 'kept-download'], ['Discard', 'kept-drop']]],
   ['kept-work-discarded', message('kept-work-discarded', [KEPT], noop, noop), 'banner info', 'Discarded what was kept from Dec 22, 4:10 PM.', null, [['Undo', 'kept-undo'], ['Close', 'kept-close']]],
   ['kept-work-unread', message('kept-work-unread', [], noop), 'banner warning', 'Prism3 couldn’t read the work kept on this computer. It is still there: close Prism3 and open it again.', null, [['Close', 'kept-close']]],
-  ['reset-gradients', message('reset-gradients', [['dawn']], noop, noop), 'banner warning', 'Reset changed a color to primary in a gradient you turned off. The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.', 'dawn', [['Undo reset', 'reset-gradients-undo'], ['Close', 'reset-gradients-close']]],
-  ['reset-gradients, two', message('reset-gradients', [['dawn', 'dusk']], noop, noop), 'banner warning', 'Reset changed a color to primary in 2 gradients you turned off. The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.', 'dawn, dusk', [['Undo reset', 'reset-gradients-undo'], ['Close', 'reset-gradients-close']]],
+  ['reset-gradients', message('reset-gradients', [['dawn']], noop, noop), 'banner warning', 'Reset changed a color to primary in a gradient you turned off The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.', 'dawn', [['Undo reset', 'reset-gradients-undo'], ['Dismiss', 'reset-gradients-close']]],
+  ['reset-gradients, two', message('reset-gradients', [['dawn', 'dusk']], noop, noop), 'banner warning', 'Reset changed a color to primary in 2 gradients you turned off The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.', 'dawn, dusk', [['Undo reset', 'reset-gradients-undo'], ['Dismiss', 'reset-gradients-close']]],
   // The panel's toasts (#5866), as `toast.say` was given them on `main`.
   ['run-finished', message('run-finished', ['File updated', 3, '0:48']), 'toast success', 'File updated · 3 sets · 0:48', null, []],
   ['run-finished, one set', message('run-finished', ['File updated', 1, '0:48']), 'toast success', 'File updated · 1 set · 0:48', null, []],
@@ -90,7 +91,7 @@ console.log('\n2. The list');
 const held = new Set([...TODAY.map(([, m]) => m.id), 'saved-brand-refused']);
 ok(Object.keys(MESSAGES).every((id) => held.has(id as MessageId)), `#5484 every message in the list is held here (${Object.keys(MESSAGES).filter((id) => !held.has(id as MessageId)).join(', ') || 'none missing'})`);
 const pressed: string[] = [];
-const m = message('replace-brand', ['a', null, null], () => pressed.push('replace'), () => pressed.push('cancel'));
+const m = message('replace-brand', ['a', null, 'b'], () => pressed.push('replace'), () => pressed.push('cancel'));
 m.actions[0].run(); m.dismiss!.run();
 ok(J(pressed) === '["replace","cancel"]', `#5484 runs: the buttons run what they were given, in the list's order, the dismissing one last (${J(pressed)})`);
 

@@ -114,6 +114,10 @@
  * Limits: a move of less than `DRIFT` on a layer pinned to the middle or the far edge, since Figma's own rounding can move those as far
  * (JOB 172 of #6142); of a pixel or less on one pinned to scale, and on any layer once its parent has changed size; and a layer in the flow.
  *
+ * AND WHICH OF ITS LAYERS HOLD AN EDIT A PERSON ACCEPTED (#6969, `Baseline.accepted`). Accept as baseline records the edit as built, so nothing
+ * differs from then on, and the next update that wrote the variant overwrote it unsaid. The paths are kept beside the hashes, and an
+ * update that is about to write the variant lists and keeps them (`recorded-edits.ts`). Overwrite takes them off.
+ *
  * AND A SHORT HASH OF EACH FIELD OF EACH NODE (#5266), as one string per node beside the nodes' (`Baseline.fields`).
  * A diagnostic, never a verdict: nothing compares it to decide a hand edit, so it moves no member's state and no
  * preview hash. When the check does flag a node, `handEditCauses` reads which of that node's fields differ from the
@@ -213,6 +217,7 @@ export type Edits = { changed: Set<string>; added: Set<string>; removed: Set<str
  *  as it did and reads unchanged: a record without the field makes no claim about reactions either way, and the
  *  same `v` reads both. Absent too where the host has no reactions to read. */
 export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>; words?: Record<string, string>; held?: Record<string, string>; size?: Size; place?: Record<string, Placed>;
+  /** #6969: the paths whose edit a person accepted, recorded above as built. An update that writes the variant keeps them (`recorded-edits.ts`). */ accepted?: string[];
   /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string>;
   /** #6900: as `instTwin`, asked for only where the two differ (`sizedTwins`). */ instSized?: (p: string, moved: string[] | null) => string[];
   /** #6864: nor is this: a layer's hashes with each sizing mode that says nothing the other way (`filledModes`). */ filled?: Record<string, Hashes[]> };
@@ -725,7 +730,7 @@ export const faceOf = (node: unknown, inside?: Set<string>, root = true, only?: 
  *  (`InstanceNode.overrides`). The record holds none of it. EVERY FIELD THE HOST LISTS IS HELD, BY VALUE, so the caller has one
  *  question to ask of two variants: is it the same? Only what is shown to be nobody's edit is left out: a value the nested
  *  component's own layer has too (`main`), which is how a text's size and style differ by the size nested, a measure Figma works
- *  out, and what no one sees (`UNSEEN`). A swap lists no field, so it is told by the ids of the layers the swapped one holds. */
+ *  out, and what no one sees (`UNSEEN`), and a side pinned both ways or scaling that only followed what holds it (#6897). A swap lists no field, so it is told by the ids of the layers the swapped one holds. */
 export const UNSEEN = new Set(['parent', 'pluginData', 'expanded', 'autoRename']);
 /** A field that is set and can't be read: the same as nothing, not even as itself. */
 export const UNREAD = 'unread';
@@ -757,6 +762,31 @@ export const valuesOf = (x: LiveNode, listed: string): [string, string][] => {
     return [[f, say(plain(v))]];
   } catch { return [[f, UNREAD]]; }
 };
+// ---- a size on a layer inside an instance, said as what its pin keeps (#6883, #6897) ------------------------
+// One pinned to both sides of what holds it keeps how far it is from its holder's size, and one that scales keeps its share of it. Figma lists
+// a width whether somebody set it or it only followed what holds it (#6864), and this tells them apart: one that only followed is what it is on
+// its component. Read where an update moves a placed instance (`carry-overrides.ts`), and where it merges a variant away (`insideOf`).
+type Sized = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type Side = 'width' | 'height';
+/** A side's size: `by` is the size itself, or for one pinned both ways what it differs from its holder's by, or for one that scales its share of it. */
+export type PinnedSize = { pin: 'FIXED' | 'STRETCH' | 'SCALE'; by: number };
+export const isSide = (f: string): f is Side => f === 'width' || f === 'height';
+export const flows = (x: Sized, f: Side): boolean => /^(HUG|FILL)$/.test(String(x[f === 'width' ? 'layoutSizingHorizontal' : 'layoutSizingVertical']));
+/** What a layer is pinned to: a group has no size of its own. */
+const holder = (x: Sized): Sized | undefined => { let p = x.parent as Sized | undefined; while (p && /^(GROUP|BOOLEAN_OPERATION)$/.test(String(p.type))) p = p.parent; return p; };
+export const pinOf = (x: Sized, f: Side): PinnedSize['pin'] => {
+  const up = holder(x), pin = x.constraints?.[f === 'width' ? 'horizontal' : 'vertical'];
+  // In auto layout a pin does nothing, unless the layer is out of the flow.
+  if (!(Number(up?.[f]) > 0) || (/^(HORIZONTAL|VERTICAL|GRID)$/.test(String(up?.layoutMode)) && x.layoutPositioning !== 'ABSOLUTE')) return 'FIXED';
+  return pin === 'STRETCH' || pin === 'SCALE' ? pin : 'FIXED';
+};
+export const pinnedSize = (x: Sized, f: Side, pin = pinOf(x, f)): PinnedSize => {
+  const of = Number(holder(x)?.[f]), size = Number(x[f]);
+  return pin === 'STRETCH' ? { pin, by: size - of } : pin === 'SCALE' ? { pin, by: size / of } : { pin: 'FIXED', by: size };
+};
+/** The size `s` comes to on `x`, where it is now. */
+export const comesTo = (x: Sized, f: Side, s: PinnedSize): number => (s.pin === 'FIXED' ? s.by : s.pin === 'STRETCH' ? Number(holder(x)?.[f]) + s.by : Number(holder(x)?.[f]) * s.by);
+export const isSize = (x: Sized, f: Side, s: PinnedSize): boolean => Math.abs(comesTo(x, f, s) - Number(x[f])) <= 0.5;
 export const insideOf = (n: LiveNode, main: unknown): Map<string, string> => {
   const out = new Map<string, string>();
   let list: unknown;
@@ -775,7 +805,14 @@ export const insideOf = (n: LiveNode, main: unknown): Map<string, string> => {
       const twin = ofMain.get(String(x.id).replace(own, ''));
       if (x.type === 'INSTANCE' && twin && kids(x) !== kids(twin)) out.set(`${path}: component`, kids(x));
       for (const f of fields.get(String(x.id)) ?? []) {
-        if (UNSEEN.has(f) || workedOut(x, f)) continue;
+        if (UNSEEN.has(f)) continue;
+        if (workedOut(x, f)) {
+          // #6897: pinned both ways, or scaling. One that only followed what holds it is what it is on its component; any other is said by what its pin keeps.
+          if (!isSide(f) || flows(x, f) || (twin && isSize(x, f, pinnedSize(twin, f, pinOf(x, f))))) continue;
+          const s = pinnedSize(x, f);
+          out.set(`${path}: ${f}`, Number.isFinite(s.by) ? JSON.stringify([s.pin, Math.round(s.by * 1000) / 1000]) : UNREAD);
+          continue;
+        }
         const theirs = new Map(twin ? valuesOf(twin, f) : []);
         for (const [at, v] of valuesOf(x, f)) if (v === UNREAD || theirs.get(at) !== v) out.set(`${path}: ${at}`, v);
         // A binding the nested component has, taken off here.
@@ -911,6 +948,20 @@ export const placeUnlaid = (place: readonly unknown[]): unknown[] => place.filte
 /** #6864: what an instance's main component has itself, read as `ownSignature` reads the instance. Empty where it can't be read. */
 export const mainSignature = (n: SnapNode): Record<string, unknown> => {
   try { return n.main ? signatureOf(liveLayer(n.main, true), true) : {}; } catch { return {}; }
+};
+
+/** #6968: does an instance hold every field its component has at the component's own value, its size included? Its properties, its links and its
+ *  place in the row aren't its component's to say, and are the caller's to ask. `false` where the component can't be read. */
+export const likeMain = (n: SnapNode): boolean => {
+  const main = n.main as Record<string, unknown> | null | undefined, drives = (n.componentPropertyReferences ?? {}) as Record<string, unknown>;
+  try {
+    if (!main || main.visible === undefined) return false;
+    // A style by its id, and no text field: a component's own layer is read so.
+    const mine = signatureOf({ ...n, textStyleName: undefined, effectStyleName: undefined }, true), its = mainSignature(n), fills = (k: string): boolean => n[k] === 'FILL';
+    const apart = new Set<string>([...OF_TEXT, 'props', 'layoutAlign', 'layoutGrow', 'layoutPositioning', 'constraints', ...HOST_KEYS, ...filledModes(n), ...Object.keys(drives), ...['layoutSizingHorizontal', 'layoutSizingVertical'].filter(fills)]);
+    return [...new Set([...Object.keys(mine), ...Object.keys(its)])].every((k) => apart.has(k) || JSON.stringify(mine[k]) === JSON.stringify(its[k]))
+      && ([['width', 'layoutSizingHorizontal'], ['height', 'layoutSizingVertical']] as const).every(([k, how]) => fills(how) || Math.abs(Number(n[k]) - Number(main[k])) < 0.5);
+  } catch { return false; }
 };
 
 /** THE SIZING MODES THAT SAY NOTHING (#6864): a side that fills its parent has its size from there, and Figma turns the layer's own mode
@@ -1349,6 +1400,13 @@ export const baselineDiff = (stored: Baseline, now: Baseline): { changed: string
   return { changed, added, removed };
 };
 
+/** #6969: the paths of a variant an update finished that hold an edit a person accepted: those kept under Accept, and those kept that agree with
+ *  the record they had, so it was accepted before. One changed while the update ran isn't: nobody was asked about it. */
+export const acceptedIn = (prior: Baseline | null, now: Baseline, keep: Iterable<string>, accept: boolean, since?: Edits): string[] => {
+  const differs = new Set(prior ? baselineDiff(prior, now).changed : []);
+  return [...keep].filter((p) => !since?.changed.has(p) && (accept || (!!prior && (p === REACTIONS_PATH || prior.nodes[p] !== undefined) && !differs.has(p))));
+};
+
 /** A path recorded in the current format (#5389): it holds a field digest under this `FIELDS_V`, which only a record
  *  written since #5266 holds, beside every hash older than it. */
 const currentAt = (b: Baseline, p: string): boolean => b.fv === FIELDS_V && b.fields?.[p] !== undefined;
@@ -1541,6 +1599,7 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   if (stored.held) record.held = stored.held;
   if (stored.size) record.size = stored.size;
   if (stored.place) record.place = stored.place;   // never added to an older record: nothing proves it (#6294)
+  if (stored.accepted) record.accepted = stored.accepted;
   record.fields = fields;
   record.fv = FIELDS_V;
   if (unproven.size) record.unproven = [...unproven];
