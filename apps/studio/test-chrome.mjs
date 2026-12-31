@@ -952,7 +952,7 @@ const EXPECT_CONTROLS = {
  *  preview header's controls. Narrow shows one pane (the Settings one at boot) and the pane toggle. */
 const PALETTES_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="primary-hex"]', '[data-p3="brand-color-name"]', '[data-p3="brand-color-remove"]',
   '[data-p3="brand-color-add"]', '[data-p3="neutral-source-follow"]', '[data-p3="neutral-source-custom"]', '[data-p3="neutral-chroma-slider"]',
-  '[data-p3="palettes-advanced"]', '[data-p3="palettes-continue"]'];
+  '[data-p3="status-tile-success"]', '[data-p3="palettes-continue"]'];
 /** Color › Surfaces & fills in the two panes (S4a): the controls its levers must render, by hook. The page draws
  *  the default theme's two gradients, so their editors' controls are here too. Since S4c one set of surface
  *  controls, for the previewed mode (owner decision Q22). */
@@ -1059,6 +1059,8 @@ const CONTROL_KINDS = [['p3-brand', 'brand switcher'], ['p3-verdict', 'verdict']
   ['p3-drawer-bar', 'drawer bar'], ['p3-op-head', 'operation row'],
   // S5.2: Color › Interactive's jump links to its column groups.
   ['p3-jump-link', 'jump link'],
+  // #5484: a status color's tile on Palettes.
+  ['p3-stile', 'status tile'],
   // S6.3's value picker, first measured open on Depth & motion (S9.2): each value is a button of its own.
   ['p3-vpick', 'picker value'],
   // S13.1: the brand menu's import box; S12: the start window's paste (measured since S13.1 counts every textarea).
@@ -2538,7 +2540,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
       // 40: the default theme's Brand B (#1729) adds its two brand colors' rows ahead of the preview header's verdict.
       // 48 (#5534): and four "Add a color" buttons, one under Primary, one under each of those two colors, one under Neutrals.
       // 51 (#6787): and a hex field in each of the three added colors' rows.
-      const rings = await focusRings(page, { max: 51 });
+      // 54 (#5484): and the four status tiles, where one Show advanced button was.
+      const rings = await focusRings(page, { max: 54 });
       console.log(`    focus: ${rings.length} controls reached by Tab (lowest ring ${rings.length ? Math.min(...rings.map((r) => r.r)) : NaN}:1)`);
       const reached = new Set(rings.map((r) => r.hook));
       // Where one pane shows, the Contrast button is on the preview's (section 29 reaches it there).
@@ -2871,8 +2874,10 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) {
   ok(r.advanced, 'search palettes: the search reaches the advanced levers (the status colors are drawn while it runs)');
   ok(r.status === `${r.shown} settings match`, `search palettes: the status line counts what is shown ("${r.status}", ${r.shown} shown)`);
   await page.keyboard.press('Escape');
-  const after = await page.evaluate(() => ({ hidden: [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lever')].filter((n) => n.getBoundingClientRect().height === 0).length, focus: document.activeElement?.getAttribute('data-p3') }));
-  ok(after.hidden === 0 && after.focus === 'search-open', `search palettes: Escape shows every lever again and returns to the magnifier (${JSON.stringify(after)})`);
+  // #5484: the four status colors' choices go back behind their tiles.
+  const after = await page.evaluate(() => { const gone = [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lever')].filter((n) => n.getBoundingClientRect().height === 0);
+    return { hidden: gone.filter((n) => !n.closest('#p3-status-choices')).length, status: gone.filter((n) => n.closest('#p3-status-choices')).length, focus: document.activeElement?.getAttribute('data-p3') }; });
+  ok(after.hidden === 0 && after.status === 4 && after.focus === 'search-open', `search palettes: Escape shows every lever again and returns to the magnifier (${JSON.stringify(after)})`);
   await ctx.close();
 }
 } // 6
@@ -4959,6 +4964,8 @@ if (runs('12')) console.log(`\nControls represented — the Palettes levers\n${'
  *  on Palettes), with the hook each must render. Literal: the decision, never read from `pages.ts`. The fourth
  *  field marks a lever whose block is drawn only while pinned (#2175, owner PN1 B): unpinned, `neutral.anchor`'s
  *  control is the Pinned choice in the neutral source, and its color field's block appears once Pinned is chosen. */
+/** #5484: the status colors' tiles, typed for the hook guard. */
+const STATUS_TILE = { success: '[data-p3="status-tile-success"]', warning: '[data-p3="status-tile-warning"]', danger: '[data-p3="status-tile-danger"]', info: '[data-p3="status-tile-info"]' };
 const PALETTES_LEVERS = [
   ['primary', '[data-p3="lever-primary"]', false], ['brandColors', '[data-p3="lever-brand-colors"]', false],
   ['neutral.hue', '[data-p3="lever-neutral-hue"]', false], ['neutral.chroma', '[data-p3="lever-neutral-chroma"]', false],
@@ -4980,7 +4987,8 @@ for (const host of ['web', 'figma']) {
   const strays = () => page.evaluate((hs) => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lever')].map((n) => n.getAttribute('data-p3')).filter((r) => !hs.includes(`[data-p3="${r}"]`)), PALETTES_LEVERS.map(([, hk]) => hk));
   const c0 = await count();
   for (const [key, hook, adv, only] of PALETTES_LEVERS) {
-    if (adv) hooks.absent(ok, { seen: c0['[data-p3="lever-primary"]'] === 1, state: 'the everyday Palettes levers' }, c0[hook] === 0, `${host}: Palettes lever ${key} waits behind Show advanced (${c0[hook]} rendered)`);
+    // #5484: a status color's choices wait behind its tile, drawn and hidden.
+    if (adv) ok(c0[hook] === 1 && !(await page.locator(`[data-p3="levers-pane"] ${hook}`).isVisible()), `${host}: Palettes lever ${key} waits behind its tile (${c0[hook]} rendered)`);
     else if (only === 'pinned') hooks.absent(ok, { seen: c0['[data-p3="lever-neutral-hue"]'] === 1, state: 'the Neutrals levers, unpinned' }, c0[hook] === 0, `${host}: Palettes lever ${key} draws no block until Pinned is chosen (${c0[hook]} rendered)`);
     else ok(c0[hook] === 1, `${host}: Palettes lever ${key} renders its hook ${hooks.role(hook)} once — rendered ${c0[hook]}`);
   }
@@ -4989,17 +4997,23 @@ for (const host of ['web', 'figma']) {
   await hooks.need(page, '[data-p3="lever-neutral-anchor"]');
   const cp = await count();
   for (const [key, hook, adv] of PALETTES_LEVERS) if (!adv) ok(cp[hook] === 1, `${host}: pinned, Palettes lever ${key} renders its hook ${hooks.role(hook)} once outside Show advanced — rendered ${cp[hook]}`);
-  await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
-  await hooks.need(page, '[data-p3="lever-status-info"]');
+  // Each tile opens its own color's choices and no other's; a press on the open one closes them.
+  for (const role of ['success', 'warning', 'danger', 'info']) {
+    await hooks.click(page.locator(STATUS_TILE[role]));
+    const open = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3^="lever-status-"]')].filter((n) => n.checkVisibility()).map((n) => n.getAttribute('data-p3')));
+    const said = await page.locator(STATUS_TILE[role]).getAttribute('aria-expanded');
+    ok(JSON.stringify(open) === JSON.stringify([`lever-status-${role}`]) && said === 'true', `${host}: the ${role} tile opens the ${role} color's choices alone (${JSON.stringify(open)}, expanded ${said})`);
+  }
+  await hooks.click(page.locator('[data-p3="status-tile-info"]'));
+  ok(await page.locator('[data-p3="levers-pane"] [data-p3="lever-status-info"]').isVisible() === false, `${host}: a press on the open tile closes its choices`);
+  await hooks.click(page.locator('[data-p3="status-tile-danger"]'));
   const c1 = await count();
-  for (const [key, hook] of PALETTES_LEVERS) ok(c1[hook] === 1, `${host}: Palettes lever ${key} renders its hook ${hooks.role(hook)} once with Show advanced open — rendered ${c1[hook]}`);
+  for (const [key, hook] of PALETTES_LEVERS) ok(c1[hook] === 1, `${host}: Palettes lever ${key} renders its hook ${hooks.role(hook)} once with a status color open — rendered ${c1[hook]}`);
   const st = await strays();
   ok(st.length === 0, `${host}: every lever block on Palettes is one of its ${PALETTES_LEVERS.length} keys${st.length ? ` — unclassified lever ${st.join(', ')}` : ''}`);
-  const label = await page.evaluate(() => document.querySelector('[data-p3="palettes-advanced"]')?.textContent);
-  ok(label === 'Hide 4 advanced settings', `${host}: the disclosure reads "Hide 4 advanced settings" when open (reads "${label}")`);
   // The advanced levers are chrome too: measured with Show advanced open.
-  const ma = await measure(page, `${host} light 1280 / Palettes, Show advanced open`, host, 1280);
-  check(ma, `${host} light 1280 / Palettes, Show advanced open`, columnOf(host, 1280), PLACE_FLOOR, { extra: ['[data-p3="neutral-source-pinned"]', '[data-p3="neutral-anchor-hex"]', '[data-p3="status-success-source"]'] });
+  const ma = await measure(page, `${host} light 1280 / Palettes, a status color open`, host, 1280);
+  check(ma, `${host} light 1280 / Palettes, a status color open`, columnOf(host, 1280), PLACE_FLOOR, { extra: ['[data-p3="neutral-source-pinned"]', '[data-p3="neutral-anchor-hex"]', '[data-p3="status-danger-source"]'] });
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `s2-${host === 'web' ? 'studio' : 'plugin'}-light-1280-advanced.png`), fullPage: false });
   await ctx.close();
 }
@@ -5123,7 +5137,6 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
     while (await rowsN() > 0) { await hooks.click(pins.locator('[data-p3="pin-remove"]').first()); await page.waitForTimeout(50); }
     ok(await rowsN() === 0, `#5534 remove: every pin removed leaves none (${await rowsN()})`);
   }
-  await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
   // The neutral sliders, as the legacy page had them: only a custom tint edits them. Under Follow primary the
   // chroma is read-only; with a pinned neutral both are read-only and show the anchor's own hue and chroma.
   const sliders = () => page.evaluate(() => {
@@ -5271,7 +5284,7 @@ console.log(`\nStatus seed — Custom starts from the role's resolved color\n${'
     const want = oracle(role, src);
     const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
     await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
-    await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+    await hooks.click(page.locator(STATUS_TILE[role]));
     const sel = page.locator(selQ);
     await hooks.selectOption(sel, src);
     await page.waitForFunction(([q, v]) => document.querySelector(q)?.value === v, [selQ, src], { timeout: 5000 }).catch(() => {});
@@ -5320,7 +5333,7 @@ console.log(`\nRemove a brand color — the confirm\n${'='.repeat(78)}`);
   const stored = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
   const accentRamp = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]')].some((n) => n.dataset.palette === 'accent'));
   // Make the removal cascade: success borrows accent (prism3's two gradients already have accent stops).
-  await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+  await hooks.click(page.locator('[data-p3="status-tile-success"]'));
   await hooks.selectOption(page.locator('[data-p3="status-success-source"]'), 'use:accent');
   await page.waitForFunction(() => document.querySelector('[data-p3="status-success-source"]')?.value === 'use:accent', null, { timeout: 5000 }).catch(() => {});
   const before = await stored();
@@ -17024,7 +17037,6 @@ console.log(`\n#2175 — Pinned, the third neutral source\n${'='.repeat(78)}`);
       state: hue?.querySelector('.p3-lever-state')?.textContent.trim() ?? '',
       switches: levers?.querySelectorAll('[role="switch"]').length ?? -1,
       titles: [...(levers?.querySelectorAll('.p3-lsec-title') ?? [])].map((t) => t.textContent.trim()),
-      adv: document.querySelector('[data-p3="palettes-advanced"]')?.textContent ?? null,
     };
   });
   const fit = (page) => page.evaluate(() => {
@@ -17063,13 +17075,13 @@ console.log(`\n#2175 — Pinned, the third neutral source\n${'='.repeat(78)}`);
           const f0 = await fit(page);
           ok(fits(f0), `${where}: unpinned, the three neutral sources fit their row with no clipping (${JSON.stringify(f0)})`);
           await shot('unpinned');
-          // No Advanced pinned section remains, with Show advanced open.
-          await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+          // No second pinned section remains, with a status color open.
+          await hooks.click(page.locator('[data-p3="status-tile-info"]'));
           await hooks.need(page, '[data-p3="lever-status-info"]');
           const sa = await pn(page);
-          ok(!sa.titles.includes('Pinned neutral') && sa.switches === 0 && sa.adv === 'Hide 4 advanced settings',
-            `${where}: no "Pinned neutral" section and no switch remain behind Show advanced (sections ${JSON.stringify(sa.titles)}, ${sa.switches} switch(es), "${sa.adv}")`);
-          await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+          ok(!sa.titles.includes('Pinned neutral') && sa.switches === 0,
+            `${where}: no "Pinned neutral" section and no switch remain with a status color open (sections ${JSON.stringify(sa.titles)}, ${sa.switches} switch(es))`);
+          await hooks.click(page.locator('[data-p3="status-tile-info"]'));
           // Pinned.
           await hooks.click(page.locator('[data-p3="neutral-source-pinned"]'));
           await settle(page, 'Pinned');
@@ -17383,7 +17395,7 @@ const EXPECT_HEADINGS = {
   'color-palettes': {
     // #2175 (PN1 B) folded the Pinned neutral section and its Pin a neutral lever into Neutrals' source choice.
     L1: ['Primary', 'Brand colors', 'Neutrals', 'Status colors'],
-    L2: ['Primary brand color', 'Additional brand colors', 'Neutral hue', 'Neutral tint strength', 'Success color', 'Warning color', 'Danger color', 'Info color'],
+    L2: ['Primary brand color', 'Additional brand colors', 'Neutral hue', 'Neutral tint strength', 'Danger color'],   // #5484: one status color's choices at a time
   },
   'color-fills': {
     L1: ['Page background fills', 'Scrim', 'Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'],
@@ -17471,7 +17483,7 @@ const EXPECT_HEADINGS = {
 };
 /** Each page's Show advanced disclosures, opened before the sweep so the advanced levers' headings are measured too. */
 const HEADING_ADVANCED = {
-  'color-palettes': ['[data-p3="palettes-advanced"]'], type: ['[data-p3="type-advanced"]'],
+  'color-palettes': ['[data-p3="status-tile-danger"]'], type: ['[data-p3="type-advanced"]'],
   // #4812: Shape & depth has no Show advanced.
   motion: ['[data-p3="motion-details"]'],
   // #2844: a family's settings are closed behind their line; the audit reads them open.
@@ -22670,7 +22682,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // #6353: no color the default theme states is outside sRGB, so the planted primary's is the only line.
       ok(gw.length === 1 && gw[0].lever === 'lever-primary' && /^Many screens can’t show the primary color at full strength, so Prism3 uses #[0-9A-F]{6}\.$/.test(gw[0].text),
         `${where}: Q2909.7 A: Primary carries the gamut warning, in plain words (#6408), under its lever (${JSON.stringify(gw)})`);
-      await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+      await hooks.click(page.locator('[data-p3="status-tile-danger"]'));
       await hooks.need(page, '[data-p3="danger-hue-note"]');
       const dn = await page.evaluate(() => [...document.querySelectorAll('[data-p3="danger-hue-note"]')].map((n) => ({ text: n.textContent, lever: n.closest('[data-p3^="lever-"]')?.getAttribute('data-p3') ?? null })));
       ok(dn.length >= 1 && dn.every((d) => d.lever === 'lever-status-danger') && dn.some((d) => /is not red, so danger gets its own red/.test(d.text)),
@@ -25536,19 +25548,19 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
       ok(gone.drawn === 0 && gone.focus === 'update-file', `${where}: the Updates drawer, closed by Escape, leaves at once and focus returns to its button (read ${fmt(gone)})`);
 
       // Fold-out content: Expand, gated on its toggle; a page change that draws it again does not replay it; collapse at once.
-      step = 'the advanced fold-out';
+      step = 'the status color fold-out';
       await slow();
-      await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
-      const fIn = await movesOf(page, '#p3-advb-palettes');
+      await hooks.click(page.locator('[data-p3="status-tile-warning"]'));
+      const fIn = await movesOf(page, '#p3-status-choices');
       if (!reduced) {
         ok(one(fIn, 'opacity')?.dur === SMALL && one(fIn, 'translate')?.dur === SMALL && one(fIn, 'opacity')?.ease === ENTER,
-          `${where}: Show advanced's content fades in a short step down on ${SMALL}ms, the enter curve (read ${fmt(fIn)})`);
-      } else reducedOk(fIn, 'Show advanced opening');
+          `${where}: a status color's choices fade in a short step down on ${SMALL}ms, the enter curve (read ${fmt(fIn)})`);
+      } else reducedOk(fIn, 'a status color opening');
       await settleAll(page, cdp);
-      ok(atRest(await restOf(page, '#p3-advb-palettes')), `${where}: settled, the advanced content sits at rest (${fmt(await restOf(page, '#p3-advb-palettes'))})`);
-      await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
-      const fShut = await page.evaluate(() => { const b = document.querySelector('#p3-advb-palettes'); return b ? { display: getComputedStyle(b).display, moving: b.getAnimations().length } : { display: 'gone', moving: 0 }; });
-      ok(fShut.display === 'none' || fShut.display === 'gone', `${where}: Show advanced collapses at once (read ${fmt(fShut)})`);
+      ok(atRest(await restOf(page, '#p3-status-choices')), `${where}: settled, the choices sit at rest (${fmt(await restOf(page, '#p3-status-choices'))})`);
+      await hooks.click(page.locator('[data-p3="status-tile-warning"]'));
+      const fShut = await page.evaluate(() => { const b = document.querySelector('#p3-status-choices'); return b ? { display: getComputedStyle(b).display, moving: b.getAnimations().length } : { display: 'gone', moving: 0 }; });
+      ok(fShut.display === 'none' || fShut.display === 'gone', `${where}: a status color's choices close at once (read ${fmt(fShut)})`);
       await settleAll(page, cdp);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
@@ -26060,7 +26072,7 @@ const RHYTHM_BLOCKS = {
  *  levers is alone in its section (its lists are fill rows, a swatch and a picker, not settings), so it holds the link and
  *  note checks only. */
 const RHYTHM_PLACES = {
-  brand: { rows: 5, pairs: 1 }, 'color-palettes': { rows: 8, pairs: 4 }, 'color-fills': { rows: 5, pairs: 0 },
+  brand: { rows: 5, pairs: 1 }, 'color-palettes': { rows: 7, pairs: 3 }, 'color-fills': { rows: 5, pairs: 0 },
   // #3335: the settings card holds 3 levers (2 pairs), Disabled 1, Links 1; the action palette and the neutral emphasis
   // each open a set's card alone.
   // #4604: under the default theme's Hover fill None there is no Wash opacity lever, so the settings card holds 2 (1 pair):
@@ -33550,7 +33562,7 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
       await installGlideLog(page);
       // The path #5767's queue stall was on (13b): a status color switched to Custom, its overrides dropped as 13b drops them.
       await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
-      await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+      await hooks.click(page.locator('[data-p3="status-tile-warning"]'));
       const status = page.locator('[data-p3="status-warning-source"]');
       await hooks.selectOption(status, 'auto');
       await page.waitForFunction(() => document.querySelector('[data-p3="status-warning-source"]')?.value === 'auto', null, { timeout: 5000 });
@@ -37939,6 +37951,51 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
   } finally { await ctx.close(); }
 }
 } // 5484
+
+if (runs('5484-status-tiles')) {
+console.log(`\n#5484 — a status tile shows the color the theme made, hides in a search, is a Tab stop and reads open in forced colors\n${'='.repeat(78)}`);
+// From the review of #7015. EXPECTED is typed: what Prism3 makes of a pale pink typed as Success, and the words.
+// MUTATIONS → by name: the swatch back to the typed hex (color-palettes.ts) → `the color the theme made`; `.p3-stiles` not
+// hidden in `filter` → `a search hides the tiles`; `tabIndex = -1` on a tile → `a Tab stop`; the forced-colors rule
+// removed (chrome.css) → `forced colors`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-status-tiles ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'color-palettes');
+    const tile = () => page.evaluate(() => { const t = document.querySelector('[data-p3="status-tile-success"]');
+      return [getComputedStyle(t.querySelector('.p3-stile-sw')).backgroundColor, t.querySelector('.p3-stile-v').textContent]; });
+    step = 'the Tab order';
+    await page.locator('[data-p3="status-tile-success"]').focus();
+    const stops = [];
+    for (let i = 0; i < 3; i++) { await page.keyboard.press('Tab'); stops.push(await page.evaluate(() => document.activeElement?.getAttribute('data-p3'))); }
+    ok(JSON.stringify(stops) === '["status-tile-warning","status-tile-danger","status-tile-info"]', `${where}: #5484 each status tile is a Tab stop, in order (${JSON.stringify(stops)})`);
+    step = 'a custom color';
+    await hooks.click(page.locator('[data-p3="status-tile-success"]'));
+    await hooks.selectOption(page.locator('[data-p3="status-success-source"]'), 'custom');
+    const field = page.locator('[data-p3="lever-status-success"] input[type="text"]').first();
+    await hooks.fill(field, '#ffd6e0');
+    await field.press('Enter');
+    await page.waitForFunction(() => document.querySelector('[data-p3="status-tile-success"] .p3-stile-v')?.textContent === '#ffd6e0', null, { timeout: 5000 }).catch(() => {});
+    const custom = await tile();
+    ok(JSON.stringify(custom) === '["rgb(142, 109, 117)","#ffd6e0"]', `${where}: #5484 with a custom color the tile draws the color the theme made and says the one typed (${JSON.stringify(custom)})`);
+    step = 'forced colors';
+    await page.emulateMedia({ forcedColors: 'active' });
+    const edges = await page.evaluate(() => [...document.querySelectorAll('[data-p3="status-tile-success"], [data-p3="status-tile-warning"]')].map((n) => getComputedStyle(n).borderTopWidth));
+    ok(parseFloat(edges[0]) > parseFloat(edges[1]), `${where}: #5484 under forced colors the open tile's edge is wider than a shut one's (${JSON.stringify(edges)})`);
+    await page.emulateMedia({ forcedColors: 'none' });
+    step = 'a search';
+    await hooks.click(page.locator('[data-p3="search-open"]'));
+    await hooks.fill(page.locator('[data-p3="search-input"]'), 'danger');
+    const shown = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3^="status-tile-"]')].filter((n) => n.checkVisibility()).length);
+    ok(shown === 0, `${where}: #5484 a search hides the tiles and shows the choices it matched (${shown} tiles shown)`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-status-tiles
 
 if (runs('5484-names')) {
 console.log(`\n#5484 — a Color or Type row leads with its plain name, and its token is one step away\n${'='.repeat(78)}`);
