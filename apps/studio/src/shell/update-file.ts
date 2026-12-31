@@ -119,6 +119,8 @@ export type UpdateFileLend = {
     readonly liveDue: LiveDue | null;
     /** #6065: the brand changed since `liveDue` was counted, and the count that covers it hasn't answered yet. */
     readonly counting: boolean;
+    /** #6738: a number that changes each time the brand or the file's theme moves, so a count taken before is out of date. */
+    readonly moves: number;
     readonly catalog: Catalog;
     /** The run that is out, or null. */
     readonly run: UpdateRun | null;
@@ -462,6 +464,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let liveAtOpen: LiveDue | null = null;
   /** #6065: `liveAtOpen` was counted before the brand's last change, so the next answer replaces it (`takeCount`). */
   let countOut = false;
+  /** #6738: `moves` as this drawer last saw it. A move it did not see being counted still leaves `liveAtOpen` out of date:
+   *  no repaint need come between the move and its answer. */
+  let movesSeen = 0;
   /** #6172: the failed count Check again was pressed over, until another lands: the next one is then taken (`takeCount`). */
   let failedCount: LiveDue | null = null;
   /** #6065: a checkbox or a hand-edit choice was changed in this opening, so an answer that lands leaves them alone. */
@@ -556,6 +561,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     ticks = null;
     liveAtOpen = r.liveDue;
     countOut = r.counting;
+    movesSeen = r.moves;
     failedCount = null;
     touched = false;
     if (!ask) return;
@@ -2454,6 +2460,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const takeCount = (r: ReturnType<UpdateFileLend['read']>): void => {
     if (!open || r.run) return;
     if (r.counting) { countOut = true; return; }
+    if (r.moves !== movesSeen) { countOut = true; movesSeen = r.moves; }
     if (failedCount && r.liveDue && r.liveDue !== failedCount) { countOut = true; failedCount = null; }
     if (!countOut) return;
     const was = themeDueOf(liveAtOpen), now = themeDueOf(r.liveDue);
