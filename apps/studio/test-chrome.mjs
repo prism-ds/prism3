@@ -1081,6 +1081,8 @@ const INSPECT_LEGACY = ['[data-p3="token-list"]',
   // S4a: Color › Surfaces & fills' preview draws the Style guide's legacy sections (owner decision Q5), in a host
   // pinned light the same way. Its specimens are held to the brand's page color in section 16.
   '[data-p3="surfaces-style-guide"]',
+  // #5484: Color's sample page, first in Surfaces & fills' and Interactive's previews. Section 5484-sample holds its colors.
+  '[data-p3="color-sample"]',
   // S5.2: Color › Interactive's preview, the same way. Its specimens are held to the brand's page color in section 19.
   '[data-p3="interactive-style-guide"]',
   // #4804: Color › Contrast's preview, the same way. Its sections are held to the brand's page color in test:smoke.
@@ -40722,6 +40724,129 @@ for (const theme of ['light', 'dark']) {
   } finally { await ctx.close(); }
 }
 } // 3757
+// =============================================================================================
+// #5484 — COLOR'S SAMPLE PAGE (owner decisions Q-CT2 A, Q-CT10 B; round three)
+// =============================================================================================
+// The fuller sample opens Surfaces & fills' and Interactive's previews. What it must draw is typed here from the coverage
+// table the owner took (comment 8035736174, "Fuller sample"), with round three's card, and never read from
+// `preview/sample.ts`. Each part is found by the word it shows and held to the hex the engine's committed emission gives the
+// role typed beside it, in Light and in Dark (docs/34).
+// Mutations: the Wrong field's edge drawn in `field.border.rest` → `a field with an error`, by name; the glass left out →
+// `glass`; the sample painted once and never again → `turning Controls sit on over redraws the sample`.
+if (runs('5484-sample')) {
+console.log(`\n#5484 — Color's sample page\n${'='.repeat(78)}`);
+/** [what a setting can change, the part's word (null: it shows none), the color of each paint by role]. */
+const COVERS = [
+  ['the page', null, { fill: 'background.primary' }],
+  ['the second page background', 'Second', { fill: 'background.secondary', ink: 'text.primary' }], ['the third page background', 'Third', { fill: 'background.tertiary' }],
+  ['a card', 'Card', { fill: 'foreground.primary', edge: 'border.primary' }], ['an inverse section', 'An inverse section', { ink: 'inverse.text.primary' }],
+  ['the main button at rest', 'Save', { fill: 'interactive.primary.fill.rest', ink: 'interactive.primary.on-fill' }],
+  ['the main button hovered', 'Save', { fill: 'interactive.primary.fill.hover' }], ['the main button pressed', 'Save', { fill: 'interactive.primary.fill.pressed' }],
+  ['the main button with focus', 'Save', { fill: 'interactive.primary.fill.rest', ring: 'border.focus' }],
+  ['a disabled button', 'Save', { fill: 'disabled.fill', ink: 'disabled.on-fill' }],
+  ['an outline button', 'Save', { edge: 'interactive.primary.border.rest', ink: 'interactive.primary.text.rest' }],
+  ['a gray button', 'Save', { fill: 'interactive.neutral.fill.rest', ink: 'interactive.neutral.on-fill' }],
+  ['a delete button', 'Delete', { fill: 'interactive.destructive.fill.rest', ink: 'interactive.destructive.on-fill' }],
+  ['a button on an inverse section', 'Button', { fill: 'inverse.interactive.primary.fill.rest', ink: 'inverse.interactive.primary.on-fill' }],
+  ['a link on an inverse section', 'A link', { ink: 'inverse.text.link.rest' }],
+  ['a link', 'See how it works', { ink: 'text.link.rest' }], ['a visited link', 'A link you visited', { ink: 'text.link.visited' }],
+  ...['success', 'warning', 'danger', 'info'].flatMap((s) => { const n = s[0].toUpperCase() + s.slice(1);
+    return [[`${s}, bold`, n, { fill: `foreground.${s}`, ink: `text.on-${s}` }], [`${s}, subtle`, n, { fill: `foreground.${s}-subtle`, ink: `text.${s}` }], [`the ${s} icon`, null, { ink: `icon.${s}` }]]; }),
+  ['primary text', 'Plan the week in one place', { ink: 'text.primary' }], ['secondary text', 'Secondary text looks like this, for details and dates.', { ink: 'text.secondary' }],
+  ...['primary', 'secondary', 'brand'].map((k) => [`the ${k} icon`, null, { ink: `icon.${k}` }]),
+  ...['primary', 'secondary', 'tertiary'].map((k) => [`the ${k} border`, null, { edge: `border.${k}` }]),
+  ['a field and its placeholder', 'Placeholder', { edge: 'field.border.rest', ink: 'field.placeholder' }], ['a field being typed in', 'Typing', { edge: 'border.focus', ink: 'text.primary', ring: 'border.focus' }],
+  ['a field with an error', 'Wrong', { edge: 'border.danger', ink: 'text.primary' }], ['a disabled field', 'Disabled', { edge: 'disabled.border', ink: 'disabled.text' }],
+  ['the scrim', 'Dialog', { fill: 'scrim.default' }], ['a dialog', 'Dialog', { fill: 'foreground.raised', ink: 'text.primary' }], ['glass', 'Glass', { fill: 'glass.surface' }],
+  ['a button on a card', 'On a card', { fill: 'interactive.primary.fill.rest' }], ['a field on a card', 'A field on a card', { edge: 'field.border.rest' }],
+];
+const emitted = (() => {
+  const out = join(REPO, 'packages/engine/out');
+  const base = JSON.parse(readFileSync(join(out, 'prism3.tokens.json'), 'utf8')), dark = structuredClone(base);
+  const root = Object.keys(base).find((k) => !k.startsWith('$'));
+  const put = (src, dst) => { for (const [k, v] of Object.entries(src)) { if (k.startsWith('$')) continue; if (v && typeof v === 'object' && '$value' in v) dst[k] = v; else put(v, dst[k] ??= {}); } };
+  put(JSON.parse(readFileSync(join(out, 'prism3.dark.overlay.tokens.json'), 'utf8')), dark);
+  const at = (tree, path, seen = 0) => {
+    const v = path.split('.').reduce((n, k) => n?.[k], tree)?.$value;
+    if (v && typeof v === 'object' && typeof v.hex === 'string') return `${v.hex.slice(0, 7)}${v.alpha < 1 ? Math.round(v.alpha * 255).toString(16).padStart(2, '0') : ''}`.toLowerCase();
+    const m = typeof v === 'string' && seen < 20 ? /^\{(.+)\}$/.exec(v) : null;
+    return m ? at(tree, m[1], seen + 1) : typeof v === 'string' ? v.toLowerCase() : null;
+  };
+  return (mode, role) => at(mode === 'dark' ? dark : base, `${root}.color.${role}`);
+})();
+const roles = [...new Set(COVERS.flatMap(([, , p]) => Object.values(p)))];
+const missing = roles.filter((r) => !/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(emitted('light', r) ?? '') || !emitted('dark', r));
+ok(missing.length === 0, `#5484 sample: the emission gives every role typed here a color in Light and Dark (${roles.length} roles${missing.length ? `; missing ${missing.join(', ')}` : ''})`);
+/** Every part the sample draws: its word and its painted colors as hexes. Read off the page, never off its attributes. */
+const READ = () => {
+  const hex = (v) => { const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(v); return m ? `#${[m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join('')}${m[4] !== undefined ? Math.round(Number(m[4]) * 255).toString(16).padStart(2, '0') : ''}` : v; };
+  const root = document.querySelector('[data-p3="preview-body"] [data-p3="color-sample"]');
+  if (!root) return null;
+  const ground = root.querySelector('[data-p3="specimen"]');
+  const box = ground.getBoundingClientRect();
+  const all = [...ground.querySelectorAll('*')].filter((n) => !n.closest('svg'));
+  return {
+    first: root.parentElement.firstElementChild === root,
+    parts: [ground, ...all].map((n) => { const c = getComputedStyle(n), shown = n.checkVisibility() && n.getBoundingClientRect().width > 0; return { shown, text: n === ground ? '' : (n.textContent ?? '').trim(), fill: hex(c.backgroundColor), ink: hex(c.color),
+      edge: parseFloat(c.borderTopWidth) > 0 ? hex(c.borderTopColor) : null, ring: c.outlineStyle === 'solid' && parseFloat(c.outlineWidth) >= 2 ? hex(c.outlineColor) : null }; }).filter((x) => x.shown),
+    out: all.filter((n) => { const r = n.getBoundingClientRect(); return r.right > box.right + 0.5 || r.left < box.left - 0.5 || (getComputedStyle(n).display !== 'inline' && n.scrollWidth > n.clientWidth + 1); }).map((n) => `${n.className} "${(n.textContent ?? '').slice(0, 24)}"`),
+    stops: [...root.querySelectorAll('button, a, input, select, textarea, [tabindex]')].length,
+    pictures: [...root.querySelectorAll('[data-gradient]')].map((n) => [n.dataset.gradient, getComputedStyle(n).backgroundImage.split('(')[0]]),
+  };
+};
+const uncovered = (got, mode) => COVERS.filter(([, word, p]) => !got.parts.some((x) => (word === null || x.text === word) && Object.entries(p).every(([k, r]) => x[k] === emitted(mode, r)))).map(([what]) => what);
+for (const host of ['web', 'figma']) for (const [w, h, theme] of [[1280, 900, 'light'], [760, 900, 'dark'], [380, 640, 'light'], [380, 640, 'dark']]) {
+  if (host === 'web' && w === 380 && theme === 'light') continue;
+  const where = `${host} ${theme} ${w} / #5484 sample`;
+  const { ctx, page, errors } = await open({ host, theme, w, h });
+  try {
+    for (const place of ['color-fills', 'color-interactive']) {
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+      await goPlace(page, place);
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+      for (const mode of ['light', 'dark']) {
+        await pickMode(page, mode);
+        await settle(page);
+        const got = await page.evaluate(READ);
+        const lost = got ? uncovered(got, mode) : ['the sample'];
+        ok(lost.length === 0, `${where}: ${place} in ${mode} draws each of the ${COVERS.length} things its settings change${lost.length ? ` — not ${lost.join('; ')}` : ''}`);
+        if (!got) continue;
+        ok(got.first && got.out.length === 0, `${where}: ${place} in ${mode} opens on the sample, and nothing in it is cut or outside its card${got.out.length ? ` — ${got.out.slice(0, 3).join('; ')}` : ''}`);
+        ok(JSON.stringify(got.pictures) === JSON.stringify([['brand', 'linear-gradient'], ['glow', 'radial-gradient']]), `${where}: ${place} in ${mode} draws each gradient the brand has (${JSON.stringify(got.pictures)})`);
+        ok(got.stops === 0, `${where}: ${place} in ${mode}: the sample is a picture, with nothing to Tab to (${got.stops})`);
+      }
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+// The sample follows the settings: Controls sit on (round two's one gap), a glass fill and a button set the brand adds.
+{
+  const where = 'web light 1280 / #5484 sample';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(page, 'color-fills');
+    const cardField = async () => (await page.evaluate(READ)).parts.find((x) => x.text === 'A field on a card')?.edge;
+    const press = async (sel) => { await hooks.click(page.locator(sel)); await settle(page); };
+    const was = await cardField();
+    const other = await page.evaluate(() => (document.querySelector('[data-p3="interactive-ground-choice-page"]').getAttribute('aria-checked') === 'true' ? 'floor' : 'page'));
+    await press(other === 'page' ? '[data-p3="interactive-ground-choice-page"]' : '[data-p3="interactive-ground-choice-floor"]');
+    const now = await cardField();
+    ok(!!was && !!now && was !== now, `${where}: turning Controls sit on over redraws the sample's field on a card (${was} → ${now})`);
+    await press('[data-p3="glass-role-add"]');
+    await hooks.fill(page.locator('[data-p3="glass-name-input"]'), 'header');
+    await press('[data-p3="glass-name-add"]');
+    ok((await page.evaluate(READ)).parts.some((x) => x.text === 'Glass header'), `${where}: a glass fill the brand adds is drawn, by its name`);
+    await goPlace(page, 'color-interactive');
+    await press('[data-p3="column-add-open"]');
+    const set = await page.evaluate(() => [...document.querySelector('[data-p3="column-promote-select"]').options].find((x) => !x.disabled && x.value)?.value);
+    await hooks.selectOption(page.locator('[data-p3="column-promote-select"]'), set);
+    await press('[data-p3="column-promote"]');
+    const name = set[0].toUpperCase() + set.slice(1);
+    ok((await page.evaluate(READ)).parts.some((x) => x.text === name), `${where}: a button set the brand adds is drawn, by its name (${name})`);
+    ok(errors.length === 0, `${where}: 0 console errors while editing${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+} // 5484-sample
 // =============================================================================================
 // #5480 — THE PREVIEW'S TEXT ROWS FOLLOW THE BRAND'S TEXT BUTTON HOVER (owner, 2026-12-16)
 // =============================================================================================
