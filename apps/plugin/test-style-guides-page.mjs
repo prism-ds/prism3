@@ -761,6 +761,52 @@ console.log('\nNone, All or Chosen, for specs and usage (#5410, #5411, #5416)');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
+// #6891: SPECS IS ONE ROW FOR EVERY SHEET, so a run of nothing else counts the sheets, open or closed. Read off a real run, it said
+// "0 of 1 done" for 14 minutes. Beside other rows the count is the rows', and the bar moves through this one. MUTATIONS: the rows always counted (`runRowsOf`), or by the minimized strip (`stripRun`) → `#6891 count`; `part` left at 0 → `#6891 beside`.
+console.log('\nhow far a run of Specs has got (#6891)');
+{
+  const record = { panels: false, cover: false, styleGuide: null, specs: { choice: 'all', list: [] } };
+  let { page, errors } = await openPage(1280, 820, record);
+  const now = () => page.evaluate(() => { const q = (s) => document.querySelector(s), b = q('[data-p3="update-run-bar"]'), ring = q('[data-p3="update-rail-ring"]');
+    return { head: q('[data-p3="update-run-done"]')?.textContent.replace(/ · \d+:\d\d/, '') ?? null, bar: b && b.value / b.max, rows: [...document.querySelectorAll('[data-p3="update-run-row"]')].map((r) => `${r.querySelector('.p3-upd-setname').textContent}: ${r.querySelector('[data-p3="update-run-state"]').textContent}`),
+      button: q('[data-p3="update-file"]')?.getAttribute('aria-label').split(',').slice(0, 3).join() ?? null, ring: ring && [ring.getAttribute('aria-label'), ring.querySelector('.p3-upd-ringfill').getAttribute('stroke-dasharray')] }; });
+  const at = async (done, item) => { await post(page, { type: 'run-progress', run: 'specs', phase: 'work', item, done, total: 50 }); await settle(page); return now(); };
+  const start = async (setUp, n) => {
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await posted(page, 'file-sets-request', n);
+    await post(page, { type: 'file-sets', present: ['badge', 'divider'], setUp, queued: [], due: {}, specs: ['badge', 'divider'] });
+    await until(page, 'Update file ready', () => !!document.querySelector('[data-p3="update-row-specs"]') && document.querySelector('[data-p3="update-go"]')?.disabled === false);
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+  };
+  await start(true, 1);
+  await posted(page, 'draw-specs', 1);
+  const said = [await at(0, 'badge'), await at(49, 'divider')];
+  ok(canon(said) === canon([
+    { head: '0 of 50 done · Drawing specs for Badge', bar: 0, rows: ['Specs: Drawing 1 of 50'], button: 'Updates, updating, 0 of 50 done', ring: null },
+    { head: '49 of 50 done · Drawing specs for Divider', bar: 0.98, rows: ['Specs: Drawing 50 of 50'], button: 'Updates, updating, 49 of 50 done', ring: null }]), `#6891 count: a run of Specs alone counts its sheets as it reaches them (${JSON.stringify(said)})`);
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
+  await until(page, 'the closed drawer', () => !!document.querySelector('[data-p3="update-rail-ring"]'));
+  let r = await now();
+  ok(canon(r.ring) === canon(['49 of 50 done', '98 100']), `#6891 count: so does the closed drawer (${JSON.stringify(r)})`);
+  await post(page, { type: 'ui-minimized', minimized: true });
+  await until(page, 'the minimized strip', () => document.querySelector('[data-p3="agent-strip"]')?.hidden === false);
+  const strip = await page.evaluate(() => document.querySelector('[data-p3="agent-strip-text"]')?.textContent ?? null);
+  ok(strip === 'Updating · 49 of 50 · Specs', `#6891 count: and the minimized strip (${JSON.stringify(strip)})`);
+  await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 50 specs sheets', summary: 'Drew 50 of 50.', lines: ['Drew 50 of 50.'] });
+  await until(page, 'the run ended', () => !/updating/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''));
+  await page.close();
+  ({ page, errors } = await openPage(1280, 820, record));
+  await start(false, 1);
+  await posted(page, 'file-setup', 1);
+  await post(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'Set up.' });
+  await posted(page, 'apply-theme', 1);
+  await post(page, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' });
+  await posted(page, 'draw-specs', 1);
+  r = await at(25, 'badge');
+  ok(canon(r) === canon({ head: '2 of 3 done · Drawing specs for Badge', bar: 2.5 / 3, rows: ['Set up file: Done', 'Variables and styles: Done', 'Specs: Drawing 26 of 50'], button: 'Updates, updating, 2 of 3 done', ring: null }), `#6891 beside: with another row the count is the rows', and the bar moves through Specs (${JSON.stringify(r)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
 // Update file: the Specs row and its step, then Clean up with specs on None.
 {
   const { page, errors } = await openPage(1280, 820, { panels: false, cover: false, styleGuide: null, specs: { choice: 'chosen', list: ['badge', 'divider'] } });
@@ -1649,6 +1695,40 @@ console.log('\nat 380, and in forced colors');
   const forced = await page.evaluate(() => { const on = document.querySelector('[data-p3="docs-usage-choice-all"]'), off = document.querySelector('[data-p3="docs-usage-choice-none"]'), look = (n) => { const c = getComputedStyle(n); return [c.backgroundColor, c.borderTopColor, c.color].join(); };
     return { told: look(on) !== look(off), marks: [...document.querySelectorAll('.p3-docs-line svg')].every((s) => s.getBoundingClientRect().width > 0) }; });
   ok(forced.told && forced.marks, `in forced colors the picked choice still differs from the others, and each line keeps its mark (${JSON.stringify(forced)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
+// ── #6865: unbound specimens fail no row and stop none ────────────────────────────────────────────
+// The sheets are drawn and six specimens are unbound, for fonts the machine lacks. The host's answer is typed here as it
+// posts it. MUTATIONS, each failing by name: the step ended without `warn` (`endStep`, `main.ts`) → `#6865 goes on`; the row's
+// tone not read off `noted` → `#6865 receipt`; `noted` left out of `docsEnded` → `#6865 row and foot`.
+console.log('\nSheets drawn with specimens unbound (#6865)');
+{
+  const WHY = 'The sheets are drawn, but 6 specimens aren’t bound to their tokens because Figma can’t load Brand Bold';
+  const DOCS = { guides: { ...N, choice: 'all', toDraw: ALL_KEYS }, usage: N, specs: { ...N, choice: 'all', toDraw: ['badge'] }, cover: N };
+  const { page, errors } = await openFoot(1280, 820, DOCS);
+  await post(page, { type: 'doc-settings', settings: { panels: false, cover: null, styleGuide: { choice: 'all', list: [], added: [] }, specs: { choice: 'all', list: [] } } });
+  await pressFoot(page, { type: 'file-sets', present: ['badge'], setUp: true, queued: [], due: { badge: { state: 'current' } }, specs: ['badge'] });
+  await posted(page, 'style-guide-catalog-request', 1).catch(() => {});
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await posted(page, 'style-guide', 1);
+  await post(page, { type: 'style-guide-result', ok: false, headline: '⚠ 6 specimens unbound', summary: `${WHY}. 4 tables created`, lines: [WHY, '4 tables created'], short: WHY });
+  const went = await posted(page, 'draw-specs', 1);
+  ok(went, '#6865 goes on: after sheets drawn with specimens unbound, the run draws the specs');
+  if (went) {
+    await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 1 specs sheet', summary: 'Drew 1 of 1.', lines: ['Drew 1 of 1.'] });
+    await until(page, 'the run over', () => !!document.querySelector('[data-p3="docs-update"]')?.checkVisibility());
+    await answer(page, { guides: { ...N, choice: 'all', drawn: ALL_KEYS }, usage: N, specs: { ...N, choice: 'all', drawn: ['badge'] }, cover: N });
+    const rows = await page.evaluate(() => ({ foot: document.querySelector('[data-p3="docs-foot-line"]').textContent, docs: document.querySelector('[data-p3="documentation"]').textContent }));
+    ok(rows.foot === 'Docs are up to date.' && rows.docs.includes(`sheets up to date`) && rows.docs.includes(`${WHY}.`) && !/Couldn’t draw|Not run|failed/.test(rows.docs),
+      `#6865 row and foot: Style guides reads up to date and says why specimens are unbound, and the foot names no failure (${JSON.stringify(rows)})`);
+    if (!await page.locator('[data-p3="update-drawer"]').count()) await hooks.click(page.locator('[data-p3="update-file"]'));
+    await until(page, 'the receipt', () => !!document.querySelector('[data-p3="update-receipt-done"]'));
+    const r = await page.evaluate(() => ({ sub: document.querySelector('[data-p3="update-receipt-sub"]').textContent, rows: [...document.querySelectorAll('[data-p3="update-receipt-row"]')].map((x) => [x.querySelector('[data-p3="update-receipt-word"]').textContent, x.querySelector('[data-p3="update-receipt-note"]')?.textContent ?? null]) }));
+    ok(canon(r.rows) === canon([['With problems', `${WHY}.`], ['Drawn', null]]) && /^2 drawn, 0 failed, 0 not run/.test(r.sub),
+      `#6865 receipt: Style guides reads With problems with the reason, Specs reads Drawn, and nothing is counted failed (${JSON.stringify(r)})`);
+  }
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }

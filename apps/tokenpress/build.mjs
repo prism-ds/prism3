@@ -21,6 +21,7 @@
  */
 import { build, context } from 'esbuild';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -42,6 +43,31 @@ const stampUi = async () => {
   await mkdir(dirname(UI_OUT), { recursive: true });
   await writeFile(UI_OUT, html.split('__PLUGIN_VERSION__').join(pkg.version));
 };
+
+// 5. THE LICENSES (prism3 #6753). `jszip` resolves to its prebuilt `dist/jszip.min.js`, which holds pako, lie,
+//    immediate and setimmediate and keeps only jszip's own short comment. MIT asks for the copyright line and the
+//    permission text in every copy, and pako's zlib code asks for its notice, so all are read from the installed
+//    packages and appended to the bundle. A missing file stops the build.
+const require = createRequire(import.meta.url);
+const packageFile = async (name, file) =>
+  (await readFile(resolve(dirname(require.resolve(`${name}/package.json`)), file), 'utf8')).replace(/\r\n/g, '\n');
+// jszip is MIT or GPL-3.0 at the user's choice; only the MIT half of its file is carried.
+const jszipMit = (await packageFile('jszip', 'LICENSE.markdown')).split('The MIT License')[1].split('GPL version 3')[0];
+const zlibNotice = (await packageFile('pako', 'lib/zlib/deflate.js'))
+  .match(/^\/\/ \(C\) 1995-[\s\S]*?(?=\n\nvar )/m)[0]
+  .replace(/^\/\/ ?/gm, '');
+const licenses = [
+  ['jszip', jszipMit.replace(/^[=\s]+/, '')],
+  ['pako', await packageFile('pako', 'LICENSE')],
+  ['pako, the zlib code in it', zlibNotice],
+  ['lie', await packageFile('lie', 'license.md')],
+  ['immediate', await packageFile('immediate', 'LICENSE.txt')],
+  ['setimmediate', await packageFile('setimmediate', 'LICENSE.txt')],
+];
+const licenseComment =
+  '/*! Licenses of the packages in this file\n\n' +
+  licenses.map(([name, text]) => `---- ${name} ----\n\n${text.trim()}`).join('\n\n') +
+  '\n*/';
 
 const opts = {
   entryPoints: [resolve(root, 'src/code.ts')],
@@ -66,11 +92,25 @@ const opts = {
       'var args = Array.prototype.slice.call(arguments, 1); ' +
       'return setTimeout(function() { fn.apply(null, args); }, 0); };',
   },
+  footer: { js: licenseComment },
+  metafile: true,
   logLevel: 'info',
 };
 
+// What the bundle must carry, typed by hand: read from the license files, it could not fail (docs/34).
+const NOTICES = {
+  jszip: 'Copyright (c) 2009-2016 Stuart Knightley, David Duponchel, Franz Buchinger, António Afonso',
+  pako: 'Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn',
+  'pako (zlib)': '(C) 1995-2013 Jean-loup Gailly and Mark Adler',
+  lie: 'Copyright (c) 2014-2018 Calvin Metcalf, Jordan Harband',
+  immediate: 'Copyright (c) 2012 Barnesandnoble.com, llc, Donavon West, Domenic Denicola, Brian Cavalier',
+  setimmediate: 'Copyright (c) 2012 Barnesandnoble.com, llc, Donavon West, and Domenic Denicola',
+};
+// One MIT grant for each MIT package above.
+const MIT_GRANTS = 5;
+
 /** Assert the properties above hold in what was actually written. */
-const verify = async () => {
+const verify = async (metafile) => {
   const js = await readFile(opts.outfile, 'utf8');
   const fail = (msg) => {
     throw new Error(`apps/tokenpress/dist/code.js: ${msg}`);
@@ -104,6 +144,24 @@ const verify = async () => {
   if (/\?\.(?!\d)|\?\?/.test(js)) {
     fail('`?.` or `??` reached the output; the Figma sandbox is held to es2018 (target must be es2018).');
   }
+  for (const [name, line] of Object.entries(NOTICES)) {
+    if (!js.includes(line)) fail(`the copyright line of ${name} is missing: "${line}".`);
+  }
+  // Whitespace is flattened because the license files wrap this sentence in different places.
+  const flat = js.replace(/\s+/g, ' ');
+  const grants = flat.split('Permission is hereby granted, free of charge').length - 1;
+  const conditions = flat.split('copyright notice and this permission notice shall be included').length - 1;
+  if (grants < MIT_GRANTS || conditions < MIT_GRANTS) {
+    fail(`${MIT_GRANTS} MIT texts are expected, found ${grants} grants and ${conditions} conditions.`);
+  }
+  if (!flat.includes('This notice may not be removed or altered from any source distribution')) {
+    fail("the zlib license text of pako's zlib code is missing.");
+  }
+  // A package this build has not seen needs its own entry above before it ships.
+  const unlisted = Object.keys(metafile.inputs).filter(
+    (input) => input.includes('node_modules/') && !input.includes('node_modules/jszip/'),
+  );
+  if (unlisted.length > 0) fail(`no license is carried for ${unlisted.join(', ')}.`);
   console.log(`  dist/code.js   (iife, es2018, v${pkg.version} stamped, setImmediate shimmed)`);
 
   const ui = await readFile(UI_OUT, 'utf8');
@@ -127,8 +185,8 @@ if (watch) {
   // writing one leaves no file behind, where a leftover from an earlier build would pass.
   await rm(opts.outfile, { force: true });
   await rm(UI_OUT, { force: true });
-  await build(opts);
+  const { metafile } = await build(opts);
   await stampUi();
-  await verify();
+  await verify(metafile);
   console.log('tokenpress build complete → apps/tokenpress/dist/');
 }

@@ -234,7 +234,12 @@ export type ShimOpts = {
    *  nothing above its own top, an instance's text reads the mode around the INSTANCE, and a mode id the collection lacks is
    *  refused. MODELED on the live test of 2026-12-21 (#5510: the mode set on a frame, a component or one text); that a line
    *  height read straight after a mode is set is already the new one is not measured. */
-  scriptModes?: { collection: string; modes: Record<string, NonNullable<ShimOpts['styleMetrics']>> };
+  scriptModes?: { collection: string; modes: Record<string, NonNullable<ShimOpts['styleMetrics']>>;
+    /** THE FACES FIGMA STANDS IN for a mode's font where it lacks a character (#6873), for a text's words in that mode. A
+     *  write that brings the text into the mode is refused, and changes nothing, while one of them isn't loaded. The mode
+     *  write's refusal is as Figma gave it on 2026-12-28; that adding a layer to a set in the mode is refused the same way is
+     *  MODELED, not measured. */
+    standIns?: (mode: string, characters: string) => FontName[] };
   /** DELIBERATE COST, in ms, charged to a named host call — the only way this harness can gate a rule
    *  about WHEN the clock starts. Everything else here is synchronous, so every `chunkMs` is 0 and the
    *  strongest available assertion is `>= 0`, which no clock rule can fail. `setup` burns inside
@@ -1067,6 +1072,17 @@ export const makeShim = (opts: ShimOpts = {}) => {
     return scriptNames[0]!;
   };
   const metricsAt = (n: Node, style: string) => opts.scriptModes!.modes[scriptAt(n)]![style] ?? DEFAULT_STYLE_METRICS;
+  /** Refuse where a text under `n` needs a stand-in face nothing loaded, read with `change` made and then taken back. */
+  const refuseUnloaded = (n: Node, call: string, change: () => () => void): void => {
+    if (!opts.scriptModes?.standIns) return;
+    const back = change();
+    const texts = (x: Node): Node[] => [...(x.type === 'TEXT' ? [x] : []), ...((x.children as Node[] | undefined) ?? []).flatMap(texts)];
+    const lacks = new Set(texts(n).flatMap((t) => opts.scriptModes!.standIns!(scriptAt(t), String(t.characters ?? ''))).filter((f) => !loadedFonts.has(fontKey(f))).map((f) => `unloaded font "${f.family} ${f.style}"`));
+    back();
+    if ([...lacks].length) throw new Error(`in ${call}: ${[...lacks].join(', ')}`);
+  };
+  /** `c` as it would read inside `into`, which it joins only once every face it then needs is loaded. */
+  const refuseJoin = (c: Node, into: Node): void => refuseUnloaded(c, 'appendChild', () => { const from = c.parent; c.parent = into; return () => { c.parent = from; }; });
   const installModes = (node: Node): void => {
     if (!opts.scriptModes) return;
     node._modes = {};
@@ -1075,7 +1091,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
     node.setExplicitVariableModeForCollection = (c: unknown, id: string) => {
       known(c);
       if (!scriptCollection.modes.some((m) => m.modeId === id)) throw new Error(`in setExplicitVariableModeForCollection: no mode ${id}`);
-      (node._modes as Record<string, string>)[scriptCollection.id] = id;
+      const modes = node._modes as Record<string, string>;
+      refuseUnloaded(node, 'setExplicitVariableModeForCollection', () => { const had = modes[scriptCollection.id]; modes[scriptCollection.id] = id; return () => { if (had === undefined) delete modes[scriptCollection.id]; else modes[scriptCollection.id] = had; }; });
+      modes[scriptCollection.id] = id;
     };
     node.clearExplicitVariableModeForCollection = (c: unknown) => { known(c); delete (node._modes as Record<string, string>)[scriptCollection.id]; };
   };
@@ -1357,6 +1375,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // could be deleted from the executor and every geometry assertion here would still pass.
       setBoundVariable(prop: string, v: { id: string; value?: number } | null) {
         if (v && opts.refuse?.setBoundVariable === prop) throw new Error(`in setBoundVariable: refused "${prop}"`);
+        // NOT EVERY KEY OF `boundVariables` IS A FIELD (#6945): the host lists a paint's, an effect's or a layout grid's link
+        // there and refuses the name here, on a bind and on an unbind alike.
+        if (['fills', 'strokes', 'effects', 'layoutGrids', 'componentProperties', 'textRangeFills'].includes(prop))
+          throw new Error(`in setBoundVariable: Property "field" failed validation: "${prop}"`);
         const was = opts.scaleConstrained && (prop === 'width' || prop === 'height') ? [node.width as number, node.height as number] as const : null;
         try {
         const bv = node.boundVariables as Record<string, unknown>;
@@ -1485,7 +1507,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       },
       // A MOVE, as Figma's `appendChild` is for a node that already has a parent (#2595): it leaves its old parent and
       // keeps its id. A fresh node's only parent is the page, which it leaves as it does in Figma.
-      appendChild(c: Node) { slotsMove(c, node); detach(c); c.parent = node; (node.children as Node[]).push(c); },
+      appendChild(c: Node) { refuseJoin(c, node); slotsMove(c, node); detach(c); c.parent = node; (node.children as Node[]).push(c); },
       // A GRID frame's own: the child lands in a cell, and says which.
       appendChildAt(c: Node, row: number, column: number) { node.appendChild(c); Object.assign(c, { gridRowAnchorIndex: row, gridColumnAnchorIndex: column }); },
       // #2265 PR 2 — REORDER WITHOUT REPLACING: Figma's `insertChild` moves a node that already has a parent, and
@@ -1999,6 +2021,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
     // that one was saved and in what order against the writes; refusable, so the refusal path is reachable.
     _versions: [] as string[],
     _removed: removedNodes,
+    /** #6873: the plugin closed and opened again: no face is loaded. */
+    _forgetFonts: () => { loadedFonts.clear(); },
+    _loaded: loadedFonts,
     /** #2831 — publish a COMPONENT or COMPONENT_SET, as its team library would: what `getPublishStatusAsync` answers next. */
     publish: (n: Node, status: 'UNPUBLISHED' | 'CURRENT' | 'CHANGED'): void => { publishStatus.set(n, status); },
     _versionNotes: [] as string[],
@@ -2611,6 +2636,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         w = nw; h = nh; resized = true;
       };
       set.appendChild = (c: Node) => {
+        refuseJoin(c, set);
         // #971: a node elsewhere (a member built onto the page, as the host creates it) leaves its old parent first.
         if (c.parent && c.parent !== set) detach(c);
         (set.children as Node[]).push(c);
@@ -2952,7 +2978,7 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         const inner = [...((t._innerTexts as Map<unknown, Node> | undefined) ?? [])].filter(([m, x]) => ('_ink' in x || '_shown' in x) && (!live || texts.has(m)));
         // #2781: and an instance inside whose own properties were set here (`nestedItems`).
         const nested = ((t.children as Node[] | undefined) ?? []).filter((c) => c.type === 'INSTANCE' && c._setHere);
-        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['componentProperties'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
+        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['height', 'width'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
       }
       // #5896: a layer inside the instance, edited there: it is listed under its own id, and a search answers with it. `null` takes every such edit back.
       if (k === 'editInside') return (name: string | null, set: Record<string, unknown> = {}) => { if (name === null) { inside.clear(); return; } inside.set(name, { name, ...set, type: 'TEXT', id: `I${String(t.id)};${name}`, fields: Object.keys(set) }); };
@@ -2971,7 +2997,9 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         return (...a: unknown[]) => {
           const out = f.apply(r, a);
           if (k === 'resize') { over.add('width'); over.add('height'); }
-          else { over.add('componentProperties'); Object.defineProperty(t, '_setHere', { configurable: true, enumerable: false, value: true }); }
+          // #6900, READ IN REAL FIGMA (12-29): a text or a switch set on a nested part lists `height` and `width`, in a frame and in a slot,
+          // and never `componentProperties`.
+          else { over.add('height'); over.add('width'); Object.defineProperty(t, '_setHere', { configurable: true, enumerable: false, value: true }); }
           return out;
         };
       }

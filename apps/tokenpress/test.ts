@@ -85,6 +85,8 @@ const ADDED: Record<string, number> = {
   // #709 — OPACITY-scoped values exported 100× out of DTCG range. The pre-existing coverage
   // asserted the `$type` and never the value, which is how a 100× range error passed a green suite.
   'tests/unit/opacity-percent-to-fraction.test.ts': 11,
+  // prism3 #6251 — the scan counts the BOOLEAN variables the export writes.
+  'tests/unit/scan-boolean-counts.test.ts': 2,
   // prism3 #2394 — `motion/stagger` is a duration, not a number; written into Figma as a FLOAT with no
   // scope, it is typed back by name like the rest of `motion/duration…`.
   'tests/unit/motion-stagger-duration.test.ts': 4,
@@ -170,7 +172,7 @@ const ADDED: Record<string, number> = {
   'tests/unit/easing-text-by-name.test.ts': 11,
   // prism3 #6155 — fourteen plausible faults passed every test. What the exporter, the CSS file and the cycle check
   // write is held here; the messages between the panel and the sandbox below; the bundle's syntax in `build.mjs`.
-  'tests/unit/exporter-output.test.ts': 10,
+  'tests/unit/exporter-output.test.ts': 12,
   'tests/unit/message-handlers.test.ts': 6,
 };
 

@@ -51,7 +51,14 @@ export const docPanelDue = (api: Pick<PanelApi, 'root'>, set: PNode, plan: Usage
     && data(DOC_PANEL_SHOWS) === showsKey(set, plan, brandNameOf(savedBrand(api.root))) && !sheetMisplaced(set, p) ? 0 : 1;
 };
 
-export type UsageDrawOptions = { names?: (id: string) => string; releases?: PanelReleases; rtl?: HasRtl };
+export type UsageDrawOptions = { names?: (id: string) => string; releases?: PanelReleases; rtl?: HasRtl; /** Lets what other people did arrive (`LATE_MS`). */ settle?: () => Promise<void> };
+/**
+ * HOW LONG THE LAST LOOK WAITS FOR SOMEBODY ELSE'S EDIT (#6887, seen on a real file 2026-12-30). A plugin reads the file as it is on this
+ * computer. The draw holds the thread, so an edit another person makes meanwhile may not be here yet when the old sheet is read for
+ * the last time, and it would go with the sheet. So the thread is handed back for this long first. It narrows the gap and can't
+ * close it: an edit still on its way when the sheet is removed is lost, and nothing here can know of it.
+ */
+export const LATE_MS = 500;
 /** Draw the usage of `def`'s family under `def`'s set. Only the family's lead draws one: for any other member this returns at once,
  *  having drawn and removed nothing. */
 export const drawDocPanel = (host: PanelApi, set: PNode, def: ComponentDef, opts: UsageDrawOptions = {}): Promise<PanelOutcome> =>
@@ -93,6 +100,8 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   const unsure = new Set<PNode>();
   for (const p of earlierPanels(api, set, def.id)) { const was = await panelRead(p); (was === 'same' ? unedited : edited).push(p); if (was === 'unsure') unsure.add(p); }
 
+  // What the examples show is noted before they are drawn: a set somebody changes meanwhile then reads as due.
+  const shows = showsKey(set, plan, brand);
   const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand, specs: specs.length > 0 }, made, w);
   const frame = d.frame, kids = (): readonly PNode[] => parent.children as readonly PNode[];
   Object.assign(out, { misses: d.misses, grounds: d.grounds });
@@ -115,13 +124,15 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   put();
   takeOrder(parent, frame, [...unedited, ...edited]);
   out.marked = await d.mark();
-  // The numbers grow their examples' room, so the place is asked for again at the sheets' final height.
+  // Before the new one is tagged, so a run closed in the wait leaves no sheet that reads as somebody's.
+  if (unedited.length) await opts.settle?.();
+  // The numbers grow their examples' room, and the set may have been moved meanwhile, so the place is asked for again.
   put();
 
   const family = fam && fam.members.length > 1 ? { family: fam.page } : {};
   writePanelTag(frame, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'live', ...family });
   frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINKS, JSON.stringify(links));
-  frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_SHOWS, showsKey(set, plan, brand));
+  frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_SHOWS, shows);
   // Figma is asked for every component first, so nobody can change a sheet between its reading and what follows from it (#6887).
   const all = new Map([...await mainsOf(...unedited.filter((p) => !p.removed)), ...w.mains]);
   // The new one, where somebody worked on it while it was drawn, is theirs from here on: the next draw keeps it.

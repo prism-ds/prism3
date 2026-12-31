@@ -62,16 +62,17 @@ import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { facesOf } from './slot-carry';
-import { heldInside, keepShown, notKept, putBack, showingNested, type HeldInside, type KeepNode, type KeptDefault } from './keep-default';
+import { heldInside, keepShown, notKept, putBack, showingNested, type HeldInside, type KeepNode, type KeptDefault, type Shown } from './keep-default';
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
-import { KEEPS_SIZE, BASELINE_KEY, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
 import { isGone, lookAt, type RunEdits } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
 import { bindGradientStops } from './write-styles';
 import type { VariableAlias, Rgba } from './write-styles';
+import { withFaces } from './stand-in-faces';
 import type { PartialWriteFacts } from './apply-summary'; import { errorClass, failureDetail } from './host-detail';   // #4253
 
 /** A Figma variable as this lane needs it: a name to index by, an id nothing here reads, and the
@@ -861,6 +862,11 @@ export const atArtboard = (w: unknown, h: unknown, box: readonly [number, number
 /** The miss, naming what an ink-sized frame breaks for its kind: the square a host binds, or the mark's own box. */
 export const artboardMiss = (name: string, box: readonly [number, number], w: unknown, h: unknown): string =>
   `${name}.glyphViewBox -> ${box[0]}x${box[1]} (the imported frame reads ${w}x${h}; the glyph was sized to its ink rather than to its artboard, so ${box[0] === box[1] ? 'every host binding a square' : `a host binding its ${box[0]}x${box[1]} box`} would distort it)`;
+
+/** Keys of `boundVariables` that name no field `setBoundVariable` takes: the link is on a paint, an effect, a layout
+ *  grid, a component property or a run of text. Figma throws on one, and an unguarded throw stopped Update file at the
+ *  first member with a linked shadow (#6945). Lockstep with no paste twin: the paste builds fresh and removes none. */
+const NOT_UNBINDABLE: ReadonlySet<string> = new Set(['fills', 'strokes', 'effects', 'layoutGrids', 'componentProperties', 'textRangeFills']);
 
 /** The min and max sizes an in-place update clears from a node whose plan no longer sets them (#2976). */
 const MIN_MAX_SIZE = ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const;
@@ -2127,14 +2133,20 @@ const writeComponentSet = async (
   // then measured as it is. `inScript` puts the BOX a value is measured on in the mode and returns the way back to what it
   // had. The box and not the member: a member's tree is built detached, from the inside, so a row is measured before
   // anything above it exists. Nothing is awaited between the two, so no one can see or edit a box in a borrowed mode.
+  // Going in, and coming back, waits only where Figma refuses a face it stands in for the script's font (`withFaces`, #6873).
   // Lockstep with the paste executor (`payloadScriptMode`).
   const script = opts.scriptMode && await scriptModeOf(api, opts.scriptMode);
   if (opts.scriptMode && !script) misses.push(scriptModeMiss(opts.scriptMode));
-  const inScript = (box: Wr): (() => void) => {
-    if (!script) return () => {};
-    const had = box.explicitVariableModes?.[script.collection.id];
-    box.setExplicitVariableModeForCollection?.(script.collection, script.modeId);
-    return () => (had === undefined ? box.clearExplicitVariableModeForCollection?.(script.collection) : box.setExplicitVariableModeForCollection?.(script.collection, had));
+  const faced = <T,>(write: () => T): Promise<T> => withFaces(loadFace, write);
+  /** A mode is a PROPERTY (#982): refused for good, as where a face it needs isn't installed, it is one miss and the set goes on. */
+  const inMode = async (write: () => void): Promise<void> => {
+    try { await faced(write); }
+    catch (err) { const m = `${opts.scriptMode!.collection}.${opts.scriptMode!.mode} -> REFUSED (${errorClass(err)}: ${refusalOf(err)})`; if (!misses.includes(m)) misses.push(m); }
+  };
+  const inScript = async (box: Wr, at: NonNullable<typeof script>): Promise<() => Promise<void>> => {
+    const had = box.explicitVariableModes?.[at.collection.id];
+    await inMode(() => box.setExplicitVariableModeForCollection?.(at.collection, at.modeId));
+    return () => inMode(() => (had === undefined ? box.clearExplicitVariableModeForCollection?.(at.collection) : box.setExplicitVariableModeForCollection?.(at.collection, had)));
   };
   const styleByName = new Map((await api.getLocalTextStylesAsync()).map((s) => [s.name, s] as const));
   const effectByName = new Map((await api.getLocalEffectStylesAsync()).map((s) => [s.name, s] as const));
@@ -2427,7 +2439,7 @@ const writeComponentSet = async (
       if (node && firstVisit && pre && pre.miss !== undefined) misses.push(`${n.name}.nestPrefer -> ${n.nestPrefer} (in this file, but it did not resolve: ${pre.miss.slice(1)}; made from ${n.nestTarget} instead)`);
       // #4421: a switch about to move is read on the placed copies first, and written back onto them in the same turn as
       // the set's own write below, with no wait between, so a run stopped anywhere leaves each as it looked.
-      const moving: { prop: string; key: string; was: boolean; list: Map<KeepNode, KeepNode>; unread: string[] }[] = [];
+      const moving: { prop: string; key: string; was: boolean; shown: Shown; unread: string[] }[] = [];
       const nestedKeep = opts.update?.nested;
       if (node && ex && firstVisit && nestedKeep && !kept)
         for (const o of n.nestOverrides ?? []) {
@@ -2435,7 +2447,7 @@ const writeComponentSet = async (
           const key = Object.keys(node.componentProperties ?? {}).find((k) => k.split('#')[0] === o.property);
           if (!key || node.componentProperties![key].value !== !o.value) continue;
           const unread: string[] = [];
-          moving.push({ prop: o.property, key, was: !o.value, unread, list: await asked(() => showingNested(node as KeepNode, key, !o.value, nestedKeep.drawn, (who, why) => unread.push(notKept(component, who, `${n.name} ${o.property}`, !o.value, why)))) });
+          moving.push({ prop: o.property, key, was: !o.value, unread, shown: await asked(() => showingNested(node as KeepNode, key, !o.value, nestedKeep.drawn, (who, why) => unread.push(notKept(component, who, `${n.name} ${o.property}`, !o.value, why)))) });
           if (changed()) break;
         }
       // #2781: a text one level further down, on the label inside a nested field. Its faces are loaded first. Where it is about
@@ -2455,12 +2467,13 @@ const writeComponentSet = async (
           misses.push(`${n.name}${m}`);
       if (deep.length && !kept) for (const m of applyInnerOverrides(node as Parameters<typeof applyInnerOverrides>[0], n.nestOverrides!, applyNestOverrides)) misses.push(`${n.name}${m}`);
       if (words && !kept) nestedKeep!.missed(putBack(words));
-      if (!kept) for (const { prop, key, was, list, unread } of moving) {
+      if (!kept) for (const { prop, key, was, shown, unread } of moving) {
         // The set didn't move, so no copy did. One that can't be read may have, so its copies are kept.
         try { if (node.componentProperties?.[key]?.value === was) continue; } catch { /* kept below */ }
         nestedKeep!.missed(unread);
-        if (!list.size) continue;
-        const r = keepShown(component, `${n.name} ${prop}`, key, was, [...list.keys()], (i) => list.get(i)!);
+        if (!shown.list.size && !shown.own.length) continue;
+        const r = keepShown(component, `${n.name} ${prop}`, key, was, [...shown.list.keys()], shown);
+        if (!r.kept.instances && !r.misses.length) continue;
         nestedKeep!.kept(r.kept);
         nestedKeep!.missed(r.misses);
       }
@@ -2474,7 +2487,7 @@ const writeComponentSet = async (
       // nested Button would read its set's "Button"; the plan's `nestTexts` names what this instance says instead,
       // written as an instance override. The property is found by its name before the `#id` Figma appends, and
       // only among TEXT properties; one the instance does not have is a miss, and the instance keeps its default.
-      if (node && firstVisit && n.nestTexts) {
+      if (node && firstVisit && n.nestTexts && !kept) {
         const props = node.componentProperties ?? {};
         const set: Record<string, string> = {};
         for (const [prop, value] of Object.entries(n.nestTexts)) {
@@ -2823,15 +2836,19 @@ const writeComponentSet = async (
         try { node.setBoundVariable?.(prop, v); wrote.push(prop); }
         catch (err) { misses.push(`${n.name}.${prop} -> ${varName} REFUSED (${failureDetail(err)})`); }
       }
-      // IN PLACE, a binding the plan no longer declares is removed. Paints are bound in their arrays, below, and a
-      // bound `strokeWeight` reads back on its four sides (#1332), so neither is a stray here. An INSTANCE's
+      // IN PLACE, a binding the plan no longer declares is removed. Not every key listed is a field that can be unbound
+      // here (`NOT_UNBINDABLE`): paints are bound in their arrays, below, and a shadow's link stays as it is. A
+      // bound `strokeWeight` reads back on its four sides (#1332), so none of these is a stray here. An INSTANCE's
       // bindings are its main's until the plan says otherwise (the ring's are cleared by its parent), so they stay.
       if (ex && node.type !== 'INSTANCE') {
         const planned = new Set(Object.keys(n.bound));
         if (planned.has('strokeWeight')) for (const side of ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight']) planned.add(side);
         if (n.literalFont?.sizeStyle) planned.add('fontSize');   // bound above, from the text style (#5730)
         for (const field of Object.keys((node.boundVariables ?? {}) as Record<string, unknown>))
-          if (!planned.has(field) && field !== 'fills' && field !== 'strokes') node.setBoundVariable?.(field, null);
+          if (!planned.has(field) && !NOT_UNBINDABLE.has(field)) {
+            try { node.setBoundVariable?.(field, null); }
+            catch (err) { misses.push(`${n.name}.${field} -> not cleared (${failureDetail(err)})`); }
+          }
         // AND A MIN OR MAX SIZE THE PLAN NO LONGER SETS IS CLEARED (#2976). Unbinding leaves the value the binding wrote
         // behind as a plain number, and a literal floor a superseded plan wrote stays too, so a tag built as a Pill and
         // updated to Underline kept the pill's height and 1.5x width as floors a fresh build does not have. A parent's
@@ -3209,7 +3226,7 @@ const writeComponentSet = async (
       // paste like the ring inset: `minHeight` takes a number, not a variable. Lockstep with the paste
       // executor (`planToPluginJs`).
       if (c.minLines) {
-        const back = inScript(node);
+        const back = script && await inScript(node, script);
         const lh = kid.lineHeight;
         const fs = kid.fontSize;
         const line = lh && typeof lh === 'object'
@@ -3224,7 +3241,7 @@ const writeComponentSet = async (
           // (79.19999885559082 reads back 79.19999694824219), so `!==` reported every kept floor as discarded.
           if (!(typeof kid.minHeight === 'number' && Math.abs(kid.minHeight - want) <= MIN_HEIGHT_TOLERANCE)) misses.push(`${c.name}.minHeight -> DISCARDED (set ${want} for ${c.minLines} lines, reads ${String(kid.minHeight)})`);
         }
-        back();
+        if (back) await back();
       }
     }
     // IN PLACE, a child the plan no longer has is removed: the member then holds what the plan says, and the
@@ -3316,7 +3333,7 @@ const writeComponentSet = async (
     // #2456: a text cell that is no child of the row is the first child of one of its columns, and a text that is an
     // INSTANCE gives the line of the one text layer inside it.
     if (n.firstLine) {
-      const back = inScript(node);
+      const back = script && await inScript(node, script);
       const f = n.firstLine, v = byName.get(f.glyph), gc = byPart.get(f.glyphCell);
       const named = (p: Wr | undefined, k: string): Wr | undefined => ((p?.children ?? []) as Wr[]).find((x) => x.name === k);
       const col = n.children.find((c) => c.children[0]?.name === f.textCell);
@@ -3340,7 +3357,7 @@ const writeComponentSet = async (
         cell.paddingTop = pad;
         if (!(Math.abs((cell.paddingTop as number) - pad) <= 0.01)) misses.push(`${cell.name}.paddingTop -> DISCARDED (set ${pad} for the first line, reads ${cell.paddingTop})`);
       }
-      back();
+      if (back) await back();
     }
     // THE FOOT PIN (#2872, Link's current-page bar) — a box lifted out of the flow across this parent's bottom edge. In
     // two halves, for the ring's reason below: LIFTED here, before the ring's pass, so the ring is sized off a parent
@@ -3712,6 +3729,7 @@ const writeComponentSet = async (
       if (during?.lost(mName, m)) { updated.delete(mName); return null; }
       const since = during?.since(mName, m, snap);
       let now = baselineOf(snap);
+      const accepted = acceptedIn(prior, now, entry.keep, !!entry.accept, since ?? undefined);   // #6969: before the hashes below are put back
       if (!entry.accept) for (const p of entry.keep) if (prior?.nodes[p] !== undefined) now.nodes[p] = prior.nodes[p];
       // Reactions kept as a hand edit keep their recorded hash too (#2466), for the same reason.
       if (!entry.accept && entry.keep.has(REACTIONS_PATH) && prior?.reactions !== undefined) now.reactions = prior.reactions;
@@ -3737,6 +3755,13 @@ const writeComponentSet = async (
         if (prior?.words?.[p] !== undefined) now.words[p] = prior.words[p];
         else delete now.words[p];
       }
+      // And what is set on it by value (#6900). A record from before that has no answer, and says so.
+      if (!entry.accept && now.held) for (const p of entry.keep) {
+        if (now.nodes[p] === undefined) continue;
+        if (!prior?.held) now.held[p] = UNKNOWN_HELD;
+        else if (prior.held[p] !== undefined) now.held[p] = prior.held[p];
+        else delete now.held[p];
+      }
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
       if (!entry.accept) for (const p of entry.keep) {
         if (prior?.tint?.[p] !== undefined) now.tint = { ...(now.tint ?? {}), [p]: prior.tint[p] };
@@ -3753,7 +3778,7 @@ const writeComponentSet = async (
       // #4392: the size somebody gave it and accepted, and a size accepted before on a box still kept.
       const size = !KEEPS_SIZE.has(plans[0]!.component) || !entry.keep.has('.') || (entry.accept && since?.changed.has('.')) ? undefined : entry.accept ? now.size : prior?.size;
       if (since) now = asEdited(now, prior, since);
-      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(size ? { size } : {}), ...(m.id ? { id: String(m.id) } : {}) }));
+      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(size ? { size } : {}), ...(accepted.length ? { accepted } : {}), ...(m.id ? { id: String(m.id) } : {}) }));
     } catch (err) { return `${mName}.asBuilt -> NOT RECORDED (${failureDetail(err)})`; }
     // THE STAMP, LAST (§7): only now does the member read current. Then the marker comes off.
     m.setSharedPluginData?.(NS, STAMP_KEY, stampByMember.get(mName) ?? '');
@@ -3902,6 +3927,9 @@ const writeComponentSet = async (
     if ((i + 1) % chunkSize === 0 || i + 1 === cells.length) await breathe('build', i + 1, cells.length);
   }
 
+  // #6873: a variant that joins a right-to-left set moves to the script's font, and Figma refuses that while a face it stands in
+  // isn't loaded. Each goes into the script and back here, which loads them, so nothing waits between the look below and the join.
+  if (script) for (const c of fresh) if (!isGone(c)) await (await inScript(wr(c), script))();
   // #5894: WHAT THIS RUN BUILT AND SOMEBODY ELSE ADDED MEANWHILE, taken back out, with nothing awaited from here to where
   // the rest join the set. One somebody has already changed stays on the page (#5890), and one an undo took away is gone.
   if (!set && fresh.length && !opts.emitAsComponents) {
@@ -4114,7 +4142,7 @@ const writeComponentSet = async (
     trail.intoExistingSet++;
   }
   // #5510: left in the script's mode, before the grid is measured, so the pitch is the drawn one.
-  if (script && wr(set).explicitVariableModes?.[script.collection.id] !== script.modeId) wr(set).setExplicitVariableModeForCollection?.(script.collection, script.modeId);
+  if (script && wr(set).explicitVariableModes?.[script.collection.id] !== script.modeId) await inMode(() => wr(set!).setExplicitVariableModeForCollection?.(script.collection, script.modeId));
   const members = [...(set.children ?? [])];
 
   // #1579 — THE PROVISIONAL REPORT, down before anything that can throw between here and the return.

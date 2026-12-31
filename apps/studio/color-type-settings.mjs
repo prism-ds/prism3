@@ -48,7 +48,7 @@ export const STAGES = [
     [`${P} › Add a color to primary`, `${at('lever-primary-pins')} ${at('pin-add')}`],
     [`${P} › Add a color to a brand color`, `${at('lever-brand-colors')} ${at('pin-add')}`],
     [`${P} › Add a color to the neutrals`, `${at('lever-neutral-pins')} ${at('pin-add')}`],
-    [`${P} › Brand color`, at('brand-color-color')], [`${P} › Brand color, name`, at('brand-color-name')], [`${P} › Brand color, remove`, at('brand-color-remove')],
+    [`${P} › Brand color`, at('brand-color-color')], [`${P} › Brand color, hex`, at('brand-color-hex')], [`${P} › Brand color, name`, at('brand-color-name')], [`${P} › Brand color, remove`, at('brand-color-remove')],
     [`${P} › Add brand color`, at('brand-color-add')],
     [`${P} › Neutral source, Follow primary`, at('neutral-source-follow')], [`${P} › Neutral source, Custom tint`, at('neutral-source-custom')], [`${P} › Neutral source, Pinned`, at('neutral-source-pinned')],
   ] },
@@ -169,7 +169,7 @@ export const PARTS = { color: ['color-palettes', 'color-fills', 'color-contrast'
 
 /** Controls that set nothing: help, the ways around the page, and a picker's own parts. */
 const NOT_SETTINGS = [at('lever-info'), at('palettes-advanced'), at('type-advanced'), '.p3-jump-link', '.p3-next', at('step-picker') + ' *', at('value-picker') + ' *',
-  at('changed-filters') + ' *', at('italic-reset'),
+  at('changed-filters') + ' *', at('italic-reset'), at('lever-reset'),
   at('mode-line-back'),   // #5484: the filters only hide rows; Reset only takes a choice back; the mode line's button only changes the mode in view
   // #5484: Contrast's group opens and closes, two lines lead to another view or mode, and a fix sets a color its own row sets.
   at('contrast-how-toggle'), at('contrast-near-link'), at('contrast-other-mode'), at('contrast-fix') + ' *'];

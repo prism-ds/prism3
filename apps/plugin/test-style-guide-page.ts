@@ -41,6 +41,7 @@ import { fileURLToPath } from 'node:url';
 import { DocsHost, standInComponents, wholeFile } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
 import { runStyleGuide } from './src/style-guide';
+import { readDocSettings, writeDocSettings } from './src/doc-settings';
 
 const J = JSON.stringify;
 let failed = 0;
@@ -308,6 +309,56 @@ section('agent stop — a person stops an agent\'s style guide from the Updates 
     `#5147 agent-stop/style-guide-other: a Stop naming another run leaves the agent's style guide to reach every table (its last reading ${J(last && [last.done, last.total])}), with no "stopped" (${J({ stopped: free?.stopped, sg: free?.result?.data?.styleGuide?.stopped, headline: free?.result?.verdict?.headline })})`);
   await toMain({ type: 'agent-link', on: false });
   Object.assign(root, { getSharedPluginData: was.get, setSharedPluginData: was.set });
+}
+
+/* ── #6865: the host says why specimens are unbound ─────────────────────────────────────────────────── */
+section('unbound — the run through main.ts posts why specimens are unbound (#6865)');
+{
+  // The one text style is in a font this host refuses. (mutation: `short` left off the posted result → `#6865 host`)
+  drawnIn(PRIM, SEM);
+  const was = styles[0].fontName;
+  styles[0].fontName = { family: 'Rare Sans', style: 'Bold' };
+  file.live!.refuse.add('Rare Sans|Bold');
+  posted.length = 0;
+  await toMain({ type: 'style-guide', options: {} });
+  await release();
+  styles[0].fontName = was;
+  const res = ofType('style-guide-result')[0];
+  ok(res?.ok === false && res.short === 'The sheets are drawn, but 1 specimen isn’t bound to its token because Figma can’t load Rare Sans Bold',
+    `#6865 host: a run through main.ts posts the reason with its result (${J({ ok: res?.ok, short: res?.short, headline: res?.headline })})`);
+
+  // The agent's `update-file` over the same font: it takes the drawn table off the queue, as the panel's run does, and its
+  // last verdict says why. (mutations: `drew` read off `ok` alone → `#6865 update-file/goes on`; the reason left off the
+  // update's verdict → `#6865 update-file/says why`)
+  drawnIn(PRIM, SEM);
+  styles[0].fontName = { family: 'Rare Sans', style: 'Bold' };
+  file.live!.refuse.add('Rare Sans|Bold');
+  const store = new Map<string, string>(), was2 = { get: root.getSharedPluginData, set: root.setSharedPluginData };
+  Object.assign(root, {
+    getSharedPluginData: (ns: string, key: string) => store.get(`${ns}\u0000${key}`) ?? '',
+    setSharedPluginData: (ns: string, key: string, v: string) => { if (v === '') store.delete(`${ns}\u0000${key}`); else store.set(`${ns}\u0000${key}`, v); },
+  });
+  const KEY = 'typography|text-styles|body';
+  writeDocSettings(root as never, { panels: false, cover: false, styleGuide: { choice: 'chosen', list: [KEY], added: [KEY] } } as never);
+  const AsyncFn = Object.getPrototypeOf(async () => undefined).constructor as new (...a: string[]) => (f: unknown) => Promise<any>;
+  g.PRISM3_DEV = false;
+  await toMain({ type: 'agent-link', on: true });
+  const command = async (id: string, args: Record<string, unknown>): Promise<any> => {
+    await new AsyncFn('figma', sendSnippet(envelope('update-file', args, id)))({ root });
+    const run = main.agentLink.poll();
+    for (let i = 0; i < 40; i++) await release();
+    return run;
+  };
+  const check = await command('a6865-check', {});
+  const run = await command('a6865-run', { confirm: true, previewHash: check?.result?.data?.updateFile?.previewHash });
+  styles[0].fontName = was;
+  const added = readDocSettings(root as never).styleGuide as { added?: string[] } | null;
+  ok(run?.result?.data?.styleGuide?.unbound === 1 && J(added?.added) === '[]',
+    `#6865 update-file/goes on: with a specimen unbound the table counts as drawn and leaves the queue (${J({ unbound: run?.result?.data?.styleGuide?.unbound, added: added?.added, groups: check?.result?.data?.updateFile?.groups?.guides, error: run?.error ?? check?.error })})`);
+  ok(J(run?.result?.verdict ?? {}).includes('The sheets are drawn, but 1 specimen isn’t bound to its token because Figma can’t load Rare Sans Bold.'),
+    `#6865 update-file/says why: the command's verdict says why (${J(run?.result?.verdict).slice(0, 500)})`);
+  await toMain({ type: 'agent-link', on: false });
+  Object.assign(root, { getSharedPluginData: was2.get, setSharedPluginData: was2.set });
 }
 
 g.setTimeout = realSetTimeout;
