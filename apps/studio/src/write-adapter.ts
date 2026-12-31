@@ -77,6 +77,8 @@ export type HostMessage =
   // skeleton get laid" is separately true and separately actionable from a theme or component write,
   // so it needs its own verdict slot and cannot overwrite theirs.
   /** `completed` (#6016): not ok, but the setup ran to its end, so a run goes on. */
+  /** #5484: the file's brand is new to this person on this computer. */
+  | { kind: 'file-first-seen' }
   /** `pages` (#5484): how many it made; absent when the host did not say. */
   | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string; completed?: true; pages?: number }
   // #3394 — the agent link's color overrides: a preview, or a write, its own row (Q3394.7 A).
@@ -157,6 +159,7 @@ export type HostMessage =
   // #2909 — the file's Documentation settings (`apps/plugin/src/doc-settings.ts`): the usage-panel and cover switches,
   // and the Style guides tab's choices as the panel last saved them (`null` until it has). `error` when a save was refused.
   | { kind: 'docs-state'; seq: number; state: DocsState | null; busy: boolean; error: string | null }
+  | { kind: 'layers-gone'; ids: string[] }
   | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; sheetLeaveOut?: boolean; error: string | null }
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
@@ -795,7 +798,8 @@ const docsStateOf = (v: unknown): DocsState | null => {
       stale: rows(r.stale).flatMap((y) => (str(y.id) ? [{ id: y.id, why: (Array.isArray(y.why) ? y.why : []).filter((w): w is DocsWhy => DOCS_WHY.has(w)) }] : [])),
       ...(r.unknown ? { unknown: ids(r.unknown) } : {}), ...(r.off ? { off: ids(r.off) } : {}), ...(r.waits ? { waits: ids(r.waits) } : {}),
       ...(r.failed ? { failed: rows(r.failed).flatMap((y) => (str(y.reason) ? [{ ...(str(y.id) ? { id: y.id } : {}), reason: y.reason }] : [])) } : {}),
-      ...(Array.isArray(r.edited) ? { edited: rows(r.edited).flatMap((y) => (str(y.layer) && str(y.id) ? [{ layer: y.layer, name: str(y.name) ? y.name : '', id: y.id, ...(y.aside === true ? { aside: true as const } : {}) }] : [])) } : {}),
+      ...(Array.isArray(r.edited) ? { edited: rows(r.edited).flatMap((y) => (str(y.layer) && str(y.id) ? [{ layer: y.layer, name: str(y.name) ? y.name : '', id: y.id, ...(y.aside === true ? { aside: true as const } : {}), ...(y.unsure === true ? { unsure: true as const } : {}),
+        ...(y.written === true ? { written: true as const } : {}), ...(y.elsewhere === true ? { elsewhere: true as const } : {}) }] : [])) } : {}),
       ...(r.stays === true ? { stays: true as const } : {}),
     };
   };
@@ -828,6 +832,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     publish: typeof m.publish === 'string' && m.publish ? m.publish : null, causes: causesOf(m.causes), completed: m.completed === true, ...(m.look === true ? { look: true as const } : {}),
     ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}), ...(typeof m.usage === 'number' && Number.isInteger(m.usage) && m.usage >= 0 ? { usage: m.usage } : {}), ...(Array.isArray(m.missed) && m.missed.length ? { missed: m.missed.filter((x): x is 'usage' | 'cover' => x === 'usage' || x === 'cover') } : {}), ...(typeof m.canvas === 'number' && Number.isInteger(m.canvas) && m.canvas > 0 ? { canvas: m.canvas } : {}), ...(Array.isArray(m.results) ? { results: resultsOf(m.results) } : {}) }),   // #2858, #3326, #3711, #4067
   'version-saved': (m) => (typeof m.title === 'string' && m.title ? { kind: 'version-saved', title: m.title } : null),   // #6419
+  'file-first-seen': () => ({ kind: 'file-first-seen' }),
   'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}), ...(isCount(m.pages) ? { pages: m.pages } : {}) }),   // #1558
   // #3394: the plugin always sends a headline; one that arrives without falls back to the summary's first words.
   'override-result': (m) => {
@@ -1025,6 +1030,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'component-manifest': (m) => ({ kind: 'component-manifest', text: str(m.text) && m.text ? m.text : null, error: str(m.error) && m.error ? m.error : null }),
   // #4881. An answer with no list is dropped (the panel keeps what it knew); ids that are not strings are dropped.
   'docs-leads': (m) => (Array.isArray(m.leads) ? { kind: 'docs-leads', leads: (m.leads as unknown[]).filter(str) } : null),
+  // #4882: the layers asked for that the file no longer holds.
+  'layers-gone': (m) => (Array.isArray(m.ids) ? { kind: 'layers-gone', ids: (m.ids as unknown[]).filter(str) } : null),
   // #4882 (PR 11). A selection with no name to say reads as nothing selected.
   'sheet-pick': (m) => {
     const x = (m.pick ?? {}) as Record<string, unknown>, p = x.picked as Record<string, unknown> | null | undefined;
@@ -1192,7 +1199,7 @@ const figmaCommit = (): HostCommit => ({
     post({ type: 'due-request', input: input as ApplyTheme['input'], seq, unsaved, ...(modesWere ? { modesWere } : {}) });
   },
   requestDocsState(seq) {
-    post({ type: 'docs-state-request', seq });
+    post({ type: 'docs-state-request', seq, edits: true });
   },
   requestHandEdits() {
     post({ type: 'hand-edits-request' });

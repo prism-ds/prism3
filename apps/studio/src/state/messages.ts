@@ -65,6 +65,8 @@ const fileMessages = () => list({
   'file-brand-refused': { type: 'banner', level: 'danger', say: FILE_BRAND, actions: TO_START },
   /** #1994. */
   'file-brand-unreadable': { type: 'banner', level: 'danger', say: FILE_BRAND, actions: TO_START },
+  /** #5484 (Q-FR4 A), DRAFT: the first time this person opens a file that already has a brand. */
+  'file-set-up': { type: 'banner', level: 'info', say: (name: string) => ({ title: `This file is set up with ${name}.` }), actions: [{ label: 'See what’s in this file', hook: 'file-summary-open' }] },
   /** #3697 R9: the file's brand, held because it arrived after the designer acted. On a card, as the kept work is (#5484 step 7). DRAFT. */
   'file-brand-held': { type: 'banner', level: 'info', say: () => ({ title: 'This file has its own brand', body: 'You chose another first, so yours is on screen.' }),
     actions: [{ label: "Open the file's brand", hook: 'error-fix' }] },
