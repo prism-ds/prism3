@@ -146,7 +146,7 @@ const labelInstance = (placement: 'Top' | 'Left', textNames: readonly string[] =
   let w: number | null = null;
   let h: number | null = null;
   // The `Show bracket` boolean as Figma keys it on an instance, with its `#id` suffix (#2568).
-  const props: Record<string, { type: string; value: boolean }> = { 'Show bracket#1:0': { type: 'BOOLEAN', value: true } };
+  const props: Record<string, { type: string; value: boolean | string }> = { Text: { type: 'VARIANT', value: placement }, surface: { type: 'VARIANT', value: 'default' }, 'Show bracket#1:0': { type: 'BOOLEAN', value: true } };
   const n: FNode = {
     id: `I:${++seq}`, type: 'INSTANCE', name: '_Label', x: 0, y: 0,
     get componentProperties() { return props; },
@@ -892,6 +892,8 @@ section('columns — the Radio page, built before the fix: Update widens each se
   const settledAt = sets.map((x) => Number(x.x));
   const shift = (i: number, dx: number) => { sets[i].x = Number(sets[i].x) + dx; for (const f of furnitureOn(page).filter((g) => tagOf(g).def === IDS[i])) f.x = Number(f.x) + dx; };
   const rowFurn = furnitureOn(page).filter((g) => tagOf(g).def === IDS[1]);
+  // An older plugin kept no record of its draw (#7009).
+  for (const n of rowFurn) (n.setSharedPluginData as (a: string, b: string, v: string) => void)('prism3', 'furniture', JSON.stringify({ ...tagOf(n), as: undefined }));
   const leftmost = rowFurn.reduce((a, b) => (Number(b.x) < Number(a.x) ? b : a));
   // Stretched left until it hangs 50px past radio-row's visible left edge (its frame, or a label already past it).
   const edge = Math.min(Number(sets[1].x), Number(leftmost.x)) - 50;
@@ -1283,13 +1285,17 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
       // #7009: every piece just drawn reads as drawn, so an update leaves none behind. Mutation: a rule of `drawnPieces`
       // stricter than the draw → this.
       const all = furnitureOn(page).filter((n) => tagOf(n).def === id).length, read = drawnPieces(fakeTemplates(), set, furnitureLayout(plans), id).length;
+      // The grown reading below is an earlier file's: with the record, no size is worked out.
+      const tags = furnitureOn(page).filter((n) => tagOf(n).def === id).map((n) => [n, JSON.stringify(tagOf(n))] as const), put = (n: FNode, v: string): void => (n.setSharedPluginData as (a: string, b: string, c: string) => void)('prism3', 'furniture', v);
       if (read !== all) unread.push(`${id} ${read} of ${all}`);
       // And with its variants grown since, by an amount of their own for each size.
       const kids = set.children as FNode[], sizes = kids.map((m) => [Number(m.width), Number(m.height)]);
       const size = (m: FNode, w: number, h: number): void => { for (const [k, v] of [['width', w], ['height', h]] as const) Object.defineProperty(m, k, { value: v, writable: true, configurable: true, enumerable: true }); };
       kids.forEach((m, i) => { const by = String(m.name).includes('size=large') ? 9 : 3; size(m, sizes[i][0] + by, sizes[i][1] + by - 1); });
+      for (const [n, t] of tags) put(n, JSON.stringify({ ...JSON.parse(t), as: undefined }));
       const grown = drawnPieces(fakeTemplates(), set, furnitureLayout(plans), id).length;
       kids.forEach((m, i) => size(m, sizes[i][0], sizes[i][1]));
+      for (const [n, t] of tags) put(n, t);
       if (grown !== all) unread.push(`${id} grown ${grown} of ${all}`);
     }
     const sets = page.children.filter((c) => c.type === 'COMPONENT_SET').sort((a, b) => Number(a.x) - Number(b.x));
@@ -1687,12 +1693,16 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
 // Button built without its large size and furnished, then updated to the whole set, so every row below the first moves and
 // all of its furniture is drawn again: 27 row labels, 6 column labels and a backdrop become 35, 6 and 1. Beside it sits
 // what a person made of those pieces. Figma keeps the hidden tag on a copy, so each here carries it, as `copyOf` copies it.
-// Every expected word and count is typed here. Mutations, each failing by name: the clear by tag alone → `kept/copies`;
-// the word not read → `kept/retyped`; the place not read → `kept/moved`; the size not read → `kept/resized`; the overrides
-// not read → `kept/restyled`; the type not read → `kept/detached`; the pieces read after the write, not before →
-// `kept/drawn ones go`; the kept count not said → `kept/said`; a piece drawn over a changed one → `kept/holds its place`.
-section('kept — a copied, moved, retyped, resized or restyled label or backdrop stays when its set updates (#7009)');
-{
+// Every expected word and count is typed here. Mutations, each failing by name: the clear by tag alone → `${kept}/copies`;
+// the word not read → `${kept}/retyped`; the place not read → `${kept}/moved`; the size not read → `${kept}/resized`; the overrides
+// not read → `${kept}/restyled`; the type not read → `${kept}/detached`; the pieces read after the write, not before →
+// `${kept}/drawn ones go`; the kept count not said → `${kept}/said`; a piece drawn over a changed one → `${kept}/holds its place`.
+//
+// EACH TWICE (#7014 review): on pieces that hold the record of their draw, and on ones from before it, whose record is taken
+// off here. Mutation: the record not read → `${kept}/recorded only`; not written → the same.
+for (const old of [false, true]) {
+  section(`kept — a copied, moved, retyped, resized or restyled label or backdrop stays when its set updates (#7009), ${old ? 'drawn before the record' : 'recorded'}`);
+  const kept = old ? 'kept (earlier)' : 'kept';
   const set1 = (n: FNode, o: Record<string, unknown>): FNode => { for (const [k, v] of Object.entries(o)) Object.defineProperty(n, k, { value: v, writable: true, configurable: true, enumerable: true }); return n; };
   const copyOf = (n: FNode, on: { appendChild(c: FNode): void }, at: { x: number; y: number }): FNode => {
     const c = tagOf(n).kind === 'backdrop' ? backdropInstance() : labelInstance(Number(n.height) === 37 ? 'Top' : 'Left');
@@ -1701,9 +1711,11 @@ section('kept — a copied, moved, retyped, resized or restyled label or backdro
     on.appendChild(c);
     return set1(c, { x: at.x, y: at.y, width: Number(n.width), height: Number(n.height) });
   };
-  const world = async (keep?: (p: AnatomyPlan) => boolean) => {
-    const { page, api, set } = await buildOnPage('button', keep);
-    const plans = plansOf('button');
+  /** Take the record off every piece on the pages: a file last drawn before it. */
+  const age = (...on: { children: FNode[] }[]): void => { if (old) for (const n of on.flatMap(furnitureOn)) { const { as: _as, ...t } = tagOf(n) as Record<string, unknown>; (n.setSharedPluginData as (a: string, b: string, v: string) => void)('prism3', 'furniture', JSON.stringify(t)); } };
+  const world = async (keep?: (p: AnatomyPlan) => boolean, id = 'button') => {
+    const { page, api, set } = await buildOnPage(id, keep);
+    const plans = plansOf(id);
     const samples = makePage('↳ Samples');
     const frame = Object.assign(makePage('My frame'), { type: 'FRAME' });
     samples.appendChild(frame as unknown as FNode);
@@ -1711,14 +1723,15 @@ section('kept — a copied, moved, retyped, resized or restyled label or backdro
     const root = { ...(base as object), findAllWithCriteria: (c: { types: string[]; sharedPluginData?: unknown }) => (c.sharedPluginData ? [page, samples, frame].flatMap((p) => furnitureOn(p).filter((n) => n.type === 'INSTANCE')) : base.findAllWithCriteria(c)) };
     const host = { ...api, root } as unknown as UpdateHost;
     const fApi: FurnitureApi = { root: root as FurnitureApi['root'], loadFontAsync: async () => {} };
-    const targets = [{ def: 'button', plans }];
+    const targets = [{ def: id, plans }];
     const update = async () => {
       const drawn: Awaited<ReturnType<typeof furnishUpdate>> = [];
       const furnish = async (def: string, _s: unknown, _f: unknown, ours?: ReadonlySet<string>) => { const got = await furnishUpdate(fApi, { outcomes: [{ def }] }, targets, undefined, ours); drawn.push(...got); return got; };
       const res = await applyUpdate(host as never, api as never, targets, previewHashOf(await previewUpdate(host, targets)), { furnish });
       return { res, drawn };
     };
-    await drawFurniture(fApi, set, furnitureLayout(plans), 'button');
+    await drawFurniture(fApi, set, furnitureLayout(plans), id);
+    age(page);
     return { page, set, samples, frame, host, fApi, targets, update, plans };
   };
   const small = (p: AnatomyPlan): boolean => !planComponentName(p).includes('size=large');
@@ -1729,7 +1742,7 @@ section('kept — a copied, moved, retyped, resized or restyled label or backdro
   // COPIES, on another page, in a frame and further down the set's own page.
   const w = await world(small);
   const before = [...furnitureOn(w.page)];
-  ok(before.length === 34, `kept/premise: the smaller Button has 27 row labels, 6 column labels and a backdrop (${before.length})`);
+  ok(before.length === 34, `${kept}/premise: the smaller Button has 27 row labels, 6 column labels and a backdrop (${before.length})`);
   const bd = backdropOf(w);
   const copies = {
     'a label on a sample page': copyOf(byText(w, 'Rest'), w.samples, { x: 40, y: 40 }),
@@ -1744,20 +1757,20 @@ section('kept — a copied, moved, retyped, resized or restyled label or backdro
   const { res, drawn } = await w.update();
   const lost = Object.entries(copies).filter(([, n]) => !there(n)).map(([k]) => k);
   ok(!res.refusedAll && lost.length === 0 && JSON.stringify(Object.values(copies).map((n) => [n.x, n.y, n.width, textOf(n)])) === at,
-    `kept/copies: all six copies stay, as they were (removed: ${JSON.stringify(lost)}; ${res.refusedAll ?? 'applied'})`);
+    `${kept}/copies: all six copies stay, as they were (removed: ${JSON.stringify(lost)}; ${res.refusedAll ?? 'applied'})`);
   const mine = furnitureOn(w.page).filter((n) => !Object.values(copies).includes(n));
   ok(before.every((n) => n.removed) && mine.length === 42 && drawn[0]?.cleared === 34,
-    `kept/drawn ones go: the 34 Prism3 drew around the smaller set go, and 42 stand in their place (${before.filter((n) => !n.removed).length} left over, ${mine.length} drawn, ${drawn[0]?.cleared} cleared)`);
+    `${kept}/drawn ones go: the 34 Prism3 drew around the smaller set go, and 42 stand in their place (${before.filter((n) => !n.removed).length} left over, ${mine.length} drawn, ${drawn[0]?.cleared} cleared)`);
   ok(furnitureItems(drawn, 'update').includes('Kept 6 canvas labels or backdrops for button that may have been copied, moved or changed') && drawn[0]?.kept === 6,
-    `kept/said: the run says it kept six (${JSON.stringify(furnitureItems(drawn, 'update'))})`);
+    `${kept}/said: the run says it kept six (${JSON.stringify(furnitureItems(drawn, 'update'))})`);
   const next = await previewUpdate(w.host, w.targets);
-  ok(!next.sets[0].furniture && previewVerdict(next).headline === '✓ All sets up to date', `kept/not due: the kept copies are no work for the next check (${previewLine(next.sets[0])})`);
+  ok(!next.sets[0].furniture && previewVerdict(next).headline === '✓ All sets up to date', `${kept}/not due: the kept copies are no work for the next check (${previewLine(next.sets[0])})`);
 
   // THE PIECES THEMSELVES, each changed one way. One world each, so none leaves another in doubt.
   const changed = async (name: string, change: (w: Awaited<ReturnType<typeof world>>) => FNode, what: string): Promise<void> => {
     const v = await world(small), n = change(v);
     const r = await v.update();
-    ok(!r.res.refusedAll && Number(r.drawn[0]?.cleared) > 0 && there(n), `kept/${name}: ${what} stays (${there(n) ? 'kept' : 'removed'}; ${r.drawn[0]?.cleared} cleared, ${r.drawn[0]?.kept ?? 0} kept)`);
+    ok(!r.res.refusedAll && Number(r.drawn[0]?.cleared) > 0 && there(n), `${kept}/${name}: ${what} stays (${there(n) ? 'kept' : 'removed'}; ${r.drawn[0]?.cleared} cleared, ${r.drawn[0]?.kept ?? 0} kept)`);
   };
   await changed('retyped', (v) => { const n = byText(v, 'Rest'); (n.children as FNode[])[0].characters = 'Hover'; return n; }, 'a column label retyped to another state');
   await changed('moved', (v) => set1(byText(v, 'Rest'), { x: Number(byText(v, 'Rest').x) + 30 }), 'a column label nudged along its row');
@@ -1769,34 +1782,59 @@ section('kept — a copied, moved, retyped, resized or restyled label or backdro
   await changed('detached', (v) => set1(byText(v, 'Rest'), { type: 'FRAME' }), 'a detached label');
   await changed('swapped', (v) => set1(byText(v, 'Rest'), { componentProperties: { Text: { type: 'VARIANT', value: 'Top' }, surface: { type: 'VARIANT', value: 'inverse' } } }), 'a label switched to its inverse variant');
 
+  await changed('locked', (v) => set1(byText(v, 'Rest'), { locked: true }), 'a locked label');
+  if (!old) await changed('wider', (v) => set1(byText(v, 'Inverse'), { width: Number(byText(v, 'Inverse').width) + 30 }), 'a row label made longer from its right edge');
   await changed('hidden', (v) => set1(byText(v, 'Rest'), { visible: false }), 'a hidden label');
   // Every other field Figma lists for a change by hand (#7014 review), read off its type and typed here.
   const f = await world(small);
   const fields = ['name', 'locked', 'hyperlink', 'reactions', 'strokeAlign', 'dashPattern'];
   const others = furnitureOn(f.page).filter((n) => tagOf(n).kind === 'label').slice(0, fields.length).map((n, i) => set1(n, { overrides: [{ id: 'I;1', overriddenFields: ['characters', fields[i]] }] }));
   await f.update();
-  ok(others.every(there), `kept/set by hand: a label with a new name, a lock, a link, a prototype link or another stroke stays (removed: ${JSON.stringify(fields.filter((_, i) => !there(others[i])))})`);
-  // Every label given another color at once is still somebody's work. Mutation: the paint fields left to the rule below → this.
-  const c = await world(small), colored = furnitureOn(c.page).filter((n) => tagOf(n).kind === 'label').map((n) => set1(n, { overrides: [{ id: 'I;1', overriddenFields: ['fills'] }] }));
-  await c.update();
-  ok(colored.length === 33 && colored.every(there), `kept/all restyled: 33 labels recolored together all stay (${colored.filter((n) => !there(n)).length} removed)`);
+  ok(others.every(there), `${kept}/set by hand: a label with a new name, a lock, a link, a prototype link or another stroke stays (removed: ${JSON.stringify(fields.filter((_, i) => !there(others[i])))})`);
+  // Every label given another color, name, lock, link or stroke at once is still somebody's work. Mutation: those fields left
+  // to the rule below → this.
+  for (const field of ['fills', 'name', 'locked', 'hyperlink', 'strokeAlign']) {
+    const c = await world(small), all = furnitureOn(c.page).filter((n) => tagOf(n).kind === 'label').map((n) => set1(n, { overrides: [{ id: 'I;1', overriddenFields: [field] }] }));
+    await c.update();
+    ok(all.length === 33 && all.every(there), `${kept}/all ${field}: 33 labels given the same ${field} together all stay (${all.filter((n) => !there(n)).length} removed)`);
+  }
   // A field Figma lists on every piece says nothing about one of them, so it holds none back.
   const e = await world(small), all = [...furnitureOn(e.page)];
   for (const n of all.filter((x) => tagOf(x).kind === 'label')) set1(n, { overrides: [{ id: 'I;1', overriddenFields: ['characters', 'aFieldOnAll'] }] });
   await e.update();
-  ok(all.every((n) => n.removed) && furnitureOn(e.page).length === 42, `kept/listed on every piece: a field all 33 labels list is the draw's own, so all are drawn again (${furnitureOn(e.page).length} on the page)`);
+  ok(all.every((n) => n.removed) && furnitureOn(e.page).length === 42, `${kept}/listed on every piece: a field all 33 labels list is the draw's own, so all are drawn again (${furnitureOn(e.page).length} on the page)`);
 
-  // THE VARIANTS CHANGED SIZE where they stand, as a theme changes them (#7014 review), and the labels are drawn around the
-  // sizes before. Each update draws the same 42 again, and a copy stays. Mutation: the laid-out sizes not read (`asLaid`) → these.
-  for (const [how, dx, dy] of [['taller', 0, 4], ['wider', 2, 0], ['both ways', 4, 4], ['smaller', -3, -3]] as const) {
-    const g = await world(), note = copyOf(byText(g, 'Rest'), g.samples, { x: 40, y: 40 }), counts: string[] = [];
+  // THE VARIANTS CHANGED SIZE where they stand, as a theme changes them (#7014 review), and the pieces are drawn around the
+  // sizes before. By one amount, by an amount of its own for each value of one property, and by one of its own for each
+  // variant. On Button (column labels, row labels, a backdrop) and on Dialog (labels and a scrim behind each variant), whose
+  // footers grow by the button rows they hold. Every kind of piece keeps its count over two updates, and a copy of each stays.
+  // Mutations: the laid-out sizes not read (`asLaid`) → these, on an earlier file; a scrim held to its worked-back size →
+  // `grown by footer`.
+  const by = (m: FNode, k: string): string => valuesOf(String(m.name))[k];
+  const ways: [string, string, (m: FNode, i: number) => [number, number]][] = [
+    ['button', 'taller', () => [0, 4]], ['button', 'wider', () => [2, 0]], ['button', 'both ways', () => [4, 4]], ['button', 'smaller', () => [-3, -3]],
+    ['button', 'by size', (m) => [{ small: 2, medium: 5, large: 9 }[by(m, 'size')]!, { small: 1, medium: 4, large: 7 }[by(m, 'size')]!]],
+    ['button', 'by state', (m) => [by(m, 'state') === 'pending' ? 11 : 3, by(m, 'state') === 'focus-visible' ? 6 : 2]],
+    // The default rows more than the inverse ones, so the last column's width says nothing exact of the backdrop's.
+    ['button', 'by surface', (m) => [by(m, 'surface') === 'inverse' ? 2 : 14, 2]],
+    ['button', 'each its own', (_, i) => [(i * 7) % 13, (i * 5) % 11]],
+    ['dialog', 'taller', () => [0, 4]],
+    ['dialog', 'by footer', (m) => [0, { inline: 4, stacked: 8, fill: 4, none: 0 }[by(m, 'footer')]!]],
+    ['dialog', 'each its own', (_, i) => [(i * 7) % 13, (i * 5) % 11]],
+  ];
+  for (const [id, how, grow] of ways) {
+    const g = await world(undefined, id), size = (m: FNode, i: number): void => { const [dx, dy] = grow(m, i); set1(m, { width: Number(m.width) + dx, height: Number(m.height) + dy }); };
+    const kinds = (): string => { const f = furnitureOn(g.page), top = f.filter((n) => tagOf(n).kind === 'label' && Number(n.y) + Number(n.height) <= Number(g.set.y)).length, box = f.filter((n) => tagOf(n).kind === 'backdrop').length; return `${top} column, ${f.length - top - box} row, ${box} behind`; };
+    const notes = [furnitureOn(g.page).find((n) => tagOf(n).kind === 'label')!, furnitureOn(g.page).find((n) => tagOf(n).kind === 'backdrop')!].map((n) => copyOf(n, g.samples, { x: 40, y: 40 }));
+    const counts: string[] = [];
     for (let i = 0; i < 2; i++) {
-      for (const c of g.set.children as FNode[]) set1(c, { width: Number(c.width) + dx, height: Number(c.height) + dy });
+      (g.set.children as FNode[]).forEach(size);
+      age(g.page, g.samples);
       const r = await g.update();
-      counts.push(r.res.refusedAll ?? `${furnitureOn(g.page).length} (${furnitureOn(g.page).filter((n) => tagOf(n).kind === 'backdrop').length} backdrop, ${r.drawn[0]?.cleared} cleared)`);
+      counts.push(r.res.refusedAll ?? `${kinds()}, ${r.drawn[0]?.cleared} cleared`);
     }
-    ok(JSON.stringify(counts) === JSON.stringify(['42 (1 backdrop, 42 cleared)', '42 (1 backdrop, 42 cleared)']) && there(note),
-      `kept/grown ${how}: two updates in a row, each after the variants changed size, leave 42 pieces (${JSON.stringify(counts)})`);
+    const want = id === 'button' ? '6 column, 35 row, 1 behind, 42 cleared' : '4 column, 20 row, 48 behind, 72 cleared';
+    ok(JSON.stringify(counts) === JSON.stringify([want, want]) && notes.every(there), `${kept}/${id} grown ${how}: two updates in a row, each after the variants changed size, leave the same pieces (${JSON.stringify(counts)}; ${notes.filter(there).length} of 2 copies)`);
   }
 
   // IN PLACE: nothing about the set moved, and one label is missing, so it is drawn again. A piece changed where it stands
@@ -1809,20 +1847,70 @@ section('kept — a copied, moved, retyped, resized or restyled label or backdro
   const again = await p.update();
   const words = furnitureOn(p.page).filter((n) => tagOf(n).kind === 'label' && Number(n.y) < Number(p.set.y)).map(textOf).sort();
   ok(there(restyled) && there(onTop) && hover.removed === true && JSON.stringify(words) === JSON.stringify(['Disabled', 'Focus visible', 'Hover', 'Hover', 'Pending', 'Pressed', 'Rest']),
-    `kept/holds its place: the restyled Rest has no second one over it, and the copy on Hover stays above a fresh Hover (${JSON.stringify(words)}; ${again.drawn[0]?.kept} kept)`);
-  ok(!(await previewUpdate(p.host, p.targets)).sets[0].furniture, 'kept/in place settles: the next check has nothing to draw');
+    `${kept}/holds its place: the restyled Rest has no second one over it, and the copy on Hover stays above a fresh Hover (${JSON.stringify(words)}; ${again.drawn[0]?.kept} kept)`);
+  ok(!(await previewUpdate(p.host, p.targets)).sets[0].furniture, `${kept}/in place settles: the next check has nothing to draw`);
 
-  // READ UNDER THE NAMES THE MEMBERS STILL HAVE: an update renames a value, and the label says the old one until it is redrawn.
-  // Mutation: `moves` not read → `kept/renamed`.
-  const q = await world();
-  const moves = (q.set.children as FNode[]).filter((n) => String(n.name).includes('state=rest')).map((n) => { const to = String(n.name); n.name = to.replace('state=rest', 'state=idle'); return { from: String(n.name), to }; });
-  (byText(q, 'Rest').children as FNode[])[0].characters = 'Idle';
-  const named = drawnPieces(q.fApi, q.set, furnitureLayout(q.plans), 'button', moves).length;
-  ok(moves.length === 96 && named === 42, `kept/renamed: all 42 pieces read as drawn with the Rest variants still under an earlier name (${moves.length} renamed, ${named} read)`);
+  if (old) {
+    // READ UNDER THE NAMES THE MEMBERS STILL HAVE: an update renames a value, and the label says the old one until it is redrawn.
+    // Mutation: `moves` not read → `${kept}/renamed`.
+    const q = await world();
+    const moves = (q.set.children as FNode[]).filter((n) => String(n.name).includes('state=rest')).map((n) => { const to = String(n.name); n.name = to.replace('state=rest', 'state=idle'); return { from: String(n.name), to }; });
+    (byText(q, 'Rest').children as FNode[])[0].characters = 'Idle';
+    const named = drawnPieces(q.fApi, q.set, furnitureLayout(q.plans), 'button', moves).length;
+    ok(moves.length === 96 && named === 42, `${kept}/renamed: all 42 pieces read as drawn with the Rest variants still under an earlier name (${moves.length} renamed, ${named} read)`);
+  }
 
   // THE PLUGIN'S OWN CALLS hand those reads on: the update's draw the ids its check read, the build's clear the set it found.
   const mainTs = readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
   ok(/furnishUpdate\(file as FurnitureApi.*: undefined, ours\);/.test(mainTs) && /if \(there\) clearDrawn\(/.test(mainTs), 'kept/main: the update passes on what its check read, and a build over a standing set clears only what reads as drawn');
+
+  // WHAT ONLY THE RECORD CAN SAY, each a loss on an earlier file: a label made longer on its free side, one with its bracket
+  // turned off, a scrim made smaller at its corner, a copy left exactly on its original once that is gone, and pieces whose
+  // variants somebody moved about.
+  if (!old) {
+    const v = await world(undefined, 'dialog');
+    const label = furnitureOn(v.page).filter((n) => tagOf(n).kind === 'label' && Number(n.x) < Number(v.set.x));
+    const scrims = furnitureOn(v.page).filter((n) => tagOf(n).kind === 'backdrop');
+    const longer = set1(label[0], { x: Number(label[0].x) - 50, width: Number(label[0].width) + 50 });
+    const bare = set1(label.slice(1).find((n) => Object.values(n.componentProperties as Record<string, { value: unknown }>).every((x) => x.value !== false))!, { componentProperties: { 'Show bracket#9:9': { type: 'BOOLEAN', value: false } } });
+    const smaller = set1(scrims[0], { height: Number(scrims[0].height) - 20 });
+    const top = copyOf(scrims[1], v.page, { x: Number(scrims[1].x), y: Number(scrims[1].y) });
+    (scrims[1].remove as () => void)();
+    for (const c of v.set.children as FNode[]) c.y = Number(c.y) + 300;
+    await v.update();
+    const [a, b] = [furnitureOn(v.page).length, (await v.update(), furnitureOn(v.page).length)];
+    ok([longer, bare, smaller, top].every(there) && a === 73 && b === 73,
+      `kept/recorded only: the four changed pieces stay, three of them holding their place, so 73 in all, then the same (${[longer, bare, smaller, top].map(there)}; ${a}, ${b})`);
+    // A restyled `_Label` widens every label that hugs its words, from its left edge, and nobody touched one; a label somebody
+    // fixed at that width is theirs. Mutation: a hugging side held to its record → this.
+    const z = await world(), row = furnitureOn(z.page).filter((n) => tagOf(n).kind === 'label' && Number(n.x) < Number(z.set.x));
+    for (const n of row) {
+      const t = tagOf(n) as unknown as { as: { hug: string } };
+      t.as.hug = 'w';
+      (n.setSharedPluginData as (a: string, b: string, v: string) => void)('prism3', 'furniture', JSON.stringify(t));
+      set1(n, { width: Number(n.width) + 6, layoutSizingHorizontal: 'HUG' });
+    }
+    set1(row[3], { layoutSizingHorizontal: 'FIXED' });
+    const still = drawnPieces(z.fApi, z.set, furnitureLayout(z.plans), 'button');
+    ok(row.length === 35 && still.length === 41 && !still.includes(row[3]), `kept/hugging labels: 41 of 42 read as drawn after \`_Label\` widens them, all but the one fixed by hand (${still.length})`);
+    // Pasted with its set, a piece has a new id and so has the set: it is that set's own.
+    const q = await world(), was = [...furnitureOn(q.page)];
+    const pasted = was.map((n) => copyOf(n, q.page, { x: Number(n.x), y: Number(n.y) }));
+    for (const n of was) (n.remove as () => void)();
+    set1(q.set, { id: 'S:pasted' });
+    await q.update();
+    ok(pasted.every((n) => n.removed) && furnitureOn(q.page).length === 42, `kept/pasted with its set: the 42 pieces beside a pasted set are its own (${pasted.filter(there).length} left over, ${furnitureOn(q.page).length} in all)`);
+  } else {
+    // A kept row below the grid makes the frame wider than the grid, so the last column's width comes from the pitch of the
+    // others. Mutation: that reading dropped → this.
+    const v = await world();
+    const low = Number(v.set.height);
+    (v.set.children as FNode[]).push({ id: 'K:old', type: 'COMPONENT', name: 'state=retired', x: 24, y: low, width: 3000, height: 40 } as unknown as FNode);
+    set1(v.set, { width: 3048, height: low + 64 });
+    for (const c of v.set.children as FNode[]) set1(c, { width: Number(c.width) + 4, height: Number(c.height) + 4 });
+    const read = drawnPieces(v.fApi, v.set, furnitureLayout(v.plans), 'button').length;
+    ok(read === 42, `${kept}/wider frame: all 42 pieces read as drawn over a kept row that made the frame wider (${read})`);
+  }
 
   // A SET SOMEBODY MOVED takes its own pieces along, and still leaves the copies on the page it came from.
   const m = await world();
@@ -1834,7 +1922,7 @@ section('kept — a copied, moved, retyped, resized or restyled label or backdro
   m.samples.appendChild(m.set);
   const toSamples = await drawFurniture(m.fApi, m.set, furnitureLayout(m.plans), 'button');
   ok(own.every((n) => n.removed) && there(left) && there(others2) && toSamples.cleared === 42 && toSamples.kept === 1 && furnitureOn(m.samples).length === 42,
-    `kept/moved set: its 42 pieces leave the old page and a copy there stays (${own.filter((n) => !n.removed).length} left over, copy ${there(left) ? 'kept' : 'removed'}, ${toSamples.cleared} cleared)`);
+    `${kept}/moved set: its 42 pieces leave the old page and a copy there stays (${own.filter((n) => !n.removed).length} left over, copy ${there(left) ? 'kept' : 'removed'}, ${toSamples.cleared} cleared)`);
 }
 
 /* ── prune: stale furniture goes, live furniture stays ──────────────────────────────────────────────────── */
