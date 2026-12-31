@@ -106,6 +106,10 @@
  * compares the size it stands at with the one its plan builds, so a record holds a size only where the two differ and that was
  * accepted. Every other set, and a layer inside a member, is #6294.
  *
+ * AND WHICH OF ITS LAYERS HOLD AN EDIT A PERSON ACCEPTED (#6969, `Baseline.accepted`). Accept as baseline records the edit as built, so nothing
+ * differs from then on, and the next update that wrote the variant overwrote it unsaid. The paths are kept beside the hashes, and an
+ * update that is about to write the variant lists and keeps them (`recorded-edits.ts`). Overwrite takes them off.
+ *
  * AND A SHORT HASH OF EACH FIELD OF EACH NODE (#5266), as one string per node beside the nodes' (`Baseline.fields`).
  * A diagnostic, never a verdict: nothing compares it to decide a hand edit, so it moves no member's state and no
  * preview hash. When the check does flag a node, `handEditCauses` reads which of that node's fields differ from the
@@ -202,6 +206,7 @@ export type Edits = { changed: Set<string>; added: Set<string>; removed: Set<str
  *  as it did and reads unchanged: a record without the field makes no claim about reactions either way, and the
  *  same `v` reads both. Absent too where the host has no reactions to read. */
 export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>; words?: Record<string, string>; held?: Record<string, string>; size?: Size;
+  /** #6969: the paths whose edit a person accepted, recorded above as built. An update that writes the variant keeps them (`recorded-edits.ts`). */ accepted?: string[];
   /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string>;
   /** #6900: as `instTwin`, asked for only where the two differ (`sizedTwins`). */ instSized?: (p: string, moved: string[] | null) => string[];
   /** #6864: nor is this: a layer's hashes with each sizing mode that says nothing the other way (`filledModes`). */ filled?: Record<string, Hashes[]> };
@@ -1296,6 +1301,13 @@ export const baselineDiff = (stored: Baseline, now: Baseline): { changed: string
   return { changed, added, removed };
 };
 
+/** #6969: the paths of a variant an update finished that hold an edit a person accepted: those kept under Accept, and those kept that agree with
+ *  the record they had, so it was accepted before. One changed while the update ran isn't: nobody was asked about it. */
+export const acceptedIn = (prior: Baseline | null, now: Baseline, keep: Iterable<string>, accept: boolean, since?: Edits): string[] => {
+  const differs = new Set(prior ? baselineDiff(prior, now).changed : []);
+  return [...keep].filter((p) => !since?.changed.has(p) && (accept || (!!prior && (p === REACTIONS_PATH || prior.nodes[p] !== undefined) && !differs.has(p))));
+};
+
 /** A path recorded in the current format (#5389): it holds a field digest under this `FIELDS_V`, which only a record
  *  written since #5266 holds, beside every hash older than it. */
 const currentAt = (b: Baseline, p: string): boolean => b.fv === FIELDS_V && b.fields?.[p] !== undefined;
@@ -1487,6 +1499,7 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   if (stored.words) record.words = stored.words;
   if (stored.held) record.held = stored.held;
   if (stored.size) record.size = stored.size;
+  if (stored.accepted) record.accepted = stored.accepted;
   record.fields = fields;
   record.fv = FIELDS_V;
   if (unproven.size) record.unproven = [...unproven];

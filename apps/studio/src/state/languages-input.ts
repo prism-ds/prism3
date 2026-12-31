@@ -31,7 +31,15 @@ export const arabicOwn = (): { sizes: number; lineHeights: number; weights: numb
 };
 
 /** One component a brand may list right to left: its id, its name, its set's variants, and the others that set brings. */
-export type RtlChoice = { readonly id: string; readonly name: string; readonly variants: number; readonly brings: readonly string[] };
+export type RtlChoice = { readonly id: string; readonly name: string; readonly variants: number; readonly bySize: Readonly<Record<string, number>>; readonly sizeLists: readonly string[]; readonly brings: readonly string[] };
+
+/** The variants `c`'s set holds for this brand (#6972): `componentSizes` leaves a size out unless one of the lists that
+ *  keep it for this set names it, or doesn't list that component at all. Medium is always on. */
+export const rtlVariants = (c: RtlChoice): number => {
+  const lists = c.sizeLists.map((id) => (getPath(brandState, 'componentSizes') as Readonly<Record<string, readonly string[]>> | undefined)?.[id]);
+  const off = Object.entries(c.bySize).filter(([size]) => size !== 'medium' && !lists.some((l) => !l || l.includes(size)));
+  return c.variants - off.reduce((n, [, held]) => n + held, 0);
+};
 
 /** The components the brand lists to mirror (`rtlComponents`, #5877), or none. */
 export const rtlListed = (): readonly string[] => (getPath(brandState, 'rtlComponents') as readonly string[] | undefined) ?? [];
