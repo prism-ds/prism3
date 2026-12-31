@@ -2436,6 +2436,7 @@ const sheetHeld = (): boolean => componentBusy() || scopeLend.held();
 const documentationLend: DocumentationLend = {
   read: () => host.docSettings,
   state: { read: () => host.docsState, open: (on) => { docsOpen = on; if (on) askDocsState(); } },
+  canvas: { show: (layer) => commit.selectLayers([layer]), gone: () => host.layersGone },
   off: () => writeOff(),
   save: (next, add) => commit.saveDocSettings(next, add),
   // The style guides' tables, which their sheets, choice and options are read from.
