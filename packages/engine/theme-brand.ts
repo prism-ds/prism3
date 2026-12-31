@@ -194,7 +194,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     throw new Error(`outlineWash: pressed ${washAt.pressed} must be above hover ${washAt.hover} under '${input.outlineInteraction ?? 'overlay-neutral'}', so a press reads as coming forward (an unset step is the method's default, or the step above hover; 40 has none above it)`);
   if (outlineWash && input.outlineInteraction === 'none')
     notes.push(`outlineWash: set, and read only under a wash; this brand's outline hover is 'none', so the opacity is ignored.`);
-  if (Object.keys(input.overrides ?? {}).length) notes.push(`overrides: color overrides in ${Object.keys(input.overrides!).join(', ')} — those roles point at the chosen ramp steps; a pick below its contrast floor is warned, not blocked.`);
+  if (Object.keys(input.overrides ?? {}).length) notes.push(`overrides: color overrides in ${Object.keys(input.overrides!).join(', ')} — those roles point at the chosen ramp steps; a pick below its contrast floor is warned, not blocked.${Object.values(input.overrides!).some((o) => o && ('border.focus' in o || 'inverse.border.focus' in o)) ? ' The focus ring is the exception: a pick below 3:1 is refused.' : ''}`);
   // Per-mode interactive anchors (A2b) — same customizable-mode rule as overrides. An anchor
   // re-derives the whole interactive column for that mode (still floor-gated via `chromatic`).
   for (const m of Object.keys(input.modeAnchors ?? {}) as ModeName[]) {

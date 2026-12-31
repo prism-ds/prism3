@@ -30,6 +30,7 @@ import { SCOPE_COPY, SCOPE_READS, scopeName, type Scope, type ScopeRead } from '
 import { checkRow, chipChoice, infoTip, paintSwatch } from '../ui/lever-kit';
 import { dayLabel } from './run-time';
 import { glyph, h, hook, menuButton, pageHead, type P3Class } from './dom';
+import { whyBox } from '../ui/why';
 import { scopeControl, stopButton, type ScopeLend } from './scan-scope';
 
 export type RemapLend = {
@@ -559,11 +560,11 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
   };
 
   const failed = (s: Extract<State, { phase: 'error' }>): Node[] => {
-    const line = hook(h('p', 'p3-review-line', C.failed(s.message)), 'remap-error');
+    const line = hook(h('p', 'p3-review-line', C.failed), 'remap-error');
     line.setAttribute('role', 'alert');
     const again = btn('remap-again', C.again);
     again.onclick = () => start(s.asked);
-    return [box('p3-docs-card', [line, box('p3-review-actions', [again])])];
+    return [box('p3-docs-card', [line, ...whyBox(s.message), box('p3-review-actions', [again])])];
   };
 
   let drawnStep = '';

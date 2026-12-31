@@ -9,6 +9,7 @@
 import { addBrandAsModes, type BrandInput, type BrandModes } from '@prism3/engine';
 import { assertEngineTakes } from './engine-takes';
 import { customModeLabel } from './mode-label';
+import { brandNameOf } from './file-brands';
 import { START_COPY } from './start-review';
 
 /** What an add did, for the screen that says it. `input` is the file's brand with the new modes in. */
@@ -43,7 +44,10 @@ export const addToFile = (
     r = { ...r, input: withTypedName(r.input, r.modes.map((m) => m.name), incoming.name?.trim() || incoming.id.trim()) };
     assertEngineTakes(r.input);   // as the store asks it: a brand the engine refuses is never put in the file
   } catch (e) { return { refused: (e as Error).message }; }
-  return { added: { input: r.input, name: incoming.name ?? incoming.id, modes: r.modes.map((m) => m.name), updated: r.updated, recolored: r.recoloredPalettes, dropped: r.dropped } };
+  // Q-AM3 A: where another brand shows the name, the result names the brand as the panel does.
+  const added = r.input.customModes?.find((c) => c.name === r.modes[0]?.name) as { brand?: string; brandName?: string } | undefined;
+  const name = added?.brand && added.brandName ? brandNameOf(added.brand, r.input) : incoming.name ?? incoming.id;
+  return { added: { input: r.input, name, modes: r.modes.map((m) => m.name), updated: r.updated, recolored: r.recoloredPalettes, dropped: r.dropped } };
 };
 
 /** The result screen's rows for the fields the brand's modes could not hold, one line each, in the engine's order.

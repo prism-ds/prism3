@@ -15,10 +15,32 @@ export const modeLabel = (m: string): string => MODE_LABEL[m] ?? customModeLabel
 /** A name as it goes inside a sentence: without the invisible characters that reorder text (a right-to-left override), so
  *  it can't reorder the words around it. Alone, in its field or its menu row, a name is shown as typed. */
 export const inSentence = (name: string): string => name.replace(/\p{Bidi_Control}/gu, '');
-/** An added brand's name on screen: as it was typed (`customModes[].brandName`, Q-AM2 A), else its slug read as words. Each
- *  mode of `customModes` carries its `brand`, as a resolved theme's do. */
-export const brandLabel = (slug: string, customModes: readonly { brand?: string; brandName?: string }[] | undefined): string =>
-  customModes?.find((c) => c.brand === slug && c.brandName)?.brandName ?? customModeLabel(slug);
+/** Whether two brand names read as one on screen: capitals, spacing and invisible reordering characters aside. */
+export const sameName = (a: string, b: string): boolean => folded(a) === folded(b);
+const folded = (n: string): string => inSentence(n).replace(/\s+/g, ' ').trim().toLowerCase();
+/** An added brand's name on screen (Q-AM2 A, Q-AM3 A): as it was typed (`customModes[].brandName`) where no other brand of
+ *  the file shows that name, else its slug read as words. `main` is the file's own brand's name, which it always keeps.
+ *  Of two added brands typed alike, as two `design.md` files can give, the first in the file keeps the name. A name another brand's slug reads as is that
+ *  brand's, so no two brands come out the same. Read on every draw and never stored, so a file that holds two opens as it
+ *  is. Each mode of `customModes` carries its `brand`, as a resolved theme's do. */
+export const brandLabel = (slug: string, customModes: readonly { brand?: string; brandName?: string }[] | undefined, main: string): string => {
+  const slugs = [...new Set((customModes ?? []).flatMap((c) => c.brand ?? []))], shown = [main];
+  for (const s of slugs) {
+    const typed = customModes!.find((c) => c.brand === s && c.brandName)?.brandName;
+    const free = typed !== undefined && !shown.some((n) => sameName(n, typed)) && !slugs.some((t) => t !== s && sameName(customModeLabel(t), typed));
+    if (s === slug) return free ? typed : customModeLabel(slug);
+    if (free) shown.push(typed);
+  }
+  return customModeLabel(slug);
+};
+
+/** A mode that can't be edited, said one way wherever it is said (#5484 step 6). DRAFT, round one's words. `m` and `from` are labels. */
+export const MODE_NOTE = {
+  derived: (m: string, from: string): string => `${m} is made from ${from}. Switch to ${from} to edit.`,
+  go: (from: string): string => `Switch to ${from}`,
+  /** A setting with one value for every mode, looked at in another than Light. */
+  same: (what: string, many = true): string => `${what} ${many ? 'are' : 'is'} the same in every mode. Switch to Light to edit ${many ? 'them' : 'it'}.`,
+} as const;
 
 /** One brand's modes in the mode select (#5368): the brand's name as the heading, and each mode's label under it. */
 export type ModeGroup = { readonly brand: string; readonly modes: readonly { readonly mode: string; readonly label: string }[] };
@@ -36,7 +58,7 @@ export const modeGroups = (modes: readonly string[], customModes: readonly { nam
   for (const m of modes) {
     const c = owned.get(m);
     const key = c ? `+${c.brand}` : '';
-    if (!groups.has(key)) groups.set(key, { brand: c ? brandLabel(c.brand!, customModes) : fileBrand, modes: [] });
+    if (!groups.has(key)) groups.set(key, { brand: c ? brandLabel(c.brand!, customModes, fileBrand) : fileBrand, modes: [] });
     groups.get(key)!.modes.push({ mode: m, label: modeLabel(m) });
   }
   return [...groups.values()];

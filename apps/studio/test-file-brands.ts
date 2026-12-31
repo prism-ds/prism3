@@ -255,6 +255,43 @@ console.log('\n4b. The name as typed');
   ok(line === 'Adds Ab Co.' && FB.brandNameOf(FB.addedBrands()[0]!) === 'Ab\u202e Co', `#4472 Q-AM2 sentence: a name that reorders text can't in a line, and is kept as typed (${J(line)})`);
 }
 
+// Q-AM3 A (owner, 2026-12-31): one name, one brand. MUTATIONS → by name: `brandLabel` showing every typed name → the first
+// three; the rename's shown-name check dropped → `#4472 Q-AM3 rename`; `addBrandCopy` not skipping a shown name's number →
+// `#4472 Q-AM3 copy`; `inSentence` dropped from the "already used" line → `#4472 Q-AM2 sentence: the line that refuses`.
+console.log('\n4c. Two brands that would show one name');
+{
+  const groups = (): string => modeGroups(store.rp.modes as readonly string[], store.theme.customModes, shownName())?.map((g) => g.brand).join('|') ?? '';
+  const addNamed = (id: string, name: string): string => {
+    const r = addToFile(structuredClone(store.brandState), { ...structuredClone(ex.harbor!), id, name });
+    if ('refused' in r) throw new Error(`premise: ${r.refused}`);
+    store.putInput(r.added.input); store.rebuild();
+    return r.added.name;
+  };
+  load(alone());
+  const first = addNamed('harbor', 'Harbor & Co.'), second = addNamed('harbor-two', 'harbor & co.');
+  ok(first === 'Harbor & Co.' && second === 'Harbor Two' && FB.brandNameOf('harbor') === 'Harbor & Co.' && FB.brandNameOf('harbor-two') === 'Harbor Two' && groups() === 'Prism3|Harbor & Co.|Harbor Two',
+    `#4472 Q-AM3 added: a second brand typed like the first shows its short name's words (${first}, ${second}, ${groups()})`);
+  const third = addNamed('third', 'prism3');
+  ok(third === 'Third' && FB.brandNameOf('third') === 'Third', `#4472 Q-AM3 design.md: a brand typed like the main brand shows its short name's words (${third})`);
+  const saved = structuredClone(store.brandState);
+  load(saved); store.rebuild();
+  ok(store.lastError === null && groups() === 'Prism3|Harbor & Co.|Harbor Two|Third', `#4472 Q-AM3 saved file: one that holds two brands typed alike opens, and shows one name each (${store.lastError}, ${groups()})`);
+  const bytes = J(store.brandState);
+  const no = FB.renameBrand('third', 'HARBOR & CO.', 'Prism3');
+  ok(no.slug === 'third' && no.line === '“HARBOR & CO.” is already used in this file, so this brand is still Third.' && J(store.brandState) === bytes,
+    `#4472 Q-AM3 rename: a name another brand shows is refused, and nothing is written (${J(no)})`);
+  FB.renameBrand('harbor', 'Coast', 'Prism3'); store.rebuild();
+  ok(FB.brandNameOf('harbor-two') === 'harbor & co.', `#4472 Q-AM3 rename: once no other brand shows it, the typed name is back (${FB.brandNameOf('harbor-two')})`);
+  load(alone());
+  addNamed('harbor', 'Brand 3');   // the number Add a brand would take next
+  const copy = FB.addBrandCopy('Prism3'); store.rebuild();
+  ok(copy === 'brand-4' && FB.brandNameOf('harbor') === 'Brand 3', `#4472 Q-AM3 copy: Add a brand takes a number no brand shows as its name (${copy}, ${FB.brandNameOf('harbor')})`);
+  load(ex.prism3);
+  FB.renameBrand(FB.addBrandCopy('Prism3')!, 'Coast', 'Prism3'); store.rebuild();
+  const refused = FB.renameBrand('coast', 'Brand B\u202e', 'Prism3').line;
+  ok(refused === '“Brand B” is already used in this file, so this brand is still Coast.', `#4472 Q-AM2 sentence: the line that refuses a name leaves its reordering characters out (${J(refused)})`);
+}
+
 console.log('\n5. What Update file says');
 {
   const say = (held: string[] | null, now: string[]) => FB.brandChangeLines(held, 'Prism3', now);

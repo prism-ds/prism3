@@ -15,7 +15,7 @@
  */
 import { brandHighContrastModes, brandModeName, brandModeSlug, brandPaletteName, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import { brandState, earlierModeNames, modeAdded, modeForgotten, modeRenamed, keptNow, moveColors, type ModesWere } from './store';
-import { brandLabel, customModeLabel, inSentence, modeLabel } from './mode-label';
+import { brandLabel, customModeLabel, inSentence, modeLabel, sameName } from './mode-label';
 import { commitAtomic, copyMode, MODE_REFS, modeRemovalEffects, PALETTE_REFS, paletteRemovalEffects, removeMode, removePalette, renameMode, renamePalette } from './name-refs';
 
 /** Every line here is DRAFT for the owner (Q-AM1: the wording is a draft). "Main brand" is the brand menu's own term. */
@@ -60,8 +60,8 @@ const owned = (b: BrandInput): (Mode & { brand: string; recorded: boolean })[] =
 };
 const ref = (slug: string) => ({ slug, isDefault: false });
 
-/** An added brand's name on screen (`brandLabel`, Q-AM2 A). */
-export const brandNameOf = (slug: string, b: BrandInput = brandState): string => brandLabel(slug, owned(b));
+/** An added brand's name on screen (`brandLabel`, Q-AM2 A, Q-AM3 A). */
+export const brandNameOf = (slug: string, b: BrandInput = brandState): string => brandLabel(slug, owned(b), b.name?.trim() || b.id);
 /** What to keep for a name typed as `typed` for the brand `slug`: nothing when the slug already reads as it. */
 export const typedName = (typed: string, slug: string): string | undefined => (typed === customModeLabel(slug) ? undefined : typed);
 /** Keep `name` on each of `slug`'s modes, or nothing. */
@@ -132,7 +132,9 @@ export const storeDarks = (b: BrandInput): void => {
 export const addBrandCopy = (shownMain: string): string | null => {
   const colors = mainColors(brandState);
   let n = addedBrands().length + 2;
-  while (!isFree(brandState, `brand-${n}`, shownMain, colors)) n++;
+  // A number whose words another brand shows as its name is skipped too, so that brand keeps it (Q-AM3 A).
+  const shown = addedBrands().map((s) => brandNameOf(s));
+  while (!isFree(brandState, `brand-${n}`, shownMain, colors) || shown.some((x) => sameName(x, customModeLabel(`brand-${n}`)))) n++;
   const slug = `brand-${n}`, light = brandModeName(ref(slug), 'light');
   const refused = commitAtomic((b) => {
     const swap = Object.fromEntries(colors.map((c) => [c, brandPaletteName(ref(slug), c)]));
@@ -194,6 +196,8 @@ export const renameBrand = (slug: string, typed: string, shownMain: string): { s
   if (t === was) return stays(null);
   if (!/[a-z0-9]/i.test(t)) return stays(BRANDS_COPY.noName);
   const next = brandModeSlug(t);
+  // Q-AM3 A: a name another brand shows, the main brand included, is refused.
+  if ([shownMain, ...addedBrands().filter((s) => s !== slug).map((s) => brandNameOf(s))].some((x) => sameName(x, t))) return stays(BRANDS_COPY.taken(inSentence(t), kept));
   // Q-AM2 A: the same name in Figma and code, typed another way: only the name kept to show changes.
   if (next === slug) return stays(commitAtomic((b) => setBrandName(b, slug, typedName(t, slug))) === null ? null : BRANDS_COPY.refused(kept));
   const colors = colorsOf(brandState, slug);

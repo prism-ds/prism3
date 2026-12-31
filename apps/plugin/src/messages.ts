@@ -156,8 +156,9 @@ export type UiToMain =
   /** THE STYLE-GUIDE CLEANUP, CONFIRMED (Q412 A, #2816): remove the tables the designer confirmed from a run's offer
    *  (`style-guide-result`'s `retired`), by node id. The Prune stale pattern: the run's result is the dry list, the page
    *  asks, and the main thread re-reads the file and removes only a listed table the generator still does not draw.
+   *  `untouched`: the ones of `ids` listed because nobody had changed them (#5411), each of which goes only while that is so.
    *  Answered with one `style-guide-cleanup-result`. */
-  | { type: 'style-guide-cleanup'; ids: string[] }
+  | { type: 'style-guide-cleanup'; ids: string[]; untouched: string[] }
   /** OPT-IN PRUNE (#1521) — remove the styles/variables/collections a config change dropped.
    *
    *  A SEPARATE ACTION FROM `apply-theme`, never a flag on it, for the #479 / #1152 reason: a theme apply
@@ -418,10 +419,6 @@ export type ChangeKinds = { breaks: number; retired: number; leaves: number };
 export type SwatchType = 'default' | 'text' | 'icon' | 'border' | 'transparency';
 /** How a style-guide value cell prints a color. */
 export type ValueFormat = 'hex' | 'rgba' | 'hsl' | 'hsb';
-/** The spacing specimen's style for the WHOLE run (owner decision, 2026-09-29: a stylistic choice, never chosen by
- *  role): `filled` a filled bar at the value's width (the default, the first member of the owner's cell set), `line` the
- *  bracket. `auto` is kept for the agent link and means the default, `filled`; it never varies by row. */
-export type DimensionDisplay = 'auto' | 'filled' | 'line';
 /** A font-variable row's specimen (#259 phase 2): "Abc 123" with the one named property bound to the variable;
  *  `generic` binds none. `auto` binds the property the variable is for. */
 export type FontDisplay = 'auto' | 'generic' | 'family' | 'size' | 'weight' | 'letterSpacing' | 'lineHeight';
@@ -436,39 +433,19 @@ export interface StyleGuideOptions {
    *  dimension, the five font-variable kinds and `typography`, the text styles). */
   types?: string[];
   valueFormat?: ValueFormat;
-  /** Table header: `dark` (default) or `light`. */
-  header?: 'dark' | 'light';
-  /** Show each value's alias chip. Default on. */
+  /** Say the token each value comes from. Default on. */
   aliases?: boolean;
-  /** Show the description column. Default on. */
-  description?: boolean;
   /** Override the COLOR specimen chosen from each token's role. `auto` (default) chooses per row. */
   display?: 'auto' | SwatchType;
   /** Draw only these tables (#1778), each named by its title as drawn ("Primary — refds") or its key, in any
    *  case; absent means every table. A name that matches no table is reported by name. A filtered run covers
    *  only the tables it draws: no other table is stale, replaced or deleted by it. */
   tables?: string[];
-  /** Args an older agent-link caller sent that no longer do anything (owner decision 20 removed `pixels`): accepted,
-   *  ignored, and each said in the result's notes. Set by the agent link, never by the panel. */
-  retired?: 'pixels'[];
   /** Print lengths in REM as well, at a 16px base. On when left out, which only an agent-link caller does: the Build
    *  style guides page always sends it, off by default (owner decision Q107 A). */
   rem?: boolean;
-  /** The spacing specimen for every dimension row: `filled` (default) or `line`. `auto` means `filled`. */
-  dimensionDisplay?: DimensionDisplay;
   /** The font-variable specimen; `auto` (default) binds the property each variable is for. */
   fontDisplay?: FontDisplay;
-  /** Add a paragraph-spacing column to the text-style table. Default off. */
-  paragraphSpacing?: boolean;
-  /** Add a text-decoration column to the text-style table. Default off. */
-  textDecoration?: boolean;
-  /** Add a leading "Name" column on every table: a readable name per row ("Text Primary") a designer can edit, kept
-   *  on rerun (owner decision 15). Default off (proposed). */
-  titleCell?: boolean;
-  /** What the Token column prints (#2372, owner decision Q135 B): `full` (default), the whole Figma variable or style
-   *  name, `refds/color/text/primary`, the form the alias chips print; or `short`, the name below the table's shared
-   *  prefix, `primary` under Text. Absent means `full`. */
-  tokenNames?: 'full' | 'short';
 }
 
 /** The kinds of table the Build style guides page groups by (owner decision H8): color; spacing and size (every

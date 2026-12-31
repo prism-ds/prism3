@@ -10,5 +10,9 @@ file. One earlier check said retyping a name in other capitals changes nothing; 
 
 Found in review. The list's name and Update file's line for a brand it stops writing now have page checks, since the Node
 checks call the functions and not the page. A name's right-to-left controls are left out where it sits in a sentence, and a
-`name` of only spaces adds nothing. Two brands can still show one name, through a `design.md`'s `name` or a rename to
-it: what to do then is Q-AM3, the owner's.
+`name` of only spaces adds nothing.
+
+Q-AM3 is A (owner, 2026-12-31): one name, one brand. `brandLabel` decides it on every draw, so a saved file or a
+`design.md` with two alike opens as it is and nothing stored is dropped: the hidden name comes back once it is free. The
+main brand keeps its name, then the first added brand in the file. A rename to a shown name is refused with the line a
+taken name already had, and Add a brand skips a number whose words another brand shows.

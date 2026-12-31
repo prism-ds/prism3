@@ -732,7 +732,8 @@ export type BrandInput = {
    *  customizable modes (`light`/`dark`); targeting a generate-only mode (hc-light/hc-dark/
    *  wireframe) or a mode this brand doesn't generate throws. A role absent in a given mode is
    *  skipped. A tuned override that fails the role's contrast min still applies + emits but is
-   *  recorded as a warning. Distinct from `roleColors`, which rebases a role's whole palette
+   *  recorded as a warning; a focus ring (`border.focus`, `inverse.border.focus`) under 3:1 on a surface it
+   *  is drawn on is refused (#1966). Distinct from `roleColors`, which rebases a role's whole palette
    *  globally; overrides re-point one role to one step in one mode. */
   overrides?: Partial<Record<ModeName, ModeOverrides>>;
   /** Per-mode interactive anchors (A2b): re-anchor an interactive column's fill at a specific palette

@@ -730,8 +730,8 @@ section('style-guide — its args reach the handler; a table reading is progress
     `style-guide: each table reading streams as progress phase "table", and the verdict is the result alone (${JSON.stringify(r.progress?.map((p) => p.phase))})`);
   ok(!posted.some((m) => m.type === 'style-guide-progress'), 'style-guide: an agent run\'s table readings are not forwarded to the panel as verdicts');
 
-  // #259 phase 2: the dimension, font-variable and text-style options reach the handler as sent.
-  const p2args = { types: ['dimension', 'typography'], pixels: false, rem: true, dimensionDisplay: 'line', fontDisplay: 'letterSpacing', paragraphSpacing: true, textDecoration: false, titleCell: true, tokenNames: 'short' };
+  // #259 phase 2: the options reach the handler as sent.
+  const p2args = { types: ['dimension', 'typography'], rem: true, fontDisplay: 'letterSpacing', aliases: false };
   actions.styleGuide = async (...a: unknown[]) => {
     got = a[0];
     (a[1] as { post(m: unknown): void }).post({ type: 'style-guide-result', ok: true, headline: '✓ style guide: 1 table', summary: '' });
@@ -740,20 +740,7 @@ section('style-guide — its args reach the handler; a table reading is progress
   await tick();
   await read(p2.id);
   actions.styleGuide = orig;
-  // `pixels` IS RETIRED (owner decision 20): accepted and ignored, never passed on as an option; the handler gets
-  // `retired: ['pixels']`, which the run's notes say was ignored. Typed literally here.
-  ok(JSON.stringify(got) === '{"types":["dimension","typography"],"rem":true,"dimensionDisplay":"line","fontDisplay":"letterSpacing","paragraphSpacing":true,"textDecoration":false,"titleCell":true,"tokenNames":"short","retired":["pixels"]}',
-    `style-guide: the phase-2 options reach the handler as sent, and a retired pixels arrives as retired, not as an option (${JSON.stringify(got)})`);
-  // Any value of it is accepted, so an older caller that sent a string is not refused either.
-  actions.styleGuide = async (...a: unknown[]) => {
-    got = a[0];
-    (a[1] as { post(m: unknown): void }).post({ type: 'style-guide-result', ok: true, headline: '✓ style guide: 1 table', summary: '' });
-  };
-  const px = await send('style-guide', { pixels: 'yes' });
-  await tick();
-  const rpx = (await read(px.id)) as AgentResult;
-  actions.styleGuide = orig;
-  ok(rpx.ok === true && JSON.stringify(got) === '{"retired":["pixels"]}', `style-guide: pixels "yes" is accepted and ignored, not refused (${rpx.ok}; ${JSON.stringify(got)})`);
+  ok(JSON.stringify(got) === '{"types":["dimension","typography"],"aliases":false,"rem":true,"fontDisplay":"letterSpacing"}', `style-guide: the options reach the handler as sent (${JSON.stringify(got)})`);
 }
 
 /* ── one style-guide run at a time (#1785) ──────────────────────────────────────────────────────────── */
@@ -1138,7 +1125,7 @@ section('busy — a second write of an operation, while one is running, is refus
   ok(rpc.ok === false && rpc.error?.code === 'busy' && !calls.includes('prune'),
     `busy/one hold: an agent's prune delete arriving mid Apply Theme is refused as busy (${rpc.error?.code})`);
   posted.length = 0;
-  await toUi({ type: 'style-guide-cleanup', ids: [] });
+  await toUi({ type: 'style-guide-cleanup', ids: [], untouched: [] });
   const sgc = refusals(false);
   ok(sgc.length === 1 && isRefusal(sgc[0], false, 'style-guide') && !posted.some((m) => m.type === 'style-guide-cleanup-result'),
     `busy/one hold: the panel's style-guide cleanup arriving mid Apply Theme is refused, naming Theme as the holder, and never runs (${JSON.stringify(sgc[0])})`);
@@ -1534,9 +1521,10 @@ section('failures — answered, never silent');
   await tick();
   const rf = (await read(sf.id)) as AgentResult;
   ok(rf.ok === false && rf.error?.code === 'bad-args' && calls.length === 0, 'style-guide with valueFormat cmyk → bad-args');
-  for (const [args, what, re] of [[{ dimensionDisplay: 'bar' }, 'dimensionDisplay bar', /args\.dimensionDisplay/], [{ dimensionDisplay: 'radius' }, 'dimensionDisplay radius (removed: one spacing style per run)', /args\.dimensionDisplay/], [{ fontDisplay: 'color' }, 'fontDisplay color', /args\.fontDisplay/],
-    [{ rem: 'yes' }, 'rem as a string', /args\.rem/], [{ textDecoration: 1 }, 'textDecoration as a number', /args\.textDecoration/], [{ titleCell: 'on' }, 'titleCell as a string', /args\.titleCell/],
-    [{ tokenNames: 'path' }, 'tokenNames path', /args\.tokenNames/], [{ tokenNames: true }, 'tokenNames as a boolean', /args\.tokenNames/]] as const) {
+  // The last eight are options no sheet reads any more (#4882, Q-DX6 A): each is refused by name, never ignored.
+  for (const [args, what, re] of [[{ fontDisplay: 'color' }, 'fontDisplay color', /args\.fontDisplay/], [{ rem: 'yes' }, 'rem as a string', /args\.rem/],
+    ...([['header', 'dark'], ['description', true], ['titleCell', true], ['tokenNames', 'short'], ['dimensionDisplay', 'filled'], ['paragraphSpacing', true], ['textDecoration', true], ['pixels', true]] as const)
+      .map(([k, v]) => [{ [k]: v }, `${k}, removed`, new RegExp(`takes no args\\.${k}\\b`)] as const)] as const) {
     calls.length = 0;
     const sb = await send('style-guide', args);
     await tick();
@@ -1601,7 +1589,7 @@ section('failures — answered, never silent');
     const V = { version: 'Before' };
     const DOCUMENTED: Record<string, unknown[]> = {
       status: [{}], 'apply-theme': [{ input: brand }, { input: brand, collisions: { k: 'skip' } }], 'build-components': [{}, { def: 'dialog' }], 'file-setup': [{}],
-      'style-guide': [{}, { tables: ['color|C:1|primary'] }, { collections: ['color'], types: ['color'], pixels: true }],
+      'style-guide': [{}, { tables: ['color|C:1|primary'] }, { collections: ['color'], types: ['color'], rem: true }],
       prune: [{ input: brand, confirm: false }, { input: brand, confirm: true, previewHash: 'h' }], readback: [{}],
       'update-components': [{}, { def: 'tag' }, { def: 'tag', confirm: true, previewHash: 'h', choices: { handEdits: 'keep' } }],
       'update-file': [{}, { confirm: true, previewHash: 'h', choices: { sets: { tag: { handEdits: 'accept' } } } }],
