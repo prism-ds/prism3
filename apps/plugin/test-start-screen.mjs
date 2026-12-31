@@ -2268,13 +2268,16 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   const pick = (picked, sheets) => post(page, { type: 'sheet-pick', pick: { picked, sheets } });
   await page.evaluate(() => { window.__said = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['sheet-watch', 'draw-sheet', 'doc-settings-save'].includes(m.type)) window.__said.push(m); }); });
   const asked = (type) => page.evaluate((t) => window.__said.filter((m) => m.type === t), type);
+  // #7011: `postMessage` is delivered as a later task, so the panel can be drawn before what it sent is read. Wait for the
+  // message, then assert: one that never comes is read after the wait, and fails its arm by name.
+  const sent = async (type, f) => { for (let i = 0; i < 40; i++) { const all = await asked(type); if (f(all)) return all; await page.waitForTimeout(50); } return asked(type); };
   await post(page, { type: 'doc-settings', settings: { panels: false, cover: null, styleGuide: null } });
   await post(page, { type: 'restore-input-library', library: LIB });
   await hooks.need(page, '[data-p3="library-docs"]');
   await pick(null, 0);
   let r = await until((x) => (x.specs ?? '').startsWith('Select'));
   ok(JSON.stringify(r.docs) === '["docs-sheet-unwritten"]' && r.specs === 'Select a component in Figma, or a copy of one placed from a library, and draw its specs on this page.', `#4882 strip/nothing selected: Docs is Specs alone, with no strip, and it says what to do — ${JSON.stringify(r)}`);
-  ok(JSON.stringify(await asked('sheet-watch')) === '[{"type":"sheet-watch","on":true}]', '#4882 strip/the selection is followed while the home shows');
+  ok(JSON.stringify(await sent('sheet-watch', (all) => all.length > 0)) === '[{"type":"sheet-watch","on":true}]', '#4882 strip/the selection is followed while the home shows');
   const card = { name: 'Button', ours: true, library: true, drawn: false };
   await pick(card, 0);
   r = await until((x) => !!x.name);
@@ -2295,13 +2298,12 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   r = await until((x) => !!x.name);
   ok(r.about === 'Not a Prism3 component. Its specs are drawn from its layers; sections nobody has written read “Needs an author”. Specs drawn on this page. Drawing again replaces them, and keeps what somebody changed.', `#4882 strip/a component that isn't Prism3's says so — ${r.about}`);
   await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'));
-  await page.waitForTimeout(50);
-  const kept = (await asked('doc-settings-save')).map((m) => m.settings.sheetLeaveOut);
+  const kept = (await sent('doc-settings-save', (all) => all.length > 0)).map((m) => m.settings.sheetLeaveOut);
   r = await read();
   ok(JSON.stringify(kept) === '[true]' && !r.about.includes('Needs an author'), `#4882 strip/the sections nobody has written can be left off, and the strip stops promising them — ${JSON.stringify({ kept, about: r.about })}`);
   await hooks.click(page.locator('[data-p3="home-start"]'));
   await waitStart(page, true);
-  ok((await asked('sheet-watch')).at(-1)?.on === false && !(await page.locator('[data-p3="library-docs"]').count()), '#4882 strip/leaving the home stops following the selection');
+  ok((await sent('sheet-watch', (all) => all.at(-1)?.on === false)).at(-1)?.on === false && !(await page.locator('[data-p3="library-docs"]').count()), '#4882 strip/leaving the home stops following the selection');
   ok(errors.length === 0, `#4882 strip/no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
