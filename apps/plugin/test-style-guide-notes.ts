@@ -40,6 +40,8 @@ const section = (f: File, title: string): Any => all(f, (n) => n.name === `Style
 /** The row of a token, by its variable's name; `nth` where a section has more than one. */
 const row = (s: Any, tail: string, nth = 0): Any => s.findAll((n: Any) => n.type === 'INSTANCE' && n.name.endsWith(tail))[nth];
 const named = (n: Any, name: string, nth = 0): Any => n.findAll((x: Any) => x.name === name)[nth];
+/** A row duplicated by hand, as Figma's own Duplicate makes one: with its words. */
+const twinOf = (n: Any): Any => { const c = n.mainComponent.createInstance(), texts = (x: Any): Any[] => x.findAll((t: Any) => t.type === 'TEXT'); c.name = n.name; texts(n).forEach((t, i) => { texts(c)[i].characters = t.characters; }); return c; };
 /** A layer's notes as the file holds them: plain words are the same either way Figma takes them. */
 const noteOf = (n: Any): Any[] => (n._own._notes ?? []).map(({ label, labelMarkdown, ...rest }: Any) => ({ ...(/[*_#]/.test(labelMarkdown ?? '') ? { labelMarkdown } : label ?? labelMarkdown ? { label: label ?? labelMarkdown } : {}), ...rest }));
 const linksOf = (n: Any): Any[] => (n._own._links ?? []).map((l: Any) => [String(n.characters).slice(l.start, l.end), l.to.value]);
@@ -162,8 +164,8 @@ for (const moved of [false, true]) {
   // A row somebody duplicated, with a note on the copy, and one on a layer that is nobody's row.
   const f = file(/color\/text\//);
   await run(f, TEXT);
-  const old = row(section(f, 'Text'), 'text/secondary'), copy = old.mainComponent.createInstance(), box = f.host.api.createFrame();
-  copy.name = old.name; copy.annotations = [{ label: 'On the copy' }]; old.parent.insertChild(5, copy);
+  const old = row(section(f, 'Text'), 'text/secondary'), copy = twinOf(old), box = f.host.api.createFrame();
+  copy.annotations = [{ label: 'On the copy' }]; old.parent.insertChild(5, copy);
   box.name = 'My box'; box.annotations = [{ label: 'On my box' }]; old.parent.appendChild(box);
   const r = await run(f, TEXT);
   eq([noteOf(row(section(f, 'Text'), 'text/secondary')), notesIn(f).length], [[{ label: 'On the copy' }], 1], 'kept/a note on a duplicated row goes to the row it is a copy of');
@@ -396,8 +398,8 @@ for (const [what, change] of [['to the section drawn first', (f: Any) => f.set('
   // The block as it was, put back beside the new one with its own copy of the note.
   const now = section(f, 'Text').children[0], twin = f.host.api.createFrame();
   for (const [k, v] of Object.entries(now._data as Record<string, string>)) twin._data[k] = v;
-  const again = now.children.find((n: Any) => n.name.endsWith('text/secondary')).mainComponent.createInstance();
-  again.name = 'hds/color/text/secondary'; again.annotations = [{ label: 'Once' }];
+  const again = twinOf(now.children.find((n: Any) => n.name.endsWith('text/secondary')));
+  again.annotations = [{ label: 'Once' }];
   await again.addDevResourceAsync('https://example.com/once');
   twin.appendChild(again);
   const shows = Object.keys(twin._data).find((k) => k.endsWith('-shows'))!;

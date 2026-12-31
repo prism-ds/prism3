@@ -1022,7 +1022,7 @@ const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<s
 const ownSince = async (t: UpdateTarget, mg: NonNullable<SetPreview['merges']>[number], gone: unknown, into: unknown, since: Pick<SinceCheck, 'members' | 'renamed'>, ledger?: readonly ComponentRename[]): Promise<boolean> => {
   const was = since.members.get(idOf(gone)), now = mg.own && await snapshotMember(gone);
   return now ? faceMark(gone, now) !== mg.face || !was || !!changedSince(was, now, since.renamed)
-    : ownWorkNow(gone, mg.member, into, mg.into, { was, renamed: since.renamed }, mg.other, mg.linked === undefined ? undefined : { def: t.def, plan: t.plans.find((q) => planComponentName(q) === mg.linked), ledger });
+    : ownWorkNow(t.def, gone, mg.member, into, mg.into, { was, renamed: since.renamed }, mg.other, mg.linked === undefined ? undefined : { def: t.def, plan: t.plans.find((q) => planComponentName(q) === mg.linked), ledger });
 };
 /** The variants an update merges away that are in `live`, each with the one it merges into. */
 const mergesIn = (t: UpdateTarget, p: SetPreview, live: LiveSet): { mg: NonNullable<SetPreview['merges']>[number]; gone: MergeNode; into: MergeNode }[] => (p.merges ?? []).flatMap((mg) => {
@@ -2020,6 +2020,12 @@ export const applyUpdate = async (
     if (p.lateLinks) await recordLateLinks(t!.def, live, t!.plans, opts.ledger);
     // #4100: before any icon gets a new record.
     if (p.set === 'icon' && ready.some((r) => r.p === p && !r.stampOnly && !r.descOnly)) await holdUnproven(kidsOf(live), choiceFor(opts.choices, p.set) !== 'keep', noRecordFor(opts.choices, p.set) !== 'skip');
+    // #6969: and which edits an up-to-date variant's record holds as built, while the others still show it.
+    for (const x of p.recorded ?? []) {
+      const m = kidsOf(live).find((c) => namesFor(t!).coordOf(String(c.name ?? '')) === x.member);
+      const rec = m && readBaseline(m);
+      if (rec && (!rec.id || rec.id === idOf(m))) (m as { setSharedPluginData?(ns: string, k: string, v: string): void }).setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...rec, accepted: [...new Set([...(rec.accepted ?? []), ...x.paths])] }));
+    }
     for (const m of kidsOf(live)) {
       // A copy carries the record of the member it was copied from (#2300): only a member's own record is upgraded.
       const rec = readBaseline(m);

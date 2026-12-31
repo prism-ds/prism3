@@ -71,7 +71,9 @@ export type DocsLine = { readonly tone: 'ok' | 'due' | 'bad' | 'none'; readonly 
 export type DocsLast = { readonly by: 'person' | 'failure'; readonly at: DocsOutput; readonly drawn: number; readonly failed: number; readonly notRun: number;
   readonly why: Readonly<Partial<Record<DocsOutput, string>>>; readonly skipped: readonly DocsOutput[];
   /** The rows it was to draw and didn't; `through`: it went on past every one, so it stopped at none (#6801). */
-  readonly missed: readonly DocsOutput[]; readonly through?: true };
+  readonly missed: readonly DocsOutput[]; readonly through?: true;
+  /** #6865: a row that was drawn, with what the run said it left short. No failure: the run went on. */
+  readonly noted?: Readonly<Partial<Record<DocsOutput, string>>> };
 /** What a row still owes a run; a usage sheet that waits for its component is Updates' to draw. */
 const owedOf = (r: DocsRow): number => r.toDraw.length + r.stale.filter((s) => !r.waits?.includes(s.id)).length;
 
@@ -151,6 +153,7 @@ export const docsLines = (o: DocsOutput, r: DocsRow, last: DocsLast | null = nul
   if (stale.length) out.push({ tone: 'due', text: o === 'cover' ? c.coverStale(whyOf(stale)) : c.stale(count(o, stale.length), whyOf(stale)) });
   if (toDraw.length) out.push({ tone: 'due', text: c.toDraw(count(o, toDraw.length)) });
   if (r.drawn.length) out.push(r.choice === 'none' ? { tone: 'none', text: c.drawn(count(o, r.drawn.length)) } : { tone: 'ok', text: c.upToDate(count(o, r.drawn.length)) });
+  if (r.drawn.length && last?.noted?.[o]) out.push({ tone: 'none', text: sentence(last.noted[o]!) });
   if (r.unknown?.length) out.push({ tone: 'none', text: c.unknown(count(o, r.unknown.length)) });
   if (r.off?.length) out.push({ tone: 'none', text: c.off(count(o, r.off.length), r.off.length) });
   if (r.choice === 'none' && r.drawn.length) out.push({ tone: 'none', text: r.stays ? c.stays : c.noneKeeps });

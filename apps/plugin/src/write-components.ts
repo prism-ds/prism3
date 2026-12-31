@@ -66,7 +66,7 @@ import { heldInside, keepShown, notKept, putBack, showingNested, type HeldInside
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
-import { KEEPS_SIZE, BASELINE_KEY, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
 import { isGone, lookAt, type RunEdits } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
@@ -858,6 +858,11 @@ export const atArtboard = (w: unknown, h: unknown, box: readonly [number, number
 /** The miss, naming what an ink-sized frame breaks for its kind: the square a host binds, or the mark's own box. */
 export const artboardMiss = (name: string, box: readonly [number, number], w: unknown, h: unknown): string =>
   `${name}.glyphViewBox -> ${box[0]}x${box[1]} (the imported frame reads ${w}x${h}; the glyph was sized to its ink rather than to its artboard, so ${box[0] === box[1] ? 'every host binding a square' : `a host binding its ${box[0]}x${box[1]} box`} would distort it)`;
+
+/** Keys of `boundVariables` that name no field `setBoundVariable` takes: the link is on a paint, an effect, a layout
+ *  grid, a component property or a run of text. Figma throws on one, and an unguarded throw stopped Update file at the
+ *  first member with a linked shadow (#6945). Lockstep with no paste twin: the paste builds fresh and removes none. */
+const NOT_UNBINDABLE: ReadonlySet<string> = new Set(['fills', 'strokes', 'effects', 'layoutGrids', 'componentProperties', 'textRangeFills']);
 
 /** The min and max sizes an in-place update clears from a node whose plan no longer sets them (#2976). */
 const MIN_MAX_SIZE = ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const;
@@ -2791,15 +2796,19 @@ const writeComponentSet = async (
         try { node.setBoundVariable?.(prop, v); wrote.push(prop); }
         catch (err) { misses.push(`${n.name}.${prop} -> ${varName} REFUSED (${failureDetail(err)})`); }
       }
-      // IN PLACE, a binding the plan no longer declares is removed. Paints are bound in their arrays, below, and a
-      // bound `strokeWeight` reads back on its four sides (#1332), so neither is a stray here. An INSTANCE's
+      // IN PLACE, a binding the plan no longer declares is removed. Not every key listed is a field that can be unbound
+      // here (`NOT_UNBINDABLE`): paints are bound in their arrays, below, and a shadow's link stays as it is. A
+      // bound `strokeWeight` reads back on its four sides (#1332), so none of these is a stray here. An INSTANCE's
       // bindings are its main's until the plan says otherwise (the ring's are cleared by its parent), so they stay.
       if (ex && node.type !== 'INSTANCE') {
         const planned = new Set(Object.keys(n.bound));
         if (planned.has('strokeWeight')) for (const side of ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight']) planned.add(side);
         if (n.literalFont?.sizeStyle) planned.add('fontSize');   // bound above, from the text style (#5730)
         for (const field of Object.keys((node.boundVariables ?? {}) as Record<string, unknown>))
-          if (!planned.has(field) && field !== 'fills' && field !== 'strokes') node.setBoundVariable?.(field, null);
+          if (!planned.has(field) && !NOT_UNBINDABLE.has(field)) {
+            try { node.setBoundVariable?.(field, null); }
+            catch (err) { misses.push(`${n.name}.${field} -> not cleared (${failureDetail(err)})`); }
+          }
         // AND A MIN OR MAX SIZE THE PLAN NO LONGER SETS IS CLEARED (#2976). Unbinding leaves the value the binding wrote
         // behind as a plain number, and a literal floor a superseded plan wrote stays too, so a tag built as a Pill and
         // updated to Underline kept the pill's height and 1.5x width as floors a fresh build does not have. A parent's
@@ -3668,6 +3677,7 @@ const writeComponentSet = async (
       if (during?.lost(mName, m)) { updated.delete(mName); return null; }
       const since = during?.since(mName, m, snap);
       let now = baselineOf(snap);
+      const accepted = acceptedIn(prior, now, entry.keep, !!entry.accept, since ?? undefined);   // #6969: before the hashes below are put back
       if (!entry.accept) for (const p of entry.keep) if (prior?.nodes[p] !== undefined) now.nodes[p] = prior.nodes[p];
       // Reactions kept as a hand edit keep their recorded hash too (#2466), for the same reason.
       if (!entry.accept && entry.keep.has(REACTIONS_PATH) && prior?.reactions !== undefined) now.reactions = prior.reactions;
@@ -3716,7 +3726,7 @@ const writeComponentSet = async (
       // #4392: the size somebody gave it and accepted, and a size accepted before on a box still kept.
       const size = !KEEPS_SIZE.has(plans[0]!.component) || !entry.keep.has('.') || (entry.accept && since?.changed.has('.')) ? undefined : entry.accept ? now.size : prior?.size;
       if (since) now = asEdited(now, prior, since);
-      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(size ? { size } : {}), ...(m.id ? { id: String(m.id) } : {}) }));
+      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(size ? { size } : {}), ...(accepted.length ? { accepted } : {}), ...(m.id ? { id: String(m.id) } : {}) }));
     } catch (err) { return `${mName}.asBuilt -> NOT RECORDED (${failureDetail(err)})`; }
     // THE STAMP, LAST (§7): only now does the member read current. Then the marker comes off.
     m.setSharedPluginData?.(NS, STAMP_KEY, stampByMember.get(mName) ?? '');
