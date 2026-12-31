@@ -109,6 +109,8 @@ import { armEnter, entering, glyph, h, holdInert, holdPressed, hook, keepSpins, 
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
+  /** #5484: whether the page on screen is Start, drawing its steps. */
+  readonly onStart?: () => boolean;
   readonly read: () => {
     /** The file's sets and setup state, as the host last answered; `null` before the first answer. */
     readonly fileSets: FileSets | null;
@@ -346,6 +348,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   // over History or a Clean up that show it, nor in the strip, where Figma's own notice says it (#533).
   const toast = mountToast('run-toast', cleanups);
   activity?.onEnd((k, words) => {
+    // #5484: nor over Start's steps, which say what the run added.
+    if (k === 'update' && lend.onStart?.()) return;
     if (open && (tab === 'history' || (k === 'update' ? tab === 'queue' : k === 'prune' && tab === 'clean'))) return;
     if (!document.documentElement.hasAttribute('data-strip')) toast.say(words);
   });
@@ -509,6 +513,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const railLive = hook(h('p', 'p3-sr'), 'update-rail-live');
   railLive.setAttribute('role', 'status');
   let railSaid: string | null = null;
+  /** #5484 (Q-FR1 A): Start's steps draw the run themselves, its Stop beside it, so the rail waits until Start is left. */
+  const startHas = (): boolean => !!lend.onStart?.() && !!lend.read().run;
+  cleanups.push(subscribe('page', () => {
+    if (open || jobWas === null || railWait !== null || railed !== startHas()) return;
+    railed = !railed;
+    paint();
+  }));
   /** #4992 S5 (B9): the agent's run a person pressed Stop on, by id, until that run ends. */
   let agentStopping: string | null = null;
   /** #6646: no brand was chosen at the last repaint (`noBrand`). */
@@ -2439,7 +2450,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // Its own page has opened: that shows it from here, so the rail goes at once.
       if (job === null && jobOf(r) !== null) railed = false;
       else if (job === null && railed) railLinger = setTimeout(() => { railLinger = null; railed = false; paint(); }, RAIL_LINGER_MS);
-      if (job !== null && !open && !railed) railWait = setTimeout(() => { railWait = null; if (!open && jobWas === job) { railed = true; paint(); } }, RAIL_WAIT_MS);
+      if (job !== null && !open && !railed) railWait = setTimeout(() => { railWait = null; if (!open && jobWas === job && !startHas()) { railed = true; paint(); } }, RAIL_WAIT_MS);
       jobWas = job;
     }
     const solo = r.run ? null : ag ?? r.own ?? null;
