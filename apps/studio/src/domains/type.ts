@@ -269,10 +269,10 @@ export const TYPE_VIEW_COPY = {
   menuAria: (g: string, what: string, value: string): string => `${g}, ${what}: ${value}. Pick a value`,
   /** #5484 (the weights redraw): every string here is a DRAFT, pending the owner's approval. */
   shipsLabel: (g: string): string => `Weights ${g} comes in`,
-  shipsSays: (g: string): string => `${g} gets a text style at every size for each weight you tick.`,
+  shipsSays: (g: string): string => `${g} gets text styles at every size for each weight you tick.`,
   shipsSum: (ticked: number, sizes: number): string => `${ticked} ticked, ${sizes} ${sizes === 1 ? 'size' : 'sizes'}:`,
   shipsNone: 'None',
-  shipsWhere: (g: string): string => `This chooses which weights ${g} has. What number each name means is set once, for every text type, under Weights.`,
+  shipsWhere: (g: string): string => `This chooses which weights ${g} has, in every mode and brand. What number each name means is set under Weights, for every text type at once. A mode or added brand can set its own.`,
   fontStyleFor: (weight: string): string => `Font style for ${weight}`,
   addExtra: (g: string, v: string, px: number): string => `Add ${g} ${v}, ${px}px`,
   captionSmRefused: 'Caption md is already 10px. Sizes stay in order.',
@@ -1050,6 +1050,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const fams = ty.familiesByMode?.[currentMode] ?? ty.families;
     const face = fams.find((f) => f.group === g)?.stack[0];
     const values = ty.weightRolesByMode?.[currentMode] ?? ty.weightRoles;
+    // Upright, unless the type's styles in the mode in view are italic (Italic only, or a mode or brand that sets it).
+    const italic = comps.some((x) => x.italicDefaultByMode?.[currentMode] ?? x.italicDefault);
     const sample = (role: string): HTMLElement => {
       const n = values.find((w) => w.role === role)!.value;
       const known = knownWeightsOf(face), drawn = known && !known.includes(n) ? nearestWeight(known, n) : n;
@@ -1058,6 +1060,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       e.setAttribute('aria-hidden', 'true');
       e.style.fontFamily = fams.some((f) => f.group === g) ? stackOf(g) : 'inherit';
       e.style.fontWeight = String(drawn);
+      if (italic) e.style.fontStyle = 'italic';
       if (drawn !== n) e.style.setProperty('font-synthesis', 'none');
       return e;
     };
@@ -1081,9 +1084,14 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       c.onclick = () => { if (c.getAttribute('aria-disabled') !== 'true') edit(`type.${g}`, () => toggleCategoryWeight(g, r, roleOrder, writable)); };
       const styles = comps.filter((x) => x.weightRole === r).length;
       const line = hook(h('div', 'p3-wrow'), 'weight-line');
-      line.append(c, sample(r), h('span', 'p3-wrow-num', String(values.find((w) => w.role === r)!.value)),
-        h('span', 'p3-wrow-styles', styles ? S63.styles(styles) : TYPE_VIEW_COPY.shipsNone));
-      if (lock) line.append(h('span', 'p3-sub p3-wrow-why', lock));
+      const num = h('span', 'p3-wrow-num', String(values.find((w) => w.role === r)!.value));
+      const count = h('span', 'p3-wrow-styles', styles ? S63.styles(styles) : TYPE_VIEW_COPY.shipsNone);
+      line.append(c, sample(r), num, count);
+      // The number, the count and the reason go with their check for a screen reader, not only beside it.
+      const said = [num, count];
+      if (lock) { const why = h('span', 'p3-sub p3-wrow-why', lock); line.append(why); said.push(why); }
+      said.forEach((n, i) => { n.id = `p3-wrow-${g}-${r}-${i}`; });
+      c.setAttribute('aria-describedby', said.map((n) => n.id).join(' '));
       cells.append(line);
     }
     row.append(h('span', 'p3-field-label', TYPE_VIEW_COPY.shipsLabel(name)), h('p', 'p3-sub p3-wrow-says', TYPE_VIEW_COPY.shipsSays(name)), sum, cells,

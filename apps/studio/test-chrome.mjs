@@ -37914,7 +37914,9 @@ console.log(`\n#5484 — a text type says which weights it comes in: each name's
 // The control is the chip it was (#4807); the line beside it is what is new. EXPECTED: the words and the numbers
 // Prism3's eyebrow has are typed (three sizes, emphasis alone at 500).
 // MUTATIONS → by name (type.ts): every line's count read from the whole type → `counts its own styles`; the lock reason
-// left off the line → `says why on its line`; the sample's weight not set → `drawn at its number`.
+// left off the line → `says why on its line`; the sample's weight not set → `drawn at its number`; its family not set →
+// `the type's font`; its style not set → `leans as its styles do`; the numbers read from Light's in every mode →
+// `the number the mode in view has`.
 for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]) {
   const where = `5484-weights ${host} ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
@@ -37929,7 +37931,9 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]
         lines: [...row.querySelectorAll('[data-p3="weight-line"]')].map((l) => ({ role: l.querySelector('[data-p3="weight-cell"]').dataset.role,
           num: l.querySelector('.p3-wrow-num').textContent, styles: l.querySelector('.p3-wrow-styles').textContent,
           why: l.querySelector('.p3-wrow-why')?.textContent ?? null, said: l.querySelector('[data-p3="weight-cell"]').getAttribute('aria-description'),
-          drawn: l.querySelector('.p3-wrow-ag').style.fontWeight })) };
+          drawn: l.querySelector('.p3-wrow-ag').style.fontWeight, face: l.querySelector('.p3-wrow-ag').style.fontFamily,
+          lean: getComputedStyle(l.querySelector('.p3-wrow-ag')).fontStyle,
+          tied: (l.querySelector('[data-p3="weight-cell"]').getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent) })) };
     });
     step = 'as built';
     const was = await read();
@@ -37938,11 +37942,27 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]
     ok(of(was, 'emphasis').num === '500' && of(was, 'emphasis').styles === '3 styles' && of(was, 'subtle').styles === 'None', `${where}: #5484 each weight's line counts its own styles (${JSON.stringify(was.lines.map((l) => [l.role, l.num, l.styles]))})`);
     ok(of(was, 'emphasis').drawn === '500' && of(was, 'subtle').drawn === '300', `${where}: #5484 each sample is drawn at its number (${JSON.stringify(was.lines.map((l) => [l.role, l.drawn]))})`);
     ok(of(was, 'emphasis').why !== null && was.lines.every((l) => l.why === l.said), `${where}: #5484 a locked weight says why on its line, the words the check describes itself with (${JSON.stringify(was.lines.map((l) => [l.role, l.why]))})`);
+    ok(was.lines.every((l) => l.face.includes('Inter') && l.lean === 'normal'), `${where}: #5484 each sample is drawn upright in the type's font (${JSON.stringify(was.lines.map((l) => [l.face, l.lean]))})`);
+    ok(JSON.stringify(of(was, 'emphasis').tied.slice(0, 2)) === '["500","3 styles"]' && of(was, 'emphasis').tied.length === 3, `${where}: #5484 a check is described by its number, count and reason (${JSON.stringify(of(was, 'emphasis').tied)})`);
     step = 'ticking subtle';
     await hooks.click(page.locator('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-cell"][data-role="subtle"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] .p3-tships-sum')?.textContent === '2 ticked, 3 sizes: 6 styles', null, { timeout: 5000 }).catch(() => {});
     const now = await read();
     ok(now.sum === '2 ticked, 3 sizes: 6 styles' && of(now, 'subtle').styles === '3 styles' && of(now, 'emphasis').why === null, `${where}: #5484 a second tick adds its styles and frees the first (${JSON.stringify([now.sum, now.lines.map((l) => [l.role, l.styles, l.why])])})`);
+    step = 'italic only';
+    await hooks.click(page.locator('[data-p3="italic-row"][data-group="eyebrow"] .p3-chip', { hasText: 'Italic only' }));
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] .p3-wrow-ag')).fontStyle === 'italic', null, { timeout: 5000 }).catch(() => {});
+    const leaned = await read();
+    ok(leaned.lines.every((l) => l.lean === 'italic'), `${where}: #5484 each sample leans as its styles do (${JSON.stringify(leaned.lines.map((l) => l.lean))})`);
+    step = 'a number of Dark\'s own';
+    await chooseMode(page, 'dark');
+    await hooks.click(page.locator('[data-p3="weight-pick"][data-role="max"]'));
+    await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="800"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-line"]:last-child .p3-wrow-num')?.textContent === '800', null, { timeout: 5000 }).catch(() => {});
+    const dark = of(await read(), 'max').num;
+    await chooseMode(page, 'light');
+    const light = of(await read(), 'max').num;
+    ok(dark === '800' && light === '700', `${where}: #5484 each line shows the number the mode in view has (${JSON.stringify({ dark, light })})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
