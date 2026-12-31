@@ -111,7 +111,8 @@ ok(j(overrideTypes([{ get type() { throw new Error('no'); } }])) === '["UNKNOWN"
   const untold = await read(await sheet('Tag usage', strings('SEMANTIC_WEIGHT'), refuseData));
   ok(!untold.error && untold.item?.blocked === true && untold.why.includes('It waits for "Tag usage", because Prism3 couldn\'t read it (Error: in getSharedPluginData: not now)'), `sheet unread/tag: an edited sheet whose tag can't be read holds List item, named (${untold.error || untold.why || 'none waits'})`);
   const torn = await read(await sheet('Tag usage', strings('SEMANTIC_WEIGHT'), (f) => f.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_KEY, '{')));
-  ok(!torn.error && torn.item?.blocked === false, `sheet unread/no tag: a tag that isn't one is no sheet of Prism3's (${torn.error || torn.why || 'none waits'})`);
+  // So the item on it is a person's own copy, and its words hold List item by their page (#6701).
+  ok(!torn.error && torn.item?.blocked === true && torn.why.includes('edited by hand on the items in the page ') && !torn.why.includes('Tag usage'), `sheet unread/no tag: a tag that isn't one is no sheet of Prism3's, so what was typed on it is a copy's (${torn.error || torn.why || 'none waits'})`);
 }
 {
   const m = set('tag').children[3];

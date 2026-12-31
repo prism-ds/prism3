@@ -45,6 +45,7 @@ const all = {
   unread: (e: unknown) => `It waits, because Prism3 couldn't read it (${failureDetail(e)})`,
   unreadIn: (name: string, e: unknown) => `It waits for ${name}, because Prism3 couldn't read it (${failureDetail(e)})`,
   losesBanners: (some: string) => `It waits, because it would lose text edited by hand on the banners in ${some}. Reset that text, then run Update file again`,
+  losesToasts: (some: string) => `It waits, because it would lose text edited by hand on the toasts in ${some}. Reset that text, then run Update file again`,
   losesItems: (some: string) => `It waits, because it would lose text edited by hand on the items in ${some}. Reset that text, then run Update file again`,
   losesLines: (k: number, some: string) => `It waits, because it would lose lines on ${k === 1 ? 'a sheet' : 'sheets'} edited by hand: ${some}. Copy the words you need, delete ${k === 1 ? 'that sheet' : 'those sheets'}, then run Update file again`,
   // Prism3's own faults. Nothing a person did or can put right.

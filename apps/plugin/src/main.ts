@@ -34,7 +34,7 @@ import type { Point, WindowAt } from './window-place';
 import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups, PruneHold, DocsState } from './messages';
 import { createRunGuard, guardFor, writes, busyMessage } from './run-guard';
 import { createUndoStep } from './undo-step';
-import { announces, agentDoneNotice } from './agent-run-notice';
+import { announces, agentDoneNotice, threwVerdict } from './agent-run-notice';
 import { tellFigma, tellFigmaDev, type NoticeId } from './notices';
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
@@ -84,6 +84,7 @@ import { coverDue, coverIsWork, coverLine, drawCover, editedCover, holdsCover, r
 import { readFacts, targetOf, type FactsHost } from './component-facts';
 import { coordinate } from './component-facts-model';
 import { varsById } from './drawn';
+import type { Judged } from './recorded-edits';
 import { definitionOf, readRecords } from './component-records';
 import { ASIDE, whyAside } from './shown-words';
 import { SHEET_KEY, SHEET_NS, SheetStopped, drawSheet, looseSheets, readLooseSheet, sheetRead, sheetsOf, writtenOn, type SheetApi, type SheetPlace, type SheetResult } from './component-sheet';
@@ -2720,9 +2721,14 @@ const handEditsPass = async (): Promise<void> => {
  * `previewHash` an apply must echo stay exact. A read: never guarded, never a verdict in Activity.
  */
 let checkTurn = 0;
+/** #7012: what the panel's last check found of each value without its variable. A check starts it over, but for one inside a run of Update file,
+ *  whose Theme step may have written the variable since: that one, and the update, go by what the person was shown. */
+let judged: Judged = new Map(), pressed: number | null = null;
 const checkSets = async (defs: readonly string[], input?: BrandInput, seq?: number): Promise<void> => {
   const of = seq === undefined ? {} : { seq };
   // #6790: the panel reads only its last check's answer, so an earlier one still going stops. The sets it read are kept.
+  if (pressed === null) judged = new Map();
+  const found = judged;
   const mine = seq === undefined ? null : ++checkTurn, over = (): boolean => mine !== null && mine !== checkTurn;
   try {
     // #3302 Q3302.1–.3 A: how far the check has got, for the dialog's foot and its rows: once every set is found, then as
@@ -2731,7 +2737,7 @@ const checkSets = async (defs: readonly string[], input?: BrandInput, seq?: numb
     const { r, check } = await checkScoped(defs, input, (p, total, before) => over() || postToUi({
       type: 'update-check-progress', ...of, done: before + p.done, total, next: p.next,
       ...(p.set?.preview ? { set: checkedSetOf({ ...p.set.preview, breaking: breakingOf(p.set.preview) }, p.set.def) } : {}),
-    }), over);
+    }), over, found);
     // #6636: the moves are the file's, whichever sets the check was scoped to (`pageMoves`).
     const moves = r.pageMoves?.length ? { moves: { sets: r.pageMoves.length, about: !!r.about && r.about.state !== 'no-cover' } } : {};
     if (!over()) postToUi({ type: 'update-check', ...of, ...check, ...moves });
@@ -2747,7 +2753,7 @@ const issued = { sets: new Set<string>(), file: new Set<string>(), docs: new Set
 /** #4994 PR A: the scoped check itself, the panel's (`checkSets`) and the agent's `update-file`'s: the update's dry run
  *  over `defs`, its `previewHash`, and each set as the checklist reads it (`checkedSetOf`). `onProgress` gets each reading
  *  with the check's total and how many sets were settled before it started (a def the engine could not plan). */
-const checkScoped = async (defs: readonly string[], input: BrandInput | undefined, onProgress?: (p: CheckProgress, total: number, before: number) => void, over: () => boolean = () => false) => {
+const checkScoped = async (defs: readonly string[], input: BrandInput | undefined, onProgress?: (p: CheckProgress, total: number, before: number) => void, over: () => boolean = () => false, asked?: Judged) => {
   const hand = async (): Promise<void> => { await breathe(); if (over()) throw OVER; };
   const { targets, refused, badBrand } = await updateTargets(defs, input);
   if (badBrand) throw new Error(`${badBrand.line} ${badBrand.why}`);
@@ -2758,7 +2764,7 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
   let usedAt: number | null = null;
   const preview = (reuse: boolean) => previewUpdate(figma as unknown as UpdateHost, targets, hand, undefined,
     { view: (id) => { const v = reuse ? keptView(id) : undefined; if (v) usedAt ??= viewEpoch(); return v; }, under: printViews, begin: beginView },
-    onProgress ? (p) => onProgress(p, total, refused.length) : undefined, retireNames(brandOf(input)?.icons));
+    onProgress ? (p) => onProgress(p, total, refused.length) : undefined, retireNames(brandOf(input)?.icons), undefined, undefined, asked);
   let r = await preview(true);
   // #6790: a change heard only once a kept read had been used: the check starts over, and reads every set itself.
   if (usedAt !== null) { await printViews(); await hand(); if (usedAt !== viewEpoch()) r = await preview(false); }
@@ -3024,7 +3030,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const progress = (p: ApplyProgress): void => { last = p; say(p, false); };
     again = () => { if (last) say(last, true); };
     const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress, stop: agentStop.asked };
-    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? {} : { issued: (h: string) => issued.sets.has(h) }), descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
+    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? { judged } : { issued: (h: string) => issued.sets.has(h) }), descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
     ran = r;
     r.refused.push(...refused);
     if (r.cover) noteCover(r.cover); // #4882
@@ -4189,6 +4195,7 @@ const layerEdits = async (_cmd: NodeWriteCmd, run: () => Promise<NodeWriteResult
     const failed: MainToUi = { type: 'layer-edits-result', ok: false, headline: LAYER_EDITS_COPY.threwHeadline, summary: failure, lines: [failure] };
     try { activityLog.post(failed, 'agent', agentCmd); } catch { /* a reader */ }
     postToUi(failed);
+    if (announced) announced.row = true;
     throw e;
   }
   sink.data(r);
@@ -4240,7 +4247,7 @@ let agentCheck = false;
 /** #6717: whether the last agent command was one that writes, so its stored result closes with the run or, late, by itself. */
 let agentWrote = false;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
-let announced: { id: string; cmd: string; notice: { cancel: () => void } | null } | null = null;
+let announced: { id: string; cmd: string; notice: { cancel: () => void } | null; /** It threw, and left a row in History. */ row?: true } | null = null;
 /** #4864: the last add's notice (Docs', and Components' since #4940), cancelled by the next add's (`add-notice.ts`); never
  *  an agent's or a run's. */
 let addNotice: { cancel: () => void } | null = null;
@@ -4284,6 +4291,18 @@ const dispatch = createDispatcher({
       try { announced?.notice?.cancel(); } catch { /* a notice; never fails the command */ }
       announced = { id, cmd, notice: sayNotice('agent-running', [cmd]) };
     }
+  },
+  // Q-MS37a (owner, 2026-12-30): a write that threw leaves a failed row in History, as Layer edits' does, where it left none and
+  // only the agent was told why. The agent's own result is the same as before.
+  onThrew: (cmd, e) => {
+    // Heads the report knows how to cut (`DETAIL_HEADS`), each whole.
+    const why = cmd === 'prune' ? `Clean up failed: ${failureDetail(e)}` : `write failed: ${failureDetail(e)}`;
+    const failed = agentWrote ? threwVerdict(cmd, why) : null;
+    if (!failed) return;
+    const log = (): void => activityLog.post(failed, 'agent', cmd);
+    try { if (cmd === 'draw-specs') activityLog.asSpecs(log); else log(); } catch { /* a reader */ }
+    postToUi(failed);
+    if (announced) announced.row = true;
   },
   onFinish: (id, cmd) => { if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && cmd === 'run-code') undo.end(); agentCmd = null; agentStop.finish(id); postToUi({ type: 'agent-finished', id, cmd }); },
   // #4992 S5 (B9): a run a person stopped short from the drawer answers `stopped: { by: 'person', at }`.
@@ -4536,6 +4555,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'update-run':
       // #6722: one press of Update file, from its start to its end, is one undo step.
+      if (msg.on) pressed = msg.n; else if (msg.n === pressed) pressed = null;   // #7012
       if (msg.on) undo.begin(msg.n, { steps: Array.isArray(msg.steps) ? msg.steps.filter((x) => typeof x === 'string') : [], docs: msg.docs === true }); else undo.finish(msg.n);
       return;
     case 'update-stop':
