@@ -135,6 +135,11 @@ export const settleMotion = (ctx, names) => ctx.addInitScript((vars) => {
   if (document.documentElement) put();
   else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); put(); } }).observe(document, { childList: true });
 }, names);
+/** THE PREVIEW'S MOVEMENT (#4465, owner decision 2A, 2026-12-22): how long `easedScrollTo` (`preview/follow-edit.ts`)
+ *  draws it. At 0s it makes its one scroll and draws nothing, and `prefers-reduced-motion` stays as the page has it, so
+ *  nothing else a test reads changes. */
+export const GLIDE_DUR = '--p3-scroll-dur';
+
 /** The guard for one suite. `suiteUrl` is the suite's own `import.meta.url`. */
 export const hookGuard = (suiteUrl) => {
   const file = fileURLToPath(suiteUrl);

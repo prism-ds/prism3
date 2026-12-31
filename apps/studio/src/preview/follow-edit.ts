@@ -40,7 +40,8 @@
  * never completes freezes the page. The glide made 12 to 18 an edit.
  *
  * WHAT DIFFERS FROM A GLIDE. The scrollbar is at its destination at once. A hand scroll during the movement moves
- * from the destination, and the movement still left is drawn on top of it until it ends.
+ * from the destination, and the movement still left is drawn on top of it until it ends. A key that may move focus
+ * ends the movement at once.
  *
  * REDUCED MOTION JUMPS, with no animation. `instant`, not `auto`: `auto` would defer to the pane's CSS
  * `scroll-behavior`, which would make the answer depend on a stylesheet.
@@ -108,8 +109,9 @@ const msOf = (v: string): number => {
   return m ? Number(m[1]) * (m[2] === 's' ? 1000 : 1) : NaN;
 };
 
-/** The movement being drawn on each scrolled element: how far from its destination it started, and the animations. */
-const running = new WeakMap<Element, { off: number; anims: Animation[] }>();
+/** The movement being drawn on each scrolled element: how far from its destination it started, the animations, and
+ *  the release of its key listener. */
+const running = new WeakMap<Element, { off: number; anims: Animation[]; release: () => void }>();
 
 /** End the movement drawn on `el`, leaving its content where its scroll already is. Returns how far the drawing
  *  still had to go, so the next move can start from what is on screen. Call it BEFORE reading boxes inside `el`:
@@ -118,6 +120,7 @@ export const cancelEasedScroll = (el: Element): number => {
   const m = running.get(el);
   if (!m) return 0;
   running.delete(el);
+  m.release();
   const done = m.anims[0]?.effect?.getComputedTiming().progress ?? 1;   // eased; null once it has ended
   for (const a of m.anims) a.cancel();
   return m.off * (1 - done);
@@ -145,7 +148,17 @@ export const easedScrollTo = (el: Element, top: number, carried = cancelEasedScr
   const easing = cs.getPropertyValue('--p3-scroll-ease').trim();
   if (!(duration > 0) || !CSS.supports('animation-timing-function', easing)) return;
   const anims = movingIn(el).map((c) => c.animate([{ transform: `translateY(${off}px)` }, { transform: 'none' }], { duration, easing }));
-  running.set(el, { off, anims });
+  // A key that may move focus ends the movement FIRST: the browser scrolls a newly focused control into view from
+  // where it is drawn, and mid-movement that is not where it will rest. Tab from anywhere; any key on a control inside
+  // (arrows along a radio group). A key on the pane itself only scrolls it, which the movement rides on.
+  const onKey = (e: Event): void => {
+    const t = e.target as Node;
+    if ((e as KeyboardEvent).key === 'Tab' || (t !== el && el.contains(t))) cancelEasedScroll(el);
+  };
+  const release = (): void => window.removeEventListener('keydown', onKey, true);
+  window.addEventListener('keydown', onKey, true);
+  anims[0]?.addEventListener('finish', release);
+  running.set(el, { off, anims, release });
 };
 
 /** What scrolls `el` into view: its nearest ancestor that scrolls vertically, else the page. */

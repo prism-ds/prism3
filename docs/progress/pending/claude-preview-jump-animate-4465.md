@@ -12,6 +12,10 @@ painted yet (seen once in seven side-by-side recordings in headless Chromium, so
 not measurably change anything, and it was not reproduced again to test against).
 
 **Traps.** Boxes read inside a pane are offset while the movement runs, so `cancelEasedScroll` comes before any
-measure and returns what was left to draw. The levers' region is `display: contents`, so the animation goes on its
-children. In a very short window the frame scrolls, and its stuck bar must not move. The tests' glide-off override
-(#5807) is gone: both suites run what ships, and section 4465 counts the scrolls.
+measure and returns what was left to draw. A newly focused control is scrolled into view from where it is drawn, so a
+key that may move focus ends the movement first (found in review: Tab during a movement left the focused control off
+screen). The levers' region is `display: contents`, so the animation goes on its children. In a very short window the
+frame scrolls, and its stuck bar must not move.
+
+The tests' override (#5807) stays: the movement is off in both suites except in the sections that test it (15, 21 and
+4465). Removing it was tried and passed, but the runs that stopped stalling had one scroll and no animation.
