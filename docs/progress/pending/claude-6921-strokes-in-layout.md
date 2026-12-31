@@ -15,7 +15,7 @@ today's plan give is somebody's. Read over every component under three brands, t
 **The drawing had a gap of its own.** An update wrote the setting on a variant's own box only beside a painted stroke. So the 40 Badges with no border in a file from before #5672 have it on to this day, and the first version of this read them as edited after every update, Overwrite included. The review found it by building Badge with the older executor. The update now
 writes it on that box always, and before revision 133 (`OWN_BOX`) an unstroked own box with it on isn't claimed: nothing tells it from one a person turned on, and with no stroke it shows nothing. **If #6960 takes 133, `OWN_BOX`, the revision and its reach entry move together.**
 
-**What it can't say.** Where a version or a brand change moved the plan and the layer's sides have different weights, as an underlined field's do, an edit no update has kept yet isn't claimed, and the update writes over it. Whether to name those is a question for the owner on the PR.
+**What it can't say, it names.** Where a version or a brand change moved the plan and the layer's sides have different weights, as an underlined field's do, nobody can tell whose a value is until an update has kept it as an edit. The update writes Prism3's, and names the variants in the check and the result (owner decision A on #7022): one line, three names and a count, since a Tag set moved from underline to pill has 30 nobody touched. The words are DRAFT.
 
 **It also ends a size's silent removal.** A variant with only this change went with its size when Remove sizes turned off was ticked, and `update-a-file-safely.md` listed it among the changes that leave no trace. It is kept and named now, and off that list.
 
