@@ -74,13 +74,13 @@ import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type Pa
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
-import { drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView } from './update-plan';
+import { drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, type OwnDefault, type HostSetView } from './update-plan';
 import { cantMove, moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { keepShown, keptDefaultLine, showing, type KeepNode, type KeptDefault } from './keep-default';
 import { fillNestText, nestLossy, reportOnly, toWrite, type NestNode, type NestTextOutcome } from './nest-text-carry';
-import { leftoverSlots, madeKeyOf, propertyKeys, readMade, recordMade, twinsOf } from './made-properties';
+import { aboutToWrite, leftoverSlots, madeKeyOf, noteDefaults, propertyKeys, readMade, recordMade, twinsOf, withWords } from './made-properties';
 import { facesOf, keepCarry, keptCarry, readCarry, savedLine, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
 import { saveVersion } from './version-title';
 import type { Held, Ledger, LedgerEntry } from './as-built-ledger';
@@ -237,6 +237,8 @@ export type SetOutcome = {
   removedProperties?: string[];
   keptProperties?: string[];
   renamedProperties?: { name: string; was: string }[];
+  /** #6417 — the defaults somebody gave Prism3's own properties, kept. */
+  ownDefaults?: OwnDefault[];
   mergedSlots?: string[];
   /** #6921 — the variants it wrote "Strokes included in layout" on where nobody can say whose the value was. Absent when none. */
   strokesUnsure?: string[];
@@ -1268,7 +1270,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // retype or a removal deletes (the build's pass adds the retyped one back), and a default is edited
   renameProps(false);
   const defsBefore = propertyKeys(live), madeBefore = readMade(live);
-  for (const k of ['keptProperties', 'renamedProperties', 'mergedSlots'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
+  for (const k of ['keptProperties', 'renamedProperties', 'ownDefaults', 'mergedSlots'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
   // #6921: of the variants the check named, the ones this run wrote, by the name they have now. A run that stops has written some it didn't
   // finish, and the next finds Prism3's value there and says nothing, so each whose setting has moved is named now.
   type Box = { type?: string; removed?: boolean; strokesIncludedInLayout?: unknown; children?: readonly Box[] };
@@ -1320,6 +1322,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     const keep = x.type === 'BOOLEAN' ? keptSwitch(t.def, x.name, opts.ledger) : undefined;
     const shown = keep !== undefined && keep !== want ? await showing(kidsOf(live) as KeepNode[], k, keep, opts.yieldTo) : [];
     if (keep !== undefined && !asChecked(k)) continue;   // the read above pauses
+    aboutToWrite(live, k, defs[k]?.defaultValue, want);
     live.editComponentProperty?.(k, { defaultValue: want });
     if (shown.length) {
       const r = keepShown(p.set, x.name, k, keep!, shown);
@@ -1453,7 +1456,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   out.misses = r.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x) && !out.skipped.some((k) => namesMember(x, k.member, known)));
   // Nor is a kept property no layer uses (#5895), or one whose default isn't the plan's: it is someone's own, and named as kept.
   // So is one somebody changed while this ran (#5890).
-  out.misses = out.misses.filter((x) => ![...theirs, ...edits.properties].some((k) => x.startsWith(`property ${k} -> ORPHAN `) || (x.startsWith(`property ${k}#`) && x.includes('.default -> DRIFTED '))));
+  out.misses = out.misses.filter((x) => ![...theirs, ...(p.ownDefaults ?? []).map((d) => d.name), ...edits.properties].some((k) => x.startsWith(`property ${k} -> ORPHAN `) || (x.startsWith(`property ${k}#`) && x.includes('.default -> DRIFTED '))));
   // A KEPT HAND EDIT IS NOT A MISS (#3086). A node kept as a hand edit is not written, so the build's bound read-back
   // finds the plan's binding absent there: a dot a designer resized by hand reads `bound <member>/dot.width ->
   // DISCARDED`. That is the edit kept, as asked, so it is moved to `keptBound` and the verdict names it with the hand
@@ -1528,6 +1531,11 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // them as a fresh build's combine does; a wash the host left at 100% there would otherwise ship unchecked. It keeps
   // no hand edit, so it is held to its whole plan.
   const addedNow = [...after.keys()].filter((name) => !before.has(name) && plans.has(name));
+  // #6417: each text shows its property's default, so one the update kept is what it should say.
+  const words = new Map(Object.entries((setDefs ?? {}) as Record<string, { type?: string; defaultValue?: unknown }>).flatMap(([k, d]) => {
+    const name = k.replace(/#[^#]*$/, '');
+    return d.type === 'TEXT' && (theirs.has(name) || p.ownDefaults?.some((x) => x.name === name)) ? [[name, String(d.defaultValue)] as const] : [];
+  }));
   for (const name of [...out.updated, ...addedNow]) {
     const a = after.get(name);
     const pl = plans.get(name);
@@ -1537,7 +1545,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     const rootName = pl.root.name;
     const rel = (x: string): string => (x === rootName ? '.' : x.startsWith(`${rootName}/`) ? x.slice(rootName.length + 1) : x);
     // Matched by the node's own name (#5498): a single component's is `icon/check`, never its coordinate `name=check`.
-    for (const d of diffAnatomy([pl], [snap as unknown as HostNode], () => hostOf(name), ports)) {
+    for (const d of diffAnatomy([withWords(pl, words)], [snap as unknown as HostNode], () => hostOf(name), ports)) {
       if (d.field === 'member') continue;
       const at = rel(d.path);
       if ([...keep].some((k) => at === k || at.startsWith(`${k}/`))) continue;
@@ -2041,6 +2049,7 @@ export const applyUpdate = async (
     const t = targets.find((x) => (x.plans[0]?.component ?? x.def) === p.set);
     const live = t ? await liveFor(host, t, p.set, opts.ledger) : undefined;
     if (!live) continue;
+    noteDefaults(live, t!.plans);   // #6417
     // #5984: and the links Prism3 added after a record was written, while the plan still makes them.
     if (p.lateLinks) await recordLateLinks(t!.def, live, t!.plans, opts.ledger);
     // #4100: before any icon gets a new record.
@@ -2428,8 +2437,8 @@ const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped
  *  apply around. That is Keep doing what it says, so it is neither a failure nor a set the run stopped at. A set left for any
  *  other reason (no as-built record, #2364) is still not updated; a variant somebody made themselves is never Prism3's to write. */
 const keptWhole = (o: SetOutcome): boolean => isIdle(o) && !isDue(o.meanwhile) && !!o.aroundEdits?.length && o.skipped.every((x) => x.reason === NOT_OURS || o.aroundEdits!.includes(x.member));
-/** #6419: how many of a person's edits are still in the set: its layers' and the properties they added. */
-const editsLeftIn = (o: SetOutcome): number => (o.edits ?? 0) + (o.keptProperties?.length ?? 0);
+/** #6419: how many of a person's edits are still in the set: its layers', the properties they added, and the defaults they changed. */
+const editsLeftIn = (o: SetOutcome): number => (o.edits ?? 0) + (o.keptProperties?.length ?? 0) + (o.ownDefaults?.length ?? 0);
 /** #6419: HOW EACH SET WENT, as data, so the panel's receipt never has to guess it from the step's own verdict. A set the run
  *  never reached is not in it. */
 /** #6823: the components somebody moved out of a set that this set's update changed. */
@@ -2537,6 +2546,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       o.removedProperties ? removedPropertiesLine(o.removedProperties, true) : '',
       o.keptProperties ? keptPropertiesLine(o.keptProperties) : '',
       o.renamedProperties ? renamedPropertiesLine(o.renamedProperties) : '',
+      o.ownDefaults ? ownDefaultsLine(o.ownDefaults) : '',
       o.mergedSlots ? mergedSlotsLine(o.mergedSlots) : '',
       o.deprecated.length ? `${o.deprecated.length} marked deprecated` : '',
       // #5556: apart from the deprecated: removed, kept because something uses them, and left because removal was not asked for.
