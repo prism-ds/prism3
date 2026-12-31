@@ -287,6 +287,25 @@ const place = (w: World, main: Layer, typed: string | undefined, resets: boolean
   Object.defineProperty(m, 'getInstancesAsync', { configurable: true, writable: true, enumerable: false, value: async () => m._placed });
   return { inst, text: () => { const f = (n: any): any => (n.name === 'message' ? n : (n.children ?? []).map(f).find(Boolean)); return f(inst); } };
 };
+{
+  // #6701, with the shipped plans: the layer itself goes, and what was typed on a placed copy would go with it.
+  const t = { def: 'toast', plans: SHIPPED }, real = COMPONENT_RENAMES as ComponentRename[], WHY6701 = 'It waits, because it would lose text edited by hand on the toasts in the page Samples. Reset that text, then run Update file again';
+  const samples = (w: World): void => { Object.assign(w.page, { type: 'PAGE', name: 'Samples' }); };
+  for (const handEdits of ['keep', 'overwrite'] as const) {
+    const w = await world(TOAST, SHIPPED), [a, b] = w.members, one = place(w, a, 'Added to bag', true), was = JSON.stringify(w.members.map((m) => texts(m).map((x) => [x.name, x.characters])));
+    place(w, b, undefined, true); samples(w);
+    const { o, pre } = await run(w, t, real, { choices: { handEdits } });
+    ok(pre.blockers.join() === WHY6701 && o.refused === WHY6701 && !!o.waits && one.text().characters === 'Added to bag' && textProps(w).join() === 'message' && JSON.stringify(w.members.map((m) => texts(m).map((x) => [x.name, x.characters]))) === was,
+      `#6701 placed/typed (${handEdits}): Toast waits as it is, the words stay, and the check and the result name the page (${pre.blockers.join()} | ${o.refused})`);
+    (a as any)._placed.splice(0);
+    const next = await run(w, t, real, { choices: { handEdits } });
+    ok(next.o.updated.length === 2 && !next.o.refused && w.members.every((m) => named(m, 'title')?.type === 'INSTANCE'), `#6701 placed/gone (${handEdits}): with that copy gone, both variants get the Title, and the copy nobody typed on holds nothing (${next.o.refused ?? next.v.headline})`);
+  }
+  // Typed after the check, before the first write.
+  const w = await world(TOAST, SHIPPED), one = place(w, w.members[0], undefined, true); samples(w);
+  const { o, pre } = await run(w, t, real, { since: () => { one.text().characters = 'Added to bag'; } });
+  ok(!pre.blockers.length && o.refused === WHY6701 && one.text().characters === 'Added to bag' && textProps(w).join() === 'message', `#6701 placed/typed since the check: Toast waits then too (${o.refused})`);
+}
 const CARRY = ledgerOf('toast', ['message'], [{ def: 'toast', kind: 'nest-text', nest: 'action', from: 'label', to: 'action label', issue: 6660 } as ComponentRename]);
 for (const resets of [true, false]) {
   const how = resets ? 'typed words go back to the default' : 'typed words stay';

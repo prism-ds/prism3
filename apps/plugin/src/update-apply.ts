@@ -1644,12 +1644,12 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
   if (!opts.furnish) { for (const o of res.outcomes) creditDrawn(o, []); return; }
   // #2734: which sets sit at exactly `SET_GAP` now, before a redraw can narrow the labels beside them.
   const snug = pageSnugSets(await liveSets(host, targets, preview, res, opts) as never);
-  // #2456: drawing sets an edited panel aside under another name, with a fresh one under its own, so what List item or Banner
+  // #2456: drawing sets an edited panel aside under another name, with a fresh one under its own, so what List item, Banner or Toast
   // waits for is named again after.
   type Out = ApplyResult['outcomes'][number];
   const waits = async (o: Out): Promise<string> => { const t = targets.find((x) => x.def === o.def), set = t && await liveFor(host, t, o.set, opts.ledger); return set ? (await editsHeld(host as unknown as Pick<PanelApi, 'root'>, o.def, set)).join('; ') : ''; };
   const waited: [Out, string][] = [];
-  for (const o of res.outcomes) if (o.refused && waitsOnEdits(o.def)) waited.push([o, await waits(o)]);
+  for (const o of res.outcomes) if (o.refused && waitsOnEdits(targets.find((x) => x.def === o.def))) waited.push([o, await waits(o)]);
   // #6801: the usage sheets that are a set's only work are counted and said as each is drawn: nothing else reports them.
   const sheets = res.outcomes.filter((o) => o.furniture?.panels && !o.off && !o.refused);
   for (const o of res.outcomes) {
@@ -2038,8 +2038,8 @@ export const applyUpdate = async (
     if (again) res.rerecorded = (res.rerecorded ?? 0) + again;
   }
   // #2456: every usage panel holds List items, wherever it is, so each is read before List item is written.
-  // An edit made since the check, on anything that shows one, holds List item or Banner here as it does there (`item-edits.ts`).
-  for (const at of ready.filter(({ p }) => waitsOnEdits(p.set))) {
+  // An edit made since the check, on anything that shows one, holds List item, Banner or Toast here as it does there (`item-edits.ts`).
+  for (const at of ready.filter(({ t }) => waitsOnEdits(t))) {
     const { t, p } = at, panels = host as unknown as Pick<PanelApi, 'root'>, held = await editsHeld(panels, p.set, at.live, opts.breathe);
     if (!held.length) { if (p.set === 'list-item') await recordBarePrints(panels, opts.breathe); }
     else {

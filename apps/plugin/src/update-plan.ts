@@ -2626,8 +2626,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     const had = preview.blockers.length;
     const lacks = await fileBlockers(host, t, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have, waits);
     preview.blockers.push(...lacks.lines);
-    // #2456: List item and Banner wait while their update would lose a hand edit on something else Prism3 draws.
-    if (waitsOnEdits(t.def)) preview.blockers.push(...await editsHeld(host as unknown as Pick<PanelApi, 'root'>, t.def, v.set, breathe));
+    // #2456, #6701: List item, Banner and Toast wait while their update would lose a hand edit on a copy of one, wherever it is.
+    if (waitsOnEdits(t)) preview.blockers.push(...await editsHeld(host as unknown as Pick<PanelApi, 'root'>, t.def, v.set, breathe));
     // #3421: every blocker is a variable or a style the brand's Theme writes, so a run whose Theme step goes first can
     // update the set after it (Update file checks it again then). Never in the hash: the blockers already are.
     if (!had && lacks.lines.length && lacks.theme === lacks.lines.length) preview.themeBlocked = true;
