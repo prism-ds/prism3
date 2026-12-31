@@ -373,8 +373,8 @@ export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout:
       if (n) out.push(n);
       return n;
     };
-    // The placeholder is the draw's own too: a label whose font would not load keeps it.
-    const says = (n: XNode, text: string): boolean => { const t = labelTextLayer(n); return typeof t !== 'string' && (t.characters === text || t.characters === 'Label'); };
+    // The placeholder is the draw's own too: a label whose font would not load keeps it. One with no text has no word to change.
+    const says = (n: XNode, text: string): boolean => { const t = labelTextLayer(n); return typeof t === 'string' ? !textLayers(n).length : (t.characters === text || t.characters === 'Label'); };
     /** Still the variant the draw placed. */
     const asPlaced = (n: XNode, side: 'Top' | 'Left'): boolean => {
       const from = labels && labelMember(labels, side);
