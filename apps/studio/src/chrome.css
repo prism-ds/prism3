@@ -590,7 +590,12 @@
 /* A legacy view (the token list, the Style guide): pinned light (D2), on its own page-colored container, inset like the
    chrome's own cards so its toolbar does not sit on the container's edge. */
 /* #5585: the copy buttons under a swatch (the hex, the token path) take the chrome's focus ring, #2144's. */
-.p3-legacy-card :is(.sg-hex, .sg-tp):focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); border-radius: var(--p3-radius-md); }
+.p3-legacy-card :is(.sg-hex, .sg-tp, .sg-tcopy):focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); border-radius: var(--p3-radius-md); }
+/* A Type token's name as a copy button (#5484, Q-CT23 A): the chip's own look, with the color names' Copied state. */
+button.sg-tcopy { cursor: pointer; line-height: inherit; margin: 0; user-select: text; }
+.sg-tcopy:where(:not(:disabled, [aria-disabled="true"])):hover { text-decoration: underline; }
+.sg-tcopy[data-copied] { color: transparent; }
+.sg-tcopy[data-copied]::after { content: attr(data-copied-text); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; direction: ltr; color: var(--p3-text); text-decoration: none; }
 /* #5585 (owner, 2026-12-21): two NAMED steps under the engine's 10px, derived from the 12px step the way the rail's 9px label
    is, so the preview's color rows draw token sizes rather than lengths: 9px is three quarters of fs-12, 8px two thirds. No new
    core primitive. `fs-8` is for a row's lowest tier where it would otherwise wrap, never for a hex. */
@@ -619,6 +624,9 @@
 .p3-legacy-card .sg-pills .tpill-wrap { flex-wrap: wrap; }
 /* #6416: the chip under "View style guide on" sits on the pane, not on the brand's card (#6209), so it takes the panel's colors. */
 .sg-surfstack > .tpill { background: transparent; border-color: var(--p3-line-1); color: var(--p3-text-2); }
+/* #5811: the chip is a copy button: its name hides while it says Copied, and the word takes the panel's ink too. */
+.sg-surfstack > .tpill[data-copied] { color: transparent; }
+.sg-surfstack > .tpill[data-copied]::after { color: var(--p3-text-2); }
 /* QA-I2, on Surfaces & fills (S4f): a ratio badge's mark in the chrome's status icon colors, a pass in the success
    icon and a miss in the danger icon, from the chrome theme `preview/badge-marks.ts` stamps on the mark (the one that
    contrasts most with the ground under it). An unstamped mark (no theme reaches 3:1 there) keeps the badge's ink. */
@@ -801,6 +809,16 @@
    navigation uses, where they drew in the icon ink. Typed in SCOPED_ALLOW (chrome/esbuild-plugin.mjs). */
 .p3-op-prog::-webkit-progress-value { background: var(--p3-tool-accent); }
 .p3-op-prog::-moz-progress-bar { background: var(--p3-tool-accent); }
+/* #5844 (owner decision A, 2026-12-27): with no known total, a piece 30% of the track moves along it, as Prism3's own
+   Progress does: from before the start edge to past the end, one pass a sweep, on the calm curve. At 30% wide, the
+   positions that put it just off each end are -3/7 and 10/7. Under reduced motion it is held still in the middle, as
+   Progress's still frame has it. Chromium draws the element's own background once the track pseudo is clear; Firefox
+   fills the whole bar unless its pseudo is cleared too. */
+.p3-op-prog:indeterminate { background: linear-gradient(var(--p3-tool-accent) 0 100%) -42.857% 0 / 30% 100% no-repeat var(--p3-line-1); animation: p3-sweep var(--p3-dur-sweep) var(--p3-ease-calm) infinite; }
+.p3-op-prog:indeterminate::-webkit-progress-bar { background: transparent; }
+.p3-op-prog:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes p3-sweep { from { background-position-x: -42.857%; } to { background-position-x: 142.857%; } }
+@media (prefers-reduced-motion: reduce) { .p3-op-prog:indeterminate { animation: none; background-position-x: 50%; } }
 .p3-op-history > summary { cursor: pointer; color: var(--p3-text-2); }
 /* Q3113.6 A: one line per earlier result (its mark, time, words and Agent), each opening its own lines (#2281). */
 .p3-op-history > ul { display: grid; gap: var(--p3-space-025); margin: var(--p3-space-050) 0 0; padding: 0; list-style: none; }
@@ -1010,6 +1028,8 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
   font-family: var(--p3-font-mono); font-size: var(--p3-fs-14);
 }
 .p3-name-input { font-family: var(--p3-font-ui); }
+/* #6787: beside a name, the hex takes only its own width, so the name keeps the rest of the row. */
+.p3-name-input + .p3-hex-input { flex: none; width: auto; min-width: 0; field-sizing: content; padding-inline: var(--p3-space-050); margin-right: var(--p3-space-050); }
 .p3-colorfield-meta { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 var(--p3-space-150); color: var(--p3-text-2); font-size: var(--p3-fs-12); white-space: nowrap; }
 :is(.p3-color-input, .p3-hex-input, .p3-range, .p3-step, .p3-addrow):focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
 /* A slider: the native range, filled in the icon color, a full target's height. */
@@ -1604,7 +1624,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-titalic[data-changed="true"] .p3-fill-label::before { content: ''; display: inline-block; width: var(--p3-space-075); height: var(--p3-space-075); margin-right: var(--p3-space-075); border-radius: var(--p3-radius-pill); background: var(--p3-rail-sel-ink); vertical-align: middle; }
 .p3-changed-n { color: var(--p3-text); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-default); letter-spacing: normal; white-space: nowrap; }
 .p3-filters { display: grid; gap: var(--p3-space-100); }
-.p3-titalic-reset { justify-self: start; }
+.p3-titalic-reset, .p3-lever-reset { justify-self: start; }
 /* A picker button whose value is long ("Auto: follows Light (160px)") wraps inside its cell rather than run past it. */
 :is(.p3-tsizes-cells, .p3-tweight, .p3-tspace-ctl) > .p3-btn.p3-pick { min-width: 0; white-space: normal; }
 /* #4571: the Motion page's preset rows. One row per preset, its name and where its easing comes from, then the three
@@ -1627,9 +1647,11 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-levers[data-fit="snug"] :is(.p3-preset-slot, .p3-easing-row) { grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-050); }
 /* #4571 PR 6 (Q-ME6 A): a brand curve's editor, its plot and handles beside its four numbers, and the add row. */
 .p3-curve-body { display: flex; flex-wrap: wrap; align-items: start; gap: var(--p3-space-200); }
-.p3-curve-edit { display: block; width: calc(var(--p3-swatch-h) * 3); height: calc(var(--p3-swatch-h) * 3); color: var(--p3-text); overflow: visible; }
-.p3-curve-handle { fill: var(--p3-text); cursor: grab; touch-action: none; }
-.p3-curve-hit { cursor: grab; touch-action: none; }
+/* `touch-action: none` is on the SVG, not its circles: Chrome ignores it on an element inside an SVG, and took a touch drag of
+   a handle as a scroll (#6619). A swipe that starts on the plot therefore doesn't scroll the pane. */
+.p3-curve-edit { display: block; width: calc(var(--p3-swatch-h) * 3); height: calc(var(--p3-swatch-h) * 3); color: var(--p3-text); overflow: visible; touch-action: none; }
+.p3-curve-handle { fill: var(--p3-text); cursor: grab; }
+.p3-curve-hit { cursor: grab; }
 .p3-curve-handle:focus-visible { outline: none; stroke: var(--p3-focus-ring); stroke-width: var(--p3-focus-width); }
 .p3-curve-nums { display: grid; grid-template-columns: repeat(2, minmax(0, var(--p3-step-w))); gap: var(--p3-space-100); }
 .p3-curve-add { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
@@ -2812,14 +2834,22 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-btn.p3-btn-icon.p3-upd-railbtn { flex: none; min-width: var(--p3-rail-tile); min-height: var(--p3-rail-tile); }
 .p3-btn.p3-upd-railstop { margin-top: auto; }
 /* #6425 (the owner's fix): the count sits under the ring, in the rail's own text style, within the rail's width. Digits that
-   don't fit on one line break after the slash. */
-.p3-upd-ring { flex: none; display: grid; justify-items: center; gap: var(--p3-space-050); width: 100%; }
-.p3-upd-ring > svg { display: block; width: calc(var(--p3-rail-tile) + var(--p3-space-100)); height: calc(var(--p3-rail-tile) + var(--p3-space-100)); transform: rotate(-90deg); fill: none; stroke-width: calc(2 * var(--p3-bw-thick)); }
+   don't fit on one line break after the slash. #6779: the ring is 24px; under its count stand the clock and, for an
+   agent's run, the Agent mark over the word. */
+.p3-upd-railrun, .p3-upd-ring { flex: none; display: grid; justify-items: center; gap: var(--p3-space-050); width: 100%; }
+/* In a window too short for all of it, this column gives way from its foot (the word, the mark, the clock), never Stop. */
+.p3-upd-railrun { flex: 0 1 auto; min-height: 0; overflow: hidden; gap: var(--p3-space-150); align-content: start; }
+.p3-upd-ring > svg { display: block; width: var(--p3-space-300); height: var(--p3-space-300); transform: rotate(-90deg); fill: none; stroke-width: calc(2 * var(--p3-bw-thick)); }
 .p3-upd-ringtrack { stroke: var(--p3-line-1); }
 .p3-upd-ringfill { stroke: var(--p3-tool-accent); }
-.p3-upd-ringcount { max-width: 100%; line-height: var(--p3-lh-compact); text-align: center; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.p3-upd-ringcount:empty { display: none; }
-.p3-upd-railnow { flex: 0 1 auto; min-height: 0; margin: 0; writing-mode: vertical-rl; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text-2); font-variant-numeric: tabular-nums; }
+/* With no count yet the arc, 30% of the ring, turns once a sweep, on the calm curve; held still under reduced motion. */
+.p3-upd-ring[data-unknown] .p3-upd-ringfill { transform-box: view-box; transform-origin: center; animation: p3-spin var(--p3-dur-sweep) var(--p3-ease-calm) infinite; }
+.p3-upd-ring[data-ended] .p3-upd-ringfill { animation: none; }
+@media (prefers-reduced-motion: reduce) { .p3-upd-ring[data-unknown] .p3-upd-ringfill { animation: none; } }
+.p3-upd-ringcount, .p3-upd-railclock, .p3-upd-railagent { max-width: 100%; line-height: var(--p3-lh-compact); text-align: center; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.p3-upd-ringcount:empty, .p3-upd-railclock:empty { display: none; }
+.p3-upd-railclock, .p3-upd-railagent { margin: 0; color: var(--p3-text-2); }
+.p3-upd-railagent { display: grid; justify-items: center; gap: var(--p3-space-025); }
 /* The polite line sits beside the drawer, outside its repaint, so it takes the drawer's face itself. */
 .p3-upd-layer > .p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); }
 .p3-upd-setline { padding-left: var(--p3-space-400); color: var(--p3-text-2); }
@@ -2980,6 +3010,9 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
   .p3-op-prog::-webkit-progress-bar { background: Canvas; }
   .p3-op-prog::-webkit-progress-value { background: Highlight; }
   .p3-op-prog::-moz-progress-bar { background: Highlight; }
+  /* #5844: the moving piece is a background image, which forced colors leaves alone, so it takes Highlight by name. */
+  .p3-op-prog:indeterminate { background-image: linear-gradient(Highlight 0 100%); }
+  .p3-op-prog:indeterminate::-webkit-progress-bar, .p3-op-prog:indeterminate::-moz-progress-bar { background: transparent; }
   .p3-upd-ringtrack { stroke: CanvasText; stroke-width: var(--p3-bw-hairline); }
   .p3-upd-ringfill { stroke: Highlight; }
   /* Focus rings. */

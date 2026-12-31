@@ -234,7 +234,12 @@ export type ShimOpts = {
    *  nothing above its own top, an instance's text reads the mode around the INSTANCE, and a mode id the collection lacks is
    *  refused. MODELED on the live test of 2026-12-21 (#5510: the mode set on a frame, a component or one text); that a line
    *  height read straight after a mode is set is already the new one is not measured. */
-  scriptModes?: { collection: string; modes: Record<string, NonNullable<ShimOpts['styleMetrics']>> };
+  scriptModes?: { collection: string; modes: Record<string, NonNullable<ShimOpts['styleMetrics']>>;
+    /** THE FACES FIGMA STANDS IN for a mode's font where it lacks a character (#6873), for a text's words in that mode. A
+     *  write that brings the text into the mode is refused, and changes nothing, while one of them isn't loaded. The mode
+     *  write's refusal is as Figma gave it on 2026-12-28; that adding a layer to a set in the mode is refused the same way is
+     *  MODELED, not measured. */
+    standIns?: (mode: string, characters: string) => FontName[] };
   /** DELIBERATE COST, in ms, charged to a named host call — the only way this harness can gate a rule
    *  about WHEN the clock starts. Everything else here is synchronous, so every `chunkMs` is 0 and the
    *  strongest available assertion is `>= 0`, which no clock rule can fail. `setup` burns inside
@@ -1067,6 +1072,17 @@ export const makeShim = (opts: ShimOpts = {}) => {
     return scriptNames[0]!;
   };
   const metricsAt = (n: Node, style: string) => opts.scriptModes!.modes[scriptAt(n)]![style] ?? DEFAULT_STYLE_METRICS;
+  /** Refuse where a text under `n` needs a stand-in face nothing loaded, read with `change` made and then taken back. */
+  const refuseUnloaded = (n: Node, call: string, change: () => () => void): void => {
+    if (!opts.scriptModes?.standIns) return;
+    const back = change();
+    const texts = (x: Node): Node[] => [...(x.type === 'TEXT' ? [x] : []), ...((x.children as Node[] | undefined) ?? []).flatMap(texts)];
+    const lacks = new Set(texts(n).flatMap((t) => opts.scriptModes!.standIns!(scriptAt(t), String(t.characters ?? ''))).filter((f) => !loadedFonts.has(fontKey(f))).map((f) => `unloaded font "${f.family} ${f.style}"`));
+    back();
+    if ([...lacks].length) throw new Error(`in ${call}: ${[...lacks].join(', ')}`);
+  };
+  /** `c` as it would read inside `into`, which it joins only once every face it then needs is loaded. */
+  const refuseJoin = (c: Node, into: Node): void => refuseUnloaded(c, 'appendChild', () => { const from = c.parent; c.parent = into; return () => { c.parent = from; }; });
   const installModes = (node: Node): void => {
     if (!opts.scriptModes) return;
     node._modes = {};
@@ -1075,7 +1091,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
     node.setExplicitVariableModeForCollection = (c: unknown, id: string) => {
       known(c);
       if (!scriptCollection.modes.some((m) => m.modeId === id)) throw new Error(`in setExplicitVariableModeForCollection: no mode ${id}`);
-      (node._modes as Record<string, string>)[scriptCollection.id] = id;
+      const modes = node._modes as Record<string, string>;
+      refuseUnloaded(node, 'setExplicitVariableModeForCollection', () => { const had = modes[scriptCollection.id]; modes[scriptCollection.id] = id; return () => { if (had === undefined) delete modes[scriptCollection.id]; else modes[scriptCollection.id] = had; }; });
+      modes[scriptCollection.id] = id;
     };
     node.clearExplicitVariableModeForCollection = (c: unknown) => { known(c); delete (node._modes as Record<string, string>)[scriptCollection.id]; };
   };
@@ -1352,6 +1370,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // could be deleted from the executor and every geometry assertion here would still pass.
       setBoundVariable(prop: string, v: { id: string; value?: number } | null) {
         if (v && opts.refuse?.setBoundVariable === prop) throw new Error(`in setBoundVariable: refused "${prop}"`);
+        // NOT EVERY KEY OF `boundVariables` IS A FIELD (#6945): the host lists a paint's, an effect's or a layout grid's link
+        // there and refuses the name here, on a bind and on an unbind alike.
+        if (['fills', 'strokes', 'effects', 'layoutGrids', 'componentProperties', 'textRangeFills'].includes(prop))
+          throw new Error(`in setBoundVariable: Property "field" failed validation: "${prop}"`);
         const was = opts.scaleConstrained && (prop === 'width' || prop === 'height') ? [node.width as number, node.height as number] as const : null;
         try {
         const bv = node.boundVariables as Record<string, unknown>;
@@ -1476,7 +1498,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       },
       // A MOVE, as Figma's `appendChild` is for a node that already has a parent (#2595): it leaves its old parent and
       // keeps its id. A fresh node's only parent is the page, which it leaves as it does in Figma.
-      appendChild(c: Node) { slotsMove(c, node); detach(c); c.parent = node; (node.children as Node[]).push(c); },
+      appendChild(c: Node) { refuseJoin(c, node); slotsMove(c, node); detach(c); c.parent = node; (node.children as Node[]).push(c); },
       // A GRID frame's own: the child lands in a cell, and says which.
       appendChildAt(c: Node, row: number, column: number) { node.appendChild(c); Object.assign(c, { gridRowAnchorIndex: row, gridColumnAnchorIndex: column }); },
       // #2265 PR 2 — REORDER WITHOUT REPLACING: Figma's `insertChild` moves a node that already has a parent, and
@@ -1980,6 +2002,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
     // that one was saved and in what order against the writes; refusable, so the refusal path is reachable.
     _versions: [] as string[],
     _removed: removedNodes,
+    /** #6873: the plugin closed and opened again: no face is loaded. */
+    _forgetFonts: () => { loadedFonts.clear(); },
+    _loaded: loadedFonts,
     /** #2831 — publish a COMPONENT or COMPONENT_SET, as its team library would: what `getPublishStatusAsync` answers next. */
     publish: (n: Node, status: 'UNPUBLISHED' | 'CURRENT' | 'CHANGED'): void => { publishStatus.set(n, status); },
     _versionNotes: [] as string[],
@@ -2039,7 +2064,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
                   t = { name, type: 'TEXT', id: `I${String(inst.id)};${String(m.id ?? name)}`, get fontSize() { return m.fontSize; }, get lineHeight() { return m.lineHeight; }, get fontName() { return m.fontName; },
                     // #2456: its words are the instance's own value for the TEXT property the main's layer shows, else the main's.
                     get characters() { const k = m.componentPropertyReferences?.characters; return k ? (inst.componentProperties as Record<string, { value: unknown }> | undefined)?.[k]?.value ?? m.characters : m.characters; },
-                    get visible() { return '_shown' in this ? (this as Node)._shown : m.visible; }, set visible(v: unknown) { if (v === this.visible) return; Object.defineProperty(this, '_shown', { configurable: true, enumerable: false, writable: true, value: v }); },
+                    get visible() { const k = m.componentPropertyReferences?.visible; return '_shown' in this ? (this as Node)._shown : k ? (inst.componentProperties as Record<string, { value: unknown }> | undefined)?.[k]?.value ?? m.visible : m.visible; }, get componentPropertyReferences() { return m.componentPropertyReferences; }, set visible(v: unknown) { if (v === this.visible) return; Object.defineProperty(this, '_shown', { configurable: true, enumerable: false, writable: true, value: v }); },
                     get fills() { return '_ink' in this ? (this as Node)._ink : m.fills; }, set fills(v: unknown) { Object.defineProperty(this, '_ink', { configurable: true, enumerable: false, writable: true, value: v });
                       inst._words = { ...(inst._words as object | undefined), [name]: v }; } } as unknown as Node;   // where `reach-draw.ts` sees the write
                   kept.set(key, t);
@@ -2056,7 +2081,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
             };
             // #6199 — THE BOXES AND TEXTS IT LAYS OUT, each with a width sizing of its own, as Figma's sublayers have: the main's until
             // one is written here (`_sized`, by layer name, which a swap to another main keeps). A FILL written inside a layer that
-            // hugs freezes that layer (FIXED), as the host does. A live main gives its own layers; a catalog name, those of the def
+            // hugs freezes that layer (FIXED), as the host does. So does one written on a HIDDEN layer, which the host doesn't lay out:
+            // the helper text in the Checkbox and Radio groups' masters stayed a fixed width (real Figma, 2026-12-28, #6855). A text is
+            // left FIXED/NONE by it (`<name>/h`). A fill after that, shown, moves the width and not the NONE; `HEIGHT` alone, hidden,
+            // makes it fill (`<name>/s`: a fill was asked for), as a script read in real Figma on 2026-12-29 (#6855). A live main gives its own layers; a catalog name, those of the def
             // it names, and only where some host fills them, so no other reader meets a layer it did not before.
             const sized = (inst._sized ??= {}) as Record<string, string>;
             Object.defineProperty(inst, '_sized', { configurable: true, enumerable: false, writable: true, value: sized });
@@ -2073,13 +2101,26 @@ export const makeShim = (opts: ShimOpts = {}) => {
                 .flatMap((c) => [{ name: c, type: a!.parts[c]!.kind === 'text' ? 'TEXT' : 'FRAME', up, own: 'HUG' }, ...down(c, c)]);
               return a ? down(a.root, null) : [];
             };
-            const withSizing = (t: Node, l: Laid): Node => Object.defineProperty(t, 'layoutSizingHorizontal', { configurable: true, enumerable: false,
-              get: () => sized[l.name] ?? l.own,
-              set: (v: string) => {
-                sized[l.name] = v;
-                const up = laidOut().find((x) => x.name === l.up);
-                if (v === 'FILL' && up && (sized[up.name] ?? up.own) === 'HUG') sized[up.name] = 'FIXED';
-              } });
+            const withSizing = (t: Node, l: Laid): Node => {
+              const size = `${l.name}/h`, asked = `${l.name}/s`;
+              if (l.type === 'TEXT') Object.defineProperty(t, 'textAutoResize', { configurable: true, enumerable: false,
+                get: () => sized[size] ?? ((sized[l.name] ?? l.own) === 'HUG' ? 'WIDTH_AND_HEIGHT' : 'HEIGHT'),
+                set: (v: string) => {
+                  const fn = t.fontName as FontName | undefined;
+                  if (fn && !loadedFonts.has(fontKey(fn))) throw new Error(`in set_textAutoResize: Cannot write to node with unloaded font "${fn.family} ${fn.style}".`);
+                  sized[size] = v;
+                  if (v === 'HEIGHT' && sized[asked]) sized[l.name] = 'FILL';
+                } });
+              return Object.defineProperty(t, 'layoutSizingHorizontal', { configurable: true, enumerable: false,
+                get: () => sized[l.name] ?? l.own,
+                set: (v: string) => {
+                  const frozen = v === 'FILL' && t.visible === false;
+                  sized[l.name] = frozen ? 'FIXED' : v;
+                  if (l.type === 'TEXT' && frozen) { sized[size] = 'NONE'; sized[asked] = 'yes'; }
+                  const up = laidOut().find((x) => x.name === l.up);
+                  if (v === 'FILL' && up && (sized[up.name] ?? up.own) === 'HUG') sized[up.name] = 'FIXED';
+                } });
+            };
             const layersOf = (): Node[] => {
               const texts = textsOf(), all = laidOut();
               const missing = all.filter((l) => l.type !== 'TEXT' || !texts.some((t) => t.name === l.name));
@@ -2573,6 +2614,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         w = nw; h = nh; resized = true;
       };
       set.appendChild = (c: Node) => {
+        refuseJoin(c, set);
         // #971: a node elsewhere (a member built onto the page, as the host creates it) leaves its old parent first.
         if (c.parent && c.parent !== set) detach(c);
         (set.children as Node[]).push(c);
@@ -2913,7 +2955,7 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         const inner = [...((t._innerTexts as Map<unknown, Node> | undefined) ?? [])].filter(([m, x]) => ('_ink' in x || '_shown' in x) && (!live || texts.has(m)));
         // #2781: and an instance inside whose own properties were set here (`nestedItems`).
         const nested = ((t.children as Node[] | undefined) ?? []).filter((c) => c.type === 'INSTANCE' && c._setHere);
-        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['componentProperties'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
+        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['height', 'width'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
       }
       // #5896: a layer inside the instance, edited there: it is listed under its own id, and a search answers with it. `null` takes every such edit back.
       if (k === 'editInside') return (name: string | null, set: Record<string, unknown> = {}) => { if (name === null) { inside.clear(); return; } inside.set(name, { name, ...set, type: 'TEXT', id: `I${String(t.id)};${name}`, fields: Object.keys(set) }); };
@@ -2931,7 +2973,9 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         return (...a: unknown[]) => {
           const out = f.apply(r, a);
           if (k === 'resize') { over.add('width'); over.add('height'); }
-          else { over.add('componentProperties'); Object.defineProperty(t, '_setHere', { configurable: true, enumerable: false, value: true }); }
+          // #6900, READ IN REAL FIGMA (12-29): a text or a switch set on a nested part lists `height` and `width`, in a frame and in a slot,
+          // and never `componentProperties`.
+          else { over.add('height'); over.add('width'); Object.defineProperty(t, '_setHere', { configurable: true, enumerable: false, value: true }); }
           return out;
         };
       }

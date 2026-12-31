@@ -99,6 +99,8 @@ layers you list, and refuses FINAL pages, locked layers and `Original · …` co
 
 ### Spacing
 
+- **Spacing goes on the layout, never on a library instance.** Set it as the gap or padding of the parent
+  frame's auto layout, bound to a `space.*` variable.
 - **The default rule, until the owner sets another:** for each row role, per breakpoint, take the value
   most frames use and give it to every frame. Bind it to the space step it matches; a value between two
   steps follows the snap rule (section 2). Remove spacers of 150px or more, and give that row the role's majority value. If a

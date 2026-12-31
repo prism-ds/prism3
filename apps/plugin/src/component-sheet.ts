@@ -41,11 +41,12 @@ import { panelPrint, printMatches, printRead, type PNode, type PanelVariable } f
 import { placeClear } from './file-components';
 import { facade } from './host-facade';
 import type { Box } from './part-markers';
-import { mainsOf, showSame, type Mains, type Reading } from './shown-words';
+import { examplesRead, mainsOf, recordExamples, showSame, type Mains, type Reading } from './shown-words';
 import type { SgNode } from './style-guide';
 import { coversMore, takeOrder } from './sheet-place';
 import { REDLINE, drawRedlines, hexFor, locate, rect, type SpecApi } from './spec-redlines';
 import { SPEC_PANEL_KEY, removeOwn } from './spec-tag';
+import { withFaces } from './stand-in-faces';
 
 export const SHEET_NS = 'prism3';
 /** On a sheet: the component it documents, what it was drawn from, and the sheet as drawn. */
@@ -245,7 +246,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     // A layer that isn't ours, however deep, and in a piece that isn't finished too. A stage's own layers come from its part.
     const stages = new Set(grounds.map((g) => String(g.id)));
     const foreign = (x: PNode): boolean => (x.children ?? []).some((c) => !ids.has(String(c.id)) || (c.type === 'FRAME' && !authorOf(c) && !stages.has(String(c.id)) && foreign(c)));
-    if (foreign(n)) return true;
+    if (foreign(n) || examplesRead(n as unknown as SgNode, mains) !== 'same') return true;
     for (const [h, want] of holds) if ((h.children ?? []).map((c) => String(c.id)).filter((id) => want.includes(id) || !ids.has(id)).join() !== want.join()) return true;
     return false;
   };
@@ -370,7 +371,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       for (const { s, of, caption } of ready) {
         const side = k.frame(s.turned ? 'Right to left' : 'Left to right', 'VERTICAL', { itemSpacing: 12, padding: { t: 0, r: 64, b: 0, l: 64 } }), copy = addCopy(of.createInstance!(), of);
         put(ground, side); put(side, caption); put(side, copy);
-        if (s.turned && on.turned?.pin) copy.setExplicitVariableModeForCollection?.(on.turned.pin.collection, on.turned.pin.modeId);
+        if (s.turned && on.turned?.pin) { const { collection, modeId } = on.turned.pin; await withFaces((f) => api.loadFontAsync(f), () => copy.setExplicitVariableModeForCollection?.(collection, modeId)); }
         const own = (copy as { componentProperties?: Record<string, unknown> }).componentProperties ?? {}, keys = s.show.map((name) => Object.keys(own).find((x) => x.replace(/#[^#]*$/, '') === name));
         keys.forEach((key, i) => { if (!key) undrawn(s.show[i]); });
         (copy as { setProperties?(p: Record<string, boolean>): void }).setProperties?.(Object.fromEntries(keys.flatMap((key) => (key ? [[key, true]] : []))));
@@ -382,15 +383,18 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     }
     /** A line in the measurements' color where typing goes on (Q-RC19 A), on the sheet and never in the component. */
     function markTyping({ copy, at, caption }: (typeof typed)[number]): void {
-      const t = locate(copy, at.path), box = t && rect(t), ink = (t as { absoluteRenderBounds?: { x: number; width: number } | null } | undefined)?.absoluteRenderBounds ?? (t?.textAutoResize === 'WIDTH_AND_HEIGHT' ? box : undefined);
+      const t = locate(copy, at.path), box = t && rect(t), ink = (t as { absoluteRenderBounds?: { x: number; width: number; height: number } | null } | undefined)?.absoluteRenderBounds ?? (t?.textAutoResize === 'WIDTH_AND_HEIGHT' ? box : undefined);
       // Text on more than one line ends at a place its box doesn't give, and so do words in a wider box where Figma won't say
-      // where they are drawn. Those get no line rather than a wrong one.
-      if (!t || !box || !ink || !(box.width > 0) || t.visible === false || box.height > 2.5 * Number(t.fontSize)) { undrawn('typing'); try { caption.characters = at.without; } catch { /* no face */ } return; }
+      // where they are drawn. Those get no line rather than a wrong one. Lines are counted by what is drawn, not by the box:
+      // Textarea's reserves several whatever it holds (#6877).
+      const fs = Number(t?.fontSize), lh = (t as { lineHeight?: { unit?: string; value?: number } } | undefined)?.lineHeight;
+      const tall = lh?.unit === 'PIXELS' ? lh.value : lh?.unit === 'PERCENT' ? (Number(lh.value) / 100) * fs : undefined;
+      if (!t || !box || !ink || !(box.width > 0) || t.visible === false || (tall ? ink.height > 1.25 * tall : box.height > 2.5 * fs)) { undrawn('typing'); try { caption.characters = at.without; } catch { /* no face */ } return; }
       const f = k.frame('Typing goes on here'), from = rect(n);
       put(sheet, f);
       f.fills = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { ...REDLINE } }];
       f.layoutPositioning = 'ABSOLUTE';
-      f.resize?.(2, box.height + 4);
+      f.resize?.(2, Math.min(box.height, tall || box.height) + 4);
       f.x = (!at.ltr && readsRightToLeft(String(t.characters)) ? ink.x - 3 : ink.x + ink.width + 1) - from.x;
       f.y = box.y - 2 - from.y;
     }
@@ -420,7 +424,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       const ground = ready.length ? groundIn(into, inverse) : undefined;
       if (!ground) return;
       for (const { m, caption } of ready) {
-        const f = k.frame('Example', 'VERTICAL', { itemSpacing: 12 }), copy = add(m.createInstance!());
+        const f = k.frame('Example', 'VERTICAL', { itemSpacing: 12 }), copy = addCopy(m.createInstance!(), m);
         // The name a hand-edit check knows an example by: what is in it is the set's (`printView`).
         copy.name = 'specimen';
         f.clipsContent = false;
@@ -488,6 +492,8 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     if (n.removed) throw new SheetStopped('deleted');
     // Before the measurements, which move what is on a stage: whether anybody changed the sheet meanwhile.
     touched = await changed();
+    // Their words as drawn, while they are known to be.
+    if (!touched) recordExamples(n);
     const whole = staged.filter((s) => within(s.spec) && within(s.stage));
     cut ||= whole.length < staged.length || pieces.some((p) => !within(p.of));
     await drawRedlines(api as unknown as SpecApi, sheet as unknown as PNode, whole, [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { ...REDLINE } }], loaded ? face : undefined, { misses: { push: (...m: string[]) => { m.forEach(undrawn); return 0; } } as unknown as string[] });

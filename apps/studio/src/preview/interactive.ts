@@ -53,7 +53,7 @@ export const mountInteractivePreview = (host: HTMLElement, cleanups: (() => void
     const rolesByMode = new Map<string, Record<string, SgRole | undefined>>(all.map((x) => [x.mode as string, x.roles as Record<string, SgRole | undefined>]));
     const cur: string = rolesByMode.has(currentMode) ? currentMode : rp.modes[0];
     const c = sgContext({
-      rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges: true, identity: true,
+      rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges: true,
       paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
     });
     const page = SG_SURFACES[0];

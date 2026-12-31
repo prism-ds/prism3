@@ -1008,13 +1008,15 @@ export const FIELDS: Record<string, FieldCheck> = {
   },
   // #6199: the layers a group fills inside its row. Read off the texts, the innermost of them: one that fills can't sit in a box
   // that hugs, on the host. A text somebody gave a width of its own is theirs, and is left (the executor leaves it too).
+  // Not at a fixed size (`textAutoResize` NONE) while the row's own switch hides it: a fill written on a hidden layer leaves that (#6855).
   nestFill: {
     show: (p) => `fill container inside, on ${(p as string[]).join(', ')}`,
     check: (p, n) => {
-      const texts = (n as { findAll?: (f: (x: { type?: unknown }) => boolean) => { name?: unknown; layoutSizingHorizontal?: unknown }[] }).findAll?.((x) => x.type === 'TEXT') ?? [];
+      const texts = (n as { findAll?: (f: (x: { type?: unknown }) => boolean) => { name?: unknown; visible?: unknown; componentPropertyReferences?: { visible?: unknown } | null; layoutSizingHorizontal?: unknown; textAutoResize?: unknown }[] }).findAll?.((x) => x.type === 'TEXT') ?? [];
       const mine = texts.filter((t) => (p as string[]).includes(String(t.name)));
-      const hugs = mine.filter((t) => t.layoutSizingHorizontal === 'HUG').map((t) => String(t.name));
-      return !mine.length ? 'no such text inside' : hugs.length ? `${hugs.join(', ')} HUG` : null;
+      const off = mine.filter((t) => t.layoutSizingHorizontal === 'HUG' || (t.textAutoResize === 'NONE' && t.visible === false && t.componentPropertyReferences?.visible))
+        .map((t) => `${String(t.name)} ${t.layoutSizingHorizontal === 'HUG' ? 'HUG' : 'textAutoResize NONE'}`);
+      return !mine.length ? 'no such text inside' : off.length ? off.join(', ') : null;
     },
   },
   descendantFills: { reason: 'applies to nodes the SVG importer created, which this reader does not name; the executor read-back at write time is the only thing that can address them' },

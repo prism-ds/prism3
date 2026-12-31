@@ -337,7 +337,8 @@ export type RunNow = {
 export type StepResult = { readonly step: StepKey; readonly ok: boolean; readonly headline: string;
   /** #3308: not clean, but the step did all it was asked: every queued set was built, some with problems. The run goes
    *  on to the next step; the verdict line says the step had problems. Never set with `ok`. #4067 `sets`: the update step's sets written to, its verdict's count. */
-  readonly warn?: true; readonly sets?: number; /** #6801: it only drew usage sheets, how many components'. */ readonly usage?: number; /** #6801: Docs outputs it was to draw and didn't. */ readonly missed?: readonly ('usage' | 'cover')[] };
+  readonly warn?: true; readonly sets?: number; /** #6801: it only drew usage sheets, how many components'. */ readonly usage?: number; /** #6801: Docs outputs it was to draw and didn't. */ readonly missed?: readonly ('usage' | 'cover')[];
+  /** #6873: of a To add step that tried every set, how many failed. */ readonly failed?: number };
 export type UpdateRun = {
   readonly steps: readonly StepKey[];
   /** The sets the `sets` step builds: the add queue, in Components' order (#3129). */
@@ -394,13 +395,19 @@ export const looseIn = (rs: readonly SetResult[] | null | undefined): string[] =
 /** #6823: a row's notes, less the sentence that says it waits once Overwrite is chosen for every set the wait is on. */
 export const notesAfter = (c: CheckedSetView, overwritten: (def: string) => boolean): string =>
   c.overwriteEnds?.needs.every(overwritten) ? (c.rebuilds ?? '').replace(c.overwriteEnds.line, '').replace(/ {2,}/g, ' ').trim() : c.rebuilds ?? '';
-export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null): UpdateRun => {
+export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0): UpdateRun => {
   const step = stepOf(r);
   if (!step) return r;
   const w = !ok && warn;
-  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage !== null ? { usage } : {}), ...(missed?.length ? { missed } : {}) }];
+  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage !== null ? { usage } : {}), ...(missed?.length ? { missed } : {}), ...(step === 'sets' && failed ? { failed } : {}) }];
   return { ...r, results, done: (!ok && !w) || r.stopping || results.length >= r.steps.length };
 };
+
+/** #6714: nothing follows the step the run is on that a Stop could still skip: it is the last one, and, in the update, no
+ *  icon is ticked for removal, nor a size before the usage sheets are being drawn (`drawing`). The host removes sizes, then
+ *  draws, then removes icons, and each removal reads Stop. */
+export const endsRun = (r: UpdateRun, drawing: boolean): boolean => r.results.length === r.steps.length - 1
+  && !(stepOf(r) === 'update' && (!!r.update?.retire?.length || (!drawing && !!r.update?.dropSizes?.length)));
 
 /** Stop after the step running. */
 export const stopUpdate = (r: UpdateRun): UpdateRun => (r.done ? r : { ...r, stopping: true });
@@ -476,8 +483,10 @@ export const ROW_STATE_WORD = { done: 'Done', running: 'Running', waiting: 'Wait
 export const ROW_TONE_WORD = { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>;
 export const backToWords = (level: string): string => `Back to ${level}`;
 export const TAB_HISTORY = 'History';
+/** #6883, DRAFT for the owner: after a run's result, wherever it is said: the pages whose canvas color the run set. Empty when none. */
+export const canvasWords = (pages: number | undefined): string => (pages ? ` · canvas color set on ${pages} page${pages === 1 ? '' : 's'}` : '');
 /** #6419, DRAFT for the owner: `edits`, how many of a person's edits the run kept. */
-export const receiptSubWords = (done: number, of: number, took: string | null, edits = 0): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}${edits ? ` · your ${edits === 1 ? 'edit was' : `${edits} edits were`} kept` : ''}`;
+export const receiptSubWords = (done: number, of: number, took: string | null, edits = 0, canvas = 0): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}${edits ? ` · your ${edits === 1 ? 'edit was' : `${edits} edits were`} kept` : ''}${canvasWords(canvas)}`;
 /** #6419, DRAFT for the owner: the run's way back, by the name Figma's version history lists it under. */
 export const versionWords = (title: string): string => `Version saved in Figma: “${title}”`;
 
@@ -688,7 +697,7 @@ export const UPDATE_COPY = {
   runName: (done: number, of: number): string => `Updates, updating, ${done} of ${of} done`,
   runDone: (done: number, of: number): string => `${done} of ${of} done`,
   /** #4882 (Q-DX7 A), DRAFT: a Docs run's receipt. */
-  docsSub: (drawn: number, failed: number, notRun: number, took: string | null): string => `${drawn} drawn, ${failed} failed, ${notRun} not run${took ? ` · took ${took}` : ''}`,
+  docsSub: (drawn: number, failed: number, notRun: number, took: string | null, canvas = 0): string => `${drawn} drawn, ${failed} failed, ${notRun} not run${took ? ` · took ${took}` : ''}${canvasWords(canvas)}`,
   retry: 'Try again',
   /** #6801, DRAFT: what a row of Docs' run is doing, with its count where the host says one. */
   drawing: (at: { readonly done: number; readonly total: number } | null): string => (at && at.total > 0 ? `Drawing ${Math.min(at.done + 1, at.total)} of ${at.total}` : 'Drawing'),
@@ -702,7 +711,8 @@ export const UPDATE_COPY = {
    *  now. #5198 (owner, 2026-12-09) dropped the foot's Collapse: the head's sidebar control minimizes the run to the rail. */
   expand: 'Show updates',
   railCount: (done: number, of: number): string => `${done}/${of}`,
-  railNow: (what: string, clock: string): string => (clock ? `${what} · ${clock}` : what),
+  /** #6779 (owner decision A, 2026-12-27): under an agent run's clock, after the Agent mark. */
+  railAgent: 'Agent',
   stripRun: (done: number, of: number, name: string | null): string => `Updating · ${done} of ${of}${name ? ` · ${name}` : ''}`,
   /** #4992 S4 (boards B4, B12), approved by the owner, 2026-12-07: the History tab (the owner's own name for it, #4992); the Done
    *  receipt, its head under the run's verdict, each row's result where it is not a set the update reached (Updated,
@@ -790,6 +800,8 @@ export const UPDATE_COPY = {
   /** #5016 (owner decision 2026-12-06: yes; the words approved by the owner, 2026-12-07): a due row whose update also draws the set's usage panel. */
   duePanel: '+ usage sheet',
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,
+  /** #6873, DRAFT: To add tried every set, so it stopped at none of them. */
+  setsFailed: (n: number, headline: string): string => `${plural(n)} ${n === 1 ? 'wasn’t' : 'weren’t'} added in the last update: ${headline}`,
   /** #6140 (Q-HE7 A; DRAFT words): the lead, the word after a name, and the line that says why a row starts unticked. */
   cleanLead: 'Things Prism3 wrote earlier and no longer writes. Anything that may be yours, or that other files may use, starts unticked.',
   cleanWhy: { edited: 'Edited', published: 'Published', unchecked: 'Not checked' },

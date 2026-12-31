@@ -634,6 +634,9 @@ section('page canvas — the pages still on the earlier white: listed by the dry
   const s = await canvasWorld(); let asked = 0;
   const halted = await applyUpdate(s.host, s.w.api as any, targets, previewHashOf(await previewUpdate(s.host, targets)), { stop: () => ++asked > 2 });
   ok(halted.halted?.moved === true && halted.canvas?.length === 2 && !(await previewUpdate(s.host, targets)).canvas, `canvas/stopped: a stop after it keeps the canvas and says the file was changed (${JSON.stringify({ halted: halted.halted, canvas: halted.canvas })})`);
+  // #6883: beside anything else the run says, too. Mutations: `paintedClause` dropped → `beside`; `painted` dropped → both.
+  const beside = applyVerdict({ ...halted, halted: { ...halted.halted!, total: 1, left: [TAG], leftDefs: [TAG] } });
+  ok(done.canvas === 2 && beside.canvas === 2 && beside.headline.endsWith(' · 2 pages recolored'), `#6883 canvas/beside: a verdict that leads with something else says it as well, and carries the count (${done.canvas}, ${beside.canvas}; ${beside.headline})`);
 }
 
 /* ── page moves ───────────────────────────────────────────────────────────────────────────────────────── */
@@ -1025,20 +1028,19 @@ for (const [tag, change] of [
     `#4070 nested/${tag}: a property ${tag} on List.Item alone leaves every List member current, with no hand edit (${JSON.stringify(after.counts)}; ${JSON.stringify([...new Set(after.handEdits.map((h) => h.path))])})`);
 }
 {
-  // THE STATED LIMIT (#4088 review): `inst` is read only where BOTH records hold it, so every record written before this
-  // build (an `own` part, no `inst`: what main wrote until now) is still compared through `own`, and a nested rename still
-  // reads as a hand edit on every member. The progress entry's "What this cannot fix" rests on this; if a change ever
-  // reads such a record another way, this arm fails and that statement must move with it. Mutation: `baselineDiff` reads
-  // `inst` where only the live side holds it → `#4070 nested/written before`.
+  // THE STATED LIMIT (#4088 review), for the reason it has now (#6900). A record from before `inst`, `held` and the field digest can't say
+  // whether a property moved. Its values are then laid against the plan's, by name, and a name the plan doesn't have (renamed here by
+  // hand on the nested set) can't be, so it is kept and named on every member. Mutation: `heldDoubt` dropped from `editsOn` →
+  // `#4070 nested/written before`.
   const w = await nestedWorld();
   for (const m of membersOf(w.lists)) {
-    const { inst: _inst, ...earlier } = JSON.parse(pdOfMember(m, BASELINE_KEY)) as Record<string, unknown>;
+    const { inst: _inst, held: _held, fields: _fields, fv: _fv, ...earlier } = JSON.parse(pdOfMember(m, BASELINE_KEY)) as Record<string, unknown>;
     (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, JSON.stringify(earlier));
   }
   (w.items.editComponentProperty as (k: string, v: { name: string }) => string)(textProp(w.items), { name: 'caption' });
   const after = (await previewUpdate(w.file, [{ def: 'list', plans: w.list }])).sets[0];
   ok(after.counts.handEdited === 12 && after.counts.current === 0,
-    `#4070 nested/written before: a record with \`own\` and no \`inst\` is still compared through \`own\`, so a rename on List.Item reads on all 12 List members (${JSON.stringify(after.counts)})`);
+    `#4070 nested/written before: with a record that holds no property, a name on List.Item the plan doesn't know reads on all 12 List members (${JSON.stringify(after.counts)})`);
 }
 {
   // A REAL EDIT IS STILL ONE: a value set by hand on one nested item reads as a hand edit there, and only there; kept by
@@ -9611,12 +9613,12 @@ section('kept views — the pass\'s reads the Update check reuses are dropped by
   //   · `views/style`: a `STYLE_PROPERTY_CHANGE`. Mutation: `STYLE_*` changes skipped by `dropFor` → `views/style`.
   //   · `views/main …`: a change on a main component outside every set, on one inside another set, and on a node inside
   //     another set's member. Mutation: `dropFor` dropping only the touched set's view → `views/main …`.
-  //   · `views/canvas`: a change outside every component and set keeps the view (the reuse is not given up for nothing).
+  //   · `views/canvas`: a change outside every component and set drops it too (#6790), and data left on the document doesn't.
   //   · `views/epoch`: a read that ran across a drop is not kept. Mutation: `keepView` ignoring its epoch → `views/epoch`.
-  const { dropFor, dropViews, keepView, keptCount, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } = await import('./src/member-views');
+  const { dropFor, dropViews, keepView, keptCount, keptView, notePrint, variablesPrint, viewEpoch, watchViews } = await import('./src/member-views');
   watchViews(true);
   // #3364: a view is kept only under a print of the file's variables, and each check prints them again as it starts.
-  const KEPT = { view: keptView, under: async (h: unknown) => noteVariables(await variablesPrint(h as never)) };
+  const KEPT = { view: keptView, under: async (h: unknown) => notePrint(await variablesPrint(h as never)) };
   const answer = (pre: Awaited<ReturnType<typeof previewUpdate>>): string => JSON.stringify(pre);
   const page = { type: 'PAGE', id: 'p:0', parent: { type: 'DOCUMENT', id: '0:0' } };
   const otherSet = { type: 'COMPONENT_SET', id: 'B:set', parent: page };
@@ -9631,7 +9633,7 @@ section('kept views — the pass\'s reads the Update check reuses are dropped by
     const w = await world(TAG);
     const targets = [{ def: TAG, plans: w.plans }];
     dropViews();
-    noteVariables(await variablesPrint(w.host));
+    notePrint(await variablesPrint(w.host));
     keepView(await readSetView(w.set() as never), viewEpoch());
     const id = String(w.set().id);
     const m = membersOf(w.set())[0];
@@ -9649,10 +9651,13 @@ section('kept views — the pass\'s reads the Update check reuses are dropped by
   {
     const w = await world(TAG);
     dropViews();
-    noteVariables(await variablesPrint(w.host));
+    notePrint(await variablesPrint(w.host));
     keepView(await readSetView(w.set() as never), viewEpoch());
     dropFor([{ type: 'PROPERTY_CHANGE', node: { type: 'FRAME', id: 'F:1', name: 'tag usage', parent: page }, properties: ['width'] }] as never);
-    ok(keptView(String(w.set().id)) !== undefined, `views/canvas: a change to a frame outside every component and set keeps the view (${keptCount()} kept)`);
+    ok(keptCount() === 0, `views/canvas: a change to a frame outside every component and set drops the view (${keptCount()} kept)`);
+    keepView(await readSetView(w.set() as never), viewEpoch());
+    dropFor([{ type: 'PROPERTY_CHANGE', node: { type: 'DOCUMENT', id: '0:0' }, properties: ['pluginData'] }] as never);
+    ok(keptView(String(w.set().id)) !== undefined, `views/canvas: data a plugin leaves on the document keeps it (${keptCount()} kept)`);
     const since = viewEpoch();
     const view = await readSetView(w.set() as never);
     dropViews();
@@ -9679,21 +9684,21 @@ section('kept views — a variable\'s value edited in the Variables panel drops 
   // replaced, as the `views/…` arms above do). The second check must give the fresh read's answer, whole. The premise
   // shows the kept read is stale: laid against it with the print not taken, the check reads no move where a fresh read
   // reads some.
-  //   · `values/edited`. Mutation: `noteVariables` never dropping on a moved print → `values/edited`.
+  //   · `values/edited`. Mutation: `notePrint` never dropping on a moved print → `values/edited`.
   //   · `values/unchanged`: an unedited file keeps the view, so the reuse is not given up for nothing.
   //   · `values/unreadable`: a print the host refuses drops every view. Mutation: a `null` print kept → `values/unreadable`.
   //   · `values/no print`: a read with no print to compare against is never kept. Mutation: `keepView` not asking for a
   //     print → `values/no print`.
-  const { dropViews, keepView, keptCount, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } = await import('./src/member-views');
+  const { dropViews, keepView, keptCount, keptView, notePrint, variablesPrint, viewEpoch, watchViews } = await import('./src/member-views');
   const answer = (pre: Awaited<ReturnType<typeof previewUpdate>>): string => JSON.stringify(pre);
-  const KEPT = { view: keptView, under: async (h: unknown) => noteVariables(await variablesPrint(h as never)) };
+  const KEPT = { view: keptView, under: async (h: unknown) => notePrint(await variablesPrint(h as never)) };
   const UNPRINTED = { view: keptView, under: async () => undefined };
   watchViews(true);
   const w = await world(TAG);
   const targets = [{ def: TAG, plans: w.plans }];
   const id = String(w.set().id);
   dropViews();
-  noteVariables(await variablesPrint(w.host));
+  notePrint(await variablesPrint(w.host));
   keepView(await readSetView(w.set() as never), viewEpoch());
   const first = await previewUpdate(w.host, targets, undefined, undefined, KEPT);
   ok(keptView(id) !== undefined && answer(first) === answer(await previewUpdate(w.host, targets)),
@@ -9720,7 +9725,7 @@ section('kept views — a variable\'s value edited in the Variables panel drops 
   // A print the host refuses drops every view.
   keepView(await readSetView(w.set() as never), viewEpoch());
   const keptNow = keptCount();
-  noteVariables(null);
+  notePrint(null);
   ok(keptNow === 1 && keptCount() === 0, `values/unreadable: a variables print the host refuses drops every kept view (${keptNow} kept before, ${keptCount()} after)`);
   // With no print to read under (watching restarted), a read is never kept.
   watchViews(false); watchViews(true);

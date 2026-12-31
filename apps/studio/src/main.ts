@@ -46,9 +46,9 @@ import type { BrandMovedLend } from './shell/brand-moved';
 import { withEarlier } from './state/collisions';
 import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
-import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
+import { agentHeard, coverHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, looseIn, seenOf, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
+import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, looseIn, seenOf, endsRun, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
 import { DOCS_ROW_COPY, bySheet, docsDue, docsLines, sheetsBy, type DocsLast } from './state/docs-page';
 import type { DocsOutput, DocsState } from '../../plugin/src/messages';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
@@ -74,7 +74,7 @@ import {
 // itself lists it, from `preview/components.ts`; the Button options moved to `domains/components.ts`).
 import { componentCatalog, readRtlListedFrom } from './state/component-catalog';
 import { rtlListed } from './state/languages-input';
-import { currentOf, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
+import { currentOf, failedOf, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
 import { usageSheetsOf } from './state/docs-page';
 import { CAUSE_WHAT } from '../../plugin/src/causes';
 import { AGENT_RUN_WORDS } from '../../plugin/src/agent-run-notice';
@@ -89,6 +89,7 @@ import { engineRefusal } from './state/engine-takes';
 import { briefFile, savedFile, type Saver } from './saving';
 import { leaveGuard, type LeaveGuard } from './state/leave-guard';
 import { lineOf, message, type Message, type MessageId } from './state/messages';
+import { canvasWords } from './state/update-file';
 import { canReset, savedFrom } from './state/reset-brand';
 import { createKeptBook, offersOf, openable, type KeptWork, type Offer } from './state/kept-work';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
@@ -108,7 +109,7 @@ import {
 import {
   BRANDS, brandState, provenance, bootProvenance, theme, lastGoodInput, rp, currentMode, lastError, page,
   firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
-  subscribe, invalidate, postedInput, sessionBrandWords, putInput, editWithUndo,
+  subscribe, invalidate, refusals, postedInput, sessionBrandWords, putInput, editWithUndo,
   type Mode,
   bringModeNames, earlierModeNames, modesPosted,
 } from './state/store';
@@ -138,6 +139,21 @@ const onCard = (m: Message | null, ...ids: readonly MessageId[]): void => {
   if (m) frame?.cards.put(m);
 };
 const toStart = (): void => { setPage('start'); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
+/** The refusals told so far: one more, and a dismissed card comes back, since the person tried again. */
+let refusalsSaid = 0;
+/** An edit the engine refused, and a Reset that moved a gradient's color, each on a card (#5484 step 7). A file's brand that
+ *  can't be opened is the last engine error too, and has its own. */
+const syncRefused = (): void => {
+  const why = restoreFailure ? null : lastError;
+  // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix.
+  const fix = firstBreakpointFix(why);
+  onCard(why === null ? null : fix ? message('first-breakpoint-refused', [why], fix) : message('change-refused', [why]), 'change-refused', 'first-breakpoint-refused');
+  if (why !== null && refusals !== refusalsSaid) for (const id of ['change-refused', 'first-breakpoint-refused'] as const) frame?.cards.recall(id);
+  refusalsSaid = refusals;
+  // #4472: it goes with the next edit, as Undo reset does.
+  const fell = restoreFailure ? undefined : undoLoad?.fell;
+  onCard(fell ? message('reset-gradients', [fell], () => undoLastLoad(), () => { if (undoLoad) undoLoad = { ...undoLoad, fell: undefined }; syncErrorBar(); }) : null, 'reset-gradients');
+};
 const syncErrorBar = (): void => {
   // THE INVARIANT, STATED WHERE IT CAN BE VIOLATED (#772): an engine error must never be held with no
   // surface rendering it. That is #388 in one line, and checking it here catches every route to it —
@@ -155,17 +171,13 @@ const syncErrorBar = (): void => {
   // #4222 (owner A): an engine refusal is written for whoever edits the design.md, so the line is the strip's own frame
   // and the refusal sits behind Details; the host's own words for an unreadable blob stay on the line.
   // #5484: every message is the list's (`state/messages.ts`); here only which one shows, and what its buttons do.
-  const fix = firstBreakpointFix(lastError);
   // The file's brand is the plugin's alone, and so are its messages.
   // On a card since step 7, and the strip says nothing else about a brand that isn't the file's until one loads.
   if (PRISM3_HOST === 'figma') onCard(restoreFailure && message(restoreFailure.kind === 'unreadable' ? 'file-brand-unreadable' : 'file-brand-refused', [restoreFailure.reason], toStart), 'file-brand-refused', 'file-brand-unreadable');
+  syncRefused();
   if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(null);
-  // #4472: said next, since the next edit ends it.
-  else if (undoLoad?.fell) globalErr.show(message('reset-gradients', [undoLoad.fell], () => undoLastLoad(), () => { if (undoLoad) undoLoad = { ...undoLoad, fell: undefined }; syncErrorBar(); }));
   // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
   else if (saving?.state() === 'other-tab') globalErr.show(message('other-tab-saved', [lastError], openOtherTabs, keepThisTabs));
-  // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix beside the line.
-  else if (lastError) globalErr.show(fix ? message('first-breakpoint-refused', [lastError], fix) : message('change-refused', [lastError]));
   // #6060: the last write was not kept (site data blocked, or no space left).
   // Q5976.4.5: the plugin's own: this computer isn't keeping the unsaved work, or not all of it.
   else if (PRISM3_HOST === 'figma' && keptNow !== 'all' && unsavedWork()) globalErr.show(keptNow === 'none' ? message('work-not-kept', [], firstRun() ? undefined : exportDesignMd) : message('review-not-kept', []));
@@ -878,7 +890,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
 
 /** Style guide (Preview → Style guide) — the resolved system composed in situ: every color role in
  *  context, on light and inverse surfaces, driven by the global mode picker. The semantic token path is
- *  the label (a `.tpill`); the resolved primitive + hex + contrast reveal on hover. Reuses the doc-26
+ *  the label (a `.tpill`); the resolved primitive and hex show under it (#5811). Reuses the doc-26
  *  shell (`palSection`/`subHead`/`tokenPillBadged`); only the specimen layout is new (`sg-*`). */
 const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void => {
   // The five color sections (Background, Foreground, Text color, Border, Icon), their cards, the ground and
@@ -894,8 +906,6 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
     paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
   });
   const { paint } = c;
-  // With `badges: false` a chip is the pill alone, exactly the node this page drew before the lift.
-  const sgPill = (k: string, label?: string, m: string = cur): HTMLElement => c.chip(k, label, m)[0];
 
   // Which surface the specimens are previewed ON (`SG_SURFACES`, shared): "show me this system on our page /
   // on our second tier / on our dark hero band", not a brightness switch. A manual light/dark toggle was
@@ -926,7 +936,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   row.append(sw, caret(sel));
   // The resolved path uses the same token pill as every other path on the page, underneath rather
   // than trailing the control — it describes the selection, so it reads as a caption to it.
-  stack.append(row, sgPill(surf.key));
+  stack.append(row, ...c.chip(surf.key));
   // Sentence case, like every other `pfield` label in the app. `.pfk` uppercases it, so the casing is
   // invisible in the rendered view — but the string is what the next reader copies, and doc 29 §2b
   // states the rule (#504 review).
@@ -1563,6 +1573,7 @@ const undoLastLoad = (): void => {
   const swap = u === openedOver || u === theirs ? stashForLoad(shownName(brandState), true) : null;
   replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'), undoBy !== 'reset');
   if (undoBy === 'reset' && resetSent) { commit.postBrandTaken(resetSent, true); resetSent = 0; }
+  if (u.taken) commit.postBrandTaken(u.taken, true);
   if (swap) { undoLoad = swap; if (u === openedOver) theirs = swap; else openedOver = swap; undoBy = 'load'; barChanged(); }
   // #5979: the brand is back as it was, so a file brand that did not open is again the reason the writes are off.
   if (failed) { restoreFailure = failed; build(); syncErrorBar(); barChanged(); }
@@ -1577,8 +1588,9 @@ subscribe('brand', endUndoOnEdit);
 subscribe('identity', endUndoOnEdit);
 
 /** #3982 (Q-WS1 A): the browser's leave-page prompt, armed while the brand has unsaved edits, by the rule the replace
- *  confirm asks (`needsOverwriteConfirm`), and disarmed otherwise (`state/leave-guard.ts`). Web only: closing the
- *  plugin is Figma's to handle, and its panel is not a page the designer navigates away from. */
+ *  confirm asks (`needsOverwriteConfirm`), and while Undo load is on offer (#6141), which a reload would end. Disarmed
+ *  otherwise (`state/leave-guard.ts`). Web only: closing the plugin is Figma's to handle, and its panel is not a page the
+ *  designer navigates away from. */
 let leaving: LeaveGuard | null = null;
 /** Arms or disarms the leave prompt from the current provenance. Exported for `entry.ts`, which calls it once after
  *  `initSession`: a reload that restores unsaved edits (#3880) publishes no topic, so without that call the prompt
@@ -1587,12 +1599,14 @@ let leaving: LeaveGuard | null = null;
  *  still imports with no `window` (#896, #5013). */
 export const syncLeaving = (): void => {
   if (!commit.isFigma) (leaving ??= leaveGuard(window)).sync(needsOverwriteConfirm(brandState, provenance) || startHoldsWork()
+    || (!!undoLoad && undoBy === 'load')
     // #6055: while this tab isn't saving, a brand with no edits can be lost too: an import, or a file's own.
     || (!!saving && saving.state() !== 'on' && replaceAsks(brandState, provenance)));
 };
 subscribe('brand', syncLeaving);
 subscribe('identity', syncLeaving);
 subscribe('origin', syncLeaving);
+subscribe('bar', syncLeaving);   // #6141: every change to the Undo load offer repaints the bar
 if (PRISM3_HOST === 'figma') { for (const t of ['brand', 'identity', 'origin', 'bar'] as const) subscribe(t, keepWork); watchStart(keepWork); }
 watchStart(syncLeaving);   // #6061: a scan's review with choices in it, and a pasted brief, ask before leaving too
 
@@ -1700,7 +1714,7 @@ const exportComponentSpecs = async (): Promise<boolean> => {
  * still an edit the user would be upset to lose.
  */
 const stageLoad = (input: BrandInput, origin: Origin): void => {
-  if (!replaceAsks(brandState, provenance, lastApplied)) { (origin.kind === 'file' ? loadBrand : loadReplacing)(input, origin); return; }
+  if (!replaceAsks(brandState, provenance, lastApplied)) { loadReplacing(input, origin); return; }
   pendingLoad = { input, origin }; barChanged();
 };
 
@@ -1740,10 +1754,10 @@ const originLabel = (o: Origin, where: 'arriving' | 'atRisk'): string => {
 /** The overwrite confirm's sentence (#160/#722, generalized by #1033). The bar draws it (`shell/bar.ts`, S13.1)
  *  beneath the examples or in place of the import box; one sentence for all three writers that stage a load.
  *  With edits to lose, the sentence names what they are edits *to* (#722). With none (#5979, DRAFT), the brand is still
- *  somebody's work, and the sentence says how to get it back; the file's own brand arriving offers no Undo load (#1037). */
+ *  somebody's work, and the sentence says how to get it back. */
 const overwriteConfirm = (pending: { input: BrandInput; origin: Origin }): Message =>
   message('replace-brand', [originLabel(pending.origin, 'arriving'), isDirty(brandState, provenance) ? originLabel(provenance.origin, 'atRisk') : null,
-    pending.origin.kind === 'file' ? null : shownName(brandState)], () => barActions.replace(), () => barActions.cancelReplace());
+    shownName(brandState)], () => barActions.replace(), () => barActions.cancelReplace());
 
 /** #6258: the replace question's downloads, as one export. A question that closes takes its failure line with it. */
 const SAVE_FIRST_KEY = 'save-first';
@@ -1847,8 +1861,9 @@ const barActions: BarActions = {
   newProject: () => stageLoad(BLANK_BRAND(), { kind: 'new' }),
   replace: () => {
     const p = pendingLoad; if (!p) return; pendingLoad = null;
-    // #1037: the file's own brand is not a load the designer chose to look at, so it offers no Undo load.
-    if (p.origin.kind === 'file') loadBrand(p.input, p.origin); else loadReplacing(p.input, p.origin);
+    // #6141: a `file` load staged here was chosen ("Load the file's brand"), so it offers Undo load as any choice does.
+    // The file's brand arriving by itself loads through `loadBrand` and offers none (#1037).
+    loadReplacing(p.input, p.origin);
     if (p.origin.kind === 'file' && heldRestore === p.input) heldRestoreLoaded();   // #3697 Q-R9.1 A: the offer's confirm
   },
   cancelReplace: () => { pendingLoad = null; barChanged(); },
@@ -2008,7 +2023,9 @@ type ActivityRun = { readonly n: number; /** #6801: Docs' own run. */ readonly d
   /** #5866: the toast's words for it, whether the person stopped it, and whether it left something to look at. */
   readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean;
   /** #6419: how each set the update reached went, and the title of the first version the run saved, its way back. */
-  readonly results?: readonly SetResult[]; readonly version?: string };
+  readonly results?: readonly SetResult[]; readonly version?: string;
+  /** #6883: the pages whose canvas color its steps set. */
+  readonly canvas?: number };
 let activityRun: ActivityRun | null = null;
 let activityRuns = 0;
 /** The operation each step runs, whose verdict ends it. */
@@ -2017,7 +2034,7 @@ const runReading = (): UpdateReading | null => {
   const r = activityRun;
   if (!r) return null;
   return {
-    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null, say: r.say ?? null, stopped: !!r.stopped, look: !!r.look, results: r.results ?? null, version: r.version ?? null, edits: editsKeptIn(r.results),
+    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null, say: r.say ?? null, stopped: !!r.stopped, look: !!r.look, results: r.results ?? null, version: r.version ?? null, edits: editsKeptIn(r.results), canvas: r.canvas ?? 0,
     steps: r.steps.map((step, i) => {
       const title = r.docs && step === 'update' ? STRIP_COPY.usage : STEP_TITLE[step];
       const op = OP_OF_STEP[step];
@@ -2180,7 +2197,11 @@ const heldRestoreLoaded = (): void => {
   if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
   else {
     if (heldMigrated) migratedNote = heldMigrated;
-    if (heldSent) commit.postBrandTaken(heldSent);
+    // #6009: the host is told the panel shows the file's brand, and Undo load tells it that it is off again (#6141).
+    if (heldSent) {
+      commit.postBrandTaken(heldSent);
+      if (undoLoad) undoLoad = { ...undoLoad, taken: heldSent };
+    }
   }
   heldSent = 0;
   heldMigrated = null;
@@ -2388,14 +2409,18 @@ const panelsClean = (confirm: boolean, hold?: readonly string[], of?: 'specs' | 
 /** The run out now, or null. */
 let updateRun: UpdateRun | null = null;
 /** The last run that ended on a failed step, with that step's words, until the next run starts. */
-let updateStopped: { readonly step: StepKey; readonly headline: string } | null = null;
+let updateStopped: { readonly step: StepKey; readonly headline: string; readonly failed?: number } | null = null;
 /** #4882 (Q-DX7 A): how Docs' last Update file went, when it ended short; null after one that drew everything it was to. */
 let docsLast: DocsLast | null = null;
+/** #6865: why the running or last Update file's Style guides step left specimens unbound, in the host's sentence; null
+ *  when it left none. The step went on. */
+let guidesShort: string | null = null;
 const OUTPUT_OF_STEP: Partial<Record<StepKey, DocsOutput>> = { update: 'usage', guides: 'guides', specs: 'specs', cover: 'cover' };
 const docsEnded = (r: UpdateRun, stopped: boolean): DocsLast | null => {
   const failed = r.results.filter(stepFailed), missed = [...docsMissed(r.results)], skipped = r.steps.slice(r.results.length);
   const at = OUTPUT_OF_STEP[failed[0]?.step ?? r.results[r.results.length - 1]?.step ?? r.steps[0]] ?? missed[0];
-  if (!at || (!missed.length && !(stopped && skipped.length))) return null;
+  const noted = guidesShort ? { noted: { guides: guidesShort } } : {};
+  if (!at || (!missed.length && !(stopped && skipped.length))) return guidesShort ? { by: 'failure', at: 'guides', drawn: r.results.length, failed: 0, notRun: 0, why: {}, skipped: [], missed: [], ...noted } : null;
   // The step's own words for why, when the host kept no reason by item: its reading's, else its headline without the mark.
   const why = (x: StepResult): string => {
     const g = activityRun?.ended[r.results.indexOf(x)]?.reading;
@@ -2404,7 +2429,7 @@ const docsEnded = (r: UpdateRun, stopped: boolean): DocsLast | null => {
   };
   return { by: missed.length ? 'failure' : 'person', at: failed.length || !missed.length ? at : missed[0], drawn: r.results.length - missed.length, failed: missed.length, notRun: skipped.length,
     why: Object.fromEntries(failed.flatMap((x) => (OUTPUT_OF_STEP[x.step] ? [[OUTPUT_OF_STEP[x.step], why(x)]] : []))),
-    skipped: skipped.flatMap((k) => OUTPUT_OF_STEP[k] ?? []), missed, ...(!failed.length && !skipped.length ? { through: true as const } : {}) };
+    skipped: skipped.flatMap((k) => OUTPUT_OF_STEP[k] ?? []), missed, ...(!failed.length && !skipped.length ? { through: true as const } : {}), ...noted };
 };
 /** #6801: the count the step running is at, where its host says one: the style guides' tables, the specs, or the usage
  *  sheets an update draws. */
@@ -2441,6 +2466,7 @@ const beginRun = (r: UpdateRun): void => {
   updateStopped = null;
   updateRun = r;
   docsLast = null;
+  guidesShort = null;
   activityRun = { n: ++activityRuns, ...(r.docs ? { docs: true as const } : {}), steps: [...r.steps], ended: [], done: false, kind: null, verdict: null };
   stripRun = startStripRun(Date.now());
   commit.postUpdateRun(activityRuns, true, { steps: r.steps, docs: !!r.docs });   // #6722: before its first part
@@ -2478,15 +2504,15 @@ const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string, no
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */
-const endStep = (ok: boolean, headline: string, warn = false, own = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null): void => {
+const endStep = (ok: boolean, headline: string, warn = false, own = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0): void => {
   if (!updateRun) return;
   const step = stepOf(updateRun);
   const steps = updateRun.steps;
   // #3326 PR 2: the step as Activity draws it. `own`: it ended on its operation's own verdict, so that reading is the step's.
   const reading = own && step ? activityReading().ops[OP_OF_STEP[step]] : null;
   if (activityRun) activityRun = { ...activityRun, ended: [...activityRun.ended, { ok, warn: !ok && warn, headline, reading: reading && reading.state !== 'running' && reading.state !== 'idle' ? reading : null }] };
-  updateRun = stepDone(updateRun, ok, headline, warn, sets, usage, missed);
-  if (!ok && !warn && step) updateStopped = { step, headline };
+  updateRun = stepDone(updateRun, ok, headline, warn, sets, usage, missed, failed);
+  if (!ok && !warn && step) updateStopped = { step, headline, ...(failed ? { failed } : {}) };
   if (stripRun) stripRun = stepEnded(stripRun, Date.now());
   if (updateRun.done) {
     const n = activityRuns;
@@ -2500,7 +2526,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
       const kind = line?.tone ?? worst, stopped = !!line?.stopped;
       const look = !!activityRun.look || updateRun.results.some((x) => x.warn);
       activityRun = { ...activityRun, done: true, kind, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null, look, stopped,
-        say: line && (stopped || (kind === 'ok' && !look)) ? line.say : null };
+        say: line && (stopped || (kind === 'ok' && !look)) ? `${line.say}${canvasWords(activityRun.canvas)}` : null };
     }
     // #3309: Update file's run as the panel words it, and each step's verdict, for the agent link's `activity`.
     // #4875: with the steps as the drawer draws the ended run (`runReading`), each with its lines, causes and publish
@@ -2591,13 +2617,13 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   // #3711 (Q-UF3 A): an update that wrote every set, some left to check, did all it was asked: the run goes on (`warn`),
   // as past a To add step with problems (#3308). A set that stopped or was refused, or a stop asked for, still ends it.
-  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; if (activityRun) activityRun = { ...activityRun, ...(m.look ? { look: true } : {}), ...(m.results && step === 'update' ? { results: m.results } : {}) }; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null, m.usage ?? null, m.missed ?? null); return; }
+  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; if (activityRun) activityRun = { ...activityRun, ...(m.look ? { look: true } : {}), ...(m.canvas ? { canvas: (activityRun.canvas ?? 0) + m.canvas } : {}), ...(m.results && step === 'update' ? { results: m.results } : {}) }; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null, m.usage ?? null, m.missed ?? null); return; }
   // The build queue posts its sets one after another (`runAfterResult`); the step ends with the queue.
   // #3308: a queue that built every set, some with problems, did all it was asked: the run goes on (`warn`). A set that
   // failed, or a stop that left sets unbuilt, still ends it.
   if (step === 'sets' && m.kind === 'component-result' && prev.componentState === 'pending' && !run) {
     const all = lastRun ? lastRun.run.results.length === lastRun.run.ids.length && lastRun.run.results.every((x) => x.result !== 'failed') : m.completed;
-    endStep(lastRun?.verdict.ok ?? m.ok, lastRun?.verdict.headline ?? m.headline, all, true);
+    endStep(lastRun?.verdict.ok ?? m.ok, lastRun?.verdict.headline ?? m.headline, all, true, null, null, null, lastRun ? failedOf(lastRun.run) : 0);
     return;
   }
   if (step === 'guides' && guidesWait && m.kind === 'style-guide-catalog') {
@@ -2615,9 +2641,11 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   if (step === 'guides' && !guidesWait && m.kind === 'style-guide-result') {
     // #4762: a run that drew its tables takes them out of Docs' queue, as a built set leaves Components' (#3129); a failed
     // run leaves the queue as it was.
-    keepGuides(m.ok ? guidesDrawn : []);
+    // #6865: unbound specimens fail nothing: the sheets are drawn, so the run goes on. A stopped run's are not all drawn.
+    keepGuides(m.ok || (m.short && !m.stopped) ? guidesDrawn : []);
     guidesDrawn = [];
-    endStep(m.ok, m.headline, false, true);
+    guidesShort = m.short ?? null;
+    endStep(m.ok, m.headline, !!m.short, true);
     // #4762 (re-review finding 3): the file's tables as the run left them. The catalog the step read still marks the
     // tables it redrew as changed, so without a fresh one the badge kept counting ", style guides" until Update file or
     // Docs › Style guides next opened. Asked whatever the verdict: a failed run may have drawn some tables.
@@ -2692,7 +2720,7 @@ const stripHears = (m: Parameters<typeof reduce>[1]): void => {
     else if (stripRun && ((m.run === 'update' && step === 'update' && updatePhase === 'apply') || (m.run === 'apply-theme' && step === 'theme') || (m.run === 'specs' && step === 'specs')))
       stripRun = withReading(stripRun, { run: m.run, phase: m.phase, item: m.item, done: m.done, total: m.total, throttled: m.throttled }, Date.now());
     // #3308: the cover step's update is heard, so the strip does not read it as silent; its count is not the update's.
-    else if (stripRun && m.run === 'update' && step === 'cover' && updatePhase === 'apply') stripRun = heard(stripRun, Date.now(), m.throttled);
+    else if (stripRun && m.run === 'update' && step === 'cover' && updatePhase === 'apply') stripRun = coverHeard(stripRun, m.phase, Date.now(), m.throttled);
     invalidate('host:run');
     return;
   }
@@ -2706,7 +2734,7 @@ const writesMoved = (): void => { invalidate('host:run'); invalidate('host:compo
 const statusLend: StatusLend = {
   read: () => stripView({
     read: stripRead, agent: stripAgent, run: stripRun, now: Date.now(), nameOf: setName,
-    step: updateRun && stepOf(updateRun) ? { step: stepOf(updateRun)!, docs: updateRun.docs, stopping: updateRun.stopping, queue: run && currentOf(run) ? { id: currentOf(run)!, at: run.results.length + 1, of: run.ids.length } : null } : null,
+    step: updateRun && stepOf(updateRun) ? { step: stepOf(updateRun)!, docs: updateRun.docs, stopping: updateRun.stopping, ...(endsRun(updateRun, !!stripRun?.drawing) ? { ends: true as const } : {}), queue: run && currentOf(run) ? { id: currentOf(run)!, at: run.results.length + 1, of: run.ids.length } : null } : null,
   }),
   stop: () => updateFileLend.stop(),
 };
@@ -2760,8 +2788,14 @@ const agentWriteView = (): AgentRunView | null => {
   // #5823: Capture baseline and Adopt post their readings to the panel directly (#3189), so theirs is the strip's.
   const s = w.cmd === 'capture-baseline' || w.cmd === 'adopt-members' ? stripAgent : null;
   const n = p ?? (s && s.total > 0 ? s : null);
-  return { id: w.id, title: AGENT_RUN_WORDS[w.cmd] ?? w.cmd, progress: n ? { done: n.done, total: n.total } : null, item: p?.item ? setName(p.item) : null, clock: soloClock(w.id),
-    stopsAfter: STOPPABLE.has(w.cmd) ? (w.cmd === 'style-guide' || p?.phase === 'table' ? 'table' : 'set') : null };
+  const item = p?.item ? setName(p.item) : null;
+  // #6714: an update's last set is the host's to say, since only it knows whether style guides follow (`last`); a style
+  // guide's count is the tables already drawn, so its last is under way once all but one are.
+  const last = p?.phase === 'table' ? (p.total > 0 && p.done >= p.total - 1 ? STRIP_COPY.lastTable : null)
+    : p?.last === 'usage' ? STRIP_COPY.lastItem(STRIP_COPY.usage)
+    : p?.last ? (item ? STRIP_COPY.lastItem(item) : STRIP_COPY.lastFinishing) : null;
+  return { id: w.id, title: AGENT_RUN_WORDS[w.cmd] ?? w.cmd, progress: n ? { done: n.done, total: n.total } : null, item, clock: soloClock(w.id),
+    stopsAfter: STOPPABLE.has(w.cmd) ? (w.cmd === 'style-guide' || p?.phase === 'table' ? 'table' : 'set') : null, ...(last ? { last } : {}) };
 };
 /** #5823: a person's write out now that is not Update file's run: a sheet for the selected component (#4365), a removal in Clean up, a style guide or a
  *  build run again. The rail and the Queue show it as they show an agent's, untagged. Its id starts `own:`. */
@@ -2771,10 +2805,12 @@ const ownWriteView = (): AgentRunView | null => {
   if (host.sheetState === 'pending') return view('specs');
   if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && host.remapState === 'pending') return view('remap', { progress: host.remapProgress, stopsAfter: 'layer', ...(remapShowing() ? { onPage: true as const } : {}) });
   if (host.pruneBusy === 'delete' || host.panelsClean.busy === 'remove' || host.earlierClean.busy === 'remove' || host.styleGuideCleanup === 'pending') return view('prune');
-  if (host.styleGuideState === 'pending') return view('styleguide', { progress: host.styleGuideProgress, stopsAfter: 'table' });
+  const sg = host.styleGuideProgress;
+  if (host.styleGuideState === 'pending') return view('styleguide', { progress: sg, stopsAfter: 'table', ...(sg && sg.total > 0 && sg.done >= sg.total - 1 ? { last: STRIP_COPY.lastTable } : {}) });
   if (host.componentState !== 'pending') return null;
   const many = run && run.ids.length > 1 ? run : null;
-  return view('components', { progress: many ? { done: many.results.length, total: many.ids.length } : host.componentProgress, item: run && currentOf(run) ? setName(currentOf(run)!) : null, stopsAfter: many ? 'set' : null });
+  const on = run && currentOf(run) ? setName(currentOf(run)!) : null;
+  return view('components', { progress: many ? { done: many.results.length, total: many.ids.length } : host.componentProgress, item: on, stopsAfter: many ? 'set' : null, ...(many && on && many.results.length >= many.ids.length - 1 ? { last: STRIP_COPY.lastItem(on) } : {}) });
 };
 /** #5823: how long the write out now has run, by its id: kept here, not in the drawer, so a drawer drawn mid-run says it. */
 let soloAt: { readonly id: string; readonly at: number; heard?: number; key?: string } | null = null;
@@ -2807,7 +2843,7 @@ const updateFileLend: UpdateFileLend = {
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,
-    rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, runNow: runNowOf,
+    rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, stopLast: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.last : null; }, runNow: runNowOf,
     panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, specsKept: host.docSettings?.specs ?? null, leads: host.specLeads, specsClean: host.specsClean, earlierClean: host.earlierClean, coverKept: host.docSettings?.cover ?? null, coverClean: host.coverClean, updatesOffError: host.updatesOffError,
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
     // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
@@ -2823,6 +2859,7 @@ const updateFileLend: UpdateFileLend = {
     } } : null,
     docs: {
       missed: (o) => !!docsLast?.missed.includes(o),
+      noted: (o) => (o === 'guides' ? guidesShort : null),
       due: () => docsDue(docsRowsNow()).map((x) => ({ ...x, name: DOCS_ROW_COPY.name[x.output] })),
       why: (o) => {
         const rows = docsRowsNow();
