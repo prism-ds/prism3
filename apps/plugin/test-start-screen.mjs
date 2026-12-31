@@ -52,7 +52,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
-import { firstLineAndWhy, hookGuard, openPaste, openScan } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard, openPaste, openScan, showWays, toTheme } from '../studio/test-hooks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // Every element below is LOCATED by its `data-p3` hook (F1), never by a class name or a page title. The
@@ -131,7 +131,7 @@ const waitStartGuard = (page) => page.locator('[data-p3="start-guard-discard"]')
 /** #5345 step 2: the menu no longer lists examples, so an example is loaded the way a designer does: through Start (the
  *  menu's "Add a brand…" opens it when it is not already showing), over the overwrite confirm Start raises on edits. */
 const openStartFromMenu = async (page) => {
-  if (await page.locator('[data-p3="start-example"]').count()) return;
+  if (await page.locator('[data-p3="start-example"]').count()) { await showWays(hooks, page); return; }
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
   await hooks.need(page, '[data-p3="start-example"]');
@@ -143,6 +143,7 @@ const startExample = async (page, n = 0) => {
   const label = ((await chip.textContent()) ?? '').trim();
   await hooks.click(chip);
   if (await waitStartGuard(page)) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+  await toTheme(hooks, page);   // #5484: the steps are on Start, and what these arms read is the editor
   return label;
 };
 const openPanel = async (viewport = { width: 1280, height: 900 }) => {
@@ -174,9 +175,12 @@ const readStart = (page) => page.evaluate(() => {
   };
 });
 
-const waitStart = (page, want) =>
-  page.waitForFunction((w) => !!document.querySelector('[data-p3="review-page"]') === w, want, { timeout: 4000 })
+// #5484 (Q-FR1 A): a chosen brand leaves the person on Start, at its steps, so leaving Start is going on to Theme.
+const waitStart = async (page, want) => {
+  if (!want) await toTheme(hooks, page);
+  return page.waitForFunction((w) => !!document.querySelector('[data-p3="review-page"]') === w, want, { timeout: 4000 })
     .then(() => true, () => false);
+};
 /** #3717: the start window at an END STATE, not a frame of its entrance or its exit, so §8 measures what stays on screen.
  *  `waitStart` answers "is it open" as a designer reads it, and a leaving window reads as closed from its first frame, so
  *  `waitStart(page, false)` returns while the window is still drawn. And §8's `settle` waits only for animations still
@@ -413,24 +417,86 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     const gone = await strip(page);
     ok((after.brandSel ?? '').includes('restored-brand') && !gone.shown && gone.action === null,
       `#3697 R9 confirm-replace: Replace brand loads the file's brand and the strip clears — brand "${after.brandSel}", ${JSON.stringify(gone)}`);
-    // Undo load's scope (#1037 Q-BK2 A): every load the designer chooses, NOT the file's own brand arriving. This is
-    // that arrival, over unsaved edits, so it must offer nothing. Mutation: `loadReplacing` for every origin fails it.
-    // An ABSENCE, so it goes through `hooks.absent` with a proof from this same panel (#4245): the read waits until the
-    // switcher names the loaded brand (the bar paints the switcher and the offer in one pass, `shell/bar.ts`), and then
-    // a designer-chosen load over edits, read the same way, must draw the offer. Without that control a renamed hook or
-    // a late draw read as "no offer". Mutations (#4245, each fails by name): the hook renamed in `bar.ts` · the offer
-    // never drawn (`v.undo ? undo : null` → `null`).
-    const undoDrawn = () => page.evaluate(() => document.querySelectorAll('[data-p3="undo-load"]').length);
+    // #6141 (owner decision A): "Load the file's brand" over your own edits offers Undo load, as the other loads do, and
+    // Undo load brings the edited brand back. Mutation that fails here BY NAME: the replace confirm loading a `file`
+    // origin through `loadBrand` again (`main.ts`, `barActions.replace`) → `#6141 take-offer undo`.
     const settled = await switcherReads('restored-brand');
-    const u = await undoDrawn();
+    const undo = page.locator('[data-p3="undo-load"]');
+    const offered = await undo.count();
+    const words = offered ? (await undo.textContent())?.trim() : null;
+    if (offered) await hooks.click(undo);
+    const returned = offered ? await switcherReads(exampleName) : false;
+    const back2 = (await readStart(page)).brandSel ?? '';
+    await hooks.click(page.locator('[data-p3="tab-shape"]'));
+    const v3 = await page.locator(SHAPE_SLIDER).first().inputValue();
+    ok(settled && words === 'Undo load' && returned && back2 === chosen && v3 === v1,
+      `#6141 take-offer undo: after Replace brand, Undo load is offered and brings the edited brand back — button ${JSON.stringify(words)}, brand "${back2}" (chosen "${chosen}"), lever ${v3} (edited ${v1})`);
+    ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+  // #1037: the file's brand arriving BY ITSELF offers none, and ends the offer standing: here a later restore, after the boot
+  // read was answered, which loads with no question. An absence, so the same panel first draws the offer for a chosen
+  // load (#4245). Mutation that fails here BY NAME: the arriving restore loading through `loadReplacing`
+  // (`main.ts`, `handleHostMessage`) → `#1037 the file's own brand arriving offers no Undo load`.
+  {
+    const { page, errors } = await openPanel();
+    const reads = (want) => page.waitForFunction((w) => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes(w.toLowerCase()), want, { timeout: 4000 }).then(() => true, () => false);
+    await post(page, { type: 'restore-input-empty' });
+    await waitStart(page, true);
+    await hooks.click(page.locator('[data-p3="start-example"]').first());
+    await waitStart(page, false);
     await hooks.click(page.locator('[data-p3="tab-shape"]'));
     const edited = await nudge(page);
-    const pickName = await startExample(page);
-    const chosenLoaded = pickName !== '' && await switcherReads(pickName);
+    const pickName = await startExample(page, 1);
+    const chosenLoaded = pickName !== '' && await reads(pickName);
+    const undoDrawn = () => page.evaluate(() => document.querySelectorAll('[data-p3="undo-load"]').length);
     const control = await undoDrawn();
     ok(edited.moved && chosenLoaded && control === 1, `#4245 control: a load the designer chooses over edits draws Undo load once the switcher names it ("${pickName}" loaded: ${chosenLoaded}, undo-load drawn: ${control}, lever ${edited.v0} → ${edited.v1}, moved: ${edited.moved})`);
-    hooks.absent(ok, { seen: settled && chosenLoaded && control === 1, state: 'Undo load drawn after a chosen load, in this same panel' },
-      u === 0, `#1037 the file's own brand arriving offers no Undo load (undo-load drawn: ${u})`);
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+    const arrived = await reads('restored-brand');
+    const u = await undoDrawn();
+    hooks.absent(ok, { seen: arrived && control === 1, state: 'Undo load drawn after a chosen load, in this same panel' },
+      u === 0, `#1037 the file's own brand arriving offers no Undo load (arrived: ${arrived}, undo-load drawn: ${u})`);
+    ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+  // #6141 and #6009: a held brand the host sent by number is answered `brand-taken` when it loads, and its Undo load says
+  // it is off again, so the next write asks. The second panel takes the offer over a new project, which is nobody's
+  // work, so it loads with no question and offers none. Mutation that fails here BY NAME:
+  // `undoLastLoad` not posting it (`main.ts`) → `#6141 taken-off`.
+  {
+    const { page, errors } = await openPanel();
+    await page.evaluate(() => { window.__taken = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'brand-taken') window.__taken.push({ sent: m.sent, undone: !!m.undone }); }); });
+    await startExample(page);
+    await hooks.click(page.locator('[data-p3="tab-shape"]'));
+    await nudge(page);
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND, sent: 7 });
+    await page.waitForTimeout(150);
+    await hooks.click(page.locator('[data-p3="error-fix"]'));
+    await page.waitForTimeout(150);
+    await hooks.click(page.locator('[data-p3="error-bar"] [data-p3="overwrite-replace"]'));
+    await page.waitForTimeout(150);
+    const undo = page.locator('[data-p3="undo-load"]');
+    if (await undo.count()) await hooks.click(undo);
+    await page.waitForTimeout(150);
+    const taken = await page.evaluate(() => window.__taken);
+    ok(JSON.stringify(taken) === JSON.stringify([{ sent: 7, undone: false }, { sent: 7, undone: true }]),
+      `#6141 taken-off: the host is told the file's brand is on screen, then, on Undo load, that it is off again — ${JSON.stringify(taken)}`);
+    ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+  {
+    const { page, errors } = await openPanel();
+    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    await page.waitForTimeout(150);
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+    await page.waitForTimeout(150);
+    await hooks.click(page.locator('[data-p3="error-fix"]'));
+    await page.waitForTimeout(150);
+    const loaded = ((await readStart(page)).brandSel ?? '').includes('restored-brand');
+    const u = await page.locator('[data-p3="undo-load"]').count();
+    ok(loaded && u === 0, `#6141 nothing of yours to lose: the offer taken over a new project offers no Undo load (loaded ${loaded}, undo-load drawn ${u})`);
     ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
@@ -2274,6 +2340,7 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await post(page, { type: 'restore-input-reading' });
   await post(page, { type: 'restore-input-library', library: LIB });
   await page.waitForTimeout(200);
+  await toTheme(hooks, page);
   const r = await readHome(page);
   ok(r.layout !== 'home' && r.editorTabs > 0 && (r.brandSel ?? '').toLowerCase().includes('aurora'),
     `a library answer after a choice keeps the chosen brand, no home — ${JSON.stringify(r)}`);
@@ -2301,6 +2368,35 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await page.waitForTimeout(200);
   const r = await readHome(page);
   ok(r.layout !== 'home' && r.editorTabs > 0 && (r.brandSel ?? '').includes('restored-brand'), `a file with a saved brand opens to the editor, no home — ${JSON.stringify(r)}`);
+  await page.close();
+}
+{
+  // #2879 (Q613 4 A): the library home's Rebind card. The wireframe's words, typed here; the prompt is DRAFT. An agent does
+  // the rebind, so the button waits for the link, and only copies.
+  const { page } = await openPanel();
+  const link = (on) => ({ type: 'agent-link-state', state: { on, pollMs: 2000, transports: { mailbox: on, bridge: false }, lastCommand: null, inboxError: null } });
+  await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+  await post(page, link(false));
+  await post(page, { type: 'restore-input-library', library: LIB });
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="home-rebind-copy"]'), null, { timeout: 4000 }).catch(() => {});
+  const read = () => page.evaluate(() => {
+    const b = document.querySelector('[data-p3="home-rebind-copy"]'), at = (h) => document.querySelector(`[data-p3="${h}"]`);
+    return { shown: !!at('home-rebind-card')?.checkVisibility(), text: at('home-rebind-text')?.textContent ?? null, button: b?.textContent ?? null, off: b?.disabled ?? null,
+      says: at('home-rebind-says')?.textContent ?? null, described: document.getElementById(b?.getAttribute('aria-describedby') ?? '')?.textContent ?? null, copied: window.__copied };
+  });
+  let r = await read();
+  const name = LIB.name;
+  ok(r.shown && r.text === `Moves layers from another library onto ${name}, screen by screen, keeping every instance attached. An agent runs it through the agent link.` && r.button === 'Copy rebind prompt',
+    `rebind: the library home offers it, in the wireframe's words with the library's name — ${JSON.stringify(r)}`);
+  ok(r.off === true && r.says === 'Turn on the agent link to rebind.' && r.described === r.says, `rebind/off: with the link off the button is unavailable, and its description says why — ${JSON.stringify(r)}`);
+  await post(page, link(true));
+  r = await read();
+  ok(r.off === false && r.says === '', `rebind/on: with the link on the button can be pressed — ${JSON.stringify(r)}`);
+  await hooks.click(page.locator('[data-p3="home-rebind-copy"]'));
+  await page.waitForFunction(() => document.querySelector('[data-p3="home-rebind-says"]')?.textContent !== '', null, { timeout: 2000 }).catch(() => {});
+  r = await read();
+  ok(JSON.stringify(r.copied) === JSON.stringify([`Use the prism3-rebind skill to move this Figma file's layers from another library onto ${name}, screen by screen, keeping every instance attached. Work through the Prism3 agent link.`])
+    && r.says === 'Copied — paste it to your agent.', `rebind/copy: a press copies the prompt and says so — ${JSON.stringify(r)}`);
   await page.close();
 }
 {
@@ -2813,6 +2909,7 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
     await page.waitForFunction(() => /lakeside/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
     const go = async (role) => {
       await open(page);
+      await showWays(hooks, page);
       await hooks.need(page, `[data-p3="${role}"]`);
       await hooks.click(page.locator(`[data-p3="${role}"]`).first());
       const asked = await waitStartGuard(page);

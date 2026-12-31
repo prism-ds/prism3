@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A circular alias error names only the circle.** A variable that only
+  aliased into a circle was reported as circular too, and blocked the export
+  until the circle was fixed. The message now lists the variables in the circle
+  and no others.
 - **Text whose name contains "ease" keeps its value.** A text variable named
   `font/family/release` or `copy/increase` exported as an easing curve,
   `[0, 0, 1, 1]`, because "ease" matched inside another word. A font scope now
@@ -16,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it holds `ease`, `easing`, `timing`, `curve` or `bezier` as a word, starts a
   word as a curve's name does (`easeinquad`, `easelinear`), or holds an easing
   word under `motion/`.
+- **The scan counts boolean variables.** The export has always written them, as
+  the number 1 or 0, but the panel left them out. A collection holding only
+  booleans showed 0 variables, and excluding a collection that a boolean aliased
+  into gave no warning. They now count under Variables and in their collection.
+  Exported files are unchanged.
 - **Text that quotes a curve keeps its text.** "Uses cubic-bezier(0.2, 0, 0, 1)
   now" exported as that curve. The curve now has to be the whole value.
 - **A font style bound to a variable keeps its name.** A text style bound to
