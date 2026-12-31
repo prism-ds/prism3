@@ -93,7 +93,8 @@ import { readFileSync } from 'node:fs';
 import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planSetLayout, type AnatomyPlan, componentDefs } from '@prism3/engine/components';
 import { applyComponentPlan, placeNewSet, STAMP_KEY } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
-import { makeShim, type Node } from './component-shim';
+import { writeBaseline } from './src/member-baseline';
+import { figmaInstances, makeShim, type Node } from './component-shim';
 import { captureBaselines, previewUpdate, previewLine, previewVerdict, type UpdateHost } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf } from './src/update-apply';
 import { BASELINE_KEY, BASELINE_V } from './src/member-baseline';
@@ -413,15 +414,16 @@ const planComps = (n: { swapTarget?: string; nestTarget?: string; nestOverrides?
   ...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []),
   ...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value), ...((n.children ?? []) as (typeof n)[]).flatMap(planComps),
 ];
-const buildOnPage = async (id: string, keep: (p: AnatomyPlan) => boolean = () => true) => {
+const buildOnPage = async (id: string, keep: (p: AnatomyPlan) => boolean = () => true, more: { vars?: string[]; comps?: string[]; host?: (page: { children: Node[] }) => Record<string, unknown> } = {}) => {
   const all = plansOf(id), plans = all.filter(keep);   // the file has what the whole set binds, so an update can add the rest
   const page = makePage(`↳ ${id}`);
   const api = makeShim({
-    vars: [...new Set(all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
+    vars: [...new Set(all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)])), ...more.vars ?? []],
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
     effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
-    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => planComps(p.root))])],
+    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => planComps(p.root)), ...more.comps ?? []])],
     page: page as unknown as { children: Node[] },
+    ...more.host?.(page as unknown as { children: Node[] }),
     liveRoot: true,
     identities: true,
     // A glyph imports at its 24-unit artboard and its bound size scales it, as on the host (#2379). Progress (#2670) is
@@ -2221,6 +2223,56 @@ section('templates — the three file components, against the Q171 spec and #260
     `templates/no scrim: Set up file builds no _scrim-backdrop and reports no scrim binding (${JSON.stringify(page.children.map((n) => n.name))})`);
   const again = await ensureFurnitureTemplates(api, page);
   ok(again.built.length === 0 && JSON.stringify(again.present) === JSON.stringify(['_Label', '_inverse-backdrop']), `templates/idempotent: a second run builds nothing (${JSON.stringify(again)})`);
+}
+
+/* ── five people's edits, one update ───────────────────────────────────────────────────────────────────── */
+// Search field without its large size, furnished. On one file somebody retyped a label beside it (#7009), and on a variant each: colored its icon,
+// a combined shape (#5636); chose another clear icon where the update moves the one it starts on (#6953); turned off the label's exposed properties (#7025); and turned off "Strokes included
+// in layout" on the field (#6921). One update then writes every variant and redraws the labels. #6825 changes a component's description and
+// protects no edit. What was set is typed here and read off the nodes. Mutation: any one of the five fixes undone → its own line.
+section('together — an edit each of five fixes protects, in one update (#7009, #5636, #6953, #7025, #6921)');
+{
+  type Any = any;
+  const solid = (r: number): unknown[] => [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r, g: 0, b: 0 } }];
+  const MINE = 'icon/mine', WAS = 'icon/clear-old', small = (p: AnatomyPlan): boolean => !planComponentName(p).includes('size=large');
+  const { page, api, set } = await buildOnPage('search-field', small, { vars: ['space/999'], comps: [MINE, WAS], host: (pg) => ({ wrapNode: figmaInstances(pg), combinedShapes: (name: string) => (name.startsWith('icon/') ? solid(0) : undefined) }) });
+  const next = plansOf('search-field').map((p) => { const q = JSON.parse(JSON.stringify(p)) as Any; q.root.bound.itemSpacing = 'space/999'; return q as AnatomyPlan; });
+  const root = fileRoot(api, page), host = { ...api, root } as Any, targets = [{ def: 'search-field', plans: next }], fApi = { root, loadFontAsync: async () => {} } as Any;
+  await drawFurniture(fApi, set, furnitureLayout(plansOf('search-field').filter(small)), 'search-field');
+  const part = (m: Any, name: string): Any => (m.children ?? []).map((c: Any) => (c.name === name ? c : c.type === 'INSTANCE' ? undefined : part(c, name))).find(Boolean);
+  const [iconed, chosen, exposed] = (set.children as Any[]).filter((m) => /status=default, size=medium/.test(m.name)), stroked = (set.children as Any[]).find((m) => /status=default, size=small, state=rest/.test(m.name)), union = (m: Any): Any => part(m, 'leadingVisual').findAll((x: Any) => x.type === 'BOOLEAN_OPERATION')[0];
+  const label = furnitureOn(page).find((n) => tagOf(n).kind === 'label')!, spacing = (m: Any): unknown => m.boundVariables?.itemSpacing?.id;
+  // The clear icon was another one when the set was built, so the update has its default to move, and Figma switches every layer the property
+  // drives with it (`follow`, as `test-icon-switch.ts` reads it).
+  const icons = (root.findAllWithCriteria({ types: ['COMPONENT'] }) as Any[]), clear = Object.keys((set as Any).componentPropertyDefinitions).find((k) => k.startsWith('↳ swap trailing icon'))!, real = (set as Any).editComponentProperty;
+  Object.defineProperty(set, 'editComponentProperty', { configurable: true, value: (k: string, e: Any) => {
+    const out = real.call(set, k, e), to = k === clear && icons.find((c) => c.id === e.defaultValue);
+    if (to) for (const m of set.children as Any[]) part(m, 'trailingVisual').swapComponent(to);
+    return out;
+  } });
+  (set as Any).editComponentProperty(clear, { defaultValue: icons.find((c) => c.name === WAS).id });
+  for (const m of set.children as Any[]) await writeBaseline(m);
+  ok(part(exposed, 'label').isExposedInstance === true && part(stroked, 'control').strokesIncludedInLayout === true, 'together/premise: the label is exposed and the field counts its border, before anybody turns them off');
+  (label.children as FNode[])[0].characters = 'My note';
+  union(iconed).fills = solid(1);
+  part(chosen, 'trailingVisual').swapComponent(icons.find((c) => c.name === MINE));
+  part(exposed, 'label').isExposedInstance = false;
+  part(stroked, 'control').strokesIncludedInLayout = false;
+  const edits: [string, () => unknown, unknown][] = [
+    ['a retyped label beside the set (#7009)', () => [!label.removed && page.children.includes(label), textOf(label)].join(), 'true,My note'],
+    ['a color on an icon drawn as a combined shape (#5636)', () => union(iconed).fills[0].color.r, 1],
+    ['an icon somebody chose (#6953)', () => part(chosen, 'trailingVisual').mainComponent.name, MINE],
+    ['exposed properties turned off (#7025)', () => part(exposed, 'label').isExposedInstance, false],
+    ['strokes left out of the layout (#6921)', () => part(stroked, 'control').strokesIncludedInLayout, false],
+  ];
+  const update = async () => applyUpdate(host, api as never, targets, previewHashOf(await previewUpdate(host, targets)), { furnish: async (def: string, _s: unknown, _f: unknown, ours?: ReadonlySet<string>) => furnishUpdate(fApi, { outcomes: [{ def }] }, targets, undefined, ours) });
+  const pre = (await previewUpdate(host, targets)).sets[0], named = [...new Set(pre.handEdits.map((h) => h.member))].sort();
+  ok(named.join('; ') === [iconed, chosen, exposed, stroked].map((m) => String(m.name)).sort().join('; '), `together/named: the check names the four variants, and no other (${JSON.stringify(pre.handEdits.map((h) => `${h.member}: ${h.path}`))})`);
+  for (const turn of ['one update', 'a second']) {
+    const res = await update();
+    for (const [what, read, want] of edits) ok(!res.refusedAll && read() === want, `together/${what}: is still there after ${turn} (${String(read())}; ${res.refusedAll ?? 'applied'})`);
+  }
+  ok((set.children as Any[]).length === next.length && (set.children as Any[]).every((m) => spacing(m) === 'V:space/999'), `together/written: and every variant, those four included, took the update (${(set.children as Any[]).filter((m) => spacing(m) !== 'V:space/999').length} of ${next.length} didn't)`);
 }
 
 console.log(`${failed ? `\n❌ ${failed} failed` : '\n✅ canvas furniture: all checks passed'} — ${executed} assertions executed`);

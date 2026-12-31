@@ -11057,7 +11057,7 @@ for (const id of ['tab-item', 'segmented-control-segment'] as const) {
 
   // THE REPAIR: a tab revision 94 left stuck has today's def on record, so only revision 95's reach entry offers it again.
   // MUTATION: `"95": []` in `executor-reach.json`.
-  // Asked of 95 itself: a later revision can reach either (133 does, #5636).
+  // Asked of 95 itself: a later revision can reach either (135 does, #5636).
   const stale = dueOf({ [id]: entryFor(def, next, 94) }, [id], () => entryFor(def), () => printOf(next))[id] as { state: string; reason?: string };
   const want = id === 'tab-item', by95 = reaches(id, 94, 95);
   ok(by95 === want && (!want || `${stale.state} ${stale.reason}` === 'due executor'), `live rule/${id} repair: revision 95 ${want ? 'offers a set already updated under revision 94 again' : 'leaves a set updated under revision 94 alone'} (${by95}; ${JSON.stringify(stale)})`);

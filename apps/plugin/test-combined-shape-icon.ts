@@ -41,7 +41,7 @@ const realLog = console.log;
 console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; realLog(...a); };
 
 type Any = any;
-const NS = 'prism3', REVISION = 133;
+const NS = 'prism3', REVISION = 135;
 const BLACK = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 0, g: 0, b: 0 } }];
 /** The color every icon component in the file is drawn in. */
 let icon: Any[] = BLACK;
