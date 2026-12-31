@@ -167,9 +167,11 @@ await Promise.all(BACK.map(async ([what, wants, back, is]) => {
   const w = await world('checkbox-row', 'checkbox-control', 'control', true, undefined, wants), m = w.members[1]!, c = under(m, 'control')!;
   w.aged();
   back(c, w.component(c));
-  const mine = JSON.stringify(is(c)), seen = await w.check();
+  const mine = JSON.stringify(is(c)), seen = await w.check(), later = await w.after();
+  // The count after load has no variable names, so it can't tell the file's own component from Prism3's.
+  const counted = what.includes('file') || later?.edited === seen.counts.handEdited;
   await w.update();
-  ok(seen.handEdits.some((h) => h.member === m.name && h.path.endsWith('control')) && JSON.stringify(is(c)) === mine, `#6968 put back, ${what}: a control given its component's own where the plan wants another is named, and kept (${said(seen)}; ${mine} → ${JSON.stringify(is(c))})`);
+  ok(counted && seen.handEdits.some((h) => h.member === m.name && h.path.endsWith('control')) && JSON.stringify(is(c)) === mine, `#6968 put back, ${what}: a control given its component's own where the plan wants another is named, and kept (${said(seen)}, ${later?.edited}; ${mine} → ${JSON.stringify(is(c))})`);
 }));
 {
   // An update that writes both: the edit is kept and still named, and the rest are recorded afresh.
