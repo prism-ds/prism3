@@ -72,7 +72,7 @@ import { planUsage } from './usage-plan';
 import { isSheetNode } from './sheet-place';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { artworkSignature, filledModes, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldAlone, likeMain, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type Inside, type Unlike, type OwnershipRead, type SnapNode } from './member-baseline';
+import { artworkSignature, filledModes, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldAlone, likeMain, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, renamedByHand, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type Inside, type Unlike, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOnWhite, pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -327,6 +327,9 @@ export type SetPreview = {
   /** #6417 — Prism3's own properties whose default isn't one it wrote, as words typed over a label are: kept, and named. `unrecorded`:
    *  nothing says who wrote it. Absent when none. */
   ownDefaults?: OwnDefault[];
+  /** #6953 — an icon read as Prism3's own, renamed, which the update replaces: nothing tells that from one swapped in whose original was
+   *  deleted, so each is named, with the variants that show it. Absent when none. */
+  renamedIcons?: RenamedIcon[];
   /** #5895 — on a set with no record, the second slot properties the build merges into the plan's (#5577). Nothing shows
    *  whose they are, so they are named. Absent when none. */
   mergedSlots?: string[];
@@ -749,10 +752,27 @@ export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'mo
  *   · with no `left`, the build was writing this member when it closed, and its changed layers can't be told from an edit.
  *     A layer that neither the record nor the plan has is still nobody's but a designer's. The rest is named (`partWay`).
  */
+/** #6953: the icons on a member read as Prism3's own, renamed (`renamedByHand`): what each is called now, and what the update puts there. */
+const iconsRenamed = (m: HostMember, now: Baseline, plan: AnatomyPlan, layers: ReadonlyMap<string, string>): { path: string; was: string; to: string }[] => {
+  // One accepted as the baseline holds something of somebody's, so under another name it is still theirs (#6969).
+  const moved = m.baseline ? baselineDiff(m.baseline, now).changed.filter((p) => !m.baseline!.accepted?.includes(p)) : [];
+  if (!moved.length) return [];
+  const at = nodesByPath(m.snap), parts = nodesByPath(plan.root as unknown as SnapNode) as unknown as Map<string, AnatomyPlan['root']>;
+  return moved.flatMap((path) => {
+    const part = parts.get(path.split('/').map((x) => layers.get(x) ?? x).join('/')), n = at.get(path);
+    return part?.type === 'INSTANCE_SWAP' && part.swapTarget && n?.type === 'INSTANCE' && renamedByHand(m.baseline!, now, path, n, part.swapTarget)
+      ? [{ path, was: String((n.mainComponent as { name?: unknown }).name), to: part.swapTarget }] : [];
+  });
+};
 export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, names?: Names): { changed: string[]; added: string[]; removed: string[] } | null => {
   if (!m.baseline) return null;
   const edit = baselineDiff(m.baseline, now);
   const partAt = plan ? partsOf(plan, layers) : () => undefined;
+  // #6953: a component somebody renamed is still the one Prism3 put here, and the check names it (`renamedIcons`).
+  if (plan && edit.changed.length) {
+    const same = new Set(iconsRenamed(m, now, plan, layers).map((x) => x.path));
+    if (same.size) edit.changed = edit.changed.filter((p) => !same.has(p));
+  }
   // #6968: a record from before #3474 has only the whole hash of a nested part, which moves with its component, so it never matches again; and
   // an update that kept the part wrote that hash on. It can't say whether anybody changed the part, so the part itself is asked.
   if (plan && edit.changed.some((p) => wholeOnly(m.baseline!, now, p))) {
@@ -1417,6 +1437,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   let lateLinks = false;
   // #6417: the words the update keeps on the set are what its texts should say.
   const words = keptWords(defId, host, plans, ledger);
+  const renamedIcons = new Map<string, RenamedIcon>();
   const reads = new Map(matched.filter((l) => l.m.stamp).map((l) => {
     const plan = planned.get(l.target)!, now = baselineOf(l.m.snap);
     return [l, { now, ...editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger, ports) }] as const;
@@ -1434,6 +1455,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     if (!l.m.stamp) { states.push({ member: l.m.name, state: 'unstamped' }); continue; }
     const { now, m, edit: found, all, damaged, rx, rxv } = reads.get(l)!;
     let edit = found;
+    for (const x of iconsRenamed(l.m, now, plan, layerMap)) { const k = `${x.was} ${x.to}`; renamedIcons.set(k, { was: x.was, to: x.to, members: [...renamedIcons.get(k)?.members ?? [], l.m.name] }); }
     countedOn.set(m.id, pathsOf(all));
     if (m !== l.m) lateLinks = true;
     // One with a layer added by hand is left as it is, so nothing on it is redrawn.
@@ -1783,6 +1805,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(keptProperties.length ? { keptProperties } : {}),
     ...(renamedProperties.length ? { renamedProperties } : {}),
     ...(ownDefaults.length ? { ownDefaults } : {}),
+    ...(renamedIcons.size ? { renamedIcons: [...renamedIcons.values()] } : {}),
     ...(mergedSlots.length ? { mergedSlots } : {}),
     changes: [...changes.values()],
     replacements: replacements,
@@ -3323,6 +3346,13 @@ export const ownDefaultsLine = (l: readonly OwnDefault[]): string => [
   [l.filter((x) => !x.unrecorded), (k: number) => `somebody changed ${k === 1 ? 'it' : 'them'}`] as const,
   [l.filter((x) => x.unrecorded), (k: number) => `Prism3 has no record of writing ${k === 1 ? 'it' : 'them'}`] as const,
 ].flatMap(([x, why]) => (x.length ? [`${n(x.length, 'default')} kept, as ${why(x.length)}: ${names(x.map((y) => y.name))}`] : [])).join(', ');
+/** #6953: `was`, what an icon is called in the file; `to`, the one Prism3 puts there; and the variants that show it. */
+export type RenamedIcon = { was: string; to: string; members: string[] };
+/** #6953, DRAFT: the same, before the update (`done` false) and after. */
+export const renamedIconsLine = (l: readonly RenamedIcon[], done: boolean): string => l.map((x) => {
+  const more = x.members.length - DIFFERENCE_LINES, one = x.members.length === 1;
+  return `${n(x.members.length, 'variant')} ${done ? 'showed' : one ? 'shows' : 'show'} "${x.was}" where Prism3 put "${x.to}". This file had no "${x.to}", so it was taken as renamed, and the update ${done ? 'put' : 'puts'} Prism3's in. ${done ? 'If it was an icon of your own, restore the version saved first' : `To keep it, call it "${x.to}" again`}: ${x.members.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${more} more` : ''}`;
+}).join('. ');
 /** #5895, DRAFT: the second slot properties a build merges, on a set with no record. */
 export const mergedSlotsLine = (l: readonly string[]): string => `${n(l.length, 'second slot property', 'second slot properties')} merged into Prism3's own: ${names(l)}`;
 /** #5895, DRAFT: the properties an update removes, before (`made` false) and after. */
@@ -3337,6 +3367,7 @@ const propertyNotes = (p: SetPreview): string[] => (p.blockers.length || upToDat
   ...(p.ownDefaults ? [ownDefaultsLine(p.ownDefaults)] : []),
   ...(p.mergedSlots ? [mergedSlotsLine(p.mergedSlots)] : []),
   ...(p.strokesUnsure ? [strokesUnsureLine(p.strokesUnsure, false)] : []),
+  ...(p.renamedIcons ? [renamedIconsLine(p.renamedIcons, false)] : []),
 ]);
 /** The notes on a set's row in Update file: the layers rebuilt, the variants an unfinished update left, then its properties. */
 const rowNotes = (p: SetPreview): string => [rebuiltLine(p), partWayLine(p), ...mergeNotes(p), ...propertyNotes(p).map((l) => `${l}.`)].filter(Boolean).join(' ');
