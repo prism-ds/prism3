@@ -3218,3 +3218,16 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-stile-sw { display: block; justify-self: stretch; height: var(--p3-space-300); forced-color-adjust: none; }
 .p3-stile-n { font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); }
 .p3-stile-v { font-size: var(--p3-fs-12); color: var(--p3-text-2); overflow-wrap: anywhere; }
+/* #5484 (Grays A): three choices, a line under each, then the gray ramp in hard-edged steps, five to a row. */
+.p3-seg.p3-choice-lines { display: grid; justify-items: stretch; gap: var(--p3-space-050); }
+.p3-choice-line { display: block; padding-inline: var(--p3-space-150); padding-block-end: var(--p3-space-050); color: var(--p3-text-2); font-size: var(--p3-fs-12); white-space: normal; text-align: center; }
+.p3-gramp { display: grid; gap: var(--p3-space-100); min-width: 0; }
+.p3-gramp-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--p3-space-050); margin: 0; padding: 0; list-style: none; }
+.p3-gramp-step { display: grid; justify-items: start; gap: var(--p3-space-025); width: 100%; position: relative; margin: 0; padding: 0; border: 0; background: none; color: var(--p3-text); font: inherit; cursor: pointer; }
+.p3-gramp-sw { display: block; justify-self: stretch; height: var(--p3-space-300); forced-color-adjust: none; }
+.p3-gramp-key { font-size: var(--p3-fs-10); font-weight: var(--p3-fw-strong); }
+.p3-gramp-hex { font-family: var(--p3-font-mono); font-size: var(--p3-fs-10); color: var(--p3-text-2); user-select: text; }
+.p3-gramp-step[data-pinned] > .p3-gramp-sw { outline: var(--p3-focus-width) dashed var(--p3-text); outline-offset: calc(-1 * var(--p3-focus-width)); }
+.p3-gramp-step:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
+.p3-gramp-step[data-copied] > :not(.p3-gramp-sw) { visibility: hidden; }
+.p3-gramp-step[data-copied]::after { content: attr(data-copied-text); position: absolute; inset-inline: 0; inset-block-end: 0; font-size: var(--p3-fs-10); }

@@ -1061,6 +1061,8 @@ const CONTROL_KINDS = [['p3-brand', 'brand switcher'], ['p3-verdict', 'verdict']
   ['p3-jump-link', 'jump link'],
   // #5484: a status color's tile on Palettes.
   ['p3-stile', 'status tile'],
+  // #5484 (Grays A): a step of the gray ramp, which copies its hex.
+  ['p3-gramp-step', 'ramp step'],
   // S6.3's value picker, first measured open on Depth & motion (S9.2): each value is a button of its own.
   ['p3-vpick', 'picker value'],
   // S13.1: the brand menu's import box; S12: the start window's paste (measured since S13.1 counts every textarea).
@@ -38057,6 +38059,53 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The Grays choices (the owner's A, 2026-12-24): a line under each, and one full ramp that follows the pick. EXPECTED: the
+// three lines are typed; the ramp's hexes are held against the PREVIEW's neutral ramp, which another renderer draws.
+// MUTATIONS → by name: the ramp not redrawn on a change (color-palettes.ts) → `follows the pick`; no pinned mark → `the gray
+// entered is marked`.
+for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
+  const where = `5484-names ${host} ${theme} 1280, grays`;
+  const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
+  const look = () => page.evaluate(() => {
+    const pane = document.querySelector('[data-p3="levers-pane"]'), src = pane.querySelector('[data-p3="neutral-source"]');
+    const steps = [...pane.querySelectorAll('[data-p3="neutral-ramp-step"]')];
+    return { lines: [...src.querySelectorAll('[role="radio"]')].map((b) => [b.textContent, document.getElementById(b.getAttribute('aria-describedby'))?.textContent ?? null]),
+      ramp: steps.map((b) => b.dataset.copy.slice(1)), pinned: steps.filter((b) => b.dataset.pinned).map((b) => b.getAttribute('aria-label')),
+      preview: [...document.querySelectorAll('[data-p3="palette"][data-palette="neutral"] .p3-sqk-hex')].map((n) => n.textContent) };
+  });
+  try {
+    await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+    await goPlace(page, 'color-palettes');
+    const a = await look();
+    ok(JSON.stringify(a.lines) === JSON.stringify([['Follow primary', 'Grays lean slightly toward your brand color.'], ['Custom tint', 'You choose the color grays lean toward, and how strongly.'], ['Pinned', 'One gray you enter is kept exactly. The rest are built around it.']]),
+      `${where}: #5484 each Grays choice has its line (${JSON.stringify(a.lines)})`);
+    ok(a.ramp.length === 20 && JSON.stringify(a.ramp) === JSON.stringify(a.preview) && a.pinned.length === 0, `${where}: #5484 one full ramp, the preview's own (${a.ramp.length} steps, ${a.preview.length} in the preview, pinned ${a.pinned.length})`);
+    await hooks.click(page.locator('[data-p3="neutral-source-pinned"]'));
+    await hooks.fill(page.locator('[data-p3="neutral-anchor-hex"]'), '#5c6670');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    const b = await look();
+    ok(JSON.stringify(b.ramp) !== JSON.stringify(a.ramp) && JSON.stringify(b.ramp) === JSON.stringify(b.preview), `${where}: #5484 the ramp follows the pick (${b.ramp.slice(8, 12).join(' ')})`);
+    ok(b.pinned.length === 1 && /, the gray you entered: copy #5c6670$/.test(b.pinned[0]), `${where}: #5484 the gray entered is marked, as typed (${JSON.stringify(b.pinned)})`);
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="neutral-ramp-step"]').first());
+    await page.waitForFunction(() => document.getElementById('sg-copy-status')?.textContent === 'Copied', null, { timeout: 5000 }).catch(() => {});
+    const got = await page.evaluate(() => window.__copied);
+    ok(JSON.stringify(got) === JSON.stringify([`#${b.ramp[0]}`]), `${where}: #5484 pressing a step copies its hex (${JSON.stringify(got)})`);
+    // One Tab stop for the twenty steps, and the arrows move a step and a row.
+    const stops = await page.evaluate(() => document.querySelectorAll('[data-p3="neutral-ramp-step"][tabindex="0"]').length);
+    await page.locator('[data-p3="levers-pane"] [data-p3="neutral-ramp-step"][tabindex="0"]').focus();
+    const at = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="neutral-ramp-step"]')].indexOf(document.activeElement));
+    const from = await at();
+    await page.keyboard.press('ArrowRight');
+    const right = await at();
+    await page.keyboard.press('ArrowDown');
+    const down = await at();
+    ok(stops === 1 && right === from + 1 && down === from + 6, `${where}: #5484 the ramp is one Tab stop, and the arrows move in it (${JSON.stringify([stops, from, right, down])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // Motion's and Layout's rows too (Q-CT19 A): a plain name, and the token one step away with Copy. EXPECTED is typed: a row
