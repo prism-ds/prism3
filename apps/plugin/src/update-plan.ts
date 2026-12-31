@@ -48,7 +48,7 @@ import { instancesInFile } from './live-instances';
 import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, nestVariantMatch, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets, setNameOf, sourceIdOf } from './build-deps';
-import { defaultsMade, defaultWas, ledgerDropsAxis, ledgerNames, madeNameOf, madeOn } from './made-properties';
+import { defaultsMade, defaultWas, keptWords, ledgerDropsAxis, ledgerNames, madeNameOf, madeOn, withWords } from './made-properties';
 import { bareName, twinsOn } from './own-links';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
 import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
@@ -1359,6 +1359,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   /** #6631: what each member's edits read as, by id, for the print. */
   const countedOn = new Map<string, string[]>();
   let lateLinks = false;
+  // #6417: the words the update keeps on the set are what its texts should say.
+  const words = keptWords(defId, host, plans, ledger);
   const reads = new Map(matched.filter((l) => l.m.stamp).map((l) => {
     const plan = planned.get(l.target)!, now = baselineOf(l.m.snap);
     return [l, { now, ...editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger, ports) }] as const;
@@ -1438,7 +1440,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // lands, and listed as a move rather than as removed. `edited` is what the apply passes the executor.
     const moves: { from: string; to: string; plan: AnatomyPlan['root']; host: SnapNode }[] = [];
     movesOf(plan.root, snap, '.', new Set([...(edit?.changed ?? []), ...(edit?.added ?? []), ...(edit?.removed ?? [])].map((p) => p.replace(/#\d+$/, ''))), moves);
-    const divs = diffAnatomy([plan], [snap as unknown as HostNode], () => m.name, ports).filter((d) => d.field !== 'member');
+    const divs = diffAnatomy([withWords(plan, words)], [snap as unknown as HostNode], () => m.name, ports).filter((d) => d.field !== 'member');
     // A node moved to a place the file lacks is not added there (#5466): a child lifted up to its parent is the plan's
     // child the host has not got yet, and the move line says so.
     const landed = new Set(moves.map((mv) => mv.to));
@@ -1446,7 +1448,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     const beside = (path: string, name: string): string => (path.includes('/') ? `${path.slice(0, path.lastIndexOf('/'))}/${name}` : name);
     const placed = [
       ...divs.map((d) => ({ d, part: rel(d.path), file: rel(d.path) })),
-      ...moves.flatMap((mv) => diffAnatomy([{ ...plan, root: mv.plan }], [mv.host as unknown as HostNode], () => mv.host.name, ports)
+      ...moves.flatMap((mv) => diffAnatomy([withWords({ ...plan, root: mv.plan }, words)], [mv.host as unknown as HostNode], () => mv.host.name, ports)
         .filter((d) => d.field !== 'member')
         .map((d) => ({ d, part: beside(mv.to, d.path), file: beside(mv.from, d.path) }))),
     ].filter(({ d, part }) => !(d.field === 'children' && landed.has(part)));
@@ -1897,12 +1899,12 @@ export const differencesOf = (plan: AnatomyPlan, m: HostMember, ports: ReadPorts
   return out;
 };
 
-export const captureVerdict = (plan: AnatomyPlan | undefined, m: HostMember, ports: ReadPorts, rx?: { planned: ReadReaction[]; read: ReadReaction[] } | null): { record: boolean; reason: string; differences?: Difference[] } => {
+export const captureVerdict = (plan: AnatomyPlan | undefined, m: HostMember, ports: ReadPorts, rx?: { planned: ReadReaction[]; read: ReadReaction[] } | null, /** #6417 */ words: ReadonlyMap<string, string> = new Map()): { record: boolean; reason: string; differences?: Difference[] } => {
   if (!plan) return { record: false, reason: 'not a variant Prism3 builds' };
   if (!m.stamp) return { record: false, reason: 'unstamped' };
   if (m.baseline) return { record: false, reason: 'already has a baseline' };
   if (planHalf(m.stamp) !== planHalf(memberStamp(plan))) return { record: false, reason: 'built by an earlier version of Prism3' };
-  const differences = differencesOf(plan, m, ports, rx);
+  const differences = differencesOf(withWords(plan, words), m, ports, rx);
   if (differences.length) return { record: false, reason: `differs from what Prism3 expects in ${differences.length} place(s)`, differences };
   return { record: true, reason: 'recorded' };
 };
@@ -1917,10 +1919,10 @@ export const captureSet = async (set: LiveSet, plans: AnatomyPlan[], ports: Read
   const view = ownedView(read ?? await readSetView(set, breathe, (ports as UpdatePorts).drawVars));
   let recorded = 0, upgraded = 0;
   const skipped: { member: string; reason: string; differences?: Difference[] }[] = [];
-  const plannedRx = reactionMap(plans.map((p) => planComponentName(p)), plans[0]?.pressState);
+  const plannedRx = reactionMap(plans.map((p) => planComponentName(p)), plans[0]?.pressState), words = keptWords(plans[0]?.component ?? '', view, plans);
   for (const m of view.members) {
     const plan = planned.get(coordKey(m.name));
-    const v = captureVerdict(plan, m, withSetSlots(ports, view.definitions), plan ? memberReactions(plannedRx, plan, m) : null);
+    const v = captureVerdict(plan, m, withSetSlots(ports, view.definitions), plan ? memberReactions(plannedRx, plan, m) : null, words);
     // AN EARLIER RECORD, UPGRADED (#5389): a member that has one is not captured again, but each of its paths proven as
     // recorded is stored in the current format. Read off the node again, by its id, as the capture is.
     if (m.baseline && m.upgraded?.length) { const node = liveNode(set, m); if (node && (await writeUpgrade(node)).length) upgraded++; }

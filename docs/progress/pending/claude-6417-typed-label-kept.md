@@ -8,6 +8,8 @@
 **Whose a default is** comes from a new record on the set, `madeDefaults`, by the property's id: what Prism3 last wrote. The same as recorded: Prism3's, and it moves with a new version. Another: somebody's, kept. Nothing recorded: nobody can say, so it is kept and named as that.
 A `keep` entry in the ledger is the one exception, since it says what Prism3's default used to be (Search field's `label`, #5577).
 
+**The verify has to know too.** Every variant's text shows the default, so with only the write stopped, the result said 45 fields still differed and called the run one to check. The plan a variant is compared with now says the words the set keeps (`withWords`), in the check, the verify and Capture baseline. It is still compared, so a variant that shows other words than its set is still found.
+
 **The cost of "nobody can say".** Every set in a file from before this has no record. Where such a set's default is already today's, the next update records it. Where Prism3 changed the word since, the old word stays and is named, until somebody types Prism3's. That is the plan on the issue: nothing typed is lost.
 
 **Overwrite doesn't touch a default,** as it doesn't touch a property somebody added (#5975). A default belongs to the set, and the choice is offered for variants, so with only a typed label there would be nothing to choose on. To go back, type Prism3's words in.

@@ -25,7 +25,7 @@
  * a default that isn't the one recorded. An update keeps such a default, and names it. A switch's default is held the same way. A swap's
  * isn't here: it is a node id, and #6953 has it.
  */
-import { COMPONENT_RENAMES, formerDefIds, sourceIdOf, type ComponentRename } from '@prism3/engine';
+import { COMPONENT_RENAMES, formerDefIds, renameProperty, sourceIdOf, type ComponentRename } from '@prism3/engine';
 import { planSetProperties, type AnatomyPlan } from '@prism3/engine/components';
 import { UPDATING_KEY } from './member-baseline';
 import { bareName as bare, linkCounts, twinsOn, type LinkNode } from './own-links';
@@ -69,6 +69,28 @@ export const defaultsMade = (set: unknown): Record<string, unknown> => {
  *  not known, with nothing recorded (`unrecorded`). `former` is a default the ledger says Prism3 gave it. */
 export const defaultWas = (key: string, now: unknown, made: Readonly<Record<string, unknown>> | undefined, former?: unknown): 'changed' | 'unrecorded' | null =>
   made && idOf(key) in made ? (made[idOf(key)] === now ? null : 'changed') : former !== undefined && former === now ? null : 'unrecorded';
+/** #6417: THE WORDS A SET'S OWN TEXTS SAY where an update keeps them, by the plan's property: a default somebody changed, one nothing says Prism3
+ *  wrote, or a property of somebody's own under that name. Every variant shows them, so none is wrong for it. */
+export const keptWords = (def: string, set: { definitions: Defs | null; made?: readonly string[]; defaultsMade?: Readonly<Record<string, unknown>> }, plans: readonly AnatomyPlan[], ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Map<string, string> => {
+  const out = new Map<string, string>(), texts = Object.entries(set.definitions ?? {}).filter(([, d]) => d.type === 'TEXT');
+  if (!texts.length) return out;
+  try {
+    for (const w of planSetProperties(plans as AnatomyPlan[])) if (w.type === 'TEXT') for (const [k, d] of texts) {
+      const name = bare(k);
+      if ((name === w.name || renameProperty(def, name, ledger) === w.name) && d.defaultValue !== w.default && ((set.made && !set.made.includes(k)) || defaultWas(k, d.defaultValue, set.defaultsMade))) out.set(w.name, String(d.defaultValue));
+    }
+  } catch { /* the check says what is wrong with the plans */ }
+  return out;
+};
+/** #6417: `plan` as this set shows it: each text linked to a property in `words` says what that holds. For comparing with the file, never for writing. */
+export const withWords = (plan: AnatomyPlan, words: ReadonlyMap<string, string>): AnatomyPlan => {
+  if (!words.size) return plan;
+  const at = (n: AnatomyPlan['root']): AnatomyPlan['root'] => {
+    const said = n.propertyRef?.field === 'characters' ? words.get(n.propertyRef.prop) : undefined;
+    return { ...n, ...(said === undefined ? {} : { textDefault: said }), children: n.children.map(at) };
+  };
+  return { ...plan, root: at(plan.root) };
+};
 /** #6417: record each default on the set that is the plan's. One that isn't was kept, so what the record says of it stands. */
 const recordDefaults = (set: unknown, plans: readonly AnatomyPlan[], ours: readonly string[]): void => {
   const defs = ((set as Host).componentPropertyDefinitions ?? {}) as Defs, was = defaultsMade(set), out: Record<string, unknown> = {};

@@ -29,6 +29,7 @@
  *   · #6417: a default written without asking whose it is (`defaultWas` → null) → `typed/kept`, `typed/named`, `typed/switch`;
  *     the record taken from the plan and not the set (`recordDefaults`) → `typed/kept (recorded, second …)`; nothing recorded →
  *     `typed/ours moves`, `typed/put back`, `typed/stopped`;
+ *     the words not taken as the set's (`withWords`) → `typed/no fault`, `typed/captured`;
  *   · a second property under one of Prism3's names not refused → `made/twin refused`, `made/slot refused`;
  *   · #5930: the executor finding a property by its name alone → `own/not taken`, `own/layers`;
  *   · a layer read by its name alone, not its place (`layersAt` as `first`) → `own/place`;
@@ -53,7 +54,7 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializerFor } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
-import { previewUpdate, previewVerdict, setUpToDate, checkedSetOf, type UpdateTarget } from './src/update-plan';
+import { captureBaselines, previewUpdate, previewVerdict, setUpToDate, checkedSetOf, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, setResults, type ApplyHost } from './src/update-apply';
 import { DEFAULTS_KEY, defaultsMade, ledgerNames, leftoverSlots, madeKeyOf, MADE_KEY, readMade, recordMade, slotsLeft, twinsOf } from './src/made-properties';
 import { makeShim, type Node, type Page } from './component-shim';
@@ -320,6 +321,7 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
       const target: UpdateTarget = { def: 'tag', plans: plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: turn === 'second' ? 'space/0' : other }; return q; }) };
       const pre = await previewUpdate(w.host, [target]), res = await applyUpdate(w.host, w.api, [target], previewHashOf(pre), { choices: { handEdits: choice } });
       const line = `1 default kept, as ${why}: "label"`, v = applyVerdict(res), o = res.outcomes[0];
+      ok(v.ok && !o.content.length && !pre.sets[0].changes.some((c) => c.field === 'characters'), `typed/no fault #6417 (${record ? 'recorded' : 'no record'}, ${turn} update, ${choice}): no variant is said to change its words, or to have the wrong ones (${v.headline}; ${o.content[0] ?? 'nothing amiss'})`);
       ok(premise && defOf(w.set, 'label') === 'Buy now' && labelIn(w.set, 0).characters === 'Buy now' && labelIn(w.set, 5).characters === 'Buy now' && o.updated.length > 0,
         `typed/kept #6417 (${record ? 'recorded' : 'no record'}, ${turn} update, ${choice}): the words typed over a label are still there, and the variants are updated (${String(defOf(w.set, 'label'))}; ${o.updated.length} updated)`);
       ok(previewVerdict(pre).lines.some((l) => l.includes(line)) && String(checkedSetOf(pre.sets[0], 'tag').rebuilds).includes(line) && v.lines.some((l) => l.includes(line)) && setResults(res)[0].edits === 1 && !o.misses.some((x) => x.includes('DRIFTED')),
@@ -345,8 +347,16 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
     const w = await world(true);
     setTo(w.set, 'check icon', false);
     const r = await run(w, dropped);
-    ok(defOf(w.set, 'check icon') === false && r.lines.some((l) => l.includes('1 default kept, as somebody changed it: "check icon"')), `typed/switch #6417: a switch's default somebody turned off stays off, and is named (${String(defOf(w.set, 'check icon'))}; ${r.lines[0]})`);
+    ok(r.headline.startsWith('✓') && defOf(w.set, 'check icon') === false && r.lines.some((l) => l.includes('1 default kept, as somebody changed it: "check icon"')), `typed/switch #6417: a switch's default somebody turned off stays off, and is named (${String(defOf(w.set, 'check icon'))}; ${r.lines[0]})`);
     for (const bad of ['{', '[1]', 'null']) { w.set.setSharedPluginData('prism3', DEFAULTS_KEY, bad); ok(JSON.stringify(defaultsMade(w.set)) === '{}', `typed/unreadable #6417: ${bad} reads as nothing recorded`); }
+  }
+  {
+    // A variant with no record can still be recorded: its words are the set's, and no reason to leave it out.
+    const w = await world(true), m = (w.set.children as Node[])[0] as unknown as { setSharedPluginData(ns: string, k: string, v: string): void };
+    labelIn(w.set, 0).characters = 'Buy now';
+    m.setSharedPluginData('prism3', 'memberAsBuilt', '');
+    const r = (await captureBaselines(w.host as never, [{ def: 'tag', plans }])).sets[0];
+    ok(r.recorded === 1, `typed/captured #6417: Capture baseline records a variant whose label somebody typed over (${r.recorded}; ${r.skipped.find((x) => x.differences)?.reason ?? 'no difference'})`);
   }
   {
     // An update that stops in the build has written the default already, and records it.
