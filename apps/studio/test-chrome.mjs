@@ -2718,7 +2718,7 @@ console.log(`\n#1031 — fields in a dark theme\n${'='.repeat(78)}`);
   // can land after the options open on a slow runner. Wait until every expected field is measurable before measuring; on a
   // timeout the hook check below still fails by name, so a field that is really missing is not hidden by the wait.
   // #2356: the expected fields are a literal list of hooks, not a floor. SG_RING_CATALOG selects one table of each kind,
-  // so the page draws the color and font option groups' selects and each row's search. (Table header and Dimension display are segmented controls, and the switches are not text fields, so none is
+  // so the page draws the color and font option groups' selects and each row's search. (The switches are not text fields, so none is
   // counted.) A floor passed with the whole color group missing. Kept literal on purpose: deriving it from the page
   // or the catalog would make it agree with whatever the page draws (docs/34 shape 1).
   const SG_FIELDS = ['sg-opt-value-format', 'sg-opt-color-sample', 'sg-opt-font-sample'];
@@ -4751,13 +4751,14 @@ for (const host of ['web', 'figma']) {
         // Q4365.4 A: its switch is on by default, and turned off it saves that one choice in the file and draws nothing.
         // Mutation: the switch saves `on` for `!on` → `sheet/unwritten`.
         const gaps = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-unwritten"]'); return { on: b?.getAttribute('aria-checked') ?? null, name: b?.getAttribute('aria-label') ?? null, off: b?.disabled ?? null }; });
+        await hooks.click(page.locator('[data-p3="docs-specs-options"]'), WAIT);   // #4882 (Q-DX10 A): behind the row's Options
         const gOn = await gaps();
         await settleWrites(page);
         await page.evaluate(() => { window.__gq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type === 'doc-settings-save') window.__gq.push(JSON.parse(JSON.stringify(m))); }); });
         await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'), WAIT);
         await page.waitForFunction(() => window.__gq.length > 0, null, { timeout: 5000 }).catch(() => {});
         const gOff = await gaps(), gSaid = await page.evaluate(() => window.__gq), gDrew = await takeWrites(page);
-        ok(gOn.on === 'true' && gOn.name === 'Show sections that need an author' && gOn.off === false && gOff.on === 'false' && gSaid.length === 1 && gSaid[0].settings.sheetLeaveOut === true && !('specs' in gSaid[0].settings) && gDrew.length === 0,
+        ok(gOn.on === 'true' && gOn.name === 'Sections that need an author' && gOn.off === false && gOff.on === 'false' && gSaid.length === 1 && gSaid[0].settings.sheetLeaveOut === true && !('specs' in gSaid[0].settings) && gDrew.length === 0,
           `${where}: #4365 sheet/unwritten: the switch is on by default, and off is saved in the file with no draw (${JSON.stringify(gOn)}, ${JSON.stringify(gOff)}, saved ${JSON.stringify(gSaid)})`);
         await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'), WAIT);
         await page.waitForFunction(() => window.__gq.length > 1, null, { timeout: 5000 }).catch(() => {});

@@ -123,7 +123,7 @@ export type SgContract = readonly {
   roles: Record<string, { against: string; min: number; model?: string; legibleFor?: string }>;
 }[];
 
-export type { SwatchType, ValueFormat, StyleGuideOptions, DimensionDisplay, FontDisplay } from './messages';
+export type { SwatchType, ValueFormat, StyleGuideOptions, FontDisplay } from './messages';
 import { prism3Built } from './canvas-furniture';
 import { readPlaced, type PlacedReaders } from './style-guide-placed';
 import { OVERVIEW_ID, OVERVIEW_WORDS, overviewTables, type OverviewPart } from './style-guide-overview';
@@ -199,8 +199,8 @@ export interface SgCell {
 
 /** A phase-2 row's specimen. A color row has none: its `display` names the swatch. */
 export type SgSpecimen =
-  /** A `_style-guide-spacing-cells` member at the value's width, its sized layer's width bound to the variable. */
-  | { kind: 'spacing'; member: 'filled' | 'line' }
+  /** A bar at the value's width, which is bound to the variable. */
+  | { kind: 'spacing' }
   /** The swatches set's `type=radius` member, its four corners bound to the variable. */
   | { kind: 'radius' }
   /** The swatches set's `type=radius` member, its `radius-example` layer's stroke weight bound to the variable and its
@@ -462,9 +462,6 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
   const format = options.valueFormat ?? 'hex';
   const wantTypes = (options.types ?? [...PHASE_TYPES]).map((t) => t.toLowerCase());
   const known = PHASE_TYPES.map((t) => t.toLowerCase());
-  // AN ARG THAT NO LONGER DOES ANYTHING (owner decision 20): the agent link accepts it, so an older caller does not
-  // break, and the result says it was ignored.
-  if (options.retired?.includes('pixels')) notes.push('pixels is no longer an option and was ignored: every value column prints its base value in px');
   for (const t of wantTypes) if (!known.includes(t)) notes.push(`${t}: not in this phase — this phase draws ${PHASE_TYPES.join(', ')}`);
   const wantColor = wantTypes.includes('color');
 
@@ -1018,11 +1015,8 @@ const planVariableTables = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
   return out;
 };
 
-/** A phase-2 row's specimen. A DIMENSION draws ONE spacing style for the whole run (owner decision 18, 2026-09-29: "a
- *  stylistic choice, never chosen by role"; a table that mixes the filled bar and the bracket reads as a bug): the
- *  `dimensionDisplay` option, `filled` by default, `auto` meaning `filled`. A radius is the one exception, and not a
- *  spacing style: it draws the radius swatch, a corner, whatever the option. A font variable binds the property it is
- *  for, or the Customize override. */
+/** A phase-2 row's specimen. A dimension draws a bar, but for a radius, which draws a corner. A font variable binds the property
+ *  it is for, or the one the Font sample option names. */
 const specimenOf = (type: string, kind: VarKind, options: StyleGuideOptions): SgSpecimen => {
   // A border width draws the radius example's stroke at the width (#2506), and an opacity its swatch at the opacity
   // (#2353): like a radius, a specimen of the property itself, never a spacing bar.
@@ -1030,7 +1024,7 @@ const specimenOf = (type: string, kind: VarKind, options: StyleGuideOptions): Sg
   if (type === 'opacity') return { kind: 'opacity' };
   if (type === 'dimension') {
     if (kind === 'radius') return { kind: 'radius' };
-    return { kind: 'spacing', member: options.dimensionDisplay === 'line' ? 'line' : 'filled' };
+    return { kind: 'spacing' };
   }
   const f = options.fontDisplay ?? 'auto';
   const bind: FontKind | null = f === 'auto' ? kind as FontKind : f === 'generic' ? null
