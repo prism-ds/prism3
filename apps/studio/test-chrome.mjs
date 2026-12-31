@@ -41784,7 +41784,7 @@ for (const place of ['drawer', 'rail']) {
 }
 // #6738, #6725: the same row by the two other routes, the drawer left open. Each count below answers at once, so no repaint
 // need fall between the change and its answer. Mutations, each failing by name: `takeCount` taking a count only when one is
-// owed (`!owed && !(r.liveDue && …)` back to `!owed`) → `#6738`; `agent-finished` dropped from `brandMoved` in `main.ts` →
+// owed (`!owed && (…)` back to `!owed`) → `#6738`; `agent-finished` dropped from `brandMoved` in `main.ts` →
 // `#6725: while that count is out`.
 for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 'after an agent applies Theme']]) {
   const where = `6712 figma light 1280 ${issue}`;

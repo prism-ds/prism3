@@ -2356,7 +2356,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
    *  the host recounts after each step, and the button changes only once nothing runs. */
   let drawn: { readonly parts: BadgeParts; readonly n: number; readonly unseenRun: Kind | null; readonly unseen: Kind | null } | null = null;
   /** #6065: an open Queue takes each newer count as it lands, so Theme's state always follows the file and the brand on
-   *  screen. #6738, #6172: newer by its number, not only one this drawer saw being waited for: a repaint need not come
+   *  screen. #6738, #6172: every new answer, not only one this drawer saw being waited for: a repaint need not come
    *  between the change and its answer. Theme's checkbox follows too, and the file is read again against the brand that
    *  picks, after a change the Queue waited on or when Theme's state turns, unless the person has changed a checkbox:
    *  theirs then stay, and the Theme row says it differs. */
@@ -2364,7 +2364,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (!open || r.run) return;
     if (r.counting) { countOut = true; return; }
     const owed = countOut;
-    if (!owed && !(r.liveDue && r.liveDue.seq > (liveAtOpen?.seq ?? -1))) return;
+    if (!owed && (!r.liveDue || r.liveDue === liveAtOpen)) return;
     const was = themeDueOf(liveAtOpen), now = themeDueOf(r.liveDue);
     countOut = false;
     liveAtOpen = r.liveDue;
