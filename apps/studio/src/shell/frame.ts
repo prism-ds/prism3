@@ -50,8 +50,8 @@
  */
 import { redrawKept, setText } from '../ui/lever-kit';
 import { brandState, currentMode, firstRun, page, rp, searchHits, searchQuery, searchSets, setCurrentMode, setPage, setSearch, subscribe, theme as builtTheme } from '../state/store';
-import { appearanceSegments, customModeLabel, modeGroups } from '../state/mode-label';
-import { editableInstead, isDerived } from '../state/verdict';
+import { appearanceSegments, customModeLabel, MODE_NOTE, modeGroups } from '../state/mode-label';
+import { isDerived, madeFrom } from '../state/verdict';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
 import { escapeTip, glyph, h, hook, linkTile, menuButton, pageHead, tile } from './dom';
 import { messageCards, type MessageCards } from './message-cards';
@@ -159,19 +159,16 @@ export const LATER_COPY = {
   outdated: (page: string): string => `${page} didn’t load. Reload the page, then open ${page} again.`,
 } as const;
 
-/** The levers panel's one line while the preview shows a derived mode (N-3 A, #1984). APPROVED (owner, RO1 A,
- *  2026-10-07). `m` is the mode's name as the mode control shows it (`modeLabel`). */
-export const DERIVED_READONLY_NOTE = (m: string, instead: string): string => `${m} is auto-derived and can't be edited here. Switch the preview to ${instead} to edit.`;
-
 /** RX1 A (owner, 2026-10-07): what stays usable in a derived mode's read-only levers panel, because it edits nothing:
- *  the ⓘ help buttons, the Show advanced folds (each names its body `p3-advb-…`), the Jump to links, the "way to" links
+ *  the ⓘ help buttons, the Show advanced folds (each names its body `p3-advb-…`), Type's Jump to links, the "way to" links
  *  between pages, and Continue. Everything else in the panel that a keyboard or a pointer can operate is a setting.
  *  #3079: Type's Show advanced settings switch (`.p3-disclose`) only shows rows, so it stays live as the folds do.
  *  #5484: Motion's tiles, their "more" and the Tracks section's pattern choose what is shown, All details and its way back
  *  are navigation, and its tables are read-only: none writes.
- *  #5484: the filters over Surfaces & fills and Interactive only hide rows.
- *  #4872: an ⓘ's open tip (`.p3-tip`) and its × close help, so they stay live as the ⓘ does. */
-const STAYS_LIVE = ['.p3-filters', '.p3-mo-tile', '.p3-mo-more', '.p3-mo-nav', '.p3-mo-pattern', '.p3-mo-ref', '.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
+ *  #5484: the filters over Surfaces & fills and Interactive only hide rows, and a closed section's line only opens it.
+ *  #4872: an ⓘ's open tip (`.p3-tip`) and its × close help, so they stay live as the ⓘ does.
+ *  #5484: a status color's tile on Palettes only opens its choices. */
+const STAYS_LIVE = ['.p3-stile', '.p3-filters', '.p3-secfold', '.p3-mo-tile', '.p3-mo-more', '.p3-mo-nav', '.p3-mo-pattern', '.p3-mo-ref', '.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
 /** Everything a keyboard or a pointer can operate (#1991's reach: native controls, ARIA widgets, editable regions and
  *  anything in the tab order). */
 const OPERABLE = ['button', 'select', 'textarea', 'input:not([type="hidden"])', 'a[href]', '[contenteditable]:not([contenteditable="false"])',
@@ -402,7 +399,10 @@ export const mountFrame = (app: HTMLElement, opts: {
   const leversRegion = hook(h('div', 'p3-levers-region'), 'levers-region');
   const leversNote = hook(h('p', 'p3-sg-note p3-sg-warn p3-levers-note'), 'levers-derived-note');
   const leversNoteText = h('span', 'p3-sg-warn-text');
-  leversNote.append(glyph('warn'), leversNoteText);
+  // #5484 step 6: the way to the mode it is made from. A link, as the mode line's Back is, and outside the held region.
+  const leversNoteGo = hook(h('button', 'p3-btn p3-btn-ghost p3-deplink'), 'levers-derived-go');
+  leversNoteGo.type = 'button';
+  leversNote.append(glyph('warn'), leversNoteText, leversNoteGo);
   leversNote.tabIndex = -1;
   // #5484 (Q-CT8 A): one line, first in the pane, whenever a Color or Type page edits a mode that isn't its brand's Light, with
   // the way back. On Palettes, which pins Light, it says the colors are the same in every mode, to someone who was in another.
@@ -722,7 +722,9 @@ export const mountFrame = (app: HTMLElement, opts: {
     if (on) {
       holdSettings();
       leversHold.observe(leversRegion, HOLD_WATCH);
-      leversNoteText.textContent = DERIVED_READONLY_NOTE(modeLabel(currentMode), editableInstead(currentMode));
+      const from = modeLabel(madeFrom(currentMode));
+      leversNoteText.textContent = MODE_NOTE.derived(modeLabel(currentMode), from);
+      leversNoteGo.replaceChildren(h('span', 'p3-btn-label', MODE_NOTE.go(from)));
       if (leversNote.parentNode !== levers || levers.firstChild !== leversNote) levers.prepend(leversNote);
     } else {
       leversHold.disconnect();
@@ -751,11 +753,13 @@ export const mountFrame = (app: HTMLElement, opts: {
     if (levers.firstChild !== modeLine) levers.prepend(modeLine);
   }
   // Going back takes the line away, so focus goes to the first control in the settings rather than nowhere.
-  modeLineBack.onclick = () => {
-    setCurrentMode(lightOf(currentMode) as typeof currentMode);
+  const editIn = (mode: string): void => {
+    setCurrentMode(mode as typeof currentMode);
     levers.scrollTop = 0;
     leversRegion.querySelector<HTMLElement>(':is(button, select, input):not(:disabled)')?.focus({ preventScroll: true });
   };
+  modeLineBack.onclick = () => editIn(lightOf(currentMode));
+  leversNoteGo.onclick = () => editIn(madeFrom(currentMode));
   cleanups.push(subscribe('mode', syncModeLine));
   // PM1 B (owner, 2026-10-08; #2321): a page that pins Light (Palettes; Components, #3129 Q3129.14 B). On the way in, the preview is switched to
   // Light, the mode the person had is kept, and the mode control is held in the disabled skin. On the way out, the
@@ -870,7 +874,8 @@ export const mountFrame = (app: HTMLElement, opts: {
       }
     }
     rail.paint(homeView ? null : areaOfPage(page), firstRun() && !homeView);
-    if (layout !== lastLayout) { root.dataset.layout = layout; lastLayout = layout; }
+    // #7032: the short window's first row is for the panes alone, so it is set again as they come and go.
+    if (layout !== lastLayout) { root.dataset.layout = layout; lastLayout = layout; syncSticky(); }
     root.dataset.pane = pane;
     for (const b of paneButtons) b.setAttribute('aria-pressed', String(b === paneButtons[pane === 'settings' ? 0 : 1]));
 

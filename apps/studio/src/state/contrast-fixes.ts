@@ -13,7 +13,7 @@ import { contrastChecks, resolveAllModes, type ContrastCheck, type ModeResult, t
 import { brandState, theme, themeAfter } from './store';
 import { resolvedModes } from './verdict';
 import {
-  BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOREGROUND_ROWS, ICON_ROWS, TEXT_ROWS, iconsPaired, overrideOf, paletteOf, groundHexOf, rolesIn, setRowOverride, type FillRow,
+  BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOREGROUND_ROWS, ICON_ROWS, TEXT_ROWS, iconsPaired, overrideOf, paletteOf, groundHexOf, rolesIn, rateRing, ringPalettes, setRoleOverride, setRowOverride, stepHex, type FillRow,
 } from './fills-input';
 import {
   DISABLED_ROWS, INTERACTIVE_ROWS, anchorOf, baselineRoleOf, interactivePaletteOf, interactiveRowsFor, isTextLinkRow, overrideHeldOf, pickerPalettesOf, unanchored, unoverridden, writeInteractiveRow,
@@ -32,13 +32,13 @@ export type SetRow = {
   /** What it takes with nothing set, by its own path. Resolved when asked for: it costs a resolve. */
   readonly auto: () => AutoColor | undefined;
   readonly write: (s: Shade | undefined) => void;
-  /** A text link can't be set below its floor (#2990). */
+  /** A text link and a focus ring can't be set below their floor (#2990, #1966). */
   readonly blockBelow: boolean;
 };
 export type Failure = { readonly role: string; readonly label: string; readonly kind: PairKind; readonly check: ContrastCheck; readonly inkHex: string; readonly groundHex: string };
 export type Fix = {
   readonly lead: Failure;
-  /** The color to change, or null where no row sets it (a focus ring): then only its page can. */
+  /** The color to change, or null where no row sets it: then only its page can. */
   readonly set: SetRow | null;
   /** The other failures this fix answers for. */
   readonly also: readonly Failure[];
@@ -62,6 +62,7 @@ const intRowOf = (role: string): InteractiveRow | undefined => {
 /** A color's plain name away from its section: "Primary border", "Primary buttons: fill, hover". */
 export const plainName = (role: string): string => {
   const f = fillRowOf(role);
+  if (f?.ring) return `Focus ring${role.startsWith('inverse.') ? ', inverse' : ''}`;
   if (f) {
     const kind = /(?:^|\.)(border|icon)\./.exec(role)?.[1], isField = role.includes('field.');
     const bare = /(?:^|\.)foreground\./.test(role) ? 'fill' : isField ? undefined : kind;
@@ -91,8 +92,8 @@ export const setRowOf = (role: string, mode: string): SetRow | null => {
   const f = fillRowOf(role);
   if (f) {
     const palette = paletteOf(f), held = overrideOf(mode, role), at = brandState.overrides?.[mode]?.[role]?.palette;
-    return { role, label: plainName(role), palettes: [palette], held: held === undefined ? null : { palette: at || palette, step: held }, blockBelow: false,
-      auto: () => baselineRoleOf(role, mode, unoverridden(role, mode)), write: (s) => setRowOverride(mode, f, s?.step) };
+    return { role, label: plainName(role), palettes: f.ring ? ringPalettes(mode, f.ring) : [palette], held: held === undefined ? null : { palette: at || palette, step: held }, blockBelow: !!f.ring,
+      auto: () => baselineRoleOf(role, mode, unoverridden(role, mode)), write: (s) => (f.ring ? setRoleOverride(mode, role, s?.palette ?? palette, s?.step) : setRowOverride(mode, f, s?.step)) };
   }
   const r = intRowOf(role);
   if (!r) return null;
@@ -187,6 +188,9 @@ export const rateShade = (fix: Fix, mode: string, shade: Shade | undefined): Rat
   const key = [mode, fix.lead.role, set.role, shade?.palette, shade?.step].join('|');
   const was = kept.get(key);
   if (was !== undefined) return was;
+  // A ring is rated by the engine's own list for it (#1966): its lowest ratio, and no theme is made for one it would refuse.
+  const ring = shade && fillRowOf(set.role)?.ring, color = ring && stepHex(shade.palette, shade.step), faint = ring && color ? rateRing(mode, ring, color) : null;
+  if (faint && (faint.refused || set.role === fix.lead.role)) { const own = { ratio: faint.ratio, below: faint.refused }; kept.set(key, own); return own; }
   const after = themeAfter(() => set.write(shade)), m = after && resolveAllModes(after).find((x) => x.mode === mode);
   const own = m ? tightest(m, after!.colorFormat, fix.lead.role) : null;
   const gate = m && set.blockBelow ? tightest(m, after!.colorFormat, set.role) : null;

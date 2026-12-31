@@ -15,8 +15,12 @@
  *      variant Capture baseline recorded, or an update wrote with no record, carries it untouched, and a field a later plan binds read as edited. So is another variable or style than the plan names, where the plan hasn't moved: Prism3 only ever writes the one it names.
  *
  * WHAT AN UPDATE LEARNS HERE IT WRITES DOWN, on the up-to-date variants too (`SetPreview.recorded`): the proof is gone once a version changes them all.
+ * SO DOES THEME, BEFORE ITS FIRST WRITE (#7042, `unnotedEdits`): the third proof is gone once the variable comes to the value the edit holds.
  *
  * WHAT IT CANNOT SAY: an edit accepted before #6969 on a variant whose plan has moved, where no variant that is up to date holds the same. Nothing in the file tells that from what an older Prism3 drew.
+ *
+ * ASKED ONCE A RUN (`Judged`, #7012): the third proof compares with what a variable comes to, and Theme, earlier in the same run, may write that
+ * variable. The answer the person was shown stands for as long as the layer holds the same value, so Theme's own write neither hides an edit nor makes one.
  *
  * NEVER ASKED OF WHAT PRISM3 OR FIGMA MAY LEAVE UNLIKE THE PLAN BY THEMSELVES (`NOT_A_PERSONS`): a layer missing or of another type, the links
  * and settings Figma can refuse (#5984), what is set inside a nested component, and the measures Figma works out. Accepted since #6969, an edit there is
@@ -26,7 +30,8 @@
  */
 import { diffAnatomy, planComponentName, type AnatomyPlan, type HostNode, type ReadPorts } from '@prism3/engine/components';
 import type { DrawVar } from './drawn';
-import { baselineDiff, nodesByPath, type Baseline, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, baselineDiff, nodesByPath, readBaseline, type Baseline, type SnapNode } from './member-baseline';
+import { NS } from './persist-figma';
 
 export const NOT_A_PERSONS: ReadonlySet<string> = new Set([
   'member', 'children', 'type', 'glyphSvg',
@@ -36,8 +41,10 @@ export const NOT_A_PERSONS: ReadonlySet<string> = new Set([
 ]);
 
 /** One value a layer holds that its plan doesn't. `plain`: a number or color of its own where the plan binds a variable, which comes to another. */
-type Odd = { path: string; key: string; plain: boolean; /** Another variable or style than the one its plan names. */ other?: boolean };
-type Ports = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar> };
+type Odd = { path: string; key: string; plain: boolean; /** Another variable or style than the one its plan names. */ other?: boolean; /** #7012: the value itself, where it has no variable. */ own?: string };
+/** #7012: whether a value without its variable was one a person set, by variant, layer, value and the variable the plan names, as a check found it. */
+export type Judged = Map<string, boolean>;
+type Ports = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar>; judged?: Judged };
 /** A variant as this reads it: `snap` under the ledger's layer names, `fileSnap` as the file has them, which the record goes by. */
 export type Recorded = { id: string; baseline: Baseline; now: Baseline; plan: AnatomyPlan; snap: SnapNode; fileSnap: SnapNode; live?: unknown;
   /** The plan is the one it was built from. */ samePlan: boolean; /** Up to date, so nothing on it is left from an older Prism3. */ settled: boolean };
@@ -74,8 +81,14 @@ const oddOn = (m: Recorded, ports: Ports): Odd[] => {
       const paint = own as { color?: unknown; opacity?: number; type?: unknown } | null, to = comesTo(want, ports, m.live);
       const same = (v: unknown): boolean => (d.field === 'bound' ? typeof v === 'number' && [own].flat().every((x) => typeof x === 'number' && Math.abs(x - v) < 0.02)
         : isRGB(v) && isRGB(paint?.color) && (['r', 'g', 'b'] as const).every((k) => Math.abs((paint!.color as { r: number; g: number; b: number })[k] - v[k]) < 1.5 / 255));
-      if (to.some(same)) continue;   // the binding was lost and nothing shows it: no edit
-      out.push({ path, key: `${at}|${said}|${JSON.stringify(own, (_k, x) => round(x))}`, plain: to.length > 0 && own !== null });
+      const key = `${at}|${said}|${JSON.stringify(own, (_k, x) => round(x))}`;
+      // A side that fills or hugs is Figma's measure, which Theme can move by itself: how it is sized stands for it.
+      const sizing = /^(width|height)$/.test(field) ? n[field === 'width' ? 'layoutSizingHorizontal' : 'layoutSizingVertical'] : undefined;
+      const value = sizing && sizing !== 'FIXED' ? `${at}|${field}|${sizing}` : key, asked = `${m.id}|${value}|${want}`;
+      const theirs = ports.judged?.get(asked) ?? !to.some(same);
+      if (to.length) ports.judged?.set(asked, theirs);   // with no such variable in the file yet, there was nothing to compare with
+      if (!theirs) continue;   // the binding was lost and nothing shows it: no edit
+      out.push({ path, key, plain: to.length > 0 && own !== null, own: value });
     }
   }
   return out;
@@ -83,9 +96,10 @@ const oddOn = (m: Recorded, ports: Ports): Odd[] => {
 
 /**
  * The paths of each variant asked about that hold a person's edit their record has as built. `all`: every variant of the set with a record. What the
- * others hold is read only when one asked about differs from its plan somewhere.
+ * others hold is read only when one asked about differs from its plan somewhere. `onValue`: told each value without its variable on one asked about, since
+ * no record holds a size set by hand: sized again, it would read as the same edit (#7012).
  */
-export const recordedEdits = (all: readonly Recorded[], ports: Ports): ((m: Recorded) => string[]) => {
+export const recordedEdits = (all: readonly Recorded[], ports: Ports, onValue?: (value: string) => void): ((m: Recorded) => string[]) => {
   const odd = new Map<Recorded, Odd[]>();
   const of = (m: Recorded): Odd[] => { if (!odd.has(m)) odd.set(m, oddOn(m, ports)); return odd.get(m)!; };
   let theirs: Set<string> | undefined;
@@ -95,7 +109,16 @@ export const recordedEdits = (all: readonly Recorded[], ports: Ports): ((m: Reco
     const d = baselineDiff(m.baseline, m.now), differs = new Set(d.changed);
     const held = (p: string): boolean => !differs.has(p);
     const out = new Set((m.baseline.accepted ?? []).filter(held));
+    for (const o of of(m)) if (o.own) onValue?.(`${m.id}|${o.own}`);
     for (const o of of(m)) if (held(o.path) && !out.has(o.path) && ((o.plain && m.samePlan) || upToDate().has(o.key))) out.add(o.path);
     return [...out];
   };
+};
+
+/** Writes down, on a variant's own record, that a person made the edits at `paths`: the first proof, which no later version or theme takes away. */
+export const noteAccepted = (node: unknown, paths: readonly string[]): boolean => {
+  const n = node as { id?: unknown; setSharedPluginData?(ns: string, k: string, v: string): void } | undefined, rec = n && readBaseline(n);
+  if (!rec || (rec.id && rec.id !== String(n!.id ?? ''))) return false;
+  n!.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...rec, accepted: [...new Set([...(rec.accepted ?? []), ...paths])] }));
+  return true;
 };

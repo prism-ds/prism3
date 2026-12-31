@@ -22,8 +22,9 @@
  * plugin. The plan supplies only which row and column each member is in (`planSetLayout`'s cells, by member name).
  *
  * PRISM3'S OWN, AND TAGGED SO. Every instance carries shared plugin data `prism3`/`furniture` naming its def and its
- * set. A rebuild or update clears the def's furniture on that parent, and the set's own on any other parent it was
- * moved from (`clearMovedFurniture`, #2485), and draws it fresh, so it never drifts from the grid; prune removes furniture whose set is gone or on another parent (`staleFurniture`). The update's hand-edit check and the as-built
+ * set. A rebuild or update clears the pieces that still read as the draw left them (`drawnPieces`, #7009), beside the set or
+ * where it was moved from (#2485), and draws them fresh, so they never drift from the grid. A copy keeps the tag, so the
+ * tag alone never decides: a piece somebody copied, moved, retyped or restyled stays, and the run says so. Prune removes furniture whose set is gone or on another parent (`staleFurniture`). The update's hand-edit check and the as-built
  * record read the set's members only, and furniture is never a member: it is never appended into the set, which is
  * what keeps both blind to it (`test-canvas-furniture.ts` `update/…` holds that).
  *
@@ -41,7 +42,7 @@
  * itself: they go on `↳ File Components`, a page only file setup may create, and an update's apply may write only
  * what its dry run showed.
  */
-import { markAnchor } from './set-moved';
+import { anchorMoved, markAnchor, readSetMark } from './set-moved';
 import { failureDetail } from './apply-summary';
 import { currentDefId, formerDefIds } from '@prism3/engine';
 import { componentDefs, planSetLayout, CANVAS_FURNITURE, type AnatomyPlan } from '@prism3/engine/components';
@@ -59,7 +60,7 @@ import { panelItems, UNPRINTED, type PanelOutcome } from './doc-panel';
 import { isSheetNode } from './sheet-place';
 import type { Cause } from './messages';
 import { cause, mergeCauses, CAUSE_WHAT } from './causes';
-import { BACKDROP_PAD, SCRIM_DEF, SCRIM_BACKDROPS } from './scrim-backdrops';
+import { BACKDROP_PAD, EARLIER_SCRIM, SCRIM_DEF, SCRIM_BACKDROPS } from './scrim-backdrops';
 
 export { CANVAS_FURNITURE, BACKDROP_PAD, SCRIM_DEF, SCRIM_BACKDROPS };
 /** Shared plugin data namespace and key the tag lives under. The namespace is `persist-figma.ts`'s `NS`. */
@@ -234,6 +235,7 @@ export interface XNode {
   characters?: string;
   visible?: boolean;
   readonly componentProperties?: Readonly<Record<string, unknown>>;
+  readonly componentPropertyDefinitions?: Readonly<Record<string, { type?: unknown; defaultValue?: unknown }>>;
   setProperties?(props: Record<string, string | boolean>): void;
   readonly fontName?: unknown;
   fills?: unknown;
@@ -275,8 +277,10 @@ export interface FurnitureOutcome {
   backdrops: number;
   /** Scrims drawn behind the members (#2609); 0 for a def with none. */
   scrims: number;
-  /** Instances of this def's earlier furniture removed first: on the set's parent, and this set's on any other. */
+  /** Instances of this set's earlier furniture removed first, each still as it was drawn (`drawnPieces`). */
   cleared: number;
+  /** #7009: instances carrying this set's tag that were left alone: somebody copied, moved or changed them. */
+  kept?: number;
   /** #6971: an earlier name's pieces hidden and untagged, never removed (Q-6971 B). */
   hidden?: number;
   /** #6016: Figma refused the draw, so the set has no labels, or only some; `skipped` says why. */
@@ -302,8 +306,17 @@ export interface FurnitureLayout {
 /** The layout for the plans a set was built or updated from. */
 export const furnitureLayout = (plans: AnatomyPlan[]): FurnitureLayout => planSetLayout(plans, 'drawFurniture');
 
-/** The tag on a furniture instance. */
-export interface FurnitureTag { v: 1; def: string; set: string; kind: 'label' | 'backdrop' }
+/**
+ * WHAT THE DRAW WROTE ON ONE PIECE (#7014 review), kept in its tag so a later update compares and never works it out: the
+ * piece's own node id, which a copy doesn't have; its place against the set, and its size; where the set stood (`at`); which
+ * sides hug what they hold; its words, its name and its properties by name; whether it turned the bracket off; and the fields Figma listed as overridden once it
+ * was drawn, where they are not ones the draw is known to write.
+ */
+export interface Drawn { id: string; name: string; at: Spot; x: number; y: number; w: number; h: number; hug: string; text: string | null; props: Record<string, string>; bare?: true; listed?: string[] }
+/** A place in the file: the node it is in, and where in it. */
+interface Spot { on: string; x: number; y: number }
+/** The tag on a furniture instance. `as` is absent on a piece drawn before #7009. */
+export interface FurnitureTag { v: 1; def: string; set: string; kind: 'label' | 'backdrop'; as?: Drawn }
 
 export const readTag = (n: XNode): FurnitureTag | null => {
   try {
@@ -313,9 +326,26 @@ export const readTag = (n: XNode): FurnitureTag | null => {
     return t && t.v === 1 && typeof t.def === 'string' && typeof t.set === 'string' && (t.kind === 'label' || t.kind === 'backdrop') ? (t as FurnitureTag) : null;
   } catch { return null; }
 };
-const tag = (n: XNode, t: FurnitureTag): void => n.setSharedPluginData?.(FURNITURE_NS, FURNITURE_KEY, JSON.stringify(t));
+/** Tag a piece, placed and sized, with what the draw wrote on it. */
+const tag = (n: XNode, t: FurnitureTag, set: XNode, bare = false): void => n.setSharedPluginData?.(FURNITURE_NS, FURNITURE_KEY, JSON.stringify({ ...t, as: { ...readDrawn(n, set), ...(bare ? { bare } : {}) } }));
 
-/** Remove `defId`'s furniture from `parent`'s top level. Returns how many instances went. */
+/**
+ * PRISM3 MOVES A NODE (#7014 review): a set, or a piece that goes with it. Every place where it moves a set and its pieces
+ * goes through here: seating a new set, re-spacing a page, the right-to-left block, and a set changing pages. A piece's
+ * record holds where its set stood, so that shifts by the same amount, and whether somebody moved the piece reads the same
+ * after as before. `pages`: the ids of the page it left and the one it is on now.
+ */
+export const moveOwn = (n: XNode, dx: number, dy: number, pages?: { from: string; to: string }): void => {
+  n.x = (n.x ?? 0) + dx;
+  n.y = (n.y ?? 0) + dy;
+  const t = readTag(n), at = t?.as?.at;
+  if (!at || (!dx && !dy && !pages)) return;
+  // CAUGHT: the node is moved, and a record that can't be written only reads as in doubt.
+  try { n.setSharedPluginData?.(FURNITURE_NS, FURNITURE_KEY, JSON.stringify({ ...t, as: { ...t!.as, at: { on: pages && at.on === pages.from ? pages.to : at.on, x: at.x + dx, y: at.y + dy } } })); } catch { /* in doubt */ }
+};
+
+/** Remove `defId`'s furniture from `parent`'s top level, by its tag alone. ONLY FOR A SET THAT IS GONE (a build that makes it
+ *  again, `main.ts`): with a set standing, `clearDrawn` says which pieces are Prism3's. Returns how many instances went. */
 export const clearFurniture = (parent: FurnitureParent, defId: string): number => {
   let n = 0;
   for (const c of [...(parent.children as readonly XNode[])]) {
@@ -326,50 +356,82 @@ export const clearFurniture = (parent: FurnitureParent, defId: string): number =
   return n;
 };
 
-/**
- * THE FURNITURE A MOVED SET LEFT BEHIND (#2485): `set`'s own furniture, by its tag's set id, on any parent but
- * `parent`. A designer who moves a set to another page or into a frame leaves its labels and backdrop where they
- * were, and `clearFurniture` reads only the parent it draws on. Found file-wide by the tag, so only Prism3's own
- * furniture is ever touched: an untagged node (a hand-placed `inverse-bg`, Q172.5) never matches, and another set's
- * furniture never does either, even of the same def. Returns how many instances went.
- */
-export const clearMovedFurniture = (api: FurnitureApi, set: XNode, parent: FurnitureParent): number => {
-  const setId = String(set.id ?? '');
-  if (!setId) return 0;
-  const tagged = api.root.findAllWithCriteria({ types: ['INSTANCE'], sharedPluginData: { namespace: FURNITURE_NS, keys: [FURNITURE_KEY] } }) as readonly XNode[];
-  let n = 0;
-  for (const c of tagged) {
-    if (c.removed || c.parent === parent || readTag(c)?.set !== setId) continue;
-    c.remove?.();
-    n++;
-  }
-  return n;
+/** A furniture instance with its tag, read once: a check looks at every piece of every set. */
+interface Piece { n: XNode; t: FurnitureTag }
+const pieces = (kids: readonly unknown[]): Piece[] => (kids as readonly XNode[]).flatMap((n) => { const t = n.removed ? null : readTag(n); return t ? [{ n, t }] : []; });
+/** Every furniture instance in the file, and the ones on `parent`, each once. */
+const taggedIn = (api: Pick<FurnitureApi, 'root'>, parent: FurnitureParent): Piece[] =>
+  [...new Map(pieces([...parent.children, ...api.root.findAllWithCriteria({ types: ['INSTANCE'], sharedPluginData: { namespace: FURNITURE_NS, keys: [FURNITURE_KEY] } })]).map((p) => [String(p.n.id), p] as const)).values()];
+
+/** What only a person sets, as `InstanceNode.overrides` lists it: the draw writes none of these on an instance. */
+const BY_HAND = /^(name|locked|hyperlink|reactions|flowStartingPoints|exportSettings|guides|layoutGrids|gridStyleId|rotation|(min|max)(Width|Height)|isMask|maskType|clipsContent|overflowDirection|fills|fillStyleId|backgrounds|backgroundStyleId|stroke(s|StyleId|Weight|Align|Cap|Join|MiterLimit|(Top|Bottom|Left|Right)Weight)|stokeTopWeight|dashPattern|effects|effectStyleId|opacity|blendMode|corner(Radius|Smoothing)|(top|bottom)(Left|Right)Radius|font(Name|Size)|openTypeFeatures|textStyleId|text(Case|Decoration|Truncation|WrapStyle)|maxLines|letterSpacing|lineHeight|leadingTrim|paragraph(Indent|Spacing)|listSpacing|hanging(Punctuation|List)|textAlign(Horizontal|Vertical)|layout(Mode|Wrap)|padding(Left|Top|Right|Bottom)|itemSpacing|counterAxis(Spacing|AlignItems|AlignContent)|primaryAxisAlignItems|itemReverseZIndex|explicitVariableModes)$/;
+/** What the draw does write there, or Figma may list for it, beside `UNPRINTED` (size, place, the tag): the words and the bracket. */
+const DRAWS = new Set(['characters', 'styledTextSegments', 'constrainProportions', 'componentProperties', 'componentPropertyReferences', 'boundVariables', 'visible', 'layoutSizingHorizontal', 'layoutSizingVertical']);
+/** What a field Figma lists on a piece says: somebody set it, the draw did, or neither list knows it. */
+export const overrideSays = (f: string): 'hand' | 'draw' | 'unknown' => (BY_HAND.test(f) ? 'hand' : DRAWS.has(f) || UNPRINTED.has(f) ? 'draw' : 'unknown');
+const listed = (n: XNode): string[] => (n.overrides ?? []).flatMap((o) => (o.overriddenFields ?? []).map(String));
+/** The pieces nobody set anything on. A field neither list knows counts as set by somebody, unless Figma listed it when the
+ *  piece was drawn, or most pieces of its kind list it. Every field Figma documents for a layer is in one of the two lists
+ *  (the suite holds that), so this last is only for one it adds later, which would otherwise keep and double every piece. */
+const untouched = <P extends Piece>(all: readonly P[]): P[] => {
+  const unknown = new Map(all.map((p) => [p, new Set(listed(p.n).filter((f) => overrideSays(f) === 'unknown'))] as const));
+  const common = (p: P, f: string): boolean => { const kin = all.filter((k) => k.t.kind === p.t.kind); return kin.length > 2 && kin.filter((k) => unknown.get(k)!.has(f)).length * 2 > kin.length; };
+  return all.filter((p) => p.n.type === 'INSTANCE' && p.n.visible !== false && p.n.locked !== true && !listed(p.n).some((f) => overrideSays(f) === 'hand')
+    && ![...unknown.get(p)!].some((f) => !p.t.as?.listed?.includes(f) && !common(p, f)));
 };
 
-// #7009's rule (#7014, at bad6924b), so the two agree on what a person changed. When both are in, this takes its copy.
-/** What only a person sets, as `InstanceNode.overrides` lists it: the draw writes none of these on an instance. */
-const BY_HAND = /^(name|locked|hyperlink|reactions|fills|fillStyleId|stroke(s|StyleId|Weight|Align|Cap|Join|MiterLimit)|dashPattern|effects|effectStyleId|opacity|blendMode|corner(Radius|Smoothing)|(top|bottom)(Left|Right)Radius|fontName|fontSize|textStyleId|textCase|textDecoration|letterSpacing|lineHeight|textAlign(Horizontal|Vertical)|explicitVariableModes)$/;
-/** What the draw does write there, or Figma lists for it, beside `UNPRINTED` (size, place, the tag): the words and the bracket. */
-const DRAWS = new Set(['characters', 'styledTextSegments', 'componentProperties', 'componentPropertyReferences', 'boundVariables', 'visible', 'layoutSizingHorizontal', 'layoutSizingVertical']);
-const listed = (n: XNode): string[] => (n.overrides ?? []).flatMap((o) => (o.overriddenFields ?? []).map(String));
-/** Whether somebody set something on a piece. A field in neither list counts too, unless most of the set's pieces of its
- *  kind list it: then it says nothing about this one. A piece under an earlier name has no record of its draw to read. */
-const setByHand = (n: XNode, kin: readonly XNode[]): boolean => n.locked === true || listed(n).some((f) => BY_HAND.test(f)
-  || (!DRAWS.has(f) && !UNPRINTED.has(f) && !(kin.length > 2 && kin.filter((k) => listed(k).includes(f)).length * 2 > kin.length)));
+/** An instance's properties by name, without Figma's `#id`, which a rebuilt template changes; null when they can't be read. */
+const propsOf = (n: XNode): Record<string, string> | null => {
+  try { return Object.fromEntries(Object.entries(n.componentProperties ?? {}).map(([k, v]) => [k.split('#')[0], String((v as { value?: unknown } | null)?.value)])); }
+  catch { return null; /* a template set with errors */ }
+};
+const wordsOf = (n: XNode): string | null => { const t = labelTextLayer(n); return typeof t === 'string' ? null : String(t.characters); };
+const hugs = (n: XNode): string => `${n.layoutSizingHorizontal === 'HUG' ? 'w' : ''}${n.layoutSizingVertical === 'HUG' ? 'h' : ''}`;
+const spotOf = (n: XNode): Spot => ({ on: parentIdOf(n), x: n.x ?? 0, y: n.y ?? 0 });
+const readDrawn = (n: XNode, set: XNode): Drawn => {
+  const more = [...new Set(listed(n))].filter((f) => overrideSays(f) === 'unknown');
+  return { id: String(n.id ?? ''), name: String(n.name ?? ''), at: spotOf(set), x: (n.x ?? 0) - (set.x ?? 0), y: (n.y ?? 0) - (set.y ?? 0), w: n.width ?? 0, h: n.height ?? 0, hug: hugs(n), text: wordsOf(n), props: propsOf(n) ?? {}, ...(more.length ? { listed: more } : {}) };
+};
+/** Scrim under either of its names: Prism3 renames it itself (#6201), so going from one to the other is no swap. */
+const oneName = (name: string): string => (name === EARLIER_SCRIM ? SCRIM_DEF : name);
+/** A piece's template as the file holds it now: its name, what its properties are, and its variants. */
+interface Template { name: string; props: Readonly<Record<string, { type?: unknown; defaultValue?: unknown }>> | null; members: readonly XNode[] }
+const templatesNow = (api: Pick<FurnitureApi, 'root'>, defId: string): ((kind: FurnitureTag['kind']) => Template) => {
+  const read = (n: XNode | undefined): Template => {
+    let props: Template['props'] = null;
+    try { const d = n?.componentPropertyDefinitions; props = d ? Object.fromEntries(Object.entries(d).map(([k, v]) => [k.split('#')[0], v])) : null; } catch { /* a template set with errors */ }
+    return { name: String(n?.name ?? ''), props, members: n?.children ?? [] };
+  };
+  const pick = templatePicker(api), label = read(pick('COMPONENT_SET', LABEL_SET)), behind = read(SCRIM_BACKDROPS[defId] ? prism3Scrim(api) : pick('COMPONENT', BACKDROP_COMPONENT));
+  return (kind) => (kind === 'label' ? label : behind);
+};
+/**
+ * Whether a piece still is what `as` says was drawn, its place aside. A change to its TEMPLATE reaches every piece, and nobody
+ * touched one (#7014 review), so what differs from the record is somebody's only where it differs from the template as it is
+ * now too: its name, a property the template has, a switch it isn't on by default, words it could hold, and, for a label, a
+ * side the size of neither its words nor the template. One swapped to another component has a name or lacks a property.
+ */
+const stillDrawn = (n: XNode, as: Drawn, now: Template): boolean => {
+  const hug = hugs(n), props = propsOf(n), name = String(n.name ?? ''), words = wordsOf(n);
+  const side = (k: 'width' | 'height', c: string, was: number): boolean => near(n[k], was) || (as.hug.includes(c) && hug.includes(c)) || (as.text !== null && now.members.some((m) => variantProps(m.name) === variantProps(Object.entries(props ?? {}).filter(([p]) => now.props?.[p]?.type === 'VARIANT').map(([p, v]) => `${p}=${v}`).join(',')) && near(m[k], n[k] ?? 0)));
+  return side('width', 'w', as.w) && side('height', 'h', as.h)
+    && (words === as.text || (words === null && now.members.some((m) => typeof labelTextLayer(m) === 'string')))
+    && (oneName(name) === oneName(as.name) || name === now.name)
+    && (!props || Object.entries(as.props).every(([k, v]) => (k in props ? props[k].toLowerCase() === v.toLowerCase() || (!as.bare && now.props?.[k]?.type === 'BOOLEAN' && props[k] === String(now.props[k].defaultValue)) : !now.props || !(k in now.props))));
+};
 const near = (a: number | undefined, b: number): boolean => Math.abs((a ?? 0) - b) <= 0.501;
 
-/** A variant name's axis values. */
-const valuesOf = (name: unknown): Record<string, string> =>
-  Object.fromEntries(String(name ?? '').split(', ').filter((kv) => kv.includes('=')).map((kv) => [kv.slice(0, kv.indexOf('=')), kv.slice(kv.indexOf('=') + 1)]));
-
 /**
- * THE MEMBERS AT THE SIZE THEY WERE LAID OUT AT (#7014 review). A theme or a nested component changes a member's size where
+ * THE MEMBERS AT THE SIZE THEY WERE LAID OUT AT (#7014 review), for a piece with no record of its draw. A theme or a nested component changes a member's size where
  * it stands, and the labels drawn around it no longer fit. Its place holds until the next layout, and the layout puts 24
  * between rows and columns and 24 inside the set's frame, so the places say the sizes: a row ends 24 above the next one, the
  * last 24 inside the frame. Columns are read from the right (`far`, the frame's inner edge plus 24), since a column narrower
  * than the set's label column (`label-columns.ts`) holds its members centered in it.
+ *
+ * ONLY THE WIDEST AND TALLEST ARE KNOWN: a place says its column's width and its row's height, and a smaller member's own size
+ * is lost where members grew by different amounts. `cells` holds each member at its cell's size, the most it can have been.
  */
-const asLaid = (set: XNode, members: readonly GridMember[], far: number): GridMember[] => {
+const asLaid = (set: XNode, members: readonly GridMember[], far: number): { grid: GridMember[]; cells: GridMember[] } => {
   const GAP = 24, min = readLabelColumn(set);
   const each = (vs: number[]): number[] => vs.sort((a, b) => a - b).filter((v, i, all) => !i || !near(v, all[i - 1]));
   // Every member's place, one the plan no longer has too: it took a row or a column when the grid was laid.
@@ -382,133 +444,213 @@ const asLaid = (set: XNode, members: readonly GridMember[], far: number): GridMe
     wide.push({ x, w: inset > 0.5 ? min - 2 * inset : edge - x });
     edge = (inset > 0.5 ? edge - min : x) - GAP;
   }
-  const now = (k: 'width' | 'height', at: 'x' | 'y', v: number): number => Math.max(...members.filter((m) => near(m[at], v)).map((m) => m[k]));
-  const dw = new Map(wide.map(({ x, w }) => [x, w - now('width', 'x', x)] as const)), dh = new Map(tops.map((y) => [y, tall(y) - now('height', 'y', y)] as const));
-  const by = (m: ReadonlyMap<number, number>, v: number): number => [...m].find(([k]) => near(k, v))?.[1] ?? 0;
-  return members.map((m) => ({ ...m, width: m.width + by(dw, m.x), height: m.height + by(dh, m.y) }));
+  const most = (k: 'width' | 'height', at: 'x' | 'y', v: number): number => Math.max(...members.filter((o) => near(o[at], v)).map((o) => o[k]));
+  const laid = members.map((m) => ({ m, w: wide.find(({ x }) => near(x, m.x))?.w ?? m.width, h: tall(m.y) }));
+  return {
+    grid: laid.map(({ m, w, h }) => ({ ...m, width: m.width + w - most('width', 'x', m.x), height: m.height + h - most('height', 'y', m.y) })),
+    cells: laid.map(({ m, w, h }) => ({ ...m, width: w, height: h })),
+  };
 };
 
 /**
- * THE FURNITURE AN EARLIER NAME LEFT BEHIND (#6971): labels and a backdrop on the set's parent tagged with this set's id
- * and a name the component had before. #5629 renamed a set in place, so its labels stayed tagged with the old def, which
- * no redraw cleared, and the new ones were drawn over them.
+ * THE PIECES PRISM3 DREW FOR `set` THAT NOBODY HAS CHANGED (#7009), the only ones a redraw removes. Figma keeps the hidden
+ * tag on a copy, so the tag alone says nothing. IN DOUBT, A PIECE ISN'T LISTED, and stays.
  *
- * ONLY WHAT PRISM3 DREW AND NOBODY CHANGED. The old draw is worked out again and a piece is taken only where it is one of its
- * pieces: the same word, position and size, the same variant, not restyled or hidden, and a backdrop still behind the set.
- * Each place takes one piece, the lowest, so a duplicate stays. IN DOUBT, IT STAYS.
+ * BY ITS RECORD (`Drawn`), where the draw kept one: its own id, words, size and place are the ones written, and nothing else
+ * was set on it. Nothing is worked out from the variants, so their size, order and names can change freely. A copy has another
+ * id. Two kinds of piece with another id are still the set's own, where they sit exactly as recorded: one pasted with its set,
+ * which then has another id too, and one cut and pasted, whose original is nowhere in the file (one to a place, and none where the set has its own).
  *
- * READ BEFORE THE SET IS WRITTEN, where the update can: the set is then as the old draw left it, at today's sizes or the
- * ones it was laid out at (`asLaid`). An earlier update may have combined the sets already, so the old members are also
- * tried as the ones holding one value of an axis, packed back into their grid. The rows and columns are read off the
- * members' places, so a member under an old name has its cell.
+ * EACH PIECE SPEAKS FOR ITSELF, never by what most of them did (#7014 review): somebody who drags all the row labels moves most
+ * of a set's pieces. One is unmoved where it still sits at its place against the set, or where the set stood when it left the
+ * piece there (#2485). Prism3's own moves keep that place true (`moveOwn`).
+ *
+ * WITH NO RECORD ON ANY, the set was last drawn before #7009, and they are worked out (`earlierPieces`), once: the draw that
+ * follows records its own.
  */
-export const formerFurniture = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string): XNode[] => {
-  const parent = set.parent as FurnitureParent | null | undefined;
-  const former = formerDefIds(defId), setId = String(set.id ?? '');
-  if (!parent?.children || !setId || !former.length) return [];
-  const tagged = (parent.children as readonly XNode[]).filter((c) => { const t = c.removed ? null : readTag(c); return !!t && t.set === setId && former.includes(t.def); });
-  const shown = tagged.filter((c) => c.type === 'INSTANCE' && c.visible !== false);
-  const drawn = shown.filter((c) => !setByHand(c, shown.filter((k) => readTag(k)?.kind === readTag(c)?.kind)));
-  const kids = (set.children ?? []).filter((k) => Object.keys(valuesOf(k.name)).length);
-  if (!drawn.length || !kids.length) return [];
-  const ranks = (vs: number[]): number[] => [...new Set(vs)].sort((a, b) => a - b);
-  const tops = ranks(kids.map((k) => k.y ?? 0)), lefts = ranks(kids.map((k) => k.x ?? 0));
-  const members: GridMember[] = kids.map((k) => ({ row: tops.indexOf(k.y ?? 0), col: lefts.indexOf(k.x ?? 0), values: valuesOf(k.name), x: k.x ?? 0, y: k.y ?? 0, width: k.width ?? 0, height: k.height ?? 0 }));
-  const labels = templatePicker(api)('COMPONENT_SET', LABEL_SET);
-  const template = { Top: labels && labelMember(labels, 'Top'), Left: labels && labelMember(labels, 'Left') };
-  const w = (n: XNode): number => n.width ?? 0, h = (n: XNode): number => n.height ?? 0;
-  const at = (n: XNode): number => (parent.children as readonly XNode[]).indexOf(n);
-  const setAt = at(set);
+export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, moves: readonly { from: string; to: string }[] = []): XNode[] =>
+  piecesBy(api, set, layout, defId, moves, (t) => t.def === defId, false);
 
-  // The placeholder is the draw's own too: a label whose font would not load keeps it. One with no text has no word to change.
-  const says = (n: XNode, text: string): boolean => { const t = labelTextLayer(n); return typeof t === 'string' ? !textLayers(n).length : (t.characters === text || t.characters === 'Label'); };
-  /** Still the variant the draw placed. */
-  const asPlaced = (n: XNode, side: 'Top' | 'Left'): boolean => {
-    const from = template[side];
-    if (!from) return true;
-    let props: Readonly<Record<string, unknown>> = {};
-    try { props = n.componentProperties ?? {}; } catch { /* a `_Label` set with errors: not read */ }
-    const variant = Object.entries(props).flatMap(([k, v]) => { const p = v as { type?: unknown; value?: unknown } | null; return p?.type === 'VARIANT' ? [`${k}=${String(p.value)}`] : []; });
-    return !variant.length || variantProps(variant.join(',')) === variantProps(from.name);
+/**
+ * THE SAME FOR PIECES UNDER A NAME THE COMPONENT HAD BEFORE (#6971): #5629 renamed a set in place, so its labels stayed
+ * tagged with the old def, which no redraw took, and the new ones were drawn over them. The same rule, over pieces tagged
+ * with this set's id. These are never removed: the draw hides them and drops the tag (Q-6971 B, `clearDrawn`).
+ */
+export const formerPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, moves: readonly { from: string; to: string }[] = []): XNode[] => {
+  const former = formerDefIds(defId), setId = String(set.id ?? '');
+  return former.length && setId ? piecesBy(api, set, layout, defId, moves, (t) => t.set === setId && former.includes(t.def), true) : [];
+};
+
+const piecesBy = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, moves: readonly { from: string; to: string }[], owns: (t: FurnitureTag) => boolean, former: boolean): XNode[] => {
+  const parent = set.parent as FurnitureParent | null | undefined;
+  if (!parent?.children) return [];
+  const setId = String(set.id ?? ''), here = spotOf(set);
+  const same = (a: Spot, b: Spot): boolean => a.on === b.on && near(a.x, b.x) && near(a.y, b.y);
+  type Recorded = Piece & { as: Drawn; id: string; /** Where the set stands if this piece is unmoved. */ from: Spot };
+  const recorded = (all: readonly Piece[]): Recorded[] => all.flatMap((p) => {
+    const as = p.t.as, c = spotOf(p.n);
+    return as && owns(p.t) ? [{ ...p, as, id: String(p.n.id), from: { on: c.on, x: c.x - as.x, y: c.y - as.y } }] : [];
+  });
+  const own = (p: Recorded): boolean => p.t.set === setId && p.as.id === p.id;
+  let all = recorded(pieces(parent.children));
+  // The rest of the file is searched only where a piece can be elsewhere: the set changed page or frame, or a piece beside it
+  // has another's id, whose original is looked for.
+  if (!all.some(own) || all.some((p) => p.t.set === setId && (own(p) ? p.as.at.on !== here.on : same(p.from, here)))) all = recorded(taggedIn(api, parent));
+  const ids = new Set(all.map((p) => p.id)), place = (p: Recorded): string => `${p.t.kind}/${Math.round(p.as.x)}/${Math.round(p.as.y)}`;
+  const taken = new Set(all.filter((p) => own(p) && same(p.from, here)).map(place));
+  const standsIn = (p: Recorded): boolean => !ids.has(p.as.id) && !taken.has(place(p)) && !!taken.add(place(p));
+  const pool = all.filter((p) => own(p) || (same(p.from, here) && (p.t.set !== setId || standsIn(p))));
+  if (!pool.length) return earlierPieces(api, set, layout, defId, moves, owns, former);
+  const template = templatesNow(api, defId);
+  return untouched(pool).filter((p) => (same(p.from, here) || same(p.from, p.as.at)) && stillDrawn(p.n, p.as, template(p.t.kind))).map((p) => p.n);
+};
+
+/**
+ * THE SAME FOR PIECES DRAWN BEFORE THE RECORD, worked out from the set: a piece is Prism3's where it is what the draw makes of
+ * the set as it stands, the same word, place and size, not restyled and not swapped. One piece to a place, the lowest, since
+ * a duplicate lands above its original. Three changes can't be read: a label made longer on its free side (a row label's left,
+ * a column label's top), which its own words could also have made; a scrim made smaller with its corner held; and the right
+ * edge of a backdrop dragged inside the set's last column. Each could also be the variants' own size then.
+ *
+ * READ BEFORE THE SET IS WRITTEN: an update moves the grid the pieces were drawn around, so its check reads this and the
+ * draw after the write is handed the ids. Read at the members' sizes now and at the ones they were laid out at (`asLaid`),
+ * whichever more pieces fit. `moves` are the check's renames, so a member still under its old name has its cell. Where the set
+ * was moved, its mark says where from (`set-moved.ts`).
+ */
+const earlierPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, moves: readonly { from: string; to: string }[], owns: (t: FurnitureTag) => boolean, former: boolean): XNode[] => {
+  const parent = set.parent as FurnitureParent;
+  // A member under its old name takes its new name's cell, and keeps the words its labels were drawn with.
+  const cellOf = new Map(layout.cells.map((c) => [c.name, c] as const));
+  const cells = [...layout.cells, ...moves.flatMap((m) => { const c = cellOf.get(m.to); return c && !cellOf.has(m.from) ? [{ ...c, name: m.from }] : []; })];
+  const newName = new Map(layout.cells.map((c) => [`${c.row}/${c.col}`, c.name] as const));
+  const members = gridMembers(set, cells).map((m) => ({ ...m, values: { ...valuesOf(newName.get(`${m.row}/${m.col}`)), ...m.values } }));
+  if (!members.length) return [];
+  const colVals = layout.colVals.map((v, col) => members.find((m) => m.col === col)?.values[layout.colKey] ?? v);
+  const labels = templatePicker(api)('COMPONENT_SET', LABEL_SET);
+  const w = (n: XNode): number => n.width ?? 0, h = (n: XNode): number => n.height ?? 0;
+  const setId = String(set.id ?? '');
+  const widest = readLabelColumn(set);
+
+  // The last column's right edge, by the set's frame, and by an even pitch where a kept row below made the frame wider.
+  const xs = [...new Set(members.map((m) => m.x))].sort((a, b) => a - b);
+  const grids = [{ grid: members, cells: members }, asLaid(set, members, set.width ?? 0), ...(xs.length > 1 ? [asLaid(set, members, xs.length * (xs[1] - xs[0]) + 24)] : [])];
+  // AN EARLIER NAME'S SET MAY HAVE BEEN COMBINED SINCE (#6971): an update before this one added an axis and laid the grid
+  // again, so its old members are those holding one value of it, packed back as the executor lays a grid (24 in, 24 apart).
+  const packed = (some: readonly GridMember[]): GridMember[] => {
+    const rows = [...new Set(some.map((m) => m.row))].sort((a, b) => a - b);
+    const tall = rows.map((r) => Math.max(...some.filter((m) => m.row === r).map((m) => m.height)));
+    return some.map((m) => { const i = rows.indexOf(m.row); return { ...m, row: i, y: 24 + tall.slice(0, i).reduce((a, b) => a + b + 24, 0) }; });
   };
-  // A size somebody set (#6984 review), read against the template: a column label is as tall as its own, and a row label as
-  // wide as its words and what the template has beside its text. Where either can't be read, it stays.
-  const columnTall = (n: XNode): boolean => template.Top?.height !== undefined && near(h(n), template.Top.height);
-  /** As wide as its words and what the template has beside its text: the width a label hugs to. */
+  interface Grid { grid: GridMember[]; cells: GridMember[]; rowKeys?: readonly string[] }
+  const every: Grid[] = !former ? grids : grids.flatMap((g): Grid[] => [g, ...layout.rowKeys.filter((k) => k !== 'surface').flatMap((axis) =>
+    [...new Set(g.grid.map((m) => m.values[axis]))].map((value) => {
+      const old = packed(g.grid.filter((m) => m.values[axis] === value));
+      return { grid: old, cells: old, rowKeys: layout.rowKeys.filter((k) => k !== axis) };
+    }))]);
+  const around = (at: { x: number; y: number }, pool: readonly Piece[], all: readonly Piece[]): XNode[] =>
+    every.map((g) => fit(at, pool, all, g.grid, g.cells, g.rowKeys ?? layout.rowKeys)).reduce((a, b) => (b.length > a.length ? b : a));
+  // AN EARLIER NAME'S PIECE IS HELD TO ITS SIZE TOO (#6984 review): it has no record to compare, so a column label is as tall
+  // as its template and as wide as its column or its words, and a row label as wide as its words and what the template has
+  // beside its text. A backdrop is behind the set. Where a size can't be read, the piece stays.
+  const template = (side: 'Top' | 'Left'): XNode | undefined => (labels ? labelMember(labels, side) : undefined);
   const natural = (n: XNode, side: 'Top' | 'Left'): number | undefined => {
-    const from = template[side], own = textLayers(n)[0]?.width, its = from && textLayers(from)[0]?.width;
+    const from = template(side), own = textLayers(n)[0]?.width, its = from && textLayers(from)[0]?.width;
     return own !== undefined && its !== undefined && from?.width !== undefined ? own + from.width - its : undefined;
   };
-  const rowWide = (n: XNode): boolean => { const hugged = natural(n, 'Left'); return hugged !== undefined && near(w(n), hugged); };
-  // A column label is drawn as wide as its column, or as its own words where those are wider.
-  const columnWide = (n: XNode, column: number, slack: number): boolean => { const hugged = natural(n, 'Top'); return hugged !== undefined && Math.abs(w(n) - Math.max(column, hugged)) <= slack; };
-
-  const fit = (grid: readonly GridMember[], rowKeys: readonly string[], slack: number): XNode[] => {
-    const colVals = [...new Set(grid.map((m) => m.col))].sort((a, b) => a - b).reduce<string[]>((out, col) => { out[col] = grid.find((m) => m.col === col)!.values[layout.colKey] ?? ''; return out; }, []);
-    const plan = planFurniture({ x: set.x ?? 0, y: set.y ?? 0 }, grid, { rowKeys, colKey: layout.colKey, colVals }, defId);
+  const columnSized = (n: XNode, column: number, slack: number): boolean => {
+    const hugged = natural(n, 'Top'), tall = template('Top')?.height;
+    return !former || (hugged !== undefined && tall !== undefined && near(h(n), tall) && Math.abs(w(n) - Math.max(column, hugged)) <= slack);
+  };
+  const rowSized = (n: XNode): boolean => { const hugged = natural(n, 'Left'); return !former || (hugged !== undefined && near(w(n), hugged)); };
+  const behind = (n: XNode): boolean => { const kids = parent.children as readonly XNode[], at = kids.indexOf(n); return !former || at < 0 || at < kids.indexOf(set); };
+  const fit = (at: { x: number; y: number }, pool: readonly Piece[], all: readonly Piece[], grid: readonly GridMember[], cells: readonly GridMember[], rowKeys: readonly string[]): XNode[] => {
+    const plan = planFurniture(at, grid, { ...layout, rowKeys, colVals }, defId);
     const out: XNode[] = [];
     const take = (kind: FurnitureTag['kind'], fits: (n: XNode) => boolean): XNode | undefined => {
-      const n = drawn.find((c) => readTag(c)?.kind === kind && !out.includes(c) && fits(c));
+      const n = pool.find((p) => p.t.kind === kind && !out.includes(p.n) && fits(p.n))?.n;
       if (n) out.push(n);
       return n;
     };
+    // The placeholder is the draw's own too: a label whose font would not load keeps it. One with no text has no word to change.
+    const says = (n: XNode, text: string): boolean => { const t = labelTextLayer(n); return typeof t === 'string' ? !textLayers(n).length : (t.characters === text || t.characters === 'Label'); };
+    /** Still the variant the draw placed. */
+    const asPlaced = (n: XNode, side: 'Top' | 'Left'): boolean => {
+      const from = labels && labelMember(labels, side);
+      if (!from) return true;
+      const props = Object.fromEntries(Object.entries(propsOf(n) ?? {}).map(([k, v]) => [k.toLowerCase(), v.toLowerCase()]));
+      return Object.entries(valuesOf(from.name)).every(([k, v]) => (props[k.trim().toLowerCase()] ?? v.toLowerCase()) === v.toLowerCase());
+    };
     for (const c of plan.columns)
-      take('label', (n) => says(n, c.text) && asPlaced(n, 'Top') && columnTall(n) && near((n.x ?? 0) + w(n) / 2, c.x + c.width / 2) && near((n.y ?? 0) + h(n), c.bottom)
-        && columnWide(n, c.width, slack));
-    // From the set outward: each column of row labels ends `LEVEL_GAP` left of the widest in the one before it, so one
-    // missing leaves the columns outside it in doubt.
+      take('label', (n) => says(n, c.text) && asPlaced(n, 'Top') && near((n.x ?? 0) + w(n) / 2, c.x + c.width / 2) && near((n.y ?? 0) + h(n), c.bottom)
+        && w(n) >= c.width - 0.5 && w(n) <= Math.max(c.width, widest) + 0.5 && columnSized(n, c.width, cells === members ? 0.501 : 1.001));
+    // From the set outward: each column of row labels ends `LEVEL_GAP` left of the widest in the one before it. One that is
+    // missing or was dragged is as wide as another with the same words; with none, the columns outside it are in doubt.
+    const wide = (text: string): number | null => { const ws = all.filter((p) => p.t.kind === 'label' && p.n.type === 'INSTANCE' && asPlaced(p.n, 'Left') && wordsOf(p.n) === text).map((p) => w(p.n)); return ws.length ? Math.min(...ws) : null; };
     let right: number | null = plan.rowsRight;
     for (const level of [...new Set(plan.rows.map((r) => r.level))].sort((a, b) => a - b)) {
       const edge: number | null = right;
       if (edge === null) break;
       const here = plan.rows.filter((r) => r.level === level);
-      const found: XNode[] = here.flatMap((r) => take('label', (n) => says(n, r.text) && asPlaced(n, 'Left') && rowWide(n) && near((n.x ?? 0) + w(n), edge) && near((n.y ?? 0) + h(n) / 2, r.y + r.height / 2)
+      const lefts: (number | null)[] = here.map((r) => { const n = take('label', (n) => says(n, r.text) && asPlaced(n, 'Left') && rowSized(n) && near((n.x ?? 0) + w(n), edge) && near((n.y ?? 0) + h(n) / 2, r.y + r.height / 2)
         // A thin row's label keeps its own height, which the draw never fixes.
-        && (near(h(n), r.height) || (h(n) > r.height && (n.layoutSizingVertical !== 'FIXED' || template.Left?.layoutSizingVertical === 'FIXED')))) ?? []);
-      right = found.length === here.length ? Math.min(edge, ...found.map((n) => n.x ?? 0)) - LEVEL_GAP : null;
+        && (near(h(n), r.height) || (h(n) > r.height && (n.layoutSizingVertical !== 'FIXED' || (!!labels && labelMember(labels, 'Left')?.layoutSizingVertical === 'FIXED')))));
+        const width = n ? null : wide(r.text);
+        return n ? n.x ?? 0 : width === null ? null : edge - width; });
+      right = lefts.every((x) => x !== null) ? Math.min(edge, ...(lefts as number[])) - LEVEL_GAP : null;
     }
-    for (const b of [...plan.backdrops, ...plan.scrims])
-      take('backdrop', (n) => at(n) < setAt && near(n.x, b.x) && near(n.y, b.y) && Math.abs(w(n) - b.width) <= slack && near(h(n), b.height));
+    // A narrow column's members are centered to a whole pixel, so the width worked back from their place is up to 1 off.
+    const slack = cells === members ? 0.501 : 1.001;
+    const most = planFurniture(at, cells, { ...layout, rowKeys, colVals }, defId);
+    const box = (b: FurniturePlan['scrims'][number], max: FurniturePlan['scrims'][number], fits: (n: XNode) => boolean): void => {
+      const corner = (n: XNode): boolean => near(n.x, b.x) && near(n.y, b.y) && behind(n);
+      if (!take('backdrop', (n) => corner(n) && Math.abs(w(n) - b.width) <= slack && near(h(n), b.height)))
+        take('backdrop', (n) => corner(n) && w(n) <= max.width + slack && h(n) <= max.height + 0.501 && fits(n));
+    };
+    // A corner doesn't move when variants grow. A scrim's size is its own variant's, which can't be worked back for one smaller
+    // than its row or column, so up to its cell it is taken as drawn. A backdrop's height is its rows', and its right edge
+    // falls in the last column.
+    const last = Math.max(...cells.map((m) => m.x));
+    if (cells !== members) {
+      plan.backdrops.forEach((b, i) => box(b, most.backdrops[i], (n) => near(h(n), b.height) && (n.x ?? 0) + w(n) > at.x + last));
+      plan.scrims.forEach((b, i) => box(b, most.scrims[i], () => true));
+    } else for (const b of [...plan.backdrops, ...plan.scrims]) box(b, b, () => false);
     return out;
   };
 
-  // The grid the executor lays: 24 in from the set's edge, rows 24 apart.
-  const PAD = 24, GAP = 24;
-  const packed = (some: readonly GridMember[]): GridMember[] => {
-    const rows = [...new Set(some.map((m) => m.row))].sort((a, b) => a - b);
-    const tall = rows.map((r) => Math.max(...some.filter((m) => m.row === r).map((m) => m.height)));
-    return some.map((m) => { const i = rows.indexOf(m.row); return { ...m, row: i, y: PAD + tall.slice(0, i).reduce((a, b) => a + b + GAP, 0) }; });
-  };
-  // The last column's right edge, by the set's frame, and by an even pitch where a kept row below made the frame wider.
-  const grids = [members, asLaid(set, members, set.width ?? 0), ...(lefts.length > 1 ? [asLaid(set, members, lefts.length * (lefts[1] - lefts[0]) + 24)] : [])];
-  const rowKeys = layout.rowKeys.filter((k) => members.some((m) => k in m.values));
-  let best: XNode[] = [];
-  const keep = (found: XNode[]): void => { if (found.length > best.length) best = found; };
-  grids.forEach((grid, g) => {
-    // A narrow column's members are centered to a whole pixel, so the width worked back from their place is up to 1 off.
-    const slack = g ? 1.001 : 0.501;
-    keep(fit(grid, rowKeys, slack));
-    for (const axis of rowKeys.filter((k) => k !== 'surface'))
-      for (const value of new Set(grid.map((m) => m.values[axis])))
-        keep(fit(packed(grid.filter((m) => m.values[axis] === value)), rowKeys.filter((k) => k !== axis), slack));
-  });
-  return best;
+  const read = (kids: readonly unknown[]): Piece[] => pieces(kids).filter((p) => owns(p.t) && !p.t.as);
+  const kids = read(parent.children), beside = around({ x: set.x ?? 0, y: set.y ?? 0 }, untouched(kids), kids);
+  const mark = readSetMark(set)?.furniture;
+  if (!mark) return beside;
+  const isAnchor = (c: XNode): boolean => String(c.id) === mark.id && !c.removed && parentIdOf(c) === mark.parent;
+  const anchor = (parent.children as readonly XNode[]).find(isAnchor) ?? taggedIn(api, parent).find((p) => isAnchor(p.n))?.n;
+  const was = anchor && (anchor.parent as FurnitureParent | null | undefined);
+  if (!anchor || !was?.children || !anchorMoved(set, mark, anchor)) return beside;
+  // The set was moved only where no piece speaks for its place now: one that fits beside it and not around the old place was
+  // left there, and the anchor is what somebody dragged.
+  const there = read(was.children).filter((p) => p.t.set === setId), left = around({ x: (anchor.x ?? 0) - mark.dx, y: (anchor.y ?? 0) - mark.dy }, untouched(there), there);
+  return beside.every((n) => left.some((o) => o.id === n.id)) ? left : beside;
 };
 
-/**
- * HIDE THE FORMER-NAME PIECES AND DROP PRISM3'S TAG (Q-6971 B, owner decision 2026-12-31): the ones the update's check
- * read before the set was written (`read`), and any that read as drawn now. Nothing is destroyed, since no record proves
- * what a draw wrote. With no tag they are the person's: no later update, and no Clean up, finds them.
- */
-const hideFormer = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, read: ReadonlySet<string> | undefined): number => {
-  const former = formerDefIds(defId), now = new Set(formerFurniture(api, set, layout, defId));
-  const gone = ((set.parent as FurnitureParent).children as readonly XNode[]).filter((c) => !c.removed && (now.has(c) || (!!read?.has(String(c.id)) && former.includes(readTag(c)?.def ?? ''))));
-  for (const c of gone) {
-    c.visible = false;
-    c.setSharedPluginData?.(FURNITURE_NS, FURNITURE_KEY, '');
+/** Remove `drawnPieces`, or the ones a check read before the set was written (`ids`). Returns how many went, and how many
+ *  that carry this set's tag, or sit beside it with its def's, stayed. */
+export const clearDrawn = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, ids?: ReadonlySet<string>): { cleared: number; kept: number; hidden: number } => {
+  const parent = set.parent as FurnitureParent;
+  const ours = ids ?? new Set(drawnPieces(api, set, layout, defId).map((n) => String(n.id)));
+  const former = formerDefIds(defId);
+  let cleared = 0, kept = 0, hidden = 0;
+  for (const { n: c, t } of taggedIn(api, parent)) {
+    // Q-6971 B (owner decision 2026-12-31): an earlier name's piece is hidden and untagged, never removed. With no tag it
+    // is the person's: no later update, and no Clean up, finds it.
+    if (ours.has(String(c.id)) && former.includes(t.def)) { c.visible = false; c.setSharedPluginData?.(FURNITURE_NS, FURNITURE_KEY, ''); hidden++; }
+    else if (ours.has(String(c.id))) { c.remove?.(); cleared++; }
+    else if (t.set === String(set.id ?? '') || (t.def === defId && parentIdOf(c) === parentIdOf(set))) kept++;
   }
-  return gone.length;
+  return { cleared, kept, hidden };
 };
+
+/** A variant name's axis values. */
+const valuesOf = (name: unknown): Record<string, string> =>
+  Object.fromEntries(String(name ?? '').split(', ').filter((kv) => kv.includes('=')).map((kv) => [kv.slice(0, kv.indexOf('=')), kv.slice(kv.indexOf('=') + 1)]));
 
 /** Members by cell, read off the set as the host holds it. A member whose name is not a coordinate is skipped. */
 const gridMembers = (set: XNode, cells: readonly { name: string; row: number; col: number }[]): GridMember[] => {
@@ -517,8 +659,7 @@ const gridMembers = (set: XNode, cells: readonly { name: string; row: number; co
   for (const m of set.children ?? []) {
     const cell = byName.get(String(m.name));
     if (!cell) continue;
-    const values = Object.fromEntries(String(m.name).split(', ').map((kv) => [kv.slice(0, kv.indexOf('=')), kv.slice(kv.indexOf('=') + 1)]));
-    out.push({ row: cell.row, col: cell.col, values, x: m.x ?? 0, y: m.y ?? 0, width: m.width ?? 0, height: m.height ?? 0 });
+    out.push({ row: cell.row, col: cell.col, values: valuesOf(m.name), x: m.x ?? 0, y: m.y ?? 0, width: m.width ?? 0, height: m.height ?? 0 });
   }
   return out;
 };
@@ -651,8 +792,8 @@ const prism3Scrim = (api: Pick<FurnitureApi, 'root'>): XNode | undefined => {
 };
 
 /** What a set's furniture lacks, as the dry run lists it (#2803). Each count is a part the draw would place and the page
- *  does not hold where the draw would place it; `clear` counts the def's furniture on the set's parent that no wanted
- *  part matched, which the draw clears. All zero when the furniture is current. */
+ *  does not hold where the draw would place it; `clear` counts the set's own drawn pieces (`drawnPieces`) on its parent that
+ *  no wanted part matched, which the draw clears. All zero when the furniture is current. */
 export interface FurnitureDue { labels: number; backdrops: number; clear: number; /** An earlier name's pieces to hide and untag (#6971). */ hide?: number; /** The usage panel to draw (#846, `docPanelDue`). */ panels?: number }
 export const furnitureDueCount = (d: FurnitureDue | undefined): number => (d ? d.labels + d.backdrops + d.clear + (d.hide ?? 0) + (d.panels ?? 0) : 0);
 
@@ -688,14 +829,14 @@ export const drawnOfDue = (due: FurnitureDue, outcomes: readonly FurnitureOutcom
  * run's Set up file line (`templatesLine`) already says so. A set whose inverse rows are not one block draws none, so
  * it is due none; its regroup is the members' change, and the apply redraws after it.
  *
- * WHAT COUNTS AS DRAWN is the def's tagged furniture on the set's parent, the instances the draw clears first, matched in place: a backdrop or scrim by its box,
+ * WHAT COUNTS AS DRAWN is the def's tagged furniture on the set's parent, matched in place: a backdrop or scrim by its box,
  * a column label by its center, its bottom and a width at least its column's (#2705: a label wider than its column is
  * as wide as its text, centered on the column), a row label by its vertical center (a thin row's label is centered
  * on it) and its right edge, which the draw sets column by column. Each drawn instance answers one wanted part. Text and a
  * label's own width are the template's and are not compared, so a label whose text the designer edited is not due.
  * Positions match within half a pixel.
  */
-export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, former: readonly XNode[] = formerFurniture(api, set, layout, defId)): FurnitureDue => {
+export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, ours: readonly XNode[] = drawnPieces(api, set, layout, defId), former: readonly XNode[] = formerPieces(api, set, layout, defId)): FurnitureDue => {
   // #6971: an earlier name's pieces are listed whatever else can be read: before the write, a combined set's variants don't
   // yet have their new names, so it has no cell of this layout.
   const hide = former.length ? { hide: former.length } : {};
@@ -716,9 +857,9 @@ export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout
     ...(plan.backdrops.length && pick('COMPONENT', BACKDROP_COMPONENT)?.createInstance ? plan.backdrops : []),
     ...(plan.scrims.length && prism3Scrim(api)?.createInstance ? plan.scrims : []),
   ];
-  // Every instance of this def's furniture on the parent: what the draw clears first (`clearFurniture`).
-  const drawn = (parent.children as readonly XNode[]).filter((c) => !c.removed && readTag(c)?.def === defId);
-  const near = (a: number | undefined, b: number): boolean => Math.abs((a ?? 0) - b) <= 0.5;
+  // Every instance of this def's furniture on the parent, a changed one too: it holds its place (`drawFurniture`), after Prism3's own.
+  const isOurs = (n: XNode): boolean => ours.some((o) => o.id === n.id);
+  const drawn = (parent.children as readonly XNode[]).filter((c) => !c.removed && readTag(c)?.def === defId).sort((a, b) => Number(isOurs(b)) - Number(isOurs(a)));
   const take = (pool: XNode[], fits: (n: XNode) => boolean): boolean => {
     const i = pool.findIndex(fits);
     if (i < 0) return false;
@@ -752,23 +893,40 @@ export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout
   let dueBoxes = 0;
   for (const b of boxes)
     if (!take(drawnBoxes, (n) => near(n.x, b.x) && near(n.y, b.y) && near(w(n), b.width) && near(h(n), b.height))) dueBoxes++;
-  return { labels: due, backdrops: dueBoxes, clear: drawnLabels.length + drawnBoxes.length, ...hide };
+  return { labels: due, backdrops: dueBoxes, clear: [...drawnLabels, ...drawnBoxes].filter(isOurs).length, ...hide };
 };
 
 /**
- * Clear `defId`'s furniture on the set's parent and draw it fresh from the set's members. `layout` is the set's
+ * Clear the set's drawn furniture (`clearDrawn`; `ours` where the update's check read it) and draw it fresh from the set's members. `layout` is the set's
  * `planSetLayout` (`furnitureLayout`): it says which cell each member is in.
  *
  * THE PARENT IS READ OFF THE SET, never passed in: furniture goes beside the set, on whatever holds it, and never into
  * the set itself, where the update's hand-edit check and the as-built record would read it as a member.
  */
-export const drawFurniture = async (api: FurnitureApi, set: XNode, layout: FurnitureLayout, defId: string, former?: ReadonlySet<string>): Promise<FurnitureOutcome> => {
-  const out = await drawFurnitureOnce(api, set, layout, defId, former);
+export const drawFurniture = async (api: FurnitureApi, set: XNode, layout: FurnitureLayout, defId: string, ours?: ReadonlySet<string>): Promise<FurnitureOutcome> => {
+  const parent = set.parent as FurnitureParent | null | undefined;
+  const beside = (): XNode[] => ((parent?.children ?? []) as readonly XNode[]).filter((c) => !c.removed && readTag(c)?.def === defId);
+  const ids = ours ?? new Set([...drawnPieces(api, set, layout, defId), ...formerPieces(api, set, layout, defId)].map((n) => String(n.id)));
+  const isOurs = (c: XNode): boolean => ids.has(String(c.id));
+  const right = (n: XNode): number => (n.x ?? 0) + (n.width ?? 0), bottom = (n: XNode): number => (n.y ?? 0) + (n.height ?? 0);
+  const samePlace = (a: XNode, b: XNode): boolean => readTag(a)?.kind === readTag(b)?.kind && (readTag(a)?.kind === 'backdrop'
+    ? near(a.x, b.x ?? 0) && near(a.y, b.y ?? 0) && near(right(a), right(b)) && near(bottom(a), bottom(b))
+    : (near((a.x ?? 0) + right(a), (b.x ?? 0) + right(b)) && near(bottom(a), bottom(b))) || (near(right(a), right(b)) && near((a.y ?? 0) + bottom(a), (b.y ?? 0) + bottom(b))));
+  // #7009: A CHANGED PIECE STILL IN ITS PLACE HOLDS IT, as `furnitureDue` reads it, so a second one isn't drawn over it. A
+  // copy lying on its untouched original doesn't: the original is redrawn under it.
+  const mine = beside().filter(isOurs);
+  const held = beside().filter((c) => !isOurs(c) && !mine.some((m) => samePlace(m, c)));
+  const { cleared, kept, hidden } = parent && typeof parent.insertChild === 'function' ? clearDrawn(api, set, layout, defId, ids) : { cleared: 0, kept: 0, hidden: 0 };
+  const stoodIds = new Set(beside().map((c) => c.id));
+  const out = await drawFurnitureOnce(api, set, layout, defId);
+  out.cleared = cleared;
+  if (kept) out.kept = kept;
+  if (hidden) out.hidden = hidden;
+  const drawn = beside().filter((c) => !stoodIds.has(c.id));
+  for (const c of drawn) if (held.some((k) => samePlace(k, c))) c.remove?.();
   // #5012 (Q5012.1 B): the set's mark, one node this draw made and where it sits against the set (`set-moved.ts`), so
   // the file read can tell when the set is moved away from it. Nothing drawn drops the mark's furniture anchor.
-  const parent = set.parent as FurnitureParent | null | undefined;
-  const mine = (parent?.children as readonly XNode[] | undefined)?.find((c) => !c.removed && readTag(c)?.def === defId && readTag(c)?.set === String(set.id ?? ''));
-  markAnchor(set, 'furniture', mine ?? null);
+  markAnchor(set, 'furniture', drawn.find((c) => !c.removed) ?? null);
   return out;
 };
 const drawFurnitureOnce = async (
@@ -776,16 +934,11 @@ const drawFurnitureOnce = async (
   set: XNode,
   layout: FurnitureLayout,
   defId: string,
-  former: ReadonlySet<string> | undefined,
 ): Promise<FurnitureOutcome> => {
   const parent = set.parent as FurnitureParent | null | undefined;
   if (!parent || typeof parent.insertChild !== 'function')
     return { def: defId, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [`No canvas labels for ${defId}: the set has no parent to place them on`], fontMisses: [] };
   const out: FurnitureOutcome = { def: defId, parent: parent.name ?? '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [] };
-  // The earlier name's pieces first: hidden and untagged, so neither clear below reaches them.
-  const hidden = hideFormer(api, set, layout, defId, former);
-  if (hidden) out.hidden = hidden;
-  out.cleared = clearFurniture(parent, defId) + clearMovedFurniture(api, set, parent);
   let members = gridMembers(set, layout.cells);
   if (!members.length) { out.skipped.push(`No labels for ${defId}: the set has no variant Prism3 lays out`); return out; }
   // ONLY OVER ONE INVERSE BLOCK (#2188 Q173): a set still laid out the earlier way has a band of inverse rows per
@@ -828,7 +981,7 @@ const drawFurnitureOnce = async (
         inst.resize?.(width, inst.height ?? 0);
         inst.x = c.x + (c.width - width) / 2;
         inst.y = c.bottom - (inst.height ?? 0);
-        tag(inst, { ...setTag, kind: 'label' });
+        tag(inst, { ...setTag, kind: 'label' }, set);
         out.columns++;
       });
     }
@@ -857,7 +1010,7 @@ const drawFurnitureOnce = async (
           }
           inst.x = right - (inst.width ?? 0);
           leftmost = Math.min(leftmost, inst.x);
-          tag(inst, { ...setTag, kind: 'label' });
+          tag(inst, { ...setTag, kind: 'label' }, set, r.height < natural);
           out.rows++;
         }
         right = leftmost - LEVEL_GAP;
@@ -880,7 +1033,7 @@ const drawFurnitureOnce = async (
         inst.resize?.(b.width, b.height);
         inst.x = b.x;
         inst.y = b.y;
-        tag(inst, { ...setTag, kind: 'backdrop' });
+        tag(inst, { ...setTag, kind: 'backdrop' }, set);
         out.backdrops++;
       }
     }
@@ -903,7 +1056,7 @@ const drawFurnitureOnce = async (
         inst.resize?.(b.width, b.height);
         inst.x = b.x;
         inst.y = b.y;
-        tag(inst, { ...setTag, kind: 'backdrop' });
+        tag(inst, { ...setTag, kind: 'backdrop' }, set);
         out.scrims++;
       }
     }
@@ -949,7 +1102,7 @@ export const seatNewSet = (set: XNode, defId: string): number => {
   const at = placeNewSet(rest, frame.height, frame.width, reach);
   const dx = at ? at.x - frame.x : 0;
   if (!dx) return 0;
-  for (const c of [set, ...own]) c.x = (c.x ?? 0) + dx;
+  for (const c of [set, ...own]) moveOwn(c, dx, 0);
   return dx;
 };
 
@@ -990,8 +1143,8 @@ export const furnishUpdate = async (
   targets: readonly { def: string; plans: AnatomyPlan[] }[],
   /** The usage panel's draw for a set (#846), after its labels; absent, no panel is drawn. */
   panel?: (set: XNode, defId: string) => Promise<PanelOutcome>,
-  /** The ids of the set's former-name furniture as the check read it, before the set was written (#6971). */
-  former?: ReadonlySet<string>,
+  /** The ids of the set's drawn furniture as the check read it, before the set was written (`drawnPieces`). */
+  ours?: ReadonlySet<string>,
 ): Promise<FurnitureOutcome[]> => {
   const out: FurnitureOutcome[] = [];
   if (r.refusedAll) return out;
@@ -1004,7 +1157,7 @@ export const furnishUpdate = async (
     const sets = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly XNode[]).filter((n) => n.type === 'COMPONENT_SET' && n.name === name);
     if (sets.length !== 1) continue;
     try {
-      const f: FurnitureOutcome = labeled ? await drawFurniture(api, sets[0], furnitureLayout(t.plans), o.def, former) : bareFurniture(o.def);
+      const f: FurnitureOutcome = labeled ? await drawFurniture(api, sets[0], furnitureLayout(t.plans), o.def, ours) : bareFurniture(o.def);
       if (panel) withPanel(f, await panel(sets[0], o.def));
       out.push(f);
     }
@@ -1108,6 +1261,8 @@ export const furnitureItems = (outcomes: readonly FurnitureOutcome[], action: 'b
   const parts: string[] = line ? [line] : [];
   for (const o of outcomes) {
     parts.push(...o.skipped);
+    // DRAFT wording for the owner (#7009).
+    if (o.kept) parts.push(`Kept ${o.kept} ${o.kept === 1 ? 'canvas label or backdrop' : 'canvas labels or backdrops'} for ${o.def} that may have been copied, moved or changed`);
     if (o.fontMisses.length) parts.push(`Some canvas labels for ${o.def} kept their placeholder text (${[...new Set(o.fontMisses)].join('; ')})`);
     if (o.backdropBinding === 'no-variable') parts.push(`The inverse backdrop for ${o.def} is not bound yet: run Update file with Theme ticked, then build again`);
     parts.push(...panelItems(o.panel));

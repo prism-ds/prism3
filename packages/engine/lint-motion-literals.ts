@@ -668,6 +668,8 @@ export const NOT_PROSE: Record<string, string> = {
   'composition.supersededBy[]': 'a def id',
   'composition.planned[]': 'a planned def id',
   'motion.patterns[]': 'a pattern name from MOTION_PATTERNS, slash-separated (`dialog/enter`), never a token path (#2857)',
+  'rightToLeft.figmaSet': 'a Figma set name, `rtl/<id>`',
+  'rightToLeft.note': 'one constant sentence the projector writes (#6741), which no definition authors and which names no token',
   'syncBoundary[].class': 'a code-only register class',
   'syncBoundary[].disposition': 'a disposition name',
   // #822: the content model, keyed by prop name (walked as `*`, as `variants` is). Every string in it is a closed word,
