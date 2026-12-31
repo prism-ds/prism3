@@ -589,7 +589,6 @@ export const MOTION_FIGMA_COVERAGE: Record<string, { figma: 'TIMING' | 'EASING' 
   'spring-easing': { none: 'a CSS stand-in for the spring: Figma runs the spring natively, as motion/spring/<name>' },
   distance: { figma: 'FLOAT', note: 'an alias of its space step, with no scope; an animation style\'s slide distance binds it (#4589)' },
   preset: { figma: 'TIMING+EASING', note: 'each slot is a variable; the transition composite has none, because Figma has no composite variable' },
-  brand: { none: 'the brand-only group (#2857) is custom-typed one-offs with no Figma variable type yet; emitted only for a brand that sets it' },
 };
 
 /** Milliseconds from a DTCG duration `$value` — a `"200ms"` literal or a `{…}` alias to one. */

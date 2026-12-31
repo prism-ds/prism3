@@ -495,17 +495,6 @@
               }
             }
           }
-        },
-        "brandOnly": {
-          "type": "object",
-          "additionalProperties": {
-            "oneOf": [
-              { "type": "object", "additionalProperties": false, "required": ["kind", "damping", "stiffness"], "properties": { "kind": { "const": "spring" }, "damping": { "type": "number", "minimum": 0 }, "stiffness": { "type": "number", "minimum": 0 } } },
-              { "type": "object", "additionalProperties": false, "required": ["kind", "baseMs", "msPerPx"], "properties": { "kind": { "const": "distance" }, "baseMs": { "type": "number", "minimum": 0 }, "msPerPx": { "type": "number", "minimum": 0 }, "minMs": { "type": "number", "minimum": 0 }, "maxMs": { "type": "number", "minimum": 0 } } },
-              { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "gesture" }, "coastTauMs": { "type": "number", "minimum": 0 }, "rubberBand": { "type": "number", "minimum": 0, "maximum": 1 }, "parallax": { "type": "number", "minimum": 0 } } }
-            ]
-          },
-          "description": "The brand-only motion group: one-offs this brand needs that are not guaranteed names. Each entry is emitted under motion.brand.<name> for this brand only, as a custom-typed leaf: a spring (damping, stiffness), a duration scaled by the distance moved (baseMs plus msPerPx, clamped to minMs and maxMs), or gesture physics (a coast time constant coastTauMs, a rubber-band coefficient, a parallax ratio). The fields are DRAFT."
         }
       }
     },
