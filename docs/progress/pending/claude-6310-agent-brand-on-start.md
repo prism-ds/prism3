@@ -9,3 +9,5 @@ the only signal that an agent wrote it: both `sendBrand` posts of `restore-input
 read before `bootRestoreSeen` is set, or the #3697 boot hold is lost.
 
 Q-SA1 B (the owner, 2026-12-31): the two cards with a button (`agent-brand-waits`, `agent-brand-replaced`) stay until pressed or dismissed. The message list says so (`stays`), and the ten-second timer skips them. The plain card still goes by itself. `test-start-screen.mjs` waits past ten seconds on both, and fails by name with the flag ignored.
+
+Review fix (2026-12-31): after Bring back (or the bar's Undo reset on the same offer), Start's steps said the file had the pick, since the agent's write had themed the file. The restored pick now counts as loaded on Start, so Start says the file already has a theme.

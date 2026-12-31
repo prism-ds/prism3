@@ -1190,6 +1190,28 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
     ok(!cards.some((t) => /agent/i.test(t)) && errors.length === 0, `#6614 a file's own brand: an agent's next one says nothing of a pick (${JSON.stringify(cards)})`);
     await page.close();
   }
+  // Where #6310 meets #6948: the file holds the agent's brand, set up and applied, so once the pick is back Start's steps can't
+  // say the file has it. Each way back: the card's button, and the bar's Undo reset.
+  for (const [way, hook] of [['Bring back', 'agent-brand-back'], ['Undo reset', 'undo-reset']]) {
+    const p = await onStart(), { page } = p;
+    await hooks.click(page.locator('[data-p3="start-example"]').first());
+    await waitStart(page, false);
+    const picked = (await look(page)).brand;
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="start-setup"]');
+    for (const m of [started('file-setup', 's1'), { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'Set up.', pages: 9 }, finished('file-setup', 's1'),
+      started('apply-theme', 's2'), AGENT(), { ...APPLIED, added: { variables: 789, styles: 78 } }, finished('apply-theme', 's2')]) await post(page, m);
+    await page.waitForFunction(() => window.__p6310.length > 0, null, { timeout: 4000 }).catch(() => {});
+    await hooks.click(page.locator(`[data-p3="${hook}"]`));
+    await settled(page);
+    const brand = (await look(page)).brand;
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await waitStart(page, true);
+    const said = await page.locator('[data-p3="review-page"]').textContent();
+    ok(brand === picked && !said.includes('The file has your brand') && said.includes('This file already has a Prism3 theme'),
+      `#6614 ${way}: Start doesn't say the file has the pick (${JSON.stringify([brand, said.slice(0, 160)])})`);
+    await done(p, way);
+  }
   // Q-ST2 A. A command ends in one message whatever ended it (`agent-dispatch.ts`, a `finally`), so each case is what the host
   // posts then: nothing more when it failed before a verdict, a refusal's verdict, and the end alone when it was stopped or the link went.
   for (const [name, cmd, ends] of [

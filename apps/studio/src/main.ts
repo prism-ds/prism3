@@ -1685,7 +1685,12 @@ const undoLastLoad = (): void => {
   // #6193: between two tabs' brands, the one leaving the screen can be the only copy, once the other tab has closed. So it
   // is on offer in its turn, whichever way the person goes.
   const swap = u === openedOver || u === theirs ? stashForLoad(shownName(brandState), true) : null;
-  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'), undoBy !== 'reset');
+  // #6614: a pick brought back over an agent's brand isn't in the file, so Start's steps don't say the file has it (#6948).
+  const agents = agentNote?.keep === u;
+  replaceWorking(() => {
+    restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset');
+    if (agents) startLoaded = provenance.origin;
+  }, undoBy !== 'reset');
   if (undoBy === 'reset' && resetSent) { commit.postBrandTaken(resetSent, true); resetSent = 0; }
   if (u.taken) commit.postBrandTaken(u.taken, true);
   if (swap) { undoLoad = swap; if (u === openedOver) theirs = swap; else openedOver = swap; undoBy = 'load'; barChanged(); }
