@@ -877,6 +877,20 @@ export const mainSignature = (n: SnapNode): Record<string, unknown> => {
   try { return n.main ? signatureOf(liveLayer(n.main, true), true) : {}; } catch { return {}; }
 };
 
+/** #6968: does an instance hold every field its component has at the component's own value, its size included? Its properties, its links and its
+ *  place in the row aren't its component's to say, and are the caller's to ask. `false` where the component can't be read. */
+export const likeMain = (n: SnapNode): boolean => {
+  const main = n.main as Record<string, unknown> | null | undefined, drives = (n.componentPropertyReferences ?? {}) as Record<string, unknown>;
+  try {
+    if (!main || main.visible === undefined) return false;
+    // A style by its id, and no text field: a component's own layer is read so.
+    const mine = signatureOf({ ...n, textStyleName: undefined, effectStyleName: undefined }, true), its = mainSignature(n), fills = (k: string): boolean => n[k] === 'FILL';
+    const apart = new Set<string>([...OF_TEXT, 'props', 'layoutAlign', 'layoutGrow', 'layoutPositioning', 'constraints', ...HOST_KEYS, ...filledModes(n), ...Object.keys(drives), ...['layoutSizingHorizontal', 'layoutSizingVertical'].filter(fills)]);
+    return [...new Set([...Object.keys(mine), ...Object.keys(its)])].every((k) => apart.has(k) || JSON.stringify(mine[k]) === JSON.stringify(its[k]))
+      && ([['width', 'layoutSizingHorizontal'], ['height', 'layoutSizingVertical']] as const).every(([k, how]) => fills(how) || Math.abs(Number(n[k]) - Number(main[k])) < 0.5);
+  } catch { return false; }
+};
+
 /** THE SIZING MODES THAT SAY NOTHING (#6864): a side that fills its parent has its size from there, and Figma turns the layer's own mode
  *  on that side from AUTO to FIXED by itself when what it holds shrinks (read on a real file: Accordion's frame around its arrow).
  *  A size somebody gives it, or a hug, is no longer a fill, so `layoutSizing…` says so. */

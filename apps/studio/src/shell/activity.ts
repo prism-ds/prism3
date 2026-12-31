@@ -72,6 +72,8 @@ export const setAgentLinkStatus = (st: AgentLinkStatus): void => {
 export type KeptHistory = { readonly runs: readonly KeptRun[]; readonly you: string };
 let keptHistory: KeptHistory | null = null;
 const keptWatchers = new Set<() => void>();
+/** #5484 (Q-FR4 A): the file's History as it was handed over, for Start's summary; null before it arrives. */
+export const fileHistory = (): KeptHistory | null => keptHistory;
 export const setKeptHistory = (k: KeptHistory): void => {
   keptHistory = { runs: Array.isArray(k.runs) ? k.runs : [], you: typeof k.you === 'string' ? k.you : '' };
   for (const f of keptWatchers) f();
@@ -79,6 +81,11 @@ export const setKeptHistory = (k: KeptHistory): void => {
 /** #5176: a run History drew a result for, as the main thread keeps it (`history-keep`), before it is stamped with who
  *  ran it. The plugin's UI entry registers the sink; the web registers none. */
 export type RunToKeep = Omit<KeptRun, 'by' | 'engine'>;
+/** #5484: the runs this window has had the file keep, and who hears of one: Start's "last updated". */
+const keptHere: { at: string; by: string; kind: KeptRun['kind'] }[] = [];
+let keptHereHeard: (() => void) | null = null;
+export const runsKeptHere = (): readonly { readonly at: string; readonly by: string; readonly kind: KeptRun['kind'] }[] => keptHere;
+export const onRunsKeptHere = (fn: () => void): void => { keptHereHeard = fn; };
 let keepSink: ((run: RunToKeep) => void) | null = null;
 export const onRunKept = (fn: ((run: RunToKeep) => void) | null): void => { keepSink = fn; };
 /** #5176: who ran a kept run, under its row's lines. */
@@ -266,7 +273,7 @@ export type ActivityLend = { readonly read: ActivitySource; readonly closeDetail
   readonly showSet?: { readonly def: () => string | null; readonly can: () => boolean; readonly show: (def: string) => void };
   /** #533 (Q110 A): a run the panel started has ended and nothing else runs; `line` is its short line (`noticeLine`). Read
    *  once per run, as the drawer reads one result per run. Absent (the web), nothing is told. */
-  readonly ended?: (line: string) => void;
+  readonly ended?: (line: string, failed: boolean) => void;
   /** #5198 slice 5: the brand the panel writes for, as the brand switcher names it, read as a result lands, for its
    *  receipt's head. Absent, the head names no brand. */
   readonly brand?: () => string | null;
@@ -1002,6 +1009,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         lines: [...(r.lines ?? [])], causes: [...(r.causes ?? [])], steps: (r.steps ?? []).map((st) => ({ title: st.title, op: st.op, state: st.state, words: st.words, lines: [...st.lines], causes: [...st.causes], publish: st.publish })),
         publish: r.publish ?? null, failed: r.failed ?? 0, brand: r.brand ?? null, rows: [...(r.rows ?? [])],
         ...(r.version ? { version: r.version } : {}), ...(r.edits ? { edits: r.edits } : {}), ...(r.canvas ? { canvas: r.canvas } : {}) });
+      keptHere.push({ at: r.t.toISOString(), by: keptHistory?.you ?? '', kind: kindOfResult(r) });
+      keptHereHeard?.();
     } catch { /* History keeps it for this session */ }
   };
   /** #5176: a kept run as a result History draws: its runner named, its steps (Update file's) with no verdict to match. */
@@ -1170,7 +1179,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       // #5866: the last end a toast says, beside a failure or not; minimized, Figma's own notice says the worst one.
       const toast = pendingEnds.filter((e) => e.say !== null).pop();
       pendingEnds.length = 0;
-      opts.lend.ended?.(worst.say ?? noticeLine(worst.k, worst.kind));
+      opts.lend.ended?.(worst.say ?? noticeLine(worst.k, worst.kind), worst.kind === 'bad');
       if (toast) ended?.(toast.k, toast.say!);
     }
     // Q194 (#2487, amending decision #4 on #1956): a run's finish is announced too, so a reader knows the file is safe

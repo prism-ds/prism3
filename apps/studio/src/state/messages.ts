@@ -69,6 +69,8 @@ const fileMessages = () => list({
   'agent-brand-replaced': { type: 'banner', level: 'info', say: (name: string, picked: string) => ({ title: `Your agent’s brand replaced ${picked}`,
     body: `This file now has ${name}. You had picked ${picked} here and not added it to the file.`, act: `Bring ${picked} back` }),
     actions: [{ label: 'Bring it back', hook: 'agent-brand-back' }], stays: true },
+  /** #5484 (Q-FR4 A), DRAFT: the first time this person opens a file that already has a brand. */
+  'file-set-up': { type: 'banner', level: 'info', say: (name: string) => ({ title: `This file is set up with ${name}.` }), actions: [{ label: 'See what’s in this file', hook: 'file-summary-open' }] },
   /** #3697 R9: the file's brand, held because it arrived after the designer acted. */
   'file-brand-held': { type: 'banner', level: 'info', say: () => ({ title: 'This file holds a saved brand.', body: 'Your choice came first, so it stays on screen.' }),
     actions: [{ label: "Load the file's brand", hook: 'error-fix' }] },

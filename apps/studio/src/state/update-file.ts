@@ -759,6 +759,9 @@ export const UPDATE_COPY = {
   added: 'Added',
   /** #5867 (the words approved as drawn, 2026-12-22): the sets it can't update join the count, and `saves` follows it. */
   updatingOf: (k: number, n: number, blocked = 0): string => `Updating ${k} of ${n} changes${blocked ? ` · ${blocked} can’t update` : ''}`,
+  /** #6636 (owner decision A): the line above Update file while sets will move. DRAFT words, the count's singular and the
+   *  form without About this library (a file with no Cover page) included. */
+  alsoMoves: (k: number, about: boolean): string => `Also moves ${k === 1 ? '1 set to its page' : `${k} sets to their pages`}${about ? ', and updates About this library' : ''}.`,
   /** #5207: a running row's status while a set's build counts its variants, "Updating · 12 of 18 variants" (the board's).
    *  The singular, "Updating · 1 of 1 variant". */
   runVariants: (done: number, total: number): string => `Updating · ${done} of ${total} ${total === 1 ? 'variant' : 'variants'}`,

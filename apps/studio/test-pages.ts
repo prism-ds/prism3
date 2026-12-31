@@ -77,7 +77,8 @@ const tokens = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.to
 const IA_TABS = ['brand', 'color', 'type', 'shape', 'motion', 'layout', 'components'];
 const IA_COLOR = ['palettes', 'fills', 'interactive', 'contrast'];   // #4804: Contrast, after Interactive (owner, 2026-12-02)
 /** Pages where the manifest flag does not decide the tier: every lever is shown (Q4, V10, v6 review #2). */
-const FIRST_CLASS = ['layout', 'color/fills', 'color/interactive', 'color/contrast', 'shape'];   // #4812: Shape & depth shows every setting
+// #5484: Palettes draws the status colors as tiles (Q-CT1 A), so nothing on it waits behind Show advanced either.
+const FIRST_CLASS = ['layout', 'color/palettes', 'color/fills', 'color/interactive', 'color/contrast', 'shape'];   // #4812: Shape & depth shows every setting
 /** #4812 (owner decisions, 2026-12-02): the merged tab, by the owner's label, and its sections in order. */
 const SHAPE_DEPTH = { label: 'Shape & depth', sections: ['Density', 'Radius', 'Base radius', 'Elevation', 'Shadow tint'] };
 /** Which Color sub-pages carry role families, and which must not (v6 review #3: palettes are primitives). No

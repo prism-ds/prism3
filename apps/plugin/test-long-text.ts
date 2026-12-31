@@ -148,7 +148,7 @@ for (const id of ['checkbox-group', 'radio-group']) {
     const row = type(placed(m), 'label', LONG);
     for (const k of ['textStack', 'label', 'description']) find(row, k).x = 'fill';
     const l = lay(row, w), label = at(l, 'label'), cell = at(l, 'controlCell');
-    if (spills(l).length || Math.abs(cell.x + cell.w - w) > EPS || Math.abs(label.w - (w - cell.w - row.gap)) > EPS) off.push(`${String(m.name)} at ${w}: label ${label.w}, switch ends at ${cell.x + cell.w}`);
+    if (spills(l).length || Math.abs(cell.x + cell.w - w) > EPS || Math.abs(label.w - (w - cell.w - (/size=small/.test(String(m.name)) ? 8 : 12))) > EPS) off.push(`${String(m.name)} at ${w}: label ${label.w}, switch ends at ${cell.x + cell.w}`);
   }
   ok(members.length === 4 && !off.length, `#6199 switch/filled by hand: with its layers set to fill, a Switch row's long label wraps at 200, 320 and 480 and the switch stays at the end (${few(off)})`);
 }

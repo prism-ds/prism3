@@ -857,6 +857,9 @@ const MAIN_PUSH_KEYS = {
   lookup: [['runs-on', 'permissions', 'outputs', 'steps'], ['uses', 'with'], ['name', 'id', 'env', 'run'], ['GH_TOKEN']],
   gates: [['needs', 'if', 'runs-on', 'steps'], ['uses'], ['name', 'env', 'run'], ['NEEDS']],
 } as const;
+/** #6489: the workflow's own keys. A workflow-level `env` or `defaults` reaches both jobs' steps: it can point the lookup
+ *  elsewhere or give every step a shell that runs nothing. */
+const MAIN_PUSH_TOP = ['name', 'on', 'permissions', 'concurrency', 'jobs'];
 export const mainPushGaps = (tree: YamlValue): string[] => {
   const problems: string[] = [];
   const want = (path: string[], value: unknown, why: string): void => {
@@ -864,6 +867,7 @@ export const mainPushGaps = (tree: YamlValue): string[] => {
     for (const k of path) got = got && typeof got === 'object' ? (got as Record<string, unknown>)[k] : undefined;
     if (JSON.stringify(got) !== JSON.stringify(value)) problems.push(`\`${path.join('.')}\` is ${JSON.stringify(got) ?? 'missing'}, not ${JSON.stringify(value)}: ${why}`);
   };
+  for (const key of Object.keys((tree ?? {}) as object)) if (!MAIN_PUSH_TOP.includes(key)) problems.push(`the workflow carries \`${key}\`, which is not one of ${MAIN_PUSH_TOP.join(', ')}`);
   want(['on'], { push: { branches: ['main'] } }, 'it runs on each push to `main` and on nothing else');
   want(['permissions'], { contents: 'read' }, 'the least token scope');
   want(['concurrency', 'cancel-in-progress'], 'false', 'a push run is never canceled by the next one (#2617)');
@@ -1953,6 +1957,8 @@ jobs:
   named('needs: [lookup, all]', 'needs: [lookup]', '`jobs.gates.needs` is');
   named('push-relies.sh decide', 'push-relies.sh lookup', '`gates` does not check out and then run');
   named('      actions: read', '      actions: write', '`jobs.lookup.permissions` is');
+  named('\njobs:\n', '\nenv:\n  PRISM3_API: http://localhost\njobs:\n', 'the workflow carries `env`');
+  named('\njobs:\n', '\ndefaults:\n  run:\n    shell: true {0}\njobs:\n', 'the workflow carries `defaults`');
 }
 
 // 6e2. THE TOKEN SCOPE (#4126), through the shipped `permissionGaps` over hand-made workflows.
