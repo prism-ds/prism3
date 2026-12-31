@@ -11,5 +11,7 @@ A variant drawn before 76 isn't read as edited for having its borders out of the
 
 **Left out.** A grid, where Prism3 doesn't write the setting; a slot, for a record without the list; and a nested instance, where the setting is its component's.
 
+**It also ends a size's silent removal.** A variant with only this change went with its size when Remove sizes turned off was ticked, and `update-a-file-safely.md` listed it among the changes that leave no trace. It is kept and named now, and off that list.
+
 **The trap for whoever re-verifies.** The kept path's entry has to come from the old record, or be left out, never taken off the file: recorded as it stands, the first update keeps the edit and the second loses it (`strokes/next version`). An older record hides that:
 #6969's list of accepted edits holds the path as well.
