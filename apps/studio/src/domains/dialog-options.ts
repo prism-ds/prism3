@@ -15,12 +15,12 @@
  */
 import type { DialogTitleSize, RaisedSurface } from '@prism3/engine';
 import { currentMode, lastError, rebuild, subscribe } from '../state/store';
-import { editableInstead, isDerived } from '../state/verdict';
+import { madeFrom, isDerived } from '../state/verdict';
+import { MODE_NOTE } from '../state/mode-label';
 import { brandDialogTitleSize, brandRaisedSurface, setDialogTitleSize, setRaisedSurface } from '../state/shape-input';
 import { DIALOG_DESC } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
 import { choice, leverBlock, leverOf, keepFocus } from '../ui/lever-kit';
-import { BUTTON_OPTIONS_COPY } from './button-options';
 
 /** The block's copy. DRAFT for the owner (Q1 on #2958), in Tag options' pattern. */
 export const DIALOG_OPTIONS_COPY = {
@@ -78,7 +78,7 @@ export const mountDialogOptions = (hostEl: HTMLElement, cleanups: (() => void)[]
     const derived = isDerived(currentMode);
     if (derived) {
       const note = hook(h('p', 'p3-sg-note p3-sg-warn'), 'dialog-options-derived');
-      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', BUTTON_OPTIONS_COPY.derived(modeName(currentMode), editableInstead(currentMode))));
+      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', MODE_NOTE.derived(modeName(currentMode), modeName(madeFrom(currentMode)))));
       parts.push(note);
     }
     parts.push(titleSize(), surface());

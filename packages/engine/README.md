@@ -329,7 +329,7 @@ mode unless a brand gives a mode its own tempo or easing roles.
   `decelerate`, `accelerate`, `expressive` and `calm`), and roles are named for use
   and point at one (`default`→standard, `enter`→decelerate, `exit`→accelerate,
   `emphasized`→expressive).
-- **Springs** (`snappy`, `gentle`, `bouncy`, `effects`) carry M3 parameters. The
+- **Springs** (`snappy`, `gentle`, `bouncy`, `effects`, `soft`) carry M3 parameters. The
   first three move things; `effects` moves opacity and color and never overshoots.
 - **Presets** (`motion.preset.<name>`) time one kind of change as a whole. Each has a
   duration, an easing and a delay, `motion.preset.<name>.transition` bundles the

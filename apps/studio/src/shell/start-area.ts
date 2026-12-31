@@ -31,7 +31,7 @@ import type { Origin } from '../provenance';
 import type { KeptStart } from '../state/kept-work';
 import { BRANDS, brandState } from '../state/store';
 import {
-  BLANK_BRAND, HEX_ERROR, IMPORT_ACCEPT, importErrorText, readDesignMdFile, readHex, seedFromColor, validateDesignMd, validatePaste,
+  BLANK_BRAND, HEX_ERROR, IMPORT_ACCEPT, importErrorText, type ImportError, readDesignMdFile, readHex, seedFromColor, validateDesignMd, validatePaste,
   type GuardText,
 } from '../state/start-input';
 import { addToFile, droppedLines, type Added } from '../state/start-add';
@@ -41,6 +41,8 @@ import { keepFocus } from '../ui/lever-kit';
 import { SUMMARY_COPY, brandNames, summaryStats, type SummaryRead } from '../state/start-summary';
 import { packaged, type Packaged } from '../zip';
 import { glyph, h, hook, pageHead, type Glyph, type P3Class } from './dom';
+import { whyBox } from '../ui/why';
+import type { Said } from '../state/messages';
 
 /** What the Start area needs from the app around it. */
 export type StartLend = {
@@ -93,10 +95,10 @@ type StartState =
   | { readonly phase: 'scanning'; readonly reading: Reading | null }
   /** #4869, the web: a scan was chosen and the review is still on its way. */
   | { readonly phase: 'opening' }
-  | { readonly phase: 'review'; readonly partial: boolean; readonly source: 'scan' | 'import'; readonly fileName: string | null; readonly report: FileFactsReport; readonly review: Review; readonly check: DraftCheck | null; readonly refused?: string }
+  | { readonly phase: 'review'; readonly partial: boolean; readonly source: 'scan' | 'import'; readonly fileName: string | null; readonly report: FileFactsReport; readonly review: Review; readonly check: DraftCheck | null; readonly refused?: Said }
   /** #5345 step 3: a brand was added to the file; says what it holds and what it could not. */
   | { readonly phase: 'added'; readonly added: Added }
-  | { readonly phase: 'error'; readonly source: 'scan' | 'import'; readonly message: string };
+  | { readonly phase: 'error'; readonly source: 'scan' | 'import'; readonly said: Said };
 
 // The review lives for the session, across area changes: leaving Start and coming back keeps it.
 let state: StartState = { phase: 'pick' };
@@ -131,7 +133,7 @@ type Back = { readonly role: string; readonly example?: string };
 let readGen = 0;
 /** What was typed or pasted on the sources page (#6061). Start draws its whole page again on every change, so work kept
  *  only in a field was cleared by the confirm it raised, and by a look at Export. The text goes once it has loaded. */
-const draft = { hex: null as string | null, paste: '', pasteError: '' };
+const draft = { hex: null as string | null, paste: '', pasteError: null as Said | null };
 /** Whether a choice in the review has been changed or confirmed, and not used or exported since (#6061): Start over asks
  *  then, and so does leaving the page. */
 let touched = false;
@@ -205,7 +207,7 @@ export const startHostMessage = (m: ({ kind: 'scan-progress' } & Reading) | { ki
   if (state.phase !== 'scanning') return;
   // A reading changes the line in place: a redraw would take Stop away from under the pointer (#5563).
   if (m.kind === 'scan-progress') { state = { phase: 'scanning', reading: m }; for (const f of reads) f(scopeLine(m)); }
-  else if (m.kind === 'scan-error') set({ phase: 'error', source: 'scan', message: START_COPY.scanFailed(m.message) });
+  else if (m.kind === 'scan-error') set({ phase: 'error', source: 'scan', said: START_COPY.scanFailed(m.message) });
   else review(m.report, 'scan', m.fileName, m.partial);
 };
 const review = (raw: unknown, source: 'scan' | 'import', fileName: string | null, partial = false): void => {
@@ -218,14 +220,14 @@ const review = (raw: unknown, source: 'scan' | 'import', fileName: string | null
       console.error('start: the review did not load', e);
       if (mine !== readGen) return;
       // A page from before a deploy can't link the new file, and asking again won't change that: only a reload does.
-      set({ phase: 'error', source, message: e instanceof SyntaxError ? START_COPY.reviewOutdated : START_COPY.reviewMissing });
+      set({ phase: 'error', source, said: { text: e instanceof SyntaxError ? START_COPY.reviewOutdated : START_COPY.reviewMissing, why: null } });
     });
 };
 const reviewed = (raw: unknown, source: 'scan' | 'import', fileName: string | null, partial: boolean): void => {
   const r = reviewView()!.reviewOfReport(raw, fileName);
   // Stopped before it had read a layer: there is nothing to review, so Start is where it was (#5563).
   if (partial && 'report' in r && !r.report.coverage.layers) { set({ phase: 'pick' }); return; }
-  if ('error' in r) set({ phase: 'error', source, message: source === 'scan' ? START_COPY.scanFailed(r.error) : START_COPY.notAReport(r.error) });
+  if ('error' in r) set({ phase: 'error', source, said: source === 'scan' ? START_COPY.scanFailed(r.error) : START_COPY.notAReport(r.error) });
   else { touched = false; askOver = null; wrongColor = {}; set({ phase: 'review', partial, source, fileName, report: r.report, review: r.review, check: null }); }
 };
 const edit = (rv: Review): void => { if (state.phase === 'review') { touched = true; askOver = null; set({ ...state, review: rv, check: null, refused: undefined }); } };
@@ -316,20 +318,20 @@ const render = (lend: StartLend): Node[] => {
     line.setAttribute('role', 'status');
     out.push(line);
   } else if (state.phase === 'error') {
-    const line = hook(h('p', 'p3-review-line', state.message), 'review-error');
+    const line = hook(h('p', 'p3-review-line', state.said.text), 'review-error');
     line.setAttribute('role', 'alert');
     const again = state.source === 'scan' ? btn('review-scan-again', START_COPY.scanAgain) : null;
     if (again) again.onclick = () => scanNow(lend, lastRead);
     const over = btn('review-over', START_COPY.startOver, 'p3-btn p3-btn-ghost');
     over.onclick = () => set({ phase: 'pick' });
-    out.push(line, row('p3-review-actions', [again, over]));
+    out.push(line, ...whyBox(state.said.why), row('p3-review-actions', [again, over]));
   } else out.push(...reviewView()!.reviewScreen(state, { edit, redraw, wrongColor: () => wrongColor }));
   return out;
 };
 
 /** Add `incoming` to the file's brand as modes (#5345 step 3), and say what it did. The engine's refusal comes back as words
  *  and leaves the file as it was. */
-const addIt = (lend: StartLend, incoming: BrandInput): string | null => {
+const addIt = (lend: StartLend, incoming: BrandInput): Said | null => {
   const r = addToFile(lend.current(), incoming);
   if ('refused' in r) return START_COPY.addRefused(r.refused);
   lend.put(r.added.input);
@@ -580,7 +582,7 @@ const backTo = (b: Back): HTMLElement | null => document.querySelector<HTMLEleme
 
 /** Load a choice, and drop the text it came from: it is the working brand now (#6061). */
 const load = (lend: StartLend, choice: StartChoice, back: Back, add: boolean): void => {
-  if (back.role === 'start-import') { draft.paste = ''; draft.pasteError = ''; }
+  if (back.role === 'start-import') { draft.paste = ''; draft.pasteError = null; }
   if (back.role === 'start-go') draft.hex = null;
   lend.load(choice, add);
 };
@@ -736,32 +738,36 @@ const importWay = (lend: StartLend): HTMLElement => {
   paste.addEventListener('input', () => { draft.paste = paste.value; typed(); imp.disabled = !paste.value.trim(); retype('start-import'); });
   const err = hook(h('p', 'p3-start-err'), 'start-import-error');
   err.setAttribute('role', 'alert');
-  err.textContent = draft.pasteError;
-  const showErr = (t: string): void => { err.textContent = draft.pasteError = t; };
+  // The sentence alone is the alert: Details is beside it, and read when it is opened.
+  const errWhy = h('div');
+  const paintErr = (): void => { err.textContent = draft.pasteError?.text ?? ''; errWhy.replaceChildren(...whyBox(draft.pasteError?.why ?? null)); };
+  const showErr = (e: Said | null): void => { draft.pasteError = e; paintErr(); };
+  const refusedAs = (e: ImportError): Said => ({ text: importErrorText(e), why: e.why ?? null });
+  paintErr();
   imp.onclick = () => {
     const r = validatePaste(paste.value);
-    if ('error' in r) { showErr(importErrorText(r.error)); return; }
-    showErr('');
+    if ('error' in r) { showErr(refusedAs(r.error)); return; }
+    showErr(null);
     if (adding) { const refused = addIt(lend, r.input); if (refused) showErr(refused); else { draft.paste = ''; typed(); } return; }
     pick(lend, { input: r.input, origin: { kind: 'import', label: String(r.input.id ?? 'design.md') } }, { role: 'start-import' });
   };
   file.onchange = async () => {
-    showErr('');
+    showErr(null);
     const f = file.files?.[0];
     if (!f) return;
     const mine = ++readGen;
     const read = await readDesignMdFile(f);
     file.value = '';
     if (mine !== readGen) return;   // A14: Start was left, or another file chosen, while this one was read
-    if ('error' in read) { showErr(read.error); return; }
+    if ('error' in read) { showErr({ text: read.error, why: null }); return; }
     const res = validateDesignMd(read.text);
-    if ('error' in res) { showErr(importErrorText(res.error)); return; }
+    if ('error' in res) { showErr(refusedAs(res.error)); return; }
     if (adding) { const refused = addIt(lend, res.input); if (refused) showErr(refused); return; }
     pick(lend, { input: res.input, origin: { kind: 'import', label: String(res.input.id ?? f.name) } }, { role: 'start-upload' });
   };
   const box = row('p3-start-under', [paste, row('p3-start-row', [imp])]);
   const open = opener('start-paste-open', START_COPY.pasteInstead, box, 'p3-startarea-paste', pasteOpen || adding || !!draft.paste.trim(), (on) => { pasteOpen = on; if (on) paste.focus(); });
-  return way('start-source-import', 'fileUp', START_COPY.importMd, START_COPY.importHint, [open, upload, file], [box, err]).el;
+  return way('start-source-import', 'fileUp', START_COPY.importMd, START_COPY.importHint, [open, upload, file], [box, err, errWhy]).el;
 };
 
 /** A button that opens and closes what is under its row. */
@@ -794,7 +800,7 @@ const scanWay = (lend: StartLend): HTMLElement | null => {
     void f.text().then((text) => {
       if (mine !== readGen) return;   // as the design.md upload: another file was chosen, or Start left, while this one was read
       let raw: unknown;
-      try { raw = JSON.parse(text); } catch (e) { set({ phase: 'error', source: 'import', message: START_COPY.notAReport((e as Error).message) }); return; }
+      try { raw = JSON.parse(text); } catch (e) { set({ phase: 'error', source: 'import', said: START_COPY.notAReport((e as Error).message) }); return; }
       review(raw, 'import', nameOfScanFile(f.name));
     });
   };
@@ -833,13 +839,13 @@ const finish = (lend: StartLend, s: Extract<StartState, { phase: 'review' }>, mo
   if (s.check) {
     const fail = hook(h('div', 'p3-review-fail'), 'review-check');
     fail.setAttribute('role', 'alert');
-    fail.append(h('p', 'p3-review-line', START_COPY.checksFailed), ...checkLines(s.check).map((l) => h('p', 'p3-review-hint', l)));
+    fail.append(h('p', 'p3-review-line', START_COPY.checksFailed), ...checkLines(s.check).map((l) => h('p', 'p3-review-hint', l)), ...whyBox(s.check.refused));
     out.push(fail);
   }
   if (s.refused) {
     const fail = hook(h('div', 'p3-review-fail'), 'review-add-refused');
     fail.setAttribute('role', 'alert');
-    fail.append(h('p', 'p3-review-line', s.refused));
+    fail.append(h('p', 'p3-review-line', s.refused.text), ...whyBox(s.refused.why));
     out.push(fail);
   }
   const left = leftToConfirm(rv);
