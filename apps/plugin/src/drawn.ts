@@ -8,7 +8,7 @@
  *
  *   paints  every bound SOLID paint stores the color and alpha (as its opacity) its variable resolves to, for that
  *           node; and every bound GRADIENT stop stores the color its variable resolves to, alpha in the stop's
- *           own color (#2391). In an INSTANCE only its vectors are read: an icon instance's ink is an override the executor writes
+ *           own color (#2391). In an INSTANCE only its vectors and combined shapes are read: an icon instance's ink is an override the executor writes
  *           there (`descendantFills`, #2389), and an update rewrites it; the rest of an instance is its main's.
  *   glyphs  every frame that holds only vectors holds them inside its own bounds; and so does an icon COMPONENT,
  *           whose root is the glyph (#2389: every icon-set glyph is now an instance of one, so its geometry lives there).
@@ -18,6 +18,7 @@
  * fails by the same lines after it writes.
  */
 import { layerPart } from '@prism3/engine/components';
+import { takesInk } from './icon-shapes';
 
 export type DrawVar = { name: string; resolveForConsumer(consumer: unknown): { value: unknown } };
 /** `part` is `.` for the member, then child names joined by `/`, as the dry run and verify name parts. */
@@ -82,7 +83,7 @@ export const drawnFaults = (root: unknown, vars: ReadonlyMap<string, DrawVar>, s
     if (n.type === 'INSTANCE') {
       let vecs: Live[] = [];
       const i = live();
-      try { vecs = typeof i.findAll === 'function' ? i.findAll((x) => x.type === 'VECTOR') : []; } catch { vecs = []; }
+      try { vecs = typeof i.findAll === 'function' ? i.findAll(takesInk) : []; } catch { vecs = []; }
       for (const v of vecs) paints(v, part, () => v);
       return;
     }

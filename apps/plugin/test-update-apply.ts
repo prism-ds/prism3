@@ -11057,9 +11057,10 @@ for (const id of ['tab-item', 'segmented-control-segment'] as const) {
 
   // THE REPAIR: a tab revision 94 left stuck has today's def on record, so only revision 95's reach entry offers it again.
   // MUTATION: `"95": []` in `executor-reach.json`.
+  // Asked of 95 itself: a later revision can reach either (133 does, #5636).
   const stale = dueOf({ [id]: entryFor(def, next, 94) }, [id], () => entryFor(def), () => printOf(next))[id] as { state: string; reason?: string };
-  const want = id === 'tab-item' ? 'due executor' : 'current';
-  ok([stale.state, stale.reason].filter(Boolean).join(' ') === want, `live rule/${id} repair: a set already updated under revision 94 reads ${want} (${JSON.stringify(stale)})`);
+  const want = id === 'tab-item', by95 = reaches(id, 94, 95);
+  ok(by95 === want && (!want || `${stale.state} ${stale.reason}` === 'due executor'), `live rule/${id} repair: revision 95 ${want ? 'offers a set already updated under revision 94 again' : 'leaves a set updated under revision 94 alone'} (${by95}; ${JSON.stringify(stale)})`);
 }
 
 // THE SAME FAULT ACROSS THE WIDTH (#1758). Before #4507, Checkbox.Row's and Radio.Row's `content` and `textStack` grew across
@@ -11089,7 +11090,7 @@ for (const id of ['checkbox-row', 'radio-row'] as const) {
   // MUTATION: the row's name taken out of `"95"` in `executor-reach.json`.
   const def = componentDefs.find((d) => d.id === id)!;
   const stale = dueOf({ [id]: entryFor(def, next, 94) }, [id], () => entryFor(def), () => printOf(next))[id] as { state: string; reason?: string };
-  ok(`${stale.state} ${stale.reason}` === 'due executor', `live rule/${id} repair: a set already updated under revision 94 reads due executor (${JSON.stringify(stale)})`);
+  ok(reaches(id, 94, 95) && `${stale.state} ${stale.reason}` === 'due executor', `live rule/${id} repair: a set already updated under revision 94 reads due executor (${JSON.stringify(stale)})`);
 }
 
 section('Menu item — a set built around an empty trailing cell updates in place, and its shortcut switch hides the cell too (#6198)');
