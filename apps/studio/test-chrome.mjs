@@ -12171,21 +12171,10 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     // read only names that have a token.
     // #3116 (Q3116.3 A): so does each button set's Outline & text hover Rest row (outline and text buttons have no fill at
     // rest, so it has no token), one per built-in set on Interactive; section 3116 holds what it draws.
-    // #5484 (Q-CT3 A): no row of Color or Type draws a token; its details do. Layout's rows still do.
-    const tokened = names.filter((n) => n.token !== null);
-    const strays = tokened.filter((n) => n.place !== 'layout');
-    ok(strays.length === 0 && tokened.length > 0 && names.filter((n) => n.place === 'layout').every((n) => n.token !== null),
-      `QA-B2: ${where}: a Color or Type row's name has no token under it, and a Layout row's does — read ${JSON.stringify(strays.slice(0, 3).map((n) => [n.place, n.role, n.label]))}, ${tokened.length} on Layout`);
-    const above = tokened.filter((n) => !n.below);
-    ok(names.length >= 20 && above.length === 0,
-      `QA-B2: ${where}: where a row draws its token, it sits below its label, so the label is read first (${names.length} read)${above.length ? ` — ${JSON.stringify(above.slice(0, 3))}` : ''}`);
-    // …and the two are the right way round: the mono line reads as a token path (dotted, no spaces), the label
-    // above it does not. A call that hands the label and the token in the wrong order fails here.
-    const PATH = /^[a-z0-9*-]+(\.[a-z0-9*-]+)+$/;
-    const swapped = tokened.filter((n) => !PATH.test(n.token ?? '') || PATH.test(n.label ?? ''));
-    ok(swapped.length === 0, `QA-B2: ${where}: in every row the mono line under the label is a token path and the label is not${swapped.length ? ` — ${JSON.stringify(swapped.slice(0, 3).map((n) => [n.kind, n.label, n.token]))}` : ''}`);
-    const notMono = tokened.filter((n) => !/JetBrains Mono|P3 Chrome Mono/.test(n.tokFont ?? ''));
-    ok(notMono.length === 0, `QA-B2: ${where}: every token under a label is set in the chrome's mono${notMono.length ? ` — ${JSON.stringify(notMono.slice(0, 2))}` : ''}`);
+    // #5484 (Q-CT3 A, Q-CT19 A): no row draws a token, Layout's included; its details do (`5484-names` reads them there).
+    const drawn = names.filter((n) => n.token !== null);
+    ok(drawn.length === 0 && names.length >= 20 && names.some((n) => n.place === 'layout'),
+      `QA-B2: ${where}: no row's name has a token under it (${names.length} read)${drawn.length ? ` — ${JSON.stringify(drawn.slice(0, 3).map((n) => [n.place, n.role, n.label]))}` : ''}`);
     // QA-B5, QA-B18: selects and step-picker buttons, each page represented.
     const placesWith = (k) => [...new Set(ctls.filter((c) => c.kind === k).map((c) => c.place))];
     ok(placesWith('select').length === 3 && JSON.stringify(placesWith('pick')) === '["color-fills","color-interactive","color-contrast","layout"]',
@@ -12450,8 +12439,8 @@ for (const host of ['web', 'figma']) {
       `Q23, #4571: ${host}: Motion's first view and its preview are one section, Motion, with one heading and description — levers ${JSON.stringify(m.secs)}, preview ${JSON.stringify(m.psecs)}`);
     ok(JSON.stringify(d.secs) === JSON.stringify([['Presets', DEPTH_COPY.Presets], ...DEPTH_COPY.details]), `#5484 ${host}: All details holds Presets, Curves, Tracks and Reference, each with its line (${JSON.stringify(d.secs)})`);
     ok(m.intro === DEPTH_COPY.motionIntro && m.next === DEPTH_COPY.motionNext, `#4571 ${host}: Motion's intro and Continue read "${m.intro}" and "${m.next}"`);
-    ok(JSON.stringify(d.rows.map((x) => x.role)) === JSON.stringify(EASING_ROLES) && d.rows.every((x) => x.first === 'p3-fill-label' && x.label === `Easing for ${x.role}` && x.tok === `motion.easing-role.${x.role}`),
-      `D10, QA-B2: ${host}: an easing row per role, "Easing for ‹role›" first, its motion.easing-role token under it — ${JSON.stringify(d.rows)}`);
+    ok(JSON.stringify(d.rows.map((x) => x.role)) === JSON.stringify(EASING_ROLES) && d.rows.every((x) => x.first === 'p3-fill-label' && x.label === `Easing for ${x.role}` && x.tok === null),
+      `D10, QA-B2: ${host}: an easing row per role, "Easing for ‹role›" first, with no token under it — ${JSON.stringify(d.rows)}`);
     ok(m.title === 'Motion' && m.view === 'motion', `V4, #4571: ${host}: Motion's preview sits under its one home (title "${m.title}", view ${m.view})`);
     ok(JSON.stringify(m.slow) === JSON.stringify(DEPTH_COPY.slow), `D9: ${host}: Slow motion offers ${DEPTH_COPY.slow.join(', ')} (offers ${m.slow.join(', ')})`);
     const ref = await page.locator('[data-p3="motion-reference"]').textContent();
@@ -12994,7 +12983,7 @@ const typeCurveNum = async (page, k, v, said) => {
 };
 /** Where unit point (x, y) of a curve's plot is on screen. */
 const plotAt = (page, name, x, y) => page.evaluate(([n, ux, uy]) => {
-  const svg = document.querySelector(`[data-p3="curve-row"][data-curve="${n}"] svg`);
+  const svg = document.querySelector(`[data-p3="curve-row"][data-curve="${n}"] svg.p3-curve-edit`);
   const p = new DOMPoint(ux * 100, 100 - uy * 100).matrixTransform(svg.getScreenCTM());
   return { x: p.x, y: p.y };
 }, [name, x, y]);
@@ -13616,7 +13605,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
       await page.emulateMedia({ forcedColors: 'none', colorScheme: null });
     }
     const h1 = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
-    const end = await page.evaluate(() => { const p = new DOMPoint(50, 90).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg').getScreenCTM()); return { x: p.x, y: p.y }; });
+    const end = await page.evaluate(() => { const p = new DOMPoint(50, 90).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg.p3-curve-edit').getScreenCTM()); return { x: p.x, y: p.y }; });
     await page.mouse.move(h1.x + h1.width / 2, h1.y + h1.height / 2);
     await page.mouse.down();
     await page.mouse.move(end.x, end.y, { steps: 6 });
@@ -27200,11 +27189,16 @@ if (runs('3553-mb')) {
       await openDetails(page);
       await hooks.need(page, '[data-p3="easing-rows"]');
       await settle(page);
-      const e = await page.evaluate(() => [...document.querySelectorAll('[data-p3="easing-rows"] [data-p3="easing-row"] .p3-fill-tok')].map((t) => ({
-        text: t.textContent, whole: t.scrollWidth <= t.clientWidth + 0.5,
-        inRow: t.getBoundingClientRect().right <= t.closest('[data-p3="easing-row"]').getBoundingClientRect().right + 0.5 })));
-      ok(e.length >= 4 && e.every((t) => /^motion\.easing-role\.[a-z-]+$/.test(t.text)), `${where}: premise, the easing rows draw each role's token (${JSON.stringify(e.map((t) => t.text))})`);
-      ok(e.length > 0 && e.every((t) => t.whole && t.inRow), `#3553 M3 ${where}: every easing-role token is shown whole, inside its row (${JSON.stringify(e.filter((t) => !t.whole || !t.inRow).map((t) => t.text))})`);
+      // #5484 (Q-CT19 A): the token is at the foot of the row's picker now; each is opened and read there.
+      const e = [];
+      for (const pick of await page.locator('[data-p3="easing-rows"] [data-p3="easing-pick"]').all()) {
+        await hooks.click(pick);
+        e.push(await page.evaluate(() => { const t = document.querySelector('[data-p3="easing-rows"] [data-p3="token-line"] .p3-tokline-name'), box = t?.closest('[data-p3="token-line"]');
+          return { text: t?.textContent ?? null, whole: !!t && t.scrollWidth <= t.clientWidth + 0.5, inRow: !!box && box.getBoundingClientRect().right <= box.closest('[data-p3="easing-rows"]').getBoundingClientRect().right + 0.5 }; }));
+        await hooks.click(pick);
+      }
+      ok(e.length >= 4 && e.every((t) => /^motion\.easing-role\.[a-z-]+$/.test(t.text ?? '')), `${where}: premise, each easing row's picker draws its token (${JSON.stringify(e.map((t) => t.text))})`);
+      ok(e.length > 0 && e.every((t) => t.whole && t.inRow), `#3553 M3 ${where}: every easing-role token is shown whole, inside its row's box (${JSON.stringify(e.filter((t) => !t.whole || !t.inRow).map((t) => t.text))})`);
       if (SHOTS && theme === 'light') await page.screenshot({ path: join(SHOTS, `s3553-mb-plugin-${w}-easing.png`) });
       step = 'palettes';
       await goPlace(page, 'color-palettes');
@@ -37965,6 +37959,72 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ok((await tip.locator('.p3-tip-text').textContent()) === 'color.border.focus', `${where}: #5484 the focus ring's ⓘ says its token`);
     await hooks.click(tip.locator('[data-p3="token-copy"]'));
     ok((await page.evaluate(() => window.__copied.at(-1))) === 'color.border.focus' && await tip.isVisible(), `${where}: #5484 its Copy copies the token and leaves the note open`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Motion's and Layout's rows too (Q-CT19 A): a plain name, and the token one step away with Copy. EXPECTED is typed: a row
+// that opens a picker has it at the picker's foot, one that opens nothing has it behind an ⓘ. MUTATION → by name:
+// `token` dropped from a row's picker (layout.ts, motion.ts) → `is at the foot of its picker`.
+for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
+  const where = `5484-names ${host} ${theme} 1280, motion and layout`;
+  const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
+  let step = 'opening';
+  try {
+    await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+    const pane = '[data-p3="levers-pane"]';
+    const drawn = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-fill-name .p3-fill-tok')].map((n) => n.textContent));
+    const atFoot = async (pickSel, token) => {
+      const pick = page.locator(`${pane} ${pickSel}`).first();
+      await hooks.click(pick);
+      const line = page.locator(`${pane} [data-p3="token-line"]`);
+      const read = await line.locator('.p3-tokline-name').textContent().catch(() => null);
+      await page.evaluate(() => window.__copied.splice(0));
+      await hooks.click(line.locator('[data-p3="token-copy"]'));
+      const got = await page.evaluate(() => window.__copied);
+      ok(read === token && JSON.stringify(got) === JSON.stringify([token]), `${where}: #5484 ${token} is at the foot of its picker, and Copy copies it (${JSON.stringify([read, got])})`);
+      await hooks.click(pick);
+    };
+    step = 'layout';
+    await goPlace(page, 'layout');
+    ok((await drawn()).length === 0, `${where}: #5484 no Layout row draws its token (${(await drawn()).slice(0, 3).join(', ')})`);
+    await atFoot('[data-p3="bp-gutter-pick"][data-bp="sm"]', 'grid.sm.gutter');
+    const info = page.locator(`${pane} .p3-fill-name[data-role="breakpoint.sm"] .p3-info`);
+    ok(await info.getAttribute('aria-label') === 'About sm, breakpoint.sm', `${where}: #5484 a breakpoint's token is behind its ⓘ (${await info.getAttribute('aria-label')})`);
+    // From the review of #6975: a press inside the ⓘ went to the breakpoint's field and closed it. MUTATION → by name: the
+    // ⓘ back inside the `<label>` (token-line.ts) → `a press inside the ⓘ leaves it open`.
+    const fromNote = async (mark, token) => {
+      const row = page.locator(`${pane} .p3-fill-name[data-role="${mark}"]`);
+      await hooks.click(row.locator('.p3-info'));
+      const tip = row.locator('.p3-tip');
+      await hooks.click(tip.locator('.p3-tip-text'));
+      await page.waitForTimeout(150);
+      const held = await page.evaluate(() => document.activeElement?.tagName ?? null);
+      ok(await tip.isVisible() && held !== 'INPUT', `${where}: #5484 a press inside the ⓘ leaves it open (${mark}: ${await tip.isVisible()}, focus ${held})`);
+      await page.evaluate(() => window.__copied.splice(0));
+      await hooks.click(tip.locator('[data-p3="token-copy"]'));
+      const got = await page.evaluate(() => window.__copied);
+      ok(JSON.stringify(got) === JSON.stringify([token]), `${where}: #5484 Copy in the ⓘ copies ${token} (${JSON.stringify(got)})`);
+      await page.keyboard.press('Escape');
+    };
+    await fromNote('breakpoint.md', 'breakpoint.md');
+    // The field has its own `aria-label`, so the tie is checked by the press. MUTATION → by name: `lab.htmlFor` not set
+    // (token-line.ts) → `a press on the breakpoint's name goes to its field`.
+    await hooks.click(page.locator(`${pane} .p3-fill-name[data-role="breakpoint.md"] label`));
+    const named = await page.evaluate(() => [document.activeElement?.tagName ?? null, document.activeElement?.getAttribute('aria-label') ?? null]);
+    ok(named[0] === 'INPUT' && /^md\b/.test(named[1] ?? ''), `${where}: #5484 a press on the breakpoint's name goes to its field (${JSON.stringify(named)})`);
+    step = 'motion';
+    await goPlace(page, 'motion');
+    await openDetails(page);
+    ok((await drawn()).length === 0, `${where}: #5484 no Motion row draws its token (${(await drawn()).slice(0, 3).join(', ')})`);
+    await atFoot('[data-p3="easing-pick"][data-role="enter"]', 'motion.easing-role.enter');
+    await atFoot(presetPick('state', 'own', 'duration'), 'motion.preset.state.duration');
+    step = "a brand's own curve";
+    await addCurve(page, 'brisk');
+    await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
+    ok((await drawn()).length === 0, `${where}: #5484 the brand's own curve draws no token either`);
+    await fromNote('motion.easing.brisk', 'motion.easing.brisk');
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

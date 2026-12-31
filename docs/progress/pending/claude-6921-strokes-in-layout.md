@@ -1,6 +1,6 @@
 ## (2026-12-31) — "Strokes included in layout" set by hand is counted and kept (#6921)
 
-**What changed.** Turning Figma's "Strokes included in layout" on or off on a variant, or on a box inside it, counts as a hand edit. Keep holds it, and Overwrite puts Prism3's back. Before, the update put it back and nothing said so. `EXECUTOR_REVISION` 131, which redraws Badge.
+**What changed.** Turning Figma's "Strokes included in layout" on or off on a variant, or on a box inside it, counts as a hand edit. Keep holds it, and Overwrite puts Prism3's back. Before, the update put it back and nothing said so. `EXECUTOR_REVISION` 132, which redraws Badge.
 
 **Worked out, not recorded.** The field was left out of the as-built hash on purpose (#4599): hashing it moves every built layer's. Two versions of this PR were wrong, each caught by a check:
 
@@ -13,7 +13,7 @@ today's plan give is somebody's. Read over every component under three brands, t
 **Recorded only on a layer an update kept,** so no untouched variant's record moves. Where a person's value is still an edit, the record holds Prism3's, so it goes on differing whatever later plans say. Where it was accepted, or is an earlier drawing left on a layer kept for something else, the record holds the value itself.
 
 **The drawing had a gap of its own.** An update wrote the setting on a variant's own box only beside a painted stroke. So the 40 Badges with no border in a file from before #5672 have it on to this day, and the first version of this read them as edited after every update, Overwrite included. The review found it by building Badge with the older executor. The update now
-writes it on that box always, and before revision 131 (`OWN_BOX`) an unstroked own box with it on isn't claimed: nothing tells it from one a person turned on, and with no stroke it shows nothing. **If #6960 takes 131, `OWN_BOX`, the revision and its reach entry move together.**
+writes it on that box always, and before revision 132 (`OWN_BOX`) an unstroked own box with it on isn't claimed: nothing tells it from one a person turned on, and with no stroke it shows nothing. **If #6960 takes 132, `OWN_BOX`, the revision and its reach entry move together.**
 
 **What it can't say.** Where a version or a brand change moved the plan and the layer's sides have different weights, as an underlined field's do, an edit no update has kept yet isn't claimed, and the update writes over it. Whether to name those is a question for the owner on the PR.
 

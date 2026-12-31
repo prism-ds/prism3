@@ -24,7 +24,7 @@ type Part = AnatomyPlan['root'];
 /** The `EXECUTOR_REVISION` that first counted a border in the layout (#4599). */
 const SINCE = 76;
 /** The one that first wrote it on a variant's own box with no stroke (#6921). It moves with that PR's number, should another take this one. */
-const OWN_BOX = 131;
+const OWN_BOX = 132;
 
 /** The plan's part at a path of the file, `layers` the ledger's renames. #6968: a part the plan has since put in another box is still the plan's, so
  *  where nothing is planned at its path, the one part of its name is asked. Two of a name can't say which. */
