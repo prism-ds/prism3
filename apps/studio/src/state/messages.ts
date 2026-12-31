@@ -26,7 +26,9 @@ type Entry = { readonly type: MessageType; readonly level: MessageLevel;
   /** Up to two. */
   readonly actions?: readonly [Button] | readonly [Button, Button];
   /** The button that puts it away. Absent, it stays until it is no longer true. */
-  readonly dismiss?: Button };
+  readonly dismiss?: Button;
+  /** #6310 (Q-SA1 B, the owner, 2026-12-31): an Info card whose button is the way on, so it doesn't go by itself. */
+  readonly stays?: true };
 const list = <T extends Record<string, Entry>>(all: T): T => all;
 
 /** #5484 step 7, DRAFT: the file's brand, refused by the engine or unreadable to the host. `why` is written for whoever edits the
@@ -62,11 +64,11 @@ const fileMessages = () => list({
   /** #6310 (Q-ST1 A), DRAFT: an agent's brand opened in place of Start. */
   'agent-brand-set': { type: 'banner', level: 'info', say: (name: string) => ({ title: `Your agent set up this file with ${name}.` }) },
   /** #6310 (Q-ST1 A), DRAFT: the same, waiting while Start holds what was typed there. */
-  'agent-brand-waits': { type: 'banner', level: 'info', say: (name: string) => ({ title: `Your agent set up this file with ${name}.` }), actions: [{ label: 'Open it', hook: 'agent-brand-open' }] },
+  'agent-brand-waits': { type: 'banner', level: 'info', say: (name: string) => ({ title: `Your agent set up this file with ${name}.` }), actions: [{ label: 'Open it', hook: 'agent-brand-open' }], stays: true },
   /** #6614 (owner B), DRAFT: an agent's brand took the place of one picked on Start that the file never held. */
   'agent-brand-replaced': { type: 'banner', level: 'info', say: (name: string, picked: string) => ({ title: `Your agent’s brand replaced ${picked}`,
     body: `This file now has ${name}. You had picked ${picked} here and not added it to the file.`, act: `Bring ${picked} back` }),
-    actions: [{ label: 'Bring it back', hook: 'agent-brand-back' }] },
+    actions: [{ label: 'Bring it back', hook: 'agent-brand-back' }], stays: true },
   /** #3697 R9: the file's brand, held because it arrived after the designer acted. */
   'file-brand-held': { type: 'banner', level: 'info', say: () => ({ title: 'This file holds a saved brand.', body: 'Your choice came first, so it stays on screen.' }),
     actions: [{ label: "Load the file's brand", hook: 'error-fix' }] },
@@ -133,7 +135,7 @@ type Args<K extends MessageId> = Parameters<(typeof MESSAGES)[K]['say']>;
 
 export type MessageAction = Button & { readonly run: () => void };
 export type Message = { readonly id: MessageId; readonly type: MessageType; readonly level: MessageLevel; readonly title: string; readonly body: string | null;
-  readonly detail: string | null; readonly actions: readonly MessageAction[]; readonly dismiss: MessageAction | null };
+  readonly detail: string | null; readonly actions: readonly MessageAction[]; readonly dismiss: MessageAction | null; readonly stays: boolean };
 
 /** The message `id`, with what its words name and, in the list's order, what its buttons do, the dismissing one last. A
  *  button given nothing to do is not drawn. */
@@ -142,7 +144,7 @@ export const message = <K extends MessageId>(id: K, args: Args<K>, ...runs: read
   const w = e.say(...args);
   const act = (b: Button, i: number, label = b.label): MessageAction[] => { const run = runs[i]; return run ? [{ ...b, label, run }] : []; };
   const all = e.actions ?? [];
-  return { id, type: e.type, level: e.level, title: w.title, body: w.body ?? null, detail: w.detail ?? null, actions: all.flatMap((b, i) => act(b, i, i === 0 ? w.act : undefined)), dismiss: (e.dismiss && act(e.dismiss, all.length, w.dismiss)[0]) ?? null };
+  return { id, type: e.type, level: e.level, title: w.title, body: w.body ?? null, detail: w.detail ?? null, actions: all.flatMap((b, i) => act(b, i, i === 0 ? w.act : undefined)), dismiss: (e.dismiss && act(e.dismiss, all.length, w.dismiss)[0]) ?? null, stays: !!e.stays };
 };
 /** A toast's words: it has no button and no Details. */
 export const toastLine = <K extends 'run-finished' | 'run-stopped' | 'write-finished' | 'write-stopped'>(id: K, ...args: Args<K>): string => message(id, args).title;

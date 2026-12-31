@@ -1106,6 +1106,9 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
     const a = await look(page);
     ok(a.brand === was.brand && a.start && a.focus === was.focus && a.taken.length === 0, `#6310 ${name}: stays, with focus where it was (${JSON.stringify([was.brand, was.focus, a])})`);
     ok(a.card === LINE && JSON.stringify(a.acts) === '["Open it","Dismiss"]' && a.strip === null, `#6310 ${name}: the card has Open it, and nothing else says a brand is held (${JSON.stringify([a.card, a.acts])})`);
+    // Q-SA1 B: past the ten seconds an Info card has, the two with a button are still there.
+    await page.waitForTimeout(11000);
+    ok((await look(page)).card === LINE, `#6310 ${name}: the card with Open it stays past ten seconds (${JSON.stringify((await look(page)).card)})`);
     const kept = async () => { await openPaste(hooks, page); return [await page.locator('[data-p3="start-hex"]').inputValue(), await page.locator('[data-p3="start-paste"]').inputValue()]; };
     ok(JSON.stringify(await kept()) === '["#12ab34","half a brief"]', `#6310 ${name}: what was typed is still there (${JSON.stringify(await kept())})`);
     ok(a.theme !== 'true', `#6310 ${name}: Theme isn't held once the file has a brand (${a.theme})`);
@@ -1152,6 +1155,8 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
     const body = () => page.locator('[data-p3="message-body"]').textContent().catch(() => null);
     ok(a.brand === 'agent-brand' && a.card === `Your agent’s brand replaced ${picked}` && (await body()) === `This file now has agent-brand. You had picked ${picked} here and not added it to the file.` && JSON.stringify(a.acts) === JSON.stringify([`Bring ${picked} back`, 'Dismiss']),
       `#6614 an example picked: the card says the agent's brand replaced it, with a way back (${JSON.stringify([a.brand, a.card, await body(), a.acts])})`);
+    await page.waitForTimeout(11000);
+    ok((await look(page)).card === `Your agent’s brand replaced ${picked}`, `#6614 an example picked: the card with Bring back stays past ten seconds (${JSON.stringify((await look(page)).card)})`);
     await agentWrites(page, AGENT('agent-second', 2));
     await page.waitForFunction(() => window.__p6310.length > 1, null, { timeout: 4000 }).catch(() => {});
     const b = await look(page);
