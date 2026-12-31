@@ -9,7 +9,7 @@
  *     can't say, nobody can, and it isn't claimed: every variant of a rebranded set would read as edited.
  *
  * RECORDED ONLY ON A LAYER AN UPDATE KEPT (`Baseline.strokesIn`), so no untouched variant's record moves: Prism3's value where a person's is still an
- * edit, which then differs from it whatever later plans say, and the value itself where they accepted it, or where it is an earlier drawing left
+ * edit, which then differs from it whatever later plans say, and the value itself where they accepted the layer, or where it is an earlier drawing left
  * on a layer kept for something else.
  *
  * A VARIANT'S OWN BOX WITH NO STROKE SAYS NOTHING BEFORE `OWN_BOX`. Until then an update wrote the setting there only beside a stroke, so a Badge that
@@ -75,7 +75,9 @@ export const strokesKept = (prior: Baseline | null, now: Baseline, entry: { keep
   const theirs = new Set(prior && partAt ? strokesByHand(prior, now, stamp, built, snap, partAt).filter((p) => entry.keep.has(p)) : []);
   const record = Object.fromEntries(Object.entries(now.strokesIn ?? {}).flatMap(([p, v]) => {
     const today = partAt?.(p)?.strokeInLayout === true ? '1' : '0';
-    return !entry.keep.has(p) || v === today || !partAt?.(p) ? [] : [[p, theirs.has(p) && !entry.accept ? today : v]];
+    // On a layer once accepted, today's value too: with nothing recorded there, `strokesByHand` couldn't tell a later change.
+    const accepted = entry.accept || prior?.accepted?.includes(p);
+    return !entry.keep.has(p) || (v === today && !accepted) || !partAt?.(p) ? [] : [[p, theirs.has(p) && !entry.accept ? today : v]];
   }));
   return { theirs, record };
 };

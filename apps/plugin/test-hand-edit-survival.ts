@@ -344,6 +344,19 @@ for (const k of KINDS) {
     }
   }
   {
+    // A layer accepted for something else, then this setting changed on it (second review of #7022): at once, and after a version that kept the layer.
+    for (const [what, then] of [['at once', next], ['after a version', plans]] as const) {
+      const w = await world('tag', plans, ['color/keep/changed']), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
+      const listed = async (): Promise<number> => (await previewUpdate(w.host, [{ def: 'tag', plans: then }])).sets[0].handEdits.length;
+      of().opacity = 0.5;
+      await run(w, 'accept');
+      if (then === plans) await run(w, 'keep', plans);
+      const quiet = await listed();
+      of().strokesIncludedInLayout = !at(of());
+      ok(quiet === 0 && await listed() === 1, `strokes/on an accepted layer, ${what} #6921: changed on a layer accepted for something else, it is listed (${quiet}, then ${await listed()})`);
+    }
+  }
+  {
     // The two answers no set above needs. A heavier border is reserved in the padding as a plain number, so it is out of the layout. A grid isn't asked.
     const red = [{ type: 'SOLID' }], alias = { type: 'VARIABLE_ALIAS', id: 'V:a' }, box = { type: 'FRAME', name: 'x', strokes: red, strokeWeight: 2, paddingTop: 9, paddingRight: 8, paddingBottom: 8, paddingLeft: 8 };
     const ids = { paddingRight: alias, paddingBottom: alias, paddingLeft: alias };
