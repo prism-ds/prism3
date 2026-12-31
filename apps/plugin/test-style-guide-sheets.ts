@@ -478,6 +478,33 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
     await on(h).addDevResourceAsync(URL6542);
     eq([await clean(h, (await untouchedTables(h.host.pages)).map((t) => t.id)), !!sheet.removed], [['Style guide — Text'], false], `7a sheet/a link on ${what} keeps the sheet when its last section goes`);
   }
+  // The three other places a link can go with the last section, each with a link and without (from the review of #7023).
+  for (const linked of [true, false]) {
+    const what = linked ? 'a link' : 'no link';
+    {
+      const h = file();
+      await run(h, { tables: ['Text'] });
+      const card = named(h.sem, CARD);
+      if (linked) await card.children[0].addDevResourceAsync(URL6542);
+      await clean(h, (await untouchedTables(h.host.pages)).map((t) => t.id));
+      eq([!!card.removed, sheetsIn(h.sem).length], [!linked, 0], `7a card/${what}: with the last sheet gone, the card before it ${linked ? 'stays' : 'goes too'}`);
+    }
+    {
+      const h = file(), at = oldGroup(h, 'semantic-colors', 'Semantic colors', 0, 0, 9000, 3000), old = await oldTable(h, KEY('text'), 'Text', at.grid, at.frame);
+      if (linked) await at.frame.addDevResourceAsync(URL6542);
+      await run(h, { tables: ['Text'] });
+      eq([!!old.removed || !at.frame.findOne((n: Any) => n === old), !!at.frame.removed], [true, !linked], `7a older group/${what}: once a sheet replaces its table, the group of the look before ${linked ? 'stays' : 'goes'}`);
+    }
+    {
+      const h = file();
+      await run(h, { tables: ['Text', 'Scrim', 'Glass', 'Veil'] });
+      const sheet = named(h.sem, 'Style guide — Overlays');
+      if (linked) await sheet.children[0].addDevResourceAsync(URL6542);
+      for (let k = h.host.vars.length; k--;) if (/color\/(scrim|glass|veil|overlay)/.test(h.host.vars[k].name)) h.host.vars.splice(k, 1);
+      await run(h, { tables: undefined, types: ['color'] });
+      eq([!!sheet.removed, sheet.removed ? 0 : named(sheet, 'Sections').children.length], [!linked, 0], `7a sheet a run empties/${what}: it ${linked ? 'stays' : 'goes'}`);
+    }
+  }
 }
 
 // -- 7b. what a designer changed in a section is told from Prism3's own ------------------------------------------------------
