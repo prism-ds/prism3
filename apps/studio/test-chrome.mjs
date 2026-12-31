@@ -6705,7 +6705,7 @@ const DERIVED_CONTROLS = ([scope, q]) => [...document.querySelectorAll(scope)].f
   }));
 
 /** S4d (Q49): the borders, page and inverse; the focus rings are read-only rows (#1966), below. */
-const BORDER_ROW_ROLES = [...[...TIERS3, ...SEM_FILL].map((s) => `border.${s}`), ...[...TIERS3, ...SEM_FILL].map((s) => `inverse.border.${s}`)];
+const BORDER_ROW_ROLES = [...[...TIERS3, ...SEM_FILL, 'focus'].map((s) => `border.${s}`), ...[...TIERS3, ...SEM_FILL, 'focus'].map((s) => `inverse.border.${s}`)];
 /** S4d (Q50): every icon role, page and inverse, each with the text twin it follows while paired. */
 const ICON_ROW_ROLES = [...inks('icon'), ...SEM_INK.map((s) => `icon.on-${s}`), ...inks('inverse.icon')];
 /** The Fields rows (S4c, owner decision Q29): one per field role the default theme EMITS, page and inverse,
@@ -6715,7 +6715,7 @@ const ICON_ROW_ROLES = [...inks('icon'), ...SEM_INK.map((s) => `icon.on-${s}`), 
 const CARET_ROLES = ['field.caret', 'inverse.field.caret'];
 /** The read-only rows: the scrim (S4c, the owner's decision of 2026-10-02), a wash with no step to pick; and (#3093) the
  *  panel over it, whose control is Dialog surface in Components, so its row links there. */
-const READONLY_ROW_ROLES = ['scrim.default', 'glass.surface', 'border.focus', 'inverse.border.focus', 'foreground.raised'];
+const READONLY_ROW_ROLES = ['scrim.default', 'glass.surface', 'foreground.raised'];
 const FIELD_ROW_ROLES = (() => {
   const out = [];
   const walk = (n, path) => { if (!n || typeof n !== 'object') return; if ('$value' in n) { out.push(path.join('.')); return; } for (const [k, v] of Object.entries(n)) if (!k.startsWith('$')) walk(v, [...path, k]); };
@@ -6854,7 +6854,6 @@ for (const host of ['web', 'figma']) {
     icons: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="icon-rows"] .p3-fillrow [data-p3="fill-pick"]')].map((b) => ({ role: b.dataset.role, disabled: b.disabled, text: b.querySelector('.p3-btn-label')?.textContent ?? '' })),
     pairNote: document.querySelector('[data-p3="levers-pane"] [data-p3="icons-paired"] p')?.textContent ?? null,
     unpair: document.querySelector('[data-p3="levers-pane"] [data-p3="icons-unpair"]')?.textContent ?? null,
-    focus: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="focus-row"]')].map((n) => ({ role: n.dataset.role, controls: [...n.querySelectorAll(q)].filter((x) => !x.closest('[data-p3="lever-info"]')).length })),
     jumps: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="fills-jump-link"]')].map((a) => ({ text: a.textContent, to: document.querySelector(a.getAttribute('href'))?.querySelector('.p3-lsec-title')?.textContent ?? null })),
   }), [FILLS_LEVERS.map(([, hk]) => hk), [...SURFACE_ROW_ROLES, ...FOREGROUND_ROW_ROLES, ...FILL_ROW_ROLES, ...TEXT_ROW_ROLES, ...BORDER_ROW_ROLES, ...ICON_ROW_ROLES, ...FIELD_ROW_ROLES, ...READONLY_ROW_ROLES, ...SUBTLE_INK_ROW_ROLES], DERIVED_CONTROL_QUERY]);
   // The scrim, read-only (S4c): one row, no control, its primitive and opacity in Light, from the emission's own
@@ -6887,8 +6886,6 @@ for (const host of ['web', 'figma']) {
   for (const r of [...SURFACE_ROW_ROLES, ...FOREGROUND_ROW_ROLES, ...FILL_ROW_ROLES, ...TEXT_ROW_ROLES, ...BORDER_ROW_ROLES, ...ICON_ROW_ROLES, ...FIELD_ROW_ROLES, ...READONLY_ROW_ROLES]) ok(c.rows[r] === 1, `${host}: Surfaces & fills renders the ${r} row once — rendered ${c.rows[r]}`);
   // #5185 slice B: the default theme leaves subtle inks off, so none of the twenty subtle-ink rows is drawn.
   { const drawn = SUBTLE_INK_ROW_ROLES.filter((r) => c.rows[r] !== 0); ok(SUBTLE_INK_ROW_ROLES.length === 20 && drawn.length === 0, `${host}: #5185 subtle inks off: Surfaces & fills draws none of the twenty subtle-ink rows${drawn.length ? ` — drawn: ${drawn.slice(0, 4).join(', ')}` : ''}`); }
-  // The focus rings (S4d, #1966): read-only rows, no control.
-  ok(JSON.stringify(c.focus) === JSON.stringify([{ role: 'border.focus', controls: 0 }, { role: 'inverse.border.focus', controls: 0 }]), `${host}: Border shows border.focus and inverse.border.focus read-only — read ${JSON.stringify(c.focus)}`);
   // Q50, paired (the default theme's iconContrast is "text"): every icon row is disabled and says which text role it
   // follows, the twin named by the engine's rule (\`text\` for \`icon\`), restated here; the note and the button, APPROVED copy.
   // By its plain name since #5484: "primary text", "text on brand". `test-fills-input.ts` holds the role itself.
@@ -7406,6 +7403,74 @@ const DERIVED_CONTROLS_FLOOR = 140;
 const FILLS_STAYS_LIVE = ['raised-surface-link'];
 /** At least this many of them enabled in Light: all but the 29 icon rows locked while paired. 114 measured. */
 if (runs('18-s4d')) {
+// #1966: the focus ring's row picks any palette's step, blocks what the engine refuses, writes the mode in view alone, and a
+// page moved under a pick puts the ring back on Automatic with a line. ORACLE: 3:1 against the hexes the page paints, and the
+// stored brand. MUTATIONS → by name: `blocks` dropped (color-fills.ts) → `can't be picked`; the row's `onPick` writing Light always → `is stored on`; `resetStrandedRings` not called → `goes back`.
+for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const PICK = (role) => `[data-p3="levers-pane"] [data-p3="fill-pick"][data-role="${role}"]`;
+  const PK = '[data-p3="levers-pane"] [data-p3="step-picker"]';
+  let step = 'opening';
+  try {
+    await goPlace(page, 'color-fills');
+    for (const role of ['border.focus', 'inverse.border.focus']) {
+      step = role;
+      await hooks.click(page.locator(PICK(role)));
+      await hooks.need(page, PK);
+      const title = await page.locator(`${PK} .p3-picker-role`).textContent();
+      ok(title === (role === 'border.focus' ? 'Focus ring' : 'Focus ring, inverse'), `${host} #1966 ${role}: the picker is named for the ring (${title})`);
+      const opts = await page.evaluate((s) => [...document.querySelectorAll(`${s} option`)].map((o) => o.value), PK);
+      ok(['primary', 'neutral', 'info'].every((p) => opts.includes(p)) && !['success', 'warning', 'danger'].some((p) => opts.includes(p)), `${host} #1966 ${role}: the picker lists the brand's palettes, neutral and info (${opts.join(', ')})`);
+      await hooks.selectOption(page.locator(`${PK} [data-p3="step-picker-palette"]`), 'neutral');
+      const grid = await page.evaluate((s) => [...document.querySelectorAll(`${s} [data-p3="step-picker-step"]`)].map((b) => ({ step: b.dataset.step, blocked: b.getAttribute('aria-disabled') === 'true', ratio: parseFloat(b.querySelector('.p3-step-ratio').textContent) })), PK);
+      const shut = grid.filter((g) => g.blocked);
+      ok(shut.length > 3 && shut.length < grid.length && grid.every((g) => g.blocked === g.ratio < 3), `${host} #1966 ${role}: a step under 3:1 can't be picked, and every other can (${shut.length} of ${grid.length} blocked)`);
+      await page.locator(`${PK} [data-p3="step-picker-step"][data-step="${shut[0].step}"]`).dispatchEvent('click');
+      ok(!(await page.locator(PICK(role)).getAttribute('data-changed')), `${host} #1966 ${role}: pressing a blocked step changes nothing`);
+      const to = role === 'border.focus' ? '900' : '100';
+      await hooks.click(page.locator(`${PK} [data-p3="step-picker-step"][data-step="${to}"]`));
+      await page.waitForFunction((s) => document.querySelector(s)?.dataset.changed === 'true', PICK(role), { timeout: 5000 }).catch(() => {});
+      const label = await page.locator(`${PICK(role)} .p3-btn-label`).textContent();
+      ok(/neutral/i.test(label) && label.includes(to), `${host} #1966 ${role}: the pick is the row's value (${label})`);
+      await page.keyboard.press('Escape');
+    }
+    if (host === 'web') {
+      const ov = (await persisted(page))?.overrides ?? {};
+      ok(JSON.stringify([ov.light?.['border.focus'], ov.light?.['inverse.border.focus'], ov.dark?.['border.focus']]) === JSON.stringify([{ palette: 'neutral', step: '900' }, { palette: 'neutral', step: '100' }, undefined]), `web #1966: both picks are Light's alone (${JSON.stringify(ov.light)})`);
+    }
+    // A pick lands on the mode in view, an added brand's included, and on no other. The stored brand is read, mode by mode.
+    if (host === 'web') for (const mode of ['dark', 'brand-b-dark']) {
+      step = `a pick in ${mode}`;
+      const before = (await persisted(page))?.overrides ?? {};
+      await showMode(page, mode);
+      await hooks.click(page.locator(PICK('border.focus')));
+      await hooks.need(page, PK);
+      await hooks.selectOption(page.locator(`${PK} [data-p3="step-picker-palette"]`), 'neutral');
+      await hooks.click(page.locator(`${PK} [data-p3="step-picker-step"][data-step="100"]`));
+      await page.waitForFunction((s) => document.querySelector(s)?.dataset.changed === 'true', PICK('border.focus'), { timeout: 5000 }).catch(() => {});
+      await page.keyboard.press('Escape');
+      const after = (await persisted(page))?.overrides ?? {}, want = { ...before, [mode]: { ...before[mode], 'border.focus': { palette: 'neutral', step: '100' } } };
+      const by = (o) => JSON.stringify(Object.entries(o).map(([k, v]) => [k, Object.entries(v).sort()]).sort());
+      ok(by(after) === by(want), `web #1966: a ring picked in ${mode} is stored on ${mode} alone (${JSON.stringify(Object.fromEntries(Object.entries(after).map(([k, v]) => [k, v['border.focus'] ?? null])))})`);
+    }
+    if (host === 'web') await showMode(page, 'light');
+    step = 'a page moved under the ring';
+    await hooks.click(page.locator(PICK('border.focus')));
+    await hooks.need(page, PK);
+    const edge = await page.evaluate((s) => [...document.querySelectorAll(`${s} [data-p3="step-picker-step"]`)].find((b) => b.getAttribute('aria-disabled') !== 'true').dataset.step, PK);
+    await hooks.click(page.locator(`${PK} [data-p3="step-picker-step"][data-step="${edge}"]`));
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="surface-base-pick"]'));
+    await hooks.need(page, PK);
+    await hooks.click(page.locator(`${PK} [data-p3="step-picker-step"][data-step="200"]`));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="ring-reset"]'), null, { timeout: 5000 }).catch(() => {});
+    const said = await page.evaluate(([s]) => ({ line: document.querySelector('[data-p3="ring-reset"]')?.textContent ?? null, changed: document.querySelector(s)?.dataset.changed ?? null }), [PICK('border.focus')]);
+    ok(said.line === `This ring is back on Automatic: neutral ${edge} is under 3:1 on a background in Light.` && said.changed === null, `${host} #1966: the ring a moved page strands goes back to Automatic, and its row says so (${JSON.stringify(said)})`);
+    ok(errors.length === 0, `${host} #1966: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${host} #1966: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 const LIGHT_ENABLED_FLOOR = 110;
 for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
@@ -38162,11 +38227,11 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     }
     step = 'a row that opens nothing';
     await goPlace(page, 'color-fills');
-    await hooks.click(page.locator('[data-p3="focus-row"][data-role="border.focus"] [data-p3="lever-info"]'));
+    await hooks.click(page.locator('[data-p3="scrim-row"] [data-p3="lever-info"]'));
     const tip = page.locator('.p3-tip:popover-open');
-    ok((await tip.locator('.p3-tip-text').textContent()) === 'color.border.focus', `${where}: #5484 the focus ring's ⓘ says its token`);
+    ok((await tip.locator('.p3-tip-text').textContent()) === 'color.scrim.default', `${where}: #5484 the scrim's ⓘ says its token`);
     await hooks.click(tip.locator('[data-p3="token-copy"]'));
-    ok((await page.evaluate(() => window.__copied.at(-1))) === 'color.border.focus' && await tip.isVisible(), `${where}: #5484 its Copy copies the token and leaves the note open`);
+    ok((await page.evaluate(() => window.__copied.at(-1))) === 'color.scrim.default' && await tip.isVisible(), `${where}: #5484 its Copy copies the token and leaves the note open`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -43468,7 +43533,7 @@ console.log(`\n#5484 — every Color and Type setting can be reached, ${host}, $
 }
 // A total typed here, so the list can't shrink without this line changing too.
 const COUNT = new Set(STAGES.flatMap((s) => [...(s.settings ?? []), ...(s.shades ?? [])].map(([name]) => name))).size;
-ok(COUNT === 511, `#5484 the list holds every Color and Type setting there was on 2026-12-24, but the two tertiary text colors the owner removed (#6693), plus an added brand color's hex (#6787) (${COUNT})`);
+ok(COUNT === 513, `#5484 the list holds every Color and Type setting there was on 2026-12-24, but the two tertiary text colors the owner removed (#6693), plus an added brand color's hex (#6787) and the two focus rings (#1966) (${COUNT})`);
 } // 5484-settings
 }
 

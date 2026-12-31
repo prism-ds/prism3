@@ -100,7 +100,7 @@ Each tab shows its levers on one side and a preview on the other. <!-- src: apps
 - **Contrast**, under **Color**, shows each pair against its floor in every mode, and the verdict in the preview header opens it. <!-- src: apps/studio/src/shell/pages.ts@"id: 'color', label: 'Color'".."id: 'contrast', label: 'Contrast'" --> <!-- src: apps/studio/src/shell/preview.ts@"export const VERDICT_NAME" -->
 - **Tokens**, in the rail, lists every token the brand exports, with its value in each mode. <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'tokens', label: 'Tokens'" --> <!-- src: apps/studio/src/shell/frame.ts@"export const TOKENS_COPY" -->
 
-A contrast miss is reported, never blocked. On **Foreground fills**, for example, a pick below its floor is marked, not refused. <!-- src: apps/studio/src/shell/pages.ts@"{ title: 'Foreground " -->
+A contrast miss is reported, never blocked. On **Foreground fills**, for example, a pick below its floor is marked, not refused. <!-- src: apps/studio/src/shell/pages.ts@"{ title: 'Foreground " --> Text links and the focus ring are the exceptions: a step too low for them can't be picked.
 
 ## Where your work is kept
 
