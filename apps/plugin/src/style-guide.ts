@@ -40,7 +40,7 @@ import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
 import type { DocsPart, DocsPartsResult, ModeColumn, PartDef } from './docs-parts';
 import { examplePart, headerPart, modesPart, pinModes, pinRows, pinScript, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart } from './docs-parts';
-import { CARD_W, LOOK_KEY, SHEET_GAP, SHEET_LOOK, cardOf, columnSets, columnWidth, asWritten, contrastLine, isSheet, isSheetLook, lookOf, partsFor, sheetModes, sheetWriter, stepOf, textsAsLeft } from './style-guide-sheet';
+import { CARD_W, LOOK_KEY, SHEET_GAP, SHEET_LOOK, cardOf, columnSets, columnWidth, asWritten, changedOn, contrastLine, isSheet, isSheetLook, lookOf, partsFor, sheetModes, sheetWriter, stepOf, textsAsLeft } from './style-guide-sheet';
 import type { NotKept } from './style-guide-notes';
 import { within } from './agent-writes';
 import { overrideTypes } from './member-baseline';
@@ -1966,12 +1966,15 @@ const NAME_PRINT_KEY = 'prism3-style-guide-name-print';
 const TABLE_PRINT_V2 = '2:';
 /** A sheet's section (#4488): the second form, with each instance read as itself (`fingerprintOf`'s `instances`). */
 const SECTION_PRINT = '3:';
-const tablePrint = async (wrap: SgNode, unfinished = true): Promise<string> => {
-  const instances = isSheetLook(wrap);
-  return `${instances ? SECTION_PRINT : TABLE_PRINT_V2}${await fingerprintOf(wrap, { bindings: true, overrides: true, measured: true, instances, unfinished, live: placesComponents(wrap) })}`;
+/** #5961: a section's print that also reads how its own frames align and clip what they hold (`arranged`). One taken in the form
+ *  before is compared in that form, until the section's next draw. */
+const ARRANGED_PRINT = '4:';
+const tablePrint = async (wrap: SgNode, unfinished = true, form = isSheetLook(wrap) ? ARRANGED_PRINT : TABLE_PRINT_V2): Promise<string> =>
+  `${form}${await fingerprintOf(wrap, { bindings: true, overrides: true, measured: true, instances: form !== TABLE_PRINT_V2, arranged: form === ARRANGED_PRINT, unfinished, live: placesComponents(wrap) })}`;
+const tablePrintMatches = async (wrap: SgNode, print: string, unfinished = true): Promise<boolean> => {
+  const form = [TABLE_PRINT_V2, SECTION_PRINT, ARRANGED_PRINT].find((x) => print.startsWith(x));
+  return !!print && (form ? await tablePrint(wrap, unfinished, form) : await fingerprintOf(wrap)) === print;
 };
-const tablePrintMatches = async (wrap: SgNode, print: string): Promise<boolean> =>
-  !!print && (print.startsWith(TABLE_PRINT_V2) || print.startsWith(SECTION_PRINT) ? (await tablePrint(wrap)) === print : (await fingerprintOf(wrap)) === print);
 /** `<page id>|<frame id>`: where the generator wrote the table, and the frame it wrote. Plugin data travels with a
  *  duplicate and the id does not, so the frame id tells the generator's own frame from a designer's copy of it; the
  *  page id tells a table left on its page from one moved to another page at the same x and y. */
@@ -2068,6 +2071,8 @@ const FINGERPRINT_FIELDS = [
   // auto layout
   'layoutMode', 'paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom', 'itemSpacing',
 ] as const;
+/** How a frame arranges what it holds, read by a print taken with `arranged`. */
+const ARRANGED = ['clipsContent', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'layoutPositioning'] as const;
 const FONT_FIELDS = ['fontName', 'fontSize', 'fontWeight', 'textStyleId'] as const;
 
 /**
@@ -2293,9 +2298,10 @@ const instanceKey = (n: SgNode): string | null => {
  * `measured` (#4482, review B1 of #4568) leaves out each size the host measures from a font (`fontMeasure`) and reads
  * what it is measured from instead (`measuredFrom`); a table's print asks for it, a usage panel's does not.
  * `instances` (#4488) reads each instance as itself (`instanceKey`), not layer by layer; a sheet's section asks for it.
+ * `arranged` (#5961) also reads how a frame aligns, clips and places what it holds; a sheet's section asks for it.
  * `unfinished: false` (#6683) leaves out each block a run was closed in the middle of filling (`filling`).
  */
-export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; overrides?: boolean; measured?: boolean; instances?: boolean; unfinished?: boolean; live?: boolean } = {}): Promise<string> => {
+export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; overrides?: boolean; measured?: boolean; instances?: boolean; arranged?: boolean; unfinished?: boolean; live?: boolean } = {}): Promise<string> => {
   const parts: string[] = [];
   // A TITLE CELL IS NOT AN EDIT (owner decision 15): a designer renames rows there, so a table with a title column
   // leaves the title column out (its cells and its "Name" header, which fills the column), and with it the widths that follow the title column's width: the table's own, its
@@ -2340,7 +2346,7 @@ export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; ov
     }
     parts.push([depth, n.type, n.name, n.visible === false ? 'hidden' : '', w, h,
       typeof n.characters === 'string' ? n.characters : '', paintsKey(n.fills), paintsKey(n.strokes), modes, ...fields, fontKey, main,
-      ...(opts.measured ? [measuredFrom(n)] : [])].join('\u241f'));
+      ...(opts.measured ? [measuredFrom(n)] : []), ...(opts.arranged ? [ARRANGED.map((k) => stable(read(n, k))).join('|')] : [])].join('\u241f'));
     for (const c of (n.children ?? []) as SgNode[]) await walk(c, depth + 1, header);
   };
   await walk(wrap, 0);
@@ -2552,7 +2558,7 @@ export const behindSections = async (pages: readonly SgPage[], tick: () => Promi
     const key = readRecord(f, TABLE_KEY);
     if (!key || !isSheetLook(f) || !markedOwn(f, MARK_KEY) || (readRecord(f, LOOK_KEY) === lookOf(key) && !(key.endsWith('|use') && await builtSince(f)))) continue;
     // Without the hidden rows a run closed partway left in it: the next run takes those out, and nobody changed the rest.
-    if (await tablePrint(f, false) === readRecord(f, PRINT_KEY)) out.add(key);
+    if (await tablePrintMatches(f, readRecord(f, PRINT_KEY), false)) out.add(key);
     await tick();
   }
   for (const p of pages.filter((x) => DRAWN_ON.has(x.name))) for (const g of p.children as readonly SgNode[]) {
@@ -2560,7 +2566,7 @@ export const behindSections = async (pages: readonly SgPage[], tick: () => Promi
     const mine = ((guidesGridOf(g)?.children ?? []) as SgNode[]).filter((f) => readRecord(f, TABLE_KEY) && markedOwn(f, MARK_KEY));
     if (mine.some((f) => out.has(readRecord(f, TABLE_KEY)))) continue;
     for (const f of mine) {
-      const same = await tablePrint(f, false) === readRecord(f, PRINT_KEY);
+      const same = await tablePrintMatches(f, readRecord(f, PRINT_KEY), false);
       await tick();
       if (same) { out.add(readRecord(f, TABLE_KEY)); break; }
     }
@@ -2657,6 +2663,30 @@ const whereLeft = (f: SgNode, p: SgPage): 'copied' | 'moved' | null => {
 /** Whether a section holds what a run keeps of somebody's (#7028): words typed over its heading, or a layer they put beside its
  *  blocks. The run takes the print again with it there, so the print alone would then call the section untouched. */
 const holdsTheirs = (f: SgNode): boolean => isSheetLook(f) && ((f.children ?? []) as SgNode[]).some((b) => readRecord(b, PART_KEY) !== 'table' || ((b.children ?? []) as SgNode[]).some((k) => readRecord(k, PART_KEY) === 'header' && !asWritten(k)));
+/** #5961, #7045: on a section's own frame and on each heading in it, how it looked when Prism3 drew it. A run keeps both as they
+ *  are, and takes the section's print again with somebody's changes on them, so the print alone would then call it untouched. */
+const LOOKED_KEY = 'prism3-style-guide-looked';
+/** How a layer a run keeps looks now, without its words or what they measure. */
+const lookedKey = (n: SgNode): string => {
+  const bv = read(n, 'boundVariables'), own = [n.visible === false ? 'hidden' : '', Math.round(n.width ?? 0), stable(read(n, 'explicitVariableModes'))];
+  const s = n.type === 'INSTANCE' ? [...own, n.name, ...changedOn(n)] : [...own, paintsKey(n.fills), paintsKey(n.strokes),
+    ...FINGERPRINT_FIELDS.map((k) => boundOf(bv, k === 'cornerRadius' ? 'topLeftRadius' : k) ?? stable(read(n, k))), ...ARRANGED.map((k) => stable(read(n, k))), stable(read(n, 'layoutSizingVertical'))];
+  return `${fnv(s.join('\u241f'), false)}${fnv(s.join('\u241f'), true)}`;
+};
+/** Whether a layer a run keeps looks as Prism3 draws one, for one with no record. */
+const plain = (n: SgNode): boolean => (n.type === 'INSTANCE' ? !changedOn(n).length : !['fills', 'strokes', 'effects'].some((k) => (read(n, k) as unknown[] | undefined)?.length) && n.visible !== false && (read(n, 'opacity') ?? 1) === 1);
+/** What a run keeps of section `f`: its own frame, and its headings. */
+const keptIn = (f: SgNode): SgNode[] => [f, ...((f.children ?? []) as SgNode[]).flatMap((b) => ((b.children ?? []) as SgNode[]).filter((k) => readRecord(k, PART_KEY) === 'header'))];
+/** Whether somebody changed how what a run keeps of a section looks. One with no record reads as it did before there was one. */
+const relooked = (f: SgNode): boolean => isSheetLook(f) && keptIn(f).some((n) => { const was = readRecord(n, LOOKED_KEY); return !!was && was !== lookedKey(n); });
+/** What a designer sets on a table of the look before the sheets that its print doesn't read, and Prism3 never set on one: Prism3
+ *  draws those no more, so no new record can hold it (#5961). */
+const NEVER_OURS = /^(textCase|letterSpacing|textAlignHorizontal|textAlignVertical|clipsContent|primaryAxisAlignItems|counterAxisAlignItems)$/;
+const rearranged = (f: SgNode): boolean => !isSheetLook(f) && ((f.type === 'INSTANCE'
+  // An instance lists every layer in it.
+  ? ((f as { overrides?: readonly { overriddenFields: readonly string[] }[] }).overrides ?? []).some((o) => o.overriddenFields.some((k) => NEVER_OURS.test(k)))
+  : f.type === 'FRAME' && (read(f, 'clipsContent') === false || ['primaryAxisAlignItems', 'counterAxisAlignItems'].some((k) => !['', '"MIN"'].includes(stable(read(f, k))))))
+  || (f.type !== 'INSTANCE' && ((f.children ?? []) as SgNode[]).some(rearranged)));
 /** Whether a designer changed the table `f` on page `p` since the generator last wrote it, and how: what a run asks of a
  *  superseded table, and Clean up of every table once Docs' style guides are None (#5411). Its Dev Mode links are asked for
  *  last, and only of a table nothing else keeps: they take a call of their own (#6542). */
@@ -2665,7 +2695,7 @@ const touchedOf = async (f: SgNode, p: SgPage, dev: DevLinksOn): Promise<'unreco
   if (!print) return 'unrecorded';
   const where = whereLeft(f, p);
   if (where) return where;
-  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) && !holdsTheirs(f) && !await linkedInDev(f, p, dev) ? 'unedited' : 'edited';
+  return (await tablePrintMatches(f, print)) && !carriesNotes(f) && !await notedPlaced(f) && !holdsTheirs(f) && !relooked(f) && !rearranged(f) && !await linkedInDev(f, p, dev) ? 'unedited' : 'edited';
 };
 /** Whether a row's name in `f` is a designer's own. The print leaves names out (owner decision 15), so a table edited only
  *  there reads as unedited; removing it would lose the words, which a rerun keeps. Read from the cells and the record, which
@@ -2688,18 +2718,25 @@ const nameColumnPrint = async (f: SgNode): Promise<string> => {
   for (const c of (f.findAll?.((n) => !!readRecord(n as SgNode, NAME_CELL_KEY)) ?? []) as SgNode[]) out.push(await fingerprintOf(c, { bindings: true, overrides: true, measured: true }));
   return out.length ? fnv(out.join('\n'), false) + fnv(out.join('\n'), true) : '';
 };
-/** #5411: every table Prism3 drew that nobody has changed, by node id and name: what Clean up offers once Docs' style guides
- *  are None. An edited, moved, copied or renamed table is not one (owner decision 2026-12-22, A, as usage panels are),
- *  nor one with a Name column drawn before that column's print was kept: whether it was changed can't be told. */
-export const untouchedTables = async (pages: readonly SgPage[], tick: () => Promise<void> = async () => undefined): Promise<{ id: string; name: string }[]> => {
-  const out: { id: string; name: string }[] = [], dev = devLinksReader();
+/** A table Prism3 drew, as Clean up lists it once Docs' style guides are None: `why` it may hold somebody's work, if it may. */
+export interface OffTable { id: string; name: string; why?: 'edited' | 'unchecked' }
+/** #5411: every table Prism3 drew, by node id and name, for Clean up once Docs' style guides are None. An edited, moved, copied
+ *  or renamed one says so (Q-HE7 A), and so does one with no print, or with a Name column drawn before that column's print was
+ *  kept: whether it was changed can't be told. */
+export const offTables = async (pages: readonly SgPage[], tick: () => Promise<void> = async () => undefined): Promise<OffTable[]> => {
+  const out: OffTable[] = [], dev = devLinksReader();
   for (const p of pages) for (const f of framesIn(p)) {
     if (!readRecord(f, TABLE_KEY)) continue;
-    if (f.remove && !hasOwnNames(f) && readRecord(f, NAME_PRINT_KEY) === await nameColumnPrint(f) && await touchedOf(f, p, dev) === 'unedited') out.push({ id: String(f.id), name: String(f.name) });
+    const names = readRecord(f, NAME_PRINT_KEY), column = await nameColumnPrint(f), how = await touchedOf(f, p, dev);
+    const why = hasOwnNames(f) || (names && names !== column) || !/^(unedited|unrecorded)$/.test(how) ? 'edited' : names !== column || how === 'unrecorded' ? 'unchecked' : undefined;
+    if (f.remove) out.push({ id: String(f.id), name: String(f.name), ...(why ? { why } : {}) });
     await tick();
   }
   return out;
 };
+/** The ones of them nobody has changed. */
+export const untouchedTables = async (pages: readonly SgPage[], tick?: () => Promise<void>): Promise<{ id: string; name: string }[]> =>
+  (await offTables(pages, tick)).filter((t) => !t.why).map(({ id, name }) => ({ id, name }));
 /** #4994: how many tables Prism3 drew are in the file, changed since or not. */
 export const tablesDrawn = (pages: readonly SgPage[]): number => pages.reduce((n, p) => n + framesIn(p).filter((f) => !!readRecord(f, TABLE_KEY)).length, 0);
 /** Whether a sheet, or the card beside them, holds words of somebody's outside its sections (#7028): typed over its header, its notes
@@ -3272,6 +3309,9 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const was = (() => { try { return JSON.parse(readRecord(wrap, ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
     // #6896: the rows somebody typed on, whole, in a frame of their own in Earlier docs.
     const section = wrap;
+    // One an earlier build drew has no record of its look: it is taken now, where the print says nobody changed it.
+    const bare = created ? [] : keptIn(wrap).filter((n) => !readRecord(n, LOOKED_KEY));
+    if (bare.length) { const ours = await tablePrintMatches(wrap, readRecord(wrap, PRINT_KEY)); for (const n of bare) writeRecord(n, LOOKED_KEY, ours || plain(n) ? lookedKey(n) : 'theirs'); }
     const keepRows = async (unsure: boolean): Promise<SgNode> => {
       const f = sheet.asideOf();
       f.name = `${String(section.name)}${unsure ? ASIDE.unsure : ASIDE.edited}`;
@@ -3281,6 +3321,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       return f;
     };
     if (!await sheet.section(wrap, t, { ...around, names: was, aside: keepRows })) return false;
+    for (const n of keptIn(wrap)) if (!readRecord(n, LOOKED_KEY)) writeRecord(n, LOOKED_KEY, lookedKey(n));
     writeRecord(wrap, TITLE_KEY, t.title);
     writeRecord(wrap, LOOK_KEY, lookOf(t.key));
     const after = snapshotOf(t);
@@ -3706,9 +3747,10 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
  * of the file as it is now), the file still holds its collection, and the plan draws something (a file whose variables
  * moved to a library reads an empty catalog). Anything else is left, and its id comes back in `left`. `untouched`
  * (#5411): the ones of `ids` listed because nobody had changed them, once Docs' style guides are None. Those go whether or not
- * the plan draws them, and only while that is still so (`untouchedTables`, read again here): one typed on since stays (#7028).
+ * the plan draws them, and only while that is still so (`untouchedTables`, read again here): one typed on since stays (#7028). `off`: style guides are None, so one of the others goes though the plan
+ * draws it: a person ticked it, and it was listed as edited (Q-HE7 A).
  */
-export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[], untouched: readonly string[] = []): Promise<{ removed: string[]; left: string[] }> => {
+export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[], untouched: readonly string[] = [], off = false): Promise<{ removed: string[]; left: string[] }> => {
   await api.loadAllPagesAsync();
   const { catalog } = await catalogOf(api);
   const plan = planStyleGuide(catalog, contract, {});
@@ -3726,7 +3768,7 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
       const id = f.id === undefined ? '' : String(f.id);
       if (gone.has(id) || !want.has(id)) continue;
       const k = readRecord(f, TABLE_KEY);
-      if (!f.remove || !(held.has(id) ? free.has(id) : (readRecord(f, EARLIER_KEY) || (k && !planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1]))))) continue;
+      if (!f.remove || !(held.has(id) ? free.has(id) : (readRecord(f, EARLIER_KEY) || (off && k) || (k && !planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1]))))) continue;
       const name = String(f.name);
       const top = topOf(f, p);
       if (top && top !== f && isOurGroup(top)) from.add(top);

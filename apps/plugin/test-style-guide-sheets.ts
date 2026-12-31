@@ -507,6 +507,23 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   }
 }
 
+// -- 7a2. a table of the look before the sheets, changed where its print doesn't read (#5961) --------------------------------
+// (mutation: `touchedOf` not asking `rearranged` → every one)
+for (const [what, edit] of [
+  ['nothing', () => undefined], ['capitals in a cell', (t: Any) => { named(t, 'Value 1').textCase = 'UPPER'; }], ['letter spacing in a cell', (t: Any) => { named(t, 'Value 1').letterSpacing = { unit: 'PIXELS', value: 4 }; }],
+  ['a word aligned', (t: Any) => { named(t, 'Value 1').textAlignHorizontal = 'RIGHT'; }], ['its grid aligned', (t: Any) => { t.children[0].counterAxisAlignItems = 'CENTER'; }], ['clipping turned off', (t: Any) => { t.children[0].clipsContent = false; }],
+] as [string, (t: Any) => void][]) {
+  const g = file(), at = oldGroup(g, 'semantic-colors', 'Semantic colors', 0, 0, 9000, 3000);
+  await run(g, { tables: ['Border'] });
+  const cell = named(g.sem, 'Style guide — Border').children[0].children[3].mainComponent.createInstance(), old = await oldTable(g, KEY('text'), 'Text', at.grid, at.frame);
+  old.children[0].appendChild(cell);
+  old.setSharedPluginData('prism3', 'prism3-style-guide-print', `2:${await fingerprintOf(old, { bindings: true, overrides: true, measured: true })}`);
+  edit(old);
+  const free = (await untouchedTables(g.host.pages)).some((t) => t.id === String(old.id));
+  await run(g, { tables: ['Text'] });
+  eq([free, !!old.removed, !!named(g.sem, 'Earlier docs')], [what === 'nothing', what === 'nothing', what !== 'nothing'], `7a2 #5961/${what}: an older table is ${what === 'nothing' ? 'replaced' : 'kept in Earlier docs'}`);
+}
+
 // -- 7b. what a designer changed in a section is told from Prism3's own ------------------------------------------------------
 {
   const f = file();
