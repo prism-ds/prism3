@@ -6,7 +6,8 @@ Contrast, where they named Inspect, an Export menu, a checklist and a Delete but
 **Why / what a diff cannot show.** Each line was read against `docs/public/guides/features.md`, which
 `lint-guide-claims` holds to the panel, and against the panel's own labels. Three lines were wrong beyond
 the issue's list: a build draws usage sheets only for what Docs › Usage keeps (a new file keeps none);
-`design.md` has no import item in the brand menu; and the brand is saved when Update file writes the
+`design.md` is pasted or uploaded on Start, with no import item in the
+brand menu; and the brand is saved when Update file writes the
 theme. `read-activity` still has no Figma lane: `lint-ecosystem`'s LANES arm refuses one for a feature
 whose command has no panel message, so adding it is a gate change. No gate reads a `via` line, so these
 can drift again (#6380's "cite the string" idea is not built).

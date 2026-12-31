@@ -1118,7 +1118,7 @@
       "lanes": {
         "web": {
           "status": "shipped",
-          "via": "Paste or upload on the start screen, which New project in the brand menu opens",
+          "via": "Paste or upload on Start, in the rail",
           "sources": [
             "apps/studio/src/shell/start-area.ts",
             "apps/studio/src/shell/bar.ts",
@@ -1127,7 +1127,7 @@
         },
         "figma": {
           "status": "shipped",
-          "via": "Paste or upload on the start screen, which New project in the brand menu opens",
+          "via": "Paste or upload on Start, in the rail",
           "sources": [
             "apps/studio/src/shell/start-area.ts",
             "apps/studio/src/shell/bar.ts",
@@ -1737,7 +1737,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Updates › Components: Turn off updates in a due set's ⋯ menu, and Turn updates back on under Updates off. A set whose updates are off is left as it is and reported calmly; updates turn off by themselves only when an update can't apply around the set's hand edits. Kept as plugin data on the set",
+          "via": "Updates › Components: Turn off updates in a set's ⋯ menu, and Turn updates back on under Updates off. A set whose updates are off is left as it is and reported calmly; updates turn off by themselves only when an update can't apply around the set's hand edits. Kept as plugin data on the set",
           "sources": [
             "apps/plugin/src/updates-off.ts",
             "apps/plugin/src/update-apply.ts",
