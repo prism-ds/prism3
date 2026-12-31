@@ -45,7 +45,7 @@ There are thirteen to choose from. A group brings the row or tile it's made of, 
 | Switch row | `switch-row` |
 
 <!-- src: packages/engine/rtl-components.ts@"export const RTL_CHOICES".."'switch-row': {},\n};" -->
-Prism3 refuses any other name, and says which ones it takes. <!-- src: packages/engine/rtl-components.ts@"has no right-to-left version; choose from"#29607f8d -->
+Prism3 refuses any other name, and says which ones it takes. <!-- src: packages/engine/rtl-components.ts@"has no right-to-left version; choose from"#21e5591c -->
 
 If a set isn't added, its row in Updates says why: "Waits for Theme: this file has no Arabic type yet." Check **Theme** and run the update again. <!-- src: apps/studio/src/state/update-file.ts@"waitsForTheme: 'Waits for Theme: this file has no Arabic type yet.'" -->
 

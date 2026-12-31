@@ -32,6 +32,7 @@
  */
 import type { BrandInput } from './theme';
 import { copyBaseSurfaces } from './custom-surfaces';
+import { currentRtlComponents } from './rtl-components';
 
 /** Schema version of the persisted blob. Bump on an incompatible `BrandInput` change — a stored
  *  blob whose `v` differs is REJECTED (throws `UnrecognizedPersistedInputError`), never mis-read,
@@ -74,9 +75,13 @@ export class UnrecognizedPersistedInputError extends Error {
   }
 }
 
+/** `input` with each renamed component in `rtlComponents` under its id today (#6653): what a save writes. */
+export const withCurrentIds = (input: BrandInput): BrandInput =>
+  Array.isArray(input.rtlComponents) ? { ...input, rtlComponents: currentRtlComponents(input.rtlComponents) } : input;
+
 /** Serialise a `BrandInput` for storage — the version-tagged JSON blob. */
 export const serializeBrandInput = (input: BrandInput): string =>
-  JSON.stringify({ v: PERSIST_VERSION, input } satisfies Persisted);
+  JSON.stringify({ v: PERSIST_VERSION, input: withCurrentIds(input) } satisfies Persisted);
 
 /**
  * Parse a stored blob back into a `BrandInput`. Returns `null` only when `raw` is empty — nothing

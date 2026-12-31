@@ -20,7 +20,7 @@
  */
 import { movedSetsOf, type MarkNode } from './set-moved';
 import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote, typeLeftBehindNotes } from './apply-summary';
-import { ENGINE_VERSION, currentDefId, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
+import { ENGINE_VERSION, currentDefId, currentRtlComponents, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
 // #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
@@ -2031,7 +2031,7 @@ const brandHasScript = (brand: BrandInput | null | undefined): boolean => Object
 /** What a set's sheet is drawn from in this brand. */
 const specKeyOf = (set: PNode, def: ComponentDef, brand: BrandInput | null, materialize: (d: ComponentDef) => ComponentDef, turned: unknown): string => {
   const arabic = brandHasScript(brand);
-  return specKey(set, def, { materialize, ...(brand?.name ? { brand: brand.name } : {}), rtl: arabic ? [...brand!.rtlComponents ?? []].filter((id) => id === def.id || RTL_CHOICES[id as keyof typeof RTL_CHOICES]) : null, turned: arabic ? turned as PNode | null : null });
+  return specKey(set, def, { materialize, ...(brand?.name ? { brand: brand.name } : {}), rtl: arabic ? currentRtlComponents(brand!.rtlComponents ?? []).filter((id) => id === def.id || RTL_CHOICES[id as keyof typeof RTL_CHOICES]) : null, turned: arabic ? turned as PNode | null : null });
 };
 /** The components whose spec is kept and is to draw, or drawn and behind, outside Chosen too (#5411): Update file's Specs row, and
  *  what its step draws. */

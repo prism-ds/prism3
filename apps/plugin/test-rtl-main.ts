@@ -23,7 +23,7 @@ import { answerSheets } from './sheet-answer';
 import { makeShim, type Node } from './component-shim';
 import { settleRtl } from './src/rtl-block';
 import { componentDefs, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
-import { COMPONENT_RENAMES, EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput, type ComponentRename } from '@prism3/engine';
+import { COMPONENT_RENAMES, DEF_RENAMES, EXAMPLE_BRANDS_JSON as exampleBrands, PERSIST_VERSION, type BrandInput, type ComponentRename, type DefRename } from '@prism3/engine';
 import { catalogFor } from './src/catalog';
 import { persistInput } from './src/persist-figma';
 import { LEDGER_KEY, readLedger, recordSets } from './src/as-built-ledger';
@@ -499,6 +499,13 @@ console.log('\nL. a component renamed since the file was built (#6529)');
   persistInput(root as never, withRtl(['text-field']));
   const off = await send({ type: 'file-sets-request' }, ['file-sets']);
   ok(JSON.stringify(off?.due?.[`rtl/${now}`]) === '{"state":"off","by":"list"}', `L one the brand doesn't list is named, not lost (${JSON.stringify(off?.due?.[`rtl/${now}`])})`);
+  // #6653: and a brand saved before the rename, which lists the component by its old id, still lists it. Written as an older build left it.
+  const rows = DEF_RENAMES as DefRename[];
+  rows.push({ def: was, kind: 'def', to: now, issue: 6653 });
+  root.setSharedPluginData('prism3', 'brandInput', JSON.stringify({ v: PERSIST_VERSION, input: withRtl(['text-field', was]) }));
+  const old = await send({ type: 'file-sets-request' }, ['file-sets']);
+  ok(!!old?.present && old.due?.[`rtl/${now}`]?.state !== 'off', `L one the brand lists by its old id is still its own (${JSON.stringify(old?.due?.[`rtl/${now}`] ?? old?.headline)})`);
+  rows.pop();
   ledger.pop();
 }
 
