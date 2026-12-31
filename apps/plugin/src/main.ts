@@ -3737,8 +3737,9 @@ const restoreToUi = (): void => {
     // "this file has no brand" from "the restore has not landed yet", and those are indistinguishable
     // when absence posts nothing. The outcomes below are total over this read: a brand, a refusal, and, for a file
     // with neither, a library file or nothing (#2879, `fileKindToUi`).
-    if (input) { postToUi({ type: 'restore-input', input }); void pointAtSummary(); }
+    if (input) postToUi({ type: 'restore-input', input });
     else void fileKindToUi();
+    if (input) void pointAtSummary();   // #5484
   } catch (e) {
     postToUi({ type: 'restore-input-error', message: e instanceof UnrecognizedPersistedInputError ? e.message : failureDetail(e) });   // #4253: a host throw as its class
   }
