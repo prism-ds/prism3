@@ -227,6 +227,7 @@ export interface XNode {
   readonly width?: number;
   readonly height?: number;
   readonly removed?: boolean;
+  readonly locked?: boolean;
   readonly overrides?: readonly { id?: unknown; overriddenFields?: readonly unknown[] }[];
   readonly parent?: unknown;
   readonly children?: readonly XNode[];
@@ -343,15 +344,15 @@ export const clearMovedFurniture = (api: FurnitureApi, set: XNode, parent: Furni
   return n;
 };
 
-// #7009's rule (#7014), so the two agree on what a person changed. When both are in, this takes its copy.
-/** What a restyle sets, as `InstanceNode.overrides` lists it. The draw writes none of these on an instance. */
-const RESTYLED = /^(fills|fillStyleId|strokes|strokeStyleId|strokeWeight|effects|effectStyleId|opacity|blendMode|cornerRadius|(top|bottom)(Left|Right)Radius|fontName|fontSize|textStyleId|textCase|textDecoration|letterSpacing|lineHeight|textAlign(Horizontal|Vertical)|explicitVariableModes)$/;
+// #7009's rule (#7014, at bad6924b), so the two agree on what a person changed. When both are in, this takes its copy.
+/** What only a person sets, as `InstanceNode.overrides` lists it: the draw writes none of these on an instance. */
+const BY_HAND = /^(name|locked|hyperlink|reactions|fills|fillStyleId|stroke(s|StyleId|Weight|Align|Cap|Join|MiterLimit)|dashPattern|effects|effectStyleId|opacity|blendMode|corner(Radius|Smoothing)|(top|bottom)(Left|Right)Radius|fontName|fontSize|textStyleId|textCase|textDecoration|letterSpacing|lineHeight|textAlign(Horizontal|Vertical)|explicitVariableModes)$/;
 /** What the draw does write there, or Figma lists for it, beside `UNPRINTED` (size, place, the tag): the words and the bracket. */
 const DRAWS = new Set(['characters', 'styledTextSegments', 'componentProperties', 'componentPropertyReferences', 'boundVariables', 'visible', 'layoutSizingHorizontal', 'layoutSizingVertical']);
 const listed = (n: XNode): string[] => (n.overrides ?? []).flatMap((o) => (o.overriddenFields ?? []).map(String));
-/** Whether somebody set something on a piece. A field that is neither above counts (a new name, a lock, a link), unless most of
- *  the set's pieces of its kind list it: then it is what Figma says of every one, not what a person did to this one. */
-const setByHand = (n: XNode, kin: readonly XNode[]): boolean => listed(n).some((f) => RESTYLED.test(f)
+/** Whether somebody set something on a piece. A field in neither list counts too, unless most of the set's pieces of its
+ *  kind list it: then it says nothing about this one. A piece under an earlier name has no record of its draw to read. */
+const setByHand = (n: XNode, kin: readonly XNode[]): boolean => n.locked === true || listed(n).some((f) => BY_HAND.test(f)
   || (!DRAWS.has(f) && !UNPRINTED.has(f) && !(kin.length > 2 && kin.filter((k) => listed(k).includes(f)).length * 2 > kin.length)));
 const near = (a: number | undefined, b: number): boolean => Math.abs((a ?? 0) - b) <= 0.501;
 
@@ -414,7 +415,6 @@ export const formerFurniture = (api: Pick<FurnitureApi, 'root'>, set: XNode, lay
   const labels = templatePicker(api)('COMPONENT_SET', LABEL_SET);
   const template = { Top: labels && labelMember(labels, 'Top'), Left: labels && labelMember(labels, 'Left') };
   const w = (n: XNode): number => n.width ?? 0, h = (n: XNode): number => n.height ?? 0;
-  const widest = readLabelColumn(set);
   const at = (n: XNode): number => (parent.children as readonly XNode[]).indexOf(n);
   const setAt = at(set);
 
@@ -432,10 +432,14 @@ export const formerFurniture = (api: Pick<FurnitureApi, 'root'>, set: XNode, lay
   // A size somebody set (#6984 review), read against the template: a column label is as tall as its own, and a row label as
   // wide as its words and what the template has beside its text. Where either can't be read, it stays.
   const columnTall = (n: XNode): boolean => template.Top?.height !== undefined && near(h(n), template.Top.height);
-  const rowWide = (n: XNode): boolean => {
-    const own = textLayers(n)[0]?.width, its = template.Left && textLayers(template.Left)[0]?.width;
-    return own !== undefined && its !== undefined && template.Left?.width !== undefined && near(w(n), own + template.Left.width - its);
+  /** As wide as its words and what the template has beside its text: the width a label hugs to. */
+  const natural = (n: XNode, side: 'Top' | 'Left'): number | undefined => {
+    const from = template[side], own = textLayers(n)[0]?.width, its = from && textLayers(from)[0]?.width;
+    return own !== undefined && its !== undefined && from?.width !== undefined ? own + from.width - its : undefined;
   };
+  const rowWide = (n: XNode): boolean => { const hugged = natural(n, 'Left'); return hugged !== undefined && near(w(n), hugged); };
+  // A column label is drawn as wide as its column, or as its own words where those are wider.
+  const columnWide = (n: XNode, column: number, slack: number): boolean => { const hugged = natural(n, 'Top'); return hugged !== undefined && Math.abs(w(n) - Math.max(column, hugged)) <= slack; };
 
   const fit = (grid: readonly GridMember[], rowKeys: readonly string[], slack: number): XNode[] => {
     const colVals = [...new Set(grid.map((m) => m.col))].sort((a, b) => a - b).reduce<string[]>((out, col) => { out[col] = grid.find((m) => m.col === col)!.values[layout.colKey] ?? ''; return out; }, []);
@@ -448,7 +452,7 @@ export const formerFurniture = (api: Pick<FurnitureApi, 'root'>, set: XNode, lay
     };
     for (const c of plan.columns)
       take('label', (n) => says(n, c.text) && asPlaced(n, 'Top') && columnTall(n) && near((n.x ?? 0) + w(n) / 2, c.x + c.width / 2) && near((n.y ?? 0) + h(n), c.bottom)
-        && w(n) >= c.width - 0.5 && w(n) <= Math.max(c.width, widest) + 0.5);
+        && columnWide(n, c.width, slack));
     // From the set outward: each column of row labels ends `LEVEL_GAP` left of the widest in the one before it, so one
     // missing leaves the columns outside it in doubt.
     let right: number | null = plan.rowsRight;
