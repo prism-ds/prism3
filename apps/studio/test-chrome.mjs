@@ -2429,7 +2429,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // (`TABLER_SET`), never `dom.ts`'s name map; THE SUBJECT is every <svg> in the document as drawn, its paths read
         // back from the DOM. A glyph matches when its path list is one vendored icon's, exactly, in order. MUTATION: a hand
         // path appended in `glyph()` (`dom.ts`) → `… every glyph is a vendored Tabler icon …`, by name.
-        const gl = await page.evaluate(() => [...document.querySelectorAll('svg')].map((s) => {
+        // #5484: the icons on Color's sample page are the brand's content, in its icon colors, not the chrome's.
+        const gl = await page.evaluate(() => [...document.querySelectorAll('svg')].filter((s) => !s.closest('[data-p3="color-sample"]')).map((s) => {
           const ps = [...s.querySelectorAll('path')];
           const cs = getComputedStyle(s), b = s.getBoundingClientRect();
           return { cls: s.getAttribute('class'), glyph: s.dataset.glyph ?? null, icon: s.dataset.icon ?? null, vb: s.getAttribute('viewBox'),
@@ -2596,11 +2597,11 @@ if (runs('1')) for (const host of ['web', 'figma']) {
 }
 
 /** How many local switches between pages a place draws (D8's, retired in S9.2): a `.p3-switchseg`, or any tab list but
- *  the frame's own, which are found by HOOK (D12, #2487 PR 5): the tab row's, the Color sub-row (`color-sub-row`) and
- *  Inspect's. Keyed on hooks, never on a name: the old selector matched an `aria-label` ending " pages", so a switch
+ *  the frame's own, which are found by HOOK (D12, #2487 PR 5): the tab row's, the Color sub-row (`color-sub-row`), the
+ *  switch between a preview's two sides (`preview-sides`, #5484) and Inspect's. Keyed on hooks, never on a name: the old selector matched an `aria-label` ending " pages", so a switch
  *  that lost its name went unseen, the very regression M4 makes. Brand content (`[data-content]`) is not chrome. */
 const LOCAL_SWITCHES = () => [...document.querySelectorAll('.p3-switchseg, [role="tablist"]')].filter((n) => n.matches('.p3-switchseg')
-  || !n.closest('[data-p3="tab-row"], [data-p3="color-sub-row"], [data-content]')).length;
+  || !n.closest('[data-p3="tab-row"], [data-p3="color-sub-row"], [data-p3="preview-sides"], [data-content]')).length;
 
 // =============================================================================================
 // 2. Every place: the legacy map, the layout, and the chrome on each (1280, light and dark)
