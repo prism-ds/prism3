@@ -97,7 +97,8 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     // written, and leaving the field on one puts back the name from before this edit, with the line a taken name has.
     let editing: { was: string | undefined } | null = null, refusedFor: unknown = null;
     const refused = hook(h('p', 'p3-sub'), 'brand-name-refused');
-    const unsay = (): void => { refusedFor = null; refused.replaceChildren(); };
+    // In the document only while it has something to say: an empty one takes the field out of line with the namespace's.
+    const unsay = (): void => { refusedFor = null; refused.remove(); };
     const name = textField('p3-brand-name', 'brand-name', {
       onInput: (v) => {
         lastEdited = 'name';
@@ -112,13 +113,14 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
           setName(was.was ?? '');
           field.value = shownName();
           refused.replaceChildren(stateLine(BRANDS_COPY.taken(inSentence(v.trim()), inSentence(shownName())), 'warn'));
+          nameB.ctl.append(refused);
           refusedFor = brandState;
           edit('name', () => {});
         } else if (takeIdFromName()) edit('name', () => {});
       },
     });
-    refused.setAttribute('aria-live', 'polite');
-    nameB.ctl.append(name.el, refused);
+    refused.setAttribute('role', 'alert');
+    nameB.ctl.append(name.el);
     const rootB = leverBlock('root', { label: 'Token namespace', forId: 'p3-brand-namespace', desc: 'The start of every token name. Renaming it renames them all.' });
     const ns = textField('p3-brand-namespace', 'brand-namespace', { mono: true, describedBy: 'p3-namespace-note', onInput: (v) => { rootDraft = v; paintNotes(); } });
     rootB.ctl.append(ns.el);
