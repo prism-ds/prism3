@@ -2,6 +2,7 @@
  * Motion's words for a person who only wants to adjust the presets (#5484). DRAFT, every one, until the owner has read them on
  * the page; the table to approve is in the last PR of the arc.
  */
+import { MODE_NOTE } from '../state/mode-label';
 
 /** What each preset moves. Its own name stays its title. */
 export const PRESET_SAYS: Readonly<Record<string, string>> = {
@@ -41,7 +42,7 @@ export const DIALS_COPY = {
   feelTip: 'The curve each kind of motion follows, as one choice. Lively also lets a thumb, underline or pill spring into place.',
   feels: { calm: 'Calm', balanced: 'Balanced', lively: 'Lively', custom: 'Custom' } as Record<string, string>,
   mix: 'This brand has its own mix of curves. Picking a feel keeps it under Custom.',
-  brandWide: 'Feel is brand-wide. Preview Light to change it.',
+  brandWide: MODE_NOTE.same('Feel', false),
   own: (n: number): string => `This brand sets ${n} motion ${n === 1 ? 'value' : 'values'} of its own. Speed and Feel leave ${n === 1 ? 'it' : 'them'} as ${n === 1 ? 'it is' : 'they are'}.`,
 } as const;
 
@@ -68,5 +69,5 @@ export const TRACK_COPY = {
   everywhere: (preset: string, n: number): string => `${preset} everywhere · ${n} ${n === 1 ? 'pattern' : 'patterns'}`,
   cancel: 'Cancel',
   reset: 'Reset',
-  brandWide: 'Tracks are brand-wide. Preview Light to edit them.',
+  brandWide: MODE_NOTE.same('Tracks'),
 } as const;

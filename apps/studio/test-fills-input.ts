@@ -959,7 +959,7 @@ for (const c of REFUSAL_CASES) {
   ok(!ENGINE_WORDS.test(store.lastError ?? '') && !/floorStep/.test(store.lastError ?? ''), `#2250 ${c.what}: the error bar's message carries none of the engine's sentence, nor its key`);
   const imp = validateDesignMd(toDesignMd(c.input));
   const text = 'error' in imp ? importErrorText(imp.error) : null;
-  ok(!!text && text.includes(`This design.md loaded, but the engine refused it: ${c.wantImport}`) && 'error' in imp && imp.error.line != null,
+  ok(!!text && text.includes(`This design.md couldn’t be loaded. ${c.wantImport}`) && 'error' in imp && imp.error.line != null,
     `#2250 ${c.what}: a design.md import is refused with the studio sentence, on its line (read ${JSON.stringify(text)})`);
   ok(!ENGINE_WORDS.test(text ?? ''), `#2250 ${c.what}: the import's message carries none of the engine's sentence`);
 }

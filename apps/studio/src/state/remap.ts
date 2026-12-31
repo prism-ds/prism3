@@ -368,7 +368,7 @@ export const REMAP_COPY = {
   hidden: 'Include hidden layers',
   locked: 'Include locked layers',
   partial: 'You stopped this scan, so only what it had read is here.',
-  failed: (why: string): string => (why ? `The scan stopped: ${why}` : 'The scan stopped'),
+  failed: 'The scan stopped. Scan again.',
   group: { color: 'Colors', text: 'Text styles', space: 'Spacing', radius: 'Corner radius', 'stroke-width': 'Stroke width', effect: 'Shadows and blurs' } satisfies Record<FoundKey, string>,
   meta: (g: FoundGroup): string => `${plural(g.values, 'value', 'values')} · ${plural(g.uses, 'use', 'uses')}`,
   read: (f: Found): string => `${layers(f.read)} read${f.ownShare === null ? '' : ` · ${f.ownShare}% already on this brand`}`,
