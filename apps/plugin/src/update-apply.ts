@@ -1020,10 +1020,10 @@ const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<s
 };
 
 /** #6953: the swap properties whose icon somebody changed on this variant, of the layers this run leaves (`keep`). A layer kept for anything else
- *  still takes the plan's icon. */
+ *  still takes the plan's icon. One accepted as the baseline agrees with its record, which can't say what about it was accepted, so it counts (#6969). */
 const ownSwaps = (c: unknown, snap: SnapNode, keep: Pick<ReadonlySet<string>, 'has' | 'size'>): string[] => {
   const stored = keep.size ? readBaseline(c) : null, at = stored && nodesByPath(snap);
-  return at ? handEditCauses(stored, baselineOf(snap)).flatMap((x) => {
+  return at ? [...handEditCauses(stored, baselineOf(snap)), ...(stored.accepted ?? []).map((path) => ({ path, fields: null }))].flatMap((x) => {
     const link = (at.get(x.path)?.componentPropertyReferences as Record<string, string> | null | undefined)?.mainComponent;
     return link && keep.has(x.path) && (x.fields === null || x.fields.includes('main')) ? [link] : [];
   }) : [];
@@ -1156,9 +1156,10 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
         await tick?.();
       }
       const ours = new Set<unknown>(mine.map(([, c]) => c));
-      // #6953: and on a variant this run leaves whole, which the switch would reach as well. What the check named there is somebody's.
+      // #6953: and on a variant this run leaves whole, which the switch would reach as well. What the check named there is somebody's, and so is
+      // what its record holds as accepted: the check names nothing on one that is up to date.
       if (swaps.length) for (const c of kidsOf(live)) {
-        const left = ours.has(c) ? undefined : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')));
+        const left = ours.has(c) ? undefined : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')).concat(readBaseline(c)?.accepted ?? []));
         if (left?.size) { for (const k of ownSwaps(c, await snapshotMember(c), left)) chosen.add(k); await tick?.(); }
       }
       if (p.properties.remove.length || p.properties.retype.length) for (const c of kidsOf(live)) if (!ours.has(c) && readBaseline(c)) { others.push([c, await snapshotMember(c)]); await tick?.(); }
@@ -2041,6 +2042,12 @@ export const applyUpdate = async (
     if (p.lateLinks) await recordLateLinks(t!.def, live, t!.plans, opts.ledger);
     // #4100: before any icon gets a new record.
     if (p.set === 'icon' && ready.some((r) => r.p === p && !r.stampOnly && !r.descOnly)) await holdUnproven(kidsOf(live), choiceFor(opts.choices, p.set) !== 'keep', noRecordFor(opts.choices, p.set) !== 'skip');
+    // #6969: and which edits an up-to-date variant's record holds as built, while the others still show it.
+    for (const x of p.recorded ?? []) {
+      const m = kidsOf(live).find((c) => namesFor(t!).coordOf(String(c.name ?? '')) === x.member);
+      const rec = m && readBaseline(m);
+      if (rec && (!rec.id || rec.id === idOf(m))) (m as { setSharedPluginData?(ns: string, k: string, v: string): void }).setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...rec, accepted: [...new Set([...(rec.accepted ?? []), ...x.paths])] }));
+    }
     for (const m of kidsOf(live)) {
       // A copy carries the record of the member it was copied from (#2300): only a member's own record is upgraded.
       const rec = readBaseline(m);
@@ -2385,11 +2392,16 @@ const coverDid = (c: CoverOutcome | undefined): boolean => !!c && c.did !== 'non
 /** The refusal when the file no longer hashes as its check did: `update-components`' confirm, and since #4994 PR A
  *  `update-file`'s, which compares the agent's echo with its own fresh check before it applies. */
 export const CHANGED_SINCE_CHECK = 'the file changed since the check. Run the check again, then confirm the new one';
+/** #3326 (owner, 2026-11-03): the same refusal as the panel says it. A person has no hash to confirm and no check to run by
+ *  itself: the one step is Update file. `issued` is passed for an agent only, which keeps `CHANGED_SINCE_CHECK`. */
+export const CHANGED_SINCE_PANEL_CHECK = 'the file changed since the check. Run Update file again';
 /** #5622, DRAFT wording: a confirm whose hash no check gave (mistyped, from another file, or from before the plugin was
  *  reopened). Nothing says the file changed, so the line doesn't. */
 export const NOT_FROM_A_CHECK = "that previewHash isn't one this check has given since the plugin opened. Run the check, then confirm with the previewHash it gives";
-/** Why a confirm whose hash doesn't match is refused: the file moved past a hash a check gave, or no check gave it. */
-export const staleRefusal = (previewHash: string, issued?: (h: string) => boolean): string => (issued && !issued(previewHash) ? NOT_FROM_A_CHECK : CHANGED_SINCE_CHECK);
+/** Why a confirm whose hash doesn't match is refused: the file moved past a hash a check gave, or no check gave it.
+ *  No `issued` is the panel, whose hash is always its own check's. */
+export const staleRefusal = (previewHash: string, issued?: (h: string) => boolean): string =>
+  (!issued ? CHANGED_SINCE_PANEL_CHECK : issued(previewHash) ? CHANGED_SINCE_CHECK : NOT_FROM_A_CHECK);
 
 /** #5890, #5894, DRAFT: what somebody changed on a set while the update ran, by name. `due`: only what is left to do. */
 export const meanwhileLines = (set: string, m: Meanwhile, due = false): string[] => {

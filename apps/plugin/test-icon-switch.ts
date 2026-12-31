@@ -16,6 +16,8 @@
  *   · the default moved over an icon somebody chose (`chosen` empty) → `chosen/kept`; held for a layer kept for anything else → `chosen/faded only`;
  *   · a renamed icon read as swapped (`renamedByHand` false) → `renamed/…`; with the old name still in the file, or one Prism3 made → `renamed/not a rename`; one changed as well
  *     → `renamed/and changed`; not named in the check, or in the result → `renamed/named before`, `renamed/named after`;
+ *   · an icon accepted as the baseline not counted → `accepted/kept`; nor on a variant the check names nothing on → `accepted/the up to date`, `accepted/a layer …`;
+ *   · one accepted taken for renamed → `renamed/and accepted`; the layer looked up by its path, which the update renames → `switch/renamed layer`;
  *   · only the variants the run writes asked for an icon of somebody's → `chosen/a layer …`.
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
@@ -24,6 +26,7 @@ import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, previewVerdict, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost, type UpdateChoices } from './src/update-apply';
 import { baselineOf, nodesByPath, readBaseline, renamedByHand, snapshotMember, writeBaseline, type Baseline } from './src/member-baseline';
+import { switchedIn } from './src/run-edits';
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 
 let failed = 0, executed = 0;
@@ -114,6 +117,20 @@ console.log('Prism3 switches the icon (#6953)');
   ok(!r.left.length && r.updated === 6, `switch/not followed: a variant that still shows what it did isn't read as changed (${r.updated} updated, ${r.left.length} left)`);
 }
 
+{
+  // The update renames the icon's layer in the same run as it switches it, so the two reads have it under two names.
+  const reads = async (then: (w: Awaited<ReturnType<typeof world>>, m: Layer) => void): Promise<string> => {
+    const w = await world(), m = w.set.children[0];
+    w.show(m, w.comp(OLD));
+    const was = await snapshotMember(m, true), i = icon0(m);
+    then(w, m); i.name = 'startIcon';
+    return [...switchedIn(was, await snapshotMember(m, true), new Map([[w.key, w.comp(SEARCH).id]])).values()].join();
+  };
+  const icon0 = (m: Layer): Layer => deep(m).find((n) => n.name === 'leadingVisual')!;
+  const got = [await reads((w, m) => w.show(m, w.comp(SEARCH))), await reads((w, m) => { w.show(m, w.comp(SEARCH)); icon0(m).opacity = 0.4; }), await reads(() => undefined)];
+  ok(same(got, ['true', 'false', '']) && got[0] === 'true' && got[1] === 'false', `switch/renamed layer: on a layer renamed in the same run, a switch is Prism3's, one faded with it is somebody's, and one that didn't switch is neither (${got.map((x) => x || 'none').join(', ')})`);
+}
+
 console.log('An icon somebody chose (#6953)');
 {
   const w = await world();
@@ -142,6 +159,33 @@ for (const [how, why] of [['a layer the update moves', /rebuilds/], ['a layer ad
   if (how === 'a layer added by hand') for (const m of w.set.children) { const f = w.shim.createFrame() as Layer; f.name = 'my badge'; (m as unknown as { appendChild(n: Node): void }).appendChild(f); }
   const r = await w.run();
   ok(r.updated === 0 && r.skipped.length === 6 && r.skipped.every((x) => why.test(x)) && w.shows() === MINE && w.set.componentPropertyDefinitions[w.key].defaultValue === w.comp(MINE).id, `chosen/${how}: all six are left whole, and still show the file's own icon (${w.shows()}; ${r.updated} updated, ${r.skipped.length} left: ${r.skipped[0]})`);
+}
+
+// Accepted as the baseline, a chosen icon agrees with its record, so only the record's own list says it is somebody's (#6969).
+{
+  const w = await world(), search = w.targets.find((t) => t.def === 'search-field')!, kept = (): boolean => w.shows() === MINE && w.set.componentPropertyDefinitions[w.key].defaultValue === w.comp(MINE).id;
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(MINE).id });
+  const first = await w.run({ handEdits: 'accept' }), said = first.edited.length, after = kept();
+  search.plans = WAS;
+  const r = await w.run();
+  ok(after && !said && first.updated === 6 && r.updated === 6 && kept(), `accepted/kept: an icon accepted as the baseline is still shown after the next update, which writes the rest (${w.shows()}; ${first.updated}, then ${r.updated} updated; ${r.why})`);
+  // One variant to update, and five up to date, which the check names nothing on.
+  const [a] = w.set.children, stamp = (a as unknown as { getSharedPluginData(n: string, k: string): string }).getSharedPluginData('prism3', 'memberStamp');
+  (a as unknown as { setSharedPluginData(n: string, k: string, v: string): void }).setSharedPluginData('prism3', 'memberStamp', stamp.replace(/\|[0-9a-f]{4}/, '|0000'));
+  const one = await w.run();
+  ok(one.updated === 1 && kept(), `accepted/the up to date: with one variant to update, the five that aren't written keep theirs too (${w.shows()}; ${one.updated} updated; ${one.why})`);
+}
+
+{
+  // One with a layer added by hand after it was accepted: left whole, and the check names the layer, not the icon.
+  const w = await world(), search = w.targets.find((t) => t.def === 'search-field')!, [a] = w.set.children;
+  w.show(a, w.comp(MINE));
+  await w.run({ handEdits: 'accept' });
+  const f = w.shim.createFrame() as Layer; f.name = 'my badge'; (a as unknown as { appendChild(n: Node): void }).appendChild(f);
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id }); w.show(a, w.comp(MINE));
+  search.plans = WAS;
+  const r = await w.run();
+  ok(r.updated === 5 && w.icon(a).mainComponent!.name === MINE, `accepted/a layer added by hand: the one left whole keeps its icon (${w.icon(a).mainComponent!.name}; ${r.updated} updated; ${r.why})`);
 }
 
 console.log('An icon somebody renamed (#6953)');
@@ -178,6 +222,19 @@ for (const how of ['renamed', 'still there', 'Prism3\'s'] as const) {
   const snap = await snapshotMember(m), [path, n] = [...nodesByPath(snap)].find(([p]) => p.endsWith('/leadingVisual'))!, stored = readBaseline(m)!, now = baselineOf(snap);
   const reads = (k?: 'ink' | 'words' | 'held'): boolean => renamedByHand(k ? { ...stored, [k]: { [path]: 'was' } } as Baseline : stored, k ? { ...now, [k]: { [path]: 'is' } } as Baseline : now, path, n, SEARCH);
   ok(reads() && !reads('ink') && !reads('words') && !reads('held'), `renamed/and changed: a renamed icon that was also recolored, retyped or given a value isn't passed over (${[reads(), reads('ink'), reads('words'), reads('held')].join()})`);
+}
+{
+  // Faded and accepted, then its component renamed: the fade is still theirs.
+  const w = await world(), [a] = w.set.children, search = w.targets.find((t) => t.def === 'search-field')!, faded = w.icon(a);
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(SEARCH).id });
+  await w.record();
+  faded.opacity = 0.4;
+  await w.run({ handEdits: 'accept' });
+  const at = { ...w.comp(OLD), clipsContent: true, visible: true, opacity: 1, parent: { type: 'PAGE', name: 'Icons', parent: { type: 'DOCUMENT', findAllWithCriteria: () => [{ name: OLD }] } }, getSharedPluginData: () => '' };
+  for (const m of w.set.children) w.icon(m).mainComponent = at;
+  search.plans = WAS;
+  const s = await w.check(), named = s.handEdits.filter((h) => h.path.endsWith('/leadingVisual')).map((h) => h.member);
+  ok(same(named, [a.name]), `renamed/and accepted: a fade accepted before the icon was renamed is still named and kept, on that variant alone (${named.length})`);
 }
 console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

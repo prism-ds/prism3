@@ -13,6 +13,8 @@ leaves the variants alone, so no test saw it.
   another icon, or has a look it didn't have before, is somebody's.
 - **An icon somebody chose holds the default.** With Keep, the run doesn't move a default when a layer it leaves was swapped (`ownSwaps`, `update-apply.ts`),
   on a variant it writes or on one it skips whole: the switch reaches both (review of #6960).
+  An icon accepted as the baseline holds it too, on an up-to-date variant as well: it agrees with its record, and only the record's `accepted` list (#6969)
+  says it is somebody's. The list names the layer and not what was accepted on it, so an accepted fade holds the default as well.
   It moved it before, so a choice the check had named as kept was put back. A layer kept for anything else, a fade, doesn't hold it.
 - **A renamed icon isn't a swap** (`renamedByHand`, `member-baseline.ts`), while no component has the old name and the other isn't one Prism3 made. The record
   holds a component's name and not its id, so once Prism3 has drawn a new `icon/search` nobody can tell the two apart. Nor from an icon of somebody's own whose
@@ -20,6 +22,8 @@ leaves the variants alone, so no test saw it.
 
 **The order therefore matters.** Rename, then update Icon and Search field in one run: Prism3's icon goes in. Update Icon alone first, and Search field keeps the
 renamed icon as somebody's choice until Overwrite.
+
+**What it can't keep:** an icon accepted as the baseline before #6969. Its record holds it as Prism3's own, with nothing to say otherwise.
 
 **Not seen in real Figma:** whether Figma drops anything set on the layer when it switches it. The layer's place isn't compared after a switch, for that reason,
 so an icon somebody resizes or places anew is written over, where that falls between the run's two reads of its variant: before the set's own

@@ -9,7 +9,7 @@
  * Built like Modes above it, from the same check rows, and drawn by the Brand page (`domains/brand.ts`), which owns the
  * redraw, the open confirm and the refusal mark. Every write goes through `state/languages-input.ts`.
  */
-import { ARABIC_FONT, arabic, arabicOwn, rtlChosen, rtlListed, rtlSelectAll, setArabicFont, setArabicOff, setArabicOn, setRtlListed } from '../state/languages-input';
+import { ARABIC_FONT, arabic, arabicOwn, rtlChosen, rtlListed, rtlSelectAll, rtlVariants, setArabicFont, setArabicOff, setArabicOn, setRtlListed } from '../state/languages-input';
 import { RTL_CHOICES_DATA } from '../state/rtl-choices-data';
 import { GROUPS_COPY } from '../state/component-groups';
 import type { PageLends } from '../preview/brand';
@@ -203,7 +203,7 @@ export const languagesRow = (o: LanguagesHost): { nodes: HTMLElement[]; drawn: D
     for (const { c, x } of rows) {
       const held = chosen.get(c.id), on = !!held, by = held?.join(' and ');
       // A write to the file has the queue: a tick then would list a set and not add it, so every box waits, as Components' do.
-      x.set(on, by ? C.heldBy(by) : on || !inFile(c.id) ? `${C.variants(c.variants)}${on && inFile(c.id) ? ` · ${GROUPS_COPY.inFile}` : ''}` : C.built, !!by || why !== null);
+      x.set(on, by ? C.heldBy(by) : on || !inFile(c.id) ? `${C.variants(rtlVariants(c))}${on && inFile(c.id) ? ` · ${GROUPS_COPY.inFile}` : ''}` : C.built, !!by || why !== null);
       x.el.title = why ?? '';
     }
     all.disabled = why !== null || !rtlSelectAll().length;

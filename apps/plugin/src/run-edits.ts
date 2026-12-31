@@ -176,12 +176,14 @@ const between = (was: Look, now: Look): Edits => {
  *  once, and all a layer shows is then the new one's. `swapped` is each property moved and the component it now names. `false` for one that is
  *  somebody's: it names another component, or holds a look of its own it didn't have before, or can't be read against its component. */
 export const switchedIn = (was: SnapNode, now: SnapNode, swapped: ReadonlyMap<string, string>): Map<string, boolean> => {
-  const before = nodesByPath(was), out = new Map<string, boolean>();
-  for (const [p, n] of nodesByPath(now)) {
+  // By id: the update may have renamed the layer, or one around it, since the first read.
+  const before = new Map([...nodesByPath(was).values()].map((n) => [n.at?.id, n])), out = new Map<string, boolean>();
+  for (const n of nodesByPath(now).values()) {
+    const then = before.get(n.at?.id);
     const to = swapped.get((n.componentPropertyReferences as Record<string, string> | null | undefined)?.mainComponent ?? '');
     // One that shows what it did before wasn't switched, and is compared as any other layer.
-    if (n.type !== 'INSTANCE' || to === undefined || idOf(n.main) === idOf(before.get(p)?.main)) continue;
-    const a = before.get(p)?.unlike as Unlike | null | undefined, b = n.unlike as Unlike | null | undefined;
+    if (n.type !== 'INSTANCE' || to === undefined || idOf(n.main) === idOf(then?.main)) continue;
+    const a = then?.unlike as Unlike | null | undefined, b = n.unlike as Unlike | null | undefined;
     const read = (u: typeof a): boolean => !!u && Object.keys(u.abs).some((k) => k.startsWith('.|'));
     // Where the one it showed before can't be read (a library's, or deleted), there is no look to hold this one against.
     out.set(n.at!.id, idOf(n.main) === to && read(b) && (!read(a) || !Object.keys(b!.look).some((k) => a!.abs[`.|${k}`] !== b!.abs[`.|${k}`])));
