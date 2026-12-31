@@ -8,7 +8,7 @@
  *    the Export area already writes (design.md and the token set), through the same export functions. A download
  *    leaves the confirm open and does not proceed: the designer saves, then answers it.
  * 2. LEAVING THE PAGE (web only). The browser's own leave-page prompt (`beforeunload`) is armed while the brand has
- *    unsaved edits and disarmed when it does not. Browsers show only their generic wording, so the download offers
+ *    unsaved edits, or Undo load is on offer (#6141), and disarmed when neither holds. Browsers show only their generic wording, so the download offers
  *    live in the confirm, not here.
  *
  * ONE MEANING OF "UNSAVED EDITS": `needsOverwriteConfirm`, the rule the confirm itself asks. A prompt armed on a
