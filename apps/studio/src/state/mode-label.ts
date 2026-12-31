@@ -22,17 +22,20 @@ const folded = (n: string): string => n.normalize('NFKC').replace(/\p{Default_Ig
 /** An added brand's name on screen (Q-AM2 A, Q-AM3 A): as it was typed (`customModes[].brandName`) where no other brand of
  *  the file shows that name, else its slug read as words. `main` is the file's own brand's name, which it always keeps.
  *  Of two added brands typed alike, the first in the file keeps the name. A name another brand's slug reads as is that
- *  brand's, so no two brands come out the same. Read on every draw and never stored, so a file that holds two opens as it
+ *  brand's, as words or as Figma writes it. Where the words are the main brand's name too, it shows its short name as Figma
+ *  writes it, such as `northwind` (Q-AM4 A). Read on every draw and never stored, so a file that holds two opens as it
  *  is. Each mode of `customModes` carries its `brand`, as a resolved theme's do. */
 export const brandLabel = (slug: string, customModes: readonly { brand?: string; brandName?: string }[] | undefined, main: string): string => {
   const slugs = [...new Set((customModes ?? []).flatMap((c) => c.brand ?? []))], shown = [main];
+  // The words, unless the main brand is shown by them: then the short name as Figma writes it (Q-AM4 A).
+  const plain = sameName(customModeLabel(slug), main) ? slug : customModeLabel(slug);
   for (const s of slugs) {
     const typed = customModes!.find((c) => c.brand === s && c.brandName)?.brandName;
-    const free = typed !== undefined && !shown.some((n) => sameName(n, typed)) && !slugs.some((t) => t !== s && sameName(customModeLabel(t), typed));
-    if (s === slug) return free ? typed : customModeLabel(slug);
+    const free = typed !== undefined && !shown.some((n) => sameName(n, typed)) && !slugs.some((t) => t !== s && (sameName(customModeLabel(t), typed) || sameName(t, typed)));
+    if (s === slug) return free ? typed : plain;
     if (free) shown.push(typed);
   }
-  return customModeLabel(slug);
+  return plain;
 };
 
 /** A mode that can't be edited, said one way wherever it is said (#5484 step 6). DRAFT, round one's words. `m` and `from` are labels. */

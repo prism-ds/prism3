@@ -20,5 +20,6 @@ taken name already had, and Add a brand skips a number whose words another brand
 The main brand's name is refused too. Its field saves as it is typed, so a taken name is not written, and leaving the field
 on one puts back the name from before the edit: refusing each keystroke would stop someone partway through "Brand Berlin"
 (#6166 had held this for that reason). Two names read as one across capitals, spacing, invisible characters and the way a
-letter is encoded. This settles #6166's case for a typed name. What an added brand shows when its short name's words are
-already shown is Q-AM4, the owner's.
+letter is encoded. This settles #6166's case for a typed name. Where the added brand's short name's words are already shown too, it shows the short name
+as Figma writes it (Q-AM4 A, owner, 2026-12-31). Where the main brand is named Northwind, that reads `northwind`, apart
+from the main brand's name in capitals only.

@@ -46,7 +46,8 @@ export const addToFile = (
   } catch (e) { return { refused: (e as Error).message }; }
   // Q-AM3 A: where another brand shows the name, the result names the brand as the panel does.
   const added = r.input.customModes?.find((c) => c.name === r.modes[0]?.name) as { brand?: string; brandName?: string } | undefined;
-  const name = added?.brand && added.brandName ? brandNameOf(added.brand, r.input) : incoming.name ?? incoming.id;
+  const shown = added?.brand ? brandNameOf(added.brand, r.input) : undefined;
+  const name = shown !== undefined && (added!.brandName || shown !== customModeLabel(added!.brand!)) ? shown : incoming.name ?? incoming.id;
   return { added: { input: r.input, name, modes: r.modes.map((m) => m.name), updated: r.updated, recolored: r.recoloredPalettes, dropped: r.dropped } };
 };
 

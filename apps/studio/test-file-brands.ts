@@ -318,6 +318,29 @@ console.log('\n4d. The main brand\'s name, and names that look alike');
   }
 }
 
+// Q-AM4 A (owner, 2026-12-31): the words taken too, so the short name as Figma writes it. MUTATIONS → by name: `plain` made
+// the words in `brandLabel` → `#4472 Q-AM4`; the slug half of the typed guard dropped → `#4472 Q-AM4 typed`.
+console.log('\n4e. The short name\'s words are the main brand\'s name');
+{
+  const add = (id: string, name: string): string => {
+    const r = addToFile(structuredClone(store.brandState), { ...structuredClone(ex.harbor!), id, name });
+    if ('refused' in r) throw new Error(`premise: ${r.refused}`);
+    store.putInput(r.added.input); store.rebuild();
+    return r.added.name;
+  };
+  const groups = (): string => modeGroups(store.rp.modes as readonly string[], store.theme.customModes, shownName())?.map((g) => g.brand).join('|') ?? '';
+  load(alone()); setName('Northwind'); store.rebuild();
+  const said = add('northwind', 'Northwind');
+  ok(said === 'northwind' && FB.brandNameOf('northwind') === 'northwind' && groups() === 'Northwind|northwind',
+    `#4472 Q-AM4 added: the brand shows its short name as Figma writes it (${said}, ${groups()})`);
+  const saved = structuredClone(store.brandState);
+  load(saved); store.rebuild();
+  ok(store.lastError === null && groups() === 'Northwind|northwind' && J(store.brandState) === J(saved), `#4472 Q-AM4 saved file: one that has it opens, unchanged, and reads the same (${store.lastError}, ${groups()})`);
+  load(alone()); setName('North Wind'); store.rebuild();
+  add('north-wind', 'North Wind'); add('x', 'north-wind');
+  ok(groups() === 'North Wind|north-wind|X', `#4472 Q-AM4 typed: a typed name that is another brand's short name is that brand's (${groups()})`);
+}
+
 console.log('\n5. What Update file says');
 {
   const say = (held: string[] | null, now: string[]) => FB.brandChangeLines(held, 'Prism3', now);
