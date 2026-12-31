@@ -64,7 +64,7 @@ const figma = (page: Page) => {
   };
 };
 
-const world = async (id: string, part: string, at = 'control', later = false) => {
+const world = async (id: string, part: string, at = 'control', later = false, built: (l: AnatomyPlan[]) => AnatomyPlan[] = (l) => l) => {
   const nested = plansOf(part), plans = plansOf(id), all = [...nested, ...plans], page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])], styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
@@ -72,7 +72,7 @@ const world = async (id: string, part: string, at = 'control', later = false) =>
     page, liveRoot: true, identities: true, scaleConstrained: true, wrapNode: figma(page),
   }) as any; // eslint-disable-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   await applyComponentPlan(nested, api);
-  await applyComponentPlan(plans, api);
+  await applyComponentPlan(built(plans), api);
   const sets = (): Kid[] => page.children.filter((n) => n.type === 'COMPONENT_SET') as Kid[];
   const host = { ...api, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? sets() : api.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
   const members = sets().find((s) => s.name === id)!.children!;
@@ -89,13 +89,14 @@ const world = async (id: string, part: string, at = 'control', later = false) =>
   const next = later ? (JSON.parse(JSON.stringify(plans)) as AnatomyPlan[]) : plans;
   if (later) for (const p of next) for (const n of nodesOf(p.root as unknown as P) as (P & { bound?: Record<string, string> })[]) if (n.bound?.itemSpacing) n.bound.itemSpacing = 'space/0';
   const targets = [{ def: id, plans: next }];
-  return { api, sets, members, aged, check: async () => (await previewUpdate(host, targets)).sets[0]!, after: () => handEditsOf(host, targets[0]!), update: async () => applyUpdate(host, api, targets, previewHashOf(await previewUpdate(host, targets)), {}) };
+  return { api, members, aged, check: async () => (await previewUpdate(host, targets)).sets[0]!, after: () => handEditsOf(host, targets[0]!), update: async () => applyUpdate(host, api, targets, previewHashOf(await previewUpdate(host, targets)), {}) };
 };
 type W = Awaited<ReturnType<typeof world>>;
 type Seen = { handEdits: { member: string; path: string }[]; counts: { handEdited: number } };
 const alone = (s: Seen, m: Kid): boolean => s.counts.handEdited === 1 && s.handEdits.length === 1 && s.handEdits[0]!.member === m.name && s.handEdits[0]!.path.endsWith('control');
+const said = (s: Seen): string => `${s.counts.handEdited}; ${[...new Set(s.handEdits.map((h) => h.path))].join() || 'none'}`;
 const set = (c: Kid, k: string, v: unknown): void => (c.mine as (k: string, v: unknown) => void)(k, v);
-const EDITS: [string, (c: Kid, w: W) => void][] = [
+const EDITS: [string, (c: Kid) => void][] = [
   ['faded', (c) => { c.opacity = 0.4; }],
   ['hidden', (c) => { c.visible = false; }],
   ['stroke', (c) => { c.strokes = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 1 }]; }],
@@ -107,7 +108,6 @@ const EDITS: [string, (c: Kid, w: W) => void][] = [
   ['out of the flow', (c) => { set(c, 'layoutPositioning', 'ABSOLUTE'); }],
   ['turned', (c) => { set(c, 'rotation', 45); }],
   ['linked', (c) => { set(c, 'componentPropertyReferences', { visible: 'mine#1:1' }); }],
-  ['other variant', (c, w) => { const s = (w.api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as Kid[]).find((x) => x.name === (c.mainComponent as { parent: { name: string } }).parent.name)!; (c.swapComponent as (x: unknown) => void)(s.children!.find((x) => { const is = (c.mainComponent as { name: string }).name; return x.name !== is && x.name.replace(/selection=\w+/, '') === is.replace(/selection=\w+/, ''); })); }],
   ['recolored inside', (c) => { for (const v of (c.findAll as (f: (x: Node) => boolean) => Node[])((x) => x.type === 'VECTOR')) v.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 1 }]; }],
 ];
 
@@ -121,10 +121,17 @@ for (const [id, part] of [['checkbox-row', 'checkbox-control'], ['radio-row', 'r
     const seen = await w.check(), later = await w.after();
     ok(seen.counts.handEdited === 0 && later?.edited === 0, `#6968 untouched (${id}): none of ${w.members.length} reads as edited, in the check or in the count after load (${seen.counts.handEdited}, ${later?.edited})`);
   }
+  {
+    // Built with the other control in one, which reads as a swap does in Figma: every field is that variant's own. The stand-in's swap leaves some behind.
+    const w = await world(id, part, 'control', false, (l) => l.map((p, i) => { if (i !== 1) return p; const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; for (const n of nodesOf(q.root as unknown as P) as (P & { nestVariant?: Record<string, string> })[]) if (n.name === 'control') n.nestVariant!.selection = id === 'radio-row' ? 'selected' : 'checked'; return q; }));
+    w.aged();
+    const seen = await w.check();
+    ok(alone(seen, w.members[1]!), `#6968 other variant (${id}): a control swapped for its other variant is named, alone (${said(seen)})`);
+  }
   await Promise.all(EDITS.map(async ([what, act]) => {
     const w = await world(id, part), m = w.members[1]!;
     w.aged();
-    act(under(m, 'control')!, w);
+    act(under(m, 'control')!);
     const seen = await w.check(), later = await w.after();
     ok(alone(seen, m) && later?.edited === 1, `#6968 ${what} (${id}): a control ${what} by hand is named, alone (${seen.counts.handEdited}, ${later?.edited}; ${[...new Set(seen.handEdits.map((h) => h.path))].join() || 'none'})`);
   }));
