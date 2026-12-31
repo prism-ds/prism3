@@ -62,6 +62,8 @@ Under **Brand** › **Modes**, **Brands in this file** lists the main brand, the
 - To rename a brand, type over its name. The line under the field is the name Figma and code use, in lowercase with hyphens. The name shows as you typed it. A name another brand shows, or whose Figma and code form another brand or mode already has, is refused. <!-- src: apps/studio/src/state/file-brands.ts@"export const renameBrand".."BRANDS_COPY.refused(kept));\n};"#eb4bffe9 --> If two brands would show one name, as two brand files can give, only one keeps it: the main brand, or else the first in the list. The other shows the words of its short name. <!-- src: apps/studio/src/state/mode-label.ts@"Of two added brands typed alike".."return customModeLabel(slug);\n};"#0cea835b -->
 - **Remove** asks first, and lists what goes: the brand's settings and its colors. <!-- src: apps/studio/src/state/file-brands.ts@"remove: 'Remove'" --> A color something else in the file uses stays. **Undo remove**, beside the brand switcher, brings the brand back until your next edit. <!-- src: apps/studio/src/state/file-brands.ts@"undo: 'Undo remove'" -->
 
+The main brand's name can't be one an added brand shows either. <!-- src: apps/studio/src/state/file-brands.ts@"export const mainNameTaken".."return !!typed.trim()"#9552a4f2 -->
+
 The main brand can't be removed. To start over with another, choose **New project…** in the brand menu.
 
 Renaming and removing change nothing in a Figma file until Update file. See [When a brand is renamed or removed](update-a-file-safely.md#when-a-brand-is-renamed-or-removed).

@@ -25,12 +25,12 @@
  *
  * SEARCH (Q3) filters this panel in place, by each lever's label, description and key.
  */
-import { currentMode, lastError, rebuild, rp, searchQuery, setCurrentMode, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { brandState, currentMode, lastError, rebuild, rp, searchQuery, setCurrentMode, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import {
   MODE_NAME, MODE_ROWS, ROOT_RE, currentRoot, hcDarkLocked, modesOn, namespaceNote,
   planModeOff, renameNamespace, setModeOff, setModeOn, setName, shownName, takeIdFromName,
 } from '../state/brand-input';
-import { BRANDS_COPY, BRANDS_IN_FIGMA, addBrandCopy, addedBrands, brandRemovalLines, renameBrand, brandNameOf } from '../state/file-brands';
+import { BRANDS_COPY, BRANDS_IN_FIGMA, addBrandCopy, addedBrands, brandRemovalLines, mainNameTaken, renameBrand, brandNameOf } from '../state/file-brands';
 import { inSentence } from '../state/mode-label';
 import { baseOf, isDerived, verdictOf } from '../state/verdict';
 import { arabic, landOnLanguages, setLandOnLanguages } from '../state/languages-input';
@@ -93,8 +93,32 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
   // ── Identity: name and namespace side by side, the notes under both ─────────────────────────────
   const identity = (): Built => {
     const nameB = leverBlock('name', { label: 'Brand name', forId: 'p3-brand-name' });
-    const name = textField('p3-brand-name', 'brand-name', { onInput: (v) => { lastEdited = 'name'; setName(v); }, onCommit: () => { if (takeIdFromName()) edit('name', () => {}); } });
-    nameB.ctl.append(name.el);
+    // Q-AM3 A: a name an added brand shows is refused here too. The field saves as it is typed, so a taken name is not
+    // written, and leaving the field on one puts back the name from before this edit, with the line a taken name has.
+    let editing: { was: string | undefined } | null = null, refusedFor: unknown = null;
+    const refused = hook(h('p', 'p3-sub'), 'brand-name-refused');
+    const unsay = (): void => { refusedFor = null; refused.replaceChildren(); };
+    const name = textField('p3-brand-name', 'brand-name', {
+      onInput: (v) => {
+        lastEdited = 'name';
+        editing ??= { was: brandState.name };
+        unsay();
+        if (!mainNameTaken(v, editing.was)) setName(v);
+      },
+      onCommit: (v, field) => {
+        const was = editing;
+        editing = null;
+        if (was && mainNameTaken(v, was.was)) {
+          setName(was.was ?? '');
+          field.value = shownName();
+          refused.replaceChildren(stateLine(BRANDS_COPY.taken(inSentence(v.trim()), inSentence(shownName())), 'warn'));
+          refusedFor = brandState;
+          edit('name', () => {});
+        } else if (takeIdFromName()) edit('name', () => {});
+      },
+    });
+    refused.setAttribute('aria-live', 'polite');
+    nameB.ctl.append(name.el, refused);
     const rootB = leverBlock('root', { label: 'Token namespace', forId: 'p3-brand-namespace', desc: 'The start of every token name. Renaming it renames them all.' });
     const ns = textField('p3-brand-namespace', 'brand-namespace', { mono: true, describedBy: 'p3-namespace-note', onInput: (v) => { rootDraft = v; paintNotes(); } });
     rootB.ctl.append(ns.el);
@@ -144,7 +168,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     return {
       nodes: [row, notes],
       drawn: [
-        { block: nameB, keys: ['name'], sync: () => name.set(shownName()) },
+        { block: nameB, keys: ['name'], sync: () => { name.set(shownName()); if (refusedFor !== null && refusedFor !== brandState) unsay(); } },
         { block: rootB, keys: ['root'], sync: () => {
           // The brand's namespace moved under the draft (a rename, a brand load): the draft goes.
           if (currentRoot() !== rootSeen) { rootSeen = currentRoot(); if (document.activeElement !== ns.el) rootDraft = null; }

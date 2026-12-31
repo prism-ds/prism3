@@ -16,3 +16,9 @@ Q-AM3 is A (owner, 2026-12-31): one name, one brand. `brandLabel` decides it on 
 `design.md` with two alike opens as it is and nothing stored is dropped: the hidden name comes back once it is free. The
 main brand keeps its name, then the first added brand in the file. A rename to a shown name is refused with the line a
 taken name already had, and Add a brand skips a number whose words another brand shows.
+
+The main brand's name is refused too. Its field saves as it is typed, so a taken name is not written, and leaving the field
+on one puts back the name from before the edit: refusing each keystroke would stop someone partway through "Brand Berlin"
+(#6166 had held this for that reason). Two names read as one across capitals, spacing, invisible characters and the way a
+letter is encoded. This settles #6166's case for a typed name. What an added brand shows when its short name's words are
+already shown is Q-AM4, the owner's.

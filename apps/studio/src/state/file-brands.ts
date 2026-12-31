@@ -93,6 +93,13 @@ const mainColors = (b: BrandInput): string[] => {
   return ['primary', ...(b.brandColors ?? []).map((c) => c.name).filter((n) => !theirs.has(n))];
 };
 
+/** Q-AM3 A: whether the main brand may not take `typed`, because an added brand shows that name. `was` is the main brand's
+ *  name before this edit, which the added brands' names are read against: the field saves as it is typed. Its own name,
+ *  typed again, is never refused, so a file that already holds two alike stays editable. */
+export const mainNameTaken = (typed: string, was: string | undefined): boolean => {
+  const before = { ...brandState, name: was }, kept = was?.trim() || before.id;
+  return !!typed.trim() && !sameName(typed, kept) && addedBrands().some((s) => sameName(brandNameOf(s, before), typed));
+};
 /** Whether `slug` is free for a brand whose colors stand in for `palettes`. `own`: the brand being renamed, whose names
  *  don't count. It is refused for another brand's name, the main brand's shown one included, for a mode's (every
  *  high-contrast one a brand could generate too, Q-HC2), and where one of its modes or colors would land on a held name. */

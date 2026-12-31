@@ -292,6 +292,32 @@ console.log('\n4c. Two brands that would show one name');
   ok(refused === '“Brand B” is already used in this file, so this brand is still Coast.', `#4472 Q-AM2 sentence: the line that refuses a name leaves its reordering characters out (${J(refused)})`);
 }
 
+// Review of #7063 at 2da04d1c. MUTATIONS → by name: `mainNameTaken` returning false → `#4472 Q-AM3 main`; the short-name
+// words guard dropped from `brandLabel` → `#4472 Q-AM3 words`; the spaces folding dropped from `folded` → `#4472 Q-AM3 alike:
+// runs of spaces`; `NFKC` dropped → `an accent`; the ignorable characters not dropped → `a zero-width space`.
+console.log('\n4d. The main brand\'s name, and names that look alike');
+{
+  const addNamed = (id: string, name: string): void => {
+    const r = addToFile(structuredClone(store.brandState), { ...structuredClone(ex.harbor!), id, name });
+    if ('refused' in r) throw new Error(`premise: ${r.refused}`);
+    store.putInput(r.added.input); store.rebuild();
+  };
+  load(ex.prism3);
+  const was = store.brandState.name;
+  ok(FB.mainNameTaken('brand  B', was) && !FB.mainNameTaken('Brand Berlin', was) && !FB.mainNameTaken(shownName(), was) && !FB.mainNameTaken('', was),
+    '#4472 Q-AM3 main: the main brand may not take a name an added brand shows, and may take any other or keep its own');
+  FB.renameBrand('brand-b', 'Coast & Co', 'Prism3'); store.rebuild();
+  ok(FB.mainNameTaken('Coast & Co', was), '#4472 Q-AM3 main: an added brand\'s typed name is taken too');
+  load(alone());
+  addNamed('harbor-two', 'Harbor & Co.'); addNamed('x', 'harbor two');
+  ok(FB.brandNameOf('harbor-two') === 'Harbor & Co.' && FB.brandNameOf('x') === 'X', `#4472 Q-AM3 words: a typed name that is another brand's short-name words is that brand's (${FB.brandNameOf('x')})`);
+  for (const [what, one, other] of [['runs of spaces', 'Harbor & Co.', 'Harbor   &  Co.'], ['a zero-width space', 'Harbor & Co.', 'Har\u200bbor & Co.'], ['an accent', 'Caf\u00e9 Co', 'Cafe\u0301 Co']] as const) {
+    load(alone());
+    addNamed('one', one); addNamed('two', other);
+    ok(FB.brandNameOf('one') === one && FB.brandNameOf('two') === 'Two', `#4472 Q-AM3 alike: ${what} doesn't make a second name (${J(FB.brandNameOf('two'))})`);
+  }
+}
+
 console.log('\n5. What Update file says');
 {
   const say = (held: string[] | null, now: string[]) => FB.brandChangeLines(held, 'Prism3', now);

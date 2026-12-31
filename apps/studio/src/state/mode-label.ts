@@ -15,9 +15,10 @@ export const modeLabel = (m: string): string => MODE_LABEL[m] ?? customModeLabel
 /** A name as it goes inside a sentence: without the invisible characters that reorder text (a right-to-left override), so
  *  it can't reorder the words around it. Alone, in its field or its menu row, a name is shown as typed. */
 export const inSentence = (name: string): string => name.replace(/\p{Bidi_Control}/gu, '');
-/** Whether two brand names read as one on screen: capitals, spacing and invisible reordering characters aside. */
+/** Whether two brand names read as one on screen: capitals, spacing, invisible characters and the way a letter is encoded
+ *  (NFKC) aside. */
 export const sameName = (a: string, b: string): boolean => folded(a) === folded(b);
-const folded = (n: string): string => inSentence(n).replace(/\s+/g, ' ').trim().toLowerCase();
+const folded = (n: string): string => n.normalize('NFKC').replace(/\p{Default_Ignorable_Code_Point}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
 /** An added brand's name on screen (Q-AM2 A, Q-AM3 A): as it was typed (`customModes[].brandName`) where no other brand of
  *  the file shows that name, else its slug read as words. `main` is the file's own brand's name, which it always keeps.
  *  Of two added brands typed alike, the first in the file keeps the name. A name another brand's slug reads as is that
