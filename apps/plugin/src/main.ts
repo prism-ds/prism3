@@ -2837,7 +2837,7 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
         mode: 'check', previewHash: check.previewHash, updates,
         groups: { ...listed, theme, toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, guides: guides?.keys ?? [], specs },
         due: Object.fromEntries([...due, ...kept, ...off].map((id) => [id, f.due[id]])),
-        sets: check.sets, missing: check.missing, refused: check.refused, ...(check.retire ? { retire: check.retire } : {}), ...(check.sizes ? { sizes: check.sizes } : {}),
+        sets: check.sets.map(({ list: _panel, ...c }) => c), missing: check.missing, refused: check.refused, ...(check.retire ? { retire: check.retire } : {}), ...(check.sizes ? { sizes: check.sizes } : {}),
       } });
       postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, told);
       return;

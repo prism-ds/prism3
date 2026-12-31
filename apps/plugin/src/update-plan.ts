@@ -69,7 +69,7 @@ import { DOC_PANEL_KEY, DOC_PANEL_NS, prism3Set, usageModes, type HasRtl, type P
 import { docPanelDue } from './usage-draw';
 import { planUsage } from './usage-plan';
 import { isSheetNode } from './sheet-place';
-import type { ChangeKinds, CheckedSet } from './messages';
+import type { ChangeKinds, CheckedSet, ListedEdit } from './messages';
 import type { ApplyProgress } from './update-apply';
 import { artworkSignature, filledModes, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldAlone, likeMain, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type Inside, type Unlike, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
@@ -89,6 +89,7 @@ import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from '
 import { setByHand, setByHandOver, unsaidOn } from './by-hand';
 import { formerInks } from './former-inks';
 import { WHY, type Reason } from './update-reasons';
+import { editList } from './edit-list';
 import { recordedEdits, type Judged, type Recorded } from './recorded-edits';
 import { asRead, changedSince as changedInRun, type AsRead } from './run-edits';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
@@ -259,6 +260,8 @@ export type SetPreview = {
   previewHash: string;
   /** #6631 — which hand edits the set holds (`editsPrintOf`). Absent when nothing differs from its record. */
   editsPrint?: string;
+  /** #5484 — those edits as a person reads them (`editList`), for the panel. Outside the hash, and never sent to an agent. Absent when none. */
+  editList?: ListedEdit[];
   counts: { members: number; current: number; update: number; add: number; drop: number; rename: number; handEdited: number; noBaseline: number; unstamped: number; revisionUnknown: number; reapplied: number;
     /** Of `noBaseline`, those whose record is from an earlier format (#2379 review). */
     earlierRecord?: number;
@@ -453,12 +456,13 @@ export const LIST_CAP = 500;
 /** A set's preview as an agent is sent it (#6462): its long lists cut, `truncated` saying by how many. ONLY FOR SENDING. The
  *  update decides from the whole lists which edits it keeps, so a cut one there is work it writes over. */
 export const sentOf = (p: SetPreview): SetPreview => {
-  const truncated: Record<string, number> = {}, out: Record<string, unknown> = { ...p };
+  const { editList: _panel, ...sent } = p;
+  const truncated: Record<string, number> = {}, out: Record<string, unknown> = { ...sent };
   for (const k of ['changes', 'replacements', 'adds', 'drops', 'unstamped', 'renames', 'possibleRenames', 'handEdits', 'positions'] as const) {
     const l = p[k];
     if (l && l.length > LIST_CAP) { truncated[k] = l.length - LIST_CAP; out[k] = l.slice(0, LIST_CAP); }
   }
-  return (Object.keys(truncated).length ? { ...out, truncated } : p) as SetPreview;
+  return (Object.keys(truncated).length ? { ...out, truncated } : _panel ? sent : p) as SetPreview;
 };
 
 const fnv = (s: string): string => {
@@ -1807,7 +1811,11 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   // #7012: and each value set in place of a variable, which no node's hash holds where it is a size.
   const previewHash = fnv(JSON.stringify([body, fingerprint, ...(prints.length ? [prints] : []), ...(values.size ? [{ values: [...values].sort() }] : [])]));
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
-  return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
+  const edited = new Map<string, SetPreview['handEdits']>(), planFor = new Map(matched.map((l) => [l.m.id, planned.get(l.target)] as const));
+  for (const h of handEdits) edited.set(h.member, [...(edited.get(h.member) ?? []), h]);
+  const list = !edited.size ? [] : editList(read.members.filter((m) => edited.has(m.name)).map((m) => ({
+    name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name)! })), layerMap, ports);
+  return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(list.length ? { editList: list } : {}), ...(engines.length ? { engines } : {}) };
 };
 
 // ---- reading the host --------------------------------------------------------------------------------------
@@ -3197,6 +3205,7 @@ export const drawnOf = (p: SetPreview): string => fnv(JSON.stringify([p.place, p
 export const checkedSetOf = (p: SetPreview, def: string, run: readonly SetPreview[] = []): CheckedSet => ({
   def, hash: p.previewHash, drawn: drawnOf(p), members: p.counts.members, update: p.counts.update, add: p.counts.add, drop: p.counts.drop,
   handEdited: editedIn(p), edits: p.editsPrint ?? '', noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
+  ...(p.editList ? { list: p.editList } : {}),
   ...(besideOf(p).length ? { beside: besideOf(p) } : {}),
   ...(p.themeBlocked ? { themeBlocked: true as const } : {}),
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
