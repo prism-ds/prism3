@@ -44,7 +44,8 @@ import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
 import { valuePicker, type PickerValue } from '../ui/value-picker';
 import { leverInUse } from '../state/lever-in-use';
-import { addRowButton, choice, leverBlock, leverOf, promoteLever, stateLine, subLine, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, filterLevers, sayPersonality } from '../ui/lever-kit';
+import { addRowButton, choice, leverBlock, leverOf, promoteLever, stateLine, subLine, textField, plainLabel, type LeverBlock, keepFocus, pageEdit, filterLevers, sayPersonality } from '../ui/lever-kit';
+import { nameNote } from '../ui/token-line';
 
 const PAGE = DOMAINS.find((d) => d.id === 'motion') as PageData;
 const section = (title: string) => PAGE.sections.find((s) => s.title === title)!;
@@ -244,11 +245,11 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       const now = !light() && ov === undefined ? MOTION_COPY.autoLight(brandCurve) : cur;
       const btn = pickButton(r.role, 'easing-pick', id, now, `${MOTION_COPY.easingRow(r.role)}, ${modeLabel(mode)}: ${now}. Pick a value`, ov !== undefined);
       btn.dataset.role = r.role;
-      row.append(tokenLabel(`motion.easing-role.${r.role}`, MOTION_COPY.easingRow(r.role), id, { wrap: true }), btn);
+      row.append(plainLabel(`motion.easing-role.${r.role}`, MOTION_COPY.easingRow(r.role), id), btn);
       rows.append(row);
       if (openPick === r.role && !derived()) {
         const pk = valuePicker({
-          name: MOTION_COPY.easingRow(r.role), modeLabel: modeLabel(mode), hint: MOTION_COPY.easingHint,
+          name: MOTION_COPY.easingRow(r.role), token: `motion.easing-role.${r.role}`, modeLabel: modeLabel(mode), hint: MOTION_COPY.easingHint,
           current: names.indexOf(cur),
           values: curves.map(([n, bez], i) => ({
             v: i, label: n,
@@ -415,7 +416,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       const row = hook(h('div', 'p3-preset'), 'curve-row');
       row.dataset.curve = name;
       const head = h('div', 'p3-preset-head');
-      head.append(tokenLabel(`motion.easing.${name}`, name));
+      head.append(nameNote(`motion.easing.${name}`, name));
       const no = refusal(name);
       if (!readOnly) {
         const rm = hook(h('button', 'p3-btn p3-btn-page'), 'curve-remove');
@@ -519,7 +520,8 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const cell = hook(h('div', 'p3-tweight p3-preset-slot'), 'preset-slot');
     cell.dataset.slot = slot;
     // The easing rows' label (QA-B2): the slot's name first, its token under it.
-    const name = tokenLabel(`motion.preset.${preset}${half === 'exit' ? '.exit' : ''}.${slot}`, P.slot[slot], id, { wrap: true });
+    const token = `motion.preset.${preset}${half === 'exit' ? '.exit' : ''}.${slot}`;
+    const name = plainLabel(token, P.slot[slot], id);
     const btn = pickButton(key, 'preset-pick', id, shown, `${P.title(preset, half, P.slot[slot].toLowerCase() as PresetSlot)}: ${shown}. Pick a value`, set, readOnly);
     btn.dataset.preset = preset;
     btn.dataset.half = half;
@@ -539,7 +541,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     if (slot === 'delay') values.unshift({ v: 0, label: P.noDelay, group: P.groups.delay, sample: (e) => { e.dataset.path = ''; e.append(h('span', 'p3-preset-resolved', P.noDelayNote)); } });
     const cur = now === null ? 0 : targets.findIndex((t) => t.path === now) + 1;
     const pk = valuePicker({
-      name: P.title(preset, half, P.slot[slot].toLowerCase() as PresetSlot), modeLabel: modeLabel(currentMode), hint: P.hint[slot],
+      name: P.title(preset, half, P.slot[slot].toLowerCase() as PresetSlot), token, modeLabel: modeLabel(currentMode), hint: P.hint[slot],
       current: cur, values,
       reset: { label: P.reset, enabled: set },
       onPick: (v) => editPreset(preset, half, () => setPresetSlot(preset, half, slot, v === 0 ? undefined : targets[v - 1]!.path)),

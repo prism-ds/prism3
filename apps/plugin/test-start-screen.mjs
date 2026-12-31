@@ -2371,6 +2371,35 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await page.close();
 }
 {
+  // #2879 (Q613 4 A): the library home's Rebind card. The wireframe's words, typed here; the prompt is DRAFT. An agent does
+  // the rebind, so the button waits for the link, and only copies.
+  const { page } = await openPanel();
+  const link = (on) => ({ type: 'agent-link-state', state: { on, pollMs: 2000, transports: { mailbox: on, bridge: false }, lastCommand: null, inboxError: null } });
+  await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+  await post(page, link(false));
+  await post(page, { type: 'restore-input-library', library: LIB });
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="home-rebind-copy"]'), null, { timeout: 4000 }).catch(() => {});
+  const read = () => page.evaluate(() => {
+    const b = document.querySelector('[data-p3="home-rebind-copy"]'), at = (h) => document.querySelector(`[data-p3="${h}"]`);
+    return { shown: !!at('home-rebind-card')?.checkVisibility(), text: at('home-rebind-text')?.textContent ?? null, button: b?.textContent ?? null, off: b?.disabled ?? null,
+      says: at('home-rebind-says')?.textContent ?? null, described: document.getElementById(b?.getAttribute('aria-describedby') ?? '')?.textContent ?? null, copied: window.__copied };
+  });
+  let r = await read();
+  const name = LIB.name;
+  ok(r.shown && r.text === `Moves layers from another library onto ${name}, screen by screen, keeping every instance attached. An agent runs it through the agent link.` && r.button === 'Copy rebind prompt',
+    `rebind: the library home offers it, in the wireframe's words with the library's name — ${JSON.stringify(r)}`);
+  ok(r.off === true && r.says === 'Turn on the agent link to rebind.' && r.described === r.says, `rebind/off: with the link off the button is unavailable, and its description says why — ${JSON.stringify(r)}`);
+  await post(page, link(true));
+  r = await read();
+  ok(r.off === false && r.says === '', `rebind/on: with the link on the button can be pressed — ${JSON.stringify(r)}`);
+  await hooks.click(page.locator('[data-p3="home-rebind-copy"]'));
+  await page.waitForFunction(() => document.querySelector('[data-p3="home-rebind-says"]')?.textContent !== '', null, { timeout: 2000 }).catch(() => {});
+  r = await read();
+  ok(JSON.stringify(r.copied) === JSON.stringify([`Use the prism3-rebind skill to move this Figma file's layers from another library onto ${name}, screen by screen, keeping every instance attached. Work through the Prism3 agent link.`])
+    && r.says === 'Copied — paste it to your agent.', `rebind/copy: a press copies the prompt and says so — ${JSON.stringify(r)}`);
+  await page.close();
+}
+{
   // The home's agent-link switch: the same request as the tile, the same published state, and the #2961 strip still works.
   const { page } = await openPanel();
   const link = (on) => ({ type: 'agent-link-state', state: { on, pollMs: 2000, transports: { mailbox: on, bridge: false }, lastCommand: null, inboxError: null } });
@@ -2521,7 +2550,7 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     await hooks.scrollIntoView(page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]'));
     const h1 = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
     const end = await page.evaluate(() => {
-      const p = new DOMPoint(50, 100).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg').getScreenCTM());
+      const p = new DOMPoint(50, 100).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg.p3-curve-edit').getScreenCTM());
       return { x: p.x, y: p.y };
     });
     await page.mouse.move(h1.x + h1.width / 2, h1.y + h1.height / 2);

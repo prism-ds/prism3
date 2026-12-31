@@ -264,7 +264,6 @@ export const switchRow: ComponentDef = {
         layout: { direction: 'row', align: 'center', justify: 'space-between', sizing: { x: 'hug', y: 'hug' } },
         minHeight: 'size.{size}.min-height',
         padding: { block: 'size.{size}.pad-y', inlineLabel: 'pad-x' },
-        gap: 'size.{size}.gap',
         children: ['textStack', 'controlCell'],
         note: 'The setting\'s text and the switch, centered on each other. Stretched to a panel\'s width, the switch sits at the trailing edge.',
       },
@@ -275,6 +274,10 @@ export const switchRow: ComponentDef = {
         role: 'presentation',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'help-text-gap',
+        // THE ROW'S GAP LIVES HERE (#6970). The root spaces its two children apart, and Figma ignores item spacing on a
+        // row set that way, so a row at its own width drew the switch against the label. The space is the text column's
+        // trailing padding instead: it holds at any width, and it mirrors with the column in a right-to-left row.
+        padding: { block: 'pad-x', inlineLabel: 'pad-x', inlineEnd: 'size.{size}.gap' },
         children: ['label', 'description'],
         note: 'The label and the helper text under it, starting at the label\'s edge.',
       },
