@@ -19,6 +19,11 @@
  *
  * A set from before the record has none. Its first update or build records the properties its plan has, which the update
  * wires as its own; anything else on it is kept, since no one can say who made it.
+ *
+ * AND WHAT EACH DEFAULT WAS WHEN PRISM3 WROTE IT (#6417), in a record of its own (`madeDefaults`), by the property's id. In Figma a
+ * layer linked to a text property shows that property's default, and typing in it changes the default, so words typed over a label are
+ * a default that isn't the one recorded. An update keeps such a default, and names it. A switch's default is held the same way. A swap's
+ * isn't here: it is a node id, and #6953 has it.
  */
 import { COMPONENT_RENAMES, formerDefIds, sourceIdOf, type ComponentRename } from '@prism3/engine';
 import { planSetProperties, type AnatomyPlan } from '@prism3/engine/components';
@@ -27,7 +32,9 @@ import { bareName as bare, linkCounts, twinsOn, type LinkNode } from './own-link
 import { NS } from './persist-figma';
 
 export const MADE_KEY = 'madeProperties';
-type Defs = Record<string, { type?: string }>;
+/** #6417: the defaults Prism3 wrote, by property id. */
+export const DEFAULTS_KEY = 'madeDefaults';
+type Defs = Record<string, { type?: string; defaultValue?: unknown }>;
 type Host = { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void; componentPropertyDefinitions?: unknown };
 const idOf = (key: string): string => key.slice(bare(key).length);
 const OWN = 'set:';
@@ -49,6 +56,30 @@ export const readMade = (set: unknown): string[] | null => {
  *  `null` only where the set holds no record at all. */
 export const madeOn = (set: unknown): string[] | null => {
   try { return readMade(set) ?? ((set as Host).getSharedPluginData?.(NS, MADE_KEY) ? [] : null); } catch { return null; }
+};
+
+/** #6417: the default Prism3 last wrote on each property, by its id. Empty where none is recorded. Never throws. */
+export const defaultsMade = (set: unknown): Record<string, unknown> => {
+  try {
+    const v = JSON.parse((set as Host).getSharedPluginData?.(NS, DEFAULTS_KEY) || '{}') as unknown;
+    return v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
+  } catch { return {}; }
+};
+/** #6417: whose a property's default is, where it isn't the plan's: Prism3's from an earlier version (`null`), somebody's (`changed`), or
+ *  not known, with nothing recorded (`unrecorded`). `former` is a default the ledger says Prism3 gave it. */
+export const defaultWas = (key: string, now: unknown, made: Readonly<Record<string, unknown>> | undefined, former?: unknown): 'changed' | 'unrecorded' | null =>
+  made && idOf(key) in made ? (made[idOf(key)] === now ? null : 'changed') : former !== undefined && former === now ? null : 'unrecorded';
+/** #6417: record each default on the set that is the plan's. One that isn't was kept, so what the record says of it stands. */
+const recordDefaults = (set: unknown, plans: readonly AnatomyPlan[], ours: readonly string[]): void => {
+  const defs = ((set as Host).componentPropertyDefinitions ?? {}) as Defs, was = defaultsMade(set), out: Record<string, unknown> = {};
+  const want = new Map(planSetProperties(plans as AnatomyPlan[]).flatMap((p) => (p.type === 'TEXT' || p.type === 'BOOLEAN' ? [[p.name, p.default] as const] : [])));
+  for (const k of ours) {
+    const id = idOf(k), now = defs[k]?.defaultValue;
+    if (now !== undefined && want.get(bare(k)) === now) out[id] = now;
+    else if (id in was) out[id] = was[id];
+  }
+  const record = JSON.stringify(out);
+  if (record !== JSON.stringify(was)) (set as Host).setSharedPluginData?.(NS, DEFAULTS_KEY, record);
 };
 
 /** The keys of the set's own properties, its variant axes left out. Empty where the host won't give them. */
@@ -103,6 +134,7 @@ export const recordMade = (set: unknown, plans: readonly AnatomyPlan[], before: 
     // #6143: with every one of Prism3's gone, the record keeps their keys, so the next check still knows none there is Prism3's.
     const record = JSON.stringify([...(now.length ? now : was ?? []), ownEntry(set)]);
     if (record !== (set as Host).getSharedPluginData?.(NS, MADE_KEY)) (set as Host).setSharedPluginData?.(NS, MADE_KEY, record);
+    recordDefaults(set, plans, now);
   } catch { /* the set is written, and the record is bookkeeping */ }
 };
 
