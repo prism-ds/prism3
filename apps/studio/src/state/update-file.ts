@@ -734,8 +734,7 @@ export const UPDATE_COPY = {
   stripRun: (done: number, of: number, name: string | null): string => `Updating · ${done} of ${of}${name ? ` · ${name}` : ''}`,
   /** #4992 S4 (boards B4, B12), approved by the owner, 2026-12-07: the History tab (the owner's own name for it, #4992); the Done
    *  receipt, its head under the run's verdict, each row's result where it is not a set the update reached (Updated,
-   *  Q3170.2 A) or one that failed or had problems (S2 call 12), its link into History and its Done; and the top bar's
-   *  button while a result is not yet seen, its word and its name. */
+   *  Q3170.2 A) or one that failed or had problems (S2 call 12), its link into History and its Done. */
   tabHistory: TAB_HISTORY,
   receiptSub: receiptSubWords,
   receiptWord: { added: 'Added', theme: 'Applied', setup: 'Set up', drawn: 'Drawn' } as Record<'added' | 'theme' | 'setup' | 'drawn', string>,
@@ -744,11 +743,6 @@ export const UPDATE_COPY = {
   notUpdated: 'Not updated',
   receiptHistory: 'Show in History',
   receiptDone: 'Done',
-  unseen: { ok: 'Done', warn: 'Done', bad: 'Failed' } as Record<'ok' | 'warn' | 'bad', string>,
-  /** #5866, DRAFT: a stopped run that also left something to look at. It never reads "Done". */
-  unseenStopped: 'Stopped',
-  unseenStoppedName: 'Updates, the update was stopped, not seen yet',
-  unseenName: (kind: 'ok' | 'warn' | 'bad'): string => `Updates, the update ${kind === 'ok' ? 'finished' : kind === 'warn' ? 'finished with a warning' : 'failed'}, not seen yet`,
   /** #4992 S5 (boards B8–B10). Approved by the owner, 2026-12-07: the group an agent's run is listed in at the head of the Queue, its
    *  Stop and Stop's name, the row's line once Stop is pressed (an update stops after the set it is on, a style guide
    *  after the table it is drawing), the line on a run with no safe place to stop, the top bar's button's name

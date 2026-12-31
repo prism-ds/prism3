@@ -80,12 +80,12 @@ ok(JSON.stringify(one({ brand: { ...brand, modesWere: { sale: ['promo'] } } })?.
   ok(held === key && key.startsWith('me.') && Object.keys(k.b.state(null).own).length === 0, 'book/set aside: work a Bring back replaces is kept under a key of its own, until it is back');
 }
 
-ok(line({ brand }) === 'Theme edits from Dec 22, 4:10 PM are kept on this computer and not in this file.', `words/plain (${line({ brand })})`);
+ok(line({ brand }) === 'You have work from Dec 22, 4:10 PM Theme edits are kept on this computer, not in this file.', `words/plain (${line({ brand })})`);
 ok(line({ brand }, other).endsWith(' The file’s theme has changed since.'), `words/changed since (${line({ brand }, other)})`);
 ok(line({ brand, sure: false, file: 'Blog' }).endsWith(' Made in “Blog”.'), `words/another file: its name is said (${line({ brand, sure: false, file: 'Blog' })})`);
 ok(line({ brand, sure: false }).endsWith(' Another file named “Shop” may be where they were made.'), `words/another file: a file known only by its name says so (${line({ brand, sure: false })})`);
-ok(line({ start: { paste: '---' } }) === 'A pasted design.md from Dec 22, 4:10 PM is kept on this computer and not in this file.', `words/one paste (${line({ start: { paste: '---' } })})`);
-ok(line({ brand, start: { paste: '---', review: {} } }).startsWith('Theme edits, a pasted design.md and a file review’s choices from '), `words/all three (${line({ brand, start: { paste: '---', review: {} } })})`);
+ok(line({ start: { paste: '---' } }) === 'You have work from Dec 22, 4:10 PM A pasted design.md is kept on this computer, not in this file.', `words/one paste (${line({ start: { paste: '---' } })})`);
+ok(line({ brand, start: { paste: '---', review: {} } }).endsWith(' Theme edits, a pasted design.md and a file review’s choices are kept on this computer, not in this file.'), `words/all three (${line({ brand, start: { paste: '---', review: {} } })})`);
 
 const back = openable(one({ brand })!.brand!, other);
 ok(back?.provenance.origin.kind === 'file' && editCount(back.input, back.provenance.baseline) === 1 && back.provenance.baseline.density === 'spacious', 'open/over the file: the edits count against what the file holds now, so Reset returns to it');
