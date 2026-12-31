@@ -104,9 +104,11 @@ that hold across brands:
   with either value of `surface`. In light and dark, neither focus ring reaches 3:1 there, and a
   link and most outline or text button labels can't be read. Set the band's own words and icons in
   `text.on-brand` and `icon.on-brand`, put the buttons and links off the band, and say so in your
-  report. For a band that has to hold controls, fill it with `inverse.background.primary` and set
-  `surface="inverse"` on each one. That band is dark on a light page and light on a dark one, not
-  the brand color.
+  report. For a band that has to hold buttons or links, fill it with `inverse.background.primary`,
+  set its own words and icons in `inverse.*` inks, and set `surface="inverse"` on each Button, Icon
+  button, Flush icon button, Link and Title. The other controls, such as a checkbox or a field,
+  have no such option, so keep them off that band too. It is dark on a light page and light on a
+  dark one, not the brand color.
 - **Disabled inks clear 3:1, not 4.5:1.** WCAG 1.4.3 exempts disabled controls, but Prism3 does not
   use that exemption: `disabled.text` (on `background.secondary`) and `disabled.on-fill` (on
   `disabled.fill`) each carry a 3:1 contract (4.5:1 in the high-contrast modes). Score a disabled
