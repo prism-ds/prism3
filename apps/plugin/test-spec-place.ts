@@ -23,6 +23,11 @@
  *   say every edited one is in Earlier docs                                → `edited/and the run doesn’t say…`
  *   take somebody's own set for Prism3's (`hasHome`)                       → `own set/…`
  *   leave the right-to-left set out of `specKey`                           → `due/so does a right-to-left set…`
+ *   load every page again for each sheet (`specSheet`)                     → `#6891 pages/three sheets walk…`
+ *   remember a walk that failed (`specRun`)                                → `#6891 pages/one page that won’t load…`
+ *   don't load a page added since the walk (`specSheet`)                   → `#6891 pages/a page added since…`
+ *   read a layer's type at each field of its print (`printView`)           → `#6891 reads/a print reads…`
+ *   look for a title cell under each layer of a print (`ownView`)          → `#6891 reads/and looks for nothing…`
  */
 import './fast-yield';
 import { readFileSync } from 'node:fs';
@@ -243,6 +248,34 @@ console.log('\nits place\n');
   await select(divider);
   const now = sheets().find((n) => n !== theirs)!;
   is([copy.removed, now.y >= copy.y + copy.height + 160 || now.y + now.height + 80 <= copy.y], [false, true], 'copy/one in the way of the next sheet is never covered');
+}
+
+{
+  // #6891: a real run of 50 sheets took 14 minutes. Loading a page hands the thread back, so the walk is the run's, not each sheet's.
+  let adds = 0;
+  const walks = async (refuse: number, drawn: number, ...ids: string[]): Promise<number> => {
+    await open(...ids); keep({ choice: 'all', list: [] }); await settle();
+    let n = 0; adds = 0;
+    Object.defineProperty(host.pages[2], 'loadAsync', { configurable: true, value: async () => { if (++n === refuse) throw new Error('in loadAsync: The page was removed'); } });
+    const plain = fig.loadAllPagesAsync; fig.loadAllPagesAsync = async () => { adds++; };
+    const v = await update(); fig.loadAllPagesAsync = plain;
+    is([v?.lines[0], sheets().length], [`Drew ${drawn} of ${ids.length}.`, drawn], `#6891 pages/${refuse ? 'one page that won’t load once costs its own sheet, not the run' : `fixture: ${drawn} drawn`}`);
+    return n;
+  };
+  const one = await walks(0, 1, 'divider'), alone = adds, three = await walks(0, 3, 'divider', 'tag', 'badge');
+  ok(adds === alone + 2, `#6891 pages/a page added since the walk is loaded before each sheet (${alone}, ${adds})`);
+  await walks(one, 2, 'divider', 'tag', 'badge');   // the last walk a run makes is the sheets' own
+  ok(one > 0 && three === one, `#6891 pages/three sheets walk the file's pages no more often than one does (${one}, ${three})`);
+  // What one more text costs a print, in reads of the host: each field once, and nothing looked for under a layer.
+  const cost = async (texts: number): Promise<number> => {
+    const f = host.node('FRAME'); for (let i = 0; i < texts; i++) { const t = host.node('TEXT'); f._kids.push(t); t._setParent(f); }
+    const was = host.reads; await panelPrint(f); return host.reads - was;
+  };
+  const each = await cost(11) - await cost(10);
+  ok(each > 20 && each < 60, `#6891 reads/a print reads a text's fields once each (${each})`);
+  let looked = 0; const f = host.node('FRAME'), find = f.findOne; Object.defineProperty(f, 'findOne', { configurable: true, value: (p: Any) => { looked++; return find(p); } });
+  await panelPrint(f);
+  ok(looked === 0, `#6891 reads/and looks for nothing under a layer (${looked})`);
 }
 
 console.log('\na redraw that is bigger, and what was laid on the last one\n');
