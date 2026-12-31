@@ -12,6 +12,7 @@
  * Mutations this fails by name:
  *   · `boldInks` without the link → `new/bold`, `switch/tinted → bold`;
  *   · `settingInks` returning nothing → `switch/bold → tinted`, `switch/bold → outlined`;
+ *   · the update asking for vectors alone where it gives a color back → `switch/bold → tinted, combined shape`, and `outlined`;
  *   · the neutral tone colored too (`hostInkWhen` off) → `new/bold`;
  *   · an update that takes a color somebody set → `hand/kept`; an older record not asked → `hand/older record`.
  */
@@ -60,8 +61,10 @@ const want = (style: Style, tone: string): string => {
 
 const AsyncFunction = Object.getPrototypeOf(async () => undefined).constructor as new (...a: string[]) => (figma: unknown) => Promise<{ misses?: string[] }>;
 const under = (n: Kid, name: string): Kid | undefined => (n.children ?? []).map((c) => (c.name === name ? c : c.type === 'INSTANCE' ? undefined : under(c, name))).find(Boolean);
+/** What an icon is drawn as: a vector, or one combined shape (#5636). */
+const DRAWN = ['VECTOR', 'BOOLEAN_OPERATION'];
 const inkOf = (n: Kid | undefined, type?: 'TEXT' | 'VECTOR'): string => {
-  const on = type ? (n?.findAll as ((f: (x: Node) => boolean) => Kid[]) | undefined)?.((x) => x.type === type)[0] : n;
+  const on = type ? (n?.findAll as ((f: (x: Node) => boolean) => Kid[]) | undefined)?.((x) => (type === 'VECTOR' ? DRAWN.includes(String(x.type)) : x.type === type))[0] : n;
   const p = (on?.fills as { color?: { r: number }; boundVariables?: { color?: { id: string } } }[] | undefined)?.[0];
   return p?.boundVariables?.color ? p.boundVariables.color.id.replace(/^V:/, '') : p?.color?.r === 0.8 ? 'red' : 'none';
 };
@@ -70,7 +73,7 @@ const toneOf = (m: Kid): string => /tone=(\w+)/.exec(String(m.name))![1]!;
 const closeInk = (m: Kid): string => { const c = inkOf(under(m, 'close'), 'VECTOR'); return c === 'none' || c === 'color/interactive/neutral/icon/rest' ? 'its own' : c; };
 const shows = (m: Kid): string => [inkOf(m), inkOf(under(m, 'title'), 'TEXT'), inkOf(under(m, 'bodyText')), inkOf(under(m, 'link'), 'TEXT'), inkOf(under(m, 'action'), 'TEXT'), closeInk(m)].join(' · ');
 
-const world = async (start: Style, paste = false) => {
+const world = async (start: Style, paste = false, combined = false) => {
   const page: Page = { children: [] };
   const all = [...NESTED.flat(), ...Object.values(STYLES).flat()], nodes = all.flatMap((p) => nodesOf(p.root)), built = new Set(['title', 'link', 'button', 'flush-icon-button']);
   const api = makeShim({
@@ -87,6 +90,10 @@ const world = async (start: Style, paste = false) => {
     Object.defineProperty(m, 'findAll', { configurable: true, enumerable: false, value: (f: (x: Node) => boolean = () => true) => [...mine.call(m, f), ...mine.call(m, (x) => x.type === 'INSTANCE').flatMap((i) => (i.findAll as typeof mine)(f))] });
   }
   const made = paste ? { misses: (await new AsyncFunction('figma', planSetToPluginJs(STYLES[start]))(api)).misses ?? [] } : await applyComponentPlan(STYLES[start], api);
+  // The shim draws one vector in every icon, so a close icon somebody drew as one combined shape is made one here, in Flush icon button
+  // and in each banner's copy of it.
+  if (combined) for (const m of [...(page.children.find((n) => n.name === 'flush-icon-button') as Kid).children!, ...(page.children.find((n) => n.type === 'COMPONENT_SET' && n.name === 'banner') as Kid).children!.map((b) => under(b, 'close')!)])
+    for (const v of (m.findAll as (f: (x: Node) => boolean) => Kid[])((x) => x.type === 'VECTOR')) v.type = 'BOOLEAN_OPERATION';
   const host = { ...api, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n: Node) => n.type === 'COMPONENT_SET') : api.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
   const members = (): Kid[] => (page.children.find((n) => n.type === 'COMPONENT_SET' && n.name === 'banner') as Kid).children!;
   const update = async (to: Style) => {
@@ -105,13 +112,13 @@ for (const paste of [false, true]) for (const style of ['tinted', 'bold'] as con
   ok(w.members().length === 10 && !off.length && !w.misses.length, `new/${style}${paste ? ', pasted' : ''}: the fill, title, body, link, action and close button of all ${w.members().length} members (${off[0] ?? 'each as decided'}; ${w.misses[0] ?? 'no miss'})`);
 }
 
-/* ── every change of style ──────────────────────────────────────────────────────────────────────────────── */
-{
-  const w = await world('tinted'), ids = (): string => JSON.stringify(w.members().map((m) => ['title', 'link', 'action', 'close'].map((n) => under(m, n)?.id))), ids0 = ids();
+/* ── every change of style, with the close icon as Prism3 draws it and as one combined shape (#5636) ─────── */
+for (const combined of [false, true]) {
+  const w = await world('tinted', false, combined), ids = (): string => JSON.stringify(w.members().map((m) => ['title', 'link', 'action', 'close'].map((n) => under(m, n)?.id))), ids0 = ids();
   let from: Style = 'tinted';
   for (const to of ['bold', 'tinted', 'bold', 'outlined', 'bold'] as const) {
-    const r = await w.update(to), off = w.off(to), again = await w.update(to);
-    ok(!off.length && r.verdict.ok && r.pre.counts.handEdited === 0 && ids() === ids0 && again.pre.counts.current === 10, `switch/${from} → ${to}: every part is as a new file draws it, on the layers it had, and a second run finds nothing (${off[0] ?? 'all 10'}; ${r.verdict.headline}; ${JSON.stringify(again.pre.counts.current)} current)`);
+    const r = await w.update(to), off = w.off(to), again = await w.update(to), shapes = w.members().filter((m) => (under(m, 'close')!.findAll as (f: (x: Node) => boolean) => Kid[])((x) => x.type === 'BOOLEAN_OPERATION').length).length;
+    ok(!off.length && shapes === (combined ? 10 : 0) && r.verdict.ok && r.pre.counts.handEdited === 0 && ids() === ids0 && again.pre.counts.current === 10, `switch/${from} → ${to}${combined ? ', combined shape' : ''}: every part is as a new file draws it, on the layers it had, and a second run finds nothing (${off[0] ?? 'all 10'}; ${r.verdict.headline}; ${JSON.stringify(again.pre.counts.current)} current)`);
     from = to;
   }
 }

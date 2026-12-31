@@ -3031,9 +3031,9 @@ const writeComponentSet = async (
       // in the other styles writes nothing there. So its own color is put back, on a layer that holds one of those colors. Only in
       // place: a build has nothing left in it, so the paste payload has no twin.
       const stale = ex && nestedMain && !n.nestTextInk && !n.descendantFills ? settingInks(component, n.name).flatMap((v) => byName.get(v)?.id ?? []) : [];
-      if (stale.length) for (const type of ['TEXT', 'VECTOR']) {
-        const drawn = nestedMain!.findAll?.((x) => x.type === type)[0] as { fills?: unknown } | undefined;
-        for (const x of (node.findAll?.((k) => k.type === type) ?? []) as CompNode[]) {
+      if (stale.length) for (const inked of [(x: { type?: unknown }) => x.type === 'TEXT', takesInk]) {
+        const drawn = nestedMain!.findAll?.(inked)[0] as { fills?: unknown } | undefined;
+        for (const x of (node.findAll?.(inked) ?? []) as CompNode[]) {
           const id = (x.fills as { boundVariables?: { color?: { id?: string } } }[] | undefined)?.[0]?.boundVariables?.color?.id;
           if (id && drawn && stale.includes(id)) wr(x).fills = drawn.fills;
         }
