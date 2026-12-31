@@ -6290,6 +6290,27 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
     await hooks.need(page, '[data-p3="rtl-set"]');
     const loadUndone = await posted(0);
     ok((await rowOf('number-input').getAttribute('aria-checked')) === 'false' && loadUndone === '', `${where}: Undo load leaves the queue as it was (${loadUndone})`);
+    // #6310: an agent's brand over a pick is undone by Reset's Undo, and puts back nothing an earlier reset took.
+    await hooks.click(rowOf('password-field'));
+    const ticked = await posted(1);
+    await hooks.click(q('bar-reset'), WAIT);
+    await postMsg(page, { type: 'saved-input', input: arabic(['text-field', 'textarea']) });
+    const again = await posted(1);
+    // A host that has counted the pick, so the agent's brand loads instead of waiting on the recount (#6009).
+    await page.evaluate(() => { window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request') window.postMessage({ pluginMessage: { type: 'file-due', seq: m.seq, present: ['button'], theme: true, themeDetail: null, error: null, due: {}, queued: ['rtl/textarea', 'rtl/number-input'] } }, '*'); }); });
+    await hooks.click(q('rail-start'));
+    if (!(await q('start-example').first().isVisible())) await hooks.click(q('start-another'));
+    await hooks.click(q('start-example').first(), WAIT);
+    await page.waitForTimeout(150);
+    if (await q('start-guard-discard').count()) await hooks.click(q('start-guard-discard'));
+    // Past the recount's debounce, and its answer.
+    await page.waitForTimeout(800);
+    for (const m of [{ type: 'agent-started', id: 'a1', cmd: 'apply-theme', busy: true }, { type: 'restore-input', input: arabic(['text-field']), sent: 1 }, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'] }, { type: 'agent-finished', id: 'a1', cmd: 'apply-theme' }]) await postMsg(page, m);
+    await hooks.need(page, '[data-p3="agent-brand-back"]');
+    await posted(0);
+    await hooks.click(q('agent-brand-back'), WAIT);
+    const back = await posted(0);
+    ok(ticked === '+rtl/password-field' && again === '-rtl/password-field' && back === '', `${where}: Bring back queues nothing an earlier reset took (${ticked}; ${again}; ${back})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);

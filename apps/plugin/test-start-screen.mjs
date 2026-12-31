@@ -1218,6 +1218,29 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
       `#6614 ${way}: Start doesn't say the file has the pick (${JSON.stringify([brand, said.slice(0, 160)])})`);
     await done(p, way);
   }
+  // The pick was made while the file's brand couldn't be opened. The agent has written a good one since, so bringing the
+  // pick back doesn't say the file's can't be.
+  {
+    const { page, errors } = await openPanel();
+    await page.evaluate(() => { window.__p6310 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'brand-taken') window.__p6310.push(m.sent); }); });
+    await post(page, { type: 'restore-input-error', message: 'bad JSON' });
+    await settled(page);
+    const titles = () => page.locator('[data-p3="message-title"]').allTextContents();
+    const cant = async () => (await titles()).some((t) => t.replace(/\u2019/g, "'") === "This file's brand couldn't be opened");
+    const before = await cant();
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.click(page.locator('[data-p3="start-example"]').first());
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+    await settled(page);
+    const picked = (await look(page)).brand;
+    await agentWrites(page, AGENT());
+    await page.waitForFunction(() => window.__p6310.length > 0, null, { timeout: 4000 }).catch(() => {});
+    await hooks.click(page.locator('[data-p3="agent-brand-back"]'));
+    await settled(page);
+    const after = await look(page);
+    ok(before && after.brand === picked && !(await cant()), `#6614 Bring back after a file brand that didn't open: nothing says it still can't (${JSON.stringify([before, after.brand, await titles()])})`);
+    await done({ page, errors }, 'a failed file brand');
+  }
   // Q-ST2 A. A command ends in one message whatever ended it (`agent-dispatch.ts`, a `finally`), so each case is what the host
   // posts then: nothing more when it failed before a verdict, a refusal's verdict, and the end alone when it was stopped or the link went.
   for (const [name, cmd, ends] of [

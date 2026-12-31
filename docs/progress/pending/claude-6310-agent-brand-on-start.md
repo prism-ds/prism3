@@ -13,3 +13,5 @@ Q-SA1 B (the owner, 2026-12-31): the two cards with a button (`agent-brand-waits
 Review fix (2026-12-31): after Bring back (or the bar's Undo reset on the same offer), Start's steps said the file had the pick, since the agent's write had themed the file. The restored pick now counts as loaded on Start, so Start says the file already has a theme.
 
 Merged main with #7059 (all messages on cards). Its rule, an Info card with a button stays (Q-MS30), covers Q-SA1 B, so the `stays` flag this branch added is gone. The held file brand's card waits out of the way while the agent's "Open it" card stands.
+
+Review fix (2026-12-31): the agent's offer uses Reset's Undo, so it now clears what an earlier reset left behind: the right-to-left sets it took from the queue (#6776), which Bring back queued again, and a file brand that didn't open, which Bring back would have reported again.

@@ -684,7 +684,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
     const keep = pickedOnStart ? stashForLoad(shownName(brandState), true) : carry;
     loadBrand(storedInput(m.input), { kind: 'file' }, !sameBrand);
     if (!lastError && (offStart || keep)) {
-      if (keep) { undoLoad = keep; undoBy = 'reset'; resetSent = m.sent!; barChanged(); }
+      // Reset's Undo takes it back, so nothing an earlier reset left goes with it: not the right-to-left sets it took out of
+      // the queue (#6776), nor a file brand that didn't open before this one arrived.
+      if (keep) { undoLoad = keep; undoBy = 'reset'; resetSent = m.sent!; resetTook = []; undoFailure = null; barChanged(); }
       agentNote = { name: shownName(brandState), keep };
       syncErrorBar();
     }
