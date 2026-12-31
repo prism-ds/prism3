@@ -8,6 +8,8 @@
 
 **Read only.** Reading writes nothing, and showing moves the view and the selection. It's held while a write runs, as the host refuses it then.
 
+**A sheet with no record** is one somebody changed while it was drawn, and the next draw keeps it. Docs read "no record" as "can't say" and left it out (found in review of #7026), so it asks now, as the draw does.
+
 **The second answer can be lost.** A run that started while the layers were being read ended that read for good. It's owed now, as the first answer already was.
 
 **Not counted:** words typed over a style guide sheet's own header or notes column, outside any table. `editedTables` reads tables.

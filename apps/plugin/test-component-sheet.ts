@@ -514,6 +514,10 @@ console.log('\nfrom the selection, through main.ts\n');
     const t = own.findAll((x: Any) => x.type === 'TEXT' && String(x.characters).includes('S · L'))[0], was = t.characters; h.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = 'Mine.';
     is(await edits(), [it], 'edits/edited: one with a word of ours reworded is an edit, whatever is written on it');
     t.characters = was;
+    // Changed while it was drawn, a sheet is left with no record, and the next draw keeps it. (mutation: `recorded` asking `specRecorded` alone → this)
+    const record = own.getSharedPluginData('prism3', 'componentSheetPrint'); own.setSharedPluginData('prism3', 'componentSheetPrint', '');
+    is(await edits(), [it], 'edits/no record: a sheet somebody changed while it was drawn is listed as edited');
+    own.setSharedPluginData('prism3', 'componentSheetPrint', record);
     fig.getNodeByIdAsync = async (id: string) => (id === String(own.id) ? own : null); fig.setCurrentPageAsync = async () => undefined;
     fig.viewport.scrollAndZoomIntoView = (ns: Any[]) => { zoomed.push(ns.map((n) => String(n.id))); };
     const go = async (): Promise<Any[]> => { posts.length = 0; page.selection = []; fig.ui.onmessage({ type: 'select-layers', ids: [String(own.id)] }); for (let i = 0; i < 20; i++) await new Promise((x) => setImmediate(x)); return posts.filter((p) => p.type === 'layers-gone'); };

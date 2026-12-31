@@ -266,7 +266,7 @@ export type ActivityLend = { readonly read: ActivitySource; readonly closeDetail
   readonly showSet?: { readonly def: () => string | null; readonly can: () => boolean; readonly show: (def: string) => void };
   /** #533 (Q110 A): a run the panel started has ended and nothing else runs; `line` is its short line (`noticeLine`). Read
    *  once per run, as the drawer reads one result per run. Absent (the web), nothing is told. */
-  readonly ended?: (line: string) => void;
+  readonly ended?: (line: string, failed: boolean) => void;
   /** #5198 slice 5: the brand the panel writes for, as the brand switcher names it, read as a result lands, for its
    *  receipt's head. Absent, the head names no brand. */
   readonly brand?: () => string | null;
@@ -1170,7 +1170,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       // #5866: the last end a toast says, beside a failure or not; minimized, Figma's own notice says the worst one.
       const toast = pendingEnds.filter((e) => e.say !== null).pop();
       pendingEnds.length = 0;
-      opts.lend.ended?.(worst.say ?? noticeLine(worst.k, worst.kind));
+      opts.lend.ended?.(worst.say ?? noticeLine(worst.k, worst.kind), worst.kind === 'bad');
       if (toast) ended?.(toast.k, toast.say!);
     }
     // Q194 (#2487, amending decision #4 on #1956): a run's finish is announced too, so a reader knows the file is safe
