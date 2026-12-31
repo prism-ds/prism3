@@ -95,8 +95,8 @@ load(withOwn);
 }
 
 console.log('\n5. The approved words');
-ok(LANGUAGES_COPY.missingFigma('X') === 'Not in this Figma: X. Arabic text can’t show until it’s installed.'
-  && LANGUAGES_COPY.missingWeb('X') === 'Not installed on this device: X. The brand still saves it.', 'the two missing-font warnings');
+ok(LANGUAGES_COPY.missingFigma('X') === 'X isn’t in this Figma, so Arabic text can’t show until it’s installed. Your brand still saves X.'
+  && LANGUAGES_COPY.missingWeb('X') === 'X isn’t installed on this computer, so the preview shows a similar font. Your brand still saves X.', 'the two missing-font warnings');
 ok(LANGUAGES_COPY.sizes === 'Sizes, line heights and weights come from Prism3. To change one, edit the brand’s design.md.'
   && LANGUAGES_COPY.fontTip === 'Every text style uses it for Arabic, except code.', 'the font’s line and its tip');
 

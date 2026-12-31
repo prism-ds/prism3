@@ -24,8 +24,8 @@ type Part = { readonly el: HTMLElement; readonly paint: () => void };
 
 export const SHEET_COPY = {
   busy: 'Drawing the sheet',
-  /** #4365, Q4365.4 A: on by default. DRAFT wording. */
-  unwritten: 'Show sections that need an author',
+  /** #4365, Q4365.4 A: on by default. #4882 (Q-DX10 A): the design's name. DRAFT wording. */
+  unwritten: 'Sections that need an author',
   unwrittenDesc: 'Turned off, the sheet says how many it leaves out. Anything somebody wrote stays.',
   /** #4882 (PR 11), DRAFT for the owner, after the design's own words. */
   strip: 'Selected in Figma',

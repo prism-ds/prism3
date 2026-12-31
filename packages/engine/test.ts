@@ -23,7 +23,7 @@ import { knownCutsOf, nearestCut, nearestWeight } from './face-weights';
 import { brandTheme, buildDims, RESERVED_ROOTS, BrandInput, inRedTerritory, normalizeDisabledStrategy, normalizeDisabledMin, derivedRungFor, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, lineHeightStepKey, letterSpacingStepKey, weightAvailability, defaultTypeMode, type Theme } from './theme';
 import { shadowColorIn } from './theme-shadow';
 import { refLegacyTheme } from './ref-legacy-fixture';
-import { resolveAllModes, contrastChecks, exactColorSets, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
+import { FOCUS_RING_SURFACES, resolveAllModes, contrastChecks, exactColorSets, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
 import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
@@ -62641,6 +62641,59 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     return [`${n} ${mode} ${f}`, Math.min(deltaE2000(rest!, hover!), deltaE2000(rest!, pressed!), deltaE2000(hover!, pressed!))] as const;
   }).filter(([n, d]) => !(d >= (PALE_6691[n] ?? 4)));
   ok(close.length === 0, `#5976 link states (c): rest, hover and pressed can be told apart on a very dark or very light brand (under 4 ΔE: ${close.map(([n, d]) => `${n} ${d.toFixed(1)}`).join('; ') || 'none'})`);
+}
+
+// ── #1966 — A PICKED FOCUS RING UNDER 3:1 IS REFUSED (owner, 2026-12-27, A) ──
+// EXPECTED is typed or measured here: the surfaces a ring is drawn on, 3:1, and a blend written here for the see-through ones, on the
+// colors the brand resolves with no pick. ACTUAL is whether the engine builds the brand with the pick.
+// MUTATIONS → by name: `refuseFaintRing` not called → (a); a surface dropped from `FOCUS_RING_SURFACES` → (b);
+// `focusRingGrounds` asking 3:1 everywhere, or nothing where Automatic is under it → (c); `autoRing` read from the pick, not the ring before it → (a).
+{
+  const BASE = { id: 'p1966', primary: { l: 0.5753, c: 0.2302, h: 259.73 }, neutral: { hue: 259.73, chroma: 0.005 }, customModes: [{ name: 'brand-two', base: 'dark' }], surfaces: { 'brand-two': {} } };
+  const build = (more: object = {}) => resolveAllModes(brandTheme({ ...BASE, ...more } as unknown as BrandInput));
+  const pick = (mode: string, role: string, palette: string, step: string, more: object = {}): string | null => {
+    try { build({ ...more, overrides: { [mode]: { [role]: { palette, step } } } }); return null; } catch (e) { return (e as Error).message; }
+  };
+  const ST = ['brand', 'success', 'warning', 'danger', 'info'], LADDER = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary'];
+  const PAGE = [...LADDER, 'foreground.raised', ...ST.map((x) => `foreground.${x}-subtle`), 'interactive.neutral.overlay.hover', 'interactive.primary.subtle-fill.selected'];
+  const BAND = [...LADDER.map((x) => `inverse.${x}`), ...ST.map((x) => `inverse.foreground.${x}-subtle`)];
+  const UNDER = (role: string) => (role.startsWith('inverse.') ? ['inverse.background.primary', 'inverse.background.secondary', 'inverse.foreground.primary'] : ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised']);
+  const steps = brandTheme(BASE as unknown as BrandInput).palettes.find((p) => p.palette === 'primary')!.steps, plain = build();
+  const seen = (roles: Record<string, any>, k: string) => {
+    const own = hexToRgb(roles[k].hex), a = roles[k].alpha;
+    return a === undefined ? [own] : UNDER(k).map((g) => { const u = hexToRgb(roles[g].hex), mix = (x: number, y: number) => Math.round(y * a + x * (1 - a)); return { r: mix(u.r, own.r), g: mix(u.g, own.g), b: mix(u.b, own.b) }; });
+  };
+  const wrong: string[] = []; let took = 0, refused = 0;
+  for (const mode of ['light', 'dark', 'brand-two']) for (const [role, on] of [['border.focus', PAGE], ['inverse.border.focus', BAND]] as const) {
+    const roles = plain.find((m) => m.mode === mode)!.roles as Record<string, any>;
+    for (const st of steps) {
+      const low = Math.min(...on.flatMap((k) => seen(roles, k)).map((g) => contrast(st.rgb, g))), why = pick(mode, role, 'primary', st.key);
+      if (why === null) took++; else refused++;
+      if ((why === null) !== (low >= 3) || (why !== null && !why.startsWith(`overrides.${mode}.${role}: primary.${st.key} is `))) wrong.push(`${mode} ${role} ${st.key} at ${low.toFixed(2)}: ${why ?? 'taken'}`);
+    }
+  }
+  ok(took > 40 && refused > 40 && wrong.length === 0, `#1966 (a): a picked ring is taken at 3:1 or more on every surface it is drawn on, page and band, light, dark and a mode of the brand's own, and refused under it (${took} taken, ${refused} refused; wrong: ${wrong.slice(0, 3).join(' | ') || 'none'})`);
+  ok(JSON.stringify([FOCUS_RING_SURFACES['border.focus'], FOCUS_RING_SURFACES['inverse.border.focus']]) === JSON.stringify([PAGE, BAND]), `#1966 (b): the surfaces a ring answers for are the typed ${PAGE.length} and ${BAND.length} (${JSON.stringify(FOCUS_RING_SURFACES)})`);
+  // A third tier at a mid gray, where the automatic ring is under 3:1 too: there a pick needs at least Automatic's own ratio, and 3:1 everywhere
+  // else. Automatic's own step is always taken.
+  const faint: string[] = [], bars: string[] = []; let kept = 0, less = 0;
+  for (const [role, on, field, tier] of [['border.focus', PAGE, { tertiary: 300 }, 'background.tertiary'], ['inverse.border.focus', BAND, { inverseTertiary: 600 }, 'inverse.background.tertiary']] as const) {
+    const gray = { surfaces: { light: field, 'brand-two': {} } }, roles = build(gray).find((m) => m.mode === 'light')!.roles as Record<string, any>, auto = hexToRgb(roles[role].hex);
+    bars.push(contrast(auto, hexToRgb(roles[tier].hex)).toFixed(2));
+    for (const st of steps) {
+      const short = on.flatMap((k) => seen(roles, k)).some((g) => contrast(st.rgb, g) < Math.min(3, contrast(auto, g))), why = pick('light', role, 'primary', st.key, gray);
+      if (why === null) kept++; else less++;
+      if ((why !== null) !== short || (why !== null && st.key === roles[role].path.split('.').pop())) faint.push(`${role} ${st.key}: ${why ?? 'taken'}`);
+    }
+  }
+  ok(bars.every((b) => Number(b) < 3) && kept > 5 && less > 5 && faint.length === 0, `#1966 (c): on a tier the automatic ring misses too (${bars.join(' and ')}:1), a pick is taken at Automatic's ratio or more and refused under it (${kept} taken, ${less} refused; wrong: ${faint.slice(0, 3).join(' | ') || 'none'})`);
+  // One mode's pick is that mode's: every other mode is byte for byte as it was, high contrast included, and high contrast takes none.
+  const moved = [['light', '900'], ['dark', '100'], ['brand-two', '100']].map(([mode, step]) => {
+    const lit = build({ overrides: { [mode!]: { 'border.focus': { palette: 'neutral', step } } } });
+    return `${plain.filter((m) => JSON.stringify(m) !== JSON.stringify(lit.find((x) => x.mode === m.mode))).map((m) => m.mode).join('+')} ${lit.find((m) => m.mode === mode)!.roles['border.focus']!.path.split('.').slice(-2).join('.')}`;
+  });
+  ok(plain.length === 8 && JSON.stringify(moved) === JSON.stringify(['light neutral.900', 'dark neutral.100', 'brand-two neutral.100']), `#1966 (d): a ring picked in one mode moves that mode alone, the generated ones included (moved: ${moved.join(', ')} of ${plain.map((m) => m.mode).join(', ')})`);
+  ok(['hc-light', 'hc-dark'].every((m) => /generate-only/.test(pick(m, 'border.focus', 'primary', '900') ?? '')), '#1966 (e): high contrast keeps the automatic ring: a pick there is refused by name');
 }
 
 // ------------------------------------------------------------------- report

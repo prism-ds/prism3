@@ -34,12 +34,13 @@
  * writes are surface writes, like the Page's and the band's, never `setRoleOverride`: `setSurfaceTier` (the
  * page's type) and `setInverseTier` (the band's type). Auto clears the input, pruning as an override clears.
  */
-import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex, hexToRgb, rgbToOklch, PAGE_MIN_L } from '@prism3/engine';
+import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex, hexToRgb, rgbToOklch, PAGE_MIN_L, contrast, focusRingGrounds } from '@prism3/engine';
 import { brandState, getPath, inMode, keepGradients, keptNow, setPath, theme } from './store';
 import { resolvedModes } from './verdict';
 import { STATUS_ROLES } from './palette-input';
-import { floorResetText, groundStepsOf } from './floor-refusal';
+import { floorResetText, groundStepsOf, ringResetText } from './floor-refusal';
 import { groundHexer } from './contrast-pairs';
+import { modeLabel } from './mode-label';
 
 /** A resolved role, the slice the levers read. `alpha` is set on a translucent role (a wash: the scrim, the
  *  veils), whose `hex` is its opaque base, never the color anyone sees. */
@@ -52,6 +53,24 @@ export type FillRole = { hex: string; path?: string; ratio?: number; min?: numbe
 export const alsoGroundsOf = (role: FillRole, roles: Readonly<Record<string, FillRole | undefined>>): string[] => {
   const a = role.alsoAgainst;
   return a && a.min === role.min ? shownColors(roles, a.against).map(hex) : [];
+};
+/** A focus ring's role, and the colors its pick answers for in `mode`, its own ground first, each with the ratio it needs
+ *  (#1966): the engine's own list, which it refuses a pick by, so the picker blocks what the engine would. */
+export type RingRole = 'border.focus' | 'inverse.border.focus';
+export const ringGroundsOf = (mode: string, role: RingRole): Array<{ hex: string; min: number }> => {
+  const m = resolvedModes(theme).find((x) => x.mode === mode);
+  return m ? focusRingGrounds(m, role, theme.colorFormat).map((g) => ({ hex: hex(g.rgb), min: g.min })) : [];
+};
+/** A ring in `color`: its lowest ratio over those, and whether the engine refuses it. */
+export const rateRing = (mode: string, role: RingRole, color: string): { ratio: number; refused: boolean } => {
+  const on = ringGroundsOf(mode, role).map((g) => ({ min: g.min, ratio: contrast(hexToRgb(color), hexToRgb(g.hex)) }));
+  return { ratio: Math.min(...on.map((g) => g.ratio)), refused: on.some((g) => g.ratio < g.min) };
+};
+/** The palettes a ring picks from (#1966): the one it is on, then every other but success, warning and danger, whose
+ *  colors would read as a status around a control (#4604). Info stays, since Automatic itself uses it. */
+export const ringPalettes = (mode: string, role: RingRole): string[] => {
+  const on = stepOfPath(rolesIn(mode)[role]?.path)?.palette, info = inMode(theme.roleToPalette.info, mode);
+  return [...new Set([...(on ? [on] : []), inMode(theme.roleToPalette.action, mode), ...bandPalettes(), info])].filter((p) => stepsOf(p).length);
 };
 /** Every role in `mode`, resolved from the current theme (one `resolveAllModes` per theme, shared). */
 export const rolesIn = (mode: string): Record<string, FillRole | undefined> =>
@@ -385,6 +404,27 @@ export const overrideOf = (mode: string, role: string): string | undefined => {
   return typeof s === 'string' ? s : undefined;
 };
 
+/** The rings the last edit put back on Automatic, and the line each says until the next edit (#1966). Held as the floor's is. */
+let ringResets: Array<{ mode: string; role: string; brand: object; text: string }> = [];
+export const ringResetNotice = (mode: string, role: string): string | null =>
+  ringResets.find((r) => r.mode === mode && r.role === role && r.brand === brandState)?.text ?? null;
+export const clearRingResets = (): void => { ringResets = []; };
+/** A background moved (#1966): where a ring the brand picked no longer clears its floor, the engine would refuse the whole
+ *  edit, so the ring goes back to Automatic and says so, as a floor off its grounds does (Q69 A). The engine's refusal names
+ *  the ring, one at a time. A brand with no ring of its own is never resolved here. */
+export const resetStrandedRings = (): void => {
+  for (;;) {
+    if (!Object.values(brandState.overrides ?? {}).some((o) => o && ('border.focus' in o || 'inverse.border.focus' in o))) return;
+    let why = '';
+    try { resolveAllModes(brandTheme(brandState)); } catch (e) { why = (e as Error).message; }
+    const [, mode, role] = /^overrides\.([^.]+)\.((?:inverse\.)?border\.focus): \S+ is [\d.]+:1 on /.exec(why) ?? [];
+    const held = mode && role ? brandState.overrides?.[mode]?.[role] : undefined;
+    if (!mode || !role || !held) return;
+    setRoleOverride(mode, role, '', undefined);
+    ringResets.push({ mode, role, brand: brandState, text: ringResetText(modeLabel(mode), held.palette, String(held.step)) });
+  }
+};
+
 /** One overridable row: the role, its label, and the palette key its steps come from (`roleToPalette`).
  *  `transparent` marks a fill that is transparent until it is overridden (#1341): its swatch draws on the
  *  checkerboard (#5479), and a step is judged by the value `ink` on it at `floor`, because the engine measures
@@ -396,6 +436,8 @@ export type FillRow = {
   readonly transparent?: { readonly ink: string; readonly floor: number };
   readonly sub?: string;
   readonly follows?: string;
+  /** A focus ring (#1966): it picks from any of `ringPalettes`, and a step under its floor can't be chosen. */
+  readonly ring?: RingRole;
   /** Words settings search finds the row by, never drawn. */
   readonly alsoSays?: string;
 };
@@ -442,15 +484,13 @@ const inkRows = (prefix: string): FillRow[] => [
 /** The text rows the legacy page's Text section carried, then the inverse band's inks under "Inverse" (Q49).
  *  The link ink is not here: links are edited on Color › Interactive only (owner decision Q28, #1961). */
 export const TEXT_ROWS: readonly FillRow[] = [...inkRows('text'), ...grouped(INVERSE_SUB, inkRows('inverse.text'))];
-/** The Border section (Q49): the neutral separators and the semantic borders, page then inverse. The focus
- *  rings are read-only until #1966 (`FOCUS_ROLES`). */
-const borderRows = (prefix: string): FillRow[] => [
+/** The Border section (Q49): the neutral separators, the semantic borders and the focus ring (#1966), page then inverse. */
+const borderRows = (prefix: 'border' | 'inverse.border'): FillRow[] => [
   ...TIERS.map(([k, l]) => ({ role: `${prefix}.${k}`, label: l, paletteKey: 'neutral' })),
   ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}`, label: l, paletteKey: k })),
+  { role: `${prefix}.focus`, label: 'Focus', paletteKey: 'action', ring: `${prefix}.focus` },
 ];
 export const BORDER_ROWS: readonly FillRow[] = [...borderRows('border'), ...grouped(INVERSE_SUB, borderRows('inverse.border'))];
-/** The focus rings: read-only rows in the Border section, their step read out. Customizing them is #1966. */
-export const FOCUS_ROLES = ['border.focus', 'inverse.border.focus'] as const;
 /** The Icon section (Q50): a row per icon role, page then inverse, in the text rows' order with the on-color
  *  icons last, each naming the text role it follows: `text` swapped for `icon`, the engine's twin rule
  *  (`withIconTwins` in `modes.ts`). `icon.tertiary` follows none, since text has no third tier (#6693), so its row always

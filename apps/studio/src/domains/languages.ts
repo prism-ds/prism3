@@ -17,7 +17,7 @@ import { arabicLabelWarning } from '../state/engine-warnings';
 import { glyph, h, hook } from '../shell/dom';
 import { checkRow, inlineConfirm, leverBlock, leverOf, setText, stateLine, subLine, textField, type LeverBlock } from '../ui/lever-kit';
 import { fontCombo } from '../ui/font-combo';
-import { faceStatus, type HostFonts } from '../ui/fonts';
+import { faceStatus, FONT_MISSING, type HostFonts } from '../ui/fonts';
 
 /** The section's copy, the approved wireframe's, but for the two singulars (`stay` and `left` at 1), which are DRAFT. */
 export const LANGUAGES_COPY = {
@@ -31,8 +31,8 @@ export const LANGUAGES_COPY = {
   sizes: 'Sizes, line heights and weights come from Prism3. To change one, edit the brand’s design.md.',
   own: (list: string): string => `Set in design.md: ${list}`,
   ownRest: 'The rest come from Prism3.',
-  missingFigma: (font: string): string => `Not in this Figma: ${font}. Arabic text can’t show until it’s installed.`,
-  missingWeb: (font: string): string => `Not installed on this device: ${font}. The brand still saves it.`,
+  missingFigma: (font: string): string => `${font} isn’t in this Figma, so Arabic text can’t show until it’s installed. Your brand still saves ${font}.`,
+  missingWeb: (font: string): string => FONT_MISSING.here([font]),
   offTitle: (n: number): string => `Turn off Arabic: drops ${n} settings`,
   offFont: (font: string): string => `Arabic font: ${font}`,
   offLatin: 'After the next update, text set to Arabic uses the brand’s Latin font.',

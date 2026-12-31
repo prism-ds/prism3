@@ -10,7 +10,7 @@
  * Mutations that fail here by name: REM on by default → `draw: the defaults (H4–H9) …`; the selection always sent as keys →
  * `draw: every table selected sends no tables filter …`.
  */
-import { addOf, changedOf, recordAfter, guidesChoiceOf, withAdded, withChoice, addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS } from './src/state/style-guides';
+import { addOf, changedOf, recordAfter, guidesChoiceOf, withAdded, withChoice, addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, kindsOf, offers, drawOptions, DEFAULT_OPTIONS } from './src/state/style-guides';
 import { sheetItems } from './src/state/docs-page';
 import type { StyleGuideCatalog } from '../plugin/src/messages';
 
@@ -68,19 +68,15 @@ const CAT4815: StyleGuideCatalog = { ...CAT, collections: [...CAT.collections,
 }
 
 console.log('kinds');
-ok(same([...kindsOf(CAT, new Set([0, 3]))], ['color']) && !hasLengths(kindsOf(CAT, new Set([0, 3]))) && hasLengths(kindsOf(CAT, new Set([2]))) && hasLengths(kindsOf(CAT, new Set([5]))),
-  'kinds: a color-only selection holds no length kind, so no REM (H1, H6); a dimension or a text style does');
+ok(same([...kindsOf(CAT, new Set([0, 3]))], ['color']) && !offers(kindsOf(CAT, new Set([0, 3])), 'rem') && offers(kindsOf(CAT, new Set([2])), 'rem') && !offers(kindsOf(CAT, new Set([5])), 'rem'),
+  'kinds: a color-only selection has no REM (H1, H6), nor do text styles, whose sheet says none; a dimension does');
 
 console.log('\nwhat Draw sends');
-ok(same(DEFAULT_OPTIONS, { header: 'dark', aliases: true, description: true, nameCell: false, rem: false, valueFormat: 'hex', colorSample: 'auto', dimensionDisplay: 'filled', fontSample: 'auto', paragraphSpacing: false, textDecoration: false, tokenNames: 'full' }),
-  'draw: the defaults (H4–H9): Hex, from each token\'s role, REM off, Name cell off, full token paths (#2372)');
-ok(same(drawOptions(CAT, every, DEFAULT_OPTIONS), { header: 'dark', aliases: true, description: true, titleCell: false, rem: false, valueFormat: 'hex', display: 'auto', dimensionDisplay: 'filled', fontDisplay: 'auto', paragraphSpacing: false, textDecoration: false, tokenNames: 'full' }),
+ok(same(DEFAULT_OPTIONS, { aliases: true, rem: false, valueFormat: 'hex', colorSample: 'auto', fontSample: 'auto' }), 'draw: the defaults (H4–H7): Hex, from each token\'s role, REM off');
+ok(same(drawOptions(CAT, every, DEFAULT_OPTIONS), { aliases: true, rem: false, valueFormat: 'hex', display: 'auto', fontDisplay: 'auto' }),
   'draw: every table selected sends no tables filter, so the run judges superseded tables');
-ok(same(drawOptions(CAT, new Set([5, 3]), { ...DEFAULT_OPTIONS, rem: true, nameCell: true }).tables, ['color|C:color|pds3/color/text', 'typography|text-styles|body'])
-  && drawOptions(CAT, new Set([3]), { ...DEFAULT_OPTIONS, nameCell: true }).titleCell === true,
-  'draw: a part selection sends its tables by key, in draw order; the Name cell is the run\'s titleCell');
-ok(drawOptions(CAT, every, { ...DEFAULT_OPTIONS, tokenNames: 'short' }).tokenNames === 'short',
-  'draw: Token names set to Short sends tokenNames short (#2372)');
+ok(same(drawOptions(CAT, new Set([5, 3]), { ...DEFAULT_OPTIONS, rem: true }).tables, ['color|C:color|pds3/color/text', 'typography|text-styles|body']),
+  'draw: a part selection sends its tables by key, in draw order');
 
 // #2909 (Q2909.23 A): the record Documentation keeps in the file, and what Update file draws from it. Expected values are
 // literals: the keys this test's own catalog names, and H4–H9's defaults.
@@ -92,9 +88,9 @@ ok(drawOptions(CAT, every, { ...DEFAULT_OPTIONS, tokenNames: 'short' }).tokenNam
   const back = readSaved(JSON.parse(JSON.stringify(two)));
   ok(same([...selectionOf(CAT, back)], [0, 3]) && back?.opt.rem === true, 'saved: a record read back selects the same tables and keeps its options');
   ok(readSaved(null) === null && same([...selectionOf(CAT, null)], [...every]), 'saved: no record selects every table');
-  const junk = readSaved({ tables: 'all', opt: { header: 'plaid', rem: 'yes', valueFormat: 'hsl' } });
-  ok(junk?.tables === null && junk?.opt.header === 'dark' && junk?.opt.rem === false && junk?.opt.valueFormat === 'hsl',
-    'saved: a field outside its allowed values reads as its default; an allowed one is kept');
+  const junk = readSaved({ tables: 'all', opt: { colorSample: 'plaid', header: 'light', rem: 'yes', valueFormat: 'hsl' } });
+  ok(junk?.tables === null && junk?.opt.colorSample === 'auto' && !('header' in junk.opt) && junk?.opt.rem === false && junk?.opt.valueFormat === 'hsl',
+    'saved: a field outside its allowed values reads as its default; an allowed one is kept, and an option that has gone is dropped');
   // #4762: a record written before the queue existed reads as an empty queue, and a queue keeps each key once.
   ok(same(back?.added, []) && same(readSaved({ added: ['a', 7, 'a', 'b'] })?.added, ['a', 'b']), 'saved: no queue reads as empty; a queue keeps each table key once, strings only');
 }
@@ -212,9 +208,9 @@ console.log('#4762 style guides in Update file');
 
 /* #5817: what a save sends. Expected typed here. (mutation: `changedOf` answering all of `next` → `#5817 one option`) */
 {
-  const was = readSaved({ tables: ['a'], view: null, opt: { header: 'dark', rem: true }, added: ['a'], choice: 'chosen', list: ['a'] })!;
+  const was = readSaved({ tables: ['a'], view: null, opt: { valueFormat: 'hex', rem: true }, added: ['a'], choice: 'chosen', list: ['a'] })!;
   const sends = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
-  ok(sends(changedOf(was, { ...was, opt: { ...was.opt, header: 'light' } }), { opt: { header: 'light' } }), '#5817 one option: a save sends that option, and nothing of the others, the tables or the choice');
+  ok(sends(changedOf(was, { ...was, opt: { ...was.opt, valueFormat: 'hsl' } }), { opt: { valueFormat: 'hsl' } }), '#5817 one option: a save sends that option, and nothing of the others, the tables or the choice');
   ok(sends(changedOf(was, { ...was, choice: 'all' }), { choice: 'all' }) && sends(changedOf(was, { ...was, added: ['a', 'b'], list: ['a', 'b'] }), { added: ['a', 'b'], list: ['a', 'b'] }), '#5817 a choice, an add: each sends its own fields');
   ok(sends(changedOf(null, was), was), '#5817 no record yet: the whole of it');
   // #5948 (mutation: `addOf` sending `changedOf` alone → this)
