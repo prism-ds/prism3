@@ -13,6 +13,8 @@
  *     Also with an insert and with a swap in the same edit, because those are the cases matching could, if it
  *     were wrong, use to hide a loss.
  *   - A dead rule removed (`.faint`, drawn by no page at the last accept): still not flagged.
+ *   - What an accept does with a rule it would forget (`forgetVerdict`, #6898), on planted keys: drawn and not allowed is
+ *     refused; a key no page draws drops, and an `--allow` naming it is not refused; a name nothing forgets is.
  *
  * Each target is found by its literal text, and a case fails by name if its text is not there exactly as
  * expected, so a moved or reworded rule fails here rather than quietly testing nothing (docs/34 shape 9).
@@ -20,7 +22,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse, compare } from './lint-live-css.mjs';
+import { parse, compare, forgetVerdict } from './lint-live-css.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(join(HERE, 'src/styles.css'), 'utf8');
@@ -99,6 +101,16 @@ const said = (r) => JSON.stringify({ removed: r.removed.map((x) => x.key), shrun
     const r = await report(css.replace(DEAD, ''));
     ok(clean(r), `dead removal: deleting .faint, drawn by no page, is not flagged — ${said(r)}`);
   }
+}
+
+{ // 5. the accept's --allow (#6898)
+  const gone = [{ key: 'drawn' }, { key: 'undrawn' }], seen = { drawn: 1 };
+  const bare = forgetVerdict(gone, seen, []);
+  ok(bare.refused.join() === 'drawn was removed' && bare.dropped.length === 1, `accept, no --allow: the drawn rule is refused and the undrawn one drops — ${JSON.stringify(bare.refused)}`);
+  const named = forgetVerdict(gone, seen, ['drawn', 'undrawn']);
+  ok(!named.refused.length && !named.unused.length, `accept: an --allow naming a key that drops on its own is not refused — ${named.unused.join()}`);
+  const wrong = forgetVerdict(gone, seen, ['drawn', 'other']);
+  ok(wrong.unused.join() === 'other', `accept: an --allow naming a key the accept does not forget is refused — ${wrong.unused.join()}`);
 }
 
 console.log(`test-live-css: ${run - failed}/${run} assertions passed.`);
