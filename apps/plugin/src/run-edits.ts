@@ -181,6 +181,22 @@ const between = (was: Look, now: Look): Edits => {
   return e;
 };
 
+/** PRISM3'S OWN STYLE WRITE (#6260), which the wait just taken was for: the style it gives `node`, `''` to take one off, and how the
+ *  layer's type and effects stood right before. */
+export type StyleWrite = { node: unknown; text: string } | { node: unknown; effect: string };
+const HELD = { text: ['fontSize', 'lineHeight', 'fontName', 'letterSpacing'], effect: ['effects'] } as const;
+type Styles = Record<keyof typeof HELD, { id: unknown; value: string }>;
+const stylesOf = (n: unknown): Styles => {
+  const x = n as Record<string, unknown>, one = (k: keyof typeof HELD, id: string) => ({ id: x[id], value: hashOf(HELD[k].map((f) => x[f])) });
+  return { text: one('text', 'textStyleId'), effect: one('effect', 'effectStyleId') };
+};
+/** Does the layer hold what that write leaves, and nothing else? A size, a font or an effect set by hand takes its style off, so a
+ *  layer that holds the style has none; taking one off leaves its values. What the write wasn't for, or was refused, stands as it did. */
+const asStyled = (w: StyleWrite & { was: Styles }): boolean => {
+  const now = stylesOf(w.node), to = 'text' in w ? { k: 'text', id: w.text } as const : { k: 'effect', id: w.effect } as const;
+  return (['text', 'effect'] as const).every((k) => (k === to.k && to.id && now[k].id === to.id) || (now[k].value === w.was[k].value && (now[k].id === w.was[k].id || (k === to.k && now[k].id === to.id))));
+};
+
 const NO_LINKS = hashOf([]);
 /** What a person changed on a variant while its set's own properties were being changed. Those writes re-link layers and move
  *  what a property drives, so on a layer that had a link neither is compared; `renamed` is the parts the update renames. One a
@@ -199,7 +215,8 @@ export const acrossSetWrites = (was: Look, now: Look, renamed: ReadonlyMap<strin
 /** The variant being written: `expect` is each layer as it stood when Prism3 last had it, `dirty` the ones written since,
  *  `mine` the ones Prism3 made or removed. */
 type Writing = { name: string; root: unknown; keep: Set<string>; expect: Look; dirty: Map<string, unknown>; written: Set<string>; mine: Set<string>; edits: Edits; short: boolean;
-  /** How many waits it has had, and the one each layer was last compared after: with none since, nothing can have changed. */ waits: number; seen: Map<string, number> };
+  /** How many waits it has had, and the one each layer was last compared after: with none since, nothing can have changed. */ waits: number; seen: Map<string, number>;
+  /** The style write the last wait was for, if it was for one. */ style?: StyleWrite & { was: Styles } };
 /** What was found on a variant: `left`, not written or not finished; `kept`, finished with the edit kept. */
 export type Found = { how: 'left' | 'kept'; edits: Edits };
 export type RunEdits = ReturnType<typeof createRunEdits>;
@@ -243,6 +260,8 @@ export const createRunEdits = () => {
   const now = (n: unknown): Layer => layerOf(liveLayer(n, n === cur?.root), '', '');
   const rootOf = (node: unknown): Layer | undefined => [...(lookFor(node)?.values() ?? [])].find((l) => l.path === '.');
   const isLeft = (name: string): boolean => found.get(name)?.how === 'left';
+  /** Is what a style sets on this layer as it was, or as Prism3's own style write has just left it? */
+  const typed = (c: Writing, id: string, a: Layer, b: Layer): boolean => a.type === b.type || (!!c.style && idOf(c.style.node) === id && asStyled(c.style));
   /** The edits inside the variant being written. A layer Prism3 has written is compared on what it is alone, since its parent
    *  goes on placing it. */
   const inside = (c: Writing, look: Look): Edits => {
@@ -295,8 +314,8 @@ export const createRunEdits = () => {
       cur.mine.add(idOf(node));
       if ((node as Live).type !== 'INSTANCE') for (const c of kidsOf(node)) this.made(c);
     },
-    /** Right before a wait: each layer written since the last one, as Prism3 left it. */
-    still(): void {
+    /** Right before a wait: each layer written since the last one, as Prism3 left it. `style`: the wait is for that style write. */
+    still(style?: StyleWrite): void {
       const c = cur;
       if (!c) return;
       for (const [id, n] of c.dirty) { const at = c.expect.get(id); if (at && !isGone(n)) c.expect.set(id, { ...now(n), path: at.path, under: at.under }); }
@@ -305,32 +324,32 @@ export const createRunEdits = () => {
       for (const [id, at] of c.expect) if (at.spot && !c.written.has(id) && !isGone(at.live)) c.expect.set(id, { ...at, spot: now(at.live).spot });
       c.dirty.clear();
       c.waits++;
+      c.style = style && { ...style, was: stylesOf(style.node) };
     },
     /** Right after a wait, before anything else runs: what Prism3 had already written, compared whole, and where every other
      *  layer out of the flow stands. */
-    woke(styled?: unknown): void {
+    woke(): void {
       const c = cur;
       if (!c) return;
       for (const [id, a] of c.expect) {
         const done = c.written.has(id);
         if (!(done || a.spot) || isGone(a.live) || c.mine.has(id)) continue;
         const b = now(a.live);
-        const rest = !done || (a.links === b.links && (a.type === b.type || idOf(styled) === id) && ((a.live as Live).type !== 'INSTANCE' || a.kids === b.kids));
+        const rest = !done || (a.links === b.links && typed(c, id, a, b) && ((a.live as Live).type !== 'INSTANCE' || a.kids === b.kids));
         if (samePlace(a, b) && rest) continue;
         c.edits.changed.add(a.path); c.keep.add(a.path); c.short = true;
       }
     },
     knows: (node: unknown): boolean => !!cur?.expect.has(idOf(node)),
-    /** Has somebody changed this layer since Prism3 last had it? Then it is kept from here on. `styled`: the wait was Prism3's
-     *  own style write, so what a style sets isn't compared. `whole`: what it holds counts too, for a glyph, whose drawing
+    /** Has somebody changed this layer since Prism3 last had it? Then it is kept from here on. `whole`: what it holds counts too, for a glyph, whose drawing
      *  is replaced. */
-    theirs(node: unknown, opt: { styled?: true; whole?: true } = {}): boolean {
+    theirs(node: unknown, opt: { whole?: true } = {}): boolean {
       const c = cur, id = idOf(node), was = c?.expect.get(id);
       if (c && was && c.edits.changed.has(was.path)) return true;
       if (!c || !was || c.dirty.has(id) || (c.seen.get(id) ?? 0) === c.waits) return false;
       const b = now(node);
       const inner = (): boolean => { const l = lookAt(node, false); return [...l].some(([k, x]) => { const y = c.expect.get(k); return k !== id && (!y || !same(y, x) || y.name !== x.name); }); };
-      if (same(was, b) && (id === idOf(c.root) || was.name === b.name) && was.driven === b.driven && (opt.styled || was.type === b.type) && (c.written.has(id) || (was.place === b.place && was.links === b.links && was.kids === b.kids)) && !(opt.whole && inner())) { c.seen.set(id, c.waits); return false; }
+      if (same(was, b) && (id === idOf(c.root) || was.name === b.name) && was.driven === b.driven && typed(c, id, was, b) && (c.written.has(id) || (was.place === b.place && was.links === b.links && was.kids === b.kids)) && !(opt.whole && inner())) { c.seen.set(id, c.waits); return false; }
       c.edits.changed.add(was.path); c.keep.add(was.path); c.short = true;
       return true;
     },

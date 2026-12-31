@@ -69,7 +69,7 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
 import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, liveSnap, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
-import { createRunEdits, isGone, lookAt, type Meanwhile, type RunEdits } from './run-edits';
+import { createRunEdits, isGone, lookAt, type Meanwhile, type RunEdits, type StyleWrite } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
 import { bindGradientStops } from './write-styles';
 import type { VariableAlias, Rgba } from './write-styles';
@@ -2094,7 +2094,7 @@ const writeComponentSet = async (
   // (#6139): each is read as it is finished, and again before its record. `asked` is every wait on Figma inside a member's own write: each
   // layer written so far is read first, so an edit made during the wait is told from Prism3's own writes.
   const during = opts.update ? opts.update.during?.edits : createRunEdits();
-  const asked = async <T,>(wait: () => Promise<T>, styled?: unknown): Promise<T> => { during?.still(); try { return await wait(); } finally { during?.woke(styled); } };
+  const asked = async <T,>(wait: () => Promise<T>, style?: StyleWrite): Promise<T> => { during?.still(style); try { return await wait(); } finally { during?.woke(); } };
   // A font stays loaded for the run, so an update waits for each face once: a build's host does so itself (`fontLoader`,
   // #6121). One that is refused is asked for again, and reported.
   const faces = new Set<string>();
@@ -2319,8 +2319,8 @@ const writeComponentSet = async (
     let kept = !!ex && (!!keep?.has(path) || !!during?.theirs(ex, n.type === 'GLYPH' ? { whole: true } : {}));
     if (kept && ex!.id != null) keptIds.add(String(ex!.id));
     /** #5890: did somebody change this layer during the wait just taken? From there it is kept as a hand edit is. */
-    const changed = (styled?: true): boolean => {
-      if (!kept && ex && during?.theirs(ex, styled ? { styled } : {})) { kept = true; if (ex.id != null) keptIds.add(String(ex.id)); }
+    const changed = (): boolean => {
+      if (!kept && ex && during?.theirs(ex)) { kept = true; if (ex.id != null) keptIds.add(String(ex.id)); }
       return kept;
     };
     if (n.type === 'TEXT') node = ex ?? wr(api.createText());
@@ -2642,9 +2642,9 @@ const writeComponentSet = async (
           // applied here too, it changed nothing, and is one more wait for a person's edit to land in (#5890).
           if (ex && node.textStyleId === st.id) appliedStyle = st;
           else {
-            try { await asked(() => node.setTextStyleIdAsync!(st.id), node); appliedStyle = st; }
+            try { await asked(() => node.setTextStyleIdAsync!(st.id), { node, text: st.id }); appliedStyle = st; }
             catch (err) { misses.push(`${n.name}.textStyle -> ${n.textStyle} REFUSED (${failureDetail(err)})`); }
-            if (changed(true)) return undefined;
+            if (changed()) return undefined;
             if (ex) during?.wrote(ex);
           }
         }
@@ -2728,24 +2728,24 @@ const writeComponentSet = async (
       }
       // IN PLACE, a style the plan no longer names is cleared, so the node does not keep one by default.
       if (ex && !n.textStyle && typeof node.textStyleId === 'string' && node.textStyleId) {
-        try { await asked(async () => node.setTextStyleIdAsync?.(''), node); }
+        try { await asked(async () => node.setTextStyleIdAsync?.(''), { node, text: '' }); }
         catch (err) { misses.push(`${n.name}.textStyle -> could not be cleared (${failureDetail(err)})`); }
-        if (changed(true)) return undefined;
+        if (changed()) return undefined;
         during?.wrote(ex);
       }
       if (ex && !n.effectStyle && typeof (node as { effectStyleId?: unknown }).effectStyleId === 'string' && (node as { effectStyleId?: string }).effectStyleId) {
-        try { await asked(async () => node.setEffectStyleIdAsync?.(''), node); }
+        try { await asked(async () => node.setEffectStyleIdAsync?.(''), { node, effect: '' }); }
         catch (err) { misses.push(`${n.name}.effectStyle -> could not be cleared (${failureDetail(err)})`); }
-        if (changed(true)) return undefined;
+        if (changed()) return undefined;
         during?.wrote(ex);
       }
       if (n.effectStyle) {
         const ef = effectByName.get(n.effectStyle);
         if (!ef) misses.push(`${n.name}.effectStyle -> ${n.effectStyle}`);
         else if (!(ex && (node as { effectStyleId?: unknown }).effectStyleId === ef.id)) {
-          try { await asked(async () => node.setEffectStyleIdAsync?.(ef.id), node); }
+          try { await asked(async () => node.setEffectStyleIdAsync?.(ef.id), { node, effect: ef.id }); }
           catch (err) { misses.push(`${n.name}.effectStyle -> ${n.effectStyle} REFUSED (${failureDetail(err)})`); }
-          if (changed(true)) return undefined;
+          if (changed()) return undefined;
           if (ex) during?.wrote(ex);
         }
       }
@@ -3568,9 +3568,9 @@ const writeComponentSet = async (
     // No `loadFontAsync` here: the style's font was loaded a few lines above, in this same call, and Figma's
     // loaded-font state is per RUN.
     if (appliedStyle && !kept) {
-      try { await asked(async () => node.setTextStyleIdAsync?.(appliedStyle.id), node); }
+      try { await asked(async () => node.setTextStyleIdAsync?.(appliedStyle.id), { node, text: appliedStyle.id }); }
       catch (err) { misses.push(`${n.name}.textStyle -> ${appliedStyle.name} could not be re-applied after the #865 defaults (${failureDetail(err)})`); }
-      if (!changed(true) && ex) during?.wrote(ex);
+      if (!changed() && ex) during?.wrote(ex);
       if (node.textStyleId !== appliedStyle.id)
         misses.push(`${n.name}.textStyle -> DISCARDED (set ${appliedStyle.name} after the #865 defaults, reads ${node.textStyleId ? String(node.textStyleId) : 'no style'})`);
     }

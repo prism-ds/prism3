@@ -340,7 +340,10 @@ console.log('Every layer, at every wait inside its variant (#5890, third review 
   // → `each wait/…`; the passes that place pinned children not looking again → `each wait/pinned`, `each wait/lifted`; `since` read off the
   // snapshot → `each wait/unbound`.
   const all = (n: Layer): Layer[] => [n, ...(n.type === 'INSTANCE' ? [] : (n.children ?? []).flatMap(all))];
-  const EDITS: Record<string, { does: (n: any, w: World) => boolean; reads: (n: any) => unknown }> = {
+  type Edit = { does: (n: any, w: World) => boolean; reads: (n: any) => unknown };
+  const SIZED: Edit = { does: (n) => { if (n.type !== 'TEXT') return false; n.fontSize = 77; n._textStyleId = n.textStyleId = ''; return true; }, reads: (n) => [n.fontSize, n.textStyleId] };
+  const BLURRED: Edit = { does: (n) => { if (n.type === 'INSTANCE') return false; n.effects = [{ type: 'LAYER_BLUR', radius: 4, visible: true }]; n._effectStyleId = n.effectStyleId = ''; return true; }, reads: (n) => [n.effects, n.effectStyleId] };
+  const EDITS: Record<string, Edit> = {
     lifted: { does: (n) => { if (n.type === 'COMPONENT') return false; n.layoutPositioning = n.layoutPositioning === 'ABSOLUTE' ? 'AUTO' : 'ABSOLUTE'; return true; }, reads: (n) => n.layoutPositioning },
     pinned: { does: (n) => { if (n.type === 'COMPONENT') return false; n.constraints = { horizontal: 'MAX', vertical: 'STRETCH' }; return true; }, reads: (n) => n.constraints },
     // Out of the flow. Mutation: `samePlace` always true → `each wait/moved`.
@@ -348,6 +351,11 @@ console.log('Every layer, at every wait inside its variant (#5890, third review 
     // One press of an arrow key. Mutation: a pixel allowed where the parent hasn't changed size → `each wait/nudged`.
     nudged: { does: (n) => { if (n.layoutPositioning !== 'ABSOLUTE') return false; n.x += 1; return true; }, reads: (n) => Math.round(n.x) },
     unbound: { does: (n) => { const k = Object.keys(n.boundVariables ?? {}).find((x) => !/fills|strokes/.test(x)); if (!k) return false; n.setBoundVariable(k, null); return true; }, reads: (n) => Object.keys(n.boundVariables ?? {}).filter((x) => !/fills|strokes/.test(x)).length },
+    // #6260: what a style sets, changed by hand: Figma takes the style off. Mutation: `asStyled` always true → `each wait/sized`,
+    // `each wait/blurred`, `own style write/…`; `typed` always true → these and no other.
+    sized: SIZED, blurred: BLURRED,
+    // A layer's link to the set's property. Mutation: `a.links === b.links` dropped from `woke` → `each wait/unlinked`.
+    unlinked: { does: (n) => { if (!Object.keys(n.componentPropertyReferences ?? {}).length) return false; n.componentPropertyReferences = {}; return true; }, reads: (n) => Object.keys(n.componentPropertyReferences ?? {}).length },
     // Figma gives the layers inside a swapped instance ids of their own.
     swapped: { does: (n, w) => {
       const c = n.type === 'INSTANCE' && w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }).find((x: any) => x.createInstance && x.name !== n.mainComponent?.name && !x.name.includes('='));
@@ -358,29 +366,35 @@ console.log('Every layer, at every wait inside its variant (#5890, third review 
       return true;
     }, reads: (n) => n.mainComponent?.name },
   };
-  for (const def of ['tab-item', 'text-field'] as const) {
-    const now = figmaAnatomySet(componentDefs.find((d) => d.id === def)!, { swapTarget: SWAP_TARGET }).filter((p) => JSON.stringify(p).includes(def === 'tab-item' ? '"focusRing"' : '"caret"')).slice(0, 1), older = spaced(now), t: UpdateTarget = { def, plans: now };
-    /** One run with `edit` made on the `li`th layer inside the `k`th wait. `k` 0: none is made. */
-    const go = async (k: number, li: number, edit: string) => {
+  /** Runs that update one variant from `older` to `now`, with `edit` made on the `li`th layer inside the `k`th wait. `k` 0: none is made. */
+  const runs = (def: string, now: AnatomyPlan[], older: AnatomyPlan[]) => {
+    const t: UpdateTarget = { def, plans: now };
+    return async (k: number, li: number, edit: string) => {
       const w = await world(older, [...now, ...older], true), m = w.members[0], node = all(m)[li] as any, E = EDITS[edit];
       let n = 0, live = false, did = false, val = '';
-      const tick = (): void => {
-        if (!live || !m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[') || !m.getSharedPluginData('prism3', LEFT_KEY) || ++n !== k) return;
+      const waits: string[] = [];
+      const tick = (f = ''): void => {
+        if (!live || !m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[') || !m.getSharedPluginData('prism3', LEFT_KEY)) return;
+        waits.push(f);
+        if (++n !== k) return;
         did = E.does(node, w); val = JSON.stringify(E.reads(node));
       };
       const deep = (x: Layer): Layer[] => [x, ...(x.children ?? []).flatMap(deep)];
       for (const x of deep(w.set) as any[]) for (const f of ['setTextStyleIdAsync', 'setEffectStyleIdAsync', 'getMainComponentAsync']) {
         const was = x[f] ?? (f === 'getMainComponentAsync' && x.type === 'INSTANCE' ? async () => x.mainComponent : undefined);
-        if (typeof was === 'function') Object.defineProperty(x, f, { configurable: true, writable: true, enumerable: false, value: async (...a: unknown[]) => { const r = await was.apply(x, a); tick(); return r; } });
+        if (typeof was === 'function') Object.defineProperty(x, f, { configurable: true, writable: true, enumerable: false, value: async (...a: unknown[]) => { const r = await was.apply(x, a); tick(`${x.name}.${f}`); return r; } });
       }
-      w.waits.font = tick;
+      w.waits.font = () => tick();
       const { lines } = await run(w, { t, before: () => { live = true; } });
       live = false;
       const stays = (): boolean => !node.removed && all(m).includes(node) && JSON.stringify(E.reads(node)) === val;
       const c = await check(w, t), at = `${node.name} at wait ${k}`;
       const wrong = !did ? '' : !stays() ? `${at}: written over` : !line(lines, 'while the update').includes(m.name) ? `${at}: not named` : !c.edited.includes(m.name) ? `${at}: not counted` : '';
-      return { n, did, wrong, layers: all(m).length, quiet: !line(lines, 'while the update') && !c.edited.length };
+      return { n, did, wrong, waits, names: all(m).map((x) => x.name), layers: all(m).length, quiet: !line(lines, 'while the update') && !c.edited.length };
     };
+  };
+  for (const def of ['tab-item', 'text-field'] as const) {
+    const now = figmaAnatomySet(componentDefs.find((d) => d.id === def)!, { swapTarget: SWAP_TARGET }).filter((p) => JSON.stringify(p).includes(def === 'tab-item' ? '"focusRing"' : '"caret"')).slice(0, 1), go = runs(def, now, spaced(now));
     const none = await go(0, 0, 'lifted');
     ok(none.quiet && none.n >= 5 && none.layers >= 5, `each wait/nobody's edit (${def}): ${none.n} waits inside the variant, ${none.layers} layers, and nothing is named`);
     for (const edit of Object.keys(EDITS)) {
@@ -389,6 +403,24 @@ console.log('Every layer, at every wait inside its variant (#5890, third review 
       for (let li = 0; li < none.layers; li++) for (let k = 1; k <= none.n; k++) { const o = await go(k, li, edit); if (!o.did) break; made++; if (o.wrong) wrong.push(o.wrong); }
       ok(made >= none.n && !wrong.length, `each wait/${edit} (${def}): in all ${made} runs the layer stays as it was put, the result names the variant, and the next check counts it (${wrong.length} wrong${wrong.length ? `: ${wrong.slice(0, 4).join('; ')}` : ''})`);
     }
+  }
+  // #6260: EACH OF PRISM3'S OWN STYLE WRITES, putting a style on and taking one off, with the size or the effects of that same layer
+  // changed inside its wait. Mutation: `asStyled` always true → each `own style write/…` but `nobody's edit`.
+  const but = (l: readonly AnatomyPlan[], f: (n: any) => void): AnatomyPlan[] => l.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: any): void => { f(n); n.children.forEach(walk); }; walk(q.root); return q; });
+  const of = (id: string, what: string): AnatomyPlan[] => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET }).filter((p) => JSON.stringify(p).includes(what)).slice(0, 1);
+  const tag = of('tag', '"textStyle"'), menu = of('menu', '"effectStyle"');
+  for (const [what, def, now, older, f] of [
+    ['a text style put on', 'tag', tag, restyled(tag), 'setTextStyleIdAsync'], ['a text style taken off', 'tag', but(tag, (n) => { delete n.textStyle; }), tag, 'setTextStyleIdAsync'],
+    ['an effect style put on', 'menu', menu, but(menu, (n) => { delete n.effectStyle; }), 'setEffectStyleIdAsync'], ['an effect style taken off', 'menu', but(menu, (n) => { delete n.effectStyle; }), menu, 'setEffectStyleIdAsync'],
+  ] as const) {
+    const go = runs(def, now as AnatomyPlan[], older as AnatomyPlan[]), none = await go(0, 0, 'sized'), wrong: string[] = [];
+    let made = 0;
+    for (const [i, w] of none.waits.entries()) if (w.endsWith(f)) for (const edit of ['sized', 'blurred']) {
+      const o = await go(i + 1, none.names.indexOf(w.split('.')[0]), edit);
+      if (o.did) { made++; if (o.wrong) wrong.push(`${edit}, ${o.wrong}`); }
+    }
+    ok(none.quiet, `own style write/nobody's edit (${what}): nothing is named`);
+    ok(made > 0 && !wrong.length, `own style write/${what} (${def}): in all ${made} runs a size or a blur given to that layer meanwhile stays, is named and is counted (${wrong.join('; ')})`);
   }
 }
 
