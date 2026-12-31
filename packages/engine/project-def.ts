@@ -6,10 +6,14 @@
 import type { ComponentDef } from './component-schema';
 import { axisKindOf, joinContentModel } from './component-schema';
 import { DISPOSITION_NAMES } from './code-only-register';
+import { rtlSetName } from './rtl-components';
 
 /** Drop `undefined` keys so an absent optional field is absent, not `null`. */
 const compact = <T extends Record<string, unknown>>(o: T): T =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+
+// #6741: DRAFT wording. The same for every component that has a right-to-left set.
+const RTL_NOTE = 'A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component\'s own. Code has no separate right-to-left component: use this one, with dir="rtl".';
 
 /** One def's machine-readable entry: the shipped fields only. Field names mirror `ComponentDef`. */
 export const projectDef = (def: ComponentDef) =>
@@ -22,6 +26,8 @@ export const projectDef = (def: ComponentDef) =>
     summary: def.summary,
     description: def.description,
     inherits: def.inherits,
+    // #6741: from `RTL_CHOICES`, so a component that joins the list gets it with no edit to its definition.
+    rightToLeft: rtlSetName(def.id) ? { figmaSet: rtlSetName(def.id)!, note: RTL_NOTE } : undefined,
     props: def.props.map((p) => compact({
       name: p.name,
       type: p.type,

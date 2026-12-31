@@ -1,5 +1,5 @@
 {
-  "$schema": "prism3-component-docs/1.5",
+  "$schema": "prism3-component-docs/1.6",
   "generated": true,
   "engineVersion": "0.241.0",
   "note": "Documentation for every registered component, projected from its definition — the same source the design-file component and a coded component are built from. Brand-independent: a definition binds token names, and each brand's `<brand>.ai.json` resolves them. Field names mirror the definition schema. `ai` is the decision surface for choosing a component; the other fields are usage guidance and the code API. `contentModel` says what each content-bearing prop holds: its kind, length budget and what happens when it does not fit. `syncBoundary` lists what the design file does not fully carry, each item a class and a disposition.",
@@ -4348,6 +4348,10 @@
       "status": "draft",
       "summary": "Single-line text field: label, input, and helper or validation message.",
       "description": "A single-line control for free-form, non-enumerable text — names, emails, SKUs, short queries. A composed host: label + input + helper/validation message, with the accessibility wiring (id generation, aria-describedby chain, aria-invalid) handled internally. Not multi-line (Textarea), not a known set (Select, or a combobox, not built yet), not numeric-formatted (NumberInput), not suggestion-backed (a combobox, not built yet).",
+      "rightToLeft": {
+        "figmaSet": "rtl/text-field",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "label",
@@ -4748,6 +4752,10 @@
       "summary": "Multi-line text field: label, input area, and helper or validation message.",
       "description": "A control for free-form text expected to wrap across multiple lines — comments, descriptions, messages, feedback. Shares the form-field substrate with TextField (label, helper/error, the aria-describedby wiring); differs in the sizing model, the prominence of the character counter, and who owns the Enter key. Not single-line (TextField), not formatted or structured (a rich-text editor, not built yet), not code (a code editor, not built yet), not a value from a known set (Select, or a combobox, not built yet).",
       "inherits": "text-field",
+      "rightToLeft": {
+        "figmaSet": "rtl/textarea",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "label",
@@ -5317,6 +5325,10 @@
       "summary": "Labeled checkbox for a staged on/off choice. The whole row is the hit target.",
       "description": "A control for an independent binary choice that is staged into a form and submitted — on/off, included/excluded, agreed/not — optionally one of many in a set. The labeled row: control and rich-content label, with the whole row as the hit target. Carries the indeterminate (mixed) visual state for select-all hierarchy, which no sibling control has. Not an immediate-effect toggle (Switch.Row), not a mutually-exclusive one-of-many (Radio.Group), not an action with a pressed state (ToggleButton).",
       "inherits": "text-field",
+      "rightToLeft": {
+        "figmaSet": "rtl/checkbox-row",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "checked",
@@ -5597,6 +5609,10 @@
       "status": "draft",
       "summary": "Labeled stack of Checkbox rows. Owns the value array, required and validation.",
       "description": "A labeled set for selecting any number — zero to many — from a bounded list of options. A required section label (FieldLabel) above a vertical stack of Checkbox.Row options. Owns the contract a single row cannot: the value array, group-level required, and all validation, announced once for the group. Use for a small bounded multi-select; past roughly 7–10 options a filtering multi-select combobox (not built yet) scans better. Not exactly-one selection (Radio.Group), not a single independent opt-in (a lone Checkbox.Row), not an immediate-effect setting list (a list of Switch.Row).",
+      "rightToLeft": {
+        "figmaSet": "rtl/checkbox-group",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "label",
@@ -6047,6 +6063,10 @@
       "summary": "One labeled option inside a radio group. The whole row is the hit target.",
       "description": "A control for choosing exactly one from a small set of mutually exclusive, all-visible options — 2 to 7, where seeing them all aids the decision. Radio.Row is the labeled option: it nests a Radio.Control (the outlined circle and its inner selection dot) and carries the option label, with the whole row as the hit target. The group is a separate component and is mandatory, because a lone radio is meaningless: it owns the shared name that enforces exclusivity, the single selected value, the single tab stop, and all validation. Selection is derived from the group, never held here. Not any-number selection (Checkbox.Row), not an immediate on/off (Switch.Row), not the same choice collapsed (Select) or in a compact skin (SegmentedControl).",
       "inherits": "checkbox-row",
+      "rightToLeft": {
+        "figmaSet": "rtl/radio-row",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "value",
@@ -6281,6 +6301,10 @@
       "status": "draft",
       "summary": "Labeled stack of Radio rows. Owns the shared name, one value and validation.",
       "description": "A labeled set for choosing exactly one from a small set of mutually exclusive, all-visible options. A required section label (FieldLabel) above a vertical stack of Radio.Row options. Owns the contract a single radio cannot — and without which the radios are not radios at all: the shared name that enforces exclusivity, the single scalar value, the single tab stop with roving focus, and all validation, announced once for the group. Use for 2 to 7 options where seeing them all aids the decision; past that, a Select or a filtering combobox (not built yet) scans better. Not any-number selection (Checkbox.Group), not a single independent opt-in (a lone Checkbox.Row), not an immediate-effect setting list (a list of Switch.Row), not the same choice collapsed (Select) or in a compact skin (SegmentedControl).",
+      "rightToLeft": {
+        "figmaSet": "rtl/radio-group",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "label",
@@ -6561,6 +6585,10 @@
       "status": "draft",
       "summary": "One option drawn as a box you press anywhere. A radio or a checkbox, set by its group.",
       "description": "One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is the hit target. It holds a visible radio or checkbox, a label, and an optional icon and helper text. The group decides whether people pick one or several, and the tile shows a radio or a checkbox to match. Selection comes from the group, never from the tile. Not a container with its own links or buttons, not a filter (Tag), and not a view switch (SegmentedControl).",
+      "rightToLeft": {
+        "figmaSet": "rtl/choice-tile",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "value",
@@ -6806,6 +6834,10 @@
       "status": "draft",
       "summary": "A question above equal-width tiles, for picking one or several. Duplicate a line to add more.",
       "description": "A labeled set of ChoiceTile options in equal-width columns, for picking exactly one or any number. Its selectionMode decides which: single behaves as a Radio.Group, multiple as a Checkbox.Group. The group owns the value, the name, required and validation, announced once. Use for 2 to 6 options that need comparing or a large target. Past that, or for a plain form question, use Radio.Group, Checkbox.Group or Select.",
+      "rightToLeft": {
+        "figmaSet": "rtl/choice-tile-group",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "label",
@@ -7519,6 +7551,10 @@
       "summary": "Labeled switch for a setting that applies immediately. Label leads, switch trails.",
       "description": "A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track and thumb) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a Save or Submit button commits these same controls, it is a Checkbox.Row; a Save button that commits other fields does not make these switches staged), not an action or view-mode toggle (ToggleButton), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).",
       "inherits": "checkbox-row",
+      "rightToLeft": {
+        "figmaSet": "rtl/switch-row",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "checked",
@@ -7773,6 +7809,10 @@
       "status": "draft",
       "summary": "Closed control for picking one value from a known set. The menu is the platform's.",
       "description": "A control for choosing one value from a known, bounded set — the closed, native-first field: label, a bordered control showing the current value or a placeholder with a trailing chevron, and a helper/validation message below. Composes the shared FieldLabel and FieldMessage. The open menu is the platform's (native or a separate listbox), not modeled here. Single-choice only: a choice of several values is a Checkbox.Group, or a multi-select, not built yet. Not free-form text (TextField), not a small always-visible set (Radio.Group, or SegmentedControl), not a set the user filters by typing (a combobox, not built yet).",
+      "rightToLeft": {
+        "figmaSet": "rtl/select",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "label",
@@ -12672,6 +12712,10 @@
       "status": "draft",
       "summary": "Password field: a text field with a Show button on its label row that reveals the characters.",
       "description": "A single-line field for a secret the user types — a sign-in password, a new password, a PIN typed as text. TextField's anatomy and contract with one added action: a Show/Hide button at the end of the label row that switches the input between masked and plain text. Not for a one-time code in separate boxes (CodeInput), and not for any other single-line text (TextField).",
+      "rightToLeft": {
+        "figmaSet": "rtl/password-field",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "label",
@@ -15394,6 +15438,10 @@
       "status": "draft",
       "summary": "Card number field: a text field with the card network's tile at its trailing edge.",
       "description": "A single-line field for a payment card's number. TextField's anatomy and contract, with the card network's tile at the trailing edge of the box: a generic card until the number shows the network, then that network's tile, in its own colors. The network is also stated in text, so the tile is decorative. Ask for the expiration date and the security code in their own text fields beside it, never in this box.",
+      "rightToLeft": {
+        "figmaSet": "rtl/card-number-field",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "label",
@@ -15769,6 +15817,10 @@
       "status": "draft",
       "summary": "Number field: a typed number, with minus and plus buttons at its end to nudge it.",
       "description": "A form field for typing any number: a weight, a budget, a room's width. The minus and plus buttons inside its trailing end change the number by one step, and can be turned off. A number outside the limits stays as typed and shows the field's error. A unit or currency symbol can sit beside the number. Not for a small count changed by one (Counter), a rough amount (Slider), or digits that are not an amount, such as a postal code (TextField).",
+      "rightToLeft": {
+        "figmaSet": "rtl/number-input",
+        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+      },
       "props": [
         {
           "name": "label",

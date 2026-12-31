@@ -405,6 +405,17 @@
       "rule": "A def id that starts with \"_\" is a building block: it is only ever nested inside another component, and Figma leaves it out of a published library because of the prefix.",
       "source": "packages/engine/component-schema.ts#optionally led by '_' for a building block"
     },
+    "rightToLeft": {
+      "prefix": "rtl/",
+      "partPrefix": "_rtl/",
+      "rule": "A component set named \"rtl/<id>\" is the right-to-left set of the component <id>, built beside its own set for a brand that lists <id> in rtlComponents. A component that can have one names it under `rightToLeftSet`. Code has no separate right-to-left component: it uses <id>, with dir=\"rtl\". A name that starts \"_rtl/\" is a right-to-left part that only those sets nest, a mirrored icon included, and Figma leaves it out of a published library because of the \"_\".",
+      "parts": [
+        "_rtl/field-label",
+        "_rtl/field-message",
+        "_rtl/switch-control"
+      ],
+      "source": "packages/engine/rtl-components.ts#export const RTL_PREFIX"
+    },
     "placement": {
       "rule": "A component builds onto the one page its family maps to in the taxonomy. A building block made for one component sits on that component's page. The Subcomponents section holds the parts placed there to be nested or swapped in elsewhere. Section membership is set in the taxonomy, not derived from what nests what.",
       "source": "apps/plugin/src/file-taxonomy.ts#export const leafForDef"
@@ -1474,6 +1485,7 @@
         "kind": "component set",
         "page": "↳ Text field",
         "section": "Components",
+        "rightToLeftSet": "rtl/text-field",
         "members": 84,
         "variantProperties": [
           {
@@ -1556,6 +1568,7 @@
         "kind": "component set",
         "page": "↳ Textarea",
         "section": "Components",
+        "rightToLeftSet": "rtl/textarea",
         "members": 336,
         "variantProperties": [
           {
@@ -1679,6 +1692,7 @@
         "kind": "component set",
         "page": "↳ Checkbox",
         "section": "Components",
+        "rightToLeftSet": "rtl/checkbox-row",
         "members": 6,
         "variantProperties": [
           {
@@ -1730,6 +1744,7 @@
         "kind": "component set",
         "page": "↳ Checkbox",
         "section": "Components",
+        "rightToLeftSet": "rtl/checkbox-group",
         "members": 6,
         "variantProperties": [
           {
@@ -1812,6 +1827,7 @@
         "kind": "component set",
         "page": "↳ Radio",
         "section": "Components",
+        "rightToLeftSet": "rtl/radio-row",
         "members": 6,
         "variantProperties": [
           {
@@ -1863,6 +1879,7 @@
         "kind": "component set",
         "page": "↳ Radio",
         "section": "Components",
+        "rightToLeftSet": "rtl/radio-group",
         "members": 6,
         "variantProperties": [
           {
@@ -1900,6 +1917,7 @@
         "kind": "component set",
         "page": "↳ Choice tile",
         "section": "Components",
+        "rightToLeftSet": "rtl/choice-tile",
         "members": 120,
         "variantProperties": [
           {
@@ -1979,6 +1997,7 @@
         "kind": "component set",
         "page": "↳ Choice tile",
         "section": "Components",
+        "rightToLeftSet": "rtl/choice-tile-group",
         "members": 48,
         "variantProperties": [
           {
@@ -2108,6 +2127,7 @@
         "kind": "component set",
         "page": "↳ Switch",
         "section": "Components",
+        "rightToLeftSet": "rtl/switch-row",
         "members": 4,
         "variantProperties": [
           {
@@ -2159,6 +2179,7 @@
         "kind": "component set",
         "page": "↳ Select",
         "section": "Components",
+        "rightToLeftSet": "rtl/select",
         "members": 84,
         "variantProperties": [
           {
@@ -3065,6 +3086,7 @@
         "kind": "component set",
         "page": "↳ Password field",
         "section": "Components",
+        "rightToLeftSet": "rtl/password-field",
         "members": 84,
         "variantProperties": [
           {
@@ -3575,6 +3597,7 @@
         "kind": "component set",
         "page": "↳ Card number field",
         "section": "Components",
+        "rightToLeftSet": "rtl/card-number-field",
         "members": 84,
         "variantProperties": [
           {
@@ -3657,6 +3680,7 @@
         "kind": "component set",
         "page": "↳ Number input",
         "section": "Components",
+        "rightToLeftSet": "rtl/number-input",
         "members": 84,
         "variantProperties": [
           {

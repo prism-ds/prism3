@@ -41003,7 +41003,7 @@ arm: {
     && cs.files.has('./cs/x.component-contracts.json') && cs.files.has('./cs/x.component-defs.specs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-contracts.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.1' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.2' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.
@@ -61274,6 +61274,26 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     const copy = leverManifest.find((l) => l.key === 'componentSizes')?.description ?? '';
     ok(copy.includes('is kept for it.') && (!/result says/.test(copy) || /keptFor/.test(JSON.stringify(doc))), '#5556: the Sizes description promises no reason the export does not carry');
   }
+}
+
+// ── #6741: the reference files name the right-to-left sets ───────────────────────────────────────────────
+// The names are written here, not read from `RTL_CHOICES`, so a generator that drops one or names one wrong fails.
+{
+  const WITH = ['card-number-field', 'checkbox-group', 'checkbox-row', 'choice-tile', 'choice-tile-group', 'number-input', 'password-field', 'radio-group', 'radio-row', 'select', 'switch-row', 'text-field', 'textarea'];
+  const read = (p: string): any => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
+  const entries = read('./out/components/components.ai.json').components as Record<string, { rightToLeft?: { figmaSet: string; note: string } }>;
+  const named = Object.entries(entries).filter(([, e]) => e.rightToLeft).map(([id, e]) => `${id}=${e.rightToLeft!.figmaSet}`).sort();
+  ok(JSON.stringify(named) === JSON.stringify(WITH.map((id) => `${id}=rtl/${id}`)),
+    `#6741 components.ai.json names a right-to-left set on each component that can have one, and on no other (${named.join(', ') || 'none'})`);
+  ok(WITH.every((id) => /dir="rtl"/.test(entries[id]?.rightToLeft?.note ?? '')), '#6741 each says code uses the same component with dir="rtl"');
+  const conv = read('../../docs/public/reference/figma-conventions.json').components as { rightToLeft?: { prefix: string; partPrefix: string; rule: string; parts: string[] }; list: Array<{ id: string; rightToLeftSet?: string }> };
+  const listed = conv.list.filter((c) => c.rightToLeftSet).map((c) => `${c.id}=${c.rightToLeftSet}`).sort();
+  ok(JSON.stringify(listed) === JSON.stringify(WITH.map((id) => `${id}=rtl/${id}`)),
+    `#6741 figma-conventions names the right-to-left set of each component that can have one (${listed.join(', ') || 'none'})`);
+  const r = conv.rightToLeft;
+  ok(r?.prefix === 'rtl/' && r.partPrefix === '_rtl/' && r.rule.includes('"rtl/<id>"') && r.rule.includes('"_rtl/"')
+    && JSON.stringify([...r.parts].sort()) === JSON.stringify(['_rtl/field-label', '_rtl/field-message', '_rtl/switch-control']),
+    '#6741 figma-conventions explains the rtl/ and _rtl/ prefixes and lists the hidden parts');
 }
 
 // ── #5477: figma-conventions.json lists a standalone def as components, not as a component set ──────────
