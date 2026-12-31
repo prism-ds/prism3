@@ -37781,6 +37781,54 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]
 }
 } // 5484-names
 
+if (runs('5484-ramp-marks')) {
+console.log(`\n#5484 — each ramp marks where your own color landed and where each added color did, told apart by shape\n${'='.repeat(78)}`);
+// A diamond and a solid edge for the ramp's own color, a dot and a dashed edge for an added one, and a legend naming
+// them. EXPECTED is typed: the legend's words, and the step each mark is on is the one the pin's own row says.
+// MUTATIONS → by name: no pin mark set (`markOf`, preview/palettes.ts) → `the added color's step is marked`; the pin
+// rule made solid (chrome.css) → `told apart`; `markKey` skipping a removed mark → `takes its mark away`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]) {
+  const where = `5484-ramp-marks ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'color-palettes');
+    const read = () => page.evaluate(() => {
+      const ramp = document.querySelector('[data-p3="preview-pane"] [data-p3="palette"][data-palette="primary"]');
+      const stepOf = (li) => li.querySelector('.p3-sqk-step').textContent;
+      const keys = [...ramp.querySelectorAll('.p3-sqk-item')], squares = [...ramp.querySelectorAll('.p3-sq')];
+      const of = (kind) => keys.map((li, i) => ({ li, sq: squares[i] })).filter((x) => x.li.dataset[kind] === 'true').map((x) => ({
+        step: stepOf(x.li), edge: getComputedStyle(x.sq).outlineStyle, shape: x.li.querySelector('.p3-ancmark, .p3-pinmark')?.className ?? null,
+        said: x.li.querySelector('.p3-sr')?.textContent ?? null }));
+      const legend = ramp.querySelector('[data-p3="palette-legend"]');
+      return { anchor: of('anchor'), pin: of('pin'), legend: legend.checkVisibility() ? [...legend.children].map((n) => n.textContent) : null };
+    });
+    step = 'before';
+    const was = await read();
+    ok(was.anchor.length === 1 && was.pin.length === 0 && JSON.stringify(was.legend) === '["Your brand color"]',
+      `${where}: #5484 with no added color, one step is marked and the legend names it (${JSON.stringify(was)})`);
+    step = 'adding a color';
+    const pins = page.locator('[data-p3="lever-primary-pins"]');
+    await hooks.click(pins.locator('[data-p3="pin-add"]'));
+    await hooks.need(page, '[data-p3="pin-row"]');
+    const row = await pins.locator('[data-p3="pin-row"]').textContent();
+    const now = await read();
+    const at = now.pin[0]?.step ?? null;
+    ok(now.pin.length === 1 && row.includes(`Step ${at}`), `${where}: #5484 the added color's step is marked, the one its row says (${at}, ${JSON.stringify(row)})`);
+    ok(now.anchor.length === 1 && now.anchor[0].edge === 'solid' && now.pin[0]?.edge === 'dashed' && now.anchor[0].shape === 'p3-ancmark' && now.pin[0]?.shape === 'p3-pinmark'
+      && now.anchor[0].said === ' (anchor)' && now.pin[0]?.said === ' (added)', `${where}: #5484 the two marks are told apart by edge, shape and words (${JSON.stringify([now.anchor, now.pin])})`);
+    ok(JSON.stringify(now.legend) === '["Your brand color","A color you added"]', `${where}: #5484 the legend names both marks (${JSON.stringify(now.legend)})`);
+    step = 'removing it';
+    await hooks.click(pins.locator('[data-p3="pin-remove"]'));
+    const gone = await read();
+    ok(gone.pin.length === 0 && JSON.stringify(gone.legend) === '["Your brand color"]', `${where}: #5484 removing the color takes its mark away (${JSON.stringify(gone)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-ramp-marks
+
 if (runs('5484-sweep')) {
 console.log(`\n#5484 — every Color and Type row: no doubled word, no shared title, every copied name a real token\n${'='.repeat(78)}`);
 // EXPECTED, from outside the code that builds a row (docs/34): a token is a leaf with a `$value` in the COMMITTED emission

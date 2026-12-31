@@ -1312,6 +1312,11 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 /* The anchor's diamond: a small square turned on its corner, in the text color, beside the step. */
 .p3-ancmark { display: inline-block; flex: none; width: var(--p3-dot); height: var(--p3-dot); margin-right: var(--p3-space-075); background: var(--p3-text); transform: rotate(45deg); }
 .p3-sqk-step .p3-ancmark { margin-right: var(--p3-space-050); }
+/* #5484: an added color's dot, and the legend that says what the two shapes mean. */
+.p3-pinmark { display: inline-block; flex: none; width: var(--p3-dot); height: var(--p3-dot); margin-right: var(--p3-space-050); border-radius: var(--p3-radius-pill); background: var(--p3-text); }
+.p3-pal-legend { margin: 0; font-size: var(--p3-fs-12); color: var(--p3-text-2); }
+.p3-pal-legend:not([hidden]) { display: flex; flex-wrap: wrap; gap: var(--p3-space-050) var(--p3-space-200); }
+.p3-pal-legend-item { display: inline-flex; align-items: center; gap: var(--p3-space-025); }
 .p3-sqrow { display: grid; gap: var(--p3-space-100); }
 /* A strip: a specimen root. Its inline paint is the brand's page color, seen only where the squares leave it
    uncovered (a short last strip, the translucent opacity squares); why it stays: `specimenRoot` in preview/palettes.ts. */
@@ -1321,10 +1326,11 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 }
 .p3-sq { display: block; aspect-ratio: 1; position: relative; }
 .p3-sq[data-anchor="true"] { outline: var(--p3-bw-thick) solid var(--p3-text); outline-offset: calc(-1 * var(--p3-bw-thick)); z-index: 1; }
+.p3-sq[data-pin="true"] { outline: var(--p3-bw-thick) dashed var(--p3-text); outline-offset: calc(-1 * var(--p3-bw-thick)); z-index: 1; }
 .p3-sqk { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); line-height: var(--p3-lh-compact); }
 .p3-sqk-item { display: grid; gap: var(--p3-space-025); padding: 0 var(--p3-space-050); min-width: 0; overflow: hidden; }
 .p3-sqk-step { font-weight: var(--p3-fw-emphasis); }
-.p3-sqk-item[data-anchor="true"] .p3-sqk-step { font-weight: var(--p3-fw-strong); }
+.p3-sqk-item:is([data-anchor="true"], [data-pin="true"]) .p3-sqk-step { font-weight: var(--p3-fw-strong); }
 .p3-sqk-hex { color: var(--p3-text-2); overflow: hidden; text-overflow: ellipsis; }
 [data-per="5"] :is(.p3-sqs, .p3-sqk) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 [data-per="5"] .p3-palh { grid-template-columns: auto minmax(0, 1fr); }
