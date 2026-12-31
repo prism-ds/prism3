@@ -40994,7 +40994,8 @@ for (const what of ['a choice after a collision', 'a refused brand beside the op
 // (comment 8035736174): an eyebrow, code, the five weights, an italic, an underlined link, the sizes on a phone, and Arabic
 // when it is on. The values are the Prism3 brand's, typed here from its emission, and read off the page's computed styles.
 // Mutations: the five weights drawn at one number → `the five weights`; the italic drawn upright → `an italic and a link`;
-// the Arabic line drawn while Arabic is off → `no Arabic line while Arabic is off`.
+// the Arabic line drawn while Arabic is off → `no Arabic line while Arabic is off`; that line at the Latin size and 1.5 →
+// `the brand's Arabic body style`; the link drawn upright → `all slanted`; the notes dropped → `each say so`.
 if (runs('5484-type-sample')) {
 console.log(`\n#5484 — Type's sample\n${'='.repeat(78)}`);
 const READ = () => {
@@ -41005,7 +41006,8 @@ const READ = () => {
   return {
     rows: rows.map((r) => { const t = r.querySelector('.tsm-text'), c = getComputedStyle(t); return { id: r.dataset.line ?? r.dataset.group, note: r.querySelector('[data-p3="type-sample-note"]')?.textContent ?? null,
       face: face(c), text: t.textContent, upper: c.textTransform === 'uppercase', dir: c.direction, lang: t.lang,
-      parts: [...t.querySelectorAll('span')].map((n) => { const s = getComputedStyle(n); return { text: n.textContent, face: face(s), weight: Number(s.fontWeight), italic: s.fontStyle === 'italic', line: s.textDecorationLine === 'underline' }; }) }; }),
+      parts: [...t.querySelectorAll('span')].map((n) => { const s = getComputedStyle(n); return { text: n.textContent, face: face(s), weight: Number(s.fontWeight), italic: s.fontStyle === 'italic', line: s.textDecorationLine === 'underline' }; }),
+      size: parseFloat(c.fontSize), lead: Math.round((parseFloat(c.lineHeight) / parseFloat(c.fontSize)) * 100) / 100 }; }),
     out: rows.flatMap((r) => [...r.querySelectorAll('*')]).filter((n) => { const q = n.getBoundingClientRect(); return q.width && (q.right > box.right + 0.5 || q.left < box.left - 0.5); }).map((n) => n.textContent.slice(0, 24)),
   };
 };
@@ -41040,6 +41042,8 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900
     await settle(page);
     const ar = (await page.evaluate(READ))?.rows.find((r) => r.id === 'arabic');
     ok(ar?.parts[0]?.face === 'Noto Sans Arabic' && ar.dir === 'rtl' && ar.lang === 'ar', `${where}: with Arabic on, a line of it is drawn in the brand's Arabic font, right to left and marked as Arabic (${JSON.stringify(ar && [ar.parts[0]?.face, ar.dir, ar.lang])})`);
+    // What the brand ships for `type.body.md.default` in Arabic: one size up from Latin's 16, a line height of 1.45, at 400.
+    ok(ar?.size === 18 && ar.lead === 1.45 && ar.parts[0]?.weight === 400, `${where}: the Arabic line is the brand's Arabic body style, 18px at 1.45 and 400 (${JSON.stringify(ar && [ar.size, ar.lead, ar.parts[0]?.weight])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
 }
@@ -41059,10 +41063,29 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900
     await settle(page);
     const styles = (await page.evaluate(READ)).rows.find((r) => r.id === 'styles')?.parts.map((p) => p.text);
     ok(JSON.stringify(styles) === '["An underlined link"]', `${where}: with body upright, the one text type with italics, no italic is drawn (${JSON.stringify(styles)})`);
+    await hooks.click(page.locator('[data-p3="lever-type-body"] [data-p3="italic-choice-only"]'));
+    await settle(page);
+    const slant = (await page.evaluate(READ)).rows.filter((r) => ['weights', 'styles', 'phone'].includes(r.id)).flatMap((r) => r.parts);
+    ok(slant.length === 10 && slant.every((p) => p.italic), `${where}: with body on Italic only, the weights, the italic, the link and the phone sizes are all slanted (${slant.filter((p) => !p.italic).map((p) => p.text).join(', ') || `${slant.length} parts`})`);
     await goPlace(page, 'brand');
     const guide = await page.evaluate(() => [document.querySelectorAll('[data-p3="brand-style-guide"] [data-p3="type-sample-line"]').length, document.querySelectorAll('[data-p3="brand-style-guide"] [data-p3="type-sample-more"]').length]);
     ok(guide[0] === 5 && guide[1] === 0, `${where}: Brand's Style guide keeps its five lines (${guide[0]}, and ${guide[1]} of the new ones)`);
     ok(errors.length === 0, `${where}: 0 console errors while editing${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+// A body font this device lacks: each new line set in it says so, as the five lines above do (#3138, Q1 A).
+{
+  const where = 'web light 1280 / #5484 type sample, a body font not installed';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(page, 'type');
+    await hooks.fill(page.locator('[data-p3="face-add-input"]'), 'Nowhere Sans');
+    await hooks.click(page.locator('[data-p3="face-add"]'));
+    await hooks.selectOption(page.locator('[data-p3="family-select"][data-group="body"]'), 'Nowhere Sans');
+    await settle(page);
+    const said = Object.fromEntries((await page.evaluate(READ)).rows.map((r) => [r.id, r.note])), want = "Nowhere Sans isn't installed on this device — shown in a fallback font.";
+    ok(['weights', 'styles', 'phone'].every((id) => said[id] === want) && said.code === null, `${where}: the weights, the italic and link, and the phone sizes each say so, and code doesn't (${JSON.stringify(said)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
 }
 } // 5484-type-sample

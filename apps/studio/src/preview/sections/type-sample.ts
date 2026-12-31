@@ -19,7 +19,7 @@
  *  A FACE IT CAN'T SHOW, SAID (#3138, owner decisions Q1, Q3 A). A line whose face can't load here is drawn in a
  *  fallback and says so; a line whose family has no cut at its weight is drawn at the nearest real cut with
  *  `font-synthesis: none`, and says so. The note sits under the line (`type-sample-note`); `ui/fonts.ts` decides. */
-import type { Theme, TypeComposite } from '@prism3/engine';
+import { scriptSizesOf, scriptWeightIn, scriptsOf, type Theme, type TypeComposite } from '@prism3/engine';
 import { ARABIC_PROBE, drawFace, faceDraw, fontAvailable, italicIn, type HostFonts } from '../../ui/fonts';
 import { el, hook, palSection, specimen, tokenPillCopy, type SgCtx } from './kit';
 import { applyUnderline } from './weights-by-face';
@@ -169,41 +169,51 @@ export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground
     };
     for (const [g, words] of [['eyebrow', 'New this week'], ['code', 'npm install prism3']] as const) { const x = of(g, plain); if (x) line(x, MORE, words); }
     const body = picks.find((x) => x.group === 'body');
-    /** A line that isn't one style: its name, then its parts, each drawn in the body style with what `dress` changes. */
-    const said = (id: string, name: string, parts: ReadonlyArray<readonly [string, (n: HTMLElement) => void]>): HTMLElement => {
+    const sizeOf = (x: TypeComposite): number => x.sizeByMode?.[mode] ?? x.sizePx;
+    const phoneOf = (x: TypeComposite): number => x.sizeMinByMode?.[mode] ?? x.sizeByMode?.[mode] ?? x.sizeMinPx;
+    const slanted = (x: TypeComposite | undefined): boolean => !!x && italicIn(x, mode);
+    const numOf = (x: TypeComposite | undefined): number => wrs.find((w) => w.role === x?.weightRole)?.value ?? 400;
+    /** Set `n` in a face, slanted or not, and return what to say when it can't be shown as asked. */
+    const face = (n: HTMLElement, stack: readonly string[], weight: number, slant: boolean): string | null => {
+      Object.assign(n.style, { fontFamily: cssStack(stack), fontStyle: slant ? 'italic' : 'normal' });
+      return drawFace(n, faceDraw(stack[0], weight, slant, fonts));
+    };
+    /** A line that isn't one style: its name, its parts in the body size, and under it each thing its faces can't show. */
+    const said = (id: string, name: string, parts: ReadonlyArray<readonly [string, (n: HTMLElement) => string | null]>): HTMLElement => {
       const row = hook(el('div', 'tsm-row'), MORE), text = specimen(el('p', 'tsm-text'));
       row.dataset.line = id;
       const head = c.painted(specimen(el('p', 'tsm-note', name)), 'text.secondary', 'color');
       Object.assign(head.style, { margin: '0', fontSize: '12.5px', color: c.paint(c.cur, 'text.secondary') });
-      Object.assign(text.style, { color: ink, fontFamily: cssStack(stackOf('body')), fontSize: `${body?.sizePx ?? 16}px`, lineHeight: '1.5' });
-      parts.forEach(([words, dress], i) => { const n = specimen(el('span', undefined, words)); n.style.color = ink; dress(n); text.append(...(i ? [' · '] : []), n); });
+      Object.assign(text.style, { color: ink, fontSize: `${body ? sizeOf(body) : 16}px`, lineHeight: '1.5' });
+      const notes = parts.map(([words, dress], i) => { const n = specimen(el('span', undefined, words)); n.style.color = ink; text.append(...(i ? [' · '] : []), n); return dress(n); });
       row.append(head, text);
+      for (const note of new Set(notes)) if (note) noted(row, note);
       list.append(row);
       return text;
     };
-    const face = (n: HTMLElement, family: string | undefined, weight: number, italic = false): string | null => drawFace(n, faceDraw(family, weight, italic, fonts));
-    said('weights', 'Weights', wrs.map((w) => [w.role.charAt(0).toUpperCase() + w.role.slice(1), (n) => { face(n, stackOf('body')[0], w.value); }]));
-    // Only what the brand ships: a type with no italic styles draws none, and one with no link styles draws no link.
-    const italic = ['body', ...fams.map((x) => x.group)].map((g) => of(g, (x) => !x.link && (x.italic || italicIn(x, mode)))).find((x) => x);
-    const link = ['body', ...fams.map((x) => x.group)].map((g) => of(g, (x) => x.link)).find((x) => x);
-    const numOf = (x: TypeComposite): number => wrs.find((w) => w.role === x.weightRole)?.value ?? 400;
-    const styled: [string, (n: HTMLElement) => void][] = [];
-    if (italic) styled.push(['An italic phrase', (n) => { n.style.fontFamily = cssStack(stackOf(italic.group)); n.style.fontStyle = 'italic'; face(n, stackOf(italic.group)[0], numOf(italic), true); }]);
-    if (link) styled.push(['An underlined link', (n) => { n.style.fontFamily = cssStack(stackOf(link.group)); face(n, stackOf(link.group)[0], numOf(link)); n.style.color = c.paint(c.cur, 'text.link.rest'); applyUnderline(n, ty.underline); }]);
+    const inBody = (n: HTMLElement, weight: number): string | null => face(n, stackOf('body'), weight, slanted(body));
+    said('weights', 'Weights', wrs.map((w) => [w.role.charAt(0).toUpperCase() + w.role.slice(1), (n) => inBody(n, w.value)]));
+    // Only what the brand ships: a type with no italic styles draws none, one with no link styles draws no link, and one set
+    // to Italic only draws nothing upright.
+    const groups = ['body', ...fams.map((x) => x.group)];
+    const italic = groups.map((g) => of(g, (x) => !x.link && (x.italic || slanted(x)))).find((x) => x);
+    const link = groups.map((g) => of(g, (x) => x.link)).find((x) => x);
+    const styled: [string, (n: HTMLElement) => string | null][] = [];
+    if (italic) styled.push(['An italic phrase', (n) => face(n, stackOf(italic.group), numOf(italic), true)]);
+    if (link) styled.push(['An underlined link', (n) => { n.style.color = c.paint(c.cur, 'text.link.rest'); applyUnderline(n, ty.underline); return face(n, stackOf(link.group), numOf(link), slanted(link)); }]);
     if (styled.length) said('styles', italic && link ? 'Italic and links' : italic ? 'Italic' : 'Links', styled);
-    const phone = (x: TypeComposite): number => x.sizeMinByMode?.[mode] ?? x.sizeByMode?.[mode] ?? x.sizeMinPx;
-    said('phone', 'Sizes on a phone', picks.slice(0, 3).map((x) => [`${x.group.charAt(0).toUpperCase()}${x.group.slice(1)} ${x.variant} ${phone(x)}px`, () => {}]));
-    const arabic = ty.scripts?.find(([n]) => n === 'arabic')?.[1];
-    if (arabic) {
-      let note: string | null = null;
+    said('phone', 'Sizes on a phone', picks.slice(0, 3).map((x) => [`${x.group.charAt(0).toUpperCase()}${x.group.slice(1)} ${x.variant} ${phoneOf(x)}px`, (n) => inBody(n, numOf(body))]));
+    // Arabic as the brand ships its body text: the size, line height and weight are the engine's, which the token files and
+    // Figma read too (`script-type.ts`).
+    const arabic = scriptsOf({ typography: ty }).find((x) => x.name === 'arabic');
+    if (arabic && body) {
       const text = said('arabic', 'Arabic', [['خطّط لأسبوعك في مكان واحد', (n) => {
-        n.style.fontFamily = cssStack([arabic.font, 'sans-serif']);
-        note = face(n, arabic.font, arabic.weights?.default ?? wrs.find((w) => w.role === 'default')?.value ?? 400);
+        const note = face(n, [arabic.font, 'sans-serif'], scriptWeightIn({ typography: ty }, arabic.set, body.weightRole, mode), false);
+        // An Arabic font can carry no Latin letters, which is what the note's own check measures.
+        return fontAvailable(arabic.font, ARABIC_PROBE) ? null : note;
       }]]);
       text.lang = 'ar'; text.dir = 'rtl';
-      Object.assign(text.style, { justifySelf: 'stretch', fontSize: `${arabic.sizes?.body?.md ?? body?.sizePx ?? 16}px`, lineHeight: String(arabic.lineHeights?.body ?? 1.5) });
-      // An Arabic font can carry no Latin letters, which is what the note's own check measures.
-      if (note && !fontAvailable(arabic.font, ARABIC_PROBE)) noted(text.parentElement!, note);
+      Object.assign(text.style, { justifySelf: 'stretch', fontSize: `${scriptSizesOf(arabic, ty.sizesPx, 'body', body.variant, [sizeOf(body), phoneOf(body)])[0]}px`, lineHeight: String(arabic.lineHeights.body) });
     }
   }
   sec.append(list);
