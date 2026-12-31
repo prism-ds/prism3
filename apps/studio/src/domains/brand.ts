@@ -96,8 +96,9 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     // Q-AM3 A: a name an added brand shows is refused here too. The field saves as it is typed, so a taken name is not
     // written, and leaving the field on one puts back the name from before this edit, with the line a taken name has.
     let editing: { was: string | undefined } | null = null, refusedFor: unknown = null;
-    const refused = hook(h('p', 'p3-sub'), 'brand-name-refused');
-    // In the document only while it has something to say: an empty one takes the field out of line with the namespace's.
+    const refused = hook(h('p', 'p3-sub p3-idrefused'), 'brand-name-refused');
+    // Under both fields, in a row of its own: the row aligns its fields at their ends, so a line inside the name's column
+    // would lift that field over the namespace's. In the document only while it has something to say.
     const unsay = (): void => { refusedFor = null; refused.remove(); };
     const name = textField('p3-brand-name', 'brand-name', {
       onInput: (v) => {
@@ -113,7 +114,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
           setName(was.was ?? '');
           field.value = shownName();
           refused.replaceChildren(stateLine(BRANDS_COPY.taken(inSentence(v.trim()), inSentence(shownName())), 'warn'));
-          nameB.ctl.append(refused);
+          nameB.el.parentElement!.append(refused);
           refusedFor = brandState;
           edit('name', () => {});
         } else if (takeIdFromName()) edit('name', () => {});

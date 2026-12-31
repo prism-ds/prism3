@@ -39679,6 +39679,9 @@ for (const what of ['added', 'renamed']) {
     const took = [await field.inputValue(), await page.locator('[data-p3="brand-name-refused"]').textContent()];
     ok(took[0] === was && took[1] === `“${inLine.toLowerCase()}” is already used in this file, so this brand is still ${was}.`,
       `${where}: #4472 the main brand's name can't be an added brand's, and says so (${JSON.stringify(took)})`);
+    // MUTATION: the line appended inside the name's own column (domains/brand.ts) → this arm, by name.
+    const tops = await page.evaluate(() => ['brand-name', 'brand-namespace'].map((k) => Math.round(document.querySelector(`[data-p3="${k}"]`).getBoundingClientRect().top)));
+    ok(tops[0] === tops[1], `${where}: #4472 the two identity fields stay on one line while the refusal shows (${JSON.stringify(tops)})`);
     at = 'Remove';
     const asked = await removeLast(page, 0);
     ok((asked ?? '').startsWith(`Remove ${inLine}?`) && !asked.includes('\u202e'), `${where}: #4472 Remove asks with the name's reordering characters left out (${JSON.stringify(asked)})`);

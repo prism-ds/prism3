@@ -1114,6 +1114,7 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 /* ── Brand (S3): Identity, Modes ──────────────────────────────────────────────── */
 /* v5 answer 4: Brand name and Token namespace side by side at every width, 380 included; the notes span both. */
 .p3-idrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--p3-space-200); align-items: end; }
+.p3-idrefused { grid-column: 1 / -1; margin: 0; }   /* #4472: the main brand name's refusal, under both fields */
 .p3-idnotes { display: grid; gap: var(--p3-space-100); }
 .p3-idnotes-row { display: flex; }
 /* A text field with its own edge (B1), a control's height and radius. */
