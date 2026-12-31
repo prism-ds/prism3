@@ -15,7 +15,7 @@
 import { bandPhrase } from './figma-description';
 import { RGB, contrast, floorRatio, hex, emittedAlpha } from './color';
 import { Step } from './ramp';
-import { Theme, ShadowStep, ShadowLayer, ResolvedGradient, FacePin, ResolvedUnderline, typefaceSlug, lineHeightStepKey, letterSpacingStepKey, CORE_TIER, SPIN_ROLE, SWEEP_ROLE, BODY_XS_DESCRIPTION, gridGapLink, type} from './theme';
+import { Theme, ShadowStep, ShadowLayer, ResolvedGradient, FacePin, ResolvedUnderline, typefaceSlug, lineHeightStepKey, letterSpacingStepKey, CORE_TIER, SPIN_ROLE, SWEEP_ROLE, BODY_XS_DESCRIPTION, gridGapLink } from './theme';
 import { DARK_SHADOW_RGB } from './theme-shadow';
 import type { MotionPresetHalf } from './theme-motion';
 import type { TypeGroup, WeightRoleName, WeightTarget } from './theme-type';
