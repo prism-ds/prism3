@@ -5314,7 +5314,7 @@ console.log(`\nStatus seed — Custom starts from the role's resolved color\n${'
     const l0 = await label();
     const next = seeded === '#2266cc' ? '#cc6622' : '#2266cc';
     await hooks.fill(field, next);
-    await hooks.press(field, 'Enter');
+    await field.press('Enter');
     await page.waitForFunction(([q, l]) => document.querySelector(q)?.selectedOptions[0]?.textContent !== l, [selQ, l0], { timeout: 5000 }).catch(() => {});
     const l1 = await label();
     ok(l1 !== l0 && l1.startsWith('Custom: ') && await field.inputValue() === next, `status seed: ${role}'s custom color is editable — typing ${next} moves the source to "${l1}" (was "${l0}")`);
@@ -38220,7 +38220,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await hooks.selectOption(page.locator('[data-p3="status-success-source"]'), 'custom');
     const field = page.locator('[data-p3="lever-status-success"] input[type="text"]').first();
     await hooks.fill(field, '#ffd6e0');
-    await hooks.press(field, 'Enter');
+    await field.press('Enter');
     await page.waitForFunction(() => document.querySelector('[data-p3="status-tile-success"] .p3-stile-v')?.textContent === '#ffd6e0', null, { timeout: 5000 }).catch(() => {});
     const custom = await tile();
     ok(JSON.stringify(custom) === '["rgb(142, 109, 117)","#ffd6e0"]', `${where}: #5484 with a custom color the tile draws the color the theme made and says the one typed (${JSON.stringify(custom)})`);
