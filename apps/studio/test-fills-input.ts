@@ -1274,6 +1274,11 @@ console.log('\n#6058 the Gradients switch');
     ok(names() === 'dusk', `#6605 and Undo reset still has it (${names()})`); }
   fromSaved(); { dusk(); const s = asSaved(); store.brandState.radiusScale = 1.5; store.rebuild(); store.resetToSaved(s, 'x'); F.setGradientsOn(true); store.rebuild();
     ok(names() === 'dusk', `#6605 once Update file has written the loaded brand, it is the file's, and Reset keeps its gradient (${names()})`); }
+  // #7031: the run's result marks the brand that was posted, not the one on screen when it lands. MUTATION: `modesPosted`
+  // doing `inFile.add(provenance)` in place of `inFile.add(at)` → this arm, by name.
+  fromSaved(); { F.setGradientsOn(false); store.rebuild(); const landed = store.modesPosted(), s = structuredClone(store.brandState); dusk(); landed('written');
+    store.resetToSaved(s, 'x'); F.setGradientsOn(true); store.rebuild();
+    ok(!names().includes('dusk') && store.lastError === null, `#7031 a brand loaded while Update file runs isn't the file's: Reset leaves its gradient behind (${names()}, ${store.lastError})`); }
   fromSaved(); P.removeBrandColor(at); P.addBrandColor(); store.brandState.brandColors![store.brandState.brandColors!.length - 1]!.name = 'sky'; store.rebuild();
   F.setGradientsOn(true); store.rebuild();
   ok(palettes() === 'primary primary' && store.lastError === null, `#6183 removed, then another color takes the name: the stop stays on primary (${palettes()}, ${store.lastError})`);
