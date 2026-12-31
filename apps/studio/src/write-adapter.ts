@@ -335,7 +335,7 @@ export interface HostCommit {
   cancelStyleGuide(): void;
   /** Remove the tables the designer confirmed from a style-guide run's offer (Q412 A, #2816; Figma only, no-op on web),
    *  by node id. Answered with `style-guide-cleanup-result`. */
-  cleanUpStyleGuide(ids: readonly string[]): void;
+  cleanUpStyleGuide(ids: readonly string[], untouched: readonly string[]): void;
   /** Ask the host to PRUNE the styles/variables/collections the current config no longer emits (#1521;
    *  Figma only, no-op on web — the web host writes CSS custom properties, which have no stale-item
    *  problem). `confirm: false` asks for a preview (a `prune-result` with `applied: false`); `confirm:
@@ -1176,8 +1176,8 @@ const figmaCommit = (): HostCommit => ({
   cancelStyleGuide() {
     post({ type: 'style-guide-cancel' });
   },
-  cleanUpStyleGuide(ids) {
-    post({ type: 'style-guide-cleanup', ids: [...ids] });
+  cleanUpStyleGuide(ids, untouched) {
+    post({ type: 'style-guide-cleanup', ids: [...ids], untouched: [...untouched] });
   },
   postPrune(input, confirm, previewHash, hold) {
     // #5198 slice 4: a delete carries the rows Clean up held, and only when it held one, so a delete of everything is

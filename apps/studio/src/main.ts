@@ -2393,7 +2393,8 @@ const drawGuides = (o: StyleGuideOptions): void => {
 const cleanUpGuides = (ids: readonly string[]): void => {
   setHost({ styleGuideCleanup: 'pending' });
   hostChanged();
-  commit.cleanUpStyleGuide(ids);
+  // The ones no run offered are listed as nobody's, and go only while they still are (#7028).
+  commit.cleanUpStyleGuide(ids, ids.filter((id) => !host.styleGuideRetired.some((t) => t.id === id)));
 };
 
 /** #4365: whether a write holds the file, so no sheet can be drawn: any run, a person's or an agent's, a sheet's own included. */

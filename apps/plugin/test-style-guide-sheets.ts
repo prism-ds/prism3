@@ -392,7 +392,7 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   eq([gone.removed, gone.left, old.removed, text.removed, !!named(f.sem, 'Earlier docs')], [['Style guide — Text'], [text.id], true, false, false], '7: Clean up removes it, its emptied frame too, and not the section the file still draws');
   const none = await untouchedTables(f.host.pages);
   eq(none.map((t) => t.name), ['Style guide — Background', 'Style guide — Text'], '7: with style guides on None, both sections are offered');
-  await removeRetiredTables(f.host.api, contractOf('harbor'), none.map((t) => t.id), true);
+  await removeRetiredTables(f.host.api, contractOf('harbor'), none.map((t) => t.id), none.map((t) => t.id));
   eq(f.sem.children.length, 0, '7: and the emptied sheet and the card go with them');
 
   // What a designer added to the sheet, or typed on it, keeps the sheet.
@@ -407,7 +407,7 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
     const sheet = h.sem.children[0];
     edit(h, sheet);
     const all = await untouchedTables(h.host.pages);
-    const res = await removeRetiredTables(h.host.api, contractOf('harbor'), all.map((t) => t.id), true);
+    const res = await removeRetiredTables(h.host.api, contractOf('harbor'), all.map((t) => t.id), all.map((t) => t.id));
     eq([res.removed, !!sheet.removed, sheet.removed ? null : named(sheet, 'Sections').children.length], [['Style guide — Text'], false, 0], `7: ${what} keeps the sheet when its last section goes`);
   }
 }

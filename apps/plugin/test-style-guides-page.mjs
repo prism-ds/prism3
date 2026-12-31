@@ -615,7 +615,7 @@ console.log('\nthe retired tables, in Update file › Clean up (Q668 A, Q412 A)'
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
   await posted(page, 'style-guide-cleanup', 1);
   st = await read(page);
-  ok(offer.label === 'Remove 0 items' && label === 'Remove 2 items' && JSON.stringify(sentOf(st, 'style-guide-cleanup')[0]?.ids) === JSON.stringify(['12:34', '12:99']),
+  ok(offer.label === 'Remove 0 items' && label === 'Remove 2 items' && JSON.stringify(sentOf(st, 'style-guide-cleanup')[0]?.ids) === JSON.stringify(['12:34', '12:99']) && JSON.stringify(sentOf(st, 'style-guide-cleanup')[0]?.untouched) === '[]',
     `Q412 A: "${label}" asks the main thread to remove exactly the tables checked, by id (${JSON.stringify(sentOf(st, 'style-guide-cleanup')[0])})`);
   await post(page, { type: 'style-guide-cleanup-result', ok: true, removed: ['12:34', '12:99'], summary: '2 tables removed: Style guide — Inverse, Style guide — Legacy' });
   await until(page, 'the retired tables gone from Clean up', () => !document.querySelector('[data-p3="clean-group-tables"]'));
@@ -987,7 +987,7 @@ console.log('\nthe file\'s choice: None, All, Chosen (#5410, #5411, #5413)');
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
   await posted(page, 'style-guide-cleanup', 1);
   await until(page, 'the row gone', () => !document.querySelector('[data-p3="clean-row-tables"]'));
-  ok(canon(sentOf(await read(page), 'style-guide-cleanup').map((m) => m.ids)) === canon([['9:3']]), '#5411 panel: Remove asks for that table alone, and its row goes');
+  ok(canon(sentOf(await read(page), 'style-guide-cleanup').map((m) => [m.ids, m.untouched])) === canon([[['9:3'], ['9:3']]]), '#5411 panel: Remove asks for that table alone, as one nobody has changed (#7028), and its row goes');
   // Back to Chosen: the list is as it was, so Text, just removed, is drawn again, and Primary was never touched.
   await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
   await closeUpdates();

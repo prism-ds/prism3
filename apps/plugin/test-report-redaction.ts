@@ -223,7 +223,7 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
   const cleaned: Posted[] = [];
   const realPost = ui.postMessage;
   ui.postMessage = (m) => { if ((m as Posted).type === 'style-guide-cleanup-result') cleaned.push(m as Posted); };
-  await ui.onmessage?.({ type: 'style-guide-cleanup', ids: ['tables'] });
+  await ui.onmessage?.({ type: 'style-guide-cleanup', ids: ['tables'], untouched: [] });
   for (let i = 0; i < 50 && !cleaned.length; i++) await new Promise((r) => setTimeout(r, 10));
   ui.postMessage = realPost;
   thrown('Clean up style guide', cleaned, cleaned[0]?.summary, `Clean up failed: ${TE}`, 'Clean up failed: TypeError');

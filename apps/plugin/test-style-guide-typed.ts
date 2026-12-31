@@ -20,7 +20,7 @@
 import { readFileSync } from 'node:fs';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
-import { editedTables, removeRetiredTables, untouchedTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
+import { editedTables, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
 import type { StyleGuideOptions } from './src/messages';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -302,7 +302,7 @@ for (const layer of ['Name', 'Value 1', 'From 1', 'Value 2']) for (const [what, 
   for (const [at, pick] of held) {
     const after: [string, (f: File) => Promise<string[]>][] = [
       ['its tokens go', async (f) => { gone(f, BOTH); return (await run(f, {})).deleted; }],
-      ['Clean up under None', async (f) => (await removeRetiredTables(f.host.api, null, all(f, (n) => !!n._data?.['prism3/prism3-style-guide']).map((n) => String(n.id)), true)).removed],
+      ['Clean up under None', async (f) => { const ids = all(f, (n) => !!n._data?.['prism3/prism3-style-guide']).map((n) => String(n.id)); return (await removeRetiredTables(f.host.api, null, ids, ids)).removed; }],
     ];
     for (const [what, act] of after) {
       const f = file(BOTH);
@@ -317,14 +317,14 @@ for (const layer of ['Name', 'Value 1', 'From 1', 'Value 2']) for (const [what, 
   }
   // Clean up under None lists only what nobody touched, so a section typed on since stays, though its tokens are gone. One a
   // person picked by name from a run's own offer goes.
-  for (const [none, goes] of [['untouched', ['Style guide — Icon']], [true, ['Style guide — Icon', 'Style guide — Text']]] as const) {
+  for (const [picked, goes] of [[false, ['Style guide — Icon']], [true, ['Style guide — Icon', 'Style guide — Text']]] as const) {
     const f = file(BOTH);
     await run(f, {});
     gone(f, BOTH);
     const ids = (await untouchedTables(f.pages)).map((t) => t.id);
     named(section(f, 'Text').children[0].children[0], 'Title').characters = MINE;
-    const took = (await removeRetiredTables(f.host.api, null, ids, none)).removed.filter((n) => / (Text|Icon)$/.test(n)).sort();
-    eq(took, goes, `#7028 listed/${none === true ? 'picked by name' : 'as untouched'}, then typed on: ${none === true ? 'both sections go' : 'only the other section goes'}`);
+    const took = (await removeRetiredTables(f.host.api, null, ids, picked ? [] : ids)).removed.filter((n) => / (Text|Icon)$/.test(n)).sort();
+    eq(took, goes, `#7028 listed/${picked ? 'picked by name' : 'as untouched'}, then typed on: ${picked ? 'both sections go' : 'only the other section goes'}`);
   }
   const places: [string, string, (f: File) => Any][] = [
     ['the title', 'Style guide — Color', (f) => named(sheet(f, 'Color').children[0], 'Title')], ['the line under it', 'Style guide — Color', (f) => named(sheet(f, 'Color').children[0], 'Description')],

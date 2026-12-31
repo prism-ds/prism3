@@ -3686,18 +3686,18 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
  * Prune stale pattern: the run's result is the dry list, and this acts only on a fresh read. A table is removed only
  * when it is one of `ids`, still carries the generator's key, the generator still does not draw it (an unfiltered plan
  * of the file as it is now), the file still holds its collection, and the plan draws something (a file whose variables
- * moved to a library reads an empty catalog). Anything else is left, and its id comes back in `left`. `none` (#5411): Docs'
- * style guides are None, so a table the plan draws may go too, but only while nobody has changed it (`untouchedTables`,
- * read again here). `'untouched'`: the list held only those, so each goes only while that is still so, drawn or not (#7028).
+ * moved to a library reads an empty catalog). Anything else is left, and its id comes back in `left`. `untouched`
+ * (#5411): the ones of `ids` listed because nobody had changed them, once Docs' style guides are None. Those go whether or not
+ * the plan draws them, and only while that is still so (`untouchedTables`, read again here): one typed on since stays (#7028).
  */
-export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[], none: boolean | 'untouched' = false): Promise<{ removed: string[]; left: string[] }> => {
+export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[], untouched: readonly string[] = []): Promise<{ removed: string[]; left: string[] }> => {
   await api.loadAllPagesAsync();
   const { catalog } = await catalogOf(api);
   const plan = planStyleGuide(catalog, contract, {});
   const planned = new Set(plan.tables.map((t) => t.key));
   const collectionIds = collectionIdsOf(catalog);
   const want = new Set(ids);
-  const free = new Set(none ? (await untouchedTables(api.root.children)).map((t) => t.id) : []);
+  const held = new Set(untouched), free = new Set(held.size ? (await untouchedTables(api.root.children)).map((t) => t.id) : []);
   const removed: string[] = [];
   // A removed table's subtree is never read again (#2704).
   const gone = new Set<string>();
@@ -3708,7 +3708,7 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
       const id = f.id === undefined ? '' : String(f.id);
       if (gone.has(id) || !want.has(id)) continue;
       const k = readRecord(f, TABLE_KEY);
-      if (!f.remove || !(free.has(id) || (none !== 'untouched' && (readRecord(f, EARLIER_KEY) || (k && !planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1])))))) continue;
+      if (!f.remove || !(held.has(id) ? free.has(id) : (readRecord(f, EARLIER_KEY) || (k && !planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1]))))) continue;
       const name = String(f.name);
       const top = topOf(f, p);
       if (top && top !== f && isOurGroup(top)) from.add(top);
