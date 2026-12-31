@@ -1,5 +1,5 @@
 /**
- * WHAT A PERSON CHANGED WHILE AN UPDATE RAN (#5890).
+ * WHAT A PERSON CHANGED WHILE AN UPDATE OR A BUILD RAN (#5890, #6139).
  *
  * An update reads the file once, then writes for minutes, handing the thread back as it goes. Whatever a person did to a
  * variant after that read was overwritten, and a layer they added was deleted. This holds how each variant read when Prism3
@@ -19,6 +19,8 @@
  * layer out of the flow, which a build writes too. What Figma derives (a size, a place in auto layout, a layer that
  * follows the middle or the far edge it is pinned to) moves with no edit and is left out. An instance's main can't be read without waiting, so a swap is told by the ids of the layers inside it.
  *
+ * A BUILD (#6139) has one too, for the variants it makes: each is held as it is finished and asked about before its record.
+ *
  * COST: each layer is kept as a few short hashes. A variant's own snapshots give the look before the build and the one before
  * the record; the build adds one read of a variant before its first write, one after its last, and one of a layer beside
  * each wait.
@@ -30,9 +32,9 @@ import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig
 
 /** One layer as it read. `own` is what it is, `type` what a text or effect style sets, `place` what its parent writes on it,
  *  `links` its component properties, `driven` what one can drive (shown or hidden, a nested instance's values), `moves` a
- *  variant's prototype links, `art` the drawing of the vectors it holds,
+ *  variant's prototype links, `words` and `shown` what a property's link would set, `art` the drawing of the vectors it holds,
  *  `spot` where it is, out of the flow, `turns` whether a property shows it now, and its place without what Figma works out. */
-type Layer = { name: string; art?: Art; spot?: Spot; turns?: { shown: boolean; place: string }; path: string; live: unknown; under: string; kids: string; own: string; type: string; place: string; links: string; driven: string; moves: string };
+type Layer = { name: string; art?: Art; spot?: Spot; turns?: { shown: boolean; place: string }; path: string; live: unknown; words: unknown; shown: boolean; under: string; kids: string; own: string; type: string; place: string; links: string; driven: string; moves: string };
 export type Look = Map<string, Layer>;
 type Live = { id?: unknown; removed?: unknown; parent?: unknown; children?: readonly unknown[]; type?: unknown; getSharedPluginData?(ns: string, k: string): string };
 
@@ -44,7 +46,7 @@ const partOf = (n: unknown): string => layerPart(n as { name?: string });
 const layerOf = (n: SnapNode, path: string, under: string): Layer => {
   const s = layerSig(n), at = n.at!;
   const turns = (n.componentPropertyReferences as Record<string, string> | null | undefined)?.visible ? { turns: { shown: n.visible !== false, place: hashOf(placeUnlaid(s.place)) } } : {};
-  return { name: partOf(at.live), ...turns, ...(at.art ? { art: at.art } : {}), ...(at.spot ? { spot: at.spot } : {}), path, live: at.live, under, kids: at.kids.join(), own: hashOf(s.own), type: hashOf(s.type), place: hashOf(placeSaid(n, s.place)), links: hashOf(s.links), driven: hashOf(s.driven), moves: at.moves ?? '' };
+  return { name: partOf(at.live), ...turns, ...(at.art ? { art: at.art } : {}), ...(at.spot ? { spot: at.spot } : {}), path, live: at.live, words: n.characters, shown: n.visible !== false, under, kids: at.kids.join(), own: hashOf(s.own), type: hashOf(s.type), place: hashOf(placeSaid(n, s.place)), links: hashOf(s.links), driven: hashOf(s.driven), moves: at.moves ?? '' };
 };
 /** The look a snapshot taken for one holds, with no further read of the host. */
 export const lookOf = (snap: SnapNode): Look => {
@@ -159,6 +161,13 @@ const settled = (was: Look, now: Look): ((id: string, a: Layer) => string) => {
     news ??= new Map([...now].filter(([k]) => !was.has(k)).map(([k, l]) => [l.path, k] as const));
     return news.get(a.path) ?? id;
   };
+};
+/** `look` under the ids its layers have now, with what each read as left alone (#6139). */
+const resettle = (look: Look, node: unknown): void => {
+  const now = lookAt(node), at = settled(look, now), to = new Map([...look].map(([id, l]) => [id, at(id, l)] as const));
+  const next = [...look].map(([id, l]) => [to.get(id)!, { ...l, live: now.get(to.get(id)!)?.live ?? l.live, under: to.get(l.under) ?? l.under }] as const);
+  look.clear();
+  for (const [id, l] of next) look.set(id, l);
 };
 const between = (was: Look, now: Look): Edits => {
   const e = none(), at = settled(was, now), met = new Set<string>(), title = retitled(was, now, e);
@@ -373,14 +382,24 @@ export const createRunEdits = () => {
       if (isGone(node) || (mark !== undefined && (node as Live).getSharedPluginData?.(NS, UPDATING_KEY) !== mark)) { report(name, 'left', none()); return true; }
       return false;
     },
-    /** A property link: written only where nobody has changed the layer's links since, and then held as Prism3's. */
-    link(member: unknown, node: unknown, write: () => void): void {
-      const look = lookFor(member), was = look?.get(idOf(node));
+    /** A property link: written only where nobody has changed the layer's links since, or what the link would set (#6139: words
+     *  somebody typed would go back to the property's). It is then held as Prism3's, with whatever the write moved; what already read
+     *  differently right before it still does. A property a set has just gained can be missing from its instances for a turn (#4900),
+     *  so a layer that reads differently here isn't always somebody's. */
+    link(member: unknown, node: unknown, field: string, write: () => void): void {
+      const look = lookFor(member);
+      if (look && !look.has(idOf(node))) resettle(look, member);
+      const was = look?.get(idOf(node));
       if (!look || !was) { write(); return; }
       if (linksOf(node) !== was.links) return;
-      const before = differ(was, now(node));
+      const pre = now(node);
+      if (field === 'characters' ? pre.words !== was.words : field === 'visible' ? pre.shown !== was.shown : field === 'mainComponent' && pre.kids !== was.kids) return;
       write();
-      if (!before && linksOf(node) !== was.links) look.set(idOf(node), { ...now(node), path: was.path, under: was.under });
+      const post = now(node), next = { ...post, path: was.path, under: was.under };
+      for (const k of ['own', 'type', 'place', 'driven', 'kids'] as const) if (pre[k] !== was[k]) next[k] = was[k];
+      if (!samePlace(was, pre)) next.spot = was.spot;
+      if (!sameArt(was.art, pre.art)) next.art = was.art;
+      look.set(idOf(node), next);
     },
     /** A variant's prototype links: whether somebody changed them, and Prism3's own write of them. */
     moved: (node: unknown): boolean => { const was = rootOf(node); return !!was && was.moves !== liveLayer(node, true).at!.moves; },
