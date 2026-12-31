@@ -19,15 +19,22 @@
  *
  * A set from before the record has none. Its first update or build records the properties its plan has, which the update
  * wires as its own; anything else on it is kept, since no one can say who made it.
+ *
+ * AND WHAT EACH DEFAULT WAS WHEN PRISM3 WROTE IT (#6417), in a record of its own (`madeDefaults`), by the property's id. In Figma a
+ * layer linked to a text property shows that property's default, and typing in it changes the default, so words typed over a label are
+ * a default that isn't the one recorded. An update keeps such a default, and names it. A switch's default is held the same way. A swap's
+ * isn't here: it is a node id, and #6953 has it.
  */
-import { COMPONENT_RENAMES, formerDefIds, sourceIdOf, type ComponentRename } from '@prism3/engine';
+import { COMPONENT_RENAMES, formerDefIds, renameProperty, sourceIdOf, type ComponentRename } from '@prism3/engine';
 import { planSetProperties, type AnatomyPlan } from '@prism3/engine/components';
 import { UPDATING_KEY } from './member-baseline';
 import { bareName as bare, linkCounts, twinsOn, type LinkNode } from './own-links';
 import { NS } from './persist-figma';
 
 export const MADE_KEY = 'madeProperties';
-type Defs = Record<string, { type?: string }>;
+/** #6417: the defaults Prism3 wrote, by property id. */
+export const DEFAULTS_KEY = 'madeDefaults';
+type Defs = Record<string, { type?: string; defaultValue?: unknown }>;
 type Host = { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void; componentPropertyDefinitions?: unknown };
 const idOf = (key: string): string => key.slice(bare(key).length);
 const OWN = 'set:';
@@ -49,6 +56,70 @@ export const readMade = (set: unknown): string[] | null => {
  *  `null` only where the set holds no record at all. */
 export const madeOn = (set: unknown): string[] | null => {
   try { return readMade(set) ?? ((set as Host).getSharedPluginData?.(NS, MADE_KEY) ? [] : null); } catch { return null; }
+};
+
+/** #6417: the default Prism3 last wrote on each property, by its id. Empty where none is recorded. Never throws. */
+export const defaultsMade = (set: unknown): Record<string, unknown> => {
+  try {
+    const v = JSON.parse((set as Host).getSharedPluginData?.(NS, DEFAULTS_KEY) || '{}') as unknown;
+    return v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
+  } catch { return {}; }
+};
+/** #6417: whose a property's default is, where it isn't the plan's: Prism3's from an earlier version (`null`), somebody's (`changed`), or
+ *  not known, with nothing recorded (`unrecorded`). `former` is a default Prism3 is known to have given it. */
+export const defaultWas = (key: string, now: unknown, made: Readonly<Record<string, unknown>> | undefined, former?: unknown): 'changed' | 'unrecorded' | null =>
+  made && idOf(key) in made ? ([made[idOf(key)]].flat().includes(now) ? null : 'changed') : former !== undefined && former === now ? null : 'unrecorded';
+/** #6417: THE WORDS PRISM3 GAVE EACH TEXT PROPERTY IT HAS SINCE REMOVED, by the set and the property's name. A file from before the record can't say whose
+ *  the words are, so an untouched set is told by these. A text property removed with no row here holds such a set until somebody answers. */
+const FORMER_WORDS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  toast: { message: 'Status message' }, 'list-item': { label: 'List item', text: 'List item' }, banner: { '↳ title text': 'Title', 'title text': 'Title' },
+};
+/** #6417: a text property an update would take away, with words that aren't Prism3's: `was` is what Prism3 wrote, where that is known. `null` where nothing
+ *  of anybody's goes. Prism3 can't keep them: the property goes from every variant, and the layer with it or back to its own words. */
+export const wordsLost = (def: string, name: string, key: string, now: unknown, made: Readonly<Record<string, unknown>> | undefined): { was?: string } | null => {
+  const former = FORMER_WORDS[sourceIdOf(def)]?.[name];
+  if (!defaultWas(key, now, made, former)) return null;
+  const was = [made?.[idOf(key)]].flat().pop() ?? former;
+  return was === undefined ? {} : { was: String(was) };
+};
+/** #6417: before a default is written, both the one it has and the one it gets are Prism3's, in the same turn. So a file closed before `recordMade` reads
+ *  either as Prism3's own. */
+export const aboutToWrite = (set: unknown, key: string, now: unknown, to: unknown): void => {
+  try { (set as Host).setSharedPluginData?.(NS, DEFAULTS_KEY, JSON.stringify({ ...defaultsMade(set), [idOf(key)]: [now, to] })); } catch { /* as with none */ }
+};
+/** #6417: THE WORDS A SET'S OWN TEXTS SAY where an update keeps them, by the plan's property: a default somebody changed, one nothing says Prism3
+ *  wrote, or a property of somebody's own under that name. Every variant shows them, so none is wrong for it. */
+export const keptWords = (def: string, set: { definitions: Defs | null; made?: readonly string[]; defaultsMade?: Readonly<Record<string, unknown>> }, plans: readonly AnatomyPlan[], ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Map<string, string> => {
+  const out = new Map<string, string>(), texts = Object.entries(set.definitions ?? {}).filter(([, d]) => d.type === 'TEXT');
+  if (!texts.length) return out;
+  try {
+    for (const w of planSetProperties(plans as AnatomyPlan[])) if (w.type === 'TEXT') for (const [k, d] of texts) {
+      const name = bare(k);
+      if ((name === w.name || renameProperty(def, name, ledger) === w.name) && d.defaultValue !== w.default && ((set.made && !set.made.includes(k)) || defaultWas(k, d.defaultValue, set.defaultsMade))) out.set(w.name, String(d.defaultValue));
+    }
+  } catch { /* the check says what is wrong with the plans */ }
+  return out;
+};
+/** #6417: `plan` as this set shows it: each text linked to a property in `words` says what that holds. For comparing with the file, never for writing. */
+export const withWords = (plan: AnatomyPlan, words: ReadonlyMap<string, string>): AnatomyPlan => {
+  if (!words.size) return plan;
+  const at = (n: AnatomyPlan['root']): AnatomyPlan['root'] => {
+    const said = n.propertyRef?.field === 'characters' ? words.get(n.propertyRef.prop) : undefined;
+    return { ...n, ...(said === undefined ? {} : { textDefault: said }), children: n.children.map(at) };
+  };
+  return { ...plan, root: at(plan.root) };
+};
+/** #6417: record each default on the set that is the plan's. One that isn't was kept, so what the record says of it stands. */
+const recordDefaults = (set: unknown, plans: readonly AnatomyPlan[], ours: readonly string[]): void => {
+  const defs = ((set as Host).componentPropertyDefinitions ?? {}) as Defs, was = defaultsMade(set), out: Record<string, unknown> = {};
+  const want = new Map(planSetProperties(plans as AnatomyPlan[]).flatMap((p) => (p.type === 'TEXT' || p.type === 'BOOLEAN' ? [[p.name, p.default] as const] : [])));
+  for (const k of ours) {
+    const id = idOf(k), now = defs[k]?.defaultValue;
+    if (now !== undefined && want.get(bare(k)) === now) out[id] = now;
+    else if (id in was) out[id] = was[id];
+  }
+  const record = JSON.stringify(out);
+  if (record !== JSON.stringify(was)) (set as Host).setSharedPluginData?.(NS, DEFAULTS_KEY, record);
 };
 
 /** The keys of the set's own properties, its variant axes left out. Empty where the host won't give them. */
@@ -103,6 +174,7 @@ export const recordMade = (set: unknown, plans: readonly AnatomyPlan[], before: 
     // #6143: with every one of Prism3's gone, the record keeps their keys, so the next check still knows none there is Prism3's.
     const record = JSON.stringify([...(now.length ? now : was ?? []), ownEntry(set)]);
     if (record !== (set as Host).getSharedPluginData?.(NS, MADE_KEY)) (set as Host).setSharedPluginData?.(NS, MADE_KEY, record);
+    recordDefaults(set, plans, now);
   } catch { /* the set is written, and the record is bookkeeping */ }
 };
 
@@ -117,6 +189,14 @@ export const madeNameOf = (key: string, made: readonly string[] | undefined): st
 export const madeKeyOf = (name: string, keys: readonly string[], made: readonly string[] | null): string | undefined => {
   const of = keys.filter((k) => bare(k) === name);
   return of.find((k) => made?.includes(k)) ?? (of.length === 1 ? of[0] : undefined);
+};
+
+/** #6417: the defaults that are today's, recorded on a set an update has no other work on, so the next version knows them for Prism3's. Never throws. */
+export const noteDefaults = (set: unknown, plans: readonly AnatomyPlan[]): void => {
+  try {
+    const made = madeOn(set);
+    recordDefaults(set, plans, made ? propertyKeys(set).filter((k) => made.includes(k)) : propertyKeys(set));
+  } catch { /* read as with none */ }
 };
 
 /** Whether the ledger names `name` as a property Prism3 made on this def and has since removed or renamed. */
