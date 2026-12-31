@@ -147,7 +147,7 @@ const summaryCard = (): void => {
   pointAtStart = false;
   // Somebody whose own name is in the file's History is no newcomer to it, on whichever computer.
   if ((fileHistory()?.runs ?? []).some((r) => r.by === fileHistory()?.you)) return;
-  frame!.cards.put(message('file-set-up', [brandNames(read.brands)], () => setPage('start')));
+  onCard(message('file-set-up', [brandNames(read.brands)], () => setPage('start')), 'file-set-up');
 };
 /** The card is settled with the strip, and again as the file, the brand or the page moves. */
 const syncSummaryCard = (): void => { if (globalErr?.node.isConnected) summaryCard(); };
