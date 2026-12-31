@@ -34,11 +34,13 @@ import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph, unmarked } from './shell/dom';
 import { caret } from './preview/sections/kit';
-import { putStart, setStartAdding, startHoldsWork, startHostMessage, startWork, watchStart, type StartLend } from './shell/start-area';
+import { putStart, setStartAdding, startHoldsWork, startHostMessage, startChosen, startFileMoved, startHasSteps, startWork, watchStart, type StartLend } from './shell/start-area';
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
+import { startSaid, startEnded, startStepOf, NOTHING_DONE, stepsShown, type StartDone, type StartRead } from './state/start-steps';
+import { starterToAdd } from './state/starter-set';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
@@ -109,7 +111,7 @@ import {
 import {
   BRANDS, brandState, provenance, bootProvenance, theme, lastGoodInput, rp, currentMode, lastError, page,
   firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
-  subscribe, invalidate, postedInput, sessionBrandWords, putInput, editWithUndo,
+  subscribe, invalidate, refusals, postedInput, sessionBrandWords, putInput, editWithUndo,
   type Mode,
   bringModeNames, earlierModeNames, modesPosted,
 } from './state/store';
@@ -139,6 +141,21 @@ const onCard = (m: Message | null, ...ids: readonly MessageId[]): void => {
   if (m) frame?.cards.put(m);
 };
 const toStart = (): void => { setPage('start'); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
+/** The refusals told so far: one more, and a dismissed card comes back, since the person tried again. */
+let refusalsSaid = 0;
+/** An edit the engine refused, and a Reset that moved a gradient's color, each on a card (#5484 step 7). A file's brand that
+ *  can't be opened is the last engine error too, and has its own. */
+const syncRefused = (): void => {
+  const why = restoreFailure ? null : lastError;
+  // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix.
+  const fix = firstBreakpointFix(why);
+  onCard(why === null ? null : fix ? message('first-breakpoint-refused', [why], fix) : message('change-refused', [why]), 'change-refused', 'first-breakpoint-refused');
+  if (why !== null && refusals !== refusalsSaid) for (const id of ['change-refused', 'first-breakpoint-refused'] as const) frame?.cards.recall(id);
+  refusalsSaid = refusals;
+  // #4472: it goes with the next edit, as Undo reset does.
+  const fell = restoreFailure ? undefined : undoLoad?.fell;
+  onCard(fell ? message('reset-gradients', [fell], () => undoLastLoad(), () => { if (undoLoad) undoLoad = { ...undoLoad, fell: undefined }; syncErrorBar(); }) : null, 'reset-gradients');
+};
 const syncErrorBar = (): void => {
   // THE INVARIANT, STATED WHERE IT CAN BE VIOLATED (#772): an engine error must never be held with no
   // surface rendering it. That is #388 in one line, and checking it here catches every route to it —
@@ -156,17 +173,13 @@ const syncErrorBar = (): void => {
   // #4222 (owner A): an engine refusal is written for whoever edits the design.md, so the line is the strip's own frame
   // and the refusal sits behind Details; the host's own words for an unreadable blob stay on the line.
   // #5484: every message is the list's (`state/messages.ts`); here only which one shows, and what its buttons do.
-  const fix = firstBreakpointFix(lastError);
   // The file's brand is the plugin's alone, and so are its messages.
   // On a card since step 7, and the strip says nothing else about a brand that isn't the file's until one loads.
   if (PRISM3_HOST === 'figma') onCard(restoreFailure && message(restoreFailure.kind === 'unreadable' ? 'file-brand-unreadable' : 'file-brand-refused', [restoreFailure.reason], toStart), 'file-brand-refused', 'file-brand-unreadable');
+  syncRefused();
   if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(null);
-  // #4472: said next, since the next edit ends it.
-  else if (undoLoad?.fell) globalErr.show(message('reset-gradients', [undoLoad.fell], () => undoLastLoad(), () => { if (undoLoad) undoLoad = { ...undoLoad, fell: undefined }; syncErrorBar(); }));
   // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
   else if (saving?.state() === 'other-tab') globalErr.show(message('other-tab-saved', [lastError], openOtherTabs, keepThisTabs));
-  // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix beside the line.
-  else if (lastError) globalErr.show(fix ? message('first-breakpoint-refused', [lastError], fix) : message('change-refused', [lastError]));
   // #6060: the last write was not kept (site data blocked, or no space left).
   // Q5976.4.5: the plugin's own: this computer isn't keeping the unsaved work, or not all of it.
   else if (PRISM3_HOST === 'figma' && keptNow !== 'all' && unsavedWork()) globalErr.show(keptNow === 'none' ? message('work-not-kept', [], firstRun() ? undefined : exportDesignMd) : message('review-not-kept', []));
@@ -422,6 +435,28 @@ let fileThemed: boolean | null = null;
 /** The scope control's host (#5563), for Start and Remap. */
 const scopeLend: ScopeLend = { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id),
   held: () => PRISM3_HOST === 'figma' && (!!updateRun || !!host.agentWrite || applyBusy() || fileSetupBusy() || !!ownWriteView()) };
+/** START'S STEPS (#5484, Q-FR1 A). What this window's runs added to the file while Start's steps were the file's, and the origin
+ *  of the brand loaded here last: in a file that already holds a theme that brand isn't in the file, so Start stays as it was. */
+let startDone: StartDone = NOTHING_DONE;
+/** Whether Start's steps draw all of a run. One that does more, such as specs or the cover, keeps the run rail and its toast
+ *  on Start too, since no step shows it or stops it. `startDrewLast` is the same of the run that ended last, for its toast. */
+const startDrawsAll = (run: Pick<UpdateRun, 'steps'>): boolean => run.steps.every((k) => startStepOf(k) !== null);
+let startDrewLast = true;
+let startLoaded: typeof provenance.origin | null = null;
+const startRead = (): StartRead => {
+  const f = host.fileSets, c = componentCatalog(), k = updateRun ? startStepOf(stepOf(updateRun)) : null, now = k ? runNowOf() : null;
+  const mine = k ? updateRun!.steps.filter((s) => startStepOf(s) === k) : [];
+  const part = now?.fill?.total ? Math.min(now.fill.done / now.fill.total, 1) : 0;
+  return {
+    origin: provenance.origin, name: shownName(brandState), color: hex(oklchToRgb(brandState.primary)), themed: fileThemed === true, present: f && !f.error ? f.present.length : null,
+    total: c?.length ?? 0, done: startDone,
+    running: k && now ? { step: k, line: now.line ?? '', clock: now.clock, stopping: updateRun!.stopping, stop: updateFileLend.read().stopLabel() ?? 'Stop',
+      ...(k === 'sets' ? { at: now.built.length + part, of: Math.max(run?.ids.length ?? 1, 1) } : { at: mine.filter((s) => updateRun!.results.some((r) => r.step === s)).length + part, of: mine.length }) } : null,
+    off: updateRun ? null : writeOff() ?? (host.agentWrite ? UPDATE_COPY.agentWaits : null),
+  };
+};
+/** Whether the file in this window is one Start's steps are for. */
+const startWaits = (): boolean => !firstRun() && !(fileThemed && startLoaded === provenance.origin) && stepsShown({ themed: fileThemed === true, present: host.fileSets && !host.fileSets.error ? host.fileSets.present.length : null, done: startDone });
 /** Start's lend (#2075 S2): the scan, Theme, the working brand and the downloads. */
 const startLend = (): StartLend => ({
   host: commit.isFigma ? 'figma' : 'web',
@@ -442,16 +477,30 @@ const startLend = (): StartLend => ({
   open: () => !firstRun(),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
+  ...(PRISM3_HOST === 'figma' ? { steps: {
+    shown: startWaits,
+    read: startRead,
+    setUp: () => updateFileLend.run(['setup', 'theme'], [], null),
+    addStarter: () => { const c = componentCatalog(); updateFileLend.run(['sets'], c ? starterToAdd(c, host.fileSets?.present ?? []) : [], null); },
+    stop: () => updateFileLend.stop(),
+    openColor: () => setPage(pageOfTab('color')),
+    openComponents: () => setPage('components'),
+    openUpdates: openUpdateFile,
+  } } : {}),
   load: (c, adding) => {
     // The first choice on an empty file leaves Start for the page the studio would have opened on (the dialog's close).
     const first = firstRun();
     home = null;
     loadReplacing(c.input, c.origin, adding);
+    startDone = NOTHING_DONE;
+    // Q-FR1 A (#5484): in the plugin the next step is on Start, so the person stays, their focus on it.
+    if (PRISM3_HOST === 'figma' && startWaits()) { pageBeforeStart = null; setPage('start'); if (startChosen()) return; }
     if (first && pageBeforeStart) { setPage(pageBeforeStart); pageBeforeStart = null; }
     // As the dialog's close did (#4216): focus goes to the brand switcher, which names the brand just loaded.
     frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
   },
 });
+if (PRISM3_HOST === 'figma') for (const t of ['host', 'host:run', 'host:update', 'host:components', 'host:filesetup', 'host:progress', 'brand', 'identity'] as const) subscribe(t, startFileMoved);
 /** #5083: the file's last read asked for. The host can answer two in either order, and each measures against the brand it was
  *  asked with, so an answer to an earlier one is passed over: the last one asked is the one the panel shows. */
 let setsSeq = 0;
@@ -478,9 +527,14 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (PRISM3_HOST === 'figma' && m.kind === 'scan-scope') scopeHostMessage(m.scope);
   if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error' || m.kind === 'layer-scan-changed' || m.kind === 'remap-left' || m.kind === 'remap-progress' || m.kind === 'remap-saved' || m.kind === 'remap-result' || m.kind === 'refused')) remapHostMessage(m);
   // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
+  // #5484: what a write added, for Start's finished step; read before the theme's own arrival below ends the first of them.
+  if (PRISM3_HOST === 'figma' && startWaits()) {
+    if (m.kind === 'file-setup-result' && m.pages) startDone = { ...startDone, pages: startDone.pages + m.pages };
+    if (m.kind === 'apply-result' && m.added) startDone = { ...startDone, variables: startDone.variables + m.added.variables, styles: startDone.styles + m.added.styles };
+  }
   if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
   else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
-  else if (m.kind === 'apply-result' && m.ok) fileThemed = true;
+  else if (m.kind === 'apply-result' && m.ok) { fileThemed = true; startLoaded = null; }
   if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) remapThemed();
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
@@ -1150,7 +1204,7 @@ const mountView = (view: RootView): void => {
           // #3326: a cause names its set by def id; the drawer shows the set's name.
           nameOf: (id: string) => entryOf(componentCatalog(), id)?.name ?? id,
           // #533 (Q110 A): a run's end, for the main thread's notice while minimized to the strip.
-          ended: (line: string) => commit.noteRunEnded(line),
+          ended: (line: string, failed: boolean) => commit.noteRunEnded(line, failed),
           // #5198 slice 5: a receipt's head names the brand, as the brand switcher does, and its rows draw each set's glyph.
           brand: () => shownName(brandState),
           compGlyph: (id: string) => entryOf(componentCatalog(), id)?.glyph ?? null } : null,
@@ -1375,6 +1429,7 @@ const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void 
   const failed = stands ? undoFailure : restoreFailure;
   const keep = stands ?? stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied, adding));
   loadBrand(input, origin);
+  if (PRISM3_HOST === 'figma') startLoaded = provenance.origin;
   undoLoad = carried(keep);
   undoFailure = failed;
   undoBy = 'load';
@@ -1385,7 +1440,7 @@ const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void 
  *  written to the file. */
 let saving: Saver | null = null;
 export const lendSaving = (s: Saver): void => { saving = s; };
-export const savingChanged = (): void => { syncErrorBar(); syncLeaving(); };
+export const savingChanged = (): void => { syncErrorBar(); syncLeaving(); invalidate('bar'); };
 /** #6055, both answers leave a way back: Undo load holds the brand that was not picked, and one this tab can't open is
  *  downloaded before it is replaced. The offer already standing can be this tab's own unsaved work: opening the newer
  *  brand again keeps it on offer while nobody has edited the brand on screen since, and an offer that has to make way is
@@ -1786,6 +1841,7 @@ const barRead = (): BarView => ({
   // #1037: APPROVED wording (owner decision Q-BK2 A, 2026-11-17), "Back to <brand>, with your edits".
   undo: undoLoad ? { hint: undoBy === 'remove' ? BRANDS_COPY.undoHint(undoLoad.name) : undoHint(undoLoad), by: undoBy } : null,
   canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
+  saved: saving && !firstRun() ? saving.state() === 'on' : null,
 });
 
 /** The token files' options, the list of what they write, and a sample. The preview is the REAL `projectDtcg` (through
@@ -2509,13 +2565,20 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // Activity's bar row and the run's row, and the strip goes when the run ends.
     const ended = Date.now();
     const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName, icons: !!updateRun.update?.retire?.length, edits: editsKeptIn(activityRun?.results), loose: looseIn(activityRun?.results), docs: updateRun.docs }) : null;
+    let said: string | null = null;
+    startDrewLast = startDrawsAll(updateRun);
+    if (PRISM3_HOST === 'figma' && startWaits()) {
+      const built = steps.includes('sets') ? lastRun?.run.results.filter((x) => x.result !== 'failed').length ?? 0 : 0;
+      startDone = startEnded(startDone, updateRun, stripRun ? elapsed(ended - stripRun.startedAt) : '', built);
+      said = startSaid(startDone, updateRun, built);
+    }
     // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
     if (activityRun) {
       const worst = updateRun.results.some((x) => !x.ok && !x.warn) ? 'bad' : updateRun.results.some((x) => x.warn) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';
       const kind = line?.tone ?? worst, stopped = !!line?.stopped;
       const look = !!activityRun.look || updateRun.results.some((x) => x.warn);
       activityRun = { ...activityRun, done: true, kind, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null, look, stopped,
-        say: line && (stopped || (kind === 'ok' && !look)) ? `${line.say}${canvasWords(activityRun.canvas)}` : null };
+        say: line && (stopped || (kind === 'ok' && !look)) ? `${said ?? line.say}${canvasWords(activityRun.canvas)}` : null };
     }
     // #3309: Update file's run as the panel words it, and each step's verdict, for the agent link's `activity`.
     // #4875: with the steps as the drawer draws the ended run (`runReading`), each with its lines, causes and publish
@@ -2872,6 +2935,7 @@ const updateFileLend: UpdateFileLend = {
     beginRun(startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover, docs));
     startStep();
   },
+  onStart: () => page === 'start' && startHasSteps() && startWaits() && (updateRun ? startDrawsAll(updateRun) : startDrewLast),
   stop: () => {
     if (!updateRun) return;
     updateRun = stopUpdate(updateRun);

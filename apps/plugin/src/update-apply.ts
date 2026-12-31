@@ -2377,11 +2377,16 @@ const coverDid = (c: CoverOutcome | undefined): boolean => !!c && c.did !== 'non
 /** The refusal when the file no longer hashes as its check did: `update-components`' confirm, and since #4994 PR A
  *  `update-file`'s, which compares the agent's echo with its own fresh check before it applies. */
 export const CHANGED_SINCE_CHECK = 'the file changed since the check. Run the check again, then confirm the new one';
+/** #3326 (owner, 2026-11-03): the same refusal as the panel says it. A person has no hash to confirm and no check to run by
+ *  itself: the one step is Update file. `issued` is passed for an agent only, which keeps `CHANGED_SINCE_CHECK`. */
+export const CHANGED_SINCE_PANEL_CHECK = 'the file changed since the check. Run Update file again';
 /** #5622, DRAFT wording: a confirm whose hash no check gave (mistyped, from another file, or from before the plugin was
  *  reopened). Nothing says the file changed, so the line doesn't. */
 export const NOT_FROM_A_CHECK = "that previewHash isn't one this check has given since the plugin opened. Run the check, then confirm with the previewHash it gives";
-/** Why a confirm whose hash doesn't match is refused: the file moved past a hash a check gave, or no check gave it. */
-export const staleRefusal = (previewHash: string, issued?: (h: string) => boolean): string => (issued && !issued(previewHash) ? NOT_FROM_A_CHECK : CHANGED_SINCE_CHECK);
+/** Why a confirm whose hash doesn't match is refused: the file moved past a hash a check gave, or no check gave it.
+ *  No `issued` is the panel, whose hash is always its own check's. */
+export const staleRefusal = (previewHash: string, issued?: (h: string) => boolean): string =>
+  (!issued ? CHANGED_SINCE_PANEL_CHECK : issued(previewHash) ? CHANGED_SINCE_CHECK : NOT_FROM_A_CHECK);
 
 /** #5890, #5894, DRAFT: what somebody changed on a set while the update ran, by name. `due`: only what is left to do. */
 export const meanwhileLines = (set: string, m: Meanwhile, due = false): string[] => {

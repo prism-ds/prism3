@@ -52,7 +52,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
-import { firstLineAndWhy, hookGuard, openPaste, openScan } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard, openPaste, openScan, showWays, toTheme } from '../studio/test-hooks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // Every element below is LOCATED by its `data-p3` hook (F1), never by a class name or a page title. The
@@ -131,7 +131,7 @@ const waitStartGuard = (page) => page.locator('[data-p3="start-guard-discard"]')
 /** #5345 step 2: the menu no longer lists examples, so an example is loaded the way a designer does: through Start (the
  *  menu's "Add a brand…" opens it when it is not already showing), over the overwrite confirm Start raises on edits. */
 const openStartFromMenu = async (page) => {
-  if (await page.locator('[data-p3="start-example"]').count()) return;
+  if (await page.locator('[data-p3="start-example"]').count()) { await showWays(hooks, page); return; }
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
   await hooks.need(page, '[data-p3="start-example"]');
@@ -143,6 +143,7 @@ const startExample = async (page, n = 0) => {
   const label = ((await chip.textContent()) ?? '').trim();
   await hooks.click(chip);
   if (await waitStartGuard(page)) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+  await toTheme(hooks, page);   // #5484: the steps are on Start, and what these arms read is the editor
   return label;
 };
 const openPanel = async (viewport = { width: 1280, height: 900 }) => {
@@ -174,9 +175,12 @@ const readStart = (page) => page.evaluate(() => {
   };
 });
 
-const waitStart = (page, want) =>
-  page.waitForFunction((w) => !!document.querySelector('[data-p3="review-page"]') === w, want, { timeout: 4000 })
+// #5484 (Q-FR1 A): a chosen brand leaves the person on Start, at its steps, so leaving Start is going on to Theme.
+const waitStart = async (page, want) => {
+  if (!want) await toTheme(hooks, page);
+  return page.waitForFunction((w) => !!document.querySelector('[data-p3="review-page"]') === w, want, { timeout: 4000 })
     .then(() => true, () => false);
+};
 /** #3717: the start window at an END STATE, not a frame of its entrance or its exit, so §8 measures what stays on screen.
  *  `waitStart` answers "is it open" as a designer reads it, and a leaving window reads as closed from its first frame, so
  *  `waitStart(page, false)` returns while the window is still drawn. And §8's `settle` waits only for animations still
@@ -2336,6 +2340,7 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await post(page, { type: 'restore-input-reading' });
   await post(page, { type: 'restore-input-library', library: LIB });
   await page.waitForTimeout(200);
+  await toTheme(hooks, page);
   const r = await readHome(page);
   ok(r.layout !== 'home' && r.editorTabs > 0 && (r.brandSel ?? '').toLowerCase().includes('aurora'),
     `a library answer after a choice keeps the chosen brand, no home — ${JSON.stringify(r)}`);
@@ -2363,6 +2368,35 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await page.waitForTimeout(200);
   const r = await readHome(page);
   ok(r.layout !== 'home' && r.editorTabs > 0 && (r.brandSel ?? '').includes('restored-brand'), `a file with a saved brand opens to the editor, no home — ${JSON.stringify(r)}`);
+  await page.close();
+}
+{
+  // #2879 (Q613 4 A): the library home's Rebind card. The wireframe's words, typed here; the prompt is DRAFT. An agent does
+  // the rebind, so the button waits for the link, and only copies.
+  const { page } = await openPanel();
+  const link = (on) => ({ type: 'agent-link-state', state: { on, pollMs: 2000, transports: { mailbox: on, bridge: false }, lastCommand: null, inboxError: null } });
+  await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+  await post(page, link(false));
+  await post(page, { type: 'restore-input-library', library: LIB });
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="home-rebind-copy"]'), null, { timeout: 4000 }).catch(() => {});
+  const read = () => page.evaluate(() => {
+    const b = document.querySelector('[data-p3="home-rebind-copy"]'), at = (h) => document.querySelector(`[data-p3="${h}"]`);
+    return { shown: !!at('home-rebind-card')?.checkVisibility(), text: at('home-rebind-text')?.textContent ?? null, button: b?.textContent ?? null, off: b?.disabled ?? null,
+      says: at('home-rebind-says')?.textContent ?? null, described: document.getElementById(b?.getAttribute('aria-describedby') ?? '')?.textContent ?? null, copied: window.__copied };
+  });
+  let r = await read();
+  const name = LIB.name;
+  ok(r.shown && r.text === `Moves layers from another library onto ${name}, screen by screen, keeping every instance attached. An agent runs it through the agent link.` && r.button === 'Copy rebind prompt',
+    `rebind: the library home offers it, in the wireframe's words with the library's name — ${JSON.stringify(r)}`);
+  ok(r.off === true && r.says === 'Turn on the agent link to rebind.' && r.described === r.says, `rebind/off: with the link off the button is unavailable, and its description says why — ${JSON.stringify(r)}`);
+  await post(page, link(true));
+  r = await read();
+  ok(r.off === false && r.says === '', `rebind/on: with the link on the button can be pressed — ${JSON.stringify(r)}`);
+  await hooks.click(page.locator('[data-p3="home-rebind-copy"]'));
+  await page.waitForFunction(() => document.querySelector('[data-p3="home-rebind-says"]')?.textContent !== '', null, { timeout: 2000 }).catch(() => {});
+  r = await read();
+  ok(JSON.stringify(r.copied) === JSON.stringify([`Use the prism3-rebind skill to move this Figma file's layers from another library onto ${name}, screen by screen, keeping every instance attached. Work through the Prism3 agent link.`])
+    && r.says === 'Copied — paste it to your agent.', `rebind/copy: a press copies the prompt and says so — ${JSON.stringify(r)}`);
   await page.close();
 }
 {
@@ -2875,6 +2909,7 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
     await page.waitForFunction(() => /lakeside/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
     const go = async (role) => {
       await open(page);
+      await showWays(hooks, page);
       await hooks.need(page, `[data-p3="${role}"]`);
       await hooks.click(page.locator(`[data-p3="${role}"]`).first());
       const asked = await waitStartGuard(page);
