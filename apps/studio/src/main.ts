@@ -75,7 +75,7 @@ import {
 // The component catalog, which the set build asks whether a set can be built (UI redesign S8.2: the Components page
 // itself lists it, from `preview/components.ts`; the Button options moved to `domains/components.ts`).
 import { componentCatalog, readRtlListedFrom } from './state/component-catalog';
-import { rtlListed } from './state/languages-input';
+import { rtlChosen, rtlListed } from './state/languages-input';
 import { currentOf, failedOf, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
 import { usageSheetsOf } from './state/docs-page';
 import { CAUSE_WHAT } from '../../plugin/src/causes';
@@ -1548,12 +1548,14 @@ const resetBrand = (): void => {
   if (commit.isFigma) { resetAsked = true; barChanged(); commit.requestSavedInput(); }
   else resetWith(null);
 };
+/** #6776: the right-to-left sets the last reset took out of the file's queue, which its Undo puts back. */
+let resetTook: readonly string[] = [];
 /** The reset itself: `saved` the file's brand, or null for the last load. Undo takes back the brand as it was. */
 const resetWith = (saved: BrandInput | null): void => {
   const name = shownName(brandState);
   const failed = restoreFailure;
   let keep: UndoLoad | null = null;
-  replaceWorking(() => { keep = resetToSaved(saved, name); }, false);
+  resetTook = queueFollows(() => replaceWorking(() => { keep = resetToSaved(saved, name); }, false));
   undoLoad = keep;
   undoFailure = failed;
   undoBy = 'reset';
@@ -1615,7 +1617,8 @@ const undoLastLoad = (): void => {
   // #6193: between two tabs' brands, the one leaving the screen can be the only copy, once the other tab has closed. So it
   // is on offer in its turn, whichever way the person goes.
   const swap = u === openedOver || u === theirs ? stashForLoad(shownName(brandState), true) : null;
-  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'), undoBy !== 'reset');
+  queueFollows(() => replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'), undoBy !== 'reset'));
+  if (undoBy === 'reset') queueSets(resetTook, true);   // #6776: what the reset took out, and only that
   if (undoBy === 'reset' && resetSent) { commit.postBrandTaken(resetSent, true); resetSent = 0; }
   if (u.taken) commit.postBrandTaken(u.taken, true);
   if (swap) { undoLoad = swap; if (u === openedOver) theirs = swap; else openedOver = swap; undoBy = 'load'; barChanged(); }
@@ -1967,6 +1970,19 @@ const queueSets = (ids: readonly string[], on: boolean, add = false): void => {
   invalidate('host:update');
   invalidate('host:components');
   commit.postAddQueue(ids, on, add);
+};
+
+/** #6776: A RESET OR AN UNDO TAKES A TICK BACK, SO ITS SET LEAVES THE QUEUE. The list is the brand's, which `change` moves;
+ *  the queue is the file's, which only a tick writes otherwise. A set the brand no longer gets, listed or brought by a
+ *  listed one, is taken out, and answered with. A queued set the brand never listed is left as it was. */
+const queueFollows = (change: () => void): string[] => {
+  const gets = (): string[] => rtlChosen().map((x) => `rtl/${x.choice.id}`);
+  const had = gets();
+  change();
+  const has = gets(), queued = host.addQueue ?? [];
+  const gone = had.filter((id) => !has.includes(id) && queued.includes(id));
+  queueSets(gone, false);
+  return gone;
 };
 
 /** Answer a request to show a result (S11): lent to the Activity drawer, which calls it once it has opened

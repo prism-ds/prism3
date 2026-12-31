@@ -6179,6 +6179,17 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       ok(await posted(0) === '', `${where}: opening writes nothing to the queue, though a listed one isn't built`);
       await hooks.click(rowOf('textarea'));
       ok(await posted(1) === '+rtl/textarea' && (await rows())['Textarea'] === 'on: 72 variants', `${where}: a tick is listed and queued`);
+      // #6776: a reset takes the tick back, so its set leaves the queue, and Undo reset puts both back. The listed Password field,
+      // never queued here, is left out of both. MUTATION: `queueFollows` answering without its write → `a reset takes it out`;
+      // Undo reset's `queueSets` dropped → `Undo reset queues it again`.
+      await hooks.click(page.locator('[data-p3="bar-reset"]'), WAIT);
+      await postMsg(page, { type: 'saved-input', input: listedArabic });
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+      const reset = await posted(1);
+      ok(reset === '-rtl/textarea' && (await rows())['Textarea'] === 'off: 72 variants', `${where}: a reset takes it out of the queue with the list (${reset})`);
+      await hooks.click(page.locator('[data-p3="undo-reset"]'), WAIT);
+      const back = await posted(1);
+      ok(back === '+rtl/textarea' && (await rows())['Textarea'] === 'on: 72 variants', `${where}: Undo reset queues it again (${back})`);
       await hooks.click(rowOf('textarea'));
       ok(await posted(1) === '-rtl/textarea' && (await rows())['Textarea'] === 'off: 72 variants', `${where}: unticked, it leaves the list and the queue`);
       await hooks.click(rowOf('select'));
