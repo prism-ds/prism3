@@ -3710,6 +3710,11 @@ const writeComponentSet = async (
         else if (prior.held[p] !== undefined) now.held[p] = prior.held[p];
         else delete now.held[p];
       }
+      // And whether its strokes count in its layout (#6921). Where the record doesn't say, nor does this one, and the check asks the plan.
+      if (!entry.accept && now.strokesIn) for (const p of entry.keep) {
+        if (prior?.strokesIn?.[p] !== undefined) now.strokesIn[p] = prior.strokesIn[p];
+        else delete now.strokesIn[p];
+      }
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
       if (!entry.accept) for (const p of entry.keep) {
         if (prior?.tint?.[p] !== undefined) now.tint = { ...(now.tint ?? {}), [p]: prior.tint[p] };

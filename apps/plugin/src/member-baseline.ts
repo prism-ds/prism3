@@ -206,6 +206,7 @@ export type Edits = { changed: Set<string>; added: Set<string>; removed: Set<str
  *  as it did and reads unchanged: a record without the field makes no claim about reactions either way, and the
  *  same `v` reads both. Absent too where the host has no reactions to read. */
 export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>; words?: Record<string, string>; held?: Record<string, string>; size?: Size;
+  /** #6921: by path, whether each auto-layout box counts its strokes in its layout, `1` or `0`. Beside the hashes, so no built layer's hash moves. */ strokesIn?: Record<string, string>;
   /** #6969: the paths whose edit a person accepted, recorded above as built. An update that writes the variant keeps them (`recorded-edits.ts`). */ accepted?: string[];
   /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string>;
   /** #6900: as `instTwin`, asked for only where the two differ (`sizedTwins`). */ instSized?: (p: string, moved: string[] | null) => string[];
@@ -266,7 +267,8 @@ export const earlierLone = <T extends { id?: unknown; name?: unknown }>(comps: r
  *  here reads ∅ to the update's dry run and verify, whatever the file holds (#3388: the dialog body's `overflowDirection`,
  *  VERTICAL in the file, reported unverified on every member). `roundtrip/snapshot reads as live` holds the list to the
  *  live read. `overflowDirection` is read, not hashed: hashing it would move every built frame's baseline. So is
- *  `strokesIncludedInLayout` (#4599), which the round trip reads beside `strokeAlign` for the border in layout. */
+ *  `strokesIncludedInLayout` (#4599), which the round trip reads beside `strokeAlign` for the border in layout; the record holds it apart
+ *  (`Baseline.strokesIn`, #6921). */
 const SNAP_KEYS = [
   'visible', 'opacity', 'layoutMode', 'layoutWrap', 'primaryAxisSizingMode', 'counterAxisSizingMode',
   'primaryAxisAlignItems', 'counterAxisAlignItems', 'itemSpacing', 'counterAxisSpacing',
@@ -547,7 +549,7 @@ const stand = (out: SnapNode, n: LiveNode, isRoot: boolean): void => {
     const up = n.parent as LiveNode | null | undefined, pins = (at('constraints') ?? {}) as { horizontal?: string; vertical?: string };
     spot = ([['x', 'width', pins.horizontal], ['y', 'height', pins.vertical]] as const).map(([k, size, pin]) => ({ at: Number(at(k)), size: Number(at(size)), box: Number(up?.[size]), pin: pin ?? 'MIN' }));
   }
-  const value: SnapAt = { id: String(n.id ?? ''), live: n, kids, ...(art ? { art } : {}), ...(spot ? { spot } : {}), extra: [round(at('rotation')), at('blendMode'), ...(n.type === 'INSTANCE' ? [innerInk(n), setInside(n, undefined, SET_ON).flatMap((x) => wordsOn(x))] : [])], ...(isRoot ? { moves: hashOf(at('reactions') ?? null) } : {}) };
+  const value: SnapAt = { id: String(n.id ?? ''), live: n, kids, ...(art ? { art } : {}), ...(spot ? { spot } : {}), extra: [round(at('rotation')), at('blendMode'), n.type === 'INSTANCE' ? null : at('strokesIncludedInLayout') ?? null, ...(n.type === 'INSTANCE' ? [innerInk(n), setInside(n, undefined, SET_ON).flatMap((x) => wordsOn(x))] : [])], ...(isRoot ? { moves: hashOf(at('reactions') ?? null) } : {}) };
   Object.defineProperty(out, 'at', { enumerable: false, value });
 };
 /** One layer as `snapshotMember` reads it, with nothing awaited, so without what only a wait can say (`run-edits.ts`). */
@@ -972,6 +974,10 @@ export const unlikeMoved = (a: unknown, b: unknown): boolean => {
   const own = (u: Unlike): string[] => [...Object.keys(u.look).map((k) => `.|${k}`), ...u.inside.map((e) => `${e.at}|${e.k}|${e.prop ?? ''}`)];
   return [...own(x), ...own(y)].some((k) => !(k === ICON && x.abs[VECTORS] !== y.abs[VECTORS]) && x.abs[k] !== undefined && y.abs[k] !== undefined && x.abs[k] !== y.abs[k]);
 };
+/** #6921: whether an auto-layout box counts its strokes in its layout, or `null` for a layer Figma has no such setting on. One on an instance
+ *  is its component's. */
+export const strokesInOf = (n: SnapNode): string | null =>
+  (n.type === 'INSTANCE' || !n.layoutMode || n.layoutMode === 'NONE' || typeof n.strokesIncludedInLayout !== 'boolean' ? null : n.strokesIncludedInLayout ? '1' : '0');
 /** #6900: what is set on an instance, by value, or `null` where the host lists no overrides (it is then compared whole). `''` for nothing. */
 export const heldSignature = (n: SnapNode): string | null => {
   if (n.type !== 'INSTANCE' || !Array.isArray(n.overridden)) return null;
@@ -1026,7 +1032,7 @@ const fieldsAt = (stored: Baseline, now: Baseline, p: string): string[] | null =
 };
 
 /** Which check flagged a path: the hash `baselineDiff` compared there, or the path's being added or removed. */
-export type CauseVia = 'ink' | 'words' | 'held' | 'inst' | 'own' | 'tint' | 'nodes' | 'art' | 'reactions' | 'added' | 'removed';
+export type CauseVia = 'ink' | 'words' | 'held' | 'strokesIn' | 'inst' | 'own' | 'tint' | 'nodes' | 'art' | 'reactions' | 'added' | 'removed';
 /** One flagged path and why: the comparison that flagged it, and the fields that differ from the record (`null` where
  *  the record holds no field digest for it: written before #5266, or under another `fv`). */
 export type HandEditCause = { path: string; via: CauseVia; fields: string[] | null };
@@ -1042,6 +1048,7 @@ export const handEditCauses = (stored: Baseline, now: Baseline): HandEditCause[]
     if (p === REACTIONS_PATH) return 'reactions';
     if (inkDiffers(stored, now, p)) return 'ink';
     if (wordsDiffer(stored, now, p)) return 'words';
+    if (strokesInDiffer(stored, now, p)) return 'strokesIn';
     if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] ? 'inst' : heldDiffers(stored, now, p) ? 'held' : 'art';
     if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p] ? 'own' : 'art';
     if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) return now.tint[p] !== stored.tint[p] ? 'tint' : 'art';
@@ -1061,6 +1068,7 @@ export const handEditCauseLine = (set: string, member: string, c: HandEditCause)
       : c.via === 'reactions' ? 'its prototype reactions'
       : c.via === 'ink' ? 'the color of the words inside it'
       : c.via === 'words' ? 'the words inside it'
+      : c.via === 'strokesIn' ? 'whether its strokes are included in its layout'
         : c.fields === null ? 'fields not recorded (a record from before #5266)'
           : c.fields.length ? c.fields.join(', ') : 'no recorded field differs (an update that kept this edit, an artwork change or a hash collision can each read this way)'
   } — compared by ${c.via}`;
@@ -1102,11 +1110,14 @@ export const baselineOf = (snap: SnapNode): Baseline => {
   const filled: Record<string, Hashes[]> = {};
   const fields: Record<string, string> = {};
   let ink: Record<string, string> | undefined, words: Record<string, string> | undefined, held: Record<string, string> | undefined;
+  const strokesIn: Record<string, string> = {};
   for (const [path, n] of nodesByPath(snap)) {
     if (typeof n.innerInk === 'string') { ink ??= {}; if (n.innerInk) ink[path] = fnv(n.innerInk); }
     if (Array.isArray(n.innerWords)) { words ??= {}; if (n.innerWords.length) words[path] = hashOf((n.innerWords as InnerWord[]).map((w) => [w.part, w.id, w.value])); }
     const h = heldSignature(n);
     if (h !== null) { held ??= {}; if (h) held[path] = fnv(h); }
+    const s = strokesInOf(n);
+    if (s !== null) strokesIn[path] = s;
     nodes[path] = fnv(nodeSignature(n));
     fields[path] = fieldDigest(n);
     const t = tintSignature(n);
@@ -1122,7 +1133,7 @@ export const baselineOf = (snap: SnapNode): Baseline => {
     const other = respelled(n);
     if (other.length) filled[path] = other.map(hashesOf);
   }
-  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), ...(words ? { words } : {}), ...(held ? { held } : {}), fields, fv: FIELDS_V };
+  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), ...(words ? { words } : {}), ...(held ? { held } : {}), ...(Object.keys(strokesIn).length ? { strokesIn } : {}), fields, fv: FIELDS_V };
   // Never recorded: non-enumerable, so neither a copy nor the JSON written holds it.
   Object.defineProperty(b, 'instTwin', { value: twin, enumerable: false });
   Object.defineProperty(b, 'instSized', { value: (p: string, moved: string[] | null) => sizedTwins(nodesByPath(snap).get(p), moved).map(fnv), enumerable: false });
@@ -1239,6 +1250,8 @@ const inkDiffers = (stored: Baseline, now: Baseline, p: string): boolean => !!st
 const wordsDiffer = (stored: Baseline, now: Baseline, p: string): boolean => !!stored.words && !!now.words && stored.words[p] !== now.words[p];
 /** And what is set on it by value (#6900), the same way. */
 const heldDiffers = (stored: Baseline, now: Baseline, p: string): boolean => !!stored.held && !!now.held && stored.held[p] !== UNKNOWN_HELD && stored.held[p] !== now.held[p];
+/** And whether its strokes count in its layout (#6921), only where BOTH records say. `editsOn` asks the plan where the stored one doesn't. */
+const strokesInDiffer = (stored: Baseline, now: Baseline, p: string): boolean => stored.strokesIn?.[p] !== undefined && now.strokesIn?.[p] !== undefined && stored.strokesIn[p] !== now.strokesIn[p];
 /** `held` of a layer an update kept, whose record had none: no answer, so the next check reads it as the old record again. */
 export const UNKNOWN_HELD = '?';
 /** #6900: WHAT A RECORD WITH NO `held` LEAVES OPEN at an instance. Its field digest still says whether a value moved since, whatever the list
@@ -1258,10 +1271,10 @@ export const heldDoubt = (stored: Baseline, now: Baseline, p: string, n: SnapNod
  *  (#4070, in either spelling of none set, #5648), else its own part (#3474), else the node without its bound paints' opacity (#3527), each where BOTH records
  *  hold it, else the whole hash. */
 const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean =>
-  inkDiffers(stored, now, p) || wordsDiffer(stored, now, p) || heldDiffers(stored, now, p) || restDiffers(stored, now, p);
+  inkDiffers(stored, now, p) || wordsDiffer(stored, now, p) || heldDiffers(stored, now, p) || strokesInDiffer(stored, now, p) || restDiffers(stored, now, p);
 /** #6900: is what is set by value the only thing that differs at `p`? */
 export const heldAlone = (stored: Baseline, now: Baseline, p: string): boolean =>
-  heldDiffers(stored, now, p) && !inkDiffers(stored, now, p) && !wordsDiffer(stored, now, p) && !restDiffers(stored, now, p) && !artDiffers(stored, now, p);
+  heldDiffers(stored, now, p) && !inkDiffers(stored, now, p) && !wordsDiffer(stored, now, p) && !strokesInDiffer(stored, now, p) && !restDiffers(stored, now, p) && !artDiffers(stored, now, p);
 const restDiffers = (stored: Baseline, now: Baseline, p: string): boolean => sigDiffers(stored, now, p)
   // #6864: nor where only a sizing mode that says nothing does. Never recorded, so an earlier record holds as it was written.
   && !now.filled?.[p]?.some((x) => !sigDiffers(stored, { ...now, ...Object.fromEntries(Object.entries(x).map(([k, v]) => [k, { [p]: v }])) } as Baseline, p));
@@ -1321,7 +1334,7 @@ const EDITED = 'edited';
  */
 export const asEdited = (now: Baseline, was: Baseline | null, e: Edits): Baseline => {
   const out = JSON.parse(JSON.stringify(now)) as Baseline;
-  const maps = ['nodes', 'art', 'own', 'tint', 'inst', 'ink', 'words', 'held', 'fields'] as const;
+  const maps = ['nodes', 'art', 'own', 'tint', 'inst', 'ink', 'words', 'held', 'strokesIn', 'fields'] as const;
   const put = (p: string, from: Baseline | null): void => {
     for (const k of maps) {
       const v = from && (k !== 'fields' || from.fv === out.fv) ? from[k]?.[p] : undefined;
@@ -1410,7 +1423,7 @@ export const keepOverLeft = (node: unknown, keep: Iterable<string>): void => {
   try {
     const before = new Set((JSON.parse(plainPaths(n.getSharedPluginData!(NS, UPDATING_KEY))) as unknown[]).map(String));
     const now = { ...was } as Record<string, unknown>;
-    const maps = ['nodes', 'art', 'own', 'tint', 'inst', ...(left.ink && was.ink ? ['ink' as const] : []), ...(left.words && was.words ? ['words' as const] : []), ...(left.held && was.held ? ['held' as const] : []), ...(was.fv === left.fv ? ['fields' as const] : [])] as const;
+    const maps = ['nodes', 'art', 'own', 'tint', 'inst', ...(left.ink && was.ink ? ['ink' as const] : []), ...(left.words && was.words ? ['words' as const] : []), ...(left.held && was.held ? ['held' as const] : []), ...(left.strokesIn ? ['strokesIn' as const] : []), ...(was.fv === left.fv ? ['fields' as const] : [])] as const;
     let took = false;
     for (const p of keep) {
       if (before.has(p)) continue;
@@ -1498,6 +1511,7 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   if (stored.ink) record.ink = stored.ink;
   if (stored.words) record.words = stored.words;
   if (stored.held) record.held = stored.held;
+  if (stored.strokesIn) record.strokesIn = stored.strokesIn;
   if (stored.size) record.size = stored.size;
   if (stored.accepted) record.accepted = stored.accepted;
   record.fields = fields;

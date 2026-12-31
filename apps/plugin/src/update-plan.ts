@@ -726,6 +726,8 @@ export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'mo
  * The dry run of one set, pure: the plan for `defId` against the set as `host` holds it.
  * `ports` resolve the host's variable and style ids to names, from the host's own catalogues.
  */
+/** The `EXECUTOR_REVISION` that first counted a border in the layout (#4599). */
+const STROKES_IN_SINCE = 76;
 /**
  * A MEMBER'S HAND EDITS (#2265, #5891): the one rule, for the check and for the status read (`handEditsOf`). `null` with no
  * as-built record.
@@ -781,6 +783,12 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
       const doubt = edit.changed.includes(p) ? null : heldDoubt(m.baseline, now, p, n);
       if (doubt && (doubt.look || (doubt.props && !setAsPlanned(n, partAt(p), names)) || doubt.inside.some((e) => writesInside(e, partAt(p)) && !insideAsPlanned(e, partAt(p), names, false, formerInks(plan, partAt(p)?.name ?? ''))))) edit.changed.push(p);
     }
+  }
+  // #6921: a record from before `Baseline.strokesIn`, or of an edit an update kept with one, can't say whether a box counted its strokes. Prism3
+  // has drawn that as its plan says since `STROKES_IN_SINCE`, and never before, so what it isn't by that is somebody's. A grid's isn't written, nor always a slot's.
+  if (plan && planHalf(m.stamp) !== 'adopted') for (const [p, v] of Object.entries(now.strokesIn ?? {})) {
+    const part = m.baseline.nodes[p] === undefined || m.baseline.strokesIn?.[p] !== undefined || edit.changed.includes(p) ? undefined : partAt(p);
+    if (part?.type === 'FRAME' && part.layoutMode && part.layoutMode !== 'GRID' && v !== (part.strokeInLayout === true && Number(revHalf(m.stamp)) >= STROKES_IN_SINCE ? '1' : '0')) edit.changed.push(p);
   }
   // #4392: the member's own size, against the one Prism3 builds, or the one somebody accepted.
   const offPlan = !!plan && KEEPS_SIZE.has(plan.component) && sizeMoved([plan.root.placementWidth ?? null, plan.root.placementHeight ?? null], now.size);

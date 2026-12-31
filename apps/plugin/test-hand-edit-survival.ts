@@ -39,6 +39,9 @@
  * by (`survival/<kind> printed`). A kind added to the table is asked too. Mutation: the variant's own path (`.`) left out of the list in
  * `editsPrintOf` → every one of them, the edit already there being printed no longer.
  *
+ * "STROKES INCLUDED IN LAYOUT" (#6921). Mutations: `strokesInDiffer` never → `survival/strokes in layout …`; the plan not asked in `editsOn` →
+ * `strokes/older record`; the revision not asked there → `strokes/before #4599`; the record of a kept one taken as it stands (`finishUpdated`) → `strokes/next version`.
+ *
  * UPDATES OFF (#2956, owner decisions 2026-11-17): `survival/off auto` (an update that cannot apply around a hand edit
  * turns the set's updates off by itself, the rest still written), `/off reopen` (a fresh check reads the mark off the
  * set), `/off plain edit` (an edit the update applies around never turns it on), `/off skip` and `/off report` (a set
@@ -107,6 +110,7 @@ type Kind = { kind: string; def: string; member: string; edits: string; edit: (m
    *  plan rather than from the previous one (#3076's icon swaps), so a change to that reading fails by name. */
   rootConflict?: boolean };
 const TAG_MEMBER = 'type=select, selection=unselected, size=medium, state=rest';
+const BUTTON_MEMBER = planComponentName(plansOf('button').find((p) => p.root.strokeInLayout)!);
 const tagNode = (q: AnatomyPlan, path: string): PlanNode => path.split('/').reduce((a: PlanNode, s) => a.children!.find((c) => c.name === s)!, q.root);
 const rebindGap = (q: AnatomyPlan): void => { (tagNode(q, 'content').bound as Record<string, string>).itemSpacing = 'space/999'; };
 const repaintLabelBox = (q: AnatomyPlan): void => { tagNode(q, 'content/labelCheck').paints = { ...(tagNode(q, 'content/labelCheck').paints ?? {}), fills: 'color/keep/changed' }; };
@@ -148,6 +152,11 @@ const KINDS: Kind[] = [
     read: (m) => kid(m, 'content/labelCheck').opacity, want: 0.5, overlap: repaintLabelBox },
   { kind: 'layout', def: 'tag', member: TAG_MEMBER, edits: 'content/labelCheck', edit: (m) => { kid(m, 'content/labelCheck').layoutMode = 'VERTICAL'; },
     read: (m) => kid(m, 'content/labelCheck').layoutMode, want: 'VERTICAL', overlap: repaintLabelBox },
+  // #6921: "Strokes included in layout", on where Prism3 has it off and off where it has it on. The variant itself is one of them.
+  { kind: 'strokes in layout on (#6921)', def: 'tag', member: TAG_MEMBER, edits: 'content', edit: (m) => { kid(m, 'content').strokesIncludedInLayout = true; },
+    read: (m) => kid(m, 'content').strokesIncludedInLayout, want: true, overlap: rebindGap },
+  { kind: 'strokes in layout off (#6921)', def: 'button', member: BUTTON_MEMBER, edits: '.', edit: (m) => { m.strokesIncludedInLayout = false; },
+    read: (m) => m.strokesIncludedInLayout, want: false, overlap: () => { /* the root's fill is what both plans change */ } },
   { kind: 'link', def: 'tag', member: TAG_MEMBER, edits: 'content/labelCheck/label', edit: (m) => { kid(m, 'content/labelCheck/label').componentPropertyReferences = {}; },
     read: (m) => kid(m, 'content/labelCheck/label').componentPropertyReferences, want: {}, overlap: repaintLabelBox },
   { kind: 'reorder', def: 'tag', member: TAG_MEMBER, edits: 'content', edit: (m) => { (kid(m, 'content').insertChild as (i: number, c: Node) => void)(0, kid(m, 'content/labelCheck')); },
@@ -227,6 +236,59 @@ for (const k of KINDS) {
   const is = await read();
   ok(was.n === 1 && is.n === 2 && was.edits !== '' && is.edits !== was.edits && was.pass === was.edits && is.pass === is.edits,
     `survival/${k.kind} printed: counted as one more hand edit, it reads as other edits, in the check and in the pass after load (${was.n} → ${is.n}; ${was.edits} → ${is.edits}; pass ${was.pass} → ${is.pass})`);
+}
+
+// ── "STROKES INCLUDED IN LAYOUT", FROM A RECORD THAT DOESN'T SAY (#6921) ── every file built before this has one. Prism3 has drawn the setting
+// as its plan has it since EXECUTOR_REVISION 76 (#4599), and had it off before. Tag's own box has it on, and its `content` off.
+{
+  const plans = plansOf('tag'), next = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
+  const ON = planComponentName(plans.find((p) => p.root.strokeInLayout && !tagNode(p, 'content').strokeInLayout)!);
+  type Data = { getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void };
+  const aged = async (rev?: number) => {
+    const w = await world('tag', plans, ['color/keep/changed']);
+    for (const m of w.set().children as unknown as (Node & Data)[]) {
+      const { strokesIn, ...b } = JSON.parse(m.getSharedPluginData('prism3', BASELINE_KEY)) as Record<string, unknown>;
+      if (!strokesIn) throw new Error('premise: a new record says whether strokes count');
+      m.setSharedPluginData('prism3', BASELINE_KEY, JSON.stringify(b));
+      if (rev) m.setSharedPluginData('prism3', STAMP_KEY, m.getSharedPluginData('prism3', STAMP_KEY).replace(/\d+$/, String(rev)));
+    }
+    return { w, at: (name: string) => (w.set().children as Node[]).find((m) => m.name === name)! };
+  };
+  const run = async (w: World, handEdits: 'keep' | 'overwrite', to = next) => {
+    const t = [{ def: 'tag', plans: to }], pre = await previewUpdate(w.host, t);
+    return { listed: pre.sets[0].handEdits.map((h) => `${h.member} ${h.path}`).sort(), o: (await applyUpdate(w.host, w.api as any, t, previewHashOf(pre), { choices: { handEdits } })).outcomes[0] };
+  };
+  const at = (m: Node): unknown => m.strokesIncludedInLayout;
+  {
+    const { w, at: of } = await aged();
+    of(ON).strokesIncludedInLayout = false;
+    kid(of(ON), 'content').strokesIncludedInLayout = true;
+    const mine = JSON.stringify([`${ON} .`, `${ON} content`]), kept = (): boolean => at(of(ON)) === false && at(kid(of(ON), 'content')) === true;
+    const a = await run(w, 'keep'), first = kept(), b = await run(w, 'keep', plans);
+    ok(JSON.stringify(a.listed) === mine && first && a.o.updated.length === plans.length, `strokes/older record #6921: an update lists and keeps the setting somebody changed, on and off, and no other (${JSON.stringify(a.listed)}; ${a.o.updated.length} updated)`);
+    ok(JSON.stringify(b.listed) === mine && kept(), `strokes/older record, again #6921: and the next one does (${JSON.stringify(b.listed)})`);
+    await run(w, 'overwrite');
+    ok(at(of(ON)) === true && at(kid(of(ON), 'content')) === false && (await run(w, 'keep', plans)).listed.length === 0, `strokes/overwrite #6921: Overwrite puts Prism3's back, and nothing reads as edited after (${String(at(of(ON)))}, ${String(at(kid(of(ON), 'content')))})`);
+  }
+  {
+    // From a record that does say, over two versions: what the first one kept is still an edit to the second, and none once it's put back.
+    const w = await world('tag', plans, ['color/keep/changed']), of = (): Node => (w.set().children as Node[]).find((m) => m.name === ON)!;
+    of().strokesIncludedInLayout = false;
+    await run(w, 'keep');
+    const b = await run(w, 'keep', plans), kept = at(of());
+    of().strokesIncludedInLayout = true;
+    const c = await run(w, 'keep');
+    ok(b.listed.join('|') === `${ON} .` && kept === false && !c.listed.length, `strokes/next version #6921: the next version lists and keeps it too, and not once it's put back by hand (${JSON.stringify(b.listed)}; ${String(kept)}; ${JSON.stringify(c.listed)})`);
+  }
+  {
+    // Drawn before #4599, with every border out of the layout. Nobody touched it but for one setting turned on.
+    const { w, at: of } = await aged(70);
+    for (const m of w.set().children as Node[]) m.strokesIncludedInLayout = false;
+    of(ON).strokesIncludedInLayout = true;
+    const a = await run(w, 'keep');
+    ok(a.listed.join('|') === `${ON} .` && a.o.updated.length === plans.length && (w.set().children as Node[]).every((m) => at(m) === !!plans.find((p) => planComponentName(p) === m.name)!.root.strokeInLayout),
+      `strokes/before #4599: what an earlier Prism3 drew isn't read as somebody's, and takes today's (${JSON.stringify(a.listed)})`);
+  }
 }
 
 // ── MORE EDITS THAN A LIST SHOWS (#6462) ── the same edit on every one of Button's 576 variants, then an update that changes
