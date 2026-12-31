@@ -28,6 +28,7 @@
  *                   or (#2889, owner decision A) when its panel's "Last changed in" block would read differently now
  *                   (`changed`, `lastChangedKey`): after a fold, only the lead sets whose block moved; or (#5918) when
  *                   the words it shows moved (`text`);
+ *                   `definition` too (#6967) when a size the brand turned off, kept while something used it, is free to go;
  *   · `unrecorded`  no entry: a set built before the ledger existed, or by hand. Only the full check can tell.
  *
  * WHY A PRINT-LESS ENTRY UNDER A MOVED ENGINE IS DUE, NOT UNRECORDED (#3090 review, finding 1). An unrecorded set the
@@ -400,7 +401,9 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
   /** #4809: the present lead sets the read's panel census found with no usage panel, while usage panels are added. */
   unpaneled: readonly string[] = [],
   /** #5012: the present sets the read found moved away from their labels, backdrop or usage panel (`set-moved.ts`). */
-  moved: readonly string[] = []): Record<string, SetDue> => {
+  moved: readonly string[] = [],
+  /** #6967: the present sets holding a turned-off size an earlier update kept, that the check would now offer to remove. */
+  freed: readonly string[] = []): Record<string, SetDue> => {
   const out: Record<string, SetDue> = {};
   for (const id of present) {
     const was = ledger[id];
@@ -428,6 +431,9 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
       : was.engine === is.engine && was.def !== is.def ? { state: 'due', reason: 'definition' }
       : { state: 'due', reason: 'engine', moved: movedOf(was.print, p) };
   }
+  // A KEPT SIZE NOTHING USES ANY MORE (#6967): its set was recorded as built while something used it, and no entry sees its
+  // instances move since. Due for the brand's settings, as it is when the instances move before the update.
+  for (const id of freed) if (out[id]?.state === 'current') out[id] = { state: 'due', reason: 'definition' };
   // THE DESCRIPTION (#4895): a set otherwise current is due when the description Prism3 writes on it moved since its
   // entry was recorded, or its entry predates the record. Neither the def hash nor the print sees it, so without this
   // the panel never listed the set, and Update file never rewrote a description the dry run (`descriptionDue`) names.
