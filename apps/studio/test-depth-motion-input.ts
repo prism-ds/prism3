@@ -18,7 +18,7 @@
  * `brandTheme`, and "it resolves to the edit" reads the engine's resolved shadow and motion axes. A cleared edit
  * is held against the brand as it was loaded, serialized, so pruning is checked byte for byte.
  */
-import { brandTheme, type BrandInput } from '@prism3/engine';
+import { addBrandAsModes, brandTheme, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as D from './src/state/depth-motion-input';
@@ -136,6 +136,33 @@ store.brandState.customModes!.push({ name: 'night', base: 'dark' });
 ok(D.inheritedShadow('night', 'tint.amount') === 0 && shipped('night') === 0, `#6218: a dark mode added to the file itself shows 0 too (${D.inheritedShadow('night', 'tint.amount')})`);
 D.setShadowTint('night', 'hue', 120);
 ok(D.inheritedShadow('night', 'tint.amount') === 0.35 && shipped('night') === 0.35, `#6218: and once it sets a hue, the brand's 0.35, which ships (${D.inheritedShadow('night', 'tint.amount')}, ships ${shipped('night')})`);
+
+// #6474: a mode Prism3 generates shows what it ships. The expected side is the engine's own shadow for the mode. MUTATION:
+// drop the `made` line from `inheritedShadow` → the hc-dark checks and the added brand's two high contrast checks fail.
+for (const id of ['prism3', 'aurora', 'harbor']) {
+  reset(id);
+  ok(shipped('hc-dark') === 0 && D.inheritedShadow('hc-dark', 'tint.amount') === 0,
+    `#6474: ${id}'s HC dark shows the tint amount it ships, 0 (shows ${D.inheritedShadow('hc-dark', 'tint.amount')}, ships ${shipped('hc-dark')})`);
+}
+store.initSession(addBrandAsModes((exampleBrands as Record<string, BrandInput>).aurora, (exampleBrands as Record<string, BrandInput>).harbor).input, { kind: 'example', id: 'aurora' });
+for (const [mode, amount] of [['harbor-hc-light', 0.15], ['harbor-hc-dark', 0]] as const) {
+  ok(shipped(mode) === amount && D.inheritedShadow(mode, 'tint.amount') === amount,
+    `#6474: an added brand's ${mode} shows the tint amount it ships, ${amount} (shows ${D.inheritedShadow(mode, 'tint.amount')}, ships ${shipped(mode)})`);
+}
+
+// Softness and hue, from a brand whose own differ from the main brand's (Harbor's 1 and 65 under Aurora's 1.3 and 285).
+// MUTATIONS: a generated mode's softness, or its hue, read from anywhere else → the matching check fails.
+for (const [key, want] of [['softness', 1], ['tint.hue', 65]] as const) {
+  const theirs = engine().shadow.shadowByMode?.['harbor-hc-light'];
+  const ships = key === 'softness' ? theirs?.softness : theirs?.tint.hue;
+  ok(ships === want && D.brandShadowValue(key) !== want && D.inheritedShadow('harbor-hc-light', key) === want,
+    `#6474: an added brand's harbor-hc-light shows its own ${key}, ${want} (shows ${D.inheritedShadow('harbor-hc-light', key)}, ships ${ships}, the main brand's ${D.brandShadowValue(key)})`);
+}
+// A black shadow ships no hue. MUTATION: the `?? brandShadowValue(key)` dropped → both fail on null.
+for (const mode of ['hc-dark', 'harbor-hc-dark']) {
+  ok(D.inheritedShadow(mode, 'tint.hue') === D.inheritedShadow('dark', 'tint.hue') && D.inheritedShadow(mode, 'tint.hue') !== null,
+    `#6474: ${mode} of a hued brand shows a hue, the one Dark shows (${D.inheritedShadow(mode, 'tint.hue')}, Dark ${D.inheritedShadow('dark', 'tint.hue')})`);
+}
 
 console.log('\n3. Tempo: Light writes motionPersonality.tempo, a mode modeLevers[mode].tempo; Auto clears');
 reset('prism3');

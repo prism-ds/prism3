@@ -74,6 +74,8 @@ import type { AgentBusy } from './agent-run-notice';
 import type { BridgePairing, WsLike } from './agent-bridge-relay';
 import { codeShaped } from './bridge-auth';
 import { glyph, h, hook, switchEl, tile } from '../../studio/src/shell/dom';
+import { HOME_COPY } from '../../studio/src/shell/home';
+import { copyText } from '../../studio/src/ui/copy-text';
 import { OP_TITLE, setAgentLinkStatus } from '../../studio/src/shell/activity';
 import { watchUpdateRun } from '../../studio/src/shell/update-file';
 
@@ -83,6 +85,8 @@ const SLOT = '[data-p3="rail-agent"]';
 const MIN_SLOT = '[data-p3="rail-minimize"]';
 /** The library home's slot for its switch (#2879), by its hook. */
 const HOME_SLOT = '[data-p3="home-agent"]';
+/** And its slot for Rebind's button, under the card the home draws. */
+const REBIND_SLOT = '[data-p3="home-rebind"]';
 
 /** #3113 (Q3113.7 A): each agent command in operation words, the Activity drawer's titles where the command is one of its
  *  operations. DRAFT wording for the rest. */
@@ -322,6 +326,29 @@ export const mountAgentLink = (): void => {
   homeSwitch.el.setAttribute('aria-describedby', homeStatus.id);
   homeRow.append(homeText, homeSwitch.el);
 
+  // #2879 (Q613 4 A): the library home's Rebind button. An agent does the rebind, so it waits for the link and only copies
+  // the prompt the home wrote on its slot (`home-rebind`).
+  const rebind = hook(h('button', 'p3-btn p3-btn-page', HOME_COPY.rebindCopy), 'home-rebind-copy');
+  rebind.type = 'button';
+  const rebindSays = hook(h('span', 'p3-home-agentstatus'), 'home-rebind-says');
+  rebindSays.id = 'p3-home-rebind-says';
+  rebindSays.setAttribute('role', 'status');
+  rebind.setAttribute('aria-describedby', rebindSays.id);
+  rebind.addEventListener('click', async () => {
+    const prompt = document.querySelector<HTMLElement>(REBIND_SLOT)?.dataset.prompt;
+    if (!prompt) return;
+    const done = await copyText(prompt);
+    rebindSays.textContent = done ? HOME_COPY.rebindCopied : HOME_COPY.rebindNotCopied;
+  });
+  /** Off: the button is unavailable and the line says why. A change of the link clears an earlier copy's answer. */
+  let rebindOn: boolean | null = null;
+  const renderRebind = (on: boolean): void => {
+    if (on === rebindOn) return;
+    rebindOn = on;
+    rebind.disabled = !on;
+    rebindSays.textContent = on ? '' : HOME_COPY.rebindOff;
+  };
+
   // The strip (#2949): the link's dot, its line, Restore and Turn off; with the link off, the name and Restore. Drawn only
   // while the main thread says minimized.
   const strip = hook(h('div', 'p3-strip'), 'agent-strip');
@@ -388,6 +415,7 @@ export const mountAgentLink = (): void => {
     const on = !!state?.on;
     chip.setAttribute('aria-checked', String(on));
     homeSwitch.set(on);
+    renderRebind(on);
     homeStatus.textContent = agentLinkStatusText(state, Date.now(), bridgeHeld);
     renderStrip();
     renderSays();
@@ -522,6 +550,8 @@ export const mountAgentLink = (): void => {
     // The library home's slot is mounted with the frame (`frame.ts`), so it arrives with the same frame.
     const homeSlot = document.querySelector(HOME_SLOT);
     if (homeSlot && homeRow.parentElement !== homeSlot) homeSlot.append(homeRow);
+    const rebindSlot = document.querySelector(REBIND_SLOT);
+    if (rebindSlot && rebind.parentElement !== rebindSlot) rebindSlot.append(rebind, rebindSays);
   };
   const root = document.getElementById('app');
   new MutationObserver(place).observe(root ?? document.body, root ? { childList: true } : { childList: true, subtree: true });

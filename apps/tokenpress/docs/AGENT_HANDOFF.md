@@ -98,7 +98,7 @@ Figma's `VariableResolvedDataType` values are `COLOR`, `FLOAT`, `STRING`, `BOOLE
 
 - `COLOR` → `color` (shape depends on `colorFormat` + `colorSpace`).
 - `STRING`: `FONT_FAMILY` scope → `fontFamily`; `FONT_WEIGHT` / `FONT_STYLE` scope → `fontWeight`; `easing`/`ease`/`timing`/`curve`/`bezier` in the name, and a value that reads as a curve → `cubicBezier`; a one-word value (`linear`, `ease`) needs a whole word of the name (value maps via `CUBIC_BEZIER_MAP` in `src/constants.ts`); a font family path → `fontFamily`; else → `string`.
-- `BOOLEAN` → `number` (0/1). BOOLEAN is not exported by default; excluded from `ScanResult.variables`.
+- `BOOLEAN` → `number` (0/1). Counted in `ScanResult.variables`, in none of the three type counts.
 
 **Practical implication:** the user's variables *should* have appropriate scopes set in Figma. When they don't, Token Press does its best with name heuristics and alias-walking, but the correctness ceiling is set by Figma metadata. When answering support questions: "scope your variables to their intent" is still the right long-term advice, but the plugin now covers most unscoped cases via inheritance.
 
@@ -287,7 +287,7 @@ CHANGELOG at `docs/CHANGELOG.md`. Full architecture doc at `docs/ARCHITECTURE.md
 - **`LINE_HEIGHT` ratio mode legitimately emits `number`.** If a user reports a line-height alias typing as `number` instead of `dimension`, check `lineHeightOutput` — default is `ratio` (spec-correct as `number`).
 - **`FONT_STYLE` scope is treated as `FONT_WEIGHT`** for STRING variables. Figma uses `FONT_STYLE` to scope font weight variables; DTCG only has `fontWeight`.
 - **Alias scope inheritance never overrides explicit alias scopes.** If a user scopes an alias to `OPACITY` but the source is `WIDTH_HEIGHT`, the alias will still classify as `number`. This is intentional — user intent on the alias is the strongest signal.
-- **BOOLEAN variables aren't exported** in the default variable stream. They're excluded from `ScanResult.variables`.
+- **BOOLEAN variables export as `number`.** `ScanResult.variables` counts them; the color, string and dimension counts don't.
 - **Typography / shadow files ignore the collection-exclude rail.** Text styles and effect styles live outside variable collections in Figma, so the rail toggles don't gate them. Known follow-up (issue-worthy, not yet filed).
 
 ---
