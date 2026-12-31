@@ -10,3 +10,5 @@ fades and slides up by `distance.nudge`; `draw` draws a line on and off; `settle
 Two traps. No component plays these patterns, so Studio's "No component uses these yet" now leaves them out of what
 counts as used (`PATTERNS_WITHOUT_COMPONENT`): without that, the four presets would read as in use. #6777 took
 `prism3-ai-metadata/0.12` while this was open, so this one is 0.13.
+
+**The agent paste path.** With the new preset the one "motion presets" script came within 2,000 characters of its 45,000 ceiling (`test-mcp-paste.ts`, the headroom arms: 1,885 to 1,961 left). The pass is now sliced like the other packed passes, labeled `motion presets i/n`. Putting it back into one script fails those arms by name.
