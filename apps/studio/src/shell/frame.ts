@@ -1075,7 +1075,12 @@ export const mountFrame = (app: HTMLElement, opts: {
     // goes by itself, and must not turn the page to the other layout as it does.
     const w = app.getBoundingClientRect().right - root.getBoundingClientRect().left;
     const tier = w <= NARROW_MAX ? 'narrow' : 'wide';
+    // #6592: a change of tier swaps the area tabs and their select, so focus on the one that goes moves to the other.
+    const held = root.dataset.w !== tier ? [...tabs, domSelect].find((n) => n === document.activeElement) : undefined;
     if (root.dataset.w !== tier) { root.dataset.w = tier; fullWidth = null; }
+    if (held && !held.getClientRects().length) {
+      [domSelect, tabs.find((t) => t.getAttribute('aria-selected') === 'true')].find((n) => !!n && n.getClientRects().length > 0)?.focus({ preventScroll: true });
+    }
     root.dataset.panes = w <= ONE_PANE_MAX ? 'one' : 'two';
     syncShort();
     fitBar();
