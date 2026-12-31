@@ -3180,6 +3180,10 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-stiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--p3-space-100); }
 .p3-stile { display: grid; justify-items: start; gap: var(--p3-space-025); min-width: 0; margin: 0; padding: var(--p3-space-100); border: var(--p3-focus-width) solid var(--p3-edge); border-radius: var(--p3-radius-md); background: none; color: var(--p3-text); font: inherit; cursor: pointer; }
 .p3-stile[aria-expanded="true"] { border-color: var(--p3-text); }
+/* Forced colors turns both edges into system colors that read alike, so the open tile's edge is also twice as wide. */
+@media (forced-colors: active) {
+  .p3-stile[aria-expanded="true"] { border-width: calc(2 * var(--p3-focus-width)); border-color: Highlight; padding: calc(var(--p3-space-100) - var(--p3-focus-width)); }
+}
 .p3-stile:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
 .p3-stile-sw { display: block; justify-self: stretch; height: var(--p3-space-300); forced-color-adjust: none; }
 .p3-stile-n { font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); }

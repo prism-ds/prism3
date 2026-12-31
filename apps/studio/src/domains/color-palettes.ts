@@ -30,6 +30,7 @@ import {
 } from '../state/palette-input';
 import { DOMAINS, type PageData, type Section } from '../shell/pages';
 import { dangerSubstitution, gamutWarning } from '../state/engine-warnings';
+import { resolvedModes } from '../state/verdict';
 import { armEnter, enterMark, glyph, h, hook } from '../shell/dom';
 import { noteEdit } from '../preview/follow-edit';
 import { choice, colorField, inlineConfirm, leverBlock, onCommitted, setText, leverOf, selectField, sliderReadout, slider, stateLine, subLine, type LeverBlock, keepFocus } from '../ui/lever-kit';
@@ -384,7 +385,8 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
     d.sync = () => {
       inner();
       const src = statusSource(role);
-      sw.style.background = statusSeedHex(role);
+      // The color the theme made for the role, not the one typed: the ramp is derived from a custom color and can differ.
+      sw.style.background = resolvedModes(theme).find((m) => m.mode === 'light')?.roles[`foreground.${role}`]?.hex ?? statusSeedHex(role);
       value.textContent = src === 'auto' ? 'Automatic' : src === 'custom' ? statusSeedHex(role) : `Use ${src.slice('use:'.length)}`;
     };
     return b;
