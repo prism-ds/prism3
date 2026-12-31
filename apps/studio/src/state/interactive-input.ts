@@ -18,10 +18,11 @@
  * keeps the legacy semantics exactly, including the palette it reads (`theme.linkPalette`). It is the studio's
  * only link write: Surfaces & fills' link row is gone (#1961, owner decision Q28).
  */
-import { resolveAllModes, type Theme } from '@prism3/engine';
+import { leverManifest, resolveAllModes, type Theme } from '@prism3/engine';
 import { brandState, inMode, setPath, theme } from './store';
 import { setRoleOverride, stepsOf } from './fills-input';
 import { commitAtomic, removeColumn } from './name-refs';
+import { setOutlineInteraction } from './outline-hover-input';
 import { must } from '../must';
 
 /** The last dot-segment of a token path: the palette step key (`…primary.650` → `650`). */
@@ -69,6 +70,13 @@ export const unanchored = (mode: string, name: string) => (t: Theme): Theme => (
 export const setLever = (key: string, v: unknown): void => { setPath(brandState, key, v); };
 
 // ── the two writes the legacy page had no control for (S5.2) ────────────────────────────────────────
+
+/** Take a brand-wide choice back to what a brand that never set it has (#5484, Q-CT25 A): the key is removed, not set
+ *  to today's default. The outline hover method takes its hover picks with it, as choosing the default method does. */
+export const resetChoice = (key: string): void => {
+  if (key === 'outlineInteraction') setOutlineInteraction(String(leverManifest.find((l) => l.key === key)?.default));
+  delete (brandState as unknown as Record<string, unknown>)[key];
+};
 
 /** The link palette (#1496), or `undefined` for Auto: links follow the action palette (owner decision Q36).
  *  Auto UNSETS the key; it never writes the action palette's name, which would pin links to today's action
@@ -143,10 +151,10 @@ export const setLinkRung = (state: LinkRungState, rung: number | undefined): voi
 export const LINK_STATES = ['rest', 'hover', 'pressed', 'visited', 'focused'] as const;
 /** Pin link family `prefix` in `mode` (#1510): `rest` and `focused` take `step`, each engaged state keeps
  *  the signed step distance from the resting link its derived layout has, clamped to the ramp, all from
- *  `theme.linkPalette` (#1496). `undefined` (Auto) clears all five. The baselines are read off the theme as
+ *  `theme.linkPalette` (#1496), or in an added brand's mode that brand's swap of it (`inMode`, #6601). `undefined` (Auto) clears all five. The baselines are read off the theme as
  *  it stands when the call is made. */
 export const setLinkFamilyOverride = (mode: string, prefix: string, step: string | undefined): void => {
-  const pal = theme.linkPalette;
+  const pal = inMode(theme.linkPalette, mode);
   const steps = stepsOf(pal);
   if (step === undefined) { for (const st of LINK_STATES) setRoleOverride(mode, `${prefix}.link.${st}`, pal, undefined); return; }
   const idx = (k: string): number => steps.indexOf(k);

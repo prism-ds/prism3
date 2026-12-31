@@ -119,9 +119,9 @@ import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, t
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
 import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError, labelAfterBuilds, setNameOf, sourceIdOf } from './build-deps';
 import type { DepHost } from './build-deps';
-import { createAgentLink } from './agent-link';
+import { createAgentLink, headlineOf } from './agent-link';
 import { createAgentStop, STOPPABLE } from './agent-stop';
-import { createActivityLog, type ActivityProblem } from './activity-log';
+import { createActivityLog, VERDICT_KINDS, type ActivityProblem } from './activity-log';
 import { REMAP_PREFIX, createKeptEdits, type KeptEdits } from './kept-edits';
 import { changeWatch, type ChangePage } from './scan-changed';
 import { HISTORY_KEY, keepRun, readHistory, runnerName, type KeptRun } from './history-record';
@@ -862,7 +862,11 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
         weightFallbacks, retiredWeights: rw, ...(brandFonts.length ? { brandFonts } : {}),
       },
     });
-    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines, ...(sink === uiSink ? { modes: 'written' as const } : {}) }, sink);
+    const added = {
+      variables: r.paletteCreated + r.colorCreated + floatCreated + fontVarCreated + motionCreated + (bl?.created ?? 0),
+      styles: ts.created + s.effects.created + s.paints.created + gs.created + as.created,
+    };
+    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines, added, ...(sink === uiSink ? { modes: 'written' as const } : {}) }, sink);
   } catch (e) {
     if (e instanceof ThemeStop) {
       if (e.refusal) sink.data({ refusals: [e.refusal] });
@@ -2708,11 +2712,13 @@ const checkSets = async (defs: readonly string[], input?: BrandInput, seq?: numb
     // #3302 Q3302.1–.3 A: how far the check has got, for the dialog's foot and its rows: once every set is found, then as
     // each is checked. A def the engine could not plan is checked already. Each set's line is its own preview's, ahead of
     // what the answer works out over every set (`CheckProgress`); the answer below replaces it.
-    const { check } = await checkScoped(defs, input, (p, total, before) => over() || postToUi({
+    const { r, check } = await checkScoped(defs, input, (p, total, before) => over() || postToUi({
       type: 'update-check-progress', ...of, done: before + p.done, total, next: p.next,
       ...(p.set?.preview ? { set: checkedSetOf({ ...p.set.preview, breaking: breakingOf(p.set.preview) }, p.set.def) } : {}),
     }), over);
-    if (!over()) postToUi({ type: 'update-check', ...of, ...check });
+    // #6636: the moves are the file's, whichever sets the check was scoped to (`pageMoves`).
+    const moves = r.pageMoves?.length ? { moves: { sets: r.pageMoves.length, about: !!r.about && r.about.state !== 'no-cover' } } : {};
+    if (!over()) postToUi({ type: 'update-check', ...of, ...check, ...moves });
   } catch (e) {
     if (over()) return;
     postToUi({ type: 'update-check', ...of, previewHash: '', missing: [], refused: [], sets: [], error: failureDetail(e) });   // #6758: a run's second check ends in Activity, so in the form a report cuts
@@ -3196,10 +3202,12 @@ let sheetReads = 0;
 /** How long the panel has to plan a sheet. It answers in about a second; this is for a panel that never does. */
 const SHEET_PLAN_MS = 60_000;
 /** What the sheets of one run share: the file's brand (undefined where it can't be read), and what is read from it once. */
-interface SpecRun { readonly brand: BrandInput | null | undefined; readonly pause: () => Promise<void>; readonly sets: () => ReturnType<typeof setsFor> | null; readonly vars: () => ReturnType<typeof varsById>; readonly materialize: () => ReturnType<typeof materializerFor> }
+interface SpecRun { readonly brand: BrandInput | null | undefined; readonly pause: () => Promise<void>; /** Every page loaded, a page a turn. */ readonly pages: () => Promise<void>; readonly sets: () => ReturnType<typeof setsFor> | null; readonly vars: () => ReturnType<typeof varsById>; readonly materialize: () => ReturnType<typeof materializerFor> }
 const specRun = (brand: BrandInput | null | undefined): SpecRun => {
   const once = <T>(f: () => T): (() => T) => { let v: { v: T } | null = null; return () => (v ??= { v: f() }).v; };
-  return { brand, pause: handBack(), sets: once(() => (brand === undefined ? null : setsFor(brand))), vars: once(() => varsById(figma)), materialize: once(() => materializerFor(brand ?? null)) };
+  // Only a walk that finished is remembered: one page that won't load is that sheet's failure, not the run's.
+  let walked = false;
+  return { brand, pause: handBack(), pages: async () => { if (!walked) { await loadPagesYielding(); walked = true; } }, sets: once(() => (brand === undefined ? null : setsFor(brand))), vars: once(() => varsById(figma)), materialize: once(() => materializerFor(brand ?? null)) };
 };
 /**
  * ONE COMPONENT'S SPECS SHEET, READ, PLANNED AND DRAWN (#4365 PR 3, #4488 PR 7), for the selection, Update file and an agent alike. This
@@ -3224,7 +3232,9 @@ const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant
   const records = await readRecords(node, (id) => { const d = sets?.find(id); return d ? sets!.project(d) : null; }, { pause, vars: await run.vars() });
   // Its place in this file, if it has one: every page is loaded to find a sheet of it that somebody moved.
   const homeDef = def && !isRtlName(def) && facts.kind === 'set' && hasHome(node, brand) ? componentDefs.find((d) => d.id === def) : undefined;
-  if (homeDef) await loadPagesYielding();
+  // Page by page once a run, not once a sheet: each page hands the thread back, and Figma takes far longer to return it once a sheet
+  // has been drawn (#6891). The plain call still loads a page somebody has added since.
+  if (homeDef) { await run.pages(); await figma.loadAllPagesAsync(); }
   const set = homeDef ? node as PNode : null, home = set && homeOf(figma as unknown as PanelApi, set, homeDef!.id), page = (set ? set.parent : figma.currentPage) as unknown as Parameters<typeof drawSheet>[1];
   const tag = { id: facts.id, name: facts.name, ...(facts.key ? { key: facts.key } : {}) };
   const written = await writtenOn(home?.sheet.earlier ?? sheetsOf(page.children, tag));
@@ -3417,7 +3427,7 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     sink.data({ fileSetup: { pagesCreated: scaffold.created, ...(scaffold.removedFirstPage ? { firstPageRemoved: true } : {}), fileComponentsPage: page ? true : false, assets, cover, ...(relocated ? { relocated } : {}) } });
     // #6016: a part Figma refused is a warning, and the setup is still complete, so Update file's run goes on. DRAFT headline.
     const partly = movesRefused || !!cover.refused;
-    sink.post({ type: 'file-setup-result', ok: !partly, ...(partly ? { completed: true } : {}), headline: partly ? '⚠ file partly set up' : '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL) });
+    sink.post({ type: 'file-setup-result', ok: !partly, ...(partly ? { completed: true } : {}), headline: partly ? '⚠ file partly set up' : '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL), pages: scaffold.created.length });
   } catch (e) {
     sink.post({ type: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: appendBuildNote(`file setup failed: ${failureDetail(e)}`, BUILD_LABEL) });
   }
@@ -4351,15 +4361,16 @@ export const agentLink = createAgentLink({
   schedule: (fn, ms) => setTimeout(fn, ms),
   cancel: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
   onStored: () => { if (agentWrote) undo.wrote(); },
-  onState: (state) => {
-    postToUi({ type: 'agent-link-state', state });
-    // #2368: the announced run's result is written once the link publishes it as its last command: its start notice
-    // gives way to the finish notice, with the command's headline.
-    const done = agentDoneNotice(announced, state.lastCommand);
+  onState: (state) => { postToUi({ type: 'agent-link-state', state }); },
+  // #2368: the announced run's result is written once the link publishes it as its last command: its start notice gives
+  // way to the finish notice.
+  onRan: (r) => {
+    const strip = beforeStrip !== null, done = agentDoneNotice(announced, r, headlineOf(r), VERDICT_KINDS, strip);
     if (!done || !announced) return;
     try { announced.notice?.cancel(); } catch { /* a notice; never fails the command */ }
     announced = null;
-    sayNotice(state.lastCommand?.ok ? 'agent-finished' : 'agent-unfinished', [done]);
+    if (done.end === 'failed') sayNotice('agent-unfinished', [done.line], strip && done.where ? () => { setMinimized(false); } : undefined);
+    else sayNotice(done.end === 'finished' ? 'agent-finished' : 'agent-ended', [done.line]);
   },
 });
 // Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows
@@ -4480,7 +4491,7 @@ onUiMessage((msg: UiToMain) => {
     case 'run-ended': {
       // #533 (Q110 A): a short completion notice, only while minimized to the strip; the detail stays in Activity.
       const n = runNotice(msg.line, beforeStrip !== null);
-      if (n) sayNotice('run-ended', [n], () => { setMinimized(false); });
+      if (n) sayNotice(msg.failed === true ? 'run-ended-failed' : 'run-ended', [n], () => { setMinimized(false); });
       return;
     }
     case 'hand-edits-request':

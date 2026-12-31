@@ -10,5 +10,5 @@ the removal leaves it even if the link came after the list was read. A table of 
 - **One list goes the other way on purpose.** Docs' list of what somebody changed removes nothing, so where the links can't be read it doesn't call every section changed.
 - **A link a component gives its instances doesn't count.** Figma marks it with `inheritedNodeId`.
 - **The sheet and the card weren't in the issue.** They go with their last section, so a link on one was lost the same way.
-- **`EXECUTOR_REVISION` 131,** because `style-guide.ts` changed. No set draws differently, so its reach is empty. #6982, #6984 and #7014 also take 131: whichever merges later takes the next number.
+- **`EXECUTOR_REVISION` 133,** because `style-guide.ts` changed. No set draws differently, so its reach is empty.
 - **Not measured in Figma.**
