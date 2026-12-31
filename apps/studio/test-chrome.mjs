@@ -8060,7 +8060,7 @@ for (const theme of ['light', 'dark']) {
       for (const st of steps) {
         await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="${st}"]`));
         await page.waitForFunction((k) => document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"] [aria-pressed="true"]')?.dataset.step === k, st, { timeout: 5000 }).catch(() => {});
-        const bar = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? e.textContent?.trim() ?? '' : ''; });
+        const bar = await page.evaluate(() => document.querySelector('[data-message="change-refused"]')?.textContent.trim() ?? '');
         if (bar) refused.push(`${st}: ${bar}`);
       }
       ok(refused.length === 0, `#2227: previewing ${mode}, every offered floor step builds, and the error bar stays quiet${refused.length ? ` — ${refused.join(' | ')}` : ''}`);
@@ -8087,7 +8087,7 @@ for (const theme of ['light', 'dark']) {
     await page.keyboard.press('Escape');
   };
   const text = (sel) => page.evaluate((q) => { const e = document.querySelector(q); return e ? e.textContent.trim() : null; }, sel);
-  const bar = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? e.textContent?.trim() ?? '' : ''; });
+  const bar = () => page.evaluate(() => document.querySelector('[data-message="change-refused"]')?.textContent.trim() ?? '');
   const engineOnScreen = () => page.evaluate((src) => new RegExp(src).test(document.body.innerText), ENGINE_WORDS.source);
   // #2228: the floor button's COMPUTED accessible name (CDP), never its attribute, in the two states the #2179 sweep
   // never reaches: an Auto floor that follows no tier, and a picked step. THE ORACLE is literal: the owner's option 1 on
@@ -10933,7 +10933,7 @@ for (const host of ['web', 'figma']) {
     {
       const vp = (k) => page.locator(k === 'min' ? '[data-p3="type-min-viewport"]' : '[data-p3="type-max-viewport"]');
       const line = () => page.evaluate(() => document.querySelector('[data-p3="type-viewport-refused"]')?.textContent?.trim() ?? null);
-      const bar = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && !e.hidden && !!e.textContent?.trim(); });
+      const bar = () => page.evaluate(() => !!document.querySelector('[data-message="change-refused"]'));
       ok((await line()) === null, `#2068: on the 375/1280 default, no viewport refusal is shown (${await line()})`);
       const before = JSON.stringify(await persisted(page));
       for (const [k, v, back, why, what] of [
@@ -14095,9 +14095,9 @@ for (const host of ['web', 'figma']) {
     await page.keyboard.press('ArrowLeft');
     await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.layout.containerNarrow === 700; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const narrowed = await layoutPersisted(page);
-    const refusedBar = await page.locator('[data-p3="error-bar"]:visible').count();
+    const refusedBar = await page.locator('[data-message="change-refused"]').count();
     ok(narrowed?.containerNarrow === 700 && narrowed?.containerMax === 1400 && refusedBar === 0,
-      `#6158 Layout: the narrow container slider writes containerNarrow 700, leaves containerMax at 1400 and raises no error (${JSON.stringify(narrowed)}, ${refusedBar} error bars)`);
+      `#6158 Layout: the narrow container slider writes containerNarrow 700, leaves containerMax at 1400 and raises no error (${JSON.stringify(narrowed)}, ${refusedBar} refused)`);
     const pick = async (role, bp, value) => {
       await hooks.click(page.locator(`[data-p3="${role}"][data-bp="${bp}"]`));
       await hooks.click(page.locator(`[data-p3="value-picker-value"][data-value="${value}"]`));
@@ -16039,44 +16039,53 @@ for (const { w, h } of WIDTHS) {
           const pf = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="update-drawer"]'), focus: document.activeElement?.getAttribute('data-p3') ?? null }));
           ok(!pf.open && pf.focus === 'update-file', `${where}: drawer focus: Escape closes the drawer back to its button (${JSON.stringify(pf)})`);
         }
+        // ── a refused edit, on its card (web) ──
+        if (host === 'web') {
+          const refuse = () => page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
+          const card = () => page.evaluate(() => { const c = document.querySelector('[data-message="change-refused"]'), t = (k) => c?.querySelector(`[data-p3="${k}"]`)?.textContent ?? null; return c && { level: c.dataset.level, title: t('message-title'), body: t('message-body'), detail: t('message-detail-text'), open: c.querySelector('details').open, buttons: [...c.querySelectorAll('.p3-msgcard-acts button')].map((b) => b.textContent), strip: document.querySelector('[data-p3="error-bar"]')?.hidden }; });
+          const heard = () => page.evaluate(() => window.__said);
+          await page.evaluate(() => { window.__said = 0; const l = document.querySelector('[data-p3="message-status"]'); new MutationObserver(() => { if (l.textContent) window.__said += 1; }).observe(l, { childList: true, characterData: true, subtree: true }); });
+          await refuse();
+          await hooks.need(page, '[data-message="change-refused"]', { timeout: 5000 }).catch(() => {});
+          await settle(page);
+          const c = await card();
+          ok(c && JSON.stringify([c.level, c.title, c.body, c.open, c.buttons, c.strip]) === JSON.stringify(['warning', 'That change wasn’t applied', 'Details says why. You’re seeing your last working theme.', false, ['Dismiss'], true]) && /background\.secondary/.test(c.detail),
+            `${where}: #5484 a refused edit is said on a card in plain words, the engine's own behind a closed Details, and nothing on the strip (${JSON.stringify(c)})`);
+          // #2124 review, finding 4: a standing refusal is read once, not on each rebuild.
+          for (let i = 0; i < 2; i++) { await refuse(); await settle(page); }
+          ok(await heard() === 1, `${where}: #5484 the same refusal after 2 more tries is read once (${await heard()})`);
+          if (SHOTS) await page.screenshot({ path: join(SHOTS, `s131-studio-${theme}-${w}-refused.png`) });
+          // Dismissed, it stays away until the person tries again. Mutation: `recall` dropped from `syncRefused` → by name.
+          // One line in a small window: opened first.
+          const line = page.locator('[data-p3="message-line"]');
+          if (await line.isVisible()) { await hooks.click(line); await settle(page); }
+          await hooks.click(page.locator('[data-message="change-refused"] [data-p3="message-dismiss"]')); await settle(page);
+          const away = await card();
+          // Redrawn with no new try, it stays away. MUTATION: `refusals !== refusalsSaid` dropped from `syncRefused` → by name.
+          for (const h of ['rail-start', 'rail-theme']) { await hooks.click(page.locator(`[data-p3="${h}"]`)); await settle(page); }
+          ok(await card() === null, `${where}: #5484 a refusal that was dismissed stays away while pages are opened and nothing is tried`);
+          await refuse(); await settle(page);
+          ok(away === null && await card() !== null, `${where}: #5484 a refusal that was dismissed comes back when the same change is tried again (${JSON.stringify([away, !!(await card())])})`);
+        } else {
         // ── the error strip ──
-        if (host === 'web') await page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
-        else await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), S131_NOTED);
+        await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), S131_NOTED);
         await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && !e.hidden; }, null, { timeout: 5000 }).catch(() => {});
         const st = await page.evaluate(STRIP_PROBE);
-        ok(st.mounted && st.shown && (host === 'web' ? /background\.secondary/ : /Link styles use the default text types/).test(st.text ?? ''), `${where}: the error strip shows the refusal, naming the field, or in the panel what changed as the brand loaded ("${String(st.text).slice(0, 70)}")`);
+        ok(st.mounted && st.shown && /Link styles use the default text types/.test(st.text ?? ''), `${where}: the error strip shows what changed as the brand loaded ("${String(st.text).slice(0, 70)}")`);
         ok(theme === 'dark' ? st.groundLum < DARK_GROUND_MAX : st.groundLum > LIGHT_GROUND_MIN,
           `${where}: the error strip's ground follows the ${theme} theme (luminance ${st.groundLum}, ${theme === 'dark' ? `below ${DARK_GROUND_MAX}` : `above ${LIGHT_GROUND_MIN}`})`);
         ok(st.textR >= TEXT_MIN && st.glyphR >= NONTEXT_MIN, `${where}: the error strip's line clears ${TEXT_MIN}:1 (${st.textR}:1) and its glyph ${NONTEXT_MIN}:1 (${st.glyphR}:1)`);
         ok(st.fullWidth && st.underBar, `${where}: the error strip is full width and sits right under the top bar (strip ${JSON.stringify(st.rect)}, bar ends ${st.barBottom})`);
-        // #2124 review, finding 4: the strip is role="alert", so the same error, re-shown after each rebuild, must leave its
-        // text untouched (no mutation, the same text node), or a standing error is announced again on every edit.
-        // The web's: a restore in the panel is a new note each time, and the refused one's card is held to the same in 5484-card.
-        if (host === 'web') {
-        await page.evaluate(() => {
-          const line = document.querySelector('[data-p3="error-bar"] .p3-errstrip-text');
-          window.__stripNode = line.firstChild; window.__stripMuts = 0;
-          new MutationObserver((ms) => { window.__stripMuts += ms.length; }).observe(line, { childList: true, characterData: true, subtree: true });
-        });
-        for (let i = 0; i < 2; i++) {
-          await page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
-          await page.waitForTimeout(150);
-        }
-        const same = await page.evaluate(() => { const line = document.querySelector('[data-p3="error-bar"] .p3-errstrip-text'); return { muts: window.__stripMuts, node: line.firstChild === window.__stripNode, text: line.textContent.slice(0, 40) }; });
-        ok(same.muts === 0 && same.node, `${where}: error strip: the same error after 2 more rebuilds leaves its text untouched (${same.muts} mutations, same text node ${same.node}, "${same.text}")`);
-        }
         const ms = await measure(page, `${where} / error strip`, host, w);
-        // The web's refusal is an edit on the opening page, so the whole column is held. The plugin's is a restore, which
-        // loads a brand of its own (no second brand color, so Palettes draws fewer levers), and at 380 × 420 its long line
-        // fills the levers pane (as the legacy card did, in the same row: #2105). So there the strip's own
-        // nodes are held, to the same bars.
-        if (host === 'web') check(ms, `${where} / error strip`, column, narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
-        else {
+        // A restore loads a brand of its own (no second brand color, so Palettes draws fewer levers), and at 380 × 420 its long line
+        // fills the levers pane (#2105), so the strip's own nodes are held, to the same bars.
+        {
           const dim = ms.text.filter((t) => /error-bar|p3-errstrip/.test(t.el) || /That change|saved brand/.test(t.el)).filter((t) => t.r < TEXT_MIN);
           ok(ms.text.length > 0 && dim.length === 0 && ms.shadows.length === 0 && ms.inline.length === 0 && ms.unparsed.length === 0,
             `${where} / error strip: the chrome around the plugin's strip draws no dim strip text, no shadow and no inline value (${dim.map((t) => `${t.el} ${t.r}:1`).join(' | ') || 'clean'})`);
         }
-        if (SHOTS) await page.screenshot({ path: join(SHOTS, `s131-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-strip.png`) });
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `s131-plugin-${theme}-${w}-strip.png`) });
+        }
         // #4222 (owner A): a refused restore's strip says its own frame; the engine's sentence sits under it, behind a
         // closed Details the alert does not read. The words checked absent are the issue's: the sentence is the author's.
         if (host === 'figma') {
@@ -34793,8 +34802,8 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
 {
   const where = '#4472 Reset, a gradient turned off';
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 380, h: 420 });
-  const strip = async () => { await settle(page); return page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? e.querySelector('.p3-errstrip-text')?.textContent ?? '' : null; }); };
-  const LINE = 'Reset changed a color to primary in a gradient you turned off. The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.';
+  const strip = async () => { await settle(page); return page.evaluate(() => { const c = document.querySelector('[data-message="reset-gradients"]'); return c ? ['message-title', 'message-body'].map((k) => c.querySelector(`[data-p3="${k}"]`).textContent).join(' ') : null; }); };
+  const LINE = 'Reset changed a color to primary in a gradient you turned off The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.';
   let step = 'the brand';
   try {
     const colors = (h) => [...(BOOT_INPUT.brandColors ?? []), { name: 'sky', oklch: { l: 0.6, c: 0.1, h } }];
@@ -34809,8 +34818,9 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
       await postMsg(page, { type: 'saved-input', input: saved });
       await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
       const said = await strip();
-      // MUTATION: `undoLoad?.fell` dropped from `syncErrorBar` → the second, by name.
-      ok(said === says, `${where}: with ${says ? 'another' : 'its'} color saved under its name, the strip says ${says ? 'so' : 'nothing'} (${JSON.stringify(said)})`);
+      // MUTATION: `undoLoad?.fell` dropped from `syncRefused` → the second, by name.
+      ok(said === says, `${where}: with ${says ? 'another' : 'its'} color saved under its name, the card says ${says ? 'so' : 'nothing'} (${JSON.stringify(said)})`);
+      if (says) await hooks.click(page.locator('[data-p3="message-line"]'), WAIT);   // one line at 380 × 420
       await hooks.click(page.locator(says ? '[data-p3="reset-gradients-undo"]' : '[data-p3="undo-reset"]'), WAIT);
       await page.waitForFunction(() => !!document.querySelector('[data-p3="bar-reset"]'), null, WAIT).catch(() => {});
     }
@@ -38499,6 +38509,121 @@ for (const [brand, mode, shade] of [['harbor', 'light', 'Sand 025'], ['prism3', 
     ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// Reset to automatic under a changed choice with no row of its own (Q-CT25 A). EXPECTED is typed: each choice's place,
+// the control that changes it, the key it is saved under, the name its Reset says, and the choices the example brand
+// already holds a value of its own for, which show a Reset as it opens.
+// MUTATIONS → by name: `markLevers` drawing no Reset (changed.ts) → `has one Reset under it, named by it`; `resetChoice`
+// setting nothing (interactive-input.ts) → `takes the choice back`; the gradients Reset writing off at once
+// (color-fills.ts) → `asks before it drops the gradients`.
+const RESETS = [
+  ['color-fills', 'scrimStrength', 'Scrim strength', ['scrim-strength-choice-strong']],
+  ['color-fills', 'interactiveGround', 'Controls sit on', ['interactive-ground-choice-page']],
+  ['color-fills', 'iconContrast', 'Icon contrast', ['icons-unpair']],
+  ['color-fills', 'gradients', 'Gradients', ['gradients-switch']],
+  ['color-interactive', 'outlineInteraction', 'Hover fill', ['outline-method-chips-solid']],
+  ['color-interactive', 'outlineWash', 'Wash opacity', ['outline-wash-hover-select', 2]],
+  ['color-interactive', 'buttonTextHover', 'Text button hover', ['button-text-hover-chips-fill']],
+  ['color-interactive', 'interactiveBorder', 'Outline edge', ['interactive-border-chips-subtle']],
+  ['color-interactive', 'actionPalette', 'Primary action palette', ['action-palette-select', 1]],
+  ['color-interactive', 'neutralEmphasis', 'Neutral emphasis', ['neutral-emphasis-chips-strong']],
+  ['color-interactive', 'linkPalette', 'Link palette', ['link-palette-select', 1]],
+  ['color-interactive', 'linkStateRungs', 'Link states', ['link-rung-hover', 2]],
+];
+const OWN = ['gradients', 'outlineInteraction', 'outlineWash'];
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-changed ${host} ${theme} ${w}, choices`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    for (const [place, key, name, [hk, nth]] of RESETS) {
+      step = key;
+      await goPlace(page, place);
+      const control = page.locator(`[data-p3="levers-pane"] [data-p3="${hk}"]`);
+      // By its own id, held before the change: Unpair icons is gone from the block once pressed.
+      // Gradients' switch stands in its section's title row (HP5), outside the block, so the block is named.
+      const id = key === 'gradients' ? 'p3-lv-gradients' : await page.locator('[data-p3="levers-pane"] .p3-lever').filter({ has: page.locator(`[data-p3="${hk}"]`) }).last().getAttribute('id');
+      const lever = page.locator(`[id="${id}"]`);
+      const reset = lever.locator('[data-p3="lever-reset"]');
+      const look = async () => [await reset.count(), await lever.getAttribute('data-changed')];
+      const saved = async () => (host === 'web' ? (await persisted(page))?.[key] ?? null : null);
+      // Press Reset, and its confirm for the gradients, which the switch asks too.
+      const press = async (check) => {
+        await hooks.click(reset);
+        if (key !== 'gradients') return;
+        const asked = page.locator('[data-p3="gradients-off-confirm"]');
+        if (check) ok(await asked.count() === 1 && (await look())[1] === 'true', `${where}: #5484 the gradients Reset asks before it drops the gradients`);
+        await hooks.click(page.locator('[data-p3="gradients-off-confirm-go"]'));
+      };
+      // Gradients off is saved as `false`, as the switch writes it, and icons paired again as `text`, as Pair writes it;
+      // every other choice is gone from the brand.
+      const gone = (v) => v === null || (key === 'gradients' && v === false) || (key === 'iconContrast' && v === 'text');
+      const before = await look();
+      if (OWN.includes(key)) {
+        ok(before[0] === 1 && before[1] === 'true', `${where}: #5484 ${key}, which the example brand sets, has a Reset as it opens (${JSON.stringify(before)})`);
+        await press(true);
+        const [now, v] = [await look(), await saved()];
+        ok(now[0] === 0 && now[1] === null && gone(v), `${where}: #5484 ${key} Reset takes the example's choice back (${JSON.stringify([now, v])})`);
+      } else ok(before[0] === 0 && before[1] === null, `${where}: #5484 ${key} unchanged has no Reset (${JSON.stringify(before)})`);
+      if (nth === undefined) await hooks.click(control);
+      else await hooks.selectOption(control, { index: nth });
+      const after = await look();
+      const said = await reset.getAttribute('aria-label').catch(() => null);
+      const under = after[0] === 1 && await reset.evaluate((n) => n.getBoundingClientRect().height >= 24 && n.checkVisibility());
+      ok(after[0] === 1 && after[1] === 'true' && said === `${name}: Reset to automatic` && under, `${where}: #5484 ${key} changed has one Reset under it, named by it (${JSON.stringify([after, said, under])})`);
+      if (SHOTS) await lever.screenshot({ path: join(SHOTS, `5484-reset-${host}-${key}.png`) });
+      await press(false);
+      const [back, now] = [await look(), await saved()];
+      ok(back[0] === 0 && back[1] === null && gone(now), `${where}: #5484 ${key} Reset takes the choice back (${JSON.stringify([back, now])})`);
+      const at = await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? a.closest('.p3-lever')?.id ?? '' : null; });
+      ok(key === 'gradients' || at === id, `${where}: #5484 ${key} focus stays on the choice (${at})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Two things the Resets above can't show, from the review of #6936. Icon contrast's Reset removes a person's icon colors, so
+// it must ask first, as Pair does; and a mode that is read only offers no Reset, though its changed marks stay.
+// MUTATIONS → by name: the Reset pairing at once (color-fills.ts) → `asks before it removes an icon color`; `addReset`
+// drawing in a derived mode (changed.ts) → `a read-only mode offers no Reset`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]) {
+  const where = `5484-changed ${host} ${theme} ${w}, reset guards`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'an icon color';
+  try {
+    await goPlace(page, 'color-fills');
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="icons-unpair"]'));
+    const row = page.locator('[data-p3="levers-pane"] .p3-pick[data-role="icon.brand"]');
+    const value = () => row.locator('.p3-btn-label').textContent();
+    await hooks.click(row);
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="800"]'));
+    await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+    const picked = await value();
+    ok(picked !== 'Automatic', `${where}: #5484 an icon color is picked once icons are unpaired (${picked})`);
+    const reset = page.locator('[id="p3-lv-icon-contrast"] [data-p3="lever-reset"]');
+    const asked = page.locator('[data-p3="icons-pair-confirm"]');
+    step = 'its Reset';
+    await hooks.click(reset);
+    ok(await asked.count() === 1 && (await value()) === picked, `${where}: #5484 the Icon contrast Reset asks before it removes an icon color (${await asked.count()} asked, the row reads ${await value()})`);
+    await hooks.click(page.locator('[data-p3="icons-pair-confirm-cancel"]'));
+    ok(await asked.count() === 0 && (await value()) === picked && await reset.count() === 1, `${where}: #5484 Cancel keeps the icon color and the Reset`);
+    await hooks.click(reset);
+    await hooks.click(page.locator('[data-p3="icons-pair-confirm-go"]'));
+    ok((await value()) !== picked && await reset.count() === 0, `${where}: #5484 confirmed, the pick is gone and so is the Reset (${await value()})`);
+
+    step = 'a read-only mode';
+    await goPlace(page, 'color-interactive');
+    const count = () => page.evaluate(() => { const pane = document.querySelector('[data-p3="levers-pane"]'); return [pane.querySelectorAll('.p3-lever[data-changed="true"]').length, pane.querySelectorAll('[data-p3="lever-reset"]').length]; });
+    const light = await count();
+    await chooseAnyMode(page, 'hc-light');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="levers-derived-note"]')?.textContent, null, { timeout: 5000 }).catch(() => {});
+    const derived = await count();
+    ok(light[1] > 0 && derived[0] > 0 && derived[1] === 0, `${where}: #5484 a read-only mode offers no Reset, and keeps its marks (Light ${JSON.stringify(light)}, HC light ${JSON.stringify(derived)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5484-changed
 
 if (runs('4472-meet')) {
@@ -41470,6 +41595,16 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       for (const level of ['danger', 'warning', 'info', 'success']) { await cardPut(page, CARDS[level]); await cardPut(page, structuredClone(CARDS[level])); }
       const heard = await page.evaluate(() => window.__heard);
       ok(JSON.stringify(heard) === JSON.stringify(['danger', 'warning', 'info', 'success'].map((l) => [CARD_SPOKEN[l][0], `${CARD_SPOKEN[l][1]}${CARDS[l].title} ${CARDS[l].body}`, false])), `${where}: #5484 heard once each, an alert for Critical and a status for the rest, on lines the drawer can't silence (${JSON.stringify(heard)})`);
+      // #6589: put in one pass, the two on the polite line were written over each other and only the last was read.
+      await cardDrop(page, ...Object.values(CARDS).map((m) => m.id));
+      await page.evaluate(() => { window.__heard = []; });
+      await page.evaluate(([all, gone]) => { for (const m of all) window.__prism3Messages.put(m); window.__prism3Messages.drop(gone); }, [[CARDS.success, CARDS.info, CARDS.warning, CARDS.danger], CARDS.info.id]);
+      await settle(page);
+      const together = await page.evaluate(() => window.__heard.map(([role, words]) => [role, words]));
+      const says = (l) => `${CARD_SPOKEN[l][1]}${CARDS[l].title} ${CARDS[l].body}`;
+      ok(JSON.stringify(together) === JSON.stringify([['alert', says('danger')], ['status', says('warning') + says('success')]]), `${where}: #6589 put at once, each is read, the worst first, and one dropped again in the same pass is not (${JSON.stringify(together)})`);
+      await cardPut(page, CARDS.info);
+      await page.evaluate(() => { window.__heard = [0, 0, 0, 0]; });
       await cardDrop(page, 'file-brand-refused');
       await cardPut(page, CARDS.danger);
       ok((await page.evaluate(() => window.__heard.length)) === 5, `${where}: #5484 one that comes back is read again`);
@@ -42091,6 +42226,41 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     }
     ok(reached >= 8 && hidden.length === 0, `${where}: start 300: every control Tab reaches on Start shows whole (${reached} reached; hidden: ${hidden.join(', ')})`);
     await smallDrop(page, SMALL.id);
+    // #6611: the card changes form with focus inside it. EXPECTED, typed: focus is never left on the page's body.
+    step = 'changes form';
+    await hooks.click(page.locator('[data-p3="rail-theme"]')); await settle(page);
+    const size = async (h, wide = 380) => { await page.setViewportSize({ width: wide, height: h }); await settle(page); };
+    const form = () => page.evaluate(() => [document.querySelector('[data-p3="message-cards"]').dataset.dock ?? 'floats', document.activeElement.dataset.p3 ?? document.activeElement.tagName]);
+    const is = async (want, what) => { const got = await form(); ok(JSON.stringify(got) === JSON.stringify(want), `${where}: changes form: ${what} (${JSON.stringify(got)}, expected ${JSON.stringify(want)})`); };
+    await size(640); await smallPut(page, SMALL);
+    await page.locator('[data-p3="card-act-2"]').focus();
+    await size(420); await is(['over', 'card-act-2'], 'a shorter window opens the card over the page, and focus stays on its button');
+    await size(640); await is(['card', 'card-act-2'], 'a taller one docks it again, with focus there');
+    await size(420); await page.keyboard.press('Escape'); await settle(page);
+    await is(['line', 'message-line'], 'Esc closes it to the line, which takes focus');
+    await size(640); await is(['card', 'SUMMARY'], 'the line turns into the card, whose first control takes focus');
+    await page.locator('[data-p3="message-line"]').evaluate((n) => n.blur());
+    await size(420); await page.locator('[data-p3="message-line"]').focus();
+    await size(420, 600); await is(['floats', 'SUMMARY'], 'the line turns into a floating card, whose first control takes focus');
+    await size(640);
+    const tall = { ...SMALL, detail: `${SMALL.detail}\n`.repeat(12) };
+    for (const [from, to] of [['card-act', 'card-act'], ['message-copy', 'SUMMARY']]) {
+      await smallPut(page, tall);
+      await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
+      await page.locator(`[data-p3="${from}"]`).focus();
+      const was = (await form())[0];
+      await page.keyboard.press('Escape'); await settle(page);
+      ok(was === 'over', `${where}: changes form: Details opened the card over the page (${was})`);
+      await is(['card', to], `Esc from ${from}, where the card fits again, leaves focus on ${to}`);
+    }
+    await smallPut(page, SMALL_INFO);
+    await size(420); await is(['over', 'SUMMARY'], 'one more message, and a shorter window');
+    await page.locator('[data-p3="rail-theme"]').focus(); await settle(page);
+    await is(['line', 'rail-theme'], 'focus moving on still closes it to the line');
+    await page.locator('[data-p3="message-line"]').focus();
+    await smallDrop(page, SMALL.id, SMALL_INFO.id);
+    const last = await page.evaluate(() => document.activeElement.dataset.p3 ?? document.activeElement.tagName);
+    ok(last === 'rail-theme', `${where}: changes form: the line goes with its last message, and focus goes back where it was (${last})`);
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
   } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${stopped(e)})`); }
   await ctx.close();
