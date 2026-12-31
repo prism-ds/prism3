@@ -9597,6 +9597,11 @@ if (runs('19')) {
     ok(JSON.stringify(picked?.outlineHoverFill) === JSON.stringify({ light: { sets: { primary: { hover: 'neutral.100' } } } }) && after.pressed?.off === false
       && after.hover?.now === 'Neutral 100' && neutralSel.hover?.now === 'Automatic' && neutralSel.pressed?.off === true,
       `#3335: picking neutral 100 for Primary writes outlineHoverFill.light.sets.primary.hover alone, unlocks Primary's Pressed, and leaves Neutral on Auto (${JSON.stringify(picked?.outlineHoverFill)}, primary ${JSON.stringify(after)}, neutral ${JSON.stringify(neutralSel)})`);
+    // #6603: the open picker on the changed row says what Automatic is. Neutral 050 is the step Primary's Hover resolves to on
+    // Auto (#5186, above). MUTATION: `autoName` left empty while a pick holds the row (color-interactive.ts) → this fails.
+    if (!await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"]').count()) await hooks.click(page.locator(pick('primary', 'hover')));
+    const hint = await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] .p3-picker-hint').textContent();
+    ok((hint ?? '').startsWith('Changed by you. Automatic is Neutral 050. '), `#6603: a changed Solid hover fill row's panel says what Automatic is, Neutral 050 (${JSON.stringify((hint ?? '').slice(0, 70))})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="outline-method-chips-wash"]'));
     await page.waitForFunction((l) => !document.querySelector(l), pick('primary', 'hover'), { timeout: 5000 }).catch(() => {});
     const back = await persisted(page);
