@@ -1236,8 +1236,8 @@ if (browser) {
 // on it is located and carries the kernel reading, whichever section opened it. Before, only the sections that called
 // `watchStalls` themselves were, and #4465's stress run found 30b, 3117 and 43 unwatched. `false` only for a section
 // that watches the page itself later, on purpose (section 21: its #4127 self-check holds the page's frames first).
-const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', prep, liveMotion = false, liveGlide = false, scale = 1, watch = true }) => {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, liveMotion, liveGlide, deviceScaleFactor: scale });
+const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', prep, liveMotion = false, liveGlide = false, scale = 1, watch = true, samples = false }) => {
+  const ctx = await browser.newContext({ samples, viewport: { width: w, height: h }, colorScheme: theme, liveMotion, liveGlide, deviceScaleFactor: scale });
   const page = await ctx.newPage();
   // #5082: until it has loaded and been watched, the page is unwatched on purpose (`prep` runs on the blank page before
   // it loads); the mark is dropped once `watchStalls` has run, so a page whose debugger did not turn on still fails.
@@ -40728,6 +40728,107 @@ for (const theme of ['light', 'dark']) {
 }
 } // 3757
 // =============================================================================================
+// #5484 — THE SWITCH BETWEEN A PREVIEW'S SAMPLE AND ITS FULL LIST (owner decisions Q-CT10 B, Q-CT11 A, Q-CT12 A)
+// =============================================================================================
+// The words, what each side shows and what is remembered are typed here from the decisions (comments 8035736174, 8036818336).
+// Every other section starts with the lists chosen (`test-web-fonts-stub.mjs`), so this one opens its pages with `samples`.
+// Mutations: a page that opens on its list → `opens on the sample`; the choice not kept → `kept over a reload`; the visit
+// from the count kept → `the next visit opens on the sample`; the sides both drawn → `shows one side`.
+if (runs('5484-switch')) {
+console.log(`\n#5484 — the preview's two sides\n${'='.repeat(78)}`);
+/** [place, the second side's word, something only the sample side draws, something only the list side draws, both]. */
+const PAGES = [
+  ['color-palettes', 'All colors', '[data-p3="color-sample"]', '[data-p3="board-status"]', '[data-p3="board-neutral"]'],
+  ['color-fills', 'All colors', '[data-p3="color-sample"]', '[data-p3="surfaces-style-guide"]', null],
+  ['color-interactive', 'All colors', '[data-p3="color-sample"]', '[data-p3="interactive-style-guide"]', null],
+  ['color-contrast', 'All checks', '[data-p3="color-sample"]', '[data-p3="contrast-style-guide"]', null],
+  ['type', 'All sizes', '[data-sg-section="type-sample"]', '[data-sg-section="type-scale"]', null],
+];
+const read = (page, [, , sample, list, both]) => page.evaluate(([s, l, b]) => {
+  const body = document.querySelector('[data-p3="preview-body"]'), seen = (q) => !!body.querySelector(q)?.checkVisibility();
+  const tabs = [...document.querySelectorAll('[data-p3="preview-sides"] [role="tab"]')], head = document.querySelector('[data-p3="preview-head"]');
+  return { words: tabs.map((t) => t.textContent), on: tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true'), stops: tabs.filter((t) => t.tabIndex === 0).length, panel: body.getAttribute('role'),
+    named: document.getElementById(body.getAttribute('aria-labelledby'))?.textContent, controls: tabs.every((t) => t.getAttribute('aria-controls') === body.id && !!body.id), sample: seen(s), list: seen(l), both: b === null || seen(b),
+    title: document.querySelector('[data-p3="preview-title"]')?.textContent, over: head.scrollWidth - head.clientWidth, cut: tabs.some((t) => t.scrollWidth > t.clientWidth + 1), top: body.scrollTop };
+}, [sample, list, both]);
+const SAMPLE = '[data-p3="preview-side-sample"]', LIST = '[data-p3="preview-side-list"]';
+for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900, 'dark'], ['figma', 760, 700, 'light'], ['figma', 380, 640, 'dark']]) {
+  const where = `${host} ${theme} ${w} / #5484 switch`;
+  const { ctx, page, errors } = await open({ host, theme, w, h, samples: true });
+  const to = async (place) => { if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); await goPlace(page, place); if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]')); await settle(page); };
+  try {
+    if (host === 'figma') await page.evaluate(() => { window.__sides = []; addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'set-preview-lists') window.__sides.push(m.pages); }); });
+    for (const p of PAGES) {
+      await to(p[0]);
+      const a = await read(page, p);
+      ok(JSON.stringify(a.words) === JSON.stringify(['Sample', p[1]]) && a.on === 0 && a.sample && !a.list && a.both, `${where}: ${p[0]} opens on the sample, beside "${p[1]}", and shows one side (${JSON.stringify([a.words, a.on, a.sample, a.list, a.both])})`);
+      ok(a.panel === 'tabpanel' && a.named === 'Sample' && a.controls && a.stops === 1 && !!a.title, `${where}: ${p[0]}'s switch is a pair of tabs over the preview, one Tab stop, and the preview takes the side's name (${JSON.stringify([a.panel, a.named, a.controls, a.stops])})`);
+      ok(a.over <= 0 && !a.cut, `${where}: ${p[0]}'s header holds the switch with nothing cut (${a.over}px over)`);
+      await hooks.click(page.locator(LIST));
+      const b = await read(page, p);
+      ok(b.on === 1 && !b.sample && b.list && b.both && b.named === p[1] && b.top === 0, `${where}: pressing "${p[1]}" on ${p[0]} shows the list from its top, and one side (${JSON.stringify([b.on, b.sample, b.list, b.both, b.named, b.top])})`);
+      // The keyboard: an arrow moves to the other side, and focus with it.
+      await page.locator(LIST).focus();
+      await page.keyboard.press('ArrowLeft');
+      const c = await read(page, p);
+      ok(c.on === 0 && c.sample && await page.evaluate((s) => document.activeElement === document.querySelector(s), SAMPLE), `${where}: an arrow key on ${p[0]} goes back to the sample, with focus`);
+    }
+    // Remembered per page: the list chosen on Interactive stays there, and nowhere else.
+    const [, fills, inter, contrast] = PAGES;
+    await to('color-interactive');
+    await hooks.click(page.locator(LIST));
+    await to('color-fills');
+    const other = await read(page, fills);
+    await to('color-interactive');
+    const back = await read(page, inter);
+    ok(other.on === 0 && back.on === 1, `${where}: a side is remembered for its own page (Surfaces & fills ${other.on}, Interactive ${back.on})`);
+    if (host === 'web') {
+      await page.reload({ waitUntil: 'networkidle' });
+      await hooks.need(page, '[data-p3="frame"]');
+      await to('color-interactive');
+      ok((await read(page, inter)).on === 1, `${where}: the choice is kept over a reload`);
+      ok(!JSON.stringify(await persisted(page)).includes('previewLists'), `${where}: and never in the brand`);
+    } else {
+      const sent = await page.evaluate(() => window.__sides.at(-1));
+      ok(JSON.stringify(sent) === '["interactive"]', `${where}: the choice goes to the main thread to keep (${JSON.stringify(sent)})`);
+      await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'preview-lists', pages: ['fills'] } }, '*'));
+      await page.waitForFunction((s) => document.querySelector(s)?.getAttribute('aria-selected') === 'true', SAMPLE, { timeout: 5000 }).catch(() => {});
+      await to('color-fills');
+      ok((await read(page, fills)).on === 1, `${where}: what the main thread kept is what a launch opens on`);
+    }
+    // From the count of what fails, Contrast shows its checks for that visit only.
+    await to('color-fills');
+    await hooks.click(page.locator('[data-p3="verdict"]'));
+    await settle(page);
+    const visit = await read(page, contrast);
+    const row = await page.evaluate(() => document.activeElement?.dataset.p3 ?? null);
+    await to('color-fills');
+    await to('color-contrast');
+    const next = await read(page, contrast);
+    ok(visit.on === 1 && visit.list && row === 'contrast-row', `${where}: the count of what fails opens All checks, with focus on the first (${visit.on}, ${row})`);
+    ok(next.on === 0 && next.sample, `${where}: and the next visit opens on the sample (${next.on})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+// An edit leaves the side and the scroll alone, and a color below contrast is ringed on the sample.
+{
+  const where = 'web light 1280 / #5484 switch';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, samples: true });
+  try {
+    await goPlace(page, 'color-fills');
+    const ringed = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="color-sample"] *')].filter((n) => getComputedStyle(n).outlineStyle === 'dashed').map((n) => n.textContent));
+    const none = await ringed();
+    await hooks.click(page.locator('[data-p3="fill-pick"][data-role="text.secondary"]'));
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="300"]'));
+    await settle(page);
+    const some = await ringed(), a = await read(page, PAGES[1]);
+    ok(a.on === 0 && a.sample && a.top === 0, `${where}: an edit made on the sample leaves the preview there, where it was (${JSON.stringify([a.on, a.top])})`);
+    ok(none.length === 0 && some.includes('Secondary text looks like this, for details and dates.') && !some.includes('Save'), `${where}: a color below contrast is ringed on the sample, and only that color (${none.length}, then ${some.length})`);
+    ok(errors.length === 0, `${where}: 0 console errors while editing${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+} // 5484-switch
+// =============================================================================================
 // #5484 — COLOR'S SAMPLE PAGE (owner decisions Q-CT2 A, Q-CT10 B; round three)
 // =============================================================================================
 // The fuller sample opens Surfaces & fills' and Interactive's previews. What it must draw is typed here from the coverage
@@ -40801,7 +40902,7 @@ const uncovered = (got, mode) => COVERS.filter(([, word, p]) => !got.parts.some(
 for (const host of ['web', 'figma']) for (const [w, h, theme] of [[1280, 900, 'light'], [760, 900, 'dark'], [380, 640, 'light'], [380, 640, 'dark']]) {
   if (host === 'web' && w === 380 && theme === 'light') continue;
   const where = `${host} ${theme} ${w} / #5484 sample`;
-  const { ctx, page, errors } = await open({ host, theme, w, h });
+  const { ctx, page, errors } = await open({ samples: true, host, theme, w, h });
   try {
     for (const place of ['color-fills', 'color-interactive']) {
       if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
@@ -40825,7 +40926,7 @@ for (const host of ['web', 'figma']) for (const [w, h, theme] of [[1280, 900, 'l
 // The sample follows the settings: Controls sit on (round two's one gap), a glass fill and a button set the brand adds.
 {
   const where = 'web light 1280 / #5484 sample';
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ samples: true, host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'color-fills');
     const cardField = async () => (await page.evaluate(READ)).parts.find((x) => x.text === 'A field on a card')?.edge;
@@ -41140,7 +41241,7 @@ const READ = () => {
 const inBrand = async (page, w) => { if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); };
 for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900, 'dark'], ['figma', 760, 700, 'light'], ['figma', 380, 640, 'dark']]) {
   const where = `${host} ${theme} ${w} / #5484 type sample`;
-  const { ctx, page, errors } = await open({ host, theme, w, h });
+  const { ctx, page, errors } = await open({ samples: true, host, theme, w, h });
   try {
     await goPlace(page, 'type');
     if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
@@ -41174,7 +41275,7 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900
 // The lines follow the settings: a weight's number, a type's italics; and Brand's Style guide keeps its five lines.
 {
   const where = 'web light 1280 / #5484 type sample';
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ samples: true, host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'type');
     await openTypeAdvanced(page);
