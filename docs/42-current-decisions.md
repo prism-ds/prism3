@@ -129,7 +129,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | the code POC's behavior is native HTML plus a small script (Q86 A); tranche 4's behavior question is decided in §7.2 | 2026-11-07 | `docs/41-internal-and-ejected.md` §7.1 | #3408 |
 | arm 1's packages are generated from the defs export, and a parity gate checks them (Q96 A) | 2026-11-07 | `docs/19-code-library-and-dx.md` §10.1 | #3408 |
 | `password-field` is in the POC as a third top-level component (Q100 A) | 2026-11-07 | `docs/19-code-library-and-dx.md` §10.2 | #3408 |
-| Prism3 never renames a mode in a built file, custom modes included (Q172 A) | 2026-11-11 | `docs/44-materialization-renames.md` §9.1 | #1040 |
+| Prism3 never renames a mode in a built file, custom modes included (Q172 A) *(superseded in part by #5828 — an added mode renamed in the panel is renamed in place; `docs/47` §4.12)* | 2026-11-11 | `docs/44-materialization-renames.md` §9.1 | #1040 |
 | text, effect and gradient styles carry a rename record; the plugin renames the existing style in place (Q173 A) | 2026-11-11 | `docs/44-materialization-renames.md` §10.1 | #1040 |
 | the fold runs from a bot, and live output carries a build identity beside the version (R1) | 2026-11-12 | `docs/30-versioning-and-compatibility.md` | #3698 |
 | a PR declares the class of a contract change, and the fold assigns each contract one number per release (choice 2 B) | 2026-12-23 | `docs/30-versioning-and-compatibility.md` | #5976 |
