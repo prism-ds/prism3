@@ -2593,7 +2593,7 @@ const main = async (): Promise<void> => {
     ok(refused.removed.length === 0 && all.every((w) => !w.removed), '38b not None: with style guides kept, no table Prism3 draws is removed, whatever is asked');
     const group = groupFrame(f.sem, 'Inverse color')!;
     group.name = 'Dark band';
-    const done = await removeRetiredTables(f.api, contract, ids, true);
+    const done = await removeRetiredTables(f.api, contract, ids, ids);
     const left = [...all, copy].filter((w) => !w.removed).map((w) => w.name).sort();
     ok(done.removed.length === 32 && JSON.stringify(left) === JSON.stringify([edited.name, dragged.name, copy.name].sort()),
       `38b removed: on None, the 32 untouched tables go, and the three a designer changed stay, asked for or not (${JSON.stringify(left)})`);

@@ -109,12 +109,12 @@ export const openable = (b: KeptBrand, fileHolds: BrandInput | null): { input: B
 export const when = (at: number): string => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const list = (words: readonly string[]): string => words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 /** What is offered, where it was made and whether the file has moved since (Q5976.4.5; the message `kept-work`). */
-export const keptWords = (o: Offer, fileHolds: BrandInput | null, fileName: string): { readonly title: string; readonly body?: string } => {
+export const keptWords = (o: Offer, fileHolds: BrandInput | null, fileName: string): { readonly title: string; readonly body: string } => {
   const parts = [...(o.brand ? ['theme edits'] : []), ...(o.start?.paste ? ['a pasted design.md'] : []), ...(o.start?.review ? ['a file review’s choices'] : [])];
   const what = list(parts), one = parts.length === 1 && !!o.start?.paste;
   const held = o.brand ? o.brand.held : null;
   const moved = !!o.brand && (held ? !isSaved(held, fileHolds) : fileHolds !== null);
-  const more = [...(o.sure ? [] : [o.file === fileName ? `Another file named “${o.file}” may be where ${one ? 'it was' : 'they were'} made.` : `Made in “${o.file}”.`]),
+  const more = [`${what[0]!.toUpperCase()}${what.slice(1)} ${one ? 'is' : 'are'} kept on this computer, not in this file.`, ...(o.sure ? [] : [o.file === fileName ? `Another file named “${o.file}” may be where ${one ? 'it was' : 'they were'} made.` : `Made in “${o.file}”.`]),
     ...(o.file === fileName && moved ? ['The file’s theme has changed since.'] : [])];
-  return { title: `${what[0]!.toUpperCase()}${what.slice(1)} from ${when(o.at)} ${one ? 'is' : 'are'} kept on this computer and not in this file.`, ...(more.length ? { body: more.join(' ') } : {}) };
+  return { title: `You have work from ${when(o.at)}`, body: more.join(' ') };
 };

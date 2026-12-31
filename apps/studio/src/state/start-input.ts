@@ -16,6 +16,7 @@
  */
 import { type BrandInput, hexToRgb, rgbToOklch, storedOklch, parseDesignMd, parseStandardDesignMd, standardToBrandInput, isStandardDesignMd, resolveHexAnchors, withoutBlanks, assertBrandSettings, assertOverrideNames } from '@prism3/engine';
 import { studioMessage } from './floor-refusal';
+import { plainReason } from './messages';
 import { assertEngineTakes } from './engine-takes';
 
 // ---- the brands a start path makes ------------------------------------------------------------------
@@ -85,19 +86,15 @@ export const unreadGuardText = (choice: string): GuardText => ({
 
 // ---- design.md import --------------------------------------------------------------------------------
 
-/** An import refused: what to say, and the file line it is about, when one is known. */
-export type ImportError = { readonly text: string; readonly line: number | null };
+/** An import refused: what to say, the file line it is about, when one is known, and the parser's or the engine's own text, for Details. */
+export type ImportError = { readonly text: string; readonly line: number | null; readonly why?: string };
 export type ImportResult = { readonly input: BrandInput } | { readonly error: ImportError };
 
 /** The empty paste box (owner decision S2). */
 export const PASTE_EMPTY = 'Paste a design.md brief or choose a file first.';
 
-/** The words a designer reads: "Line ‹n›: " ahead of the message when the line is known (S7), and a closing period
- *  when the message has none. */
-export const importErrorText = (e: ImportError): string => {
-  const t = /[.!?]$/.test(e.text.trim()) ? e.text.trim() : `${e.text.trim()}.`;
-  return e.line ? `Line ${e.line}: ${t}` : t;
-};
+/** The words a designer reads. The line is in them where it is known, so this only closes a sentence that has no period. */
+export const importErrorText = (e: ImportError): string => (/[.!?]$/.test(e.text.trim()) ? e.text.trim() : `${e.text.trim()}.`);
 
 /** A comment-free front-matter line: the parser's own rule, a `#` at the start or after a space. */
 const uncommented = (line: string): string => line.replace(/(^|\s)#.*$/, '$1');
@@ -172,13 +169,27 @@ export const errorLine = (text: string, message: string, internal: boolean): num
 export const IMPORT_NEXT_STEP = 'Fix it in the design.md, then import it again.';
 
 /** #5321: the line a parser refusal names, read off the error as data (`DesignMdError`, `design-md.ts`): the file line,
- *  and the words with the parser's own line left out, so the "Line ‹n›: " in front is the only line the reader sees. */
+ *  and the words with the parser's own line left out, so the line in the sentence is the only one the reader sees. */
 const parserLine = (e: unknown): { line: number; unlocated: string } | null => {
   const x = e as { frontmatterLine?: unknown; unlocated?: unknown } | null;
   return typeof x?.frontmatterLine === 'number' && typeof x.unlocated === 'string' ? { line: x.frontmatterLine, unlocated: x.unlocated } : null;
 };
 
-const refusal = (text: string, e: unknown, prefix: string, input?: BrandInput, next = ''): { error: ImportError } => {
+/** #5484 step 6, DRAFT: why a design.md was refused, in plain words, by what the refusal says. The common ones only, as a refused
+ *  change's are (`plainReason`): any other is in Details alone. */
+const PLAIN_IMPORT: readonly (readonly [RegExp, string])[] = [
+  [/has no setting by this name/, 'It has a setting that Prism3 doesn’t know.'],
+  [/has no color by this name/, 'It names a color that this brand doesn’t have.'],
+  [/the font name is blank/, 'A font name in it is blank.'],
+  [/the type style is empty/, 'A type style in it is empty.'],
+  [/ is invalid — must be /, 'One of its settings has a value that can’t be used there.'],
+  [/unknown mode /, 'It names a mode that Prism3 doesn’t have.'],
+  [/ is indented/, 'A line in it is indented by the wrong amount.'],
+  [/not closed/, 'Its settings aren’t closed. Add a line of three dashes after them.'],
+];
+/** What to do next, naming the line where one is known. */
+const fixIt = (line: number | null): string => (line === null ? IMPORT_NEXT_STEP : `Fix line ${line}, then import it again.`);
+const refusal = (text: string, e: unknown, lead: string, input?: BrandInput): { error: ImportError } => {
   const message = (e as Error)?.message ?? String(e);
   const internal = e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError;
   const parsed = parserLine(e);
@@ -186,10 +197,8 @@ const refusal = (text: string, e: unknown, prefix: string, input?: BrandInput, n
   // A contrast floor refusal reads in the studio's words (Q67 B), ending on the file's key (Q76 A); the line is
   // still found from the engine's key.
   const shown = input ? studioMessage(message, input, 'import') : message;
-  const said = parsed ? parsed.unlocated : shown;
-  const step = next && shown === message ? ` ${next}` : '';
-  const body = step && !/[.!?]$/.test(said.trim()) ? `${said.trim()}.` : said;
-  return { error: { text: `${prefix}${body}${step}`.trim(), line } };
+  const plain = shown !== message ? shown : PLAIN_IMPORT.find(([re]) => re.test(message))?.[1] ?? plainReason(message);
+  return { error: { text: [lead, plain, fixIt(line)].filter(Boolean).join(' '), line, why: (parsed ? parsed.unlocated : message).trim() } };
 };
 
 /** Engine acceptance IS the validation: parse the design.md, then confirm the engine builds it. Returns the
@@ -199,15 +208,15 @@ const refusal = (text: string, e: unknown, prefix: string, input?: BrandInput, n
  *  Mirrors cli.ts's dialect detection (#556): a design.md may be ENGINE-NATIVE (front matter compiles 1:1 to
  *  BrandInput, `parseDesignMd`) or STANDARD (a flat `colors:` hex map, `parseStandardDesignMd` +
  *  `standardToBrandInput`). A top-level flat `colors:` map is the standard dialect; engine-native briefs never have
- *  one. The words around each message are today's, unchanged (moved here from `main.ts`). */
-/** #3553 Q-UI4 A: the missing-fence refusal, in the owner's words. Either parser's message (the engine-native and the
- *  standard dialect each throw their own) reads as two sentences rather than a second colon and a lowercase clause. */
-const NOT_A_DESIGN_MD = "That doesn't read as a design.md: ";
-const NO_FENCE_COPY = "That doesn't read as a design.md. A design.md opens with a '---' YAML front matter fence on its first line.";
+ *  one. */
+/** Text that isn't a design.md at all: it opens with no fence, whichever parser says so. Any other parser refusal is about one line of it. DRAFT. */
+const NOT_A_DESIGN_MD = 'This isn’t a design.md. It should start with a line of three dashes.';
+const CANT_READ = 'This design.md couldn’t be read.';
+const CANT_LOAD = 'This design.md couldn’t be loaded.';
 const NO_FENCE_RE = /design\.md must open with a '---' YAML frontmatter fence on the first line/;
 const parseRefusal = (text: string, e: unknown): { error: ImportError } => {
-  const r = refusal(text, e, NOT_A_DESIGN_MD);
-  return NO_FENCE_RE.test((e as Error)?.message ?? '') ? { error: { text: NO_FENCE_COPY, line: r.error.line } } : r;
+  const r = refusal(text, e, CANT_READ);
+  return NO_FENCE_RE.test((e as Error)?.message ?? '') ? { error: { ...r.error, text: NOT_A_DESIGN_MD } } : r;
 };
 
 /** A brand as Studio stores it: every hex anchor (#4133) converted to the OKLCH `brandTheme` converts it to. Studio's
@@ -227,7 +236,7 @@ export const validateDesignMd = (text: string): ImportResult => {
   let input: BrandInput;
   if (isStandard) {
     try { input = standardToBrandInput(std).input; }
-    catch (e) { return refusal(text, e, `This design.md ('${std.name}') loaded, but Prism3 couldn't read its settings: `, undefined, IMPORT_NEXT_STEP); }
+    catch (e) { return refusal(text, e, CANT_LOAD); }
   } else {
     try { input = parseDesignMd(text).input; }
     catch (e) { return parseRefusal(text, e); }
@@ -240,7 +249,7 @@ export const validateDesignMd = (text: string): ImportResult => {
   // `brandTheme` (the contrast floor's, #2227; the shadow mode-entry shape's, #4549), and a brief that passed here
   // would otherwise look loaded while the store held the previous brand.
   try { assertBrandSettings(input); assertOverrideNames(input); assertEngineTakes(input); }
-  catch (e) { return refusal(text, e, 'This design.md loaded, but the engine refused it: ', input, IMPORT_NEXT_STEP); }
+  catch (e) { return refusal(text, e, CANT_LOAD, input); }
   return { input };
 };
 
