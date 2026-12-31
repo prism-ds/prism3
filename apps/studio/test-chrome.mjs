@@ -9615,6 +9615,18 @@ if (runs('19')) {
     if (!await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"]').count()) await hooks.click(page.locator(pick('primary', 'hover')));
     const hint = await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] .p3-picker-hint').textContent();
     ok((hint ?? '').startsWith('Changed by you. Automatic is Neutral 050. '), `#6603: a changed Solid hover fill row's panel says what Automatic is, Neutral 050 (${JSON.stringify((hint ?? '').slice(0, 70))})`);
+    // #7031: with Hover and Pressed both picked, the Pressed row's Automatic is the step past the picked Hover, neutral 100.
+    // MUTATION: `unpickedHover` ignoring `state`, so the Hover pick goes too → this arm, by name.
+    const pane = (s) => page.locator(`[data-p3="levers-pane"] ${s}`);
+    const hintNow = async () => (await pane('[data-p3="step-picker"] .p3-picker-hint').textContent()) ?? '';
+    await hooks.click(page.locator(pick('primary', 'pressed')));
+    const unpicked = await hintNow();
+    await hooks.click(pane('[data-p3="step-picker"] [data-p3="step-picker-step"][data-step="300"]'));
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.outlineHoverFill?.light?.sets?.primary?.pressed === 'neutral.300'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
+    if (!await pane('[data-p3="step-picker"]').count()) await hooks.click(page.locator(pick('primary', 'pressed')));
+    const changed = await hintNow();
+    ok(unpicked.startsWith('Neutral 150, set for you. ') && changed.startsWith('Changed by you. Automatic is Neutral 150. '),
+      `#7031: with Hover and Pressed both picked, Pressed's panel says Automatic is the step past the picked Hover, Neutral 150 (${JSON.stringify([unpicked.slice(0, 50), changed.slice(0, 50)])})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="outline-method-chips-wash"]'));
     await page.waitForFunction((l) => !document.querySelector(l), pick('primary', 'hover'), { timeout: 5000 }).catch(() => {});
     const back = await persisted(page);
