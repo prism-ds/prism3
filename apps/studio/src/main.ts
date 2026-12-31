@@ -2927,7 +2927,7 @@ let updatesOffTheme = false;
 const goToStart = (): void => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(), noBrand: noBrand(), brandLoads,
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(), noBrand: noBrand(), brandLoads,
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,

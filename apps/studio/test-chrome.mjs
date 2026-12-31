@@ -41178,7 +41178,7 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
 // The plugin's panel, with the host's answers planted as `main.ts` posts them, by the `seq` the panel asked with. Words
 // typed here. Mutations, each failing by name: `counting` always false → `#6065 before the count: …`; `takeCount` not
 // called → `#6065 the count lands: …`; `takeCount` ignoring `touched` → `#6065 a changed checkbox: …`; `dueCovers = dueSeq`
-// in `main.ts` → `#6172 every recount answered: …`; `takeCount` taking a count only when one is owed → `#6172 Check again: …`.
+// in `main.ts` → `#6172 every recount answered: …`; Check again not noting the failed count (`failedCount`) → `#6172 Check again: …`.
 {
   const where = 'figma light 1280';
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
@@ -41783,8 +41783,7 @@ for (const place of ['drawer', 'rail']) {
   } finally { await ctx.close(); }
 }
 // #6738, #6725: the same row by the two other routes, the drawer left open. Each count below answers at once, so no repaint
-// need fall between the change and its answer. Mutations, each failing by name: `takeCount` taking a count only when one is
-// owed (`!owed && (…)` back to `!owed`) → `#6738`; `agent-finished` dropped from `brandMoved` in `main.ts` →
+// need fall between the change and its answer. Mutations, each failing by name: `takeCount` not reading `moves` → `#6738`; `agent-finished` dropped from `brandMoved` in `main.ts` →
 // `#6725: while that count is out`.
 for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 'after an agent applies Theme']]) {
   const where = `6712 figma light 1280 ${issue}`;
