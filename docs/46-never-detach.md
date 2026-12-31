@@ -8,7 +8,7 @@ holds the decision and the reasoning.
 ## Decided (2026-10-06, #2259): never detach a Prism3 component to match a design; place it attached and file the differences
 
 When an existing design is rebuilt or rebound onto Prism3, a Prism3 component is **placed attached** and
-matched as closely as its variants, properties, text content and layout overrides allow. It is **not**
+matched as closely as its variants, properties, text content and sizing overrides allow. It is **not**
 detached, its layers are **not** restyled to look like the design, and it is **not** replaced by a lookalike
 frame built from bound variables. Every visible difference that remains is listed, measured, and sorted for
 the owner (below).
@@ -31,8 +31,11 @@ of filling its column) that became filed component work.
   the normal mechanism, after confirming the main component is remote.
 - Where Prism3 has **no** component for a piece, rebuilding it as bound frames is allowed. The missing
   component is logged, and Prism3 atoms are used inside it where they fit.
-- A **layout** override that keeps the instance attached (for example, a nested part set to FILL) is allowed
+- A **sizing** override that keeps the instance attached (for example, a nested part set to FILL) is allowed
   and recorded. If every placement needs it, it is also a gap.
+- **Narrowed 2026-10-31 (owner correction, #6784).** This decision first said *layout* overrides. An
+  instance's padding, height, radius and spacing are the component's spec and are not overridden; spacing is
+  set on the layout around the instance.
 
 **What happens to each difference.** It is proposed as one of three kinds, and the owner decides:
 1. a **Prism3 improvement** (accessibility, consistency, best practice), kept and recorded;

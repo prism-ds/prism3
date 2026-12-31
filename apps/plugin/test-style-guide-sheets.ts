@@ -179,7 +179,9 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   // The same table again, so what is counted is its rows: 18 text roles against Track's one.
   const text = await cost('Text'), textRead = read, track = await cost('Track'), perRow = (text - track) / 17, readRow = (textRead - read) / 17;
   // Recording a row layer by layer read about 1,430 properties of it, against 26 to draw it (#6119).
-  ok(readRow <= 175, `2: a row costs at most 175 reads, drawing it and recording it (${readRow.toFixed(0)})`);
+  // About 65 of them are its words, read as it is drawn and again before it goes, so typed ones aren't lost (#6896). The host here
+  // counts each layer its own search passes over, about 40 of the 65; in Figma that is one call.
+  ok(readRow <= 225, `2: a row costs at most 225 reads, drawing it and recording it (${readRow.toFixed(0)})`);
   ok(perRow <= 10, `2: a row costs at most ten host writes, two of them its marks' modes and two the old row's removal (${perRow.toFixed(1)})`);
   ok(f.sem.findAll((n: Any) => n.layoutMode === 'GRID').length === 0, '2: no sheet holds a grid');
   const block = named(f.sem, 'Style guide — Text').children[0];

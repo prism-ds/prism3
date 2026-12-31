@@ -31,7 +31,8 @@
  * A `setValueForMode` CAN FAIL FOR A REASON THAT IS NOT ABOUT THE VALUE (#680): writing a
  * `font/family/*` variable makes Figma re-resolve the text styles bound to it, which throws if the
  * resulting face is not loaded this session. `applyVarCollectionPlan` records such refusals and keeps
- * going (see `setSurviving`); `preload-fonts.ts` removes the cause before the write starts.
+ * going (see `setSurviving`); `preload-fonts.ts` removes the cause for text styles before the write starts, and a face
+ * only a layer uses is loaded when Figma names it (#6937).
  *
  * Compiled under `tsconfig.main.json` — has `figma.*`, NO `document`. The `VariablesApi` port is
  * the minimal slice of `figma.variables` the executor touches, so the whole pass sequence is
@@ -39,6 +40,10 @@
  */
 import { type WritePlan, type Rgba, type FloatCollectionPlan, type VarCollectionPlan, renameMap, openMigration, renameCollections, renameVariables, type RenameMap, type MaterializationStep, type Migration, MATERIALIZATION_RENAMES, CORE_COLLECTION, UNSCOPED_TYPES, type FigmaEasing, coreGroupOf, ownedCoreGroup, rootOf, sliceGroupOf as sliceGroupOfRules } from '@prism3/engine/figma';
 import { bindingTargets } from './binding-targets';
+import { withFaces } from './stand-in-faces';
+
+/** Loads one font face, for a write Figma refuses until it is loaded (#6937). */
+export type LoadFace = Parameters<typeof withFaces>[0];
 
 /** The minimal `figma.variables` surface the executor needs. Declaring it as a port (rather than
  *  reaching for the global `figma`) is what lets the Node harness drive `applyWritePlan` with a
@@ -987,17 +992,24 @@ export type VarCollectionApplyResult = {
  * `core/font` or `type-sets`, which are exactly the collections this function's callers write. The
  * colour and FLOAT executors have no such dependency, so wrapping them too would be defending against
  * a mechanism that cannot reach them.
+ *
+ * A FACE ONLY A LAYER USES (#6937). A layer set by hand can follow a family variable in a cut no text style has, and Figma
+ * re-resolves it on the write too. Finding such layers first would mean reading every text layer on every page, so the
+ * refusal is read instead: `load` loads each face it names and the write is made again (`withFaces`, #6873). A file with no
+ * such layer pays nothing. A face that won't load is refused as before, in Figma's words.
  */
-const setSurviving = (
+const setSurviving = async (
   v: Variable,
   modeId: string,
   mode: string,
   value: Rgba | VariableAlias | number | string | FigmaEasing,
   refused: VarCollectionApplyResult['refused'],
   tick?: Tick,
-): void => {
+  load?: LoadFace,
+): Promise<void> => {
   try {
-    put(v, modeId, value, tick);
+    const write = (): void => put(v, modeId, value, tick);
+    if (load) await withFaces(load, write); else write();
   } catch (e) {
     refused.push({ name: v.name, mode, reason: (e as Error)?.message ?? 'setValueForMode refused the write' });
   }
@@ -1019,6 +1031,7 @@ export const applyVarCollectionPlan = async (
   mig?: Migration,
   tick?: Tick,
   bindIn?: readonly string[],
+  load?: LoadFace,
 ): Promise<VarCollectionApplyResult> => {
   const collections: VarCollectionApplyResult['collections'] = [];
   const modeIdsByCollection = new Map<string, Record<string, string>>();
@@ -1068,8 +1081,8 @@ export const applyVarCollectionPlan = async (
       v.description = row.description;
       v.hiddenFromPublishing = row.hidden;
       writeCodeSyntax(v, row, misses);
-      p.modes.forEach((m, i) => setSurviving(v!, modeIds[m], m, row.valuesByMode[i], refused, tick));
-      for (const id of fill.get(v) ?? []) setSurviving(v, id, id, row.valuesByMode[0], refused, tick);
+      for (const [i, m] of p.modes.entries()) await setSurviving(v, modeIds[m], m, row.valuesByMode[i], refused, tick, load);
+      for (const id of fill.get(v) ?? []) await setSurviving(v, id, id, row.valuesByMode[0], refused, tick, load);
       await tick?.();
     }
     const rowNames = p.rows.map((r) => r.name);
@@ -1099,18 +1112,18 @@ export const applyVarCollectionPlan = async (
     for (const row of p.rows) {
       const v = byNameGlobal.get(row.name);
       if (!v) { misses.push(`var:${row.name}`); continue; }
-      p.modes.forEach((m, i) => {
+      for (const [i, m] of p.modes.entries()) {
         const target = row.aliasByMode[i];
-        if (!target) return; // literal-only for this mode
+        if (!target) continue; // literal-only for this mode
         const tv = byNameGlobal.get(target) ?? inFile.get(target);
-        if (!tv) { misses.push(`${row.name} @${m} -> ${target}${inFile.get(target) === null ? ' (the file holds two)' : ''}`); return; }
+        if (!tv) { misses.push(`${row.name} @${m} -> ${target}${inFile.get(target) === null ? ' (the file holds two)' : ''}`); continue; }
         // Counted as bound only if the host accepted it — `bound` is a report of what is in the file,
         // and incrementing past a refusal would make the summary claim a binding that is not there.
         const before = refused.length;
-        setSurviving(v, modeIds[m], m, vars.createVariableAlias(tv), refused, tick);
+        await setSurviving(v, modeIds[m], m, vars.createVariableAlias(tv), refused, tick, load);
         if (refused.length === before) bound++;
-        if (i === 0) for (const id of fill.get(v) ?? []) setSurviving(v, id, id, vars.createVariableAlias(tv), refused, tick);
-      });
+        if (i === 0) for (const id of fill.get(v) ?? []) await setSurviving(v, id, id, vars.createVariableAlias(tv), refused, tick, load);
+      }
       await tick?.();
     }
   }
