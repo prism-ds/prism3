@@ -26071,7 +26071,8 @@ const RHYTHM_PLACES = {
   'color-contrast': { rows: 2, pairs: 0 },
   // #3079: Type's per-text-type levers moved into one card each, a card one row; measured 18 rows and 4 pairs.
   // #4812: Shape & depth holds Shape's rows and Depth's (#4571: softness and Shadow tint), every one shown.
-  type: { rows: 18, pairs: 4 }, shape: { rows: 6, pairs: 1 },
+  // #5484 (Q-CT16 A): the five weight names are tiles, not rows of a name beside its button, so one pair fewer: 3.
+  type: { rows: 18, pairs: 3 }, shape: { rows: 6, pairs: 1 },
   // #4571 (Q-ME3 A): Motion holds tempo and easing (a pair) and Presets.
   motion: { rows: 3, pairs: 1 },
   layout: { rows: 4, pairs: 1 }, components: { rows: 19, pairs: 10 }, export: { rows: 5, pairs: 4 },
