@@ -29976,8 +29976,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 } // 5198-S3
 if (runs('5198-S5')) {
 console.log(`\n#5198 slice 5 — History: one row per run, and the run's receipt\n${'='.repeat(78)}`);
-/** Runs at fixed local times: today 9:05 AM, yesterday 4:10 PM, and ten days ago 11:30 AM. */
-const s5At = (daysAgo, hh, mm) => { const d = new Date(); d.setDate(d.getDate() - daysAgo); d.setHours(hh, mm, 0, 0); return d.toISOString(); };
+const S5_DAY = new Date(2026, 10, 11, 12, 0, 0);
+const pinS5Day = (page) => page.clock.setSystemTime(S5_DAY);
+/** Runs at fixed local times: today 9:05 AM, yesterday 4:10 PM, and ten days ago 11:30 AM. "Today" is `S5_DAY`, and each
+ *  page in this section starts its clock there: read against the wall clock, a date took a year, or lost the "today" it was
+ *  typed against, for the runs of each year's first days. */
+const s5At = (daysAgo, hh, mm) => { const d = new Date(S5_DAY); d.setDate(d.getDate() - daysAgo); d.setHours(hh, mm, 0, 0); return d.toISOString(); };
 const S5_AT = { today: s5At(0, 9, 5), yesterday: s5At(1, 16, 10), older: s5At(10, 11, 30) };
 const S5_KEPT = { type: 'history-kept', you: 'Cy Park', runs: [
   { op: 'update', kind: 'warn', verdict: 'File updated with a warning', at: S5_AT.today, took: '1:04', agent: false, by: 'Ana Lopez', summary: null, lines: [], causes: [],
@@ -30054,7 +30058,7 @@ const s5Words = (page) => page.evaluate((at) => {
 // words are typed, the older dates the browser's own `Intl`. MUTATION: `shown` in `activity.ts` not painting →
 // `#4560 …`, by name.
 {
-  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900, prep: pinS5Day });
   try {
     await postMsg(page, S5_KEPT);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
@@ -30063,7 +30067,7 @@ const s5Words = (page) => page.evaluate((at) => {
     await settle(page);
     const d0 = await s5Read(page);
     await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
-    await page.clock.setSystemTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
+    await page.clock.setSystemTime(new Date(S5_DAY.getTime() + 24 * 60 * 60 * 1000));
     await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
     await settle(page);
     const d1 = await s5Read(page);
@@ -30078,7 +30082,7 @@ const s5Words = (page) => page.evaluate((at) => {
 }
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const where = `5198-S5 figma ${theme} ${w}`;
-  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, prep: pinS5Day });
   let step = 'the kept runs';
   try {
     await postMsg(page, S5_KEPT);
@@ -30233,7 +30237,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 // wrapped (`white-space: nowrap; flex: none` on `.p3-hist-row > .p3-upd-qtext`) → the arm below, by name, in both themes.
 for (const theme of ['light', 'dark']) {
   const where = `#5872 figma ${theme} 380`;
-  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420, prep: pinS5Day });
   try {
     await postMsg(page, { ...S5_KEPT, runs: [...S5_KEPT.runs.map((r) => (r.op === 'update' ? { ...r, agent: true } : r)),
       // A second run the same day, a minute before the first.
@@ -30289,7 +30293,7 @@ const S5_CHECK = { type: 'update-check', previewHash: 'H-5198-S5', missing: [], 
   { def: 'tag', hash: 'b', members: 45, update: 12, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false }] };
 {
   const where = '5198-S5 figma light 1280 run';
-  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900, prep: pinS5Day });
   let step = 'the Queue';
   try {
     await page.evaluate(() => { window.__s5 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'history-keep') window.__s5.push(m.run); }); });
