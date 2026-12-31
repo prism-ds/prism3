@@ -233,6 +233,8 @@ export interface SgRow {
   /** The name below the table's shared prefix: what ramp order sorts on and a miss report names the row by. */
   token: string;
   display: SwatchType;
+  /** A color that lets what is behind it through, in any mode. Asked of the color: Color sample can set `display` to anything. */
+  sheer?: true;
   cells: SgCell[];
   /** Phase 2: the specimen, when the row is not a color. */
   specimen?: SgSpecimen;
@@ -582,6 +584,7 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
           name: v.name,
           token: display(v),
           display: options.display && options.display !== 'auto' ? options.display : auto,
+          ...(translucent ? { sheer: true as const } : {}),
           cells,
         };
       });
