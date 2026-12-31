@@ -9597,6 +9597,11 @@ if (runs('19')) {
     ok(JSON.stringify(picked?.outlineHoverFill) === JSON.stringify({ light: { sets: { primary: { hover: 'neutral.100' } } } }) && after.pressed?.off === false
       && after.hover?.now === 'Neutral 100' && neutralSel.hover?.now === 'Automatic' && neutralSel.pressed?.off === true,
       `#3335: picking neutral 100 for Primary writes outlineHoverFill.light.sets.primary.hover alone, unlocks Primary's Pressed, and leaves Neutral on Auto (${JSON.stringify(picked?.outlineHoverFill)}, primary ${JSON.stringify(after)}, neutral ${JSON.stringify(neutralSel)})`);
+    // #6603: the open picker on the changed row says what Automatic is. Neutral 050 is the step Primary's Hover resolves to on
+    // Auto (#5186, above). MUTATION: `autoName` left empty while a pick holds the row (color-interactive.ts) → this fails.
+    if (!await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"]').count()) await hooks.click(page.locator(pick('primary', 'hover')));
+    const hint = await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] .p3-picker-hint').textContent();
+    ok((hint ?? '').startsWith('Changed by you. Automatic is Neutral 050. '), `#6603: a changed Solid hover fill row's panel says what Automatic is, Neutral 050 (${JSON.stringify((hint ?? '').slice(0, 70))})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="outline-method-chips-wash"]'));
     await page.waitForFunction((l) => !document.querySelector(l), pick('primary', 'hover'), { timeout: 5000 }).catch(() => {});
     const back = await persisted(page);
@@ -9607,6 +9612,24 @@ if (runs('19')) {
     ok(false, `#3071 Outline hover fill: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 } // 19-outline-hover
+// #6592: narrowing the window swaps the Theme tabs for a select, and keyboard focus goes with it, both ways. MUTATION: the
+// `held` move dropped (`shell/frame.ts`) → both arms fail, focus on BODY.
+if (runs('19')) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 760, h: 640 });
+  const at = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName);
+  const resize = async (w) => { await page.setViewportSize({ width: w, height: 640 }); await settle(page); await page.waitForTimeout(120); return at(); };
+  try {
+    await goPlace(page, 'color-interactive');
+    await page.locator('[data-p3="tab-color"]').focus();
+    const narrow = await resize(380);
+    ok(narrow === 'tab-select', `#6592: narrowing to 380 moves focus from the Color tab to the tab select (${narrow})`);
+    const wide = await resize(760);
+    ok(wide === 'tab-color', `#6592: widening back moves it to the selected tab (${wide})`);
+    ok(errors.length === 0, `#6592 focus across widths: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#6592 focus across widths: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // #3365 (owner, 2026-11-03): the Action palette select offers Neutral, on BOTH hosts (the plugin's UI is the studio's,
 // imported whole), and choosing it writes `actionPalette: 'neutral'`. EXPECTED: the option list typed here for the boot
 // brand (prism3 declares one brand color, `accent`), never read from `paletteRefOptions`; the primary fill's row names
@@ -39654,6 +39677,15 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       if (place === 'brand') {
         const chip = await page.evaluate(() => { const e = document.querySelector('[data-p3="preview-body"] .sg-surfstack > [data-p3="token-pill"]'); return e && getComputedStyle(e).backgroundColor; });
         ok(chip === 'rgba(0, 0, 0, 0)', `${at}: #6416 the token chip under "View style guide on" shows the pane behind it, not the brand's page color (${chip})`);
+        // #6912: an inverse role's chip is wrapped with its badge, one level deeper. MUTATION: the `.tpill-wrap > .tpill`
+        // selector (chrome.css) dropped → this arm, by name.
+        const pickGround = (key) => hooks.selectOption(page.locator('[data-p3="style-guide-ground"]'), key);
+        await pickGround('inverse.background.primary');
+        await settle(page);
+        const inv = await page.evaluate(() => { const e = document.querySelector('[data-p3="preview-body"] .sg-surfstack [data-p3="token-pill"]'); return e && [getComputedStyle(e).backgroundColor, e.textContent]; });
+        ok(inv?.[0] === 'rgba(0, 0, 0, 0)' && /inverse/.test(inv?.[1] ?? ''), `${at}: #6912 the inverse ground's token chip shows the pane behind it too (${JSON.stringify(inv)})`);
+        await pickGround('background.primary');
+        await settle(page);
       }
       if (place !== 'motion' && g.cards) ok(g.framed.length === 0, `${at}: #5484 each group is one card on the pane, with no frame round it (${g.cards} cards; ${g.framed.slice(0, 3).join('; ') || 'no frame'})`);
       if (g.lines.length) {

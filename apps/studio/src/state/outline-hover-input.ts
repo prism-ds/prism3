@@ -9,7 +9,7 @@
  *
  * Leaving `opaque-fill` removes the key with it, since the engine refuses `outlineHoverFill` under another method.
  */
-import { OUTLINE_WASH_DEFAULTS, OUTLINE_WASH_STEPS, type OutlineHoverFill, type OutlineWash } from '@prism3/engine';
+import { OUTLINE_WASH_DEFAULTS, OUTLINE_WASH_STEPS, type OutlineHoverFill, type OutlineWash, type Theme } from '@prism3/engine';
 import { brandState, getPath, setPath } from './store';
 
 export const readOutlineHoverFill = (): OutlineHoverFill => ({ ...(getPath(brandState, 'outlineHoverFill') ?? {}) });
@@ -37,6 +37,16 @@ export const setOutlineHoverSetStep = (mode: string, set: string, state: 'hover'
   if (Object.keys(sets).length) cur.sets = sets; else delete cur.sets;
   if (cur.hover || cur.sets) all[mode] = cur; else delete all[mode];
   write(all);
+};
+
+/** The theme as Auto would leave it (#6603): `set`'s own `state` pick in `mode` cleared, as `setOutlineHoverSetStep` with no
+ *  step clears it. A cleared hover takes the set's pressed with it. A pick for every set in the mode stays. */
+export const unpickedHover = (mode: string, set: string, state: 'hover' | 'pressed') => (t: Theme): Theme => {
+  const entry = t.outlineHoverFill?.[mode];
+  const { [set]: own, ...sets } = entry?.sets ?? {};
+  if (!entry || !own) return t;
+  const kept = state === 'pressed' ? { ...sets, [set]: { hover: own.hover } } : sets;
+  return { ...t, outlineHoverFill: { ...t.outlineHoverFill, [mode]: { ...entry, sets: kept } } };
 };
 
 /** The outline hover method chip. Leaving `opaque-fill` drops its picks, which no other method reads. */
