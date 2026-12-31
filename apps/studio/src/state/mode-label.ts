@@ -20,7 +20,7 @@ export const sameName = (a: string, b: string): boolean => folded(a) === folded(
 const folded = (n: string): string => inSentence(n).replace(/\s+/g, ' ').trim().toLowerCase();
 /** An added brand's name on screen (Q-AM2 A, Q-AM3 A): as it was typed (`customModes[].brandName`) where no other brand of
  *  the file shows that name, else its slug read as words. `main` is the file's own brand's name, which it always keeps.
- *  Of two added brands typed alike, as two `design.md` files can give, the first in the file keeps the name. A name another brand's slug reads as is that
+ *  Of two added brands typed alike, the first in the file keeps the name. A name another brand's slug reads as is that
  *  brand's, so no two brands come out the same. Read on every draw and never stored, so a file that holds two opens as it
  *  is. Each mode of `customModes` carries its `brand`, as a resolved theme's do. */
 export const brandLabel = (slug: string, customModes: readonly { brand?: string; brandName?: string }[] | undefined, main: string): string => {
