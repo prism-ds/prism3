@@ -13,7 +13,7 @@ const compact = <T extends Record<string, unknown>>(o: T): T =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
 // #6741: DRAFT wording. The same for every component that has a right-to-left set.
-const RTL_NOTE = 'A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component\'s own. Code has no separate right-to-left component: use this one, with dir="rtl".';
+const RTL_NOTE = 'A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component\'s own. Code has no separate right-to-left component: use this one, with dir="rtl".';
 
 /** One def's machine-readable entry: the shipped fields only. Field names mirror `ComponentDef`. */
 export const projectDef = (def: ComponentDef) =>

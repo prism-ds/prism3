@@ -61292,8 +61292,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#6741 figma-conventions names the right-to-left set of each component that can have one (${listed.join(', ') || 'none'})`);
   const r = conv.rightToLeft;
   ok(r?.prefix === 'rtl/' && r.partPrefix === '_rtl/' && r.rule.includes('"rtl/<id>"') && r.rule.includes('"_rtl/"')
-    && JSON.stringify([...r.parts].sort()) === JSON.stringify(['_rtl/field-label', '_rtl/field-message', '_rtl/switch-control']),
+    && JSON.stringify([...r.parts].sort()) === JSON.stringify(['_rtl/field-label', '_rtl/field-message', '_rtl/icon', '_rtl/switch-control']),
     '#6741 figma-conventions explains the rtl/ and _rtl/ prefixes and lists the hidden parts');
+  const built = [...new Set(rtlSets(WITH, componentDefs).filter((s) => s.hidden).map((s) => s.name.replace(/^(_rtl\/[^/]+).*$/, '$1')))].sort();
+  ok(JSON.stringify(built) === JSON.stringify([...(r?.parts ?? [])].sort()), `#6741 and they are the hidden sets the planner builds for the whole list (${built.join(', ')})`);
 }
 
 // ── #5477: figma-conventions.json lists a standalone def as components, not as a component set ──────────

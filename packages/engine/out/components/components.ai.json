@@ -4350,7 +4350,7 @@
       "description": "A single-line control for free-form, non-enumerable text — names, emails, SKUs, short queries. A composed host: label + input + helper/validation message, with the accessibility wiring (id generation, aria-describedby chain, aria-invalid) handled internally. Not multi-line (Textarea), not a known set (Select, or a combobox, not built yet), not numeric-formatted (NumberInput), not suggestion-backed (a combobox, not built yet).",
       "rightToLeft": {
         "figmaSet": "rtl/text-field",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {
@@ -4754,7 +4754,7 @@
       "inherits": "text-field",
       "rightToLeft": {
         "figmaSet": "rtl/textarea",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {
@@ -5327,7 +5327,7 @@
       "inherits": "text-field",
       "rightToLeft": {
         "figmaSet": "rtl/checkbox-row",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {
@@ -5611,7 +5611,7 @@
       "description": "A labeled set for selecting any number — zero to many — from a bounded list of options. A required section label (FieldLabel) above a vertical stack of Checkbox.Row options. Owns the contract a single row cannot: the value array, group-level required, and all validation, announced once for the group. Use for a small bounded multi-select; past roughly 7–10 options a filtering multi-select combobox (not built yet) scans better. Not exactly-one selection (Radio.Group), not a single independent opt-in (a lone Checkbox.Row), not an immediate-effect setting list (a list of Switch.Row).",
       "rightToLeft": {
         "figmaSet": "rtl/checkbox-group",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {
@@ -6065,7 +6065,7 @@
       "inherits": "checkbox-row",
       "rightToLeft": {
         "figmaSet": "rtl/radio-row",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {
@@ -6303,7 +6303,7 @@
       "description": "A labeled set for choosing exactly one from a small set of mutually exclusive, all-visible options. A required section label (FieldLabel) above a vertical stack of Radio.Row options. Owns the contract a single radio cannot — and without which the radios are not radios at all: the shared name that enforces exclusivity, the single scalar value, the single tab stop with roving focus, and all validation, announced once for the group. Use for 2 to 7 options where seeing them all aids the decision; past that, a Select or a filtering combobox (not built yet) scans better. Not any-number selection (Checkbox.Group), not a single independent opt-in (a lone Checkbox.Row), not an immediate-effect setting list (a list of Switch.Row), not the same choice collapsed (Select) or in a compact skin (SegmentedControl).",
       "rightToLeft": {
         "figmaSet": "rtl/radio-group",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {
@@ -6587,7 +6587,7 @@
       "description": "One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is the hit target. It holds a visible radio or checkbox, a label, and an optional icon and helper text. The group decides whether people pick one or several, and the tile shows a radio or a checkbox to match. Selection comes from the group, never from the tile. Not a container with its own links or buttons, not a filter (Tag), and not a view switch (SegmentedControl).",
       "rightToLeft": {
         "figmaSet": "rtl/choice-tile",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {
@@ -6836,7 +6836,7 @@
       "description": "A labeled set of ChoiceTile options in equal-width columns, for picking exactly one or any number. Its selectionMode decides which: single behaves as a Radio.Group, multiple as a Checkbox.Group. The group owns the value, the name, required and validation, announced once. Use for 2 to 6 options that need comparing or a large target. Past that, or for a plain form question, use Radio.Group, Checkbox.Group or Select.",
       "rightToLeft": {
         "figmaSet": "rtl/choice-tile-group",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {
@@ -7553,7 +7553,7 @@
       "inherits": "checkbox-row",
       "rightToLeft": {
         "figmaSet": "rtl/switch-row",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {
@@ -7811,7 +7811,7 @@
       "description": "A control for choosing one value from a known, bounded set — the closed, native-first field: label, a bordered control showing the current value or a placeholder with a trailing chevron, and a helper/validation message below. Composes the shared FieldLabel and FieldMessage. The open menu is the platform's (native or a separate listbox), not modeled here. Single-choice only: a choice of several values is a Checkbox.Group, or a multi-select, not built yet. Not free-form text (TextField), not a small always-visible set (Radio.Group, or SegmentedControl), not a set the user filters by typing (a combobox, not built yet).",
       "rightToLeft": {
         "figmaSet": "rtl/select",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {
@@ -12714,7 +12714,7 @@
       "description": "A single-line field for a secret the user types — a sign-in password, a new password, a PIN typed as text. TextField's anatomy and contract with one added action: a Show/Hide button at the end of the label row that switches the input between masked and plain text. Not for a one-time code in separate boxes (CodeInput), and not for any other single-line text (TextField).",
       "rightToLeft": {
         "figmaSet": "rtl/password-field",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {
@@ -15440,7 +15440,7 @@
       "description": "A single-line field for a payment card's number. TextField's anatomy and contract, with the card network's tile at the trailing edge of the box: a generic card until the number shows the network, then that network's tile, in its own colors. The network is also stated in text, so the tile is decorative. Ask for the expiration date and the security code in their own text fields beside it, never in this box.",
       "rightToLeft": {
         "figmaSet": "rtl/card-number-field",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {
@@ -15819,7 +15819,7 @@
       "description": "A form field for typing any number: a weight, a budget, a room's width. The minus and plus buttons inside its trailing end change the number by one step, and can be turned off. A number outside the limits stays as typed and shows the field's error. A unit or currency symbol can sit beside the number. Not for a small count changed by one (Counter), a rough amount (Slider), or digits that are not an amount, such as a postal code (TextField).",
       "rightToLeft": {
         "figmaSet": "rtl/number-input",
-        "note": "A brand that lists this component in rtlComponents gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
+        "note": "A brand that lists this component in rtlComponents, or one that holds it, gets this right-to-left set in its design file, beside the component's own. Code has no separate right-to-left component: use this one, with dir=\"rtl\"."
       },
       "props": [
         {

@@ -174,8 +174,9 @@ const components = () => ({
   rightToLeft: {
     prefix: RTL_SET_PREFIX,
     partPrefix: RTL_PART_PREFIX,
-    rule: `A component set named "${RTL_SET_PREFIX}<id>" is the right-to-left set of the component <id>, built beside its own set for a brand that lists <id> in rtlComponents. A component that can have one names it under \`rightToLeftSet\`. Code has no separate right-to-left component: it uses <id>, with dir="rtl". A name that starts "${RTL_PART_PREFIX}" is a right-to-left part that only those sets nest, a mirrored icon included, and Figma leaves it out of a published library because of the "_".`,
-    parts: RTL_PARTS.map((id) => `${RTL_PART_PREFIX}${id}`),
+    rule: `A component set named "${RTL_SET_PREFIX}<id>" is the right-to-left set of the component <id>, built beside its own set for a brand that lists <id>, or a component that holds it, in rtlComponents. A component that can have one names it under \`rightToLeftSet\`. Code has no separate right-to-left component: it uses <id>, with dir="rtl". A name that starts "${RTL_PART_PREFIX}" is a right-to-left part that only those sets nest, a mirrored icon included, and Figma leaves it out of a published library because of the "_".`,
+    // The mirrored icons' set is named apart from the parts in `rtl-plan.ts` (`icon`), so it is named here too.
+    parts: [...RTL_PARTS, ICON_DEF_ID].map((id) => `${RTL_PART_PREFIX}${id}`),
     source: src('packages/engine/rtl-components.ts', 'export const RTL_SET_PREFIX'),
   },
   placement: {
