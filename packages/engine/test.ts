@@ -62233,6 +62233,15 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(JSON.stringify(prop?.enum) === '["held","classic"]' && prop?.default === 'held', `#5976 the schema lists rampStrength as held or classic, default held (got ${JSON.stringify(prop?.enum)}, ${prop?.default})`);
 }
 
+// ── #6825: Switch row's right-to-left note says what draws it ────────────────────────────────────────────
+// The note is part of the member plan. It said no Figma projection stated the mirrored row, which `rtl/switch-row` does.
+{
+  const def = componentDefs.find((d) => d.id === 'switch-row')!;
+  const note = (def.anatomy?.codeOnly ?? []).find((e) => e.class === 'right-to-left')?.description ?? '';
+  const drawn = rtlSets(['switch-row'], componentDefs).some((s) => s.name === 'rtl/switch-row');
+  ok(drawn && note.includes('`rtl/switch-row`') && !/nothing does/.test(note), `#6825 switch-row's right-to-left note names the set that draws it (${note})`);
+}
+
 // ── #5976 — HOVER AND PRESSED GO THE SAME WAY (owner Q-R10.11 B, 2026-12-23) ──
 // A near-black button got darker on hover and then much lighter when pressed. Where the ramp has no room for both states
 // one way, both go the other. Steps and settings are typed here; nothing is read from `statePair`.
