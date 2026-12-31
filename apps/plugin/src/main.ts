@@ -2981,9 +2981,9 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // #4954: the set's own outcomes go back to the apply, so its line names what was drawn, not what the check listed.
     // Each font is asked for once over every set's sheets (#6121).
     const loadFontAsync = fontLoader(figma);
-    const furnish = async (def: string, _set: unknown, file: unknown): Promise<FurnitureOutcome[]> => {
+    const furnish = async (def: string, _set: unknown, file: unknown, former?: ReadonlySet<string>): Promise<FurnitureOutcome[]> => {
       const paneled = !!targets.find((t) => t.def === def)?.doc;
-      const got = await furnishUpdate(file as FurnitureApi, { outcomes: [{ def }] }, targets, paneled ? (set, d) => panelFor(set, d, facade(file as PanelApi, { loadFontAsync })) : undefined);
+      const got = await furnishUpdate(file as FurnitureApi, { outcomes: [{ def }] }, targets, paneled ? (set, d) => panelFor(set, d, facade(file as PanelApi, { loadFontAsync })) : undefined, former);
       furniture.push(...got);
       return got;
     };

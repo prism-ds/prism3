@@ -141,7 +141,7 @@ const detach = (c: FNode): void => {
  *  text; Left is 7px a character plus 8 + 14 wide and 16 high until its height is fixed. */
 const labelInstance = (placement: 'Top' | 'Left', textNames: readonly string[] = ['text'], topChar = 7): FNode => {
   const data = new Map<string, string>();
-  const texts: FNode[] = textNames.map((name) => ({ type: 'TEXT', name, characters: 'Label', fontName: { family: 'Inter', style: 'Medium' } }) as FNode);
+  const texts: FNode[] = textNames.map((name) => ({ type: 'TEXT', name, characters: 'Label', fontName: { family: 'Inter', style: 'Medium' }, get width() { return 7 * String((this as { characters?: unknown }).characters).length; } }) as unknown as FNode);
   const text: FNode = texts[0] ?? ({ characters: 'Label' } as FNode);
   let w: number | null = null;
   let h: number | null = null;
@@ -186,8 +186,8 @@ const fakeTemplates = (o: { labels?: boolean; backdrop?: boolean; scrim?: boolea
   const labelSet = {
     type: 'COMPONENT_SET', name: '_Label',
     children: [
-      { type: 'COMPONENT', name: topName, createInstance: () => labelInstance('Top', o.textNames, o.topChar) },
-      { type: 'COMPONENT', name: leftName, createInstance: () => labelInstance('Left', o.textNames) },
+      { type: 'COMPONENT', name: topName, width: 35, height: 37, createInstance: () => labelInstance('Top', o.textNames, o.topChar) },
+      { type: 'COMPONENT', name: leftName, width: 57, height: 16, children: [{ type: 'TEXT', name: 'text', characters: 'Label', width: 35 }], createInstance: () => labelInstance('Left', o.textNames) },
     ],
   };
   const backdrop = { type: 'COMPONENT', name: '_inverse-backdrop', fills: [{ type: 'SOLID', color: { r: 0.5, g: 0.5, b: 0.5 }, boundVariables: { color: { id: 'V:bound' } } }], createInstance: backdropInstance };
@@ -1703,7 +1703,7 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
     const fApi: FurnitureApi = { root: root as FurnitureApi['root'], loadFontAsync: async () => {} };
     const host = { ...w.api, root } as unknown as UpdateHost;
     const targets = [{ def: 'flush-icon-button', plans: NEW }];
-    return applyUpdate(host as never, w.api as never, targets, previewHashOf(await previewUpdate(host, targets)), { furnish: (def: string) => furnishUpdate(fApi, { outcomes: [{ def }] }, targets) });
+    return applyUpdate(host as never, w.api as never, targets, previewHashOf(await previewUpdate(host, targets)), { furnish: (def, _set, _file, former) => furnishUpdate(fApi, { outcomes: [{ def }] }, targets, undefined, former) });
   };
   const oldOn = (page: { children: FNode[] }) => furnitureOn(page).filter((n) => tagOf(n).def === 'flush-icon-button-neutral');
 
@@ -1733,8 +1733,9 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
 
   // ONE CHANGE AT A TIME, counted by the dry run over the old set renamed: every piece is listed but the one somebody
   // changed, and a copy adds nothing to the list. EXPECTED is the premise's count, less one for a changed piece.
-  // Mutations, each naming its row: the set-id, `INSTANCE`, layer-order, word, position or size test dropped, or a place
-  // taking two pieces.
+  // A changed label in the column of row labels nearest the set leaves the 5 outside it too (#7014's rule: with one missing,
+  // where they should end is in doubt), so those rows count 6. Mutations, each naming its row: the set-id, `INSTANCE`,
+  // layer-order, word, position, size, restyle or hidden test dropped, or a place taking two pieces.
   const n0 = n;
   const clearOf = (x: Awaited<ReturnType<typeof furnished>>): number => { x.set.name = 'flush-icon-button'; return furnitureDue(fakeTemplates() as never, x.set, furnitureLayout(oldPlans), 'flush-icon-button').clear; };
   ok(clearOf(await furnished()) === n0, `renamed/due: an untouched old draw is listed whole (${n0})`);
@@ -1763,18 +1764,42 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
     ['a copy of the backdrop set below', 0, (x) => copyOf(x, pieces(x).box, 2000)],
     ['a copy of the backdrop left on top of it', 0, (x) => copyOf(x, pieces(x).box, 0)],
     ['a column label retyped to another value', 1, (x) => retype(pieces(x).column, 'Rest')],
-    ['a row label retyped to another value', 1, (x) => retype(pieces(x).row, 'Small')],
-    ['a row label slid down its column', 1, (x) => { const r = pieces(x).row; r.y = Number(r.y) + 30; }],
+    ['a row label retyped to another value', 6, (x) => retype(pieces(x).row, 'Small')],
+    ['a row label slid down its column', 6, (x) => { const r = pieces(x).row; r.y = Number(r.y) + 30; }],
     ['a copy of a row label below the set', 0, (x) => copyOf(x, pieces(x).row, 2000)],
     ['a copy of a row label left on top of it', 0, (x) => copyOf(x, pieces(x).row, 0)],
-    ['a label tagged for another set', 1, (x) => { const r = pieces(x).row; r.setSharedPluginData!('prism3', 'furniture', JSON.stringify({ ...tagOf(r), set: 'N:other' })); }],
-    ['a detached label', 1, (x) => { (pieces(x).row as Record<string, unknown>).type = 'FRAME'; }],
+    ['a label tagged for another set', 6, (x) => { const r = pieces(x).row; r.setSharedPluginData!('prism3', 'furniture', JSON.stringify({ ...tagOf(r), set: 'N:other' })); }],
+    ['a detached label', 6, (x) => { (pieces(x).row as Record<string, unknown>).type = 'FRAME'; }],
+    ['a column label slid along its row', 1, (x) => { const c = pieces(x).column; c.x = Number(c.x) + 40; }],
+    ['a row label moved sideways', 6, (x) => { const r = pieces(x).row; r.x = Number(r.x) - 40; }],
+    ['a row label made taller', 6, (x) => { const r = pieces(x).row; r.layoutSizingVertical = 'FIXED'; r.resize!(Number(r.width), 120); r.y = Number(r.y) - (120 - 20) / 2; }],
+    ['a row label widened', 6, (x) => { const r = pieces(x).row; const end = Number(r.x) + Number(r.width); r.layoutSizingHorizontal = 'FIXED'; r.resize!(200, Number(r.height)); r.x = end - 200; }],
+    ['a column label widened', 1, (x) => { const c = pieces(x).column; const mid = Number(c.x) + Number(c.width) / 2; c.layoutSizingHorizontal = 'FIXED'; c.resize!(300, Number(c.height)); c.x = mid - 150; }],
+    ['a column label made taller', 1, (x) => { const c = pieces(x).column; const end = Number(c.y) + Number(c.height); c.layoutSizingVertical = 'FIXED'; c.resize!(Number(c.width), 120); c.y = end - 120; }],
+    ['a restyled label', 6, (x) => { (pieces(x).row as Record<string, unknown>).overrides = [{ id: 't', overriddenFields: ['fills'] }]; }],
+    ['a hidden label', 6, (x) => { (pieces(x).row as Record<string, unknown>).visible = false; }],
   ];
   for (const [name, kept, change] of CASES) {
     const x = await furnished();
     change(x);
     const got = clearOf(x);
     ok(got === n0 - kept, `renamed/kept, ${name}: ${n0 - kept} listed to clear (${got})`);
+  }
+  // THE VARIANTS CHANGED SIZE (#6984 review), as a theme does: in place, so the labels around them no longer fit. The check
+  // reads the old sizes back off the places, and the update, which lays the set again, takes what the check read.
+  // Mutations: `asLaid` not tried → `renamed/grown`; the ids not handed to the draw → `renamed/grown gone`.
+  const grow = (x: Awaited<ReturnType<typeof furnished>>, dw: number, dh: number): void => { for (const m of x.set.children as FNode[]) (m.resize as (w: number, h: number) => void).call(m, Number(m.width) + dw, Number(m.height) + dh); };
+  for (const [dw, dh] of [[0, 2], [0, 4], [2, 0], [4, 4]] as const) {
+    const x = await furnished();
+    grow(x, dw, dh);
+    const got = clearOf(x);
+    ok(got === n0, `renamed/grown by ${dw}×${dh}: every old piece is still listed (${got} of ${n0})`);
+  }
+  {
+    const x = await furnished();
+    grow(x, 4, 4);
+    await update(x);
+    ok(oldOn(x.page).length === 0, `renamed/grown gone: the update takes all ${n0}, though it lays the set again (${oldOn(x.page).map(textOf).join(', ') || 'none left'})`);
   }
 }
 

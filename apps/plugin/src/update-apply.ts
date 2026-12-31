@@ -1560,7 +1560,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
 type Reread = (nodes: readonly unknown[], all?: boolean) => Promise<void>;
 /** The canvas furniture's redraw for one set the update acted on (`main.ts`'s `furnishSet`, #2406). `file` is the run's
  *  host (#3177): its lookups are answered from the run's one read of the file. */
-export type Furnish = (def: string, set: { id?: unknown }, file: ApplyHost) => Promise<readonly FurnitureOutcome[]>;
+export type Furnish = (def: string, set: { id?: unknown }, file: ApplyHost, former?: ReadonlySet<string>) => Promise<readonly FurnitureOutcome[]>;
 
 /** #4954: the set's furniture as its draw drew it, from what `got` (the draw's outcomes) holds for this set alone. */
 const creditDrawn = (o: SetOutcome, got: readonly FurnitureOutcome[]): void => {
@@ -1661,7 +1661,7 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
     if (!t || t.single || o.off || o.refused) { creditDrawn(o, []); continue; }
     const set = await liveFor(host, t, o.set, opts.ledger);
     if (!set) { creditDrawn(o, []); continue; }
-    creditDrawn(o, await opts.furnish(o.def, set, host));
+    creditDrawn(o, await opts.furnish(o.def, set, host, preview.sets.find((s) => s.set === o.set)?.formerIds));
     // #3177: the labels and the panel just drawn are on the set's page; the run's next lookup reads that page anew.
     await opts.reread?.([set]);
   }
