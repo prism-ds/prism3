@@ -281,12 +281,45 @@ const place = (w: World, main: Layer, typed: string | undefined, resets: boolean
     return v;
   };
   const inst: any = { ...{ id: iid, type: 'INSTANCE', name: 'toast', parent: w.page, componentProperties: {}, getMainComponentAsync: async () => main, setProperties: () => {} } };
-  Object.defineProperty(inst, 'children', { enumerable: true, get: () => (main.children ?? []).map(view) });
+  Object.defineProperty(inst, 'children', { configurable: true, enumerable: true, get: () => (main.children ?? []).map(view) });
   const m = main as any, before = m._placed ?? [];
   Object.defineProperty(m, '_placed', { configurable: true, writable: true, enumerable: false, value: [...before, inst] });
   Object.defineProperty(m, 'getInstancesAsync', { configurable: true, writable: true, enumerable: false, value: async () => m._placed });
   return { inst, text: () => { const f = (n: any): any => (n.name === 'message' ? n : (n.children ?? []).map(f).find(Boolean)); return f(inst); } };
 };
+{
+  // #6701, with the shipped plans: the layer itself goes, and what was typed on a placed copy would go with it.
+  const t = { def: 'toast', plans: SHIPPED }, real = COMPONENT_RENAMES as ComponentRename[], WHY6701 = 'It waits, because it would lose text edited by hand on the toasts in the page Samples. Reset that text, then run Update file again';
+  const samples = (w: World): void => { Object.assign(w.page, { type: 'PAGE', name: 'Samples' }); };
+  for (const handEdits of ['keep', 'overwrite'] as const) {
+    const w = await world(TOAST, SHIPPED), [a, b] = w.members, one = place(w, a, 'Added to bag', true), was = JSON.stringify(w.members.map((m) => texts(m).map((x) => [x.name, x.characters])));
+    place(w, b, undefined, true); samples(w);
+    const { o, pre } = await run(w, t, real, { choices: { handEdits } });
+    ok(pre.blockers.join() === WHY6701 && o.refused === WHY6701 && !!o.waits && one.text().characters === 'Added to bag' && textProps(w).join() === 'message' && JSON.stringify(w.members.map((m) => texts(m).map((x) => [x.name, x.characters]))) === was,
+      `#6701 placed/typed (${handEdits}): Toast waits as it is, the words stay, and the check and the result name the page (${pre.blockers.join()} | ${o.refused})`);
+    (a as any)._placed.splice(0);
+    const next = await run(w, t, real, { choices: { handEdits } });
+    ok(next.o.updated.length === 2 && !next.o.refused && w.members.every((m) => named(m, 'title')?.type === 'INSTANCE'), `#6701 placed/gone (${handEdits}): with that copy gone, both variants get the Title, and the copy nobody typed on holds nothing (${next.o.refused ?? next.v.headline})`);
+  }
+  // From the review of #7017: the layer renamed on the set. That variant is left alone, but the property goes from the whole set, and the words with it.
+  for (const which of [[0], [0, 1]]) {
+    const w = await world(TOAST, SHIPPED), one = place(w, w.members[0], 'Added to bag', true); samples(w);
+    const text = one.text();
+    for (const k of which) named(w.members[k], 'message').name = 'my words';
+    const { o, pre } = await run(w, t, real);
+    ok(pre.blockers.includes(WHY6701 as never) && o.refused?.includes(WHY6701) === true && text.characters === 'Added to bag' && textProps(w).join() === 'message', `#6701 placed/renamed on ${which.length === 1 ? 'its variant' : 'both variants'}: Toast waits, and the words stay (${o.refused ?? 'updated'}; ${text.characters})`);
+  }
+  {
+    // From its delta review: a copy deleted since the check refuses every read. Toast waits, and the run goes on to its end.
+    const w = await world(TOAST, SHIPPED), one = place(w, w.members[0], undefined, true); samples(w);
+    const r = await run(w, t, real, { since: () => { for (const k of ['parent', 'type', 'name', 'children', 'overrides']) Object.defineProperty(one.inst, k, { configurable: true, get: () => { throw new Error('The node does not exist'); } }); } }).catch((e: Error) => e);
+    ok(!(r instanceof Error) && !r.pre.blockers.length && r.o?.refused?.startsWith("It waits for a copy of toast on a page Prism3 couldn't read, because") === true && textProps(w).join() === 'message', `#6701 placed/deleted since the check: Toast waits, naming why, and the run isn't ended by it (${r instanceof Error ? r.message : r.o?.refused ?? r.r.refusedAll})`);
+  }
+  // Typed after the check, before the first write.
+  const w = await world(TOAST, SHIPPED), one = place(w, w.members[0], undefined, true); samples(w);
+  const { o, pre } = await run(w, t, real, { since: () => { one.text().characters = 'Added to bag'; } });
+  ok(!pre.blockers.length && o.refused === WHY6701 && one.text().characters === 'Added to bag' && textProps(w).join() === 'message', `#6701 placed/typed since the check: Toast waits then too (${o.refused})`);
+}
 const CARRY = ledgerOf('toast', ['message'], [{ def: 'toast', kind: 'nest-text', nest: 'action', from: 'label', to: 'action label', issue: 6660 } as ComponentRename]);
 for (const resets of [true, false]) {
   const how = resets ? 'typed words go back to the default' : 'typed words stay';

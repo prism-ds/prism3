@@ -47,6 +47,7 @@ const TODAY: readonly (readonly [label: string, m: Message, level: string, line:
   ['replace-brand, the file’s brand with none', message('replace-brand', ['this file’s brand', null, 'Prism3'], noop, noop), 'confirm warning', 'Replace the current brand with this file’s brand? Undo load brings Prism3 back until your next edit.', null,
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
   ['file-brand-held', message('file-brand-held', [], noop, noop), 'banner info', 'This file holds a saved brand. Your choice came first, so it stays on screen.', null, [["Load the file's brand", 'error-fix']]],
+  ['file-set-up', message('file-set-up', ['Harbor'], noop), 'banner info', 'This file is set up with Harbor.', null, [['See what’s in this file', 'file-summary-open']]],
   ['file-brand-updated', message('file-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', "This file's saved brand was updated to load in this version: One. Two. Update file saves the change to the file.", null, [['Close', 'restore-migrated-close']]],
   ['saved-brand-updated', message('saved-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', 'The saved brand was updated to load in this version: One. Two.', null, [['Close', 'restore-migrated-close']]],
   ['saved-brand-updated, not written back', message('saved-brand-updated', [['One.'], false], noop, noop), 'banner info', 'The saved brand was updated to load in this version: One. Your next edit saves the change in this browser.', null, [['Close', 'restore-migrated-close']]],

@@ -173,7 +173,12 @@ const picture = async (name: string): Promise<void> => {
     }
   };
   for (const words of p.shows) ok(await inFrame(words), `the picture "${name}" shows "${words}"`, `it is in ${p.guides.map((g) => `${g}.md`).join(' and ')}: take it again with --shots, and check the words around it`);
-  if (SHOT) writeFileSync(join(GUIDES, `img/${name}-${THEME}.png`), await page.screenshot({ clip: frame }));
+  if (SHOT) {
+    const png = await page.screenshot({ clip: frame });
+    writeFileSync(join(GUIDES, `img/${name}-${THEME}.png`), png);
+    // #6535: `test-docs-route.ts` holds a guide picture to 100 KB, so a heavier one is said here, as it is taken.
+    ok(png.length <= 100_000, `the picture "${name}" is at most 100 KB as taken (${png.length} bytes)`, `it was written: save img/${name}-${THEME}.png again with a 256-color palette before committing it`);
+  }
   await page.setViewportSize({ width: 1100, height: 620 });
 };
 
