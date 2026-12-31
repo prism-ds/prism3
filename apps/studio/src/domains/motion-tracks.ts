@@ -104,14 +104,13 @@ const trackPanel = (pat: MotionPattern, t: MotionTrack, w: TrackWrites | null): 
       button('motion-track-cancel', C.cancel, () => { presetSel.value = t.preset; close(); presetSel.focus(); }));
     ask.hidden = false;
   }));
-  // A slide's distance: a token, or a number of px (Q-PT9 A). Read from the resolved track, so a mode but Light shows the
+  // A slide's distance: a token, never a typed number (#6777). Read from the resolved track, so a mode but Light shows the
   // brand's value read-only (§4.1).
   if (t.transform === 'slide') {
     const td = t.distance, bd = base.distance;
-    const said = (d: MotionTrack['distance']): string => (!d || 'self' in d ? C.self : 'px' in d ? `${d.px}px` : `${d.token} · ${side.distancePx(d.token)}px`);
+    const said = (d: MotionTrack['distance']): string => (!d || 'self' in d ? C.self : `${d.token} · ${side.distancePx(d.token)}px`);
     field(C.distance, select('motion-track-distance', [['', C.dflt(said(base.distance))], ...trackTargets().distance.map((d) => [d, said({ token: d })] as const)],
       td && 'token' in td && !(bd && 'token' in bd && bd.token === td.token) ? td.token : '', (v) => write('distance', v || undefined)), true);   // its longest choice needs the row
-    field(C.px, num('motion-track-px', td && 'px' in td ? td.px : undefined, (n) => n > 0, 'distance'));
   }
   // A scale's start, above 0 and at most 1 (Q-PT10 A).
   if (t.transform === 'scale') field(C.scale, num('motion-track-scale', t.scale, (n) => n > 0 && n <= 1, 'scale', base.scale)).step = '0.01';

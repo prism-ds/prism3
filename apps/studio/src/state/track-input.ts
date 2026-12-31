@@ -3,7 +3,7 @@
  *
  * TWO SCOPES, and the caller always says which (Q-ME7 A, behind the "this element or everywhere" choice):
  *   - a TRACK OVERRIDE, one element of one pattern: `motionPersonality.patterns.<pattern>.<element.property>`, with its
- *     `preset` (`preset.<name>` or `preset.<name>.exit`), `distance` (a token path or px), `scale` or `reduced` kind
+ *     `preset` (`preset.<name>` or `preset.<name>.exit`), `distance` (a token path), `scale` or `reduced` kind
  *     (Q-PT15 A). The track key holds a dot, so these writes never go through `setPath`'s dot split;
  *   - a LEVER CHANGE, the preset everywhere it plays: the track's own preset half is pointed at the slots another
  *     preset half resolves to (`presetEverywhere`), through `motion-input.ts`, so the spring rule holds as it does on

@@ -9,7 +9,8 @@
  * EVERY CARD HAS DISMISS, AND THERE IS NO HIDE (owner, 2026-12-24). A dismissed message stays away while it is put again with
  * the same words. It comes back when its words change, or on `recall`: the person tried something the problem blocks.
  *
- * AN INFO CARD GOES BY ITSELF after ten seconds on screen, and no other level does, nor one the list says `stays` (#6310). It waits while the pointer or focus is on
+ * AN INFO CARD THAT ONLY TELLS GOES BY ITSELF after ten seconds on screen, and no other card does. One with a button of its
+ * own offers something, so it stays until it is answered or dismissed (Q-MS30, owner, 2026-12-30). The one that goes waits while the pointer or focus is on
  * the cards, and while the Updates drawer or a dialog lies over them.
  *
  * IN A SMALL WINDOW (Q-MS17 A, under 480px) a card doesn't float. It docks under the page, which gets that much shorter. Where that
@@ -47,11 +48,10 @@ export type MessageCards = { readonly node: HTMLElement; /** The two spoken line
   /** Settle how the cards sit, after the window or the page under them changed. */ readonly fit: () => void;
   /** Bring back a message that is still true and was dismissed. */ readonly recall: (id: MessageId) => void };
 
-/** `away`: dismissed, or gone by itself, and still true. `left`: what an Info card has left on screen, in ms. */
+/** `away`: dismissed, or gone by itself, and still true. `left`: what an Info card that goes has left on screen, in ms. */
 type Held = { m: Message; at: number; readonly el: HTMLElement; away: boolean; left: number };
 export const INFO_MS = 10000;
-/** Whether a card goes by itself. */
-const goes = (m: Message): boolean => m.level === 'info' && !m.stays;
+const goes = (m: Message): boolean => m.level === 'info' && m.actions.length === 0;
 const TICK_MS = 250;
 /** Under this width the cards dock (Q-MS17 A), and under this much page left they arrive as one line. */
 const DOCK_UNDER = 480, PAGE_LEAST = 120;
@@ -334,7 +334,7 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
       const el = was?.el ?? hook(h('article', 'p3-msgcard'), 'message-card');
       el.dataset.message = m.id;
       put(m, el);
-      if (!said) speak(m);
+      if (!said && !m.heard) speak(m);
     },
     recall: (id) => {
       const x = held.get(id);

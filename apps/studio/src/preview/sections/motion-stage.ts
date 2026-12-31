@@ -426,7 +426,7 @@ const loopsRow = (c: SgCtx, mo: Motion, mode: string, label: string): { node: HT
 const reachOf = (t: MotionTrack, distancePx: (token: string) => number): string =>
   t.transform === 'scale' ? `scale(${t.scale ?? 1})`
     : t.transform !== 'slide' ? ''
-      : !t.distance || 'self' in t.distance ? '100%' : 'px' in t.distance ? `${t.distance.px}px` : `${distancePx(t.distance.token)}px`;
+      : !t.distance || 'self' in t.distance ? '100%' : `${distancePx(t.distance.token)}px`;
 
 /** Write a mover's transition: one entry per CSS property its tracks move, each on its own track's timing. */
 const setTransition = (m: Mover, slowmo: number): void => {
