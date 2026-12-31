@@ -345,6 +345,17 @@ for (const k of KINDS) {
     const one = await said(w, more), after = await said(w, more);
     ok(!quiet.check.length && one.edits === 0 && at(of()) === false && one.check.length === 1 && one.check[0].includes(`to change on 1 variant, and`) && one.check[0].includes(ON) && one.result.length === 1 && one.result[0].includes(`changed on 1 variant, and`) && one.result[0].includes(ON) && !after.check.length && !after.result.length,
       `strokes/named #6921: one it can't tell about is written, and named in the check and the result, and not again (${JSON.stringify([quiet.check, one, after.check, after.result])})`);
+    // A run that stops part-way: the variants it has changed by then are named, and no others, since the run that finishes finds Prism3's value on them.
+    for (const after of [1, 3, 8]) {
+      const s = await world('tag', line, ['color/keep/changed']), five = (s.set().children as Node[]).slice(0, 5);
+      for (const m of five) m.strokesIncludedInLayout = true;
+      const t = [{ def: 'tag', plans: more }], pre = await previewUpdate(s.host, t);
+      let n = 0;
+      const res = await applyUpdate(s.host, s.api as any, t, previewHashOf(pre), { chunk: 1, yieldTo: async () => { if (++n >= after) throw new Error('the host stopped'); }, choices: { handEdits: 'keep' } });
+      const v = applyVerdict(res).lines.filter((l) => l.includes('"Strokes included in layout"')), changed = five.filter((m) => at(m) === false).map((m) => m.name), o = res.outcomes[0];
+      ok(!!o.stopped && pre.sets[0].strokesUnsure?.length === 5 && changed.length > 0 && JSON.stringify(o.strokesUnsure ?? []) === JSON.stringify(changed) && v.length === 1 && v[0].includes(`changed on ${changed.length} variant`),
+        `strokes/named, stopped at ${after} #6921: the result names each variant it had changed (${changed.length} changed, ${o.updated.length} finished; ${JSON.stringify(o.strokesUnsure)}; ${v.length} line)`);
+    }
     const x = await world('tag', line, [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))]), many = await said(x, plans);
     ok(many.unsure.length > 3 && many.check.length === 1 && many.result.length === 1 && [...many.check, ...many.result].every((l) => l.endsWith(` and ${many.unsure.length - 3} more.`)), `strokes/named, one line #6921: ${many.unsure.length} variants take one line, three of them by name (${JSON.stringify(many.result)})`);
   }

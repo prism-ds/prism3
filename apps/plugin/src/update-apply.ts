@@ -1269,9 +1269,14 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   renameProps(false);
   const defsBefore = propertyKeys(live), madeBefore = readMade(live);
   for (const k of ['keptProperties', 'renamedProperties', 'mergedSlots'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
-  // #6921: of the variants the check named, the ones this run wrote, by the name they have now.
-  const sayUnsure = (): void => {
-    const l = (p.strokesUnsure ?? []).map((m) => p.renames.find((x) => x.from === m)?.to ?? m).filter((m) => out.updated.includes(m));
+  // #6921: of the variants the check named, the ones this run wrote, by the name they have now. A run that stops has written some it didn't
+  // finish, and the next finds Prism3's value there and says nothing, so each whose setting has moved is named now.
+  type Box = { type?: string; removed?: boolean; strokesIncludedInLayout?: unknown; children?: readonly Box[] };
+  const boxesIn = (n: Box): Box[] => [n, ...(n.children ?? []).filter((c) => c.type === 'FRAME').flatMap(boxesIn)];
+  const unsure = new Map((p.strokesUnsure ?? []).map((m) => p.renames.find((x) => x.from === m)?.to ?? m)
+    .map((m) => [m, before.get(m) ? boxesIn(before.get(m)!.ref as Box).map((n) => [n, n.strokesIncludedInLayout] as const) : []] as const));
+  const sayUnsure = (stopped: boolean): void => {
+    const l = [...unsure].filter(([m, boxes]) => out.updated.includes(m) || (stopped && boxes.some(([n, was]) => !n.removed && n.strokesIncludedInLayout !== was))).map(([m]) => m);
     if (l.length) out.strokesUnsure = l;
   };
   const defs = live.componentPropertyDefinitions ?? {};
@@ -1433,13 +1438,13 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       const want = pl ? memberStamp(pl) : '';
       return !!want && dataOf(m, STAMP_KEY) === want && !dataOf(m, UPDATING_KEY);
     });
-    sayUnsure();
+    sayUnsure(true);
     return out;
   }
   // #5984: the pass adds a missing link on every member, and records only the ones it updated.
   if (r.refsRelinked) await recordLateLinks(t.def, live, t.plans);
   out.updated = r.updatedInPlace ?? [];
-  sayUnsure();
+  sayUnsure(false);
   out.added = r.added;
   // The build's notes on the members it was told to leave alone are this run's skips, already reported above. So is a
   // miss that names one (#2477): the build's footprint check comparing a designer's own member, which the update left
@@ -2519,7 +2524,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       if (o.meanwhile) lines.push(...meanwhileLines(o.set, o.meanwhile));
       lines.push(`${o.set}: stopped (${o.stopped}). ${n(o.updated.length, 'variant')} updated; the rest are unchanged and still read as out of date. Run Update file again to finish, or undo once to revert it.`);
       if (o.leftInFile) lines.push(`${o.set}: ${o.leftInFile}.`);
-      // #4421: said now or never, as the next run finds the set already moved.
+      // #4421: said now or never, as the next run finds the set already moved. So is #6921's.
+      if (o.strokesUnsure) lines.push(`${o.set}: ${strokesUnsureLine(o.strokesUnsure, true)}.`);
       for (const k of o.keptDefaults ?? []) lines.push(keptDefaultLine(o.set, k));
       lines.push(...contentClause(o).map((c) => `${o.set}: ${c}`));
       continue;
