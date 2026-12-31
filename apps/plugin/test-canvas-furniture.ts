@@ -1673,7 +1673,7 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
 {
   // THE FILE: the neutral set as a build before #5629 drew it (today's neutral plans without the tone, under the old
   // id), furnished under that id. THE UPDATE: today's plans, then the furniture draw. EXPECTED: the only furniture left
-  // is tagged `flush-icon-button`, but for what somebody changed, which stays. Mutations: `clearFormer` dropped from the
+  // is tagged `flush-icon-button`, but for what somebody changed, which stays. Mutations: `hideFormer` dropped from the
   // draw → `renamed/old gone`; the word test dropped → `renamed/edited kept`; a place test dropped → `renamed/moved
   // kept` or `renamed/copy kept`; `formerFurniture` out of `furnitureDue` → `renamed/due`.
   const NEW = plansOf('flush-icon-button');
@@ -1710,9 +1710,25 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
   const w = await furnished();
   const n = w.drawn.columns + w.drawn.rows + w.drawn.backdrops;
   ok(w.drawn.columns > 1 && w.drawn.rows > 1 && w.drawn.backdrops === 1 && oldOn(w.page).length === n, `renamed/premise: the old set carries ${w.drawn.columns} + ${w.drawn.rows} labels and ${w.drawn.backdrops} backdrop under its old id`);
-  await update(w);
+  const oldPieces = oldOn(w.page);
+  // THE DRY RUN LISTS THEM, though the set's variants don't have their new names yet. Mutation: the count dropped on the
+  // early return → `renamed/listed`.
+  const listedFirst = previewLine((await previewUpdate({ ...w.api, root: fileRoot(w.api, w.page) } as unknown as UpdateHost, [{ def: 'flush-icon-button', plans: NEW }])).sets[0]!);
+  ok(listedFirst.includes(`${n} old canvas labels or backdrops to hide`), `renamed/listed: the dry run says how many it will hide (${listedFirst.slice(0, 300)})`);
+  const ran = await update(w);
   ok(w.set.name === 'flush-icon-button' && oldOn(w.page).length === 0 && furnitureOn(w.page).some((x) => tagOf(x).def === 'flush-icon-button'),
-    `renamed/old gone: the set is flush-icon-button, its new furniture is drawn and none of the ${n} old pieces stays (${oldOn(w.page).map(textOf).join(', ') || 'none'})`);
+    `renamed/old gone: the set is flush-icon-button, its new furniture is drawn and none of the ${n} old pieces keeps its tag (${oldOn(w.page).map(textOf).join(', ') || 'none'})`);
+  // HIDDEN, NEVER DESTROYED (Q-6971 B). Mutations: the piece removed instead → `renamed/hidden`; its tag left →
+  // `renamed/old gone`; the result line dropped → `renamed/said`; counted as cleared → `renamed/said`.
+  const tagData = (x: FNode): string => (x.getSharedPluginData as (a: string, b: string) => string)('prism3', 'furniture');
+  ok(oldPieces.length === n && oldPieces.every((x) => w.page.children.includes(x) && x.visible === false && !tagData(x)),
+    `renamed/hidden: all ${n} old pieces are still on the page, hidden and untagged (${oldPieces.filter((x) => w.page.children.includes(x)).length} there, ${oldPieces.filter((x) => x.visible === false).length} hidden)`);
+  const said = applyVerdict(ran).lines.join(' | ');
+  ok(said.includes(`${n} old canvas labels or backdrops hidden`) && !/canvas labels or backdrops cleared/.test(said), `renamed/said: the result says how many it hid (${said.slice(0, 300)})`);
+  // A SECOND UPDATE finds nothing: no piece is found again, hidden again, or drawn a second time.
+  const shown = (): number => furnitureOn(w.page).length, before = shown(), all = w.page.children.length;
+  const again = applyVerdict(await update(w)).lines.join(' | ');
+  ok(shown() === before && w.page.children.length === all && !/to hide|hidden/.test(again), `renamed/twice: a second update finds no old piece and draws nothing over one (${before} → ${shown()} drawn, ${all} → ${w.page.children.length} layers; ${again.slice(0, 200)})`);
 
   const e = await furnished();
   const old = oldOn(e.page);
@@ -1737,7 +1753,7 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
   // where they should end is in doubt), so those rows count 6. Mutations, each naming its row: the set-id, `INSTANCE`,
   // layer-order, word, position, size, restyle or hidden test dropped, or a place taking two pieces.
   const n0 = n;
-  const clearOf = (x: Awaited<ReturnType<typeof furnished>>): number => { x.set.name = 'flush-icon-button'; return furnitureDue(fakeTemplates() as never, x.set, furnitureLayout(oldPlans), 'flush-icon-button').clear; };
+  const clearOf = (x: Awaited<ReturnType<typeof furnished>>): number => { x.set.name = 'flush-icon-button'; return furnitureDue(fakeTemplates() as never, x.set, furnitureLayout(oldPlans), 'flush-icon-button').hide ?? 0; };
   ok(clearOf(await furnished()) === n0, `renamed/due: an untouched old draw is listed whole (${n0})`);
   type Piece = Record<string, unknown> & FNode;
   const pieces = (x: Awaited<ReturnType<typeof furnished>>) => {
@@ -1792,10 +1808,10 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
     const x = await furnished();
     change(x);
     const got = clearOf(x);
-    ok(got === n0 - kept, `renamed/kept, ${name}: ${n0 - kept} listed to clear (${got})`);
+    ok(got === n0 - kept, `renamed/kept, ${name}: ${n0 - kept} listed to hide (${got})`);
   }
   // ONLY AN EARLIER NAME'S PIECES ARE TAKEN BY ID: a piece of another component's, whatever is handed over, stays.
-  // Mutation: `clearFormer` taking every id it was handed → `renamed/another's id`.
+  // Mutation: `hideFormer` taking every id it was handed → `renamed/another's id`.
   {
     const x = await furnished();
     x.set.name = 'flush-icon-button';

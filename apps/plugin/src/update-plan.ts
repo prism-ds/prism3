@@ -3362,7 +3362,9 @@ const overwriteNeeds = (p: SetPreview, def: string, run: readonly SetPreview[], 
 export const furnitureParts = (d: FurnitureDue | undefined, draw: string, clear: string): string[] => {
   if (!d) return [];
   const parts = [d.labels ? `${n(d.labels, 'canvas label')} ${draw}` : '', d.backdrops ? `${n(d.backdrops, 'backdrop')} ${draw}` : '', d.panels ? `${n(d.panels, 'usage sheet')} ${draw}` : ''].filter(Boolean);
-  return parts.length ? parts : d.clear ? [`${n(d.clear, 'canvas label or backdrop', 'canvas labels or backdrops')} ${clear}`] : [];
+  // #6971: always said, beside a draw too: the pieces stay in the file. DRAFT wording for the owner.
+  const hide = d.hide ? [`${n(d.hide, 'old canvas label or backdrop', 'old canvas labels or backdrops')} ${clear === 'to clear' ? 'to hide' : 'hidden'}`] : [];
+  return [...(parts.length ? parts : d.clear ? [`${n(d.clear, 'canvas label or backdrop', 'canvas labels or backdrops')} ${clear}`] : []), ...hide];
 };
 
 /** #5629 — a combined set's old sets, as the check lists them and as the update did them. DRAFT wording. */

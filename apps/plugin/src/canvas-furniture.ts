@@ -277,6 +277,8 @@ export interface FurnitureOutcome {
   scrims: number;
   /** Instances of this def's earlier furniture removed first: on the set's parent, and this set's on any other. */
   cleared: number;
+  /** #6971: an earlier name's pieces hidden and untagged, never removed (Q-6971 B). */
+  hidden?: number;
   /** #6016: Figma refused the draw, so the set has no labels, or only some; `skipped` says why. */
   refused?: true;
   /** A part not drawn, as the verdict sentence: a missing variant, a set with no parent, an ungrouped set. */
@@ -391,7 +393,7 @@ const asLaid = (set: XNode, members: readonly GridMember[], far: number): GridMe
  * and a name the component had before. #5629 renamed a set in place, so its labels stayed tagged with the old def, which
  * no redraw cleared, and the new ones were drawn over them.
  *
- * ONLY WHAT PRISM3 DREW AND NOBODY CHANGED. The old draw is worked out again and a piece goes only where it is one of its
+ * ONLY WHAT PRISM3 DREW AND NOBODY CHANGED. The old draw is worked out again and a piece is taken only where it is one of its
  * pieces: the same word, position and size, the same variant, not restyled or hidden, and a backdrop still behind the set.
  * Each place takes one piece, the lowest, so a duplicate stays. IN DOUBT, IT STAYS.
  *
@@ -493,12 +495,18 @@ export const formerFurniture = (api: Pick<FurnitureApi, 'root'>, set: XNode, lay
   return best;
 };
 
-/** Remove the former-name pieces: the ones the update's check read before the set was written (`read`), and any that read
- *  as drawn now. */
-const clearFormer = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, read: ReadonlySet<string> | undefined): number => {
+/**
+ * HIDE THE FORMER-NAME PIECES AND DROP PRISM3'S TAG (Q-6971 B, owner decision 2026-12-31): the ones the update's check
+ * read before the set was written (`read`), and any that read as drawn now. Nothing is destroyed, since no record proves
+ * what a draw wrote. With no tag they are the person's: no later update, and no Clean up, finds them.
+ */
+const hideFormer = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, read: ReadonlySet<string> | undefined): number => {
   const former = formerDefIds(defId), now = new Set(formerFurniture(api, set, layout, defId));
   const gone = ((set.parent as FurnitureParent).children as readonly XNode[]).filter((c) => !c.removed && (now.has(c) || (!!read?.has(String(c.id)) && former.includes(readTag(c)?.def ?? ''))));
-  for (const c of gone) c.remove?.();
+  for (const c of gone) {
+    c.visible = false;
+    c.setSharedPluginData?.(FURNITURE_NS, FURNITURE_KEY, '');
+  }
   return gone.length;
 };
 
@@ -645,8 +653,8 @@ const prism3Scrim = (api: Pick<FurnitureApi, 'root'>): XNode | undefined => {
 /** What a set's furniture lacks, as the dry run lists it (#2803). Each count is a part the draw would place and the page
  *  does not hold where the draw would place it; `clear` counts the def's furniture on the set's parent that no wanted
  *  part matched, which the draw clears. All zero when the furniture is current. */
-export interface FurnitureDue { labels: number; backdrops: number; clear: number; /** The usage panel to draw (#846, `docPanelDue`). */ panels?: number }
-export const furnitureDueCount = (d: FurnitureDue | undefined): number => (d ? d.labels + d.backdrops + d.clear + (d.panels ?? 0) : 0);
+export interface FurnitureDue { labels: number; backdrops: number; clear: number; /** An earlier name's pieces to hide and untag (#6971). */ hide?: number; /** The usage panel to draw (#846, `docPanelDue`). */ panels?: number }
+export const furnitureDueCount = (d: FurnitureDue | undefined): number => (d ? d.labels + d.backdrops + d.clear + (d.hide ?? 0) + (d.panels ?? 0) : 0);
 
 /**
  * WHAT THE DRAW DREW OF WHAT WAS DUE (#4954). The update's line named a set's furniture as drawn from the check's list,
@@ -662,9 +670,10 @@ export const drawnOfDue = (due: FurnitureDue, outcomes: readonly FurnitureOutcom
   const clear = Math.min(due.clear, sum((o) => o.cleared));
   const panels = Math.min(due.panels ?? 0, sum((o) => (o.panel?.drawn ? 1 : 0)));
   const rest = (due.panels ?? 0) - panels;
+  const hide = Math.min(due.hide ?? 0, sum((o) => o.hidden ?? 0)), unhidden = (due.hide ?? 0) - hide;
   return {
-    drawn: { labels, backdrops, clear, ...(panels ? { panels } : {}) },
-    left: { labels: due.labels - labels, backdrops: due.backdrops - backdrops, clear: due.clear - clear, ...(rest ? { panels: rest } : {}) },
+    drawn: { labels, backdrops, clear, ...(hide ? { hide } : {}), ...(panels ? { panels } : {}) },
+    left: { labels: due.labels - labels, backdrops: due.backdrops - backdrops, clear: due.clear - clear, ...(unhidden ? { hide: unhidden } : {}), ...(rest ? { panels: rest } : {}) },
   };
 };
 
@@ -687,7 +696,10 @@ export const drawnOfDue = (due: FurnitureDue, outcomes: readonly FurnitureOutcom
  * Positions match within half a pixel.
  */
 export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, former: readonly XNode[] = formerFurniture(api, set, layout, defId)): FurnitureDue => {
-  const none: FurnitureDue = { labels: 0, backdrops: 0, clear: 0 };
+  // #6971: an earlier name's pieces are listed whatever else can be read: before the write, a combined set's variants don't
+  // yet have their new names, so it has no cell of this layout.
+  const hide = former.length ? { hide: former.length } : {};
+  const none: FurnitureDue = { labels: 0, backdrops: 0, clear: 0, ...hide };
   const parent = set.parent as FurnitureParent | null | undefined;
   if (!parent || typeof parent.insertChild !== 'function') return none;
   const members = gridMembers(set, layout.cells);
@@ -740,7 +752,7 @@ export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout
   let dueBoxes = 0;
   for (const b of boxes)
     if (!take(drawnBoxes, (n) => near(n.x, b.x) && near(n.y, b.y) && near(w(n), b.width) && near(h(n), b.height))) dueBoxes++;
-  return { labels: due, backdrops: dueBoxes, clear: drawnLabels.length + drawnBoxes.length + former.length };
+  return { labels: due, backdrops: dueBoxes, clear: drawnLabels.length + drawnBoxes.length, ...hide };
 };
 
 /**
@@ -769,7 +781,11 @@ const drawFurnitureOnce = async (
   const parent = set.parent as FurnitureParent | null | undefined;
   if (!parent || typeof parent.insertChild !== 'function')
     return { def: defId, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [`No canvas labels for ${defId}: the set has no parent to place them on`], fontMisses: [] };
-  const out: FurnitureOutcome = { def: defId, parent: parent.name ?? '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: clearFurniture(parent, defId) + clearMovedFurniture(api, set, parent) + clearFormer(api, set, layout, defId, former), skipped: [], fontMisses: [] };
+  const out: FurnitureOutcome = { def: defId, parent: parent.name ?? '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [] };
+  // The earlier name's pieces first: hidden and untagged, so neither clear below reaches them.
+  const hidden = hideFormer(api, set, layout, defId, former);
+  if (hidden) out.hidden = hidden;
+  out.cleared = clearFurniture(parent, defId) + clearMovedFurniture(api, set, parent);
   let members = gridMembers(set, layout.cells);
   if (!members.length) { out.skipped.push(`No labels for ${defId}: the set has no variant Prism3 lays out`); return out; }
   // ONLY OVER ONE INVERSE BLOCK (#2188 Q173): a set still laid out the earlier way has a band of inverse rows per
