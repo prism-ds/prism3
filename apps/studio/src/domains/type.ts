@@ -64,7 +64,7 @@ import {
 } from '../state/type-input';
 import { CHANGED_SAID, RESET_AUTOMATIC } from '../ui/changed';
 import { faceLacks, knownWeightsOf, nearestWeight, REQUIRED_WEIGHT_ROLES, HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, CAPTION_SIZE_FLOOR, UNDERLINE_BOUNDS, type FacePin, type PerModeSizeGroup } from '@prism3/engine';
-import { faceStatus, missingCutsNote, WEIGHT_NAME, type HostFonts } from '../ui/fonts';
+import { faceStatus, FONT_MISSING, missingCutsNote, WEIGHT_NAME, type HostFonts } from '../ui/fonts';
 import { fontCombo } from '../ui/font-combo';
 import { homeLine } from '../ui/home-line';
 import { arabic, languagesUsing, setLandOnLanguages } from '../state/languages-input';
@@ -101,17 +101,17 @@ export const TYPE_COPY = {
   addLabel: 'Add a font family to the library',
   add: 'Add font family',
   remove: (face: string): string => `Remove ${face} from the library`,
-  spellWeb: 'Use the font’s exact name. A font this device lacks still saves, with a fallback preview.',
+  spellWeb: 'Use the font’s exact name. A font that isn’t on this computer still saves, and the preview shows a similar one.',
   spellFigma: (n: number): string => `Pick one of the ${n.toLocaleString('en-US')} fonts this Figma can load, or type any name. A name not on the list still saves, but its text styles can’t apply here.`,
-  missingWeb: (faces: readonly string[]): string => `Not installed on this device: ${faces.join(', ')}. The preview shows a fallback.`,
-  missingFigma: (faces: readonly string[]): string => `Not in this Figma: ${faces.join(', ')}. Text styles using it can’t apply.`,
+  missingWeb: FONT_MISSING.here,
+  missingFigma: FONT_MISSING.figma,
   allLabel: 'Set every text type to',
   allChoose: 'Choose a font family…',
   allApply: 'Apply to all',
   /** #4805, approved by the owner 2026-12-18 (N1, comment 7839582586): Apply to all leaves code alone, and since #4851
    *  most brands ship no code family, so the note names no family. */
   allNote: 'Code is not changed.',
-  allLightOnly: 'Apply to all sets the Light font families. Preview Light to use it.',
+  allLightOnly: 'Apply to all sets the Light font families. Switch to Light to use it.',
   usedBy: (types: readonly string[]): string => `Used by ${types.join(', ')}`,
   unused: 'Not used',
   arabicOff: 'Off',

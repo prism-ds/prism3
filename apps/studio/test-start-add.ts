@@ -128,7 +128,7 @@ const keep = file();
 const own = addToFile(keep, file());
 ok(JSON.stringify(keep) === JSON.stringify(file()), 'refusal: the file is as it was after a refusal');
 ok('refused' in own && own.refused === "'prism3' is the file's own brand, so it can't be added to it as a second brand.", 'refusal: the file\'s own brand is refused in the engine\'s words', own);
-ok(START_COPY.addRefused('why') === 'The engine refused this brand: why', 'refusal: shown behind one line of context');
+ok(JSON.stringify(START_COPY.addRefused('why')) === '{"text":"This brand couldn’t be added.","why":"why"}', 'refusal: a plain line, with the reason behind Details');
 const bad = { ...parsed.input, radiusScale: -5 } as BrandInput;
 const nb = addToFile(file(), bad);
 ok('refused' in nb && nb.refused.length > 0, 'refusal: a brand the engine will not build is refused, in words', nb);

@@ -12,8 +12,8 @@
  * WHAT A PERSON DID FIRST, on each: typed the helper text's own words on the set; turned it on and typed other words on a
  * placed copy; and recolored one variant's helper text.
  *
- * THE WORDS ON THE SET go back to Prism3's, by a rule older than this rename: an update puts back the default of every
- * property Prism3 made (#6417, open). `control` runs the same edit with no rename in it and gets the same answer, so the rename loses nothing.
+ * THE WORDS ON THE SET stay (#6417): they are the default of a property Prism3 made, and not the one it wrote. `control` runs the
+ * same edit with no rename in it and gets the same answer, so the rename loses nothing.
  *
  * Mutations, each failing by name:
  *   · a component's `property-rename` entry out of the ledger → `in place`, `copy`;
@@ -66,7 +66,7 @@ const layers = (n: Node, at = '', out = new Map<string, Node>()): Map<string, No
   return out;
 };
 const named = (m: Node, name: string): Node | undefined => [...layers(m).values()].find((n) => n.name === name);
-const OURS = 'Supporting text', ON_SET = 'Typed on the set', ON_COPY = 'Typed on a placed copy';
+const ON_SET = 'Typed on the set', ON_COPY = 'Typed on a placed copy';
 
 const world = async (id: string, now: AnatomyPlan[], old: AnatomyPlan[] = before(now), names: readonly string[] = [SWITCH[0], TEXT[0]]) => {
   const all = [...old, ...now], page: Page = { children: [] };
@@ -122,9 +122,9 @@ for (const { id, plans } of SETS) {
       `#4204 check: ${id}: two properties renamed, nothing added, removed or read as an edit (${JSON.stringify([pre.properties, pre.counts, pre.handEdits.length])})`);
     ok(w.renamed(), `#4204 in place: ${id}: both properties have the new name and the id they had (${Object.keys(w.defs()).join(', ')})`);
     const c = await world(id, plans, plans, [SWITCH[1], TEXT[1]]), without = await c.update();
-    const listed = (x: typeof pre): boolean => x.properties.edit.length === 1 && x.properties.edit[0].name === TEXT[1] && x.properties.edit[0].from === ON_SET && x.properties.edit[0].to === OURS;
-    ok(!without.pre.properties.rename.length && listed(without.pre) && listed(pre) && c.onSet() === OURS && w.onSet() === OURS && c.copyHolds(),
-      `#4204 control: ${id}: words typed on the set go back to Prism3's, with the rename as without it (${JSON.stringify([w.onSet(), c.onSet(), pre.properties.edit])})`);
+    const listed = (x: typeof pre): boolean => !x.properties.edit.length && JSON.stringify(x.ownDefaults) === JSON.stringify([{ name: TEXT[1] }]);
+    ok(!without.pre.properties.rename.length && listed(without.pre) && listed(pre) && c.onSet() === ON_SET && w.onSet() === ON_SET && c.copyHolds(),
+      `#4204 control: ${id}: words typed on the set stay and are named, with the rename as without it (${JSON.stringify([w.onSet(), c.onSet(), pre.ownDefaults])})`);
     ok(w.copyHolds(), `#4204 copy: ${id}: the placed copy still shows its helper text, with the words typed on it`);
     ok(w.members.every((m, i) => [m.id, ...[...layers(m).values()].map((n) => n.id)].join() === was[i]), `#4204 layers: ${id}: every layer keeps its id, in all ${w.members.length} variants`);
     const next = await w.check();

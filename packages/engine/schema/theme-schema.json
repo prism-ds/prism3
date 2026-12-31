@@ -46,7 +46,7 @@
     },
     "overrides": {
       "type": "object",
-      "description": "Per-mode color overrides, keyed by mode name (a customizable mode — light/dark or a `customModes` name). Each mode maps a resolved role path (e.g. `text.primary`) to an EXISTING primitive step `{ palette, step }` (no raw colors). Applied AFTER generation; a tuned pick that misses the role's contrast min still applies but is WARNED (never blocked). Deep-validated by brandTheme() at resolve time (mode is customizable + generated; palette/step exist). A role path this brand has no color for is refused by the CLI, the MCP and Studio's import. Omit for none (byte-identical).",
+      "description": "Per-mode color overrides, keyed by mode name (a customizable mode — light/dark or a `customModes` name). Each mode maps a resolved role path (e.g. `text.primary`) to an EXISTING primitive step `{ palette, step }` (no raw colors). Applied AFTER generation; a tuned pick that misses the role's contrast min still applies but is WARNED, not blocked. The focus ring is the exception: a pick for `border.focus` or `inverse.border.focus` under 3:1 on a surface the ring is drawn on is refused. Deep-validated by brandTheme() at resolve time (mode is customizable + generated; palette/step exist). A role path this brand has no color for is refused by the CLI, the MCP and Studio's import. Omit for none (byte-identical).",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": {
@@ -488,7 +488,7 @@
               "additionalProperties": false,
               "properties": {
                 "preset": { "type": "string", "pattern": "^preset\\.[a-z0-9-]+(\\.exit)?$", "description": "preset.<name>, or preset.<name>.exit for an arriving preset's closing half." },
-                "distance": { "oneOf": [{ "type": "string", "pattern": "^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$" }, { "type": "number", "exclusiveMinimum": 0 }], "description": "A slide's distance: distance.<name>, space.<step>, or a number of px above 0." },
+                "distance": { "type": "string", "pattern": "^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$", "description": "A slide's distance: distance.<name> or space.<step>." },
                 "scale": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "A scale's start scale, above 0 and at most 1." },
                 "reduced": { "type": "string", "enum": ["fade", "keep", "off"], "description": "What the track does under reduced motion: fade (its movement becomes a fade), keep (it plays on the reduced duration) or off (it jumps to its end)." }
               }

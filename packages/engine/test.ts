@@ -23,7 +23,7 @@ import { knownCutsOf, nearestCut, nearestWeight } from './face-weights';
 import { brandTheme, buildDims, RESERVED_ROOTS, BrandInput, inRedTerritory, normalizeDisabledStrategy, normalizeDisabledMin, derivedRungFor, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, lineHeightStepKey, letterSpacingStepKey, weightAvailability, defaultTypeMode, type Theme } from './theme';
 import { shadowColorIn } from './theme-shadow';
 import { refLegacyTheme } from './ref-legacy-fixture';
-import { resolveAllModes, contrastChecks, exactColorSets, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
+import { FOCUS_RING_SURFACES, resolveAllModes, contrastChecks, exactColorSets, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
 import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
@@ -56337,6 +56337,9 @@ arm: {
       // #4601 review should-fix: a distance names a token that exists, or it would ship as a reference to nothing.
       ['a distance that names no token', { 'toast/enter': { 'toast.transform': { distance: 'distance.huge' } } }, /motionPersonality\.patterns\.toast\/enter\.toast\.transform\.distance: unknown distance 'distance\.huge' \(have: distance\.nudge\)/],
       ['a space step that does not exist', { 'toast/enter': { 'toast.transform': { distance: 'space.9999' } } }, /motionPersonality\.patterns\.toast\/enter\.toast\.transform\.distance: unknown space step 'space\.9999' \(have: space\.0, /],
+      // #6777: a distance is a step. A number is refused, and told which space step to write: the nearest one.
+      ['a distance typed as the px of a step', { 'toast/enter': { 'toast.transform': { distance: 24 } } }, /motionPersonality\.patterns\.toast\/enter\.toast\.transform\.distance: a distance is a token path, not a number \(got 24\); write 'space\.300' \(24px\), or another space step/],
+      ['a distance typed between two steps', { 'toast/enter': { 'toast.transform': { distance: 25 } } }, /distance: a distance is a token path, not a number \(got 25\); write 'space\.300' \(24px\)/],
       // #4601 owner decision A: a track never names the opposite half's preset.
       ['an entrance on an exit half', { 'toast/enter': { 'toast.opacity': { preset: 'preset.fade.exit' } } }, /motionPersonality\.patterns: pattern 'toast\/enter' track 'toast\.opacity': an entrance plays on an entering half, not 'fade\.exit'/],
       ['an exit on an entering half', { 'toast/exit': { 'toast.opacity': { preset: 'preset.fade' } } }, /motionPersonality\.patterns: pattern 'toast\/exit' track 'toast\.opacity': an exit plays on an exit half, 'fade\.exit', not 'fade'/],
@@ -56345,13 +56348,25 @@ arm: {
       const msg = refusal(() => brandTheme(withMotion({ patterns })));
       ok(want.test(msg), `#2857 Q-PT15 A: ${label} is refused by name (got ${JSON.stringify(msg.slice(0, 160))})`);
     }
-    // What stays allowed: an existing space step, a px distance, another entering preset on an entrance, and an in-place
+    // What stays allowed: an existing space step, another entering preset on an entrance, and an in-place
     // preset on an exit.
-    const fine = refusal(() => brandTheme(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.025' }, 'toast.opacity': { preset: 'preset.pop' } }, 'toast/exit': { 'toast.opacity': { preset: 'preset.crossfade' } }, 'dialog/bottom/enter': { 'panel.transform': { distance: 24 } } } })));
-    ok(fine === '', `#4601: an existing space step, a px distance, another entering preset and an in-place exit are accepted (${JSON.stringify(fine.slice(0, 160))})`);
+    const fine = refusal(() => brandTheme(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.025' }, 'toast.opacity': { preset: 'preset.pop' } }, 'toast/exit': { 'toast.opacity': { preset: 'preset.crossfade' } }, 'dialog/bottom/enter': { 'panel.transform': { distance: 'space.300' } } } })));
+    ok(fine === '', `#4601: an existing space step, another entering preset and an in-place exit are accepted (${JSON.stringify(fine.slice(0, 160))})`);
     ok(validateBrandInput(withMotion({ patterns: { 'dialog/enter': { 'panel.transform': { scale: 1.2 } } } }) as never).length > 0
       && validateBrandInput(withMotion({ patterns: { 'dialog/enter': { 'panel.transform': { scale: 0.9, reduced: 'fade' } } } }) as never).length === 0,
       '#2857 Q-PT15 A: the brand-input schema takes a track override and refuses a start scale above 1');
+    ok(validateBrandInput(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: 24 } } } }) as never).length > 0
+      && validateBrandInput(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.300' } } } }) as never).length === 0,
+      '#6777: the brand-input schema refuses a distance typed as a number and takes a space step');
+    // The CLI and the agent tools refuse at this schema, before `brandTheme` is reached, so the words are held here too.
+    const atSchema = (distance: unknown) => validateBrandInput(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance } } } }) as never).join(' | ');
+    const typedRows: [unknown, string][] = [[24, "got 24); write 'space.300' (24px)"], ['24px', `got "24px"); write 'space.300' (24px)`], ['25', `got "25"); write 'space.300' (24px)`],
+      [0, "got 0); write 'space.025' (2px)"], [-8, "got -8); write 'space.025' (2px)"]];
+    for (const [typed, says] of typedRows) {
+      const want = `motionPersonality.patterns.toast/enter.toast.transform.distance: a distance is a token path, not a number (${says}, or another space step`;
+      ok(atSchema(typed) === want && refusal(() => brandTheme(withMotion({ patterns: { 'toast/enter': { 'toast.transform': { distance: typed } } } }))).includes(want),
+        `#6777: a distance typed as ${JSON.stringify(typed)} gets the same words from the brand-input schema and the engine (${atSchema(typed)})`);
+    }
   }
 
   // (7) THE AGENT FILE'S motion_patterns: every pattern, its tracks spelled as tokens, its reduced kinds resolved. One
@@ -57680,7 +57695,7 @@ import { resolveHexAnchors } from './hex-anchors';
   const aiDoc = buildAiMetadata(mappedTheme, buildTree(mappedTheme).tree) as any;
   // Phase 2 takes 0.9: motion_presets gains each arriving preset's exit half, and motion_patterns joins.
   // #5123 step 4 takes 0.10: the icons block gains `coverage`. #6001 takes 0.11: `composited_over` may be a list.
-  ok(aiDoc.$schema === 'prism3-ai-metadata/0.11' && aiSchema.$id === 'prism3-ai-metadata/0.11' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
+  ok(aiDoc.$schema === 'prism3-ai-metadata/0.12' && aiSchema.$id === 'prism3-ai-metadata/0.12' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
     && Object.values<any>(aiDoc.motion_presets).every((p) => typeof p.token === 'string' && typeof p.resolves_to === 'object'),
     `#3076 / #2857 / #5123: the sidecar is schema 0.11 since composited_over takes a list (#6001), with icons and their coverage, the preset tokens and the patterns in it (got $schema ${aiDoc.$schema}, $id ${aiSchema.$id})`);
   const xErrs = validateJsonSchema(JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-defs.schema.json'), 'utf8')), JSON.parse(JSON.stringify(xdoc)));
@@ -59451,7 +59466,7 @@ import { resolveHexAnchors } from './hex-anchors';
     ['tempo', (i) => withMotion(i, { tempo: i.motionPersonality?.tempo === 'relaxed' ? 'snappy' : 'relaxed' })],
     ['easing roles', (i) => withMotion(i, { easingRoles: { enter: 'calm', exit: 'linear' } })],
     ['preset slots', (i) => withMotion(i, { presets: { surface: { duration: 'duration.slow', easing: 'easing.calm', delay: 'delay.show', exit: { duration: 'duration.fast' } }, press: { easing: 'spring.snappy' } } })],
-    ['track overrides', (i) => withMotion(i, { patterns: { 'toast/enter': { 'toast.transform': { distance: 6, reduced: 'off' } }, 'dialog/enter': { 'panel.transform': { scale: 0.9 } }, 'tooltip/show': { 'tooltip.opacity': { preset: 'preset.fade' } } } })],
+    ['track overrides', (i) => withMotion(i, { patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.200', reduced: 'off' } }, 'dialog/enter': { 'panel.transform': { scale: 0.9 } }, 'tooltip/show': { 'tooltip.opacity': { preset: 'preset.fade' } } } })],
     ['per-mode tempo and roles', (i) => withMotion(i, {}, { tempo: i.motionPersonality?.tempo === 'relaxed' ? 'snappy' : 'relaxed', easings: { enter: 'calm' } })],
   ];
   const brands = Object.entries({ ...exampleBrands(), minimal: MINIMAL_BRAND }) as Array<[string, BrandInput]>;
@@ -62599,6 +62614,59 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     return [`${n} ${mode} ${f}`, Math.min(deltaE2000(rest!, hover!), deltaE2000(rest!, pressed!), deltaE2000(hover!, pressed!))] as const;
   }).filter(([n, d]) => !(d >= (PALE_6691[n] ?? 4)));
   ok(close.length === 0, `#5976 link states (c): rest, hover and pressed can be told apart on a very dark or very light brand (under 4 ΔE: ${close.map(([n, d]) => `${n} ${d.toFixed(1)}`).join('; ') || 'none'})`);
+}
+
+// ── #1966 — A PICKED FOCUS RING UNDER 3:1 IS REFUSED (owner, 2026-12-27, A) ──
+// EXPECTED is typed or measured here: the surfaces a ring is drawn on, 3:1, and a blend written here for the see-through ones, on the
+// colors the brand resolves with no pick. ACTUAL is whether the engine builds the brand with the pick.
+// MUTATIONS → by name: `refuseFaintRing` not called → (a); a surface dropped from `FOCUS_RING_SURFACES` → (b);
+// `focusRingGrounds` asking 3:1 everywhere, or nothing where Automatic is under it → (c); `autoRing` read from the pick, not the ring before it → (a).
+{
+  const BASE = { id: 'p1966', primary: { l: 0.5753, c: 0.2302, h: 259.73 }, neutral: { hue: 259.73, chroma: 0.005 }, customModes: [{ name: 'brand-two', base: 'dark' }], surfaces: { 'brand-two': {} } };
+  const build = (more: object = {}) => resolveAllModes(brandTheme({ ...BASE, ...more } as unknown as BrandInput));
+  const pick = (mode: string, role: string, palette: string, step: string, more: object = {}): string | null => {
+    try { build({ ...more, overrides: { [mode]: { [role]: { palette, step } } } }); return null; } catch (e) { return (e as Error).message; }
+  };
+  const ST = ['brand', 'success', 'warning', 'danger', 'info'], LADDER = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary'];
+  const PAGE = [...LADDER, 'foreground.raised', ...ST.map((x) => `foreground.${x}-subtle`), 'interactive.neutral.overlay.hover', 'interactive.primary.subtle-fill.selected'];
+  const BAND = [...LADDER.map((x) => `inverse.${x}`), ...ST.map((x) => `inverse.foreground.${x}-subtle`)];
+  const UNDER = (role: string) => (role.startsWith('inverse.') ? ['inverse.background.primary', 'inverse.background.secondary', 'inverse.foreground.primary'] : ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised']);
+  const steps = brandTheme(BASE as unknown as BrandInput).palettes.find((p) => p.palette === 'primary')!.steps, plain = build();
+  const seen = (roles: Record<string, any>, k: string) => {
+    const own = hexToRgb(roles[k].hex), a = roles[k].alpha;
+    return a === undefined ? [own] : UNDER(k).map((g) => { const u = hexToRgb(roles[g].hex), mix = (x: number, y: number) => Math.round(y * a + x * (1 - a)); return { r: mix(u.r, own.r), g: mix(u.g, own.g), b: mix(u.b, own.b) }; });
+  };
+  const wrong: string[] = []; let took = 0, refused = 0;
+  for (const mode of ['light', 'dark', 'brand-two']) for (const [role, on] of [['border.focus', PAGE], ['inverse.border.focus', BAND]] as const) {
+    const roles = plain.find((m) => m.mode === mode)!.roles as Record<string, any>;
+    for (const st of steps) {
+      const low = Math.min(...on.flatMap((k) => seen(roles, k)).map((g) => contrast(st.rgb, g))), why = pick(mode, role, 'primary', st.key);
+      if (why === null) took++; else refused++;
+      if ((why === null) !== (low >= 3) || (why !== null && !why.startsWith(`overrides.${mode}.${role}: primary.${st.key} is `))) wrong.push(`${mode} ${role} ${st.key} at ${low.toFixed(2)}: ${why ?? 'taken'}`);
+    }
+  }
+  ok(took > 40 && refused > 40 && wrong.length === 0, `#1966 (a): a picked ring is taken at 3:1 or more on every surface it is drawn on, page and band, light, dark and a mode of the brand's own, and refused under it (${took} taken, ${refused} refused; wrong: ${wrong.slice(0, 3).join(' | ') || 'none'})`);
+  ok(JSON.stringify([FOCUS_RING_SURFACES['border.focus'], FOCUS_RING_SURFACES['inverse.border.focus']]) === JSON.stringify([PAGE, BAND]), `#1966 (b): the surfaces a ring answers for are the typed ${PAGE.length} and ${BAND.length} (${JSON.stringify(FOCUS_RING_SURFACES)})`);
+  // A third tier at a mid gray, where the automatic ring is under 3:1 too: there a pick needs at least Automatic's own ratio, and 3:1 everywhere
+  // else. Automatic's own step is always taken.
+  const faint: string[] = [], bars: string[] = []; let kept = 0, less = 0;
+  for (const [role, on, field, tier] of [['border.focus', PAGE, { tertiary: 300 }, 'background.tertiary'], ['inverse.border.focus', BAND, { inverseTertiary: 600 }, 'inverse.background.tertiary']] as const) {
+    const gray = { surfaces: { light: field, 'brand-two': {} } }, roles = build(gray).find((m) => m.mode === 'light')!.roles as Record<string, any>, auto = hexToRgb(roles[role].hex);
+    bars.push(contrast(auto, hexToRgb(roles[tier].hex)).toFixed(2));
+    for (const st of steps) {
+      const short = on.flatMap((k) => seen(roles, k)).some((g) => contrast(st.rgb, g) < Math.min(3, contrast(auto, g))), why = pick('light', role, 'primary', st.key, gray);
+      if (why === null) kept++; else less++;
+      if ((why !== null) !== short || (why !== null && st.key === roles[role].path.split('.').pop())) faint.push(`${role} ${st.key}: ${why ?? 'taken'}`);
+    }
+  }
+  ok(bars.every((b) => Number(b) < 3) && kept > 5 && less > 5 && faint.length === 0, `#1966 (c): on a tier the automatic ring misses too (${bars.join(' and ')}:1), a pick is taken at Automatic's ratio or more and refused under it (${kept} taken, ${less} refused; wrong: ${faint.slice(0, 3).join(' | ') || 'none'})`);
+  // One mode's pick is that mode's: every other mode is byte for byte as it was, high contrast included, and high contrast takes none.
+  const moved = [['light', '900'], ['dark', '100'], ['brand-two', '100']].map(([mode, step]) => {
+    const lit = build({ overrides: { [mode!]: { 'border.focus': { palette: 'neutral', step } } } });
+    return `${plain.filter((m) => JSON.stringify(m) !== JSON.stringify(lit.find((x) => x.mode === m.mode))).map((m) => m.mode).join('+')} ${lit.find((m) => m.mode === mode)!.roles['border.focus']!.path.split('.').slice(-2).join('.')}`;
+  });
+  ok(plain.length === 8 && JSON.stringify(moved) === JSON.stringify(['light neutral.900', 'dark neutral.100', 'brand-two neutral.100']), `#1966 (d): a ring picked in one mode moves that mode alone, the generated ones included (moved: ${moved.join(', ')} of ${plain.map((m) => m.mode).join(', ')})`);
+  ok(['hc-light', 'hc-dark'].every((m) => /generate-only/.test(pick(m, 'border.focus', 'primary', '900') ?? '')), '#1966 (e): high contrast keeps the automatic ring: a pick there is refused by name');
 }
 
 // ------------------------------------------------------------------- report

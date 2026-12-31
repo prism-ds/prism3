@@ -73,12 +73,14 @@ export const verdictOf = (theme: Theme, modes: readonly string[]): Verdict => {
  *  on every edit. */
 export const isDerived = (mode: string): boolean => BUILTIN_MODES.some((d) => d.name === mode && d.kind !== 'standard')
   || !!resolved?.theme.customModes?.find((c) => c.name === mode)?.generated;
-/** The modes to preview instead of a derived one, as its note names them: the file's Light and Dark, or in an added
- *  brand those it holds itself, since a mode the engine turned into a brand (#5642) has only the one it was given. */
-export const editableInstead = (mode: string): string => {
-  const customs = resolved?.theme.customModes ?? [], brand = customs.find((c) => c.name === mode)?.brand;
-  const own = brand === undefined ? [] : customs.filter((c) => c.brand === brand && !c.generated);
-  return own.length === 1 ? (own[0]!.base === 'dark' ? 'Dark' : 'Light') : 'Light or Dark';
+/** The mode a derived one is made from, which is where its settings are: the file's Light or Dark, or in an added brand the
+ *  one it holds itself. */
+export const madeFrom = (mode: string): string => {
+  const customs = resolved?.theme.customModes ?? [], custom = customs.find((c) => c.name === mode);
+  const dark = BUILTIN_MODES.find((d) => d.name === (custom?.base ?? mode))?.family === 'dark';
+  const own = custom?.brand === undefined ? [] : customs.filter((c) => c.brand === custom.brand && !c.generated);
+  if (own.length) return (own.find((c) => (c.base === 'dark') === dark) ?? own[0]!).name;
+  return dark && resolved?.all.some((m) => m.mode === 'dark') ? 'dark' : 'light';
 };
 /** The built-in mode `mode` stands in: a custom mode's base, or itself. */
 export const baseOf = (mode: string): string => resolved?.theme.customModes?.find((c) => c.name === mode)?.base ?? mode;

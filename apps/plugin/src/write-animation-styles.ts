@@ -320,7 +320,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       }
       // A distance binds its `motion/distance/*` variable where its token has one (#4589), as the delay binds its preset's.
       // A file without the variable gets the px, and a named miss: the style plays the distance, but re-pointing the token
-      // will not move it. A distance with no variable (a px a brand set, a space step) is written as its px. A self-sized
+      // will not move it. A distance with no variable (a space step) is written as its px. A self-sized
       // slide has no px: it is a miss until the host names how a slide takes its own size.
       if (entry.distance && 'px' in entry.distance && takes(FIGMA_ENTRY_PROPS.distance)) {
         const v = entry.distance.variable ? varByName.get(entry.distance.variable) : undefined;

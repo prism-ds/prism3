@@ -5,7 +5,7 @@
  *
  * A ROW IS THE SAME THINGS, ALWAYS: its name; its state in this file, from the host (`docs-state`, worded in
  * `state/docs-page.ts`); and the choice None, All or Chosen (#5410). Chosen opens one list with a search, the same for sheets
- * and for components. Style guides keeps its options behind Options. Cover is one frame, so its choice is None or Cover
+ * and for components. Style guides and Specs keep theirs behind Options. Cover is one frame, so its choice is None or Cover
  * (Q-DX9 A); Clean up offers the drawn one while it is None.
  *
  * A FILE WITH NO DOCS is offered the recommended ones (Q-DX3 A): one press chooses All style guides, All usage and the cover,
@@ -391,6 +391,22 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     if (off) offerGo.title = off; else offerGo.removeAttribute('title');
   });
 
+  /** Options on a row (#4882): the button by its name, and the box it opens. `paint` draws the box when it opens and with the page. */
+  const optionsOf = (o: DocsOutput, card: HTMLElement, headRow: HTMLElement, paint: (box: HTMLElement, open: boolean) => void): void => {
+    const more = hook(h('button', 'p3-btn p3-btn-ghost'), `docs-${o}-options`), box = h('div', 'p3-docs-options');
+    more.type = 'button';
+    more.append(h('span', 'p3-btn-label', DOCS_COPY.options), glyph('chev'));
+    more.setAttribute('aria-label', DOCS_COPY.optionsName(DOCS_ROW_COPY.name[o]));
+    box.id = `p3-docs-${o}-options`;
+    more.setAttribute('aria-controls', box.id);
+    let open = false;
+    const all = (): void => { more.setAttribute('aria-expanded', String(open)); box.hidden = !open; paint(box, open); };
+    more.onclick = () => { open = !open; all(); };
+    headRow.append(more);
+    card.append(box);
+    paints.push(all);
+  };
+
   // ── Style guides ──
   {
     const { card, headRow } = row('guides');
@@ -398,30 +414,18 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     chooser('guides', card, () => { const cat = catalog(); return cat ? sheetItems(cat) : []; }, read,
       (v) => { const cat = catalog(); if (cat) saveGuides(withSheetChoice(cat, guideRec(), v), true); },
       (id, on) => { const cat = catalog(); if (cat) saveGuides(withSheetPicked(cat, guideRec(), id, on), true, true); });
-    const more = hook(h('button', 'p3-btn p3-btn-ghost'), 'docs-guides-options');
-    more.type = 'button';
-    more.append(h('span', 'p3-btn-label', DOCS_COPY.options), glyph('chev'));
-    more.setAttribute('aria-label', DOCS_COPY.optionsName(DOCS_ROW_COPY.name.guides));
-    const box = h('div', 'p3-docs-options');
-    box.id = 'p3-docs-guides-options';
-    more.setAttribute('aria-controls', box.id);
-    let open = false, drawn = '';
-    more.onclick = () => { open = !open; paint(); };
-    headRow.append(more);
-    card.append(box);
-    const paint = (): void => {
+    let drawn = '';
+    const paint = (box: HTMLElement, open: boolean): void => {
       const cat = catalog(), rec = guideRec(), off = lend.off();
-      more.setAttribute('aria-expanded', String(open));
-      box.hidden = !open;
       const key = open ? JSON.stringify([rec.opt, off, cat && guidesChoiceOf(cat, rec), cat?.tables.length]) : '';
       if (key === drawn) return;
       drawn = key;
       // Redrawn on a change, so focus goes back to the option that made it.
       const at = document.activeElement instanceof HTMLElement && box.contains(document.activeElement) ? document.activeElement.dataset.key : undefined;
-      box.replaceChildren(...(open ? [guideOptions(cat, rec, off, (opt) => { const c = catalog(), now = guideRec(); saveGuides(c ? withOption(c, now, opt) : { ...now, opt }); paint(); })] : []));
+      box.replaceChildren(...(open ? [guideOptions(cat, rec, off, (opt) => { const c = catalog(), now = guideRec(); saveGuides(c ? withOption(c, now, opt) : { ...now, opt }); paint(box, open); })] : []));
       if (at) box.querySelector<HTMLElement>(`[data-key="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
     };
-    paints.push(paint);
+    optionsOf('guides', card, headRow, paint);
   }
 
   // ── Usage ──
@@ -438,7 +442,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
 
   // ── Specs ──
   {
-    const { card } = row('specs');
+    const { card, headRow } = row('specs');
     chooser('specs', card, lend.leads, () => (lend.read() ? known().specs ?? null : null),
       (v) => saveComponents('specs', { choice: v, list: known().specs?.list ?? [] }),
       (id, on) => { const c = known().specs; if (c) saveComponents('specs', withPicked(c, [id], on, lend.leads().map((x) => x.id))); });
@@ -450,12 +454,13 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     sheet.onclick = () => { if (sheet.getAttribute('aria-disabled') !== 'true') lend.sheet.draw(); };
     const result = sheetResult(lend.sheet);
     const gaps = unwrittenSwitch(() => !!known().sheetLeaveOut, () => (lend.read() ? lend.off() : ''), (leaveOut) => { saveWith({ sheetLeaveOut: leaveOut }); paintAll(); });
-    card.append(h('p', 'p3-sub', DOCS_COPY.sheetDesc), gaps.el, gaps.desc, sheet, result.el);
+    card.append(h('p', 'p3-sub', DOCS_COPY.sheetDesc), sheet, result.el);
+    // Q-DX10 A.
+    optionsOf('specs', card, headRow, (box) => { if (!box.children.length) box.append(gaps.el, gaps.desc); gaps.paint(); });
     paints.push(() => {
       const { state, busy } = lend.sheet.read(), pending = state === 'pending';
       setBusy(sheet, pending);
       if (!pending && busy) sheet.setAttribute('aria-disabled', 'true');   // another write is out: unavailable, not busy
-      gaps.paint();
       result.paint();
     });
   }

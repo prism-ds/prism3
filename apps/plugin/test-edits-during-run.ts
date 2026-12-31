@@ -16,6 +16,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { materializerFor } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, recordKeepsNow, type UpdateTarget } from './src/update-plan';
+import { recordMade } from './src/made-properties';
 import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, type ApplyHost, type ApplyResult, type UpdateChoices } from './src/update-apply';
 import { LEFT_KEY, UPDATING_KEY } from './src/member-baseline';
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
@@ -397,6 +398,7 @@ const textKey = (w: World): string => Object.entries((w.set as any).componentPro
 {
   const go = async (edit: boolean) => {
     const w = await world(plansOlder), key = textKey(w);
+    recordMade(w.set, plansOlder, []);   // #6417: so the default is on record as the one Prism3 wrote
     let fired = false;
     const pre = await previewUpdate(w.host, [target]);
     const save = (w.host as any).saveVersionHistoryAsync;

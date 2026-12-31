@@ -2,7 +2,7 @@
  * Color › Surfaces & fills, the levers panel (UI redesign S4a; concept v6's Surfaces & fills page, V8, V9,
  * V10, R2, R5; S4c, the owner's decisions Q22 to Q30; S4d, Q44 to Q50).
  *
- * WHAT IT DRAWS, from the page's sections in `shell/pages.ts`: the intro (its jump links went with Q-CG1 A, the sections being closed lines);
+ * WHAT IT DRAWS, from the page's sections in `shell/pages.ts`: the intro;
  * **Background fills** (one set for the mode the preview shows, Q22, as rows in the Foreground rows' pattern since
  * S4f, QA-B1: under "Default" Primary, Secondary and Tertiary, QA-B3 (the contrast floor sat there until #4804 moved it
  * to Color › Contrast, `domains/color-contrast.ts`); under "Inverse" the inverse fill's palette select, then Inverse primary,
@@ -42,10 +42,10 @@ import { lastError, brandState, currentMode, inMode, rebuild, searchQuery, setPa
 import { composite, contrast, hexToRgb } from '@prism3/engine';
 import { isDerived } from '../state/verdict';
 import {
-  BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOCUS_ROLES, FOREGROUND_ROWS, ICON_ROWS, PAIR_ICONS_CONFIRM, TEXT_ROWS, addGradient, addStop, bandOf, bandPalettes, editGradient, gradStopHex,
-  iconOverrideCount, iconsPaired, lockedTo, overrideOf, pageOf, pagePalettes, pairIcons, paletteOf, readGradients, removeGradient, removeStop, renameGradient, rolesIn,
-  setBandPalette, setBandStep, setCenter, gradientLine, ownGradients, setGradientsOn, setRowOverride, setStopPalette, setStopPosition, setStopStep,
-  SCRIM_ROLE, SURFACE_TOKENS, alsoGroundsOf, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, groundHexOf, setInverseTier, setSurfaceBase, setSurfaceTier, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
+  BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOREGROUND_ROWS, ICON_ROWS, PAIR_ICONS_CONFIRM, TEXT_ROWS, addGradient, addStop, bandOf, bandPalettes, editGradient, gradStopHex,
+  iconOverrideCount, iconsPaired, lockedTo, overrideOf, pageOf, pagePalettes, pairIcons, paletteOf, readGradients, removeGradient, removeStop, renameGradient, rateRing, ringGroundsOf, ringPalettes, rolesIn,
+  setBandPalette, setBandStep, setCenter, gradientLine, ownGradients, setGradientsOn, setRoleOverride, setRowOverride, setStopPalette, setStopPosition, setStopStep,
+  SCRIM_ROLE, SURFACE_TOKENS, alsoGroundsOf, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, clearRingResets, resetStrandedRings, ringResetNotice, groundHexOf, setInverseTier, setSurfaceBase, setSurfaceTier, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
   type FillRow, type InverseTier, type PageTier,
 } from '../state/fills-input';
 import { resetChoice } from '../state/interactive-input';
@@ -56,7 +56,7 @@ import type { BlockKey } from '../state/component-groups';
 import { leverHook } from '../levers/controls';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { choice, infoTip, inlineConfirm, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, switchButton, plainLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
+import { choice, infoTip, inlineConfirm, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, stateLine, switchButton, plainLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
 import { noteSectionEdit } from '../preview/follow-edit';
 import { tokenNote } from '../ui/token-line';
 import { FOLD_COPY, allHead, foldSection, searchFolds } from '../ui/section-fold';
@@ -93,6 +93,7 @@ type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock; re
 /** A row's name on its own, away from its section's title: "Primary border", "Danger icon, inverse", "Icon on brand",
  *  "Primary foreground". A label that already says what it is ("Field border") is left as it is. */
 const pickerName = (r: FillRow): string => {
+  if (r.ring) return r.ring === 'border.focus' ? 'Focus ring' : 'Focus ring, inverse';
   const kind = /(?:^|\.)(border|icon)\./.exec(r.role)?.[1] ?? (/(?:^|\.)foreground\.(primary|secondary|tertiary)$/.test(r.role) ? 'foreground' : undefined);
   let name = r.label;
   if (kind && !name.toLowerCase().includes(kind)) {
@@ -137,7 +138,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   const edit = (key: string, write: () => void): void => {
     lastEdited = key;
     clearFloorReset();   // a floor reset's notice lasts until the next edit (Q69 A)
+    clearRingResets();
     write();
+    if (!/^row:(?:inverse\.)?border\.focus$/.test(key)) resetStrandedRings();   // #1966
     noteSectionEdit(key, key.startsWith('row:') ? key.slice(4) : undefined);   // QA-B9: the edit, and only an edit, reveals its preview section
     rebuild();
   };
@@ -575,9 +578,10 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const roles = rolesIn(mode);
     const res = roles[r.role];
     if (!res) return null;
-    const palette = paletteOf(r);
-    const steps = stepsOf(palette);
-    if (!steps.length) return null;
+    // A focus ring (#1966) picks from several palettes, the one it is on first.
+    const palettes = r.ring ? ringPalettes(mode, r.ring) : [paletteOf(r)];
+    const palette = palettes[0];
+    if (!palette || !stepsOf(palette).length) return null;
     // An icon row is locked to its text row while icons match text (Q50, #1968): read-only, naming what it follows.
     const follows = lockedTo(mode, r);
     const locked = follows !== null;
@@ -593,7 +597,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // What the role is measured against, and its floor. A field fill is judged by its value ink on it.
     // A role held to its floor on more grounds than its own (`border.tertiary`, #5185) passes them as `also`, so the
     // picker rates each step at its worst across all of them and says so, and the row's ratio is that worst too.
-    const also = tf ? [] : alsoGroundsOf(res, roles);
+    const also = tf ? [] : r.ring ? ringGroundsOf(mode, r.ring).map((g) => g.hex) : alsoGroundsOf(res, roles);
     const against = tf
       ? (roles[tf.ink] ? { hex: roles[tf.ink]!.hex, name: tf.ink, floor: tf.floor } : null)
       : res.against && res.against !== 'self' && (res.min ?? 0) > 0
@@ -647,17 +651,21 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     refmark.hidden = true;
     const wrap = h('div', 'p3-fillrow-wrap');
     wrap.append(el, refmark);
+    const reset = r.ring ? ringResetNotice(mode, r.role) : null;
+    if (reset) wrap.append(hook(stateLine(reset), 'ring-reset'));
     if (open) {
       const key = `row:${r.role}`;
       const pk = stepPicker({
         name: pickerName(r), token: `color.${r.role}`,
         modeLabel: modeLabel(mode),
-        palettes: [{ palette, steps: (theme.palettes.find((p) => p.palette === palette)?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })) }],
+        palettes: palettes.map((name) => ({ palette: name, steps: (theme.palettes.find((p) => p.palette === name)?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })) })),
         current: transparent || wash || !at || at.palette !== palette ? null : { palette, step: at.step },
         against,
+        // #1966: the engine refuses a ring under its floor, so the picker doesn't offer one.
+        ...(r.ring ? { blocks: (hex: string) => rateRing(mode, r.ring!, hex).refused } : {}),
         overridden: ov !== undefined,
         autoShade: transparent ? undefined : ov === undefined ? atName : resolvedShade(baselineRoleOf(r.role, mode, unoverridden(r.role, mode))),
-        onPick: (_p, step) => edit(key, () => setRowOverride(mode, r, step)),
+        onPick: (p, step) => edit(key, () => (r.ring ? setRoleOverride(mode, r.role, p, step) : setRowOverride(mode, r, step))),
         onAuto: () => edit(key, () => setRowOverride(mode, r, undefined)),
         onClose: () => { openRole = null; render(); root.querySelector<HTMLElement>(`#${btn.id}`)?.focus(); },
       });
@@ -665,24 +673,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       pickers.set(r.role, pk.focusCurrent);
     }
     return { el: wrap, said: `${r.label} ${r.role}${r.alsoSays ? ` ${r.alsoSays}` : ''}`.toLowerCase(), key: `row:${r.role}`, refmark, changed: ov !== undefined, below, open };
-  };
-
-  /** A focus ring, read-only until #1966: a fill row's swatch, name and role, and in place of the picker the step
-   *  it resolves to in the previewed mode. */
-  const focusRow = (role: string, label: string): Item | null => {
-    const res = rolesIn(currentMode)[role];
-    if (!res) return null;
-    const el = hook(h('div', 'p3-fillrow'), 'focus-row');
-    el.dataset.role = role;
-    const sw = h('span', 'p3-fill-sw');
-    sw.dataset.content = '';
-    paintSwatch(sw, res);
-    const nm = tokenNote(role, label);
-    const at = stepOfPath(res.path);
-    el.append(sw, nm, hook(h('span', 'p3-fill-read', at ? `${at.palette} ${at.step}` : (res.path ?? '')), 'focus-readout'));
-    const wrap = h('div', 'p3-fillrow-wrap');
-    wrap.append(el);
-    return { el: wrap, said: `${label} ${role}`.toLowerCase(), key: `row:${role}`, changed: false };
   };
 
   /** A section's rows, under the line that says which mode they edit. A row that starts a group (`sub`) is drawn
@@ -705,29 +695,23 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     for (const [k, v] of found) if (v.size === 1) out.set(k, [...v][0]!);
     return out;
   };
-  const rows = (key: string, list: readonly FillRow[], lead: HTMLElement[] = [], tail: (sub: string | undefined) => Item[] = () => [], groupRatio = false): Item[] => {
+  const rows = (key: string, list: readonly FillRow[], lead: HTMLElement[] = [], groupRatio = false): Item[] => {
     const box = hook(h('div', 'p3-fillrows'), `${key === 'fills' ? 'fill' : key === 'fields' ? 'field' : key}-rows`);
     const out: Item[] = [];
     box.append(...lead);
     let sub: string | undefined;
-    const close = (): void => { for (const it of tail(sub)) { box.append(it.el); out.push(it); } };
     const grounds = groupRatio ? groundsOf(list) : new Map<string, string>();
     for (const r of list) {
-      if (r.sub) { close(); sub = r.sub; box.append(h('h3', 'p3-rows-sub', r.sub)); }
+      if (r.sub) { sub = r.sub; box.append(h('h3', 'p3-rows-sub', r.sub)); }
       const it = row(r, grounds.get(sub ?? ''));
       if (it) { box.append(it.el); out.push(it); }
     }
-    close();
     return [{ el: box, said: '', key }, ...out];
   };
-  const foreground = (): Item[] => rows('foreground', FOREGROUND_ROWS, [], () => [], true);
+  const foreground = (): Item[] => rows('foreground', FOREGROUND_ROWS, [], true);
   const fills = (): Item[] => rows('fills', FILL_ROWS);
   const text = (): Item[] => rows('text', TEXT_ROWS);
-  // The focus rings close their group, page and inverse, as the preview's Border section pairs them.
-  const border = (): Item[] => rows('border', BORDER_ROWS, [], (sub) => {
-    const f = focusRow(sub ? FOCUS_ROLES[1] : FOCUS_ROLES[0], 'Focus');
-    return f ? [f] : [];
-  });
+  const border = (): Item[] => rows('border', BORDER_ROWS);
   /** The Icon section (Q50, Q61): while icons match text, one note and the button that unpairs them, above rows
    *  that each say which text role they follow (tertiary follows none, #6693; the note's words for it are DRAFT). Unpaired, the rows edit, and the note and its button say the
    *  other way: "Pair icons with text" re-pairs through `pairIcons`, as every control that sets `iconContrast` to
@@ -949,7 +933,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   const section = (s: Section, i: number): { el: HTMLElement; items: Item[] } => {
     const el = hook(h('section', 'p3-lsec'), 'lever-section');
     el.id = `p3-lsec-fills-${i}`;
-    el.tabIndex = -1;   // a jump link's target takes focus
     const head = h('div', 'p3-lsec-head');
     const title = h('h2', 'p3-lsec-title', s.title);
     title.id = `${el.id}-t`;

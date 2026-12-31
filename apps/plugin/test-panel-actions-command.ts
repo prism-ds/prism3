@@ -510,6 +510,25 @@ section('panels-clean of tables — an agent removes only tables nobody changed,
     const cut = verdictOf(await agent('panels-clean', { of: 'tables', confirm: true, previewHash: lastHash }));
     edited.getPluginData = real;
     ok(last.gone && cut?.ok === false && cut.removed === 1 && cut.uncounted === true && cut.error === 'the page went away', `#4994 tables/uncounted: a table removed before the file could no longer be read is still counted as removed (${JSON.stringify(cut)})`);
+    // #7028: the panel's own Clean up, over a table the file no longer draws, typed on since it was listed. (mutations: the plugin
+    // dropping the message's `untouched` → `panel/typed since`; not asking the choice again → `panel/kept again`)
+    const press = async (id: string, untouched: string[]): Promise<any> => {
+      posted.length = 0;
+      await toMain({ type: 'style-guide-cleanup', ids: [id], untouched });
+      await until(() => posted.some((m) => m.type === 'style-guide-cleanup-result'));
+      return posted.find((m) => m.type === 'style-guide-cleanup-result');
+    };
+    const late = await table('T:5', 'Gone', `${KEYS[0]}-gone`);
+    const listed = verdictOf(await agent('panels-clean', { of: 'tables' }))?.sets?.map((x: any) => x.set);
+    late.children[0].characters = 'our own note';
+    const typed = await press('T:5', ['T:5']);
+    ok(same(listed, ['T:5']) && typed?.ok === false && same(typed.removed, []) && !late.gone && /1 not removed: Prism3 draws it again, or it was changed or deleted since$/.test(typed.summary), `#7028 panel/typed since: a table typed on after Clean up listed it stays, and the answer says so (${JSON.stringify([listed, typed?.summary])})`);
+    const kept2 = await table('T:6', 'Gone too', `${KEYS[0]}-gone`);
+    await agent('style-guide-select', { choice: 'all' });
+    const back = await press('T:6', ['T:6']);
+    ok(back?.ok === false && !kept2.gone, `#7028 panel/kept again: with style guides kept again, one listed under None stays (${back?.summary})`);
+    const picked = await press('T:5', []);
+    ok(picked?.ok === true && late.gone, `#7028 panel/picked: one a person picks from a run's offer goes, edited or not (${picked?.summary})`);
     const odd = await agent('panels-clean', { of: 'pages' });
     ok(odd?.error?.code === 'bad-args' && odd?.error?.message === 'panels-clean takes args.of: specs or tables, or none for the usage sheets', `#4994 tables/bad: another \`of\` is refused (${odd?.error?.message})`);
   } finally { root.children.splice(root.children.indexOf(page), 1); host.saveVersionHistoryAsync = wasSave; }

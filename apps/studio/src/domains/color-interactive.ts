@@ -678,7 +678,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
           go.type = 'button';
           go.append(glyph('plus'), h('span', 'p3-btn-label', BUTTON_SET_COPY.add));
           // After the add, focus goes back to Add button set. When that color was the last one to add, the button gives
-          // way to the hint, so focus goes to the new set's card instead, as its jump link does.
+          // way to the hint, so focus goes to the new set's card instead.
           go.onclick = () => {
             const v = sel.select.value;
             if (!promotable.includes(v)) return; // a taken color is never added (#3608)
