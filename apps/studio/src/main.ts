@@ -595,7 +595,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (m.kind === 'apply-result' && m.ok && updateStopped?.step === 'theme') updateStopped = null;
   // #3081 Q810 A: a write's verdict, or a fresh read of the file's sets, may change what Update file would change.
   // #6713: Theme's own write moves what is due as a brand change does, so an open Queue takes the count that covers it.
-  if (m.kind === 'apply-result') brandMoved(); else if (DUE_AFTER.has(m.kind)) recountDue();
+  // #6725: and so does an agent's write, which ends for the panel with `agent-finished` alone.
+  if (m.kind === 'apply-result' || (m.kind === 'agent-finished' && prev.agentWrite?.id === m.id)) brandMoved(); else if (DUE_AFTER.has(m.kind)) recountDue();
   // #5411: style guides just set to None, or a clean-up answered: the host reads again which tables Clean up offers.
   if (commit.isFigma && guidesNone() && (m.kind === 'style-guide-cleanup-result' || (m.kind === 'doc-settings' && readSaved(prev.docSettings?.styleGuide)?.choice !== 'none'))) commit.requestStyleGuideCatalog();
   // #2956: "Turn off updates" / "Turn updates back on" answered, written or not: Update file reads the file again, against

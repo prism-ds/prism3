@@ -41178,7 +41178,7 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
 // The plugin's panel, with the host's answers planted as `main.ts` posts them, by the `seq` the panel asked with. Words
 // typed here. Mutations, each failing by name: `counting` always false → `#6065 before the count: …`; `takeCount` not
 // called → `#6065 the count lands: …`; `takeCount` ignoring `touched` → `#6065 a changed checkbox: …`; `dueCovers = dueSeq`
-// in `main.ts` → `#6172 every recount answered: …`; Check again not noting the failed count (`failedCount`) → `#6172 Check again: …`.
+// in `main.ts` → `#6172 every recount answered: …`; `takeCount` taking a count only when one is owed → `#6172 Check again: …`.
 {
   const where = 'figma light 1280';
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
@@ -41780,6 +41780,61 @@ for (const place of ['drawer', 'rail']) {
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #6713 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6738, #6725: the same row by the two other routes, the drawer left open. Each count below answers at once, so no repaint
+// need fall between the change and its answer. Mutations, each failing by name: `takeCount` taking a count only when one is
+// owed (`!owed && !(r.liveDue && …)` back to `!owed`) → `#6738`; `agent-finished` dropped from `brandMoved` in `main.ts` →
+// `#6725: while that count is out`.
+for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 'after an agent applies Theme']]) {
+  const where = `6712 figma light 1280 ${issue}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    const theme = () => page.evaluate(() => { const x = document.querySelector('[data-p3="update-drawer"] .p3-upd-pick[data-id="theme"]'); return x ? [x.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') ?? null, /Differs from the brand/.test(x.innerText), /Up to date/.test(x.innerText)] : null; });
+    await pHost(page, ['button']);
+    await page.evaluate(() => { window.__saved = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'saved-input-request') window.__saved++; }); window.__h.post({ type: 'file-sets', present: ['button'], setUp: true, due: window.__h.due, queued: [] }); });
+    await page.waitForFunction(() => window.__h.seq > 0, null, WAIT);
+    await updatesOpen(page);
+    await pRest(page);
+    const before = await theme();
+    if (issue === '#6738') {
+      step = 'the run, refused';
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      await page.waitForFunction(() => window.__h.writes.some((m) => m.type === 'apply-theme'), null, WAIT);
+      const run = await page.evaluate(() => window.__h.seq);
+      await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ not applied', summary: 'Nothing was written.', lines: ['Nothing was written.'], brandMoved: { loadable: true } });
+      // The refusal's own count has landed before the person presses Load, as it has by the time they read the dialog.
+      await page.waitForFunction((n) => window.__h.seq > n, run, WAIT);
+      await settle(page);
+      step = 'Load';
+      await hooks.click(page.locator('[data-p3="brand-moved-load"]'), WAIT);
+      await page.waitForFunction(() => window.__saved > 0, null, WAIT);
+      // The file's brand is another one than the panel's, and from here the file and the panel agree.
+      const asked = await page.evaluate(() => { const H = window.__h; H.theme = false; const input = structuredClone(H.writes.find((m) => m.type === 'apply-theme').input); input.id = 'the-files'; const at = H.seq; H.post({ type: 'saved-input', input, sent: 5 }); return at; });
+      // Its count has landed, over the run's result, before Done brings the Queue back.
+      await page.waitForFunction((n) => window.__h.seq > n, asked, WAIT);
+      await settle(page);
+      await hooks.click(page.locator('[data-key="receipt-done"]').first(), WAIT);
+    } else {
+      step = "the agent's run";
+      // The count that covers the write is held back, as a large file's is slow: until it lands the row says neither.
+      const asked = await page.evaluate(() => { const H = window.__h; H.post({ type: 'agent-started', id: 'ag-t', cmd: 'apply-theme', writes: true, apply: true, busy: true }); H.theme = false; H.count = false; H.post({ type: 'agent-finished', id: 'ag-t', cmd: 'apply-theme' }); return H.seq; });
+      await page.waitForFunction((n) => window.__h.seq > n, asked, WAIT);
+      await settle(page);
+      const waiting = await theme();
+      ok(waiting?.[1] === false && waiting?.[2] === false, `${where}: while that count is out, Theme says neither that it differs nor that it is up to date ([ticked, differs, up to date]: ${JSON.stringify(waiting)})`);
+      await page.evaluate(() => window.__h.counted());
+    }
+    step = 'the count';
+    await page.waitForFunction(() => /Up to date/.test(document.querySelector('[data-p3="update-drawer"] .p3-upd-pick[data-id="theme"]')?.innerText ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await pRest(page);
+    const after = await theme();
+    ok(JSON.stringify(before) === '["true",true,false]' && JSON.stringify(after) === '["false",false,true]', `${where}: ${how}, Theme reads Up to date and is unticked, the drawer left open ([ticked, differs, up to date], before and after: ${JSON.stringify([before, after])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 6712
