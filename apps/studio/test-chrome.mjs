@@ -9598,6 +9598,11 @@ if (runs('19')) {
     ok(JSON.stringify(picked?.outlineHoverFill) === JSON.stringify({ light: { sets: { primary: { hover: 'neutral.100' } } } }) && after.pressed?.off === false
       && after.hover?.now === 'Neutral 100' && neutralSel.hover?.now === 'Automatic' && neutralSel.pressed?.off === true,
       `#3335: picking neutral 100 for Primary writes outlineHoverFill.light.sets.primary.hover alone, unlocks Primary's Pressed, and leaves Neutral on Auto (${JSON.stringify(picked?.outlineHoverFill)}, primary ${JSON.stringify(after)}, neutral ${JSON.stringify(neutralSel)})`);
+    // #6603: the open picker on the changed row says what Automatic is. Neutral 050 is the step Primary's Hover resolves to on
+    // Auto (#5186, above). MUTATION: `autoName` left empty while a pick holds the row (color-interactive.ts) → this fails.
+    if (!await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"]').count()) await hooks.click(page.locator(pick('primary', 'hover')));
+    const hint = await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] .p3-picker-hint').textContent();
+    ok((hint ?? '').startsWith('Changed by you. Automatic is Neutral 050. '), `#6603: a changed Solid hover fill row's panel says what Automatic is, Neutral 050 (${JSON.stringify((hint ?? '').slice(0, 70))})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="outline-method-chips-wash"]'));
     await page.waitForFunction((l) => !document.querySelector(l), pick('primary', 'hover'), { timeout: 5000 }).catch(() => {});
     const back = await persisted(page);
@@ -9608,6 +9613,24 @@ if (runs('19')) {
     ok(false, `#3071 Outline hover fill: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 } // 19-outline-hover
+// #6592: narrowing the window swaps the Theme tabs for a select, and keyboard focus goes with it, both ways. MUTATION: the
+// `held` move dropped (`shell/frame.ts`) → both arms fail, focus on BODY.
+if (runs('19')) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 760, h: 640 });
+  const at = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName);
+  const resize = async (w) => { await page.setViewportSize({ width: w, height: 640 }); await settle(page); await page.waitForTimeout(120); return at(); };
+  try {
+    await goPlace(page, 'color-interactive');
+    await page.locator('[data-p3="tab-color"]').focus();
+    const narrow = await resize(380);
+    ok(narrow === 'tab-select', `#6592: narrowing to 380 moves focus from the Color tab to the tab select (${narrow})`);
+    const wide = await resize(760);
+    ok(wide === 'tab-color', `#6592: widening back moves it to the selected tab (${wide})`);
+    ok(errors.length === 0, `#6592 focus across widths: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#6592 focus across widths: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // #3365 (owner, 2026-11-03): the Action palette select offers Neutral, on BOTH hosts (the plugin's UI is the studio's,
 // imported whole), and choosing it writes `actionPalette: 'neutral'`. EXPECTED: the option list typed here for the boot
 // brand (prism3 declares one brand color, `accent`), never read from `paletteRefOptions`; the primary fill's row names
@@ -12172,21 +12195,10 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     // read only names that have a token.
     // #3116 (Q3116.3 A): so does each button set's Outline & text hover Rest row (outline and text buttons have no fill at
     // rest, so it has no token), one per built-in set on Interactive; section 3116 holds what it draws.
-    // #5484 (Q-CT3 A): no row of Color or Type draws a token; its details do. Layout's rows still do.
-    const tokened = names.filter((n) => n.token !== null);
-    const strays = tokened.filter((n) => n.place !== 'layout');
-    ok(strays.length === 0 && tokened.length > 0 && names.filter((n) => n.place === 'layout').every((n) => n.token !== null),
-      `QA-B2: ${where}: a Color or Type row's name has no token under it, and a Layout row's does — read ${JSON.stringify(strays.slice(0, 3).map((n) => [n.place, n.role, n.label]))}, ${tokened.length} on Layout`);
-    const above = tokened.filter((n) => !n.below);
-    ok(names.length >= 20 && above.length === 0,
-      `QA-B2: ${where}: where a row draws its token, it sits below its label, so the label is read first (${names.length} read)${above.length ? ` — ${JSON.stringify(above.slice(0, 3))}` : ''}`);
-    // …and the two are the right way round: the mono line reads as a token path (dotted, no spaces), the label
-    // above it does not. A call that hands the label and the token in the wrong order fails here.
-    const PATH = /^[a-z0-9*-]+(\.[a-z0-9*-]+)+$/;
-    const swapped = tokened.filter((n) => !PATH.test(n.token ?? '') || PATH.test(n.label ?? ''));
-    ok(swapped.length === 0, `QA-B2: ${where}: in every row the mono line under the label is a token path and the label is not${swapped.length ? ` — ${JSON.stringify(swapped.slice(0, 3).map((n) => [n.kind, n.label, n.token]))}` : ''}`);
-    const notMono = tokened.filter((n) => !/JetBrains Mono|P3 Chrome Mono/.test(n.tokFont ?? ''));
-    ok(notMono.length === 0, `QA-B2: ${where}: every token under a label is set in the chrome's mono${notMono.length ? ` — ${JSON.stringify(notMono.slice(0, 2))}` : ''}`);
+    // #5484 (Q-CT3 A, Q-CT19 A): no row draws a token, Layout's included; its details do (`5484-names` reads them there).
+    const drawn = names.filter((n) => n.token !== null);
+    ok(drawn.length === 0 && names.length >= 20 && names.some((n) => n.place === 'layout'),
+      `QA-B2: ${where}: no row's name has a token under it (${names.length} read)${drawn.length ? ` — ${JSON.stringify(drawn.slice(0, 3).map((n) => [n.place, n.role, n.label]))}` : ''}`);
     // QA-B5, QA-B18: selects and step-picker buttons, each page represented.
     const placesWith = (k) => [...new Set(ctls.filter((c) => c.kind === k).map((c) => c.place))];
     ok(placesWith('select').length === 3 && JSON.stringify(placesWith('pick')) === '["color-fills","color-interactive","color-contrast","layout"]',
@@ -12451,8 +12463,8 @@ for (const host of ['web', 'figma']) {
       `Q23, #4571: ${host}: Motion's first view and its preview are one section, Motion, with one heading and description — levers ${JSON.stringify(m.secs)}, preview ${JSON.stringify(m.psecs)}`);
     ok(JSON.stringify(d.secs) === JSON.stringify([['Presets', DEPTH_COPY.Presets], ...DEPTH_COPY.details]), `#5484 ${host}: All details holds Presets, Curves, Tracks and Reference, each with its line (${JSON.stringify(d.secs)})`);
     ok(m.intro === DEPTH_COPY.motionIntro && m.next === DEPTH_COPY.motionNext, `#4571 ${host}: Motion's intro and Continue read "${m.intro}" and "${m.next}"`);
-    ok(JSON.stringify(d.rows.map((x) => x.role)) === JSON.stringify(EASING_ROLES) && d.rows.every((x) => x.first === 'p3-fill-label' && x.label === `Easing for ${x.role}` && x.tok === `motion.easing-role.${x.role}`),
-      `D10, QA-B2: ${host}: an easing row per role, "Easing for ‹role›" first, its motion.easing-role token under it — ${JSON.stringify(d.rows)}`);
+    ok(JSON.stringify(d.rows.map((x) => x.role)) === JSON.stringify(EASING_ROLES) && d.rows.every((x) => x.first === 'p3-fill-label' && x.label === `Easing for ${x.role}` && x.tok === null),
+      `D10, QA-B2: ${host}: an easing row per role, "Easing for ‹role›" first, with no token under it — ${JSON.stringify(d.rows)}`);
     ok(m.title === 'Motion' && m.view === 'motion', `V4, #4571: ${host}: Motion's preview sits under its one home (title "${m.title}", view ${m.view})`);
     ok(JSON.stringify(m.slow) === JSON.stringify(DEPTH_COPY.slow), `D9: ${host}: Slow motion offers ${DEPTH_COPY.slow.join(', ')} (offers ${m.slow.join(', ')})`);
     const ref = await page.locator('[data-p3="motion-reference"]').textContent();
@@ -12995,7 +13007,7 @@ const typeCurveNum = async (page, k, v, said) => {
 };
 /** Where unit point (x, y) of a curve's plot is on screen. */
 const plotAt = (page, name, x, y) => page.evaluate(([n, ux, uy]) => {
-  const svg = document.querySelector(`[data-p3="curve-row"][data-curve="${n}"] svg`);
+  const svg = document.querySelector(`[data-p3="curve-row"][data-curve="${n}"] svg.p3-curve-edit`);
   const p = new DOMPoint(ux * 100, 100 - uy * 100).matrixTransform(svg.getScreenCTM());
   return { x: p.x, y: p.y };
 }, [name, x, y]);
@@ -13617,7 +13629,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
       await page.emulateMedia({ forcedColors: 'none', colorScheme: null });
     }
     const h1 = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
-    const end = await page.evaluate(() => { const p = new DOMPoint(50, 90).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg').getScreenCTM()); return { x: p.x, y: p.y }; });
+    const end = await page.evaluate(() => { const p = new DOMPoint(50, 90).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg.p3-curve-edit').getScreenCTM()); return { x: p.x, y: p.y }; });
     await page.mouse.move(h1.x + h1.width / 2, h1.y + h1.height / 2);
     await page.mouse.down();
     await page.mouse.move(end.x, end.y, { steps: 6 });
@@ -17301,7 +17313,7 @@ console.log('\n29d. #2214: the bar cuts the brand name, by a measured fit');
 // L3, and its page title an exemption with its reason. It has its own EXPECT_HEADINGS entry and SG_HEADING_FLOOR; and every
 // page EXPECT_HEADINGS names must have been measured on the host, by name (the represented-page check), not by a count.
 // Mutations, each after a `wip:` commit, on rebuilt bundles, each failing by name:
-//   · `.p3-sg-ogroup-title` back to 12 / fw-default in secondary ink → `TY2 A figma light 1280 / style-guides: L2 "All tables"
+//   · `.p3-sg-ogroup-title` back to 12 / fw-default in secondary ink → `TY2 A figma light 1280 / style-guides: L2 "Values"
 //     (option group title) fs 12, want fs-14 14; fw 400, want fw-strong 600; line height 15, want lh-compact 17.5` (20);
 //   · the page dropped from the walk (`HEADING_PAGES.figma` without it) → `TY2 A figma light 1280: the heading rule measured
 //     the style-guides page, which the audit's list names — measured ["brand",…,"components"]` (4, with 16 from its floors);
@@ -27201,11 +27213,16 @@ if (runs('3553-mb')) {
       await openDetails(page);
       await hooks.need(page, '[data-p3="easing-rows"]');
       await settle(page);
-      const e = await page.evaluate(() => [...document.querySelectorAll('[data-p3="easing-rows"] [data-p3="easing-row"] .p3-fill-tok')].map((t) => ({
-        text: t.textContent, whole: t.scrollWidth <= t.clientWidth + 0.5,
-        inRow: t.getBoundingClientRect().right <= t.closest('[data-p3="easing-row"]').getBoundingClientRect().right + 0.5 })));
-      ok(e.length >= 4 && e.every((t) => /^motion\.easing-role\.[a-z-]+$/.test(t.text)), `${where}: premise, the easing rows draw each role's token (${JSON.stringify(e.map((t) => t.text))})`);
-      ok(e.length > 0 && e.every((t) => t.whole && t.inRow), `#3553 M3 ${where}: every easing-role token is shown whole, inside its row (${JSON.stringify(e.filter((t) => !t.whole || !t.inRow).map((t) => t.text))})`);
+      // #5484 (Q-CT19 A): the token is at the foot of the row's picker now; each is opened and read there.
+      const e = [];
+      for (const pick of await page.locator('[data-p3="easing-rows"] [data-p3="easing-pick"]').all()) {
+        await hooks.click(pick);
+        e.push(await page.evaluate(() => { const t = document.querySelector('[data-p3="easing-rows"] [data-p3="token-line"] .p3-tokline-name'), box = t?.closest('[data-p3="token-line"]');
+          return { text: t?.textContent ?? null, whole: !!t && t.scrollWidth <= t.clientWidth + 0.5, inRow: !!box && box.getBoundingClientRect().right <= box.closest('[data-p3="easing-rows"]').getBoundingClientRect().right + 0.5 }; }));
+        await hooks.click(pick);
+      }
+      ok(e.length >= 4 && e.every((t) => /^motion\.easing-role\.[a-z-]+$/.test(t.text ?? '')), `${where}: premise, each easing row's picker draws its token (${JSON.stringify(e.map((t) => t.text))})`);
+      ok(e.length > 0 && e.every((t) => t.whole && t.inRow), `#3553 M3 ${where}: every easing-role token is shown whole, inside its row's box (${JSON.stringify(e.filter((t) => !t.whole || !t.inRow).map((t) => t.text))})`);
       if (SHOTS && theme === 'light') await page.screenshot({ path: join(SHOTS, `s3553-mb-plugin-${w}-easing.png`) });
       step = 'palettes';
       await goPlace(page, 'color-palettes');
@@ -37971,6 +37988,72 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// Motion's and Layout's rows too (Q-CT19 A): a plain name, and the token one step away with Copy. EXPECTED is typed: a row
+// that opens a picker has it at the picker's foot, one that opens nothing has it behind an ⓘ. MUTATION → by name:
+// `token` dropped from a row's picker (layout.ts, motion.ts) → `is at the foot of its picker`.
+for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
+  const where = `5484-names ${host} ${theme} 1280, motion and layout`;
+  const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
+  let step = 'opening';
+  try {
+    await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+    const pane = '[data-p3="levers-pane"]';
+    const drawn = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-fill-name .p3-fill-tok')].map((n) => n.textContent));
+    const atFoot = async (pickSel, token) => {
+      const pick = page.locator(`${pane} ${pickSel}`).first();
+      await hooks.click(pick);
+      const line = page.locator(`${pane} [data-p3="token-line"]`);
+      const read = await line.locator('.p3-tokline-name').textContent().catch(() => null);
+      await page.evaluate(() => window.__copied.splice(0));
+      await hooks.click(line.locator('[data-p3="token-copy"]'));
+      const got = await page.evaluate(() => window.__copied);
+      ok(read === token && JSON.stringify(got) === JSON.stringify([token]), `${where}: #5484 ${token} is at the foot of its picker, and Copy copies it (${JSON.stringify([read, got])})`);
+      await hooks.click(pick);
+    };
+    step = 'layout';
+    await goPlace(page, 'layout');
+    ok((await drawn()).length === 0, `${where}: #5484 no Layout row draws its token (${(await drawn()).slice(0, 3).join(', ')})`);
+    await atFoot('[data-p3="bp-gutter-pick"][data-bp="sm"]', 'grid.sm.gutter');
+    const info = page.locator(`${pane} .p3-fill-name[data-role="breakpoint.sm"] .p3-info`);
+    ok(await info.getAttribute('aria-label') === 'About sm, breakpoint.sm', `${where}: #5484 a breakpoint's token is behind its ⓘ (${await info.getAttribute('aria-label')})`);
+    // From the review of #6975: a press inside the ⓘ went to the breakpoint's field and closed it. MUTATION → by name: the
+    // ⓘ back inside the `<label>` (token-line.ts) → `a press inside the ⓘ leaves it open`.
+    const fromNote = async (mark, token) => {
+      const row = page.locator(`${pane} .p3-fill-name[data-role="${mark}"]`);
+      await hooks.click(row.locator('.p3-info'));
+      const tip = row.locator('.p3-tip');
+      await hooks.click(tip.locator('.p3-tip-text'));
+      await page.waitForTimeout(150);
+      const held = await page.evaluate(() => document.activeElement?.tagName ?? null);
+      ok(await tip.isVisible() && held !== 'INPUT', `${where}: #5484 a press inside the ⓘ leaves it open (${mark}: ${await tip.isVisible()}, focus ${held})`);
+      await page.evaluate(() => window.__copied.splice(0));
+      await hooks.click(tip.locator('[data-p3="token-copy"]'));
+      const got = await page.evaluate(() => window.__copied);
+      ok(JSON.stringify(got) === JSON.stringify([token]), `${where}: #5484 Copy in the ⓘ copies ${token} (${JSON.stringify(got)})`);
+      await page.keyboard.press('Escape');
+    };
+    await fromNote('breakpoint.md', 'breakpoint.md');
+    // The field has its own `aria-label`, so the tie is checked by the press. MUTATION → by name: `lab.htmlFor` not set
+    // (token-line.ts) → `a press on the breakpoint's name goes to its field`.
+    await hooks.click(page.locator(`${pane} .p3-fill-name[data-role="breakpoint.md"] label`));
+    const named = await page.evaluate(() => [document.activeElement?.tagName ?? null, document.activeElement?.getAttribute('aria-label') ?? null]);
+    ok(named[0] === 'INPUT' && /^md\b/.test(named[1] ?? ''), `${where}: #5484 a press on the breakpoint's name goes to its field (${JSON.stringify(named)})`);
+    step = 'motion';
+    await goPlace(page, 'motion');
+    await openDetails(page);
+    ok((await drawn()).length === 0, `${where}: #5484 no Motion row draws its token (${(await drawn()).slice(0, 3).join(', ')})`);
+    await atFoot('[data-p3="easing-pick"][data-role="enter"]', 'motion.easing-role.enter');
+    await atFoot(presetPick('state', 'own', 'duration'), 'motion.preset.state.duration');
+    step = "a brand's own curve";
+    await addCurve(page, 'brisk');
+    await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
+    ok((await drawn()).length === 0, `${where}: #5484 the brand's own curve draws no token either`);
+    await fromNote('motion.easing.brisk', 'motion.easing.brisk');
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // A Type token's name in the preview copies it, as a color's does (Q-CT23 A). EXPECTED is typed: one name from each of the
 // preview's three lists. MUTATION → by name: `tokenPillCopy` back to a `<span>` (kit.ts) → `is a button that copies`.
 for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]) {
@@ -39595,6 +39678,15 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       if (place === 'brand') {
         const chip = await page.evaluate(() => { const e = document.querySelector('[data-p3="preview-body"] .sg-surfstack > [data-p3="token-pill"]'); return e && getComputedStyle(e).backgroundColor; });
         ok(chip === 'rgba(0, 0, 0, 0)', `${at}: #6416 the token chip under "View style guide on" shows the pane behind it, not the brand's page color (${chip})`);
+        // #6912: an inverse role's chip is wrapped with its badge, one level deeper. MUTATION: the `.tpill-wrap > .tpill`
+        // selector (chrome.css) dropped → this arm, by name.
+        const pickGround = (key) => hooks.selectOption(page.locator('[data-p3="style-guide-ground"]'), key);
+        await pickGround('inverse.background.primary');
+        await settle(page);
+        const inv = await page.evaluate(() => { const e = document.querySelector('[data-p3="preview-body"] .sg-surfstack [data-p3="token-pill"]'); return e && [getComputedStyle(e).backgroundColor, e.textContent]; });
+        ok(inv?.[0] === 'rgba(0, 0, 0, 0)' && /inverse/.test(inv?.[1] ?? ''), `${at}: #6912 the inverse ground's token chip shows the pane behind it too (${JSON.stringify(inv)})`);
+        await pickGround('background.primary');
+        await settle(page);
       }
       if (place !== 'motion' && g.cards) ok(g.framed.length === 0, `${at}: #5484 each group is one card on the pane, with no frame round it (${g.cards} cards; ${g.framed.slice(0, 3).join('; ') || 'no frame'})`);
       if (g.lines.length) {
@@ -43109,6 +43201,80 @@ ok(COUNT === 511, `#5484 the list holds every Color and Type setting there was o
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the
 // shards saw, and runs them once, where the whole suite runs them itself.
 enter('end');
+// #6636 (owner decision A, 2026-12-27): one line above Update file says what else a run does, only while something will move.
+// The words are typed here. MUTATIONS, each → its arms by name: the line not drawn → `says what else moves`, `one set`; drawn
+// whatever the run's steps → `no update step`; `movesOf` dropped (`write-adapter.ts`) → `says what else moves`, `one set`.
+// About is redrawn by the update and cover steps alone: said of any run with a move → `Set up file and To add`, `not set up,
+// Theme held`; `|| setup` dropped from the update's case → `Set up file and an update`.
+if (runs('6636')) {
+console.log(`\n#6636 — Updates says what else a run moves\n${'='.repeat(78)}`);
+const FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['badge'],
+  due: { button: { state: 'current' }, icon: { state: 'current' }, 'focus-ring': { state: 'current' }, tag: { state: 'due', reason: 'definition' } } };
+const CHECK = (moves) => ({ type: 'update-check', previewHash: 'H-6636', missing: [], refused: [], ...(moves ? { moves } : {}), sets: [
+  { def: 'tag', hash: 't', members: 30, update: 4, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false }] });
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `6636 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 800, scale: SHOTS ? 2 : 1 });
+  try {
+    await postMsg(page, FILE);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, FILE);
+    const read = async (moves) => {
+      await postMsg(page, CHECK(moves));
+      await settle(page);
+      return page.evaluate(() => {
+        const line = document.querySelector('[data-p3="update-also-moves"]'), go = document.querySelector('[data-p3="update-go"]');
+        const b = line?.getBoundingClientRect(), g = go?.getBoundingClientRect();
+        return { text: line?.textContent ?? null, above: !!b && !!g && b.height > 0 && b.bottom <= g.top, go: go?.disabled === false };
+      });
+    };
+    const none = await read(null);
+    ok(none.text === null && none.go, `${where}: no set to move: no line (${JSON.stringify(none)})`);
+    const three = await read({ sets: 3, about: true });
+    ok(three.text === 'Also moves 3 sets to their pages, and updates About this library.' && three.above,
+      `${where}: says what else moves, on one line above Update file (${JSON.stringify(three)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6636-${theme}-${w}.png`) });
+    const one = await read({ sets: 1, about: false });
+    ok(one.text === 'Also moves 1 set to its page.', `${where}: one set, on a file with no Cover page (${JSON.stringify(one)})`);
+    await read({ sets: 3, about: true });
+    await hooks.click(pBox(page, 'tag'), WAIT);
+    const held = await read({ sets: 3, about: true });
+    ok(held.text === null && held.go, `${where}: no update step, Tag held and Badge still to add: no line (${JSON.stringify(held)})`);
+    ok(errors.length === 0, `${where}: no page error (${errors.join(' | ')})`);
+  } finally { await ctx.close(); }
+}
+// Runs with Set up file in them, on the review's two files. Each opens its own panel.
+const setupRun = async (label, file, press, moves, want) => {
+  const where = `6636 figma ${label}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 800 });
+  try {
+    await postMsg(page, file);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, file);
+    await postMsg(page, CHECK(moves));
+    await settle(page);
+    for (const id of press) await hooks.click(pBox(page, id), WAIT);
+    // Unticking Theme reads the file again, so the host answers that too.
+    await postMsg(page, file);
+    await postMsg(page, CHECK(moves));
+    await settle(page);
+    const got = await page.evaluate(() => ({ text: document.querySelector('[data-p3="update-also-moves"]')?.textContent ?? null, go: document.querySelector('[data-p3="update-go"]')?.disabled === false,
+      on: [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-pick')].filter((r) => r.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') === 'true').map((r) => r.dataset.id) }));
+    ok(got.text === want && got.go && errors.length === 0, `${where}: the line reads ${JSON.stringify(want)} (${JSON.stringify(got)})`);
+  } finally { await ctx.close(); }
+};
+const PART = { ...FILE, setupIncomplete: ['_Label'] };
+const FRESH = { ...FILE, setUp: false };
+const MOVES = 'Also moves 3 sets to their pages.';
+const BOTH = 'Also moves 3 sets to their pages, and updates About this library.';
+await setupRun('Set up file and To add', PART, ['setup', 'tag'], { sets: 3, about: true }, MOVES);
+await setupRun('Set up file and an update', PART, ['setup'], { sets: 3, about: false }, BOTH);
+await setupRun('not set up, Theme held', FRESH, ['theme', 'tag'], { sets: 3, about: false }, MOVES);
+await setupRun('not set up, Set up file and Theme', FRESH, ['tag'], { sets: 3, about: false }, BOTH);
+} // 6636
+
 if (MODE === 'list') {
   console.log(`SECTIONS ${JSON.stringify(REACHED)}`);
   server.close();

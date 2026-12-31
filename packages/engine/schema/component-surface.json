@@ -538,7 +538,7 @@
     },
     "switch-row": {
       "members": 4,
-      "sha256": "eeec58cfb083f1017e448f531cd78517bb4938681d6316f8ec2adbc99ab6cb0f",
+      "sha256": "fa7768943d4f1e228b2d683123b442dba1ff429a512d3a10ae5f5b27497d4717",
       "properties": [
         "help:BOOLEAN",
         "label:TEXT",

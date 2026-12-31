@@ -42,7 +42,7 @@ export interface AliasEdge {
 export interface ScanResult {
   collections: number;
   modes: number;
-  /** Total exportable variables — excludes BOOLEAN (not exported). */
+  /** Every variable, BOOLEAN included, so this can exceed the sum of the three type counts below. */
   variables: number;
   colorVariables: number;
   stringVariables: number;

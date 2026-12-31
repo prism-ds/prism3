@@ -35,7 +35,7 @@
  *      not downloaded`; each file of a set downloaded on its own →
  *      `#4303 …: web — the download is one ZIP`.
  *   2. ACCURACY: the set is exactly `packages/engine/out/<id>.base.tokens.json` plus each
- *      `out/<id>.<mode>.overlay.tokens.json` and `out/<id>.*.media.tokens.json` (#5790), read off disk, and each file is byte-identical to its committed copy.
+ *      `out/<id>.<mode>.overlay.tokens.json`, `out/<id>.*.media.tokens.json` (#5790) and, with an added brand, `out/<id>.brands.json` (#6232), read off disk, and each file is byte-identical to its committed copy.
  *   2b. THE WEB THEMES (the lane after #2997): each "shadcn/ui theme" and "Tailwind theme" download is the committed
  *      `out/shadcn/<id>.css`, `out/shadcn/<id>.registry-item.json` or `out/tailwind/<id>.theme.css`, byte for byte, and
  *      the same in both hosts.
@@ -189,9 +189,11 @@ const openStart = async (host) => {
 };
 
 /** The committed consumer set for a brand, read off disk: the expected side. */
-const consumerSet = (id) => readdirSync(OUT).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).sort();
+const consumerSet = (id) => readdirSync(OUT).filter((f) => f === `${id}.base.tokens.json` || f === `${id}.brands.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).sort();
 /** #5790: the media overlays never carry metadata, so the metadata-On check asks the rest for `$extensions`. */
 const isMedia = (name) => name.endsWith('.media.tokens.json');
+/** The files that carry no `$extensions` with metadata on either: the media overlays, and `brands.json` (#6232). */
+const isBare = (name) => isMedia(name) || name.endsWith('.brands.json');
 /** Every `$extensions` removed, at any depth: the test's own strip, so it does not borrow the subject's. */
 const strip = (n) => Array.isArray(n) ? n.map(strip) : n && typeof n === 'object'
   ? Object.fromEntries(Object.entries(n).filter(([k]) => k !== '$extensions').map(([k, v]) => [k, strip(v)])) : n;
@@ -417,8 +419,8 @@ for (const theme of Object.keys(WEB_THEMES)) {
     for (const name of expected) {
       const body = x.files.get(name), want = readFileSync(join(OUT, name), 'utf8');
       const back = body === undefined ? undefined : JSON.stringify(strip(JSON.parse(body)), null, 2) + '\n';
-      ok(body !== undefined && body.includes('"$extensions"') === !isMedia(name) && back === want,
-        `${id}: ${host} — with metadata On, ${name} carries ${isMedia(name) ? 'no $extensions (a media overlay has none)' : '$extensions'}, and without them is out/${name} byte for byte${back === want ? '' : ` — ${back === undefined ? 'not downloaded' : firstDiff(back, want)}`}`);
+      ok(body !== undefined && body.includes('"$extensions"') === !isBare(name) && back === want,
+        `${id}: ${host} — with metadata On, ${name} carries ${isBare(name) ? 'no $extensions (it has none)' : '$extensions'}, and without them is out/${name} byte for byte${back === want ? '' : ` — ${back === undefined ? 'not downloaded' : firstDiff(back, want)}`}`);
     }
   }
 }

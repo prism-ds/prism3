@@ -768,6 +768,52 @@ console.log('\nNone, All or Chosen, for specs and usage (#5410, #5411, #5416)');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
+// #6891: SPECS IS ONE ROW FOR EVERY SHEET, so a run of nothing else counts the sheets, open or closed. Read off a real run, it said
+// "0 of 1 done" for 14 minutes. Beside other rows the count is the rows', and the bar moves through this one. MUTATIONS: the rows always counted (`runRowsOf`), or by the minimized strip (`stripRun`) → `#6891 count`; `part` left at 0 → `#6891 beside`.
+console.log('\nhow far a run of Specs has got (#6891)');
+{
+  const record = { panels: false, cover: false, styleGuide: null, specs: { choice: 'all', list: [] } };
+  let { page, errors } = await openPage(1280, 820, record);
+  const now = () => page.evaluate(() => { const q = (s) => document.querySelector(s), b = q('[data-p3="update-run-bar"]'), ring = q('[data-p3="update-rail-ring"]');
+    return { head: q('[data-p3="update-run-done"]')?.textContent.replace(/ · \d+:\d\d/, '') ?? null, bar: b && b.value / b.max, rows: [...document.querySelectorAll('[data-p3="update-run-row"]')].map((r) => `${r.querySelector('.p3-upd-setname').textContent}: ${r.querySelector('[data-p3="update-run-state"]').textContent}`),
+      button: q('[data-p3="update-file"]')?.getAttribute('aria-label').split(',').slice(0, 3).join() ?? null, ring: ring && [ring.getAttribute('aria-label'), ring.querySelector('.p3-upd-ringfill').getAttribute('stroke-dasharray')] }; });
+  const at = async (done, item) => { await post(page, { type: 'run-progress', run: 'specs', phase: 'work', item, done, total: 50 }); await settle(page); return now(); };
+  const start = async (setUp, n) => {
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await posted(page, 'file-sets-request', n);
+    await post(page, { type: 'file-sets', present: ['badge', 'divider'], setUp, queued: [], due: {}, specs: ['badge', 'divider'] });
+    await until(page, 'Update file ready', () => !!document.querySelector('[data-p3="update-row-specs"]') && document.querySelector('[data-p3="update-go"]')?.disabled === false);
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+  };
+  await start(true, 1);
+  await posted(page, 'draw-specs', 1);
+  const said = [await at(0, 'badge'), await at(49, 'divider')];
+  ok(canon(said) === canon([
+    { head: '0 of 50 done · Drawing specs for Badge', bar: 0, rows: ['Specs: Drawing 1 of 50'], button: 'Updates, updating, 0 of 50 done', ring: null },
+    { head: '49 of 50 done · Drawing specs for Divider', bar: 0.98, rows: ['Specs: Drawing 50 of 50'], button: 'Updates, updating, 49 of 50 done', ring: null }]), `#6891 count: a run of Specs alone counts its sheets as it reaches them (${JSON.stringify(said)})`);
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
+  await until(page, 'the closed drawer', () => !!document.querySelector('[data-p3="update-rail-ring"]'));
+  let r = await now();
+  ok(canon(r.ring) === canon(['49 of 50 done', '98 100']), `#6891 count: so does the closed drawer (${JSON.stringify(r)})`);
+  await post(page, { type: 'ui-minimized', minimized: true });
+  await until(page, 'the minimized strip', () => document.querySelector('[data-p3="agent-strip"]')?.hidden === false);
+  const strip = await page.evaluate(() => document.querySelector('[data-p3="agent-strip-text"]')?.textContent ?? null);
+  ok(strip === 'Updating · 49 of 50 · Specs', `#6891 count: and the minimized strip (${JSON.stringify(strip)})`);
+  await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 50 specs sheets', summary: 'Drew 50 of 50.', lines: ['Drew 50 of 50.'] });
+  await until(page, 'the run ended', () => !/updating/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''));
+  await page.close();
+  ({ page, errors } = await openPage(1280, 820, record));
+  await start(false, 1);
+  await posted(page, 'file-setup', 1);
+  await post(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'Set up.' });
+  await posted(page, 'apply-theme', 1);
+  await post(page, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' });
+  await posted(page, 'draw-specs', 1);
+  r = await at(25, 'badge');
+  ok(canon(r) === canon({ head: '2 of 3 done · Drawing specs for Badge', bar: 2.5 / 3, rows: ['Set up file: Done', 'Variables and styles: Done', 'Specs: Drawing 26 of 50'], button: 'Updates, updating, 2 of 3 done', ring: null }), `#6891 beside: with another row the count is the rows', and the bar moves through Specs (${JSON.stringify(r)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
 // Update file: the Specs row and its step, then Clean up with specs on None.
 {
   const { page, errors } = await openPage(1280, 820, { panels: false, cover: false, styleGuide: null, specs: { choice: 'chosen', list: ['badge', 'divider'] } });

@@ -201,9 +201,13 @@ export type HostMessage =
   // #5011: `refused`, each def the check refused (two or more sets of its name) and why, so the Updates drawer names it.
   | { kind: 'update-check'; seq?: number; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; refused?: readonly { readonly def: string; readonly reason: string }[]; error: string | null;
       /** #4100: the icons nothing builds any more. */ retire?: IconOfferView;
-      /** #5556: the sizes the brand turned off that the file still holds. */ sizes?: SizesOfferView }
+      /** #5556: the sizes the brand turned off that the file still holds. */ sizes?: SizesOfferView;
+      /** #6636: the sets an update also moves to their pages, and whether it redraws About this library. */ moves?: MovesView }
   // #3302 Q3302.1–.3 A — how far that check has got: `done` of `total` sets, the one being checked now, and the one just checked.
   | { kind: 'update-check-progress'; seq?: number; done: number; total: number; next: string | null; set: CheckedSetView | null };
+
+/** #6636: see `update-check`'s `moves`. */
+export type MovesView = { readonly sets: number; readonly about: boolean };
 
 /** A set as the as-built ledger reads it (#2909 Q2909.8 A, `apps/plugin/src/as-built-ledger.ts`). */
 export type SetDueView = { readonly state: 'current' | 'unrecorded' } | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' | 'labels' }
@@ -568,6 +572,13 @@ const causesOf = (x: unknown): readonly Cause[] | null => {
       ...(typeof c.stays === 'string' ? { stays: c.stays } : {}), ...(typeof c.todo === 'string' ? { todo: c.todo } : {}) });
   }
   return out;
+};
+
+/** #6636: kept only when it counts at least one set, so a check with no move reads as it did before. */
+const movesOf = (v: unknown): { moves?: MovesView } => {
+  const x = v as { sets?: unknown; about?: unknown } | null | undefined;
+  const sets = count(x?.sets);
+  return sets ? { moves: { sets, about: x!.about === true } } : {};
 };
 
 const seqOf = (x: unknown): { seq?: number } => (count(x) === null ? {} : { seq: count(x)! });
@@ -1055,7 +1066,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'update-check': (m) => ({ kind: 'update-check', ...seqOf(m.seq), previewHash: str(m.previewHash) ? m.previewHash : '', missing: Array.isArray(m.missing) ? (m.missing as unknown[]).filter(str) : [],
     sets: Array.isArray(m.sets) ? (m.sets as unknown[]).flatMap(checkedSet) : [], error: str(m.error) && m.error ? m.error : null,
     // #5011: only when the check refused a set, so a check that refused none reads as it did before.
-    ...((refused) => (refused.length ? { refused } : {}))(Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) && r.reason ? [{ def: r.def, reason: r.reason }] : []; }) : []), ...iconOfferOf(m.retire), ...sizesOfferOf(m.sizes) }),
+    ...((refused) => (refused.length ? { refused } : {}))(Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) && r.reason ? [{ def: r.def, reason: r.reason }] : []; }) : []), ...iconOfferOf(m.retire), ...sizesOfferOf(m.sizes), ...movesOf(m.moves) }),
   // #3302: a reading with a count of the wrong type is dropped; a set that does not read as one is left out of it.
   'update-check-progress': (m) => {
     const done = count(m.done), total = count(m.total);

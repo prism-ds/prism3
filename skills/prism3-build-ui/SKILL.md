@@ -40,7 +40,7 @@ haven't opened.
 |---|---|
 | **Every build**, before you bind a token | [`rules.md`](rules.md): names, roles over primitives, control heights, modes, `avoid_when`, type |
 | A button, an icon, a form field or a struck price | [`controls.md`](controls.md): icon names, flush hit areas, field labels, strikethrough |
-| A screen, a card or any new surface | [`habits.md`](habits.md): what makes UI look machine-made, and what to use instead |
+| A screen or any new surface | [`habits.md`](habits.md): what makes UI look machine-made, and what to use instead |
 | Getting tokens into code: shadcn/ui, Tailwind, plain CSS, iOS, Android, letter spacing | [`code-output.md`](code-output.md) |
 | Moving existing code onto Prism3 | [`map-raw-values.md`](map-raw-values.md): sort each raw value into one of four buckets |
 | You have Prism3's MCP tools | [`mcp.md`](mcp.md): which tool to call, and when |

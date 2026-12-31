@@ -497,6 +497,8 @@ skipped, and its name is logged.
 - `build.mjs` runs esbuild, and sets the ES2018 target.
 - esbuild also reads `tsconfig.json`, so a change there can change the plugin or stop the build. Keep its target the same.
 - Minification stays off, because esbuild's minified output has broken the ES2018 limit.
+- The license texts of the bundled packages are appended to `dist/code.js`. A new dependency needs its own entry in
+  `build.mjs` before the build passes.
 - After each build it checks what it wrote, and it stops if a check fails.
 
 ### The version

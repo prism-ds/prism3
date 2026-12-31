@@ -8,6 +8,6 @@
 
 **Where an option is offered was wrong too.** REM showed for font and text sheets, which never print one, and not for grids, which do. `READ_BY` lists the kinds that read each option, and `test-style-guide-options.ts` draws the sheets to hold it. An option added later that no sheet reads fails there by name.
 
-**`EXECUTOR_REVISION` 131.** `style-guide.ts` is in the executor's reach, so its gate asks for it. It names no set (`executor-reach.json`), so no built component reads as due.
+**`EXECUTOR_REVISION` 133.** `style-guide.ts` is in the executor's reach, so its gate asks for it. It names no set (`executor-reach.json`), so no built component reads as due.
 
 **A saved record** with the old options reads as before without them, and an agent that sends one is refused by name.

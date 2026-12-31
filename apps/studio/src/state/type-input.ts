@@ -29,7 +29,7 @@
  *     before a full repaint reads the set as it was drawn, not as the first click left it. That is the legacy
  *     page's behavior (#831), and the equivalence driver holds it byte for byte.
  */
-import { brandTheme, typefaceSlug, followedGroup, derivedRungFor, shiftRung, REQUIRED_WEIGHT_ROLES, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, DISPLAY_VARIANTS, TYPE_LINK_DEFAULT, TYPE_LINK_ALWAYS, TYPE_LINK_REQUIRED, UNDERLINE_ON_DEFAULT, UNDERLINE_BOUNDS, type BrandInput, type Theme, type TypographyInput, type PerModeSizeGroup, type FacePin } from '@prism3/engine';
+import { brandTheme, fileBrandSlug, modesAsBrands, typefaceSlug, followedGroup, derivedRungFor, shiftRung, REQUIRED_WEIGHT_ROLES, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, DISPLAY_VARIANTS, TYPE_LINK_DEFAULT, TYPE_LINK_ALWAYS, TYPE_LINK_REQUIRED, UNDERLINE_ON_DEFAULT, UNDERLINE_BOUNDS, type BrandInput, type Theme, type TypographyInput, type PerModeSizeGroup, type FacePin } from '@prism3/engine';
 import { brandState, theme, getPath, setPath, getModeLever, setModeLever } from './store';
 import { leverInUse } from './lever-in-use';
 import { must } from '../must';
@@ -250,13 +250,23 @@ export const setItalicStyle = (g: string, to: ItalicStyle, italicG: ReadonlySet<
   if (to === 'both') setItalic(g, true, italicG);
   if (to === 'only') setItalicDefault(g, true, italicDefG);
 };
+/** The stored mode whose settings `mode` shows: itself, or for a mode the engine generated for an added brand (#6587,
+ *  which the input doesn't hold), a stored mode of that brand. Null where the settings are the main brand's. */
+const storedModeOf = (mode: string): string | null => {
+  const customs = brandState.customModes ?? [];
+  if (customs.some((m) => m.name === mode)) return mode;
+  const brand = theme.customModes?.find((m) => m.name === mode && m.generated)?.brand;
+  if (brand === undefined) return null;
+  return modesAsBrands(customs, fileBrandSlug(brandState.id, brandState.root ?? 'prism')).find((m) => m.brand === brand)?.name ?? null;
+};
 /** #5761 (owner, 2026-12-24: A): an added brand's own italic-only text types, in `mode`, one of its modes: its list, else the
  *  main brand's, which it follows until it has one. Null in any other mode, where the setting is the main brand's.
  *  Every custom mode the input holds is a brand's, with a `brand` record or without one (an older custom mode has none, and the
- *  engine treats it as a brand of its own, #5642). A generated mode is not in the input. */
-export const addedBrandItalics = (mode: string): ReadonlySet<string> | null =>
-  (brandState.customModes ?? []).some((m) => m.name === mode)
-    ? new Set((getModeLever(mode, 'italicDefault') ?? brandState.typography?.italicDefault ?? []) as string[]) : null;
+ *  engine treats it as a brand of its own, #5642). */
+export const addedBrandItalics = (mode: string): ReadonlySet<string> | null => {
+  const stored = storedModeOf(mode);
+  return stored === null ? null : new Set((getModeLever(stored, 'italicDefault') ?? brandState.typography?.italicDefault ?? []) as string[]);
+};
 /** Set `g` italic only, or upright, in every mode of the added brand `mode` belongs to. Once chosen, the list is the brand's
  *  own, even where it matches the main brand's: dropped, a later edit to the main brand would change this one. A chip
  *  that is already on writes nothing. */
