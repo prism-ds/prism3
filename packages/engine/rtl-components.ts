@@ -20,12 +20,12 @@ export const RTL_CHOICES: Readonly<Record<string, { cut?: Readonly<Record<string
 };
 
 /** What a right-to-left set's name starts with, and what a hidden part's starts with (the `_` keeps it unpublished). */
-export const RTL_PREFIX = 'rtl/';
+export const RTL_SET_PREFIX = 'rtl/';
 export const RTL_PART_PREFIX = '_rtl/';
 
 /** The name of `id`'s right-to-left set, or `undefined` where the component can't have one. `hasOwn`, so an inherited key
  *  (`constructor`) finds nothing. */
-export const rtlSetName = (id: string): string | undefined => (Object.hasOwn(RTL_CHOICES, id) ? `${RTL_PREFIX}${id}` : undefined);
+export const rtlSetName = (id: string): string | undefined => (Object.hasOwn(RTL_CHOICES, id) ? `${RTL_SET_PREFIX}${id}` : undefined);
 
 /** Every refusal for the field, by name; empty when it is valid. `scripts` is the brand's `typography.scripts`: every
  *  script the engine takes reads right to left, so any one of them will do. An empty list is the setting turned off. */

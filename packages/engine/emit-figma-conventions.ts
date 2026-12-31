@@ -48,7 +48,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentDefs } from './components/index';
-import { RTL_PART_PREFIX, RTL_PREFIX, rtlSetName } from './rtl-components';
+import { RTL_PART_PREFIX, RTL_SET_PREFIX, rtlSetName } from './rtl-components';
 import { RTL_PARTS } from './rtl-plan';
 import { figmaAnatomySet, ICON_PLACEHOLDER, planSetProperties, planComponentName, ICON_DEF_ID, iconComponentName, ICON_INSET_CHILD, CANVAS_FURNITURE, standaloneComponentName } from './anatomy-figma';
 import { figmaArtifacts } from './emit-figma';
@@ -172,11 +172,11 @@ const components = () => ({
   },
   // #6741: DRAFT wording.
   rightToLeft: {
-    prefix: RTL_PREFIX,
+    prefix: RTL_SET_PREFIX,
     partPrefix: RTL_PART_PREFIX,
-    rule: `A component set named "${RTL_PREFIX}<id>" is the right-to-left set of the component <id>, built beside its own set for a brand that lists <id> in rtlComponents. A component that can have one names it under \`rightToLeftSet\`. Code has no separate right-to-left component: it uses <id>, with dir="rtl". A name that starts "${RTL_PART_PREFIX}" is a right-to-left part that only those sets nest, a mirrored icon included, and Figma leaves it out of a published library because of the "_".`,
+    rule: `A component set named "${RTL_SET_PREFIX}<id>" is the right-to-left set of the component <id>, built beside its own set for a brand that lists <id> in rtlComponents. A component that can have one names it under \`rightToLeftSet\`. Code has no separate right-to-left component: it uses <id>, with dir="rtl". A name that starts "${RTL_PART_PREFIX}" is a right-to-left part that only those sets nest, a mirrored icon included, and Figma leaves it out of a published library because of the "_".`,
     parts: RTL_PARTS.map((id) => `${RTL_PART_PREFIX}${id}`),
-    source: src('packages/engine/rtl-components.ts', 'export const RTL_PREFIX'),
+    source: src('packages/engine/rtl-components.ts', 'export const RTL_SET_PREFIX'),
   },
   placement: {
     rule: 'A component builds onto the one page its family maps to in the taxonomy. A building block made for one component sits on that component\'s page. The Subcomponents section holds the parts placed there to be nested or swapped in elsewhere. Section membership is set in the taxonomy, not derived from what nests what.',

@@ -30,7 +30,7 @@
 import { ICON_DEF_ID, figmaAnatomySet, iconComponentName, planSetProperties, standaloneComponentName } from './anatomy-figma';
 import type { ComponentDef, PartDef } from './component-schema';
 import { RTL_MIRRORED_GLYPHS } from './icon-set';
-import { RTL_CHOICES, RTL_PART_PREFIX, RTL_PREFIX } from './rtl-components';
+import { RTL_CHOICES, RTL_PART_PREFIX, RTL_SET_PREFIX } from './rtl-components';
 import { type RtlNodePlan, type RtlPlan, mirrorLayout, outOfFlow } from './rtl-layout';
 
 export type { RtlFields, RtlNodePlan, RtlPlan } from './rtl-layout';
@@ -171,7 +171,7 @@ export const rtlSets = (ids: readonly string[] | undefined, defs: readonly Compo
   /** The name to use for a nested component: its right-to-left set's, made on the way if it can have one, or its own. */
   const nameOf = (id: string): string => (LISTED.includes(id) || RTL_PARTS.includes(id) ? add(id) : id);
   const add = (id: string): string => {
-    const hidden = RTL_PARTS.includes(id), name = `${hidden ? RTL_PART_PREFIX : RTL_PREFIX}${id}`;
+    const hidden = RTL_PARTS.includes(id), name = `${hidden ? RTL_PART_PREFIX : RTL_SET_PREFIX}${id}`;
     if (sets.has(id)) return name;
     const def = defOf(id), parts = def.anatomy?.parts ?? {};
     const cut = Object.entries(RTL_CHOICES[id]?.cut ?? {});

@@ -414,7 +414,7 @@
         "_rtl/field-message",
         "_rtl/switch-control"
       ],
-      "source": "packages/engine/rtl-components.ts#export const RTL_PREFIX"
+      "source": "packages/engine/rtl-components.ts#export const RTL_SET_PREFIX"
     },
     "placement": {
       "rule": "A component builds onto the one page its family maps to in the taxonomy. A building block made for one component sits on that component's page. The Subcomponents section holds the parts placed there to be nested or swapped in elsewhere. Section membership is set in the taxonomy, not derived from what nests what.",
