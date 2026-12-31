@@ -38,14 +38,14 @@ import { addToFile, droppedLines, type Added } from '../state/start-add';
 import { SCOPE_COPY, SCOPE_READS, canScan, type ScanScope, type ScopeRead } from '../state/scan-scope';
 import { scopeControl, stopButton, type ScopeControl, type ScopeLend } from './scan-scope';
 import { keepFocus } from '../ui/lever-kit';
-import { SUMMARY_COPY, summaryStats, type SummaryRead } from '../state/start-summary';
+import { SUMMARY_COPY, brandNames, summaryStats, type SummaryRead } from '../state/start-summary';
 import { packaged, type Packaged } from '../zip';
 import { glyph, h, hook, pageHead, type Glyph, type P3Class } from './dom';
 
 /** What the Start area needs from the app around it. */
 export type StartLend = {
   /** #5484 (Q-FR4 A, plugin only): a set-up file's summary, or null where this file isn't one; and where its rows go. */
-  readonly summary?: { readonly read: () => SummaryRead | null; readonly openComponents: () => void };
+  readonly summary?: { readonly read: () => SummaryRead | null; /** The file's saved brand, which its preview draws. */ readonly saved: () => BrandInput; readonly openComponents: () => void };
   readonly host: 'figma' | 'web';
   /** Whether the open file holds a Prism3 theme: `null` until the host has said (plugin only). */
   readonly themed: () => boolean | null;
@@ -400,7 +400,7 @@ const summaryPage = (lend: StartLend, r: SummaryRead): Node[] => {
     li.append(h('p', 'p3-start-waytitle', value), h('p', 'p3-review-hint', line));
     return li;
   }));
-  facts.append(row('p3-start-brand', [dot, row('p3-start-wayname', [h('h2', 'p3-start-waytitle', r.name), h('p', 'p3-review-hint', SUMMARY_COPY.brand)])]), stats, h('p', 'p3-review-hint', SUMMARY_COPY.reach));
+  facts.append(row('p3-start-brand', [dot, row('p3-start-wayname', [h('h2', 'p3-start-waytitle', brandNames(r.brands)), h('p', 'p3-review-hint', SUMMARY_COPY.brand(r.brands.length))])]), stats, h('p', 'p3-review-hint', SUMMARY_COPY.reach));
   const onward = (role: string, title: string, line: string, label: string, go: () => void): HTMLElement => {
     const b = btn(role, label, 'p3-btn p3-btn-ghost');
     b.append(glyph('chevr'));
@@ -423,7 +423,7 @@ const summaryPage = (lend: StartLend, r: SummaryRead): Node[] => {
     onward('start-components', SUMMARY_COPY.add, SUMMARY_COPY.addLine(Math.max(r.total - r.present, 0)), SUMMARY_COPY.components, L.openComponents), last);
   const rows = h('div', 'p3-docs-card');
   rows.append(list);
-  const preview = previewCard(r.name, START_COPY.previewOf, () => JSON.stringify(lend.current()), () => brandPreview(lend.current()));
+  const preview = previewCard(brandNames(r.brands), START_COPY.previewOf, () => JSON.stringify(L.saved()), () => brandPreview(L.saved()));
   preview.paint();
   paintPreview = () => {};
   const left = h('div', 'p3-start-main'), cols = h('div', 'p3-start-cols');

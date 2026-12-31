@@ -3321,10 +3321,13 @@ console.log('\n13b. a component\'s states, sets and modes');
 console.log('\n14. Start in a set-up file (#5484)');
 {
   const run = (by, at) => ({ op: 'apply', kind: 'ok', verdict: '✓ applied', at, took: null, agent: false, by, summary: null });
-  const openFile = async (you, by, first = true, viewport) => {
+  const openFile = async (you, by, first = true, viewport, input = REF_LEGACY_BRAND) => {
     const { page, errors } = await openPanel(viewport);
+    // The host's answer to each recount: what waits, or, set to `unread`, that the file couldn't be compared.
+    await page.evaluate(() => { window.__dueAs = 'silent'; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type !== 'due-request' || window.__dueAs === 'silent') return;
+      window.postMessage({ pluginMessage: { type: 'file-due', seq: m.seq, present: ['button', 'text-field'], theme: false, due: {}, queued: [], ...(window.__dueAs === 'unread' ? { error: 'it threw' } : {}) } }, '*'); }); });
     await post(page, { type: 'history-kept', runs: [run(by, '2025-03-04T10:00:00Z')], you });
-    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+    await post(page, { type: 'restore-input', input });
     if (first) await post(page, { type: 'file-first-seen' });
     await waitStart(page, false);
     await post(page, { type: 'file-sets', present: ['button', 'text-field'], setUp: true, queued: [], due: {} });
@@ -3353,6 +3356,78 @@ console.log('\n14. Start in a set-up file (#5484)');
     await hooks.click(page.locator('[data-p3="start-components"]'));
     ok(!(await look(page)).summary && (await page.locator('[data-p3="frame"]').getAttribute('data-place')) === 'components', '#5484 summary: Components goes to Components');
     ok(errors.length === 0, `#5484 summary: no console errors (${errors[0] ?? 'none'})`);
+    await page.close();
+  }
+  const figure = (page, i) => page.evaluate((n) => [...(document.querySelectorAll('[data-p3="start-stat"]')[n]?.children ?? [])].map((c) => c.textContent), i);
+  const reads = (page, i, want) => page.waitForFunction(([n, w]) => document.querySelectorAll('[data-p3="start-stat"]')[n]?.textContent.startsWith(w), [i, want], { timeout: 6000 }).then(() => true, () => false);
+  const toStart = async (page) => { await hooks.click(page.locator('[data-p3="rail-start"]')); await hooks.need(page, '[data-p3="start-summary"]'); };
+  const rename = async (page, to) => { await hooks.click(page.locator('[data-p3="rail-theme"]')); await hooks.click(page.locator('[data-p3="tab-brand"]')); await hooks.need(page, '[data-p3="brand-name"]'); await hooks.fill(page.locator('[data-p3="brand-name"]'), to); await page.locator('[data-p3="brand-name"]').press('Tab'); };
+  {
+    // Q-FR13 A: every brand the file holds is named.
+    const two = { ...REF_LEGACY_BRAND, modes: ['light', 'dark'], customModes: [{ name: 'second-light', base: 'light', brand: 'second' }, { name: 'second-dark', base: 'dark', brand: 'second' }] };
+    const { page } = await openFile('Ada', 'Sam', true, undefined, two);
+    await page.waitForFunction(() => document.querySelector('[data-p3="message-title"]'), null, { timeout: 5000 }).catch(() => {});
+    const card = (await look(page)).card;
+    await toStart(page);
+    const a = await look(page), line = await page.locator('[data-p3="start-summary"] h2 + p').textContent();
+    ok(card.includes('This file is set up with restored-brand and Second.') && a.brand === 'restored-brand and Second' && line === 'The brands in this file', `#5484 summary: a file with two brands names both (${JSON.stringify([card, a.brand, line])})`);
+    await page.close();
+  }
+  {
+    // Still comparing, compared, and a comparison that failed. Only the second may say "Up to date".
+    const { page } = await openFile('Ada', 'Sam', false);
+    await toStart(page);
+    const before = await figure(page, 1);
+    await page.evaluate(() => { window.__dueAs = 'ok'; });
+    await rename(page, 'compared-brand');
+    await toStart(page);
+    const up = await reads(page, 1, 'Up to date') || await reads(page, 1, '1 to update');
+    await page.evaluate(() => { window.__dueAs = 'unread'; });
+    await rename(page, 'edited-brand');
+    await toStart(page);
+    const failedRead = await reads(page, 1, 'Not checked');
+    ok(before[0] === 'Checking…' && up && failedRead, `#5484 summary: comparing, compared and failed read differently (${JSON.stringify([before, up, await figure(page, 1)])})`);
+    await page.evaluate(() => { window.__dueAs = 'silent'; });
+    await rename(page, 'still-comparing');
+    await toStart(page);
+    ok((await figure(page, 1))[0] === 'Checking…', `#5484 summary: an edit not yet compared is not up to date (${JSON.stringify(await figure(page, 1))})`);
+    // The edits aren't in the file, so the summary still names what the file holds.
+    ok((await look(page)).brand === 'restored-brand', `#5484 summary: an unsaved edit is not shown as the file's (${JSON.stringify((await look(page)).brand)})`);
+    // A run History keeps that isn't Update file's: an agent's Theme write.
+    await post(page, { type: 'agent-started', id: 's1', cmd: 'apply-theme', busy: true });
+    await post(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
+    await post(page, { type: 'agent-finished', id: 's1', cmd: 'apply-theme' });
+    ok(await reads(page, 2, 'Today'), `#5484 summary: a run that isn't Update file's moves "last updated" (${JSON.stringify(await figure(page, 2))})`);
+    await showWays(hooks, page);
+    if (!(await page.locator('[data-p3="start-others"]').isVisible())) await hooks.click(page.locator('[data-p3="start-another"]'));
+    await hooks.click(page.locator('[data-p3="start-example"]').first());
+    if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-page"]');
+    ok(!(await look(page)).summary, '#5484 summary: a brand loaded from elsewhere is not the file’s, so Start shows no summary');
+    await page.close();
+  }
+  {
+    // Dismissed is dismissed: neither a new name nor the file read again brings the card back.
+    const { page } = await openFile('Ada', 'Sam');
+    await page.waitForFunction(() => document.querySelector('[data-p3="message-title"]'), null, { timeout: 5000 }).catch(() => {});
+    await hooks.click(page.locator('[data-p3="message-dismiss"]'));
+    await rename(page, 'renamed-brand');
+    await post(page, { type: 'restore-input', input: { ...REF_LEGACY_BRAND, id: 'other-name' } });
+    await page.waitForTimeout(600);
+    const a = await look(page);
+    ok(!a.card.some((t) => /set up with/.test(t)), `#5484 summary: a dismissed card stays away (${JSON.stringify(a.card)})`);
+    await page.close();
+  }
+  {
+    // Start opened by the rail takes the card with it.
+    const { page } = await openFile('Ada', 'Sam');
+    await page.waitForFunction(() => document.querySelector('[data-p3="message-title"]'), null, { timeout: 5000 }).catch(() => {});
+    await toStart(page);
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await page.waitForTimeout(500);
+    const a = await look(page);
+    ok(a.card.length === 0, `#5484 summary: once Start has been opened the card is gone (${JSON.stringify(a.card)})`);
     await page.close();
   }
   {

@@ -38,9 +38,9 @@ import { putStart, setStartAdding, startHoldsWork, startSummaryMoved, startHostM
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
-import { lastChange, type SummaryRead } from './state/start-summary';
+import { brandNames, lastChange, type SummaryRead } from './state/start-summary';
 import { badgeParts, badgeSum } from './state/update-file';
-import { activitySteps, fileHistory, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
+import { activitySteps, fileHistory, onRunsKeptHere, runsKeptHere, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { startSaid, startEnded, startStepOf, NOTHING_DONE, stepsShown, type StartDone, type StartRead } from './state/start-steps';
 import { starterToAdd } from './state/starter-set';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
@@ -138,14 +138,19 @@ let globalErr: ErrorStrip | null = null;
  *  true on every page, so it is said on every page — folding the duplicate in was not allowed to lose
  *  what the duplicate knew. */
 /** A message on its card (#5484 step 7), or none of `ids`: the ones that can stand in that place. */
-/** #5484 (Q-FR4 A): the card that points at Start's summary, until Start has been opened. */
+/** #5484 (Q-FR4 A): the card that points at Start's summary. PUT ONCE: its own Dismiss and its ten seconds end it, and
+ *  putting it again, or under new words, would bring it back. Opening Start, or a brand from elsewhere, takes it away. */
 const summaryCard = (): void => {
-  if (pointAtStart && page === 'start') pointAtStart = false;
-  const read = pointAtStart ? summaryRead() : null;
+  if (page === 'start' || provenance.origin.kind !== 'file') { if (page === 'start') pointAtStart = false; frame?.cards.drop('file-set-up'); return; }
+  const read = pointAtStart && frame ? summaryRead() : null;
+  if (!read) return;
+  pointAtStart = false;
   // Somebody whose own name is in the file's History is no newcomer to it, on whichever computer.
-  const theirs = !!read && !(fileHistory()?.runs ?? []).some((r) => r.by === fileHistory()?.you);
-  onCard(read && theirs ? message('file-set-up', [read.name], () => { pointAtStart = false; setPage('start'); }) : null, 'file-set-up');
+  if ((fileHistory()?.runs ?? []).some((r) => r.by === fileHistory()?.you)) return;
+  frame!.cards.put(message('file-set-up', [brandNames(read.brands)], () => setPage('start')));
 };
+/** The card is settled with the strip, and again as the file, the brand or the page moves. */
+const syncSummaryCard = (): void => { if (globalErr?.node.isConnected) summaryCard(); };
 const onCard = (m: Message | null, ...ids: readonly MessageId[]): void => {
   for (const id of ids) if (id !== m?.id) frame?.cards.drop(id);
   if (m) frame?.cards.put(m);
@@ -469,21 +474,22 @@ const startRead = (): StartRead => {
 /** Whether the file in this window is one Start's steps are for. */
 const startWaits = (): boolean => !firstRun() && !(fileThemed && startLoaded === provenance.origin) && stepsShown({ themed: fileThemed === true, present: host.fileSets && !host.fileSets.error ? host.fileSets.present.length : null, done: startDone });
 /** Start's lend (#2075 S2): the scan, Theme, the working brand and the downloads. */
-/** #5484 (Q-FR4 A): when this window's last run that changed the file ended, for Start's "last updated". */
-let changedHere: string | null = null;
 /** #5484: the file has a brand this person hadn't met here (`file-first-seen`); the card points at Start until it's been. */
 let pointAtStart = false;
-/** A set-up file's summary: the brand on screen is the file's own, and the file has been read. */
+/** The brands the file's saved input holds, the main one first. */
+const savedBrands = (saved: BrandInput): string[] => fileBrands([...(saved.modes ?? ['light', 'dark', 'hc-light', 'hc-dark']), ...(saved.customModes ?? []).map((c) => c.name)], saved.customModes, shownName(saved)).map((b) => b.name);
+/** A set-up file's summary: the brand on screen came from the file, and the file has been read. What it names and draws is
+ *  what the file holds (`lastApplied`), never an edit the file hasn't got. */
 const summaryRead = (): SummaryRead | null => {
-  const f = host.fileSets, c = componentCatalog();
-  if (firstRun() || fileThemed !== true || provenance.origin.kind !== 'file' || !f || f.error || !c) return null;
+  const f = host.fileSets, c = componentCatalog(), saved = lastApplied;
+  if (firstRun() || fileThemed !== true || provenance.origin.kind !== 'file' || !saved || !f || f.error || !c) return null;
   const u = updateFileLend.read(), history = fileHistory();
-  return { name: shownName(brandState), color: hex(oklchToRgb(brandState.primary)), present: f.present.length, total: c.length,
-    due: u.liveDue && !u.counting ? badgeSum(badgeParts(u.catalog, u.fileSets, u.liveDue, u.queue, u.guides)) : null,
-    last: lastChange(history?.runs ?? [], history?.you ?? '', changedHere) };
+  return { brands: savedBrands(saved), color: hex(oklchToRgb(saved.primary)), present: f.present.length, total: c.length,
+    due: !u.liveDue || u.counting ? null : u.liveDue.error ? 'unread' : badgeSum(badgeParts(u.catalog, u.fileSets, u.liveDue, u.queue, u.guides)),
+    last: lastChange(history?.runs ?? [], history?.you ?? '', runsKeptHere()) };
 };
 const startLend = (): StartLend => ({
-  ...(PRISM3_HOST === 'figma' ? { summary: { read: summaryRead, openComponents: () => setPage('components') } } : {}),
+  ...(PRISM3_HOST === 'figma' ? { summary: { read: summaryRead, saved: () => lastApplied ?? brandState, openComponents: () => setPage('components') } } : {}),
   host: commit.isFigma ? 'figma' : 'web',
   themed: () => fileThemed,
   scan: (scope) => commit.scanFile(scope),
@@ -533,7 +539,8 @@ const askFileSets = (theme: boolean): void => commit.requestFileSets(panelBrand(
 /** The same for the update's check, whose answer carries the hash a run sends: an earlier one's is never this one's. */
 let checkSeq = 0;
 const askCheck = (defs: readonly string[], theme: boolean): void => commit.requestUpdateCheck(defs, panelBrand(theme), ++checkSeq);
-if (PRISM3_HOST === 'figma') for (const t of ['host', 'host:run', 'host:update', 'host:components', 'brand', 'identity', 'page'] as const) subscribe(t, () => { startSummaryMoved(); if (pointAtStart) syncErrorBar(); });
+if (PRISM3_HOST === 'figma') for (const t of ['host', 'host:run', 'host:update', 'host:components', 'brand', 'identity', 'page'] as const) subscribe(t, () => { startSummaryMoved(); syncSummaryCard(); });
+if (PRISM3_HOST === 'figma') onRunsKeptHere(() => startSummaryMoved());
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
   if (raw.kind === 'file-sets' && raw.seq !== undefined && raw.seq !== setsSeq) return;
   if ((raw.kind === 'update-check' || raw.kind === 'update-check-progress') && raw.seq !== undefined && raw.seq !== checkSeq) return;
@@ -2614,7 +2621,6 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     if (line) commit.noteActivity('update', line.tone === 'ok', line.what, [line.n, line.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)],
       { steps: activitySteps(runReading()) });
     if (updateRun.docs) docsLast = docsEnded(updateRun, line?.stopped ?? false);
-    if (updateRun.results.some((r) => r.ok || r.warn)) changedHere = new Date(ended).toISOString();
     stripRun = null;
     updateRun = null;
     updatePhase = null;
