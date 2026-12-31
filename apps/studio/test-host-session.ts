@@ -47,7 +47,7 @@ const plain = (s: HostSession): unknown => ({ ...s, hostFontStyles: [...s.hostFo
 /** Every kind the UI's handler receives, written out here rather than read from the code under test. */
 const KINDS = [
   'apply-result', 'component-result', 'component-update-result', 'file-setup-result', 'style-guide-result', 'component-progress', 'style-guide-progress',
-  'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'docs-leads', 'sheet-pick', 'saved-input', 'file-sets',
+  'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'docs-leads', 'sheet-pick', 'docs-state', 'layers-gone', 'saved-input', 'file-sets',
   'hand-edits', 'hand-edits-done', 'update-check', 'update-check-progress', 'file-due', 'add-queue', 'updates-off', 'set-in-file', 'panels-clean-result',
   'agent-started', 'agent-progress', 'agent-finished', 'refused',
   'style-guide-catalog', 'style-guide-tables', 'style-guide-table', 'style-guide-cleanup-result',
@@ -69,7 +69,7 @@ const init = initialHostSession();
 ok(same(plain(init), {
   seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, brandMoved: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, sheetState: null, manifestExport: null, specLeads: [], sheetPick: null, specsClean: { busy: false, count: null, verdict: null }, earlierClean: { busy: false, count: null, verdict: null }, coverClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null, remapState: null, remapProgress: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
-  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, docsState: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
+  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, docsState: null, layersGone: [], fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
 }), 'initial session: every slot empty');
 
@@ -532,6 +532,16 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   ok(step(a.next, { kind: 'docs-state', seq: 1, state: { ...state, cover: { ...row, drawn: [] } }, busy: false, error: null }).next === a.next, 'docs-state: late: an older answer is dropped');
   const failed = step(a.next, { kind: 'docs-state', seq: 4, state: null, busy: false, error: 'no read' });
   ok(same(failed.next.docsState, { seq: 4, state, error: 'no read' }), 'docs-state: a failed read keeps the last answer, with why');
+  // PR 9: the hand edits come in a second answer. (mutations: the held ones dropped by the first → `docs-state: edits kept`; the deleted
+  // ones kept past the next reading → `docs-state: edits read again`)
+  const mine = { layer: '1:2', name: 'Badge', id: 'badge' }, withEdits = { guides: { ...row, edited: [] }, usage: { ...row, edited: [mine] }, specs: { ...row, edited: [] }, cover: { ...row, edited: [] } };
+  const read = step(a.next, { kind: 'docs-state', seq: 2, state: withEdits, busy: false, error: null });
+  const gone = step(read.next, { kind: 'layers-gone', ids: ['1:2'] });
+  ok(same(gone.next.layersGone, ['1:2']) && same(gone.topics, ['host:docstate']), 'layers-gone: the deleted ones are kept, and repaint Docs alone');
+  const firstAgain = step(gone.next, { kind: 'docs-state', seq: 3, state: { ...state, usage: { ...row, drawn: ['b'] } }, busy: false, error: null });
+  ok(same(firstAgain.next.docsState?.state?.usage, { ...row, drawn: ['b'], edited: [mine] }) && same(firstAgain.next.layersGone, ['1:2']), 'docs-state: edits kept until they are read again, with a deleted one still said');
+  const second = step(firstAgain.next, { kind: 'docs-state', seq: 3, state: { ...withEdits, usage: { ...row, edited: [] } }, busy: false, error: null });
+  ok(same(second.next.docsState?.state?.usage.edited, []) && same(second.next.layersGone, []), 'docs-state: edits read again: the new list stands, and nothing is said to be gone');
 }
 {
   // #4469: Export manifest's answer: a manifest is `done` (main.ts downloads it), none is `empty`, a failed read `error`,

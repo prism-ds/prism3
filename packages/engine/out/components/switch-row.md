@@ -160,8 +160,8 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `row` | `space.100` / `space.0` / `space.100` / `space.0` | `space.150` | — | — | — | min height `size.md.height` |
-| `row/textStack` | — | `space.050` | — | — | — | — |
+| `row` | `space.100` / `space.0` / `space.100` / `space.0` | — | — | — | — | min height `size.md.height` |
+| `row/textStack` | `space.0` / `space.150` / `space.0` / `space.0` | `space.050` | — | — | — | — |
 | `row/controlCell` | — | — | `type.body.sm.line-box` | — | — | — |
 | `row/controlCell/control` | — | — | `control.size.md.track` | — | — | — |
 
@@ -169,8 +169,8 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `row` | `space.075` / `space.0` / `space.075` / `space.0` | `space.100` | — | — | — | min height `size.sm.height` |
-| `row/textStack` | — | `space.050` | — | — | — | — |
+| `row` | `space.075` / `space.0` / `space.075` / `space.0` | — | — | — | — | min height `size.sm.height` |
+| `row/textStack` | `space.0` / `space.100` / `space.0` / `space.0` | `space.050` | — | — | — | — |
 | `row/controlCell` | — | — | `type.body.xs.line-box` | — | — | — |
 | `row/controlCell/control` | — | — | `control.size.sm.track` | — | — | — |
 

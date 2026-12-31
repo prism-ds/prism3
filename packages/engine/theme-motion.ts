@@ -50,9 +50,9 @@ export type MotionPersonality = {
   brandOnly?: Record<string, MotionBrandOnly>;
 };
 /** One track's brand override (#2857, Q-PT15 A). `preset` is a path, `preset.<name>` or `preset.<name>.exit` (Q-P3 A).
- *  `distance` is a token path (`distance.nudge`, `space.<step>`) or a number of px (Q-PT9 A). `scale` is the start scale,
+ *  `distance` is a token path (`distance.nudge`, `space.<step>`), never a number (#6777). `scale` is the start scale,
  *  above 0 and at most 1 (Q-PT10 A). `reduced` is the reduced-motion kind (Q-PT11 A). */
-export type MotionTrackInput = { preset?: string; distance?: string | number; scale?: number; reduced?: 'fade' | 'keep' | 'off' };
+export type MotionTrackInput = { preset?: string; distance?: string; scale?: number; reduced?: 'fade' | 'keep' | 'off' };
 /** One brand-only motion value (#2857). The three shapes the owner named: a spring, a duration that scales with the
  *  distance travelled, and gesture physics. The fields are DRAFT. No example brand sets one. */
 export type MotionBrandOnly =

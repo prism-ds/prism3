@@ -191,9 +191,6 @@ console.log('\n#4571 5. Track overrides, one element of one pattern (PR 5, §4.3
     "#4571 a track override moves that one element: the toast's opacity and the fade preset itself keep the engine's");
   T.setTrackField('toast/enter', 'toast.transform', 'distance', 'space.400');
   ok(JSON.stringify(track('toast/enter', 'toast.transform').distance) === '{"token":"space.400"}', '#4571 a distance token writes, and the engine slides by it');
-  T.setTrackField('toast/enter', 'toast.transform', 'distance', 6);
-  ok(JSON.stringify(tracks()) === '{"toast/enter":{"toast.transform":{"preset":"preset.pop","distance":6}}}' && JSON.stringify(track('toast/enter', 'toast.transform').distance) === '{"px":6}',
-    `#4571 a distance in px writes a number, and the engine slides 6px (${JSON.stringify(tracks())})`);
   T.setTrackField('dialog/enter', 'panel.transform', 'scale', 0.9);
   ok(track('dialog/enter', 'panel.transform').scale === 0.9 && compiles() === '', '#4571 a start scale writes, and the engine scales from it');
   T.setTrackField('toast/enter', 'toast.transform', 'reduced', 'keep');

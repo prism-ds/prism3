@@ -501,7 +501,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, GLIDE_DUR, hookGuard, openPaste, openScan, settleMotion, WHY } from './test-hooks.mjs';
+import { firstLineAndWhy, GLIDE_DUR, hookGuard, openPaste, showWays, toTheme, openScan, settleMotion, WHY } from './test-hooks.mjs';
 import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
@@ -952,7 +952,7 @@ const EXPECT_CONTROLS = {
  *  preview header's controls. Narrow shows one pane (the Settings one at boot) and the pane toggle. */
 const PALETTES_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="primary-hex"]', '[data-p3="brand-color-name"]', '[data-p3="brand-color-remove"]',
   '[data-p3="brand-color-add"]', '[data-p3="neutral-source-follow"]', '[data-p3="neutral-source-custom"]', '[data-p3="neutral-chroma-slider"]',
-  '[data-p3="palettes-advanced"]', '[data-p3="palettes-continue"]'];
+  '[data-p3="status-tile-success"]', '[data-p3="palettes-continue"]'];
 /** Color › Surfaces & fills in the two panes (S4a): the controls its levers must render, by hook. The page draws
  *  the default theme's two gradients, so their editors' controls are here too. Since S4c one set of surface
  *  controls, for the previewed mode (owner decision Q22). */
@@ -1059,6 +1059,8 @@ const CONTROL_KINDS = [['p3-brand', 'brand switcher'], ['p3-verdict', 'verdict']
   ['p3-drawer-bar', 'drawer bar'], ['p3-op-head', 'operation row'],
   // S5.2: Color › Interactive's jump links to its column groups.
   ['p3-jump-link', 'jump link'],
+  // #5484: a status color's tile on Palettes.
+  ['p3-stile', 'status tile'],
   // S6.3's value picker, first measured open on Depth & motion (S9.2): each value is a button of its own.
   ['p3-vpick', 'picker value'],
   // S13.1: the brand menu's import box; S12: the start window's paste (measured since S13.1 counts every textarea).
@@ -1254,6 +1256,7 @@ const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', pr
     if (watch) { await watchStalls(page); delete page[UNWATCHED]; }
     await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'restore-input-empty' } }, '*'));
     await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: brand }));
+    await toTheme(hooks, page);
   }
   await hooks.need(page, '[data-p3="frame"]');
   await hooks.need(page, '[data-p3="palettes-levers"]');
@@ -1656,7 +1659,9 @@ const PROBE = (opt) => {
   const dr = null;
   const drNarrow = frame?.dataset.w === 'narrow';
   const drawerShadow = dr ? { drawn: shown(dr), open: dr.dataset.open === 'true', narrow: drNarrow, box: getComputedStyle(dr).boxShadow } : null;
-  const excepted = (el, pseudo, cs) => el === dr && !pseudo && (dr.dataset.open === 'true' || drNarrow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter);
+  // A message card that a page's own steps left up (#5484, T5's third use): its one shadow, as `5484-card` types it.
+  const card = (el, pseudo, cs) => !pseudo && ['message-card', 'message-more'].includes(el.dataset?.p3) && / 0px 8px 24px -4px$/.test(cs.boxShadow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter);
+  const excepted = (el, pseudo, cs) => card(el, pseudo, cs) || (el === dr && !pseudo && (dr.dataset.open === 'true' || drNarrow) && cs.textShadow === 'none' && !/drop-shadow/.test(cs.filter));
   const shadows = [];
   for (const el of all) {
     for (const pseudo of [null, '::before', '::after']) {
@@ -2536,7 +2541,9 @@ if (runs('1')) for (const host of ['web', 'figma']) {
       // Focus rings: every chrome control Tab reaches.
       // 40: the default theme's Brand B (#1729) adds its two brand colors' rows ahead of the preview header's verdict.
       // 48 (#5534): and four "Add a color" buttons, one under Primary, one under each of those two colors, one under Neutrals.
-      const rings = await focusRings(page, { max: 48 });
+      // 51 (#6787): and a hex field in each of the three added colors' rows.
+      // 54 (#5484): and the four status tiles, where one Show advanced button was.
+      const rings = await focusRings(page, { max: 54 });
       console.log(`    focus: ${rings.length} controls reached by Tab (lowest ring ${rings.length ? Math.min(...rings.map((r) => r.r)) : NaN}:1)`);
       const reached = new Set(rings.map((r) => r.hook));
       // Where one pane shows, the Contrast button is on the preview's (section 29 reaches it there).
@@ -2869,8 +2876,10 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) {
   ok(r.advanced, 'search palettes: the search reaches the advanced levers (the status colors are drawn while it runs)');
   ok(r.status === `${r.shown} settings match`, `search palettes: the status line counts what is shown ("${r.status}", ${r.shown} shown)`);
   await page.keyboard.press('Escape');
-  const after = await page.evaluate(() => ({ hidden: [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lever')].filter((n) => n.getBoundingClientRect().height === 0).length, focus: document.activeElement?.getAttribute('data-p3') }));
-  ok(after.hidden === 0 && after.focus === 'search-open', `search palettes: Escape shows every lever again and returns to the magnifier (${JSON.stringify(after)})`);
+  // #5484: the four status colors' choices go back behind their tiles.
+  const after = await page.evaluate(() => { const gone = [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lever')].filter((n) => n.getBoundingClientRect().height === 0);
+    return { hidden: gone.filter((n) => !n.closest('#p3-status-choices')).length, status: gone.filter((n) => n.closest('#p3-status-choices')).length, focus: document.activeElement?.getAttribute('data-p3') }; });
+  ok(after.hidden === 0 && after.status === 4 && after.focus === 'search-open', `search palettes: Escape shows every lever again and returns to the magnifier (${JSON.stringify(after)})`);
   await ctx.close();
 }
 } // 6
@@ -4639,10 +4648,17 @@ for (const host of ['web', 'figma']) {
         await settle(page);
         const pfU = await updBtn();
         const pfC = (await drawerState(page)).ops['update'];
-        // #4992 S4: the run ended with the drawer closed, so the Updates button says it failed until its receipt is seen.
-        const pfS = await page.evaluate(() => document.querySelector('[data-p3="update-unseen"]')?.textContent ?? null);
-        ok(!pfU.busy && pfC?.verdict === 'Stopped at To add' && pfC?.kind === 'bad' && pfS === 'Failed',
-          `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, History's run row reads "Stopped at To add" as a failure, and the button says "Failed" (Update file ${JSON.stringify(pfU)}, button ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
+        // #5866 (Q5866.10 A): the run ended with the drawer closed, so a card says it failed until its receipt is seen.
+        const pfS = await page.evaluate(() => { const c = document.querySelector('[data-message="run-failed"]'); return c && ['message-title', 'message-body'].map((k) => c.querySelector(`[data-p3="${k}"]`).textContent).join(' | '); });
+        ok(!pfU.busy && pfC?.verdict === '1 set wasn’t added' && pfC?.kind === 'bad' && pfS === 'Update file didn’t finish | 1 set wasn’t added. The result says why.',
+          `${where}: #3308: a queue with a failed set ends the run at To add: Update file is free, History's run row reads "1 set wasn’t added" as a failure, and a card says so (Update file ${JSON.stringify(pfU)}, card ${JSON.stringify(pfS)}, row ${JSON.stringify(pfC ?? null)})`);
+        // #6873: and the Queue, opened next, says the same of it. Mutation: `failed` left out of `updateStopped` → this arm.
+        await updatesOpen(page);
+        await postMsg(page, { type: 'file-sets', present: ['badge'], setUp: true, queued: ['tag'] });
+        await hooks.need(page, '[data-p3="update-stopped"]', WAIT);
+        const pfSaid = await page.evaluate(() => document.querySelector('[data-p3="update-stopped"]').textContent);
+        ok(pfSaid.includes('1 set wasn’t added in the last update: Built 1 of 2 sets') && !pfSaid.includes('stopped at'), `${where}: #6873: the Queue says how many weren't added, never that the update stopped at To add (${JSON.stringify(pfSaid)})`);
+        await updatesClosed(page);
         // #4476 (#4506 review, should-fix 3): THE THROTTLE NOTE AT ITS THREE CALL SITES, read as drawn. One Update file run on a
         // fresh file, one set queued, Style guides ticked: its build and its style guide each get a reading with
         // `throttled`, as `main.ts` posts one once its hand-backs read as throttled. Read through the reducer into what is
@@ -4950,6 +4966,8 @@ if (runs('12')) console.log(`\nControls represented — the Palettes levers\n${'
  *  on Palettes), with the hook each must render. Literal: the decision, never read from `pages.ts`. The fourth
  *  field marks a lever whose block is drawn only while pinned (#2175, owner PN1 B): unpinned, `neutral.anchor`'s
  *  control is the Pinned choice in the neutral source, and its color field's block appears once Pinned is chosen. */
+/** #5484: the status colors' tiles, typed for the hook guard. */
+const STATUS_TILE = { success: '[data-p3="status-tile-success"]', warning: '[data-p3="status-tile-warning"]', danger: '[data-p3="status-tile-danger"]', info: '[data-p3="status-tile-info"]' };
 const PALETTES_LEVERS = [
   ['primary', '[data-p3="lever-primary"]', false], ['brandColors', '[data-p3="lever-brand-colors"]', false],
   ['neutral.hue', '[data-p3="lever-neutral-hue"]', false], ['neutral.chroma', '[data-p3="lever-neutral-chroma"]', false],
@@ -4971,7 +4989,8 @@ for (const host of ['web', 'figma']) {
   const strays = () => page.evaluate((hs) => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lever')].map((n) => n.getAttribute('data-p3')).filter((r) => !hs.includes(`[data-p3="${r}"]`)), PALETTES_LEVERS.map(([, hk]) => hk));
   const c0 = await count();
   for (const [key, hook, adv, only] of PALETTES_LEVERS) {
-    if (adv) hooks.absent(ok, { seen: c0['[data-p3="lever-primary"]'] === 1, state: 'the everyday Palettes levers' }, c0[hook] === 0, `${host}: Palettes lever ${key} waits behind Show advanced (${c0[hook]} rendered)`);
+    // #5484: a status color's choices wait behind its tile, drawn and hidden.
+    if (adv) ok(c0[hook] === 1 && !(await page.locator(`[data-p3="levers-pane"] ${hook}`).isVisible()), `${host}: Palettes lever ${key} waits behind its tile (${c0[hook]} rendered)`);
     else if (only === 'pinned') hooks.absent(ok, { seen: c0['[data-p3="lever-neutral-hue"]'] === 1, state: 'the Neutrals levers, unpinned' }, c0[hook] === 0, `${host}: Palettes lever ${key} draws no block until Pinned is chosen (${c0[hook]} rendered)`);
     else ok(c0[hook] === 1, `${host}: Palettes lever ${key} renders its hook ${hooks.role(hook)} once — rendered ${c0[hook]}`);
   }
@@ -4980,17 +4999,23 @@ for (const host of ['web', 'figma']) {
   await hooks.need(page, '[data-p3="lever-neutral-anchor"]');
   const cp = await count();
   for (const [key, hook, adv] of PALETTES_LEVERS) if (!adv) ok(cp[hook] === 1, `${host}: pinned, Palettes lever ${key} renders its hook ${hooks.role(hook)} once outside Show advanced — rendered ${cp[hook]}`);
-  await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
-  await hooks.need(page, '[data-p3="lever-status-info"]');
+  // Each tile opens its own color's choices and no other's; a press on the open one closes them.
+  for (const role of ['success', 'warning', 'danger', 'info']) {
+    await hooks.click(page.locator(STATUS_TILE[role]));
+    const open = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3^="lever-status-"]')].filter((n) => n.checkVisibility()).map((n) => n.getAttribute('data-p3')));
+    const said = await page.locator(STATUS_TILE[role]).getAttribute('aria-expanded');
+    ok(JSON.stringify(open) === JSON.stringify([`lever-status-${role}`]) && said === 'true', `${host}: the ${role} tile opens the ${role} color's choices alone (${JSON.stringify(open)}, expanded ${said})`);
+  }
+  await hooks.click(page.locator('[data-p3="status-tile-info"]'));
+  ok(await page.locator('[data-p3="levers-pane"] [data-p3="lever-status-info"]').isVisible() === false, `${host}: a press on the open tile closes its choices`);
+  await hooks.click(page.locator('[data-p3="status-tile-danger"]'));
   const c1 = await count();
-  for (const [key, hook] of PALETTES_LEVERS) ok(c1[hook] === 1, `${host}: Palettes lever ${key} renders its hook ${hooks.role(hook)} once with Show advanced open — rendered ${c1[hook]}`);
+  for (const [key, hook] of PALETTES_LEVERS) ok(c1[hook] === 1, `${host}: Palettes lever ${key} renders its hook ${hooks.role(hook)} once with a status color open — rendered ${c1[hook]}`);
   const st = await strays();
   ok(st.length === 0, `${host}: every lever block on Palettes is one of its ${PALETTES_LEVERS.length} keys${st.length ? ` — unclassified lever ${st.join(', ')}` : ''}`);
-  const label = await page.evaluate(() => document.querySelector('[data-p3="palettes-advanced"]')?.textContent);
-  ok(label === 'Hide 4 advanced settings', `${host}: the disclosure reads "Hide 4 advanced settings" when open (reads "${label}")`);
   // The advanced levers are chrome too: measured with Show advanced open.
-  const ma = await measure(page, `${host} light 1280 / Palettes, Show advanced open`, host, 1280);
-  check(ma, `${host} light 1280 / Palettes, Show advanced open`, columnOf(host, 1280), PLACE_FLOOR, { extra: ['[data-p3="neutral-source-pinned"]', '[data-p3="neutral-anchor-hex"]', '[data-p3="status-success-source"]'] });
+  const ma = await measure(page, `${host} light 1280 / Palettes, a status color open`, host, 1280);
+  check(ma, `${host} light 1280 / Palettes, a status color open`, columnOf(host, 1280), PLACE_FLOOR, { extra: ['[data-p3="neutral-source-pinned"]', '[data-p3="neutral-anchor-hex"]', '[data-p3="status-danger-source"]'] });
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `s2-${host === 'web' ? 'studio' : 'plugin'}-light-1280-advanced.png`), fullPage: false });
   await ctx.close();
 }
@@ -5114,7 +5139,6 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
     while (await rowsN() > 0) { await hooks.click(pins.locator('[data-p3="pin-remove"]').first()); await page.waitForTimeout(50); }
     ok(await rowsN() === 0, `#5534 remove: every pin removed leaves none (${await rowsN()})`);
   }
-  await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
   // The neutral sliders, as the legacy page had them: only a custom tint edits them. Under Follow primary the
   // chroma is read-only; with a pinned neutral both are read-only and show the anchor's own hue and chroma.
   const sliders = () => page.evaluate(() => {
@@ -5177,6 +5201,50 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
   ok(errors.length === 0, `#4472 added brand colors: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   await ctx.close();
 }
+// #6787: an added brand color is typed like Primary, by keyboard alone, at the narrow and the wide width. The boot brand
+// has three added colors and the second, brand-b-primary, is typed, so the oracle is the saved brand before and after:
+// that one color and nothing else. A first edit of its own saves the brand, so there is a `before` to compare with.
+// The hex is typed here. MUTATION: the row drawn with its swatch and a plain hex again (`color-palettes.ts`) → `#6787`.
+for (const w of [380, 1280]) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 900, query: '?p3-test-hooks' });
+  await hooks.need(page, '[data-p3="brand-color-row"]');
+  const fields = await page.locator('[data-p3="brand-color-hex"]').count(), rows = await page.locator('[data-p3="brand-color-row"]').count();
+  ok(fields === rows && rows === 3, `#6787 ${w}: every added color's row has a hex field (${fields} fields, ${rows} rows)`);
+  if (!fields) { await ctx.close(); continue; }
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null);
+  const seedHex = await page.locator('[data-p3="brand-color-hex"]').first().inputValue();
+  await hooks.fill(page.locator('[data-p3="brand-color-hex"]').first(), seedHex === '#aa5500' ? '#aa5501' : '#aa5500');
+  await page.locator('[data-p3="brand-color-hex"]').first().press('Enter');
+  await page.waitForFunction(() => !!localStorage.getItem('prism3:brandInput'), null, { timeout: 5000 }).catch(() => {});
+  const before = await saved();
+  // From the name field, one Tab: the hex field is next, so no pointer and no color picker is needed.
+  await page.locator('[data-p3="brand-color-name"]').nth(1).focus();
+  await page.keyboard.press('Tab');
+  const at = () => page.evaluate(() => ({ hook: document.activeElement?.getAttribute('data-p3'), name: document.activeElement?.getAttribute('aria-label'), value: document.activeElement?.value }));
+  const landed = await at();
+  ok(landed.hook === 'brand-color-hex' && landed.name === 'brand-b-primary color hex', `#6787 ${w}: Tab from an added color's name lands on its hex field (${JSON.stringify(landed)})`);
+  if (landed.hook === 'brand-color-hex') {
+    const type = async (text) => { await page.keyboard.press('Control+A'); await page.keyboard.type(text); await page.keyboard.press('Enter'); };
+    await type('#12zz45');
+    const bad = await at();
+    ok(bad.value === landed.value && JSON.stringify(await saved()) === JSON.stringify(before), `#6787 ${w}: a value that isn't a hex is put back and nothing is saved (${bad.value}, was ${landed.value})`);
+    await type('2f7d4a');
+    await page.waitForFunction((was) => localStorage.getItem('prism3:brandInput') !== was, JSON.stringify(before), { timeout: 5000 }).catch(() => {});
+    const after = await saved(), got = await at();
+    const rest = (b) => JSON.stringify({ ...b, brandColors: b?.brandColors?.map((c) => (c.name === 'brand-b-primary' ? { name: c.name } : c)) });
+    const own = after?.brandColors?.[1]?.oklch, was = before?.brandColors?.[1]?.oklch;
+    ok(rest(after) === rest(before) && JSON.stringify(own) !== JSON.stringify(was), `#6787 ${w}: a typed hex changes that color and no other (${JSON.stringify(own)}, was ${JSON.stringify(was)})`);
+    ok(got.hook === 'brand-color-hex' && got.value.toLowerCase().replace('#', '') === '2f7d4a', `#6787 ${w}: the field keeps focus and the typed color (${JSON.stringify(got)})`);
+    const swatch = await page.locator('[data-p3="brand-color-color"]').nth(1).inputValue();
+    ok(swatch === '#2f7d4a', `#6787 ${w}: its swatch follows (${swatch})`);
+  }
+  // brand-b-primary is 15 characters: the hex beside it must leave the whole name in view.
+  const fit = await page.evaluate(() => { const r = document.querySelectorAll('[data-p3="brand-color-row"]')[1], h = r?.querySelector('[data-p3="brand-color-hex"]'), n = r?.querySelector('[data-p3="brand-color-name"]');
+    return h && n ? { row: r.scrollWidth - r.clientWidth, hex: h.scrollWidth - h.clientWidth, name: n.scrollWidth - n.clientWidth, typed: n.value } : null; });
+  ok(fit !== null && fit.typed === 'brand-b-primary' && fit.row <= 0 && fit.hex <= 0 && fit.name <= 0, `#6787 ${w}: the row holds its name and hex with nothing cut off (${JSON.stringify(fit)})`);
+  ok(errors.length === 0, `#6787 ${w}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  await ctx.close();
+}
 } // 13
 
 // =============================================================================================
@@ -5218,7 +5286,7 @@ console.log(`\nStatus seed — Custom starts from the role's resolved color\n${'
     const want = oracle(role, src);
     const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
     await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
-    await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+    await hooks.click(page.locator(STATUS_TILE[role]));
     const sel = page.locator(selQ);
     await hooks.selectOption(sel, src);
     await page.waitForFunction(([q, v]) => document.querySelector(q)?.value === v, [selQ, src], { timeout: 5000 }).catch(() => {});
@@ -5267,7 +5335,7 @@ console.log(`\nRemove a brand color — the confirm\n${'='.repeat(78)}`);
   const stored = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
   const accentRamp = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]')].some((n) => n.dataset.palette === 'accent'));
   // Make the removal cascade: success borrows accent (prism3's two gradients already have accent stops).
-  await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+  await hooks.click(page.locator('[data-p3="status-tile-success"]'));
   await hooks.selectOption(page.locator('[data-p3="status-success-source"]'), 'use:accent');
   await page.waitForFunction(() => document.querySelector('[data-p3="status-success-source"]')?.value === 'use:accent', null, { timeout: 5000 }).catch(() => {});
   const before = await stored();
@@ -6113,6 +6181,16 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       await page.waitForFunction(() => /In file/.test(document.querySelector('#p3-rtl-text-field')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
       const seen = await rows();
       ok(seen['Text field'] === 'on: 36 variants · In file' && seen['Password field'] === 'on: 36 variants' && seen['Select'] === 'off: In this file. Update file leaves it as it is.', `${where}: each row says what the file holds (${seen['Text field']}; ${seen['Password field']}; ${seen['Select']})`);
+      // #6972: the counts follow the brand's sizes. Mutation: the row drawing the set's full count → `counts follow`.
+      const kept = { 'text-field': ['medium', 'large'], slider: ['medium', 'large'] };
+      const listedArabic = { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field', 'password-field'] };
+      await postMsg(page, { type: 'restore-input', input: { ...listedArabic, componentSizes: kept } });
+      await goPlace(page, 'brand');
+      await page.waitForFunction(() => /24/.test(document.querySelector('#p3-rtl-text-field')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+      ok((await rows())['Text field'] === 'on: 24 variants · In file' && (await rows())['Password field'] === 'on: 36 variants', `${where}: the counts follow the brand's sizes (${(await rows())['Text field']})`);
+      await postMsg(page, { type: 'restore-input', input: listedArabic });
+      await goPlace(page, 'brand');
+      await page.waitForFunction(() => /36/.test(document.querySelector('#p3-rtl-text-field')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
       ok(await posted(0) === '', `${where}: opening writes nothing to the queue, though a listed one isn't built`);
       await hooks.click(rowOf('textarea'));
       ok(await posted(1) === '+rtl/textarea' && (await rows())['Textarea'] === 'on: 72 variants', `${where}: a tick is listed and queued`);
@@ -7998,7 +8076,7 @@ for (const theme of ['light', 'dark']) {
       for (const st of steps) {
         await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="${st}"]`));
         await page.waitForFunction((k) => document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"] [aria-pressed="true"]')?.dataset.step === k, st, { timeout: 5000 }).catch(() => {});
-        const bar = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? e.textContent?.trim() ?? '' : ''; });
+        const bar = await page.evaluate(() => document.querySelector('[data-message="change-refused"]')?.textContent.trim() ?? '');
         if (bar) refused.push(`${st}: ${bar}`);
       }
       ok(refused.length === 0, `#2227: previewing ${mode}, every offered floor step builds, and the error bar stays quiet${refused.length ? ` — ${refused.join(' | ')}` : ''}`);
@@ -8025,7 +8103,7 @@ for (const theme of ['light', 'dark']) {
     await page.keyboard.press('Escape');
   };
   const text = (sel) => page.evaluate((q) => { const e = document.querySelector(q); return e ? e.textContent.trim() : null; }, sel);
-  const bar = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? e.textContent?.trim() ?? '' : ''; });
+  const bar = () => page.evaluate(() => document.querySelector('[data-message="change-refused"]')?.textContent.trim() ?? '');
   const engineOnScreen = () => page.evaluate((src) => new RegExp(src).test(document.body.innerText), ENGINE_WORDS.source);
   // #2228: the floor button's COMPUTED accessible name (CDP), never its attribute, in the two states the #2179 sweep
   // never reaches: an Auto floor that follows no tier, and a picked step. THE ORACLE is literal: the owner's option 1 on
@@ -9534,6 +9612,23 @@ if (runs('19')) {
     ok(JSON.stringify(picked?.outlineHoverFill) === JSON.stringify({ light: { sets: { primary: { hover: 'neutral.100' } } } }) && after.pressed?.off === false
       && after.hover?.now === 'Neutral 100' && neutralSel.hover?.now === 'Automatic' && neutralSel.pressed?.off === true,
       `#3335: picking neutral 100 for Primary writes outlineHoverFill.light.sets.primary.hover alone, unlocks Primary's Pressed, and leaves Neutral on Auto (${JSON.stringify(picked?.outlineHoverFill)}, primary ${JSON.stringify(after)}, neutral ${JSON.stringify(neutralSel)})`);
+    // #6603: the open picker on the changed row says what Automatic is. Neutral 050 is the step Primary's Hover resolves to on
+    // Auto (#5186, above). MUTATION: `autoName` left empty while a pick holds the row (color-interactive.ts) → this fails.
+    if (!await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"]').count()) await hooks.click(page.locator(pick('primary', 'hover')));
+    const hint = await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] .p3-picker-hint').textContent();
+    ok((hint ?? '').startsWith('Changed by you. Automatic is Neutral 050. '), `#6603: a changed Solid hover fill row's panel says what Automatic is, Neutral 050 (${JSON.stringify((hint ?? '').slice(0, 70))})`);
+    // #7031: with Hover and Pressed both picked, the Pressed row's Automatic is the step past the picked Hover, neutral 100.
+    // MUTATION: `unpickedHover` ignoring `state`, so the Hover pick goes too → this arm, by name.
+    const pane = (s) => page.locator(`[data-p3="levers-pane"] ${s}`);
+    const hintNow = async () => (await pane('[data-p3="step-picker"] .p3-picker-hint').textContent()) ?? '';
+    await hooks.click(page.locator(pick('primary', 'pressed')));
+    const unpicked = await hintNow();
+    await hooks.click(pane('[data-p3="step-picker"] [data-p3="step-picker-step"][data-step="300"]'));
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.outlineHoverFill?.light?.sets?.primary?.pressed === 'neutral.300'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
+    if (!await pane('[data-p3="step-picker"]').count()) await hooks.click(page.locator(pick('primary', 'pressed')));
+    const changed = await hintNow();
+    ok(unpicked.startsWith('Neutral 150, set for you. ') && changed.startsWith('Changed by you. Automatic is Neutral 150. '),
+      `#7031: with Hover and Pressed both picked, Pressed's panel says Automatic is the step past the picked Hover, Neutral 150 (${JSON.stringify([unpicked.slice(0, 50), changed.slice(0, 50)])})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="outline-method-chips-wash"]'));
     await page.waitForFunction((l) => !document.querySelector(l), pick('primary', 'hover'), { timeout: 5000 }).catch(() => {});
     const back = await persisted(page);
@@ -9544,6 +9639,24 @@ if (runs('19')) {
     ok(false, `#3071 Outline hover fill: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 } // 19-outline-hover
+// #6592: narrowing the window swaps the Theme tabs for a select, and keyboard focus goes with it, both ways. MUTATION: the
+// `held` move dropped (`shell/frame.ts`) → both arms fail, focus on BODY.
+if (runs('19')) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 760, h: 640 });
+  const at = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName);
+  const resize = async (w) => { await page.setViewportSize({ width: w, height: 640 }); await settle(page); await page.waitForTimeout(120); return at(); };
+  try {
+    await goPlace(page, 'color-interactive');
+    await page.locator('[data-p3="tab-color"]').focus();
+    const narrow = await resize(380);
+    ok(narrow === 'tab-select', `#6592: narrowing to 380 moves focus from the Color tab to the tab select (${narrow})`);
+    const wide = await resize(760);
+    ok(wide === 'tab-color', `#6592: widening back moves it to the selected tab (${wide})`);
+    ok(errors.length === 0, `#6592 focus across widths: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#6592 focus across widths: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // #3365 (owner, 2026-11-03): the Action palette select offers Neutral, on BOTH hosts (the plugin's UI is the studio's,
 // imported whole), and choosing it writes `actionPalette: 'neutral'`. EXPECTED: the option list typed here for the boot
 // brand (prism3 declares one brand color, `accent`), never read from `paletteRefOptions`; the primary fill's row names
@@ -10000,6 +10113,8 @@ for (const host of ['web', 'figma']) {
         ['Emulation.setEmulatedMedia', { media: 'print' }],
         ['CSS.enable', {}],
         ['Animation.setPlaybackRate', { playbackRate: 1 }],
+        // #6619: the one `Input` dispatch `lint-chrome-bounds` allows, shown here to fail by name like the others.
+        ['Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 5, y: 5 }] }],
       ];
       const typed = [...new Set(sends.map(([m]) => m.split('.')[0]))].sort().join(' ');
       const used = [...new Set([...readFileSync(fileURLToPath(import.meta.url), 'utf8').matchAll(/\.send\('([A-Z]\w*)\./g)].map((m) => m[1]))].sort().join(' ');
@@ -10093,7 +10208,8 @@ for (const host of ['web', 'figma']) {
 // evaluate, a Worker's evaluate (Playwright's Worker class is not on `boundEvaluates`' list), Playwright's internal
 // channel, the unbounded originals, a bound disarmed anywhere but in `within`, and a page or context made before the
 // bound is installed; since #4649, raw input it cannot reach: a CDP Input dispatch, and an action whose own timeout is
-// turned off. Each fails by name with its line. The patterns are built from parts, so this check does not
+// turned off. One CDP Input method is allowed, `dispatchTouchEvent` (#6619): Playwright has no touch drag, a session's
+// `send` is bounded (#4647), and section 20's self-check holds this method to that bound on a busy page. Each fails by name with its line. The patterns are built from parts, so this check does not
 // match itself. A planted line of each kind, added to the source as read, must be caught too, so a pattern that stopped
 // matching cannot pass as "none found".
 // Since #4647 the same lint reads every browser suite in the repo, not this file alone: each suite that launches its
@@ -10109,7 +10225,7 @@ for (const host of ['web', 'figma']) {
     ["a Worker's evaluate (Worker is not bounded)", new RegExp(['\\.(service)?[wW]orkers\\(', "on\\(\\s*'worker'"].join('|'))],
     ["Playwright's internal channel", new RegExp(['\\b_channel\\b', '\\bkNoTimeout\\b', '\\b_parentOfType\\b'].join('|'))],
     ['the unbounded originals', new RegExp(['\\bRAW\\b', '\\brawEvaluate\\b', "Symbol\\('p3\\.unbounded'\\)"].join('|'))],
-    ['a CDP Input dispatch (raw input the bound cannot reach: use page.keyboard or page.mouse)', new RegExp(['Input', '(dispatch\\w+|insertText|imeSetComposition|emulateTouchFromMouseEvent|synthesize\\w+)\\b'].join('\\.'))],
+    ['a CDP Input dispatch (raw input the bound cannot reach: use page.keyboard or page.mouse)', new RegExp(['Input', '(dispatch(?!TouchEvent\\b)\\w+|insertText|imeSetComposition|emulateTouchFromMouseEvent|synthesize\\w+)\\b'].join('\\.'))],
     ["an action's timeout turned off (an input with no bound)", new RegExp(['setDefault(Navigation)?Timeout\\(\\s*0\\s*\\)', '\\.(click|dblclick|press|pressSequentially|fill|type|hover|tap|check|uncheck|setChecked|selectOption|selectText|dragTo|dragAndDrop|focus|dispatchEvent|setInputFiles)\\(.*\\btimeout:\\s*0\\b'].join('|'))],
   ];
   const DISARM_RE = new RegExp(['\\[', 'DISARM', '\\]'].join(''));
@@ -10868,7 +10984,7 @@ for (const host of ['web', 'figma']) {
     {
       const vp = (k) => page.locator(k === 'min' ? '[data-p3="type-min-viewport"]' : '[data-p3="type-max-viewport"]');
       const line = () => page.evaluate(() => document.querySelector('[data-p3="type-viewport-refused"]')?.textContent?.trim() ?? null);
-      const bar = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && !e.hidden && !!e.textContent?.trim(); });
+      const bar = () => page.evaluate(() => !!document.querySelector('[data-message="change-refused"]'));
       ok((await line()) === null, `#2068: on the 375/1280 default, no viewport refusal is shown (${await line()})`);
       const before = JSON.stringify(await persisted(page));
       for (const [k, v, back, why, what] of [
@@ -12105,21 +12221,10 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     // read only names that have a token.
     // #3116 (Q3116.3 A): so does each button set's Outline & text hover Rest row (outline and text buttons have no fill at
     // rest, so it has no token), one per built-in set on Interactive; section 3116 holds what it draws.
-    // #5484 (Q-CT3 A): no row of Color or Type draws a token; its details do. Layout's rows still do.
-    const tokened = names.filter((n) => n.token !== null);
-    const strays = tokened.filter((n) => n.place !== 'layout');
-    ok(strays.length === 0 && tokened.length > 0 && names.filter((n) => n.place === 'layout').every((n) => n.token !== null),
-      `QA-B2: ${where}: a Color or Type row's name has no token under it, and a Layout row's does — read ${JSON.stringify(strays.slice(0, 3).map((n) => [n.place, n.role, n.label]))}, ${tokened.length} on Layout`);
-    const above = tokened.filter((n) => !n.below);
-    ok(names.length >= 20 && above.length === 0,
-      `QA-B2: ${where}: where a row draws its token, it sits below its label, so the label is read first (${names.length} read)${above.length ? ` — ${JSON.stringify(above.slice(0, 3))}` : ''}`);
-    // …and the two are the right way round: the mono line reads as a token path (dotted, no spaces), the label
-    // above it does not. A call that hands the label and the token in the wrong order fails here.
-    const PATH = /^[a-z0-9*-]+(\.[a-z0-9*-]+)+$/;
-    const swapped = tokened.filter((n) => !PATH.test(n.token ?? '') || PATH.test(n.label ?? ''));
-    ok(swapped.length === 0, `QA-B2: ${where}: in every row the mono line under the label is a token path and the label is not${swapped.length ? ` — ${JSON.stringify(swapped.slice(0, 3).map((n) => [n.kind, n.label, n.token]))}` : ''}`);
-    const notMono = tokened.filter((n) => !/JetBrains Mono|P3 Chrome Mono/.test(n.tokFont ?? ''));
-    ok(notMono.length === 0, `QA-B2: ${where}: every token under a label is set in the chrome's mono${notMono.length ? ` — ${JSON.stringify(notMono.slice(0, 2))}` : ''}`);
+    // #5484 (Q-CT3 A, Q-CT19 A): no row draws a token, Layout's included; its details do (`5484-names` reads them there).
+    const drawn = names.filter((n) => n.token !== null);
+    ok(drawn.length === 0 && names.length >= 20 && names.some((n) => n.place === 'layout'),
+      `QA-B2: ${where}: no row's name has a token under it (${names.length} read)${drawn.length ? ` — ${JSON.stringify(drawn.slice(0, 3).map((n) => [n.place, n.role, n.label]))}` : ''}`);
     // QA-B5, QA-B18: selects and step-picker buttons, each page represented.
     const placesWith = (k) => [...new Set(ctls.filter((c) => c.kind === k).map((c) => c.place))];
     ok(placesWith('select').length === 3 && JSON.stringify(placesWith('pick')) === '["color-fills","color-interactive","color-contrast","layout"]',
@@ -12384,8 +12489,8 @@ for (const host of ['web', 'figma']) {
       `Q23, #4571: ${host}: Motion's first view and its preview are one section, Motion, with one heading and description — levers ${JSON.stringify(m.secs)}, preview ${JSON.stringify(m.psecs)}`);
     ok(JSON.stringify(d.secs) === JSON.stringify([['Presets', DEPTH_COPY.Presets], ...DEPTH_COPY.details]), `#5484 ${host}: All details holds Presets, Curves, Tracks and Reference, each with its line (${JSON.stringify(d.secs)})`);
     ok(m.intro === DEPTH_COPY.motionIntro && m.next === DEPTH_COPY.motionNext, `#4571 ${host}: Motion's intro and Continue read "${m.intro}" and "${m.next}"`);
-    ok(JSON.stringify(d.rows.map((x) => x.role)) === JSON.stringify(EASING_ROLES) && d.rows.every((x) => x.first === 'p3-fill-label' && x.label === `Easing for ${x.role}` && x.tok === `motion.easing-role.${x.role}`),
-      `D10, QA-B2: ${host}: an easing row per role, "Easing for ‹role›" first, its motion.easing-role token under it — ${JSON.stringify(d.rows)}`);
+    ok(JSON.stringify(d.rows.map((x) => x.role)) === JSON.stringify(EASING_ROLES) && d.rows.every((x) => x.first === 'p3-fill-label' && x.label === `Easing for ${x.role}` && x.tok === null),
+      `D10, QA-B2: ${host}: an easing row per role, "Easing for ‹role›" first, with no token under it — ${JSON.stringify(d.rows)}`);
     ok(m.title === 'Motion' && m.view === 'motion', `V4, #4571: ${host}: Motion's preview sits under its one home (title "${m.title}", view ${m.view})`);
     ok(JSON.stringify(m.slow) === JSON.stringify(DEPTH_COPY.slow), `D9: ${host}: Slow motion offers ${DEPTH_COPY.slow.join(', ')} (offers ${m.slow.join(', ')})`);
     const ref = await page.locator('[data-p3="motion-reference"]').textContent();
@@ -12789,14 +12894,14 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     const panel = await page.evaluate((k) => {
       const box = document.querySelector(`[data-p3="motion-track-panel"][data-motion-track="${k}"]`);
       const q = (r) => [...box.querySelectorAll(`[data-p3="${r}"] option`)].map((o) => ({ v: o.value, t: o.textContent, on: o.selected }));
-      return { preset: q('motion-track-preset'), distance: q('motion-track-distance'), reduced: q('motion-track-reduced'), px: !!box.querySelector('[data-p3="motion-track-px"]'),
+      return { preset: q('motion-track-preset'), distance: q('motion-track-distance'), reduced: q('motion-track-reduced'),
         inputs: box.querySelectorAll('input').length, name: box.getAttribute('aria-label'), all: [...document.querySelectorAll('[data-p3="motion-track-panel"]')].map((n) => n.dataset.motionTrack),
         stage: document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern ?? null };
     }, track);
     ok(panel.name === 'toast · transform' && JSON.stringify(panel.all) === '["toast.opacity","toast.transform"]' && panel.stage === 'toast/enter' && panel.preset.length === 12 && panel.preset.every((o) => !o.v.endsWith('.exit')) && panel.preset.find((o) => o.on)?.t === 'fade (default)',
       `${where}: choosing Toast enter shows its two tracks and puts it on the stage; the transform's presets are the twelve entering halves, fade marked the default (${JSON.stringify([panel.all, panel.stage, panel.preset.map((o) => o.t)])})`);
-    ok(panel.distance[0]?.t === 'distance.nudge · 8px (default)' && panel.distance.some((o) => o.v === 'space.400') && panel.px && panel.inputs === 1,
-      `${where}: a slide offers its distance as a token or px, the engine's marked, and no start scale (${JSON.stringify(panel.distance.slice(0, 3))})`);
+    ok(panel.distance[0]?.t === 'distance.nudge · 8px (default)' && panel.distance.some((o) => o.v === 'space.400') && panel.inputs === 0 && panel.distance.slice(1).every((o) => /^(distance\.[a-z0-9-]+|space\.[0-9]+)$/.test(o.v)),
+      `${where}: a slide offers its distance as a token only, the engine's marked, with no number to type and no start scale (${JSON.stringify(panel.distance.slice(0, 3))})`);
     ok(JSON.stringify(panel.reduced.map((o) => o.t)) === '["fade","keep","off (default)"]' && panel.reduced.find((o) => o.on)?.v === 'off',
       `${where}: the reduced kinds, the engine's own (off: the toast also fades) marked (${JSON.stringify(panel.reduced)})`);
     await hooks.selectOption(own('motion-track-preset'), 'pop');
@@ -12881,7 +12986,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       return { n: box.querySelectorAll('select, input').length, enabled: document.querySelectorAll('[data-p3="motion-track-panel"] :is(select, input):not(:disabled)').length,
         line: document.querySelector('[data-p3="tracks-brand-wide"]')?.textContent ?? null, choose: !document.querySelector('[data-p3="motion-track-pattern"]').disabled };
     });
-    ok(dk.n === 4 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are brand-wide. Preview Light to edit them.',
+    ok(dk.n === 3 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are brand-wide. Preview Light to edit them.',
       `#4571 ${host}: previewing Dark, every track control is disabled under one line (${JSON.stringify(dk)})`);
     if (host === 'web') {
       const dd = await page.evaluate(() => document.querySelector('[data-p3="motion-track-distance"]')?.value ?? null);
@@ -12928,7 +13033,7 @@ const typeCurveNum = async (page, k, v, said) => {
 };
 /** Where unit point (x, y) of a curve's plot is on screen. */
 const plotAt = (page, name, x, y) => page.evaluate(([n, ux, uy]) => {
-  const svg = document.querySelector(`[data-p3="curve-row"][data-curve="${n}"] svg`);
+  const svg = document.querySelector(`[data-p3="curve-row"][data-curve="${n}"] svg.p3-curve-edit`);
   const p = new DOMPoint(ux * 100, 100 - uy * 100).matrixTransform(svg.getScreenCTM());
   return { x: p.x, y: p.y };
 }, [name, x, y]);
@@ -13550,7 +13655,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
       await page.emulateMedia({ forcedColors: 'none', colorScheme: null });
     }
     const h1 = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
-    const end = await page.evaluate(() => { const p = new DOMPoint(50, 90).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg').getScreenCTM()); return { x: p.x, y: p.y }; });
+    const end = await page.evaluate(() => { const p = new DOMPoint(50, 90).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg.p3-curve-edit').getScreenCTM()); return { x: p.x, y: p.y }; });
     await page.mouse.move(h1.x + h1.width / 2, h1.y + h1.height / 2);
     await page.mouse.down();
     await page.mouse.move(end.x, end.y, { steps: 6 });
@@ -13594,6 +13699,45 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
       kept.push(await inPanel());
       ok(JSON.stringify(kept) === '[["motion-track-preset","toast.opacity"],["motion-track-preset","toast.transform"],["motion-track-preset","toast.opacity"]]', `${where}: after "only" and after Reset, focus stays on that track's preset (${JSON.stringify(kept)})`);
     }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+/** #6619: a curve handle dragged by touch. The touches are the browser's own (CDP `Input.dispatchTouchEvent`), so Chrome
+ *  decides whether a drag is the handle's or a scroll, as it does on a touch screen: a synthetic PointerEvent would never
+ *  be taken away. Mutation this fails by name: `touch-action: none` dropped from `.p3-curve-edit` (`chrome.css`) →
+ *  `… a touch drag of a handle saves`. */
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const where = `#6619 ${host} touch`;
+  try {
+    await openMotion(page);
+    await openDetails(page);
+    await addCurve(page, 'brisk');
+    await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
+    await hooks.scrollIntoView(page.locator('[data-p3="curve-row"][data-curve="brisk"]'));
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await page.evaluate(() => {
+      window.__cancels = 0;
+      document.addEventListener('pointercancel', () => { window.__cancels++; }, true);
+    });
+    const nums = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="curve-row"][data-curve="brisk"] [data-p3="curve-num"]')].map((n) => n.value));
+    const before = await nums();
+    const h = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
+    const from = { x: h.x + h.width / 2, y: h.y + h.height / 2 };
+    // Down and to the right: a mostly vertical drag, the direction a scroll would take.
+    const to = await plotAt(page, 'brisk', 0.3, 0.6);
+    const touch = (type, pt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt ? [pt] : [] });
+    await touch('touchStart', from);
+    for (let i = 1; i <= 12; i++) await touch('touchMove', { x: from.x + (to.x - from.x) * (i / 12), y: from.y + (to.y - from.y) * (i / 12) });
+    await touch('touchEnd');
+    await page.waitForFunction((b) => document.querySelector('[data-p3="curve-row"][data-curve="brisk"] [data-p3="curve-num"]')?.value !== b, before[0], { timeout: 5000 }).catch(() => {});
+    const after = await nums();
+    const cancels = await page.evaluate(() => window.__cancels);
+    ok(cancels === 0 && Math.abs(Number(after[0]) - 0.3) <= 0.02 && Math.abs(Number(after[1]) - 0.6) <= 0.02 && JSON.stringify(after.slice(2)) === JSON.stringify(before.slice(2)),
+      `${where}: a touch drag of a handle saves (${JSON.stringify({ before, after, cancels })})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -13991,9 +14135,9 @@ for (const host of ['web', 'figma']) {
     await page.keyboard.press('ArrowLeft');
     await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.layout.containerNarrow === 700; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const narrowed = await layoutPersisted(page);
-    const refusedBar = await page.locator('[data-p3="error-bar"]:visible').count();
+    const refusedBar = await page.locator('[data-message="change-refused"]').count();
     ok(narrowed?.containerNarrow === 700 && narrowed?.containerMax === 1400 && refusedBar === 0,
-      `#6158 Layout: the narrow container slider writes containerNarrow 700, leaves containerMax at 1400 and raises no error (${JSON.stringify(narrowed)}, ${refusedBar} error bars)`);
+      `#6158 Layout: the narrow container slider writes containerNarrow 700, leaves containerMax at 1400 and raises no error (${JSON.stringify(narrowed)}, ${refusedBar} refused)`);
     const pick = async (role, bp, value) => {
       await hooks.click(page.locator(`[data-p3="${role}"][data-bp="${bp}"]`));
       await hooks.click(page.locator(`[data-p3="value-picker-value"][data-value="${value}"]`));
@@ -15617,7 +15761,6 @@ console.log('\n29. S13.1: the brand menu, Export and the error strip in the chro
 const S131_REFUSED = { root: 'rf', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true },
   id: 'refused-brand', overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } };
 // A brand stored before #3707: it loads, and the strip says what changed.
-const S131_NOTED = { ...S131_REFUSED, id: 'noted-brand', overrides: undefined, typography: { links: [] } };
 const DARK_GROUND_MAX = 0.2;
 const LIGHT_GROUND_MIN = 0.5;
 const BRAND_MENU_HOOKS = ['[data-p3="brand-menu-brand"]', '[data-p3="brand-menu-add"]', '[data-p3="brand-menu-new-project"]'];
@@ -15935,44 +16078,54 @@ for (const { w, h } of WIDTHS) {
           const pf = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="update-drawer"]'), focus: document.activeElement?.getAttribute('data-p3') ?? null }));
           ok(!pf.open && pf.focus === 'update-file', `${where}: drawer focus: Escape closes the drawer back to its button (${JSON.stringify(pf)})`);
         }
+        // ── a refused edit, on its card (web) ──
+        if (host === 'web') {
+          const refuse = () => page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
+          const card = () => page.evaluate(() => { const c = document.querySelector('[data-message="change-refused"]'), t = (k) => c?.querySelector(`[data-p3="${k}"]`)?.textContent ?? null; return c && { level: c.dataset.level, title: t('message-title'), body: t('message-body'), detail: t('message-detail-text'), open: c.querySelector('details').open, buttons: [...c.querySelectorAll('.p3-msgcard-acts button')].map((b) => b.textContent), strip: document.querySelector('[data-p3="error-bar"]')?.hidden }; });
+          const heard = () => page.evaluate(() => window.__said);
+          await page.evaluate(() => { window.__said = 0; const l = document.querySelector('[data-p3="message-status"]'); new MutationObserver(() => { if (l.textContent) window.__said += 1; }).observe(l, { childList: true, characterData: true, subtree: true }); });
+          await refuse();
+          await hooks.need(page, '[data-message="change-refused"]', { timeout: 5000 }).catch(() => {});
+          await settle(page);
+          const c = await card();
+          ok(c && JSON.stringify([c.level, c.title, c.body, c.open, c.buttons, c.strip]) === JSON.stringify(['warning', 'That change wasn’t applied', 'Details says why. You’re seeing your last working theme.', false, ['Dismiss'], true]) && /background\.secondary/.test(c.detail),
+            `${where}: #5484 a refused edit is said on a card in plain words, the engine's own behind a closed Details, and nothing on the strip (${JSON.stringify(c)})`);
+          // #2124 review, finding 4: a standing refusal is read once, not on each rebuild.
+          for (let i = 0; i < 2; i++) { await refuse(); await settle(page); }
+          ok(await heard() === 1, `${where}: #5484 the same refusal after 2 more tries is read once (${await heard()})`);
+          if (SHOTS) await page.screenshot({ path: join(SHOTS, `s131-studio-${theme}-${w}-refused.png`) });
+          // Dismissed, it stays away until the person tries again. Mutation: `recall` dropped from `syncRefused` → by name.
+          // One line in a small window: opened first.
+          const line = page.locator('[data-p3="message-line"]');
+          if (await line.isVisible()) { await hooks.click(line); await settle(page); }
+          await hooks.click(page.locator('[data-message="change-refused"] [data-p3="message-dismiss"]')); await settle(page);
+          const away = await card();
+          // Redrawn with no new try, it stays away. MUTATION: `refusals !== refusalsSaid` dropped from `syncRefused` → by name.
+          for (const h of ['rail-start', 'rail-theme']) { await hooks.click(page.locator(`[data-p3="${h}"]`)); await settle(page); }
+          ok(await card() === null, `${where}: #5484 a refusal that was dismissed stays away while pages are opened and nothing is tried`);
+          await refuse(); await settle(page);
+          ok(away === null && await card() !== null, `${where}: #5484 a refusal that was dismissed comes back when the same change is tried again (${JSON.stringify([away, !!(await card())])})`);
+        } else {
         // ── the error strip ──
-        if (host === 'web') await page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
-        else await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), S131_NOTED);
+        // The panel's: words put in the strip by hand, as no message of one line is left there to raise (#5484 step 7).
+        await page.evaluate((words) => { const e = document.querySelector('[data-p3="error-bar"]'); e.querySelector('.p3-errstrip-text').textContent = words; e.hidden = false; }, 'Replace the current brand with this file’s brand?');
         await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && !e.hidden; }, null, { timeout: 5000 }).catch(() => {});
         const st = await page.evaluate(STRIP_PROBE);
-        ok(st.mounted && st.shown && (host === 'web' ? /background\.secondary/ : /Link styles use the default text types/).test(st.text ?? ''), `${where}: the error strip shows the refusal, naming the field, or in the panel what changed as the brand loaded ("${String(st.text).slice(0, 70)}")`);
+        ok(st.mounted && st.shown && /Replace the current brand/.test(st.text ?? ''), `${where}: the error strip shows the words put there ("${String(st.text).slice(0, 70)}")`);
         ok(theme === 'dark' ? st.groundLum < DARK_GROUND_MAX : st.groundLum > LIGHT_GROUND_MIN,
           `${where}: the error strip's ground follows the ${theme} theme (luminance ${st.groundLum}, ${theme === 'dark' ? `below ${DARK_GROUND_MAX}` : `above ${LIGHT_GROUND_MIN}`})`);
         ok(st.textR >= TEXT_MIN && st.glyphR >= NONTEXT_MIN, `${where}: the error strip's line clears ${TEXT_MIN}:1 (${st.textR}:1) and its glyph ${NONTEXT_MIN}:1 (${st.glyphR}:1)`);
         ok(st.fullWidth && st.underBar, `${where}: the error strip is full width and sits right under the top bar (strip ${JSON.stringify(st.rect)}, bar ends ${st.barBottom})`);
-        // #2124 review, finding 4: the strip is role="alert", so the same error, re-shown after each rebuild, must leave its
-        // text untouched (no mutation, the same text node), or a standing error is announced again on every edit.
-        // The web's: a restore in the panel is a new note each time, and the refused one's card is held to the same in 5484-card.
-        if (host === 'web') {
-        await page.evaluate(() => {
-          const line = document.querySelector('[data-p3="error-bar"] .p3-errstrip-text');
-          window.__stripNode = line.firstChild; window.__stripMuts = 0;
-          new MutationObserver((ms) => { window.__stripMuts += ms.length; }).observe(line, { childList: true, characterData: true, subtree: true });
-        });
-        for (let i = 0; i < 2; i++) {
-          await page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
-          await page.waitForTimeout(150);
-        }
-        const same = await page.evaluate(() => { const line = document.querySelector('[data-p3="error-bar"] .p3-errstrip-text'); return { muts: window.__stripMuts, node: line.firstChild === window.__stripNode, text: line.textContent.slice(0, 40) }; });
-        ok(same.muts === 0 && same.node, `${where}: error strip: the same error after 2 more rebuilds leaves its text untouched (${same.muts} mutations, same text node ${same.node}, "${same.text}")`);
-        }
         const ms = await measure(page, `${where} / error strip`, host, w);
-        // The web's refusal is an edit on the opening page, so the whole column is held. The plugin's is a restore, which
-        // loads a brand of its own (no second brand color, so Palettes draws fewer levers), and at 380 × 420 its long line
-        // fills the levers pane (as the legacy card did, in the same row: #2105). So there the strip's own
-        // nodes are held, to the same bars.
-        if (host === 'web') check(ms, `${where} / error strip`, column, narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
-        else {
+        // A restore loads a brand of its own (no second brand color, so Palettes draws fewer levers), and at 380 × 420 its long line
+        // fills the levers pane (#2105), so the strip's own nodes are held, to the same bars.
+        {
           const dim = ms.text.filter((t) => /error-bar|p3-errstrip/.test(t.el) || /That change|saved brand/.test(t.el)).filter((t) => t.r < TEXT_MIN);
           ok(ms.text.length > 0 && dim.length === 0 && ms.shadows.length === 0 && ms.inline.length === 0 && ms.unparsed.length === 0,
             `${where} / error strip: the chrome around the plugin's strip draws no dim strip text, no shadow and no inline value (${dim.map((t) => `${t.el} ${t.r}:1`).join(' | ') || 'clean'})`);
         }
-        if (SHOTS) await page.screenshot({ path: join(SHOTS, `s131-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-strip.png`) });
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `s131-plugin-${theme}-${w}-strip.png`) });
+        }
         // #4222 (owner A): a refused restore's strip says its own frame; the engine's sentence sits under it, behind a
         // closed Details the alert does not read. The words checked absent are the issue's: the sentence is the author's.
         if (host === 'figma') {
@@ -16018,78 +16171,80 @@ for (const { w, h } of WIDTHS) {
           const stayed = await at(), on = await page.evaluate(() => document.activeElement?.dataset.p3);
           ok((scrolled[1] === 0 || scrolled[0] > 0) && stayed[0] === scrolled[0] && on === 'rail-start', `${where}: #5484 Go to Start, pressed on Start scrolled part way, doesn't move the page (${JSON.stringify([scrolled, stayed, on])})`);
           await hooks.click(page.locator('[data-p3="rail-theme"]'));
-          // #4206 (owner A): a brand stored before #3707 (an empty link list) loads, migrated, and the strip says what changed.
+          // #4206 (owner A): a brand stored before #3707 (an empty link list) loads, migrated, and the card says what changed.
+          /** Dismissed, opened first where the card is one line. */
+          const putAway = async () => { const line = page.locator('[data-p3="message-line"]'); if (await line.isVisible()) { await hooks.click(line); await settle(page); } await hooks.click(page.locator('[data-p3="restore-migrated-close"]')); };
           const LEGACY = { ...S131_REFUSED, id: 'legacy-brand', overrides: undefined, typography: { links: [] } };
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), LEGACY);
-          await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          await page.waitForFunction(() => !!document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
           const lg = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]');
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
-              detail: !!e?.querySelector('[data-p3="error-detail"]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
+            const e = document.querySelector('[data-message$="-brand-updated"]');
+            return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
+              detail: !!e?.querySelector('details[open]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
           });
-          ok(lg.shown && lg.line.startsWith("This file's saved brand was updated to load") && /Link styles use the default text types/.test(lg.line) && lg.close === 'Close' && !lg.detail && lg.brand.includes('legacy-brand'),
-            `${where}: #4206 a stored brand with an empty link list loads, and the strip names the change with a Close (${JSON.stringify({ ...lg, line: lg.line.slice(0, 90) })})`);
-          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
-          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
-          const gone = await page.evaluate(() => document.querySelector('[data-p3="error-bar"]')?.hidden ?? null);
-          ok(gone === true, `${where}: #4206 Close takes the migration note down (hidden ${gone})`);
+          ok(lg.shown && lg.line.startsWith('This file’s brand was updated for this version | Details lists what changed. Update file saves the change to the file. | ') && /Link styles use the default text types/.test(lg.line) && lg.close === 'Dismiss' && !lg.detail && lg.brand.includes('legacy-brand'),
+            `${where}: #4206 a stored brand with an empty link list loads, and the card names the change with a Dismiss (${JSON.stringify({ ...lg, line: lg.line.slice(0, 90) })})`);
+          await putAway();
+          await page.waitForFunction(() => !document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
+          const gone = await page.evaluate(() => !document.querySelector('[data-message$="-brand-updated"]'));
+          ok(gone === true, `${where}: #4206 Dismiss takes the migration note down (hidden ${gone})`);
           // #5068: the sibling. A brand stored before #5069 with only caption ticked in Underlined link styles loads, with
-          // body and caption back, and the strip says so. The note's words are typed here, not read off the module.
+          // body and caption back, and the card says so. The note's words are typed here, not read off the module.
           const LEGACY_LINKS = { ...S131_REFUSED, id: 'legacy-links', overrides: undefined, typography: { links: ['caption'] } };
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), LEGACY_LINKS);
-          await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          await page.waitForFunction(() => !!document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
           const ll = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]');
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
+            const e = document.querySelector('[data-message$="-brand-updated"]');
+            return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
               brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
           });
-          ok(ll.shown && ll.line.startsWith("This file's saved brand was updated to load in this version: Body and caption link styles now cover every size, because inline links use them.")
-            && ll.close === 'Close' && ll.brand.includes('legacy-links'),
-            `${where}: #5068 a stored brand with only caption in its link list loads, and the strip names the change with a Close (${JSON.stringify({ ...ll, line: ll.line.slice(0, 120) })})`);
-          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
-          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
+          ok(ll.shown && ll.line.startsWith("This file’s brand was updated for this version | Details lists what changed. Update file saves the change to the file. | Body and caption link styles now cover every size, because inline links use them.")
+            && ll.close === 'Dismiss' && ll.brand.includes('legacy-links'),
+            `${where}: #5068 a stored brand with only caption in its link list loads, and the card names the change with a Dismiss (${JSON.stringify({ ...ll, line: ll.line.slice(0, 120) })})`);
+          await putAway();
+          await page.waitForFunction(() => !document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
           // #4165: a brand saved with its own resting link color, under the old name, loads with it, and nothing is said, since
           // nothing looks different. Mutation: `main.ts` taking a repaired brand only when there is a line to show → this fails.
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'old-link-name', overrides: { light: { 'text.link.default': { palette: 'neutral', step: '900' } } } });
           await page.waitForFunction(() => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').includes('old-link-name'), null, { timeout: 5000 }).catch(() => {});
           await goPlace(page, 'color-interactive');
-          const ol = await page.evaluate(() => ({ pick: document.querySelector('[data-p3="levers-pane"] [data-p3="int-pick"][data-role="text.link.rest"]')?.textContent ?? null, quiet: document.querySelector('[data-p3="error-bar"]')?.hidden ?? null }));
+          const ol = await page.evaluate(() => ({ pick: document.querySelector('[data-p3="levers-pane"] [data-p3="int-pick"][data-role="text.link.rest"]')?.textContent ?? null, quiet: !document.querySelector('[data-message$="-brand-updated"]') }));
           ok(ol.pick?.includes('Neutral 900') && ol.quiet === true, `${where}: #4165 a color saved for a resting link under its old name shows on the link's row, with no note (${JSON.stringify(ol)})`);
-          // #5729: a brand stored with an icon name #5131 removed loads, and the strip names the move and what saves it.
+          // #5729: a brand stored with an icon name #5131 removed loads, and the card names the move and what saves it.
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'legacy-icons', overrides: undefined, icons: { map: { home: 'eye' } } });
-          await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          await page.waitForFunction(() => !!document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
           const li = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]');
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
+            const e = document.querySelector('[data-message$="-brand-updated"]');
+            return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
           });
-          ok(li.shown && li.line === "This file's saved brand was updated to load in this version: Icons use their new names: 'eye' is now 'show'. Update file saves the change to the file." && li.brand.includes('legacy-icons'),
-            `${where}: #5729 a stored brand with an old icon name loads, and the strip names the move (${JSON.stringify(li)})`);
-          // #4472, Q-HC2 A: a brand stored with a custom mode on a name generated high contrast takes loads, and the strip says so.
+          ok(li.shown && li.line === "This file’s brand was updated for this version | Details lists what changed. Update file saves the change to the file. | Icons use their new names: 'eye' is now 'show'." && li.brand.includes('legacy-icons'),
+            `${where}: #5729 a stored brand with an old icon name loads, and the card names the move (${JSON.stringify(li)})`);
+          // #4472, Q-HC2 A: a brand stored with a custom mode on a name generated high contrast takes loads, and the card says so.
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'mode-clash', overrides: undefined, modes: ['light', 'hc-light'],
             customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }] });
-          await page.waitForFunction(() => /custom mode/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
-          const mc = await page.evaluate(() => ({ line: document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' }));
-          ok(mc.line === "This file's saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode. Update file saves the change to the file." && mc.brand.includes('mode-clash'),
-            `${where}: #4472 a stored brand whose custom mode clashes with generated high contrast loads, and the strip names the rename (${JSON.stringify(mc)})`);
-          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
-          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
-          // #4538 (owner decision 2026-12-22): a file saved with a minimum viewport of 0 opens at 1, and the strip says so.
+          await page.waitForFunction(() => /custom mode/.test(document.querySelector('[data-message$="-brand-updated"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          const mc = await page.evaluate(() => ({ line: ((e) => ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '))(document.querySelector('[data-message$="-brand-updated"]')), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' }));
+          ok(mc.line === "This file’s brand was updated for this version | Some names or settings are different now. Details lists them. Update file saves the change to the file. | The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode." && mc.brand.includes('mode-clash'),
+            `${where}: #4472 a stored brand whose custom mode clashes with generated high contrast loads, and the card names the rename (${JSON.stringify(mc)})`);
+          await putAway();
+          await page.waitForFunction(() => !document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
+          // #4538 (owner decision 2026-12-22): a file saved with a minimum viewport of 0 opens at 1, and the card says so.
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'legacy-viewport', overrides: undefined, typography: { responsive: { minViewport: 0 } } });
-          await page.waitForFunction(() => /minimum viewport/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          await page.waitForFunction(() => /minimum viewport/.test(document.querySelector('[data-message$="-brand-updated"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
           const lv = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]');
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
+            const e = document.querySelector('[data-message$="-brand-updated"]');
+            return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
           });
-          ok(lv.shown && lv.line === "This file's saved brand was updated to load in this version: The minimum viewport moved from 0px to 1px, because it must be above 0px. Update file saves the change to the file." && lv.brand.includes('legacy-viewport'),
-            `${where}: #4538 a file's brand with a minimum viewport of 0 opens, and the strip says it is now 1 (${JSON.stringify(lv)})`);
-          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
-          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
+          ok(lv.shown && lv.line === "This file’s brand was updated for this version | Details lists what changed. Update file saves the change to the file. | The minimum viewport moved from 0px to 1px, because it must be above 0px." && lv.brand.includes('legacy-viewport'),
+            `${where}: #4538 a file's brand with a minimum viewport of 0 opens, and the card says it is now 1 (${JSON.stringify(lv)})`);
+          await putAway();
+          await page.waitForFunction(() => !document.querySelector('[data-message$="-brand-updated"]'), null, { timeout: 5000 }).catch(() => {});
         }
         // #5068: the web's saved brand (`prism3:brandInput`), stored before #5069 with only title ticked, loads on reload with
-        // body and caption back, the strip says so once, and the migrated brand is saved back, so the next reload loads it
+        // body and caption back, the card says so once, and the migrated brand is saved back, so the next reload loads it
         // with no note and leaves its bytes alone. Once per width, in the light theme.
         if (host === 'web' && theme === 'light') {
-          const NOTE = 'The saved brand was updated to load in this version: Body and caption link styles now cover every size, because inline links use them.';
+          const NOTE = 'Your saved brand was updated for this version | Details lists what changed. | Body and caption link styles now cover every size, because inline links use them.';
           const blob0 = await page.evaluate(() => localStorage.getItem('prism3:brandInput'));
           await page.evaluate(() => {
             const o = JSON.parse(localStorage.getItem('prism3:brandInput'));
@@ -16099,23 +16254,23 @@ for (const { w, h } of WIDTHS) {
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
           const wl = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]');
+            const e = document.querySelector('[data-message$="-brand-updated"]');
             let links = null; try { links = JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.typography?.links ?? null; } catch { /* unreadable */ }
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
+            return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
               refused: !!document.querySelector('[data-message="saved-brand-refused"]'), links };
           });
-          ok(wl.shown && wl.line === NOTE && wl.close === 'Close' && !wl.refused,
-            `${where}: #5068 a saved web brand with only title in its link list loads, and the strip names the change with a Close (${JSON.stringify(wl)})`);
+          ok(wl.shown && wl.line === NOTE && wl.close === 'Dismiss' && !wl.refused,
+            `${where}: #5068 a saved web brand with only title in its link list loads, and the card names the change with a Dismiss (${JSON.stringify(wl)})`);
           ok(JSON.stringify(wl.links) === JSON.stringify(['body', 'caption', 'title']),
             `${where}: #5068 the migrated web brand is saved back at once, links ["body","caption","title"] (${JSON.stringify(wl.links)})`);
           const saved = await page.evaluate(() => localStorage.getItem('prism3:brandInput'));
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
-          const w2 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, line: e?.textContent ?? '', blob: localStorage.getItem('prism3:brandInput') }; });
+          const w2 = await page.evaluate(() => { const e = document.querySelector('[data-message$="-brand-updated"]'); return { shown: !!e, line: e?.textContent ?? '', blob: localStorage.getItem('prism3:brandInput') }; });
           ok(!w2.shown && w2.blob === saved, `${where}: #5068 the next reload shows no note and leaves the saved brand byte-identical (shown ${w2.shown}, bytes kept ${w2.blob === saved}, "${w2.line.slice(0, 60)}")`);
           // #4538 (owner decision 2026-12-22): the same for a minimum viewport of 0, which Studio's own field saved: it opens at
-          // 1, the strip says so once, and the 1 is saved back.
-          const VP_NOTE = 'The saved brand was updated to load in this version: The minimum viewport moved from 0px to 1px, because it must be above 0px.';
+          // 1, the card says so once, and the 1 is saved back.
+          const VP_NOTE = 'Your saved brand was updated for this version | Details lists what changed. | The minimum viewport moved from 0px to 1px, because it must be above 0px.';
           await page.evaluate(() => {
             const o = JSON.parse(localStorage.getItem('prism3:brandInput'));
             o.input.typography = { ...(o.input.typography ?? {}), responsive: { ...(o.input.typography?.responsive ?? {}), minViewport: 0 } };
@@ -16125,13 +16280,13 @@ for (const { w, h } of WIDTHS) {
             await page.reload({ waitUntil: 'networkidle' });
             await hooks.need(page, '[data-p3="frame"]');
             return page.evaluate(() => {
-              const e = document.querySelector('[data-p3="error-bar"]');
-              return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-message="saved-brand-refused"]'),
+              const e = document.querySelector('[data-message$="-brand-updated"]');
+              return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), refused: !!document.querySelector('[data-message="saved-brand-refused"]'),
                 min: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.typography?.responsive?.minViewport ?? null };
             });
           };
           const vp1 = await vpRead(), vp2 = await vpRead();
-          ok(vp1.shown && vp1.line === VP_NOTE && !vp1.refused && vp1.min === 1, `${where}: #4538 a saved web brand with a minimum viewport of 0 opens, the strip says it is now 1, and 1 is saved (${JSON.stringify(vp1)})`);
+          ok(vp1.shown && vp1.line === VP_NOTE && !vp1.refused && vp1.min === 1, `${where}: #4538 a saved web brand with a minimum viewport of 0 opens, the card says it is now 1, and 1 is saved (${JSON.stringify(vp1)})`);
           ok(!vp2.shown && !vp2.refused && vp2.min === 1, `${where}: #4538 the next reload shows no viewport note (${JSON.stringify(vp2)})`);
           // #4472, Q-HC2 A: the same on the web, for a custom mode on a name Brand B's generated high contrast takes. Saved back at once.
           await page.evaluate((v) => {
@@ -16142,11 +16297,11 @@ for (const { w, h } of WIDTHS) {
           }, blob0);
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
-          const wm = await page.evaluate(() => ({ line: document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-message="saved-brand-refused"]'),
+          const wm = await page.evaluate(() => ({ line: ((e) => ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '))(document.querySelector('[data-message$="-brand-updated"]')), refused: !!document.querySelector('[data-message="saved-brand-refused"]'),
             modes: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.customModes?.map((c) => c.name) ?? null }));
-          ok(wm.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode."
+          ok(wm.line === "Your saved brand was updated for this version | Some names or settings are different now. Details lists them. | The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode."
             && !wm.refused && JSON.stringify(wm.modes) === '["brand-b-light","brand-b-hc-light-2"]', `${where}: #4472 a saved web brand whose custom mode clashes loads renamed, says so and is saved back (${JSON.stringify(wm)})`);
-          // #4538 with #4472: a saved brand that needs both opens with both, one strip names each, and the next reload is silent.
+          // #4538 with #4472: a saved brand that needs both opens with both, one card names each, and the next reload is silent.
           await page.evaluate((v) => {
             const o = JSON.parse(v);
             o.input = { ...o.input, modes: ['light', 'hc-light'], customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }],
@@ -16159,7 +16314,7 @@ for (const { w, h } of WIDTHS) {
             return { ...r, blob: await page.evaluate(() => localStorage.getItem('prism3:brandInput')) };
           };
           const bo1 = await bothRead(), bo2 = await bothRead();
-          ok(bo1.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode. The minimum viewport moved from 0px to 1px, because it must be above 0px."
+          ok(bo1.line === "Your saved brand was updated for this version | Some names or settings are different now. Details lists them. | The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode.\nThe minimum viewport moved from 0px to 1px, because it must be above 0px."
             && !bo1.refused && bo1.min === 1 && JSON.parse(bo1.blob).input.customModes[1].name === 'brand-b-hc-light-2', `${where}: #4538+#4472 a saved web brand that needs both changes opens with both, says so and is saved back (${JSON.stringify({ ...bo1, blob: undefined })})`);
           ok(!bo2.shown && !bo2.refused && bo2.blob === bo1.blob, `${where}: #4538+#4472 the next reload shows no note and leaves the saved brand byte-identical (shown ${bo2.shown})`);
           // A compliant brand, stored in a form the serializer would not write (two-space indented), so any write at boot
@@ -16168,7 +16323,7 @@ for (const { w, h } of WIDTHS) {
           await page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), spaced);
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
-          const w3 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, blob: localStorage.getItem('prism3:brandInput') }; });
+          const w3 = await page.evaluate(() => { const e = document.querySelector('[data-message$="-brand-updated"]'); return { shown: !!e, blob: localStorage.getItem('prism3:brandInput') }; });
           ok(spaced !== blob0 && !w3.shown && w3.blob === spaced, `${where}: #5068 a compliant saved web brand loads with no note and is not rewritten (shown ${w3.shown}, bytes kept ${w3.blob === spaced}, differs from the serializer's ${spaced !== blob0})`);
           // #3880 beside #5068 (review of #5087, case B): a compliant brand with unsaved edits, whose saved baseline is
           // old-style (links ['title']). The origin entry stays paired with the brand (its fingerprint covers the brand, not
@@ -16192,10 +16347,10 @@ for (const { w, h } of WIDTHS) {
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
           const wb = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]');
+            const e = document.querySelector('[data-message$="-brand-updated"]');
             const ev = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(ev);
             let name = null; try { name = JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.name ?? null; } catch { /* unreadable */ }
-            return { shown: !!e && !e.hidden, leaveAsks: ev.defaultPrevented, name };
+            return { shown: !!e, leaveAsks: ev.defaultPrevented, name };
           });
           ok(!!planted && wb.name === 'edited-5068' && !wb.shown && wb.leaveAsks === true,
             `${where}: #5068 a compliant brand beside an old-style baseline keeps its baseline, so its edits still count as unsaved after a reload (#3880) (${JSON.stringify({ origin: planted, ...wb })})`);
@@ -16207,8 +16362,8 @@ for (const { w, h } of WIDTHS) {
             const t = JSON.stringify(o); localStorage.setItem('prism3:brandInput', t); return t;
           }, blob0);
           const readIcons = () => page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]'); const blob = localStorage.getItem('prism3:brandInput');
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-message="saved-brand-refused"]'), blob, icons: JSON.parse(blob)?.input?.icons ?? null };
+            const e = document.querySelector('[data-message$="-brand-updated"]'); const blob = localStorage.getItem('prism3:brandInput');
+            return { shown: !!e, line: ['message-title', 'message-body', 'message-detail-text'].map((k) => e?.querySelector(`[data-p3="${k}"]`)?.textContent ?? '').join(' | '), refused: !!document.querySelector('[data-message="saved-brand-refused"]'), blob, icons: JSON.parse(blob)?.input?.icons ?? null };
           });
           const opened = [];
           for (let i = 0; i < 2; i++) {
@@ -16216,8 +16371,8 @@ for (const { w, h } of WIDTHS) {
             await hooks.need(page, '[data-p3="frame"]');
             opened.push(await readIcons());
           }
-          ok(opened.every((r) => r.shown && !r.refused && r.line === "The saved brand was updated to load in this version: Icons use their new names: 'eye' is now 'show'. Your next edit saves the change in this browser."),
-            `${where}: #5729 a saved web brand with an old icon name loads, and the strip names the move and what saves it (${JSON.stringify(opened.map((r) => r.line))})`);
+          ok(opened.every((r) => r.shown && !r.refused && r.line === "Your saved brand was updated for this version | Details lists what changed. Your next edit saves the change in this browser. | Icons use their new names: 'eye' is now 'show'."),
+            `${where}: #5729 a saved web brand with an old icon name loads, and the card names the move and what saves it (${JSON.stringify(opened.map((r) => r.line))})`);
           ok(opened.every((r) => r.blob === oldIcons), `${where}: #5729 opening does not rewrite the saved web brand (${JSON.stringify(opened.map((r) => r.icons))})`);
           await page.evaluate(() => window.__prism3TestEdit('name', 'edited-5729'));
           await page.waitForFunction(() => JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.name === 'edited-5729', null, { timeout: 5000 }).catch(() => {});
@@ -16662,6 +16817,7 @@ for (const host of ['web', 'figma']) {
       await one('Start from this color', '[data-p3="start-go"]', false);
       // Load the example, make one edit, and reopen the start: Close is drawn, and an example now asks first.
       await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'prism3' }));
+      await toTheme(hooks, page);
       await hooks.need(page, '[data-p3="palettes-levers"]');
       await goPlace(page, 'brand');
       await hooks.fill(page.locator('[data-p3="brand-name"]'), 'prism3-edited');
@@ -16897,7 +17053,6 @@ console.log(`\n#2175 — Pinned, the third neutral source\n${'='.repeat(78)}`);
       state: hue?.querySelector('.p3-lever-state')?.textContent.trim() ?? '',
       switches: levers?.querySelectorAll('[role="switch"]').length ?? -1,
       titles: [...(levers?.querySelectorAll('.p3-lsec-title') ?? [])].map((t) => t.textContent.trim()),
-      adv: document.querySelector('[data-p3="palettes-advanced"]')?.textContent ?? null,
     };
   });
   const fit = (page) => page.evaluate(() => {
@@ -16936,13 +17091,13 @@ console.log(`\n#2175 — Pinned, the third neutral source\n${'='.repeat(78)}`);
           const f0 = await fit(page);
           ok(fits(f0), `${where}: unpinned, the three neutral sources fit their row with no clipping (${JSON.stringify(f0)})`);
           await shot('unpinned');
-          // No Advanced pinned section remains, with Show advanced open.
-          await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+          // No second pinned section remains, with a status color open.
+          await hooks.click(page.locator('[data-p3="status-tile-info"]'));
           await hooks.need(page, '[data-p3="lever-status-info"]');
           const sa = await pn(page);
-          ok(!sa.titles.includes('Pinned neutral') && sa.switches === 0 && sa.adv === 'Hide 4 advanced settings',
-            `${where}: no "Pinned neutral" section and no switch remain behind Show advanced (sections ${JSON.stringify(sa.titles)}, ${sa.switches} switch(es), "${sa.adv}")`);
-          await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+          ok(!sa.titles.includes('Pinned neutral') && sa.switches === 0,
+            `${where}: no "Pinned neutral" section and no switch remain with a status color open (sections ${JSON.stringify(sa.titles)}, ${sa.switches} switch(es))`);
+          await hooks.click(page.locator('[data-p3="status-tile-info"]'));
           // Pinned.
           await hooks.click(page.locator('[data-p3="neutral-source-pinned"]'));
           await settle(page, 'Pinned');
@@ -17256,7 +17411,7 @@ const EXPECT_HEADINGS = {
   'color-palettes': {
     // #2175 (PN1 B) folded the Pinned neutral section and its Pin a neutral lever into Neutrals' source choice.
     L1: ['Primary', 'Brand colors', 'Neutrals', 'Status colors'],
-    L2: ['Primary brand color', 'Additional brand colors', 'Neutral hue', 'Neutral tint strength', 'Success color', 'Warning color', 'Danger color', 'Info color'],
+    L2: ['Primary brand color', 'Additional brand colors', 'Neutral hue', 'Neutral tint strength', 'Danger color'],   // #5484: one status color's choices at a time
   },
   'color-fills': {
     L1: ['Page background fills', 'Scrim', 'Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'],
@@ -17344,7 +17499,7 @@ const EXPECT_HEADINGS = {
 };
 /** Each page's Show advanced disclosures, opened before the sweep so the advanced levers' headings are measured too. */
 const HEADING_ADVANCED = {
-  'color-palettes': ['[data-p3="palettes-advanced"]'], type: ['[data-p3="type-advanced"]'],
+  'color-palettes': ['[data-p3="status-tile-danger"]'], type: ['[data-p3="type-advanced"]'],
   // #4812: Shape & depth has no Show advanced.
   motion: ['[data-p3="motion-details"]'],
   // #2844: a family's settings are closed behind their line; the audit reads them open.
@@ -20227,15 +20382,15 @@ for (const [host, w] of [['web', 800], ['web', 640], ['web', 380], ['figma', 640
 const LEVERS_MIN_2105 = 40;
 // #5484 step 7: the refused restore that measured this is on a card now. The longest line the strip has left is the note that a
 // stored brand changed as it loaded, so a brand that takes every migration it can stands in.
-const NOTED_2105 = { root: 'rf', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true }, id: 'noted-brand', typography: { links: ['caption'] } };
+const LONG_2105 = `Replace the current brand with this file’s brand? ${'Your edits are not saved anywhere else. '.repeat(8)}`.trim();
 // A shorter window still, 380 × 300 (the plugin can be resized down), has no room for the levers at all, and holds the bar's
 // half alone: with every row asking for more than the window, the bar's row must still not give way to the line under it.
 for (const [theme, H] of [['light', 420], ['dark', 420], ['light', 300]]) {
   const where = `#2105 figma ${theme} 380 × ${H}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: H });
   try {
-    await page.evaluate((input) => window.postMessage({ pluginMessage: { type: 'restore-input', input } }, '*'), NOTED_2105);
-    await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    // The longest thing left on the strip is a question; these words are typed longer than any, to fill it.
+    await page.evaluate((words) => { const e = document.querySelector('[data-p3="error-bar"]'); e.querySelector('.p3-errstrip-text').textContent = words; e.hidden = false; }, LONG_2105);
     await settle(page);
     const g = await page.evaluate(() => {
       const r = (s) => { const n = document.querySelector(s); if (!n || !n.getClientRects().length) return null; const b = n.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: b.height }; };
@@ -20248,7 +20403,7 @@ for (const [theme, H] of [['light', 420], ['dark', 420], ['light', 300]]) {
       return { bar: { bottom: barBottom }, err: r('[data-p3="error-bar"]'), levers: r('[data-p3="levers-pane"]'),
         text: err?.textContent ?? '', scrolls: !!err && err.scrollHeight > err.clientHeight && getComputedStyle(err).overflowY === 'auto', rows: rows.size };
     });
-    ok(!!g.err && g.text.includes("This file's saved brand was updated to load"), `${where}: a brand that changed as it loaded opens the error line (${JSON.stringify(g.text.slice(0, 60))})`);
+    ok(!!g.err && g.text.includes(LONG_2105), `${where}: words put in the error line open it (${JSON.stringify(g.text.slice(0, 60))})`);
     ok(g.rows === 1, `${where}: the bar is one row (Q5484.7 A: it was two while it held the switch, the case #2105 found; ${g.rows} rows of buttons)`);
     ok(!!g.bar && !!g.err && g.bar.bottom <= g.err.top + 0.5, `${where}: the bar ends at or above the error line, drawing no row over its words (the bar's lowest control ends at ${g.bar?.bottom}, line top ${g.err?.top})`);
     ok(!!g.err && g.scrolls, `${where}: the error line scrolls to show the rest of its words (${g.err?.h}px tall, scrolls ${g.scrolls})`);
@@ -21401,7 +21556,7 @@ console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`
       await after(page);
       const fn = await focusOf(page);
       const names = await page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-color-name"]')].map((e) => e.value));
-      ok(names.includes('fortyfour') && fn.hook === 'brand-color-remove', `${where} A2: Tab from a renamed brand color lands on the next field, its Remove, not BODY (focus ${JSON.stringify(fn)}, names ${JSON.stringify(names)})`);
+      ok(names.includes('fortyfour') && fn.hook === 'brand-color-hex', `${where} A2: Tab from a renamed brand color lands on the next field, its hex, not BODY (focus ${JSON.stringify(fn)}, names ${JSON.stringify(names)})`);
 
       // A2 and A6 on Surfaces & fills: a gradient's name, and an emptied stop position.
       step = 'open Surfaces & fills';
@@ -21463,11 +21618,11 @@ console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`
       await page.locator('[data-p3="bp-input"]').nth(1).focus();
       step = 'a failed write';
       await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ write failed', summary: 'The write failed.' });
-      await page.waitForFunction(() => document.querySelector('[data-p3="update-unseen"]')?.dataset.kind === 'bad', null, BOUND).catch(() => {});
+      await page.waitForFunction(() => !!document.querySelector('[data-message="write-failed"]'), null, BOUND).catch(() => {});
       await after(page);
       const f1 = await focusOf(page);
-      const said = await page.evaluate(UPD_BUTTON);
-      ok(f1.hook === 'bp-input' && said?.text === 'Updates Failed', `${where} A8, #4992 S4: a failed write opens nothing over the lever, focus stays on it, and the Updates button says "Failed" (focus ${JSON.stringify(f1)}, button ${JSON.stringify(said)})`);
+      const said = await page.evaluate(() => [document.querySelector('[data-message="write-failed"] [data-p3="message-title"]')?.textContent ?? null, document.querySelector('[data-p3="update-file"]').textContent.includes('Failed')]);
+      ok(f1.hook === 'bp-input' && JSON.stringify(said) === '["Apply theme didn’t finish",false]', `${where} A8, #4992 S4: a failed write opens nothing over the lever, focus stays on it, and a card says so, not the Updates button (focus ${JSON.stringify(f1)}, card ${JSON.stringify(said)})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -22543,7 +22698,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // #6353: no color the default theme states is outside sRGB, so the planted primary's is the only line.
       ok(gw.length === 1 && gw[0].lever === 'lever-primary' && /^Many screens can’t show the primary color at full strength, so Prism3 uses #[0-9A-F]{6}\.$/.test(gw[0].text),
         `${where}: Q2909.7 A: Primary carries the gamut warning, in plain words (#6408), under its lever (${JSON.stringify(gw)})`);
-      await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+      await hooks.click(page.locator('[data-p3="status-tile-danger"]'));
       await hooks.need(page, '[data-p3="danger-hue-note"]');
       const dn = await page.evaluate(() => [...document.querySelectorAll('[data-p3="danger-hue-note"]')].map((n) => ({ text: n.textContent, lever: n.closest('[data-p3^="lever-"]')?.getAttribute('data-p3') ?? null })));
       ok(dn.length >= 1 && dn.every((d) => d.lever === 'lever-status-danger') && dn.some((d) => /is not red, so danger gets its own red/.test(d.text)),
@@ -23066,7 +23221,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
           buttonLine: comps?.querySelector(':scope > .p3-upd-qlist > [data-id="button"] [data-p3="update-set-check"]')?.textContent ?? null,
           repeated: [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-setline')].filter((n) => /Updated after Theme/.test(n.textContent)).length };
       });
-      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5252-after-theme-${theme}-${w}.png`) });
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5252-after-theme-${theme}-1280.png`) });
       // MUTATION: a held row appended to the main list (`comps.list` for both) → this arm, by name.
       ok(JSON.stringify(tg.main) === '["button"]' && JSON.stringify(tg.sub) === '["select"]',
         `${where}: #5252 option D: Select, held for Theme, sits in Components' "After Theme" subgroup; Button stays in the main list (${JSON.stringify(tg)})`);
@@ -24962,7 +25117,7 @@ const READ_3326 = (page) => page.evaluate(() => {
 // #3326 PR 2 — UPDATE FILE'S RUN IS ONE ROW: CAUSES, THEN NOTES, THEN STEPS (the owner's Q3326.4 A, Q3326.6–.8 A and
 // Q3390.1–.3 A, 2026-11-05; the approved renders on `claude/3326-renders` at f2a364e).
 //   · A run that sets the file up, adds Badge and would draw the style guides, its Badge build refused: one row, "Update
-//     file", reading the strip's "Stopped at To add". Its body is the causes (Badge: could not be built, its step "To add",
+//     file", reading the strip's "1 set wasn’t added". Its body is the causes (Badge: could not be built, its step "To add",
 //     which the panel fills), then "Steps": Set up file ✓ File set up, To add ✗ Build failed, each with its lines behind a
 //     closed disclosure, and Style guides with a dash and "Not run", no disclosure. Then "Update again" and "Copy
 //     details", and no button inside a step. Set up file's verdict draws no row of its own, and the run counts once.
@@ -25032,8 +25187,8 @@ const runs3326 = async (page, where, w) => {
     { mark: 'bad', glyph: 'error', name: 'To add', words: 'Build failed', disclosure: true, open: false, lines: ['Badge: build failed.'] },
     { mark: 'skip', glyph: 'dash', name: 'Style guides', words: 'Not run', disclosure: false, open: false, lines: [] },
   ];
-  ok(a.title === 'Update file' && a.mark === 'bad' && a.verdict === 'Stopped at To add' && !a.rows.includes('filesetup'),
-    `#3326 PR 2 ${where}: Update file's run is one row, "Update file", reading "Stopped at To add" after the failure mark, and Set up file draws no row of its own (${JSON.stringify({ title: a.title, mark: a.mark, verdict: a.verdict, rows: a.rows })})`);
+  ok(a.title === 'Update file' && a.mark === 'bad' && a.verdict === '1 set wasn’t added' && !a.rows.includes('filesetup'),
+    `#3326 PR 2 ${where}: Update file's run is one row, "Update file", reading "1 set wasn’t added" after the failure mark, and Set up file draws no row of its own (${JSON.stringify({ title: a.title, mark: a.mark, verdict: a.verdict, rows: a.rows })})`);
   ok(JSON.stringify(a.order) === JSON.stringify(['op-causes', 'op-steps-label', 'op-steps', 'op-next']) && a.stepsLabel === 'Steps',
     `#3326 PR 2 ${where}: the run's body is its causes, then "Steps", then its next steps (${JSON.stringify(a.order)}, label ${JSON.stringify(a.stepsLabel)})`);
   ok(JSON.stringify(a.causes) === JSON.stringify([['Badge:', 'could not be built', 'bad', 'To add']]),
@@ -25061,7 +25216,7 @@ const runs3326 = async (page, where, w) => {
   const c = await READ_RUN_3326(page);
   const agentRow = await page.evaluate(() => { const n = document.querySelector('[data-p3="activity-drawer"] [data-p3="activity-op"][data-op="components"]');
     return n ? { verdict: n.querySelector('[data-p3="op-verdict"]')?.textContent ?? null, agent: n.querySelector('[data-p3="op-head"] .p3-op-agent')?.hidden === false } : null; });
-  ok(agentRow?.verdict === 'built Link' && agentRow.agent && JSON.stringify(c.steps.map((x) => x.name)) === JSON.stringify(['Set up file', 'To add', 'Style guides']) && c.verdict === 'Stopped at To add',
+  ok(agentRow?.verdict === 'built Link' && agentRow.agent && JSON.stringify(c.steps.map((x) => x.name)) === JSON.stringify(['Set up file', 'To add', 'Style guides']) && c.verdict === '1 set wasn’t added',
     `#3326 PR 2 ${where}: an agent's Build set after the run keeps its own row, not a step of the run (agent row ${JSON.stringify(agentRow)}, run steps ${JSON.stringify(c.steps.map((x) => x.name))}, run ${JSON.stringify(c.verdict)})`);
   // B: a clean run whose To add step sends a note.
   await runUpdate3326(page, { present: [], setUp: true, queued: ['badge'] }, w === 380);
@@ -25409,19 +25564,19 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
       ok(gone.drawn === 0 && gone.focus === 'update-file', `${where}: the Updates drawer, closed by Escape, leaves at once and focus returns to its button (read ${fmt(gone)})`);
 
       // Fold-out content: Expand, gated on its toggle; a page change that draws it again does not replay it; collapse at once.
-      step = 'the advanced fold-out';
+      step = 'the status color fold-out';
       await slow();
-      await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
-      const fIn = await movesOf(page, '#p3-advb-palettes');
+      await hooks.click(page.locator('[data-p3="status-tile-warning"]'));
+      const fIn = await movesOf(page, '#p3-status-choices');
       if (!reduced) {
         ok(one(fIn, 'opacity')?.dur === SMALL && one(fIn, 'translate')?.dur === SMALL && one(fIn, 'opacity')?.ease === ENTER,
-          `${where}: Show advanced's content fades in a short step down on ${SMALL}ms, the enter curve (read ${fmt(fIn)})`);
-      } else reducedOk(fIn, 'Show advanced opening');
+          `${where}: a status color's choices fade in a short step down on ${SMALL}ms, the enter curve (read ${fmt(fIn)})`);
+      } else reducedOk(fIn, 'a status color opening');
       await settleAll(page, cdp);
-      ok(atRest(await restOf(page, '#p3-advb-palettes')), `${where}: settled, the advanced content sits at rest (${fmt(await restOf(page, '#p3-advb-palettes'))})`);
-      await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
-      const fShut = await page.evaluate(() => { const b = document.querySelector('#p3-advb-palettes'); return b ? { display: getComputedStyle(b).display, moving: b.getAnimations().length } : { display: 'gone', moving: 0 }; });
-      ok(fShut.display === 'none' || fShut.display === 'gone', `${where}: Show advanced collapses at once (read ${fmt(fShut)})`);
+      ok(atRest(await restOf(page, '#p3-status-choices')), `${where}: settled, the choices sit at rest (${fmt(await restOf(page, '#p3-status-choices'))})`);
+      await hooks.click(page.locator('[data-p3="status-tile-warning"]'));
+      const fShut = await page.evaluate(() => { const b = document.querySelector('#p3-status-choices'); return b ? { display: getComputedStyle(b).display, moving: b.getAnimations().length } : { display: 'gone', moving: 0 }; });
+      ok(fShut.display === 'none' || fShut.display === 'gone', `${where}: a status color's choices close at once (read ${fmt(fShut)})`);
       await settleAll(page, cdp);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
@@ -25933,7 +26088,7 @@ const RHYTHM_BLOCKS = {
  *  levers is alone in its section (its lists are fill rows, a swatch and a picker, not settings), so it holds the link and
  *  note checks only. */
 const RHYTHM_PLACES = {
-  brand: { rows: 5, pairs: 1 }, 'color-palettes': { rows: 8, pairs: 4 }, 'color-fills': { rows: 5, pairs: 0 },
+  brand: { rows: 5, pairs: 1 }, 'color-palettes': { rows: 7, pairs: 3 }, 'color-fills': { rows: 5, pairs: 0 },
   // #3335: the settings card holds 3 levers (2 pairs), Disabled 1, Links 1; the action palette and the neutral emphasis
   // each open a set's card alone.
   // #4604: under the default theme's Hover fill None there is no Wash opacity lever, so the settings card holds 2 (1 pair):
@@ -27085,11 +27240,16 @@ if (runs('3553-mb')) {
       await openDetails(page);
       await hooks.need(page, '[data-p3="easing-rows"]');
       await settle(page);
-      const e = await page.evaluate(() => [...document.querySelectorAll('[data-p3="easing-rows"] [data-p3="easing-row"] .p3-fill-tok')].map((t) => ({
-        text: t.textContent, whole: t.scrollWidth <= t.clientWidth + 0.5,
-        inRow: t.getBoundingClientRect().right <= t.closest('[data-p3="easing-row"]').getBoundingClientRect().right + 0.5 })));
-      ok(e.length >= 4 && e.every((t) => /^motion\.easing-role\.[a-z-]+$/.test(t.text)), `${where}: premise, the easing rows draw each role's token (${JSON.stringify(e.map((t) => t.text))})`);
-      ok(e.length > 0 && e.every((t) => t.whole && t.inRow), `#3553 M3 ${where}: every easing-role token is shown whole, inside its row (${JSON.stringify(e.filter((t) => !t.whole || !t.inRow).map((t) => t.text))})`);
+      // #5484 (Q-CT19 A): the token is at the foot of the row's picker now; each is opened and read there.
+      const e = [];
+      for (const pick of await page.locator('[data-p3="easing-rows"] [data-p3="easing-pick"]').all()) {
+        await hooks.click(pick);
+        e.push(await page.evaluate(() => { const t = document.querySelector('[data-p3="easing-rows"] [data-p3="token-line"] .p3-tokline-name'), box = t?.closest('[data-p3="token-line"]');
+          return { text: t?.textContent ?? null, whole: !!t && t.scrollWidth <= t.clientWidth + 0.5, inRow: !!box && box.getBoundingClientRect().right <= box.closest('[data-p3="easing-rows"]').getBoundingClientRect().right + 0.5 }; }));
+        await hooks.click(pick);
+      }
+      ok(e.length >= 4 && e.every((t) => /^motion\.easing-role\.[a-z-]+$/.test(t.text ?? '')), `${where}: premise, each easing row's picker draws its token (${JSON.stringify(e.map((t) => t.text))})`);
+      ok(e.length > 0 && e.every((t) => t.whole && t.inRow), `#3553 M3 ${where}: every easing-role token is shown whole, inside its row's box (${JSON.stringify(e.filter((t) => !t.whole || !t.inRow).map((t) => t.text))})`);
       if (SHOTS && theme === 'light') await page.screenshot({ path: join(SHOTS, `s3553-mb-plugin-${w}-easing.png`) });
       step = 'palettes';
       await goPlace(page, 'color-palettes');
@@ -27725,10 +27885,11 @@ if (runs('focus-audit')) {
       await hooks.need(page, '[data-p3="start-go"]');
       await page.locator('[data-p3="start-go"]').focus();
       await page.keyboard.press('Enter');
-      await hooks.need(page, '[data-p3="palettes-levers"]');
+      // #5484: the plugin stays on Start, on its three steps, with focus on the next one's name.
+      await hooks.need(page, host === 'figma' ? '[data-p3="start-steps"]' : '[data-p3="palettes-levers"]');
       await settle(page);
-      const first = await active(page);
-      ok(first === 'brand-switcher', `#4216 ${where}: first run, Enter on Start from this color — focus after the load is the brand switcher (${first})`);
+      const first = await active(page), want = host === 'figma' ? 'start-step-setup' : 'brand-switcher';
+      ok(first === want, `#4216 ${where}: first run, Enter on Start from this color — focus after the load is ${want} (${first})`);
       step = 'reopen: New brand, Enter on an example';
       await hooks.click(page.locator('[data-p3="brand-switcher"]'));
       await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
@@ -27743,7 +27904,7 @@ if (runs('focus-audit')) {
       await page.waitForFunction(() => !document.querySelector('[data-p3="start-example"]'), null, { timeout: 5000 }).catch(() => {});
       await settle(page);
       const again = await active(page);
-      ok(again === 'brand-switcher', `#4216 ${where}: reopen, Enter on the aurora example, then on Replace brand — focus after the load is the brand switcher (${again})`);
+      ok(again === want, `#4216 ${where}: reopen, Enter on the aurora example, then on Replace brand — focus after the load is ${want} (${again})`);
       ok(errors.length === 0, `${where}: 0 uncaught errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -28639,15 +28800,14 @@ for (const host of ['web', 'figma']) {
 } // 4872
 
 // ── #4872, the second half: Escape closes the hover and focus tooltips (WCAG 1.4.13 "dismissible") ──
-// The bar's and the rail foot's tiles, and the token pills whose resolved value shows on hover (`data-sgtip`; Brand's
-// preview here), on both hosts. Each closes on Escape with the pointer and focus where they were; the press goes on, so an
-// open menu, picker or search field closes with it (owner decision B, 2026-12-22); it comes back when the pointer or
-// keyboard focus returns, and a mouse press on the tile is neither.
+// The bar's and the rail foot's tiles, on both hosts. (The token pills' hover value went with #5811.) Each closes on
+// Escape with the pointer and focus where they were; the press goes on, so an open menu, picker or search field closes with
+// it (owner decision B, 2026-12-22); it comes back when the pointer or keyboard focus returns, and a mouse press on the
+// tile is neither.
 // INDEPENDENT OF ITS SUBJECT (docs/34): the tiles are typed here by hook, and a tile drawn that is not listed fails. The plugin's
 // Agent toggle draws its tooltip only while it has something to add (#5866), so section 5866-agent holds its Escape.
 // Mutations, each failing here by name: `escapeTip`'s call dropped from `tileParts` → `… Escape closes the hovered tile's
-// tooltip`; from `kit.ts` → `… Escape closes a token pill's hover value`; the press
-// stopped there → `… one Escape closes the tooltip and the open menu`; stopped with no tip drawn → `… Escape gets through when
+// tooltip`; the press stopped there → `… one Escape closes the tooltip and the open menu`; stopped with no tip drawn → `… Escape gets through when
 // no tooltip shows`; its `focus` listener dropped → `… Escape closes the focused tile's tooltip`; that listener's
 // `:focus-visible` check dropped → `… a click on a tile whose tooltip was just closed doesn't draw it again`.
 if (runs('4872-esc')) {
@@ -28733,22 +28893,6 @@ for (const host of ['web', 'figma']) {
     const n1 = { open: await expanded('theme-toggle'), focused: (await etRead(page, 'theme-toggle')).focused };
     ok(!n0.tip && n0.open && !n1.open && n1.focused, `${where}: Escape gets through when no tooltip shows, and closes a tile's own menu (${JSON.stringify({ n0, n1 })})`);
     await etAway(page);
-    step = 'a token pill';
-    await goPlace(page, 'brand');
-    const pill = page.locator('.tpill:not(button)[data-sgtip]').filter({ visible: true }).first();
-    await hooks.scrollIntoView(pill);
-    const id = await pill.evaluateHandle((n) => n);
-    const pRead = () => id.evaluate((n) => { const c = getComputedStyle(n, '::after').content; return { shown: c !== 'none' && c !== 'normal', hovered: n.matches(':hover') }; });
-    await hooks.hover(pill);
-    const p0 = await pRead();
-    await page.keyboard.press('Escape');
-    const p1 = await pRead();
-    await etAway(page);
-    const at = await id.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-    await page.mouse.move(at.x, at.y);   // its hook attribute is gone while closed, so the pointer returns by position
-    const p2 = await pRead();
-    ok(p0.shown && !p1.shown && p1.hovered && p2.shown,
-      `${where}: Escape closes a token pill's hover value under a still pointer, and it is back when the pointer returns (${JSON.stringify({ p0, p1, p2 })})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -29899,8 +30043,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 } // 5198-S3
 if (runs('5198-S5')) {
 console.log(`\n#5198 slice 5 — History: one row per run, and the run's receipt\n${'='.repeat(78)}`);
-/** Runs at fixed local times: today 9:05 AM, yesterday 4:10 PM, and ten days ago 11:30 AM. */
-const s5At = (daysAgo, hh, mm) => { const d = new Date(); d.setDate(d.getDate() - daysAgo); d.setHours(hh, mm, 0, 0); return d.toISOString(); };
+const S5_DAY = new Date(2026, 10, 11, 12, 0, 0);
+const pinS5Day = (page) => page.clock.setSystemTime(S5_DAY);
+/** Runs at fixed local times: today 9:05 AM, yesterday 4:10 PM, and ten days ago 11:30 AM. "Today" is `S5_DAY`, and each
+ *  page in this section starts its clock there: read against the wall clock, a date took a year, or lost the "today" it was
+ *  typed against, for the runs of each year's first days. */
+const s5At = (daysAgo, hh, mm) => { const d = new Date(S5_DAY); d.setDate(d.getDate() - daysAgo); d.setHours(hh, mm, 0, 0); return d.toISOString(); };
 const S5_AT = { today: s5At(0, 9, 5), yesterday: s5At(1, 16, 10), older: s5At(10, 11, 30) };
 const S5_KEPT = { type: 'history-kept', you: 'Cy Park', runs: [
   { op: 'update', kind: 'warn', verdict: 'File updated with a warning', at: S5_AT.today, took: '1:04', agent: false, by: 'Ana Lopez', summary: null, lines: [], causes: [],
@@ -29977,7 +30125,7 @@ const s5Words = (page) => page.evaluate((at) => {
 // words are typed, the older dates the browser's own `Intl`. MUTATION: `shown` in `activity.ts` not painting →
 // `#4560 …`, by name.
 {
-  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900, prep: pinS5Day });
   try {
     await postMsg(page, S5_KEPT);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
@@ -29986,7 +30134,7 @@ const s5Words = (page) => page.evaluate((at) => {
     await settle(page);
     const d0 = await s5Read(page);
     await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
-    await page.clock.setSystemTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
+    await page.clock.setSystemTime(new Date(S5_DAY.getTime() + 24 * 60 * 60 * 1000));
     await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
     await settle(page);
     const d1 = await s5Read(page);
@@ -30001,7 +30149,7 @@ const s5Words = (page) => page.evaluate((at) => {
 }
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const where = `5198-S5 figma ${theme} ${w}`;
-  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, prep: pinS5Day });
   let step = 'the kept runs';
   try {
     await postMsg(page, S5_KEPT);
@@ -30156,7 +30304,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 // wrapped (`white-space: nowrap; flex: none` on `.p3-hist-row > .p3-upd-qtext`) → the arm below, by name, in both themes.
 for (const theme of ['light', 'dark']) {
   const where = `#5872 figma ${theme} 380`;
-  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420, prep: pinS5Day });
   try {
     await postMsg(page, { ...S5_KEPT, runs: [...S5_KEPT.runs.map((r) => (r.op === 'update' ? { ...r, agent: true } : r)),
       // A second run the same day, a minute before the first.
@@ -30212,7 +30360,7 @@ const S5_CHECK = { type: 'update-check', previewHash: 'H-5198-S5', missing: [], 
   { def: 'tag', hash: 'b', members: 45, update: 12, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false }] };
 {
   const where = '5198-S5 figma light 1280 run';
-  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900, prep: pinS5Day });
   let step = 'the Queue';
   try {
     await page.evaluate(() => { window.__s5 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'history-keep') window.__s5.push(m.run); }); });
@@ -33430,7 +33578,7 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
       await installGlideLog(page);
       // The path #5767's queue stall was on (13b): a status color switched to Custom, its overrides dropped as 13b drops them.
       await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
-      await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+      await hooks.click(page.locator('[data-p3="status-tile-warning"]'));
       const status = page.locator('[data-p3="status-warning-source"]');
       await hooks.selectOption(status, 'auto');
       await page.waitForFunction(() => document.querySelector('[data-p3="status-warning-source"]')?.value === 'auto', null, { timeout: 5000 });
@@ -33574,7 +33722,8 @@ const s4Read = (page) => page.evaluate(() => {
   return {
     open: !!d, tab: d?.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? null,
     idle: b ? [...b.children].filter((x) => x.checkVisibility()).map(txt).join(' ') : null,
-    unseen: b?.querySelector('[data-p3="update-unseen"]')?.hidden === false ? [txt(b.querySelector('[data-p3="update-unseen"]')), b.querySelector('[data-p3="update-unseen"] svg')?.dataset.glyph ?? null] : null,
+    // #5866 (Q5866.10 A): the card for an ending nobody has seen, by its title.
+    unseen: document.querySelector(':is([data-message^="run-"], [data-message="write-failed"]) [data-p3="message-title"]')?.textContent ?? null,
     btnName: b?.getAttribute('aria-label') ?? null,
     // #5824: the History tab's mark: its state, its glyph (null for the dot) and the tab's name.
     mark: ((m) => m && [m.dataset.state, m.dataset.glyph ?? null, m.closest('[role="tab"]').getAttribute('aria-label')])(d?.querySelector('[data-p3="update-tab-history"] [data-p3="update-history-mark"]') ?? null),
@@ -33904,9 +34053,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ apply failed', summary: 'the file refused the write', lines: ['the file refused the write'] });
     await settle(page);
     const x0 = await s4Read(page);
-    // MUTATION: a result landing while History is not shown left seen (`unseen = worse(…)` dropped) → this arm, by name.
-    ok(JSON.stringify(x0.unseen) === '["Failed","error"]' && x0.idle === 'Updates Failed' && (x0.btnName ?? '').endsWith(', a new failure'),
-      `${where}: B12: a failure that lands outside the run while History is not shown puts "Failed" on the button, with its glyph, its name ending ", a new failure" (${JSON.stringify([x0.unseen, x0.idle, x0.btnName])})`);
+    // MUTATION: a result landing while History is not shown left seen (`unseenBy.set` dropped) → this arm, by name.
+    ok(x0.unseen === 'Apply theme didn’t finish' && x0.idle === 'Updates 3' && !/fail/.test(x0.btnName ?? ''),
+      `${where}: B12, #5866: a failure that lands outside the run while History is not shown is said on a card, and the button only counts (${JSON.stringify([x0.unseen, x0.idle, x0.btnName])})`);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await settle(page);
@@ -33914,14 +34063,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // #5824 (owner decision, 2026-12-22, replacing S4's opening on History): the drawer opens on the Queue, and the failure
     // marks the History tab, its glyph and its name.
     // MUTATION: an opening on History while it holds something unseen (`tab = 'queue'` in `show` → S4's rule) → this arm.
-    ok((x1.tab ?? '').startsWith('Queue') && !x1.histShown && x1.idle === 'Updates Failed' && JSON.stringify(x1.mark) === '["bad","error","History, a new failure"]',
+    ok((x1.tab ?? '').startsWith('Queue') && !x1.histShown && x1.idle === 'Updates 3' && JSON.stringify(x1.mark) === '["bad","error","History, a new failure"]',
       `${where}: #5824: with a failure nobody has seen, the drawer opens on the Queue, and the History tab carries the failure glyph, named "History, a new failure" (${JSON.stringify([x1.tab, x1.histShown, x1.idle, x1.mark])})`);
     await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
     await settle(page);
     const xh = await s4Read(page);
     // #5198 slice 5: the new failure is the newest run, and History shows it on its receipt (`expand`).
     ok(xh.tab === 'History' && xh.histShown && JSON.stringify(xh.histRows[0]) === '["apply","bad","true"]' && xh.histRows.slice(1).every((x) => x[2] === 'false') && xh.unseen === null && xh.mark === null && !(xh.btnName ?? '').includes('new failure'),
-      `${where}: the History tab shows the failure's receipt; seen, the button's word and the tab's mark go (${JSON.stringify([xh.tab, xh.histShown, xh.histRows, xh.unseen, xh.btnName])})`);
+      `${where}: the History tab shows the failure's receipt; seen, its card and the tab's mark go (${JSON.stringify([xh.tab, xh.histShown, xh.histRows, xh.unseen, xh.btnName])})`);
     step = 'a clean result nobody has seen';
     // #5198 slice 5: Escape from the failure's receipt steps back to the list, then closes.
     await page.locator('[data-p3="update-drawer"] [role="tab"][aria-selected="true"]').focus();
@@ -34324,30 +34473,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await railGone(page);
     await settle(page);
     const f0 = await page.evaluate(UPD_BUTTON);
-    const mark = await page.evaluate(() => document.querySelector('[data-p3="update-unseen"] svg')?.dataset.glyph ?? null);
-    // MUTATION: the agent's unseen result dropped (`worseOf(unseenRun, hs.word)` → `unseenRun`) → this arm, by name.
-    ok(f0?.text === 'Updates Failed' && mark === 'error' && /a new failure/.test(f0.name ?? ''),
-      `${where}: an agent's failed run says "Failed" with the failure glyph in the count's place, and in the name (${JSON.stringify([f0, mark])})`);
-    ok((f0?.name ?? '').startsWith('Updates Failed'), `${where}: the button's name opens with the words it shows, "Updates Failed" (${JSON.stringify(f0?.name)})`);
-    const pill = await page.evaluate(() => {
-      const b = document.querySelector('[data-p3="update-file"]'), r = b?.querySelector('[data-p3="update-unseen"]'), g = r?.querySelector('svg');
-      if (!g) return null;
-      const cs = getComputedStyle(r), bs = getComputedStyle(b), box = r.getBoundingClientRect();
-      return { fill: cs.backgroundColor, ink: cs.color, btn: [bs.backgroundColor, bs.color], h: box.height, round: parseFloat(cs.borderTopLeftRadius) >= box.height / 2, mark: getComputedStyle(g).color };
-    });
-    // MUTATION: the pill's fill dropped from `.p3-upd-result` → this arm, by name.
-    ok(!!pill && pill.fill === pill.btn[1] && pill.ink === pill.btn[0] && pill.fill !== pill.ink && pill.h === 18 && pill.round,
-      `${where}: "Failed" stands in the count's solid pill: filled in the button's text color, its word in the button's fill, 18px tall (${JSON.stringify(pill)})`);
+    const card = await page.evaluate(() => document.querySelector('[data-message="write-failed"] [data-p3="message-title"]')?.textContent ?? null);
+    // MUTATION: what lands while an agent's run goes never put on a card once it ends → this arm, by name.
+    ok(f0?.text === 'Updates 3' && /^Your agent’s run: .+ didn’t finish$/.test(card ?? '') && !/fail/.test(f0.name ?? ''),
+      `${where}: an agent's failed run is said on a card once it ends, and the button only counts (${JSON.stringify([f0, card])})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-failed-${theme}-${w}.png`) });
-    check(await measure(page, `${where} / failed`, 'figma', w), `${where} / failed`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-file"]'] });
     if (w === 1280) {
       step = 'forced colors';
       const EDGE = (hook) => { const c = document.querySelector(`[data-p3="${hook}"]`), cs = c && getComputedStyle(c); return cs && { drawn: c.checkVisibility(), edge: cs.borderTopWidth, style: cs.borderTopStyle, line: cs.borderTopColor, fill: cs.backgroundColor }; };
       const edged = (x) => !!x && x.drawn && x.edge === '1px' && x.style === 'solid' && x.line !== x.fill;
       await page.emulateMedia({ forcedColors: 'active' });
-      const fr = await page.evaluate(EDGE, 'update-unseen');
-      // MUTATION: the pill dropped from the forced-colors rule → this arm, by name.
-      ok(edged(fr), `${where}: in forced colors the result's pill keeps an edge (${JSON.stringify(fr)})`);
       await page.emulateMedia({ forcedColors: 'none' });
       await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
       await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
@@ -34581,7 +34716,7 @@ for (const host of ['figma', 'web']) for (const theme of ['light', 'dark']) for 
   };
   try {
     await goPlace(page, 'shape');
-    const order = host === 'figma' ? ['brand-switcher', 'bar-reset', 'update-file'] : ['brand-switcher', 'bar-reset'];
+    const order = host === 'figma' ? ['brand-switcher', 'bar-reset', 'update-file'] : ['brand-switcher', 'bar-reset', 'bar-saved'];
     const placed = (r) => (host === 'figma' ? r.nearUpdates === gap : r.nearBrand === gap);
     const a = await read();
     // MUTATIONS: the host check dropped (`besideUpdates` always true) → this arm, by name, on the web; the disabled box's edge dropped → this arm.
@@ -34702,8 +34837,8 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
 {
   const where = '#4472 Reset, a gradient turned off';
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 380, h: 420 });
-  const strip = async () => { await settle(page); return page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? e.querySelector('.p3-errstrip-text')?.textContent ?? '' : null; }); };
-  const LINE = 'Reset changed a color to primary in a gradient you turned off. The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.';
+  const strip = async () => { await settle(page); return page.evaluate(() => { const c = document.querySelector('[data-message="reset-gradients"]'); return c ? ['message-title', 'message-body'].map((k) => c.querySelector(`[data-p3="${k}"]`).textContent).join(' ') : null; }); };
+  const LINE = 'Reset changed a color to primary in a gradient you turned off The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.';
   let step = 'the brand';
   try {
     const colors = (h) => [...(BOOT_INPUT.brandColors ?? []), { name: 'sky', oklch: { l: 0.6, c: 0.1, h } }];
@@ -34718,8 +34853,9 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
       await postMsg(page, { type: 'saved-input', input: saved });
       await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
       const said = await strip();
-      // MUTATION: `undoLoad?.fell` dropped from `syncErrorBar` → the second, by name.
-      ok(said === says, `${where}: with ${says ? 'another' : 'its'} color saved under its name, the strip says ${says ? 'so' : 'nothing'} (${JSON.stringify(said)})`);
+      // MUTATION: `undoLoad?.fell` dropped from `syncRefused` → the second, by name.
+      ok(said === says, `${where}: with ${says ? 'another' : 'its'} color saved under its name, the card says ${says ? 'so' : 'nothing'} (${JSON.stringify(said)})`);
+      if (says) await hooks.click(page.locator('[data-p3="message-line"]'), WAIT);   // one line at 380 × 420
       await hooks.click(page.locator(says ? '[data-p3="reset-gradients-undo"]' : '[data-p3="undo-reset"]'), WAIT);
       await page.waitForFunction(() => !!document.querySelector('[data-p3="bar-reset"]'), null, WAIT).catch(() => {});
     }
@@ -34729,6 +34865,94 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
+}
+// #5484, Q-MS7 A (owner, 2026-12-24): THE WEB SAYS WHETHER IT HAS SAVED, in a quiet word beside Reset. EXPECTED, typed: the two words; none
+// before a brand is chosen, and none in the plugin; on the bar's one row; gone, before the brand's name is cut, where there
+// is no room. Mutations, each failing by name: `invalidate('bar')` dropped from `savingChanged` → `another tab`; `!firstRun()`
+// dropped → `no brand`; the `[data-bar-fit]` rule dropped → `no room`.
+for (const w of [1280, 380]) {
+  const where = `#5484 saved, web ${w}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 640 });
+  const word = () => page.evaluate(() => { const n = document.querySelector('[data-p3="bar-saved"]'), r = document.querySelector('[data-p3="bar-reset"]').getBoundingClientRect(), b = n?.getBoundingClientRect(); return n && [n.checkVisibility() ? n.textContent : null, Math.abs((b.top + b.height / 2) - (r.top + r.height / 2)) <= 1, b.left >= r.right, n.getAttribute('role') ?? n.getAttribute('aria-live')]; });
+  let step = 'saves';
+  try {
+    await page.evaluate(() => { document.querySelector('[data-p3="bar-saved"]').__p3Mark = 1; });
+    const a = await word();
+    ok(JSON.stringify(a) === JSON.stringify(['Saved', true, true, null]), `${where}: saves: "Saved", after Reset on its row, and never announced by itself (${JSON.stringify(a)})`);
+    step = 'stops';
+    const hex = page.locator('[data-p3="primary-hex"]');
+    const type = async (v) => { await hooks.fill(hex, v); await hex.press('Enter'); await settle(page); };
+    await page.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await type('#2244aa');
+    const b = await word();
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
+    await type('#2255aa');
+    const c = await word();
+    ok(b?.[0] === 'Not saved' && c?.[0] === 'Saved', `${where}: stops: "Not saved" as soon as an edit isn't kept, and "Saved" once one is (${JSON.stringify([b, c])})`);
+    step = 'another tab';
+    // As the browser tells this tab that another has saved: nothing here was edited, so only saving's own change repaints the bar.
+    await page.evaluate(() => { const k = 'prism3:brandInput', v = JSON.parse(localStorage.getItem(k)); v.input.name = 'Made elsewhere'; localStorage.setItem(k, JSON.stringify(v)); window.dispatchEvent(new StorageEvent('storage', { key: k })); });
+    await settle(page);
+    const e2 = await word();
+    await hooks.click(page.locator('[data-p3="saving-keep-this"]')); await settle(page);
+    const f = await word();
+    ok(e2?.[0] === 'Not saved' && f?.[0] === 'Saved', `${where}: another tab: "Not saved" as another tab saves a newer brand, and "Saved" once this one is kept (${JSON.stringify([e2, f])})`);
+    // Q-MS27, Q-MS38 (owner, 2026-12-30): each message about saving, dismissed, comes back when "Not saved" is pressed, and the
+    // word stays pressable meanwhile. MUTATION: `showUnsaved` doing nothing (main.ts), or one id left out → by name.
+    step = 'pressed';
+    const up = (id) => page.evaluate((k) => !!document.querySelector(`[data-message="${k}"]`)?.checkVisibility() || !!document.querySelector('[data-p3="message-line"]')?.checkVisibility(), id);
+    const pressed = async (id) => {
+      const line = page.locator('[data-p3="message-line"]');
+      if (await line.isVisible()) { await hooks.click(line); await settle(page); }
+      await hooks.click(page.locator(`[data-message="${id}"] [data-p3="message-dismiss"]`)); await settle(page);
+      const away = await up(id), still = (await word())?.[0];
+      await hooks.click(page.locator('[data-p3="bar-not-saved"]')); await settle(page);
+      return [away, still, await up(id)];
+    };
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await type('#2266aa');
+    const g = await pressed('not-saving');
+    // What it names, and where focus goes as the word it stood on turns to "Saved".
+    const named = await page.locator('[data-p3="bar-not-saved"]').getAttribute('aria-label');
+    await page.locator('[data-p3="bar-not-saved"]').focus();
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; const n = document.querySelector('[data-p3="primary-hex"]'); n.value = '#2277aa'; n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); });
+    await settle(page);
+    const on = await page.evaluate(() => document.activeElement?.dataset.p3);
+    await page.evaluate(() => { const k = 'prism3:brandInput', v = JSON.parse(localStorage.getItem(k)); v.input.name = 'Made elsewhere too'; localStorage.setItem(k, JSON.stringify(v)); window.dispatchEvent(new StorageEvent('storage', { key: k })); });
+    await settle(page);
+    const i2 = await pressed('other-tab-saved');
+    ok(JSON.stringify([g, i2]) === '[[false,"Not saved",true],[false,"Not saved",true]]', `${where}: Q-MS27 pressed: a dismissed message about saving is back, whichever it was (${JSON.stringify([g, i2])})`);
+    ok(named === 'Not saved, show the message' && on === 'brand-switcher', `${where}: Q-MS27 pressed: its name says what it does, and focus isn't lost when the brand is saved again (${JSON.stringify([named, on])})`);
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
+    const l2 = page.locator('[data-p3="message-line"]');
+    if (await l2.isVisible()) { await hooks.click(l2); await settle(page); }
+    await hooks.click(page.locator('[data-p3="saving-keep-this"]')); await settle(page);
+    step = 'no room';
+    await goPlace(page, 'brand');
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'A brand with a name far too long for the top bar to show whole, however wide the window that it is drawn in happens to be on the day, even at twelve hundred and eighty pixels across it');
+    await page.waitForFunction(() => document.querySelector('[data-p3="frame"]').dataset.barFit === 'trim', null, WAIT).catch(() => {});
+    const d = await word();
+    ok(d?.[0] === null, `${where}: no room: the word goes where the brand's name has to be cut (${JSON.stringify(d)})`);
+    // MUTATION: `:not([data-saved="false"])` dropped from its rule (chrome.css) → by name.
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'Another brand with a name far too long for the top bar to show whole, however wide the window that it is drawn in happens to be on the day, even at twelve hundred and eighty pixels across it');
+    await settle(page);
+    const d2 = await page.evaluate(() => { const n = document.querySelector('[data-p3="bar-not-saved"]'), r = n?.getBoundingClientRect(); return [document.querySelector('[data-p3="frame"]').dataset.barFit, !!n?.checkVisibility() && r.right <= innerWidth && r.width > 0]; });
+    ok(JSON.stringify(d2) === '["trim",true]', `${where}: Q-MS27 no room: "Not saved" stays, whole, and the brand's name gives way (${JSON.stringify(d2)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+{
+  const { ctx, page } = await open({ host: 'figma', theme: 'light', w: 1280, h: 640 });
+  const inPlugin = await page.locator('[data-p3="bar-saved"]').count();
+  await ctx.close();
+  const fresh = await browser.newContext({ viewport: { width: 1280, height: 640 } }), first = await fresh.newPage();
+  first[UNWATCHED] = 'not loaded yet'; await hooks.watch(first);
+  await first.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await watchStalls(first); delete first[UNWATCHED];
+  await hooks.need(first, '[data-p3="start-example"]');
+  const none = await first.locator('[data-p3="bar-saved"]').count();
+  await fresh.close();
+  ok(inPlugin === 0 && none === 0, `#5484 saved: no brand: the word isn't drawn before a brand is chosen, nor in the plugin (${JSON.stringify([none, inPlugin])})`);
 }
 } // 5866-reset
 // #5823 (owner decision, 2026-12-22): THE RAIL SHOWS FOR ANY RUN WHILE THE DRAWER IS CLOSED, an agent's or a person's, and goes
@@ -36107,6 +36331,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       // MUTATIONS: `scopeOf` returning 'file' with nothing picked → the default arms; `lend.watch(true)` dropped → the watch
       // arm; the frame row's `lend.select` dropped → the frame arm; progress drawn through `set` again → the Stop arm.
       step = 'the scope control';
+      await showWays(hooks, page);   // #5484: the file isn't set up, so Start draws its steps over the ways to start
       await page.evaluate(() => { window.__5563 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && /^(scan-file|scan-stop|select-frame|layer-scan)$/.test(m.type)) window.__5563.push(m); }); });
       const LONG_5563 = 'Checkout / Review and confirm, with a saved address and two gift cards, signed in';
       const FRAMES_5563 = ['Cart', 'Payment', LONG_5563].map((name, i) => ({ id: `9:${i}`, name, width: 1440, height: 900 + i }));
@@ -36338,7 +36563,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     step = 'the confirm';
     const startFocus = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName);
     const rename = async (n) => { await hooks.click(page.locator('[data-p3="rail-theme"]')); if (await page.locator('[data-p3="tab-brand"]').isVisible()) await hooks.click(page.locator('[data-p3="tab-brand"]')); else await hooks.selectOption(page.locator('[data-p3="tab-select"]'), { label: 'Brand' }); await hooks.need(page, '[data-p3="brand-name"]'); await hooks.fill(page.locator('[data-p3="brand-name"]'), n); };
-    const toStart = async () => { await hooks.click(page.locator('[data-p3="rail-start"]')); await hooks.need(page, '[data-p3="start-source-examples"]'); };
+    const toStart = async () => { await hooks.click(page.locator('[data-p3="rail-start"]')); await showWays(hooks, page); await hooks.need(page, '[data-p3="start-source-examples"]'); };
     await rename('aurora-edited');
     await toStart();
     await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
@@ -36441,6 +36666,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await toStart();
     await hooks.click(page.locator('[data-p3="brand-switcher"]'));
     await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
+    await showWays(hooks, page);
     await hooks.need(page, '[data-p3="start-source-examples"]');
     ok(!(await page.locator('.p3-start, .p3-scrim-start').count()), `#5345 ${where}: "Add a brand…" opens Start and no start dialog`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -36630,7 +36856,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
   const where = `Q5976.4.5 figma ${theme} ${w}`;
   const ctxs = [], errs = [];
   let store = new Map(), broken = false, clock = Date.now() - 6e5;
-  const launch = async ({ input = BOOT_INPUT, file = 'Shop', id = 'f1', hear = true } = {}) => {
+  const launch = async ({ input = BOOT_INPUT, file = 'Shop', id = 'f1', hear = true, needs = input ? '[data-p3="brand-switcher"]' : '[data-p3="start-paste-open"]' } = {}) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: theme });
     ctxs.push(ctx);
     const page = await ctx.newPage();
@@ -36650,7 +36876,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
       window.__hear = async () => { const { sets, ok } = await k.read(); window.postMessage({ pluginMessage: { type: 'kept-edits', file, session, ok, sets } }, '*'); };
     }, { file, id, session: `s${clock++}` });
     await postMsg(page, input ? { type: 'restore-input', input } : { type: 'restore-input-empty' });
-    await hooks.need(page, input ? '[data-p3="brand-switcher"]' : '[data-p3="start-paste-open"]');
+    await hooks.need(page, needs);
     if (hear) await page.evaluate(() => window.__hear());
     return page;
   };
@@ -36659,6 +36885,18 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
   const kept = () => [...store.values()].map((e) => `${e.brand?.input.name ?? ''}${e.start ? '+start' : ''}`).sort().join(' | ');
   const holds = (want) => until(() => kept() === want);
   const strip = (page) => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? { line: e.querySelector('.p3-errstrip-text')?.textContent.replace(/\u202f/g, ' '), acts: [...e.querySelectorAll('button')].map((b) => b.textContent) } : null; });
+  /** The card that shows (#5484 step 7): its title and sentence as one line, and its buttons. */
+  const card = (page) => page.evaluate(() => { const c = [...document.querySelectorAll('[data-p3="message-card"]')].at(-1), t = (k) => c.querySelector(`[data-p3="${k}"]`)?.textContent ?? ''; return c ? { line: `${t('message-title')} ${t('message-body')}`.replace(/\u202f/g, ' '), acts: [...c.querySelectorAll('.p3-msgcard-acts button')].map((b) => b.textContent) } : null; });
+  /** A button on a card, wherever the card is: opened from its line in a small window, or from behind "1 more". */
+  const onCard = async (page, h) => {
+    const b = page.locator(`[data-message] [data-p3="${h}"]`);
+    if (!await b.count() && await page.locator('[data-p3="message-more"]').count() === 0) { await press(page, 'rail-start'); await settle(page); }   // a dismissed offer comes back on Start
+    const line = page.locator('[data-p3="message-line"]'), more = page.locator('[data-p3="message-more"]');
+    if (await line.isVisible()) { await hooks.click(line); await settle(page); }
+    if (!await b.count() && await more.count()) { await hooks.click(more); await settle(page); }
+    await hooks.click(b);
+    await settle(page);
+  };
   const name = (page) => page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim());
   const press = (page, h) => hooks.click(page.locator(`[data-p3="${h}"]`));
   const rename = async (page, n) => { await press(page, 'rail-theme'); if (await page.locator('[data-p3="tab-brand"]').isVisible()) await press(page, 'tab-brand'); else await hooks.selectOption(page.locator('[data-p3="tab-select"]'), { label: 'Brand' }); await hooks.need(page, '[data-p3="brand-name"]'); await hooks.fill(page.locator('[data-p3="brand-name"]'), n); };
@@ -36680,16 +36918,23 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     step = 'the offer';
     const b = await launch();
     await hooks.need(b, '[data-p3="kept-open"]');
-    const s1 = await strip(b), n1 = await name(b);
-    ok(/^Theme edits and a pasted design\.md from .+ are kept on this computer and not in this file\.$/.test(s1?.line ?? '') && JSON.stringify(s1.acts) === '["Bring back","Discard"]' && n1 === BOOT_INPUT.name,
+    const s1 = await card(b), n1 = await name(b);
+    ok(/^You have work from .+ Theme edits and a pasted design\.md are kept on this computer, not in this file\.$/.test(s1?.line ?? '') && JSON.stringify(s1.acts) === '["Bring back","Discard","Dismiss"]' && n1 === BOOT_INPUT.name,
       `${where}: the next opening is offered the work, and the file's own theme stays on screen (${JSON.stringify([s1, n1])})`);
-    // MUTATION: the two-button rule under `[data-w="narrow"]` dropped (chrome.css) → this arm at 380, by name.
-    const room = await b.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'), t = e.querySelector('.p3-errstrip-text').getBoundingClientRect(); return { cut: e.scrollHeight - e.clientHeight, text: Math.round(t.width) }; });
-    ok(room.cut <= 0 && room.text > 200, `${where}: the line and both buttons show without scrolling (${JSON.stringify(room)})`);
+    // Put away, it is offered again where a brand is chosen or written. MUTATION: `recallOffers` doing nothing → by name.
+    step = 'the offer, dismissed';
+    const offered = () => b.evaluate(() => !!document.querySelector('[data-message="kept-work"]'));
+    const seen = [];
+    for (const go of [() => press(b, 'rail-start'), async () => { await updatesOpen(b); await updatesClosed(b); }]) {
+      if (await offered()) await onCard(b, 'message-dismiss'); seen.push(await offered());
+      await go(); await settle(b); seen.push(await offered());
+      if (seen.length === 2) await press(b, 'rail-theme');
+    }
+    ok(JSON.stringify(seen) === '[false,true,false,true]', `${where}: dismissed, the offer is away until Start, and until Updates, is opened (${JSON.stringify(seen)})`);
     step = 'edits made first, then Bring back';
     await rename(b, 'Work B');
     const two = await holds('Work A+start | Work B');
-    await press(b, 'kept-open');
+    await onCard(b, 'kept-open');
     await b.waitForTimeout(600);
     const n2 = await name(b), all = kept();
     await press(b, 'rail-start');
@@ -36703,13 +36948,27 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     step = 'Discard, with two kept';
     const c = await launch();
     await hooks.need(c, '[data-p3="kept-drop"]');
-    await press(c, 'kept-drop');
-    const s2 = await strip(c), gone = await holds('Work A+start');
-    await press(c, 'kept-undo');
-    ok(/^Discarded /.test(s2?.line ?? '') && JSON.stringify(s2?.acts) === '["Undo","Close"]' && gone && await holds('Work A+start | Work B+start'), `${where}: Discard says so and forgets it, with Undo, while another waits (${JSON.stringify([s2, gone, kept()])})`);
-    await press(c, 'kept-drop'); await press(c, 'kept-close');
+    await onCard(c, 'kept-drop');
+    const s2 = await card(c), gone = await holds('Work A+start');
+    await onCard(c, 'kept-undo');
+    ok(/^Discarded your work from /.test(s2?.line ?? '') && JSON.stringify(s2?.acts) === '["Undo","Dismiss"]' && gone && await holds('Work A+start | Work B+start'), `${where}: Discard says so and forgets it, with Undo, while another waits (${JSON.stringify([s2, gone, kept()])})`);
+    // Q-MS30 (owner, 2026-12-30): an offer stays until it is answered or dismissed. Ten seconds, typed, with a margin.
+    // MUTATION: `goes` true for every Info card (message-cards.ts) → both, by name.
+    step = 'the offers, after ten seconds';
+    const stands = (id) => c.evaluate((k) => !!document.querySelector(`[data-message="${k}"]`), id);
+    await onCard(c, 'kept-drop'); await press(c, 'rail-theme');
+    await c.waitForTimeout(12000);
+    ok(await stands('kept-work-discarded'), `${where}: Q-MS30 the note after Discard, which holds Undo, is still there after 12 seconds`);
+    await onCard(c, 'kept-undo');
+    ok(await holds('Work A+start | Work B+start'), `${where}: that Undo brings the work back (${JSON.stringify(kept())})`);
+    await press(c, 'rail-theme');
+    await c.waitForTimeout(12000);
+    ok(await stands('kept-work'), `${where}: Q-MS30 the offer of kept work is still there after 12 seconds`);
+    await onCard(c, 'kept-drop'); await onCard(c, 'kept-close');
+    await press(c, 'rail-start'); await settle(c);
+    ok(!await stands('kept-work-discarded'), `${where}: Dismiss ends the note after Discard, on Start too`);
     step = 'Update file';
-    await press(c, 'kept-open');
+    await onCard(c, 'kept-open');
     await updatesOpen(c);
     await postMsg(c, { type: 'file-sets', present: [], setUp: true });
     await tickTheme(c, { present: [], setUp: true });
@@ -36732,7 +36991,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await holds('One first');
     const h2 = await launch();
     await hooks.need(h2, '[data-p3="kept-open"]');
-    await press(h2, 'kept-open');
+    await onCard(h2, 'kept-open');
     await rename(h2, 'Two from one');
     await holds('One first | Two from one');
     await rename(h1, 'One later');
@@ -36742,8 +37001,8 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await hooks.need(h3, '[data-p3="kept-drop"]');
     await h3.waitForTimeout(600);
     const both3 = kept();
-    await press(h3, 'kept-drop'); await press(h3, 'kept-close');
-    ok(both3 === 'One later | Two from one' && await holds('Two from one') && /kept on this computer/.test((await strip(h3))?.line ?? ''), `${where}: a window that goes on after its work was brought back in another keeps its later work, and both are offered (${JSON.stringify([both3, kept()])})`);
+    await onCard(h3, 'kept-drop'); await onCard(h3, 'kept-close');
+    ok(both3 === 'One later | Two from one' && await holds('Two from one') && /kept on this computer/.test((await card(h3))?.line ?? ''), `${where}: a window that goes on after its work was brought back in another keeps its later work, and both are offered (${JSON.stringify([both3, kept()])})`);
     await closed();
     step = 'a duplicate';
     store = new Map();
@@ -36753,16 +37012,23 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await closed();
     const e = await launch({ file: 'Shop (Copy)' });
     await hooks.need(e, '[data-p3="kept-open"]');
-    const s4 = await strip(e);
-    await press(e, 'kept-drop');
-    const s5 = await strip(e);
-    await press(e, 'kept-open'); await press(e, 'undo-load');
+    const s4 = await card(e);
+    await onCard(e, 'kept-later');
+    const s5 = await card(e);
+    await onCard(e, 'kept-open'); await press(e, 'undo-load');
     await e.waitForTimeout(600);
     ok(/ Made in “Shop”\.$/.test(s4?.line ?? '') && s4.acts[1] === 'Not now' && / Made in “Shop”\.$/.test(s5?.line ?? '') && kept() === 'Window one | Window two', `${where}: a duplicate says which file the work is from, and Not now, or Bring back and Undo load, leave it kept (${JSON.stringify([s4, kept()])})`);
     await closed();
     const f = await launch({ input: { ...BOOT_INPUT, name: 'Someone else' } });
     await hooks.need(f, '[data-p3="kept-open"]');
-    ok(/ The file’s theme has changed since\.$/.test((await strip(f))?.line ?? ''), `${where}: a file whose theme has changed since says so (${JSON.stringify(await strip(f))})`);
+    ok(/ The file’s theme has changed since\.$/.test((await card(f))?.line ?? ''), `${where}: a file whose theme has changed since says so (${JSON.stringify(await card(f))})`);
+    await closed();
+    // MUTATION: `quiet` without `restoreFailure` (main.ts) → by name.
+    step = 'a file whose brand can’t be opened';
+    const u = await launch({ input: { ...BOOT_INPUT, overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } }, needs: '[data-message="file-brand-refused"]' });
+    await settle(u);
+    const cards = await u.evaluate(() => [...document.querySelectorAll('[data-message]')].map((x) => x.dataset.message)), others = await u.locator('[data-p3="message-more"]').count();
+    ok(JSON.stringify(cards) === '["file-brand-refused"]' && others === 0 && kept() !== '', `${where}: while the file's brand can't be opened, kept work isn't offered (${JSON.stringify([cards, others, kept()])})`);
     await closed();
     step = 'a file that holds no theme';
     store = new Map();
@@ -36773,8 +37039,8 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await closed();
     const g2 = await launch({ input: null, file: 'Untitled', id: null });
     await hooks.need(g2, '[data-p3="kept-open"]');
-    const s6 = await strip(g2);
-    await press(g2, 'kept-open');
+    const s6 = await card(g2);
+    await onCard(g2, 'kept-open');
     ok(/ Another file named “Untitled” may be where they were made\.$/.test(s6?.line ?? '') && await until(async () => await name(g2) === 'New brand'), `${where}: a new brand in a file that holds no theme is offered, and opens (${JSON.stringify([s6, await name(g2)])})`);
     await closed();
     step = 'a file review';
@@ -36791,19 +37057,19 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await closed();
     const r2 = await launch({ input: null });
     await hooks.need(r2, '[data-p3="kept-open"]');
-    const s7 = await strip(r2);
-    await press(r2, 'kept-open');
+    const s7 = await card(r2);
+    await onCard(r2, 'kept-open');
     await hooks.need(r2, '[data-p3="review-pick"]');
     const same = JSON.stringify(await picks(r2)) === left;
-    ok(/^A file review’s choices from /.test(s7?.line ?? '') && same && /changed/i.test(left), `${where}: a file review comes back with its choices as they were left (${JSON.stringify([s7, same])})`);
+    ok(/A file review’s choices are kept/.test(s7?.line ?? '') && same && /changed/i.test(left), `${where}: a file review comes back with its choices as they were left (${JSON.stringify([s7, same])})`);
     await closed();
     step = 'storage that refuses';
     const before = kept();
     broken = true;
     const x = await launch({ input: null });
     await hooks.need(x, '[data-p3="kept-close"]');
-    const s8 = await strip(x);
-    await press(x, 'kept-close');
+    const s8 = await card(x);
+    await onCard(x, 'kept-close');
     await openPaste(hooks, x);
     await hooks.fill(x.locator('[data-p3="start-paste"]'), 'new');
     const off = await until(async () => /none/.test(JSON.stringify(await x.evaluate(() => window.__kept))));
@@ -36813,9 +37079,17 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     const added = await holds('+start | +start');
     ok(/couldn’t read the work kept/.test(s8?.line ?? '') && off && added, `${where}: work that can't be read is said, and nothing kept after it touches it (${JSON.stringify([s8, off, before, kept()])})`);
     await postMsg(x, { type: 'edits-kept', kept: 'none' });
-    const said = await until(async () => /isn’t keeping your unsaved work/.test((await strip(x))?.line ?? ''));
+    // On cards since #5484 step 7, the words typed here.
+    const byId = (id) => x.evaluate((i) => { const c = document.querySelector(`[data-message="${i}"]`), t = (k) => c?.querySelector(`[data-p3="${k}"]`)?.textContent; return c ? [c.dataset.level, t('message-title'), t('message-body'), ...[...c.querySelectorAll('.p3-msgcard-acts button')].map((b) => b.textContent)] : null; }, id);
+    const said = await until(async () => await byId('work-not-kept') !== null) && await byId('work-not-kept');
+    ok(JSON.stringify(said) === JSON.stringify(['warning', 'This computer isn’t keeping your unsaved work', 'Update the file, or download design.md, before you close Prism3.', 'Dismiss']) && await strip(x) === null, `${where}: storage that refuses a write is said on a card while there is unsaved work, and not on the strip (${JSON.stringify(said)})`);
+    await postMsg(x, { type: 'edits-kept', kept: 'no-review' });
+    const review = await until(async () => await byId('review-not-kept') !== null) && await byId('review-not-kept');
+    await press(x, 'review-start');
+    const at = await x.evaluate(() => [document.querySelector('.p3-rail [aria-current]')?.dataset.p3, document.activeElement?.dataset.p3]);
+    ok(JSON.stringify(review) === JSON.stringify(['warning', 'This file review is too large to keep on this computer', 'Finish it, or export the draft, before you close Prism3.', 'Go to Start', 'Dismiss']) && await byId('work-not-kept') === null && JSON.stringify(at) === JSON.stringify(['rail-start', 'rail-start']), `${where}: a review that wasn't kept takes that card's place, and its button goes to Start (${JSON.stringify([review, at])})`);
     await postMsg(x, { type: 'edits-kept', kept: 'all' });
-    ok(said && await until(async () => await strip(x) === null), `${where}: storage that refuses a write is said while there is unsaved work, and no longer once it keeps (${JSON.stringify([said, await strip(x)])})`);
+    ok(await until(async () => await byId('review-not-kept') === null), `${where}: and the card goes once it keeps`);
     ok(errs.length === 0, `${where}: 0 console errors${errs.length ? ` — ${errs.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -37021,6 +37295,14 @@ for (const [host, w, h] of [['web', 320, 256], ['figma', 380, 380], ['figma', 76
     await settle(page);
     const c2 = await shortRead(page);
     ok(c2.top === 0 && c2.row === 0, `#6328 ${where}: and so does the first one again (${JSON.stringify(c2)})`);
+    // #7032: Start isn't in the panes. MUTATION: `syncSticky` not called as the layout changes (`frame.ts`) → by name.
+    step = 'Start, and back';
+    await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+    await settle(page);
+    const c3 = await shortRead(page);
+    ok(c3.top === 0 && c3.row === 0, `#7032 ${where}: back from Start, the title row is under the bar, not behind it (${JSON.stringify(c3)})`);
     if (w === 760) await hooks.click(page.locator('[data-p3="tab-shape"]'), WAIT); else await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'shape');
     await settle(page);
     step = 'the keys';
@@ -37346,7 +37628,8 @@ for (const [host, w, theme] of [['figma', 1280, 'light'], ['figma', 760, 'dark']
     await hooks.fill(page.locator('[data-p3="start-hex"]'), '#e4572e');
     await hooks.click(page.locator('[data-p3="start-go"]'), WAIT);
     await hooks.need(page, '[data-p3="brand-switcher"]', WAIT);
-    ok(await page.evaluate(() => document.activeElement?.dataset.p3) === 'brand-switcher', `${where}: once a brand is chosen the top bar names it, with focus on it`);
+    const next = host === 'figma' ? 'start-step-setup' : 'brand-switcher';   // the plugin's next step is on Start (section 5484-steps)
+    ok(await page.evaluate(() => document.activeElement?.dataset.p3) === next, `${where}: once a brand is chosen the top bar names it, with focus on ${next}`);
     ok(errors.length === 0, `${where}: 0 page errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -37378,6 +37661,41 @@ for (const [host, w, theme] of [['figma', 1280, 'light'], ['figma', 760, 'dark']
     ok(Object.values(gaps).every((g) => g >= 12), `${where}: the replace question stands off the row that raised it (${JSON.stringify(gaps)})`);
   } catch (e) {
     ok(false, `${where}: the review's three stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6781 (owner, Q-PG.3 A): a brand added again says which colors in the file it changed, in one line. A brand added for
+// the first time has no such line. Its colors are changed by hand between the two adds. The line is typed here. MUTATION:
+// the line not drawn in `addedScreen` (`start-area.ts`) → `#6781 … again`, by name; `white-space: nowrap` on the line →
+// `#6781 web light 380 again`: a paragraph that can't wrap grows with its text, so it is measured against its column too.
+for (const w of [380, 1280]) {
+  const where = `#6781 web light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 900, query: '?p3-test-hooks' });
+  let step = 'the first add';
+  const brief = '---\nid: quay\nname: Quay\nprimary: { l: 0.55, c: 0.12, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\nbrandColors:\n  - { name: accent, oklch: { l: 0.6, c: 0.1, h: 100 } }\n---\n';
+  const add = async () => {
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="brand-menu-add"]'), WAIT);
+    await hooks.need(page, '[data-p3="review-page"]', WAIT);
+    if (await page.locator('[data-p3="start-add-another"]').count()) await hooks.click(page.locator('[data-p3="start-add-another"]'), WAIT);
+    await openPaste(hooks, page);
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), brief);
+    await hooks.click(page.locator('[data-p3="start-import"]'), WAIT);
+    await hooks.need(page, '[data-p3="start-added"]', WAIT);
+    return page.evaluate(() => ({ added: document.querySelector('[data-p3="start-added"]')?.textContent ?? null,
+      changed: [...document.querySelectorAll('[data-p3="start-recolored"]')].map((n) => [n.textContent, n.getAttribute('role'), n.scrollWidth <= n.clientWidth && n.clientWidth <= n.parentElement.clientWidth]) }));
+  };
+  try {
+    const first = await add();
+    ok(!!first.added && first.changed.length === 0, `${where} first: a brand added for the first time has no line about changed colors (${JSON.stringify(first)})`);
+    step = 'a change by hand';
+    await page.evaluate(() => { const b = JSON.parse(localStorage.getItem('prism3:brandInput')).input; window.__prism3TestEdit('brandColors', b.brandColors.map((c) => (c.name === 'quay-primary' || c.name === 'quay-accent' ? { ...c, oklch: { ...c.oklch, h: c.oklch.h + 40 } } : c))); });
+    step = 'the second add';
+    const again = await add();
+    ok(JSON.stringify(again.changed) === JSON.stringify([['These colors in the file changed to match Quay: quay-primary, quay-accent.', 'status', true]]),
+      `${where} again: one line names the colors that changed, whole in its width (${JSON.stringify(again.changed)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 5484-start
@@ -37447,6 +37765,155 @@ for (const [host, w, h] of [['web', 1280, 900], ['web', 760, 900], ['web', 380, 
   } finally { await ctx.close(); }
 }
 } // 5484-options
+if (runs('5484-steps')) {
+console.log(`\n#5484 — Start's three steps in the plugin: one button at a time, each finished step saying what it added\n${'='.repeat(78)}`);
+// Q-FR1 A (the owner, 2026-12-24). EXPECTED is typed here from the approved drawings: the titles, the counts in the file's
+// terms, one filled button at a time and none during a run, and the run drawn in its step, with no rail and no toast beside it.
+// MUTATIONS, each → its arm, by name: the results' counts not read (`handleHostMessage`, main.ts) → the added arm; focus not
+// moved as a step finishes (`paint`, start-area.ts) → the focus arms; `onStart` dropped (main.ts) → the rail and toast arms;
+// `said` dropped (`endStep`, main.ts) → the heard arm; the clock's interval dropped → the clock arm; a failed run's reason not
+// drawn → the failed arm; the web given the steps → the web arm.
+const steps = (page) => page.evaluate(() => {
+  const q = (k) => document.querySelector(`[data-p3="${k}"]`), drawn = (n) => !!n && n.checkVisibility(), root = q('review-page');
+  return {
+    lead: q('start-lead')?.textContent ?? null, titles: [...root.querySelectorAll('[data-p3="start-step"]')].map((n) => `${n.dataset.state}: ${n.querySelector('h2').textContent}`),
+    lines: [...root.querySelectorAll('[data-p3="start-step"]')].map((n) => n.querySelector('[data-p3="start-step-line"]').textContent),
+    filled: [...root.querySelectorAll('.p3-btn-primary')].filter(drawn).map((n) => n.dataset.p3), focus: document.activeElement?.dataset.p3 ?? null,
+    heard: q('activity-status')?.textContent ?? null, rail: drawn(q('update-rail')), toast: drawn(q('run-toast')) && !!q('run-toast').textContent.trim(), ways: drawn(q('start-others')),
+    failed: q('start-step-failed')?.textContent ?? null, bar: q('start-step-bar') ? [q('start-step-bar').value, q('start-step-bar').max] : null,
+    out: [...root.querySelectorAll('button, h2, p')].filter(drawn).filter((n) => { const r = n.getBoundingClientRect(), b = root.getBoundingClientRect(); return r.left < b.left - 0.5 || r.right > b.right + 0.5 || n.scrollWidth > n.clientWidth + 1; }).map((n) => n.textContent.slice(0, 30)),
+  };
+});
+const fileSets = (present, setUp) => ({ type: 'file-sets', present, setUp, queued: [], due: {} });
+for (const [w, theme, how] of [[1280, 'light', 'through'], [380, 'dark', 'through'], [760, 'light', 'fails'], [340, 'light', 'fails']]) {
+  const where = `#5484 5484-steps figma ${theme} ${w}`;
+  const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: theme });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  let step = 'opening';
+  try {
+    await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await postMsg(page, { type: 'restore-input-empty' });
+    await postMsg(page, fileSets([], false));
+    step = 'a color chosen';
+    await hooks.fill(page.locator('[data-p3="start-hex"]'), '#e4572e');
+    await page.locator('[data-p3="start-go"]').focus();
+    await page.keyboard.press('Enter');
+    await hooks.need(page, '[data-p3="start-steps"]', WAIT);
+    await settle(page);
+    const a = await steps(page);
+    ok(a.lead === '1 of 3 done. Nothing is in the Figma file yet.' && JSON.stringify(a.titles) === '["done: Brand chosen","now: Set up this file","later: Add components"]' && a.lines[0] === 'From #e4572e. It is kept in this window until the file is set up.' && a.lines[1] === 'Adds 9 pages and the brand’s variables and styles.',
+      `${where}: a chosen brand stays on Start, its step done and the file's next (${JSON.stringify([a.lead, a.titles, a.lines])})`);
+    ok(JSON.stringify(a.filled) === '["start-setup"]' && a.focus === 'start-step-setup' && !a.ways, `${where}: one filled button, focus on the next step's name, the ways to start folded (${JSON.stringify([a.filled, a.focus, a.ways])})`);
+    ok(a.out.length === 0, `${where}: every step has room for its words (${JSON.stringify(a.out)})`);
+    step = 'setting up';
+    await page.locator('[data-p3="start-setup"]').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1300);
+    const b = await steps(page);
+    ok(b.titles[1] === 'running: Setting up this file' && b.filled.length === 0 && b.focus === 'start-step-setup' && b.lines[1].endsWith('Keep this window open until it finishes.') && (await page.locator('[data-p3="start-stop"]').isVisible()),
+      `${where}: the run is in its step, with Stop, no other filled button, and focus on its name (${JSON.stringify([b.titles[1], b.filled, b.focus, b.lines[1]])})`);
+    ok(/ · 0:0[1-9]\. /.test(b.lines[1]), `${where}: its clock moves (${b.lines[1]})`);
+    ok(!b.rail, `${where}: no run rail beside the step that draws the run`);
+    if (how === 'fails') {
+      step = 'a failure';
+      await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'pages: 9 created', pages: 9 });
+      await page.waitForTimeout(150);
+      const m = await steps(page);
+      ok(JSON.stringify(m.bar) === '[1,2]', `${where}: the bar is half way once the pages are made (${JSON.stringify(m.bar)})`);
+      await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ not applied', summary: 'write failed', lines: ['write failed'] });
+      await settle(page);
+      const f = await steps(page);
+      ok(f.titles[1] === 'now: Set up this file' && f.failed === 'This didn’t finish: not applied. Updates has the details.' && JSON.stringify(f.filled) === '["start-setup"]' && f.focus === 'start-step-setup' && (await page.locator('[data-p3="start-setup"]').textContent()) === 'Try again',
+        `${where}: a run that fails says so in its step, with Try again (${JSON.stringify([f.titles[1], f.failed, f.filled, f.focus])})`);
+      ok(f.out.length === 0, `${where}: and has room for its words (${JSON.stringify(f.out)})`);
+      await postMsg(page, { type: 'agent-started', id: 'a1', cmd: 'file-setup', busy: true });
+      await settle(page);
+      ok(await page.locator('[data-p3="start-setup"]').isDisabled() && (await page.locator('[data-p3="start-step-off"]').textContent()) === 'Update file is available when the agent’s run ends.', `${where}: while an agent writes the button waits, and says why`);
+      await postMsg(page, { type: 'agent-finished', id: 'a1', cmd: 'file-setup' });
+      await settle(page);
+      step = 'the details';
+      await hooks.click(page.locator('[data-p3="start-updates"]'), WAIT);
+      await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+      ok(await page.locator('[data-p3="update-drawer"]').isVisible(), `${where}: Open Updates opens the drawer`);
+    } else {
+      step = 'leaving during the run';
+      await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+      await page.waitForTimeout(700);
+      const away = await page.evaluate(() => !!document.querySelector('[data-p3="update-rail"]')?.checkVisibility());
+      await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+      await page.waitForTimeout(300);
+      const back = await steps(page);
+      ok(away && !back.rail && back.titles[1] === 'running: Setting up this file', `${where}: on another page the run rail shows it, and on Start the step does (${JSON.stringify([away, back.rail, back.titles[1]])})`);
+      step = 'the file set up';
+      await page.locator('[data-p3="start-stop"]').focus();
+      await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'pages: 9 created', pages: 9 });
+      await page.waitForTimeout(150);
+      await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'x', lines: ['x'], added: { variables: 1817, styles: 81 } });
+      await page.waitForTimeout(150);
+      await postMsg(page, fileSets([], true));
+      await page.waitForTimeout(500);
+      const c = await steps(page);
+      ok(c.lead === '2 of 3 done. The file has your brand.' && c.titles[1] === 'done: File set up' && /^9 pages, 1,817 variables and 81 styles added\. Took \d:\d\d\.$/.test(c.lines[1]), `${where}: the finished step says what it added (${JSON.stringify([c.lead, c.titles[1], c.lines[1]])})`);
+      ok(c.focus === 'start-step-sets' && JSON.stringify(c.filled) === '["start-add"]', `${where}: focus moves to the next step's name, which has the one filled button (${JSON.stringify([c.focus, c.filled])})`);
+      ok(/^File set up\. 9 pages, 1,817 variables and 81 styles added\. Took/.test(c.heard ?? '') && !c.toast, `${where}: a screen reader hears it once, with no toast beside it (${JSON.stringify([c.heard, c.toast])})`);
+      step = 'the starter set';
+      await page.evaluate(() => { window.__posted = []; const was = window.parent.postMessage.bind(window.parent); window.parent.postMessage = (m, ...r) => { if (m?.pluginMessage) window.__posted.push(m.pluginMessage); return was(m, ...r); }; });
+      await hooks.click(page.locator('[data-p3="start-add"]'), WAIT);
+      for (let i = 0; i < 12; i++) { await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'built', lines: ['built'] }); await page.waitForTimeout(60); }
+      await postMsg(page, fileSets(['button', 'text-field'], true));
+      await page.waitForTimeout(400);
+      const d = await steps(page), built = await page.evaluate(() => window.__posted.map((m) => m.def ?? m.component ?? null).filter((x) => typeof x === 'string'));
+      ok(d.lead === 'This file is set up.' && d.titles[2] === 'done: Components added' && /^12 components added\. Took/.test(d.lines[2]) && d.filled.length === 0 && d.focus === 'start-step-sets', `${where}: with the starter set in, every step is done (${JSON.stringify([d.lead, d.titles, d.lines[2], d.filled, d.focus])})`);
+      ok(built.includes('button') && built.includes('toast') && !built.includes('avatar'), `${where}: Add the starter set builds the owner's list (${JSON.stringify([...new Set(built)])})`);
+      ok(d.out.length === 0, `${where}: and every step still has room (${JSON.stringify(d.out)})`);
+      step = 'a run the steps don’t draw';
+      // A cover added from Updates: no step draws it, so the rail and its toast stand on Start too.
+      await postMsg(page, { type: 'doc-settings', settings: { panels: false, cover: true, styleGuide: null, specs: { choice: 'none', chosen: [] } } });
+      await postMsg(page, { ...fileSets(['button', 'text-field'], true), cover: 'stale' });
+      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+      await hooks.click(page.locator('[data-p3="update-drawer"] button').filter({ hasText: /^Done$/ }), WAIT);   // the starter set's receipt
+      await postMsg(page, { ...fileSets(['button', 'text-field'], true), cover: 'stale' });
+      await page.waitForTimeout(800);
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      await hooks.click(page.locator('[data-p3="update-collapse"], [data-key="collapse"]').first(), WAIT);
+      await page.waitForTimeout(700);
+      // Away and back, as the review of #6948 walked it: the rail shown on Theme must still be there on Start.
+      await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+      await page.waitForTimeout(700);
+      await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+      await page.waitForTimeout(700);
+      const g = await steps(page);
+      ok(g.rail && g.titles.every((t) => t.startsWith('done')), `${where}: a run no step draws shows in the run rail on Start, with its Stop (${JSON.stringify([g.rail, g.titles])})`);
+      await postMsg(page, { type: 'update-check', previewHash: 'H-cover', missing: [], refused: [], sets: [] });   // its recheck
+      await page.waitForTimeout(200);
+      await postMsg(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ updated', summary: 'updated', lines: ['updated'] });
+      await page.waitForTimeout(500);
+      const h2 = await steps(page);
+      ok(h2.toast, `${where}: and its end is said in the panel's toast (${JSON.stringify([h2.toast, h2.heard])})`);
+      await page.waitForFunction(() => !document.querySelector('[data-p3="update-rail"]')?.checkVisibility(), null, { timeout: 8000 }).catch(() => {});
+      step = 'another brand';
+      await hooks.click(page.locator('[data-p3="start-another"]'), WAIT);
+      const e = await steps(page);
+      ok(e.ways && e.filled.length === 0 && (await page.locator('[data-p3="start-another"]').textContent()) === 'Hide the ways to start another brand', `${where}: Start another brand opens the ways to start, with no filled button (${JSON.stringify([e.ways, e.filled])})`);
+    }
+    ok(errors.length === 0, `${where}: 0 page errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const { ctx, page } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 }).catch(() => ({}));
+  if (page) {
+    await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+    ok(await page.locator('[data-p3="start-others"]').isVisible() && !(await page.evaluate(() => !!document.querySelector('.p3-start-step'))), '#5484 5484-steps web: Start has no steps, since there is no file to set up');
+    await ctx.close();
+  } else ok(false, '#5484 5484-steps web: the web opened');
+}
+} // 5484-steps
 
 if (runs('5484')) {
 console.log(`\n#5484 — plain defects: Start's file review\n${'='.repeat(78)}`);
@@ -37572,6 +38039,51 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
 }
 } // 5484
 
+if (runs('5484-status-tiles')) {
+console.log(`\n#5484 — a status tile shows the color the theme made, hides in a search, is a Tab stop and reads open in forced colors\n${'='.repeat(78)}`);
+// From the review of #7015. EXPECTED is typed: what Prism3 makes of a pale pink typed as Success, and the words.
+// MUTATIONS → by name: the swatch back to the typed hex (color-palettes.ts) → `the color the theme made`; `.p3-stiles` not
+// hidden in `filter` → `a search hides the tiles`; `tabIndex = -1` on a tile → `a Tab stop`; the forced-colors rule
+// removed (chrome.css) → `forced colors`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-status-tiles ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'color-palettes');
+    const tile = () => page.evaluate(() => { const t = document.querySelector('[data-p3="status-tile-success"]');
+      return [getComputedStyle(t.querySelector('.p3-stile-sw')).backgroundColor, t.querySelector('.p3-stile-v').textContent]; });
+    step = 'the Tab order';
+    await page.locator('[data-p3="status-tile-success"]').focus();
+    const stops = [];
+    for (let i = 0; i < 3; i++) { await page.keyboard.press('Tab'); stops.push(await page.evaluate(() => document.activeElement?.getAttribute('data-p3'))); }
+    ok(JSON.stringify(stops) === '["status-tile-warning","status-tile-danger","status-tile-info"]', `${where}: #5484 each status tile is a Tab stop, in order (${JSON.stringify(stops)})`);
+    step = 'a custom color';
+    await hooks.click(page.locator('[data-p3="status-tile-success"]'));
+    await hooks.selectOption(page.locator('[data-p3="status-success-source"]'), 'custom');
+    const field = page.locator('[data-p3="lever-status-success"] input[type="text"]').first();
+    await hooks.fill(field, '#ffd6e0');
+    await field.press('Enter');
+    await page.waitForFunction(() => document.querySelector('[data-p3="status-tile-success"] .p3-stile-v')?.textContent === '#ffd6e0', null, { timeout: 5000 }).catch(() => {});
+    const custom = await tile();
+    ok(JSON.stringify(custom) === '["rgb(142, 109, 117)","#ffd6e0"]', `${where}: #5484 with a custom color the tile draws the color the theme made and says the one typed (${JSON.stringify(custom)})`);
+    step = 'forced colors';
+    await page.emulateMedia({ forcedColors: 'active' });
+    const edges = await page.evaluate(() => [...document.querySelectorAll('[data-p3="status-tile-success"], [data-p3="status-tile-warning"]')].map((n) => getComputedStyle(n).borderTopWidth));
+    ok(parseFloat(edges[0]) > parseFloat(edges[1]), `${where}: #5484 under forced colors the open tile's edge is wider than a shut one's (${JSON.stringify(edges)})`);
+    await page.emulateMedia({ forcedColors: 'none' });
+    step = 'a search';
+    await hooks.click(page.locator('[data-p3="search-open"]'));
+    await hooks.fill(page.locator('[data-p3="search-input"]'), 'danger');
+    const shown = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3^="status-tile-"]')].filter((n) => n.checkVisibility()).length);
+    ok(shown === 0, `${where}: #5484 a search hides the tiles and shows the choices it matched (${shown} tiles shown)`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-status-tiles
+
 if (runs('5484-names')) {
 console.log(`\n#5484 — a Color or Type row leads with its plain name, and its token is one step away\n${'='.repeat(78)}`);
 // Q-CT3 A. No row of these pages draws a token name. Each token a row is for is at the foot of the picker the row opens,
@@ -37627,7 +38139,147 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// Motion's and Layout's rows too (Q-CT19 A): a plain name, and the token one step away with Copy. EXPECTED is typed: a row
+// that opens a picker has it at the picker's foot, one that opens nothing has it behind an ⓘ. MUTATION → by name:
+// `token` dropped from a row's picker (layout.ts, motion.ts) → `is at the foot of its picker`.
+for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
+  const where = `5484-names ${host} ${theme} 1280, motion and layout`;
+  const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
+  let step = 'opening';
+  try {
+    await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+    const pane = '[data-p3="levers-pane"]';
+    const drawn = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-fill-name .p3-fill-tok')].map((n) => n.textContent));
+    const atFoot = async (pickSel, token) => {
+      const pick = page.locator(`${pane} ${pickSel}`).first();
+      await hooks.click(pick);
+      const line = page.locator(`${pane} [data-p3="token-line"]`);
+      const read = await line.locator('.p3-tokline-name').textContent().catch(() => null);
+      await page.evaluate(() => window.__copied.splice(0));
+      await hooks.click(line.locator('[data-p3="token-copy"]'));
+      const got = await page.evaluate(() => window.__copied);
+      ok(read === token && JSON.stringify(got) === JSON.stringify([token]), `${where}: #5484 ${token} is at the foot of its picker, and Copy copies it (${JSON.stringify([read, got])})`);
+      await hooks.click(pick);
+    };
+    step = 'layout';
+    await goPlace(page, 'layout');
+    ok((await drawn()).length === 0, `${where}: #5484 no Layout row draws its token (${(await drawn()).slice(0, 3).join(', ')})`);
+    await atFoot('[data-p3="bp-gutter-pick"][data-bp="sm"]', 'grid.sm.gutter');
+    const info = page.locator(`${pane} .p3-fill-name[data-role="breakpoint.sm"] .p3-info`);
+    ok(await info.getAttribute('aria-label') === 'About sm, breakpoint.sm', `${where}: #5484 a breakpoint's token is behind its ⓘ (${await info.getAttribute('aria-label')})`);
+    // From the review of #6975: a press inside the ⓘ went to the breakpoint's field and closed it. MUTATION → by name: the
+    // ⓘ back inside the `<label>` (token-line.ts) → `a press inside the ⓘ leaves it open`.
+    const fromNote = async (mark, token) => {
+      const row = page.locator(`${pane} .p3-fill-name[data-role="${mark}"]`);
+      await hooks.click(row.locator('.p3-info'));
+      const tip = row.locator('.p3-tip');
+      await hooks.click(tip.locator('.p3-tip-text'));
+      await page.waitForTimeout(150);
+      const held = await page.evaluate(() => document.activeElement?.tagName ?? null);
+      ok(await tip.isVisible() && held !== 'INPUT', `${where}: #5484 a press inside the ⓘ leaves it open (${mark}: ${await tip.isVisible()}, focus ${held})`);
+      await page.evaluate(() => window.__copied.splice(0));
+      await hooks.click(tip.locator('[data-p3="token-copy"]'));
+      const got = await page.evaluate(() => window.__copied);
+      ok(JSON.stringify(got) === JSON.stringify([token]), `${where}: #5484 Copy in the ⓘ copies ${token} (${JSON.stringify(got)})`);
+      await page.keyboard.press('Escape');
+    };
+    await fromNote('breakpoint.md', 'breakpoint.md');
+    // The field has its own `aria-label`, so the tie is checked by the press. MUTATION → by name: `lab.htmlFor` not set
+    // (token-line.ts) → `a press on the breakpoint's name goes to its field`.
+    await hooks.click(page.locator(`${pane} .p3-fill-name[data-role="breakpoint.md"] label`));
+    const named = await page.evaluate(() => [document.activeElement?.tagName ?? null, document.activeElement?.getAttribute('aria-label') ?? null]);
+    ok(named[0] === 'INPUT' && /^md\b/.test(named[1] ?? ''), `${where}: #5484 a press on the breakpoint's name goes to its field (${JSON.stringify(named)})`);
+    step = 'motion';
+    await goPlace(page, 'motion');
+    await openDetails(page);
+    ok((await drawn()).length === 0, `${where}: #5484 no Motion row draws its token (${(await drawn()).slice(0, 3).join(', ')})`);
+    await atFoot('[data-p3="easing-pick"][data-role="enter"]', 'motion.easing-role.enter');
+    await atFoot(presetPick('state', 'own', 'duration'), 'motion.preset.state.duration');
+    step = "a brand's own curve";
+    await addCurve(page, 'brisk');
+    await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
+    ok((await drawn()).length === 0, `${where}: #5484 the brand's own curve draws no token either`);
+    await fromNote('motion.easing.brisk', 'motion.easing.brisk');
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// A Type token's name in the preview copies it, as a color's does (Q-CT23 A). EXPECTED is typed: one name from each of the
+// preview's three lists. MUTATION → by name: `tokenPillCopy` back to a `<span>` (kit.ts) → `is a button that copies`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]) {
+  const where = `5484-names ${host} ${theme} ${w}, type`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  try {
+    await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+    await goPlace(page, 'type');
+    const pane = '[data-p3="preview-pane"]';
+    const loose = await page.locator(`${pane} [data-p3="token-pill"]`).evaluateAll((all) => all.filter((n) => /^(type|font)\./.test(n.textContent) && n.tagName !== 'BUTTON').map((n) => n.textContent));
+    ok(loose.length === 0, `${where}: #5484 every Type token name in the preview is a button that copies (${loose.slice(0, 3).join(', ')})`);
+    for (const token of ['type.body.md', 'type.display.3xl', 'font.family.body']) {
+      const b = page.locator(`${pane} button[data-p3="token-pill"][data-copy="${token}"]`).first();
+      const said = await b.getAttribute('aria-label').catch(() => null);
+      const text = await b.textContent().catch(() => null);
+      await page.evaluate(() => window.__copied.splice(0));
+      await hooks.click(b);
+      await page.waitForFunction(() => document.getElementById('sg-copy-status')?.textContent === 'Copied', null, { timeout: 5000 }).catch(() => {});
+      const got = await page.evaluate(() => [window.__copied, document.getElementById('sg-copy-status')?.textContent ?? null]);
+      ok(said === `Copy ${token}` && text === token && JSON.stringify(got) === JSON.stringify([[token], 'Copied']), `${where}: #5484 pressing ${token} copies it and says Copied (${JSON.stringify([said, text, got])})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5484-names
+
+if (runs('5484-ramp-marks')) {
+console.log(`\n#5484 — each ramp marks where your own color landed and where each added color did, told apart by shape\n${'='.repeat(78)}`);
+// A diamond and a solid edge for the ramp's own color, a dot and a dashed edge for an added one, and a legend naming
+// them. EXPECTED is typed: the legend's words, and the step each mark is on is the one the pin's own row says.
+// MUTATIONS → by name: no pin mark set (`markOf`, preview/palettes.ts) → `the added color's step is marked`; the pin
+// rule made solid (chrome.css) → `told apart`; `markKey` skipping a removed mark → `takes its mark away`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]) {
+  const where = `5484-ramp-marks ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'color-palettes');
+    const read = () => page.evaluate(() => {
+      const ramp = document.querySelector('[data-p3="preview-pane"] [data-p3="palette"][data-palette="primary"]');
+      const stepOf = (li) => li.querySelector('.p3-sqk-step').textContent;
+      const keys = [...ramp.querySelectorAll('.p3-sqk-item')], squares = [...ramp.querySelectorAll('.p3-sq')];
+      const of = (kind) => keys.map((li, i) => ({ li, sq: squares[i] })).filter((x) => x.li.dataset[kind] === 'true').map((x) => ({
+        step: stepOf(x.li), edge: getComputedStyle(x.sq).outlineStyle, shape: x.li.querySelector('.p3-ancmark, .p3-pinmark')?.className ?? null,
+        said: x.li.querySelector('.p3-sr')?.textContent ?? null }));
+      const legend = ramp.querySelector('[data-p3="palette-legend"]');
+      return { anchor: of('anchor'), pin: of('pin'), legend: legend.checkVisibility() ? [...legend.children].map((n) => n.textContent) : null };
+    });
+    step = 'before';
+    const was = await read();
+    ok(was.anchor.length === 1 && was.pin.length === 0 && JSON.stringify(was.legend) === '["Your brand color"]',
+      `${where}: #5484 with no added color, one step is marked and the legend names it (${JSON.stringify(was)})`);
+    step = 'adding a color';
+    const pins = page.locator('[data-p3="lever-primary-pins"]');
+    await hooks.click(pins.locator('[data-p3="pin-add"]'));
+    await hooks.need(page, '[data-p3="pin-row"]');
+    const row = await pins.locator('[data-p3="pin-row"]').textContent();
+    const now = await read();
+    const at = now.pin[0]?.step ?? null;
+    ok(now.pin.length === 1 && row.includes(`Step ${at}`), `${where}: #5484 the added color's step is marked, the one its row says (${at}, ${JSON.stringify(row)})`);
+    ok(now.anchor.length === 1 && now.anchor[0].edge === 'solid' && now.pin[0]?.edge === 'dashed' && now.anchor[0].shape === 'p3-ancmark' && now.pin[0]?.shape === 'p3-pinmark'
+      && now.anchor[0].said === ' (anchor)' && now.pin[0]?.said === ' (added)', `${where}: #5484 the two marks are told apart by edge, shape and words (${JSON.stringify([now.anchor, now.pin])})`);
+    ok(JSON.stringify(now.legend) === '["Your brand color","A color you added"]', `${where}: #5484 the legend names both marks (${JSON.stringify(now.legend)})`);
+    step = 'removing it';
+    await hooks.click(pins.locator('[data-p3="pin-remove"]'));
+    const gone = await read();
+    ok(gone.pin.length === 0 && JSON.stringify(gone.legend) === '["Your brand color"]', `${where}: #5484 removing the color takes its mark away (${JSON.stringify(gone)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-ramp-marks
 
 if (runs('5484-sweep')) {
 console.log(`\n#5484 — every Color and Type row: no doubled word, no shared title, every copied name a real token\n${'='.repeat(78)}`);
@@ -38297,6 +38949,121 @@ for (const [brand, mode, shade] of [['harbor', 'light', 'Sand 025'], ['prism3', 
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Reset to automatic under a changed choice with no row of its own (Q-CT25 A). EXPECTED is typed: each choice's place,
+// the control that changes it, the key it is saved under, the name its Reset says, and the choices the example brand
+// already holds a value of its own for, which show a Reset as it opens.
+// MUTATIONS → by name: `markLevers` drawing no Reset (changed.ts) → `has one Reset under it, named by it`; `resetChoice`
+// setting nothing (interactive-input.ts) → `takes the choice back`; the gradients Reset writing off at once
+// (color-fills.ts) → `asks before it drops the gradients`.
+const RESETS = [
+  ['color-fills', 'scrimStrength', 'Scrim strength', ['scrim-strength-choice-strong']],
+  ['color-fills', 'interactiveGround', 'Controls sit on', ['interactive-ground-choice-page']],
+  ['color-fills', 'iconContrast', 'Icon contrast', ['icons-unpair']],
+  ['color-fills', 'gradients', 'Gradients', ['gradients-switch']],
+  ['color-interactive', 'outlineInteraction', 'Hover fill', ['outline-method-chips-solid']],
+  ['color-interactive', 'outlineWash', 'Wash opacity', ['outline-wash-hover-select', 2]],
+  ['color-interactive', 'buttonTextHover', 'Text button hover', ['button-text-hover-chips-fill']],
+  ['color-interactive', 'interactiveBorder', 'Outline edge', ['interactive-border-chips-subtle']],
+  ['color-interactive', 'actionPalette', 'Primary action palette', ['action-palette-select', 1]],
+  ['color-interactive', 'neutralEmphasis', 'Neutral emphasis', ['neutral-emphasis-chips-strong']],
+  ['color-interactive', 'linkPalette', 'Link palette', ['link-palette-select', 1]],
+  ['color-interactive', 'linkStateRungs', 'Link states', ['link-rung-hover', 2]],
+];
+const OWN = ['gradients', 'outlineInteraction', 'outlineWash'];
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-changed ${host} ${theme} ${w}, choices`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    for (const [place, key, name, [hk, nth]] of RESETS) {
+      step = key;
+      await goPlace(page, place);
+      const control = page.locator(`[data-p3="levers-pane"] [data-p3="${hk}"]`);
+      // By its own id, held before the change: Unpair icons is gone from the block once pressed.
+      // Gradients' switch stands in its section's title row (HP5), outside the block, so the block is named.
+      const id = key === 'gradients' ? 'p3-lv-gradients' : await page.locator('[data-p3="levers-pane"] .p3-lever').filter({ has: page.locator(`[data-p3="${hk}"]`) }).last().getAttribute('id');
+      const lever = page.locator(`[id="${id}"]`);
+      const reset = lever.locator('[data-p3="lever-reset"]');
+      const look = async () => [await reset.count(), await lever.getAttribute('data-changed')];
+      const saved = async () => (host === 'web' ? (await persisted(page))?.[key] ?? null : null);
+      // Press Reset, and its confirm for the gradients, which the switch asks too.
+      const press = async (check) => {
+        await hooks.click(reset);
+        if (key !== 'gradients') return;
+        const asked = page.locator('[data-p3="gradients-off-confirm"]');
+        if (check) ok(await asked.count() === 1 && (await look())[1] === 'true', `${where}: #5484 the gradients Reset asks before it drops the gradients`);
+        await hooks.click(page.locator('[data-p3="gradients-off-confirm-go"]'));
+      };
+      // Gradients off is saved as `false`, as the switch writes it, and icons paired again as `text`, as Pair writes it;
+      // every other choice is gone from the brand.
+      const gone = (v) => v === null || (key === 'gradients' && v === false) || (key === 'iconContrast' && v === 'text');
+      const before = await look();
+      if (OWN.includes(key)) {
+        ok(before[0] === 1 && before[1] === 'true', `${where}: #5484 ${key}, which the example brand sets, has a Reset as it opens (${JSON.stringify(before)})`);
+        await press(true);
+        const [now, v] = [await look(), await saved()];
+        ok(now[0] === 0 && now[1] === null && gone(v), `${where}: #5484 ${key} Reset takes the example's choice back (${JSON.stringify([now, v])})`);
+      } else ok(before[0] === 0 && before[1] === null, `${where}: #5484 ${key} unchanged has no Reset (${JSON.stringify(before)})`);
+      if (nth === undefined) await hooks.click(control);
+      else await hooks.selectOption(control, { index: nth });
+      const after = await look();
+      const said = await reset.getAttribute('aria-label').catch(() => null);
+      const under = after[0] === 1 && await reset.evaluate((n) => n.getBoundingClientRect().height >= 24 && n.checkVisibility());
+      ok(after[0] === 1 && after[1] === 'true' && said === `${name}: Reset to automatic` && under, `${where}: #5484 ${key} changed has one Reset under it, named by it (${JSON.stringify([after, said, under])})`);
+      if (SHOTS) await lever.screenshot({ path: join(SHOTS, `5484-reset-${host}-${key}.png`) });
+      await press(false);
+      const [back, now] = [await look(), await saved()];
+      ok(back[0] === 0 && back[1] === null && gone(now), `${where}: #5484 ${key} Reset takes the choice back (${JSON.stringify([back, now])})`);
+      const at = await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? a.closest('.p3-lever')?.id ?? '' : null; });
+      ok(key === 'gradients' || at === id, `${where}: #5484 ${key} focus stays on the choice (${at})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Two things the Resets above can't show, from the review of #6936. Icon contrast's Reset removes a person's icon colors, so
+// it must ask first, as Pair does; and a mode that is read only offers no Reset, though its changed marks stay.
+// MUTATIONS → by name: the Reset pairing at once (color-fills.ts) → `asks before it removes an icon color`; `addReset`
+// drawing in a derived mode (changed.ts) → `a read-only mode offers no Reset`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]) {
+  const where = `5484-changed ${host} ${theme} ${w}, reset guards`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'an icon color';
+  try {
+    await goPlace(page, 'color-fills');
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="icons-unpair"]'));
+    const row = page.locator('[data-p3="levers-pane"] .p3-pick[data-role="icon.brand"]');
+    const value = () => row.locator('.p3-btn-label').textContent();
+    await hooks.click(row);
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="800"]'));
+    await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+    const picked = await value();
+    ok(picked !== 'Automatic', `${where}: #5484 an icon color is picked once icons are unpaired (${picked})`);
+    const reset = page.locator('[id="p3-lv-icon-contrast"] [data-p3="lever-reset"]');
+    const asked = page.locator('[data-p3="icons-pair-confirm"]');
+    step = 'its Reset';
+    await hooks.click(reset);
+    ok(await asked.count() === 1 && (await value()) === picked, `${where}: #5484 the Icon contrast Reset asks before it removes an icon color (${await asked.count()} asked, the row reads ${await value()})`);
+    await hooks.click(page.locator('[data-p3="icons-pair-confirm-cancel"]'));
+    ok(await asked.count() === 0 && (await value()) === picked && await reset.count() === 1, `${where}: #5484 Cancel keeps the icon color and the Reset`);
+    await hooks.click(reset);
+    await hooks.click(page.locator('[data-p3="icons-pair-confirm-go"]'));
+    ok((await value()) !== picked && await reset.count() === 0, `${where}: #5484 confirmed, the pick is gone and so is the Reset (${await value()})`);
+
+    step = 'a read-only mode';
+    await goPlace(page, 'color-interactive');
+    const count = () => page.evaluate(() => { const pane = document.querySelector('[data-p3="levers-pane"]'); return [pane.querySelectorAll('.p3-lever[data-changed="true"]').length, pane.querySelectorAll('[data-p3="lever-reset"]').length]; });
+    const light = await count();
+    await chooseAnyMode(page, 'hc-light');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="levers-derived-note"]')?.textContent, null, { timeout: 5000 }).catch(() => {});
+    const derived = await count();
+    ok(light[1] > 0 && derived[0] > 0 && derived[1] === 0, `${where}: #5484 a read-only mode offers no Reset, and keeps its marks (Light ${JSON.stringify(light)}, HC light ${JSON.stringify(derived)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 5484-changed
@@ -39110,6 +39877,18 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       if (place === 'brand') {
         const chip = await page.evaluate(() => { const e = document.querySelector('[data-p3="preview-body"] .sg-surfstack > [data-p3="token-pill"]'); return e && getComputedStyle(e).backgroundColor; });
         ok(chip === 'rgba(0, 0, 0, 0)', `${at}: #6416 the token chip under "View style guide on" shows the pane behind it, not the brand's page color (${chip})`);
+        // #6912: an inverse role's chip is wrapped with its badge, one level deeper. MUTATION: the `.tpill-wrap > .tpill`
+        // selector (chrome.css) dropped → this arm, by name.
+        const pickGround = (key) => hooks.selectOption(page.locator('[data-p3="style-guide-ground"]'), key);
+        await pickGround('inverse.background.primary');
+        await settle(page);
+        const inv = await page.evaluate(() => { const e = document.querySelector('[data-p3="preview-body"] .sg-surfstack [data-p3="token-pill"]'); return e && [getComputedStyle(e).backgroundColor, e.textContent]; });
+        ok(inv?.[0] === 'rgba(0, 0, 0, 0)' && /inverse/.test(inv?.[1] ?? ''), `${at}: #6912 the inverse ground's token chip shows the pane behind it too (${JSON.stringify(inv)})`);
+        // #7010: and the `inverse` badge beside it. MUTATION: the `.tpill-wrap > .tpill-inv` rule (chrome.css) dropped → this arm.
+        const badge = await page.evaluate(() => { const e = document.querySelector('[data-p3="preview-body"] .sg-surfstack [data-p3="token-pill-inverse"]'); return e && getComputedStyle(e).backgroundColor; });
+        ok(badge === 'rgba(0, 0, 0, 0)', `${at}: #7010 the badge beside it shows the pane behind it, not a white box (${badge})`);
+        await pickGround('background.primary');
+        await settle(page);
       }
       if (place !== 'motion' && g.cards) ok(g.framed.length === 0, `${at}: #5484 each group is one card on the pane, with no frame round it (${g.cards} cards; ${g.framed.slice(0, 3).join('; ') || 'no frame'})`);
       if (g.lines.length) {
@@ -41154,12 +41933,13 @@ console.log(`\n#5484 — the message card, on the built Studio and panel\n${'='.
 // `clear` never called → `under focus`; the cards' `z-index` over the drawer's → `the Updates drawer lies over`; `drawnOf` never equal → `once`; `from` never kept → `focus back`; the sort's rank
 // dropped → `worst`; the `b.at - a.at` turned round → `newest`; a message icon's path swapped → `icon`; `info-bar` mapped to
 // `color.border.primary` → the build's own pair, and `contrast` here.
+// Ids of the test's own: one of the list's is dropped by the page once it isn't true.
 const CARD = (id, level, title, body, detail, actions, dismiss) => ({ id, type: 'banner', level, title, body, detail, actions: actions.map(([label, h]) => ({ label, hook: h })), dismiss: { label: dismiss, hook: 'card-dismiss' } });
 const CARDS = {
-  danger: CARD('file-brand-refused', 'danger', "This file's brand couldn't be opened", 'Update file and Clean up are off, so nothing in the file gets overwritten.', 'UnrecognizedPersistedInputError: stored brand is from a newer build', [['Go to Start', 'card-act']], 'Dismiss'),
-  warning: CARD('other-tab-saved', 'warning', 'This brand is open in another tab', 'The other tab has newer changes, so this tab has stopped saving.', 'storage event: the saved brand was changed by another tab', [['Open the newer brand', 'card-act'], ['Keep this one', 'card-act-2']], 'Dismiss'),
-  info: CARD('kept-work', 'info', 'You have work from December 20', 'Theme edits and a pasted design.md are kept on this computer, not in this file.', null, [['Bring back', 'card-act']], 'Discard'),
-  success: CARD('saved-brand-updated', 'success', 'File updated', '3 sets were updated.', null, [], 'Dismiss'),
+  danger: CARD('test-danger', 'danger', "This file's brand couldn't be opened", 'Update file and Clean up are off, so nothing in the file gets overwritten.', 'UnrecognizedPersistedInputError: stored brand is from a newer build', [['Go to Start', 'card-act']], 'Dismiss'),
+  warning: CARD('test-warning', 'warning', 'This brand is open in another tab', 'The other tab has newer changes, so this tab has stopped saving.', 'storage event: the saved brand was changed by another tab', [['Open the newer brand', 'card-act'], ['Keep this one', 'card-act-2']], 'Dismiss'),
+  info: CARD('test-info', 'info', 'You have work from December 20', 'Theme edits and a pasted design.md are kept on this computer, not in this file.', null, [['Bring back', 'card-act']], 'Discard'),
+  success: CARD('test-success', 'success', 'File updated', '3 sets were updated.', null, [], 'Dismiss'),
 };
 const CARD_SPOKEN = { danger: ['alert', 'Critical: '], warning: ['status', 'Warning: '], info: ['status', 'Info: '], success: ['status', 'Success: '] };
 // The Banner's own solid icons, read from the engine's emitted set, not from the chrome's copy (docs/34).
@@ -41249,81 +42029,97 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
     }
     step = 'several';
     await hooks.click(page.locator('[data-p3="rail-theme"]'));
-    await cardPut(page, CARDS.success, CARDS.danger, CARDS.info, { ...CARDS.warning, id: 'not-saving', title: 'Your edits are not being saved' });
+    await cardPut(page, CARDS.success, CARDS.danger, CARDS.info, { ...CARDS.warning, id: 'test-warning-2', title: 'Your edits are not being saved' });
     const stack = () => page.evaluate(() => [...document.querySelector('[data-p3="message-dock"]').children].map((n) => n.dataset.p3 === 'message-more' ? n.textContent : n.dataset.message));
-    ok(JSON.stringify(await stack()) === JSON.stringify(['4 more', 'file-brand-refused']), `${where}: #5484 worst: five at once show the Critical one alone, under "4 more" (${JSON.stringify(await stack())})`);
-    await cardDrop(page, 'file-brand-refused');
-    ok(JSON.stringify(await stack()) === JSON.stringify(['3 more', 'not-saving']), `${where}: #5484 newest: of two Warnings the later one shows (${JSON.stringify(await stack())})`);
+    ok(JSON.stringify(await stack()) === JSON.stringify(['4 more', 'test-danger']), `${where}: #5484 worst: five at once show the Critical one alone, under "4 more" (${JSON.stringify(await stack())})`);
+    await cardDrop(page, 'test-danger');
+    ok(JSON.stringify(await stack()) === JSON.stringify(['3 more', 'test-warning-2']), `${where}: #5484 newest: of two Warnings the later one shows (${JSON.stringify(await stack())})`);
     await hooks.click(page.locator('[data-p3="message-more"]'));
     await settle(page);
     const opened = await stack(), dock = await page.evaluate(() => { const d = document.querySelector('[data-p3="message-dock"]'), r = d.getBoundingClientRect(); return { top: r.top, h: r.height, end: d.scrollHeight - d.scrollTop - d.clientHeight, tall: [...d.children].every((n) => n.scrollHeight <= n.clientHeight + 1), bar: document.querySelector('.p3-bar').getBoundingClientRect().bottom }; });
-    ok(JSON.stringify(opened) === JSON.stringify(['other-tab-saved', 'kept-work', 'saved-brand-updated', 'Show less', 'not-saving']), `${where}: #5484 "3 more" opens the rest above it, worst first (${JSON.stringify(opened)})`);
+    ok(JSON.stringify(opened) === JSON.stringify(['test-warning', 'test-info', 'test-success', 'Show less', 'test-warning-2']), `${where}: #5484 "3 more" opens the rest above it, worst first (${JSON.stringify(opened)})`);
     ok(dock.top >= dock.bar && dock.h <= (small ? h : Math.max(h / 2, 352)) + 0.6 && dock.end <= 1 && dock.tall && (await cardOver(page)).over.filter((x) => !small || ['rail', 'resize-grip', 'p3-bar'].some((n) => x.includes(n))).length === 0, `${where}: #5484 the open stack stops at half the window (in a small one, opened over the page as a menu is, under the top bar), scrolls, and starts at the worst (${JSON.stringify(dock)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-card-${host}-${w}-${theme}-more.png`) });
     await hooks.click(page.locator('[data-p3="message-more"]'));
-    ok(JSON.stringify(await stack()) === JSON.stringify(['3 more', 'not-saving']), `${where}: #5484 Show less folds them again`);
+    ok(JSON.stringify(await stack()) === JSON.stringify(['3 more', 'test-warning-2']), `${where}: #5484 Show less folds them again`);
     if (theme === 'light' && w === 760) {
       step = 'heard';
-      await cardDrop(page, 'other-tab-saved', 'kept-work', 'saved-brand-updated', 'not-saving');
+      await cardDrop(page, 'test-warning', 'test-info', 'test-success', 'test-warning-2');
       await page.evaluate(() => { window.__heard = []; for (const n of document.querySelectorAll('[data-p3="message-alert"], [data-p3="message-status"]')) { new MutationObserver(() => { if (n.textContent) window.__heard.push([n.getAttribute('role'), n.textContent, n.closest('[inert]') !== null || !!n.closest('[data-p3="message-cards"]')]); }).observe(n, { childList: true, characterData: true, subtree: true }); } });
       await page.locator('[data-p3="rail-theme"]').focus();
       for (const level of ['danger', 'warning', 'info', 'success']) { await cardPut(page, CARDS[level]); await cardPut(page, structuredClone(CARDS[level])); }
       const heard = await page.evaluate(() => window.__heard);
       ok(JSON.stringify(heard) === JSON.stringify(['danger', 'warning', 'info', 'success'].map((l) => [CARD_SPOKEN[l][0], `${CARD_SPOKEN[l][1]}${CARDS[l].title} ${CARDS[l].body}`, false])), `${where}: #5484 heard once each, an alert for Critical and a status for the rest, on lines the drawer can't silence (${JSON.stringify(heard)})`);
-      await cardDrop(page, 'file-brand-refused');
+      // #6589: put in one pass, the two on the polite line were written over each other and only the last was read.
+      await cardDrop(page, ...Object.values(CARDS).map((m) => m.id));
+      await page.evaluate(() => { window.__heard = []; });
+      await page.evaluate(([all, gone]) => { for (const m of all) window.__prism3Messages.put(m); window.__prism3Messages.drop(gone); }, [[CARDS.success, CARDS.info, CARDS.warning, CARDS.danger], CARDS.info.id]);
+      await settle(page);
+      const together = await page.evaluate(() => window.__heard.map(([role, words]) => [role, words]));
+      const says = (l) => `${CARD_SPOKEN[l][1]}${CARDS[l].title} ${CARDS[l].body}`;
+      ok(JSON.stringify(together) === JSON.stringify([['alert', says('danger')], ['status', says('warning') + says('success')]]), `${where}: #6589 put at once, each is read, the worst first, and one dropped again in the same pass is not (${JSON.stringify(together)})`);
+      await cardPut(page, CARDS.info);
+      await page.evaluate(() => { window.__heard = [0, 0, 0, 0]; });
+      await cardDrop(page, 'test-danger');
       await cardPut(page, CARDS.danger);
       ok((await page.evaluate(() => window.__heard.length)) === 5, `${where}: #5484 one that comes back is read again`);
       // Dismissed, it stays away while its owner says the same, and comes back when the words change or something it blocks is tried.
       const shown = (id) => page.evaluate((i) => !!document.querySelector(`[data-message="${i}"]`), id);
       const heardNow = () => page.evaluate(() => window.__heard.length);
-      await hooks.click(page.locator('[data-message="file-brand-refused"] [data-p3="card-dismiss"]'));
+      await hooks.click(page.locator('[data-message="test-danger"] [data-p3="card-dismiss"]'));
       await cardPut(page, structuredClone(CARDS.danger));
-      const away = [await shown('file-brand-refused'), await heardNow()];
-      await page.evaluate(() => window.__prism3Messages.recall('file-brand-refused')); await settle(page);
-      const recalled = [await shown('file-brand-refused'), await heardNow()];
-      await hooks.click(page.locator('[data-message="file-brand-refused"] [data-p3="card-dismiss"]'));
+      const away = [await shown('test-danger'), await heardNow()];
+      await page.evaluate(() => window.__prism3Messages.recall('test-danger')); await settle(page);
+      const recalled = [await shown('test-danger'), await heardNow()];
+      await hooks.click(page.locator('[data-message="test-danger"] [data-p3="card-dismiss"]'));
       await cardPut(page, { ...CARDS.danger, body: 'Another reason.' });
-      const reworded = [await shown('file-brand-refused'), await heardNow()];
+      const reworded = [await shown('test-danger'), await heardNow()];
       ok(JSON.stringify([away, recalled, reworded]) === JSON.stringify([[false, 5], [true, 6], [true, 7]]), `${where}: #5484 dismissed: away while the same is put again, back and read on recall or with new words (${JSON.stringify([away, recalled, reworded])})`);
       await cardPut(page, { ...CARDS.danger, dismiss: null });
-      ok((await page.locator('[data-message="file-brand-refused"] [data-p3="message-dismiss"]').textContent()) === 'Dismiss', `${where}: #5484 every card has Dismiss, one whose message names none too`);
+      ok((await page.locator('[data-message="test-danger"] [data-p3="message-dismiss"]').textContent()) === 'Dismiss', `${where}: #5484 every card has Dismiss, one whose message names none too`);
       await cardPut(page, CARDS.danger);
       await page.locator('[data-p3="rail-theme"]').focus();
       const region = await page.evaluate(() => { const d = document.querySelector('[data-p3="message-dock"]'); return [d.getAttribute('role'), d.getAttribute('aria-label'), document.activeElement?.dataset.p3, d.querySelectorAll('[role="alert"], [role="status"]').length]; });
       ok(JSON.stringify(region) === JSON.stringify(['region', 'Messages', 'rail-theme', 0]), `${where}: #5484 a region named Messages, and focus stays where it was (${JSON.stringify(region)})`);
       step = 'focus';
-      const press = async (role) => { await page.locator(`[data-message="file-brand-refused"] [data-p3="${role}"]`).focus(); await page.keyboard.press('Enter'); await settle(page); };
+      const press = async (role) => { await page.locator(`[data-message="test-danger"] [data-p3="${role}"]`).focus(); await page.keyboard.press('Enter'); await settle(page); };
       await press('card-act');
       ok(JSON.stringify(await page.evaluate(() => [window.__prism3Messages.pressed.at(-1), document.activeElement.dataset.p3])) === JSON.stringify(['card-act', 'card-act']), `${where}: #5484 the action runs what the message lent it, and the card stays until its owner drops it`);
       await cardPut(page, { ...CARDS.danger, body: 'The words changed.' });
       ok((await page.evaluate(() => document.activeElement.dataset.p3)) === 'card-act', `${where}: #5484 new words keep focus on the button that had it`);
       await press('card-dismiss');
-      const back = await page.evaluate(() => [document.activeElement.dataset.p3, !!document.querySelector('[data-message="file-brand-refused"]')]);
+      const back = await page.evaluate(() => [document.activeElement.dataset.p3, !!document.querySelector('[data-message="test-danger"]')]);
       ok(JSON.stringify(back) === JSON.stringify(['rail-theme', false]), `${where}: #5484 focus back where it was once Dismiss takes the card (${JSON.stringify(back)})`);
       if (host === 'web') {   // one clock, the same on both hosts
       step = 'goes';
-      // Ten seconds, typed. Critical, Warning and Success stay; the Info card counts only while it shows and nothing holds it.
-      await cardDrop(page, 'file-brand-refused', 'other-tab-saved', 'saved-brand-updated', 'kept-work');
+      // Ten seconds, typed. Critical, Warning and Success stay, and an Info card with a button of its own; one with none counts only while it shows and nothing holds it.
+      await cardDrop(page, 'test-danger', 'test-warning', 'test-success', 'test-info');
       const gone = (id, ms) => page.waitForFunction((i) => !document.querySelector(`[data-message="${i}"]`), id, { timeout: ms }).then(() => true, () => false);
+      const NOTE = { ...CARDS.info, actions: [] };
       await page.mouse.move(5, 5);
-      await cardPut(page, CARDS.info);
+      await cardPut(page, NOTE);
       const born = Date.now();
       await page.waitForTimeout(3000);
-      const card = await page.locator('[data-message="kept-work"]').boundingBox();
+      const card = await page.locator('[data-message="test-info"]').boundingBox();
       await page.mouse.move(card.x + 60, card.y + 20); await page.mouse.move(card.x + 62, card.y + 22);
-      const pointed = !(await gone('kept-work', 9000));
+      const pointed = !(await gone('test-info', 9000));
       await page.mouse.move(5, 5);
-      await page.locator('[data-message="kept-work"] [data-p3="card-act"]').focus();
-      const focused = !(await gone('kept-work', 8000));
+      await page.locator('[data-message="test-info"] [data-p3="card-dismiss"]').focus();
+      const focused = !(await gone('test-info', 8000));
       await page.locator('[data-p3="rail-theme"]').focus();
-      const rest = Date.now(), left = await gone('kept-work', 9000), took = Date.now() - rest;
+      const rest = Date.now(), left = await gone('test-info', 9000), took = Date.now() - rest;
       ok(pointed && focused && left && took > 5000 && took < 8500 && rest - born > 19000, `${where}: #5484 goes: an Info card waits while it is pointed at and while it holds focus, then goes with the time it had left (${JSON.stringify([pointed, focused, left, took])})`);
+      await cardPut(page, NOTE);
+      ok(!(await shown('test-info')), `${where}: #5484 goes: and stays away while the same is put again`);
+      await cardDrop(page, 'test-info');
+      // MUTATION: `goes` true for every Info card → by name.
       await cardPut(page, CARDS.info);
-      ok(!(await shown('kept-work')), `${where}: #5484 goes: and stays away while the same is put again`);
-      await cardDrop(page, 'kept-work');
-      await cardPut(page, CARDS.info, CARDS.success, CARDS.warning);
       await page.waitForTimeout(11000);
-      ok(JSON.stringify(await stack()) === JSON.stringify(['2 more', 'other-tab-saved']), `${where}: #5484 goes: a Warning and a Success stay, and an Info one behind "2 more" hasn't begun to count (${JSON.stringify(await stack())})`);
+      ok(await shown('test-info'), `${where}: Q-MS30 goes: an Info card that offers something stays`);
+      await cardDrop(page, 'test-info');
+      await cardPut(page, NOTE, CARDS.success, CARDS.warning);
+      await page.waitForTimeout(11000);
+      ok(JSON.stringify(await stack()) === JSON.stringify(['2 more', 'test-warning']), `${where}: #5484 goes: a Warning and a Success stay, and an Info one behind "2 more" hasn't begun to count (${JSON.stringify(await stack())})`);
       }
       step = 'under focus';
       // Tab through the page: whatever keyboard focus lands on is never under the card.
@@ -41338,7 +42134,7 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       ok(under.length === 0, `${where}: #5484 under focus: 45 Tabs through the page, and none lands under the card (${JSON.stringify(under)})`);
       await cardPut(page, CARDS.info);
       step = 'details';
-      const det = page.locator('[data-message="other-tab-saved"] [data-p3="message-detail"]');
+      const det = page.locator('[data-message="test-warning"] [data-p3="message-detail"]');
       ok(!(await det.evaluate((n) => n.open)) && (await det.locator('[data-p3="message-detail-text"]').textContent()) === CARDS.warning.detail, `${where}: #5484 the technical text is behind Details, closed`);
       await hooks.click(det.locator('summary'));
       await cardPut(page, structuredClone(CARDS.warning));
@@ -41358,9 +42154,9 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       await hooks.click(low.locator('summary')); await settle(page);
       const seen = await page.evaluate(() => { const d = document.querySelector('[data-p3="message-dock"]').getBoundingClientRect(), n = [...document.querySelectorAll('[data-p3="message-detail"]')].at(-1).getBoundingClientRect(); return [n.bottom <= d.bottom + 0.5, n.top >= d.top - 0.5 || n.height > d.height]; });
       ok(seen.every(Boolean), `${where}: #5484 a stack: Details opened on its last card scrolls into sight (${JSON.stringify(seen)})`);
-      const wide5 = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-message="other-tab-saved"] button')].find((x) => x.textContent.startsWith('Open the newer')), r = b.getBoundingClientRect(), c = b.closest('article').getBoundingClientRect(); return [b.scrollWidth <= b.clientWidth, r.right <= c.right - 16, r.height > 28]; });
+      const wide5 = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-message="test-warning"] button')].find((x) => x.textContent.startsWith('Open the newer')), r = b.getBoundingClientRect(), c = b.closest('article').getBoundingClientRect(); return [b.scrollWidth <= b.clientWidth, r.right <= c.right - 16, r.height > 28]; });
       ok(wide5.every(Boolean), `${where}: #5484 a stack: a button's name longer than the card wraps inside it (${JSON.stringify(wide5)})`);
-      await cardDrop(page, 'file-brand-refused');
+      await cardDrop(page, 'test-danger');
       if ((await stack())[0] !== '1 more' && await page.locator('[data-p3="message-more"]').count()) await hooks.click(page.locator('[data-p3="message-more"]'));
       await cardPut(page, CARDS.warning);
       await settle(page);
@@ -41420,9 +42216,9 @@ console.log(`\n#5484 — the message card in a small window, on the built Studio
 // `Details opened with focus on the page`; `onFocus` folding the card for `copyText`'s own box → `Copy: the card stays open`;
 // `inSight` counting what is under the dock → `sent back under the dock`; `PAGES` asking for `.p3-review-scroll` whether or
 // not it scrolls → `start 300`.
-const SMALL = { ...{ id: 'other-tab-saved', type: 'banner', level: 'warning', title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.', detail: 'storage event: the saved brand was changed by another tab' },
+const SMALL = { ...{ id: 'test-warning', type: 'banner', level: 'warning', title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.', detail: 'storage event: the saved brand was changed by another tab' },
   actions: [{ label: 'Open the newer brand', hook: 'card-act' }, { label: 'Keep this one', hook: 'card-act-2' }], dismiss: { label: 'Dismiss', hook: 'card-dismiss' } };
-const SMALL_INFO = { ...SMALL, id: 'kept-work', level: 'info', title: 'You have work from December 20', detail: null, actions: [] };
+const SMALL_INFO = { ...SMALL, id: 'test-info', level: 'info', title: 'You have work from December 20', detail: null, actions: [] };
 const smallPut = async (page, ...ms) => { await page.evaluate((all) => { for (const m of all) window.__prism3Messages.put(m); }, ms); await settle(page); };
 /** The focused control: whether it is in sight with room for its ring (4), inside every box that cuts it and above what
  *  docks; its name; and how far the boxes round it have scrolled. Null off the page (the rail, the top bar, the cards). */
@@ -41876,6 +42672,7 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     step = 'start';
     await page.setViewportSize({ width: 380, height: 300 }); await settle(page);
     await hooks.click(page.locator('[data-p3="rail-start"]')); await settle(page);
+    await showWays(hooks, page); await settle(page);   // #5484: under the plugin's steps the ways are folded
     await smallPut(page, SMALL);
     const s = await smallRead(page);
     ok(!s.card && s.line && s.page.length === 1 && s.page.every(([t, b]) => b - t >= 120), `${where}: start 300: one line stands, and Start keeps 120 of page (${JSON.stringify([!!s.card, !!s.line, s.page])})`);
@@ -41891,6 +42688,41 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     }
     ok(reached >= 8 && hidden.length === 0, `${where}: start 300: every control Tab reaches on Start shows whole (${reached} reached; hidden: ${hidden.join(', ')})`);
     await smallDrop(page, SMALL.id);
+    // #6611: the card changes form with focus inside it. EXPECTED, typed: focus is never left on the page's body.
+    step = 'changes form';
+    await hooks.click(page.locator('[data-p3="rail-theme"]')); await settle(page);
+    const size = async (h, wide = 380) => { await page.setViewportSize({ width: wide, height: h }); await settle(page); };
+    const form = () => page.evaluate(() => [document.querySelector('[data-p3="message-cards"]').dataset.dock ?? 'floats', document.activeElement.dataset.p3 ?? document.activeElement.tagName]);
+    const is = async (want, what) => { const got = await form(); ok(JSON.stringify(got) === JSON.stringify(want), `${where}: changes form: ${what} (${JSON.stringify(got)}, expected ${JSON.stringify(want)})`); };
+    await size(640); await smallPut(page, SMALL);
+    await page.locator('[data-p3="card-act-2"]').focus();
+    await size(420); await is(['over', 'card-act-2'], 'a shorter window opens the card over the page, and focus stays on its button');
+    await size(640); await is(['card', 'card-act-2'], 'a taller one docks it again, with focus there');
+    await size(420); await page.keyboard.press('Escape'); await settle(page);
+    await is(['line', 'message-line'], 'Esc closes it to the line, which takes focus');
+    await size(640); await is(['card', 'SUMMARY'], 'the line turns into the card, whose first control takes focus');
+    await page.locator('[data-p3="message-line"]').evaluate((n) => n.blur());
+    await size(420); await page.locator('[data-p3="message-line"]').focus();
+    await size(420, 600); await is(['floats', 'SUMMARY'], 'the line turns into a floating card, whose first control takes focus');
+    await size(640);
+    const tall = { ...SMALL, detail: `${SMALL.detail}\n`.repeat(12) };
+    for (const [from, to] of [['card-act', 'card-act'], ['message-copy', 'SUMMARY']]) {
+      await smallPut(page, tall);
+      await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
+      await page.locator(`[data-p3="${from}"]`).focus();
+      const was = (await form())[0];
+      await page.keyboard.press('Escape'); await settle(page);
+      ok(was === 'over', `${where}: changes form: Details opened the card over the page (${was})`);
+      await is(['card', to], `Esc from ${from}, where the card fits again, leaves focus on ${to}`);
+    }
+    await smallPut(page, SMALL_INFO);
+    await size(420); await is(['over', 'SUMMARY'], 'one more message, and a shorter window');
+    await page.locator('[data-p3="rail-theme"]').focus(); await settle(page);
+    await is(['line', 'rail-theme'], 'focus moving on still closes it to the line');
+    await page.locator('[data-p3="message-line"]').focus();
+    await smallDrop(page, SMALL.id, SMALL_INFO.id);
+    const last = await page.evaluate(() => document.activeElement.dataset.p3 ?? document.activeElement.tagName);
+    ok(last === 'rail-theme', `${where}: changes form: the line goes with its last message, and focus goes back where it was (${last})`);
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
   } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${stopped(e)})`); }
   await ctx.close();
@@ -41900,22 +42732,22 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
 if (runs('5866-ends')) {
 console.log(`\n#5866 — a run that ends is said by a toast, and the Updates button only counts\n${'='.repeat(78)}`);
 // Owner decision Q5866.10 A (2026-12-24), on the built panel, the host's answers played in. EXPECTED, typed: the toast's
-// words, six seconds, and the button's words for each ending. A failure, and a run that left something to look at, keep
-// the button's state until the message card is drawn (#5484), so no ending goes quiet. Mutations, each failing here by
+// words, six seconds, and the cards' words for each ending. A failure, and a run that left something to look at, are a card until the result is
+// seen (#5484 step 8), and the button only counts. Mutations, each failing here by
 // name: `toast.say(words)` dropped → `finished`, `stopped`, `a removal`; `!receipt.toast` dropped → `finished`;
 // `stops.has(k)` dropped → `an agent's stopped run`; the `look` of the update's result not kept (main.ts) → `edits kept`;
-// `halted ?` dropped → `stopped, with something to look at`; the toast's `focus` or `pointermove` listener dropped → `held`; `pointermove` →
+// `run-look`'s `stopped` dropped → `stopped, with something to look at`; `cardEnds` not taking the last one's card away for a new result → `a write that fails twice`; `receipt.seen` not read → `seen`; the toast's `focus` or `pointermove` listener dropped → `held`; `pointermove` →
 // `pointerenter` → `there after 5 seconds` at 380, where the pointer rests under it;
 // `data-strip` not read → `minimized`; `say ?? finishLine(…)` → `finishLine(…)` → `stopped` (the spoken words).
 const ENDS_FILE = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' } } };
 const endsSet = (def, members, update) => ({ def, hash: def, members, update, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false });
 const ENDS_CHECK = { type: 'update-check', previewHash: 'H-5866', missing: [], refused: [], sets: [endsSet('button', 576, 24), endsSet('tag', 45, 12)] };
 const endsRead = (page) => page.evaluate(() => {
-  const t = document.querySelector('[data-p3="run-toast"]'), b = document.querySelector('[data-p3="update-file"]'), r = b.querySelector('[data-p3="update-unseen"]');
+  const t = document.querySelector('[data-p3="run-toast"]'), b = document.querySelector('[data-p3="update-file"]'), c = document.querySelector(':is([data-message^="run-"], [data-message="write-failed"])');
   const box = (n) => { const x = n.getBoundingClientRect(); return [x.left, x.width, x.top, x.height].map((v) => Math.round(v * 10) / 10); };
   const reset = document.querySelector('[data-p3="bar-reset"]');
   return { toast: t && !t.hidden && t.checkVisibility() ? t.textContent : null, live: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
-    button: [...b.children].filter((x) => x.checkVisibility()).map((x) => x.textContent).join(' '), mark: r.hidden ? null : r.querySelector('svg')?.dataset.glyph ?? null,
+    button: [...b.children].filter((x) => x.checkVisibility()).map((x) => x.textContent).join(' '), mark: c && [c.dataset.level, ...['message-title', 'message-body'].map((k) => c.querySelector(`[data-p3="${k}"]`).textContent)],
     name: b.getAttribute('aria-label'), at: box(b), reset: reset ? box(reset) : null, focusIn: !!t?.contains(document.activeElement) };
 });
 /** Update file pressed, Button under way, the drawer closed: the run is out. */
@@ -41948,7 +42780,7 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h });
   let step = 'finished';
   try {
-    await page.evaluate(() => { window.__ends = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'run-ended') window.__ends.push(m.line); }); });
+    await page.evaluate(() => { window.__ends = []; window.__red = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'run-ended') { window.__ends.push(m.line); window.__red.push(m.failed === true); } }); });
     await postMsg(page, ENDS_FILE);
     await settle(page);
     const rest = await endsRead(page);
@@ -42002,8 +42834,40 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     await endsStart(page);
     await endsEnd(page, null, { ok: false, headline: '✗ update stopped at tag', summary: 'Figma refused the write', lines: ['Figma refused the write'] });
     const x = await endsRead(page);
-    ok(x.toast === null && x.button === 'Updates Failed' && x.mark === 'error' && x.name === 'Updates Failed, the update failed, not seen yet',
-      `${where}: #5866 failed: no toast; the button reads "Updates Failed" with its glyph until it is seen (${JSON.stringify([x.toast, x.button, x.mark, x.name])})`);
+    const FAILED = ['warning', 'Update file didn’t finish', 'Stopped at Button. The result says why.'];
+    ok(x.toast === null && x.button === rest.button && JSON.stringify(x.mark) === JSON.stringify(FAILED) && x.name === rest.name,
+      `${where}: #5866 failed: no toast; a card says where it stopped, and the button only counts (${JSON.stringify([x.toast, x.button, x.mark, x.name])})`);
+    const read = await page.evaluate(() => [...document.querySelectorAll('[data-p3="message-alert"], [data-p3="message-status"]')].map((n) => n.textContent).join(''));
+    ok(!/didn’t finish/.test(read) && /^Update file failed/.test(x.live ?? ''), `${where}: #5866 failed: the status line says it once, and the card isn't read as well (${JSON.stringify([read, x.live])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-ends-failed-${theme}-${w}.png`) });
+    /** A card's button, opened first where the card is one line. */
+    const onCard = async (k) => { const line = page.locator('[data-p3="message-line"]'); if (await line.isVisible()) { await hooks.click(line); await settle(page); } await hooks.click(page.locator(`[data-message] [data-p3="${k}"]`)); await settle(page); };
+    step = 'failed again';
+    await onCard('message-dismiss');
+    const away = (await endsRead(page)).mark;
+    await endsStart(page);
+    const during = (await endsRead(page)).mark;
+    await endsEnd(page, null, { ok: false, headline: '✗ update stopped at tag', summary: 'Figma refused the write', lines: ['Figma refused the write'] });
+    const again = (await endsRead(page)).mark;
+    ok(away === null && during === null && JSON.stringify(again) === JSON.stringify(FAILED), `${where}: #5866 failed again: a card that was dismissed is back for a new failure in the same words (${JSON.stringify([away, during, again])})`);
+    step = 'seen';
+    await onCard('run-see');
+    const seen = await page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'); return [!!d?.querySelector('[data-p3="update-receipt"]'), !!d?.contains(document.activeElement), !!document.querySelector('[data-message="run-failed"]')]; });
+    await updatesClosed(page);
+    ok(JSON.stringify(seen) === '[true,true,false]' && (await endsRead(page)).mark === null, `${where}: #5866 seen: the card's button opens the result, with focus in it, and the card is gone for good (${JSON.stringify(seen)})`);
+    step = 'a write that fails twice';
+    const REFUSED = { type: 'apply-result', ok: false, headline: '✗ apply failed', summary: 'the file refused the write', lines: ['the file refused the write'] };
+    await postMsg(page, REFUSED); await settle(page);
+    const w1 = (await endsRead(page)).mark;
+    await onCard('message-dismiss');
+    const w2 = (await endsRead(page)).mark;
+    await postMsg(page, { ...REFUSED }); await settle(page);
+    const w3 = (await endsRead(page)).mark;
+    if (w3) await onCard('write-see');
+    const hist = await page.evaluate(() => [document.querySelector('[data-p3="update-drawer"] [role="tab"][aria-selected="true"]')?.textContent ?? null, !!document.querySelector('[data-message="write-failed"]')]);
+    await updatesClosed(page);
+    const WRITE = JSON.stringify(['warning', 'Apply theme didn’t finish', 'History says why.']);
+    ok(JSON.stringify(w1) === WRITE && w2 === null && JSON.stringify(w3) === WRITE && JSON.stringify(hist) === '["History",false]', `${where}: #5866 a write that fails twice: dismissed, its card is back for the second, and its button opens History, where it is seen (${JSON.stringify([w1, w2, w3, hist])})`);
     step = 'stopped before writing';
     await endsStart(page, true);
     await endsEnd(page, null, { ok: false, headline: '⚠ stopped before writing: nothing updated' });
@@ -42015,18 +42879,19 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     await endsStart(page);
     await endsEnd(page, 2, { ...END_OK, headline: '✓ updated 36 in place · 1 set kept edits over changes', look: true });
     const k = await endsRead(page);
-    ok(k.toast === null && k.button === 'Updates Done' && k.mark === 'check', `${where}: #5866 edits kept: a clean run that left something to look at keeps "Updates Done" on the button, with no toast (${JSON.stringify([k.toast, k.button, k.mark])})`);
+    const LOOK = ['warning', 'Update file finished, with something to look at', 'The result lists what to check.'];
+    ok(k.toast === null && k.button === rest.button && JSON.stringify(k.mark) === JSON.stringify(LOOK), `${where}: #5866 edits kept: a clean run that left something to look at is a card, with no toast (${JSON.stringify([k.toast, k.button, k.mark])})`);
     step = 'problems';
     await endsStart(page);
     await endsEnd(page, 2, { ok: false, completed: true, headline: '⚠ Updated 2 sets · 1 to check', summary: 'tag: 1 to check.', lines: ['tag: 1 to check.'], sets: 2 });
     const p = await endsRead(page);
-    ok(p.toast === null && p.button === 'Updates Done' && p.mark === 'warn', `${where}: #5866 problems: a run with something to check keeps the warning on the button, with no toast (${JSON.stringify([p.toast, p.button, p.mark])})`);
+    ok(p.toast === null && p.button === rest.button && JSON.stringify(p.mark) === JSON.stringify(LOOK), `${where}: #5866 problems: a run with something to check is a card, with no toast (${JSON.stringify([p.toast, p.button, p.mark])})`);
     step = 'stopped, with something to look at';
     await endsStart(page, true);
     await endsEnd(page, 1, { ...END_STOP, look: true });
     const l = await endsRead(page);
-    ok(l.toast === 'Stopped after Button, as you asked · 1 of 2 updated' && l.button === 'Updates Stopped' && l.name === 'Updates Stopped, the update was stopped, not seen yet',
-      `${where}: #5866 stopped, with something to look at: the toast says the stop, and the button reads "Updates Stopped", never "Done" (${JSON.stringify([l.toast, l.button, l.name])})`);
+    ok(l.toast === 'Stopped after Button, as you asked · 1 of 2 updated' && l.button === rest.button && JSON.stringify(l.mark) === JSON.stringify(['warning', 'Update file stopped, as you asked, with something to look at', 'The result lists what to check.']),
+      `${where}: #5866 stopped, with something to look at: the toast says the stop, and a card what to look at (${JSON.stringify([l.toast, l.button, l.mark])})`);
     step = 'minimized';
     await endsStart(page);
     await page.evaluate(() => window.__ends.splice(0));
@@ -42037,6 +42902,15 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     await settle(page);
     const m = await endsRead(page);
     ok(said.length === 1 && /^File updated · 2 sets · \d+:\d\d$/.test(said[0]) && m.toast === null, `${where}: #5866 minimized: the same words go to Figma's own toast, once, and none waits in the panel (${JSON.stringify([said, m.toast])})`);
+    // Q-MS8 A: only a run that failed says so, for Figma's red toast. MUTATIONS: `ended` told `false`, or `worst.kind !== 'ok'` (`activity.ts`) → by name.
+    const red = [];
+    for (const [stop, end] of [[false, { ok: false, headline: '✗ update failed' }], [true, END_STOP], [false, { ok: false, completed: true, headline: '⚠ Updated 2 sets · 1 to check', summary: 'tag: 1 to check.', lines: ['tag: 1 to check.'], sets: 2 }], [false, END_OK]]) {
+      await endsStart(page, stop);
+      await page.evaluate(() => window.__red.splice(0));
+      await endsEnd(page, 2, end);
+      red.push(...await page.evaluate(() => window.__red.splice(0)));
+    }
+    ok(JSON.stringify(red) === '[true,false,false,false]', `${where}: Q-MS8 a run that failed is told to Figma's toast as failed, and a stopped, a warned and a finished one are not (${JSON.stringify(red)})`);
     // A page with a foot of its own: the toast stands just above it, and its buttons can be pressed. EXPECTED, typed: 15px
     // clear (16, less the foot's own 1px line), inside the page, both of a foot's buttons hit. MUTATION: `foot.append(node)` dropped (toast.ts) → both feet's arms.
     const overFoot = (buttons) => page.evaluate((ks) => {
@@ -42507,6 +43381,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await page.waitForTimeout(300);
     if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
     const id = /^id: *"?([^"\n]+)"?$/m.exec(draft)?.[1] ?? null;
+    if (host === 'figma') await toTheme(hooks, page);   // #5484: the plugin stays on Start's steps
     const opened = await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.layout === 'panes', null, { timeout: 10000 }).then(() => true, () => false);
     const name = await page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? null);
     ok(opened && !!id && name !== 'Prism3', `${where}: #5913 the draft from the ZIP opens as a brand (${JSON.stringify({ id, name, opened })})`);
@@ -42559,7 +43434,7 @@ console.log(`\n#5484 — every Color and Type setting can be reached, ${host}, $
 }
 // A total typed here, so the list can't shrink without this line changing too.
 const COUNT = new Set(STAGES.flatMap((s) => [...(s.settings ?? []), ...(s.shades ?? [])].map(([name]) => name))).size;
-ok(COUNT === 510, `#5484 the list holds every Color and Type setting there was on 2026-12-24, but the two tertiary text colors the owner removed (#6693) (${COUNT})`);
+ok(COUNT === 511, `#5484 the list holds every Color and Type setting there was on 2026-12-24, but the two tertiary text colors the owner removed (#6693), plus an added brand color's hex (#6787) (${COUNT})`);
 } // 5484-settings
 }
 
@@ -42568,6 +43443,80 @@ ok(COUNT === 510, `#5484 the list holds every Color and Type setting there was o
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the
 // shards saw, and runs them once, where the whole suite runs them itself.
 enter('end');
+// #6636 (owner decision A, 2026-12-27): one line above Update file says what else a run does, only while something will move.
+// The words are typed here. MUTATIONS, each → its arms by name: the line not drawn → `says what else moves`, `one set`; drawn
+// whatever the run's steps → `no update step`; `movesOf` dropped (`write-adapter.ts`) → `says what else moves`, `one set`.
+// About is redrawn by the update and cover steps alone: said of any run with a move → `Set up file and To add`, `not set up,
+// Theme held`; `|| setup` dropped from the update's case → `Set up file and an update`.
+if (runs('6636')) {
+console.log(`\n#6636 — Updates says what else a run moves\n${'='.repeat(78)}`);
+const FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['badge'],
+  due: { button: { state: 'current' }, icon: { state: 'current' }, 'focus-ring': { state: 'current' }, tag: { state: 'due', reason: 'definition' } } };
+const CHECK = (moves) => ({ type: 'update-check', previewHash: 'H-6636', missing: [], refused: [], ...(moves ? { moves } : {}), sets: [
+  { def: 'tag', hash: 't', members: 30, update: 4, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false }] });
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `6636 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 800, scale: SHOTS ? 2 : 1 });
+  try {
+    await postMsg(page, FILE);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, FILE);
+    const read = async (moves) => {
+      await postMsg(page, CHECK(moves));
+      await settle(page);
+      return page.evaluate(() => {
+        const line = document.querySelector('[data-p3="update-also-moves"]'), go = document.querySelector('[data-p3="update-go"]');
+        const b = line?.getBoundingClientRect(), g = go?.getBoundingClientRect();
+        return { text: line?.textContent ?? null, above: !!b && !!g && b.height > 0 && b.bottom <= g.top, go: go?.disabled === false };
+      });
+    };
+    const none = await read(null);
+    ok(none.text === null && none.go, `${where}: no set to move: no line (${JSON.stringify(none)})`);
+    const three = await read({ sets: 3, about: true });
+    ok(three.text === 'Also moves 3 sets to their pages, and updates About this library.' && three.above,
+      `${where}: says what else moves, on one line above Update file (${JSON.stringify(three)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6636-${theme}-${w}.png`) });
+    const one = await read({ sets: 1, about: false });
+    ok(one.text === 'Also moves 1 set to its page.', `${where}: one set, on a file with no Cover page (${JSON.stringify(one)})`);
+    await read({ sets: 3, about: true });
+    await hooks.click(pBox(page, 'tag'), WAIT);
+    const held = await read({ sets: 3, about: true });
+    ok(held.text === null && held.go, `${where}: no update step, Tag held and Badge still to add: no line (${JSON.stringify(held)})`);
+    ok(errors.length === 0, `${where}: no page error (${errors.join(' | ')})`);
+  } finally { await ctx.close(); }
+}
+// Runs with Set up file in them, on the review's two files. Each opens its own panel.
+const setupRun = async (label, file, press, moves, want) => {
+  const where = `6636 figma ${label}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 800 });
+  try {
+    await postMsg(page, file);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, file);
+    await postMsg(page, CHECK(moves));
+    await settle(page);
+    for (const id of press) await hooks.click(pBox(page, id), WAIT);
+    // Unticking Theme reads the file again, so the host answers that too.
+    await postMsg(page, file);
+    await postMsg(page, CHECK(moves));
+    await settle(page);
+    const got = await page.evaluate(() => ({ text: document.querySelector('[data-p3="update-also-moves"]')?.textContent ?? null, go: document.querySelector('[data-p3="update-go"]')?.disabled === false,
+      on: [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-pick')].filter((r) => r.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') === 'true').map((r) => r.dataset.id) }));
+    ok(got.text === want && got.go && errors.length === 0, `${where}: the line reads ${JSON.stringify(want)} (${JSON.stringify(got)})`);
+  } finally { await ctx.close(); }
+};
+const PART = { ...FILE, setupIncomplete: ['_Label'] };
+const FRESH = { ...FILE, setUp: false };
+const MOVES = 'Also moves 3 sets to their pages.';
+const BOTH = 'Also moves 3 sets to their pages, and updates About this library.';
+await setupRun('Set up file and To add', PART, ['setup', 'tag'], { sets: 3, about: true }, MOVES);
+await setupRun('Set up file and an update', PART, ['setup'], { sets: 3, about: false }, BOTH);
+await setupRun('not set up, Theme held', FRESH, ['theme', 'tag'], { sets: 3, about: false }, MOVES);
+await setupRun('not set up, Set up file and Theme', FRESH, ['tag'], { sets: 3, about: false }, BOTH);
+} // 6636
+
 if (MODE === 'list') {
   console.log(`SECTIONS ${JSON.stringify(REACHED)}`);
   server.close();

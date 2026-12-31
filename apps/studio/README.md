@@ -137,7 +137,8 @@ Two smaller traps worth inheriting rather than rediscovering:
   `<brand>.<mode>.overlay.tokens.json` per mode, with no `$extensions`, and since #5790 the
   overlays a media query applies: `<brand>.reduced-motion.media.tokens.json` and
   `<brand>.mobile.media.tokens.json`, with one per mode whose phone sizes differ. *Include build metadata*,
-  off by default, keeps the `$extensions`. Studio never offers the single-file tree, because it holds the
+  off by default, keeps the `$extensions`. A file with an added brand also gets `<brand>.brands.json`, which says which
+  brand and color mode each overlay is (#6232). Studio never offers the single-file tree, because it holds the
   other modes in `$extensions`. The files are built by pure engine functions, and the browser
   downloads them as Blobs.
 - ✅ **Saving** (`src/saving.ts`, #6055, #6060): the one place that opens the browser's storage. It knows whether the last

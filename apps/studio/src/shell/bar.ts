@@ -38,10 +38,14 @@ import { infoTip } from '../ui/lever-kit';
 import { afterFrame } from '../ui/next-task';
 
 /** The brand menu's state, read from `main.ts` on every repaint. */
+/** #5484, Q-MS7 A. DRAFT. */
+export const BAR_SAVED = { yes: 'Saved', no: 'Not saved', why: 'Not saved, show the message' } as const;
 export type BarView = {
   readonly brand: { readonly name: string; readonly hex: string };
   /** No brand has been chosen yet: an empty file, or the web's first visit. */
   readonly none: boolean;
+  /** Whether this browser holds the brand as it is (#5484, Q-MS7 A). Null in the plugin, whose brand is the file's. */
+  readonly saved: boolean | null;
   readonly menuOpen: boolean;
   /** #5345 step 2: the brands in this file (the main brand, then each added brand), `current` the one the previewed mode
    *  belongs to. Empty on an empty file (no brand has been chosen yet), which lists none and offers no "Add a brand…". */
@@ -114,6 +118,8 @@ export type BarActions = {
   readonly saveTokens: () => void;
   /** #1037: put back the brand the last load replaced; #4808: or the edits the last reset dropped. */
   readonly undoLoad: () => void;
+  /** Q-MS27, Q-MS38 (owner, 2026-12-30): bring back the message about saving, where it was dismissed. */
+  readonly showUnsaved: () => void;
   /** #4808: the levers back to the last save (the plugin's last Apply, the web's last load or import), at once. */
   readonly reset: () => void;
   readonly toggleExport: () => void;
@@ -190,6 +196,13 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   const undoWord = h('span', 'p3-bar-word', RESET_COPY.undo);
   undoWord.setAttribute('aria-hidden', 'true');
   reset.btn.insertBefore(undoWord, reset.tip);
+  // #5484 (Q-MS7 A, owner, 2026-12-24): a quiet word for whether the browser keeps the work. Never spoken by itself: it would be on
+  // every edit, and the message that saving has stopped is. Its words are DRAFT.
+  const saved = hook(h('span', 'p3-bar-saved'), 'bar-saved');
+  const unsaved = hook(h('button', 'p3-btn p3-btn-ghost', BAR_SAVED.no), 'bar-not-saved');
+  unsaved.type = 'button';
+  unsaved.setAttribute('aria-label', BAR_SAVED.why);
+  unsaved.onclick = () => act.showUnsaved();
   let undoes: boolean | null = null;
   // One gesture does one thing, and only what the button said when it began. A press takes focus before it clicks, so a
   // field's uncommitted value commits in between and can turn Undo into Reset, or a disabled Reset on; a key held on
@@ -251,6 +264,12 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     // re-measures the whole bar, which every brand repaint (a slider's every step) did.
     if (name.textContent !== v.brand.name) name.textContent = v.brand.name;
     paintReset(v);
+    if (saved.dataset.saved !== String(v.saved)) {
+      const had = document.activeElement === unsaved;
+      saved.dataset.saved = String(v.saved);
+      saved.replaceChildren(...(v.saved === null ? [] : [v.saved ? BAR_SAVED.yes : unsaved]));
+      if (had && v.saved) sel.focus();   // it went from under focus: the switcher is the bar's own first stop
+    }
   };
   const paint = (): void => {
     const v = lend.read();
@@ -284,7 +303,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     // Q-FR2 A: with no brand chosen yet, none is named here.
     const order: (HTMLElement | null)[] = v.home ? [homeName, spacer]
       : v.none ? (besideUpdates ? [spacer, reset.btn, placed.update] : [spacer])
-      : besideUpdates ? [brandWrap, loaded ? undo : null, spacer, reset.btn, placed.update] : [brandWrap, reset.btn, loaded ? undo : null, spacer];
+      : besideUpdates ? [brandWrap, loaded ? undo : null, spacer, reset.btn, placed.update] : [brandWrap, reset.btn, loaded ? undo : null, v.saved === null ? null : saved, spacer];
     const want = order.filter((n): n is HTMLElement => !!n);
     if (want.length !== root.children.length || want.some((n, i) => root.children[i] !== n)) root.replaceChildren(...want);
 

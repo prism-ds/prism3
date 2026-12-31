@@ -29,9 +29,18 @@ export type TransformKind = 'scale' | 'slide' | 'turn' | 'travel' | 'draw';
 export type ReducedKind = 'fade' | 'keep' | 'off';
 /** Every reduced kind, in the order a picker lists them: what a brand's track override may set (#4571). */
 export const REDUCED_KINDS: readonly ReducedKind[] = ['fade', 'keep', 'off'];
-/** A distance: a token path (`distance.nudge`, `space.<step>`), the element's own size (`self`, a surface sliding in by
- *  its own height or width), or, in a brand override only, a number of px (Q-PT9 A). */
-export type TrackDistance = { token: string } | { self: true } | { px: number };
+/** A distance: a token path (`distance.nudge`, `space.<step>`), or the element's own size (`self`, a surface sliding in by
+ *  its own height or width). Never a typed number of px (#6777). */
+export type TrackDistance = { token: string } | { self: true };
+/** #6777: a distance is a step, never a typed number. What a brand file that holds one is told, a number or a number
+ *  written as text ("24", "24px"), naming the nearest space step that moves at all; null for anything else. One helper,
+ *  because two places refuse it: `brandTheme`, and the brand-input schema that the CLI and the agent tools read first. */
+export const typedDistanceRefusal = (value: unknown): string | null => {
+  const px = typeof value === 'number' ? value : typeof value === 'string' && /^\s*-?\d+(\.\d+)?\s*(px)?\s*$/i.test(value) ? parseFloat(value) : NaN;
+  if (!Number.isFinite(px)) return null;
+  const near = spaceScale().filter((s) => s.px > 0).reduce((a, b) => (Math.abs(b.px - px) < Math.abs(a.px - px) ? b : a));
+  return `a distance is a token path, not a number (got ${JSON.stringify(value)}); write 'space.${near.key}' (${near.px}px), or another space step`;
+};
 /** Where a slide comes from: an edge of the viewport, or upward by its distance. */
 export type SlideFrom = 'bottom' | 'end' | 'below';
 
@@ -167,7 +176,7 @@ export const patternProblems = (patterns: readonly MotionPattern[], presets?: re
 };
 
 /** The engine's patterns with a brand's overrides applied, each checked by name (Q-PT15 A). A brand changes a track's
- *  preset (`preset.<name>` or `preset.<name>.exit`), distance (`distance.<name>`, `space.<step>` or px), start scale or
+ *  preset (`preset.<name>` or `preset.<name>.exit`), distance (`distance.<name>` or `space.<step>`), start scale or
  *  reduced kind, never which tracks exist. The result must still pass `patternProblems`, R7 included. */
 export const resolvePatterns = (overrides: Record<string, Record<string, MotionTrackInput>> = {}, presets?: readonly string[]): MotionPattern[] => {
   const byName = new Map(MOTION_PATTERNS.map((p) => [p.name, p]));
@@ -193,9 +202,9 @@ export const resolvePatterns = (overrides: Record<string, Record<string, MotionT
         next.preset = o.preset.slice('preset.'.length);
       }
       if (o.distance !== undefined) {
-        if (typeof o.distance === 'number') {
-          if (!(Number.isFinite(o.distance) && o.distance > 0)) throw new Error(`${ta}.distance: a distance in px is a number above 0 (got ${o.distance})`);
-          next.distance = { px: o.distance };
+        const typed = typedDistanceRefusal(o.distance);
+        if (typed) {
+          throw new Error(`${ta}.distance: ${typed}`);
         } else if (typeof o.distance === 'string' && /^distance\.[a-z][a-z0-9-]*$/.test(o.distance)) {
           // #4601 review: the token must exist, or the agent file ships a reference to nothing.
           if (!MOTION_DISTANCE_NAMES.includes(o.distance.slice('distance.'.length)))
@@ -206,7 +215,7 @@ export const resolvePatterns = (overrides: Record<string, Record<string, MotionT
           if (!steps.includes(o.distance.slice('space.'.length)))
             throw new Error(`${ta}.distance: unknown space step '${o.distance}' (have: ${steps.map((k) => `space.${k}`).join(', ')})`);
           next.distance = { token: o.distance };
-        } else throw new Error(`${ta}.distance: a distance is a token path ('distance.nudge', 'space.<step>') or a number of px (got ${JSON.stringify(o.distance)})`);
+        } else throw new Error(`${ta}.distance: a distance is a token path ('distance.nudge', 'space.<step>') (got ${JSON.stringify(o.distance)})`);
       }
       if (o.scale !== undefined) {
         if (typeof o.scale !== 'number') throw new Error(`${ta}.scale: a start scale is a number (got ${JSON.stringify(o.scale)})`);

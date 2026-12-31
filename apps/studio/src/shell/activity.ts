@@ -72,6 +72,8 @@ export const setAgentLinkStatus = (st: AgentLinkStatus): void => {
 export type KeptHistory = { readonly runs: readonly KeptRun[]; readonly you: string };
 let keptHistory: KeptHistory | null = null;
 const keptWatchers = new Set<() => void>();
+/** #5484 (Q-FR4 A): the file's History as it was handed over, for Start's summary; null before it arrives. */
+export const fileHistory = (): KeptHistory | null => keptHistory;
 export const setKeptHistory = (k: KeptHistory): void => {
   keptHistory = { runs: Array.isArray(k.runs) ? k.runs : [], you: typeof k.you === 'string' ? k.you : '' };
   for (const f of keptWatchers) f();
@@ -79,6 +81,11 @@ export const setKeptHistory = (k: KeptHistory): void => {
 /** #5176: a run History drew a result for, as the main thread keeps it (`history-keep`), before it is stamped with who
  *  ran it. The plugin's UI entry registers the sink; the web registers none. */
 export type RunToKeep = Omit<KeptRun, 'by' | 'engine'>;
+/** #5484: the runs this window has had the file keep, and who hears of one: Start's "last updated". */
+const keptHere: { at: string; by: string; kind: KeptRun['kind'] }[] = [];
+let keptHereHeard: (() => void) | null = null;
+export const runsKeptHere = (): readonly { readonly at: string; readonly by: string; readonly kind: KeptRun['kind'] }[] => keptHere;
+export const onRunsKeptHere = (fn: () => void): void => { keptHereHeard = fn; };
 let keepSink: ((run: RunToKeep) => void) | null = null;
 export const onRunKept = (fn: ((run: RunToKeep) => void) | null): void => { keepSink = fn; };
 /** #5176: who ran a kept run, under its row's lines. */
@@ -266,7 +273,7 @@ export type ActivityLend = { readonly read: ActivitySource; readonly closeDetail
   readonly showSet?: { readonly def: () => string | null; readonly can: () => boolean; readonly show: (def: string) => void };
   /** #533 (Q110 A): a run the panel started has ended and nothing else runs; `line` is its short line (`noticeLine`). Read
    *  once per run, as the drawer reads one result per run. Absent (the web), nothing is told. */
-  readonly ended?: (line: string) => void;
+  readonly ended?: (line: string, failed: boolean) => void;
   /** #5198 slice 5: the brand the panel writes for, as the brand switcher names it, read as a result lands, for its
    *  receipt's head. Absent, the head names no brand. */
   readonly brand?: () => string | null;
@@ -313,11 +320,13 @@ export const warningWords = (n: number): string => `${n} ${n === 1 ? 'warning' :
 const KIND_GLYPH = { ok: 'check', warn: 'warn', bad: 'error' } as const;
 
 
-/** #4992 S4 (B12): what History holds that the Updates button says until it is seen. `running`: writes out now other than
- *  Update file's run, which the button says itself (an agent's, Draw specs); `unseen`: the worst result that landed while
- *  History was not showing, or null; `word`: the worst of them the button says (#5866): a
- *  failure, or a run with problems. A clean one and a stopped one are a toast's (Q5866.10 A), or, an agent's, Figma's own. */
-export type HistoryState = { readonly running: number; readonly unseen: Kind | null; readonly word: Kind | null };
+/** #4992 S4 (B12): what History holds until it is seen. `running`: writes out now other than Update file's run, which the
+ *  button's name says itself (an agent's, Draw specs); `unseen`: the worst result that landed while History was not showing,
+ *  or null, for its tab's mark; `look`: the worst of them a card says (#5866, Q5866.10 A): a failure, or a run with
+ *  problems. A clean one and a stopped one are a toast's, or, an agent's, Figma's own. */
+export type HistoryState = { readonly running: number; readonly unseen: Kind | null; readonly look: UnseenWrite | null };
+/** `at`: a new number for each result, so the same write failing again is a new one. */
+export type UnseenWrite = { readonly k: RowKey; readonly kind: Kind; readonly agent: boolean; readonly at: number };
 export type Activity = {
   /** History's rows, one node for the session: the agent link's line, the rows and the note. The Updates drawer moves it
    *  into its History tab while that shows. */
@@ -478,11 +487,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   let showing = false;
   /** #4992 S4 (B12): each row's newest result that landed while History was not showing; a newer result on the row
    *  replaces its older one, which is history by then. */
-  const unseenBy = new Map<RowKey, Kind>();
-  /** #5866: the rows of `unseenBy` whose run was stopped as asked. */
-  const stops = new Set<RowKey>();
-  const unseenNow = (): Kind | null => [...unseenBy.values()].reduce<Kind | null>((a, k) => worse(a, k), null);
-  const wordNow = (): Kind | null => [...unseenBy].reduce<Kind | null>((a, [k, kind]) => (kind === 'ok' || stops.has(k) ? a : worse(a, kind)), null);
+  const unseenBy = new Map<RowKey, UnseenWrite & { /** #5866: stopped as asked. */ readonly stop: boolean }>();
+  let landings = 0;
+  const unseenNow = (): Kind | null => [...unseenBy.values()].reduce<Kind | null>((a, x) => worse(a, x.kind), null);
+  /** The worst, and of two alike the newest. */
+  const lookNow = (): UnseenWrite | null => [...unseenBy.values()].filter((x) => x.kind !== 'ok' && !x.stop).reduce<UnseenWrite | null>((a, x) => (!a || (x.kind === a.kind ? x.at > a.at : worse(a.kind, x.kind) === x.kind) ? x : a), null);
   const watchers = new Set<() => void>();
   let last = read();
   /** Whether the status line holds a run's words (its start, or a declined request) rather than a finish (Q194). */
@@ -1002,6 +1011,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         lines: [...(r.lines ?? [])], causes: [...(r.causes ?? [])], steps: (r.steps ?? []).map((st) => ({ title: st.title, op: st.op, state: st.state, words: st.words, lines: [...st.lines], causes: [...st.causes], publish: st.publish })),
         publish: r.publish ?? null, failed: r.failed ?? 0, brand: r.brand ?? null, rows: [...(r.rows ?? [])],
         ...(r.version ? { version: r.version } : {}), ...(r.edits ? { edits: r.edits } : {}), ...(r.canvas ? { canvas: r.canvas } : {}) });
+      keptHere.push({ at: r.t.toISOString(), by: keptHistory?.you ?? '', kind: kindOfResult(r) });
+      keptHereHeard?.();
     } catch { /* History keeps it for this session */ }
   };
   /** #5176: a kept run as a result History draws: its runner named, its steps (Update file's) with no verdict to match. */
@@ -1170,7 +1181,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       // #5866: the last end a toast says, beside a failure or not; minimized, Figma's own notice says the worst one.
       const toast = pendingEnds.filter((e) => e.say !== null).pop();
       pendingEnds.length = 0;
-      opts.lend.ended?.(worst.say ?? noticeLine(worst.k, worst.kind));
+      opts.lend.ended?.(worst.say ?? noticeLine(worst.k, worst.kind), worst.kind === 'bad');
       if (toast) ended?.(toast.k, toast.say!);
     }
     // Q194 (#2487, amending decision #4 on #1956): a run's finish is announced too, so a reader knows the file is safe
@@ -1181,11 +1192,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     if (said.length) { live.textContent = said.join(' '); liveRunning = false; }
     else if (!stillRunning && liveRunning) { live.textContent = ''; liveRunning = false; }
     // #4992 S4 (B12): a result that lands while History is not showing is unseen until it shows.
-    const was = unseenNow(), wasWord = wordNow();
-    if (!showing) for (const [k, kind] of landed) { unseenBy.set(k, kind); if (isStop(cur.ops[k as OpKey])) stops.add(k); else stops.delete(k); }
+    const was = unseenNow(), wasLook = lookNow();
+    if (!showing) for (const [k, kind] of landed) { const o = cur.ops[k as OpKey]; unseenBy.set(k, { k, kind, agent: o.agent, at: ++landings, stop: isStop(o) }); }
     if (reveal && recs.has(reveal)) { const at = newestOf(reveal); if (at) openKey = at.key; }
     paint();
-    if (unseenNow() !== was || wordNow() !== wasWord || runningNow(cur) !== ran) tell();
+    if (unseenNow() !== was || lookNow() !== wasLook || runningNow(cur) !== ran) tell();
     // The request is answered: clear it, so the same pill asks again next time. `closeDetail` tells `host`
     // and `host:detail`, so `onHost` runs inside it and finds nothing to act on.
     if (cur.detail !== null) closeDetail();
@@ -1219,7 +1230,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   seed();
   return {
     history: body, live,
-    state: () => ({ running: runningNow(last) - (last.ops.remap.state === 'running' ? 1 : 0), unseen: unseenNow(), word: wordNow() }),
+    state: () => ({ running: runningNow(last) - (last.ops.remap.state === 'running' ? 1 : 0), unseen: unseenNow(), look: lookNow() }),
     onEnd: (fn) => { ended = fn; cleanups.push(() => { if (ended === fn) ended = null; }); },
     watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
     // A row opened by its toggle keeps its enter mark until its next repaint; History shown again draws it as it was, so

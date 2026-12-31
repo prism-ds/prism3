@@ -100,7 +100,7 @@ import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
 import { makeShim, type Node, type Page } from './component-shim';
 import { previewUpdate, previewVerdict, setUpToDate, type UpdateTarget } from './src/update-plan';
-import { applyUpdate, applyVerdict, previewHashOf, CHANGED_SINCE_CHECK, type ApplyHost } from './src/update-apply';
+import { applyUpdate, applyVerdict, previewHashOf, CHANGED_SINCE_CHECK, staleRefusal, type ApplyHost } from './src/update-apply';
 import { captureSlotMigration, fillSlots, migrationLines, type MigNode } from './src/slot-migration';
 import { slotMigrationFor } from './src/update-plan';
 import { CARRY_MAX_BYTES, keepCarry, readCarry } from './src/slot-carry';
@@ -405,8 +405,11 @@ section('#2722 stale — an instance edited after the check refuses the confirm,
   ok(!!row && before.includes('Before') && after.includes('Edited after the check'),
     `#2722 stale/premise: the dry run captured the row as it was, and reads the edit after it (${before.slice(0, 160)} → ${after.slice(0, 160)})`);
   const res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre));
-  ok(res.refusedAll === CHANGED_SINCE_CHECK && res.outcomes.every((o) => !o.updated.length && !o.carried),
+  // #3326: no `issued` is the panel's confirm, which names Update file. An agent's keeps the check-and-confirm words.
+  ok(res.refusedAll === 'the file changed since the check. Run Update file again' && res.outcomes.every((o) => !o.updated.length && !o.carried),
     `#2722 stale/refused: the confirm with the earlier check's hash is refused as changed since the check (${res.refusedAll ?? 'applied'}; ${res.outcomes.length} outcomes)`);
+  ok(staleRefusal('h', () => true) === CHANGED_SINCE_CHECK && CHANGED_SINCE_CHECK === 'the file changed since the check. Run the check again, then confirm the new one',
+    `#3326 stale/agent: a hash a check gave an agent is refused in the check-and-confirm words (${staleRefusal('h', () => true)})`);
   ok(!(slotOf(inst)?.children ?? []).length, `#2722 stale/not filled: the edited instance's slot is not filled (${(slotOf(inst)?.children ?? []).length} items)`);
 }
 

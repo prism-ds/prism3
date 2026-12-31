@@ -46,6 +46,7 @@ import type { SgNode } from './style-guide';
 import { coversMore, takeOrder } from './sheet-place';
 import { REDLINE, drawRedlines, hexFor, locate, rect, type SpecApi } from './spec-redlines';
 import { SPEC_PANEL_KEY, removeOwn } from './spec-tag';
+import { withFaces } from './stand-in-faces';
 
 export const SHEET_NS = 'prism3';
 /** On a sheet: the component it documents, what it was drawn from, and the sheet as drawn. */
@@ -124,6 +125,9 @@ export const sheetsOf = (nodes: readonly unknown[], of: Tag): PNode[] => {
   const all = (nodes as readonly PNode[]).flatMap((n) => { const t = n.removed ? null : tagOf(n); return t && sameComponent(t, of) ? [{ n, t }] : []; });
   return all.filter((x) => x.t.at !== undefined || all.length < 2).map((x) => x.n);
 };
+/** A sheet by itself, as a panel's tag is read: Prism3's own, drawn from a selection and with no panel's tag. One from before a sheet
+ *  named its own layer may be somebody's copy, so it is no one's here. */
+export const readLooseSheet = (n: PNode): { def: string; state: 'live' } | null => { const t = tagOf(n); return t?.at === undefined ? null : { def: t.name, state: 'live' }; };
 /** The components with a finished sheet on this page, each once. */
 export const sheetsHere = (page: { readonly children: readonly unknown[] }): Tag[] => (page.children as readonly PNode[]).reduce<Tag[]>((all, n) => {
   const t = n.removed || !dataOf(n, SHEET_FROM) ? null : tagOf(n);   // written last, so only on a whole one
@@ -370,7 +374,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       for (const { s, of, caption } of ready) {
         const side = k.frame(s.turned ? 'Right to left' : 'Left to right', 'VERTICAL', { itemSpacing: 12, padding: { t: 0, r: 64, b: 0, l: 64 } }), copy = addCopy(of.createInstance!(), of);
         put(ground, side); put(side, caption); put(side, copy);
-        if (s.turned && on.turned?.pin) copy.setExplicitVariableModeForCollection?.(on.turned.pin.collection, on.turned.pin.modeId);
+        if (s.turned && on.turned?.pin) { const { collection, modeId } = on.turned.pin; await withFaces((f) => api.loadFontAsync(f), () => copy.setExplicitVariableModeForCollection?.(collection, modeId)); }
         const own = (copy as { componentProperties?: Record<string, unknown> }).componentProperties ?? {}, keys = s.show.map((name) => Object.keys(own).find((x) => x.replace(/#[^#]*$/, '') === name));
         keys.forEach((key, i) => { if (!key) undrawn(s.show[i]); });
         (copy as { setProperties?(p: Record<string, boolean>): void }).setProperties?.(Object.fromEntries(keys.flatMap((key) => (key ? [[key, true]] : []))));

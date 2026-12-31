@@ -9,7 +9,7 @@
  * part missing`; None saying "up to date" → `none: …`; a failed item said again as due → `failed: said once`; `off` or `unknown`
  * left out → `off`, `unknown`; the empty state read from the choices alone → `empty: …`.
  */
-import { bySheet, docsFoot, docsLines, offersRecommended, sheetChoice, sheetItems, sheetsBy, usageSheetsOf, withOption, withSheetPicked } from './src/state/docs-page';
+import { bySheet, docsEdits, docsFoot, docsLines, offersRecommended, sheetChoice, sheetItems, sheetsBy, usageSheetsOf, withOption, withSheetPicked } from './src/state/docs-page';
 import { guidesRunOf, readSaved } from './src/state/style-guides';
 import type { StyleGuideCatalog } from '../plugin/src/messages';
 
@@ -51,6 +51,22 @@ const last = { by: 'failure', at: 'guides', drawn: 1, failed: 1, notRun: 1, why:
 is(docsLines('guides', row({ drawn: ['a'], toDraw: ['b', 'c'] }), last), [{ tone: 'bad', retry: true, text: 'Couldn’t draw 2 of 3 sheets: the page is locked. The one drawn stays.' }, { tone: 'ok', text: '1 sheet up to date' }], 'last: the run’s own reason, where the host kept none');
 is(docsLines('specs', row({ toDraw: ['a'] }), last), [{ tone: 'none', retry: true, text: 'Not run: the last run stopped at Style guides.' }, { tone: 'due', text: '1 component to draw' }], 'last: a row never run says so');
 is(docsLines('specs', row({ drawn: ['a'] }), last), [{ tone: 'ok', text: '1 component up to date' }], 'last: a row that owes nothing says nothing of it');
+
+// ── people's own work (PR 9) ── (mutations: notes counted as an edit → `edits: each kind`; `elsewhere` not read → `edits: moved`; `unsure`
+// not read → `edits: each kind`; the cover's stays said twice → `edits: a cover that stays`)
+const ed = (layer: string, more: object = {}): object => ({ layer, name: `N ${layer}`, id: 'x', ...more });
+is(docsEdits('specs', row()), [], 'edits: nothing is said before they are read');
+is(docsEdits('specs', row({ edited: [] })), [], 'edits: nor when there are none');
+is(docsEdits('specs', row({ edited: [ed('1'), ed('2', { written: true }), ed('3', { aside: true }), ed('4', { unsure: true }), ed('5'), ed('6', { aside: true, unsure: true })] })), [
+  { key: 'edited', text: '2 edited by hand', items: [{ layer: '1', name: 'N 1' }, { layer: '5', name: 'N 5' }] },
+  { key: 'written', text: '1 with notes written in: N 2. A redraw never touches them.', items: [{ layer: '2', name: 'N 2' }] },
+  { key: 'earlier', text: '1 edited by hand, kept in Earlier docs: N 3', items: [{ layer: '3', name: 'N 3' }] },
+  { key: 'unsure', text: '2 drawn by an earlier version, so Prism3 can’t tell whether anybody edited them', items: [{ layer: '4', name: 'N 4' }, { layer: '6', name: 'N 6' }] },
+], 'edits: each kind is counted apart, with every drawing in it');
+is(docsEdits('usage', row({ edited: [ed('1', { aside: true, elsewhere: true })] })).map((g) => g.text), ['1 edited by hand: N 1'], 'edits: moved out of Earlier docs, one is not said to be there');
+is(docsEdits('cover', row({ edited: [ed('1')] })).map((g) => g.text), ['Edited by hand'], 'edits: the cover has no count');
+const stays = row({ choice: 'none', drawn: ['cover'], stays: true, edited: [ed('1')] });
+is([docsLines('cover', stays).map((l) => l.text), docsEdits('cover', stays).map((g) => g.text)], [['Cover drawn'], ['Edited by hand, so Clean up leaves it.']], 'edits: a cover that stays says so once');
 
 // ── what Chosen picks (#5410), in sheets ──
 const t = (key: string, group: string | undefined, page: string, drawn?: 'current' | 'changed'): any => ({ key, title: `T ${key}`, kind: 'color', page, rows: 1, ...(group ? { group } : {}), ...(drawn ? { drawn } : {}) });

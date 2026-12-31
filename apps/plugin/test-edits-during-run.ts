@@ -16,6 +16,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { materializerFor } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, recordKeepsNow, type UpdateTarget } from './src/update-plan';
+import { recordMade } from './src/made-properties';
 import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, type ApplyHost, type ApplyResult, type UpdateChoices } from './src/update-apply';
 import { LEFT_KEY, UPDATING_KEY } from './src/member-baseline';
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
@@ -397,6 +398,7 @@ const textKey = (w: World): string => Object.entries((w.set as any).componentPro
 {
   const go = async (edit: boolean) => {
     const w = await world(plansOlder), key = textKey(w);
+    recordMade(w.set, plansOlder, []);   // #6417: so the default is on record as the one Prism3 wrote
     let fired = false;
     const pre = await previewUpdate(w.host, [target]);
     const save = (w.host as any).saveVersionHistoryAsync;
@@ -468,6 +470,32 @@ for (const at of ['before it is built', 'after it is built'] as const) {
   ok(planned.length === 3 && same.length === 1 && same[0] === theirs && w.set.children.length === 10, `added ${at}/once: the variant is in the set once, and it is theirs (${w.set.children.length} variants)`);
   ok(r.outcomes[0].added === 2 && line(lines, TWICE).includes(planned[1]), `added ${at}/named: two are added, and the result names the third (${v.headline}; ${line(lines, TWICE)})`);
   ok(w.page.children.filter((c) => c.type === 'COMPONENT').length === 0, `added ${at}/nothing left over: the one this run built isn't left on the page`);
+}
+{
+  // #6873: AN UPDATE THAT FAILS WITH ITS NEW VARIANTS BUILT and not yet in the set DELETES NOTHING, since no read of a variant shows
+  // everything a person can change on it. Somebody works in each of the three: a layer added while one is still being built, one renamed
+  // and described, one with new words. All stay as they left them, in the marked frame, and the result names the frame.
+  // Mutations: any of the failed run's nodes removed in `applyComponentPlan`'s catch → `failed/kept`; `leftInFile` not said → `failed/named`.
+  const w = await world(plansWas.slice(0, 7));
+  let inner: Layer | undefined;
+  const news = (): Layer[] => w.page.children.filter((c) => c.type === 'COMPONENT') as unknown as Layer[], make = w.api.createText;
+  // The wait for a text's style, inside the second new variant: its frames are on the page, and it is no component yet.
+  w.api.createText = () => {
+    const t = make(), style = t.setTextStyleIdAsync;
+    if (news().length === 1) Object.defineProperty(t, 'setTextStyleIdAsync', { configurable: true, writable: true, enumerable: false, value: async (id: string) => { await style.call(t, id); inner ??= badge(w, w.page.children.find((c) => c.type === 'FRAME' && c !== inner) as unknown as Layer); } });
+    return t;
+  };
+  const { lines, r } = await run(w, { at: 10, edit: () => {
+    const [, b, c] = news();
+    b.name = 'Kind=mine'; (b as any).description = 'My words'; (text(c) as any).characters = 'My label';
+    throw new Error('Figma stopped here');
+  } });
+  const tops = w.page.children.filter((c) => c.type !== 'COMPONENT_SET') as unknown as Layer[], frame = tops[0], [a, b, c] = frame?.children ?? [];
+  const up = (n: Layer | undefined): Layer | undefined => { let p = n; while (p && p.parent && p.parent !== frame) p = p.parent; return p; };
+  ok(tops.length === 1 && frame.children.length === 3 && !!inner && !inner.removed && frame.children.includes(up(inner)!) && [a, b, c].some((x) => x.name === 'Kind=mine' && (x as any).description === 'My words') && [a, b, c].some((x) => (text(x) as any)?.characters === 'My label') && w.set.children.length === 7,
+    `failed/kept: every new variant stays, with what somebody did in it, in the marked frame (${tops.map((t) => `${t.name}: ${t.children.map((x) => x.name.slice(0, 40)).join(' / ')}`).join('; ')}; the added layer ${inner ? 'in place' : 'never added'})`);
+  const parked = line(lines, 'reached the file');
+  ok(r.outcomes[0].stopped === 'Error: Figma stopped here' && parked.startsWith('tag: 3 nodes') && parked.includes(frame?.name) && !/undo removes/.test(parked), `failed/named: the result says what is in the file and names the frame (${parked})`);
 }
 {
   const w = await world();

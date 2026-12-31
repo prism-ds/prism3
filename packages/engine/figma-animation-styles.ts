@@ -84,7 +84,7 @@ export type AnimationEntryRow = {
    *  preset's delay (`motionPersonality.presets.<name>.delay`) makes it more. The host may not take a delay yet, so the
    *  executor names any it can't write. */
   delayMs: number;
-  /** A slide's distance: the px its token resolves to for this brand, a px a brand set, or the element's own size. A
+  /** A slide's distance: the px its token resolves to for this brand, or the element's own size. A
    *  `distance.*` token also names its Figma variable (`<root>/motion/distance/<name>`, #4589), which the entry binds,
    *  so a brand that re-points the token moves every style on it with none rewritten. The px is the fallback a file
    *  without that variable is written. */
@@ -177,7 +177,6 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     const d = tr.distance;
     if (!d) return undefined;
     if ('self' in d) return { self: true };
-    if ('px' in d) return { px: d.px };
     tree ??= buildTree(theme).tree;
     const path = d.token.startsWith('distance.') ? `${root}.motion.${d.token}` : `${root}.${d.token}`;
     const node = at(tree, path);

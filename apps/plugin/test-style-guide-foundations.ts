@@ -303,6 +303,22 @@ const oldTable = async (f: File, p: Any, key: string, title: string, g: { frame:
   f.host.refuse.add('Noto Sans Arabic|Bold');
   const r = await run(f, { types: ['typography'] });
   ok(r.misses.includes('Noto Sans Arabic Bold unavailable') && r.unbound > 0 && !styleGuideSummary(r).ok, `7: an Arabic font this Figma lacks is named, and the run is not a pass (${r.unbound}; ${r.misses.join(' / ').slice(0, 200)})`);
+  // #6865: drawn with specimens unbound for a font this Figma lacks: the reason is one sentence, naming the font, apart from
+  // `ok`. MUTATIONS, each failing by name here: the font not kept (`lacked`) → `7: #6865 why`; `short` set with a table failed
+  // or skipped → `7: #6865 a skipped table`.
+  const v = styleGuideSummary(r), n = r.noFont?.specimens ?? 0;
+  ok(n > 0 && n === r.unbound && v.short === `The sheets are drawn, but ${n} specimens aren’t bound to their tokens because Figma can’t load Noto Sans Arabic Bold` && v.lines[0] === v.short,
+    `7: #6865 why: the result says first, in a sentence, how many specimens are unbound and which font is missing (${v.short})`);
+  eq([styleGuideSummary({ ...r, stopped: { done: 1, total: 9 } }).short, styleGuideSummary({ ...r, unmatched: ['Nowhere'] }).short], [undefined, undefined],
+    '7: #6865 a stopped run, or a named table not found, is not said to have drawn its sheets');
+  eq([styleGuideSummary({ ...r, tables: [...r.tables, { key: 'k', title: 't', page: 'p', status: 'skipped', reason: 'no-page' }] }).short, styleGuideSummary({ ...r, tables: [...r.tables, { key: 'k', title: 't', page: 'p', status: 'failed', reason: 'x' }] }).short, styleGuideSummary({ ...r, tables: [] }).short],
+    [undefined, undefined, undefined], '7: #6865 a skipped table, a failed one, or none drawn is still a failure');
+
+  // #6873: a face Figma stands in for the Arabic font is loaded once Figma names it. Mutation: `pinScript` called with no `withFaces`.
+  const h = file('aurora', true);
+  h.host.standIn = { mode: 'script:1', face: 'Noto Sans|SemiBold' };
+  const drew = await run(h, { types: ['typography'] }).then((x) => x.misses.join(), (e: Error) => e.message);
+  eq([drew, h.host.loaded.has('Noto Sans|SemiBold')], ['', true], '7: #6873: the Arabic sample is drawn with the face Figma asks for');
   const g = file();
   g.host.effects.push({ id: 'S:gone', name: 'shadow/gone', description: '', effects: g.host.effects[0].effects });
   const real = g.host.api;

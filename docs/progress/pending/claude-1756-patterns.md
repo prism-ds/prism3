@@ -8,5 +8,5 @@ fades and slides up by `distance.nudge`; `draw` draws a line on and off; `settle
 `draw` transform kind keeps a draw apart from a size change, which Figma would write as a Size animation.
 
 Two traps. No component plays these patterns, so Studio's "No component uses these yet" now leaves them out of what
-counts as used (`PATTERNS_WITHOUT_COMPONENT`): without that, the four presets would read as in use. And
-`prism3-ai-metadata/0.12` is also taken by the open #6777 pull request: whichever merges second raises it again.
+counts as used (`PATTERNS_WITHOUT_COMPONENT`): without that, the four presets would read as in use. #6777 took
+`prism3-ai-metadata/0.12` while this was open, so this one is 0.13.

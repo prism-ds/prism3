@@ -190,7 +190,18 @@ export class FileShim {
             if (!shim.loaded.has(face)) throw new Error(`in setValueForMode: Cannot write to node with unloaded font "${value} ${cut}"`);
           }
         }
+        // #6937: and a LAYER that follows a family variable, in a cut of its own (`layers`). The value is in place while it is
+        // re-resolved, and goes back where the face is not loaded, so a refused write leaves the variable as it was.
+        const had = this.valuesByMode[modeId], held = modeId in this.valuesByMode;
         this.valuesByMode[modeId] = value;
+        for (const l of shim.layers) {
+          if (!shim.follows(l.familyVar, this)) continue;
+          const family = shim.resolved({ type: 'VARIABLE_ALIAS', id: l.familyVar });
+          if (shim.loaded.has(`${family}|${l.style}`)) continue;
+          if (held) this.valuesByMode[modeId] = had; else delete this.valuesByMode[modeId];
+          shim.layerRefusals++;
+          throw new Error(`in setValueForMode: unloaded font "${family} ${l.style}". Please call figma.loadFontAsync({ family: "${family}", style: "${l.style}" }) and await the returned promise first.`);
+        }
       },
       remove() { v.removed = true; shim.vars = shim.vars.filter((x) => x !== v); },
     }, 'variable', this.use);
@@ -198,13 +209,26 @@ export class FileShim {
     return v;
   }
   createVariableAlias(target: any) { return { type: 'VARIABLE_ALIAS', id: target.id }; }
-  // Figma returns a bound COPY of the effect (#2869, the `glass` blur radius); the alias carries the id, as Figma's does.
-  setBoundVariableForEffect(effect: any, field: string, target: any): any { return { ...effect, boundVariables: { ...(effect.boundVariables ?? {}), [field]: { type: 'VARIABLE_ALIAS', id: target.id } } }; }
+  // Figma returns a bound COPY of the effect (#2869, the `glass` blur radius); the alias carries the id, as Figma's does. The desktop
+  // app's copy has a spread of 0, whichever field is linked (#6923); its connector's keeps it (`keepsSpread`).
+  keepsSpread = false;
+  setBoundVariableForEffect(effect: any, field: string, target: any): any { return { ...effect, ...(!this.keepsSpread && 'spread' in effect ? { spread: 0 } : {}), boundVariables: { ...(effect.boundVariables ?? {}), [field]: { type: 'VARIABLE_ALIAS', id: target.id } } }; }
 
   async getLocalEffectStylesAsync() { return [...this.styles.effect]; }
   async getLocalPaintStylesAsync() { return [...this.styles.paint]; }
   async getLocalGridStylesAsync() { return [...this.styles.grid]; }
   async getLocalTextStylesAsync() { return [...this.styles.text]; }
+  /** #6937: text layers set by hand, each following a family variable (its id) in a cut of its own. None by default. */
+  layers: { familyVar: string; style: string }[] = [];
+  layerRefusals = 0;
+  /** Whether the variable `id` is `v` or links to it, in any mode. */
+  private follows(id: string, v: any, seen = new Set<string>()): boolean {
+    if (id === v.id) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    const from = this.vars.find((x: any) => x.id === id);
+    return Object.values(from?.valuesByMode ?? {}).some((x: any) => x?.type === 'VARIABLE_ALIAS' && this.follows(x.id, v, seen));
+  }
   /** What a value comes to through its links, each read in its collection's first mode, as Figma reads one for a style. */
   private resolved(x: any): any { const v = x?.type === 'VARIABLE_ALIAS' && this.vars.find((y: any) => y.id === x.id); return v ? this.resolved(v.valuesByMode[this.collections.find((c: any) => c.id === v.variableCollectionId).modes[0].modeId]) : x; }
   private style(kind: 'effect' | 'paint' | 'grid' | 'text'): any {

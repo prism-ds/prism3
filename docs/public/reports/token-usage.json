@@ -29160,6 +29160,10 @@
             "row": {
               "members": 4,
               "where": {}
+            },
+            "textStack": {
+              "members": 4,
+              "where": {}
             }
           }
         },
@@ -31005,8 +31009,20 @@
           ],
           "parts": {
             "row": {
-              "members": 4,
-              "where": {}
+              "members": 2,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "textStack": {
+              "members": 2,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
             }
           }
         },
@@ -31587,7 +31603,7 @@
             "size.medium.gap"
           ],
           "parts": {
-            "row": {
+            "textStack": {
               "members": 2,
               "where": {
                 "size": [

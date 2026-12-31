@@ -11,7 +11,8 @@
  *
  * HOW LONG IT LASTS: until the next edit, read as the loaded brand no longer matching its own baseline (`isDirty`), or
  * until the next load, which replaces or drops it. One step back, not a slot. Kept in memory only,
- * except one that began as a removal (below).
+ * except one that began as a removal (below), so on the web the browser asks before leaving while one is on offer
+ * (#6141, `main.ts` `syncLeaving`).
  *
  * UNDO REMOVE (#4472, Q-AM1): removing a brand from the file is an edit, not a load, so it is always kept (`stashEdit`) and
  * the offer is measured from the brand as the removal left it (`after`), not from the load's baseline. On the web the
@@ -29,6 +30,8 @@ export type UndoLoad = { readonly input: BrandInput; readonly provenance: Proven
   readonly after?: BrandInput;
   /** The offer began as a brand removed from the file (#4472), so the browser keeps it across a reload until it ends. */
   readonly removed?: true;
+  /** The load took the file's brand the host had sent under this number (#6009), so its Undo says it is off again. */
+  readonly taken?: number;
   /** The gradients kept aside that a Reset put on primary, by name, where the saved brand hasn't a color they used (#4472). */
   readonly fell?: readonly string[] };
 

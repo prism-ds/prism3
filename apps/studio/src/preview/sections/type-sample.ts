@@ -17,7 +17,7 @@
  *  `font-synthesis: none`, and says so. The note sits under the line (`type-sample-note`); `ui/fonts.ts` decides. */
 import type { Theme, TypeComposite } from '@prism3/engine';
 import { drawFace, faceDraw, italicIn, type HostFonts } from '../../ui/fonts';
-import { el, hook, palSection, specimen, tokenPillSpan, type SgCtx } from './kit';
+import { el, hook, palSection, specimen, tokenPillCopy, type SgCtx } from './kit';
 
 /** The display style the sample opens with: large, but not the largest (owner decision Q67: the largest can be
  *  160px). `display.md.strong` is 64px in the default theme. APPROVED by the owner (2026-10-02): change it here
@@ -130,7 +130,7 @@ export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground
     if (ls !== undefined) text.style.letterSpacing = `${ls}em`;
     if (italicIn(comp, mode)) text.style.fontStyle = 'italic';
     if (comp.textCase !== 'none') text.style.textTransform = comp.textCase;
-    row.append(tokenPillSpan(`type.${comp.path}`), text);
+    row.append(tokenPillCopy(`type.${comp.path}`), text);
     // #4186: the line under a sample drawn smaller than its style, inked and sized as the face note below it.
     const size = c.painted(specimen(hook(el('p', 'tsm-note'), 'type-sample-size')), ground.ink, 'color');
     size.style.color = c.paint(c.cur, ground.ink);

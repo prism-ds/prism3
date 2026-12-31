@@ -27,14 +27,14 @@
  * such as a text's own size or what somebody put in a slot, so that is held as a `risk` and the caller tries it on a copy first. What is on a layer `into`
  * doesn't have is `stuck`. A text a property fills is that property's, on whichever instance has it.
  */
-import { faceOf, layersIn, UNREAD, UNSEEN, valuesOf, workedOut } from './member-baseline';
+import { comesTo, faceOf, flows, isSide, isSize, layersIn, pinnedSize as sizeOf, pinOf, UNREAD, UNSEEN, valuesOf, workedOut, type PinnedSize as Size, type Side } from './member-baseline';
 import { canon } from './persist-figma';
 
 type Layer = Record<string, any>;
 /** `own`: the layer's name in the component. `risk`: Prism3 has no sure way to write it, so one is tried and read back. */
-type Held = { at: string; name: string; own: string; type: string; field: string; raw: unknown; said: string; risk?: true; /** Of a size: how the layer's sides sized then. */ sizing?: Sizing };
+export type Held = { at: string; name: string; own: string; type: string; field: string; raw: unknown; said: string; risk?: true; /** Of a size: how the layer's sides sized then. */ sizing?: Sizing };
 /** `width` and `height` of the instance itself are the caller's: they follow the component unless a designer set them. */
-export type Carry = { held: Held[]; stuck: string[] };
+export type Carry = { held: Held[]; stuck: string[]; /** Each `stuck` one with its place, for a caller that names it (#6917). */ no?: Held[] };
 /** Each old variant's id, to the id of the one that takes its place. */
 export type Moved = ReadonlyMap<string, string>;
 
@@ -60,7 +60,7 @@ const note = ({ label, labelMarkdown, ...rest }: Layer): Layer => ({ ...rest, ..
 const variables = (): any => (globalThis as { figma?: { variables?: unknown } }).figma?.variables;
 const plain = (v: unknown): any => (v === undefined || typeof v === 'symbol' ? undefined : JSON.parse(JSON.stringify(v)));
 /** Every layer by its place, the instance itself at ''. */
-const places = (n: Layer, at = '', out = new Map<string, Layer>()): Map<string, Layer> => {
+export const places = (n: Layer, at = '', out = new Map<string, Layer>()): Map<string, Layer> => {
   out.set(at, n);
   ((n.children ?? []) as Layer[]).forEach((c, i) => places(c, `${at}.${i}`, out));
   return out;
@@ -68,26 +68,6 @@ const places = (n: Layer, at = '', out = new Map<string, Layer>()): Map<string, 
 /** Links as Figma takes them: `action` is the first of `actions` said again. */
 const links = (v: unknown, moved?: Moved): unknown[] => ((plain(v) ?? []) as { action?: unknown; actions?: Layer[] }[]).map(({ action, ...r }) =>
   ({ ...r, actions: (r.actions ?? (action ? [action as Layer] : [])).map((a) => (moved?.has(a?.destinationId) ? { ...a, destinationId: moved.get(a.destinationId) } : a)) }));
-type Side = 'width' | 'height';
-/** A side's size: `by` is the size itself, or for one pinned both ways what it differs from its holder's by, or for one that scales its share of it. */
-type Size = { pin: 'FIXED' | 'STRETCH' | 'SCALE'; by: number };
-const isSide = (f: string): f is Side => f === 'width' || f === 'height';
-const flows = (x: Layer, f: Side): boolean => /^(HUG|FILL)$/.test(String(x[f === 'width' ? 'layoutSizingHorizontal' : 'layoutSizingVertical']));
-/** What a layer is pinned to: a group has no size of its own. */
-const holder = (x: Layer): Layer | undefined => { let p = x.parent as Layer | undefined; while (p && /^(GROUP|BOOLEAN_OPERATION)$/.test(String(p.type))) p = p.parent; return p; };
-const pinOf = (x: Layer, f: Side): Size['pin'] => {
-  const up = holder(x), pin = x.constraints?.[f === 'width' ? 'horizontal' : 'vertical'];
-  // In auto layout a pin does nothing, unless the layer is out of the flow.
-  if (!(Number(up?.[f]) > 0) || (/^(HORIZONTAL|VERTICAL|GRID)$/.test(String(up?.layoutMode)) && x.layoutPositioning !== 'ABSOLUTE')) return 'FIXED';
-  return pin === 'STRETCH' || pin === 'SCALE' ? pin : 'FIXED';
-};
-const sizeOf = (x: Layer, f: Side, pin = pinOf(x, f)): Size => {
-  const of = Number(holder(x)?.[f]), size = Number(x[f]);
-  return pin === 'STRETCH' ? { pin, by: size - of } : pin === 'SCALE' ? { pin, by: size / of } : { pin: 'FIXED', by: size };
-};
-/** The size `s` comes to on `x`, where it is now. */
-const comesTo = (x: Layer, f: Side, s: Size): number => (s.pin === 'FIXED' ? s.by : s.pin === 'STRETCH' ? Number(holder(x)?.[f]) + s.by : Number(holder(x)?.[f]) * s.by);
-const isSize = (x: Layer, f: Side, s: Size): boolean => Math.abs(comesTo(x, f, s) - Number(x[f])) <= 0.5;
 /** How each side of a layer sizes: a text says it in one field. */
 export type Sizing = { text?: string; width?: string; height?: string };
 export const sizingOf = (x: Layer): Sizing => (x.type === 'TEXT' ? { text: String(x.textAutoResize) } : { width: String(x.layoutSizingHorizontal), height: String(x.layoutSizingVertical) });
@@ -135,7 +115,7 @@ const read = async (x: Layer, f: string): Promise<{ raw: unknown; said: string }
 };
 
 /** How a layer looks and where it links: compared on a copy with its component's own, listed or not. */
-const LOOK = [...BOUND_IN, ...Object.keys(STYLES), ...SIDES.cornerRadius, ...SIDES.strokeWeight, 'opacity', 'visible', 'blendMode', 'reactions'];
+export const LOOK = [...BOUND_IN, ...Object.keys(STYLES), ...SIDES.cornerRadius, ...SIDES.strokeWeight, 'opacity', 'visible', 'blendMode', 'reactions'];
 const bareId = (id: unknown): string => String(id).replace(/^I/, '');
 /** The ids of what a node inside a placed component is a copy of, nearest first: `I1:1;2:2;3:3` is one of `I2:2;3:3`, and that of `3:3`. */
 export const copiedFrom = (id: unknown): string[] => bareId(id).split(';').map((_, k, all) => all.slice(k)).slice(1).map((x) => (x.length > 1 ? `I${x.join(';')}` : x[0]));
@@ -165,7 +145,7 @@ export const holdOn = async (i: Layer, main: unknown, find: Find, into?: unknown
   const swapped: string[] = [];
   /** The slots: what stands at a place in one is somebody's own, whatever the component has there. */
   const slots: string[] = [];
-  const held: Held[] = [], stuck: string[] = [];
+  const held: Held[] = [], stuck: string[] = [], no: Held[] = [];
   for (const [k, x] of at) {
     const twin = twins.get(k), fields = new Set<string>();
     if (k !== '' && x.type === 'INSTANCE') {
@@ -192,10 +172,10 @@ export const holdOn = async (i: Layer, main: unknown, find: Find, into?: unknown
       if (said === its && (!sure.has(f) || !writable(f))) continue;
       if (!sure.has(f) && (said === UNREAD || ((said === '{}' || said === '[]') && its === null))) continue;
       const h: Held = { at: k, name: String(x.name), own: String(twin?.name ?? x.name), type: String(x.type), field: f, raw, said, ...(isSide(f) ? { sizing: sizingOf(x) } : {}) };
-      if (said === UNREAD || (into ? twin && !slots.some((p) => k.startsWith(p)) && !again(into as Layer, h) : !writable(f))) stuck.push(f); else held.push(writable(f) ? h : { ...h, risk: true });
+      if (said === UNREAD || (into ? twin && !slots.some((p) => k.startsWith(p)) && !again(into as Layer, h) : !writable(f))) { stuck.push(f); no.push(h); } else held.push(writable(f) ? h : { ...h, risk: true });
     }
   }
-  return { held: held.sort((a, b) => rank(a.field) - rank(b.field)), stuck };
+  return { held: held.sort((a, b) => rank(a.field) - rank(b.field)), stuck, no };
 };
 
 const write = async (x: Layer, h: Held, raw: any): Promise<void> => {
@@ -244,3 +224,18 @@ export const putBack = async (i: Layer, c: Carry, moved?: Moved): Promise<string
   for (const h of want) { const x = again(i, h); if (!x || !await has(x, h)) lost.push(h.field); }
   return [...new Set(lost)];
 };
+/** One thing set on a layer, by value, in a form that can be saved. */
+export type Worn = { field: string; raw: unknown; said: string };
+/** The fields of `l` that read differently on `x` (#6917). */
+export const unworn = async (x: unknown, l: readonly Worn[]): Promise<string[]> => {
+  const out: string[] = [];
+  for (const w of l) if ((await read(x as Layer, w.field)).said !== w.said) out.push(w.field);
+  return out;
+};
+/** Write each of `l` on `x`, another layer than it was read on, where it reads differently, and name the fields that still do (#6917). */
+export const wear = async (x: unknown, l: readonly Worn[]): Promise<string[]> => {
+  for (const w of [...l].sort((a, b) => rank(a.field) - rank(b.field))) if ((await unworn(x, [w])).length) try { await write(x as Layer, w as Held, w.raw); } catch { /* read next, and named */ }
+  return unworn(x, l);
+};
+/** Whether `a` and `b` read differently in `f`. */
+export const differIn = async (a: unknown, b: unknown, f: string): Promise<boolean> => (await read(a as Layer, f)).said !== (await read(b as Layer, f)).said;

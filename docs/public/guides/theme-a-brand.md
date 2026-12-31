@@ -19,10 +19,12 @@ In Figma, a file that uses a published Prism3 library and has no Prism3 theme of
 | **Start blank** | Begins from a neutral gray, with every setting at its default and Light only. <!-- src: apps/studio/src/state/start-review.ts@"blank: 'Start blank'," --> |
 | **From this Figma file** | In the plugin, reads the selection, this page or the whole file, and suggests a brand from it. Nothing in the file changes. It's offered once the file has something to read. On the web, **Open a scan** opens a scan the plugin saved. <!-- src: apps/studio/src/state/start-review.ts@"fromFile: 'From this".."openScanHint:" --> |
 
+In the plugin, a brand you choose stays on Start until the file has it. Start shows three steps, one at a time: the brand, **Set up this file**, then **Add components**. A finished step says what it added to the file. To change the brand first, choose **Change it in Theme**; to pick a different one, choose **Show** beside **Start another brand**. On the web, the brand opens in Theme. <!-- src: apps/studio/src/state/start-steps.ts@"setUp: 'Set up this file', settingUp" --> <!-- src: apps/studio/src/state/start-steps.ts@"another: 'Start another brand'" -->
+
 The brand menu, at the left of the top bar, lists the brands in this file. **Add a brand…** adds a second brand from a scan or a `design.md`. To start over instead, choose **New project…**, which opens a blank brand in place of this one, or open **Start** in the rail for the ways in above. <!-- src: apps/studio/src/shell/bar.ts@"menu.append(h('div', 'p3-menu-cap', 'Brands in this file'".."np.onclick = () => act" -->
 After another brand replaces yours, **Undo load** appears beside the brand switcher and puts yours back, edits included. It stays until your next edit or load. <!-- src: apps/studio/src/shell/bar.ts@"// #1037: Undo load,".."undo.textContent = '" -->
 
-Studio asks before another brand replaces one you edited, imported or saved in the file. From **New project…**, choose **Replace brand** or **Cancel**; you can keep a copy first with **Download design.md** or **Download tokens**, and a download leaves the question open. From Start, choose **Cancel** to keep your brand, or the button beside it, such as "Discard 1 edit" or "Replace brand", to replace it. <!-- src: apps/studio/src/state/leave-guard.ts@"export const SAVE_FIRST".."} as const;" --> <!-- src: apps/studio/src/shell/bar.ts@"/** The overwrite confirm".."can.type = 'button';" --> <!-- src: apps/studio/src/state/start-input.ts@"  discard: n === 0 ? 'Replace brand'" --> On the web, the browser also asks before you leave the page while the brand has unsaved edits, or holds an import that isn't being saved. It also asks while Start holds a pasted brief you haven't imported, or choices in a scan's review. <!-- src: apps/studio/src/main.ts@"/** #3982 (Q-WS1 A):".."subscribe('origin', "#95e21f64 -->
+Studio asks before another brand replaces one you edited, imported or saved in the file. From **New project…**, choose **Replace brand** or **Cancel**; you can keep a copy first with **Download design.md** or **Download tokens**, and a download leaves the question open. From Start, choose **Cancel** to keep your brand, or the button beside it, such as "Discard 1 edit" or "Replace brand", to replace it. <!-- src: apps/studio/src/state/leave-guard.ts@"export const SAVE_FIRST".."} as const;" --> <!-- src: apps/studio/src/shell/bar.ts@"/** The overwrite confirm".."can.type = 'button';" --> <!-- src: apps/studio/src/state/start-input.ts@"  discard: n === 0 ? 'Replace brand'" --> On the web, the browser also asks before you leave the page while the brand has unsaved edits, or holds an import that isn't being saved. It also asks while Start holds a pasted brief you haven't imported, or choices in a scan's review. <!-- src: apps/studio/src/main.ts@"/** #3982 (Q-WS1 A):".."subscribe('origin', "#b8d7a8b2 --> It asks too while **Undo load** is offered, because a reload would drop it. <!-- src: apps/studio/src/shell/bar.ts@"undo.textContent = 'Undo load'" -->
 
 ![Start, with Start from your brand color first and a list of other ways to start under it: an example, a design.md, a blank brand and this Figma file.](img/start-light.png)
 
@@ -44,7 +46,7 @@ A lever is one brand setting, such as the primary color, the type scale or the c
 
 Component settings, such as how buttons place their icons, are in the **Components** area, beside the list of component sets. See [Build components](build-components.md). <!-- src: apps/studio/src/shell/pages.ts@"id: 'components', label: 'Components', home".."{ title: 'Component " -->
 
-Some sections start folded. Open them with the "Show N advanced settings" button under the section list. <!-- src: apps/studio/src/ui/lever-kit.ts@"export const advancedLabel" -->
+On **Type**, some settings start folded. Open them with the "Show N advanced settings" button under the section list. <!-- src: apps/studio/src/ui/lever-kit.ts@"export const advancedLabel" -->
 
 A brand file, from an agent or an earlier version, may carry personality words, which fill settings the file leaves unset. A control they fill says so; pick another value on it to change it. <!-- src: apps/studio/src/ui/lever-kit.ts@"export const PERSONALITY_SOURCE"#29442b09 -->
 On **Palettes**, your colors are pinned as anchors on their ramps and never shifted. <!-- src: apps/studio/src/shell/pages.ts@"id: 'palettes', label" -->
@@ -73,7 +75,7 @@ Sizes, line heights and weights come from Prism3. To change one, set it under `t
 A medium label stops at 14px, because medium buttons and tabs use it. If you set it lower, Prism3 builds it at 14px, and Studio says so. <!-- src: packages/engine/theme-type.ts@"export const ARABIC_LABEL_MIN = 14;"#67eac678 -->
 Form components can have right-to-left versions in Figma too. [Design right-to-left pages](design-right-to-left.md) says how to add and use them.
 
-The preview doesn't show Arabic text yet. <!-- src: apps/studio/src/preview/brand.ts@"export const mountBrandPreview".."lend.styleGuide(card, paint);"#1e6ae9bb -->
+The preview doesn't show Arabic text yet. <!-- src: apps/studio/src/preview/brand.ts@"export const mountBrandPreview".."lend.styleGuide(card, paint);"#3853db6d -->
 
 ## Give a mode its own density or type
 
@@ -105,7 +107,7 @@ A contrast miss is reported, never blocked. On **Foreground fills**, for example
 - On the web, Studio keeps your working brand in this browser and reopens it next time. <!-- src: apps/studio/src/persist-local.ts@"/** Storage key for the working".."catch { return { text }; }"#b6f9f70a -->
 - After a reload, Studio still knows you have edits: choosing another brand asks before it replaces them. <!-- src: apps/studio/src/persist-local.ts@"export const restoreSession".."}\n};"#c104504b -->
 - If another tab has saved since, this one stops saving and asks which brand to keep. **Undo load** brings the other back until your next edit. <!-- src: apps/studio/src/shell/bar.ts@"undo.textContent = 'Undo load'" -->
-- If this browser can't save, because site data is blocked or there is no space left, Studio says so and offers your `design.md`. <!-- src: apps/studio/src/state/messages.ts@"title: 'This browser isn’t saving your edits.'" -->
+- If this browser can't save, because site data is blocked or there is no space left, Studio says so and offers your `design.md`. <!-- src: apps/studio/src/state/leave-guard.ts@"brief: 'Download design.md'" -->
 - In the Figma plugin, the brand is kept in the Figma file each time Update file writes the theme, and the plugin restores it when the file opens again. <!-- src: apps/plugin/src/apply-theme.ts@"// Persist the exact".."persistInput(host.root"#ede61fb0 --> <!-- src: apps/plugin/src/main.ts@"const restoreToUi = ".."if (input) postToUi("#a19584ae -->
 
 If a stored brand can't be opened, the web Studio offers it as a download instead of discarding it: a `design.md`, or the saved text as it is when Studio can't read it. <!-- src: apps/studio/src/saving.ts@"export const savedFile".."text/markdown'];" -->

@@ -13,12 +13,15 @@
  *            (the entry's `nest`, by layer name) and each of its component properties that differs from the same nested
  *            instance in the instance's own member. A differing entry's `from` is a value to carry into `to`; any other
  *            differing property has no successor on the new set and is `lost`, named, except a trailing icon showing the
- *            down arrow, which carries as `expansion=collapsed` (`ARROW`, #5115). An instance with none of these is left
+ *            down arrow, which carries as `expansion=collapsed` (`ARROW`, #5115). What is set by hand on a layer in the
+ *            nested instance, which no property says (#6917), is read by value too (`holdOn`): how its label looks goes
+ *            to the set's own label, and anything else is `lost`, named. An instance with none of these is left
  *            out: it shows the new set's default after the update, as it showed the old default before.
  *   fill     AFTER the set is updated, each captured instance gets its values written with `setProperties`, then read back.
  *
  * NOTHING IS SILENT. A `lost` value is listed by the dry run before the update and by the apply after it. An instance
- * inside a main component follows that component's own update and is named, not written; an instance inside a placed
+ * inside a variant of a set Prism3 built follows that set's own update and is named, not written. One inside a person's own
+ * component has no such update, so it is written (#6917), before the copies of it, which then show it. An instance inside a placed
  * instance (an item in a placed PageNav) is written, as an override on that sublayer. A value the host refuses or does
  * not keep is a miss naming the instance.
  *
@@ -27,6 +30,10 @@
  */
 import { instancesInFile } from './live-instances';
 import type { ComponentRename } from '@prism3/engine'; import { failureDetail } from './host-detail';
+import { copiedFrom, differIn, holdOn, LOOK, places, unworn, wear, type Held, type Worn } from './carry-overrides';
+import { builtByPrism3, readBaseline } from './member-baseline';
+import { canon, NS } from './persist-figma';
+import { STAMP_KEY } from './write-components';
 import { changedLine, changedSince, refusedLine, type LoadFaces } from './slot-carry';
 
 type NestTextEntry = Extract<ComponentRename, { kind: 'nest-text' }>;
@@ -43,7 +50,7 @@ export type NestNode = {
 /** One placed instance: the values it carries (by the set's property name), and what it set that has nowhere to go.
  *  `arrow`: the nested Link's trailing icon was changed and is not a down arrow on show, so it can't carry. Kept apart
  *  from `lost` because it has its own approved line. A down arrow on show is a value: `expansion` (`ARROW`). */
-export type NestTextCapture = { id: string; name: string; page: string; member: string; values: Record<string, string>; lost: string[]; arrow?: true; owned?: true;
+export type NestTextCapture = { id: string; name: string; page: string; member: string; values: Record<string, string>; /** #6917: how the label looked, where that was set by hand. */ look?: Worn[]; lost: string[]; arrow?: true; owned?: true;
   /** #5718: the label already written, kept only to name the item (`reportOnly`). Never a value to write. */ named?: string;
   /** #5893: read back from an unfinished run, the values changed since, by property. Read each time, never written. */ changed?: string[];
   /** #5890: changed while the update was running. */ meanwhile?: true };
@@ -69,13 +76,16 @@ const showsArrow = async (nest: string, link: NestNode): Promise<boolean> => {
   };
   try { return await under(link); } catch { return false; }
 };
+/** Whether an item has anything to write. */
+export const toWrite = (c: NestTextCapture): boolean => Object.keys(c.values).length > 0 || !!c.look?.length;
 /** The label an item carries, if any: the one value that is not the arrow's. */
 const labelOf = (c: NestTextCapture): string | undefined => Object.entries(c.values).find(([to]) => to !== ARROW.to)?.[1];
 /** An item whose label is written, cut to what is still to report (#5718): no value left to write, and the label kept as
  *  the name its line gives it. */
 export const reportOnly = (c: NestTextCapture): NestTextCapture => {
   const label = labelOf(c) ?? c.named;
-  return { ...c, values: {}, ...(label !== undefined ? { named: label } : {}) };
+  const { look: _look, ...rest } = c;
+  return { ...rest, values: {}, ...(label !== undefined ? { named: label } : {}) };
 };
 /** A capture with something the new set can't hold: a named `lost` value, or its trailing icon. */
 export const nestLossy = (c: NestTextCapture): boolean => c.lost.length > 0 || c.arrow === true;
@@ -84,11 +94,17 @@ const pageOf = (n: NestNode): string => {
   try { while (p && p.type !== 'PAGE') p = p.parent; } catch { return ''; }
   return String(p?.name ?? '');
 };
-/** Inside a main component (or a set): the library's own build writes it, so the carry leaves it to that update. */
-const insideComponent = (n: NestNode): boolean => {
-  let p = n.parent;
-  try { while (p) { if (p.type === 'COMPONENT' || p.type === 'COMPONENT_SET') return true; p = p.parent; } } catch { return false; }
-  return false;
+/** Inside a variant Prism3 built, of a set: that set's own update writes it, so the carry leaves it to that. Owned by the stamp and the
+ *  record, never the name (#2510). A component of a person's own has no update to write it (#6917). */
+const insidePrism3 = (n: NestNode): boolean => {
+  try {
+    let p = n.parent;
+    while (p && p.type !== 'COMPONENT') p = p.parent;
+    if (!p || p.parent?.type !== 'COMPONENT_SET') return false;
+    const reads = (p.parent.children ?? []).map((m) => ({ id: m.id === undefined ? undefined : String(m.id), stamp: (m as { getSharedPluginData?(ns: string, k: string): string }).getSharedPluginData?.(NS, STAMP_KEY) ?? '', recordId: readBaseline(m)?.id }));
+    const own = reads.find((r) => r.id === String(p!.id));
+    return !!own && builtByPrism3(reads)(own);
+  } catch { return false; }
 };
 /** The first INSTANCE layer named `name` under `n`, not looking inside nested instances. */
 const nestOf = (n: NestNode, name: string): NestNode | undefined => {
@@ -100,9 +116,68 @@ const nestOf = (n: NestNode, name: string): NestNode | undefined => {
   }
   return undefined;
 };
+/** The nested instance on a placed one: the layer standing where the component's own does, whatever somebody renamed it to (#6917). */
+const nestOn = (inst: NestNode, member: NestNode | null | undefined, name: string): NestNode | undefined => {
+  const own = member ? nestOf(member, name) : undefined, at = own && [...places(member as Record<string, unknown>)].find(([, x]) => x === own || (x.id !== undefined && x.id === own.id))?.[0];
+  const there = at === undefined ? undefined : places(inst as Record<string, unknown>).get(at) as NestNode | undefined;
+  return there?.type === 'INSTANCE' ? there : nestOf(inst, name);
+};
+/** What differs between two texts that each have one look throughout, by field; `null` where either has more, or can't be read. */
+const RUN = ['fontName', 'fontSize', 'fills', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight', 'hyperlink', 'textStyleId'];
+const runDiffers = (a: Record<string, any>, b: Record<string, any> | undefined): string[] | null => {
+  const run = (n: Record<string, any> | undefined): Record<string, unknown> | null => { try { const l = n?.getStyledTextSegments?.(RUN) as Record<string, unknown>[] | undefined; return l?.length === 1 ? l[0] : null; } catch { return null; } };
+  const x = run(a), y = run(b);
+  return x && y && RUN.filter((k) => canon(x[k] ?? null) !== canon(y[k] ?? null));
+};
 /** A property's value as a designer reads it in the panel: a variant's value bare, as the owner's example reads it
  *  ("hover"), a switch on or off, a swap as swapped, typed text in quotes. */
 const shown = (p: Prop): string => typeof p.value === 'boolean' ? (p.value ? 'on' : 'off') : p.type === 'INSTANCE_SWAP' ? 'swapped' : p.type === 'VARIANT' && typeof p.value === 'string' ? p.value : JSON.stringify(p.value);
+
+/** The set's own label on an instance: the text layer named as its property is. */
+const labelLayer = (n: NestNode | null | undefined, name: string): NestNode | undefined => {
+  for (const k of n?.children ?? []) { const f = k.type === 'TEXT' && k.name === name ? k : k.type === 'INSTANCE' ? undefined : labelLayer(k, name); if (f) return f; }
+  return undefined;
+};
+/** What each field is called where it couldn't be kept. DRAFT (#6917). */
+const FIELD: Record<string, string> = { fills: 'color', fillStyleId: 'color style', strokes: 'stroke color', effects: 'effect', reactions: 'prototype link', fontSize: 'text size', fontName: 'font', textStyleId: 'text style', styledTextSegments: 'styling on part of the text', visible: 'visibility', explicitVariableModes: 'variable mode', annotations: 'annotation', mainComponent: 'swapped component', componentProperties: 'nested properties' };
+const fieldName = (f: string): string => FIELD[f] ?? f.replace(/([A-Z])/g, ' $1').toLowerCase();
+/** One thing that can't be kept. `key`: where it is, the field and its value, so a copy's own is told from the one it only shows. */
+type Loss = { line: string; key: string };
+/** #6917: WHAT IS SET BY HAND INSIDE THE NESTED INSTANCE, WHICH THE UPDATE TAKES AWAY. What one of its properties drives is that property's,
+ *  read by the caller. The name of a layer that goes, and what Figma binds where a paint is bound, are not somebody's to keep. */
+const setInside = async (inst: NestNode, member: NestNode | null | undefined, placed: NestNode, from: string, find: (id: string) => Promise<unknown>): Promise<{ look: Worn[]; lost: Loss[] }> => {
+  const at = places(inst as Record<string, unknown>), twins = places((member ?? {}) as Record<string, unknown>);
+  const root = [...at].find(([, x]) => x === placed || (x.id !== undefined && x.id === placed.id))?.[0];
+  const look: Worn[] = [], lost: Loss[] = [];
+  if (root === undefined) return { look, lost };
+  const { held, no = [] } = await holdOn(inst as Record<string, unknown>, member, find);
+  const swaps = Object.values(placed.componentProperties ?? {}).some((p) => p.type === 'INSTANCE_SWAP');
+  const others = (x: Record<string, any> | undefined): string => JSON.stringify(Object.entries(x?.boundVariables ?? {}).filter(([, b]) => !Array.isArray(b)).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const mine = ([...held, ...no] as Held[]).filter((h) => h.at === root || h.at.startsWith(`${root}.`));
+  const lose = (h: Held, field: string, value = 'set by hand'): void => { lost.push({ line: lostLine(fieldName(field), value), key: canon([h.at, field, h.said]) }); };
+  // Another component put in its place: its words aren't the label's. A variant of the same set is said by its properties. One with no parent, as a
+  // library's own can have, is known by its own id, and one Figma won't give is named, since what was on it may be lost.
+  const mainOf = async (n: NestNode | undefined): Promise<NestNode | null> => { try { return await n?.getMainComponentAsync?.() ?? null; } catch { return null; } };
+  const shows = await mainOf(placed), was = await mainOf(twins.get(root) as NestNode | undefined);
+  const same = !!shows && !!was && (shows.id === was.id || (shows.parent?.id !== undefined && shows.parent.id === was.parent?.id));
+  if (placed.getMainComponentAsync && was && !same) lost.push({ line: lostLine(fieldName('mainComponent'), 'set by hand'), key: canon([root, 'mainComponent', shows ? shows.id : `unread on ${inst.id}`]) });
+  for (const h of mine) {
+    const x = at.get(h.at)!, refs = (x.componentPropertyReferences ?? {}) as Record<string, string>, twin = twins.get(h.at);
+    if (h.field === 'name' || refs[h.field] || (h.at === root && (h.field === 'mainComponent' || h.field === 'componentProperties'))) continue;
+    // An icon in it is the one its swap property shows, which has its own line (`ARROW`).
+    if (h.field === 'mainComponent' && swaps) continue;
+    if (h.field === 'styledTextSegments') {
+      // One look throughout: each part of it is a field of the text's own, and only one Figma didn't list there is still to be said.
+      const differs = runDiffers(x, twin);
+      if (differs) { for (const f of differs) if (!mine.some((o) => o.at === h.at && o.field === f)) lose(h, f); continue; }
+    }
+    if (h.field === 'boundVariables' && others(x) === others(twin)) continue;
+    const label = h.type === 'TEXT' && (refs.characters ? bare(refs.characters) === from : h.own === from);
+    if (label && !no.includes(h) && h.raw !== undefined && LOOK.includes(h.field)) look.push({ field: h.field, raw: h.raw, said: h.said });
+    else lose(h, h.field, /^(string|number|boolean)$/.test(typeof h.raw) && !/Id$/.test(h.field) ? String(h.raw) : undefined);
+  }
+  return { look, lost };
+};
 
 const instancesOf = async (set: NestNode, breathe?: () => Promise<void>): Promise<NestNode[]> => {
   const out: NestNode[] = [];
@@ -128,11 +203,15 @@ export const captureNestText = async (set: NestNode, entries: readonly NestTextE
   const nests = [...new Set(entries.map((e) => e.nest))];
   const instances: NestTextCapture[] = [];
   const live = new Map<string, NestNode>();
-  for (const inst of await instancesOf(set, breathe)) {
+  const all = (await instancesOf(set, breathe)).sort((a, b) => copiedFrom(a.id).length - copiedFrom(b.id).length), here = new Map(all.map((i) => [String(i.id), i] as const));
+  const host = (globalThis as { figma?: { getNodeByIdAsync?(id: string): Promise<unknown> } }).figma;
+  const find = async (id: string): Promise<unknown> => here.get(id) ?? await host?.getNodeByIdAsync?.(id) ?? null;
+  const named = new Map<string, string[]>();
+  for (const inst of all) {
     const member = await inst.getMainComponentAsync?.();
     const cap: NestTextCapture = { id: String(inst.id), name: String(inst.name ?? ''), page: pageOf(inst), member: String(member?.name ?? ''), values: {}, lost: [] };
     for (const nest of nests) {
-      const placed = nestOf(inst, nest);
+      const placed = nestOn(inst, member, nest);
       if (!placed) continue;
       const main = member ? nestOf(member, nest) : undefined;
       const was = main?.componentProperties ?? {};
@@ -147,9 +226,15 @@ export const captureNestText = async (set: NestNode, entries: readonly NestTextE
         else if (isArrow(nest, name)) { if (!arrow) cap.arrow = true; }
         else cap.lost.push(lostLine(name, shown(p)));
       }
+      const e = entries.find((x) => x.nest === nest), set = e && await setInside(inst, member, placed, e.from, find);
+      if (set?.look.length) cap.look = [...cap.look ?? [], ...set.look];
+      // What a copy only shows from the one it is a copy of is named there, unless that one is left to its own set's update, which says nothing of it.
+      const above = new Set(copiedFrom(inst.id).flatMap((id) => named.get(id) ?? []));
+      cap.lost.push(...new Set((set?.lost ?? []).filter((l) => !above.has(l.key)).map((l) => l.line)));
+      if (set?.lost.length && !insidePrism3(inst)) named.set(cap.id, [...named.get(cap.id) ?? [], ...set.lost.map((l) => l.key)]);
     }
-    if (!Object.keys(cap.values).length && !nestLossy(cap)) continue;
-    if (insideComponent(inst)) cap.owned = true;
+    if (!toWrite(cap) && !nestLossy(cap)) continue;
+    if (insidePrism3(inst)) cap.owned = true;
     instances.push(cap);
     if (!cap.owned) live.set(cap.id, inst);
   }
@@ -169,6 +254,18 @@ export const keptNestLive = async (set: NestNode, kept: readonly NestTextCapture
  *  touched reads the one the update moves it to, `none`, not the set's default. */
 export const changedValues = (c: NestTextCapture, props: Record<string, Prop> | undefined, defs: Record<string, { defaultValue?: unknown }> | undefined): string[] =>
   Object.keys(c.values).filter((to) => changedSince(props, to === ARROW.to ? { [to]: { defaultValue: ARROW.none } } : defs, to, c.values[to]));
+
+/** #6917: a saved item with a `look` this version can read, or without one. Checked here, not in `slot-carry.ts`: that is the executor's too. */
+export const readLook = (c: NestTextCapture): void => {
+  const l: unknown = c.look;
+  if (l !== undefined && !(Array.isArray(l) && l.every((w) => !!w && typeof w === 'object' && typeof w.field === 'string' && typeof w.said === 'string' && 'raw' in w))) delete c.look;
+};
+/** #6917: the same for how a saved item's label looks: a field that reads neither as saved nor as its variant's own was set since. */
+export const changedLook = async (c: NestTextCapture, inst: NestNode | undefined, to: string): Promise<string[]> => {
+  const at = c.look?.length ? labelLayer(inst, to) : undefined, own = at && labelLayer(await inst!.getMainComponentAsync?.(), to), out: string[] = [];
+  if (at && own) for (const w of c.look!) if ((await unworn(at, [w])).length && await differIn(at, own, w.field)) out.push(w.field);
+  return out;
+};
 
 // ---- the words (#5094, #5099: every line here is the owner's wording, owner-approved 2026-12-07) ----------------
 // The words are Nav item's: `nav-item` is the only def with a `nest-text` entry. A new entry for another set needs its
@@ -191,7 +288,7 @@ const who = (c: NestTextCapture): string => {
 };
 
 /** Some of an item's saved values, as a line names them. DRAFT (#5893). */
-const savedValues = (c: NestTextCapture, names: readonly string[]): string => names.map((to) => `${to} ${JSON.stringify(c.values[to])}`).join(', ');
+const savedValues = (c: NestTextCapture, names: readonly string[]): string => names.map((to) => (to in c.values ? `${to} ${JSON.stringify(c.values[to])}` : `a ${fieldName(to)} set by hand`)).join(', ');
 
 /** One item's line, owner-approved 2026-12-07 (#5099): it keeps its label, or has nothing to carry, then the trailing
  *  icon's and each lost value's sentence. An item inside another component is that component's update's to write. No
@@ -201,7 +298,7 @@ export const nestTextLine = (c: NestTextCapture): string => {
   const where = who(c);
   if (c.changed?.length) return changedLine(where, savedValues(c, c.changed));
   if (c.owned) return `${where}: part of another component, so that component's update handles it.`;
-  const head = labelOf(c) !== undefined ? ['keeps its label.'] : Object.keys(c.values).length ? [] : ['nothing to carry.'];
+  const head = labelOf(c) !== undefined ? ['keeps its label.'] : toWrite(c) ? [] : ['nothing to carry.'];
   return [`${where}:`, ...head, ...(c.arrow ? [ARROW_LINE] : []), ...c.lost].join(' ');
 };
 
@@ -224,20 +321,20 @@ export const nestTextLines = (m: NestTextCarry): string[] => {
  *  `pending`: the instances the fill could not write yet (the set's property not there, or the arrow on a set that stopped),
  *  kept on the set for the next run, and since #5892 the ones whose label Figma refused, each a line in `refused`. `left`
  *  (#5893): a line for each instance changed since its values were saved. */
-export type NestTextOutcome = { instances: number; /** values written and read back */ carried: number; lost: string[]; misses: string[]; pending: string[]; refused: string[]; left: string[] };
+export type NestTextOutcome = { instances: number; /** values written and read back */ carried: number; /** #6917: the same, of how a label looks */ kept?: number; lost: string[]; misses: string[]; pending: string[]; refused: string[]; left: string[] };
 
 /** Write each captured instance's values, after the set was updated, and read each back; a difference is a miss naming it.
  *  Each value is its own write, so a refused arrow never costs the label. `stopped`: the set's update stopped part-way, so
  *  its `expansion=collapsed` members may not be there yet, and an arrow that didn't land stays pending for the run that
  *  finishes the set. */
-export const fillNestText = async (setName: string, live: Map<string, NestNode>, captured: NestTextCarry, breathe?: () => Promise<void>, stopped = false, faces?: LoadFaces): Promise<NestTextOutcome> => {
+export const fillNestText = async (setName: string, live: Map<string, NestNode>, captured: NestTextCarry, breathe?: () => Promise<void>, stopped = false, faces?: LoadFaces, /** The set's own label. */ to = 'label'): Promise<NestTextOutcome> => {
   const out: NestTextOutcome = { instances: 0, carried: 0, lost: [], misses: [], pending: [], refused: [], left: [] };
   let k = 0;
   for (const c of captured.instances) {
     if (c.owned) continue;
     if (breathe && ++k % 24 === 0) await breathe();
     if (nestLossy(c)) out.lost.push(nestLostLine(c));
-    if (!Object.keys(c.values).length) continue;
+    if (!toWrite(c)) continue;
     const inst = live.get(c.id);
     const where = `${setName} instance "${c.name}"`;
     if (!inst) { out.misses.push(`${where}: no longer in the file`); continue; }
@@ -251,7 +348,8 @@ export const fillNestText = async (setName: string, live: Map<string, NestNode>,
       if (key) want[key] = v;
       else { out.misses.push(`${where}: has no "${to}" property after the update`); if (!out.pending.includes(c.id)) out.pending.push(c.id); }
     }
-    if (!Object.keys(want).length) continue;
+    const look = (c.look ?? []).filter((w) => !c.changed?.includes(w.field));
+    if (!Object.keys(want).length && !look.length) continue;
     const missed = (key: string, why: string): void => {
       out.misses.push(`${where}: ${bare(key)} ${why}`);
       // An arrow a finished set has no variant for would be refused every time, so only a label waits for the next run.
@@ -261,6 +359,8 @@ export const fillNestText = async (setName: string, live: Map<string, NestNode>,
     await faces?.(inst);
     const written: string[] = [];
     for (const [key, v] of Object.entries(want)) {
+      // A copy that shows it already, from the one it is a copy of, goes on following that one.
+      if (copiedFrom(c.id).length && inst.componentProperties?.[key]?.value === v) { written.push(key); continue; }
       try { inst.setProperties?.({ [key]: v }); written.push(key); } catch (err) { missed(key, `-> REFUSED (${failureDetail(err)})`); }
     }
     // READ BACK every value written, once all are.
@@ -268,6 +368,17 @@ export const fillNestText = async (setName: string, live: Map<string, NestNode>,
       const got = inst.componentProperties?.[key]?.value;
       if (got !== want[key]) missed(key, `reads ${JSON.stringify(got)}, expected ${JSON.stringify(want[key])}`);
       else out.carried++;
+    }
+    if (look.length) {
+      const at = labelLayer(inst, to), off = at ? await wear(at, look) : look.map((w) => w.field);
+      for (const f of off) {
+        out.misses.push(`${where}: the label's ${fieldName(f)} ${at ? 'could not be put back' : 'has no layer to go on'}`);
+        out.refused.push(refusedLine(on, savedValues(c, [f])));
+        if (!out.pending.includes(c.id)) out.pending.push(c.id);
+      }
+      const k = look.length - off.length;
+      if (k) out.kept = (out.kept ?? 0) + k;
+      if (k && !written.length) out.instances++;
     }
     if (written.length) out.instances++;
   }

@@ -59,7 +59,7 @@ export const DETAILS_COPY = {
 /** Track settings. The question and its answers are wireframe B's (#4571 PR 5). */
 export const TRACK_COPY = {
   pattern: 'Component',
-  preset: 'Preset', distance: 'Distance', px: 'px', scale: 'Start scale', reduced: 'Reduced',
+  preset: 'Preset', distance: 'Distance', scale: 'Start scale', reduced: 'Reduced',
   dflt: (v: string): string => `${v} (default)`,
   self: 'its own size',
   // The track by its timeline label (`toast · transform`), an exit half as the preset rows title it (`fade exit`).

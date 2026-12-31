@@ -30,6 +30,7 @@
  *   · a write taken as kept because it didn't throw → `placed/dropped`; the count covering only the last variant → `placed/count`;
  *   · the log given only what the line shows → `placed/all logged`;
  *   · the set's own switch read with no `try` after its write → `placed/set unread`;
+ *   · the layer not looked for again at its place → `placed/new layers`; copies with rows of their own not counted → `placed/count all`;
  *   · a throw after the set's pass leaving out what became of the copies → `failed/every read`; that set given as built,
  *     not stopped → `failed/not recorded`.
  */
@@ -242,6 +243,27 @@ const shutSwitch = (c: Kid): (() => void) => {
   ok(r.said.includes(KEPT(2)), `#4421 placed/line: the result says how many kept it (${r.said.join(' | ').slice(0, 300)})`);
   const again = await w.update(LATER);
   ok(w.lines(untouched) === 'on,on,on' && w.lines(off) === 'on,on,off' && !again.said.some((l) => /placed instance/.test(l)), `placed/second run: a later update leaves both as they are and has nothing to say about them (${w.lines(untouched)}; ${w.lines(off)})`);
+
+  // #6900: a copy in somebody's own component, and one placed from that. Writing the first gives the second new layers, so the ones
+  // read before are gone. And a copy whose rows are its own, all on.
+  for (const how of ['removed', 'unread'] as const) {
+    const f = await world(BEFORE), v = f.members()[0];
+    const held = f.place(v), from = f.place(v, { follows: held, parent: { type: 'INSTANCE', name: 'page', parent: null } }), rows = f.place(v);
+    const slot = under(from, 'items')!, first = under(held, 'step3')! as unknown as { setProperties: (p: object) => void }, write = first.setProperties;
+    first.setProperties = (p) => {
+      write(p);
+      slot.children = slot.children!.map((old, i) => {
+        const next = Object.create(Object.getPrototypeOf(old), { ...Object.getOwnPropertyDescriptors(old), id: { value: `99:${i}`, enumerable: true } }) as Kid;
+        if (how === 'removed') Object.defineProperty(old, 'removed', { value: true });
+        Object.defineProperty(old, 'componentProperties', { configurable: true, get: () => { throw new Error('in get_componentProperties: The node does not exist'); } });
+        return next;
+      });
+    };
+    for (const x of under(rows, 'items')!.children!) { (x as { id: string }).id = `98:${String(x.name)}`; put(x, 'connector', true); }
+    const u = await f.update(NOW);
+    ok(f.lines(from) === 'on,on,on' && !u.said.some((l) => /could not be kept/.test(l)), `#6900 placed/new layers (${how}): a copy whose layers Figma replaced in the run, its line still on, isn't said to have lost it (${f.lines(from)}; ${u.said.join(' | ').slice(0, 260)})`);
+    ok(u.said.includes(KEPT(3)) && f.lines(rows) === 'on,on,on', `#6900 placed/count all: the count holds each copy that shows its line, one with rows of its own too (${u.said.join(' | ').slice(0, 160)})`);
+  }
 
   const n = await world(BEFORE);
   const no = n.place(n.members()[0], { refuse: true }), yes = n.place(n.members()[0]);

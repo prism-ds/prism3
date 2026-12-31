@@ -24,7 +24,9 @@ import { providedCatalog, rtlEntry, withRtl } from './src/state/component-catalo
 import { boxOfSets, displayNameOf, groupsOf, listNameOf, neededOf, splitsOf, toggleSets } from './src/state/component-groups';
 import { componentPictures, pictureStates } from './src/state/component-pictures';
 import { leadOf } from './src/preview/component-preview';
-import { BRANDS } from './src/state/store';
+import { BRANDS, brandState, initSession, setPath } from './src/state/store';
+import { rtlVariants } from './src/state/languages-input';
+import { catalogFor } from '../plugin/src/catalog';
 import { dueSetsOf, offRowsOf, queuedOf, UPDATE_COPY, waitsForTheme, type FileSets } from './src/state/update-file';
 
 let failed = 0, executed = 0;
@@ -100,6 +102,28 @@ ok(said === 'Text field 36; Textarea 72; Select 36; Password field 36; Card numb
   `G the list draws the thirteen, each group after the row it brings (${said})`);
 const missing = Object.keys(RTL_CHOICES).filter((id) => !RTL_CHOICES_DATA.some((c) => c.id === id));
 ok(!missing.length && RTL_CHOICES_DATA.length === Object.keys(RTL_CHOICES).length, `G every component the engine takes is on the list${missing.length ? ` — missing ${missing.join()}` : ''}`);
+
+// H. #6972: each row counts what the brand builds. EXPECTED is what the plugin's own catalog builds for that brand's size
+// lists, member for member; the rehearsal's two numbers are typed. Mutations: the row drawing `c.variants` → `H`;
+// `sizeLists` naming only the row's own id → `H the group's sizes`.
+const LISTS: [string, Record<string, string[]>][] = [
+  ['no lists', {}],
+  ['large off everywhere', Object.fromEntries(['text-field', 'slider', 'textarea', 'select', 'password-field', 'card-number-field', 'number-input', 'checkbox-row', 'checkbox-group', 'radio-row', 'radio-group', 'choice-tile-group'].map((id) => [id, ['small', 'medium']]))],
+  ['small off the rows only', { 'checkbox-row': ['medium', 'large'], 'radio-row': ['medium', 'large'], 'text-field': ['medium', 'large'] }],
+  ['small off the groups only', { 'checkbox-group': ['medium', 'large'], 'radio-group': ['medium', 'large'], 'choice-tile-group': ['medium'], 'switch-row': ['medium'] }],
+];
+const counts: Record<string, string> = {};
+initSession(structuredClone(BRANDS.prism3!), 'example' as Parameters<typeof initSession>[1]);
+for (const [name, componentSizes] of LISTS) {
+  setPath(brandState, 'componentSizes', componentSizes);
+  const built = catalogFor({ ...structuredClone(brandState), componentSizes, rtlComponents: Object.keys(RTL_CHOICES) } as BrandInput);
+  const off = RTL_CHOICES_DATA.filter((c) => rtlVariants(c) !== built.project(built.find(`rtl/${c.id}`)!).length).map((c) => `${c.name} says ${rtlVariants(c)}, builds ${built.project(built.find(`rtl/${c.id}`)!).length}`);
+  ok(!off.length, `H ${name}: every row counts the variants the brand builds${off.length ? ` — ${off.join('; ')}` : ''}`);
+  counts[name] = RTL_CHOICES_DATA.filter((c) => c.id === 'text-field' || c.id === 'radio-group' || c.id === 'checkbox-row').map((c) => rtlVariants(c)).join();
+}
+ok(counts['large off everywhere'] === '24,4,4', `H with large off, Text field says 24, Checkbox row 4 and Radio group 4 (${counts['large off everywhere']})`);
+ok(counts['small off the rows only'] === '36,6,6', `H the group's sizes keep its row's, so the row counts them (${counts['small off the rows only']})`);
+setPath(brandState, 'componentSizes', undefined);
 
 console.log(failed ? `\nright-to-left panel: ${failed} FAILED — ${executed} assertions executed` : `\nright-to-left panel: ALL PASS — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

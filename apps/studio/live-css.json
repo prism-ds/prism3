@@ -2,10 +2,10 @@
  "file": "apps/studio/src/styles.css",
  "note": "Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.",
  "coverage": {
-  "web|light": 614,
-  "web|dark": 174,
-  "figma|light": 577,
-  "figma|dark": 260
+  "web|light": 646,
+  "web|dark": 176,
+  "figma|light": 657,
+  "figma|dark": 294
  },
  "live": {
   ":root #1": {
@@ -4663,6 +4663,32 @@
     "url": "/index.html"
    }
   },
+  ".sg-surfstack .sg-ident #1": {
+   "sel": ".sg-surfstack .sg-ident",
+   "conds": [],
+   "props": [
+    "color"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-surfstack .sg-ident :is(.sg-prim, .sg-op, .sg-hex) #1": {
+   "sel": ".sg-surfstack .sg-ident :is(.sg-prim, .sg-op, .sg-hex)",
+   "conds": [],
+   "props": [
+    "color"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
   ".sg-surfsw #1": {
    "sel": ".sg-surfsw",
    "conds": [],
@@ -5762,98 +5788,6 @@
     "padding-left",
     "padding-right",
     "padding-top"
-   ],
-   "seen": {
-    "suite": "test:chrome",
-    "host": "web",
-    "scheme": "light",
-    "url": "/index.html"
-   }
-  },
-  ".tpill[data-sgtip] #1": {
-   "sel": ".tpill[data-sgtip]",
-   "conds": [],
-   "props": [
-    "position"
-   ],
-   "seen": {
-    "suite": "test:chrome",
-    "host": "web",
-    "scheme": "light",
-    "url": "/index.html"
-   }
-  },
-  ".tpill[data-sgtip]:hover::after #1": {
-   "sel": ".tpill[data-sgtip]:hover::after",
-   "conds": [],
-   "props": [
-    "background-attachment",
-    "background-clip",
-    "background-color",
-    "background-image",
-    "background-origin",
-    "background-position-x",
-    "background-position-y",
-    "background-repeat",
-    "background-size",
-    "border-bottom-left-radius",
-    "border-bottom-right-radius",
-    "border-top-left-radius",
-    "border-top-right-radius",
-    "bottom",
-    "box-shadow",
-    "color",
-    "content",
-    "font-family",
-    "font-size",
-    "font-weight",
-    "left",
-    "padding-bottom",
-    "padding-left",
-    "padding-right",
-    "padding-top",
-    "pointer-events",
-    "position",
-    "text-wrap-mode",
-    "transform",
-    "white-space-collapse",
-    "z-index"
-   ],
-   "seen": {
-    "suite": "test:chrome",
-    "host": "web",
-    "scheme": "light",
-    "url": "/index.html"
-   }
-  },
-  ".tpill[data-sgtip]:hover::before #1": {
-   "sel": ".tpill[data-sgtip]:hover::before",
-   "conds": [],
-   "props": [
-    "border-bottom-color",
-    "border-bottom-style",
-    "border-bottom-width",
-    "border-image-outset",
-    "border-image-repeat",
-    "border-image-slice",
-    "border-image-source",
-    "border-image-width",
-    "border-left-color",
-    "border-left-style",
-    "border-left-width",
-    "border-right-color",
-    "border-right-style",
-    "border-right-width",
-    "border-top-color",
-    "border-top-style",
-    "border-top-width",
-    "bottom",
-    "content",
-    "left",
-    "pointer-events",
-    "position",
-    "transform",
-    "z-index"
    ],
    "seen": {
     "suite": "test:chrome",
@@ -9293,6 +9227,7 @@
   ".tok-seg .pvseg-b:hover #1",
   ".tok-seg .pvseg-b.on #1",
   ".tok-empty #1",
+  ".sg-surfstack .sg-hex[data-copied]::after #1",
   ".sg-floor-lab + .sub-lab #1",
   ".mtbl-mode .tpill #1",
   ".tpw-mark.unknown #1",
@@ -9300,6 +9235,8 @@
   ".sg-tp[data-copied] > * #1",
   ".sg-btns.sg-inv .sg-op #1",
   ".sg-btns.sg-inv .sg-hex[data-copied]::after #1",
-  ".sg-btns.sg-inv .sg-tp[data-copied]::after #1"
+  ".sg-btns.sg-inv .sg-tp[data-copied]::after #1",
+  ".sg-surfstack .sg-ident .sg-hex[data-copied] #1",
+  ".sg-btns.sg-inv .sg-hex[data-copied] #1"
  ]
 }

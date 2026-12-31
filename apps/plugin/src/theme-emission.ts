@@ -36,10 +36,14 @@ export const fnv = (s: string): string => {
   return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
 };
 
+/** #6923: a style with a spread on a linked shadow was written without it until this mark, from the same plans, so the print says
+ *  which writer it was: a file from before reads as due once, and Update file puts the spread back. */
+const SPREAD_KEPT = 'spread-kept';
+const linksASpread = (p: Pick<ThemePlans, 'stylesPlan'>): boolean => p.stylesPlan.effects.some((r) => r.effects.some((e) => 'spread' in e && !!e.spread && !!e.boundVariables));
 /** The print of what Apply Theme writes from these plans. */
 /** The `brand` collection's plan (#4472) joins the print only when it has one, so a one-brand file's print is unchanged. */
 export const emissionOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 'fontPlan' | 'motionPlan' | 'stylesPlan' | 'gridPlan' | 'textPlan'> & Partial<Pick<ThemePlans, 'brandPlan'>>): string =>
-  fnv(JSON.stringify([p.colorPlan, p.floatPlan, p.fontPlan, p.motionPlan, p.stylesPlan, p.gridPlan, p.textPlan, ...(p.brandPlan?.length ? [p.brandPlan] : [])]));
+  fnv(JSON.stringify([p.colorPlan, p.floatPlan, p.fontPlan, p.motionPlan, p.stylesPlan, p.gridPlan, p.textPlan, ...(p.brandPlan?.length ? [p.brandPlan] : []), ...(linksASpread(p) ? [SPREAD_KEPT] : [])]));
 
 /** Stamp the print beside the input (after a real write, as `persistInput`). */
 export const stampEmission = (root: SharedDataPort, print: string): void => root.setSharedPluginData(NS, EMISSION_KEY, print);

@@ -234,7 +234,12 @@ export type ShimOpts = {
    *  nothing above its own top, an instance's text reads the mode around the INSTANCE, and a mode id the collection lacks is
    *  refused. MODELED on the live test of 2026-12-21 (#5510: the mode set on a frame, a component or one text); that a line
    *  height read straight after a mode is set is already the new one is not measured. */
-  scriptModes?: { collection: string; modes: Record<string, NonNullable<ShimOpts['styleMetrics']>> };
+  scriptModes?: { collection: string; modes: Record<string, NonNullable<ShimOpts['styleMetrics']>>;
+    /** THE FACES FIGMA STANDS IN for a mode's font where it lacks a character (#6873), for a text's words in that mode. A
+     *  write that brings the text into the mode is refused, and changes nothing, while one of them isn't loaded. The mode
+     *  write's refusal is as Figma gave it on 2026-12-28; that adding a layer to a set in the mode is refused the same way is
+     *  MODELED, not measured. */
+    standIns?: (mode: string, characters: string) => FontName[] };
   /** DELIBERATE COST, in ms, charged to a named host call — the only way this harness can gate a rule
    *  about WHEN the clock starts. Everything else here is synchronous, so every `chunkMs` is 0 and the
    *  strongest available assertion is `>= 0`, which no clock rule can fail. `setup` burns inside
@@ -1067,6 +1072,17 @@ export const makeShim = (opts: ShimOpts = {}) => {
     return scriptNames[0]!;
   };
   const metricsAt = (n: Node, style: string) => opts.scriptModes!.modes[scriptAt(n)]![style] ?? DEFAULT_STYLE_METRICS;
+  /** Refuse where a text under `n` needs a stand-in face nothing loaded, read with `change` made and then taken back. */
+  const refuseUnloaded = (n: Node, call: string, change: () => () => void): void => {
+    if (!opts.scriptModes?.standIns) return;
+    const back = change();
+    const texts = (x: Node): Node[] => [...(x.type === 'TEXT' ? [x] : []), ...((x.children as Node[] | undefined) ?? []).flatMap(texts)];
+    const lacks = new Set(texts(n).flatMap((t) => opts.scriptModes!.standIns!(scriptAt(t), String(t.characters ?? ''))).filter((f) => !loadedFonts.has(fontKey(f))).map((f) => `unloaded font "${f.family} ${f.style}"`));
+    back();
+    if ([...lacks].length) throw new Error(`in ${call}: ${[...lacks].join(', ')}`);
+  };
+  /** `c` as it would read inside `into`, which it joins only once every face it then needs is loaded. */
+  const refuseJoin = (c: Node, into: Node): void => refuseUnloaded(c, 'appendChild', () => { const from = c.parent; c.parent = into; return () => { c.parent = from; }; });
   const installModes = (node: Node): void => {
     if (!opts.scriptModes) return;
     node._modes = {};
@@ -1075,7 +1091,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
     node.setExplicitVariableModeForCollection = (c: unknown, id: string) => {
       known(c);
       if (!scriptCollection.modes.some((m) => m.modeId === id)) throw new Error(`in setExplicitVariableModeForCollection: no mode ${id}`);
-      (node._modes as Record<string, string>)[scriptCollection.id] = id;
+      const modes = node._modes as Record<string, string>;
+      refuseUnloaded(node, 'setExplicitVariableModeForCollection', () => { const had = modes[scriptCollection.id]; modes[scriptCollection.id] = id; return () => { if (had === undefined) delete modes[scriptCollection.id]; else modes[scriptCollection.id] = had; }; });
+      modes[scriptCollection.id] = id;
     };
     node.clearExplicitVariableModeForCollection = (c: unknown) => { known(c); delete (node._modes as Record<string, string>)[scriptCollection.id]; };
   };
@@ -1141,8 +1159,13 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // A `Vector` (#2295), as Figma types it (`targetAspectRatio: Vector | null`): `{x, y}` with the ratio `x / y`,
       // normalized to `y: 1` at float32, which is what the Ref Legacy master reads back. It was a bare number here, and the
       // read-back agreed with that, so it reported every locked frame on the real host as differing from its plan.
-      _targetAspectRatio: undefined as { x: number; y: number } | undefined,
-      get targetAspectRatio() { return node._targetAspectRatio as { x: number; y: number } | undefined; },
+      _targetAspectRatio: undefined as { x: number; y: number } | null | undefined,
+      // A COPY READS ITS MAIN'S LOCK until it is locked or released itself (`null`), as real Figma did on #6882: an Image placed by
+      // hand in a three-column grid stayed 4:3 as the grid widened, and the copies the builder had released stayed 540 tall.
+      get targetAspectRatio() {
+        const own = node._targetAspectRatio as { x: number; y: number } | null | undefined;
+        return own === undefined && type === 'INSTANCE' ? ((node._liveMain as Node | undefined)?.targetAspectRatio as { x: number; y: number } | undefined) : own ?? undefined;
+      },
       fills: [] as unknown[], strokes: [] as unknown[], children: [] as Node[],
       // A CREATED FRAME STARTS WITH FIGMA'S DEFAULT OPAQUE WHITE FILL (#1387), not `[]`. This models the
       // one axis the audit's fallback lives on: `createFrame()` "hands back an opaque white box" (see the
@@ -1331,7 +1354,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       },
       // Releases the aspect-ratio lock (#682). Counted as well as applied: the port field is optional and
       // the executor calls it `?.()`, so a port that lost the method would skip the unlock in silence.
-      unlockAspectRatio() { node._aspectLocked = false; node._targetAspectRatio = undefined; (node._unlocks as number)++; },
+      unlockAspectRatio() { node._aspectLocked = false; node._targetAspectRatio = type === 'INSTANCE' ? null : undefined; (node._unlocks as number)++; },
       // #1316: ENGAGE the lock and capture the current proportion, mirroring Figma. Read from the live
       // `width`/`height` getters — which the executor has just `resize`d to the ratio — so a wrong resize
       // (say `resize(1, ratio)`) captures the wrong number and the read-back gate catches it. `height` of
@@ -1352,6 +1375,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // could be deleted from the executor and every geometry assertion here would still pass.
       setBoundVariable(prop: string, v: { id: string; value?: number } | null) {
         if (v && opts.refuse?.setBoundVariable === prop) throw new Error(`in setBoundVariable: refused "${prop}"`);
+        // NOT EVERY KEY OF `boundVariables` IS A FIELD (#6945): the host lists a paint's, an effect's or a layout grid's link
+        // there and refuses the name here, on a bind and on an unbind alike.
+        if (['fills', 'strokes', 'effects', 'layoutGrids', 'componentProperties', 'textRangeFills'].includes(prop))
+          throw new Error(`in setBoundVariable: Property "field" failed validation: "${prop}"`);
         const was = opts.scaleConstrained && (prop === 'width' || prop === 'height') ? [node.width as number, node.height as number] as const : null;
         try {
         const bv = node.boundVariables as Record<string, unknown>;
@@ -1467,16 +1494,20 @@ export const makeShim = (opts: ShimOpts = {}) => {
             return node._absolute && p && typeof node._stretchRight === 'number' ? ((p.width as number) || 0) - ((node._x as number) || 0) - node._stretchRight : undefined;
           };
           Object.defineProperty(node, 'width', { configurable: true, get: () => (autoLayout() ? fillWidth(node) ?? naturalWidth(node) : stretched() ?? (bv.width ? bv.width.value ?? 0 : w)), set: (v: number) => { w = v; node._setW = v; } });
-          Object.defineProperty(node, 'height', { configurable: true, get: () => (autoLayout() && !fixedOnY() && hugH ? hugH.call(node) : bv.height ? bv.height.value ?? 0 : h), set: (v: number) => { h = v; node._setH = v; } });
+          Object.defineProperty(node, 'height', { configurable: true, get: () => (autoLayout() && !fixedOnY() && hugH ? hugH.call(node) : bv.height ? bv.height.value ?? 0
+            // A LOCKED frame with a bound width is as tall as its ratio makes it: Image is 720 by 540 (#6882).
+            : bv.width && node._targetAspectRatio ? ((node.width as number) * (node._targetAspectRatio as { x: number; y: number }).y) / (node._targetAspectRatio as { x: number; y: number }).x : h), set: (v: number) => { h = v; node._setH = v; } });
           return;
         }
+        // A COPY OF A COMPONENT THIS RUN HOLDS keeps the size, and stops filling, until it is told to fill again (#6882).
+        if (opts.layoutModel && node.type === 'INSTANCE' && node._main) { node.layoutSizingHorizontal = 'FIXED'; return; }
         Object.defineProperty(node, 'width', { configurable: true, get: () => (bv.width ? bv.width.value ?? 0 : w), set: (v: number) => { w = v; } });
         Object.defineProperty(node, 'height', { configurable: true, get: () => (bv.height ? bv.height.value ?? 0 : h), set: (v: number) => { h = v; } });
         }
       },
       // A MOVE, as Figma's `appendChild` is for a node that already has a parent (#2595): it leaves its old parent and
       // keeps its id. A fresh node's only parent is the page, which it leaves as it does in Figma.
-      appendChild(c: Node) { slotsMove(c, node); detach(c); c.parent = node; (node.children as Node[]).push(c); },
+      appendChild(c: Node) { refuseJoin(c, node); slotsMove(c, node); detach(c); c.parent = node; (node.children as Node[]).push(c); },
       // A GRID frame's own: the child lands in a cell, and says which.
       appendChildAt(c: Node, row: number, column: number) { node.appendChild(c); Object.assign(c, { gridRowAnchorIndex: row, gridColumnAnchorIndex: column }); },
       // #2265 PR 2 — REORDER WITHOUT REPLACING: Figma's `insertChild` moves a node that already has a parent, and
@@ -1491,6 +1522,15 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // whose instances, in a file using the library, stop updating after the next publish. Counted, so a test
       // can say nothing was removed without trusting the executor's own report.
       remove() { holdParentSize(node); detach(node); node.removed = true; removedNodes.push(node); },
+      // `InstanceNode.removeOverrides` (#6882): what was set on the copy goes, and it reads its main's again. Its own bindings, its
+      // size, how it fills, its lock and its property values; its name goes back to its main's too (`skills/prism3-rebind/traps.md`).
+      ...(type === 'INSTANCE' ? { removeOverrides() {
+        for (const k of ['_targetAspectRatio', '_setW', '_setH', 'layoutSizingHorizontal', 'layoutSizingVertical', 'layoutAlign', 'layoutGrow', 'primaryAxisSizingMode', 'counterAxisSizingMode']) node[k] = undefined;
+        for (const k of Object.keys(node.boundVariables as object)) delete (node.boundVariables as Record<string, unknown>)[k];
+        for (const k of Object.keys((node._overrides as object | undefined) ?? {})) delete (node._overrides as Record<string, unknown>)[k];
+        const main = node._liveMain as Node | undefined, up = main?.parent as Node | null | undefined;
+        if (main) node.name = up?.type === 'COMPONENT_SET' ? up.name : main.name;
+      } } : {}),
       // #2265 PR 2 — `InstanceNode.swapComponent`: the instance node stays, and points at another main.
       swapComponent(c: { createInstance?: () => Node }) {
         const tmp = c.createInstance?.();
@@ -1499,7 +1539,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
         detach(tmp);
         carryMain(tmp, node);
         if (tmp._main) node._main = tmp._main;
-        if (tmp._liveMain) Object.defineProperty(node, '_liveMain', { configurable: true, enumerable: false, writable: true, value: tmp._liveMain });
+        // One with no node behind it leaves none: the old main's texts and lock aren't the new one's (#6882).
+        if (tmp._liveMain || node._liveMain) Object.defineProperty(node, '_liveMain', { configurable: true, enumerable: false, writable: true, value: tmp._liveMain });
         node._swaps = ((node._swaps as number | undefined) ?? 0) + 1;
       },
       // Walks descendants for real. The executor finds each part by NAME inside every member to wire its
@@ -1980,6 +2021,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
     // that one was saved and in what order against the writes; refusable, so the refusal path is reachable.
     _versions: [] as string[],
     _removed: removedNodes,
+    /** #6873: the plugin closed and opened again: no face is loaded. */
+    _forgetFonts: () => { loadedFonts.clear(); },
+    _loaded: loadedFonts,
     /** #2831 — publish a COMPONENT or COMPONENT_SET, as its team library would: what `getPublishStatusAsync` answers next. */
     publish: (n: Node, status: 'UNPUBLISHED' | 'CURRENT' | 'CHANGED'): void => { publishStatus.set(n, status); },
     _versionNotes: [] as string[],
@@ -2012,7 +2056,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         // share one — which a swap override, whose value IS an id, cannot survive.
         // A member's key names its set as well: two sets' `state=rest` are two components (#3038).
         const keyIn = (name: string, owner: { name: string; type: string }): string => `${opts.keyPrefix ?? 'K'}:${owner.type === 'COMPONENT_SET' ? `${owner.name}/` : ''}${name}`;
-        const mkRef = (name: string, _i: number, main?: Node, owner: { name: string; type: string } = PAGE_OWNER) => ({
+        const mkRef = (name: string, _i: number, main?: Node, owner: { name: string; type: string } = PAGE_OWNER) => Object.defineProperties({
           name, id: componentIdFor(owner.name, name), type: 'COMPONENT',
           // With `identities` a component carries the key its instances' `mainComponent` reads (#2649: a slot's preferred
           // value names a component by key, so a nested component the slot prefers must have one, as on a real file).
@@ -2158,7 +2202,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
               inst._main = main;
               // A size bound on the instance itself is its size, as on the host: a 24px icon placed at 16 (#5510).
               const boundPx = (k: 'width' | 'height'): number | undefined => (inst.boundVariables as Record<string, { value?: number }>)[k]?.value;
-              Object.defineProperty(inst, 'width', { configurable: true, get: () => fillWidth(inst) ?? boundPx('width') ?? main.width });
+              Object.defineProperty(inst, 'width', { configurable: true, get: () => fillWidth(inst) ?? boundPx('width') ?? inst._setW ?? main.width });
               Object.defineProperty(inst, 'height', {
                 configurable: true,
                 get: () => {
@@ -2166,9 +2210,11 @@ export const makeShim = (opts: ShimOpts = {}) => {
                   if (stretchesY(inst)) return stretchedHeight(inst);
                   const w = fillWidth(inst), h = boundPx('height');
                   if (h !== undefined) return h;
-                  if (w === undefined) return main.height;
-                  const held = main._targetAspectRatio as { x: number; y: number } | undefined;
-                  if (held) return (w * held.y) / held.x;   // a locked main keeps its shape (#1316)
+                  const held = inst.targetAspectRatio as { x: number; y: number } | undefined;
+                  if (w !== undefined && held) return (w * held.y) / held.x;   // a locked copy keeps its shape (#1316)
+                  if (inst._setH !== undefined) return inst._setH;
+                  // RELEASED, it keeps its main's height at any width: 540, in real Figma (#6882).
+                  if (w === undefined || main._targetAspectRatio) return main.height;
                   main._forcedWidth = w;
                   try { return main.height; } finally { delete main._forcedWidth; }
                 },
@@ -2213,7 +2259,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
             }
             return inst;
           },
-        });
+          // #6882 — its size and its lock, as the host's live node reads: what a copy of it is held to.
+        }, main ? Object.fromEntries(['width', 'height', 'targetAspectRatio'].map((k) => [k, { configurable: true, enumerable: false, get: () => main[k] }])) : {});
         const found: { name: string; id: string; type: string; createInstance?: () => Node; children?: ReturnType<typeof mkRef>[] }[] = [];
         let seq = 0;
         // A SET, carrying its members AS COMPONENTS (#1781) — the same objects a COMPONENT search returns for
@@ -2589,6 +2636,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         w = nw; h = nh; resized = true;
       };
       set.appendChild = (c: Node) => {
+        refuseJoin(c, set);
         // #971: a node elsewhere (a member built onto the page, as the host creates it) leaves its old parent first.
         if (c.parent && c.parent !== set) detach(c);
         (set.children as Node[]).push(c);
@@ -2825,7 +2873,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
       walk(set, (n) => {
         for (const key of ['fills', 'strokes'] as const) {
           const arr = n[key];
-          if (!Array.isArray(arr)) continue;
+          // A copy's paint read through from its main is re-resolved there, never written on the copy (#6882: it listed as an override).
+          if (!Array.isArray(arr) || (n.type === 'INSTANCE' && Array.isArray(n.overrides) && !(n.overrides as { id: unknown; overriddenFields: string[] }[]).some((o) => o.id === n.id && o.overriddenFields.includes(key)))) continue;
           let moved = false;
           const next = arr.map((p) => {
             const id = (p as { boundVariables?: { color?: { id?: string } } })?.boundVariables?.color?.id;
@@ -2929,7 +2978,7 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         const inner = [...((t._innerTexts as Map<unknown, Node> | undefined) ?? [])].filter(([m, x]) => ('_ink' in x || '_shown' in x) && (!live || texts.has(m)));
         // #2781: and an instance inside whose own properties were set here (`nestedItems`).
         const nested = ((t.children as Node[] | undefined) ?? []).filter((c) => c.type === 'INSTANCE' && c._setHere);
-        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['componentProperties'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
+        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['height', 'width'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
       }
       // #5896: a layer inside the instance, edited there: it is listed under its own id, and a search answers with it. `null` takes every such edit back.
       if (k === 'editInside') return (name: string | null, set: Record<string, unknown> = {}) => { if (name === null) { inside.clear(); return; } inside.set(name, { name, ...set, type: 'TEXT', id: `I${String(t.id)};${name}`, fields: Object.keys(set) }); };
@@ -2941,13 +2990,16 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         if (!d) return d;
         return new Proxy(d, { get: (dt, dk) => (dk === 'boundVariables' ? (mainOf(t)?.boundVariables) : Reflect.get(dt, dk)) });
       }
+      if (k === 'removeOverrides') return () => { Reflect.get(t, k, r).call(r); over.clear(); touched.clear(); inside.clear(); };
       if (k === 'resize' || k === 'setProperties') {
         const f = Reflect.get(t, k, r) as ((...a: unknown[]) => unknown) | undefined;
         if (typeof f !== 'function') return f;
         return (...a: unknown[]) => {
           const out = f.apply(r, a);
           if (k === 'resize') { over.add('width'); over.add('height'); }
-          else { over.add('componentProperties'); Object.defineProperty(t, '_setHere', { configurable: true, enumerable: false, value: true }); }
+          // #6900, READ IN REAL FIGMA (12-29): a text or a switch set on a nested part lists `height` and `width`, in a frame and in a slot,
+          // and never `componentProperties`.
+          else { over.add('height'); over.add('width'); Object.defineProperty(t, '_setHere', { configurable: true, enumerable: false, value: true }); }
           return out;
         };
       }

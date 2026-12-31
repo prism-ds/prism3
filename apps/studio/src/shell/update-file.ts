@@ -96,9 +96,9 @@ import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeP
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
-import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
+import type { CheckedSetView, IconOfferView, MovesView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
-import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
+import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UnseenWrite, type UpdateReading, historyWords } from './activity';
 import { mountToast } from './toast';
 import type { KeptRow } from '../../../plugin/src/history-record';
 import type { HostSession, UpdateProgress } from '../state/host-session';
@@ -109,6 +109,8 @@ import { armEnter, entering, glyph, h, holdInert, holdPressed, hook, keepSpins, 
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
+  /** #5484: whether the page on screen is Start, drawing its steps. */
+  readonly onStart?: () => boolean;
   readonly read: () => {
     /** The file's sets and setup state, as the host last answered; `null` before the first answer. */
     readonly fileSets: FileSets | null;
@@ -121,7 +123,7 @@ export type UpdateFileLend = {
     /** The run that is out, or null. */
     readonly run: UpdateRun | null;
     /** The last run that ended on a failed step, with the step and its words, until the next run; else null. */
-    readonly stopped: { readonly step: StepKey; readonly headline: string } | null;
+    readonly stopped: { readonly step: StepKey; readonly headline: string; /** #6873: To add tried every set, and this many failed. */ readonly failed?: number } | null;
     /** Why Update file cannot run now (the file's brand did not restore), or null. */
     readonly off: string | null;
     /** #6646: no brand is chosen (`none`), or the host hasn't said yet (`reading`): the Queue lists and runs nothing. */
@@ -156,7 +158,9 @@ export type UpdateFileLend = {
       /** #5011: the defs the check refused (two or more sets of a name), and why. */
       readonly refused?: readonly { readonly def: string; readonly reason: string }[];
       /** #4100: the icons nothing builds any more. */
-      readonly retire?: IconOfferView; readonly sizes?: SizesOfferView } | 'pending' | null;
+      readonly retire?: IconOfferView; readonly sizes?: SizesOfferView;
+      /** #6636: the sets an update also moves to their pages. */
+      readonly moves?: MovesView } | 'pending' | null;
     /** #3302 Q3302.1–.3 A: while the check is pending, how far it has got; null until every set is found. */
     readonly updateProgress: UpdateProgress | null;
     /** #3129 Q833 A: the file's add queue, as the host last read it or the panel last wrote it; null before the host has
@@ -192,7 +196,9 @@ export type UpdateFileLend = {
     readonly docs?: { readonly due: () => readonly { readonly output: 'guides' | 'usage' | 'specs' | 'cover'; readonly name: string; readonly what: string }[];
       readonly why: (output: 'guides' | 'usage' | 'specs' | 'cover') => string | null;
       /** #6801: the last run was to draw this row and didn't, whatever its step's verdict let it go on. */
-      readonly missed: (output: 'guides' | 'usage' | 'specs' | 'cover') => boolean };
+      readonly missed: (output: 'guides' | 'usage' | 'specs' | 'cover') => boolean;
+      /** #6865: what the run said a row it did draw is short of, or null. */
+      readonly noted: (output: 'guides' | 'usage' | 'specs' | 'cover') => string | null };
     /** #4992 S5 (boards B8–B10): the agent's write out now, or null (and on the web). */
     readonly agent?: AgentRunView | null;
     /** #5823: a person's write out now that is not Update file's run, or null. */
@@ -201,6 +207,9 @@ export type UpdateFileLend = {
   /** #2956 (owner decisions 2026-11-17): turn the set's updates off (`off`) or back on (`updates-off`); `theme` is Theme's
    *  tick, which picks the brand the read that follows measures against. */
   readonly setUpdatesOff: (def: string, off: boolean, theme: boolean) => void;
+  /** #5866 (Q5866.10 A): the endings nobody has seen yet, for their cards, and what their buttons open. Null once seen. */
+  readonly unseen: (run: { readonly kind: Kind; readonly stopped: boolean; readonly docs: boolean; readonly verdict: string; readonly edits: number } | null, write: UnseenWrite | null,
+    open: { readonly result: () => void; readonly history: () => void }) => void;
   /** #3137 Q3137.7 A: count the drawn usage panels (`confirm` false), or remove the unedited ones (`panels-clean`). */
   readonly panelsClean: (confirm: boolean, hold?: readonly string[], of?: 'specs' | 'earlier' | 'cover', /** #4488: the drawings in Earlier docs to remove. */ take?: readonly string[]) => void;
   /** #3129: queue `ids` in the file (`on`), or take them out (`add-queue`). `add`: Components' own add (#4940); Update
@@ -290,6 +299,8 @@ const coverOff = (r: { readonly coverKept?: boolean | null }): boolean => r.cove
 type RowTone = 'ok' | 'warn' | 'bad';
 /** #4992 S2: the run's rows as they stand now, in their groups, how many are done, and the row running, if one is. */
 type RunRows = { readonly groups: readonly { readonly title: string; readonly rows: readonly { readonly row: PlanRow; readonly state: RowRunState; readonly tone: RowTone }[] }[]; readonly done: number; readonly total: number; readonly running: PlanRow | null;
+  /** #6891: the count said: the rows, or the sheets where Specs is the run's only row. `part` is how far the running row is, 0 to 1, for the bar. */
+  readonly count: { readonly done: number; readonly total: number; readonly part: number };
   /** #5207: the rows held and the sets that can't update, for the foot. */
   readonly held: number; readonly blocked: number };
 /** #4992 S4 (board B4): the Done receipt: the rows the run checked out, each with how it went (`skip`: never reached),
@@ -300,7 +311,7 @@ type Receipt = { readonly groups: readonly { readonly title: string; readonly ro
   /** #6419: the edits the run kept, and the version it saved first. */
   readonly edits: number; readonly version: string | null; /** #6883: the pages whose canvas color it set. */ readonly canvas: number;
   readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean;
-  /** #5866 (Q5866.10 A): a toast says this run's end, so the button is left alone; and whether the person stopped it. */
+  /** #5866 (Q5866.10 A): a toast says this run's end, so no card does; and whether the person stopped it. */
   readonly toast: boolean; readonly stopped: boolean; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean };
 /** #6801: the tile and the output of each row of a Docs run. */
 const DOCS_TILE = { guides: 'style-guides', usage: 'usage-panels', specs: 'usage-panels', cover: 'setup' } as const;
@@ -309,9 +320,6 @@ const outputOf = (key: string): keyof typeof DOCS_TILE | null => (key === 'panel
  *  set: a module-level call would keep this plugin-only view in the web bundle (`test-prod-bundle.ts`). */
 const isCounted = (title: string): boolean => title === UPDATE_COPY.components || title === UPDATE_COPY.groupDocsOnly || title === UPDATE_COPY.cantUpdate;
 const KIND_MARK = { ok: 'check', warn: 'warn', bad: 'error' } as const;
-/** #5866: the worse of two results nobody has seen, for the one word the button has room for. */
-const KIND_RANK = { ok: 1, warn: 2, bad: 3 } as const;
-const worseOf = (a: Kind | null, b: Kind | null): Kind | null => (a && b ? (KIND_RANK[b] > KIND_RANK[a] ? b : a) : a ?? b);
 
 /** #4992 S2: the run's clock ticks once a second, as the status strip's does. */
 const TICK_MS = 1000;
@@ -333,11 +341,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   // its words ride the button's name, so the name says the same count.
   const badge = hook(h('span', 'p3-upd-badge'), 'update-badge');
   badge.setAttribute('aria-hidden', 'true');
-  // #4992 S4 (B12), #5866: a failure, or a run that left something to look at, not yet seen: its mark and word, in the
-  // count's place, until the message card (#5484) says them. Every other end is the toast's (Q5866.10 A).
-  const result = hook(h('span', 'p3-upd-result'), 'update-unseen');
-  result.setAttribute('aria-hidden', 'true');
-  button.append(hook(h('span', 'p3-btn-label', UPDATE_COPY.button), 'update-label'), badge, result);
+  // How a run ended is never the button's: a toast says it, or, a failure or something to look at, a card (Q5866.10 A).
+  button.append(hook(h('span', 'p3-btn-label', UPDATE_COPY.button), 'update-label'), badge);
   const layer = hook(h('div', 'p3-upd-layer'), 'update-layer');
   // #4992 S4: the status strip's polite line, kept since the strip went (#4219: only what Activity's line doesn't say,
   // "Still working on …" during a run, and the read after open), beside the top bar where the frame places it.
@@ -347,6 +352,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   // over History or a Clean up that show it, nor in the strip, where Figma's own notice says it (#533).
   const toast = mountToast('run-toast', cleanups);
   activity?.onEnd((k, words) => {
+    // #5484: nor over Start's steps, which say what the run added.
+    if (k === 'update' && lend.onStart?.()) return;
     if (open && (tab === 'history' || (k === 'update' ? tab === 'queue' : k === 'prune' && tab === 'clean'))) return;
     if (!document.documentElement.hasAttribute('data-strip')) toast.say(words);
   });
@@ -510,6 +517,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const railLive = hook(h('p', 'p3-sr'), 'update-rail-live');
   railLive.setAttribute('role', 'status');
   let railSaid: string | null = null;
+  /** #5484 (Q-FR1 A): Start's steps draw the run themselves, its Stop beside it, so the rail waits until Start is left. */
+  const startHas = (): boolean => !!lend.onStart?.() && !!lend.read().run;
+  cleanups.push(subscribe('page', () => {
+    if (open || jobWas === null || railWait !== null || railed !== startHas()) return;
+    railed = !railed;
+    paint();
+  }));
   /** #4992 S5 (B9): the agent's run a person pressed Stop on, by id, until that run ends. */
   let agentStopping: string | null = null;
   /** #6646: no brand was chosen at the last repaint (`noBrand`). */
@@ -615,6 +629,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     paint();
     focusTab();
   };
+  const openHistory = (): void => { show(); if (activity) { tab = 'history'; paint(); focusTab(); } };
   const close = (): void => {
     if (!open) return;
     open = false;
@@ -833,15 +848,20 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     };
     // Owner call 12 (2026-12-06): a finished row that failed, or was built with problems, says so; it still counts as finished.
     // Only an added set can read so while the run goes: it reads its own build's result, and the queue goes on past it. Every
-    // other row is ok once done: Set up file, Theme and Style guides end their step with no "with problems" (`endStep`'s
-    // `warn` is false for them), and any step's failure ends the run, so its rows go.
+    // Style guides does too (#6865: sheets drawn with specimens unbound). Every other row is ok once done: Set up file and
+    // Theme end their step with no "with problems", and any step's failure ends the run, so its rows go.
     const toneOf = (x: PlanRow): RowTone =>
-      x.step !== 'sets' ? 'ok' : x.ids.some((id) => now?.failed.includes(id)) ? 'bad' : x.ids.some((id) => now?.issues.includes(id)) ? 'warn' : 'ok';
+      x.step === 'guides' && lend.read().docs?.noted('guides') ? 'warn' : x.step !== 'sets' ? 'ok' : x.ids.some((id) => now?.failed.includes(id)) ? 'bad' : x.ids.some((id) => now?.issues.includes(id)) ? 'warn' : 'ok';
     // #5207: a held row and a set that can't update are drawn in place and never run: neither counts toward the run.
     const drawn = groups.map((g) => ({ title: g.title, rows: g.rows.map((row) => { const state = row.out ? 'waiting' : stateOf(row); return { row, state, tone: state === 'done' ? toneOf(row) : 'ok' as RowTone }; }) }));
     const every = drawn.flatMap((g) => g.rows);
     const all = every.filter((x) => !x.row.out);
-    return { groups: drawn, done: all.filter((x) => x.state === 'done').length, total: all.length, running: all.find((x) => x.state === 'running')?.row ?? null,
+    const done = all.filter((x) => x.state === 'done').length, running = all.find((x) => x.state === 'running')?.row ?? null;
+    // #6891: Specs is one row for every sheet it draws, so a run of nothing else counts the sheets, and any other run moves
+    // its bar through the row. #6801: Docs' rows are few and long too, so its bar moves through each.
+    const specs = running?.step === 'specs', sub = running && (specs || run.docs) && now?.fill && now.fill.total > 0 ? { done: Math.min(now.fill.done, now.fill.total), total: now.fill.total } : null;
+    const count = sub && specs && all.length === 1 ? { ...sub, part: 0 } : { done, total: all.length, part: sub ? sub.done / sub.total : 0 };
+    return { groups: drawn, done, total: all.length, running, count,
       held: every.filter((x) => x.row.out === 'held').length, blocked: every.filter((x) => x.row.out === 'blocked').length };
   };
   /** #4992 S2: the run's rows, as the last repaint read them (the button and the drawer read the same). */
@@ -873,12 +893,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const now = r.runNow();
     const rr = rows ?? runRowsOf(r, run, now);
     const bar = hook(h('progress', 'p3-op-prog p3-upd-runbar'), 'update-run-bar') as HTMLProgressElement;
-    bar.max = Math.max(rr.total, 1);
-    // #6801: Docs' rows are few and long, so the bar also moves through the one running.
-    bar.value = rr.done + (run.docs && rr.running && now?.fill && now.fill.total > 0 ? Math.min(now.fill.done / now.fill.total, 1) : 0);
-    bar.setAttribute('aria-label', UPDATE_COPY.runDone(rr.done, rr.total));
+    bar.max = Math.max(rr.count.total, 1);
+    bar.value = rr.count.done + rr.count.part;
+    bar.setAttribute('aria-label', UPDATE_COPY.runDone(rr.count.done, rr.count.total));
     const count = hook(h('p', 'p3-sub p3-upd-runtext'), 'update-run-done');
-    count.append(UPDATE_COPY.runDone(rr.done, rr.total), ' · ', hook(h('span', undefined, now?.clock ?? ''), 'update-run-clock'));
+    count.append(UPDATE_COPY.runDone(rr.count.done, rr.count.total), ' · ', hook(h('span', undefined, now?.clock ?? ''), 'update-run-clock'));
     // What the step says (the update's check before its first write, Apply Theme's stage, a build's phase, the table), on the
     // same line, so nothing under it moves as it changes; but not a set the update is on, which its row already says.
     // The throttling note rides a build's phase too; it has its own line under this one, so it is said once.
@@ -921,7 +940,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         el.append(lead, tile, main);
         if (!x.out) {
           const word = state === 'done' ? (tone !== 'ok' ? UPDATE_COPY.rowTone[tone] : UPDATE_COPY.rowState.done)
-            : state === 'running' ? (run.docs ? UPDATE_COPY.drawing(now?.fill ?? null) : x.step === 'sets' && now?.fill && now.fill.total > 0 ? UPDATE_COPY.runVariants(Math.min(now.fill.done, now.fill.total), now.fill.total) : UPDATE_COPY.runState.updating)
+            : state === 'running' ? (run.docs || x.step === 'specs' ? UPDATE_COPY.drawing(now?.fill ?? null) : x.step === 'sets' && now?.fill && now.fill.total > 0 ? UPDATE_COPY.runVariants(Math.min(now.fill.done, now.fill.total), now.fill.total) : UPDATE_COPY.runState.updating)
               : UPDATE_COPY.rowState.waiting;
           const tag = hook(h('span', 'p3-upd-word', word), 'update-run-state');
           tag.dataset.state = state;
@@ -975,7 +994,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const noteOf = (x: PlanRow): string | null => {
       const own = setOf(x);
       const lost = x.key.startsWith('due=') ? unused.get(x.ids[0]) : undefined;
-      return [lost ? UPDATE_COPY.choiceUnused(lost.choice) : '', own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.turnedOff || own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
+      const short = x.step === 'guides' ? lend.read().docs?.noted('guides') : null;
+      return [short ? `${short}.` : '', lost ? UPDATE_COPY.choiceUnused(lost.choice) : '', own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.turnedOff || own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
     };
     // #5207: the run now draws in the Queue's groups, with its held rows and the sets it can't update; the receipt keeps
     // its own (S4's, until #5198 slice 5 redraws it): the rows the run touched, grouped by the step that wrote them.
@@ -990,7 +1010,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const u = end?.reading;
     return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, canvas: u?.canvas ?? 0, version: u?.version ?? null,
       done: all.filter((x) => x.tone === 'ok' || x.tone === 'warn').length, total: all.length, seen: false,
-      // A stopped run that also left something to look at is said twice: by the toast, and by the button.
+      // A stopped run that also left something to look at is said twice: by the toast, and by a card.
       toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped, docs: lastDocs };
   };
   /** #5198 slice 5 (owner, 2026-12-09: "Held and Can't update are new results on it"): the run's rows for its receipt in
@@ -1195,7 +1215,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #3712 (Q-UD2): in the boxed warning, with its glyph, not in danger ink.
     if (r.stopped) {
       const warn = hook(h('div', 'p3-sg-note p3-sg-warn p3-upd-warn'), 'update-stopped');
-      warn.append(glyph('warn'), h('span', 'p3-sg-warn-text', UPDATE_COPY.stopped(STEP_TITLE[r.stopped.step], unmarked(r.stopped.headline))));
+      warn.append(glyph('warn'), h('span', 'p3-sg-warn-text', r.stopped.failed ? UPDATE_COPY.setsFailed(r.stopped.failed, unmarked(r.stopped.headline)) : UPDATE_COPY.stopped(STEP_TITLE[r.stopped.step], unmarked(r.stopped.headline))));
       body.push(warn);
     }
     if (fresh) body.push(h('p', 'p3-sub p3-upd-lead', UPDATE_COPY.leadFresh));
@@ -1963,6 +1983,17 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (saves) count.append('. ', hook(h('span', undefined, UPDATE_COPY.saves), 'update-saves'));
       after.push(count);
     }
+    // #6636 (owner decision A, 2026-12-27): what else this run does, said above the button, only while sets will move: with a
+    // step that moves them (the in-place update, the cover's, or Set up file). "About this library" is redrawn only by the
+    // in-place update and the cover's step, never by Set up file alone. After Set up file has made the Cover page there is one
+    // to draw it on; after Set up file the cover's step alone has nothing else to write, so on a file already set up it may
+    // leave a current frame as it is, and the line doesn't promise it.
+    const moves = answered?.moves;
+    if (moves && !r.agent && steps.some((s) => s === 'update' || s === 'cover' || s === 'setup')) {
+      const setup = steps.includes('setup');
+      const about = steps.includes('update') ? moves.about || setup : steps.includes('cover') && (setup ? !f.setUp : moves.about);
+      after.push(hook(h('p', 'p3-sub p3-upd-summaryline', UPDATE_COPY.alsoMoves(moves.sets, about)), 'update-also-moves'));
+    }
     // #3711 (Q-UF2 A): the callout directly above the button it qualifies; #3712 (Q-UD2): the foot's last message row,
     // a boxed warning with its glyph.
     // #4481 (owner decision A): one line counting the changes by what they do, then "Show the changes", which opens the
@@ -2322,9 +2353,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (k === 'prune') lend.pruneDelete(removal.prune); else if (k === 'panels') lend.panelsClean(true, removal.panels); else if (k === 'specs') lend.panelsClean(true, removal.specs, 'specs'); else if (k === 'earlier') lend.panelsClean(true, undefined, 'earlier', removal.earlier); else if (k === 'cover') lend.panelsClean(true, undefined, 'cover'); else lend.cleanUp(removal.tables);
     }
   };
-  /** #5866: what the Updates button draws, its count and an unseen result, held as it was when a run began until the run ends:
-   *  the host recounts after each step, and the button changes only once nothing runs. */
-  let drawn: { readonly parts: BadgeParts; readonly n: number; readonly unseenRun: Kind | null; readonly unseen: Kind | null } | null = null;
+  /** #5866: the count the Updates button draws, held as it was when a run began until the run ends: the host recounts after
+   *  each step, and the button changes only once nothing runs. */
+  let drawn: { readonly parts: BadgeParts; readonly n: number } | null = null;
+  /** #5866 (Q5866.10 A): the endings on their cards now, until they are seen. A new one in the last one's words is a new card. */
+  let onCards: { readonly run: Receipt | null; readonly write: UnseenWrite | null } = { run: null, write: null };
+  const cardEnds = (run: Receipt | null, write: UnseenWrite | null): void => {
+    if (run === onCards.run && write?.at === onCards.write?.at) return;
+    const open = { result: show, history: openHistory };
+    lend.unseen(run === onCards.run ? run : null, write?.at === onCards.write?.at ? write : null, open);
+    onCards = { run, write };
+    lend.unseen(run, write, open);
+  };
   /** #6065: the count of the brand's last change, taken by an open Queue as it lands. Theme's state always follows it. Its
    *  checkbox follows too, and the file is read again against the brand that picks, unless the person has changed a
    *  checkbox: theirs then stay, and the Theme row says it differs. #6172: so is the count after a failed one, once Check
@@ -2429,7 +2469,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // Its own page has opened: that shows it from here, so the rail goes at once.
       if (job === null && jobOf(r) !== null) railed = false;
       else if (job === null && railed) railLinger = setTimeout(() => { railLinger = null; railed = false; paint(); }, RAIL_LINGER_MS);
-      if (job !== null && !open && !railed) railWait = setTimeout(() => { railWait = null; if (!open && jobWas === job) { railed = true; paint(); } }, RAIL_WAIT_MS);
+      if (job !== null && !open && !railed) railWait = setTimeout(() => { railWait = null; if (!open && jobWas === job && !startHas()) { railed = true; paint(); } }, RAIL_WAIT_MS);
       jobWas = job;
     }
     const solo = r.run ? null : ag ?? r.own ?? null;
@@ -2438,40 +2478,33 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
     const partsNow = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
     const nNow = badgeSum(partsNow);
-    // #4992 S4 (B4, B12): the receipt is seen once the Queue tab shows it in an open drawer; until then the button says so,
-    // its word in the count's place, and its name. #5866: a result History holds that nobody has seen, an agent's or a
-    // person's, says so too.
+    // #4992 S4 (B4, B12): the receipt is seen once the Queue tab shows it in an open drawer. Until then a card says how the
+    // run ended (#5866), as it does for a result History holds that nobody has seen, an agent's or a person's. What lands
+    // while something still runs waits for its end.
     if (receipt && open && tab === 'queue') receipt.seen = true;
-    const unseenRunNow = receipt && !receipt.seen && !receipt.toast ? receipt.kind : null;
-    const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null, word: null };
-    // #5866: the button's name says of History only what the button shows; the History tab marks the rest.
-    const inName: HistoryState = { ...hs, unseen: hs.word };
-    if (!drawn || jobOf(r) === null) drawn = { parts: partsNow, n: nNow, unseenRun: unseenRunNow, unseen: worseOf(unseenRunNow, hs.word) };
-    const { parts, n, unseenRun, unseen } = drawn;
-    // #5866: a run the person stopped never reads "Done".
-    const halted = !!unseenRun && !hs.word && !!receipt?.stopped;
-    const word = unseen && (halted ? UPDATE_COPY.unseenStopped : UPDATE_COPY.unseen[unseen]);
-    result.replaceChildren(...(unseen ? [glyph(KIND_MARK[unseen]), word!] : []));
-    result.dataset.kind = unseen ?? '';
-    result.hidden = !unseen;
-    badge.textContent = n && !unseen ? String(n) : '';
-    badge.hidden = !n || !!unseen;
-    const name = [unseenRun ? (halted ? UPDATE_COPY.unseenStoppedName : UPDATE_COPY.unseenName(unseenRun)) : n ? UPDATE_COPY.badgeName(parts) : '', historyWords(inName)].filter(Boolean);
+    const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null, look: null };
+    cardEnds(receipt && !receipt.seen && !receipt.toast ? receipt : null, jobOf(r) === null || hs.look?.at === onCards.write?.at ? hs.look : null);
+    // #5866: the button's name says of History only what runs; the History tab marks the rest.
+    const inName: HistoryState = { ...hs, unseen: null };
+    if (!drawn || jobOf(r) === null) drawn = { parts: partsNow, n: nNow };
+    const { parts, n } = drawn;
+    badge.textContent = n ? String(n) : '';
+    badge.hidden = !n;
+    const name = [n ? UPDATE_COPY.badgeName(parts) : '', historyWords(inName)].filter(Boolean);
     const named = !name.length ? '' : name[0].startsWith(UPDATE_COPY.button) ? name.join(', ') : [UPDATE_COPY.button, ...name].join(', ');
-    // The name opens with the words the button shows, "Updates Failed" (WCAG 2.5.3).
-    if (named) button.setAttribute('aria-label', unseen ? named.replace(UPDATE_COPY.button, `${UPDATE_COPY.button} ${word}`) : named); else button.removeAttribute('aria-label');
+    if (named) button.setAttribute('aria-label', named); else button.removeAttribute('aria-label');
     // #4219, #4992 S4: the strip's polite line, which the strip at the foot said until S4: "Still working on …" during a
     // run, and the read after open.
     const v = strip?.() ?? null;
     const say = v?.kind === 'running' ? v.still ?? '' : v?.kind === 'reading' ? v.what : '';
     if (status.textContent !== say) status.textContent = say;
     // #5866: while a run goes only the button's name says so, on every page: the rail draws it.
-    if (rows) button.setAttribute('aria-label', [UPDATE_COPY.runName(rows.done, rows.total), historyWords(inName)].filter(Boolean).join(', '));
+    if (rows) button.setAttribute('aria-label', [UPDATE_COPY.runName(rows.count.done, rows.count.total), historyWords(inName)].filter(Boolean).join(', '));
     // #4992 S5 (B8): an agent's write: named for the run; History's own count of it is not said twice.
     if (ag) button.setAttribute('aria-label', [UPDATE_COPY.agentName(ag.title), historyWords({ ...inName, running: 0 })].filter(Boolean).join(', '));
     // #4992 S3 (board B11): the minimized strip says how many rows are done, and the row running now.
     // #5190: the read after open too, in the words and count the drawer's head gives it.
-    const stripLine = rows ? UPDATE_COPY.stripRun(rows.done, rows.total, rows.running?.name ?? null) : rv && !ag ? (rv.n ? `${rv.what} · ${rv.n}` : rv.what) : null;
+    const stripLine = rows ? UPDATE_COPY.stripRun(rows.count.done, rows.count.total, rows.running?.name ?? null) : rv && !ag ? (rv.n ? `${rv.what} · ${rv.n}` : rv.what) : null;
     if (stripLine !== runLine) { runLine = stripLine; runSink?.(stripLine); }
     if ((open || railed) && (r.run || solo)) { if (clock === null) clock = setInterval(tick, TICK_MS); }
     else if (clock !== null) { clearInterval(clock); clock = null; }
@@ -2680,7 +2713,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const paintRail = (r: ReturnType<UpdateFileLend['read']>, rr: RunRows | null, rd: Extract<StripView, { kind: 'reading' }> | null = null, solo: AgentRunView | null = null): void => {
     const run = r.run;
     const now = rr ? r.runNow() : null;
-    const ringOf = rr ? { done: rr.done, total: rr.total } : solo?.progress && solo.progress.total > 0 ? { done: Math.min(solo.progress.done, solo.progress.total), total: solo.progress.total } : rd?.read && rd.read.done > 0 ? rd.read : null;
+    const ringOf = rr ? rr.count : solo?.progress && solo.progress.total > 0 ? { done: Math.min(solo.progress.done, solo.progress.total), total: solo.progress.total } : rd?.read && rd.read.done > 0 ? rd.read : null;
     const active = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement) ? document.activeElement : null;
     const focused = active?.dataset.key ?? null;
     let rail: HTMLElement = hook(h('section', 'p3-upd-rail'), 'update-rail');
@@ -2795,5 +2828,5 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   activity?.watch(paint);
   cleanups.push(() => layer.replaceChildren());
   paint();
-  return { button, layer, status, toast: toast.node, openHistory: () => { show(); if (activity) { tab = 'history'; paint(); focusTab(); } } };
+  return { button, layer, status, toast: toast.node, openHistory };
 };
