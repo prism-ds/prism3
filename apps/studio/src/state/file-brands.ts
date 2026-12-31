@@ -15,7 +15,7 @@
  */
 import { brandHighContrastModes, brandModeName, brandModeSlug, brandPaletteName, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import { brandState, earlierModeNames, modeAdded, modeForgotten, modeRenamed, keptNow, moveColors, type ModesWere } from './store';
-import { customModeLabel, modeLabel } from './mode-label';
+import { brandLabel, customModeLabel, modeLabel } from './mode-label';
 import { commitAtomic, copyMode, MODE_REFS, modeRemovalEffects, PALETTE_REFS, paletteRemovalEffects, removeMode, removePalette, renameMode, renamePalette } from './name-refs';
 
 /** Every line here is DRAFT for the owner (Q-AM1: the wording is a draft). "Main brand" is the brand menu's own term. */
@@ -60,6 +60,19 @@ const owned = (b: BrandInput): (Mode & { brand: string; recorded: boolean })[] =
 };
 const ref = (slug: string) => ({ slug, isDefault: false });
 
+/** An added brand's name on screen (`brandLabel`, Q-AM2 A). */
+export const brandNameOf = (slug: string, b: BrandInput = brandState): string => brandLabel(slug, owned(b));
+/** What to keep for a name typed as `typed` for the brand `slug`: nothing when the slug already reads as it. */
+export const typedName = (typed: string, slug: string): string | undefined => (typed === customModeLabel(slug) ? undefined : typed);
+/** Keep `name` on each of `slug`'s modes, or nothing. */
+const setBrandName = (b: BrandInput, slug: string, name: string | undefined): void => {
+  const whose = owned(b);
+  b.customModes = b.customModes!.map((c, i) => {
+    if (whose[i]!.brand !== slug) return c;
+    const { brandName: _, ...rest } = c;
+    return name === undefined ? rest : { ...rest, brandName: name };
+  });
+};
 /** The added brands' slugs, in the file's order. */
 export const addedBrands = (b: BrandInput = brandState): string[] => [...new Set(owned(b).map((c) => c.brand))];
 /** The colors a brand brought: the engine's name for each palette its modes swap, and, as `addBrandAsModes` reads them, each
@@ -105,7 +118,8 @@ const storeDark = (b: BrandInput, slug: string, light: string): void => {
     if (map?.[light]) map[dark] = structuredClone(map[light]);
   }
   b.surfaces = { ...(b.surfaces ?? {}), [dark]: {} };
-  b.customModes!.splice(b.customModes!.findIndex((c) => c.name === light) + 1, 0, { name: dark, base: 'dark', brand: slug });
+  const at = b.customModes!.findIndex((c) => c.name === light), { brandName } = b.customModes![at]!;
+  b.customModes!.splice(at + 1, 0, { name: dark, base: 'dark', brand: slug, ...(brandName === undefined ? {} : { brandName }) });
 };
 /** As Dark turns on: each recorded brand with only a light gets its dark, so it is one to edit, as Brand B's is. */
 export const storeDarks = (b: BrandInput): void => {
@@ -176,11 +190,12 @@ export const removeBrand = (slug: string): string | null => {
 /** Rename a brand to what the person typed, everywhere its name is: its modes, its record and its colors. `slug` is the
  *  name it has after, `line` what to say when the name was refused (nothing is then written). */
 export const renameBrand = (slug: string, typed: string, shownMain: string): { slug: string; line: string | null } => {
-  const t = typed.trim(), kept = customModeLabel(slug), stays = (line: string | null) => ({ slug, line });
+  const t = typed.trim(), kept = brandNameOf(slug), stays = (line: string | null) => ({ slug, line });
   if (t === kept) return stays(null);
   if (!/[a-z0-9]/i.test(t)) return stays(BRANDS_COPY.noName);
   const next = brandModeSlug(t);
-  if (next === slug) return stays(null);
+  // Q-AM2 A: the same name in Figma and code, typed another way: only the name kept to show changes.
+  if (next === slug) return stays(commitAtomic((b) => setBrandName(b, slug, typedName(t, slug))) === null ? null : BRANDS_COPY.refused(kept));
   const colors = colorsOf(brandState, slug);
   if (!isFree(brandState, next, shownMain, colors.map((p) => p.slice(slug.length + 1)), slug)) return stays(BRANDS_COPY.taken(t, kept));
   const renamedColor = (p: string): string => brandPaletteName(ref(next), p.slice(slug.length + 1));
@@ -193,6 +208,7 @@ export const renameBrand = (slug: string, typed: string, shownMain: string): { s
     const move = (p: string, to: string): void => { b.brandColors!.find((c) => c.name === p)!.name = to; renamePalette(b, p, to); };
     colors.forEach((p, i) => move(p, `~${i}`));
     colors.forEach((p, i) => move(`~${i}`, renamedColor(p)));
+    setBrandName(b, next, typedName(t, next));
   });
   if (why === null) {
     modeRenamed(slug, next);   // #5828: so Update file renames the Figma mode, not adds one
@@ -214,9 +230,12 @@ export const fileHasBrand = (held: readonly string[], slug: string): boolean => 
 
 /** What Update file's Theme step does to the file's brands: `held` is the added brands the file's own copy has, or null
  *  when it isn't known. A renamed brand is neither added nor gone, since its mode is renamed in place (#5828). */
-export const brandChangeLines = (held: readonly string[] | null, main: string, now: readonly string[] = addedBrands(), were: ModesWere = earlierModeNames() ?? {}): string[] => {
+export const brandChangeLines = (held: readonly string[] | null, main: string, now: readonly string[] = addedBrands(), were: ModesWere = earlierModeNames() ?? {},
+  saved: BrandInput | null = null): string[] => {
   if (!held) return [];
   const has = heldAs(held, now, were), kept = new Set(has.values());
   const added = now.filter((s) => !has.has(s)), gone = held.filter((s) => !kept.has(s));
-  return [...(added.length ? [BRANDS_IN_FIGMA.adds(added.map(customModeLabel))] : []), ...gone.map((s) => BRANDS_IN_FIGMA.drops(customModeLabel(s), main, now.length > 0))];
+  // A brand that is gone is named as the file's saved copy holds it (`saved`): the working brand no longer has it.
+  return [...(added.length ? [BRANDS_IN_FIGMA.adds(added.map((s) => brandNameOf(s)))] : []),
+    ...gone.map((s) => BRANDS_IN_FIGMA.drops(brandNameOf(s, saved ?? brandState), main, now.length > 0))];
 };

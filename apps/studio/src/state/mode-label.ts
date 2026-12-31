@@ -12,6 +12,10 @@ const MODE_LABEL: Record<string, string> = { light: 'Light', dark: 'Dark', 'hc-l
  *  modes' "HC" (`brand-b-hc-light` reads "Brand B HC Light"). The slug stays the mode's name everywhere else. */
 export const customModeLabel = (m: string): string => m.split('-').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ').replace(/ Hc (?=(Light|Dark)$)/, ' HC ') || m;
 export const modeLabel = (m: string): string => MODE_LABEL[m] ?? customModeLabel(m);
+/** An added brand's name on screen: as it was typed (`customModes[].brandName`, Q-AM2 A), else its slug read as words. Each
+ *  mode of `customModes` carries its `brand`, as a resolved theme's do. */
+export const brandLabel = (slug: string, customModes: readonly { brand?: string; brandName?: string }[] | undefined): string =>
+  customModes?.find((c) => c.brand === slug && c.brandName)?.brandName ?? customModeLabel(slug);
 
 /** One brand's modes in the mode select (#5368): the brand's name as the heading, and each mode's label under it. */
 export type ModeGroup = { readonly brand: string; readonly modes: readonly { readonly mode: string; readonly label: string }[] };
@@ -21,7 +25,7 @@ export type ModeGroup = { readonly brand: string; readonly modes: readonly { rea
  *  words, as `customModeLabel` reads a mode's. Every mode keeps its own label under the heading ("Brand B
  *  Light", owner decision A, 2026-12-14): a closed select shows only the chosen option's text, so the label has to name
  *  the brand. A custom mode with no brand stays with the file's own modes. Groups in the order their first mode appears; modes in the order given. */
-export const modeGroups = (modes: readonly string[], customModes: readonly { name: string; base: string; brand?: string }[] | undefined,
+export const modeGroups = (modes: readonly string[], customModes: readonly { name: string; base: string; brand?: string; brandName?: string }[] | undefined,
   fileBrand: string): ModeGroup[] | null => {
   const owned = new Map((customModes ?? []).filter((c) => c.brand !== undefined).map((c) => [c.name, c] as const));
   if (!modes.some((m) => owned.has(m))) return null;
@@ -29,7 +33,7 @@ export const modeGroups = (modes: readonly string[], customModes: readonly { nam
   for (const m of modes) {
     const c = owned.get(m);
     const key = c ? `+${c.brand}` : '';
-    if (!groups.has(key)) groups.set(key, { brand: c ? customModeLabel(c.brand!) : fileBrand, modes: [] });
+    if (!groups.has(key)) groups.set(key, { brand: c ? brandLabel(c.brand!, customModes) : fileBrand, modes: [] });
     groups.get(key)!.modes.push({ mode: m, label: modeLabel(m) });
   }
   return [...groups.values()];

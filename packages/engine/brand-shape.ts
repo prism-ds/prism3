@@ -56,7 +56,7 @@ const STEP = or(T, N, o({ 'palette*': T, 'step*': N }));
 const BRAND = o({
   id: T, name: T, root: T,
   modes: [T],
-  customModes: [o({ 'name*': T, 'base*': T, brand: T })],
+  customModes: [o({ 'name*': T, 'base*': T, brand: T, brandName: T })],
   overrides: every(every(o({ palette: T, step: T }))),
   modeAnchors: every(every(N)),
   modePalettes: every(every(T)),

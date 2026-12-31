@@ -30,8 +30,7 @@ import {
   MODE_NAME, MODE_ROWS, ROOT_RE, currentRoot, hcDarkLocked, modesOn, namespaceNote,
   planModeOff, renameNamespace, setModeOff, setModeOn, setName, shownName, takeIdFromName,
 } from '../state/brand-input';
-import { BRANDS_COPY, BRANDS_IN_FIGMA, addBrandCopy, addedBrands, brandRemovalLines, renameBrand } from '../state/file-brands';
-import { customModeLabel } from '../state/mode-label';
+import { BRANDS_COPY, BRANDS_IN_FIGMA, addBrandCopy, addedBrands, brandRemovalLines, renameBrand, brandNameOf } from '../state/file-brands';
 import { baseOf, isDerived, verdictOf } from '../state/verdict';
 import { arabic, landOnLanguages, setLandOnLanguages } from '../state/languages-input';
 import { languagesRow } from './languages';
@@ -77,7 +76,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     // A mode turned off may be the one the preview shows: the preview goes back to the first mode.
     if (!(rp.modes as readonly string[]).includes(currentMode)) setCurrentMode(rp.modes[0]);
   };
-  const shape = (): string => JSON.stringify([confirm, nameNote, addedBrands(), !!arabic(), lend.fonts().hostFonts.length > 0]);
+  const shape = (): string => JSON.stringify([confirm, nameNote, addedBrands().map((s) => [s, brandNameOf(s)]), !!arabic(), lend.fonts().hostFonts.length > 0]);
   const focusHook = (role: string): HTMLElement | null => root.querySelector<HTMLElement>(`[data-p3="${role}"]`);
   /** Turn a mode off, atomically (`setModeOff`): taken whole, or refused with the brand left as it was. */
   const turnOff = (mode: (typeof MODE_ROWS)[number]['mode']): void => {
@@ -192,7 +191,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     const addHint = h('span', 'p3-sub');
     syncs.push(() => setText(addHint, BRANDS_COPY.addHint(shownName())));
     addedBrands().forEach((slug, i) => {
-      const name = customModeLabel(slug);
+      const name = brandNameOf(slug);
       const row = hook(h('div', 'p3-brandrow'), 'file-brand');
       const line = h('div', 'p3-list-row');
       const noteId = `p3-file-brand-note-${i}`;
@@ -273,11 +272,12 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
    *  stays in view: its mode has a new name, so the preview follows it by appearance. */
   const rename = (slug: string, typed: string, field: HTMLInputElement): void => {
     const was = theme.customModes?.find((c) => c.name === currentMode);
+    const named = brandNameOf(slug);
     const r = renameBrand(slug, typed, shownName());
-    field.value = customModeLabel(r.slug);
+    field.value = brandNameOf(r.slug);
     const had = nameNote;
     nameNote = r.line ? { slug: r.slug, line: r.line } : null;
-    if (r.slug === slug) { if (had || nameNote) render(); return; }
+    if (r.slug === slug && brandNameOf(slug) === named) { if (had || nameNote) render(); return; }
     lastEdited = 'customModes';
     refusedHere = null;
     rebuild();

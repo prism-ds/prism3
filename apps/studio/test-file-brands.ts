@@ -20,6 +20,7 @@ import { brandTheme, resolveAllModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as FB from './src/state/file-brands';
+import { modeGroups } from './src/state/mode-label';
 import { setGradientsOn, setSurfaceBase } from './src/state/fills-input';
 import { setModeOff, setModeOn, setName, shownName, takeIdFromName } from './src/state/brand-input';
 import { BLANK_BRAND } from './src/state/start-input';
@@ -199,13 +200,52 @@ console.log('\n4. Names');
   no('1st Line', 'Start the name with a letter, A to Z.', 'a name that starts with a digit is refused, and says so');
   no('   ', 'Use at least one letter or number, A to Z or 0 to 9.', 'an empty name is refused');
   no('日本', 'Use at least one letter or number, A to Z or 0 to 9.', 'a name with no letter or digit to code with is refused');
-  ok(FB.renameBrand('brand-b', 'BRAND b', 'Prism3').line === null && J(store.brandState) === bytes, '#4472 name: the same name in other capitals changes nothing');
+  // Q-AM2 A: the same name in Figma and code, typed another way, is kept to show and changes nothing else.
+  const kept = (): string => J((store.brandState.customModes ?? []).map((c) => (c as { brandName?: string }).brandName ?? null));
+  ok(FB.renameBrand('brand-b', 'BRAND b', 'Prism3').line === null && kept() === '["BRAND b","BRAND b",null,null]' && FB.brandNameOf('brand-b') === 'BRAND b'
+    && J(store.brandState).replaceAll(',"brandName":"BRAND b"', '') === bytes, `#4472 Q-AM2 name: the same name in other capitals is kept as typed, and nothing else changes (${kept()})`);
+  ok(FB.renameBrand('brand-b', 'Brand B', 'Prism3').line === null && J(store.brandState) === bytes, '#4472 Q-AM2 name: typed as the slug reads, nothing is kept');
   const roles = colors(store.brandState, 'brand-b-dark');
   const r = FB.renameBrand('brand-b', 'Summer Sale & Co', 'Prism3');
   store.rebuild();
   ok(r.slug === 'summer-sale-co' && store.lastError === null && !J(store.brandState).includes('brand-b') && names().includes('summer-sale-co-primary'),
     `#4472 name: a rename moves its modes, its settings and its colors (${J(FB.addedBrands())}, ${names()})`);
   ok(colors(store.brandState, 'summer-sale-co-dark') === roles, '#4472 name: and it looks as it did');
+}
+
+// Q-AM2 A (owner, 2026-12-26): a brand keeps the name it was typed with. MUTATIONS: `setBrandName` dropped from the rename →
+// `#4472 Q-AM2 rename`; `brandNameOf` in `brandChangeLines` made `customModeLabel` → `#4472 Q-AM2 update`; `saved` not read
+// for a brand that is gone → `#4472 Q-AM2 update: one it stops writing`; `brandName` not copied by `storeDark` →
+// `#4472 Q-AM2 dark`; `withTypedName` dropped from `addToFile` → `#4472 Q-AM2 design.md`.
+console.log('\n4b. The name as typed');
+{
+  const stored = (): (string | null)[] => (store.brandState.customModes ?? []).map((c) => (c as { brandName?: string }).brandName ?? null);
+  load(ex.prism3);
+  const r = FB.renameBrand('brand-b', 'BrightCo & Sons', 'Prism3'); store.rebuild();
+  ok(r.slug === 'brightco-sons' && r.line === null && J(stored()) === J(['BrightCo & Sons', 'BrightCo & Sons']) && FB.brandNameOf('brightco-sons') === 'BrightCo & Sons' && store.lastError === null,
+    `#4472 Q-AM2 rename: the name is kept as typed, on each mode, under the short name (${r.slug}, ${J(stored())}, ${store.lastError})`);
+  const groups = modeGroups(store.rp.modes as readonly string[], store.theme.customModes, 'Prism3');
+  ok(groups?.map((g) => g.brand).join('|') === 'Prism3|BrightCo & Sons', `#4472 Q-AM2 menu: the brand menu names it as typed (${groups?.map((g) => g.brand).join('|')})`);
+  const saved = structuredClone(store.brandState);
+  ok(J(FB.brandChangeLines([], 'Prism3')) === '["Adds BrightCo & Sons."]', `#4472 Q-AM2 update: one it adds is named as typed (${J(FB.brandChangeLines([], 'Prism3'))})`);
+  FB.removeBrand('brightco-sons');
+  const gone = FB.brandChangeLines(['brightco-sons'], 'Prism3', [], {}, saved)[0] ?? '';
+  ok(gone.startsWith('Stops writing BrightCo & Sons.'), `#4472 Q-AM2 update: one it stops writing is named from the saved brand (${gone})`);
+  load(ex.prism3);
+  FB.renameBrand('brand-b', 'Été', 'Prism3'); store.rebuild();
+  ok(J(FB.addedBrands()) === '["t"]' && FB.brandNameOf('t') === 'Été', `#4472 Q-AM2 rename: accented letters show as typed, and Figma and code keep the short name (${J(FB.addedBrands())}, ${FB.brandNameOf(FB.addedBrands()[0]!)})`);
+  const light = { ...alone(), modes: ['light'] as BrandInput['modes'] };
+  load(light);
+  FB.renameBrand(FB.addBrandCopy('Prism3')!, 'Ab & Co', 'Prism3'); store.rebuild();
+  setModeOn('dark'); store.rebuild();
+  ok(J(stored()) === J(['Ab & Co', 'Ab & Co']), `#4472 Q-AM2 dark: the dark stored as Dark turns on holds the name too (${J(stored())})`);
+  load(alone());
+  const added = addToFile(structuredClone(store.brandState), { ...structuredClone(ex.harbor!), name: 'Harbor & Co.' });
+  if ('refused' in added) throw new Error(`premise: ${added.refused}`);
+  const names = (added.added.input.customModes ?? []).map((c) => (c as { brandName?: string }).brandName ?? null);
+  ok(names.length > 0 && names.every((n) => n === 'Harbor & Co.'), `#4472 Q-AM2 design.md: an added design.md's name is kept as written (${J(names)})`);
+  const plain = addToFile(structuredClone(store.brandState), structuredClone(ex.harbor!));
+  ok(!('refused' in plain) && !J(plain.added.input).includes('brandName'), '#4472 Q-AM2 design.md: a name the short one already reads as adds no field');
 }
 
 console.log('\n5. What Update file says');
