@@ -267,7 +267,7 @@ The run log names each one. <!-- src: apps/plugin/src/rename-modes.ts@"export co
 
 ### When a brand is renamed or removed
 
-Before you update, the Queue's row for variables and styles names each brand this update adds or stops writing. <!-- src: apps/studio/src/state/file-brands.ts@"export const brandChangeLines".."now.length > 0))];\n};"#6dff84a4 -->
+Before you update, the Queue's row for variables and styles names each brand this update adds or stops writing. <!-- src: apps/studio/src/state/file-brands.ts@"export const brandChangeLines".."now.length > 0))];\n};"#aed23a24 -->
 
 - **You removed the only added brand.** Frames set to it change to the main brand.
 - **You removed one of several.** Frames set to it keep its colors and fonts, but can take the main brand's weights, corners, control heights and motion. Its mode stays in the `brand` collection, and the run log names it.
