@@ -2238,6 +2238,19 @@ section('renamed — the neutral Flush icon button set is combined into flush-ic
     ok(old.length === n0 && old.every((o) => x.page.children.includes(o) && o.visible === false), `renamed/recorded: with a record on each, all ${n0} are hidden too (${old.filter((o) => o.visible === false).length})`);
   }
 
+  // AN EARLIER UPDATE COMBINED THE SETS AND LEFT THE OLD PIECES: the set is laid again, and its old members are those
+  // holding one value of the axis it gained. Mutation: the packed grids not tried → `renamed/left over`.
+  {
+    const x = await furnished();
+    const old = oldOn(x.page);
+    // The update as a build before this one ran it: the members written and combined, the old furniture untouched.
+    const root = fileRoot(x.api, x.page), host = { ...x.api, root } as unknown as UpdateHost, targets = [{ def: 'flush-icon-button', plans: NEW }];
+    await applyUpdate(host as never, x.api as never, targets, previewHashOf(await previewUpdate(host, targets)), {});
+    const due = furnitureDue(fakeTemplates() as never, x.set, furnitureLayout(NEW), 'flush-icon-button');
+    const out = await drawFurniture(fakeTemplates(), x.set, furnitureLayout(NEW), 'flush-icon-button');
+    ok(x.set.name === 'flush-icon-button' && due.hide === n0 && out.hidden === n0 && old.every((o) => o.visible === false), `renamed/left over: a set combined before still has its ${n0} old pieces read and hidden (${due.hide ?? 0} listed, ${out.hidden ?? 0} hidden)`);
+  }
+
   // NEVER DESTROYED, WHEREVER SOMEBODY PUT THEM (#6984 review). The file's search here looks inside containers, as Figma's
   // does. Mutation: an earlier name's piece removed for being elsewhere → `renamed/grouped` or `renamed/section`.
   type Box = FNode & { children: FNode[] };
