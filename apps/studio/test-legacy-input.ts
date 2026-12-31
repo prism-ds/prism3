@@ -228,6 +228,18 @@ console.log('\n7. #5642: a stored brand that spells one font two ways, by case o
   ok(said.includes("'DM Sans'") && said.includes("'DM-Sans'") && !restores(two), `#5642 DM Sans and DM-Sans: a stored brand stays refused, both named (${said})`);
 }
 
+console.log('\n7b. #1756: a saved brand that still holds its own stored motion numbers');
+{
+  const stored = plant({ motionPersonality: { tempo: 'relaxed', brandOnly: { coast: { kind: 'gesture', coastTauMs: 325 }, swipe: { kind: 'spring', damping: 0.7, stiffness: 300 } } } });
+  const was = JSON.stringify(stored), m = migrateStoredInput(stored), mp = (m.input as { motionPersonality?: unknown }).motionPersonality;
+  ok(JSON.stringify(mp) === '{"tempo":"relaxed"}' && m.held === true && m.look === true && JSON.stringify(stored) === was
+    && JSON.stringify(m.notes) === JSON.stringify(["Stored motion values are gone: 'coast', 'swipe'. A brand holds no spring, distance or gesture numbers of its own, and no motion changes."]),
+    `#1756 a stored group is dropped with one line naming what went, held from saving until an edit, the stored blob unchanged (${JSON.stringify(mp)}, ${String(m.held)}, ${JSON.stringify(m.notes)})`);
+  const empty = migrateStoredInput(plant({ motionPersonality: { brandOnly: {} } }));
+  ok(!('motionPersonality' in (empty.input as object)) && empty.held === undefined && empty.notes.length === 0,
+    `#1756 an empty group goes with nothing said, and nothing is held (${String(empty.held)}, ${empty.notes.length} notes)`);
+}
+
 console.log('\n8. #5729: an icon name #5131 removed');
 {
   const PAIRS: Record<string, string> = {
@@ -253,7 +265,7 @@ console.log('\n8. #5729: an icon name #5131 removed');
       const m = migrateStoredInput(b);
       const again = migrateStoredInput(m.input);
       ok(refusal(b) !== null && !restores(b) && iconsOf(m.input) === JSON.stringify(want) && refusal(m.input) === null && restores(m.input)
-        && JSON.stringify(m.notes) === JSON.stringify([`Icons use their new names: '${from}' is now '${to}'.`]) && m.icons === true
+        && JSON.stringify(m.notes) === JSON.stringify([`Icons use their new names: '${from}' is now '${to}'.`]) && m.held === true
         && JSON.stringify(b) === before && again.input === m.input && again.notes.length === 0,
         `#5729 ${from} as a ${where}: refused as stored, loads as ${to} with one note, the stored blob unchanged, and once only (${iconsOf(m.input)}, ${JSON.stringify(m.notes)}, ${refusal(m.input)})`);
     }
@@ -270,7 +282,7 @@ console.log('\n8. #5729: an icon name #5131 removed');
   // Mutation: `savedFrom` (`reset-brand.ts`) not migrating → null, and `#5729 Reset` fails by name.
   const reset = savedFrom(plant({ icons: { map: { home: 'eye' } } }));
   ok(iconsOf(reset) === JSON.stringify({ map: { home: 'show' } }), `#5729 Reset: the saved brand it returns to is migrated (${iconsOf(reset)})`);
-  ok(migrateStoredInput(plant({ typography: { links: ['title'] } })).icons === undefined, '#5729 a brand migrated for another reason is not marked as an icon move');
+  ok(migrateStoredInput(plant({ typography: { links: ['title'] } })).held === undefined, '#5729 a brand migrated for another reason is not marked as an icon move');
   ok(migratedWebLine(['N.'], false) === 'Your saved brand was updated for this version Details lists what changed. Your next edit saves the change in this browser. | N.',
     `#5729 the web's line says what saves a brand that was not written back ("${migratedWebLine(['N.'], false)}")`);
 }

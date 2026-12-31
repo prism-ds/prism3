@@ -40807,9 +40807,7 @@ arm: {
 
   // "Every DTCG motion token has a Figma form or a stated reason" (#2412 done-when): every family under
   // `<root>.motion` in the DTCG is a key of MOTION_FIGMA_COVERAGE, and the one with no form says why.
-  // Ref Legacy's families, plus the brand-only group (#2857), which only a brand that sets it emits.
-  const brandOnlyFamilies = Object.keys(buildTree(brandTheme({ ...MINIMAL_BRAND, motionPersonality: { brandOnly: { coast: { kind: 'gesture', coastTauMs: 325 } } } } as unknown as BrandInput)).tree.prism.motion);
-  const refLegacyDtcgMotion = [...new Set([...Object.keys(buildTree(refLegacyTheme()).tree[REF_LEGACY_ROOT].motion), ...brandOnlyFamilies])];
+  const refLegacyDtcgMotion = Object.keys(buildTree(refLegacyTheme()).tree[REF_LEGACY_ROOT].motion);
   const uncovered = refLegacyDtcgMotion.filter((f) => !(f in MOTION_FIGMA_COVERAGE));
   ok(uncovered.length === 0 && refLegacyDtcgMotion.length === Object.keys(MOTION_FIGMA_COVERAGE).length,
     `motion: every DTCG motion family has a Figma form or a stated reason (${refLegacyDtcgMotion.join(', ')}${uncovered.length ? ` — UNCOVERED: ${uncovered.join(', ')}` : ''})`);
@@ -55943,8 +55941,7 @@ arm: {
 }
 
 // #2857 — MOTION PHASE 1 (owner decisions Q-MP2–Q-MP17, Q-MS1–Q-MS10, the clean break of 2026-11-24): primitives →
-// roles → the published preset tier `motion.preset.<name>.{duration,easing,delay,duration-reduced,transition}`, and the
-// brand-only group outside the contract. EXPECTED throughout is typed here, never read from MOTION_PRESET_DEFAULTS.
+// roles → the published preset tier `motion.preset.<name>.{duration,easing,delay,duration-reduced,transition}`. EXPECTED throughout is typed here, never read from MOTION_PRESET_DEFAULTS.
 {
   const base = { id: 'presets2857', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
   const withMotion = (mp: Record<string, unknown>) => ({ ...base, motionPersonality: mp }) as unknown as BrandInput;
@@ -56121,9 +56118,9 @@ arm: {
     ['a loop period', { presets: { fade: { duration: 'duration.spin' } } }, /motionPersonality\.presets\.fade\.duration: unknown duration 'duration\.spin'/],
     ['unknown easing', { presets: { fade: { easing: 'easing.nope' } } }, /motionPersonality\.presets\.fade\.easing: unknown easing 'easing\.nope'/],
     ['unknown delay', { presets: { fade: { delay: 'delay.later' } } }, /motionPersonality\.presets\.fade\.delay: unknown delay 'delay\.later'/],
-    ['unknown brand-only kind', { brandOnly: { thumb: { kind: 'wobble' } } }, /motionPersonality\.brandOnly\.thumb: unknown kind 'wobble'/],
-    ['unknown brand-only field', { brandOnly: { coast: { kind: 'gesture', friction: 2 } } }, /motionPersonality\.brandOnly\.coast: unknown field 'friction'/],
-    ['missing brand-only field', { brandOnly: { thumb: { kind: 'spring', damping: 0.7 } } }, /motionPersonality\.brandOnly\.thumb: kind 'spring' needs 'stiffness'/],
+    // Q-MH13 A (#1756): the brand-only group is gone, and a file that holds it is told, even an empty one.
+    ['the brand-only group', { brandOnly: { coast: { kind: 'gesture', coastTauMs: 325 } } }, /motionPersonality\.brandOnly: a brand holds no motion values of its own here; remove it/],
+    ['an empty brand-only group', { brandOnly: {} }, /motionPersonality\.brandOnly: a brand holds no motion values of its own here; remove it/],
   ];
   for (const [label, mp, want] of refusals) {
     const msg = refusal(() => brandTheme(withMotion(mp)));
@@ -56168,24 +56165,11 @@ arm: {
       `#2857 Figma: a default preset's slots alias its role, its step and the 0ms primitive (${g('preset/fade/easing')?.alias?.name}, ${g('preset/fade/duration')?.alias?.name}, ${g('preset/fade/delay')?.alias?.name})`);
   }
 
-  // (4) THE BRAND-ONLY GROUP STAYS OUT OF THE CONTRACT. A brand that sets it gets custom-typed leaves under
-  // motion.brand.*, which the conforming projection omits; no corpus member emits them, so the live corpus
-  // intersection and the committed baseline both leave every one out, as guaranteed and as brand-dependent.
-  const oneOffs = { thumb: { kind: 'spring', damping: 0.7, stiffness: 300 }, travel: { kind: 'distance', baseMs: 200, msPerPx: 0.5, maxMs: 900 }, coast: { kind: 'gesture', coastTauMs: 325, rubberBand: 0.55, parallax: 0.3 } };
-  const brandOnlyTheme = brandTheme(withMotion({ brandOnly: oneOffs }));
-  const bo = buildTree(brandOnlyTheme).tree.prism.motion.brand ?? {};
-  ok(bo.thumb?.$type === 'spring' && bo.travel?.$type === 'distanceDuration' && bo.coast?.$type === 'gesture'
-    && bo.travel?.$value?.msPerPx === 0.5 && bo.coast?.$value?.coastTauMs === 325 && Object.values<any>(bo).every((l) => l.$extensions?.prism3?.brandOnly === true),
-    `#2857 brand-only: a brand that sets the group emits one custom-typed motion.brand.* leaf per entry (${JSON.stringify(Object.fromEntries(Object.entries<any>(bo).map(([k, l]) => [k, l.$type])))})`);
-  ok(treeOf(withMotion({})).motion.brand === undefined, '#2857 brand-only: a brand that sets none emits no motion.brand group');
-  const baseProj = JSON.stringify(buildBase(buildTree(brandOnlyTheme).tree));
-  ok(!/"brand":\{"thumb"/.test(baseProj) && !baseProj.includes('distanceDuration'), '#2857 brand-only: the conforming projection omits the custom-typed leaves (#642)');
-  const live = buildContract();
-  const committed = readBaseline();
-  const inContract = (c: { guaranteed: Record<string, string>; brandDependent: string[] }) =>
-    [...Object.keys(c.guaranteed), ...c.brandDependent].filter((p) => p.startsWith('motion.brand.') || p === 'motion.brand');
-  ok(inContract(live).length === 0 && inContract(committed).length === 0 && Object.keys(live.guaranteed).includes('motion.duration.longest'),
-    `#2857 brand-only: no motion.brand.* path is guaranteed or brand-dependent, in the live corpus contract or the committed baseline (live ${JSON.stringify(inContract(live))}, committed ${JSON.stringify(inContract(committed))})`);
+  // (4) NO BRAND-ONLY GROUP (Q-MH13 A, #1756): the brand-input schema refuses it, as `brandTheme` does above, so the
+  // command line and the agent tools say so too; and no brand emits a `motion.brand` group.
+  ok(validateBrandInput(withMotion({ brandOnly: {} }) as never).some((m) => m.includes('motionPersonality.brandOnly is not a field'))
+    && treeOf(withMotion({})).motion.brand === undefined,
+    `#1756 Q-MH13: the brand-input schema refuses motionPersonality.brandOnly, and no motion.brand group is emitted (${validateBrandInput(withMotion({ brandOnly: {} }) as never).join(' | ')})`);
 }
 
 // #2857 — MOTION PHASE 2 (owner decisions Q-PT1–Q-PT17, all A, comment 7168486289): the exit halves, `pop` and `press`,
@@ -62066,7 +62050,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const missed = CLASH.filter(([, edit, ...names]) => { const m = said(edit) ?? ''; return !m.startsWith('two tokens would share one CSS name') || names.some((n) => !m.includes(n)); }).map(([what, edit]) => `${what}: ${said(edit)}`);
   ok(missed.length === 0, `one css name/refused: a brand whose names give two tokens one custom property is refused, naming the property and both tokens (${missed.join('; ') || `all ${CLASH.length}`})`);
   const fine = [{}, { interactivePalettes: [{ palette: 'accent' }, { palette: 'accent-subtle' }] }, { root: 'my--ds' }, { root: 'acme-' }, { brandColors: [{ name: 'a--b', oklch: at(30) }] },
-    { motionPersonality: { curves: { 'a-': [0.4, 0, 0.2, 1] }, brandOnly: { 'swipe--fast': { kind: 'gesture' } } } }].filter((e) => said(e) !== null);
+    { motionPersonality: { curves: { 'a-': [0.4, 0, 0.2, 1] } } }].filter((e) => said(e) !== null);
   ok(fine.length === 0, `one css name/taken: hyphens that make no clash still build, a doubled or a last one included (refused: ${fine.map((e) => said(e)).join('; ') || 'none'})`);
   // Figma's code syntax spells such a name as the stylesheet does.
   const odd = { root: 'my--ds', brandColors: [{ name: 'a-', oklch: at(30) }] };

@@ -15,7 +15,7 @@
 import { bandPhrase } from './figma-description';
 import { RGB, contrast, floorRatio, hex, emittedAlpha } from './color';
 import { Step } from './ramp';
-import { Theme, ShadowStep, ShadowLayer, ResolvedGradient, FacePin, ResolvedUnderline, typefaceSlug, lineHeightStepKey, letterSpacingStepKey, CORE_TIER, SPIN_ROLE, SWEEP_ROLE, BODY_XS_DESCRIPTION, gridGapLink, type MotionBrandOnly } from './theme';
+import { Theme, ShadowStep, ShadowLayer, ResolvedGradient, FacePin, ResolvedUnderline, typefaceSlug, lineHeightStepKey, letterSpacingStepKey, CORE_TIER, SPIN_ROLE, SWEEP_ROLE, BODY_XS_DESCRIPTION, gridGapLink } from './theme';
 import { DARK_SHADOW_RGB } from './theme-shadow';
 import type { MotionPresetHalf } from './theme-motion';
 import type { TypeGroup, WeightRoleName, WeightTarget } from './theme-type';
@@ -63,7 +63,7 @@ export const rowLabelInset = (controlPx: number, linePx: number): number => Math
 // tier + a shadow step, composed at the component layer (see docs/06). The shadow
 // ramp + the tonal foreground ladder carry it; no parallel `elevation.*` tokens.
 
-type Token = { $type: 'color' | 'dimension' | 'number' | 'strokeStyle' | 'duration' | 'cubicBezier' | 'transition' | 'springTransition' | 'spring' | 'linearEasing' | 'distanceDuration' | 'gesture' | 'fontFamily' | 'fontWeight' | 'typography' | 'shadow' | 'gradient'; $value: string | number | number[] | string[] | Record<string, unknown> | Record<string, unknown>[]; $description: string; $extensions: { prism3: Record<string, unknown> } };
+type Token = { $type: 'color' | 'dimension' | 'number' | 'strokeStyle' | 'duration' | 'cubicBezier' | 'transition' | 'springTransition' | 'spring' | 'linearEasing' | 'fontFamily' | 'fontWeight' | 'typography' | 'shadow' | 'gradient'; $value: string | number | number[] | string[] | Record<string, unknown> | Record<string, unknown>[]; $description: string; $extensions: { prism3: Record<string, unknown> } };
 
 // ---- colour leaves ----
 const primitiveLeaf = (theme: Theme, paletteDesc: string, s: Step, isAnchor: boolean, ramp: Step[], hueSource?: 'brand' | 'default'): Token => {
@@ -137,20 +137,6 @@ const springEasingLeaf = (css: string, description: string): Token => ({
   $type: 'linearEasing', $value: css, $description: description,
   $extensions: { prism3: { generated: true, customType: 'linearEasing' } },
 });
-// The brand-only motion group (#2857, Q-MP7 option 3 item 3): a brand's true one-offs, outside the guaranteed
-// contract. Each leaf is a CUSTOM type, as `spring` is: DTCG has no type for a spring, a duration that scales with
-// distance, or gesture physics, so the conforming projection omits them (#642) and they live in the full tree only.
-// `brandOnly: true` marks the group's leaves, so a reader can tell them from the engine's own springs.
-const BRAND_ONLY_TYPE = { spring: 'spring', distance: 'distanceDuration', gesture: 'gesture' } as const;
-const brandOnlyLeaf = (name: string, v: MotionBrandOnly): Token => {
-  const { kind, ...value } = v;
-  const what = kind === 'spring' ? 'a spring' : kind === 'distance' ? 'a duration that scales with the distance moved' : 'gesture physics';
-  return {
-    $type: BRAND_ONLY_TYPE[kind], $value: value as Record<string, unknown>,
-    $description: `brand-only motion ${name} — ${what}, set by this brand and outside the guaranteed names`,
-    $extensions: { prism3: { brandOnly: true, customType: BRAND_ONLY_TYPE[kind] } },
-  };
-};
 // THE PRESET TIER (#2857, Q-MS1 A, Q-MS8 A): each slot is an alias, never a number (Q-MS2 A), so a preset holds no
 // value of its own and a brand's timing snaps to the shared scale. `aliasOf` names the target, as on every semantic.
 const presetSlot = (type: Token['$type'], target: string, description: string, extra: Record<string, unknown> = {}): Token => ({
@@ -689,15 +675,14 @@ const closeNoComment = (n: unknown): void => {
 /** #6102: no two tokens share a CSS custom property (`cssNameOf`). A brand's own names may hold hyphens, so an interactive
  *  column `primary-subtle` and the built-in `interactive.primary.subtle-fill` both wrote
  *  `--…-interactive-primary-subtle-fill-selected`, and the stylesheet kept the later value. Read over the whole tree, so
- *  it holds for any name a brand can set, and for two built-in ones. A brand-only motion value never reaches the
- *  stylesheet, so its name can't clash there. DRAFT wording. `name-clash.ts` reads the two token paths back out of this
+ *  it holds for any name a brand can set, and for two built-in ones. DRAFT wording. `name-clash.ts` reads the two token paths back out of this
  *  sentence (`SHARED_NAME`), to repair a stored brand. */
 export const SHARED_NAME = /^two tokens would share one CSS name, --\S+, so one would show the other's value: (\S+) and (\S+)\. /;
 const refuseSharedNames = (tree: unknown): void => {
   const by = new Map<string, string>();
   const walk = (n: unknown, path: string[]): void => {
     if (!n || typeof n !== 'object') return;
-    if ('$value' in n && !(n as TreeNode).$extensions?.prism3?.brandOnly) {
+    if ('$value' in n) {
       const name = cssNameOf(path), dotted = path.join('.'), other = by.get(name);
       if (other !== undefined) throw new Error(`two tokens would share one CSS name, --${name}, so one would show the other's value: ${other} and ${dotted}. Rename the brand's color, interactive palette, gradient or curve that makes one of them.`);
       by.set(name, dotted);
@@ -1402,9 +1387,6 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
     motion.preset[pr.preset] = half(base, `preset ${pr.preset}`, pr);
     if (pr.exit) motion.preset[pr.preset].exit = half(`${base}.exit`, `preset ${pr.preset} exit`, pr.exit);
   }
-  // The brand-only group (#2857): emitted only for a brand that sets one, so no corpus member emits it and it is in
-  // neither the guaranteed nor the brand-dependent list (`token-contract.ts`).
-  if (m.brandOnly) motion.brand = Object.fromEntries(Object.entries(m.brandOnly).map(([name, v]) => [name, brandOnlyLeaf(name, v)]));
 
   // ---- typography axis — primitive tier (Phase 1) ----
   // Curated rem size ladder (brand-invariant, not ratio-derived); numeric weight

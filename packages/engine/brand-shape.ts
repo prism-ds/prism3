@@ -82,7 +82,6 @@ const BRAND = o({
   actionAnchorStep: N, destructiveAnchorStep: N, linkStateRungs: o(each('hover pressed visited', COUNT)),
   motionPersonality: o({
     tempo: ANY, easingRoles: EASINGS, curves: every([ANY]), presets: OPEN, patterns: every(every(OPEN)),
-    brandOnly: every(o({ kind: T, damping: UP, stiffness: UP, baseMs: UP, msPerPx: UP, minMs: UP, maxMs: UP, coastTauMs: UP, rubberBand: UNIT, parallax: UP })),
   }),
   typography: o({
     families: o({ ...FAMILIES, code: or(T, [T], 'null'), variable: or(B, byGroup(B)) }),

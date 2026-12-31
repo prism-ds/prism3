@@ -10,8 +10,8 @@
  * shows what the editor changed beyond tempo.
  *
  * WHAT IS KEPT: `motionPersonality.tempo`, and each mode's own `modeLevers.<mode>.tempo` (a mode's tempo is still the
- * brand's tempo). WHAT IS DROPPED: the easing roles, the brand's curves, the presets, the track overrides, the
- * brand-only group, and each mode's `easings`. Everything else is the brand's, untouched: `buildMotion` reads only
+ * brand's tempo). WHAT IS DROPPED: the easing roles, the brand's curves, the presets, the track overrides
+ * and each mode's `easings`. Everything else is the brand's, untouched: `buildMotion` reads only
  * `motionPersonality` and no color rule reads motion (the motion-isolation gate, PR 1), so the two sides differ in their
  * motion alone.
  *
