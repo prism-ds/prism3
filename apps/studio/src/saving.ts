@@ -26,7 +26,7 @@ export type Made = { readonly theme: ReturnType<typeof brandTheme>; readonly rp:
 /** What the browser holds. `text` is the stored entry as it is, for a brand this build can't open. */
 export type Saved =
   | { readonly kind: 'none' }
-  | { readonly kind: 'brand'; readonly input: BrandInput; readonly origin: Origin; readonly baseline: BrandInput; readonly notes: readonly string[]; readonly held: boolean;
+  | { readonly kind: 'brand'; readonly input: BrandInput; readonly origin: Origin; readonly baseline: BrandInput; readonly notes: readonly string[]; readonly held: boolean; readonly look: boolean;
     /** `input` as the check worked it out, so opening it doesn't work it out again (#6132). */
     readonly made: Made }
   /** The engine refuses it (#1989). */
@@ -62,7 +62,7 @@ export const readSaved = (store: LocalStore | null): Saved => {
   // The baseline first: `resolvedModes` holds one theme, and the one opened is the one read next.
   if (!own) try { make(baseline); kept = true; } catch { /* refused: not kept */ }
   try { made = make(input); } catch (e) { return { kind: 'refused', input: stored.input, message: (e as Error).message }; }
-  return { kind: 'brand', made, input, origin: kept ? stored.origin : { kind: 'file' }, baseline: kept ? baseline : input, notes: mg.notes, held: !!mg.held };
+  return { kind: 'brand', made, input, origin: kept ? stored.origin : { kind: 'file' }, baseline: kept ? baseline : input, notes: mg.notes, held: !!mg.held, look: !!mg.look };
 };
 
 /** A saved brand Studio couldn't open, as a file: a refused one as design.md, the format Import reads back, and one this

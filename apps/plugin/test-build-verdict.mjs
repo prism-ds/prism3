@@ -1029,7 +1029,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
       // #5198 slice 5: every run of the operation, newest first, by its second line (in place of Earlier results).
       runs: [...document.querySelectorAll(`[data-p3="activity-op"][data-op="${key}"]`)].map((n) => n.querySelector('[data-p3="op-verdict"]')?.textContent ?? null),
       drawerOpen: drawer?.dataset.open === 'true',
-      word: document.querySelector('[data-p3="update-unseen"]')?.dataset.kind ?? null, going: /\b1 running|the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''),
+      word: document.querySelector(':is([data-message="run-failed"], [data-message="write-failed"])') ? 'bad' : null, going: /\b1 running|the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''),
       status: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
       statusRole: document.querySelector('[data-p3="activity-status"]')?.getAttribute('role') ?? null,
     };
@@ -1450,7 +1450,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const read = await page.evaluate(() => {
     const drawer = document.querySelector('[data-p3="activity-drawer"]');
     return {
-      word: document.querySelector('[data-p3="update-unseen"]')?.dataset.kind ?? null, going: /\b1 running|the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''),
+      word: document.querySelector(':is([data-message="run-failed"], [data-message="write-failed"])') ? 'bad' : null, going: /\b1 running|the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''),
       open: drawer?.dataset.open ?? null,
       status: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
     };
@@ -1606,7 +1606,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     return {
       state: row?.dataset.state ?? null,
       verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null,
-      word: document.querySelector('[data-p3="update-unseen"]')?.dataset.kind ?? null, going: /\b1 running|the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''),
+      word: document.querySelector(':is([data-message="run-failed"], [data-message="write-failed"])') ? 'bad' : null, going: /\b1 running|the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''),
       open: document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null,
     };
   });
@@ -1617,7 +1617,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     const check = (r, how) => {
       ok(r.verdict === want && r.state === 'ok',
         `#2008 a "${want}" read-back after a failed restore is a normal row (${how}) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}`);
-      ok(r.word !== 'bad', `#2008 a "${want}" read-back after a failed restore is not counted as needing attention: the Updates button does not say "Failed" (${how}) — ${JSON.stringify(r.word)}`);
+      ok(r.word !== 'bad', `#2008 a "${want}" read-back after a failed restore is not counted as needing attention: no card says it failed (${how}) — ${JSON.stringify(r.word)}`);
       ok(r.open === 'false', `#2008 a "${want}" read-back after a failed restore does not open History (${how}) — open ${r.open}`);
     };
     // The refusal first, then the read-back. The refusal alone is "Not restored", a bad row, and opens the drawer.
@@ -1658,8 +1658,8 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     await until(page, want);
     await page.waitForTimeout(200);
     const r = await read(page);
-    ok(r.verdict === want && r.state === 'bad' && r.word === 'bad',
-      `#2008 control: ${what} after a failed restore is still a bad row, and the Updates button says "Failed" (#4992 S4: History opens nothing by itself) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, button ${JSON.stringify(r.word)}`);
+    ok(r.verdict === want && r.state === 'bad' && r.word === null,
+      `#2008 control: ${what} after a failed restore is still a bad row, and the brand's own card is the one that says so (#5484 step 8) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, button ${JSON.stringify(r.word)}`);
     ok(errors.length === 0, `#2008 control, ${what}: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -1672,8 +1672,8 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     await until(page, 'Not restored');
     await page.waitForTimeout(200);
     const r = await read(page);
-    ok(r.verdict === 'Not restored' && r.state === 'bad' && r.word === 'bad',
-      `#2008 control: a failed restore on its own is "Not restored", a bad row, and the Updates button says "Failed" (#4992 S4) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, button ${JSON.stringify(r.word)}`);
+    ok(r.verdict === 'Not restored' && r.state === 'bad' && r.word === null,
+      `#2008 control: a failed restore on its own is "Not restored", a bad row, and the brand's own card is the one that says so (#5484 step 8) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, button ${JSON.stringify(r.word)}`);
     ok(errors.length === 0, `#2008 control, a failed restore on its own: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
