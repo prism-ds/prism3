@@ -708,7 +708,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // brand the engine refuses is no last save and Reset falls back to the last load. Held or loaded, it is the file's.
   // The bar's Reset tile is drawn all the time (owner decision B), so a seed repaints it: a held read changes no brand.
   if (m.kind === 'restore-input' && (effect === 'loadBrand' || late)) { lastApplied = savedFrom(m.input); barChanged(); }
-  if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; heldSent = m.sent ?? 0; heldForStart = typedOnStart; hostChanged(); syncErrorBar(); }
+  if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; heldSent = m.sent ?? 0; heldForStart = typedOnStart; heldByAgent = byAgent && (!sameBrand || agentBrandAt === provenance); hostChanged(); syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
     const offStart = byAgent && firstRun();
@@ -2414,17 +2414,33 @@ let heldSent = 0;
 let migratedNote: Message | null = null;
 /** A control somebody types in. */
 const typesIn = (n: Element | null): n is HTMLElement => !!n && n.matches('textarea, [contenteditable="true"], input:not([type]), input[type="text"], input[type="search"], input[type="number"]');
+/** A press is on its way: the mouse is down, or a tap is being turned into one. A field loses the keyboard here, before the
+ *  press has reached its button. */
+let pressing = false;
+if (PRISM3_HOST === 'figma') {
+  window.addEventListener('mousedown', () => { pressing = true; }, true);
+  for (const t of ['mouseup', 'dragend'] as const) window.addEventListener(t, () => { pressing = false; }, true);
+}
+/** How long after a press the host has to answer it: one that turned the link off is heard before Updates looks. */
+const PRESS_ANSWER_MS = 500;
 /** #6310 (Q-AG3 B): Updates holds the page and takes the keyboard, so while somebody is typing it stays shut, the rail
- *  showing the run, and opens when they leave the field. */
+ *  showing the run, and opens when they leave the field. Leaving by a press waits for that press to do its own job first. */
 const openWhenNotTyping = (): void => {
   const field = document.activeElement;
   if (!typesIn(field)) { openUpdateFile(); return; }
-  field.addEventListener('blur', () => setTimeout(() => { if (host.agentSeen?.on !== false) openWhenNotTyping(); }, 0), { once: true });
+  field.addEventListener('blur', () => {
+    const look = (): void => { if (host.agentSeen?.on !== false) openWhenNotTyping(); };
+    if (!pressing) { setTimeout(look, 0); return; }
+    // The click runs in the same turn as `mouseup`, so a timer set there comes after it.
+    window.addEventListener('mouseup', () => setTimeout(look, PRESS_ANSWER_MS), { once: true, capture: true });
+  }, { once: true });
 };
 /** #6310 (Q-AG7 A): the load that put an agent's brand on screen; it names the brand in Updates until another load or an edit. */
 let agentBrandAt: typeof provenance | null = null;
 const agentBrand = (): { readonly name: string; readonly color: string } | null => (agentBrandAt === provenance && !isDirty(brandState, provenance)
   ? { name: shownName(brandState), color: hex(oklchToRgb(fitSrgb(brandState.primary))) } : null);
+/** #6310: the held brand is one an agent wrote, not the person's own sent back after a change of color. */
+let heldByAgent = false;
 /** #6310: the held brand waits for what was typed on Start, not for an edit. */
 let heldForStart = false;
 /** #6310: what the card says of the agent's brand on screen; `keep` is the pick it replaced, or null when it replaced none. */
@@ -2458,7 +2474,7 @@ const heldRestoreLoaded = (): void => {
     if (heldMigrated) noteUpdated(heldMigrated);
     // #6009: the host is told the panel shows the file's brand, and Undo load tells it that it is off again (#6141).
     if (heldSent) {
-      agentBrandAt = provenance;   // by number: an agent's, opened from the card that held it (#6310)
+      if (heldByAgent) agentBrandAt = provenance;   // an agent's own, opened from the card that held it (#6310)
       commit.postBrandTaken(heldSent);
       if (undoLoad) undoLoad = { ...undoLoad, taken: heldSent };
     }

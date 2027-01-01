@@ -12,3 +12,6 @@ Review fix: while somebody is typing, Updates waits and opens when they leave th
 longer opens for a later agent once the link has gone off, after a brand was picked by hand and taken off Start, or a
 second time from **Copy the setup message**. A person's own brand sent back after a color change names no agent, and one
 opened with **Open it** does.
+
+Delta fix: a press that leaves a field does its own job before Updates looks again (mouse, tap and keyboard), and a brand
+of your own held on a card names no agent when opened.
