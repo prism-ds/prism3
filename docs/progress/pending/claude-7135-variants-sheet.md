@@ -9,8 +9,9 @@ shorter by the two sections.
   down, as a group of rows. That goes by how wide the set's own variants are, so a brand that widens a field can change its table.
 - **Our column is 1,560 wide, and the reference's is 1,640.** The sheets kept their width, and a level of row names takes 160, which is what lets four fields of 320 stand side by side.
 - **An empty cell of each kind is built once and copied.** Its lines and bindings are a dozen writes, and the full table to come has hundreds of cells.
-- **States with no property stay on Overview.** A row such as Checkbox shows what its control does, so its set has no such variants, and the words
-  are all there is. Moving them would have made a Variants sheet with one line on it.
+- **States can be on a part inside** (Q3 C, owner, 2027-01-01). Checkbox's, Radio's and Switch's rows have no state property, but the control in them does, and
+  the row shows it as its own. So each example is the row with that part set. Only for a component that says it has states: Pagination holds parts with some too, and
+  they are its items'. One that nothing in Figma shows would still have its states in words on Overview; no component is like that now.
 - **The count is the set's, not the definition's.** Button's values multiply to more than its 576 variants, because inset is for text buttons only.
 - **The sample Arabic is Prism3's words on an example, which the hand-edit check read as somebody's typing.** So a right-to-left example is held to the sample
   its component's word has (`due`, `shown-words.ts`), and the component's own English on one counts as an edit. A mark of the words drawn is

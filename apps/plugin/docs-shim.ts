@@ -249,6 +249,9 @@ export class DocsHost {
         if (host.refuseShow && Object.values(p).includes(true)) throw new Error('in setProperties: the host refused');
         host.writes++;
         for (const k of Object.keys(p)) if (!raw.componentProperties?.[k]) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
+        const variant = Object.entries(p).filter(([k]) => raw.componentProperties[k].type === 'VARIANT');
+        // An instance's own variant, in an instance around it: another of its set's, in its place (`plan-set.ts`).
+        if (variant.length) { if (!own._variantOf) throw new Error('in setProperties: this host has no set for it'); host.quiet(() => (own._variantOf as Any)(self, Object.fromEntries([...Object.entries(raw.componentProperties as Any).filter(([, d]: Any) => d.type === 'VARIANT').map(([k, d]: Any) => [k, d.value]), ...variant]))); }
         host.quiet(() => { for (const n of [self, ...raw.findAll(() => true)]) {
           const ref = (n._own.componentPropertyReferences ?? {}) as Record<string, string>;
           if (ref.characters && ref.characters in p) { host.needFont(n._own.fontName, 'setProperties'); n._own.characters = p[ref.characters]; for (const x of ['_links', '_runs', '_list']) delete n._own[x]; }

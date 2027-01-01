@@ -26,24 +26,26 @@ const LEAST_RIGHT = 8;
 type Has = Readonly<Record<string, string>>;
 /** One choice per property, outermost first. */
 type Place = Readonly<Record<string, string>>;
-export interface TableOn { cols: UsageAxis[]; rows: UsageAxis[]; at(place: Place): PNode | undefined; lost: string[] }
+export interface TableOn { cols: UsageAxis[]; rows: UsageAxis[]; at(place: Place): PNode | undefined; /** What is set on the part inside, in a place. */ inside(place: Place): Place; lost: string[] }
 
 /** Every place along some properties, the last one changing first. One empty place where there are none. */
 const places = (axes: readonly UsageAxis[]): Place[] => axes.reduce<Place[]>((all, a) => all.flatMap((p) => a.values.map((v) => ({ ...p, [a.prop]: v }))), [{}]);
 
 /** What a set has of a table: `has`, its default's values, and `member`, which finds the variant with these. `called`: how a property it lacks
- *  is said to be missing. A size the brand turned off is simply left out. */
-export const tableOn = (has: Has, t: UsageTable, member: (where: Place) => PNode | undefined, called = 'the set'): TableOn => {
+ *  is said to be missing. A size the brand turned off is simply left out. `part`: what the part inside its default has, for a property of that one. */
+export const tableOn = (has: Has, t: UsageTable, member: (where: Place) => PNode | undefined, called = 'the set', part: Has = {}): TableOn => {
   const lost: string[] = [];
   const there = (axes: readonly UsageAxis[]): UsageAxis[] => axes.flatMap((a) => {
+    if (a.inside) { if (a.prop in part) return [a]; lost.push(`${called} has no part inside with a ${a.prop} property`); return []; }
     if (!(a.prop in has)) { lost.push(`${called} has no ${a.prop} property`); return []; }
     const values = a.values.filter((v) => { const m = !!member({ [a.prop]: v }); if (!m && !a.sizes) lost.push(`${called} has no variant with ${words(a.prop)} ${words(v)}`); return m; });
     return values.length ? [{ ...a, values }] : [];
   });
   const cols = there(t.cols), rows = there(t.rows), found = new Map<string, PNode | undefined>();
   const key = (p: Place): string => JSON.stringify([...cols, ...rows].map((a) => p[a.prop]));
-  for (const p of places([...cols, ...rows])) found.set(key(p), member(p));
-  return { cols, rows, lost, at: (p) => found.get(key(p)) };
+  const only = (p: Place, inside: boolean): Place => Object.fromEntries([...cols, ...rows].filter((a) => !!a.inside === inside).map((a) => [a.prop, p[a.prop]]));
+  for (const p of places([...cols, ...rows])) found.set(key(p), member(only(p, false)));
+  return { cols, rows, lost, inside: (p) => only(p, true), at: (p) => found.get(key(p)) };
 };
 
 export interface Arranged { cols: UsageAxis[]; rows: UsageAxis[]; names: number; /** Each column's width: equal, but for what is left over, which the last one has. */ widths: number[] }
@@ -73,8 +75,8 @@ export const tableShows = (t: TableOn, width: number): string[] => {
   return [`${a.cols.map((x) => x.prop).join('/')} by ${a.rows.map((x) => x.prop).join('/')}, ${tallest}`, ...[...t.cols, ...t.rows].flatMap((x) => x.values.map((v) => nameOf(t, x, v, false))), ...places([...t.cols, ...t.rows]).map((p) => `${t.at(p)?.id ?? ''} ${Object.values(p).join(' ')}`)];
 };
 
-/** Draw it in `into`, `width` wide. `example` puts a copy of a variant in a cell. `made` is told of a layer copied here, and `drop` takes one out. */
-export const drawTable = async (k: Kit, into: PartNode, t: TableOn, width: number, { example, made, drop }: { example(into: PartNode, of: PNode): Promise<unknown>; made(n: PartNode): void; drop(n: PartNode): void }): Promise<void> => {
+/** Draw it in `into`, `width` wide. `example` puts a copy of a variant in a cell, `inside` set on the part in it. `made` is told of a layer copied here, and `drop` takes one out. */
+export const drawTable = async (k: Kit, into: PartNode, t: TableOn, width: number, { example, made, drop }: { example(into: PartNode, of: PNode, inside: Place): Promise<unknown>; made(n: PartNode): void; drop(n: PartNode): void }): Promise<void> => {
   const { widest, tallest } = sizeOf(t), a = arrange(t, widest, width), high = tallest + 2 * INSET, across = places(a.cols);
   const box = (name: string, dir: 'HORIZONTAL' | 'VERTICAL', at: PartNode, w: number, h?: number): PartNode => {
     const f = k.frame(name, dir, { counterAlign: dir === 'HORIZONTAL' ? 'CENTER' : 'MIN' });
@@ -141,7 +143,7 @@ export const drawTable = async (k: Kit, into: PartNode, t: TableOn, width: numbe
         if (v !== null) await label(box('Name', 'HORIZONTAL', row, NAMES_W, high), nameOf(t, x, v, false), NAMES_W - INSET);
         for (const [c, col] of across.entries()) {
           const cell = cellIn(row, first, c, Object.values({ ...col, ...here }).includes('inverse')), of = t.at({ ...col, ...here });
-          if (of) await example(cell, of);
+          if (of) await example(cell, of, t.inside({ ...col, ...here }));
         }
       }
       return;

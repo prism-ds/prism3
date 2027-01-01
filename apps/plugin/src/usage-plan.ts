@@ -55,9 +55,11 @@ export const USAGE_WORDS = {
   /** DRAFT (#7135, Q7185.1 A): the properties no table on the sheet shows. */
   notShown: (props: readonly string[]): string => `Not shown here: ${props.join(', ')}.`,
   rtlLine: (set: string, states: readonly string[], others: boolean): string => `The ${set} set.${states.length && others ? ` It has ${listed(states)}; the other states look as they do left to right.` : ''}`,
+  rtlInside: (set: string, states: readonly string[]): string => `The ${set} set, in ${listed(states)}. The other states look as they do left to right.`,
   noRtlSet: 'It has no set of its own. What changes is on Guidance.',
   propertiesLine: 'What an instance can change.',
   noProperty: 'Not a property in Figma.',
+  labelDims: 'In code, a disabled one’s label dims too.',
   only: ', the only one',
   runtime: 'Changes while in use.', placed: 'Chosen once, when placed.',
   linksLine: 'Each name links to its set.',
@@ -78,8 +80,9 @@ export interface UsageNote { title: string; text: string[]; /** Each text is a p
 export interface UsageExample { where: Record<string, string>; caption: string }
 /** A stage of examples: pinned to a mode, or the inverse one. */
 export interface UsageStage { mode?: string; inverse?: true; examples: UsageExample[]; /** Shown where the set has none of them. */ otherwise?: UsageExample }
-/** A property of the set, by the name its variants carry, and the values shown. `sizes`: each name says how tall it is, and which is the default. */
-export interface UsageAxis { prop: string; values: readonly string[]; sizes?: { default: string } }
+/** A property of the set, by the name its variants carry, and the values shown. `sizes`: each name says how tall it is, and which is the default.
+ *  `inside`: the property is a part's inside it, which the set shows as its own (Checkbox's box). */
+export interface UsageAxis { prop: string; values: readonly string[]; sizes?: { default: string }; inside?: true }
 /** A table of variants: the properties across and down, the outermost first. What doesn't fit across goes down (`variant-table.ts`). */
 export interface UsageTable { cols: UsageAxis[]; rows: UsageAxis[] }
 /** A row: its name, linked to a def's set where it names one, and its text, or a line of names each linked to theirs. */
@@ -100,6 +103,17 @@ type DocAxis = Extract<DocSection, { id: 'styles' }>['axes'][number];
 type Figma = NonNullable<ComponentDef['figmaProperties']>;
 const axesOf = (def: ComponentDef): { name: string; shown: string; values: readonly string[] }[] =>
   (def.figmaProperties?.variantAxes ?? []).map((name) => ({ name, shown: (def.figmaProperties?.variantAxisNames as Record<string, string> | undefined)?.[name] ?? name, values: (def.variants as Record<string, readonly string[]>)[name] ?? [] }));
+
+/** THE PART INSIDE A SET THAT HAS ITS STATES (#7135, Q3 C): Checkbox's row has none, but the box in it does, and the row shows that
+ *  property as its own. Only for a component that says it has states: Pagination's don't belong to it but to its items. The first such part, its states, and the first look it has, where the row shows that too. */
+const statesInside = (def: ComponentDef): { states: { name: string; values: readonly string[] }; look?: { shown: string; values: readonly string[] } } | undefined => {
+  for (const p of Object.values(def.anatomy?.parts ?? {}) as { nests?: unknown; nesting?: { kind?: string; expose?: readonly string[] } }[]) {
+    const shows = p.nesting?.kind === 'nest-exposed' ? p.nesting.expose ?? [] : [], inner = componentDefs.find((d) => d.id === p.nests), states = inner?.figmaProperties?.stateAxis;
+    if (!inner || !states || states.values.length < 2 || !shows.includes(states.name)) continue;
+    return { states, look: axesOf(inner).find((a) => a.values.length > 1 && shows.includes(a.name) && !NOT_THE_LOOK.includes(a.name)) };
+  }
+  return undefined;
+};
 
 /** What an instance can change, as the properties panel lists it. */
 const propertyRows = (def: ComponentDef, documented: readonly DocAxis[]): UsageRow[] => {
@@ -173,11 +187,13 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   }
   const size = axes.find((x) => x.name === 'size' && x.values.length > 1);
   if (size) section(variants, { id: 'sizes', title: W.sizes, line: W.sizesLine, rows: [], table: { cols: [{ prop: size.shown, values: inOrder(size.values), sizes: { default: size.values[0] } }], rows: [] } });
-  const states = def.figmaProperties?.stateAxis;
+  const states = def.figmaProperties?.stateAxis, inside = states || !def.states.length ? undefined : statesInside(def);
   // States down, and each value across, once on each surface: the inverse one is the right half.
   const table = (values: readonly string[] | undefined): UsageTable => ({ cols: [...(inverse ? [{ prop: 'surface', values: ['default', 'inverse'] }] : []), ...(look ? [{ prop: look.shown, values: look.values }] : [])], rows: states && values?.length ? [{ prop: states.name, values }] : [] });
+  const insideTable = (values?: readonly string[]): UsageTable => ({ cols: inside?.look ? [{ prop: inside.look.shown, values: inside.look.values, inside: true }] : [], rows: inside && values ? [{ prop: inside.states.name, values, inside: true }] : [] });
   if (states && states.values.length > 1) section(variants, { id: 'states', title: W.states, line: W.statesLine(look && words(look.shown), inverse, def.states.filter((s) => !states.values.includes(s)).map(words)), rows: [], table: table(states.values) });
-  // A set with no property for them, a row that shows what its control does, still names them.
+  else if (inside) section(variants, { id: 'states', title: W.states, line: [W.statesLine(inside.look && words(inside.look.shown), false, def.states.filter((s) => !inside.states.values.includes(s)).map(words)), ...(def.tokens['disabled.label'] ? [W.labelDims] : [])].join(' '), rows: [], table: insideTable(inside.states.values) });
+  // Where nothing in Figma has them, they are still named.
   else if (def.states.length) section(overview, { id: 'states', title: W.states, line: W.noProperty, rows: [{ name: W.states, text: def.states.map(words).join(' · ') }] });
   section(overview, { id: 'properties', title: W.properties, line: W.propertiesLine, rows: propertyRows(def, of('styles')?.axes ?? []) });
   if (others.length) section(overview, { id: 'family', title: W.family, line: W.linksLine, rows: [def, ...others].map((d) => ({ name: nameInFamily(name(d.id), fam!.page), def: d.id, text: d === def ? W.itself : firstSentences(d.summary, 1) })) });
@@ -194,8 +210,8 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   }
 
   // RIGHT TO LEFT, AT THE END OF VARIANTS (#7135, Q7135.4 A): only for a brand with a right-to-left script (#5510).
-  const turned = [def, ...others].filter((d) => ctx.rtl?.(d.id)), inRtl = states?.values.filter((v) => RTL_STATES.includes(v));
-  if (turned.includes(def)) section(variants, { id: 'rtl', title: W.rtl, line: W.rtlLine(`rtl/${def.id}`, (inRtl ?? []).map(words), inRtl?.length !== states?.values.length), rows: [], rtl: true, table: table(inRtl) });
+  const turned = [def, ...others].filter((d) => ctx.rtl?.(d.id)), inRtl = (states ?? inside?.states)?.values.filter((v) => RTL_STATES.includes(v));
+  if (turned.includes(def)) section(variants, { id: 'rtl', title: W.rtl, line: inside ? W.rtlInside(`rtl/${def.id}`, inRtl!.map(words)) : W.rtlLine(`rtl/${def.id}`, (inRtl ?? []).map(words), inRtl?.length !== states?.values.length), rows: [], rtl: true, table: inside ? insideTable(inRtl) : table(inRtl) });
   if (variants.sections.length) {
     variants.notes.push({ title: W.inSet, text: [], inSet: true });
     if (!turned.length && ctx.rtl?.(def.id) === false && of('usage')?.rtl) note(variants, W.rtl, [W.noRtlSet]);

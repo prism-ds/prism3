@@ -112,8 +112,14 @@ const shownOn = (set: Look, g: UsageStage): { found: { e: UsageExample; m: PNode
   const m = !found.length && g.otherwise ? set.member(g.otherwise.where) : undefined;
   return { found: m ? [{ e: g.otherwise!, m }] : found, lost: [...lost] };
 };
+/** The part in a copy or a variant that has these properties as its own, the first. */
+const partWith = (n: PNode | undefined, props: readonly string[]): (PNode & { componentProperties?: Record<string, { type?: string; value?: unknown }>; setProperties?(p: Readonly<Record<string, string>>): void }) | undefined =>
+  (n as unknown as PartNode | undefined)?.findAll?.((x) => { const own = x.type === 'INSTANCE' ? (x as unknown as { componentProperties?: Record<string, { type?: string }> }).componentProperties : undefined; return !!own && props.every((p) => own[p]?.type === 'VARIANT'); })[0] as unknown as ReturnType<typeof partWith>;
 /** A table as `set` has it. */
-const tableOf = (set: Look, t: UsageTable, called?: string): TableOn => tableOn(set.base, t, set.member, called);
+const tableOf = (set: Look, t: UsageTable, called?: string): TableOn => {
+  const inside = [...t.cols, ...t.rows].filter((a) => a.inside).map((a) => a.prop), part = inside.length ? partWith(set.member({}), inside) : undefined;
+  return tableOn(set.base, t, set.member, called, Object.fromEntries(Object.entries(part?.componentProperties ?? {}).map(([k, p]) => [k, String(p.value)])));
+};
 /** `status` → `statuses`; one that is plural already (`columns`) stays. */
 const plural = (s: string): string => (/[^aeious]s$/.test(s) ? s : /is$/.test(s) ? s.replace(/is$/, 'es') : /(s|x|ch|sh)$/.test(s) ? `${s}es` : /[^aeiou]y$/.test(s) ? s.replace(/y$/, 'ies') : `${s}s`);
 /** What a set has that the examples on `sheet` don't show (#7135, Q7185.1 A): its variant properties with a value in none of them, then the
@@ -312,12 +318,17 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       await example(s, shown ?? m, groundCaption(e.caption, m, shown ?? m), g.inverse ? 'inverseQuiet' : 'quiet');
     }
   };
+  /** Set the part in an example. One that Figma won't set is taken out, as it would show another state than its name says. */
+  const setInside = (i: PNode | undefined, inside: Readonly<Record<string, string>>): void => {
+    if (!i || !Object.keys(inside).length) return;
+    try { partWith(i, Object.keys(inside))!.setProperties!(inside); } catch { miss(`the part inside ${plan.def} has no ${Object.entries(inside).map(([p, v]) => `${words(p)} ${words(v)}`).join(', ')}`); drop(i as unknown as PartNode); }
+  };
   /** A table of variants, from the set or its right-to-left set. Whether it holds any. */
   const drawVariants = async (into: PartNode, t: UsageTable, rtl: boolean): Promise<boolean> => {
     const on = rtl ? tableOf(there!, t, String(ctx.turned!.set.name)) : tableOf(here, t);
     on.lost.forEach(miss);
     if (!on.cols.length && !on.rows.length) return false;
-    await drawTable(k, into, on, SECTION_W, { example: async (at, m) => (rtl ? turnedSpecimen(at, m) : specimen(at, m)), made: (n) => { made.push(n as unknown as PNode); }, drop });
+    await drawTable(k, into, on, SECTION_W, { example: async (at, m, inside) => setInside(rtl ? await turnedSpecimen(at, m) : specimen(at, m), inside), made: (n) => { made.push(n as unknown as PNode); }, drop });
     return true;
   };
   /** The numbered examples: the default, then one more for each variant that shows a part the ones before it don't. */

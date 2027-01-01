@@ -8,7 +8,9 @@
  *
  * Mutations, each failing the line named:
  *   leave out `note(overview, W.changed, …)`                    → `words/<def>`, every component
- *   draw no States where the set has no property for them       → `words/checkbox-row`, `radio-row`, `switch-row`
+ *   say the states in words where a part inside has them        → `plan/a set whose part inside has the states`
+ *   leave the part inside as it is, or keep one it won't set    → `inside/checkbox-row`, `inside/a state the part lacks`
+ *   give a set its parts' states where it says it has none      → `plan/a set that has no states`
  *   list only the properties the set carries, or leave out one with a single value, or when it is chosen → `words/…`
  *   leave out the parts that go on and off, or the slots         → `rows/a part that goes on and off`
  *   leave a size's height out, or a row's empty value unwritten  → `sizes/each caption`, `rows/one with no value`
@@ -93,7 +95,7 @@ const missingFrom = (id: string): string[] => {
     case 'Chips': {
       const x = b.label === 'States' ? sections.find((q) => q.id === 'states') : undefined, row = b.label === 'States' ? undefined : property(b.label);
       // A state has an example, a place in the States row, or is said to be in code only.
-      const has = x ? [...(x.stages ?? []).flatMap((g) => g.examples.map((e) => e.caption)), ...(x.table?.rows ?? []).flatMap((a) => a.values.map((v) => v.replace(/-/g, ' '))), ...x.rows.flatMap((r) => (r.text ?? '').split(' · ')), ...(x.line.endsWith(' in code only.') ? x.line.replace(/ exists? in code only\.$/, '').replace(/^.*\. /, '').toLowerCase().split(/, | and /) : [])] : row?.values.map(bare) ?? [];
+      const has = x ? [...(x.stages ?? []).flatMap((g) => g.examples.map((e) => e.caption)), ...(x.table?.rows ?? []).flatMap((a) => a.values.map((v) => v.replace(/-/g, ' '))), ...x.rows.flatMap((r) => (r.text ?? '').split(' · ')), ...(/([^.]*) exists? in code only\./.exec(x.line)?.[1].trim().toLowerCase().split(/, | and /) ?? [])] : row?.values.map(bare) ?? [];
       for (const c of b.chips) if (!has.includes(chip(c))) out.push(`${b.label}: ${c}`);
       if (b.note && !row?.rest.includes(b.note)) out.push(`${b.label}: ${b.note}`);
       break;
@@ -142,8 +144,14 @@ for (const d of componentDefs) {
   is([rows('button').width, rows('text-field').style, rows('popover').placement], ['auto (default) · full. Not a property in Figma. Chosen once, when placed.', 'outline, the only one. Not a property in Figma. Chosen once, when placed.', 'bottom, the only one. Chosen once, when placed.'], 'rows/a property the set lacks, and one with a single value, are listed and say so');
   is(rows('button').surface, 'default · inverse. Chosen once, when placed.', 'rows/a value named default isn’t marked twice');
   is([rows('button')['leading icon'], rows('popover').header, rows('popover').footer, rows('text-field').message], ['off (default) · on, and another component can take its place', 'off · on (default)', 'off (default) · on', 'off (default) · on'], 'rows/a part that goes on and off, with its default, and a slot whose component can be swapped');
-  const states = planUsage(def('switch-row'), { names }).sheets[0].sections.find((x) => x.id === 'states');
-  is([states?.line, states?.rows, states?.stages], ['Not a property in Figma.', [{ name: 'States', text: 'rest · hover · pressed · pending · focus visible · disabled · read only' }], undefined], 'rows/a set with no state property names its states in words');
+  // Nothing in Figma has them where the part inside doesn't show its states either.
+  const bare = structuredClone(def('switch-row')) as Any;
+  bare.anatomy.parts.control.nesting.kind = 'nest-fixed';
+  const states = planUsage(bare, { names }).sheets[0].sections.find((x) => x.id === 'states');
+  is([states?.line, states?.rows, states?.stages], ['Not a property in Figma.', [{ name: 'States', text: 'rest · hover · pressed · pending · focus visible · disabled · read only' }], undefined], 'rows/a set with no states in Figma, its own or a part’s, names them in words');
+  const inside = planUsage(def('switch-row'), { names, rtl: (id) => id === 'switch-row' });
+  is([inside.sheets[0].sections.some((x) => x.id === 'states'), inside.sheets[1].sections.slice(1).map((x) => x.line)], [false, ['Each selection in each state. Pending and read only exist in code only. In code, a disabled one’s label dims too.', 'The rtl/switch-row set, in rest and disabled. The other states look as they do left to right.']], 'plan/a set whose part inside has the states shows them on Variants, and says what is in code only');
+  ok(['pagination', 'breadcrumbs'].every((id) => !planUsage(def(id), { names }).sheets.some((s) => s.sections.some((x) => x.id === 'states'))), 'plan/a set that has no states of its own doesn’t show its items’');
 }
 
 // ── how they're drawn ──
@@ -362,8 +370,13 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
   const secOf = (f: Any): Any => f.findAll((n: Any) => n.name === 'Right to left' && n.type === 'FRAME')[0];
   for (const id of Object.keys(RTL_CHOICES).filter((x) => leadsPanel(x))) {
     const { f, turned, misses } = await draw(id), sec = secOf(f), copies = sec?.findAll((n: Any) => n.name === 'specimen') as Any[] | undefined, all = turned.children.map((c: Any) => valuesOf(c.name)) as Record<string, string>[];
-    const look = Object.keys(all[0]).find((k) => !['size', 'state'].includes(k) && new Set(all.map((v) => v[k])).size > 1)!, key = (v: Record<string, string>): string => `${v[look]} ${v.state}`;
-    is([...new Set((copies ?? []).map((c) => key(valuesOf(c.mainComponent.name))))].sort(), [...new Set(all.map(key))].sort(), `rtl/${id}: each ${look} in each state its right-to-left set has`);
+    // A row's states are on the part inside it (Q3 C), and its look there.
+    const inner = (copies ?? []).map((c) => c.findAll((n: Any) => n.componentProperties?.state)[0]?.componentProperties);
+    if (!('state' in all[0]) && def(id).states.length) is([...new Set(inner.map((v) => `${v.selection.value} ${v.state.value}`))], ['rest', 'disabled'].flatMap((state) => (def((def(id).anatomy!.parts as Any).control.nests).variants as Any).selection.map((l: string) => `${l} ${state}`)), `rtl/${id}: each selection in the two states a right-to-left part has, set on that part`);
+    else {
+      const look = Object.keys(all[0]).find((k) => !['size', 'state'].includes(k) && new Set(all.map((v) => v[k])).size > 1)!, key = (v: Record<string, string>): string => `${v[look]} ${v.state}`;
+      is([...new Set((copies ?? []).map((c) => key(valuesOf(c.mainComponent.name))))].sort(), [...new Set(all.map(key))].sort(), `rtl/${id}: each ${look} in each state its right-to-left set has`);
+    }
     ok(!!copies?.length && copies.every((c) => c.mainComponent.parent === turned), `rtl/${id}: every example is the right-to-left set’s`);
     const english = (copies ?? []).flatMap((c) => texts(c)).filter((t) => /[A-Za-z]{3}/.test(t));
     ok(!!copies?.length && copies.every((c) => c.explicitVariableModes[script.id] === modeId) && !english.length, `rtl/${id}: in Arabic, in its script’s mode (${english.join(', ') || 'no English left'})`);
@@ -423,6 +436,29 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
   is(dear, [], 'cost/no Variants sheet takes more than its ceiling, by how many examples it has');
   console.log(`    Variants: ${sum.variants[0]} layers and ${sum.variants[1]} writes for ${sum.variants[2]} examples`);
   console.log(`    ${leads.length} components: sheets ${sum.sheets[0]} layers, ${sum.sheets[1]} calls; panels ${sum.panel[0]} layers, ${sum.panel[1]} calls`);
+}
+
+{
+  // STATES FROM THE PART INSIDE (Q3 C): every component whose set has none and whose part shows them, asked of the definitions.
+  const P = fileOf('harbor');
+  P.host.current = P.page;
+  await ensureDocsParts(P.host.api, P.parts, PARTS);
+  const whose = componentDefs.filter((d) => leadsPanel(d.id) && d.states.length && !d.figmaProperties?.stateAxis && Object.values((d.anatomy?.parts ?? {}) as Record<string, Any>).some((p) => p.nesting?.kind === 'nest-exposed' && p.nesting.expose.includes('state')));
+  ok(whose.length > 0, `inside/there are components whose part has their states (${whose.length})`);
+  for (const x of whose) {
+    const set = setInDocs(P.host, P.page, x.id, P.brand), d = await drawUsage(P.host.api, P.parts, set, planUsage(x, { modes, names }), ctx());
+    const part = Object.values(x.anatomy!.parts as Record<string, Any>).find((p) => p.nesting?.kind === 'nest-exposed')!, inner = def(part.nests), looks = (inner.variants as Any).selection as string[];
+    const at = (d.frame as Any).findAll((n: Any) => n.name === 'States' && n.type === 'FRAME')[0].findAll((n: Any) => n.name === 'Row') as Any[];
+    const on = at.map((r) => r.children.filter((c: Any) => c.name === 'Example').map((c: Any) => { const v = c.findAll((n: Any) => n.componentProperties?.state)[0].componentProperties; return `${v.selection.value} ${v.state.value}`; }));
+    is([on, d.misses], [inner.figmaProperties!.stateAxis!.values.map((s) => looks.map((l) => `${l} ${s}`)), []], `inside/${x.id}: each look in each state, set on the part inside`);
+    (d.frame as Any).remove(); set.remove();
+  }
+  // A part Figma won't set leaves its cell empty: an example in another state than its name says would be wrong.
+  const set = setInDocs(P.host, P.page, 'checkbox-row', P.brand);
+  for (const n of set.findAll((n: Any) => n.componentProperties?.state)) { const to = n._own._variantOf; n._own._variantOf = (self: Any, v: Any) => { if (v.state === 'hover') throw new Error('in setProperties: Unable to find a variant with those property values'); to(self, v); }; }
+  const d = await drawUsage(P.host.api, P.parts, set, planUsage(def('checkbox-row'), { modes, names }), ctx());
+  const rows = (d.frame as Any).findAll((n: Any) => n.name === 'States' && n.type === 'FRAME')[0].findAll((n: Any) => n.name === 'Row') as Any[];
+  is([rows.map((r) => r.children.filter((c: Any) => c.name === 'Example' && c.children.length).length), d.misses], [[3, 0, 3, 3, 3], ['unchecked', 'checked', 'indeterminate'].map((v) => `the part inside checkbox-row has no selection ${v}, state hover`)], 'inside/a state the part lacks has no example, and is named');
 }
 
 console.log(failed ? `\n${failed} FAILED of ${count}` : `\n✅ ALL PASS — ${count} assertions executed`);
