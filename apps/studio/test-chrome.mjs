@@ -10816,7 +10816,7 @@ console.log(`\nType (S6.3)\n${'='.repeat(78)}`);
  *  font family sections with Font families). */
 // #3079 (owner decision 2026-11-18 A): Scale, then Text types (the cards), then Every text type; the cards reveal the
 // preview's Scale and Every text type its Weights and styles.
-const TYPE_PAIRS = [['Typeface library', 'Font families'], ['Font family for each text type', 'Font families'], ['Scale', 'Scale'], ['Text types', 'Scale'], ['Every text type', 'Weights and styles']];
+const TYPE_PAIRS = [['Typeface library', 'Font families'], ['Font family for each text type', 'Font families'], ['Scale', 'Scale'], ['Weights', 'Weights and styles'], ['Text types', 'Scale'], ['Every text type', 'Weights and styles']];
 /** The S6.3 sections' descriptions, DRAFT, literal (the preview's paired section says the same, Q23). */
 // #3079: the levers' own copy (DRAFT); the preview keeps its sections' copy, so Scale's two descriptions now differ.
 const TYPE_S63_COPY = {
@@ -17600,9 +17600,9 @@ const EXPECT_HEADINGS = {
     // its lever's name; "Font families" is gone from the levers.
     // #3079 (owner decision 2026-11-18 A): Scale, one card per text type (each card's name an L2, its menus and rows L3),
     // then Every text type; read with Show advanced settings on.
-    L1: ['Typeface library', 'Font family for each text type', 'Scale', 'Text types', 'Every text type'],
+    L1: ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'],
     L2: ['Type scale', 'Headings scale between mobile and desktop', 'Display', 'Largest display size', 'Title', 'Body', 'Label', 'Caption',
-      'Caption sizes', 'Eyebrow', 'Code', 'Weights', 'Underlined link styles', 'Underline thickness and offset', 'Line height', 'Letter spacing'],
+      'Caption sizes', 'Eyebrow', 'Code', 'Underlined link styles', 'Underline thickness and offset', 'Line height', 'Letter spacing'],
     L3: ['Show advanced settings', 'Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights Display comes in'],
     TH: ['Family', 'Size', 'Desktop', 'Mobile', 'Size · fixed', 'All screens', 'Size · one size on every screen'],
   },
@@ -26281,7 +26281,8 @@ const RHYTHM_PLACES = {
   'color-contrast': { rows: 2, pairs: 0 },
   // #3079: Type's per-text-type levers moved into one card each, a card one row; measured 18 rows and 4 pairs.
   // #4812: Shape & depth holds Shape's rows and Depth's (#4571: softness and Shadow tint), every one shown.
-  type: { rows: 18, pairs: 4 }, shape: { rows: 6, pairs: 1 },
+  // #5484 (Q-CT16 A): the five weight names are tiles, not rows of a name beside its button, so one pair fewer: 3.
+  type: { rows: 18, pairs: 3 }, shape: { rows: 6, pairs: 1 },
   // #4571 (Q-ME3 A): Motion holds tempo and easing (a pair) and Presets.
   motion: { rows: 3, pairs: 1 },
   layout: { rows: 4, pairs: 1 }, components: { rows: 19, pairs: 10 }, export: { rows: 5, pairs: 4 },
@@ -27880,7 +27881,7 @@ if (runs('3911')) {
 if (runs('3079')) {
 console.log(`\nType around the text types (#3079)\n${'='.repeat(78)}`);
 {
-  const SECTIONS = ['Typeface library', 'Font family for each text type', 'Scale', 'Text types'];
+  const SECTIONS = ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types'];
   const CARDS = ['display', 'title', 'body', 'label', 'caption', 'eyebrow', 'code'];
   const LH = ['1.05', '1.15', '1.25', '1.40', '1.50', '1.65', '1.75'];
   const LH_TOK = ['tight', 'snug', 'compact', 'cozy', 'normal', 'relaxed', 'loose'].map((r) => `line-height-role.${r}`);
@@ -35833,7 +35834,7 @@ const FLOOR_LINE_5185 = 'The background the 47 colors below are checked against.
 const FLOOR_NOT_5185 = 'Primary text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const FLOOR_NOT_SUBTLE_5185 = 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const UNDERLINE_5185 = { line: 'underline', thickness: '0.65px', offset: '3.25px' };   // 0.05em and 0.25em of 13px
-const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Text types'];
+const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types'];
 const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
 const where = '5185 web light 1280';
 try {
@@ -38377,6 +38378,60 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
 }
 } // 5484
 
+if (runs('5484-specimens')) {
+console.log(`\n#5484 — the five weight numbers are on Type's first view, each drawn at its number (Q-CT16 A)\n${'='.repeat(78)}`);
+// EXPECTED is typed: Prism3's five names and numbers. MUTATIONS → by name: the section back under Show advanced
+// (pages.ts, type.ts) → `on the first view`; the sample's weight not set (type.ts) → `drawn at its number`; the pickers
+// appended among the tiles (type.ts) → `opens under all five`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380], ['figma', 'light', 1280]]) {
+  const where = `5484-specimens ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'type');
+    await hooks.need(page, '[data-p3="weight-pick"]');
+    const read = await page.evaluate(() => ({ adv: document.querySelector('#p3-type-advanced')?.getAttribute('aria-checked'),
+      tiles: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="weight-row"]')].filter((r) => r.checkVisibility()).map((r) => [r.dataset.role, r.querySelector('.p3-btn-label').textContent.split(' ')[0], r.querySelector('.p3-wtile-ag').style.fontWeight]) }));
+    ok(read.adv === 'false' && JSON.stringify(read.tiles.map((t) => t.slice(0, 2))) === '[["subtle","300"],["default","400"],["emphasis","500"],["strong","600"],["max","700"]]',
+      `${where}: #5484 the five weight numbers are on the first view, Show advanced off (${JSON.stringify(read)})`);
+    ok(read.tiles.length === 5 && read.tiles.every((t) => t[1] === t[2]), `${where}: #5484 each specimen is drawn at its number (${JSON.stringify(read.tiles.map((t) => [t[1], t[2]]))})`);
+    step = 'the picker';
+    await hooks.click(page.locator('[data-p3="weight-pick"][data-role="default"]'));
+    await hooks.need(page, '[data-p3="value-picker"]');
+    const under = await page.evaluate(() => { const p = document.querySelector('[data-p3="value-picker"]').getBoundingClientRect();
+      return [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="weight-row"]')].every((r) => r.getBoundingClientRect().bottom <= p.top + 0.5); });
+    ok(under, `${where}: #5484 the picker opens under all five specimens`);
+    if (w === 1280) {
+      // From the review of #7136. A weight edit brings the preview's Weights and styles into view.
+      // MUTATION → by name: the `Weights` line dropped from `PREVIEW_HEADING` (follow-edit.ts) → `scrolls the preview`.
+      step = 'a weight edit';
+      await page.locator('[data-p3="preview-body"]').evaluate((n) => { n.scrollTop = 0; });
+      await hooks.click(page.locator('[data-p3="weight-pick"][data-role="strong"]'));
+      await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="700"]'));
+      await page.waitForFunction(() => document.querySelector('[data-p3="preview-body"]').scrollTop > 0, null, { timeout: 5000 }).catch(() => {});
+      const at = await page.locator('[data-p3="preview-body"]').evaluate((n) => Math.round(n.scrollTop));
+      ok(at > 0, `${where}: #5484 picking a weight scrolls the preview to Weights and styles (scrollTop ${at})`);
+    }
+    // Motion's easing rows and preset slots are a name beside its button on one line, which the tiles must not restyle.
+    // MUTATION → by name: the tile rules written for `.p3-tweight` (chrome.css) → `one line`.
+    if (w === 1280) {
+      step = 'Motion rows';
+      await goPlace(page, 'motion');
+      await openDetails(page);
+      const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="easing-row"], [data-p3="preset-slot"]')].filter((r) => r.checkVisibility()).map((r) => {
+        const name = r.firstElementChild.getBoundingClientRect(), btn = r.querySelector('.p3-btn.p3-pick').getBoundingClientRect();
+        return { hook: r.dataset.p3, h: Math.round(r.getBoundingClientRect().height), beside: btn.left >= name.right - 1 && btn.top < name.bottom && name.top < btn.bottom };
+      }));
+      const bad = rows.filter((r) => !r.beside || r.h > 40);
+      ok(rows.length >= 10 && bad.length === 0, `${where}: #5484 each Motion easing row and preset slot is one line, its name beside its button (${rows.length} rows; ${JSON.stringify(bad.slice(0, 3))})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-specimens
+
 if (runs('5484-status-tiles')) {
 console.log(`\n#5484 — a status tile shows the color the theme made, hides in a search, is a Tab stop and reads open in forced colors\n${'='.repeat(78)}`);
 // From the review of #7015. EXPECTED is typed: what Prism3 makes of a pale pink typed as Success, and the words.
@@ -38509,9 +38564,9 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
         const re = new RegExp(src), pane = document.querySelector('[data-p3="levers-pane"]'), prev = document.querySelector('[data-p3="preview-body"]');
         const inPreview = prev.textContent + [...prev.querySelectorAll('[data-copy]')].map((n) => n.dataset.copy).join(' ');
         const rows = [...pane.querySelectorAll('.p3-fill-name[data-role]')].filter((n) => n.checkVisibility());
-        const drawn = rows.map((n) => (n.closest('.p3-fillrow, .p3-tsizes-row, .p3-field, .p3-tspace, .p3-tweight, .p3-facerow, .p3-tpin, .p3-titalic') ?? n).innerText).filter((t) => re.test(t));
+        const drawn = rows.map((n) => (n.closest('.p3-fillrow, .p3-tsizes-row, .p3-field, .p3-tspace, .p3-tweight, .p3-wtile, .p3-facerow, .p3-tpin, .p3-titalic') ?? n).innerText).filter((t) => re.test(t));
         // A size that is off makes no token, and a font style is set for every size at once, so neither has one name to find.
-        const lost = rows.filter((n) => !n.closest('.p3-textra, .p3-tpin') && !n.closest('.p3-fillrow, .p3-tsizes-row, .p3-tspace, .p3-tweight')?.querySelector('.p3-pick:not(:disabled)')
+        const lost = rows.filter((n) => !n.closest('.p3-textra, .p3-tpin') && !n.closest('.p3-fillrow, .p3-tsizes-row, .p3-tspace, .p3-tweight, .p3-wtile')?.querySelector('.p3-pick:not(:disabled)')
           && !n.querySelector('.p3-tip')?.textContent.includes(n.dataset.role) && !inPreview.includes(n.dataset.role)).map((n) => n.dataset.role);
         return { rows: rows.length, drawn: [...new Set(drawn)], lost };
       }, tokenish);
