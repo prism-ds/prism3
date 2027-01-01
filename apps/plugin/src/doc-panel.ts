@@ -26,7 +26,7 @@ import { NS } from './persist-figma';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, overrideTypes, readBaseline } from './member-baseline';
 import { readTag } from './canvas-furniture';
-import { surelyOwn, tagIsOwn } from './spec-tag';
+import { readSpecTag, surelyOwn, tagIsOwn } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
 import { DOC_BLOCK_SET, DO_ROWS, docBlockVariant, variantValues } from './doc-block';
 import { contrast, type RGB } from '@prism3/engine';
@@ -339,9 +339,9 @@ export const isLivePanel = (n: PNode): boolean => readPanelTag(n)?.state === 'li
 export const writePanelTag = (n: PNode, t: PanelTag): void => n.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_KEY, JSON.stringify({ ...t, id: String(n.id ?? '') }));
 
 export type SheetBack = 'usage' | 'specs';
-/** The run's line for a sheet put back (#7106). Which of the two was moved can't be told for a usage sheet, so it says neither. DRAFT wording. */
+/** The run's line for a sheet put back (#7106). Which of the two was moved can't be told, so it says neither. DRAFT wording. */
 export const backLine = (def: string, which: SheetBack): string => (which === 'usage'
-  ? `The usage sheet for ${def} is back under its set. Somebody had moved one of the two` : `The specs sheet for ${def} is back in its place under the set. Somebody had moved it`);
+  ? `The usage sheet for ${def} is back under its set. Somebody had moved one of the two` : `The specs sheet for ${def} is back in its place under the set. Somebody had moved one of the two`);
 /** What drawing did for one set. */
 export interface PanelOutcome {
   def: string;
@@ -827,10 +827,11 @@ export const prism3Set = (n: PNode | undefined): boolean => {
   return reads.some(builtByPrism3(reads));
 };
 /** The set a node on the page stands for, as an obstacle: a set is itself, and a set's labels, backdrop or live
- *  panel are that set's. Anything else stands for nothing. */
+ *  panel or specs are that set's, a copy somebody made of its specs aside. Anything else stands for nothing. */
 export const ownerSet = (n: PNode, kids: readonly PNode[]): PNode | undefined => {
   if (n.type === 'COMPONENT_SET') return n;
-  const id = readTag(n as never)?.set ?? (readPanelTag(n)?.state === 'live' ? readPanelTag(n)?.set : undefined);
+  const spec = readSpecTag(n), id = readTag(n as never)?.set ?? (readPanelTag(n)?.state === 'live' ? readPanelTag(n)?.set : undefined)
+    ?? (spec?.state === 'live' && tagIsOwn(n, spec) ? spec.set : undefined);
   return id ? kids.find((k) => k.type === 'COMPONENT_SET' && String(k.id ?? '') === id) : undefined;
 };
 /** Whether `set` has a live panel beside it: after a draw that did not land, the one it had (#5898). */

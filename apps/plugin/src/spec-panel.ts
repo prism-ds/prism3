@@ -25,7 +25,8 @@ import { SHEET_CLEAR, earlierBox, settleEarlier, sheetSpot } from './sheet-place
 import { keepEarlier } from './earlier-docs';
 import { markAnchor, sheetsMovedByHand } from './set-moved';
 import { USAGE_WIDTH, SPECS_TAB, usageTabs } from './usage-sheet';
-import { DOC_PANEL_NS, DOC_PANEL_PRINT, ownPanel, panelFamily, panelPrint, panelSpot, panelRead, readPanelTag, rerecordPrint, setIds, type PNode, type PanelApi, type PanelParent, type SheetBack } from './doc-panel';
+import { DOC_PANEL_NS, DOC_PANEL_PRINT, ownPanel, panelFamily, panelSpot, readPanelTag, rerecordPrint, setIds, type PNode, type PanelApi, type PanelParent, type SheetBack } from './doc-panel';
+import { sheetsPrint, sheetsRead } from './usage-read';
 import { SHEET_KEY, SPEC_PANEL_PRINT, looseSheets, sheetRead, writtenOn, type SheetPlace } from './component-sheet';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, nameCopies, nameLeft, removeOwn, surelyOwn, type SpecTag } from './spec-tag';
 import { STAMP_KEY } from './write-components';
@@ -98,9 +99,9 @@ const liveUsagePanel = (set: PNode): PNode | undefined =>
 const num = (v: unknown): number => Number(v ?? 0);
 const boxOf = (n: PNode): Box => ({ x: num(n.x), y: num(n.y), width: num(n.width), height: num(n.height) });
 
-/** #7106: whether somebody moved a set's spec off every place Prism3 gives it. Asked while the usage sheets beside it are where they were drawn. */
+/** #7106: whether a set's spec is off every place Prism3 gives it on the set's page, so somebody moved it or the set. One on another page says nothing: an earlier version left it there when it moved the set. Asked while the usage sheets beside it are where they were drawn. */
 export const specMovedByHand = (set: PNode, spec: PNode): boolean => {
-  if (spec.parent !== set.parent) return true;
+  if (spec.parent !== set.parent) return false;
   const near = (a: number, b: number): boolean => Math.abs(a - b) <= 0.5;
   // With no usage sheets it starts at the set's left edge, as far down as the page had room.
   return !specSpots(set).some((at) => near(num(spec.x), at.x) && near(num(spec.y), at.y)) && !(!liveUsagePanel(set) && near(num(spec.x), num(set.x)) && num(spec.y) >= num(set.y) + num(set.height));
@@ -122,8 +123,8 @@ const placeSpec = (set: PNode, sheet: PNode, gone: readonly PNode[]): { x: numbe
 const tabSpecs = async (set: PNode, on: boolean): Promise<void> => {
   const u = liveUsagePanel(set);
   const mains = u && await mainsOf(u);
-  if (!mains || (await panelRead(u, mains)) !== 'same' || !usageTabs(u, on)) return;
-  u.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(u, false, mains));
+  if (!mains || (await sheetsRead(u, mains)) !== 'same' || !usageTabs(u, on)) return;
+  u.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await sheetsPrint(u, mains));
 };
 /** After Clean up has removed specs: the sets on these pages with none left lose the tab. CAUGHT: a tab left on says a little too much. */
 export const untabSpecs = async (api: Pick<PanelApi, 'root'>, sets: readonly PNode[]): Promise<void> => {

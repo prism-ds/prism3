@@ -149,9 +149,10 @@ for (const brand of ['harbor', 'aurora']) {
   const rows = parts.row as Any, sw = rows.children[2].findAll((n: Any) => n.name === 'Swatch'), pin = (n: Any): string => n.explicitVariableModes?.[id], pins = (a: string, b: string): void => pinRows(rows, [{ collection: color, modes: [a, b] }]);
   pins('color:0', 'color:1');
   sw[0].setExplicitVariableModeForCollection(color, 'color:3');
+  pins('color:0', 'color:1');
   const before = host.writes;
   pins('color:0', 'color:1');
-  eq([pin(sw[0]), pin(sw[1]), host.writes - before], ['color:3', 'color:1', 0], '#7109 theirs/a mode somebody set on a swatch stays, and nothing is written');
+  eq([pin(sw[0]), pin(sw[1]), host.writes - before], ['color:3', 'color:1', 0], '#7109 theirs/a mode somebody set on a swatch stays, and a second draw writes nothing');
   pins('color:0', 'color:2');
   eq([pin(sw[0]), pin(sw[1])], ['color:3', 'color:2'], '#7109 theirs/and the other one follows the file');
   // The mode Prism3 pinned is deleted, and the swatch is left on another: that is nobody's choice.
@@ -159,6 +160,31 @@ for (const brand of ['harbor', 'aurora']) {
   color.modes = color.modes.filter((m: Any) => m.modeId !== 'color:2');
   pins('color:0', 'color:1');
   eq(pin(sw[1]), 'color:1', '#7109 a mode deleted: its swatch is pinned again');
+
+  // Kept once, it stays theirs (the review of #7218). Mutations: a kept setting not recorded as theirs → the first two; `gone` asked of Prism3's value alone → the third; `done` outside the `finally` → the last.
+  color.modes = ['0', '1', '2', '3', '4'].map((i) => ({ modeId: `color:${i}`, name: `m${i}` }));
+  pins('color:0', 'color:1'); sw[1].setExplicitVariableModeForCollection(color, 'color:3'); pins('color:0', 'color:1');
+  color.modes = color.modes.filter((m: Any) => m.modeId !== 'color:1');
+  pins('color:0', 'color:2');
+  eq(pin(sw[1]), 'color:3', '#7109 theirs/still, once the mode Prism3 had there is deleted');
+  pins('color:0', 'color:3'); pins('color:0', 'color:2');
+  eq(pin(sw[1]), 'color:3', '#7109 theirs/still, once the file has come to the same mode and moved on');
+  color.modes = color.modes.filter((m: Any) => m.modeId !== 'color:3');
+  sw[1].clearExplicitVariableModeForCollection?.(color); if (pin(sw[1])) sw[1].setExplicitVariableModeForCollection(color, 'color:4');
+  pins('color:0', 'color:2');
+  eq(pin(sw[1]), 'color:2', '#7109 nobody\'s/a swatch whose own mode was deleted is pinned again');
+  sw[1].setExplicitVariableModeForCollection(color, 'color:4'); pins('color:0', 'color:2');
+  sw[1].setExplicitVariableModeForCollection(color, 'color:2'); pins('color:0', 'color:2'); pins('color:0', 'color:0');
+  eq(pin(sw[1]), 'color:0', '#7109 set back/to what Prism3 would, it follows the file again');
+  // Figma refuses one part-way: what was written is on the record, so it isn't read as a person's.
+  pins('color:0', 'color:0');
+  const plain = sw[1].setExplicitVariableModeForCollection;
+  Object.defineProperty(sw[1], 'setExplicitVariableModeForCollection', { configurable: true, value: () => { throw new Error('refused'); } });
+  let threw = false;
+  try { pins('color:4', 'color:2'); } catch { threw = true; }
+  Object.defineProperty(sw[1], 'setExplicitVariableModeForCollection', { configurable: true, value: plain });
+  pins('color:2', 'color:4');
+  eq([threw, pin(sw[0]), pin(sw[1])], [true, 'color:2', 'color:4'], '#7109 stopped halfway/the next draw goes on as if it had not been');
 
   const wide = parts.modes as Any, row = wide.children.find((c: Any) => c.name === 'Type=row'), cell = (i: number): Any => row.children.find((n: Any) => n.name === `Column ${i}`);
   const columns = (n: number): Any => [Array.from({ length: n }, (_, i) => ({ name: `M${i}`, starts: i === 2, pins: [{ collectionId: id, modeId: 'color:0' }] }))], draw = (n: number): void => pinModes(wide, columns(n), () => color);

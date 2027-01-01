@@ -11,7 +11,9 @@
  * set what it had (#5898).
  */
 import { componentDefs, type ComponentDef } from '@prism3/engine/components';
-import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, PANEL_FORMAT, earlierPanels, ownPanel, panelFamily, panelPrint, panelRead, panelUnedited, readPanelTag, setIds, usageModes, wholeDraw, writePanelTag, type Box, type HasRtl, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases, type SheetBack } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, PANEL_FORMAT, earlierPanels, ownPanel, panelFamily, readPanelTag, setIds, usageModes, wholeDraw, writePanelTag, type Box, type HasRtl, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases, type SheetBack } from './doc-panel';
+import { sheetsPrint, sheetsRead, usageUnedited, writtenPlaces } from './usage-read';
+import { isBlank, oursIn, placeOf, placesOn, setOurs } from './brand-words';
 import { nameCopies, nameLeft, removeOwn } from './spec-tag';
 import { ownSpecsOf, specMovedByHand } from './spec-panel';
 import { linkedDefs, planUsage, type UsagePlan } from './usage-plan';
@@ -98,7 +100,7 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   const specs = ownSpecsOf(api, set);
   const edited: PNode[] = [], unedited: PNode[] = [];
   const unsure = new Set<PNode>();
-  for (const p of earlierPanels(api, set, def.id)) { const was = await panelRead(p); (was === 'same' ? unedited : edited).push(p); if (was === 'unsure') unsure.add(p); }
+  for (const p of earlierPanels(api, set, def.id)) { const was = await sheetsRead(p); (was === 'same' ? unedited : edited).push(p); if (was === 'unsure') unsure.add(p); }
 
   // What the examples show is noted before they are drawn: a set somebody changes meanwhile then reads as due.
   const shows = showsKey(set, plan, brand);
@@ -140,14 +142,45 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   const all = new Map([...await mainsOf(...unedited.filter((p) => !p.removed)), ...w.mains]);
   // The new one, where somebody worked on it while it was drawn, is theirs from here on: the next draw keeps it.
   if (await w.changed(made)) frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, TOUCHED);
-  else { recordExamples(frame); frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(frame, false, all)); }
+  else { recordExamples(frame); frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await sheetsPrint(frame, all)); }
+  // A BRAND'S WORDS (#7135). Each place somebody wrote in goes to the new sheets as it is, in the place of the one drawn there, and the run
+  // says where the definition's words have changed under it.
+  const filled = new Set<string>(), named = (x: PNode): string => String(placesOn(frame).find((f) => placeOf(f) === placeOf(x))?.name ?? x.name).replace(/^Brand words: /, '');
+  const homeOf = (x: PNode): PNode | undefined => (filled.has(placeOf(x)) ? undefined : placesOn(frame).find((f) => placeOf(f) === placeOf(x)));
+  /** Said, because somebody emptied it: a place with no words left has the definition's again. */
+  const cleared = (p: PNode, theirs: readonly PNode[]): void => { for (const x of placesOn(p)) if (!theirs.includes(x) && oursIn(x) && isBlank(x)) (out.grounds ??= []).push(`${named(x)} on ${def.id} had no words left, so it has the definition’s again`); };
+  /** Put `theirs` in the new sheets, then do `then`. Refused partway, each goes back where it was. */
+  const carry = async (theirs: readonly PNode[], then: () => void): Promise<void> => {
+    const from = theirs.map((x) => { const was = x.parent as PanelParent; return { x, was, at: was.children.indexOf(x), home: homeOf(x)! }; }), said: string[] = [];
+    // One somebody has written in on the new sheets already stays too, over the one that was there.
+    const fresh = new Set(from.map((f) => f.home)); for (const x of await writtenPlaces(frame, all, [...fresh])) fresh.delete(x);
+    const ours = from.map(({ x, home }) => [oursIn(x), oursIn(home)] as const);
+    try {
+      for (const { x, home } of from) { const into = home.parent as PanelParent; into.insertChild(into.children.indexOf(home) + 1, x); }
+      for (const [i, { x }] of from.entries()) if (ours[i][0] !== ours[i][1]) { setOurs(x, ours[i][1]); said.push(`The definition’s words for ${named(x)} on ${def.id} changed. The sheet keeps the brand’s words`); }
+      then();
+    } catch (e) { for (const [i, { x, was, at }] of [...from.entries()].reverse()) try { was.insertChild(at, x); setOurs(x, ours[i][0]); } catch { /* it stays on the new sheets */ } throw e; }
+    for (const { x, home } of from) { filled.add(placeOf(x)); if (fresh.has(home)) home.remove?.(); }
+    if (said.length) (out.grounds ??= []).push(...said);
+  };
   // The first earlier one goes while the new one can still be taken back. From then on nothing here throws.
   // Each is read again as it goes: it stood there, open to anybody, through the whole draw.
   const clear = async (p: PNode | undefined): Promise<void> => {
     if (!p || p.removed) return;
-    let was: Reading = 'edited';
-    try { was = await panelRead(p, all); if (was === 'unsure' && showSame(p as unknown as SgNode, frame as unknown as SgNode, all)) was = 'same'; } catch { /* one that can't be read is kept */ }
-    if (was === 'same') { removeOwn(p, DOC_PANEL_KEY); out.replaced++; return; }
+    let was: Reading = 'edited', theirs: PNode[] = [];
+    try {
+      // The places first: reading one somebody wrote in can wait on Figma, and nothing after this does. So one nobody had written
+      // in is asked again at the end, and no word typed meanwhile goes with the sheet.
+      theirs = await writtenPlaces(p, all);
+      was = await sheetsRead(p, all); if (was === 'unsure' && showSame(p as unknown as SgNode, frame as unknown as SgNode, all)) was = 'same';
+      theirs.push(...await writtenPlaces(p, all, placesOn(p).filter((x) => !theirs.includes(x)))); } catch { was = 'edited'; }
+    // Words with no place on the new sheets keep their whole sheet.
+    if (was === 'same' && theirs.every((t, i) => homeOf(t) && theirs.findIndex((x) => placeOf(x) === placeOf(t)) === i)) {
+      cleared(p, theirs);
+      await carry(theirs, () => removeOwn(p, DOC_PANEL_KEY));
+      out.replaced++;
+      return;
+    }
     edited.push(p);
     if (was === 'unsure') unsure.add(p);
   };
@@ -158,6 +191,11 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   markAnchor(set, 'panel', frame);
   try {
     for (const p of unedited) await clear(p);
+    // From sheets that stay, because somebody edited them, the words are copied. The ones on the sheets stay with them.
+    for (const e of edited) {
+      const copies = (await writtenPlaces(e)).filter((t, i, l) => homeOf(t) && l.findIndex((x) => placeOf(x) === placeOf(t)) === i).flatMap((t) => (t as unknown as { clone?(): PNode }).clone?.() ?? []);
+      try { if (copies.length) await carry(copies, () => undefined); } catch (x) { for (const c of copies) c.remove?.(); throw x; }
+    }
     let right = Number(frame.x) + Number(frame.width);
     for (const sp of specs) { sp.x = right + SHEET_CLEAR; sp.y = Number(frame.y); right = Number(sp.x) + Number(sp.width); }
     const stood = earlierBox(parent);
@@ -202,10 +240,10 @@ export const linkLate = async (api: PanelApi, opts: UsageDrawOptions = {}, breat
       const texts = linkedTexts(p, plan, links), mains = await mainsOf(p);
       for (const { t } of texts) for (const r of (t as unknown as SgNode).getStyledTextSegments?.(['fontName']) as { fontName: { family: string; style: string } }[] ?? []) await api.loadFontAsync(r.fontName);
       // Nothing waits on Figma from here: what is read as nobody's is what is written on and recorded.
-      if ((await panelRead(p, mains)) !== 'same') continue;
+      if ((await sheetsRead(p, mains)) !== 'same') continue;
       for (const x of texts) setLinks(x.t, x.links);
       p.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINKS, JSON.stringify(links));
-      p.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(p, false, mains));
+      p.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await sheetsPrint(p, mains));
       n++;
     } catch { /* this one has them at its next draw */ }
   } catch { /* none is written */ }
@@ -219,7 +257,7 @@ export const clearOrphanPanels = async (api: Pick<PanelApi, 'root'>, page: unkno
   let n = 0;
   for (const p of kids) {
     const t = p.removed ? null : readPanelTag(p);
-    if (t?.state === 'live' && t.def === defId && !present.has(t.set) && ownPanel(p, t, true) && await panelUnedited(api, p)) { removeOwn(p, DOC_PANEL_KEY); n++; }
+    if (t?.state === 'live' && t.def === defId && !present.has(t.set) && ownPanel(p, t, true) && await usageUnedited(api, p)) { removeOwn(p, DOC_PANEL_KEY); n++; }
   }
   nameLeft(page, defId, present, DOC_PANEL_KEY);
   return n;
