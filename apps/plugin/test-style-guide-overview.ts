@@ -377,5 +377,16 @@ for (const [what, modes] of [['one mode', ['light']], ['dark first', ['dark', 'l
   }
 }
 
+// ── 9. A component in a sample gains a layer, as an update gives one: every copy has it, and nobody put it there (#7050) ──
+// (mutation: the layers in an instance counted → this)
+for (const id of ['button', 'badge', 'divider']) {
+  const f = harbor(), sets = standInComponents(f.host, f.fc) as Record<string, Any>;
+  await run(f);
+  const copies = all(sheetOf(f)).filter((n) => n.type === 'INSTANCE' && n.mainComponent?.parent === sets[id]);
+  for (const n of [...sets[id].children, ...copies]) { const k = f.host.api.createFrame(); k.parent?._kids.splice(k.parent._kids.indexOf(k), 1); k.name = 'New layer'; n._kids.push(k); k._setParent(n); }
+  await run(f);
+  eq([copies.length > 0, all(f.sem).filter((n) => /\((edited|kept)\)$/.test(String(n.name))).map((n) => n.name)], [true, []], `9: #7050 a ${id} that gains a layer keeps no section aside`);
+}
+
 console.log(`${ran - failed}/${ran} passed`);
 if (failed) process.exit(1);

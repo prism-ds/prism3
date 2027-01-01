@@ -878,7 +878,9 @@ section('brand types — a wrong-typed brand is refused, and the file keeps its 
   const had = store.get(at);
   const good = serializeBrandInput(brand as BrandInput);
   store.set(at, good);
-  const refused = (await read((await send('apply-theme', { input: bad }).then(async (s) => { await tick(); return s; })).id)) as AgentResult;
+  // #7097: this brand went in behind the panel's back, so the agent is asked about that first.
+  await send('apply-theme', { input: brand }); await tick();
+  const refused = (await read((await send('apply-theme', { input: bad, replace: true }).then(async (s) => { await tick(); return s; })).id)) as AgentResult;
   const text = JSON.stringify(refused);
   ok(refused.ok === false && text.includes('name: 2026 is invalid') && store.get(at) === good, `brand types/refused: apply-theme says which field is wrong, and the file keeps its brand (${text.slice(0, 220)})`);
   if (had === undefined) store.delete(at); else store.set(at, had);

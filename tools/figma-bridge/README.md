@@ -128,7 +128,7 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    that only ever increases, as MCP requires. No `total` is sent, since the run's total is not known
    until it ends; `message` carries the phase's own fraction, e.g. `wire 24/48`.
 
-Commands: `status`, `apply-theme {input, collisions?}` (a refused apply names each collision in `data.conflicts` with its `key`; send `collisions: {<key>: 'skip' | 'rename'}` back, and a re-refusal's `data.chosen` with it, #4994), `build-components {def?}`, `file-setup`,
+Commands: `status`, `apply-theme {input, collisions?, replace?}` (refused, with nothing written, when the file's brand, variables or styles changed since Prism3 last read or wrote them; `replace: true` writes over what that refusal was about, #7097; a refused apply names each collision in `data.conflicts` with its `key`; send `collisions: {<key>: 'skip' | 'rename'}` back, and a re-refusal's `data.chosen` with it, #4994), `build-components {def?}`, `file-setup`,
 `style-guide {collections?, types?, tables?}` (`tables` as keys, not titles), `prune {input, confirm}`, `readback`, `update-components` (with no `def`, the same command as `update-file`, #5309), `update-file {confirm?, previewHash?, choices?}` (#4994, #5402: the panel's Update file for the due sets, then the usage panels, style guides, specs and cover it lists), `capture-baseline`,
 `adopt-members`, `draw-specs`, and the panel-only actions (#4994) `add-queue {ids, on}`, `updates-off {def, off}`, `panels-add`, `docs-select {output, choice?, add?, remove?}` and `style-guide-select {tables?, view?, add?}` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
 four read-only node commands (#3147 Phase 2a), `inspect {ids, depth?, fields?, maxNodes?}`, `component-keys {names?, sets?}`,
@@ -301,6 +301,9 @@ result the plugin still keeps logs "a result for a command this bridge is not wa
 harmless.
 
 ## Asking before an overwrite: elicitation (#4646 step 3)
+
+A choice for hand edits is `keep`, `overwrite` or `accept`. In Updates, `keep` is **Keep mine**, `overwrite` is **Use Prism3's**, and
+`accept` is **Stop listing** on every edit of the set; the plugin's answers use the words in Updates.
 
 An `update-components` or `update-file` confirm with `handEdits: "overwrite"`, for the whole run or for one set under
 `choices.sets`, replaces hand edits with the plan (`update-file` hands its `choices` to the same update, #4994 PR A). Before the bridge sends one, it asks the person
