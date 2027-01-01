@@ -28,6 +28,7 @@
  *   leave out `partChanged` (`shown-words.ts`)                         → `Variants/a box somebody set`
  *   compare that part's values as they were written (`partChanged`)      → `Variants/a box whose value an update renamed`
  *   read the sheets with `panelRead` there, which takes a brand's words for an edit → `Variants/a brand's own words stay`
+ *   drop `back` from what a draw answers (`usage-draw.ts`)           → `moved back/the sheets a right-to-left set has drawn again`
  *   draw one whose component's updates are off                         → `Variants/a component whose updates are off`
  *   write links on sheets without asking whether they were edited   → `late links/sheets somebody edited`
  */
@@ -648,6 +649,14 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
     const both = (): unknown[] => [!!f.variants().findAll((n: Any) => n.name === 'States')[0], !!sec(f), words(f.sheets()).filter((t: Any) => t.characters === 'How our brand uses a field.').length, f.kept().length], read = [await sheetsRead(f.sheets()), await f.due()];
     const again = await f.draw();
     is([read, both(), again.replaced, again.kept, await sheetsRead(f.sheets())], [['same', 0], [true, true, 1, 0], 1, [], 'same'], 'Variants/a brand’s words and Variants on one component: read as nobody’s edit, not due, and drawn again with both there');
+  }
+  {
+    // #7135 with #7106: the sheets somebody dragged are drawn again by a build, not by Update file, and it says they went back.
+    const f = await field(); await f.draw(); f.sheets().y = 5000; f.arrive();
+    const o = await f.follow();
+    is([panelItems(o?.drawn), at(f.sheets()), !!sec(f)], [['The usage sheet for text-field is back under its set. Somebody had moved one of the two'], [100, 760], true], '#7106 moved back/the sheets a right-to-left set has drawn again say so too');
+    const g = await field(); await g.draw(); g.arrive();
+    is(panelItems((await g.follow())?.drawn), [], '#7106 moved back/and say nothing where nobody moved them');
   }
   {
     const f = await field(); await f.draw(); writeUpdatesOff(f.set, 'designer');
