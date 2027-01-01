@@ -108,8 +108,8 @@ const SPECIMENS: Record<string, (preset: string) => MotionPattern> = {
   reveal: (p) => ({ name: `specimen:${p}`, half: 'enter', tracks: [
     { element: 'square', property: 'opacity', preset: p }, { element: 'square', property: 'transform', transform: 'slide', from: 'below', distance: { token: 'distance.nudge' }, preset: p }] }),
   settle: (p) => SPECIMENS.reveal!(p),
-  draw: (p) => ({ name: `specimen:${p}`, half: 'change', tracks: [{ element: 'line', property: 'transform', transform: 'travel', preset: p }] }),
-  step: (p) => ({ name: `specimen:${p}`, half: 'change', tracks: [{ element: 'cards', property: 'transform', transform: 'travel', preset: p }] }),
+  draw: (p) => ({ name: `specimen:${p}`, half: 'enter', tracks: [{ element: 'line', property: 'transform', transform: 'draw', preset: p }] }),
+  step: (p) => ({ name: `specimen:${p}`, half: 'change', tracks: [{ element: 'slide', property: 'transform', transform: 'travel', preset: p }] }),
 };
 /** The specimen for any other preset a brand's track override leaves unnamed: a square that fades in. */
 const plainSpecimen = (p: string): MotionPattern => ({ name: `specimen:${p}`, half: 'enter', tracks: [{ element: 'square', property: 'opacity', preset: p }] });
@@ -502,12 +502,12 @@ const drawPattern = (c: SgCtx, mo: Motion, mode: string, p: MotionPattern, stage
     add('label', make('mo-seglabel', 'label'), seg);
     stage.append(seg);
   } else if (p.tracks.some((t) => t.element === 'line')) add('line', make('mo-line', 'line', 'interactive.primary.fill.rest'));
-  else if (p.tracks.some((t) => t.element === 'cards')) {
+  else if (p.tracks.some((t) => t.element === 'slide')) {
     const win = el('div', 'mo-cardwin');
-    const row = add('cards', make('mo-cards', 'cards'), win);
+    const row = add('slide', make('mo-cards', 'slide'), win);
     for (let i = 0; i < 4; i++) { const k = el('div', 'mo-card'); k.style.background = paint('foreground.raised'); k.style.borderColor = paint('border.secondary'); row.append(k); }
     stage.append(win);
-  } else add('square', make('mo-square', 'square', 'interactive.primary.fill.rest'));
+  } else add(p.tracks[0]!.element, make('mo-square', p.tracks[0]!.element, 'interactive.primary.fill.rest'));
 
   // Each track's two looks, by its property group and what its transform does.
   const looks = (t: MotionTrack): [Record<string, string>, Record<string, string>] => {
@@ -536,9 +536,13 @@ const drawPattern = (c: SgCtx, mo: Motion, mode: string, p: MotionPattern, stage
       return inOut({ transform: off }, { transform: 'none' });
     }
     if (t.transform === 'turn') return p.half === 'exit' ? [{ transform: 'rotate(180deg)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'rotate(180deg)' }];
-    // travel: the underline, thumb and pill move one stop; the draw specimen's line grows from its start; step's cards advance one.
-    if (comp.startsWith('specimen:') && t.element === 'line') return [{ transform: 'scaleX(0)' }, { transform: 'none' }];
-    if (t.element === 'cards') return [{ transform: 'none' }, { transform: 'translateX(-25%)' }];
+    // draw: the line grows from its start, and leaves by shrinking toward its other end.
+    if (t.transform === 'draw') return p.half === 'exit'
+      ? [{ transform: 'none', transformOrigin: 'right center' }, { transform: 'scaleX(0)', transformOrigin: 'right center' }]
+      : [{ transform: 'scaleX(0)', transformOrigin: 'left center' }, { transform: 'none', transformOrigin: 'left center' }];
+    // travel: the underline, thumb and pill move one stop; step's row of cards advances one; a settling square comes in to rest.
+    if (t.element === 'slide') return [{ transform: 'none' }, { transform: 'translateX(-25%)' }];
+    if (t.element === 'element') return [{ transform: 'translateX(-100%)' }, { transform: 'none' }];
     return [{ transform: 'none' }, { transform: 'translateX(100%)' }];
   };
 

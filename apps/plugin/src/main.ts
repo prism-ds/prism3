@@ -3011,10 +3011,10 @@ const breathe = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
  *  when there are none. */
 const keptChoices = (x: unknown): UpdateChoices['sets'] => {
   if (!x || typeof x !== 'object') return undefined;
-  const e = Object.entries(x as Record<string, unknown>).filter(([, v]) => v === 'keep' || v === 'overwrite' || v === 'accept');
+  const e = Object.entries(x as Record<string, unknown>).filter(([, v]) => v === 'keep' || v === 'overwrite' || v === 'accept' || v === 'unrecorded');
   // #5484: Keep, with variants to stop listing. A name that isn't a string is dropped: that edit stays listed.
   const un = Object.entries(x as Record<string, { unlist?: unknown } | null>).flatMap(([k, v]) => (v && typeof v === 'object' && Array.isArray(v.unlist) ? [[k, { handEdits: 'keep' as const, unlist: v.unlist.filter((n): n is string => typeof n === 'string') }] as const] : []));
-  return e.length + un.length ? Object.fromEntries([...e.map(([k, v]) => [k, { handEdits: v as 'keep' | 'overwrite' | 'accept' }] as const), ...un]) : undefined;
+  return e.length + un.length ? Object.fromEntries([...e.map(([k, v]) => [k, v === 'unrecorded' ? { handEdits: 'keep' as const, noBaseline: 'update' as const } : { handEdits: v as 'keep' | 'overwrite' | 'accept' }] as const), ...un]) : undefined;
 };
 const unknownDef = (defId: string, sink: ActionSink): void => {
   const why = unknownSet(defId, setsOf(brandOf(undefined)));

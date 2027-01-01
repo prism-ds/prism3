@@ -130,9 +130,9 @@ const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.c
   eq(words(row(section(f.grids, 'Container'), 'max')), ['max', '1280px · 80rem'], '1: a width past the row\'s own is said, not drawn');
   const motion = section(f.sem, 'Animation styles');
   eq([shapes(motion).length, f.host.animations.find((s) => s.id === shapes(motion)[1][1].animationStyleId)?.name, words(row(motion, 'Dialog/enter/panel')), words(row(motion, 'State/hover'))[1].includes('Style guide only')],
-    [30, 'Dialog/enter/panel/default', ['Dialog/enter/panel', 'The panel fades in and scales up from 96%. Plays Opacity · Scale. Reduced motion: The panel fades in quickly, with no scale.'], true], '1: a card for each motion style, playing it, and a row for every pattern');
+    [31, 'Dialog/enter/panel/default', ['Dialog/enter/panel', 'The panel fades in and scales up from 96%. Plays Opacity · Scale. Reduced motion: The panel fades in quickly, with no scale.'], true], '1: a card for each motion style, playing it, and a row for every pattern');
   const cards = shapes(motion).map(([, n]) => n);
-  ok(new Set(cards).size === 30 && new Set(cards.map((n) => n.animationStyleId)).size === 30 && !f.fc.findOne((n: Any) => n.animationStyleId), '1: #4943: each card plays its own style, and the part it is drawn from plays none');
+  ok(new Set(cards).size === 31 && new Set(cards.map((n) => n.animationStyleId)).size === 31 && !f.fc.findOne((n: Any) => n.animationStyleId), '1: #4943: each card plays its own style, and the part it is drawn from plays none');
   eq(sectionsOf(f.sem, 'Overlays'), ['Scrim', 'Veil'], '1: Scrim and Veil have a sheet of their own (#2964)');
   // REM off, aliases off: neither is said.
   await run(f, { tables: ['Space', 'Font weight roles'], rem: false, aliases: false });

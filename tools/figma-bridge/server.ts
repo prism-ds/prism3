@@ -386,20 +386,25 @@ export const cleanDocsQuestion = (n: number | null, of: unknown, fileName?: unkn
 };
 /**
  * THE OTHER UPDATE WRITES NOBODY WAS ASKED ABOUT (#4688, the owner's Q-A1 A on #4683). Any `update-components` or
- * `update-file` confirm, whatever its hand-edit choice, also (1) brings each member with no as-built record to the plan,
- * unless its set's `noBaseline` choice is `skip` (`noRecordFor` in `update-plan.ts` defaults to `update`), where a hand
+ * `update-file` confirm may also (1) bring each member with no as-built record to the plan, where its set's `noBaseline` choice is
+ * `update`, or none is made and its hand edits are overwritten (`noRecordFor` in `update-apply.ts`; with neither the set waits, #7098), where a hand
  * edit can't be told from the plan, and (2) keeps and marks deprecated each member the plan no longer has (the check's
  * `drop`, which since #4929 leaves out a member an earlier update already marked). Both go through the same question.
  */
 export const updatesConfirm = (cmd: unknown, args: unknown): boolean =>
   OVERWRITE_CMDS.includes(cmd as string) && args !== null && typeof args === 'object' && (args as { confirm?: unknown }).confirm === true;
 type SetCount = { set: string; n: number };
-type NoRecordChoices = { noBaseline?: unknown; sets?: Record<string, { noBaseline?: unknown } | undefined> };
+type NoRecordChoices = { noBaseline?: unknown; handEdits?: unknown; sets?: Record<string, { noBaseline?: unknown; handEdits?: unknown } | undefined> };
+/** #7098: whether these choices bring a set's unrecorded members to the plan, as the plugin reads them. */
+const writesUnrecorded = (c: NoRecordChoices, set?: string): boolean => {
+  const own = set === undefined ? undefined : c.sets?.[set], bare = own?.noBaseline ?? c.noBaseline;
+  return bare === undefined ? (own?.handEdits ?? c.handEdits) === 'overwrite' : bare === 'update';
+};
 /**
  * From the check's result envelope (`update.sets[]`, each `set` and `counts.noBaseline` / `counts.drop`; `update-file`:
  * `updateFile.sets[]`, each `def`, `noBaseline` and `drop`, as `checkedSetOf` writes them): the sets whose unrecorded
  * members the confirm brings to the plan, each set's `noBaseline` choice resolved as the plugin resolves it (its own
- * `sets[name]`, else the run's, else `update`; a set's name is its def id, see `CheckRow`), and the sets where it marks
+ * `sets[name]`, else the run's, else what its hand-edit choice says; a set's name is its def id, see `CheckRow`), and the sets where it marks
  * members deprecated. A set the check found blocked or off is in neither list (#5111). Null when there is no check to
  * read, as for `handEditsOverwritten`. A count that is not a number reads as none.
  */
@@ -412,14 +417,14 @@ export const unrecordedAndDrops = (check: AgentResult | null, args: unknown): { 
     .filter((s): s is CheckRow & { name: string } => typeof s.name === 'string' && typeof s[k] === 'number' && (s[k] as number) > 0)
     .map((s) => ({ set: s.name, n: s[k] as number }));
   return {
-    unrecorded: counted('noBaseline').filter((s) => (c.sets?.[s.set]?.noBaseline ?? c.noBaseline ?? 'update') !== 'skip'),
+    unrecorded: counted('noBaseline').filter((s) => writesUnrecorded(c, s.set)),
     drops: counted('drop'),
   };
 };
-/** Whether a confirm with no readable check may still bring unrecorded members to the plan: some set's choice is not `skip`. */
+/** Whether a confirm with no readable check may still bring unrecorded members to the plan: some set's choice says so. */
 const mayUpdateUnrecorded = (args: unknown): boolean => {
   const c = ((args as { choices?: NoRecordChoices }).choices ?? {}) as NoRecordChoices;
-  return (c.noBaseline ?? 'update') !== 'skip' || Object.values(c.sets ?? {}).some((s) => s?.noBaseline === 'update');
+  return writesUnrecorded(c) || Object.keys(c.sets ?? {}).some((s) => writesUnrecorded(c, s));
 };
 const setList = (list: SetCount[]): string =>
   `${list.length === 1 ? '1 set' : `${list.length} sets`}: ${list.map((s) => `${s.set} (${s.n} ${s.n === 1 ? 'variant' : 'variants'})`).join(', ')}`;

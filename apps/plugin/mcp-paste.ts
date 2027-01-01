@@ -412,23 +412,31 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
     });
   }
 
-  // MOTION (#2412) — two scripts, in order, over the one `motion` collection. The first writes the durations, delays
+  // MOTION (#2412) — two passes, in order, over the one `motion` collection. The first writes the durations, delays
   // and settle times (TIMING) and the curves, roles and springs (EASING); its roles alias its curves, so it does not
-  // split further. The second writes the presets (#2857), which alias only what the first wrote: the executor reads
-  // every variable already in the collection (`upsertCollection`), so its aliases bind across the two scripts.
-  // The presets made the one script too long for the ceiling.
+  // split. The second writes the presets (#2857), which alias only what the first wrote: the executor reads every
+  // variable already in the collection (`upsertCollection`), so its aliases bind across scripts, and the pass is sliced
+  // like the other packed passes. As one script it came within 2,000 characters of the ceiling (#1756).
   const isPreset = (name: string): boolean => /\/motion\/preset\//.test(name);
-  const motionSteps: Array<[string, string, (name: string) => boolean]> = [
-    ['motion variables', 'Writes the motion durations, delays and settle times and the easing curves, easing roles and springs.', (n) => !isPreset(n)],
-    ['motion presets', 'Writes each motion preset\'s slots, aliased to the durations, roles and springs the step before wrote.', isPreset],
-  ];
-  for (const [label, purpose, keep] of motionSteps) {
-    const plans = (p.motionPlan as VarCollectionPlan[]).map((pl) => ({ ...pl, rows: pl.rows.filter((r) => keep(r.name)) })).filter((pl) => pl.rows.length);
-    if (!plans.length) continue;
-    const js = assemble('runMotion', { ...writeCommon(label, plans.map((c) => c.name)), fonts, plans });
-    if (js.length + NUMBER_SLACK > SCRIPT_CEILING) throw new Error(`${label}: the motion script is ${js.length} characters, over the ${SCRIPT_CEILING} ceiling, and it cannot be split further (its roles alias its curves)`);
-    out.push({ phase: 'theme', kind: 'motion', label, purpose, expect: '{ ok: true, misses: [], refused: [] }', js });
+  const motionPlans = p.motionPlan as VarCollectionPlan[];
+  const only = (keep: (name: string) => boolean) => motionPlans.map((pl) => ({ ...pl, rows: pl.rows.filter((r) => keep(r.name)) })).filter((pl) => pl.rows.length);
+  const motionData = (label: string, plans: VarCollectionPlan[]) => ({ ...writeCommon(label, plans.map((c) => c.name)), fonts, plans });
+  const base = only((n) => !isPreset(n));
+  if (base.length) {
+    const js = assemble('runMotion', motionData('motion variables', base));
+    if (js.length + NUMBER_SLACK > SCRIPT_CEILING) throw new Error(`motion variables: the motion script is ${js.length} characters, over the ${SCRIPT_CEILING} ceiling, and it cannot be split (its roles alias its curves)`);
+    out.push({ phase: 'theme', kind: 'motion', label: 'motion variables', purpose: 'Writes the motion durations, delays and settle times and the easing curves, easing roles and springs.', expect: '{ ok: true, misses: [], refused: [] }', js });
   }
+  const presets = only(isPreset).flatMap((pl) => pl.rows.map((row) => ({ pl, row })));
+  const presetPlans = (part: typeof presets): VarCollectionPlan[] => motionPlans.flatMap((pl) => {
+    const rows = part.filter((x) => x.pl.name === pl.name).map((x) => x.row);
+    return rows.length ? [{ ...pl, rows }] : [];
+  });
+  const mSlices = slice(presets, (s) => assemble('runMotion', motionData('motion presets', presetPlans(s))), 'motion presets');
+  mSlices.forEach((s, i) => {
+    const label = `motion presets ${i + 1}/${mSlices.length}`;
+    add({ phase: 'theme', kind: 'motion', label, purpose: 'Writes a slice of the motion presets\' slots, aliased to the durations, roles and springs the motion variables step wrote.', expect: '{ ok: true, misses: [], refused: [] }' }, 'runMotion', motionData(label, presetPlans(s)));
+  });
 
   // THE BRAND LAYER'S ALIASES (#4472) — after motion, as in Apply Theme, now that every primitive a twin aliases exists.
   // The last slice also removes each twin nothing aliases any more (`removeOrphanTwins`, its paste form).

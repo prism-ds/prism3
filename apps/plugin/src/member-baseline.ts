@@ -1522,6 +1522,32 @@ export const readLeft = (node: unknown): Baseline | null => {
   try { return (node as DataNode).getSharedPluginData?.(NS, UPDATING_KEY)?.startsWith(' ') ? leftRecord(node as DataNode) : null; } catch { return null; }
 };
 
+/** #7098: THE VARIANTS AN UPDATE IS ADDING, by the name each has in the file, kept on the set (a lone component's on its page) until each has its
+ *  record, which comes last. A stop or a close before that would leave them as a variant nothing is known of, which waits for a person. */
+export const ADDING_KEY = 'adding';
+type Above = DataNode & { parent?: unknown };
+export const addingOn = (on: unknown): string[] => { try { const l = JSON.parse((on as DataNode).getSharedPluginData?.(NS, ADDING_KEY) || '[]') as unknown; return Array.isArray(l) ? l.map(String) : []; } catch { return []; } };
+export const noteAdding = (on: unknown, names: readonly string[]): void => {
+  const to = names.length ? JSON.stringify([...new Set(names)]) : '', n = on as DataNode;
+  if ((n.getSharedPluginData?.(NS, ADDING_KEY) ?? '') !== to) n.setSharedPluginData?.(NS, ADDING_KEY, to);
+};
+/** Is this one an update was adding when it ended? NEVER THROWS. */
+export const wasAdding = (node: unknown): boolean => {
+  try {
+    const name = String((node as { name?: unknown }).name ?? '');
+    for (let x = (node as Above).parent as Above | null | undefined; x; x = x.parent as Above | null | undefined) if (addingOn(x).includes(name)) return true;
+  } catch { /* read as one nothing is known of */ }
+  return false;
+};
+/** One a run was adding when it stopped gets its record as it stands, and the mark of one not finished: so the next update finishes it, and reads a
+ *  change made after the stop as an edit (#5891). `during` is as in `leaveMember`. */
+export const recordBegun = async (node: unknown, during: (snap: SnapNode) => Edits | null): Promise<void> => {
+  const n = node as DataNode, snap = await snapshotMember(node, true), e = during(snap), now = baselineOf(snap), record = e ? asEdited(now, null, e) : now;
+  n.setSharedPluginData?.(NS, UPDATING_KEY, ' []');
+  n.setSharedPluginData?.(NS, LEFT_KEY, JSON.stringify(record));
+  n.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...record, ...(n.id ? { id: String(n.id) } : {}) }));
+};
+
 /** Before a member an earlier run left is marked again (#5891): each path this run newly keeps takes its as-built hashes
  *  from how that run left it, which is what the edit was made over. So a layer that run added has a record to differ from,
  *  a second stop still reads the edit, and undoing the edit reads as unedited. A path the earlier mark kept already has
