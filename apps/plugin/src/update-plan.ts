@@ -1295,10 +1295,10 @@ const recordedOf = (def: string, m: HostMember, now: Baseline, edit: { changed: 
   return { id: m.id, baseline: m.baseline, now, plan, snap: renamedSnap(m.snap, layers), fileSnap: m.snap, live: m.live?.(), samePlan, settled: current };
 };
 /** #7101: a variant Prism3 adopted holds its person's own work, which its record has as built. Each such layer, and each layer they added, as edits. */
-const withAdopted = <E extends { changed: string[]; added: string[]; removed: string[] }>(def: string, m: HostMember, now: Baseline, edit: E, plan: AnatomyPlan, layers: ReadonlyMap<string, string>, ports: ReadPorts, plannedRx: () => ReadonlyMap<string, PlannedReaction[]>): { edit: E; fields?: Map<string, string[]>; lacks?: string[] } => {
+const withAdopted = <E extends { changed: string[]; added: string[]; removed: string[] }>(def: string, m: HostMember, now: Baseline, edit: E, plan: AnatomyPlan, layers: ReadonlyMap<string, string>, ports: ReadPorts, link: (key: string) => string, plannedRx: () => ReadonlyMap<string, PlannedReaction[]>): { edit: E; fields?: Map<string, string[]>; lacks?: string[] } => {
   const rec = planHalf(m.stamp) === ADOPTED ? recordedOf(def, m, now, null, plan, layers) : null;
   if (!rec) return { edit };
-  const names = ports as Names, { fields, added, lacks } = adoptedWork(rec, ports, (n, part) => !!(n.unlike as Unlike | null | undefined)?.inside.some((e) => !(e.k === 'icon' && part.descendantFills) && writesInside(e, part) && !insideAsPlanned(e, part, names))), under = added.filter((p) => !edit.added.includes(p));
+  const names = ports as Names, { fields, added, lacks } = adoptedWork(rec, ports, link, (n, part) => !!(n.unlike as Unlike | null | undefined)?.inside.some((e) => !(e.k === 'icon' && part.descendantFills) && writesInside(e, part) && !insideAsPlanned(e, part, names))), under = added.filter((p) => !edit.added.includes(p));
   const rx = m.snap.reactions?.length ? memberReactions(plannedRx(), plan, m) : null;
   if (rx && reactionVerdict(rx.planned, rx.read).differs) fields.set(REACTIONS_PATH, []);
   return { fields, lacks, edit: { ...edit, changed: [...new Set([...edit.changed, ...fields.keys()])], added: [...edit.added, ...under] } };
@@ -1482,7 +1482,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const renamedIcons = new Map<string, RenamedIcon>();
   const reads = new Map(matched.filter((l) => l.m.stamp).map((l) => {
     const plan = planned.get(l.target)!, now = baselineOf(l.m.snap);
-    const r = editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger, ports), own = r.edit && withAdopted(defId, r.m, now, r.edit, plan, layerMap, ports, () => plannedRx);
+    const r = editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger, ports), own = r.edit && withAdopted(defId, r.m, now, r.edit, plan, layerMap, ports, linkNames(defId, read, ledger), () => plannedRx);
     return [l, { now, ...r, ...(own?.fields ? { edit: own.edit, all: own.edit, adopted: own.fields } : {}) }] as const;
   }));
   // #6969: the edits a record holds as built, for each variant the update would write.
@@ -2135,7 +2135,7 @@ export const adoptSet = async (
     // #7101: what on it an update would write over, so the result can say so.
     const to = lands.get(m.name) ?? m.name, plan = planned.get(coordKey(to) ?? to);
     if (!plan) continue;
-    const now = baselineOf(m.snap), { edit: d, lacks = [] } = withAdopted(defId, { ...m, baseline: now, stamp }, now, { changed: [], added: [], removed: [] }, plan, layers, slotted, () => rx);
+    const now = baselineOf(m.snap), { edit: d, lacks = [] } = withAdopted(defId, { ...m, baseline: now, stamp }, now, { changed: [], added: [], removed: [] }, plan, layers, slotted, linkNames(defId, view, ledger), () => rx);
     if (d.changed.length + d.added.length + lacks.length) differs.push({ member: m.name, layers: [...new Set([...d.changed, ...d.added])], ...(lacks.length ? { lacks } : {}) });
   }
   return { adopted, skipped, differs };
@@ -2224,6 +2224,13 @@ export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
   return { styleSize, varName: (id) => v.get(id) ?? null, styleName: (id) => st.get(id) ?? null, componentName: (k) => comps.get(k) ?? null, componentById, drawVars, varsNamed };
 };
 
+/** #7101: the name of the property a link goes to, as the update leaves it: one the ledger renames is read under its new name, where it is Prism3's own. By the set's record, or, with none, by the
+ *  ledger, unless the set has one by the new name too, and then nobody can say whose the old one is. */
+export const linkNames = (def: string, set: { definitions?: Record<string, unknown> | null; made?: readonly string[] }, ledger: readonly ComponentRename[] = COMPONENT_RENAMES) => (key: string): string => {
+  const name = key.slice(0, key.lastIndexOf('#')), to = renameProperty(def, name, ledger);
+  if (to === null || (set.made ? !set.made.includes(key) : Object.keys(set.definitions ?? {}).some((k) => k.slice(0, k.lastIndexOf('#')) === to))) return key;
+  return `${to}${key.slice(name.length)}`;
+};
 /**
  * A MEMBER'S SNAPSHOT AS ITS LAYERS WILL BE NAMED (#2759): each layer the ledger renames, under its new name. The apply
  * renames those layers in place before anything else is written, so the plan is laid against the member as the build
@@ -2487,7 +2494,7 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
     const x = ports?.drawVars && y.baseline!.accepted?.length && y.live ? { ...y, drawn: drawnFaults(y.live(), ports.drawVars, undefined, y.snap) } : y;
     const now = baselineOf(x.snap), plan = planOf.get(coordKey(x.name) ?? x.name);
     const m = linkedLate(t.def, x, now, plan, layers), e = editsOn(m, now, plan, layers)!;
-    const d = ports && plan && adopted(m) ? withAdopted(t.def, m, now, e, plan, layers, withSetSlots(ports, v.view.definitions), () => reactionMap(t.plans.map((p) => planComponentName(p)), t.plans[0]?.pressState)).edit : e;
+    const d = ports && plan && adopted(m) ? withAdopted(t.def, m, now, e, plan, layers, withSetSlots(ports, v.view.definitions), linkNames(t.def, v.view), () => reactionMap(t.plans.map((p) => planComponentName(p)), t.plans[0]?.pressState)).edit : e;
     return { x, now, m, d, rec: plan ? recordedOf(t.def, m, now, d, plan, layers) : null };
   });
   // #6969: and the edits a record holds as built, on each variant an update would write, as the check lists them.

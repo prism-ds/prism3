@@ -17,11 +17,13 @@
  *            AN EXCEPTION TAKEN OUT (a plain value equal to the variable's; each line of `lacking`; a slot setting; clipping; a variant's place in its set; a pin in the flow; a glyph's own shapes; `padsOf`; `ON_NESTED`;
  *            `OF_NESTED`) → `adopted/a plain color equal …, alone`, `adopted/loses nothing, every set` or `adopted/as drawn, every set`.
  */
+import { COMPONENT_RENAMES, renameProperty } from '@prism3/engine';
 import { makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { BASELINE_KEY } from './src/member-baseline';
+import { MADE_KEY } from './src/made-properties';
 import { ASKED } from './src/recorded-edits';
 import { adoptMembers, adoptVerdictText, checkedSetOf, handEditsOf, previewUpdate } from './src/update-plan';
 import { applyUpdate, previewHashOf, type ApplyHost } from './src/update-apply';
@@ -61,6 +63,7 @@ const update = async (w: World, def: string, plans: AnatomyPlan[], handEdits: Ch
 };
 const js = (v: unknown): string => JSON.stringify(v);
 
+const planPaths = (p: AnatomyPlan): string[] => { const out: string[] = [], walk = (n: PlanNode, at: string): void => { out.push(at); for (const c of n.children) walk(c, at === '.' ? c.name : `${at}/${c.name}`); }; walk(p.root, '.'); return out; };
 const clear = (m: Node): void => { for (const k of [STAMP_KEY, BASELINE_KEY, 'memberUnproven']) write(m, k, ''); };
 const TAG = plansOf('tag').slice(0, 2), NAME = planComponentName(TAG[0]!), RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
 const LABEL = 'content/labelCheck', WORDS = `${LABEL}/label`;
@@ -151,7 +154,6 @@ const NOTHING = (k: string, path: string, n: Node): boolean => (k === 'visible' 
 const SOLID = (r: number, g: number, b: number, more = {}): Record<string, unknown> => ({ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r, g, b }, ...more });
 const GRADIENT = { type: 'GRADIENT_LINEAR', visible: true, opacity: 1, blendMode: 'NORMAL', gradientTransform: [[1, 0, 0], [0, 1, 0]], gradientStops: [{ position: 0, color: { r: 1, g: 0, b: 0, a: 1 } }, { position: 1, color: { r: 0, g: 0, b: 1, a: 1 } }] };
 const copy = <T,>(v: T): T => JSON.parse(js(v)) as T;
-const planPaths = (p: AnatomyPlan): string[] => { const out: string[] = [], walk = (n: PlanNode, at: string): void => { out.push(at); for (const c of n.children) walk(c, at === '.' ? c.name : `${at}/${c.name}`); }; walk(p.root, '.'); return out; };
 type Look = (n: Node) => unknown;
 /** One change on one layer: listed on that layer, and there after Keep, twice; then gone with Use Prism3's. */
 const holds = async (what: string, def: string, path: string, edit: (layer: Node, m: Node, w: World) => void | Promise<void>, look: Look, o: { at?: string; whole?: boolean } = {}): Promise<void> => {
@@ -236,6 +238,49 @@ const plainOf = (n: Node): Record<string, unknown> => { const { boundVariables: 
     }
   }
   ok(asked >= 60 && !missed.length, `adopted/each field on a nested component: of ${asked} changes, none is put back with Keep (${missed.slice(0, 12).join('; ')})`);
+}
+{
+  // A FILE FROM BEFORE PRISM3 RENAMED A PROPERTY (review of #7147): every property rename in the ledger, on a layer linked to that property. The link is Prism3's, as the update will leave it. Mutation: `linkNames`
+  // giving the key as it is (`update-plan.ts`) → this; the record of Prism3's own not asked → `… of their own`.
+  const said: string[] = [], none: string[] = [], lone: string[] = []; let asked = 0;
+  const stem = (k: string): string => k.slice(0, k.lastIndexOf('#'));
+  /** The set's property named `now`, under the name `was` that it had, its links and Prism3's record of it with it. */
+  const before = (m: Node, now: string, was: string): string | null => {
+    const set = m.parent as Node, key = Object.keys(set.componentPropertyDefinitions as object).find((k) => stem(k) === now);
+    if (!key) return null;
+    const old = (set.editComponentProperty as (k: string, v: unknown) => string)(key, { name: was });
+    write(set, MADE_KEY, data(set, MADE_KEY).split(key).join(old));
+    const walk = (n: Node): void => { const refs = n.componentPropertyReferences as Record<string, string> | null; if (refs && Object.values(refs).includes(key)) n.componentPropertyReferences = Object.fromEntries(Object.entries(refs).map(([f, k]) => [f, k === key ? old : k])); if (n.type !== 'INSTANCE') for (const c of (n.children ?? []) as Node[]) walk(c); };
+    for (const v of set.children as Node[]) walk(v);
+    return old;
+  };
+  for (const r of COMPONENT_RENAMES) if (r.kind === 'property-rename') {
+    const to = renameProperty(r.def, r.from)!, id = componentDefs.find((d) => d.id === r.def)?.id;
+    const all = id ? plansOf(id) : [], linked = (n: PlanNode): boolean => n.propertyRef?.prop === to || (n as unknown as { visibleProp?: string; slotProp?: string }).visibleProp === to || (n as unknown as { slotProp?: string }).slotProp === to || n.children.some(linked);
+    const plan = all.find((p) => linked(p.root));
+    // A component with one variant is no set, so there is nothing in it to adopt.
+    if (all.length === 1) { lone.push(`${r.def}/${r.from}`); continue; }
+    if (!plan) { none.push(`${r.def}/${r.from}`); continue; }
+    const two = [plan, all.find((p) => p !== plan)!]; let old: string | null = null;
+    const { w, r: got } = await adopted((m) => { old = before(m, to, r.from); }, two);
+    if (!old) { none.push(`${r.def}/${r.from}`); continue; }
+    asked++;
+    // The adopted one alone: the other's record was taken under today's name, which no older file holds.
+    const mine = planComponentName(plan), edits = (await check(w, r.def, two)).handEdits.filter((h) => h.member === mine), u = await update(w, r.def, two, 'keep'), still = (await check(w, r.def, two)).handEdits.filter((h) => h.member === mine);
+    if (edits.length || still.length || got.sets[0].differs || !u.updated) said.push(`${r.def} ${r.from} → ${to}: ${js([...edits, ...still].map((h) => h.path))}, ${u.updated} updated`);
+  }
+  ok(asked > 0 && !none.length && !said.length, `adopted/a property since renamed: of ${asked} in the ledger, no layer linked to one reads as edited (${said.length}: ${said.slice(0, 5).join('; ')}; not set up: ${none.join(', ') || 'none'}; on a component with one variant, so never adopted: ${lone.join(', ')})`);
+  {
+    // One of a person's own by that old name, which the set's record says Prism3 didn't make: a link to it is theirs.
+    const all = plansOf('text-field'), part = (p: AnatomyPlan, at: string): PlanNode => (at === '.' ? p.root : at.split('/').reduce((a, x) => a.children.find((c) => c.name === x)!, p.root)), typed = (p: AnatomyPlan): string | undefined => planPaths(p).find((x) => part(p, x).propertyRef?.prop === 'entered text');
+    const one = all.find(typed)!, two = [one, all.find((p) => p !== one)!], path = typed(one)!, { w, at } = await adopted((m) => {
+      const set = m.parent as Node, key = (set.addComponentProperty as (a: string, b: string, c: string) => string)('value', 'TEXT', 'Theirs'), made = Object.keys(set.componentPropertyDefinitions as object).filter((k) => k !== key && k.includes('#'));
+      write(set, MADE_KEY, js(made));
+      const n = kid(m, path);
+      n.componentPropertyReferences = { ...(n.componentPropertyReferences as object | null ?? {}), characters: key }; n.characters = 'Theirs';
+    }, two), u = await update(w, 'text-field', two, 'keep');
+    ok(renameProperty('text-field', 'value') === 'entered text' && u.listed.length === 1 && u.listed[0]!.endsWith(` ${path}`) && at(path).characters === 'Theirs', `adopted/a property of their own by a name Prism3 once used: a link to it is listed and kept (${js(u.listed)}; ${at(path).characters})`);
+  }
 }
 {
   // EACH FIELD, ON EACH KIND OF LAYER IN THE CATALOG: what an update puts back was listed, or it is here with why that loses nothing. `EXCUSED` is the whole list.

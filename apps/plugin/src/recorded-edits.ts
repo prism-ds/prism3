@@ -143,8 +143,8 @@ export const recordedEdits = (all: readonly Recorded[], ports: Ports, onValue?: 
  *
  * `inside`: whether something set inside a nested component is what an update would write over (`update-plan.ts` knows, as it does for an earlier record).
  */
-export const adoptedWork = (m: Recorded, ports: Ports, inside: (n: SnapNode, part: Part) => boolean): { fields: Map<string, string[]>; added: string[]; lacks: string[] } => {
-  const fields = new Map<string, string[]>(), added: string[] = [];
+export const adoptedWork = (read: Recorded, ports: Ports, link: (key: string) => string, inside: (n: SnapNode, part: Part) => boolean): { fields: Map<string, string[]>; added: string[]; lacks: string[] } => {
+  const m = { ...read, snap: linksAsLeft(read.snap, read.plan, link) }, fields = new Map<string, string[]>(), added: string[] = [];
   const note = (p: string, f: string): void => { const l = fields.get(p) ?? []; if (!l.includes(f)) fields.set(p, [...l, f]); };
   for (const o of oddOn(m, ports, true)) note(o.path, o.field);
   const names = [...nodesByPath(m.fileSnap).keys()], parts = nodesByPath(m.plan.root as unknown as SnapNode) as unknown as Map<string, Part>, layers = nodesByPath(m.snap);
@@ -166,6 +166,23 @@ export const adoptedWork = (m: Recorded, ports: Ports, inside: (n: SnapNode, par
     if (here.join('|') !== there.join('|')) note(path, 'kids');
   });
   return { fields, added, lacks: [...parts.keys()].filter((p) => !layers.has(p) && (p === '.' || layers.has(upOf(p)))) };
+};
+/** The variant with each link to a property Prism3 has since renamed under the name the update gives it (`link`), where that is the one the plan links the layer's field to. Only there: a name Prism3
+ *  used once can be another property's today. */
+const linksAsLeft = (snap: SnapNode, plan: AnatomyPlan, link: (key: string) => string): SnapNode => {
+  const walk = (n: SnapNode, part: Part | undefined): SnapNode => {
+    const out = { ...n };
+    // What is read inside a nested component is not enumerable, and has to come along (`renamedSnap`).
+    for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(n))) if (!d.enumerable) Object.defineProperty(out, k, d);
+    const refs = n.componentPropertyReferences as Record<string, string> | null | undefined;
+    if (part && refs) out.componentPropertyReferences = Object.fromEntries(Object.entries(refs).map(([f, key]) => {
+      const want = f === 'slotContentId' ? (part as { slotProp?: string }).slotProp ?? part.name : drives(part, f), now = link(key);
+      return [f, want !== undefined && now.slice(0, now.lastIndexOf('#')) === want ? now : key];
+    }));
+    if (n.children && n.type !== 'INSTANCE') out.children = n.children.map((c) => walk(c, part?.children.find((p) => p.name === c.name) as Part | undefined));
+    return out;
+  };
+  return walk(snap, plan.root);
 };
 const upOf = (at: string): string => (at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : '.');
 type Paint = { type?: unknown; visible?: unknown; blendMode?: unknown; opacity?: unknown; color?: unknown; boundVariables?: { color?: { id?: unknown } } };
