@@ -50,7 +50,7 @@
  * imports `main.ts` (`test-shell-imports.ts`).
  */
 import {
-  brandState, currentMode, getModeLever, getPath, lastError, rp, searchQuery, setPage, setSearchHits, subscribe, theme,
+  brandState, currentMode, getModeLever, getPath, lastError, rp, searchQuery, setPage, setSearchHits, subscribe, theme, type Mode,
 } from '../state/store';
 import { isDerived } from '../state/verdict';
 import {
@@ -310,6 +310,113 @@ const FACE_NAME: Record<string, string> = {
 };
 const NONE = '__none__';   // a sentinel no font family can be called (the legacy page's)
 
+/* ── Headings and Body: a name typed and not saved (#5484) ──────────────────────────────────────
+ * IT LIVES OUTSIDE THE DRAWN PAGE, and `settleFont` alone decides what is saved. It is called by what the person did: Tab,
+ * a click or a press away, Enter, or a name picked from the list. Never by a field's own `change`, `blur` or removal: the
+ * panel redraws under a person who is typing, and removing a focused field fires both. So a redraw, a page or mode change,
+ * the font list arriving and the plugin closing save, drop and announce nothing.
+ *
+ * In the plugin, leaving saves only a name Figma has, in its spelling (owner, 2026-01-01: A); Enter and a pick save what is
+ * there. With no font list yet nothing can be checked, so the name waits for Enter without being called missing. The web
+ * saves what is typed. */
+type FontDraft = { text: string; base: string; left: boolean };
+/** By brand, mode and row. `base` is the brand's font the name was typed over: once that changes, the draft is gone. */
+const fontDrafts = new Map<string, FontDraft>();
+const fontKey = (mode: string, pair: string): string => `${brandState.id ?? brandState.root ?? ''}|${mode}|${pair}`;
+/** The mounted page's hooks: its redraw, its note of the key an edit moved, and the host's fonts. */
+const fontPage: { redraw: () => void; edited: (key: string) => void; fonts: () => HostFonts } = { redraw: () => {}, edited: () => {}, fonts: () => ({ hostFonts: [], hostFontStyles: new Map() }) };
+
+/** The two rows in `mode`: the types each lists and sets, and the font they share ('' where they differ). */
+const fontRows = (mode: string): { id: string; label: string; groups: string[]; faces: string[]; shared: string; follows: (g: string) => string | null }[] => {
+  const ty = theme.typography;
+  const fams = ty.familiesByMode?.[mode as Mode] ?? ty.families;
+  /** The type `g` takes its font from while it has none of its own (#5997), or null. */
+  const follows = (g: string): string | null => {
+    const unset = mode === 'light' ? getPath(brandState, `typography.families.${g}`) === undefined : !getModeLever(mode, `families.${g}`);
+    return unset ? followedFamily(mode, g)?.group ?? null : null;
+  };
+  // A type that follows one in the other row takes that row's font, so it is listed and set there: the drawing puts
+  // Eyebrow under Headings, and one that follows Label would stop following if Headings wrote it.
+  const pairOf = (g: string): string => {
+    const via = follows(g) ?? g;
+    return FONT_PAIRS.find((p) => (p.groups as readonly string[]).includes(via))!.id;
+  };
+  const members = TYPE_GROUP_ORDER.filter((g) => FONT_PAIRS.some((p) => (p.groups as readonly string[]).includes(g)));
+  return FONT_PAIRS.map((pair) => {
+    const groups = members.filter((g) => pairOf(g) === pair.id);
+    const faces = groups.map((g) => fams.find((x) => x.group === g)?.stack[0] ?? '');
+    return { id: pair.id, label: pair.label, groups, faces, shared: faces.every((x) => x === faces[0]) ? faces[0]! : '', follows };
+  });
+};
+/** Figma's names are matched by their exact spelling, so a name that differs only in case takes Figma's. */
+const inFigma = (name: string): string | undefined => fontPage.fonts().hostFonts.find((n) => n.toLowerCase() === name.toLowerCase());
+
+/** Says the "not saved" line as it appears. One region for the panel's life, outside what any redraw replaces. */
+let fontRegion: HTMLElement | null = null;
+const sayFont = (text: string): void => {
+  if (!fontRegion) {
+    fontRegion = hook(h('div', 'p3-sr'), 'font-pair-said');
+    fontRegion.setAttribute('aria-live', 'polite');
+    document.body.append(fontRegion);
+  }
+  fontRegion.textContent = text;
+};
+
+const fontEdit = pageEdit((k) => fontPage.edited(k));
+/** THE ONE PLACE a typed or picked name is saved, kept or dropped. `how` is what the person did. */
+const settleFont = (key: string, how: 'leave' | 'enter' | 'pick', picked?: string): void => {
+  const [, mode, pair] = key.split('|') as [string, string, string];
+  const draft = fontDrafts.get(key);
+  // Another brand since, a mode that is read-only, or nothing typed or picked.
+  if (key !== fontKey(mode, pair) || isDerived(mode as Mode) || (!draft && picked === undefined)) return;
+  const row = fontRows(mode).find((r) => r.id === pair)!;
+  const typed = (picked ?? draft!.text).trim();
+  const has = inFigma(typed);
+  const face = has ?? typed;
+  // Emptied, nothing new, or typed over a font the brand no longer has: the field shows the brand's, and nothing is written.
+  if (!face || face === row.shared || (picked === undefined && draft!.base !== row.shared)) {
+    fontDrafts.delete(key);
+    sayFont('');
+    fontPage.redraw();
+    return;
+  }
+  if (how === 'leave' && has === undefined && PRISM3_HOST === 'figma') {
+    draft!.left = true;
+    sayFont(`${row.label}: ${fontPage.fonts().hostFonts.length ? TYPE_COPY.notInFigma.slice(2) : TYPE_COPY.notSaved}`);
+    fontPage.redraw();
+    return;
+  }
+  fontDrafts.delete(key);
+  sayFont('');
+  fontEdit('typography.families', () => {
+    // One that follows another of this row is left following it (#5997).
+    for (const g of row.groups) if (!row.follows(g)) setFamily(mode, g, face);
+  });
+  fontPage.redraw();
+};
+
+/** The key of the font field that has the focus, for a press away from it. */
+let fontHeld: string | null = null;
+let fontAway = false;
+/** A press outside the held field's row is the person leaving it. It is settled after the press is released and its click
+ *  has landed: a redraw between the two would replace what was pressed, and the click would do nothing. */
+const watchFontAway = (): void => {
+  if (fontAway) return;
+  fontAway = true;
+  document.addEventListener('pointerdown', (e) => {
+    const key = fontHeld;
+    if (key === null || (e.target as Element | null)?.closest?.(`[data-font-key="${CSS.escape(key)}"]`)) return;
+    fontHeld = null;
+    const done = (): void => {
+      window.removeEventListener('pointerup', done, true);
+      window.removeEventListener('pointercancel', done, true);
+      setTimeout(() => settleFont(key, 'leave'));
+    };
+    window.addEventListener('pointerup', done, true);
+    window.addEventListener('pointercancel', done, true);
+  }, true);
+};
+
 /** Something drawn that search can hide and a refusal can mark. */
 type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock };
 
@@ -332,6 +439,12 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
 
   const edit = pageEdit((k) => { lastEdited = k; });   // the shared edit (#2487 B5)
   const fonts = (): HostFonts => lend.fonts();
+  fontPage.edited = (k) => { lastEdited = k; };
+  fontPage.fonts = fonts;
+  fontPage.redraw = () => render();
+  watchFontAway();
+  // Gone with the page: its redraw and its note. The drafts stay, and the host's fonts still answer.
+  cleanups.push(() => { fontPage.redraw = () => {}; fontPage.edited = () => {}; fontHeld = null; });
 
   // ── the library ───────────────────────────────────────────────────────────────────────────────
   const library = (): Item => {
@@ -412,42 +525,18 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     return wrap;
   };
 
-  /** #5484 (owner, 2026-01-01: A): what is typed in a Headings or Body field and not saved, by mode and row, so a redraw
-   *  keeps it. `base` is the brand's font it was typed over: once that changes, the draft is gone. `left`: the field was
-   *  left with it, so the row says it isn't saved. */
-  const drafts = new Map<string, { text: string; base: string; left: boolean }>();
-  /** Says that line as it appears: focus has moved on, and the panel is redrawn under it. */
-  const unsavedSaid = hook(h('div', 'p3-sr'), 'font-pair-said');
-  unsavedSaid.setAttribute('aria-live', 'polite');
-  document.body.append(unsavedSaid);
-  cleanups.push(() => unsavedSaid.remove());
-
   // ── Headings and Body (#5484, Q-CT6) ──────────────────────────────────────────────
   /** One row per pair: a specimen, a type-to-search name field (#113's, over this Figma's fonts; a typed name on the web),
    *  and what it sets. A pair whose types differ reads Mixed and writes nothing until a name is given. */
   const fontPairs = (): Item[] => {
-    const ty = theme.typography;
     const mode = currentMode;
-    const fams = ty.familiesByMode?.[mode] ?? ty.families;
     const f = fonts();
-    /** The type `g` takes its font from while it has none of its own (#5997), or null. */
-    const follows = (g: string): string | null => {
-      const unset = mode === 'light' ? getPath(brandState, `typography.families.${g}`) === undefined : !getModeLever(mode, `families.${g}`);
-      return unset ? followedFamily(mode, g)?.group ?? null : null;
-    };
-    // A type that follows one in the other pair takes that pair's font, so it is listed and set there: the drawing puts
-    // Eyebrow under Headings, and one that follows Label would stop following if Headings wrote it.
-    const pairOf = (g: string): string => {
-      const via = follows(g) ?? g;
-      return FONT_PAIRS.find((p) => (p.groups as readonly string[]).includes(via))!.id;
-    };
-    const members = TYPE_GROUP_ORDER.filter((g) => FONT_PAIRS.some((p) => (p.groups as readonly string[]).includes(g)));
-    return FONT_PAIRS.map((pair) => {
-      const groups = members.filter((g) => pairOf(g) === pair.id);
-      const faces = groups.map((g) => fams.find((x) => x.group === g)?.stack[0] ?? '');
-      const shared = faces.every((x) => x === faces[0]) ? faces[0]! : '';
+    return fontRows(mode).map((pair) => {
+      const { groups, faces, shared } = pair;
       const row = hook(h('div', 'p3-fontpair'), 'font-pair');
       row.dataset.pair = pair.id;
+      const key = fontKey(mode, pair.id);
+      row.dataset.fontKey = key;
       const ag = h('span', 'p3-fontpair-ag', 'Ag');
       ag.dataset.content = '';
       ag.setAttribute('aria-hidden', 'true');
@@ -455,53 +544,34 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const id = `p3-font-${pair.id}`;
       const lab = h('label', 'p3-field-label', pair.label);
       lab.htmlFor = id;
-      const key = `${mode} ${pair.id}`;
-      if (drafts.get(key) && drafts.get(key)!.base !== shared) drafts.delete(key);
-      const draft = drafts.get(key);
-      // Figma's names are matched by their exact spelling, so a name that differs only in case takes Figma's.
-      const inFigma = (name: string): string | undefined => f.hostFonts.find((n) => n.toLowerCase() === name.toLowerCase());
-      /** The field was left, or `anyway`: Enter, or a name picked from the list. In the plugin only a name Figma has is
-       *  saved on leaving (owner, 2026-01-01: A); with no font list yet nothing can be checked, so it waits for Enter
-       *  without being called missing. The web saves what is typed. */
-      const leave = (raw: string, anyway: boolean): void => {
-        const typed = raw.trim();
-        const has = inFigma(typed);
-        const face = has ?? typed;
-        // Emptied, or nothing new: the field says what the brand holds again, and nothing is written.
-        if (!face || face === shared) {
-          field.el.value = shared;
-          if (drafts.delete(key)) render();
-          return;
-        }
-        if (!anyway && has === undefined && PRISM3_HOST === 'figma') {
-          drafts.set(key, { text: typed, base: shared, left: true });
-          unsavedSaid.textContent = `${pair.label}: ${f.hostFonts.length ? TYPE_COPY.notInFigma.slice(2) : TYPE_COPY.notSaved}`;
-          render();
-          return;
-        }
-        drafts.delete(key);
-        unsavedSaid.textContent = '';
-        edit('typography.families', () => {
-          // One that follows another of this pair is left following it (#5997).
-          for (const g of groups) if (!follows(g)) setFamily(mode, g, face);
-        });
-      };
-      const field = textField(id, 'font-pair-input', { onInput: (v) => { drafts.set(key, { text: v, base: shared, left: false }); }, onCommit: (v) => leave(v, false) });
+      if (fontDrafts.get(key) && fontDrafts.get(key)!.base !== shared) fontDrafts.delete(key);
+      const draft = fontDrafts.get(key);
+      const field = textField(id, 'font-pair-input', {
+        onInput: (v) => {
+          fontDrafts.set(key, { text: v, base: shared, left: false });
+          // Typing again: what was said of the last name no longer holds.
+          row.querySelector('[data-p3="font-pair-unsaved"]')?.remove();
+          field.el.setAttribute('aria-describedby', `${id}-types`);
+        },
+      });
       field.el.placeholder = shared ? '' : TYPE_COPY.fontsMixed;
       field.set(draft ? draft.text : shared);
       field.el.disabled = isDerived(mode);
-      const combo = fontCombo(field.el, f.hostFonts, { id: `${id}-font`, list: `font-pair-list`, option: 'font-pair-option', picked: (name) => leave(name, true) });
+      field.el.addEventListener('focus', () => { fontHeld = key; });
+      const combo = fontCombo(field.el, f.hostFonts, { id: `${id}-font`, list: `font-pair-list`, option: 'font-pair-option', picked: (name) => settleFont(key, 'pick', name) });
       field.el.addEventListener('keydown', (e) => {
         // The list takes its own keys first: Escape closes it, and Enter takes the option under the keyboard.
         if (combo.key(e)) { e.preventDefault(); return; }
-        if (e.key === 'Enter') { e.preventDefault(); leave(field.el.value, true); return; }
+        if (e.key === 'Enter') { e.preventDefault(); settleFont(key, 'enter'); return; }
+        // Once the key has moved the focus on: a redraw inside it would take the focus with the field.
+        if (e.key === 'Tab') { fontHeld = null; setTimeout(() => settleFont(key, 'leave')); return; }
         // Escape again puts the brand's font back and drops the name.
-        if (e.key === 'Escape' && (field.el.value !== shared || drafts.has(key))) {
+        if (e.key === 'Escape' && (field.el.value !== shared || fontDrafts.has(key))) {
           e.preventDefault();
           e.stopPropagation();
           field.el.value = shared;
-          unsavedSaid.textContent = '';
-          if (drafts.delete(key)) render();
+          sayFont('');
+          if (fontDrafts.delete(key)) render();
         }
       });
       const says = hook(subLine(groups.map((g) => S63.groupName(g)).join(', ')), 'font-pair-types');
