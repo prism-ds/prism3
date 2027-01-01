@@ -44,6 +44,7 @@ import { readsAsEngines, type StyleKind } from './prune-figma';
 import { fnv } from './theme-emission';
 import type { ThemeHost } from './theme-ports';
 import { RECORD_PART } from './theme-record';
+import { HELD_KEY, heldPart as partKey } from './held-ids';
 import { entriesPrint, type AnimationStyleNode } from './write-animation-styles';
 import { ownedModeIds, type Tick, type VariablesApi } from './write-figma';
 import type { EffectStyleNode, PaintStyleNode, StylesApi } from './write-styles';
@@ -202,8 +203,7 @@ export const onItsWay = (root: SharedDataPort, mark: string): string => { const 
 
 /* ── the stamp ── */
 
-export const HELD_KEY = 'themeHeld';
-const partKey = (i: number): string => `${HELD_KEY}.${i}`;
+export { HELD_KEY };
 /** The collections, the mode lists, and by variable or style its mode list's index and a hash per mode, in that order. */
 type Held = { readonly c: readonly string[]; readonly m: readonly (readonly string[])[]; readonly r: Readonly<Record<string, readonly [number, string]>> };
 

@@ -77,6 +77,7 @@ import { bindGradientStops } from './write-styles';
 import type { VariableAlias, Rgba } from './write-styles';
 import { withFaces } from './stand-in-faces';
 import { putter, type Put } from './put-what-differs';
+import { asWritten } from './written-modes';
 import type { PartialWriteFacts } from './apply-summary'; import { errorClass, failureDetail } from './host-detail';   // #4253
 
 /** A Figma variable as this lane needs it: a name to index by, an id nothing here reads, and the
@@ -1997,10 +1998,11 @@ export const applyComponentPlan = async (
   }
 };
 
-/** The file's variable collection and mode by name (#5510), or `undefined` when it has no such mode. */
+/** The file's variable collection and mode by the name Theme wrote it under (#5510, #7144: somebody may have renamed it), or `undefined` when it has no such mode.
+ *  The collection is Figma's own, which the pin takes. */
 const scriptModeOf = async (api: ComponentsApi, at: ScriptModeRef): Promise<{ collection: { id: string }; modeId: string } | undefined> => {
   const collection = (await api.variables.getLocalVariableCollectionsAsync?.())?.find((c) => c.name === at.collection);
-  const mode = collection?.modes.find((m) => m.name === at.mode);
+  const mode = collection && asWritten(collection).modes.find((m) => m.name === at.mode);
   return collection && mode && { collection, modeId: mode.modeId };
 };
 

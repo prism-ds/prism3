@@ -22,6 +22,7 @@
  * `VariablesApi` port with the write executor, so it's unit-testable against the same in-memory
  * shim (see `apps/plugin/test-readback.ts`).
  */
+import { asWritten } from './written-modes';
 import { type ReadbackSnapshot, type ReadValue, axisSource, inAxis, BRAND_COLLECTION, SCRIPT_COLLECTION } from '@prism3/engine/figma';
 import type { VariablesApi, VariableAlias, AliasWithOpacity, ReadVarValue } from './write-figma';
 import { plannedModeNames } from './write-figma';
@@ -59,7 +60,7 @@ const isAliasWithOpacity = (v: ReadVarValue): v is AliasWithOpacity =>
  * binds are the same tier, and there is no second one left to go unread. See `read-back.ts`'s header.
  */
 export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesReadApi): Promise<ReadbackSnapshot> => {
-  const collections = await vars.getLocalVariableCollectionsAsync();
+  const collections = (await vars.getLocalVariableCollectionsAsync()).map((c) => asWritten(c));
   // ALL local variables (no type filter): `getLocalVariablesAsync('COLOR')` returns ONLY COLOR vars,
   // which would make the FLOAT axes (#146) read back EMPTY. We index by collection below, so the
   // unfiltered fetch serves both the colour collections and the FLOAT ones. `nameById` (alias-target
