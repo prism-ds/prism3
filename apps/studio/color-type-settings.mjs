@@ -68,7 +68,7 @@ export const STAGES = [
   ]),
 
   { place: 'color-fills', state: 'as it opens', settings: [
-    [`${S} › Inverse fill palette`, at('surface-band-palette')],
+    [`${S} › Inverse fill palette`, '[data-p3^="surface-band-palette-"]'],
     [`${S} › Controls sit on, Every surface`, at('interactive-ground-choice-floor')], [`${S} › Controls sit on, The page only`, at('interactive-ground-choice-page')],
     [`${S} › Scrim strength, Standard`, at('scrim-strength-choice-standard')], [`${S} › Scrim strength, Strong`, at('scrim-strength-choice-strong')],
     [`${S} › Dialog panel, the way to its setting`, at('raised-surface-link')],
@@ -101,7 +101,7 @@ export const STAGES = [
     [`${I} › Wash opacity, hover`, at('outline-wash-hover-select')], [`${I} › Wash opacity, pressed`, at('outline-wash-pressed-select')],
     [`${I} › Text button hover, Text & icon only`, at('button-text-hover-chips-text')], [`${I} › Text button hover, Fill`, at('button-text-hover-chips-fill')],
     [`${I} › Outline edge, Bold`, at('interactive-border-chips-bold')], [`${I} › Outline edge, Subtle`, at('interactive-border-chips-subtle')],
-    [`${I} › Primary action palette`, at('action-palette-select')],
+    [`${I} › Primary action palette`, '[data-p3^="action-palette-choice-"]'],
     [`${I} › Neutral emphasis, Subtle`, at('neutral-emphasis-chips-subtle')], [`${I} › Neutral emphasis, Strong`, at('neutral-emphasis-chips-strong')],
     [`${I} › Add button set`, at('column-add-open')], [`${I} › Link palette`, at('link-palette-select')],
     ...each('hover pressed visited', (s) => [[`${I} › Link state, ${s}`, at(`link-rung-${s}`)]]),

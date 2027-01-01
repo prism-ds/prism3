@@ -2,8 +2,9 @@
  * The small pictures a choice tile shows above its name (#5484, Q-CT1 A): the colors of the brand in view, in its Light,
  * drawn as the thing the choice changes. Decoration only (`aria-hidden`, brand content): the option's name says what it is.
  */
+import { brandTheme, resolveAllModes, type BrandInput } from '@prism3/engine';
 import { resolvedModes } from '../state/verdict';
-import { currentMode, inMode, theme } from '../state/store';
+import { brandState, currentMode, inMode, theme } from '../state/store';
 import { h } from '../shell/dom';
 
 /** The Light of the brand in view: an added brand's modes draw that brand's, the file's own draw Light. */
@@ -53,6 +54,53 @@ export const hoverPic = (method: string): HTMLElement => {
   const el = box(light('background.primary', '#ffffff'));
   el.append(method === 'solid' ? mark(fill, light('interactive.primary.on-fill', '#ffffff'), fill)
     : mark(method === 'wash' ? `color-mix(in srgb, ${ink} 12%, transparent)` : 'transparent', ink, ink));
+  return el;
+};
+
+/** The resolved roles of `input` in `mode`, for a picture of a choice the brand has not made. Kept while the brand is the
+ *  same, since each answer is a whole resolve; `null` where the engine refuses it. */
+let asked = '', answers = new Map<string, Record<string, { hex?: string }> | null>();
+const rolesIf = (key: string, change: (b: BrandInput) => void, mode: string): Record<string, { hex?: string }> | null => {
+  const now = JSON.stringify(brandState);
+  if (now !== asked) { asked = now; answers = new Map(); }
+  const k = `${mode}\n${key}`;
+  if (!answers.has(k)) {
+    const input = JSON.parse(now) as BrandInput;
+    change(input);
+    let roles: Record<string, { hex?: string }> | null = null;
+    try { roles = (resolveAllModes(brandTheme(input)).find((m) => m.mode === mode)?.roles ?? null) as typeof roles; } catch { /* refused: drawn from what the brand has */ }
+    answers.set(k, roles);
+  }
+  return answers.get(k)!;
+};
+
+/** Main button: the button each action palette would give, in the Light of the brand in view. */
+export const actionPic = (palette: string): HTMLElement => {
+  const mode = lightMode();
+  const roles = rolesIf(`action ${palette}`, (b) => { b.actionPalette = palette; }, mode);
+  const of = (role: string, otherwise: string): string => roles?.[role]?.hex ?? light(role, otherwise);
+  const fill = of('interactive.primary.fill.rest', '#000000');
+  const el = box(light('background.primary', '#ffffff'));
+  el.append(mark(fill, of('interactive.primary.on-fill', '#ffffff'), fill));
+  return el;
+};
+
+/** Dark sections: the band each palette would draw in `mode`, with a line of its text. */
+export const bandPic = (palette: string, mode: string): HTMLElement => {
+  const band = rolesIf(`band ${palette}`, (b) => {
+    const steps = theme.palettes.find((p) => p.palette === palette)?.steps ?? [];
+    // What choosing it writes (`setBandPalette`): the neutral takes the default, any other its darkest step.
+    const at = { ...(b.surfaces?.[mode] ?? {}) } as Record<string, unknown>;
+    if (palette === inMode('neutral', mode) || !steps.length) delete at.inverseBase;
+    else at.inverseBase = { palette, step: Number(steps[steps.length - 1].key) };
+    b.surfaces = { ...b.surfaces, [mode]: at } as BrandInput['surfaces'];
+  }, mode);
+  const now = resolvedModes(theme).find((m) => m.mode === mode)?.roles;
+  const of = (role: string, otherwise: string): string => band?.[role]?.hex ?? now?.[role]?.hex ?? otherwise;
+  const el = box(of('inverse.background.primary', '#000000'));
+  const line = h('span', 'p3-tilepic-bar p3-tilepic-line');
+  line.style.background = of('inverse.text.primary', '#ffffff');
+  el.append(line);
   return el;
 };
 

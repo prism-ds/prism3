@@ -56,7 +56,7 @@ import { addRowButton, choice, leverBlock, leverOf, paintSwatch, selectField, st
 import { scrollToStart } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 import { tokenNote } from '../ui/token-line';
-import { emphasisPic, hoverPic } from '../ui/choice-pics';
+import { actionPic, emphasisPic, hoverPic } from '../ui/choice-pics';
 import { FOLD_COPY, allHead, foldSection, openSection, searchFolds } from '../ui/section-fold';
 import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, resolvedShade, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
@@ -327,14 +327,16 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
   const actionPalette = (): Item => {
     const L = leverOf('actionPalette')!;
     // #3335 (§4, DRAFT): the Studio's label only; the manifest's "Action palette" stays for MCP and the emission.
-    const b = leverBlock('actionPalette', { forId: 'p3-action-palette', label: PRIMARY_ACTION_PALETTE });
-    const s = selectField('p3-action-palette', L.label, 'action-palette-select', (v) => edit('actionPalette', () => setLever('actionPalette', v)));
-    s.set(paletteRefOptions('actionPalette', (brandState.brandColors ?? []).map((x) => x.name)).map((p) => ({ v: p, l: capWord(p) })), String(brandState.actionPalette ?? 'primary'));
+    const b = leverBlock('actionPalette', { group: true, label: PRIMARY_ACTION_PALETTE });
+    // #5484 (Q-CT1 A): a tile per palette, each drawing the button it would give.
+    const s = choice(L.label, 'action-palette-choice', paletteRefOptions('actionPalette', (brandState.brandColors ?? []).map((x) => x.name)).map((p) => ({ v: p, l: capWord(p), pic: actionPic(p) })),
+      (v) => edit('actionPalette', () => setLever('actionPalette', v)));
+    s.set(String(brandState.actionPalette ?? 'primary'));
     b.ctl.append(s.el);
     if (holdsBrands(rp.modes, theme.customModes)) {
       const line = hook(stateLine(EVERY_BRAND), 'action-palette-every-brand');
       line.id = 'p3-action-palette-every-brand';
-      s.select.setAttribute('aria-describedby', line.id);   // read with the select, as a taken color's reason is (#3608)
+      s.el.setAttribute('aria-describedby', line.id);   // read with the choice, as a taken color's reason is (#3608)
       b.setState(line);
     }
     return { el: b.el, said: b.said, key: 'actionPalette', block: b, changed: leverChanged('actionPalette'), reset: resetting('actionPalette') };
