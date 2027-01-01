@@ -272,6 +272,19 @@ console.log('Somebody set a description, scopes, a code name or the publishing s
     ok(!left.length, `details/after a plugin closed part-way, tidied: a whole run leaves none of the prints it put down as it went (${left.length})`);
   }
   {
+    // Closed part-way, then the brand from before written whole by an earlier version, which leaves the emission the record was taken with and the prints of the run that closed. Mutation: a record left
+    // open trusted under that emission → this.
+    const { f, own } = await withOne(), emission = f.root.getSharedPluginData('prism3', 'themeEmission'), keys = (): string[] => Object.keys(f.rootRecord()).filter((k) => k.startsWith('prism3/themeDetails'));
+    let cut: [string, string][] = [];
+    await runApplyTheme(round, f as Any, undefined, { check() {}, async stage() { await Promise.resolve(); if (keys().some((k) => k.includes('.ahead.'))) cut = keys().map((k) => [k.slice('prism3/'.length), f.rootRecord()[k]!]); }, async tick() {} });
+    await run(f);
+    for (const k of keys()) f.root.setSharedPluginData('prism3', k.slice('prism3/'.length), '');
+    for (const [k, v] of cut) f.root.setSharedPluginData('prism3', k, v);
+    const d = await run(f, round), e = await run(f, round);
+    ok(cut.length > 1 && f.root.getSharedPluginData('prism3', 'themeEmission') !== emission && d.kept.map((k) => k.name).join() === own.name && e.kept.length === 1 && !e.unsure.length,
+      `details/closed, then an earlier version over it: only the one a person set is kept (${cut.length} entries; ${d.kept.length} kept, ${d.unsure.length} unsure, then ${e.kept.length} and ${e.unsure.length})`);
+  }
+  {
     // A variable Theme has just made is its own. Mutation: `made` doing nothing → this.
     const f = await themed(), more = { ...BRAND, radius: (BRAND as Any).radius } as BrandInput, gone = f.vars.filter((v) => v.description).slice(0, 40).map((v) => v.name);
     for (const n of gone) f.vars.splice(f.vars.findIndex((v) => v.name === n), 1);

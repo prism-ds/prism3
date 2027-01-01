@@ -96,7 +96,8 @@ export const variableDetails = (root: SharedDataPort): VariableDetails => {
         ix = readIndex(root);
         last = readPrints(root, ix);
         const emission = root.getSharedPluginData(NS, EMISSION_KEY), since = readAhead(root);
-        sure = !!ix && ix.open !== 'paste' && (ix.print === emission || (ix.open === 'theme' && emission === ''));
+        // One Theme left open speaks for the file only while nobody has stamped it since: an earlier version's whole run can leave the very emission this was taken with.
+        sure = !!ix && ix.open !== 'paste' && (ix.open === 'theme' ? emission === '' : ix.print === emission);
         if (last) for (const [id, prints] of since.prints) last.set(id, prints + (last.get(id) ?? '').slice(DETAILS.length * PRINT));
         part = since.parts;
         openDetails(root, 'theme');
