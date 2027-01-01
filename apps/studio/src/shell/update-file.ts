@@ -1013,13 +1013,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         : x.step === 'sets' ? UPDATE_COPY.receiptWord.added : x.step === 'update' && x.key.startsWith('due=') ? UPDATE_COPY.runState.updated
           : x.step === 'theme' ? UPDATE_COPY.receiptWord.theme : x.step === 'setup' ? UPDATE_COPY.receiptWord.setup : UPDATE_COPY.receiptWord.drawn;
     };
-    // #6418: a set this run turned off says so on its own row; #6631: and one whose hand-edit choice it dropped.
+    // #6631: one whose hand-edit choice it dropped says so.
     const unused = lend.read().dropped;
     const noteOf = (x: PlanRow): string | null => {
       const own = setOf(x);
       const lost = x.key.startsWith('due=') ? unused.get(x.ids[0]) : undefined;
       const short = x.step === 'guides' ? lend.read().docs?.noted('guides') : null;
-      return [short ? `${short}.` : '', lost ? UPDATE_COPY.choiceUnused(lost.choice) : '', own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.turnedOff || own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
+      return [short ? `${short}.` : '', lost ? UPDATE_COPY.choiceUnused(lost.choice) : '', own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
     };
     // #5207: the run now draws in the Queue's groups, with its held rows and the sets it can't update; the receipt keeps
     // its own (S4's, until #5198 slice 5 redraws it): the rows the run touched, grouped by the step that wrote them.

@@ -28234,7 +28234,7 @@ if (runs('focus-audit')) {
     try {
       step = 'open Update file';
       await updatesOpen(page);
-      await postMsg(page, sets({ button: { state: 'due', reason: 'definition' }, badge: { state: 'off', by: 'auto' } }));
+      await postMsg(page, sets({ button: { state: 'due', reason: 'definition' }, badge: { state: 'off', by: 'designer' } }));
       // #5198 slice 1: Updates off is a closed disclosure at the Queue's end; opened, its rows hold Turn updates back on.
       await hooks.click(page.locator('[data-key="updates-off"]'), WAIT);
       await hooks.need(page, '[data-key="turn-on=badge"]', WAIT);
@@ -28250,7 +28250,7 @@ if (runs('focus-audit')) {
       await page.keyboard.press('Enter');
       await postMsg(page, { type: 'updates-off', def: 'badge', off: false, ok: false, error: 'the set is locked' });
       await hooks.need(page, '[data-p3="update-off-error"]', WAIT);
-      await postMsg(page, sets({ button: { state: 'due', reason: 'definition' }, badge: { state: 'off', by: 'auto' } }));
+      await postMsg(page, sets({ button: { state: 'due', reason: 'definition' }, badge: { state: 'off', by: 'designer' } }));
       await settle(page);
       const refused = await page.evaluate(() => {
         const e = document.querySelector('[data-p3="update-off-error"]');
@@ -28269,13 +28269,13 @@ if (runs('focus-audit')) {
       await page.locator('[data-key="turn-off=button"]').focus();
       await page.keyboard.press('Enter');
       await postMsg(page, { type: 'updates-off', def: 'button', off: true, ok: true });
-      await postMsg(page, sets({ button: { state: 'off', by: 'designer' }, badge: { state: 'off', by: 'auto' } }));
+      await postMsg(page, sets({ button: { state: 'off', by: 'designer' }, badge: { state: 'off', by: 'designer' } }));
       await page.waitForFunction(() => !document.querySelector('[data-key="turn-off=button"]'), null, { timeout: 5000 }).catch(() => {});
       await settle(page);
       const offK = await key();
       ok(offK === 'turn-on=button', `#4217 ${where}: after a turn off, focus is on the same set's "Turn updates back on" (${offK})`);
       step = 'turn back on, twice';
-      for (const [id, rest] of [['button', { badge: { state: 'off', by: 'auto' } }], ['badge', {}]]) {
+      for (const [id, rest] of [['button', { badge: { state: 'off', by: 'designer' } }], ['badge', {}]]) {
         await page.locator(`[data-key="turn-on=${id}"]`).focus();
         await page.keyboard.press('Enter');
         await postMsg(page, { type: 'updates-off', def: id, off: false, ok: true });
@@ -34351,18 +34351,18 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 2, total: 2 });
     await postMsg(page, { type: 'component-update-result', ok: true, completed: true, look: true, headline: '✓ updated 23 in place', summary: 'done', lines: ['done'], sets: 1, canvas: 38,
-      results: [{ def: 'button', did: 'updated', edits: 2 }, { def: 'tag', did: 'left', edits: 1, turnedOff: true }] });
+      results: [{ def: 'button', did: 'updated', edits: 2 }, { def: 'tag', did: 'left', edits: 1 }] });
     await page.waitForFunction(() => !!document.querySelector('[data-p3="update-receipt"]'), null, WAIT).catch(() => {});
     await settle(page);
     const keptOf = (root, row) => page.evaluate(([r, x]) => [document.querySelector(`[data-p3="${r}-version"]`)?.textContent ?? null,
       [...document.querySelectorAll(`[data-p3="${x}"]`)].filter((n) => n.checkVisibility()).map((n) => [n.querySelector('.p3-upd-setname')?.textContent ?? null, n.querySelector('.p3-upd-setline')?.textContent ?? null, n.querySelector('.p3-upd-word')?.textContent ?? null])], [root, row]);
-    const KEPT_ROWS = JSON.stringify(['Version saved in Figma: “Saved before Prism3 updated 2 sets”', [['Button', '2 edits kept', 'Updated'], ['Tag', '1 edit kept · Updates off', 'Not updated']]]);
+    const KEPT_ROWS = JSON.stringify(['Version saved in Figma: “Saved before Prism3 updated 2 sets”', [['Button', '2 edits kept', 'Updated'], ['Tag', '1 edit kept', 'Not updated']]]);
     const kept0 = await s4Read(page), kept1 = await keptOf('update-receipt', 'update-receipt-row');
     // MUTATIONS: the run's edits left out of `stripVerdict` (its words back to "1 set updated") → `#6419 the receipt`, by name;
     // `setOf` always null (a row reads its step's result again) → `#6419 its rows`; a later version replacing the first → `#6419 its rows`.
     ok(kept0.receipt?.[0] === 'ok' && kept0.receipt?.[1] === 'File updated' && new RegExp(`^2 of 2 done · took ${S4_CLOCK} · your 3 edits were kept · canvas color set on 38 pages$`).test(kept0.receipt?.[2] ?? ''),
       `${where}: #6419 the receipt: a run that kept edits is "File updated", with the check, and says how many were kept (${JSON.stringify(kept0.receipt)})`);
-    ok(JSON.stringify(kept1) === KEPT_ROWS, `${where}: #6419 its rows: each set says its own edits, a set left whole reads "Not updated" and that its updates are off, and the first saved version is named (${JSON.stringify(kept1)})`);
+    ok(JSON.stringify(kept1) === KEPT_ROWS, `${where}: #6419 its rows: each set says its own edits, a set left whole reads "Not updated", and the first saved version is named (${JSON.stringify(kept1)})`);
     await hooks.click(page.locator('[data-p3="update-receipt-history"]'), WAIT);
     await settle(page);
     const kept2 = await s4Read(page), kept3 = await keptOf('history-receipt', 'history-receipt-row');
@@ -43769,8 +43769,8 @@ for (const w of [380, 1280]) {
     ok(false, `${where}: #6814 the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// #6420: at 380 an Updates off row's Turn updates back on stands under its reason, which keeps the row's width; wider, it
-// stays beside it. EXPECTED, typed: a reason of at most two 16px lines, and where the button stands against it. MUTATION: the
+// #6420: at 380 an Updates off row's Turn updates back on stands under its name, which keeps the row's width; wider, it
+// stays beside it. EXPECTED, typed: a name of one line, and where the button stands against it. MUTATION: the
 // narrow grid for `.p3-upd-turnon` out of `chrome.css` → `#6420 … 380`.
 for (const w of [380, 760]) {
   const where = `6420 figma light ${w}`;
@@ -43778,12 +43778,12 @@ for (const w of [380, 760]) {
   let step = 'open';
   try {
     await updatesOpen(page);
-    await postMsg(page, { type: 'file-sets', present: ['badge', 'tag'], setUp: true, due: { tag: { state: 'due', reason: 'definition' }, badge: { state: 'off', by: 'auto' } } });
+    await postMsg(page, { type: 'file-sets', present: ['badge', 'tag'], setUp: true, due: { tag: { state: 'due', reason: 'definition' }, badge: { state: 'off', by: 'designer' } } });
     await hooks.click(page.locator('[data-key="updates-off"]'), WAIT);
     await settle(page);
-    const got = await page.evaluate(() => { const row = document.querySelector('[data-p3="update-off-row"]'); const r = row.querySelector('[data-p3="update-off-reason"]').getBoundingClientRect(), b = row.querySelector('[data-p3="update-turn-on"]').getBoundingClientRect();
+    const got = await page.evaluate(() => { const row = document.querySelector('[data-p3="update-off-row"]'); const r = row.querySelector('.p3-upd-setname').getBoundingClientRect(), b = row.querySelector('[data-p3="update-turn-on"]').getBoundingClientRect();
       return { height: Math.round(r.height), under: b.top >= r.bottom, beside: b.left >= r.right, inside: b.right <= row.getBoundingClientRect().right }; });
-    ok(got.height <= 40 && got.inside && (w === 380 ? got.under : got.beside), `#6420 ${where}: the reason reads in two lines at most, the button ${w === 380 ? 'under' : 'beside'} it (${JSON.stringify(got)})`);
+    ok(got.height <= 24 && got.inside && (w === 380 ? got.under : got.beside), `#6420 ${where}: the name reads in one line, the button ${w === 380 ? 'under' : 'beside'} it (${JSON.stringify(got)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #6420 the case stopped at "${step}" — ${stopped(e)}`);

@@ -225,7 +225,7 @@ export type SetDueView = { readonly state: 'current' | 'unrecorded' } | { readon
   | { readonly state: 'due'; readonly reason: 'engine'; readonly moved?: MovedView }
   /** #2956 (owner decisions 2026-11-17): its updates are off, turned off by the update itself (`auto`) or the designer.
    *  `list` (#5510): a right-to-left set the brand no longer lists. */
-  | { readonly state: 'off'; readonly by: 'auto' | 'designer' | 'list' };
+  | { readonly state: 'off'; readonly by: 'designer' | 'list' };
 /** What an engine update moved in a set's plans (#3082 Q811 A, `Moved` in `as-built-ledger.ts`), for its reason line. */
 export type MovedView = {
   readonly parts: readonly { readonly part: string; readonly facets: readonly FacetView[] }[];
@@ -576,7 +576,7 @@ const chosenOf = (x: unknown): CollisionChoices | null => {
  *  empty list is kept, since it says the writer found none. */
 /** #6419: a host's set results, each that does not read as one dropped alone. */
 const resultsOf = (x: readonly unknown[]): SetResult[] => (x as SetResult[]).filter((r) => !!r && typeof r.def === 'string' && ['updated', 'current', 'check', 'left', 'off', 'failed'].includes(r.did))
-  .map((r) => ({ def: r.def, did: r.did, ...(Number.isInteger(r.edits) && r.edits! > 0 ? { edits: r.edits } : {}), ...(r.turnedOff === true ? { turnedOff: true as const } : {}) }));
+  .map((r) => ({ def: r.def, did: r.did, ...(Number.isInteger(r.edits) && r.edits! > 0 ? { edits: r.edits } : {}) }));
 const causesOf = (x: unknown): readonly Cause[] | null => {
   if (!Array.isArray(x)) return null;
   const opt = (v: unknown): boolean => v === undefined || typeof v === 'string';
@@ -667,7 +667,7 @@ const dueOf = (x: unknown): Record<string, SetDueView> => {
     if (!d || typeof d !== 'object') continue;
     if (d.state === 'current' || d.state === 'unrecorded') out[id] = { state: d.state };
     // #2956: an Updates off entry that names nobody who turned it off is left out, as any other malformed entry.
-    else if (d.state === 'off') { const by = (d as { by?: unknown }).by; if (by === 'auto' || by === 'designer' || by === 'list') out[id] = { state: 'off', by }; }
+    else if (d.state === 'off') { const by = (d as { by?: unknown }).by; if (by === 'designer' || by === 'list') out[id] = { state: 'off', by }; }
     else if (d.state === 'kept') {
       const k = (d as { held?: { members?: unknown; changes?: unknown } }).held;
       const members = count(k?.members);
