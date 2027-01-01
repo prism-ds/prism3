@@ -17,6 +17,8 @@
  *   same/drawn          and the variants are as they were.
  *   edited/<field>      a field somebody changed is put back. That field taken out of its write, or `alike` true for any two of
  *                       a kind → fails.
+ *                       `constraints`, `layoutAlign`, `layoutGrow` and `layoutPositioning` say where a layer sits. `byParent` always
+ *                       holding the pinning (`write-components.ts`) → `edited/constraints`.
  *   handled/moved       the padding changed, so a focus ring is resized by its parent, with nothing of its own to set: nobody's edit.
  *                       `during?.wrote(ex)` at the head of `own` only after a write (`write-components.ts`) → fails.
  *   handled/edited      a color given to a label Prism3 has passed over, while it waits on the next layer, is kept and named.
@@ -108,9 +110,11 @@ say('A field somebody changed is put back');
   };
   const TEXTS: Record<string, (n: Any) => void> = {
     'text fills': (n) => { n.fills = RED; }, 'text strokes': (n) => { n.strokes = RED; }, textAlignVertical: (n) => { n.textAlignVertical = 'BOTTOM'; }, textAlignHorizontal: (n) => { n.textAlignHorizontal = 'RIGHT'; }, textAutoResize: (n) => { n.textAutoResize = 'NONE'; },
+    // Where it sits, which Prism3 leaves at Figma's default here.
+    constraints: (n) => { n.constraints = { horizontal: 'MAX', vertical: 'MAX' }; }, layoutAlign: (n) => { n.layoutAlign = 'STRETCH'; }, layoutGrow: (n) => { n.layoutGrow = 1; }, layoutPositioning: (n) => { n.layoutPositioning = 'ABSOLUTE'; },
     textTruncation: (n) => { n.textTruncation = 'ENDING'; }, paragraphSpacing: (n) => { n.paragraphSpacing = 9; }, leadingTrim: (n) => { n.leadingTrim = 'CAP_HEIGHT'; }, 'text style': (n) => { n.fontSize = 77; n._textStyleId = n.textStyleId = ''; },
   };
-  const plans = plansOf('tag').slice(0, 30), w = await world('tag', plans);
+  const plans = plansOf('tag').slice(0, 36), w = await world('tag', plans);
   await w.update(plans);
   const cases = [...Object.entries(FRAMES).map(([k, f]) => [k, f, false] as const), ...Object.entries(TEXTS).map(([k, f]) => [k, f, true] as const)];
   /** The drawing alone: the plain number a variable stands over, and the shim's own notes, are no part of it. */
