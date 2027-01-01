@@ -482,10 +482,10 @@ const textKey = (w: World): string => Object.entries((w.set as any).componentPro
   ok(JSON.stringify((w.members[1] as any).reactions).includes('NODE'), 'links/others: the other variants still get theirs');
 }
 {
-  // A variant with no as-built record is brought to the plan unasked, so an edit found on it has to give it one.
+  // A variant with no as-built record is brought to the plan with Overwrite (#7098), so an edit found on it has to give it one.
   const w = await world(), m = w.members[8];
   m.setSharedPluginData('prism3', 'memberAsBuilt', '');
-  await run(w, { at: 3, edit: () => { m.strokes = RED; } });
+  await run(w, { at: 3, edit: () => { m.strokes = RED; }, choices: { handEdits: 'overwrite' } });
   const n = await check(w);
   await run(w, {});
   ok(n.edited.join() === m.name && red(m) && wrote(m), `no record/kept: an edit on a variant with no record is counted by the next check, and the next run keeps it (${n.edited.join()})`);

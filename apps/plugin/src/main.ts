@@ -108,6 +108,7 @@ import { contractAsHeld, handModesNote, modeKeysOf, modeNamesOf, modesAsideNote,
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
 import { beforeStamps, themeData } from './older-file';
+import { detailLines, keptDetailsNote, unsureDetailsNote } from './variable-details';
 import { heldAgrees, onItsWay, readValues, valuesMoved, wordFor, type FileValues, type WriteNotes } from './file-moved';
 import { facade } from './host-facade';
 import { fontLoader } from './host-lookups';
@@ -733,7 +734,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       agentTold = null;   // #7097: `replace` covers one write
       if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
     }
-    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
+    for (const line of detailLines(guarded.result.details.kept, guarded.result.details.unsure)) console.log(line);   // #7102
+    const { details, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -844,6 +846,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       modesAsideNote(modeMoves),   // #5828
       handModesNote(handModes.filter((m) => !m.presumed)),   // #5279
       presumedModesNote(handModes),   // #6782
+      keptDetailsNote(details.kept), unsureDetailsNote(details.unsure),   // #7102
     ];
     // #499: styles whose emitted name was corrected (e.g. `Semi Bold` → `SemiBold`). Worth surfacing
     // rather than silently succeeding — it is the difference between "the guess was right" and "the
@@ -3011,10 +3014,10 @@ const breathe = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
  *  when there are none. */
 const keptChoices = (x: unknown): UpdateChoices['sets'] => {
   if (!x || typeof x !== 'object') return undefined;
-  const e = Object.entries(x as Record<string, unknown>).filter(([, v]) => v === 'keep' || v === 'overwrite' || v === 'accept');
+  const e = Object.entries(x as Record<string, unknown>).filter(([, v]) => v === 'keep' || v === 'overwrite' || v === 'accept' || v === 'unrecorded');
   // #5484: Keep, with variants to stop listing. A name that isn't a string is dropped: that edit stays listed.
   const un = Object.entries(x as Record<string, { unlist?: unknown } | null>).flatMap(([k, v]) => (v && typeof v === 'object' && Array.isArray(v.unlist) ? [[k, { handEdits: 'keep' as const, unlist: v.unlist.filter((n): n is string => typeof n === 'string') }] as const] : []));
-  return e.length + un.length ? Object.fromEntries([...e.map(([k, v]) => [k, { handEdits: v as 'keep' | 'overwrite' | 'accept' }] as const), ...un]) : undefined;
+  return e.length + un.length ? Object.fromEntries([...e.map(([k, v]) => [k, v === 'unrecorded' ? { handEdits: 'keep' as const, noBaseline: 'update' as const } : { handEdits: v as 'keep' | 'overwrite' | 'accept' }] as const), ...un]) : undefined;
 };
 const unknownDef = (defId: string, sink: ActionSink): void => {
   const why = unknownSet(defId, setsOf(brandOf(undefined)));

@@ -541,6 +541,24 @@
 .p3-preview-body[data-side="sample"] [data-side-only="list"], .p3-preview-body[data-side="list"] [data-side-only="sample"] { display: none; }
 .p3-sides { display: flex; flex: none; gap: var(--p3-space-200); }
 .p3-frame[data-w="narrow"] .p3-sides > .p3-tab { min-height: var(--p3-ctl-h); }
+/* #5484 (Q-CT9 A): a part of a sample opens its setting. Important, since a part drawn with focus or below contrast carries an
+   outline of its own, which the person's own hover and focus have to show over. */
+.p3-legacy-card [data-opens] { cursor: pointer; outline-offset: var(--p3-focus-offset); }
+.p3-legacy-card [data-opens]:where(:not(:disabled, [aria-disabled="true"])):hover { outline: var(--p3-bw-hairline) dashed var(--p3-text) !important; }
+.p3-legacy-card [data-opens][data-picked] { outline: var(--p3-focus-width) solid var(--p3-text) !important; }
+.p3-legacy-card [data-opens]:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring) !important; }
+/* A target is 24px high at least. The icons and the one-line labels reach it with padding that takes no room, and a border
+   line with a box over it. */
+.p3-smp .p3-smp-ico { padding: var(--p3-space-050); margin: calc(-1 * var(--p3-space-050)); }
+.p3-smp :is(.p3-smp-p, .p3-smp-b, .p3-smp-row > .p3-smp-link):not(.p3-smp-panel)[data-opens] { padding-block: var(--p3-space-050); margin-block: calc(-1 * var(--p3-space-050)); }
+.p3-smp .p3-smp-lines { min-height: var(--p3-hit-min); }
+.p3-smp .p3-smp-line { position: relative; }
+.p3-smp .p3-smp-line::after { content: ""; position: absolute; inset: 50% 0 auto; height: var(--p3-hit-min); translate: 0 -50%; }
+.p3-levers [data-hit] { outline: var(--p3-focus-width) solid var(--p3-text); outline-offset: var(--p3-space-050); border-radius: var(--p3-radius-md); }
+.p3-levers [data-hit]:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); }
+.p3-smpback { display: none; }
+.p3-frame[data-panes="one"] .p3-smpback { display: flex; position: sticky; top: 0; z-index: 2; padding: var(--p3-space-100) var(--p3-space-300); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); background: var(--p3-levers-bg); }
+.p3-smpback svg { rotate: 90deg; }
 .p3-smp [data-below] { outline: var(--p3-focus-width) dashed var(--p3-bad-icon); outline-offset: var(--p3-focus-offset); }
 /* ── the preview header (S1.3): title, the verdict and the mode control, on one row (Q2; Inspect left it in #5095 S2) ── */
 .p3-preview-title {
@@ -675,7 +693,11 @@ button.sg-tcopy { cursor: pointer; line-height: inherit; margin: 0; user-select:
 .p3-smp-line { flex: 1; border-top: var(--p3-focus-width) solid; }
 .p3-smp-pics { grid-template-columns: repeat(auto-fit, minmax(calc(var(--p3-space-300) * 5), 1fr)); }
 .p3-smp-pic { display: flex; min-height: calc(var(--p3-space-300) * 3); border-radius: var(--p3-radius-lg); overflow: hidden; }
-.p3-smp-wash, .p3-smp-behind { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--p3-space-075); padding: var(--p3-space-150); }
+.p3-smp-pic:has(> .p3-smp-wash) { position: relative; align-items: center; justify-content: center; }
+.p3-smp-wash { position: absolute; inset: 0; border-radius: var(--p3-radius-lg); }
+.p3-legacy-card .p3-smp-wash[data-opens] { outline-offset: calc(-1 * var(--p3-focus-width)); }
+.p3-smp-wash + .p3-smp-panel { position: relative; }
+.p3-smp-behind { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--p3-space-075); padding: var(--p3-space-150); }
 .p3-smp-panel { border-radius: var(--p3-radius-lg); padding: var(--p3-space-100) var(--p3-space-150); }
 .p3-smp-glass { backdrop-filter: blur(var(--p3-space-075)); }
 
@@ -1405,10 +1427,19 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-sq[data-pin="true"] { outline: var(--p3-bw-thick) dashed var(--p3-text); outline-offset: calc(-1 * var(--p3-bw-thick)); z-index: 1; }
 .p3-sqk { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); line-height: var(--p3-lh-compact); }
 .p3-sqk-item { display: grid; gap: var(--p3-space-025); padding: 0 var(--p3-space-050); min-width: 0; overflow: hidden; }
+/* #5484: a step's label is the button that copies its hex; the square over it is pressed the same way. */
+.p3-sqk-copy { display: grid; justify-items: start; gap: var(--p3-space-025); position: relative; width: 100%; min-width: 0; min-height: var(--p3-hit-min); margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.p3-sqk-item:has(> .p3-sqk-copy) { overflow: visible; }
+.p3-sqk-copy:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
+.p3-sqk-copy[data-copied] > * { visibility: hidden; }
+.p3-sqk-copy[data-copied]::after { content: attr(data-copied-text); position: absolute; inset: 0 0 auto; font-family: var(--p3-font-ui); }
+.p3-sqrow:has(.p3-sqk-copy) .p3-sq { cursor: pointer; }
+.p3-pal-legend-hint { margin-inline-start: auto; }
 .p3-sqk-step { font-weight: var(--p3-fw-emphasis); }
 .p3-sqk-item:is([data-anchor="true"], [data-pin="true"]) .p3-sqk-step { font-weight: var(--p3-fw-strong); }
-.p3-sqk-hex { color: var(--p3-text-2); overflow: hidden; text-overflow: ellipsis; }
+.p3-sqk-hex { max-width: 100%; color: var(--p3-text-2); overflow-wrap: anywhere; user-select: text; }   /* an alpha step's eight digits take two lines at 380 */
 [data-per="5"] :is(.p3-sqs, .p3-sqk) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+[data-per="5"] .p3-sqk-item { padding-inline-end: 0; }   /* at 380 six digits need the whole column */
 [data-per="5"] .p3-palh { grid-template-columns: auto minmax(0, 1fr); }
 [data-per="5"] .p3-palh-anchor { grid-column: 1 / -1; justify-items: start; grid-auto-flow: column; align-items: center; justify-content: start; }
 .p3-checker { background: repeating-conic-gradient(var(--p3-fill-2) 0% 25%, var(--p3-bg-page) 0% 50%) 0 0 / var(--p3-space-150) var(--p3-space-150); }
@@ -2834,8 +2865,8 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
    and the Queue never scrolls sideways at 380. */
 .p3-upd-pick > .p3-seg.p3-upd-choice { flex: none; width: auto; max-width: 100%; }
 .p3-upd-choice > .p3-seg-tab { min-height: calc(var(--p3-ctl-h-xs) - 2 * var(--p3-space-025)); padding-inline: var(--p3-space-150); font-size: var(--p3-fs-12); }
-.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-choice) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: var(--p3-space-075); }
-.p3-frame[data-w="narrow"] .p3-upd-pick > .p3-seg.p3-upd-choice { grid-column: 3 / -1; grid-row: 2; justify-self: start; margin-block-start: 0; }
+:is(.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-choice), .p3-frame .p3-upd-pick:has(> .p3-upd-choice-under)) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: var(--p3-space-075); }
+:is(.p3-frame[data-w="narrow"] .p3-upd-pick > .p3-seg.p3-upd-choice, .p3-frame .p3-upd-pick > .p3-seg.p3-upd-choice.p3-upd-choice-under) { grid-column: 3 / -1; grid-row: 2; justify-self: start; margin-block-start: 0; }
 /* #5484 (Q-HE3 A): a set's edits, opened under its row, from its name's edge; at the narrow tier, from the card's. */
 .p3-btn.p3-upd-editlink { justify-self: start; flex: none; min-height: var(--p3-ctl-h-xs); padding: 0; border-width: 0; font-size: var(--p3-fs-12); text-decoration: underline; text-underline-offset: var(--p3-space-025); }
 .p3-upd-editlink[aria-disabled="true"] { color: var(--p3-disabled-ink); cursor: not-allowed; }

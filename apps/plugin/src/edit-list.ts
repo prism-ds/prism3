@@ -39,13 +39,21 @@ const WORDS: readonly (readonly [string, readonly string[]])[] = [
   ['Size', ['width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'targetAspectRatio']],
   ['Resizing', ['primaryAxisSizingMode', 'counterAxisSizingMode', 'layoutSizingHorizontal', 'layoutSizingVertical', 'layoutGrow', 'layoutAlign', 'textAutoResize']],
   ['Alignment', ['primaryAxisAlignItems', 'counterAxisAlignItems', 'textAlignHorizontal', 'textAlignVertical']], ['Direction', ['layoutMode', 'layoutWrap', 'grid']],
-  ['Position', ['layoutPositioning', 'constraints']], ['Clip content', ['clipsContent']], ['Layer order', ['kids']],
+  ['Position', ['layoutPositioning', 'constraints']], ['Clip content', ['clipsContent']],
+  ['Blend mode', ['blendMode']], ['Rotation', ['rotation']], ['Border dashes', ['dashPattern']], ['Scrolling', ['overflowDirection']], ['Text truncation', ['textTruncation']],
+  ['Paragraph spacing', ['paragraphSpacing']], ['Vertical trim', ['leadingTrim']], ['Layer order', ['kids']],
   ['Component properties', ['props', 'refs', 'isExposedInstance']],
 ];
 /** DRAFT: a setting no word above covers; and a layer whose record can't say what differs. */
 const OTHER = 'Another setting', UNSURE = 'Prism3 can’t tell which setting';
 /** What an update puts back on a layer whose plan says nothing of the setting. */
 const BARE: Record<string, string> = { fills: 'None', strokes: 'None', effects: 'None', opacity: '100%', visible: 'Shown' };
+/** #7099: a setting `Baseline.settings` holds, in words (DRAFT). `undefined` is the default, which the record leaves out. */
+const SETTING: Record<string, (v: unknown) => string> = {
+  blendMode: (v) => sentence(v ?? 'PASS_THROUGH'), rotation: (v) => `${num(v ?? 0)}°`, dashPattern: (v) => (Array.isArray(v) ? v.map((x) => num(x)).join(', ') : 'None'),
+  overflowDirection: (v) => sentence(v ?? 'NONE'), textTruncation: (v) => (v ? 'On' : 'Off'), paragraphSpacing: (v) => `${num(v ?? 0)}px`, leadingTrim: (v) => sentence(v ?? 'NONE'),
+};
+const sentence = (v: unknown): string => { const t = String(v).toLowerCase().replace(/_/g, ' '); return t[0]!.toUpperCase() + t.slice(1); };
 const CORNERS = ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'];
 
 type RGB = { r: number; g: number; b: number };
@@ -84,6 +92,7 @@ const colorOf = (want: string, ports: Ports, live: unknown, brand: string): stri
 
 /** What the file holds for a field, or null where it can't be put in a word or two. */
 const theirs = (f: string, n: SnapNode, ports: Ports, brand: string): Value | null => {
+  if (f in SETTING) return { text: SETTING[f]!(n.settings?.[f]) };
   const bv = (n.boundVariables ?? {}) as Record<string, unknown>, v = n[f];
   if (f === 'fills' || f === 'strokes') return paintOf(v, bv[f], ports, brand);
   const id = idOf(bv[f]), name = id ? ports.varName(id) : null;
@@ -100,6 +109,7 @@ const theirs = (f: string, n: SnapNode, ports: Ports, brand: string): Value | nu
 };
 /** What Overwrite writes for a field, or null where it isn't certain. */
 const prism3s = (f: string, part: Part, ports: Ports, live: unknown, brand: string): Value | null => {
+  if (f in SETTING) return { text: SETTING[f]!(f === 'overflowDirection' ? part.overflowDirection : undefined) };
   const p = part as Part & Record<string, unknown>;
   if (f === 'fills' || f === 'strokes') {
     const want = part.paints?.[f];
@@ -130,8 +140,10 @@ export const variantWords = (name: string): string => name.split(', ').map((x) =
 const lastOf = (p: string): string => p.split('/').pop()!.replace(/#\d+$/, '');
 /** The live layer at a record's path, so it can be shown; the variant itself where there is none. */
 const idAt = (live: unknown, path: string, own: string): string => { try { return layerAt(live, path)?.id ?? own; } catch { return own; } };
+/** #7099: an icon's own blend mode or rotation, which goes with it as a mark does. */
+const turnWords = (k: 'blendMode' | 'rotation', v: string): ListedEdit['fields'][number] => ({ what: k === 'blendMode' ? 'Blend mode' : 'Rotation', yours: SETTING[k]!(k === 'rotation' ? Number(v) : v) });
 /** #7100: what the layer takes with it where the update removes it. DRAFT words. */
-const marksAt = (live: unknown, path: string): ListedEdit['fields'] => { const n = layerAt(live, path); return n ? marksOn(n).map(([k, v]) => ({ what: k === 'annotations' ? 'Annotation' : k === 'exportSettings' ? 'Export settings' : v.includes('READY_FOR_DEV') ? 'Ready for dev' : 'Dev status' })) : []; };
+const marksAt = (live: unknown, path: string): ListedEdit['fields'] => { const n = layerAt(live, path); return n ? marksOn(n).map(([k, v]) => (k === 'blendMode' || k === 'rotation' ? turnWords(k, v) : { what: k === 'annotations' ? 'Annotation' : k === 'exportSettings' ? 'Export settings' : v.includes('READY_FOR_DEV') ? 'Ready for dev' : 'Dev status' })) : []; };
 
 const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: ReadonlyMap<string, string>, ports: Ports, brand: string, parts: Map<string, Part>, nodes: Map<string, SnapNode>, causes: ReturnType<typeof handEditCauses>): ListedEdit['fields'] => {
   if (path === REACTIONS_PATH) return [{ what: 'Prototype links' }];
@@ -162,6 +174,8 @@ const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: Read
 };
 
 const editsOf = (v: EditedVariant, layers: ReadonlyMap<string, string>, ports: Ports, brand: string): ListedEdit[] => {
+  // #7098: Prism3 built it and has no record of it, so nothing can say what on it is an edit.
+  if (!v.baseline && !v.edits.length) return [{ id: v.id, member: v.name, variant: variantWords(v.name), unchecked: true, fields: [] }];
   const variant = variantWords(v.name), nodes = nodesByPath(v.snap), causes = v.baseline ? handEditCauses(v.baseline, v.now) : [];
   const parts = v.plan ? nodesByPath(v.plan.root as unknown as SnapNode) as unknown as Map<string, Part> : new Map<string, Part>();
   const layered = v.edits.filter((e) => e.layer), top = layered.filter((e) => !layered.some((o) => o.layer === e.layer && e.path.startsWith(`${o.path}/`)));

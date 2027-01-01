@@ -223,7 +223,7 @@ console.log('nothing is read as edited on a file nobody touched');
   for (const def of ['radio-control', 'tab-item', 'tabs', 'step-item', 'counter']) for (const how of def === 'counter' ? ['updated'] : ['captured', 'updated']) {   // Capture baseline declines Counter in the stand-in
     const today = plansOf(def), older = today.map((p) => { const q = clone(p); bare(q.root); return q; }), f = await file(def, older);
     f.variants.forEach((m) => m.setSharedPluginData(NS, BASELINE_KEY, ''));
-    if (how === 'captured') await captureBaselines(f.host, [{ def, plans: older }]); else { f.variants.forEach(olderStamp); await f.update(older); }
+    if (how === 'captured') await captureBaselines(f.host, [{ def, plans: older }]); else { f.variants.forEach(olderStamp); await f.update(older, 'overwrite'); }
     const marked = f.variants.filter((m) => m.getSharedPluginData(NS, UNPROVEN_KEY) && m.getSharedPluginData(NS, BASELINE_KEY)).length, p = await f.check(today);
     variants += marked;
     if (marked !== f.variants.length || p.handEdits.length) wrong.push(`${def}, ${how}: ${marked} of ${f.variants.length} marked, ${p.handEdits.length} listed at ${pathsOf(p)}`);
