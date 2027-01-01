@@ -577,13 +577,15 @@ const main = async () => {
   }
 
   // ── M  A BRAND'S OWN GRAYS AND STATUS COLORS (#4472 phase 3) ─────────────────────────────────────────────────────
-  // The old input is what the plugin stored before: harbor's modes swap its primary alone and take the file's shadow tint.
+  // The old input is what the plugin stored before: harbor's modes swap its primary alone and take the file's shadow tint,
+  // with no record of what the add gave them.
   console.log('M — a brand added before its grays came in gets them when it is added again');
   {
     const now = addBrandAsModes(prism3, harbor).input as BrandInput & Record<string, any>;
     const OWN = ['harbor-neutral', 'harbor-success', 'harbor-warning', 'harbor-danger'];   // typed: what harbor's design.md sets
     const old = structuredClone(now);
     old.brandColors = old.brandColors.filter((c: any) => !OWN.includes(c.name));
+    for (const c of old.customModes!) delete c.imported;   // such a file holds no record of the add (#6876)
     for (const m of ['harbor-light', 'harbor-dark']) { old.modePalettes[m] = { primary: 'harbor-primary' }; delete old.modeLevers[m].shadow; }
     const f = fileFor([now]);
     await apply(old, f);

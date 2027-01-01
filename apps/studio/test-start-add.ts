@@ -22,6 +22,7 @@ import * as store from './src/state/store';
 import { validateDesignMd } from './src/state/start-input';
 import { addToFile, droppedLines } from './src/state/start-add';
 import { setSurfaceBase } from './src/state/fills-input';
+import { renameBrand } from './src/state/file-brands';
 import { START_COPY, pressUse, reviewOfReport } from './src/state/start-review';
 
 let executed = 0, failed = 0;
@@ -77,8 +78,31 @@ ok('added' in again && again.added.updated.length === 2 && again.added.modes.len
     && START_COPY.recoloredLine('Quay', ['quay-primary', 'quay-accent']) === 'These colors in the file changed to match Quay: quay-primary, quay-accent.', '#6781 words: one color and several');
 }
 
+// #6876: what somebody set on a brand's modes stays when it is added again, its name included, and the screen names it. The rows are typed here.
+// MUTATIONS: `kept` left empty in `start-add.ts` → `kept`; `theirs` alone in `withTypedName` → `name`.
+{
+  const lake = parsed.input, one = d.added.input as any;
+  const edit = structuredClone(one);
+  edit.overrides = { 'lakeside-dark': { 'text.primary': { palette: 'neutral', step: '050' } } };
+  edit.modeAnchors = { 'lakeside-light': { primary: 700 } };
+  delete edit.modePalettes['lakeside-light'].neutral;
+  for (const m of ['lakeside-light', 'lakeside-dark']) { delete edit.modeLevers[m].radius; edit.modeLevers[m].density = 'compact'; }
+  const r = addToFile(edit, lake);
+  ok('added' in r && JSON.stringify(r.added.kept) === JSON.stringify(['Light · Palette swap: neutral, turned off', 'Light · Anchor: primary at 700', 'Dark · Role override: text.primary', 'Setting: density = compact', 'Setting: radius, turned off']) && r.added.notKept.length === 0,
+    '#6876 kept: each setting changed by hand is named in words, one it turned off included', 'added' in r ? r.added.kept : r);
+  const bare = { ...edit, customModes: edit.customModes.map(({ imported: _, ...c }: any) => c) }, unsure = addToFile(bare, lake);
+  ok('added' in unsure && JSON.stringify(unsure.added.brought) === JSON.stringify(['Light · Palette swap: neutral → lakeside-neutral', 'Setting: radius = 1.5']) && d.added.brought.length === 0 && 'added' in r && r.added.brought.length === 0,
+    '#6876 brought: with no record of the last add, a setting that was off comes back and is named', 'added' in unsure ? unsure.added.brought : unsure);
+  const nameOf = (x: unknown): unknown => (x as { added?: { input: BrandInput } }).added?.input.customModes?.find((c) => c.brand === 'lakeside')?.brandName;
+  const typed = (f: any, brandName: string | undefined): any => ({ ...f, customModes: f.customModes.map(({ brandName: _, ...c }: any) => (c.brand === 'lakeside' && brandName ? { ...c, brandName } : c)) });
+  const hand = addToFile(typed(one, 'LAKEside'), lake), newName = { ...lake, name: 'Lakeside & Co' }, followed = addToFile(one, newName), then = addToFile((followed as any).added.input, { ...lake, name: 'Lakeside Inc' });
+  ok(nameOf(hand) === 'LAKEside' && JSON.stringify((hand as any).added.kept) === '["Name: LAKEside"]' && nameOf(followed) === 'Lakeside & Co' && (followed as any).added.kept.length === 0 && nameOf(then) === 'Lakeside Inc',
+    '#6876 name: a name typed in the file stays, and a name nobody changed follows the design.md', [nameOf(hand), (hand as any).added?.kept, nameOf(followed), nameOf(then)]);
+  ok(d.added.kept.length === 0 && 'added' in again && again.added.kept.length === 0, '#6876 none: a first add, and a second with nothing changed, keep nothing and say nothing');
+}
+
 // #5976: Harbor's page is on a color of its own, `harbor-sand` in the file. Changing the page in Studio left that color with nothing
-// naming it, and the next add took it for a stranger's.
+// naming it, and the next add took it for a stranger's. The page set by hand stays, and is named (#6876).
 const harbor = structuredClone((exampleBrands as Record<string, BrandInput>).harbor!);
 const pageOf = (b: BrandInput): string => JSON.stringify((b.surfaces as Record<string, { base?: unknown }>)['harbor-light']?.base);
 const first = addToFile(file(), harbor);
@@ -88,7 +112,16 @@ for (const page of ['white', '50']) {
   store.rebuild();
   setSurfaceBase('harbor-light', page);
   const edited = structuredClone(store.brandState) as BrandInput, r = addToFile(edited, harbor);
-  ok(!pageOf(edited).includes('harbor-sand') && 'added' in r && r.added.updated.length === 2 && pageOf(r.added.input) === '{"palette":"harbor-sand","step":25}', `#5976 a brand is added again after its page is set to ${page} in Studio, and gets its page back`, 'added' in r ? pageOf(r.added.input) : r);
+  ok(!pageOf(edited).includes('harbor-sand') && 'added' in r && r.added.updated.length === 2 && pageOf(r.added.input) === pageOf(edited) && JSON.stringify(r.added.kept) === `["Light · Surface: base = ${page}"]`, `#5976 #6876 a brand is added again after its page is set to ${page} in Studio, and keeps that page`, 'added' in r ? [pageOf(r.added.input), r.added.kept] : r);
+}
+// #6876: a renamed brand's record follows the rename, its colors' names included, so a new version under the new id lands. MUTATION: the
+// `customModes[].imported` row left out of `PALETTE_REFS` → here.
+{
+  store.initSession(structuredClone(first.added.input), { kind: 'example', id: 'prism3' });
+  store.rebuild();
+  const line = renameBrand('harbor', 'Port', 'Prism3').line, v2 = { ...structuredClone(harbor), id: 'port', name: 'Port', surfaces: { light: { base: { palette: 'sand', step: 50 } } } } as BrandInput;
+  const r = addToFile(structuredClone(store.brandState) as BrandInput, v2), base = 'added' in r && (r.added.input.surfaces as any)['port-light'].base;
+  ok(line === null && 'added' in r && JSON.stringify(base) === '{"palette":"port-sand","step":50}' && !r.added.kept.some((k) => /Surface|Palette/.test(k)), '#6876 rename: a renamed brand added again takes its new page, and no color reads as changed by hand', 'added' in r ? [base, r.added.kept] : [line, r]);
 }
 const { brandColors: _c, surfaces: _s, ...noPage } = harbor;
 const mid = addToFile(first.added.input, noPage as BrandInput), back = 'added' in mid ? addToFile(mid.added.input, harbor) : mid;

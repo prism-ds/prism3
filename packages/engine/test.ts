@@ -30,7 +30,7 @@ import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './design-md';
 import { componentSizesErrors, resolveComponentSizes, applySizePlan, narrowSizes, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED } from './component-sizes';
 import { readFailure, writeFailure } from './fs-errors';
-import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
+import { addBrand, addBrandAsModes, type ModeSetting, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { renameClashingModes } from './mode-clash';
 import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
 import { componentDescription, figmaPaletteDescription, standaloneComponentDescription } from './figma-description';
@@ -7516,7 +7516,7 @@ arm: {
   const hb = addBrandAsModes(prism3, harbor);
   ok(JSON.stringify(hb.modes) === '[{"name":"harbor-light","appearance":"light"},{"name":"harbor-dark","appearance":"dark"}]',
     `#4472 harbor joins prism3 as harbor-light and harbor-dark (${JSON.stringify(hb.modes)})`);
-  ok(JSON.stringify(hb.input.customModes) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},{"name":"harbor-light","base":"light","brand":"harbor"},{"name":"harbor-dark","base":"dark","brand":"harbor"}]',
+  ok(JSON.stringify(hb.input.customModes?.map(({ imported: _, ...c }) => c)) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},{"name":"harbor-light","base":"light","brand":"harbor"},{"name":"harbor-dark","base":"dark","brand":"harbor"}]',
     `#4472 the new modes follow the file's own custom modes, each based on its appearance and marked as harbor's (${JSON.stringify(hb.input.customModes)})`);
   // The brand layer's mode is the brand's slug, the default brand's included (owner 2026-12-09, docs/47 §2.16).
   ok(brandLayerModeName({ slug: 'prism3', isDefault: true }) === 'prism3' && brandLayerModeName({ slug: 'harbor', isDefault: false }) === 'harbor',
@@ -7904,6 +7904,68 @@ arm: {
     ok(JSON.stringify(plain?.stalePalettes) === '["harbor-accent"]' && plain?.input.brandColors?.some((c) => c.name === 'harbor-accent') === true
       && plain?.input.modePalettes?.['harbor-light']?.accent === undefined,
       `#4472 a palette the earlier import took and the re-import doesn't stays in the file, named (${JSON.stringify(plain?.stalePalettes)})`);
+  }
+
+  // (f2) WHAT SOMEBODY SET BY HAND ON THE BRAND'S MODES STAYS when it is added again (#6876), and what nobody touched follows the new
+  // design.md. EXPECTED is typed here. MUTATIONS, each → its arm: `mergeEntry` returning `copy(theirs)` → kept; the record read as
+  // absent → follows; `addBrand` returning `all` at once → doesn't fit; `levers` for `leversNow` in the dark it gains → brand-wide.
+  {
+    const again = (f: BrandInput, b: BrandInput) => addBrand(f, b, (x) => { try { buildTree(brandTheme(x)); return true; } catch { return false; } });
+    const said = (l: readonly ModeSetting[]): string => l.map((k) => `${k.mode ?? 'brand'} ${k.map} ${k.path.join('.')} ${JSON.stringify(k.value) ?? 'off'}`).join('; ');
+    const once = addBrandAsModes(prism3, harbor).input;
+    const byHand = structuredClone(once) as any;
+    byHand.overrides = { 'harbor-light': { 'text.primary': { palette: 'harbor-neutral', step: '800' } } };
+    byHand.surfaces['harbor-light'] = { base: 'white' };
+    byHand.modeAnchors = { 'harbor-dark': { primary: 400 } };
+    delete byHand.modePalettes['harbor-dark'].warning;
+    for (const m of ['harbor-light', 'harbor-dark']) { byHand.modeLevers[m].radius = 0.5; byHand.modeLevers[m].tempo = 'snappy'; }
+    // A new version: its primary, its page's step and a weight change, and it sets a tempo of its own.
+    const v2 = { ...structuredClone(harbor), primary: { l: 0.42, c: 0.11, h: 160 }, surfaces: { light: { base: { palette: 'sand', step: 50 } } },
+      typography: { ...harbor.typography, weightRoles: { ...harbor.typography?.weightRoles, strong: 800 } } } as BrandInput;
+    const r = again(byHand, v2), i = r.input as any;
+    ok(said(r.kept) === 'harbor-light surfaces base "white"; harbor-light overrides text.primary {"palette":"harbor-neutral","step":"800"}; harbor-dark modePalettes warning off; harbor-dark modeAnchors primary 400; brand modeLevers tempo "snappy"; brand modeLevers radius 0.5'
+      && r.notKept.length === 0 && i.surfaces['harbor-light'].base === 'white' && i.overrides['harbor-light']['text.primary'].step === '800' && i.modeAnchors['harbor-dark'].primary === 400
+      && i.modePalettes['harbor-dark'].warning === undefined && i.modePalettes['harbor-light'].warning === 'harbor-warning'
+      && ['harbor-light', 'harbor-dark'].every((m) => i.modeLevers[m].radius === 0.5 && i.modeLevers[m].tempo === 'snappy'),
+      `#6876 kept: each setting changed by hand on a brand's modes stays when it is added again, and is named (${said(r.kept)})`);
+    ok(i.modeLevers['harbor-light'].weights.strong === 800 && i.brandColors.find((c: { name: string }) => c.name === 'harbor-primary').oklch.h === 160 && threw(() => brandTheme(r.input)) === '',
+      `#6876 follows: what nobody changed takes the new design.md's value beside them (strong ${i.modeLevers['harbor-light'].weights?.strong})`);
+    const r2 = again(once, v2);
+    ok(r2.kept.length === 0 && JSON.stringify((r2.input.surfaces as any)['harbor-light'].base) === '{"palette":"harbor-sand","step":50}' && again(r.input, v2).kept.length === r.kept.length,
+      `#6876 follows: with nothing changed by hand a new page lands and none is named, and a third add still keeps what was (${said(r2.kept)})`);
+    const saved = again(parseDesignMd(toDesignMd(byHand)).input, v2);
+    ok(said(saved.kept) === said(r.kept), `#6876 kept: the same after the file is saved as a design.md and opened (${said(saved.kept)})`);
+    // A file with no record of the last add: nothing says who set a value, so each one the file has stays, and is named.
+    const bare = { ...once, customModes: once.customModes!.map(({ imported: _, ...c }) => c) } as BrandInput, r3 = again(bare, v2);
+    ok(said(r3.kept) === 'harbor-light surfaces base {"palette":"harbor-sand","step":25}; brand modeLevers weights.strong 700', `#6876 no record: what the file has stays, and is named (${said(r3.kept)})`);
+    // And what the design.md sets where the file has nothing comes in, named: somebody may have turned it off.
+    const off = structuredClone(bare) as any;
+    delete off.modePalettes['harbor-dark'].warning;
+    for (const m of ['harbor-light', 'harbor-dark']) delete off.modeLevers[m].tempo;
+    const r6 = again(off, harbor);
+    ok(said(r6.brought) === 'harbor-dark modePalettes warning "harbor-warning"; brand modeLevers tempo "relaxed"' && r6.kept.length === 0 && (r6.input.modeLevers as any)['harbor-light'].tempo === 'relaxed'
+      && again(byHand, v2).brought.length === 0 && addBrandAsModes(prism3, harbor).brought.length === 0,
+      `#6876 no record: a setting the file lacks comes back and is named, and a brand with a record names none (${said(r6.brought)})`);
+    // The stored-brand repair renames a resting link's override (#4165) in the record too, so the move never reads as somebody's.
+    const LINK = { 'text.link.default': { palette: 'primary', step: '600' } }, linked = { ...harbor, overrides: { light: LINK } } as unknown as BrandInput;
+    const opened = repairStoredBrand(addBrandAsModes(prism3, linked).input).input as BrandInput, r7 = again(opened, linked);
+    const handless = structuredClone(addBrandAsModes(prism3, linked).input) as any; delete handless.overrides;
+    const quiet = repairStoredBrand(handless);
+    ok(r7.kept.length === 0 && r7.brought.length === 0 && Object.keys((r7.input.overrides as any)['harbor-light']).length === 1
+      && quiet.repairs.length === 0 && !JSON.stringify(quiet.input).includes('text.link.default'),
+      `#6876 repair: an older link name repaired as the file opens is no change somebody made (${said(r7.kept)}; ${JSON.stringify(Object.keys((r7.input.overrides as any)['harbor-light'] ?? {}))})`);
+    // Heading sizes set by hand that the new sizes leave no room for: those follow the design.md, named, and the radius still stays.
+    const sized = structuredClone(once) as any;
+    for (const m of ['harbor-light', 'harbor-dark']) Object.assign(sized.modeLevers[m], { radius: 0.5, typeSizes: { title: { xl: 40, '2xl': 48 } } });
+    const r4 = again(sized, { ...harbor, typography: { ...harbor.typography, sizes: { title: { lg: 40, xl: 48, '2xl': 56 } } } } as unknown as BrandInput);
+    ok(threw(() => brandTheme(sized)) === '' && threw(() => brandTheme(r4.input)) === '' && said(r4.kept) === 'brand modeLevers radius 0.5' && said(r4.notKept) === 'brand modeLevers typeSizes.title.xl 40; brand modeLevers typeSizes.title.2xl 48',
+      `#6876 doesn't fit: a setting the engine refuses beside the new design.md takes its value and is named, and the others stay (kept ${said(r4.kept)}; not kept ${said(r4.notKept)})`);
+    ok(!JSON.stringify(buildTree(brandTheme(once)).tree).includes('imported') && !JSON.stringify(brandTheme(once).customModes).includes('imported'), '#6876 record: nothing the engine builds carries the record of an add');
+    // Dark is turned on after the brand was added: its new dark holds the brand's hand-set radius too, or the file would be refused.
+    const dayOnly = structuredClone(addBrandAsModes({ id: 'day', primary: prism3.primary, neutral: prism3.neutral, modes: ['light'] } as BrandInput, harbor).input) as any;
+    dayOnly.modeLevers['harbor-light'].radius = 0.5;
+    const r5 = again({ ...dayOnly, modes: ['light', 'dark'] }, harbor);
+    ok((r5.input.modeLevers as any)?.['harbor-dark']?.radius === 0.5 && threw(() => brandTheme(r5.input)) === '', `#6876 brand-wide: a dark the brand gains takes the radius set by hand too (${threw(() => brandTheme(r5.input))})`);
   }
 
   // (g) An anchor on an interactive column the file names with an object entry is carried: the engine names that
@@ -17696,21 +17758,21 @@ arm: {
       `#5976 page palette (g): an added brand's page and inverse section keep their color, on a second import too, and a custom mode has a page of its own (${built ? rolesOf(both, 'harbor-light')['background.primary']!.path : 'the joined brand is refused'}, ${rolesOf(custom, 'promo')['background.primary']!.path})`);
 
     // (k) Added again once nothing names its page's color: the page was changed in the file, or a version without one was added
-    // between. Both were refused, the brand's own color taken for a stranger's. A color of another value under that name may be a person's, so it is refused still.
+    // between. Both were refused, the brand's own color taken for a stranger's. A page set by hand stays (#6876). A color of another value under that name may be a person's, so it is refused still.
     const addedAgain = (f: BrandInput): BrandInput | string => { try { return addBrandAsModes(f, ex.harbor!).input; } catch (e) { return (e as Error).message; } };
     const whitePage = { ...structuredClone(joined.input), surfaces: { ...joined.input.surfaces, 'harbor-light': { base: 'white' } } } as BrandInput;
     const noPage = structuredClone(ex.harbor!); delete noPage.brandColors; delete noPage.surfaces;
     const between = addBrandAsModes(joined.input, noPage), saved = parseDesignMd(toDesignMd(whitePage)).input;
-    const wrongAgain = ([['its page changed', whitePage], ['its page changed, then saved and opened', saved], ['a version with no page between', between.input]] as [string, BrandInput][])
-      .filter(([, f]) => { const r = addedAgain(f); return typeof r === 'string' || rolesOf(brandTheme(r), 'harbor-light')['background.primary']!.hex !== '#fbf7f4' || r.brandColors!.filter((c) => c.name === 'harbor-sand').length !== 1; }).map(([n]) => n);
-    ok(wrongAgain.length === 0 && JSON.stringify(addedAgain(whitePage)) === JSON.stringify(joined.input) && between.stalePalettes.join() === 'harbor-sand',
-      `#5976 page palette (k): an added brand is added again after its page is changed, or after a version with no page, and gets its page back (refused or wrong: ${wrongAgain.join('; ') || 'none'})`);
+    const wrongAgain = ([['its page changed', whitePage, '#ffffff'], ['its page changed, then saved and opened', saved, '#ffffff'], ['a version with no page between', between.input, '#fbf7f4']] as [string, BrandInput, string][])
+      .filter(([, f, page]) => { const r = addedAgain(f); return typeof r === 'string' || rolesOf(brandTheme(r), 'harbor-light')['background.primary']!.hex !== page || r.brandColors!.filter((c) => c.name === 'harbor-sand').length !== 1; }).map(([n]) => n);
+    ok(wrongAgain.length === 0 && JSON.stringify(addedAgain(whitePage)) === JSON.stringify(whitePage) && between.stalePalettes.join() === 'harbor-sand',
+      `#5976 page palette (k): an added brand is added again after its page is changed, or after a version with no page, and keeps the page set by hand (refused or wrong: ${wrongAgain.join('; ') || 'none'})`);
     const byHand = { name: 'harbor-sand', oklch: { l: 0.6, c: 0.1, h: 20 } }, IN_WORDS = /^the file already has a color named 'harbor-sand'.*so harbor is not added\. Rename or remove that color/;
     const HAND: [string, BrandInput][] = [
       ['made before the brand was added', { ...structuredClone(ex.prism3!), brandColors: [...(ex.prism3!.brandColors ?? []), byHand] }],
       ['the brand\'s exact color, made before it was added', { ...structuredClone(ex.prism3!), brandColors: [...(ex.prism3!.brandColors ?? []), joined.input.brandColors!.find((c) => c.name === 'harbor-sand')!] }],
       ['made beside a version with no page', (() => { const f = addBrandAsModes(ex.prism3!, noPage).input; return { ...f, brandColors: [...f.brandColors!, byHand] }; })()],
-      ['only its pins differ', { ...whitePage, brandColors: whitePage.brandColors!.map((c) => (c.name === 'harbor-sand' ? { name: c.name, oklch: c.oklch } : c)) }]];
+      ['only its pins differ', { ...between.input, brandColors: between.input.brandColors!.map((c) => (c.name === 'harbor-sand' ? { name: c.name, oklch: c.oklch } : c)) }]];
     const takenOver = HAND.filter(([, f]) => { const r = addedAgain(f); return typeof r !== 'string' || !IN_WORDS.test(r); }).map(([n]) => n);
     ok(takenOver.length === 0, `#5976 page palette (l): a color made by hand under the name the brand's page color takes is refused in words, never overwritten (taken over: ${takenOver.join('; ') || 'none'})`);
     // The MCP's route: the file as `brand`, the brand to add in `brands`.
