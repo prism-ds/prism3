@@ -19,7 +19,8 @@
  *   · the reading back to vectors (`shapes`) → `by hand/named`, `by hand/kept`;
  *   · a combined shape's fill still read as a layer's own (`takesInk(c)` in `shownInside`) → `icon recolored/nobody's`;
  *   · one in its component's color counted (`untouched`) → `mixed/nobody's`;
- *   · how many are colored left out of the value (`own`), or one put back not asked about (`left`) → `mixed/put back`; asked whatever it shows → `mixed/icon recolored`; asked of an older file (`COLORED_SINCE`) → `mixed/older, icon recolored`;
+ *   · the combined shapes left out of the record, or not compared (`shapesDiffer`) → `mixed/put back`; one in its component's color both times compared (`shapesMoved`) →
+ *     `icon recolored/followed`; one put back not told during the run (`unlikeMoved`) → `mixed/put back during the run`; the value a record has held since #6900 changed → every `record as before/…`;
  *   · one with nothing set not noted (`here.length`) → `by hand/during the run`;
  *   · what an icon is colored left out of a look (`iconInk` in `stand`, `member-baseline.ts`) → every `during/…`; vectors or combined shapes alone read there → the other's `during/…`;
  *   · the paste script back to vectors (`anatomy-paste.ts`) → `pasted/…`;
@@ -31,12 +32,11 @@ import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planE
 import { planToPluginJs } from '@prism3/engine/paste';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
-import { previewUpdate } from './src/update-plan';
+import { previewUpdate, recordKeepsNow } from './src/update-plan';
 import { applyUpdate, previewHashOf, type ApplyHost } from './src/update-apply';
-import { snapshotMember, writeBaseline } from './src/member-baseline';
+import { hashOf, heldSignature, inkOf, nodesByPath, snapshotMember, writeBaseline } from './src/member-baseline';
 import { asRead, changedSince } from './src/run-edits';
 import { reaches } from './src/executor-reach';
-import { COLORED_SINCE } from './src/icon-shapes';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
@@ -216,11 +216,12 @@ for (const shape of ['combined shape', 'vector'] as const) for (const when of ['
   // Once this revision has colored both, a shape put back to the icon's own color by hand is a person's, though the vector beside it still shows the part's.
   await f.update();
   const m = f.members.find((x) => x.name.includes('state=disabled')), s = f.slots(m)[0]!, colored = colorOf(union(s.inst)), calm = await f.check();
+  const was = asRead(String(m.name), await snapshotMember(m));
   union(s.inst).fills = BLACK;
+  const late = changedSince(was, await snapshotMember(m), new Map());
+  ok([...(late?.changed ?? [])].some((p) => p.endsWith(s.part)), `mixed/put back during the run: between the run's check and its write, it is seen (${[...(late?.changed ?? [])].join() || 'not seen'})`);
   const seen = await f.check(), named = seen.handEdits.map((h) => `${h.member} ${h.path.split('/').pop()}`);
   f.members.forEach(f.older);
-  // Due for its plan, and written by the first version whose record counts the colored shapes.
-  m.setSharedPluginData(NS, STAMP_KEY, m.getSharedPluginData(NS, STAMP_KEY).replace(/\|[0-9a-f]{4}([0-9a-f]*)\|\d+$/, `|0000$1|${COLORED_SINCE}`));
   await f.update();
   ok(colored === 'color/disabled/on-fill' && !calm.handEdits.length && named.join() === `${m.name} ${s.part}` && colorOf(union(s.inst)) === 'own', `mixed/put back: a combined shape set back to the icon's own color on a disabled variant is named and kept (${colored}; ${named.join() || 'not named'}; ${colorOf(union(s.inst))})`);
   // The icon itself given the disabled color since: nobody touched the variants.
@@ -229,6 +230,54 @@ for (const shape of ['combined shape', 'vector'] as const) for (const when of ['
   const same = await f.check();
   icon = BLACK;
   ok(!same.handEdits.length, `mixed/icon recolored: the icon given the part's own color since is no edit (${same.handEdits.map((h) => h.path).join() || 'none'})`);
+}
+
+{
+  // RECORDS FROM BEFORE #7096, on files nobody touched: the icon's value is its colors alone, and nothing says which shapes have them. Typed here, not read
+  // back from a record this version wrote, so a change to that value fails.
+  const plans = plansOf('search-field').filter((p) => p.size !== 'large').slice(0, 24), recolored = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; for (const n of nodesOf(q.root)) if (n.descendantFills) n.descendantFills = 'color/text/secondary'; return q; }), bare = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; for (const n of nodesOf(q.root)) delete n.descendantFills; return q; });
+  const old = async () => {
+    const f = await file('search-field', plans, (name) => name.startsWith('icon/'));
+    let icons = 0;
+    for (const m of f.members) {
+      await writeBaseline(m);
+      const { shapes: _s, ...b } = JSON.parse(m.getSharedPluginData(NS, 'memberAsBuilt'));
+      for (const [path, n] of nodesByPath(await snapshotMember(m))) {
+        const s = f.slots(m).find((x) => path.split('/').pop() === x.part), u = union(s?.inst ?? { findAll: () => [] });
+        if (!u) continue;
+        const [props, look, inside] = JSON.parse(heldSignature(n)!) as [unknown, unknown, [string, string, string, string][]];
+        b.held[path] = hashOf([props, look, inside.map((e) => (e[1] === 'icon' ? ['', 'icon', '', `${inkOf(u.fills)}${inkOf(u.strokes)}`] : e))]);
+        icons++;
+      }
+      m.setSharedPluginData(NS, 'memberAsBuilt', JSON.stringify(b));
+    }
+    return { ...f, icons };
+  };
+  for (const [what, to, state] of [['the same plan', plans, 'current'], ['another color', recolored, 'update'], ['no color', bare, 'update']] as const) {
+    const f = await old(), p = await f.check(to);
+    ok(f.icons >= 24 && p.counts[state] === 24 && !p.handEdits.length, `record as before/${what} #7096: nothing reads as edited (${f.icons} icons; ${JSON.stringify(p.counts[state])} ${state}; ${p.handEdits.length} edits)`);
+  }
+  {
+    const f = await old();
+    for (const m of f.members) m.setSharedPluginData(NS, STAMP_KEY, m.getSharedPluginData(NS, STAMP_KEY).replace(/\|\d+$/, ''));
+    const p = await f.check(), o = await f.update(), after = await f.check();
+    ok(p.counts.revisionUnknown === 24 && !o.misses.length && !o.content.length && after.counts.current === 24, `record as before/stamp renewed #7096: all 24 take the stamp (${p.counts.revisionUnknown}; ${after.counts.current} current; ${o.content[0] ?? ''})`);
+  }
+  {
+    // Prism3 gives these icons no color, so each shape follows its component. The record is this version's.
+    const f = await file('search-field', bare, (name) => name.startsWith('icon/'));
+    for (const m of f.members) await writeBaseline(m);
+    const held = Object.keys(JSON.parse(f.members[0].getSharedPluginData(NS, 'memberAsBuilt')).shapes ?? {}).length;
+    icon = RED;
+    const p = await f.check(bare);
+    icon = BLACK;
+    ok(held > 0 && p.counts.current === 24 && !p.handEdits.length, `icon recolored/followed #7096: a shape that only follows its component is no edit when the component is recolored (${held} recorded; ${p.counts.current} current; ${p.handEdits.length} edits)`);
+  }
+  {
+    const f = await old(), kept: string[] = [];
+    for (const m of f.members) { const why = await recordKeepsNow(m, m.name, { def: 'search-field', plans } as Any); if (why) kept.push(why); }
+    ok(!kept.length, `record as before/size turned off #7096: no variant is kept as edited (${kept.length}; ${kept[0] ?? 'none'})`);
+  }
 }
 
 {

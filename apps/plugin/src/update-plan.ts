@@ -90,7 +90,6 @@ import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from '
 import { layerAt, marksOn, setByHand, setByHandOver, unsaidOn } from './by-hand';
 import { formerInks, settingInks } from './former-inks';
 import { WHY, type Reason } from './update-reasons';
-import { COLORED_SINCE } from './icon-shapes';
 import { editList, type EditedVariant } from './edit-list';
 import { recordedEdits, type Judged, type Recorded } from './recorded-edits';
 import { asRead, changedSince as changedInRun, type AsRead } from './run-edits';
@@ -812,7 +811,7 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   // holds just what the plan sets has nothing of anybody's to keep.
   if (plan && edit.changed.some((p) => heldAlone(m.baseline!, now, p))) {
     const at = nodesByPath(m.snap);
-    edit.changed = edit.changed.filter((p) => { const n = at.get(p)!, u = n?.unlike as Unlike | null | undefined; return !heldAlone(m.baseline!, now, p) || !setAsPlanned(n, partAt(p), names, true) || Object.keys(u?.look ?? {}).length > 0 || (u?.inside ?? []).some((e) => !insideAsPlanned(e, partAt(p), names, true, [], Number(revHalf(m.stamp)) >= COLORED_SINCE)); });
+    edit.changed = edit.changed.filter((p) => { const n = at.get(p)!, u = n?.unlike as Unlike | null | undefined; return !heldAlone(m.baseline!, now, p) || !setAsPlanned(n, partAt(p), names, true) || Object.keys(u?.look ?? {}).length > 0 || (u?.inside ?? []).some((e) => !insideAsPlanned(e, partAt(p), names, true)); });
   }
   // #3038: a record from before `Baseline.ink` can't say a label was recolored, and Prism3 had written no ink then. So where the
   // plan writes one now, any ink already there is somebody's.
@@ -950,7 +949,7 @@ const writesInside = (e: Inside, part: AnatomyPlan['root'] | undefined): boolean
     : e.k === 'prop' && !!part?.nestOverrides?.some((o) => 'part' in o && o.part === e.layer && o.property === e.prop);
 /** #6900: is what a layer inside a part shows what the plan sets there: its icons' ink (`former`: or what it once was), its words' ink, a
  *  text or a component inside it? */
-const insideAsPlanned = (e: Inside, part: AnatomyPlan['root'] | undefined, names?: Names, sure = false, former: readonly string[] = [], colored = false): boolean => {
+const insideAsPlanned = (e: Inside, part: AnatomyPlan['root'] | undefined, names?: Names, sure = false, former: readonly string[] = []): boolean => {
   // By the end of its name, as the read-back does: the file's starts with the brand's root.
   const inked = (fills: unknown, name: string): boolean => {
     if (!names?.varName) return !sure;
@@ -958,8 +957,7 @@ const insideAsPlanned = (e: Inside, part: AnatomyPlan['root'] | undefined, names
     return (fills as unknown[]).length === 1 && (got === name || got.endsWith(`/${name}`));
   };
   if (e.k === 'icon') {
-    // `colored`: Prism3 has colored the combined shapes in it too, so one in another color since is a person's (#5636).
-    const all = [...(e.raw ?? []) as unknown[], ...(colored ? e.left ?? [] : [])];
+    const all = (e.raw ?? []) as unknown[];
     if (part?.descendantFills) return [part.descendantFills, ...former].some((ink) => all.every((f) => inked(f, ink)));
     if (part?.literalTint) return all.every((f) => literalHeld(f, [part.literalTint!]));
     return false;

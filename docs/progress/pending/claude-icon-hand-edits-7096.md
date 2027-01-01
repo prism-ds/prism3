@@ -2,7 +2,7 @@
 
 **What changed.** Four edits an update painted over, replaced or dropped without saying so. Each was reproduced first.
 
-- **A combined shape set back to the icon's own color, beside a vector (#7096).** It read as planned, since an older version leaves it that way. On a variant written by this revision or later it is an edit. `COLORED_SINCE` is this PR's `EXECUTOR_REVISION`, because records from before it don't say how many shapes were colored.
+- **A combined shape set back to the icon's own color, beside a vector (#7096).** The vector still shows the part's color, so what the record held for the icon read the same. The record now also holds each combined shape's color (`Baseline.shapes`), compared only where both records have it. What it held before is unchanged, so a record from an earlier version reads as it did, and there such an edit still can't be told. An icon recolored in its own component is nobody's edit.
 - **An icon colored while the update runs (#7062).** What a layer looks like during a run (`stand`) held the words' color inside an instance and not the icon's. It also missed a color set after Prism3 had written the variant: that one stayed, but was recorded as Prism3's, so the next update would have painted over it.
 - **A note, an export setting or "Ready for dev" put on a layer while the update runs (#7117).** `mayDrop` now asks for them, whichever choice was made. Overwrite still takes the ones its check listed, and only as they were then.
 - **The same on a shape inside an icon Prism3 draws (#7117).** If the drawing changes, that variant keeps its old one and the result says why (DRAFT words).
