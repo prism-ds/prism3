@@ -31,9 +31,10 @@ const written = (modes: readonly VarMode[], names: ReadonlyMap<string, string>, 
 };
 /** A mode Prism3 wrote as `from` that somebody has since named `to`. */
 export type NamedMode = { collection: string; from: string; to: string };
-export const renamedModesOf = (c: Named & { name: string }): NamedMode[] => {
+/** `wrote`: the ids of the modes this run wrote, so one it left alone (a brand's since taken out) isn't said to be updated. */
+export const renamedModesOf = (c: Named & { name: string }, wrote: ReadonlySet<string>): NamedMode[] => {
   const names = namesOf(c);
-  return names ? c.modes.flatMap((m) => { const from = names.get(m.modeId); return from !== undefined && from !== m.name ? [{ collection: c.name, from, to: m.name }] : []; }) : [];
+  return names ? c.modes.flatMap((m) => { const from = names.get(m.modeId); return from !== undefined && from !== m.name && wrote.has(m.modeId) ? [{ collection: c.name, from, to: m.name }] : []; }) : [];
 };
 
 const real = new WeakMap<object, object>();
@@ -67,29 +68,39 @@ export const hostAsWritten = async (host: ThemeHost, of: ReadonlySet<string>): P
     createVariable: (name: string, c: VarCollection, type: Parameters<ThemeHost['variables']['createVariable']>[2]) => host.variables.createVariable(name, ofHost(c), type),
   }) }) as ThemeHost;
 };
-/** Leave the record, after a run: each of Prism3's own modes, by the name `c` reads it under. One the run didn't look for (`of`) keeps the name it was written under,
- *  unless the run itself renamed it, out of the way of another (`before`: the names in Figma as it started, by id). */
+/** Leave the record, after a run: each of Prism3's own modes, by the name `c` reads it under, where that is one Theme gives (`of`). Any other name is a person's: the mode keeps the one it was written
+ *  under, or had as the run started (`before`, by id), which a rename made while the run went on doesn't change. One this run added that reads otherwise already is left out, and the next run says so. */
 export const noteModeNames = (c: VarCollection, of: ReadonlySet<string>, before: ReadonlyMap<string, string>): void => {
   try {
     const own = new Set(ownedModeIds(c)), was = namesOf(c), now = new Map(ofHost(c).modes.map((m) => [m.modeId, m.name] as const));
     // A second one by a name that is taken is no mode of Theme's, and the name it is read under is none it has.
     const second = (m: VarMode): boolean => !was?.has(m.modeId) && !!was && now.get(m.modeId) !== m.name;
-    const text = JSON.stringify(c.modes.filter((m) => own.has(m.modeId) && !second(m)).flatMap((m) => [m.modeId, of.has(m.name) || before.get(m.modeId) !== m.name ? m.name : was?.get(m.modeId) ?? m.name]));
+    const left = new Map<string, string>(), taken = new Set<string>();
+    // The ones that were here first, so a mode added beside one renamed in the meantime doesn't take its name.
+    for (const m of [...c.modes].sort((a, b) => +before.has(b.modeId) - +before.has(a.modeId))) if (own.has(m.modeId) && !second(m)) {
+      const name = of.has(m.name) ? m.name : was?.get(m.modeId) ?? before.get(m.modeId);
+      if (name !== undefined && !taken.has(name)) { left.set(m.modeId, name); taken.add(name); }
+    }
+    const text = JSON.stringify(c.modes.flatMap((m) => (left.has(m.modeId) ? [m.modeId, left.get(m.modeId)!] : [])));
     if (own.size && c.getSharedPluginData?.('prism3', MODES_NAMES_KEY) !== text) c.setSharedPluginData?.('prism3', MODES_NAMES_KEY, text);
   } catch { /* best effort, as the other records on a collection */ }
 };
 
-/** In a collection with no record: a mode the last Theme planned that is there no more, beside one of Prism3's under a name it didn't plan. Theme
- *  is about to add `name` again, and nobody can say whether one of `beside` is it. */
+/** A mode the last run planned that is there no more, beside one of Prism3's that no record names, under a name it didn't plan: every mode in a file from before the record, and one an agent's paste or
+ *  a run that stopped added since. Theme is about to add `name` again, and nobody can say whether one of `beside` is it. */
 export type LostMode = { collection: string; name: string; beside: string[] };
 export const lostModesOf = (collections: readonly VarCollection[], planned: readonly { collection: string; names: readonly string[] }[]): LostMode[] => collections.flatMap((c) => {
-  const last = plannedModeNames(c), now = new Set(planned.filter((p) => p.collection === c.name).flatMap((p) => p.names));
-  if (namesOf(c) || !last) return [];
-  const own = provenModeIds(c), beside = c.modes.filter((m) => own.includes(m.modeId) && !last.includes(m.name) && !now.has(m.name)).map((m) => m.name);
+  const last = plannedModeNames(c), now = new Set(planned.filter((p) => p.collection === c.name).flatMap((p) => p.names)), named = namesOf(c);
+  if (!last) return [];
+  const own = provenModeIds(c), beside = ofHost(c).modes.filter((m) => own.includes(m.modeId) && !named?.has(m.modeId) && !last.includes(m.name) && !now.has(m.name)).map((m) => m.name);
   return beside.length ? last.filter((n) => now.has(n) && !c.modes.some((m) => m.name === n)).map((name) => ({ collection: c.name, name, beside })) : [];
 });
 
-const on = (l: readonly { collection: string }[]): string => [...new Set(l.map((x) => x.collection))].join(' and ');
+/** The collections, named up to three. */
+const on = (l: readonly { collection: string }[]): string => {
+  const all = [...new Set(l.map((x) => x.collection))], shown = all.length > 3 ? all.slice(0, 2) : all.slice(0, -1), last = all.length > 3 ? `${all.length - 2} more collections` : all[all.length - 1]!;
+  return shown.length ? `${shown.join(', ')} and ${last}` : last;
+};
 /** One clause a pair of names, with the collections it is in. */
 const grouped = <T extends { collection: string }>(l: readonly T[], say: (x: T) => string): string => {
   const by = new Map<string, T[]>();

@@ -208,7 +208,8 @@ export { HELD_KEY };
 type Held = { readonly c: readonly string[]; readonly m: readonly (readonly string[])[]; readonly r: Readonly<Record<string, readonly [number, string]>> };
 
 /** Leave the stamp beside the brand `mark` names (`brandMark`), after a write: in parts, as the value record is, its index last.
- *  `known` is `WriteNotes.values`, never a read of the file. */
+ *  `known` is `WriteNotes.values`, never a read of the file. Only what is Theme's (#7105): a variable a person made in one of Prism3's collections is left out, or the next Theme
+ *  would take it for its own. */
 export const stampHeld = async (root: SharedDataPort, mark: string, known: FileValues | null, tick?: () => Promise<void>): Promise<void> => {
   root.setSharedPluginData(NS, HELD_KEY, '');
   if (!known || !mark) return;
@@ -216,6 +217,7 @@ export const stampHeld = async (root: SharedDataPort, mark: string, known: FileV
   const lists = new Map<string, number>();
   const r: Record<string, [number, string]> = {};
   for (const [id, modes] of known.vars) {
+    if (!known.themed.has(id)) { await tick?.(); continue; }
     const ids = Object.keys(modes), list = ids.join('|');
     if (!lists.has(list)) lists.set(list, lists.size);
     r[id] = [lists.get(list)!, ids.map((m) => hash(modes[m]!)).join('')];
@@ -225,7 +227,7 @@ export const stampHeld = async (root: SharedDataPort, mark: string, known: FileV
   const text = JSON.stringify(held);
   let parts = 0;
   for (let i = 0; i < text.length; i += RECORD_PART) root.setSharedPluginData(NS, partKey(parts++), text.slice(i, i + RECORD_PART));
-  root.setSharedPluginData(NS, HELD_KEY, JSON.stringify({ v: 1, parts, brand: hash(mark) }));
+  root.setSharedPluginData(NS, HELD_KEY, JSON.stringify({ v: 1, parts, brand: hash(mark), own: 1 }));
 };
 
 /** Whether the file's values are the ones the stamp holds for the saved brand `mark` names. False when the plugin can't tell:

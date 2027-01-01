@@ -127,8 +127,56 @@ console.log('A mode somebody renamed (#7104)');
   await run(f, less);
   c.renameMode(id, 'Wide');
   const stale = staleModesOf(asWritten(c, planned).modes, [...planned], ownedModeIds(c)).map((m) => m.name);
+  const gone = await run(f, less);
+  ok(gone.ok && !gone.result.renamedModes.length && !gone.result.lostModes.length, `renamed/no longer used, said: a mode this run didn't write isn't called updated (${renamedModesNote(gone.result.renamedModes)})`);
   const back = await run(f);
   ok(!planned.has('hc-dark') && js(stale) === '["Wide"]' && back.ok && modeId(c, 'Wide') === id && names(c).length === 4, `renamed/no longer used: it is offered under the name it has, and a brand that has it again finds it (${js(stale)}; ${js(names(c))})`);
+}
+
+console.log('A mode somebody renames where no record names it, or while Theme runs (#7104)');
+{
+  const less = { ...BRAND, modes: ['light', 'dark', 'hc-light'] } as BrandInput, said = 'Added hc-dark on color again, since no mode there has that name. If you renamed it (Wide), layers set to yours stay on it and it no longer updates. From now on a mode you rename keeps updating';
+  {
+    // An agent's paste made the mode: its stamps are there, and no name is kept, which only Theme does.
+    const f = await themed(less), c = col(f), id = c.addMode('hc-dark');
+    c.setSharedPluginData('prism3', 'modes:owned', js([...ownedModeIds(c), id])); c.setSharedPluginData('prism3', 'modes:planned', js(['light', 'dark', 'hc-light', 'hc-dark']));
+    c.renameMode(id, 'Wide');
+    const g = await run(f), again = await run(f);
+    ok(g.ok && lostModesNote(g.result.lostModes) === said && !again.result.lostModes.length, `unnamed/after a paste: the result says the mode was added again, once (${lostModesNote(g.result.lostModes)}; ${js(again.result.lostModes)})`);
+  }
+  {
+    // A Theme that stopped once it had made the mode.
+    const f = await themed(less), c = col(f);
+    let stopped = false;
+    await runApplyTheme(BRAND, f as Any, undefined, { check: () => undefined, tick: async () => undefined, stage: async (x) => { if (x === 'styles') throw new Error('stopped'); } }).catch(() => { stopped = true; });
+    if (!stopped || !modeId(c, 'hc-dark')) throw new Error(`premise: it stopped with the mode made (${js(names(c))})`);
+    c.renameMode(modeId(c, 'hc-dark'), 'Wide');
+    const g = await run(f);
+    ok(g.ok && lostModesNote(g.result.lostModes) === said, `unnamed/after a Theme that stopped: so it does here (${lostModesNote(g.result.lostModes)})`);
+  }
+  {
+    // While the version saves. Mutation: the host not read again → this.
+    const f = await themed(), c = col(f), id = modeId(c, 'dark'), n = names(c).length;
+    const g = (await runApplyTheme(hue(40), f as Any, async () => { c.renameMode(id, 'Night'); })).guarded as Any, fresh = await themed(hue(40));
+    ok(g.ok && names(c).length === n && held(f, c, id) === held(fresh, col(fresh), modeId(col(fresh), 'dark')) && g.result.renamedModes.length === 1, `during/as the version saves: it is updated, and no second one is added (${js(names(c))})`);
+  }
+  {
+    // Later on, once its collection is written. Mutation: the record taking any name the mode has → this.
+    const f = await themed(), c = col(f), id = modeId(c, 'dark'), n = names(c).length;
+    await runApplyTheme(hue(40), f as Any, undefined, { check: () => undefined, tick: async () => undefined, stage: async (x) => { if (x === 'motion') c.renameMode(id, 'Night'); } });
+    const g = await run(f, hue(80)), fresh = await themed(hue(80));
+    ok(g.ok && names(c).length === n && held(f, c, id) === held(fresh, col(fresh), modeId(col(fresh), 'dark')) && renamedModesNote(g.result.renamedModes).includes('Night, which Prism3 wrote as dark'), `during/late in the run: the next Theme knows it, and adds none (${js(names(c))}; ${renamedModesNote(g.result.renamedModes)})`);
+  }
+  {
+    // A variable Theme makes, in a collection with a renamed mode: Figma takes its own collection and no stand-in.
+    const f = await themed(), c = col(f), v = f.vars.filter((x) => x.variableCollectionId === c.id).slice(-1)[0] as Any, name = v.name;
+    c.renameMode(modeId(c, 'dark'), 'Night');
+    v.remove();
+    const g = await run(f);
+    ok(g.ok && f.vars.some((x) => !x.removed && x.name === name), `renamed/a variable made there: Theme makes it (${js(g.ok)})`);
+  }
+  const line = (n: number): string => renamedModesNote(Array.from({ length: n }, (_, i) => ({ collection: `c${i + 1}`, from: 'Default', to: 'Mine' }))).replace(/.*wrote as /, '');
+  ok(js([line(1), line(2), line(3), line(13)]) === js(['Default, on c1', 'Default, on c1 and c2', 'Default, on c1, c2 and c3', 'Default, on c1, c2 and 11 more collections']), `renamed/on many collections: the line names up to three (${js([line(1), line(2), line(3), line(13)])})`);
 }
 
 console.log('A variable somebody made under a name Theme writes (#7105)');
@@ -136,10 +184,14 @@ console.log('A variable somebody made under a name Theme writes (#7105)');
   const rows = themePlans(BRAND).colorPlan.color.create, name = rows[3]!.name, key = `variable:color:${name}`;
   const mine = { r: 1, g: 0, b: 0, a: 1 };
   /** A file Theme wrote before it used `name`, with a person's variable there. */
-  const fresh = async (edit?: (v: Any) => void): Promise<{ f: FileShim; v: Any }> => {
+  const without = (): ReturnType<typeof themePlans> => {
     const plans = themePlans(BRAND);
     plans.colorPlan.color.create = plans.colorPlan.color.create.filter((r) => r.name !== name);
     plans.colorPlan.color.aliases = plans.colorPlan.color.aliases.filter((r) => r.name !== name);
+    return plans;
+  };
+  const fresh = async (edit?: (v: Any) => void): Promise<{ f: FileShim; v: Any }> => {
+    const plans = without();
     const f = new FileShim();
     f.faces = plans.textPlan.map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle }));
     await runApplyTheme(BRAND, f as Any, undefined, undefined, undefined, undefined, plans);
@@ -163,12 +215,32 @@ console.log('A variable somebody made under a name Theme writes (#7105)');
     ok(g.ok && theirs(v) && f.vars.filter((x) => x.name.startsWith(name)).length === 1, 'theirs/skip: theirs stays as it was, and none is written');
   }
   {
+    // Theme run after Theme: no answer is kept, so each asks. Mutation: `stampHeld` holding every variable it read (`file-moved.ts`) → these three.
+    const { f, v } = await fresh(), one = await run(f), two = await run(f), skip = await run(f, BRAND, { [key]: 'skip' }), after = await run(f);
+    ok(!one.ok && !two.ok && skip.ok && !after.ok && theirs(v), `theirs/after Skip: the next Theme asks again, and theirs stays (${js([one.ok, two.ok, skip.ok, after.ok])})`);
+    const w = await fresh(), beside = await run(w.f, BRAND, { [key]: 'rename' }), next = await run(w.f);
+    ok(beside.ok && !next.ok && theirs(w.v), `theirs/after Rename: so it does here (${js([beside.ok, next.ok])})`);
+  }
+  {
+    const { f, v } = await fresh(), sat = (await runApplyTheme(BRAND, f as Any, undefined, undefined, undefined, undefined, without())).guarded, g = await run(f);
+    ok(sat.ok && !g.ok && theirs(v), `theirs/there through a Theme: one made before Prism3 used the name is asked about when it does (${js([sat.ok, g.ok])})`);
+  }
+  {
+    // The stamp an earlier version left: every variable in the collection, and no word on whose. Mutation: `own` not asked (`held-ids.ts`) → this.
+    const { f, v } = await fresh(), at = (k: string): string => f.root.getSharedPluginData('prism3', k), ix = JSON.parse(at('themeHeld'));
+    let text = ''; for (let i = 0; i < ix.parts; i++) text += at(`themeHeld.${i}`);
+    const all = JSON.parse(text); all.r[v.id] = Object.values(all.r)[0]; delete ix.own;
+    f.root.setSharedPluginData('prism3', 'themeHeld.0', js(all)); f.root.setSharedPluginData('prism3', 'themeHeld', js({ ...ix, parts: 1 }));
+    const g = await run(f);
+    ok(!g.ok && theirs(v), `theirs/an earlier version's stamp: it says nothing of whose, so Theme asks (${js(g.ok)})`);
+  }
+  {
     // One of Prism3's own with both cleared by hand is still Prism3's: the last Theme left it.
     const f = await themed(), v = f.vars.find((x) => x.name === name) as Any;
     v.description = ''; Object.defineProperty(v, 'codeSyntax', { configurable: true, enumerable: true, value: {} });
     if (Object.keys((f.vars.find((x) => x.name === name) as Any).codeSyntax).length) throw new Error('premise: its code name is gone');
-    const g = await run(f);
-    ok(g.ok, `theirs/cleared: one of Prism3's with no description or code name is no conflict (${js(g.conflicts ?? 'none')})`);
+    const g = await run(f), h = await run(f);
+    ok(g.ok && h.ok, `theirs/cleared: one of Prism3's with no description or code name is no conflict, at this Theme or the next (${js(g.conflicts ?? h.conflicts ?? 'none')})`);
   }
   {
     // No stamp, as in a file from before it: nobody can say, and Theme runs as it did.

@@ -1098,6 +1098,38 @@ ok(marks === 0, `#6009 cost/reads: a variable already known is asked for its val
   ok(threw && broke?.ok === false && saw?.headline === '✗ write failed' && saw.declined === undefined, `#6615 agent/part-way: a write that threw part-way is not marked declined (threw ${threw}, ${saw?.headline}, ${saw?.declined})`);
 }
 
+console.log('\na mode somebody renamed, and a variable they made, through the panel and an agent (#7104, #7105)');
+{
+  // Mutations: either note out of `main.ts` → `result/renamed`, `result/added again`; `stampHeld` holding every variable it read (`file-moved.ts`) → `panel/…`, `agent/…`.
+  const apply = async (more: object = {}): Promise<any> => { const r = await send({ type: 'apply-theme', input: withHue(75), ...more }, 'apply-result'); return r?.brandMoved ? send({ type: 'apply-theme', input: withHue(75), replace: true, ...more }, 'apply-result') : r; };
+  const has = (r: any, line: string): boolean => [...(r?.lines ?? []), r?.summary ?? ''].some((l: string) => l.includes(line));
+  await apply();
+  const c = file.collections.find((x: any) => x.name === 'color') as any, dark = c.modes.find((m: any) => m.name === 'dark').modeId;
+  c.renameMode(dark, 'Night');
+  const renamed = await apply();
+  ok(renamed?.ok === true && has(renamed, 'Updated a mode somebody renamed, and kept the new name: Night, which Prism3 wrote as dark, on color'), `#7104 result/renamed: the panel's result names it (${JSON.stringify(renamed?.lines?.slice(-3))})`);
+  c.setSharedPluginData('prism3', 'modes:names', '');
+  const added = await apply();
+  ok(added?.ok === true && has(added, 'Added dark on color again, since no mode there has that name. If you renamed it (Night)'), `#7104 result/added again: and one it can't tell (${JSON.stringify(added?.lines?.slice(-3))})`);
+
+  const theirs = (): { v: any; stays(): boolean } => {
+    const name = themePlans(withHue(75)).colorPlan.color.create[3]!.name, own = file.vars.find((x: any) => !x.removed && x.variableCollectionId === c.id && x.name === name) as any;
+    own.remove();
+    const v = file.createVariable(name, c, 'COLOR') as any, set = { r: 1, g: 0, b: 0, a: 1 };
+    for (const m of c.modes) v.setValueForMode(m.modeId, set);
+    return { v, stays: () => c.modes.every((m: any) => JSON.stringify(v.valuesByMode[m.modeId]) === JSON.stringify(set)) };
+  };
+  const p = theirs(), key = `variable:color:${p.v.name}`;
+  const p1 = await apply(), p2 = await apply(), p3 = await apply({ collisions: { [key]: 'skip' } }), p4 = await apply();
+  ok(!p1?.ok && p1?.collisions?.[0]?.key === key && !p2?.ok && p3?.ok === true && !p4?.ok && p4?.collisions?.[0]?.key === key && p.stays(), `#7105 panel/asked each time: twice, and again after Skip, and theirs stays (${JSON.stringify([p1?.ok, p2?.ok, p3?.ok, p4?.ok, p.stays()])})`);
+  p.v.remove();
+  await apply();
+  const q = theirs(), asked = (r: any): boolean => r?.ok === false && JSON.stringify(r?.result?.data ?? {}).includes(key);
+  await due(withHue(75), false);
+  const a = async (more: object = {}): Promise<any> => agent(withHue(75), { replace: true, ...more });
+  const q1 = await a(), q2 = await a(), q3 = await a({ collisions: { [key]: 'rename' } }), q4 = await a();
+  ok(asked(q1) && asked(q2) && q3?.ok === true && asked(q4) && q.stays(), `#7105 agent/asked each time: twice, and again after Rename, and theirs stays (${JSON.stringify([q1?.ok, q2?.ok, q3?.ok, q4?.ok, q.stays()])}; ${JSON.stringify(q1?.result?.data).slice(0, 200)})`);
+}
 
 console.log(`\n${executed - failed}/${executed} open-panel brand assertions passed.`);
 process.exit(failed ? 1 : 0);   // the agent link's poll is still scheduled
