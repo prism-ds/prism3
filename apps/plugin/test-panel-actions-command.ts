@@ -279,6 +279,50 @@ section('style guides\' choice — the panel and the agent give one answer (#541
     `#5410 choice/bad: None with an add, and a choice that is not one, are refused, nothing saved (${JSON.stringify([none?.error?.message, odd?.error?.message])})`);
 }
 
+/* ── #5410: an agent's style-guide draws only what the file keeps ── */
+section('style-guide — tables the file\'s choice leaves out are refused (#5410)');
+{
+  // Expected keys and requests are typed. Mutations, each failing by name: `ACTIONS.styleGuide` back on `styleGuide` →
+  // `#5410 draw/left-out`; the kept tables left out of the request the refusal names → `#5410 draw/add`.
+  const was = host.saveVersionHistoryAsync; let versions = 0;
+  host.saveVersionHistoryAsync = async () => { versions++; return { id: 'v' }; };
+  const ran = (r: any): string[] | undefined => r?.result?.data?.styleGuide?.tables?.map((t: any) => t.key);
+  const said = (r: any): string => String(verdictOf(r)?.summary);
+  const ADD = (tables: string[]): string => `style-guide-select ${JSON.stringify({ tables, view: null, add: true })}`;
+  /** Each refused request: nothing run, no version saved, and the file as it was. */
+  const refused = async (args: Record<string, unknown>): Promise<{ text: string; clean: boolean }> => {
+    const before = fileData(); versions = 0;
+    const r = await agent('style-guide', args);
+    return { text: said(r), clean: r?.ok === false && verdictOf(r)?.type === 'style-guide-result' && ran(r) === undefined && versions === 0 && fileData() === before };
+  };
+  await agent('style-guide-select', { tables: [KEYS[1]], view: null, choice: 'chosen', add: true });
+  const both = await refused({ tables: KEYS });
+  const byType = await refused({ types: ['color'] }), byCollection = await refused({ collections: ['ramp'] });
+  ok([both, byType, byCollection].every((x) => x.clean && x.text.startsWith(`This file doesn't keep these style guide tables: ${KEYS[0]}. Nothing was drawn.`) && x.text.includes(ADD(KEYS))),
+    `#5410 draw/left-out: a table outside Chosen, named beside a kept one or asked for by type or collection, refuses the whole command, and the answer says how to add it (${JSON.stringify([both, byType, byCollection])})`);
+  const bare = ran(await agent('style-guide', {})), one = ran(await agent('style-guide', { tables: [KEYS[1].toUpperCase()] })), its = ran(await agent('style-guide', { collections: ['alt'] }));
+  ok(same([bare, one, its], [[KEYS[1]], [KEYS[1]], [KEYS[1]]]), `#5410 draw/kept: with nothing named it draws the one table kept, and a kept one is drawn by key or by collection (${JSON.stringify([bare, one, its])})`);
+  // The request the refusal names, sent as it is written.
+  const request = JSON.parse(/style-guide-select (\{.*?\}),/.exec(both.text)?.[1] ?? '{}');
+  await agent('style-guide-select', request);
+  const now = readSaved(readDocSettings(root as never).styleGuide), after = ran(await agent('style-guide', { tables: KEYS }));
+  ok(now?.choice === 'chosen' && same([...now.list!].sort(), [...KEYS].sort()) && same(after, KEYS),
+    `#5410 draw/add: the request in the answer adds the table and drops none the file kept, and the same draw then goes through (${JSON.stringify({ request, list: now?.list, after })})`);
+  await agent('style-guide-select', { choice: 'none' });
+  const noneBare = await refused({}), noneOne = await refused({ tables: [KEYS[0]] });
+  ok(noneBare.clean && noneOne.clean && noneBare.text.startsWith('This file keeps no style guides. Nothing was drawn.') && noneBare.text.includes('style-guide-select {"choice":"all"}') && noneOne.text.includes(ADD([KEYS[0]])),
+    `#5410 draw/none: on None every request is refused, with the choice or the add that opens it (${JSON.stringify([noneBare, noneOne])})`);
+  await agent('style-guide-select', { choice: 'all' });
+  const all = ran(await agent('style-guide', {}));
+  // The panel's own message isn't the agent's: it draws what it is sent, whatever the choice.
+  await agent('style-guide-select', { choice: 'none' });
+  posted.length = 0; await toMain({ type: 'style-guide', options: { tables: [KEYS[0]] } });
+  await until(() => posted.some((m) => m.type === 'style-guide-result'));
+  const panel = posted.find((m) => m.type === 'style-guide-tables')?.tables?.map((t: any) => t.key);
+  ok(same(all, KEYS) && same(panel, [KEYS[0]]), `#5410 draw/all: All draws every table, and the panel's own draw isn't refused (${JSON.stringify([all, panel])})`);
+  if (was === undefined) delete host.saveVersionHistoryAsync; else host.saveVersionHistoryAsync = was;
+}
+
 /* ── updates-off and apply-theme: the same entries in the action table ───────────────────────────────────── */
 section('updates-off and apply-theme — the panel\'s entries in the action table');
 {

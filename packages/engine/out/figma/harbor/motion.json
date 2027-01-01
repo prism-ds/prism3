@@ -1655,6 +1655,78 @@
       }
     },
     {
+      "name": "hds/motion/preset/draw/exit/duration",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "moderate — draw exit duration",
+      "resolvedType": "TIMING",
+      "value": 0.39,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/motion/duration/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-motion-preset-draw-exit-duration)"
+      }
+    },
+    {
+      "name": "hds/motion/preset/draw/exit/easing",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "exit — draw exit easing",
+      "resolvedType": "EASING",
+      "value": {
+        "type": "CUSTOM_CUBIC_BEZIER",
+        "easingFunctionCubicBezier": {
+          "x1": 0.4,
+          "y1": 0,
+          "x2": 1,
+          "y2": 1
+        }
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/motion/easing-role/exit"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-motion-preset-draw-exit-easing)"
+      }
+    },
+    {
+      "name": "hds/motion/preset/draw/exit/delay",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "none — draw exit delay",
+      "resolvedType": "TIMING",
+      "value": 0,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-motion-preset-draw-exit-delay)"
+      }
+    },
+    {
+      "name": "hds/motion/preset/draw/exit/duration-reduced",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "moderate reduced — draw exit reduced duration",
+      "resolvedType": "TIMING",
+      "value": 0.1,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/motion/duration-reduced/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-motion-preset-draw-exit-duration-reduced)"
+      }
+    },
+    {
       "name": "hds/motion/preset/surface/duration",
       "scopes": [
         "ALL_SCOPES"

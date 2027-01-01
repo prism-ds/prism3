@@ -315,9 +315,9 @@ const pcf = at['plus-circle-filled'];
   const nodes = below(w.page).filter((n) => String(n.name) === IND).flatMap((n) => below(n)) as any[];
   const reals = nodes.map((n) => n.unlockAspectRatio);
   let calls = 0;
-  for (const n of nodes) if (n.unlockAspectRatio) { const r = n.unlockAspectRatio; n.unlockAspectRatio = () => { if (++calls === 2) throw new Error('the host stopped'); r.call(n); }; }
+  for (const n of nodes) if (n.unlockAspectRatio) { const r = n.unlockAspectRatio; n.constrainProportions = true; n.unlockAspectRatio = () => { if (++calls === 2) throw new Error('the host stopped'); r.call(n); }; }
   const u = await update(c, [IND], [pcf.id]);
-  nodes.forEach((n, i) => { if (reals[i]) n.unlockAspectRatio = reals[i]; });
+  nodes.forEach((n, i) => { if (reals[i]) { n.unlockAspectRatio = reals[i]; delete n.constrainProportions; } });
   ok(holds(pcf) && !u.ok && u.lines.includes('No icons were removed, because the update stopped first.'), `apply/stopped: an update that stops part-way removes no icon (${u.headline})`);
 }
 {
@@ -468,9 +468,9 @@ const record = (c: any, edit: (b: any) => void): void => { const b = JSON.parse(
   for (const m of st.children) m.setSharedPluginData(NS, STAMP_KEY, String(m.getSharedPluginData(NS, STAMP_KEY)).replace(/\|[0-9a-f]{16}/, '|0123456789abcdef'));
   const chk = await check([IND]), nodes = flatOf(st).filter((n) => n.unlockAspectRatio), reals = nodes.map((n) => n.unlockAspectRatio);
   let pressed = 0;
-  nodes.forEach((n, i) => { n.unlockAspectRatio = () => { if (!pressed++) stop(); reals[i].call(n); }; });
+  nodes.forEach((n, i) => { n.constrainProportions = true; n.unlockAspectRatio = () => { if (!pressed++) stop(); reals[i].call(n); }; });
   const u = await update(chk, [IND], [c.id]);
-  nodes.forEach((n, i) => { n.unlockAspectRatio = reals[i]; });
+  nodes.forEach((n, i) => { n.unlockAspectRatio = reals[i]; delete n.constrainProportions; });
   ok(pressed > 0 && reasonFor(c, chk) === 'offered' && holds(c) && u.lines.includes('No icons were removed, because the update stopped first.'), `stop/last set: Stop pressed while the last set is written removes no icon, and says so (${u.headline}; ${u.lines[0]})`);
   const v = await update(await check(), [], [c.id]);
   ok(!holds(c), `stop/run again: the next run removes it (${v.headline})`);

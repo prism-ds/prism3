@@ -204,6 +204,9 @@ export type UiToMain =
    *  (`figma`), Light or Dark. The main thread keeps it in `clientStorage`, per person, and sends it back on
    *  `ui-ready` as `theme-pref`. */
   | { type: 'set-theme-pref'; pref: 'figma' | 'light' | 'dark' }
+  /** #5484: the Color and Type pages whose preview shows its full list rather than the sample. Kept in `clientStorage`, per
+   *  person, and sent back on `ui-ready` as `preview-lists`. */
+  | { type: 'set-preview-lists'; pages: string[] }
   /** Documentation's settings (#2909, owner decisions Q667 A and Q2909.23 A; the cover switch, #2977), kept in the
    *  file's root plugin data so they travel with it (`doc-settings.ts`). The main thread normalizes them, keeps them and
    *  answers `doc-settings` with what it kept. #4864: `add` marks a Docs add (Style guides' tables, Usage panels), which
@@ -299,7 +302,7 @@ export type UiToMain =
   | { type: 'update-sets'; defs: string[]; previewHash: string; handEdits: 'keep' | 'overwrite' | 'accept'; input?: BrandInput;
       /** #3421 (Q39 A): a set listed under Kept edits, by def, with the choice made for it there, over `handEdits`. */
       /** #5484: or Keep, with the variants whose edits stop being listed. */
-      sets?: Record<string, 'keep' | 'overwrite' | 'accept' | { readonly unlist: readonly string[] }>;
+      sets?: Record<string, 'keep' | 'overwrite' | 'accept' | /** #7098: the variants with no record are written, and every edit Prism3 knows of is kept. */ 'unrecorded' | { readonly unlist: readonly string[] }>;
       /** #6824: each set as the person's check read it, by def: its `hash`, and the last check's `drawn`. One that isn't so any more waits
        *  by itself, named, and the rest are written. Absent, any change refuses the whole update. */
       seen?: Record<string, readonly [string, string]>;
@@ -339,7 +342,7 @@ export type UiToMain =
  *  values, as a person says them. `layer`: absent for the variant's own box. `did`: a layer added or removed. `left`: an update leaves
  *  this variant as it is whatever is chosen, for such a layer. `whole`: Keep leaves the variant out of this update,
  *  which changes the layers in it, so its edits can't stop being listed. `member`: the variant's name. `fields`: each setting that differs, and, where they can be put in a word, both values, a color with its hex. */
-export type ListedEdit = { id: string; member: string; variant: string; layer?: string; did?: 'added' | 'removed'; left?: true; whole?: true;
+export type ListedEdit = { id: string; member: string; variant: string; layer?: string; did?: 'added' | 'removed'; left?: true; whole?: true; /** #7098: a whole variant Prism3 has no record of, so it can't be checked. */ unchecked?: true;
   fields: { what: string; yours?: string; prism3?: string; yoursColor?: string; prism3Color?: string }[] };
 /** One set as the scoped check reads it (#2909): its members, what an update would do to them, and whether it is blocked. */
 export type CheckedSet = {
@@ -369,7 +372,8 @@ export type CheckedSet = {
   rebuilds?: string;
   /** #6823 — the sentence in `rebuilds` that says the set waits, where choosing Overwrite ends the wait, and the sets it
    *  must be chosen for. Absent otherwise. */
-  overwriteEnds?: { line: string; needs: string[] };
+  overwriteEnds?: { line: string; needs: string[]; /** #7098: so does Accept as baseline, chosen for this set. */ accept?: true;
+    /** #7098: or where Accept as baseline can't, how many of its variants with no record this update would change the layers of. */ stuck?: number };
   /** #3711 (Q-UF2 A) — the same changes, each named (`consumerLines`, capped as the check's section is), and how many
    *  in all, for the callout above Update file's button. Absent where `breaks` is. */
   changes?: { count: number; lines: string[]; kinds: ChangeKinds;
@@ -618,7 +622,7 @@ export type MainToUi =
    *  UI because this is where the counts exist: deriving a headline by re-parsing the prose downstream
    *  would make the summary's wording load-bearing, and the next edit to it would silently change what
    *  the pill claims. */
-  | { type: 'apply-result'; ok: boolean; headline: string; summary: string;
+  | { type: 'apply-result'; /** #6615: declined before anything was written. */ declined?: true; ok: boolean; headline: string; summary: string;
     /** #5484 (Q-FR1 A): the variables and styles this apply created, for Start's finished step. The panel's only, and absent
      *  when nothing was written. */
     added?: { variables: number; styles: number };
@@ -645,7 +649,7 @@ export type MainToUi =
    *  refused). Otherwise a write, `applied` when the Theme write ran and stored the brand. Its own kind and its own Activity
    *  row, "Color override" (Q3394.7 A), never Theme's `apply-result`. `lines`: one per change, before → after, or one per
    *  refusal. */
-  | { type: 'override-result'; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: string[] }
+  | { type: 'override-result'; /** #6615: declined before anything was written. */ declined?: true; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: string[] }
   /** #5329 (Q5316.1 A): the run of an agent's node write (`set-properties`, and each node write that joins it), as the one
    *  operation "Layer edits", its own Activity row. Sent to the panel only, never into the agent's result: like the reads,
    *  a node write's value to the agent is its `data` (Q3147.14 A). `ok` when every listed edit landed; `lines`, one per
@@ -662,7 +666,7 @@ export type MainToUi =
    *
    *  `headline` obeys the same ≤24-char pill budget (`componentHeadline`, gated in
    *  `test-apply-summary.ts`); `summary` carries the counts and the misses behind it. */
-  | { type: 'component-result'; ok: boolean; headline: string; summary: string;
+  | { type: 'component-result'; /** #6615: declined before anything was written. */ declined?: true; ok: boolean; headline: string; summary: string;
     /** Did the build run to the end (UI redesign S8.2, owner decision C1)? `true` when the set was built, its misses
      *  (if any) in the summary; `false` when it stopped before building the set: an unknown or not-standalone def, or a
      *  throw. The Components page tells "Built with problems" from "Build failed" by this, never by the headline's
@@ -683,7 +687,7 @@ export type MainToUi =
    *  shape, its own kind for the one-kind-per-fact reason: "what would an update change" is not "did my build
    *  land", and must not overwrite the build's verdict on the Components page. The agent link sends the dry run
    *  and the capture; the panel's Update file › Due sends `update-sets`, whose verdict this kind carries too. */
-  | { type: 'component-update-result'; ok: boolean; headline: string; summary: string;
+  | { type: 'component-update-result'; /** #6615: declined before anything was written. */ declined?: true; ok: boolean; headline: string; summary: string;
     /** #5866: the applied update left something to look at (edits kept over changes, changes that reach other files). */
     look?: true;
     /** The summary's items, one per line (#2177; see `apply-result`): one per set, then each closing line. */
@@ -861,6 +865,9 @@ export type MainToUi =
    *  stored-but-untrusted blob sends `restore-input-error` below instead, never this). */
   /** #5484 (Q-FR4 A): the file holds a brand this person hasn't met on this computer. Sent once, after `restore-input`. */
   | { type: 'file-first-seen' }
+  /** #6739: the file's saved brand is another one than this window knows (`moved`), or is its own again. `loadable`: this
+   *  build can read it. */
+  | { type: 'file-brand'; moved: boolean; loadable: boolean }
   | { type: 'restore-input'; input: BrandInput; /** #6009: what `brand-taken` answers with; none at open. */ sent?: number }
   /** Boot knob-rehydration found NOTHING (#1197): the file's shared-data holds no brand blob at all.
    *
@@ -925,6 +932,8 @@ export type MainToUi =
    *  when nothing was kept: the UI starts on Match Figma. Read by the plugin's UI entry (`ui/entry.ts`), never by the
    *  shared UI body's host messages. */
   | { type: 'theme-pref'; pref: 'figma' | 'light' | 'dark' }
+  /** #5484: what `set-preview-lists` kept, on `ui-ready`. Not sent when nothing was kept. Read by the plugin's UI entry. */
+  | { type: 'preview-lists'; pages: string[] }
   /** #4864: the add notice's View updates: open Update file. Read by the plugin's UI entry (`ui/entry.ts`), not the shared body. */
   | { type: 'open-update-file' }
   /** #5176: the file's kept History, newest first, and the name this session's runs are kept under, on `ui-ready`. Read by

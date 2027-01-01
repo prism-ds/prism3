@@ -114,7 +114,7 @@
  *                  Mutation: the description replaced → `drop/description`.
  *   keys/record id an updated member's record names its own node (#2300). Mutation: the id left out of the update's
  *                  record → `keys/record id`.
- *   unrecorded/…   a member with no as-built record is updated by default and NAMED in the verdict as updated
+ *   unrecorded/…   a member with no as-built record is updated under `update` or Overwrite and NAMED in the verdict as updated
  *                  without a record, never read as having no hand edits; `choices.noBaseline: 'skip'` leaves it.
  *                  Mutations: the default skips → `unrecorded/updated`; not listed → `unrecorded/updated`,
  *                  `unrecorded/words`.
@@ -188,7 +188,7 @@
  *                  `recordfail/out of date`, `recordfail/set member`. The verdict reading no misses (#2477) →
  *                  `recordfail/verdict`, `recordfail/set verdict`, `misses/other`. A skip on a member whose name is a
  *                  prefix of a refused one's (`name=status-success` / `name=status-success-solid`) hiding that refusal → `recordfail/prefix`.
- *   unrecorded single/…  the icons with no as-built record: updated and named by default, recorded after; under
+ *   unrecorded single/…  the icons with no as-built record: updated and named under `update`, recorded after; under
  *                  `noBaseline: 'skip'`, left exactly and named (#2373). Mutations: the default skipping →
  *                  `unrecorded single/updated`; the choice ignored → `unrecorded single/skip`.
  *   duplicate single/…  the icons and the spinner in a copy of their file (new keys), each given the original's stamp
@@ -430,6 +430,13 @@ const identityOf = (set: Node) => ({
 const moveGap = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => {
   const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
   (planChild(q.root, 'content').bound as Record<string, string>).itemSpacing = 'space/999';
+  return q;
+});
+/** Radio control built with one member's dot at another size's width, so an update binds that width again (#6595). */
+const otherDot = (plans: AnatomyPlan[], member: string): AnatomyPlan[] => plans.map((p) => {
+  if (planComponentName(p) !== member) return p;
+  const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan, find = (n: AnatomyPlan['root']): AnatomyPlan['root'] | undefined => (n.name === 'dot' ? n : n.children.map(find).find(Boolean));
+  (find(q.root)!.bound as Record<string, string>).width = 'control/size/lg/dot';
   return q;
 });
 const confirm = async (w: World, targets: UpdateTarget[], opts: Parameters<typeof applyUpdate>[4] = {}) => {
@@ -1643,9 +1650,8 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   // A BINDING THE HOST DROPPED, NO HAND EDIT. Every member as built, so nothing is kept; the host accepts the dot's
   // width binding on one member and does not keep it. That is a genuine miss, and it is still reported, with its own
   // reason, the set not verified. Mutation: the kept-edit split taking every bound miss → `kept report/real discard`.
-  const plans = plansOf('radio-control');
-  const w = await world('radio-control', plans, { extraVars: ['color/keep/changed'] });
-  const PLAIN = 'selection=checked, status=default, size=medium, state=rest';
+  const plans = plansOf('radio-control'), PLAIN = 'selection=checked, status=default, size=medium, state=rest';
+  const w = await world('radio-control', otherDot(plans, PLAIN), { extraVars: ['color/keep/changed', 'control/size/md/dot'] });
   const dot = childNamed(membersOf(w.set()).find((x) => x.name === PLAIN)!, 'dot');
   const set = dot.setBoundVariable as (f: string, v: unknown) => void;
   (dot as Record<string, unknown>).setBoundVariable = (f: string, v: unknown): void => { set(f, f === 'width' ? null : v); };
@@ -1667,10 +1673,8 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   // kept; the host drops the dot's width binding on another member no one edited. The kept edit is the first member's
   // only: the other member's dropped binding stays a part not written, the set not verified. Mutation: the split
   // matching a kept path against every member's misses, not only its own → `kept report/two members`.
-  const plans = plansOf('radio-control');
-  const w = await world('radio-control', plans, { extraVars: ['color/keep/changed'] });
-  const EDITED = 'selection=checked, status=default, size=medium, state=rest';
-  const OTHER = 'selection=checked, status=default, size=medium, state=hover';
+  const plans = plansOf('radio-control'), EDITED = 'selection=checked, status=default, size=medium, state=rest', OTHER = 'selection=checked, status=default, size=medium, state=hover';
+  const w = await world('radio-control', otherDot(plans, OTHER), { extraVars: ['color/keep/changed', 'control/size/md/dot'] });
   const members = membersOf(w.set());
   const em = members.find((x) => x.name === EDITED);
   const om = members.find((x) => x.name === OTHER);
@@ -1989,11 +1993,12 @@ section('stop — a run that stops part-way finishes when the update runs again'
   const before = identityOf(w.set());
   const next = moveGap(w.plans);
   // The host throws once on the 20th member's content: the run stops there. `unlockAspectRatio` stands for the class
-  // of stop (a host throw, a closed plugin window) because the executor calls it on every node and no rule catches
+  // of stop (a host throw, a closed plugin window) because the executor calls it on every locked node and no rule catches
   // it. It was a refused `setBoundVariable` until #982 made a refused property a MISS, which no longer stops a run.
   const victim = childNamed(membersOf(w.set())[20], 'content');
   const real = victim.unlockAspectRatio as () => void;
   let armed = true;
+  victim.constrainProportions = true;   // #6595: a layer with nothing locked isn't unlocked
   victim.unlockAspectRatio = () => { if (armed) { armed = false; throw new Error('in unlockAspectRatio: the host stopped'); } real.call(victim); };
   const { res } = await confirm(w, [{ def: TAG, plans: next }]);
   ok(!!res.outcomes[0]?.stopped && /the host stopped/.test(res.outcomes[0].stopped!), `premise: the run stopped (${res.outcomes[0]?.stopped})`);
@@ -3438,8 +3443,8 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
 }
 {
   // A RECORD-LESS SINGLE COMPONENT (#2373): the icons with no as-built record, as the Ref Legacy master's unrecorded sets were.
-  // By default each is updated and named as updated without one, and is recorded after; under `noBaseline: 'skip'` it
-  // is left exactly as it is, and named. Mutations: the default skipping → `unrecorded single/updated`; the skip
+  // With `noBaseline: 'update'` each is updated and named as updated without one, and is recorded after; under `noBaseline: 'skip'` it
+  // is left exactly as it is, and named. With neither the set waits (#7098, `test-unrecorded-waits.ts`). Mutations: `update` skipping → `unrecorded single/updated`; the skip
   // choice ignored → `unrecorded single/skip`.
   const plans = plansOf('icon');
   const w = await singleWorld(plans, ['color/icon/secondary']);
@@ -3447,11 +3452,11 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
   const t = { def: 'icon', plans: reinked(plans), single: true };
   const pre = await previewUpdate(w.host, [t]);
   ok(pre.sets[0]?.counts.noBaseline === 63, `premise: the dry run reads all 63 icons with no record (${JSON.stringify(pre.sets[0]?.counts)})`);
-  const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
+  const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre), { choices: { noBaseline: 'update' } });
   const o = res.outcomes[0];
   const v = applyVerdict(res);
   ok(v.ok && o?.updated.length === 63 && o.unrecorded.length === 63,
-    `unrecorded single/updated: by default every record-less icon is updated and named as updated without a record (${v.headline}; ${o?.updated.length} updated, ${o?.unrecorded.length} unrecorded)`);
+    `unrecorded single/updated: with noBaseline 'update', every record-less icon is updated and named as updated without a record (${v.headline}; ${o?.updated.length} updated, ${o?.unrecorded.length} unrecorded)`);
   const sec = await varIdOf(w as unknown as World, 'color/icon/secondary');
   const inked = w.comps().filter((c) => ((c.children as Node[]) ?? []).filter((k) => k.type === 'VECTOR').every((k) => (k.fills as { boundVariables?: { color?: { id: string } } }[])[0]?.boundVariables?.color?.id === sec)).length;
   const post = (await previewUpdate(w.host, [t])).sets[0];
@@ -4905,9 +4910,9 @@ section('check line — a set whose variants the update writes never reads "No v
   const clear = (m: Node): void => (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, '');
   const edit = (m: Node): void => { const row = childNamed(m, 'content'); row.counterAxisAlignItems = row.counterAxisAlignItems === 'MAX' ? 'MIN' : 'MAX'; };
   const cases: [name: string, change: (m: Node, i: number) => void, moved: boolean, choices: { handEdits?: 'overwrite' }, line: string, updated: number][] = [
-    ['no record, design changed', clear, true, {}, '45 variants to update, with no as-built record', 45],
-    ['no record, design the same', clear, false, {}, '45 variants to update, with no as-built record', 45],
-    ['one with no record', (m, i) => { if (i === 6) clear(m); }, true, {}, '44 of 45 variants change · 1 to update, with no as-built record', 45],
+    ['no record, design changed', clear, true, { handEdits: 'overwrite' }, '45 variants not checked', 45],
+    ['no record, design the same', clear, false, { handEdits: 'overwrite' }, '45 variants not checked', 45],
+    ['one with no record', (m, i) => { if (i === 6) clear(m); }, true, { handEdits: 'overwrite' }, '44 of 45 variants change · 1 not checked', 45],
     ['edited, kept', edit, true, {}, '45 variants edited by hand', 45],
     ['edited, overwritten', edit, true, { handEdits: 'overwrite' }, '45 variants edited by hand', 45],
     ['nothing to change', () => {}, false, {}, 'No variant changes', 0],
@@ -4931,7 +4936,7 @@ section('unrecorded — a member with no as-built record is updated and named, n
   const w = await world(TAG, plansOf(TAG), { extraVars: ['space/999'] });
   const m = membersOf(w.set())[6];
   (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, '');
-  const { res } = await confirm(w, [{ def: TAG, plans: moveGap(w.plans) }]);
+  const { res } = await confirm(w, [{ def: TAG, plans: moveGap(w.plans) }], { choices: { noBaseline: 'update' } });
   const o = res.outcomes[0];
   const v = applyVerdict(res);
   ok(o.updated.includes(String(m.name)) && JSON.stringify(o.unrecorded) === JSON.stringify([String(m.name)]) && v.ok,
@@ -5723,7 +5728,7 @@ section('format — a record reads the same in a copy of the file, and a record 
   // Named as what it is, in the owner's words (2026-10-09), in the dry run and in the apply. Mutation: the count left
   // with the members that never had a record → `format/earlier words`.
   const dry = previewVerdict(pre).lines[0];
-  const res = await applyUpdate(w.host, w.api as any, [{ def: TAG, plans: w.plans }], previewHashOf(pre));
+  const res = await applyUpdate(w.host, w.api as any, [{ def: TAG, plans: w.plans }], previewHashOf(pre), { choices: { noBaseline: 'update' } });
   const done = applyVerdict(res).lines[0];
   ok(dry === 'tag: 45 variants. 45 recorded by an earlier plugin version, read as having no as-built record.' && done === 'tag: 45 updated in place, 45 of them recorded by an earlier plugin version.',
     `format/earlier words: the dry run and the apply say the record is an earlier version's (${dry} | ${done})`);
@@ -6128,7 +6133,7 @@ section('what the host draws — after an update in place, every bound paint sho
   const c0 = pre.sets[0]?.counts;
   ok(c0?.noBaseline === 45 && c0.update === 0 && previewVerdict(pre).headline === 'Would change 1 of 1',
     `premise: every member reads no as-built record, none "to update", and the dry run says the set would change (${JSON.stringify(c0)}; ${previewVerdict(pre).headline})`);
-  const res = await applyUpdate(w.host, w.api as any, [{ def: TAG, plans: next }], previewHashOf(pre));
+  const res = await applyUpdate(w.host, w.api as any, [{ def: TAG, plans: next }], previewHashOf(pre), { choices: { noBaseline: 'update' } });
   const o = res.outcomes[0];
   const v = applyVerdict(res);
   ok(o?.updated.length === 45 && o.unrecorded.length === 45,
@@ -6179,7 +6184,7 @@ section('what the host draws — after an update in place, every bound paint sho
   const fields = new Set((pre.sets[0]?.changes ?? []).map((c) => c.field));
   ok(pre.sets[0]?.counts.update === 0 && fields.has('minWidth') && fields.has('textStyle') && previewVerdict(pre).headline === 'Would change 1 of 1',
     `premise: no member reads "to update", and the dry run names minWidth and textStyle (${[...fields].join(', ')}; ${previewVerdict(pre).headline})`);
-  const res = await applyUpdate(w.host, w.api as any, [{ def: 'button', plans: next }], previewHashOf(pre));
+  const res = await applyUpdate(w.host, w.api as any, [{ def: 'button', plans: next }], previewHashOf(pre), { choices: { noBaseline: 'update' } });
   const members = membersOf(w.set()).length;
   ok(res.outcomes[0]?.updated.length === members && applyVerdict(res).ok,
     `unrecorded/levers: every button member is updated (${res.outcomes[0]?.updated.length} of ${members}; ${applyVerdict(res).headline})`);
@@ -6289,6 +6294,8 @@ section('what the host draws — after an update in place, every bound paint sho
   const def = componentDefs.find((d) => d.id === 'button')!;
   const was = figmaAnatomySet(materializeForBrand(def, { buttonTextHover: 'fill' } as never), { swapTarget: SWAP_TARGET });
   const next = figmaAnatomySet(materializeForBrand(def, null), { swapTarget: SWAP_TARGET });
+  // Built with another alignment, so the update writes it (#6595).
+  for (const p of was) (p.root as { primaryAxisAlignItems?: string }).primaryAxisAlignItems = 'MAX';
   const w = await world('button', was, {
     extraVars: next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
     extraStyles: next.flatMap((p) => planTextStyles(p.root)),
@@ -6397,7 +6404,8 @@ section("veil — every directional member's gradient stops store the colors the
       (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, STAMP_KEY, st.replace(/\|[^|]*$/, '|0'));
     }
     for (const m of gradientMembers(w)) {
-      let held = m.fills;
+      // Its first stop stored white, so there is a color to put back (#6595).
+      let held: unknown = (m.fills as { gradientStops?: Stop[] }[]).map((p) => (p.gradientStops ? { ...p, gradientStops: p.gradientStops.map((st, k) => (k ? st : { ...st, color: { r: 1, g: 1, b: 1, a: 1 } })) } : p));
       Object.defineProperty(m, 'fills', {
         configurable: true, enumerable: true, get: () => held,
         set: (v: unknown) => {
@@ -7185,12 +7193,16 @@ section('slot names — Figma names a slot\'s layer for its property, and an Upd
   {
     const w = await world(DEF, planned, { componentProps, extraVars: varsIn(moveGap(planned)) });
     const slot = slotsUnder(membersOf(w.set())[3])[0];
-    let kept: Record<string, string> = refsOf(slot);
+    // Missing to begin with, and no record of it, so the update links it again (#6595) and it is nobody's edit.
+    const { visible: _lost, ...left } = refsOf(slot);
+    let kept: Record<string, string> = left;
+    (membersOf(w.set())[3].setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, '');
     Object.defineProperty(slot, 'componentPropertyReferences', { configurable: true, get: () => kept, set: (v: Record<string, string>) => { const { visible: _dropped, ...rest } = v; kept = rest; } });
     // This host never takes the write, so the update tries all six of its waits (`REF_BACKOFF_MS`, 67.5 s in all) before it
     // says so. Each is answered at once here (#6153): time is not what this arm asks about, and `test-write-components.ts`
     // holds the schedule itself on a virtual clock (#1664).
-    const { res } = await confirm(w, [{ def: DEF, plans: moveGap(planned) }], { yieldTo: () => new Promise<void>((next) => { setImmediate(next); }) });
+    // The variant may have no record here, which would hold the whole set (#7098). This arm is about what a write says.
+    const { res } = await confirm(w, [{ def: DEF, plans: moveGap(planned) }], { yieldTo: () => new Promise<void>((next) => { setImmediate(next); }), choices: { noBaseline: 'update' } });
     const said = res.outcomes[0].misses.concat(res.outcomes[0].editedMisses ?? []).filter((x) => x.includes('body content.visible'));
     ok(said.length === 1 && said[0].includes(String(membersOf(w.set())[3].name)), `#5789 slot named/link missing: a slot whose switch link the host drops is named, once, on its member (${said.join(' | ') || 'nothing said'})`);
   }
@@ -8612,6 +8624,8 @@ section('stretched mode — an axis the parent stretches: the verify and the dry
     const n = indicator(m) as Record<string, unknown>;
     let la = n.layoutAlign;
     Object.defineProperty(n, 'layoutAlign', { configurable: true, enumerable: true, get: () => la, set: (v: unknown) => { la = v; if (v === 'STRETCH') n.counterAxisSizingMode = 'FIXED'; } });
+    n.counterAxisSizingMode = 'FIXED';   // as that write left it when the set was built (#6595)
+    (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, '');   // and its record cleared, so it is nobody's edit
   }
   const control = members.find((m) => sizeOf(m) === 'medium')!;
   Object.defineProperty(titleRow(control), 'counterAxisSizingMode', { configurable: true, enumerable: true, get: () => 'FIXED', set: () => {} });
@@ -8637,7 +8651,7 @@ section('stretched mode — an axis the parent stretches: the verify and the dry
   const want = [`${control.name}/header.counterAxisSizingMode: FIXED (Prism3 expects AUTO)`, `${control.name}/header/titleRow.counterAxisSizingMode: FIXED (Prism3 expects AUTO)`,
     `${open.name}/content.counterAxisSizingMode: AUTO (Prism3 expects FIXED)`].sort();
   outOfDate();
-  const first = await confirm(w, [{ def: ACC, plans: w.plans }]);
+  const first = await confirm(w, [{ def: ACC, plans: w.plans }], { choices: { noBaseline: 'update' } });
   const modes = members.map((m) => `${sizeOf(m)}:${String(indicator(m).counterAxisSizingMode)}:${String(indicator(m).layoutAlign)}`);
   ok(members.length === 48 && modes.filter((x) => x === 'small:AUTO:STRETCH').length === 16 && modes.filter((x) => /^(medium|large):FIXED:STRETCH$/.test(x)).length === 32,
     `premise: after the update the host holds the indicator FIXED at medium and large, AUTO at small, stretched at all three (${[...new Set(modes)].join(', ')})`);
@@ -8647,7 +8661,7 @@ section('stretched mode — an axis the parent stretches: the verify and the dry
   ok(current.counts.current === 48, `stretch/current: the next dry run reads all 48 current (${JSON.stringify(current.counts)})`);
   // THE DRY RUN COMPARING: every member out of date, so it diffs each one against its plan, by the same predicate.
   outOfDate();
-  const second = await confirm(w, [{ def: ACC, plans: w.plans }]);
+  const second = await confirm(w, [{ def: ACC, plans: w.plans }], { choices: { noBaseline: 'update' } });
   const modeLines = second.pre.sets[0].changes.filter((c) => /SizingMode$/.test(c.field)).map((c) => `${c.part}.${c.field}: ${c.from} → ${c.to} × ${c.members}`).sort();
   ok(JSON.stringify(modeLines) === JSON.stringify(['content.counterAxisSizingMode: AUTO → FIXED × 1', 'header.counterAxisSizingMode: FIXED → AUTO × 1', 'header/titleRow.counterAxisSizingMode: FIXED → AUTO × 1']),
     `stretch/dry run: the dry run lists the same three controls and no indicator (${JSON.stringify(modeLines)})`);
@@ -8661,7 +8675,7 @@ section('stretched mode — an axis the parent stretches: the verify and the dry
   (lost.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, '');
   const lostAt = String(ind.name);
   outOfDate();
-  const third = await confirm(w, [{ def: ACC, plans: w.plans }]);
+  const third = await confirm(w, [{ def: ACC, plans: w.plans }], { choices: { noBaseline: 'update' } });
   const thirdModes = third.pre.sets[0].changes.filter((c) => /SizingMode$/.test(c.field)).map((c) => `${c.part}.${c.field}: ${c.from} → ${c.to} × ${c.members}`).sort();
   ok(JSON.stringify(thirdModes) === JSON.stringify(['content.counterAxisSizingMode: AUTO → FIXED × 1', 'header.counterAxisSizingMode: FIXED → AUTO × 1', 'header/titleRow.counterAxisSizingMode: FIXED → AUTO × 1', `header/titleRow/${lostAt}.counterAxisSizingMode: FIXED → AUTO × 1`].sort())
     && third.res.outcomes[0].content.includes(`${lost.name}/header/titleRow/${lostAt}.counterAxisSizingMode: FIXED (Prism3 expects AUTO)`),

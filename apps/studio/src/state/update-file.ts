@@ -40,6 +40,7 @@
  * `ok`), or after the step running when Stop is asked for. `main.ts` starts each step and reports its verdict here.
  */
 import type { Catalog } from './component-catalog';
+import { endingOf } from './run-ending';
 import { displayNameOf, inListOrder, isPrivate, ltrIdOf, neededOf } from './component-groups';
 import type { ChangeKinds, CheckedSetView, FacetView, ListedEditView, MovedView, SetDueView } from '../write-adapter';
 import type { PruneGroups, PruneHold, PruneWhy, SetResult } from '../../../plugin/src/messages';
@@ -206,6 +207,8 @@ export type LiveDue = { readonly present: readonly string[]; readonly theme: boo
 /** #3137 Q3137.4 A: the Usage panels group counts as one item (`panels`), however many sets it lists. #4762: so does the
  *  Style guides row (`guides`), while it is listed, and so ticked: the badge counts what the checklist opens ticked. */
 export type BadgeParts = { readonly add: number; readonly due: number; readonly theme: boolean; readonly panels: boolean; readonly guides: boolean;
+  /** #6562: Set up file, one item on a file that isn't set up, where its row starts checked. */
+  readonly setup: boolean;
   /** #4876: the Specs row, one item while listed. */
   readonly specs: boolean;
   /** #5415: the Cover row, one item while listed. */
@@ -220,12 +223,16 @@ export const themeFontsLine = (live: LiveDue | null): string | null =>
 /** `guides`: how many tables the Style guides step would draw (`guidesRunOf`) as the host last listed the file's tables,
  *  null before it has listed them (it lists them as Update file or Docs › Style guides opens, not at load). */
 export const badgeParts = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null, guides: number | null = null): BadgeParts => {
-  if (live && !live.error) return { add: queuedOf(catalog, live, queue).length, due: dueCount(catalog, { present: live.present, setUp: true, error: null, due: live.due }), theme: themeDueOf(live), panels: panelSetsOf(catalog, live, queue).length > 0, guides: guidesTickedOf(guides), specs: !!live.specs?.length, cover: !!live.cover };
-  return { add: f && !f.error ? queuedOf(catalog, f, queue).length : 0, due: dueCount(catalog, f), theme: false, panels: !!f && !f.error && panelSetsOf(catalog, f, queue).length > 0, guides: guidesTickedOf(guides), specs: !!f && !f.error && !!f.specs?.length, cover: !!f && !f.error && !!f.cover };
+  // #6562 (owner A, 2026-12-31): on a file that isn't set up, Set up file and Theme both start checked (`defaultTicks`), so
+  // both are counted. A set-up file that lacks something lists Set up file unchecked, and an update leaves it: not counted.
+  // Only the file's whole read knows: the ledger's read at open (`partial`) says `setUp: false` without having looked.
+  const setup = !!f && !f.error && !f.partial && !f.setUp;
+  if (live && !live.error) return { setup, add: queuedOf(catalog, live, queue).length, due: dueCount(catalog, { present: live.present, setUp: true, error: null, due: live.due }), theme: setup || themeDueOf(live), panels: panelSetsOf(catalog, live, queue).length > 0, guides: guidesTickedOf(guides), specs: !!live.specs?.length, cover: !!live.cover };
+  return { setup, add: f && !f.error ? queuedOf(catalog, f, queue).length : 0, due: dueCount(catalog, f), theme: setup, panels: !!f && !f.error && panelSetsOf(catalog, f, queue).length > 0, guides: guidesTickedOf(guides), specs: !!f && !f.error && !!f.specs?.length, cover: !!f && !f.error && !!f.cover };
 };
 /** The parts as one count: the number in the Updates button's circle (#5950). */
 export const badgeSum = (p: BadgeParts): number =>
-  p.add + p.due + [p.theme, p.panels, p.guides, p.specs, p.cover].filter(Boolean).length;
+  p.add + p.due + [p.setup, p.theme, p.panels, p.guides, p.specs, p.cover].filter(Boolean).length;
 export const badgeCount = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null = null, guides: number | null = null): number => {
   return badgeSum(badgeParts(catalog, f, live, queue, guides));
 };
@@ -297,7 +304,7 @@ export const choicesHeld = (sets: Readonly<Record<string, HandEditChoice>> | und
   return { sets: kept, dropped };
 };
 /** A choice as the panel's words have it. */
-const choiceWord = (c: HandEditChoice): string => (c === 'keep' || c === 'overwrite' ? UPDATE_COPY.handChoice[c] : 'Stop listing');
+const choiceWord = (c: HandEditChoice): string => (typeof c === 'object' ? 'Stop listing' : UPDATE_COPY.handChoice[c]);
 /** The variants of a set whose edits stop being listed. */
 export const unlistOf = (c: HandEditChoice | undefined): readonly string[] => (typeof c === 'object' ? c.unlist : []);
 /** A choice dropped, and the hand edits (`CheckedSetView.edits`) the check that dropped it read. */
@@ -357,7 +364,9 @@ export type StepResult = { readonly step: StepKey; readonly ok: boolean; readonl
   /** #3308: not clean, but the step did all it was asked: every queued set was built, some with problems. The run goes
    *  on to the next step; the verdict line says the step had problems. Never set with `ok`. #4067 `sets`: the update step's sets written to, its verdict's count. */
   readonly warn?: true; readonly sets?: number; /** #6801: it only drew usage sheets, how many components'. */ readonly usage?: number; /** #6801: Docs outputs it was to draw and didn't. */ readonly missed?: readonly ('usage' | 'cover')[];
-  /** #6873: of a To add step that tried every set, how many failed. */ readonly failed?: number };
+  /** #6873: of a To add step that tried every set, how many failed. */ readonly failed?: number;
+  /** #6761: the step wrote nothing and asked the person something. */ readonly asked?: true;
+  /** #6724: the person's Stop left the step short, nothing having failed; `after`, the set it added last. */ readonly cut?: { readonly after: string | null } };
 export type UpdateRun = {
   readonly steps: readonly StepKey[];
   /** The sets the `sets` step builds: the add queue, in Components' order (#3129). */
@@ -382,8 +391,8 @@ export type UpdateRun = {
 export const startUpdate = (steps: readonly StepKey[], sets: readonly string[], update: UpdateRun['update'] = null, holdCover = false, docs = false): UpdateRun =>
   ({ steps: [...steps], sets: [...sets], update, ...(holdCover ? { holdCover: true as const } : {}), ...(docs ? { docs: true as const } : {}), results: [], stopping: false, done: steps.length === 0 });
 
-/** #4882 (Q-DX7 A): whether a step ended short of what it was to do; a Stop heard before it wrote anything is no failure. */
-export const stepFailed = (x: StepResult): boolean => !x.ok && !x.warn && !/^⚠\s*stopped\b/iu.test(x.headline);
+/** #4882 (Q-DX7 A), #6615: whether a step failed (`endingOf`, the one place that says). */
+export const stepFailed = (x: StepResult): boolean => endingOf(x) === 'failed';
 /** #6801: the Docs outputs a run was to draw and didn't: a step that failed, and what a step that went on said it missed. A
  *  later step that draws an output again settles it (the cover's own step, after an update that drew it too). */
 export const docsMissed = (results: readonly StepResult[]): ReadonlySet<'guides' | 'usage' | 'specs' | 'cover'> => {
@@ -412,13 +421,27 @@ export const editsKeptIn = (rs: readonly SetResult[] | null | undefined): number
 /** #6823: the components moved out of a set that a run changed, each once. */
 export const looseIn = (rs: readonly SetResult[] | null | undefined): string[] => [...new Set((rs ?? []).flatMap((r) => r.loose ?? []))];
 /** #6823: a row's notes, less the sentence that says it waits once Overwrite is chosen for every set the wait is on. */
-export const notesAfter = (c: CheckedSetView, overwritten: (def: string) => boolean): string =>
-  c.overwriteEnds?.needs.every(overwritten) ? (c.rebuilds ?? '').replace(c.overwriteEnds.line, '').replace(/ {2,}/g, ' ').trim() : c.rebuilds ?? '';
-export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0): UpdateRun => {
+export const notesAfter = (c: CheckedSetView, overwritten: (def: string) => boolean, choice?: HandEditChoice): string => {
+  const e = c.overwriteEnds, ends = !!e && (e.needs.every(overwritten) || (choice === 'accept' && !!e.accept) || (choice === 'unrecorded' && (!!e.accept || !!e.stuck)));
+  return ends ? (c.rebuilds ?? '').replace(e.line, '').replace(/ {2,}/g, ' ').trim() : c.rebuilds ?? '';
+};
+/** The choices a set is offered, in the order its control shows them. #7098: a set that holds a variant Prism3 has no record of waits for one. There, keeping it is
+ *  recording it as it is (`accept`), since `keep` leaves the set as it is; and where it holds an edit Prism3 knows of too, one more choice replaces the variant and
+ *  keeps the edit, as Use Prism3's takes both. */
+export const choicesOf = (c: CheckedSetView | undefined): readonly Exclude<HandEditChoice, object>[] =>
+  (!c?.noBaseline || c.blocked ? ['keep', 'overwrite'] : c.handEdited > 0 ? ['accept', 'unrecorded', 'overwrite'] : ['accept', 'overwrite']);
+/** Which of them the control shows as chosen: Keep mine until somebody says otherwise, and none where the set waits. */
+export const chosenOf = (its: ReturnType<typeof choicesOf>, c: HandEditChoice | undefined): Exclude<HandEditChoice, object> | null => its.find((k) => k === c) ?? its.find((k) => k === 'keep') ?? null;
+/** #7098: what the one press for every set that waits chooses for one of them: never the edits Prism3 knows of. */
+export const replaceOnly = (c: CheckedSetView | undefined): HandEditChoice => (choicesOf(c).includes('unrecorded') ? 'unrecorded' : 'overwrite');
+/** #7098 (owner decision Q-HE5 A): a set with variants Prism3 has no record of waits, out of the run, until Overwrite or Accept as baseline is chosen for
+ *  it. Ticking it can't say what those variants are, so its choice is what puts it in. One the check blocks has another reason to wait. */
+export const waitsUnchecked = (c: CheckedSetView | undefined, choice: HandEditChoice | undefined): boolean => !!c && !c.blocked && c.noBaseline > 0 && (choice === undefined || choice === 'keep' || typeof choice === 'object');
+export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0, how: Pick<StepResult, 'asked' | 'cut'> = {}): UpdateRun => {
   const step = stepOf(r);
   if (!step) return r;
   const w = !ok && warn;
-  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage !== null ? { usage } : {}), ...(missed?.length ? { missed } : {}), ...(step === 'sets' && failed ? { failed } : {}) }];
+  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage !== null ? { usage } : {}), ...(missed?.length ? { missed } : {}), ...(step === 'sets' && failed ? { failed } : {}), ...how }];
   return { ...r, results, done: (!ok && !w) || r.stopping || results.length >= r.steps.length };
 };
 
@@ -455,9 +478,11 @@ export const engineWhy = (m: MovedView): string => {
 export const goWhyOf = (o: { readonly off: string | null; readonly waiting: boolean; readonly steps: number; readonly blocked: readonly string[];
   /** #4992 S5 (board B10): the agent's write out now, by its operation words, or null. The queue waits behind it. */
   readonly agent?: string | null;
+  /** #7098: how many sets wait for a choice, where nothing else is in the run. */
+  readonly toChoose?: number;
   /** #6065: a count of the last change is on its way, so whether there is anything to write is not known yet. */
   readonly counting?: boolean }): string | null =>
-  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits : o.waiting || o.steps > 0 ? null : o.counting ? UPDATE_COPY.counting : UPDATE_COPY.nothing(o.blocked);
+  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits : o.waiting || o.steps > 0 ? null : o.counting ? UPDATE_COPY.counting : o.toChoose ? UPDATE_COPY.nothingChosen(o.toChoose) : UPDATE_COPY.nothing(o.blocked);
 
 /** #5198 slice 1: the plain status word on a Queue row's right (owner, 2026-12-09): a setting it follows, a Prism3 update
  *  to how it is drawn, its description, hand edits on it, or a set the check blocks. */
@@ -517,7 +542,7 @@ export const versionWords = (title: string): string => `Version saved in Figma: 
 const checkedLine = (c: CheckedSetView): string => {
   const parts = [c.update ? `${c.update} of ${c.members} variant${c.members === 1 ? ' changes' : 's change'}` : '', c.add ? `${c.add} added` : '', c.drop ? `${c.drop} kept and marked deprecated` : '', ...(c.beside ?? [])].filter(Boolean);
   const counted = (n: number, words: string): void => { if (n) parts.push(`${n}${parts.length ? '' : n === 1 ? ' variant' : ' variants'} ${words}`); };
-  counted(c.noBaseline, 'to update, with no as-built record');
+  counted(c.noBaseline, 'not checked');
   counted(c.handEdited, 'edited by hand');
   const line = parts.join(' · ') || 'No variant changes';
   return line[0].toUpperCase() + line.slice(1);
@@ -648,6 +673,23 @@ export const UPDATE_COPY = {
   // select went, the owner, 2026-12-10).
   /** #5484 (Q-HE3 A), DRAFT for the owner: a set's row opens its edits. `n` null: not read yet. Each value stands after whose it is. */
   editsShow: (n: number | null, open: boolean): string => `${open ? 'Hide' : 'Show'} ${n === null ? 'edits' : `${n} edit${n === 1 ? '' : 's'}`}`,
+  /** #7098, DRAFT: the same press where the list holds variants Prism3 has no record of; what each says there. */
+  uncheckedShow: (edits: number, variants: number, open: boolean): string => `${open ? 'Hide' : 'Show'} ${[edits ? `${edits} edit${edits === 1 ? '' : 's'}` : '', `${variants} variant${variants === 1 ? '' : 's'}`].filter(Boolean).join(' and ')}`,
+  /** On the row, in place of the check's whole sentence, which names each variant: here the list does. */
+  uncheckedWhy: (c: Pick<CheckedSetView, 'members' | 'noBaseline' | 'handEdited' | 'overwriteEnds'>): string => {
+    const n = c.noBaseline, one = n === 1, it = one ? 'it' : 'them', stuck = c.overwriteEnds?.stuck ?? 0;
+    return `Waits for you: Prism3 has no record of ${one ? '1 variant' : `${n} variants`}. `
+      + (c.handEdited ? `${UPDATE_COPY.handChoice.unrecorded} replaces ${it} and keeps the edits on the ${c.handEdited === 1 ? '1 variant' : `${c.handEdited} variants`} edited by hand. ${UPDATE_COPY.handChoice.overwrite} replaces those too. ` : `${UPDATE_COPY.handChoice.overwrite} replaces ${it}. `)
+      + (stuck ? `Keep mine can’t keep ${it} here: this update changes the layers of ${one ? 'it' : stuck === n ? 'all of them' : `${stuck} of them`}, so it would leave ${stuck === 1 ? 'that one' : 'those'} and turn this set’s updates off.`
+        : c.handEdited ? `Keep mine keeps them all as they are, in later updates too, stops listing those edits${n < c.members ? ', and updates the rest' : ''}.`
+        : `Keep mine keeps ${it} as ${one ? 'it is' : 'they are'}, in later updates too${n < c.members ? ', and updates the rest' : ''}.`);
+  },
+  editsUnchecked: 'Prism3 has no record of how it built this, so it can’t check it for edits.',
+  /** #7098, DRAFT: over the sets, where two or more wait: one choice for all of them. */
+  uncheckedAll: (n: number, edited: number, accept: number): string => `${n} sets wait: Prism3 has no record of some of their variants, so it can’t tell whether anybody edited them. Choose for each below, or here. Use Prism3’s for all replaces those variants${edited ? `, and keeps the edits on ${edited === 1 ? '1 variant' : `${edited} variants`} edited by hand` : ''}. `
+    + (accept ? 'Keep mine keeps them as they are, in later updates too.' : 'Keep mine can’t keep them: this update changes their layers.'),
+  overwriteAll: (n: number): string => `Use Prism3’s for all ${n}`,
+  acceptAll: (n: number, of: number): string => `Keep mine for ${n === of ? `all ${n}` : `${n} of ${of}`}`,
   editsReading: 'Reading the edits…',
   editsNone: 'Nothing here differs from what Prism3 wrote.',
   editsMine: 'Yours:',
@@ -658,7 +700,10 @@ export const UPDATE_COPY = {
   editShow: 'Show in Figma',
   /** Docs' own words for it. */
   editGone: 'No longer in this file',
-  handChoice: { keep: 'Keep mine', overwrite: 'Use Prism3’s' },
+  /** #7098, DRAFT: the badge on such a set's row, in the place of Hand-edited, and why its box can't be ticked. */
+  notCheckedBadge: 'Not checked',
+  /** #7098, DRAFT: in a set that waits, Keep mine is `accept`: with no record, keeping a variant is recording it as it is. */
+  handChoice: { keep: 'Keep mine', overwrite: 'Use Prism3’s', accept: 'Keep mine', unrecorded: 'Use Prism3’s where not checked' },
   /** #5484 (Q-HE2 A), DRAFT: what Use Prism3's does, on the row once it is chosen. `n`: the edits it replaces; `left`: the ones it can't. */
   useWhy: (n: number, left: number): string => (n ? `This update replaces ${n === 1 ? '1 edit' : `${n} edits`}${left ? ` and leaves ${left}` : ''}. The version it saves first is the way back.`
     : 'This update replaces none of these edits: each is in a variant with a layer added or removed.'),
@@ -678,7 +723,9 @@ export const UPDATE_COPY = {
   status: SET_STATUS_WORD,
   /** Q3129.11 A: the badge's name, split: "Updates, 7 to add, 3 due" (#4992 S1, approved 2026-12-06: the button's own name first), with ", theme" when the Theme item counts, and
    *  (#3137 Q3137.4 A) ", usage panels" when the Usage panels group does. */
-  badgeName: (p: BadgeParts): string => ['Updates', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage' : '',
+  badgeName: (p: BadgeParts): string => ['Updates', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '',
+    // #6562, DRAFT: the Set up file row's part.
+    p.setup ? 'set up file' : '', p.theme ? 'theme' : '', p.panels ? 'usage' : '',
     // #4762 (approved, comment 7351965380): the Style guides row's part, as the Usage panels group's.
     p.guides ? 'style guides' : '',
     // #4876, DRAFT: the Specs row's part.
@@ -727,6 +774,8 @@ export const UPDATE_COPY = {
   counting: 'Checking your last change…',
   /** #3713 (3 of 4, DRAFT): beside a disabled Update file, `goWhyOf`. */
   nothing: (blocked: readonly string[]): string => (blocked.length ? `Nothing to write: ${andList(blocked)} can’t be updated yet.` : 'Nothing to write: the queue is empty.'),
+  /** #7098, DRAFT: the same, where every set listed waits for a choice. */
+  nothingChosen: (n: number): string => `Nothing to write yet: choose Keep mine or Use Prism3’s for ${n === 1 ? 'the set' : 'a set'} above.`,
   goFresh: 'Set up and update',
   stop: 'Stop after this step',
   /** #3170 Q3170.2 A: a due set's state while the run updates it. DRAFT. */

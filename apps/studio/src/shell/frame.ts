@@ -65,7 +65,7 @@ import { REPORT_COPY } from '../state/report';
 import { mountCollisions, type CollisionsLend } from './collisions';
 import { mountBrandMoved, type BrandMovedLend } from './brand-moved';
 import type { StatusLend } from '../state/status-strip';
-import { aboutFoot, modeControl, modeLabel, verdictButton, type TokenList } from './preview';
+import { stepKey, aboutFoot, modeControl, modeLabel, verdictButton, type TokenList } from './preview';
 import { mountActivity, type ActivityLend } from './activity';
 import { mountBar, type BarLend } from './bar';
 import { mountHome, type HomeView } from './home';
@@ -75,6 +75,8 @@ import { mountPalettesLevers } from '../domains/color-palettes';
 import { PALETTES_LIGHT_NOTE_ID, mountPalettesPreview } from '../preview/palettes';
 import { mountBrandLevers } from '../domains/brand';
 import { mountBrandPreview, type PageLends } from '../preview/brand';
+import { settingOf } from '../preview/press';
+import { markSetting, openSetting, settingRow, showHit } from './open-setting';
 import { mountFillsLevers } from '../domains/color-fills';
 import { mountSurfacesPreview } from '../preview/surfaces';
 import { mountInteractiveLevers } from '../domains/color-interactive';
@@ -92,10 +94,14 @@ import { mountLayoutPreview } from '../preview/layout';
 import { mountComponentsLevers } from '../domains/components';
 import { mountStart, type StartLend } from './start-area';
 import { mountComponentsPreview } from '../preview/components';
+import { chooseSide, onSideChange, showsList } from '../state/preview-side';
 import { cancelEasedScroll, dropEdits, revealEdit, takeSectionEdit, trackLeverSections } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 
 /** #5484 (Q-CT8 A): the line that says which mode the settings edit. Every string is DRAFT for the owner. */
+/** #5484: the way back from a setting a press on the sample opened, where one pane shows at a time. DRAFT, from the drawing. */
+export const SAMPLE_BACK = 'Back to the sample';
+
 export const MODE_LINE_COPY = {
   lead: (m: string): string => `You’re editing ${m}.`,
   colors: (m: string): string => `Most color picks apply to ${m} only. Gradients, glass, the link palette, link steps and the action palette apply to every mode.`,
@@ -129,14 +135,16 @@ const NEW_PAGES: Record<NewPageKey, {
   /** #5484 (Q-CT8 A): what a change here applies to while the previewed mode isn't Light, from the mode's name and the added
    *  brand it belongs to (null for none). The line at the top of the settings says it (`syncModeLine` below). Color and Type only. */
   readonly perMode?: (mode: string, brand: string | null) => string;
+  /** #5484 (Q-CT11 A): the preview has two sides, the sample and this, its full list. DRAFT for the owner. */
+  readonly list?: string;
 }> = {
   brand: { levers: mountBrandLevers, preview: mountBrandPreview },
-  palettes: { levers: mountPalettesLevers, preview: mountPalettesPreview, pinsLight: { why: PALETTES_LIGHT_NOTE_ID } },
-  fills: { levers: mountFillsLevers, preview: mountSurfacesPreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.colors },
-  interactive: { levers: mountInteractiveLevers, preview: mountInteractivePreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.colors },
+  palettes: { levers: mountPalettesLevers, preview: mountPalettesPreview, pinsLight: { why: PALETTES_LIGHT_NOTE_ID }, list: 'All colors' },
+  fills: { levers: mountFillsLevers, preview: mountSurfacesPreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.colors, list: 'All colors' },
+  interactive: { levers: mountInteractiveLevers, preview: mountInteractivePreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.colors, list: 'All colors' },
   // #4804: the contrast floor edits the previewed mode, as it did on Surfaces & fills, so the page is held in a derived mode.
-  contrast: { levers: mountContrastLevers, preview: mountContrastPreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.contrast },
-  type: { levers: mountTypeLevers, preview: mountTypePreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.type },
+  contrast: { levers: mountContrastLevers, preview: mountContrastPreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.contrast, list: 'All checks' },
+  type: { levers: mountTypeLevers, preview: mountTypePreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.type, list: 'All sizes' },
   motion: { levers: (host, cl) => motionSlot.get()!.mountMotionLevers(host, cl), preview: (host, cl) => motionSlot.get()!.mountMotionPreview(host, cl), derivedReadOnly: true, later: { slot: motionSlot, name: 'Motion' } },
   shape: { levers: mountShapeLevers, preview: mountShapePreview, derivedReadOnly: true },
   layout: { levers: mountLayoutLevers, preview: mountLayoutPreview, derivedReadOnly: true },
@@ -316,7 +324,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     tip.setAttribute('aria-hidden', 'true');
     escapeTip(b, () => tip.getClientRects().length > 0, (on) => { if (on) b.append(tip); else tip.remove(); });
     b.append(glyph(p === 'settings' ? 'sliders' : 'eye'), h('span', 'p3-pane-word', word), tip);
-    b.onclick = () => { pane = p; render(); };
+    b.onclick = () => { pane = p; wayBack = null; render(); syncBack(); };
     return b;
   });
   paneToggle.append(...paneButtons);
@@ -474,12 +482,55 @@ export const mountFrame = (app: HTMLElement, opts: {
   const previewTitle = hook(h('h2', 'p3-preview-title'), 'preview-title');
   previewTitle.id = 'p3-preview-title';
   const modes = modeControl(cleanups);
+  // #5484 (Q-CT11 A, Q-CT12 A): the switch between a preview's two sides, two words where the title was, underlined as the
+  // tabs are so it can't be taken for the Settings and Preview switch or the mode control. The title stays for a screen
+  // reader and names the switch. A page opens on the sample until the person chooses its list (`state/preview-side.ts`).
+  const sides = hook(h('div', 'p3-sides'), 'preview-sides');
+  sides.setAttribute('role', 'tablist');
+  sides.setAttribute('aria-labelledby', 'p3-preview-title');
+  const sideButtons = (['sample', 'list'] as const).map((side) => {
+    const b = hook(h('button', 'p3-tab', 'Sample'), `preview-side-${side}`);
+    b.type = 'button';
+    b.id = `p3-side-${side}`;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-controls', 'p3-preview-body');
+    b.onclick = () => { if (mounted === null) return; visit = null; chooseSide(mounted, side === 'list'); cancelEasedScroll(previewBody); previewBody.scrollTo({ top: 0, behavior: 'instant' }); };
+    return b;
+  });
+  sides.addEventListener('keydown', (e) => {
+    const to = stepKey(sideButtons, e.target as HTMLElement, e.key);
+    if (to) { e.preventDefault(); to.focus(); to.click(); }
+  });
+  sides.append(...sideButtons);
+  /** The side this visit shows whatever was chosen there, never kept: Contrast's checks, opened from the count of what fails, or
+   *  the sample, on a page a press on it led to. */
+  let visit: 'sample' | 'list' | null = null;
+  function syncSides(): void {
+    const words = mounted !== null ? NEW_PAGES[mounted].list : undefined;
+    previewTitle.classList.toggle('p3-sr', words !== undefined);
+    if (mounted === null || words === undefined) {
+      sides.remove();
+      delete previewBody.dataset.side;
+      previewBody.setAttribute('role', 'group');
+      previewBody.setAttribute('aria-labelledby', 'p3-preview-title');
+      return;
+    }
+    if (!sides.isConnected) previewTitle.after(sides);
+    const list = visit ? visit === 'list' : showsList(mounted);
+    sideButtons[1].textContent = words;
+    sideButtons.forEach((b, i) => { const on = list === (i === 1); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    previewBody.dataset.side = list ? 'list' : 'sample';
+    previewBody.setAttribute('role', 'tabpanel');
+    previewBody.setAttribute('aria-labelledby', `p3-side-${previewBody.dataset.side}`);
+  }
+  cleanups.push(onSideChange(syncSides));
   previewHead.append(previewTitle, modes.el);
   // V1: the body shows the page's one home view, named by `data-view`. It changes on a tab or sub-page
   // change and on nothing else. Each domain slice draws its view here (S2 first).
   const previewBody = hook(h('div', 'p3-preview-body'), 'preview-body');
   // A group, not a region (Q197): it keeps the preview's title as its name, since the scroller can take focus, and
   // stays out of the landmarks.
+  previewBody.id = 'p3-preview-body';
   previewBody.setAttribute('role', 'group');
   previewBody.setAttribute('aria-labelledby', 'p3-preview-title');
   preview.append(previewHead, previewBody);
@@ -619,6 +670,8 @@ export const mountFrame = (app: HTMLElement, opts: {
     showAllPairs();
     pane = 'preview';
     if (page !== 'contrast') setPage('contrast'); else render();
+    visit = 'list';
+    syncSides();
     const row = previewBody.querySelector<HTMLElement>('[data-p3="contrast-row"]');
     row?.scrollIntoView({ block: 'nearest' });
     row?.focus({ preventScroll: true });
@@ -628,8 +681,74 @@ export const mountFrame = (app: HTMLElement, opts: {
     showNearLimit();
     pane = 'preview';
     render();
+    visit = 'list';
+    syncSides();
     previewBody.querySelector<HTMLElement>('[data-p3="contrast-filter-near"]')?.focus();
   }
+  // ── a press on the sample (#5484, Q-CT9 A) ───────────────────────────────────────────────────────────────
+  /** Where the last press was made, while its setting is open: the way back, where one pane shows at a time. */
+  let wayBack: { readonly page: typeof page; readonly target: string; readonly nth: number } | null = null;
+  const backRow = hook(h('div', 'p3-smpback'), 'sample-back-row');
+  const back = hook(h('button', 'p3-btn p3-btn-ghost p3-deplink'), 'sample-back');
+  back.type = 'button';
+  back.append(glyph('chev'), h('span', 'p3-btn-label', SAMPLE_BACK));
+  backRow.append(back);
+  function syncBack(): void { if (!wayBack) backRow.remove(); else if (!backRow.isConnected) levers.insertBefore(backRow, leversRegion); }
+  const partsFor = (target: string): HTMLElement[] => [...previewBody.querySelectorAll<HTMLElement>('[data-opens]')].filter((n) => n.dataset.opens === target);
+  /** The setting a press opened and the part that was pressed, marked until the person moves to another setting or leaves the
+   *  page. A page redraws its rows whole, on an edit, a mode change or a font's answer, so what it draws is marked again. */
+  let pressed: { readonly sel: string; readonly target: string; readonly nth: number } | null = null;
+  const marks = new MutationObserver(() => markPressed());
+  cleanups.push(() => marks.disconnect());
+  function markPressed(): void {
+    markSetting(levers, pressed?.sel ?? null);
+    const part = pressed ? partsFor(pressed.target)[pressed.nth] : undefined;
+    for (const n of previewBody.querySelectorAll<HTMLElement>('[data-picked]')) if (n !== part) delete n.dataset.picked;
+    if (part) part.dataset.picked = 'true';
+  }
+  function setPressed(next: typeof pressed): void {
+    pressed = next;
+    marks.disconnect();
+    if (next) for (const n of [levers, previewBody]) marks.observe(n, { childList: true, subtree: true });
+    markPressed();
+  }
+  levers.addEventListener('focusin', (e) => {
+    const row = pressed && settingRow(levers, pressed.sel);
+    if (row && !row.contains(e.target as Node) && !backRow.contains(e.target as Node)) setPressed(null);
+  });
+  /** Open the setting `part` names: its page, its group, its row. On another page the sample stays beside it, the part where it
+   *  was, so the two still read together. */
+  function toSetting(part: HTMLElement): void {
+    const target = part.dataset.opens!, to = settingOf(target);
+    const from = { page, target, nth: partsFor(target).indexOf(part) }, y = part.getBoundingClientRect().top;
+    if (searchQuery.trim()) search.querySelector<HTMLElement>('.p3-search-close')!.click();   // a search hides what it doesn't match
+    pane = 'settings';
+    if (page !== to.page) setPage(to.page); else render();
+    visit = 'sample';
+    syncSides();
+    if (!openSetting(levers, to.sel, () => { if (holding) holdSettings(); })) { leversRegion.querySelector<HTMLElement>(':is(button, select, input):not(:disabled)')?.focus(); }
+    setPressed({ sel: to.sel, target, nth: from.nth });
+    const now = partsFor(target)[from.nth];
+    if (now && drawn(now) && from.page !== page) { cancelEasedScroll(previewBody); previewBody.scrollTop += now.getBoundingClientRect().top - y; }
+    wayBack = from;
+    syncBack();
+    // A pane that was hidden takes its width class a frame after it is shown, and its rows change height with it.
+    afterFrame(() => showHit(levers));
+  }
+  back.onclick = () => {
+    const to = wayBack!;
+    wayBack = null;
+    setPressed(null);
+    pane = 'preview';
+    if (page !== to.page) setPage(to.page); else render();
+    visit = 'sample';
+    syncSides();
+    syncBack();
+    const n = partsFor(to.target)[to.nth];
+    (n ?? sideButtons[0]).focus({ preventScroll: true });
+    n?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (n) afterFrame(() => { if (n.isConnected) n.scrollIntoView({ block: 'nearest', behavior: 'instant' }); });
+  };
   /** A Color › Contrast token link: the Tokens area, opened on that token's row. */
   function toTokens(target: string): void {
     tokenTarget = target;
@@ -806,7 +925,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     // read-only region (N-3 A), which then becomes the pane's content.
     leversRegion.replaceChildren(...levers.childNodes);
     levers.replaceChildren(leversRegion);
-    row.preview(previewBody, paneCleanups, { ...opts.lend, tokens: (t) => toTokens(t) });
+    row.preview(previewBody, paneCleanups, { ...opts.lend, tokens: (t) => toTokens(t), openSetting: toSetting });
     // QA-B9: an edit the levers noted (`noteSectionEdit`, called by Surfaces & fills' and Interactive's edit
     // handlers) reveals the preview section its lever section pairs with. A page whose levers never note one
     // (Palettes reveals its palette itself; Brand has no pairs) is never moved by this. Subscribed after the
@@ -899,6 +1018,11 @@ export const mountFrame = (app: HTMLElement, opts: {
         if (later && !later.slot.get()) openLater(moved, later); else mountPanes(moved);
       }
       mounted = moved;
+      visit = null;
+      wayBack = null;
+      setPressed(null);
+      syncSides();
+      syncBack();
       syncDerivedReadOnly();
       syncModeLine();
     }

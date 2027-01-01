@@ -125,8 +125,10 @@ export type AgentArgs = {
   'build-components': { def?: string };
   /** The page scaffold + the two template assets. No payload. */
   'file-setup': Record<string, never>;
-  /** The color style-guide tables (#259) — every field optional, as Docs' options for them. `tables` draws only
-   *  the tables named, by key; a title is refused (#5404). */
+  /** The style-guide tables (#259) — every field optional, as Docs' options for them. It draws only the tables Docs › Style
+   *  guides keeps in this file: with no `tables`, `collections` or `types`, every one of those. `tables` names them by key; a
+   *  title is refused (#5404). If any table asked for is one the file doesn't keep, the whole command is refused, nothing is
+   *  written, and the answer gives the `style-guide-select` request that adds it (#5410). */
   'style-guide': StyleGuideOptions;
   /** `confirm: false` previews, and its result carries a `previewHash`. `confirm: true` deletes, and must echo that
    *  `previewHash` (#3697 R6); a named version is saved first. Stale means stale for the brand the file holds, not for
@@ -270,7 +272,10 @@ export const RESTYLE_MODES = ['instance-counterpart', 'match-style'] as const;
 export const NODE_WRITE_LIMITS = { edits: 200, versionChars: 200, budgetMs: { min: 100, max: 600_000 } } as const;
 
 /** #2265 PR 2 — what an applied update does with hand edits (design note §5): `keep` (the default), `overwrite` or
- *  `accept`, for every set, or per set by name. In Updates: Keep mine, Use Prism3's, and Stop listing on every edit (#5484). Dropped members are never deleted, so there is no choice for them. */
+ *  `accept`, for every set, or per set by name. In Updates: Keep mine, Use Prism3's, and Stop listing on every edit (#5484). Dropped members are never deleted, so there is no choice for them.
+ *  `noBaseline` is for the members Prism3 has no as-built record of. With none, `overwrite` writes them, `accept` keeps them as they are and records
+ *  them, and `keep` leaves their whole set as it is (#7098).
+ *  There, Keep mine in Updates is `accept`, as `keep` leaves the set waiting. */
 export type UpdateChoiceArgs = {
   handEdits?: 'keep' | 'overwrite' | 'accept'; noBaseline?: 'update' | 'skip';
   sets?: Record<string, { handEdits?: 'keep' | 'overwrite' | 'accept'; noBaseline?: 'update' | 'skip' }>;

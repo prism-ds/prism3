@@ -203,7 +203,8 @@ console.log('An edit inside a variant\'s own write (#5890)');
 /** The edit lands inside the variant's first `call` once the build is writing it. `sooner`: once the set's own writes are done,
  *  while the variant is read for the build, on a set built from these plans. */
 const inside = async (call: 'setTextStyleIdAsync' | 'loadFontAsync' | 'getMainComponentAsync', edit: (m: Layer, w: World) => void, choices?: UpdateChoices, at = 4, sooner?: AnatomyPlan[]) => {
-  const w = await world(sooner), m = w.members[at];
+  // #6595: a label that has its style already takes no style write, so there the set is built with another.
+  const before = sooner ?? (call === 'setTextStyleIdAsync' ? restyled(plansWas) : plansWas), w = await world(before, [...plans, ...plansWas, ...before]), m = w.members[at];
   let live = false, fired = false;
   const fire = (): void => { if (live && !fired && m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[') && !m.getSharedPluginData('prism3', LEFT_KEY) === !!sooner) { fired = true; edit(m, w); } };
   if (call === 'loadFontAsync') {
@@ -481,10 +482,10 @@ const textKey = (w: World): string => Object.entries((w.set as any).componentPro
   ok(JSON.stringify((w.members[1] as any).reactions).includes('NODE'), 'links/others: the other variants still get theirs');
 }
 {
-  // A variant with no as-built record is brought to the plan unasked, so an edit found on it has to give it one.
+  // A variant with no as-built record is brought to the plan with Overwrite (#7098), so an edit found on it has to give it one.
   const w = await world(), m = w.members[8];
   m.setSharedPluginData('prism3', 'memberAsBuilt', '');
-  await run(w, { at: 3, edit: () => { m.strokes = RED; } });
+  await run(w, { at: 3, edit: () => { m.strokes = RED; }, choices: { handEdits: 'overwrite' } });
   const n = await check(w);
   await run(w, {});
   ok(n.edited.join() === m.name && red(m) && wrote(m), `no record/kept: an edit on a variant with no record is counted by the next check, and the next run keeps it (${n.edited.join()})`);

@@ -32,7 +32,8 @@ export const startEnded = (d: StartDone, run: Pick<UpdateRun, 'steps' | 'results
   const mine = run.steps.filter((k) => startStepOf(k));
   if (!mine.length) return d;
   const did = (k: StepKey): boolean => run.results.some((r) => r.step === k && (r.ok || r.warn));
-  const left = mine.find((k) => !did(k));
+  // #6761: a step that stopped to ask hasn't failed; its question is on screen.
+  const left = run.results.some((r) => r.asked) ? undefined : mine.find((k) => !did(k));
   const ended = (at: 'setup' | 'sets'): boolean => mine.some((k) => startStepOf(k) === at) && mine.every((k) => startStepOf(k) !== at || did(k));
   return {
     ...d,

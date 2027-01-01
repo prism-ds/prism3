@@ -12,9 +12,10 @@
  * WHAT "DIFFERS" MEANS. A set differs when, from the same start, the two executors leave the shim holding different
  * nodes: every enumerable field of every node under the set, its prototype reactions and plugin data, serialized in
  * key order, with only the two things that move on every run normalized: the revision in a member's stamp and a
- * build's timestamp. And one list in the as-built record is left out: where each layer out of the flow sits (`place`, #6294). It
+ * build's timestamp. And two lists in the as-built record are left out: where each layer out of the flow sits (`place`, #6294). It
  * repeats the node's own `x`, `y`, `width` and `height`, which are compared here, so a layer drawn somewhere else still reads as
- * moved, and recording where one sits is no drawing. Each def is drawn in ten arms, each OLD against NEW from one start:
+ * moved, and recording where one sits is no drawing. So is what each layer has away from Figma's defaults (`settings`, #7099), for the same
+ * reason. Each def is drawn in ten arms, each OLD against NEW from one start:
  *
  *   fresh/<brand>          a build into an empty file;
  *   update/<brand>         a file OLD built, every member's stamp at revision 0, then the in-place update to the same
@@ -108,11 +109,17 @@ const allPlans = (b: BrandInput | null): AnatomyPlan[] => { let a = everyPlan.ge
 // ---- the drawing, serialized -------------------------------------------------------------------------------------
 /** Reads that are not a host API: `await`/`Promise.resolve` probe `then`, and `JSON.stringify` probes `toJSON`. */
 const NOT_HOST = new Set(['then', 'toJSON']);
+/** #6595: what an update only ASKS, to see whether it has to set something beside it: six values, and one method that lists a text's
+ *  runs. None of them draws by being asked, and a value that is set lands on the node, where it is compared. Typed here, never
+ *  taken from the executor. A method that sets anything never joins this list. */
+const ASKED = new Set(['fillStyleId', 'strokeStyleId', 'constrainProportions', 'hyperlink', 'textCase', 'textDecoration', 'getStyledTextSegments']);
+/** #6595: how often a layer was unlocked. Whether it is locked, and to what shape, are fields of their own and are compared. */
+const COUNTERS = new Set(['_unlocks']);
 /** #3160: the node wrapped so a read of a property it lacks is recorded on it, in `_unmodeled` (see the header). The
  *  `get` returns the target's own value untouched, so the node behaves exactly as unwrapped. */
 export const recordUnmodeled = (n: Node): Node => new Proxy(n, {
   get(t, k, receiver) {
-    if (typeof k === 'string' && !(k in t) && !NOT_HOST.has(k)) {
+    if (typeof k === 'string' && !(k in t) && !NOT_HOST.has(k) && !ASKED.has(k)) {
       if (!(t._unmodeled instanceof Set)) Object.defineProperty(t, '_unmodeled', { value: new Set<string>(), enumerable: true, configurable: true, writable: true });
       (t._unmodeled as Set<string>).add(k);
     }
@@ -120,10 +127,10 @@ export const recordUnmodeled = (n: Node): Node => new Proxy(n, {
   },
 });
 const STAMPED = /\d{4}-\d\d-\d\dT[\d:.]+Z/g;
-/** An as-built record without `place` (see the header); any other text as it is. */
+/** An as-built record without `place` and `settings` (see the header); any other text as it is. */
 export const unplacedRecord = (s: string): string => {
-  if (!s.trimStart().startsWith('{') || !s.includes('"place":')) return s;
-  try { const { place: _place, ...rest } = JSON.parse(s) as Record<string, unknown>; return JSON.stringify(rest); } catch { return s; }
+  if (!s.trimStart().startsWith('{') || !/"(place|settings)":/.test(s)) return s;
+  try { const { place: _place, settings: _settings, ...rest } = JSON.parse(s) as Record<string, unknown>; return JSON.stringify(rest); } catch { return s; }
 };
 const isNode = (v: unknown): v is Node => !!v && typeof v === 'object' && typeof (v as Node).type === 'string' && Array.isArray((v as Node).children);
 const value = (v: unknown, seen: Set<unknown>): unknown => {
@@ -139,6 +146,8 @@ const value = (v: unknown, seen: Set<unknown>): unknown => {
     const o: Record<string, unknown> = {};
     for (const k of Object.keys(v).sort()) { const x = (v as Record<string, unknown>)[k]; if (typeof x !== 'function') o[k] = value(x, seen); }
     seen.delete(v);
+    // #6595: a solid at opacity 1 is the one that gives none, which Figma fills in.
+    if (o.type === 'SOLID' && o.opacity === 1) delete o.opacity;
     return o;
   }
   return v;
@@ -147,7 +156,7 @@ const value = (v: unknown, seen: Set<unknown>): unknown => {
 export const drawn = (n: Node): unknown => {
   const out: Record<string, unknown> = {};
   for (const k of Object.keys(n).sort()) {
-    if (k === 'parent' || k === 'children') continue;
+    if (k === 'parent' || k === 'children' || COUNTERS.has(k)) continue;
     let v: unknown;
     try { v = n[k]; } catch { v = '!throws'; }
     if (typeof v !== 'function') out[k] = value(v, new Set());

@@ -39,9 +39,10 @@ type ScopeCheck = { readonly sets: readonly { readonly def: string; readonly blo
 /** The live recount, as `themeDueOf` reads it (`LiveDue`). */
 type ScopeLive = { readonly theme: boolean; readonly error: string | null };
 
-/** `overwrite` is Use Prism3's, `keep` Keep mine (#5484, owner decision Q-HE2 A). `unlist`: Keep mine, with the variants whose edits stop being listed. `accept`
- *  is an agent's alone: the same for every variant of the set. */
-export type HandEditChoice = 'keep' | 'overwrite' | 'accept' | { readonly unlist: readonly string[] };
+/** `overwrite` is Use Prism3's, `keep` Keep mine (#5484, owner decision Q-HE2 A). `unlist`: Keep mine, with the variants whose edits stop being listed. `accept`:
+ *  the same for every variant of the set, which is Keep mine where the set holds one Prism3 has no record of, and otherwise an agent's alone. `unrecorded` (#7098): the
+ *  variants with no record are replaced, and every edit Prism3 knows of is kept. */
+export type HandEditChoice = 'keep' | 'overwrite' | 'accept' | 'unrecorded' | { readonly unlist: readonly string[] };
 /** The checklist's ticks: each item, each due set, and what the update does with hand edits. The add queue has no tick
  *  (Q3129.7 A): a queued set runs. */
 export type Ticks = {
@@ -52,7 +53,7 @@ export type Ticks = {
   readonly specs: boolean;
   /** #5415: the Cover row's tick, listed once a cover is added in Docs and while it is to draw or behind. */
   readonly cover: boolean;
-  readonly update: ReadonlySet<string>; readonly handEdits: Exclude<HandEditChoice, object>;
+  readonly update: ReadonlySet<string>; readonly handEdits: Exclude<HandEditChoice, object | 'unrecorded'>;
   /** #3421 (Q39 A): each Kept edits set's own choice, by def; a set not named keeps its edits (`keep`) and is not run.
    *  #5252 (the owner, 2026-12-10): a due set with hand edits keeps its own choice here too, its row's select; a due set
    *  runs by its tick in `update`, whatever its choice. `handEdits` is then the choice for every set not named. */

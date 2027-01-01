@@ -69,7 +69,7 @@ import { isMarkedOwned, markOwned, type Markable } from './provenance';
 /** The Figma animation each entry kind is added from, by its `styleId` in `figma.motion.figmaAnimationStyles()` (the seven
  *  the 2026-11-26 check found; #4690: an id, not a name). `null`: no animation does it, so the kind has no entry. */
 export const FIGMA_ENTRY_KINDS: Record<AnimationEntryKind, string | null> = {
-  opacity: 'Opacity', scale: 'Scale', slide: 'Position', travel: 'Position', turn: 'Rotation', size: 'Size', color: null,
+  opacity: 'Opacity', scale: 'Scale', slide: 'Position', travel: 'Position', turn: 'Rotation', draw: null, size: 'Size', color: null,
 };
 /** The property each value is written under on an entry. The 2026-11-29 Mac check on #4694 (issue comment 7260597183)
  *  read `delay` on all seven animations and `direction` on `Position` (#4707). A delay binds the preset's delay variable

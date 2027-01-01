@@ -76,6 +76,9 @@ const tokens = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.to
 // #4571 Q-ME3 A: Motion split from Depth; #4812 (owner, 2026-12-02): Depth merged into Shape, one tab.
 const IA_TABS = ['brand', 'color', 'type', 'shape', 'motion', 'layout', 'components'];
 const IA_COLOR = ['palettes', 'fills', 'interactive', 'contrast'];   // #4804: Contrast, after Interactive (owner, 2026-12-02)
+/** Levers the owner put on the first view of a page that otherwise follows the manifest, where the manifest still says
+ *  advanced. Q-CT16 A (2026-12-24, #5484): the five weight numbers are on Type's first view. */
+const FIRST_VIEW = ['typography.weightRoles'];
 /** Pages where the manifest flag does not decide the tier: every lever is shown (Q4, V10, v6 review #2). */
 // #5484: Palettes draws the status colors as tiles (Q-CT1 A), so nothing on it waits behind Show advanced either.
 const FIRST_CLASS = ['layout', 'color/palettes', 'color/fills', 'color/interactive', 'color/contrast', 'shape'];   // #4812: Shape & depth shows every setting
@@ -121,7 +124,7 @@ for (const p of PAGES) {
     seen.get(k)!.push(`${p.name} › ${s.title}`);
     const lev = manifest.levers.find((l) => l.key === k);
     if (!lev) continue;
-    const wantAdv = FIRST_CLASS.includes(p.key) ? false : !!lev.advanced;
+    const wantAdv = FIRST_CLASS.includes(p.key) || FIRST_VIEW.includes(k) ? false : !!lev.advanced;
     // #3079: a row may carry its own tier inside a section that does not (Type's one Show advanced settings switch).
     const adv = !!(row.advanced ?? s.advanced);
     if (adv !== wantAdv) tierWrong.push(`${k}: manifest advanced=${!!lev.advanced}, placed ${adv ? 'advanced' : 'everyday'} in ${p.name} › ${s.title}${FIRST_CLASS.includes(p.key) ? ' (every lever on this page is shown)' : ''}`);

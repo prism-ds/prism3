@@ -26,7 +26,8 @@ import { isIssueUrl } from '../../studio/src/state/report';
 // #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
 import { blockedDueOf, checkScopeOf, defaultTicks, queueListOf, recheckFirst, updateDefsOf } from '../../studio/src/state/update-scope';
 // #4994 PR B: Docs › Style guides' own record rules, for the agent's `style-guide-select`.
-import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter, savedOf, selectionOf, addKindOf, withAdded, withChoice, type GuidesChoice, type SavedStyleGuide } from '../../studio/src/state/style-guides';
+import { guidesChoiceOf, guidesDrawOptions, guidesRunOf, readSaved, recordAfter, savedOf, selectionOf, addKindOf, withAdded, withChoice, type GuidesChoice, type SavedStyleGuide } from '../../studio/src/state/style-guides';
+import { planStyleGuide } from './style-guide';
 import { onUiMessage, postToUi } from './bridge-main';
 import { assertNever } from './messages';
 import { restorePlacement, stripPlacement } from './window-place';
@@ -62,6 +63,7 @@ import { applyComponentPlan, partialWriteOf, type ComponentApplyResult } from '.
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { rereadAfter } from './run-read';
 import { onVersion, saveBeforeBuild, saveVersion, type Press } from './version-title';
+import { createBrandWatch } from './brand-watch';
 import { applyUpdate, applyVerdict, fallbackLine, updateLog, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type ApplyResult, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageFor, fileComponentsPageOf, removeFirstPageOnBuild } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
@@ -106,6 +108,7 @@ import { contractAsHeld, handModesNote, modeKeysOf, modeNamesOf, modesAsideNote,
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
 import { beforeStamps, themeData } from './older-file';
+import { detailLines, keptDetailsNote, unsureDetailsNote } from './variable-details';
 import { heldAgrees, onItsWay, readValues, valuesMoved, wordFor, type FileValues, type WriteNotes } from './file-moved';
 import { facade } from './host-facade';
 import { fontLoader } from './host-lookups';
@@ -174,6 +177,18 @@ const sendThemePref = async (): Promise<void> => {
     if (isThemePref(v)) postToUi({ type: 'theme-pref', pref: v });
   } catch {
     /* storage unavailable: Match Figma */
+  }
+};
+/** #5484: the previews this person left on their full list, kept as the theme is. A page name is a short word, and there are
+ *  five, so anything longer or more is refused rather than kept. */
+const LISTS_KEY = 'prism3:preview-lists';
+const isLists = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 16 && v.every((x) => typeof x === 'string' && x.length <= 32);
+const sendPreviewLists = async (): Promise<void> => {
+  try {
+    const v: unknown = await figma.clientStorage.getAsync(LISTS_KEY);
+    if (isLists(v)) postToUi({ type: 'preview-lists', pages: v });
+  } catch {
+    /* storage unavailable: every preview opens on its sample */
   }
 };
 /** The desktop bridge's pairing token (#3204, the owner's Q3204.1 A): per person and per machine in `clientStorage`, the
@@ -545,6 +560,12 @@ const plannedVariableNamesOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 
  *  `data`: what the last Theme left beside the brand (`themeData`). Never the brand on screen: an imported brand must still apply. */
 type FileSeen = { mark: string; values: FileValues | null; coming: string; data: string; sure: boolean; replace?: true };
 let fileSeen: FileSeen | null = null;
+/** #6739: the look for a brand another window, or an undo, saved (`brand-watch.ts`). */
+const brandWatch = createBrandWatch({
+  root: () => figma.root,
+  busy: () => guard.busy(),
+  say: (moved, loadable) => { postToUi({ type: 'file-brand', moved, loadable }); },
+});
 /** #6009: what it knew before the panel took the last brand it was sent, which Undo reset goes back to with the brand on screen. */
 let fileBefore: FileSeen | null = null;
 /** #6009: Undo reset was pressed since the running Theme write started, so what that write knows as it ends isn't the panel's. */
@@ -682,11 +703,11 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, (notes) => saveVersion(figma, { run: 'apply-theme' }).then(async () => { await noteEdits(); const known = await stopTheme(next, sink, replace); if (known !== undefined) notes.start(known, true); from = brandMark(figma.root).mark; began = notes; }), themePace(sink), choices, modesWere);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
     // #6020: the brand is too large for the file to store, refused before the first write, as the two caps below are.
-    if (!guarded.ok && guarded.brandSize) { sink.data({ brandSize: guarded.brandSize }); const line = brandSizeLine(guarded.brandSize); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
+    if (!guarded.ok && guarded.brandSize) { sink.data({ brandSize: guarded.brandSize }); const line = brandSizeLine(guarded.brandSize); postVerdict({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
     // #4157 (owner A): the file's plan allows fewer modes than the apply adds. Refused whole, before any write, in one line.
     // #4472: Figma's variable cap, refused before the first write, as the mode cap below is.
-    if (!guarded.ok && guarded.variableLimit) { sink.data({ variableLimit: guarded.variableLimit }); const line = variableLimitLine(guarded.variableLimit); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
-    if (!guarded.ok && guarded.limit) { sink.data({ modeLimit: guarded.limit }); const line = modeLimitLine(guarded.limit); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
+    if (!guarded.ok && guarded.variableLimit) { sink.data({ variableLimit: guarded.variableLimit }); const line = variableLimitLine(guarded.variableLimit); postVerdict({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
+    if (!guarded.ok && guarded.limit) { sink.data({ modeLimit: guarded.limit }); const line = modeLimitLine(guarded.limit); postVerdict({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
     if (!guarded.ok) {
       // `chosen` (the review of #3518): the choices this apply already used, when a choice made a new collision, so the
       // caller posts them back beside the new one and the first list is not asked again.
@@ -700,19 +721,21 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       // An agent's verdict leaves `collisions` off: it has them, keyed, through `sink.data` above.
       const collisions = sink === uiSink ? { collisions: guarded.conflicts.map((c) => ({ key: conflictKey(c), kind: c.kind, name: c.name, detail: c.detail })),
         ...chosen } : {};
-      postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
+      postVerdict({ type: 'apply-result', ok: false, declined: true, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
     // #6009: the file holds `input` now. An agent's write is sent to the panel, unless an edit was made there while it ran:
     // the panel keeps that, and its next Update file asks, since the brand it knows is still the one before.
     markFileSeen();   // #5484: a brand this person wrote here is no news to them
     const seen = fileWritten = { mark: markOf(input), values: guarded.result.held, coming: '', data: themeData(figma.root), sure: !!guarded.result.held };
+    brandWatch.knows(seen.mark);   // #6739: this window's write, its panel's or an agent's
     if (sink === uiSink) { if (!undone) fileSeen = seen; }
     else {
       agentTold = null;   // #7097: `replace` covers one write
       if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
     }
-    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
+    for (const line of detailLines(guarded.result.details.kept, guarded.result.details.unsure)) console.log(line);   // #7102
+    const { details, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -823,6 +846,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       modesAsideNote(modeMoves),   // #5828
       handModesNote(handModes.filter((m) => !m.presumed)),   // #5279
       presumedModesNote(handModes),   // #6782
+      keptDetailsNote(details.kept), unsureDetailsNote(details.unsure),   // #7102
     ];
     // #499: styles whose emitted name was corrected (e.g. `Semi Bold` → `SemiBold`). Worth surfacing
     // rather than silently succeeding — it is the difference between "the guess was right" and "the
@@ -922,9 +946,10 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
   } catch (e) {
     if (e instanceof ThemeStop) {
       if (e.refusal) sink.data({ refusals: [e.refusal] });
-      postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: e.line, lines: [e.line], ...(e.verdict ? { brandMoved: e.verdict } : {}) }, sink);
+      postVerdict({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: e.line, lines: [e.line], ...(e.verdict ? { brandMoved: e.verdict } : {}) }, sink);
       return;
     }
+    if (began && holdsInput(figma.root, input)) brandWatch.knows(markOf(input));   // #6739: saved before it threw
     // #6009: a write that got part-way knows what it set so far. The saved brand may be either one by now.
     // #7097: an agent's too, so its next try isn't refused over its own. The panel isn't told of that, so its next write asks.
     if (began && (sink !== uiSink || fileSeen)) { const mark = brandMark(figma.root).mark === markOf(input) ? markOf(input) : sink === uiSink ? fileSeen!.mark : from; fileWritten = { mark, values: began.values(), coming: mark === markOf(input) ? '' : wordFor(markOf(input)), data: themeData(figma.root), sure: true }; if (sink === uiSink && !undone) fileSeen = fileWritten; }
@@ -1293,7 +1318,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       // was — the disagreement is between two bundles, so naming only one side of it is half a diagnosis.
       sink.data({ build: { def: defId, known: cat.defs.map((d) => d.id) } });
       const unknown = unknownSet(defId!, cat);
-      postVerdict({ type: 'component-result', ok: false, completed: false, headline: '✗ unknown def', summary: unknown, lines: [unknown], causes: [runCause('✗ unknown def', unknown)] }, sink);
+      postVerdict({ type: 'component-result', ok: false, declined: true, completed: false, headline: '✗ unknown def', summary: unknown, lines: [unknown], causes: [runCause('✗ unknown def', unknown)] }, sink);
       return;
     }
     // REFUSED BY DECLARATION (#869) — the def's own `notStandalone`, quoted verbatim as the summary.
@@ -1311,7 +1336,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     // moment, and paraphrasing it here would be a second copy to keep true.
     if (def.figmaProperties?.notStandalone) {
       const why = def.figmaProperties.notStandalone;
-      postVerdict({ type: 'component-result', ok: false, completed: false, headline: '✗ not buildable on its own', summary: why, lines: [why], causes: [cause('bad', def.id, CAUSE_WHAT.failed, [why])] }, sink);
+      postVerdict({ type: 'component-result', ok: false, declined: true, completed: false, headline: '✗ not buildable on its own', summary: why, lines: [why], causes: [cause('bad', def.id, CAUSE_WHAT.failed, [why])] }, sink);
       return;
     }
     // #6076: a brand that can't be used is refused before anything is written.
@@ -1319,7 +1344,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     // A RIGHT-TO-LEFT SET WAITS FOR THEME (#5510, owner decision Q-RC11 A): it is measured in the file's own Arabic type, so
     // a file with none yet gets no set rather than one measured wrong. Nothing is written, and a queued set stays queued.
     const script = cat.scriptMode(def.id);
-    const notBuilt = (why: string): void => postVerdict({ type: 'component-result', ok: false, completed: false, headline: `✗ ${def.name} not built`, summary: `${why}.`, lines: [`${why}.`], causes: [cause('bad', def.id, CAUSE_WHAT.failed, [`${why}.`])] }, sink);
+    const notBuilt = (why: string): void => postVerdict({ type: 'component-result', ok: false, declined: true, completed: false, headline: `✗ ${def.name} not built`, summary: `${why}.`, lines: [`${why}.`], causes: [cause('bad', def.id, CAUSE_WHAT.failed, [`${why}.`])] }, sink);
     if (script && !await hasScriptMode(figma, script)) return notBuilt(WAITS_FOR_THEME);
     // `controlShape` (#1163) and weight availability (#1605) are BRAND levers, so they enter in the catalog — where the
     // plugin knows the brand — by materializing the def BEFORE projection, which is what keeps
@@ -2206,7 +2231,7 @@ const brandToBuild = (panel?: BrandInput): BuildBrand => {
  *  problem report leaves out. */
 const refuseBrand = (r: NonNullable<BuildBrand['refused']>, sink: ActionSink, def?: string): void => {
   const headline = def ? '✗ not built' : '✗ nothing changed', causes = [{ ...runCause(headline, r.line), reasons: [r.why] }];
-  postVerdict(def ? { type: 'component-result', ok: false, completed: false, headline, summary: r.line, lines: [r.line], causes } : { type: 'component-update-result', ok: false, headline, summary: r.line, lines: [r.line], causes }, sink);
+  postVerdict(def ? { type: 'component-result', ok: false, declined: true, completed: false, headline, summary: r.line, lines: [r.line], causes } : { type: 'component-update-result', ok: false, declined: true, headline, summary: r.line, lines: [r.line], causes }, sink);
 };
 /** The ledger entry each def would get if it were built now, against `input`'s brand (#2909 Q2909.8 A, `brandOf`). The
  *  brand's theme is built once for every def (`materializerFor`); a def the engine cannot plan has none, and reads
@@ -2889,7 +2914,7 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
       postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, told);
       return;
     }
-    if (previewHash !== check.previewHash) return postVerdict({ type: 'component-update-result', ...applyVerdict({ outcomes: [], missing: [], refused: [], refusedAll: staleRefusal(previewHash, (h) => issued.file.has(h)) }) }, sink);
+    if (previewHash !== check.previewHash) return postVerdict({ type: 'component-update-result', declined: true, ...applyVerdict({ outcomes: [], missing: [], refused: [], refusedAll: staleRefusal(previewHash, (h) => issued.file.has(h)) }) }, sink);
     // Nothing the update step would act on: the panel runs no Update step then, so this writes nothing and answers the check.
     // Its verdict is held until the style guides and the specs are drawn, so it is still the command's last.
     let last: Extract<MainToUi, { type: 'component-update-result' }> | null = null;
@@ -2989,14 +3014,14 @@ const breathe = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
  *  when there are none. */
 const keptChoices = (x: unknown): UpdateChoices['sets'] => {
   if (!x || typeof x !== 'object') return undefined;
-  const e = Object.entries(x as Record<string, unknown>).filter(([, v]) => v === 'keep' || v === 'overwrite' || v === 'accept');
+  const e = Object.entries(x as Record<string, unknown>).filter(([, v]) => v === 'keep' || v === 'overwrite' || v === 'accept' || v === 'unrecorded');
   // #5484: Keep, with variants to stop listing. A name that isn't a string is dropped: that edit stays listed.
   const un = Object.entries(x as Record<string, { unlist?: unknown } | null>).flatMap(([k, v]) => (v && typeof v === 'object' && Array.isArray(v.unlist) ? [[k, { handEdits: 'keep' as const, unlist: v.unlist.filter((n): n is string => typeof n === 'string') }] as const] : []));
-  return e.length + un.length ? Object.fromEntries([...e.map(([k, v]) => [k, { handEdits: v as 'keep' | 'overwrite' | 'accept' }] as const), ...un]) : undefined;
+  return e.length + un.length ? Object.fromEntries([...e.map(([k, v]) => [k, v === 'unrecorded' ? { handEdits: 'keep' as const, noBaseline: 'update' as const } : { handEdits: v as 'keep' | 'overwrite' | 'accept' }] as const), ...un]) : undefined;
 };
 const unknownDef = (defId: string, sink: ActionSink): void => {
   const why = unknownSet(defId, setsOf(brandOf(undefined)));
-  postVerdict({ type: 'component-update-result', ok: false, headline: '✗ unknown def', summary: why, lines: [why], causes: [runCause('✗ unknown def', why)] }, sink);
+  postVerdict({ type: 'component-update-result', ok: false, declined: true, headline: '✗ unknown def', summary: why, lines: [why], causes: [runCause('✗ unknown def', why)] }, sink);
 };
 
 /** #4370 (#4185 B): the raw miss lines the verdict's one line counts: every one to the console, the first REASONS_MAX per
@@ -3203,7 +3228,7 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'due', outer
     settleSpecs();
     const kept = docSettingsNow().specs ?? NONE_KEPT;
     const refusal = specsRefusal(kept, defId === undefined ? undefined : leadOfFamily(defId));
-    if (refusal) return postVerdict({ type: 'component-update-result', ok: false, headline: '✗ no specs drawn', summary: refusal, lines: [refusal], causes: [{ ...runCause('✗ no specs drawn', ''), reasons: [refusal] }] }, sink);
+    if (refusal) return postVerdict({ type: 'component-update-result', ok: false, declined: true, headline: '✗ no specs drawn', summary: refusal, lines: [refusal], causes: [{ ...runCause('✗ no specs drawn', ''), reasons: [refusal] }] }, sink);
     await loadPagesYielding();
     const lead = (id: string): string => specLead(id), due = new Set(scope === 'due' ? specsDue() : []);
     const picks = specTargets(figma as unknown as PanelApi, defId), skipped = picks.skipped;
@@ -3530,6 +3555,41 @@ const savedContract = (): { contract: SgContract | null; note: string; brand?: s
  *  when a run starts, so a cancel sent while nothing ran cannot stop the next run. */
 let styleGuideStop = false;
 
+/** #5410 (owner decision 2026-12-31, A): an agent's `style-guide` draws only the tables the file's choice keeps, as its
+ *  `draw-specs` does (`specsRefusal`). One left out, by key or through `collections` or `types`, refuses the whole command here,
+ *  before the version is saved or a layer written. With none of the three it draws the kept ones. The panel and Update file draw
+ *  through `styleGuide` itself: Docs holds its own button off, and Update file also redraws what is drawn outside Chosen (#5411). */
+const agentStyleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise<void> => {
+  if (sink === uiSink) return styleGuide(options, sink);
+  try {
+    const { catalog, cat } = await readGuides();
+    const { choice, list } = guidesChoiceOf(cat, guidesNow());
+    if (choice !== 'all') {
+      const kept = cat.tables.map((t) => t.key).filter((k) => choice === 'chosen' && list.includes(k));
+      const named = !!(options.tables || options.collections || options.types);
+      const asked = named ? planStyleGuide(catalog, savedContract().contract, options).tables.map((t) => t.key) : kept;
+      const refusal = guidesRefusal(cat, kept, asked, named);
+      if (refusal) return sink.post({ type: 'style-guide-result', ok: false, headline: '✗ no style guides drawn', summary: refusal.join(' '), lines: withBuildLine(refusal) });
+      // Every table kept is a run with no filter, as the panel sends it (`drawOptions`): only that one finds retired tables.
+      if (!named && kept.length < cat.tables.length) options = { ...options, tables: kept };
+    }
+  } catch (e) {
+    const failure = `style guide failed: ${failureDetail(e)}`;
+    return sink.post({ type: 'style-guide-result', ok: false, headline: '✗ style guide failed', summary: appendBuildNote(failure, BUILD_LABEL), lines: withBuildLine([failure]) });
+  }
+  return styleGuide(options, sink);
+};
+/** Why the file's choice keeps a draw of `asked` back, then how to add what is missing; null when it doesn't. The add keeps the
+ *  selected tables in view and drops the others in view, so the request names the kept ones too. DRAFT. */
+const guidesRefusal = (cat: Awaited<ReturnType<typeof readStyleGuideCatalog>>, kept: readonly string[], asked: readonly string[], named: boolean): string[] | null => {
+  const out = asked.filter((k) => !kept.includes(k));
+  if (named ? !out.length : kept.length) return null;
+  const why = kept.length ? `This file doesn't keep these style guide tables: ${out.join(', ')}.` : 'This file keeps no style guides.';
+  const tables = cat.tables.map((t) => t.key).filter((k) => kept.includes(k) || out.includes(k));
+  const [how, add] = named ? ['Add the tables you asked for', JSON.stringify({ tables, view: null, add: true })] : ['Keep every table', '{"choice":"all"}'];
+  return [`${why} Nothing was drawn.`, `${how} with style-guide-select ${add}, or choose sheets in Docs › Style guides, then draw again.`];
+};
+
 const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise<void> => {
   styleGuideStop = false;
   try {
@@ -3732,7 +3792,9 @@ const guidesNone = (): boolean => guidesNow()?.choice === 'none';
  *  #4882: the variables and styles are read in batches, the thread handed back between them (`readCatalog`). `check` throws to
  *  end that read. A caller without one needs its answer whatever happens, so a write starting between two batches ends the
  *  batches, and the whole is read again in one turn, as every read was before. */
-const readStyleGuideCatalog = async (known?: FileRead, check?: () => void) => {
+const readStyleGuideCatalog = async (known?: FileRead, check?: () => void) => (await readGuides(known, check)).cat;
+/** That catalog, with the variables and styles it was planned from. */
+const readGuides = async (known?: FileRead, check?: () => void) => {
   {
     // #3170: whether Set up file has run, from the file's read a page per turn (shared with one already going), never a
     // search of the whole file in one turn. #4882: Docs' state hands in the read it has.
@@ -3746,11 +3808,12 @@ const readStyleGuideCatalog = async (known?: FileRead, check?: () => void) => {
     const { catalog } = await readWith(pace).catch((e: unknown) => { if (check || e !== OVER) throw e; return readWith(); });
     await hand.every();
     check?.();
-    return catalogFor(catalog, savedContract().contract, isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]),
+    const cat = catalogFor(catalog, savedContract().contract, isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]),
       // #4762: the token pages too, every one loaded by the read above, so each table says whether the file holds it and
       // whether a run would redraw it (Update file offers Style guides from that).
       figma.root.children as unknown as Parameters<typeof catalogFor>[3],
       await behindSections(figma.root.children as unknown as Parameters<typeof behindSections>[0], handBack(), cardSetsIn(read)));
+    return { catalog, cat };
   }
 };
 
@@ -3805,6 +3868,7 @@ const seedFromFile = async (sink: ActionSink): Promise<void> => {
 const restoreToUi = (): void => {
   try {
     const { mark } = brandMark(figma.root);   // #6009: the brand the panel opens on, read as it is sent
+    brandWatch.knows(mark);   // #6739
     openRead = readSeen().then((seen) => { fileSeen = { ...seen, mark, sure: seen.sure && seen.mark === mark }; });
     const input = storedInput(figma.root);   // as stored: the panel migrates it and says what changed (#4206, #5729)
     // #1197: absence is now REPORTED rather than left as silence. The UI's start moment has to tell
@@ -4071,7 +4135,7 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
   const applied = previewHash !== null;
   const refused = (r: OverrideRefusal, extra: Record<string, unknown> = {}): void => {
     sink.data({ refusals: [r], ...extra });
-    sink.post({ type: 'override-result', ok: false, preview: !applied, applied: false, headline: r.line, summary: r.line, lines: [r.line] });
+    sink.post({ type: 'override-result', ok: false, declined: true, preview: !applied, applied: false, headline: r.line, summary: r.line, lines: [r.line] });
   };
   const from = brandMark(figma.root).mark;
   let stored: BrandInput | null;
@@ -4087,7 +4151,7 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
   if (!plan.ok || !applied) {
     sink.data(overrideData(plan));
     const v = overrideVerdict(plan, false);
-    sink.post({ type: 'override-result', ok: v.ok, preview: !applied, applied: false, headline: v.headline, summary: v.lines.join('; '), lines: v.lines });
+    sink.post({ type: 'override-result', ok: v.ok, ...(v.ok ? {} : { declined: true as const }), preview: !applied, applied: false, headline: v.headline, summary: v.lines.join('; '), lines: v.lines });
     return;
   }
   // #3693: the echoed hash's changes half names an agent's own mismatch; its brand half, the file's.
@@ -4123,7 +4187,8 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
   if (!res || !res.ok) {
     // The Theme write's own words: it refused, failed or missed, and the brand it stores is only stored when it ran.
     const headline = res?.headline ?? APPLY_FAILED_HEADLINE;
-    sink.post({ type: 'override-result', ok: false, preview: false, applied: holdsInput(figma.root, plan.input), headline, summary: res?.summary ?? headline, lines: res?.lines ?? [headline] });
+    // #6615: a Theme write that declined (a mode, variable or size cap, a collision) declines the override too.
+    sink.post({ type: 'override-result', ok: false, ...(res?.declined ? { declined: true as const } : {}), preview: false, applied: holdsInput(figma.root, plan.input), headline, summary: res?.summary ?? headline, lines: res?.lines ?? [headline] });
     return;
   }
   const v = overrideVerdict(plan, true);
@@ -4265,7 +4330,7 @@ export const ACTIONS: AgentActions = {
   applyTheme: guarded('apply-theme', thenRestamp(applyTheme)),
   buildComponents: thenTellSet(guarded('build-components', buildComponents)),
   fileSetup: guarded('file-setup', fileSetup),
-  styleGuide: guarded('style-guide', styleGuide),
+  styleGuide: guarded('style-guide', agentStyleGuide),
   prune: guarded('prune', prune, (confirm) => confirm),
   seedFromFile,
   updateComponents: guarded('build-components', updateComponents),
@@ -4474,13 +4539,14 @@ export const agentLink = createAgentLink({
 });
 // Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows
 // nobody is listening rather than waiting on a poll that will never come.
-figma.on('close', () => { try { agentLink.setOn(false); } catch { /* closing; nothing to report to */ } undo.flush(); });
+figma.on('close', () => { brandWatch.close(); try { agentLink.setOn(false); } catch { /* closing; nothing to report to */ } undo.flush(); });
 
 onUiMessage((msg: UiToMain) => {
   switch (msg.type) {
     case 'ui-ready':
       // UI's listener is attached — rehydrate the knobs, then run the boot read-back (seed summary).
       restoreToUi();
+      brandWatch.open();
       // The link is off on every launch of a release build; the panel's control starts from this. A development build
       // then switches it on if the owner left it on (#4994, `AGENT_LINK_KEY`), and says so in one notice (owner decision C,
       // 2026-12-06): the link now listens in every file a dev build opens, so it doesn't come on silently.
@@ -4495,6 +4561,7 @@ onUiMessage((msg: UiToMain) => {
           }).catch(() => {/* storage unavailable: off */});
       }
       void sendThemePref();
+      void sendPreviewLists();
       void keptEdits.read().then(({ sets, ok }) => { postToUi({ type: 'kept-edits', file: figma.root.name, session: KEPT_SESSION, ok, sets }); });
       sendHistory();
       if (typeof PRISM3_NETWORK !== 'boolean' || PRISM3_NETWORK) void sendBridgeToken();
@@ -4533,6 +4600,9 @@ onUiMessage((msg: UiToMain) => {
           postProgress('read', { phase: 'finish', item: null, done: pagesAtOpen, total: pagesAtOpen });
         }
       })();
+      return;
+    case 'set-preview-lists':
+      if (isLists(msg.pages)) void figma.clientStorage.setAsync(LISTS_KEY, msg.pages).catch(() => {/* best-effort */});
       return;
     case 'set-theme-pref':
       // The Theme menu's choice, kept per person (the owner's top-bar decision, 2026-10-05).
@@ -4638,11 +4708,15 @@ onUiMessage((msg: UiToMain) => {
       });
       return;
     case 'brand-taken':
+      // #6739: the panel dropped its line as it showed or undid the brand, whichever brand this answers for.
+      brandWatch.forget();
       // #6009: known from here, not from when it was sent: the panel's engine may have refused it.
       // An answer to an earlier one says nothing of the brand sent since.
       // Undone, the brand from before it is on screen again, so the file's is one it doesn't hold: the next write asks.
       if (msg.undone) { fileSeen = fileBefore; undone = true; }
       else if (msg.sent === brandSent.n) { fileBefore = fileSeen; fileSeen = brandSent.seen; }
+      else return;
+      if (fileSeen) brandWatch.knows(fileSeen.mark);   // #6739: the brand now on the panel's screen
       return;
     case 'draw-sheet':
       // #4365 PR 3: Docs › Specs, one sheet for the selected component, under the same hold as Draw specs.

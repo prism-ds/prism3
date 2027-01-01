@@ -204,6 +204,22 @@ const r10 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-resu
 ok(good !== '' && r10?.ok === true && hueIn(held()) === 312, `#6009 no brand/written: a file whose brand is gone holds nothing to replace, so the panel's applies (${r10?.ok}, hue ${hueIn(held())})`);
 
 /* ── another window, whose saved brand has not reached this one (the live check at d5308b9b) ── */
+console.log('\nthe result says what Theme did with a description somebody set (#7102)');
+{
+  // Mutation: either note taken out of `main.ts` → these; `detailLines` not logged → `in the run log`.
+  const v = file.vars.find((x) => x.description)!, was = v.description, logs: string[] = [], log = console.log;
+  v.description = 'Ours';
+  console.log = (...a: unknown[]) => { logs.push(a.join(' ')); };
+  const kept = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+  root.setSharedPluginData('prism3', 'themeDetails', '');   // a file last written before there was a record
+  const first = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+  console.log = log;
+  const has = (r: any, line: string): boolean => [...(r?.lines ?? []), r?.summary ?? ''].some((l: string) => l.includes(line));
+  ok(has(kept, `Kept the description somebody set on 1 variable: ${v.name}`), `#7102 result/kept: named in the panel's result (${JSON.stringify(kept?.lines?.slice(-4))})`);
+  ok(has(first, `Replaced the description on 1 variable, and Prism3 can’t tell if somebody set it: ${v.name}`) && v.description === was, `#7102 result/unsure: and so is one it wrote over and couldn't tell (${v.description})`);
+  ok(logs.includes(`[prism3 #7102] ${v.name}: description kept as set by hand`) && logs.includes(`[prism3 #7102] ${v.name}: description replaced, and may have been set by hand`), `#7102 result/in the run log: each variable, since the result names three (${logs.filter((l) => l.includes('#7102')).join(' | ')})`);
+}
+
 console.log('\nanother window writes a brand, and only its variables reach this one');
 const inWindow = async (h: number): Promise<{ deliver(): void }> => {
   const w = file.otherWindow();
@@ -281,6 +297,11 @@ ok(a2?.ok === false && hueIn(held()) === 51 && versions === 0 && !posted.some((m
   `#6009 agent/refused over unsaved edits: nothing is written, and the panel keeps its edits (${a2?.ok}, hue ${hueIn(held())}, ${versions} versions)`);
 ok(v2?.headline === '✗ not applied' && String(v2?.summary).startsWith("Not saved — Theme has changes that aren't in the file yet. Run Update file or discard them, then send this again.") && a2?.result?.data?.refusals?.[0]?.reason === 'theme-unsaved',
   `#6009 agent/told why: the set-override refusal's words and reason (${JSON.stringify(v2?.summary)}, ${a2?.result?.data?.refusals?.[0]?.reason})`);
+
+// #6615: the panel is told it was declined before anything was written, so it reads as no failed update; the agent's own
+// verdict keeps its keys.
+const panelSaw = posted.find((m) => m.type === 'apply-result');
+ok(panelSaw?.declined === true && !('declined' in v2), `#6615 agent/declined: the panel's copy of the refused apply is marked declined, and the agent's is as it was (${panelSaw?.declined}, ${Object.keys(v2 ?? {}).join(', ')})`);
 
 // #7097: the agent is asked what the panel is asked. The panel holds no edits of its own here.
 const reasonOf = (r: any): string => r?.result?.data?.refusals?.[0]?.reason;
@@ -1058,6 +1079,25 @@ Date.now = now0; (globalThis as any).setTimeout = timeout0; unreadable(false);
 const c4 = posted.find((m) => m.type === 'apply-result');
 ok(c4?.brandMoved?.variables === true && things > 500 && hands >= things, `#6009 cost/paced: a hand-back is offered after each of ${things} variables and styles (${hands} taken when each is due)`);
 ok(marks === 0, `#6009 cost/reads: a variable already known is asked for its values alone (${marks} other reads)`);
+
+// #6615: a write that threw after it began is a failure, never "declined": the file may be part-written. Mutation:
+// `declined: true` on `applyTheme`'s "write failed" verdict → `#6615 agent/part-way`.
+{
+  const first = await send({ type: 'apply-theme', input: withHue(60) }, 'apply-result');
+  if (first?.brandMoved) await send({ type: 'apply-theme', input: withHue(60), replace: true }, 'apply-result');
+  await due(withHue(60), false);
+  const real = (file as any).getLocalTextStylesAsync;
+  let threw = false;
+  (file as any).getLocalTextStylesAsync = async (...a: unknown[]) => {
+    if (!threw && file.root.getSharedPluginData(NS, EMISSION_KEY) === '') { threw = true; throw new Error('the host stopped'); }
+    return real.apply(file, a);
+  };
+  const broke = await agent(withHue(75));
+  (file as any).getLocalTextStylesAsync = real;
+  const saw = posted.find((m) => m.type === 'apply-result');
+  ok(threw && broke?.ok === false && saw?.headline === '✗ write failed' && saw.declined === undefined, `#6615 agent/part-way: a write that threw part-way is not marked declined (threw ${threw}, ${saw?.headline}, ${saw?.declined})`);
+}
+
 
 console.log(`\n${executed - failed}/${executed} open-panel brand assertions passed.`);
 process.exit(failed ? 1 : 0);   // the agent link's poll is still scheduled

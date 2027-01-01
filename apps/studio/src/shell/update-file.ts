@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, notesAfter, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, editsByVariant, EDITS_INLINE, unlistOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, notesAfter, choicesOf, chosenOf, replaceOnly, waitsUnchecked, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, editsByVariant, EDITS_INLINE, unlistOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
@@ -127,6 +127,8 @@ export type UpdateFileLend = {
     readonly run: UpdateRun | null;
     /** The last run that ended on a failed step, with the step and its words, until the next run; else null. */
     readonly stopped: { readonly step: StepKey; readonly headline: string; /** #6873: To add tried every set, and this many failed. */ readonly failed?: number } | null;
+    /** #6615: the run that ended on a question still waits for its answer. */
+    readonly waits: boolean;
     /** Why Update file cannot run now (the file's brand did not restore), or null. */
     readonly off: string | null;
     /** #6646: no brand is chosen (`none`), or the host hasn't said yet (`reading`): the Queue lists and runs nothing. */
@@ -321,7 +323,8 @@ type Receipt = { readonly groups: readonly { readonly title: string; readonly ro
   readonly edits: number; readonly version: string | null; /** #6883: the pages whose canvas color it set. */ readonly canvas: number;
   readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean;
   /** #5866 (Q5866.10 A): a toast says this run's end, so no card does; and whether the person stopped it. */
-  readonly toast: boolean; readonly stopped: boolean; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean };
+  readonly toast: boolean; readonly stopped: boolean; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean;
+  /** #6761: it stopped to ask; it goes once the question is answered. */ readonly asked?: true };
 /** #6801: the tile and the output of each row of a Docs run. */
 const DOCS_TILE = { guides: 'style-guides', usage: 'usage-panels', specs: 'usage-panels', cover: 'setup' } as const;
 const outputOf = (key: string): keyof typeof DOCS_TILE | null => (key === 'panels' ? 'usage' : key === 'guides' || key === 'specs' || key === 'cover' ? key : null);
@@ -982,7 +985,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     };
     // #6419: a due set reads its own result, as the host gave it, and one it gave none for was never reached.
     const setOf = (x: PlanRow): SetResult | null => (x.key.startsWith('due=') ? end?.reading.results?.find((r) => x.ids.includes(r.def)) ?? null : null);
+    // #6761: the step that asked wrote nothing, so its rows are neither done nor failed.
+    const waits = (x: PlanRow): boolean => !!end?.reading.steps[lastSteps.indexOf(x.step)]?.asked;
     const toneOf = (x: PlanRow, was: RowRunState): RowTone | 'skip' => {
+      if (waits(x)) return 'skip';
       const own = setOf(x);
       // #6801: a Docs row left undrawn is failed, though its step went on.
       const out = lastDocs ? outputOf(x.key) : null;
@@ -997,6 +1003,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       return st === 'bad' && was === 'running' ? 'bad' : 'skip';
     };
     const wordOf = (x: PlanRow, tone: RowTone | 'skip'): string => {
+      if (waits(x)) return UPDATE_COPY.rowState.waiting;
       const did = setOf(x)?.did;
       if (did === 'left' || did === 'off') return UPDATE_COPY.notUpdated;
       if (did === 'current') return SET_STATUS_WORD.current;
@@ -1028,7 +1035,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, canvas: u?.canvas ?? 0, version: u?.version ?? null,
       done: all.filter((x) => x.tone === 'ok' || x.tone === 'warn').length, total: all.length, seen: false,
       // A stopped run that also left something to look at is said twice: by the toast, and by a card.
-      toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped, docs: lastDocs };
+      toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped, docs: lastDocs, ...(u?.asked ? { asked: true as const } : {}) };
   };
   /** #5198 slice 5 (owner, 2026-12-09: "Held and Can't update are new results on it"): the run's rows for its receipt in
    *  History, in the Queue's groups as the run drew them, each with how it went as the Done receipt reads it, a row this
@@ -1294,7 +1301,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const prog = chk === 'pending' ? r.updateProgress : null;
     const lineOf = (id: string): CheckedSetView | undefined => checkOf(id) ?? prog?.sets.find((c) => c.def === id);
     // #6823: a set counts as overwritten where Overwrite is chosen for it and it is in this run.
-    const notesOf = (c: CheckedSetView): string => notesAfter(c, (id) => t.kept.get(id) === 'overwrite' && (t.update.has(id) || keptSets.includes(id)) && !lineOf(id)?.blocked);
+    const notesOf = (c: CheckedSetView): string => notesAfter(c, (id) => t.kept.get(id) === 'overwrite' && (t.update.has(id) || keptSets.includes(id)) && !lineOf(id)?.blocked, t.kept.get(c.def));
     // Q392 A on #2812: a set named as Components names it.
     const nameOf = (id: string): string => displayNameOf(r.catalog, id);
     // A check that read the not-yet-recorded sets lists each one an update would change, once, before anything is drawn.
@@ -1304,13 +1311,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       ticks = { ...t, update: new Set([...t.update, ...add.filter((id) => pickedOf(picks, id))]) };
       return queueBody();
     }
-    const listed = [...new Set([...due, ...t.update])];
+    // #7098: a set only its usage sheet put in the check is listed too where it has variants Prism3 has no record of, or nobody could choose for it.
+    const sheetOnly = panelSets.filter((id) => { const c = checkOf(id); return !!c && !c.blocked && c.noBaseline > 0; });
+    const listed = [...new Set([...due, ...t.update, ...sheetOnly])];
     // #5011: a set the check refused (two or more sets of its name) is one the run cannot act on: a due set or, while the
     // Usage panels row is in, a panel set. It joins Can't update yet with its reason, and leaves the Usage panels row.
     // #6848: and so does a panel set the check blocks: kept there, its tick was counted while nothing ran for it.
     const refusedBy = new Map((answered?.refused ?? []).map((x) => [x.def, x.reason] as const));
     const panelOut = new Set([...refusedBy.keys(), ...(t.panels ? blockedDueOf(panelSets, answered, t.theme) : [])]);
-    const panelRun = panelSets.filter((id) => !panelOut.has(id));
+    const panelRun = panelSets.filter((id) => !panelOut.has(id) && !sheetOnly.includes(id));
     // #3713 (2 of 4): a set the check's answer blocks for this run leaves the out-of-date rows for Can't update yet, with
     // no Remove. The rows, the hand-edit count and the saves line count only the sets that can run.
     const blocked = [...new Set([...blockedDueOf(listed, answered, t.theme), ...listed.filter((id) => refusedBy.has(id)), ...(t.panels ? panelSets.filter((id) => panelOut.has(id)) : [])])];
@@ -1318,7 +1327,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #6758: after a check that failed, this run writes no set. Each ticked one keeps its tick and says it is left out, and the
     // line at the top says why.
     const unchecked = !!answered?.error;
-    const ticked = [...t.update].filter((id) => !blocked.includes(id));
+    /** #7098: the sets that wait for a choice. Each is out of this run, whatever its tick, until one is made. */
+    const toChoose = updating.filter((id) => waitsUnchecked(checkOf(id), t.kept.get(id)));
+    const ticked = [...t.update].filter((id) => !blocked.includes(id) && !toChoose.includes(id));
     // Theme's state words (#3422 Q44 A): "Up to date" only when the recount measured the file and found it matching
     // (Q44.2 A); "Differs from the brand" when it found it differing; nothing when nothing was compared.
     const themeState = fresh || countOut ? null : themeFontsLine(liveAtOpen) ?? (themeMatchesOf(liveAtOpen) ? UPDATE_COPY.themeCurrent : themeDueOf(liveAtOpen) ? UPDATE_COPY.themeChanged : null);
@@ -1350,33 +1361,42 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     };
     /** A set's "Hand-edited" badge, after its name (the owner, 2026-12-09, #5200; on a due row too, #5252), on its own
      *  class (#5251): the top bar's count is `.p3-upd-badge`. */
-    const handBadge = (): HTMLElement => hook(h('span', 'p3-upd-handbadge', UPDATE_COPY.word.hand), 'update-hand-badge');
+    const handBadge = (text = UPDATE_COPY.word.hand): HTMLElement => hook(h('span', 'p3-upd-handbadge', text), 'update-hand-badge');
     /** #6631: the sets whose row shows a choice in this draw. A choice held for any other is never sent. */
     const offered = new Set<string>();
-    /** A choice made for a set, over the edits its row was drawn from: the check's, else the last one that dropped a choice here, else the pass after load. */
-    const chooseFor = (id: string, c: HandEditChoice, onPick: (c: HandEditChoice) => void): void => {
+    /** A choice made for each of `ids`, over the edits its row was drawn from: the check's, else the last one that dropped a choice here, else the pass after load. */
+    const chooseFor = (ids: readonly string[], pick: HandEditChoice | ((id: string) => HandEditChoice), onPick?: (c: HandEditChoice) => void): void => {
+      const c = (id: string): HandEditChoice => (typeof pick === 'function' ? pick(id) : pick);
       touched = true;
-      choose({ ...picks, kept: new Map(picks.kept).set(id, c) });
-      over.set(id, lineOf(id)?.edits ?? seenEdits.get(id) ?? r.handEdits.get(id)?.edits ?? null);
-      dropped.delete(id);
-      ticks = { ...t, kept: new Map(t.kept).set(id, c) };
-      onPick(c);
+      choose({ ...picks, kept: new Map([...picks.kept, ...ids.map((id) => [id, c(id)] as const)]) });
+      for (const id of ids) {
+        over.set(id, lineOf(id)?.edits ?? seenEdits.get(id) ?? r.handEdits.get(id)?.edits ?? null);
+        dropped.delete(id);
+      }
+      ticks = { ...t, kept: new Map([...t.kept, ...ids.map((id) => [id, c(id)] as const)]) };
+      // #7098: for a set that waits for one, the choice is what puts it in the run.
+      const into = ids.filter((id) => c(id) !== 'keep' && toChoose.includes(id));
+      if (into.length) { choose(withPick(picks, into, true)); ticks = { ...ticks, update: new Set([...ticks.update, ...into]) }; }
+      for (const id of ids) onPick?.(c(id));
       paint();
     };
-    /** A set's two choices, Keep mine and Use Prism3's (#5484, owner decision Q-HE2 A), one group named for the set, kept in `ticks.kept` by def. `onPick`
-     *  runs after the choice is stored. `key` is the chosen one's, so focus finds it whichever it is. */
+    /** A set's choices, one group named for the set, kept in `ticks.kept` by def: Keep mine and Use Prism3's (#5484, owner decision Q-HE2 A), or those of a set that
+     *  waits for one (#7098, `choicesOf`), where none is chosen until somebody picks. `onPick` runs after the choice is stored. `key` is the chosen one's,
+     *  so focus finds it whichever it is, and the first one's where none is. */
     const handChoice = (role: string, key: string, id: string, onPick: (c: HandEditChoice) => void): HTMLElement => {
       offered.add(id);
-      const now = t.kept.get(id) === 'overwrite' ? 'overwrite' as const : 'keep' as const, { handChoice: words } = UPDATE_COPY;
-      const g = segment(role, UPDATE_COPY.keptChoice(nameOf(id)), [['keep', words.keep], ['overwrite', words.overwrite]], now, (c) => { refocus = key; chooseFor(id, c, onPick); });
+      const its = choicesOf(checkOf(id)), now = chosenOf(its, t.kept.get(id));
+      const g = segment(role, UPDATE_COPY.keptChoice(nameOf(id)), its.map((k) => [k, UPDATE_COPY.handChoice[k]] as const), now, (c) => { refocus = key; chooseFor([id], c, onPick); });
       g.paint(now, null);
-      for (const b of g.el.querySelectorAll<HTMLElement>('[role="radio"]')) b.dataset.key = b.getAttribute('aria-checked') === 'true' ? key : `${key}/other`;
+      g.el.querySelectorAll<HTMLElement>('[role="radio"]').forEach((b, i) => { b.dataset.key = b.getAttribute('aria-checked') === 'true' || (now === null && i === 0) ? key : `${key}/other`; });
       g.el.classList.add('p3-upd-choice');
+      // #7098: what a waiting set's row has to say is long, and it can have three choices, so they go under it at every width, chosen or not.
+      if (its.includes('accept')) g.el.classList.add('p3-upd-choice-under');
       return g.el;
     };
-    /** What Use Prism3's replaces, once it is chosen and the check has listed the edits. */
+    /** What Use Prism3's replaces, once it is chosen and the check has listed the edits. A variant with no record is no edit it knows of (#7098). */
     const useLine = (id: string, c: CheckedSetView | undefined): HTMLElement[] => {
-      const all = t.kept.get(id) === 'overwrite' ? c?.list ?? [] : [], left = all.filter((e) => e.left).length;
+      const all = (t.kept.get(id) === 'overwrite' ? c?.list ?? [] : []).filter((e) => !e.unchecked), left = all.filter((e) => e.left).length;
       return all.length ? [line('update-use-why', UPDATE_COPY.useWhy(all.length - left, left))] : [];
     };
     const droppedLine = (id: string): HTMLElement[] => (dropped.has(id) ? [line('update-choice-dropped', dropped.get(id)!)] : []);
@@ -1386,7 +1406,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const busy = !!r.agent || !!r.own || !!r.run;
       const all = c?.list ?? [], isOpen = editsOpen.has(id), key = `edits=${id}`, box = `p3-upd-edits-${id}`;
       if (c && !all.length && !isOpen) return { press: [], list: null };
-      const words = UPDATE_COPY.editsShow(c && all.length ? all.length : null, isOpen);
+      const bare = all.filter((e) => e.unchecked).length;
+      const words = bare ? UPDATE_COPY.uncheckedShow(all.length - bare, bare, isOpen) : UPDATE_COPY.editsShow(c && all.length ? all.length : null, isOpen);
       const press = btn('p3-btn p3-btn-ghost p3-upd-editlink', 'update-edits-show', key, words, () => {
         if (!editsOpen.delete(id)) { editsOpen.add(id); if (!c) checkedFor = null; } else editsAll.delete(id);
         refocus = key;
@@ -1403,7 +1424,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (!all.length) { wrap.append(line('update-edits-none', c ? UPDATE_COPY.editsNone : UPDATE_COPY.editsReading)); return { press: [press], list: wrap }; }
       const ul = h('ul', 'p3-upd-editlist');
       ul.setAttribute('role', 'list');
-      ul.setAttribute('aria-label', `${UPDATE_COPY.editsShow(all.length, false).replace(/^\S+ /, '')}: ${nameOf(id)}`);
+      ul.setAttribute('aria-label', `${(bare ? UPDATE_COPY.uncheckedShow(all.length - bare, bare, false) : UPDATE_COPY.editsShow(all.length, false)).replace(/^\S+ /, '')}: ${nameOf(id)}`);
       const value = (whose: string, text: string, color: string | undefined): HTMLElement => {
         const v = h('span', 'p3-upd-editval', `${whose} `);
         if (color) { const sw = h('span', 'p3-upd-editsw'); sw.setAttribute('aria-hidden', 'true'); sw.style.background = color; v.append(sw); }
@@ -1418,6 +1439,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           const row = h('div', 'p3-upd-editrow'), what = h('div', 'p3-upd-editwhat');
           const said = (t: string): HTMLElement => { const p = h('p', 'p3-upd-editline'); p.append(h('span', undefined, t)); return p; };
           if (e.did) what.append(said(`${UPDATE_COPY.editsDid[e.did]}: ${e.layer}`));
+          if (e.unchecked) what.append(said(UPDATE_COPY.editsUnchecked));
           for (const f of e.fields) {
             const p = said(e.layer ? `${e.layer} · ${f.what}` : f.what);
             if (f.yours !== undefined) p.append(value(UPDATE_COPY.editsMine, f.yours, f.yoursColor));
@@ -1443,12 +1465,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         const stays = edits.some((e) => e.left) ? UPDATE_COPY.editsLeft : mine !== 'overwrite' && edits.some((e) => e.whole) ? UPDATE_COPY.keptWhole : null;
         if (stays) li.append(hook(h('p', 'p3-upd-editline', stays), 'update-edit-left'));
         // Accept as baseline's place now (Q-HE2 A): on one variant, beside Keep mine. Not where the update doesn't write the variant, so can't record it.
-        else if (member !== undefined && mine !== 'overwrite') {
+        // Nor in a set that holds one with no record (#7098): its own choice says what becomes of them all.
+        else if (member !== undefined && mine !== 'overwrite' && !c?.noBaseline) {
           const on = off.includes(member), ekey = `unlist=${id}/${i}`, words = on ? UPDATE_COPY.relist(edits.length) : UPDATE_COPY.unlist(edits.length);
           const b = btn('p3-btn p3-btn-ghost p3-upd-editlink p3-upd-unlist', 'update-edit-unlist', ekey, words, () => {
             const next = on ? off.filter((m) => m !== member) : [...off, member];
             refocus = ekey;
-            chooseFor(id, next.length ? { unlist: next } : 'keep', onPick);
+            chooseFor([id], next.length ? { unlist: next } : 'keep', onPick);
           });
           b.setAttribute('aria-label', `${words}: ${variant}`);
           // The press first, so it stays where it was pressed.
@@ -1639,6 +1662,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       offers.append(offer('update-add-starter', 'add-starter', STARTER_COPY.add, starter), offer('update-add-all', 'add-all', UPDATE_COPY.addAll(addable.length), addable));
       comps.grp.append(offers);
     }
+    // #7098: one choice for every set that waits, in a file where many do. Each row keeps its own.
+    if (toChoose.length > 1) {
+      const row = hook(h('div', 'p3-upd-handrow'), 'update-unchecked-all'), all = [...toChoose], can = all.filter((id) => checkOf(id)?.overwriteEnds?.accept);
+      const press = (role: string, c: Parameters<typeof chooseFor>[1], label: string, ids = all): HTMLButtonElement => btn('p3-btn p3-btn-page', role, role, label, () => { refocus = `hand=${ids[0]}`; chooseFor(ids, c); });
+      row.append(h('span', 'p3-sub', UPDATE_COPY.uncheckedAll(all.length, all.reduce((n, id) => n + (checkOf(id)?.handEdited ?? 0), 0), can.length)), press('update-overwrite-all', (id) => replaceOnly(checkOf(id)), UPDATE_COPY.overwriteAll(all.length)), ...(can.length ? [press('update-accept-all', 'accept', UPDATE_COPY.acceptAll(can.length, all.length), can)] : []));
+      comps.list.before(row);
+    }
     const pending = new Set<string>();
     // #5252 (the owner, 2026-12-11, option D): the due sets Theme unblocks, those the check found held only by variables
     // and styles Theme writes first, sit in their own subgroup under Components, the reason said once under its heading,
@@ -1647,8 +1677,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     for (const id of updating) {
       const d = f.due[id];
       const shown = lineOf(id);
-      const on = t.update.has(id);
-      if (!unchecked) counted.push(on);
+      const waits = toChoose.includes(id), on = t.update.has(id) && !waits;
+      if (!unchecked && !waits) counted.push(on);
       const name = nameOf(id);
       // The second line: the check's ("4 of 30 variants change") once it has read the set; while it reads, "Checking…";
       // before it, nothing (#3302 Q3302.2 A). #5867: why it is due heads the line, unless that is the brand's settings, the
@@ -1671,27 +1701,31 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // #2831: on a published set, what the update breaks for library consumers, under the set.
       if (shown?.breaks && (!shown.blocked || shown.themeBlocked)) extra.push(hook(h('p', 'p3-sub p3-upd-setline p3-upd-breaks', shown.breaks), 'update-set-breaks'));
       // #5466 (owner decision C): the layers its update rebuilds with a new id, on any set.
-      if (shown?.rebuilds && (!shown.blocked || shown.themeBlocked) && notesOf(shown)) extra.push(line('update-set-rebuilds', notesOf(shown)));
+      // #7098: one that waits only for its variants with no record says it shortly, since its list names them.
+      const notes = !shown?.rebuilds || (shown.blocked && !shown.themeBlocked) ? '' : waits && (shown.overwriteEnds?.accept || shown.overwriteEnds?.stuck) ? [UPDATE_COPY.uncheckedWhy(shown), notesAfter(shown, () => true)].filter(Boolean).join(' ') : notesOf(shown);
+      if (notes) extra.push(line('update-set-rebuilds', notes));
       const menu = turnOffMenu(id);
       // #5252 (the owner, 2026-12-10): a due set with hand edits reads as a Kept edits row does: the "Hand-edited" badge
       // after its name and its own two choices in the status column, before its ⋯. The
       // foot's one "Hand edits" select is gone; each set carries its own choice, which the update sends by def (`sets`).
       const hand = sw === 'hand';
-      if (hand) extra.unshift(...droppedLine(id));
+      // #7098: one with variants Prism3 has no record of takes its choice on the same control, and waits, unticked, until it is made.
+      const bare = !!shown && !shown.blocked && shown.noBaseline > 0;
+      if (hand || bare) extra.unshift(...droppedLine(id));
       // An unticked set waits as it is, so its edits are not in question.
-      const edits = hand && shown && on && !unchecked && !held ? editsOf(id, shown, () => {}) : null;
+      const edits = (hand || bare) && shown && (on || waits) && !unchecked && !held ? editsOf(id, shown, () => {}) : null;
       if (edits) extra.push(...useLine(id, shown), ...edits.press);
-      (held ? afterTheme : comps.list).append(pickRow({ role: 'update-due-row', id, tile: { comp: id }, name, line: held && !why ? null : check, held: !on || unchecked, end: menu, extra, late: held,
+      (held ? afterTheme : comps.list).append(pickRow({ role: 'update-due-row', id, tile: { comp: id }, name, line: held && !why ? null : check, held: (!on && !waits) || unchecked, end: menu, extra, late: held,
         // #5867: a held row still says why it is due: the reason, then that it is held.
         ...(unchecked && on ? { heldLine: UPDATE_COPY.notChecked } : why ? { heldLine: `${why.textContent} · ${UPDATE_COPY.held}` } : {}),
-        badge: hand ? handBadge() : null, choice: hand ? handChoice('update-hand-choice', `hand=${id}`, id, () => {}) : null,
+        badge: hand ? handBadge() : bare ? handBadge(UPDATE_COPY.notCheckedBadge) : null, choice: hand || bare ? handChoice('update-hand-choice', `hand=${id}`, id, () => {}) : null,
         word: null,
-        box: pick(on ? 'update-remove-due' : 'update-add-back', on ? `remove-due=${id}` : `add-due=${id}`, name, on, () => {
+        box: Object.assign(pick(on ? 'update-remove-due' : 'update-add-back', on ? `remove-due=${id}` : `add-due=${id}`, name, on, () => {
           own(id, !on);
           const next = new Set(t.update);
           if (on) next.delete(id); else next.add(id);
           ticks = { ...t, update: next };
-        }, on ? `add-due=${id}` : `remove-due=${id}`) }));
+        }, on ? `add-due=${id}` : `remove-due=${id}`), { disabled: waits }) }));
       if (edits?.list) comps.list.append(edits.list);
     }
     pendingLines = pending;
@@ -1924,7 +1958,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const at = body.findIndex((b) => !['update-stopped', 'update-reading'].includes(b.dataset.p3 ?? '') && !b.classList.contains('p3-upd-lead'));
       body.splice(at < 0 ? body.length : at, 0, mrow);
     }
-    const empty = n === 0 && items === 0 && !countOut;
+    const empty = n === 0 && items === 0 && !countOut && !toChoose.length;
     if (empty) {
       // Board B6: the empty Queue says so, says where items come from, then shows the last check. #5867: each a card, the
       // last check with its mark and Check again on its row, above Theme, which can still be written again.
@@ -1971,9 +2005,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     }
 
     // The update waits on the check's answer: its counts are what the person reviews, and its hash what the update echoes.
-    const updatable = answered ? updateDefsOf(t2, answered, panelSets, keptSets) : [];
+    const updatable = answered ? updateDefsOf({ ...t2, update: new Set([...t2.update].filter((id) => !toChoose.includes(id))) }, answered, panelRun, keptSets) : [];
     const steps = stepsOf({ ...t2, update: new Set(updatable) }, f, runQueue, retireOn, specRun.length > 0);
-    const asks = t2.update.size > 0 || (t2.panels && panelRun.length > 0) || keptSets.some((id) => (t2.kept.get(id) ?? 'keep') !== 'keep');
+    const asks = [...t2.update].some((id) => !toChoose.includes(id)) || (t2.panels && panelRun.length > 0) || keptSets.some((id) => (t2.kept.get(id) ?? 'keep') !== 'keep');
     const waiting = asks && !answered;
     // #3711 (Q-UF2 A): the changes this update passes on to files that use the library, named above the button, which
     // carries their count, so the click is the acknowledgement.
@@ -2059,7 +2093,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const after: HTMLElement[] = [];
     // #3713 (3 of 4): a disabled Update file says why, and names it as its description. A set that can run but was held
     // makes it "the queue is empty", not the blocked sets' fault. The empty Queue says it in its own words above.
-    const why = goWhyOf({ off: r.off, waiting: waiting || rereading, steps: steps.length, blocked: updating.length ? [] : blocked.map(nameOf), agent: r.agent?.title ?? null, counting: countOut });
+    const why = goWhyOf({ off: r.off, waiting: waiting || rereading, steps: steps.length, blocked: updating.length ? [] : blocked.map(nameOf), agent: r.agent?.title ?? null, counting: countOut, toChoose: toChoose.length });
     // #6758: with only sets ticked, the check's own line is the reason, not an empty queue.
     if (failedNote && !steps.length && !r.off) go.setAttribute('aria-describedby', failedNote.id);
     else if (why) {
@@ -2582,14 +2616,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (r.run) { lastDocs = !!r.run.docs; runTheme = r.run.steps.includes('theme'); lastSteps = r.run.steps; lastStopping = r.run.stopping; receipt = null; }
     takeCount(r);
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
-    const partsNow = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
+    // #6646: with no brand the Queue lists and runs nothing, Set up file and Theme included.
+    const counted = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
+    const partsNow = r.noBrand ? { ...counted, setup: false, theme: false } : counted;
     const nNow = badgeSum(partsNow);
     // #4992 S4 (B4, B12): the receipt is seen once the Queue tab shows it in an open drawer. Until then a card says how the
     // run ended (#5866), as it does for a result History holds that nobody has seen, an agent's or a person's. What lands
     // while something still runs waits for its end.
     if (receipt && open && tab === 'queue') receipt.seen = true;
     const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null, look: null };
-    cardEnds(receipt && !receipt.seen && !receipt.toast ? receipt : null, jobOf(r) === null || hs.look?.at === onCards.write?.at ? hs.look : null);
+    // #6615: answering the question clears the stopped run: nothing waits any more.
+    if (receipt?.asked && !r.waits) receipt = null;
+    cardEnds(receipt && !receipt.seen && !receipt.toast && !receipt.asked ? receipt : null, jobOf(r) === null || hs.look?.at === onCards.write?.at ? hs.look : null);
     // #5866: the button's name says of History only what runs; the History tab marks the rest.
     const inName: HistoryState = { ...hs, unseen: null };
     if (!drawn || jobOf(r) === null) drawn = { parts: partsNow, n: nNow };

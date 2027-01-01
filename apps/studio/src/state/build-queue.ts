@@ -116,6 +116,10 @@ export const leftOf = (r: BuildRun): string[] => r.ids.filter((id) => !r.results
 /** #6873: how many sets failed in a run that tried every one, or 0 where a stop left some unbuilt: that run did stop. */
 export const failedOf = (r: BuildRun): number => (leftOf(r).length ? 0 : r.results.filter((x) => x.result === 'failed').length);
 
+/** #6724: the set a run the person stopped added last, where the stop left sets unbuilt and none failed; else null. */
+export const cutAfter = (r: BuildRun): { readonly after: string | null } | null =>
+  (r.stopping && leftOf(r).length && !r.results.some((x) => x.result === 'failed') ? { after: r.results[r.results.length - 1]?.id ?? null } : null);
+
 /** Stop after the current set (call 16 A). */
 export const stopRun = (r: BuildRun): BuildRun => (r.done ? r : { ...r, stopping: true });
 

@@ -22,11 +22,15 @@
  *
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier.
  */
+import type { PageLends } from './brand';
 import { currentMode, lastGoodInput, subscribe, theme } from '../state/store';
 import { resolvedModes } from '../state/verdict';
 import { STATUS_ROLES, anchorStepFor, neutralBoardText, pinStepFor, pinsOf, rolesByPalette } from '../state/palette-input';
 import { h, hook } from '../shell/dom';
+import { stepKey } from '../shell/preview';
+import { copyButton, liveRegion } from './sections/copy';
 import { revealGroupAfterRepaint, takeEdit } from './follow-edit';
+import { mountColorSample } from './sample';
 
 /** Why the mode control is held on Palettes (PM1 B, #2321). DRAFT copy, for the owner. */
 export const PALETTES_LIGHT_NOTE = 'Shown in Light. The shades are the same in every mode.';
@@ -67,6 +71,42 @@ const PIN_WORDS = 'A color you added';
 type Mark = 'anchor' | 'pin' | null;
 const markOf = (num: number, anchor: number | null, pins: readonly number[]): Mark => num === anchor ? 'anchor' : pins.includes(num) ? 'pin' : null;
 
+/** What a press on a step does, said on each ramp, as Grays says it. DRAFT, from the drawing. */
+const COPY_HINT = 'Press a step to copy its hex.';
+
+/** A step's label, which copies its hex (#5484, round three). */
+const stepButton = (key: string, hex: string): HTMLElement => {
+  const shown = h('span', 'p3-sqk-hex', hex.slice(1));
+  const b = copyButton(hook(h('button', 'p3-sqk-copy'), 'ramp-step'), hex, shown);
+  b.append(h('b', 'p3-sqk-step', key), shown);
+  b.setAttribute('aria-label', `${key}: copy ${hex}`);
+  return b;
+};
+/** Name a step's button and set what it copies, as its color or its mark moves. */
+const nameStep = (li: HTMLElement, key: string, hex: string, mark: Mark, palette: string): void => {
+  const b = li.querySelector<HTMLElement>('.p3-sqk-copy')!, words = mark === 'anchor' ? ownWords(palette) : mark === 'pin' ? PIN_WORDS : '';
+  const name = `${key}${words && `, ${words[0].toLowerCase()}${words.slice(1)}`}: copy ${hex}`;
+  if (b.getAttribute('aria-label') !== name) b.setAttribute('aria-label', name);
+  b.dataset.copy = hex;
+};
+/** A ramp is one Tab stop: its own color, or its first step. The arrows move a step, or a row of `per`, and Home and End to the
+ *  ends. A square copies as the label under it does, so a pointer has the whole step to press. */
+const wireRamp = (el: HTMLElement, per: number): void => {
+  const all = [...el.querySelectorAll<HTMLElement>('.p3-sqk-copy')], squares = [...el.querySelectorAll<HTMLElement>('.p3-sq')];
+  const stop = (n: HTMLElement | undefined): void => { for (const b of all) b.tabIndex = b === n ? 0 : -1; };
+  stop(all.find((b) => b.closest('[data-anchor]')) ?? all[0]);
+  el.addEventListener('focusin', (e) => { if (all.includes(e.target as HTMLElement)) stop(e.target as HTMLElement); });
+  el.addEventListener('click', (e) => { const i = squares.indexOf(e.target as HTMLElement); if (i >= 0) all[i]?.click(); });
+  el.addEventListener('keydown', (e) => {
+    const i = all.indexOf(e.target as HTMLElement);
+    if (i < 0) return;
+    const row = e.key === 'ArrowDown' ? per : e.key === 'ArrowUp' ? -per : 0;
+    const to = row ? all[i + row] : stepKey(all, all[i], e.key);
+    if (row || to) e.preventDefault();
+    to?.focus();
+  });
+};
+
 /** Set a square's mark, or none. */
 const markSquare = (sq: HTMLElement, mark: Mark): void => {
   for (const k of ['anchor', 'pin'] as const) if (mark === k) sq.dataset[k] = 'true'; else delete sq.dataset[k];
@@ -79,19 +119,18 @@ const markKey = (li: HTMLElement, mark: Mark): void => {
   markSquare(li, mark);
   if (!mark) return;
   li.querySelector('.p3-sqk-step')!.prepend(mark === 'anchor' ? anchorMark() : pinMark());
-  li.append(h('span', 'p3-sr', mark === 'anchor' ? ' (anchor)' : ' (added)'));
+  li.firstElementChild!.append(h('span', 'p3-sr', mark === 'anchor' ? ' (anchor)' : ' (added)'));
 };
 
-/** The legend over a ramp's strips: only the marks the ramp carries, and nothing when it carries none. */
+/** The line over a ramp's strips: the marks the ramp carries, then what a press on a step does. */
 const fillLegend = (el: HTMLElement, palette: string, anchor: number | null, pins: readonly number[]): void => {
   const items: [HTMLElement, string][] = [];
   if (anchor !== null) items.push([anchorMark(), ownWords(palette)]);
   if (pins.some((n) => n !== anchor)) items.push([pinMark(), PIN_WORDS]);
-  el.hidden = !items.length;
-  const said = items.map(([, w]) => w).join('|');
+  const said = `${items.map(([, w]) => w).join('|')}|`;
   if (el.dataset.said === said) return;
   el.dataset.said = said;
-  el.replaceChildren(...items.map(([mark, words]) => { const s = h('span', 'p3-pal-legend-item'); s.append(mark, words); return s; }));
+  el.replaceChildren(...items.map(([mark, words]) => { const s = h('span', 'p3-pal-legend-item'); s.append(mark, words); return s; }), h('span', 'p3-pal-legend-hint', COPY_HINT));
 };
 
 /** The brand's page color for the mode the preview shows: the ground every specimen root is painted on. */
@@ -141,8 +180,9 @@ const strips = (name: string, steps: readonly StepLike[], anchor: number | null,
     keys.setAttribute('aria-label', `${name} ramp, steps ${half[0].key} to ${half[half.length - 1].key}`);
     for (const st of half) {
       const li = h('li', 'p3-sqk-item');
-      li.append(h('b', 'p3-sqk-step', st.key), h('span', 'p3-sqk-hex', st.hex.slice(1)));
+      li.append(stepButton(st.key, st.hex));
       markKey(li, markOf(st.num, anchor, pins));
+      nameStep(li, st.key, st.hex, markOf(st.num, anchor, pins), name);
       keys.append(li);
     }
     row.append(sq, keys);
@@ -190,6 +230,7 @@ const paletteBlock = (palette: string, label: string, per: number, ground: strin
   const legend = hook(h('p', 'p3-pal-legend'), 'palette-legend');
   fillLegend(legend, palette, anc, pins);
   el.append(head, legend, ...strips(palette, steps, anc, pins, per, ground));
+  wireRamp(el, per);
   return el;
 };
 
@@ -215,9 +256,10 @@ const reuseLine = (role: string, src: string, borrowed: boolean): HTMLElement =>
 };
 
 /** Mount the Palettes preview into `host`. Subscriptions are released through `cleanups`. */
-export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[]): void => {
+export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[], lend: PageLends): void => {
   const root = hook(h('div', 'p3-stack p3-preview-stack'), 'palettes-preview');
   host.replaceChildren(root);
+  liveRegion();   // in the page before a step is pressed, so the first "Copied" is announced
   let per = 10;
   /** The alpha ramps' own count per strip (#3553 M7 A): five below `ALPHA_SLIM_MAX`, else `per`. */
   let alphaPer = 10;
@@ -231,11 +273,14 @@ export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[]
     brand: board('Brand palettes', 'Each brand color grown into a 20-step ramp. Your color is pinned as the anchor, never shifted.', 'board-brand'),
     neutral: board('Neutral', '', 'board-neutral'),
     status: board('Status palettes', 'Success, warning, danger and info. Auto reuses a brand color when its hue fits, or makes one.', 'board-status'),
-    alpha: board('Alpha and opacity', 'On a checkerboard, so the alpha shows.', 'board-alpha'),
+    alpha: board('Alpha and opacity', `On a checkerboard, so the alpha shows. ${COPY_HINT}`, 'board-alpha'),
   };
   const note = hook(h('p', 'p3-note', PALETTES_LIGHT_NOTE), 'palettes-light-note');
   note.id = PALETTES_LIGHT_NOTE_ID;
   root.append(note, boards.brand.el, boards.neutral.el, boards.status.el, boards.alpha.el);
+  // #5484: the brand and neutral ramps are on both sides. The sample follows them, and the list side adds the rest.
+  boards.status.el.dataset.sideOnly = boards.alpha.el.dataset.sideOnly = 'list';
+  mountColorSample(root, cleanups, lend, boards.status.el);
   let cache = new Map<string, HTMLElement>();
   let next = new Map<string, HTMLElement>();
   const keyed = (key: string, make: () => HTMLElement): HTMLElement => {
@@ -262,7 +307,12 @@ export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[]
     });
     el.querySelectorAll<HTMLElement>('.p3-sqk-hex').forEach((q, i) => { if (steps[i] && q.textContent !== steps[i].hex.slice(1)) q.textContent = steps[i].hex.slice(1); });
     // A mark can move along the ramp as its color's lightness moves: its square, its label, the legend and the pill.
-    el.querySelectorAll<HTMLElement>('.p3-sqk-item').forEach((li, i) => { if (steps[i]) markKey(li, markOf(steps[i].num, anc, pins)); });
+    el.querySelectorAll<HTMLElement>('.p3-sqk-item').forEach((li, i) => {
+      if (!steps[i]) return;
+      const mark = markOf(steps[i].num, anc, pins);
+      markKey(li, mark);
+      nameStep(li, steps[i].key, steps[i].hex, mark, palette);
+    });
     const legend = el.querySelector<HTMLElement>('.p3-pal-legend'); if (legend) fillLegend(legend, palette, anc, pins);
     const pill = el.querySelector('.p3-ancpill');
     if (pill && anc !== null && pill.lastChild?.textContent !== pad(anc)) pill.lastChild!.textContent = pad(anc);
@@ -328,10 +378,11 @@ export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[]
         for (const pct of half) { const c = h('i', 'p3-sq'); c.style.background = alphaHex(base, pct); sq.append(c); }
         const keys = h('ol', 'p3-sqk');
         keys.setAttribute('aria-label', `${base}-alpha, steps ${half[0]} to ${half[half.length - 1]}`);
-        for (const pct of half) { const li = h('li', 'p3-sqk-item'); li.append(h('b', 'p3-sqk-step', String(pct)), h('span', 'p3-sqk-hex', alphaHex(base, pct).slice(1))); keys.append(li); }
+        for (const pct of half) { const li = h('li', 'p3-sqk-item'); li.append(stepButton(String(pct), alphaHex(base, pct))); keys.append(li); }
         row.append(sq, keys);
         blk.append(row);
       }
+      wireRamp(blk, alphaPer);
       return blk;
     });
     const opacity = keyed(['opacity', per, ground, ink].join('|'), () => {

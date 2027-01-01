@@ -55,13 +55,15 @@ export const mountTypePreview = (host: HTMLElement, cleanups: (() => void)[], le
     const ty = theme.typography;
     const fonts = lend.fonts();
     const secs = [
-      typeSampleSection(c, ty, cur, { ink: page.ink }, fonts, true),
+      typeSampleSection(c, ty, cur, { ink: page.ink }, fonts, (p) => lend.openSetting?.(p)),
       facesSection(c, ty, cur, { title: 'Font families', desc: FACES_DESC }, (f) => faceStatus(f, fonts), fonts),
       typeScaleSection(c, ty, cur, { title: 'Scale', desc: SCALE_DESC }, fonts),
       weightsByFaceSection(ty, cur, { title: 'Weights and styles', desc: WEIGHTS_DESC }, fonts),
       lineSpacingSection(c, ty, cur, { title: 'Line height and letter spacing', desc: SPACING_DESC }),
       buildingBlocksSection(c, ty, cur, BUILDING_BLOCKS),
     ];
+    // #5484: the first section is the Sample side of the header's switch; the tables are the other.
+    secs.forEach((s, i) => { s.dataset.sideOnly = i ? 'list' : 'sample'; });
     card.replaceChildren(...secs.map((s) => ground(c, s, page)));
     groupCards(card);
   };

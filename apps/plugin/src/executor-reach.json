@@ -117,6 +117,9 @@
     "135": ["_accordion-indicator", "_breadcrumb-separator", "avatar", "badge", "banner", "breadcrumbs", "button", "button-destructive", "button-neutral", "card-number-field", "checkbox-control", "choice-tile", "counter", "field-message", "flush-icon-button", "icon-button", "icon-button-destructive", "icon-button-neutral", "link", "list-item", "menu-item", "nav-item", "number-input", "pagination-item", "password-field", "search-field", "segmented-control-segment", "select", "step-item", "switch-row", "tab-item", "tag", "text-field", "textarea", "toast", "toggle-button", "toggle-icon-button"],
     "136": [],
     "137": [],
-    "138": []
+    "138": [],
+    "139": [],
+    "140": [],
+    "141": []
   }
 }
