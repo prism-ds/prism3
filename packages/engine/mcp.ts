@@ -832,7 +832,7 @@ const buildBrand = (brand: unknown): { theme: Theme; built: ReturnType<typeof bu
 const refused = (r: ReturnType<typeof buildBrand>): r is ToolResult => 'content' in r;
 /** What adding one brand did (#4472): the file's colors a second add gave another value (#5976), the fields the file can't
  *  hold per brand, and the durations moved to its steps. */
-type AddedBrand = Pick<BrandModes, 'recoloredPalettes' | 'kept' | 'notKept' | 'dropped' | 'snapped' | 'notes'>;
+type AddedBrand = Pick<BrandModes, 'recoloredPalettes' | 'kept' | 'notKept' | 'brought' | 'dropped' | 'snapped' | 'notes'>;
 /** `brands` on theme_brand and export_theme (#4472, docs/47 §3 step 8): each a BrandInput, added to `brand` in order as
  *  a brand of its own, the way Add a brand does it (`addBrand`). A shape failure or a refusal names its entry. */
 const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknown; added: Map<string, AddedBrand> } | ToolResult => {
@@ -846,7 +846,7 @@ const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknow
       if (added.has(brandModeSlug((b as BrandInput).id))) throw new Error(`'${(b as BrandInput).id}' is already in brands; each brand needs an id of its own.`);
       const r = addBrand(input, b as BrandInputAuthored, (x) => { try { buildTree(brandTheme(x)); return true; } catch { return false; } });
       input = r.input;
-      added.set(brandModeSlug((b as BrandInput).id), { recoloredPalettes: r.recoloredPalettes, kept: r.kept, notKept: r.notKept, dropped: r.dropped, snapped: r.snapped, notes: r.notes });
+      added.set(brandModeSlug((b as BrandInput).id), { recoloredPalettes: r.recoloredPalettes, kept: r.kept, notKept: r.notKept, brought: r.brought, dropped: r.dropped, snapped: r.snapped, notes: r.notes });
     } catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [`brands[${i}]: ${(e as Error).message}`] }, true); }
   }
   return { input, added };

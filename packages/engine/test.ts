@@ -7938,6 +7938,22 @@ arm: {
     // A file with no record of the last add: nothing says who set a value, so each one the file has stays, and is named.
     const bare = { ...once, customModes: once.customModes!.map(({ imported: _, ...c }) => c) } as BrandInput, r3 = again(bare, v2);
     ok(said(r3.kept) === 'harbor-light surfaces base {"palette":"harbor-sand","step":25}; brand modeLevers weights.strong 700', `#6876 no record: what the file has stays, and is named (${said(r3.kept)})`);
+    // And what the design.md sets where the file has nothing comes in, named: somebody may have turned it off.
+    const off = structuredClone(bare) as any;
+    delete off.modePalettes['harbor-dark'].warning;
+    for (const m of ['harbor-light', 'harbor-dark']) delete off.modeLevers[m].tempo;
+    const r6 = again(off, harbor);
+    ok(said(r6.brought) === 'harbor-dark modePalettes warning "harbor-warning"; brand modeLevers tempo "relaxed"' && r6.kept.length === 0 && (r6.input.modeLevers as any)['harbor-light'].tempo === 'relaxed'
+      && again(byHand, v2).brought.length === 0 && addBrandAsModes(prism3, harbor).brought.length === 0,
+      `#6876 no record: a setting the file lacks comes back and is named, and a brand with a record names none (${said(r6.brought)})`);
+    // The stored-brand repair renames a resting link's override (#4165) in the record too, so the move never reads as somebody's.
+    const LINK = { 'text.link.default': { palette: 'primary', step: '600' } }, linked = { ...harbor, overrides: { light: LINK } } as unknown as BrandInput;
+    const opened = repairStoredBrand(addBrandAsModes(prism3, linked).input).input as BrandInput, r7 = again(opened, linked);
+    const handless = structuredClone(addBrandAsModes(prism3, linked).input) as any; delete handless.overrides;
+    const quiet = repairStoredBrand(handless);
+    ok(r7.kept.length === 0 && r7.brought.length === 0 && Object.keys((r7.input.overrides as any)['harbor-light']).length === 1
+      && quiet.repairs.length === 0 && !JSON.stringify(quiet.input).includes('text.link.default'),
+      `#6876 repair: an older link name repaired as the file opens is no change somebody made (${said(r7.kept)}; ${JSON.stringify(Object.keys((r7.input.overrides as any)['harbor-light'] ?? {}))})`);
     // Heading sizes set by hand that the new sizes leave no room for: those follow the design.md, named, and the radius still stays.
     const sized = structuredClone(once) as any;
     for (const m of ['harbor-light', 'harbor-dark']) Object.assign(sized.modeLevers[m], { radius: 0.5, typeSizes: { title: { xl: 40, '2xl': 48 } } });

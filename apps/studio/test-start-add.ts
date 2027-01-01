@@ -90,6 +90,9 @@ ok('added' in again && again.added.updated.length === 2 && again.added.modes.len
   const r = addToFile(edit, lake);
   ok('added' in r && JSON.stringify(r.added.kept) === JSON.stringify(['Light · Palette swap: neutral, turned off', 'Light · Anchor: primary at 700', 'Dark · Role override: text.primary', 'Setting: density = compact', 'Setting: radius, turned off']) && r.added.notKept.length === 0,
     '#6876 kept: each setting changed by hand is named in words, one it turned off included', 'added' in r ? r.added.kept : r);
+  const bare = { ...edit, customModes: edit.customModes.map(({ imported: _, ...c }: any) => c) }, unsure = addToFile(bare, lake);
+  ok('added' in unsure && JSON.stringify(unsure.added.brought) === JSON.stringify(['Light · Palette swap: neutral → lakeside-neutral', 'Setting: radius = 1.5']) && d.added.brought.length === 0 && 'added' in r && r.added.brought.length === 0,
+    '#6876 brought: with no record of the last add, a setting that was off comes back and is named', 'added' in unsure ? unsure.added.brought : unsure);
   const nameOf = (x: unknown): unknown => (x as { added?: { input: BrandInput } }).added?.input.customModes?.find((c) => c.brand === 'lakeside')?.brandName;
   const typed = (f: any, brandName: string | undefined): any => ({ ...f, customModes: f.customModes.map(({ brandName: _, ...c }: any) => (c.brand === 'lakeside' && brandName ? { ...c, brandName } : c)) });
   const hand = addToFile(typed(one, 'LAKEside'), lake), newName = { ...lake, name: 'Lakeside & Co' }, followed = addToFile(one, newName), then = addToFile((followed as any).added.input, { ...lake, name: 'Lakeside Inc' });

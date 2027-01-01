@@ -153,7 +153,8 @@ page color, an override or a brand setting was changed in the file, and this dec
 records what its design.md last gave it (`customModes[].imported`). A setting that differs from the record was changed in the file: it
 stays, and the add names it. Every other one takes the new design.md's value. A setting the engine refuses beside the new design.md
 takes its value and is named too (`addBrand`, `packages/engine/brand-mode.ts`). With no record, as for a brand made in Studio, nothing says who set a
-value, so each one the file has stays and is named. The brand's own colors still change to match the design.md, and the add names them (Q-PG.3 A, #6781).
+value, so each one the file has stays and is named, on that add and on every later one. Each one the design.md sets and the file's mode
+lacks is taken, and named too (`brought`): somebody may have turned it off. The brand's own colors still change to match the design.md, and the add names them (Q-PG.3 A, #6781).
 
 ### 2.16 Decided (2026-12-09, #4472): a `brand` layer under today's collections, with one mode per brand, named after the brand
 

@@ -229,6 +229,9 @@ export type BrandModes = {
   kept: ModeSetting[];
   /** On a re-import: each such setting `keeps` turned down, so the design.md's value is in its place. */
   notKept: ModeSetting[];
+  /** On a re-import of a brand with no record (#6876): each setting the design.md gave a mode that had none, with its value. Somebody
+   *  may have turned it off, or it may be new in this design.md: nothing says which, so it is taken, and named. */
+  brought: ModeSetting[];
   /** Every design.md field the modes don't hold, by field path, with the value the file kept. */
   dropped: DroppedField[];
   /** Each of the brand's durations, at its tempo, that snaps to the file's nearest step (owner Q-BL3 A). */
@@ -621,13 +624,16 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     ...(Object.keys(levers).length ? { modeLevers: levers } : {}),
     ...(overridesOut[m.name] ? { overrides: overridesOut[m.name] } : {}), ...(anchorsOut[m.name] ? { modeAnchors: anchorsOut[m.name] } : {}),
   }));
-  const kept: ModeSetting[] = [], notKept: ModeSetting[] = [];
-  const merged = (map: ModeSetting['map'], theirs: object | undefined, c: BrandedMode, where: Pick<ModeSetting, 'mode' | 'appearance'>): object =>
-    mergeEntry(map, theirs ?? {}, (file[map] as Record<string, unknown> | undefined)?.[c.name], c.imported?.[map], (path, value) => {
+  const kept: ModeSetting[] = [], notKept: ModeSetting[] = [], brought: ModeSetting[] = [];
+  const merged = (map: ModeSetting['map'], theirs: object | undefined, c: BrandedMode, where: Pick<ModeSetting, 'mode' | 'appearance'>): object => {
+    const mine = (file[map] as Record<string, unknown> | undefined)?.[c.name], has = new Set(settingsIn(map, mine).map(([p]) => p.join('\n')));
+    if (!c.imported) for (const [path, value] of settingsIn(map, theirs)) if (!has.has(path.join('\n'))) brought.push({ map, path, value, ...where });
+    return mergeEntry(map, theirs ?? {}, mine, c.imported?.[map], (path, value) => {
       const s: ModeSetting = { map, path, ...(value === undefined ? {} : { value }), ...where }, keep = keeps(s);
       (keep ? kept : notKept).push(s);
       return keep;
     });
+  };
   const entries = modes.map((m, i): ImportedMode => {
     const c = own.find((x) => x.name === m.name);
     return c ? Object.fromEntries(PER_MODE_MAPS.filter((k) => k !== 'modeLevers').map((k) => [k, merged(k, given[i]![k], c, { mode: m.name, appearance: m.appearance })])) : given[i]!;
@@ -668,7 +674,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     for (const k of ['modeLevers', 'overrides', 'modeAnchors'] as const)
       if (Object.keys(e[k] ?? {}).length) input[k] = { ...(input[k] ?? {}), [m.name]: copy(e[k]) } as never;
   }
-  return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, recoloredPalettes, kept, notKept, dropped, snapped, notAdded, notes };
+  return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, recoloredPalettes, kept, notKept, brought, dropped, snapped, notAdded, notes };
 };
 
 /**

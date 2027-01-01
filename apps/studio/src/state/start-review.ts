@@ -76,6 +76,7 @@ export const START_COPY = {
   // #6876, DRAFT: a brand added again. What stayed as the file has it, one row each, then what couldn't stay.
   keptTitle: (name: string): string => `Kept as this file has them, where ${name}’s design.md says something else:`,
   notKeptTitle: (name: string): string => `These didn’t work with ${name}’s new design.md, so they now follow it:`,
+  broughtTitle: (name: string): string => `Set from ${name}’s design.md, where this file had nothing set:`,
   keptName: (name: string): string => `Name: ${name}`,
   settingOff: 'turned off',
   addAnother: 'Add another brand',

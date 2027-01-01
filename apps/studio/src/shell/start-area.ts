@@ -349,7 +349,7 @@ const addedScreen = (lend: StartLend, a: Added): Node[] => {
     changed.setAttribute('role', 'status');
     out.push(changed);
   }
-  for (const [name, title, lines] of [['kept', START_COPY.keptTitle(a.name), a.kept], ['not-kept', START_COPY.notKeptTitle(a.name), a.notKept], ['dropped', START_COPY.droppedTitle, droppedLines(a)]] as const) {
+  for (const [name, title, lines] of [['kept', START_COPY.keptTitle(a.name), a.kept], ['not-kept', START_COPY.notKeptTitle(a.name), a.notKept], ['brought', START_COPY.broughtTitle(a.name), a.brought], ['dropped', START_COPY.droppedTitle, droppedLines(a)]] as const) {
     if (!lines.length) continue;
     const box = hook(h('section', 'p3-review-section'), `start-${name}`);
     box.append(h('h2', 'p3-review-sectitle', title), ...lines.map((l) => hook(h('p', 'p3-review-hint', l), `start-${name}-row`)));
