@@ -14,3 +14,4 @@ step, and kept while the brand is the same.
 - **Held** by `5484-tiles`: each tile's color is read, the choice made, and the row's own swatch compared.
 - **Labels are the selects' own**, so the inverse fill's palettes still read in lower case but for Neutral.
 - **Pictures:** `docs/superpowers/notes/5484-palette-tiles/`.
+- **Size:** Studio's script grows 431 B gzip and the chrome CSS 194 B. Both were already over their warning sizes.
