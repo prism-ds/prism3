@@ -16,14 +16,18 @@
  * Mutations, each failing by name:
  *   · `takesTheirs` not asked in the wire loop (`write-components.ts`) → every `own …, keep` and `unrecorded/…`; always true → `put back/…`;
  *   · a link there taken for Prism3's → `own link/…, keep`; taken for theirs whatever the record says → `replaced/…`; taken for Prism3's with no record → `unrecorded/…`;
+ *   · a property they renamed taken for Prism3's (its id asked, not its key) → `renamed/… same words, keep`; the words behind a link of Prism3's not compared → `replaced/typed in`;
+ *   · a property left unused by that reported as a fault (`unlinkedFor`) → every `renamed/…, keep`;
+ *   · the wire loop's repair taking a link off a variant the run didn't write → `accepted/…`;
  *   · a field's own value not compared → `own value/<its kind>, keep`;
  *   · the link not taken off (`unlink`) → `fixed words/…, overwrite`; taken off where the record says it is Prism3's → `fixed words/Prism3's own`.
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planComponentName, planPaintVars, planSetProperties, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
+import { writeBaseline } from './src/member-baseline';
 import { recordMade } from './src/made-properties';
 import { previewUpdate, type UpdateTarget } from './src/update-plan';
-import { applyUpdate, previewHashOf, type ApplyHost } from './src/update-apply';
+import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 import { applyComponentPlan } from './src/write-components';
 import { makeShim, type Page } from './component-shim';
 
@@ -41,6 +45,8 @@ const layersIn = (n: Any): Any[] => [n, ...(n.type === 'INSTANCE' ? [] : (n.chil
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const catalog = componentDefs.map((d) => ({ id: d.id, plans: figmaAnatomySet(d, { swapTarget: SWAP_TARGET }) }));
 
+/** Did the last update end well? */
+let endedWell = true;
 const world = async (def: string, plans: AnatomyPlan[], record = true) => {
   const page: Page = { children: [] };
   const api = makeShim({
@@ -57,10 +63,17 @@ const world = async (def: string, plans: AnatomyPlan[], record = true) => {
   const update = async (turn: number, handEdits: 'keep' | 'overwrite', to = plans): Promise<string[]> => {
     const t: UpdateTarget[] = [{ def, plans: to.map((p) => { const q = clone(p); q.root.paints = { ...(q.root.paints ?? {}), fills: FILLS[turn] }; return q; }) }];
     const pre = await previewUpdate(host, t), r = await applyUpdate(host, api, t, previewHashOf(pre), { choices: { handEdits } });
+    endedWell = applyVerdict(r).ok;
     return r.outcomes[0].updated.length === plans.length ? pre.sets[0].handEdits.map((h) => h.member) : [`PREMISE: ${r.outcomes[0].updated.length} updated`];
   };
   const component = (name: string): Any => (api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as Any[]).find((c) => c.name === name);
-  return { set, keyOf, member, update, component };
+  /** An update whose plan moves one variant and no other. */
+  const only = async (i: number): Promise<{ updated: string[]; listed: string[] }> => {
+    const t: UpdateTarget[] = [{ def, plans: plans.map((p, j) => { const q = clone(p); if (i === j) q.root.paints = { ...(q.root.paints ?? {}), fills: FILLS[0] }; return q; }) }];
+    const pre = await previewUpdate(host, t), r = await applyUpdate(host, api, t, previewHashOf(pre), { choices: { handEdits: 'keep' } });
+    return { updated: r.outcomes[0].updated, listed: pre.sets[0].handEdits.map((h) => h.path) };
+  };
+  return { set, keyOf, member, update, only, component };
 };
 /** What a layer holds in a field, and the name of the property it is linked to there. */
 const says = (n: Any, field: string): string => `${field === 'mainComponent' ? n.mainComponent?.name : field === 'visible' ? n.visible !== false : n[field]} › ${String(n.componentPropertyReferences?.[field] ?? 'no link').split('#')[0]}`;
@@ -100,13 +113,15 @@ for (const c of cases) for (const how of ['own link', 'own link and value', 'own
 for (const id of ['text-field', 'tag', 'button']) ok(cases.some((c) => c.def === id && c.kind === 'TEXT'), `asked of ${id}'s text`);
 for (const arm of seen) { const [how, rest] = arm.split('/'), wrong = bad.get(arm) ?? []; ok(!wrong.length, `${arm} #7171: ${how === 'put back' ? 'an untouched layer is linked again' : rest.endsWith('keep') ? 'their layer stays as they left it, both times, and the other variant is linked again' : "Prism3's comes back"}, on every property of the kind (${wrong.length ? wrong.slice(0, 2).join('; ') : 'all'})`); }
 
-{
-  // A later plan that moves one variant's label to another property of Prism3's, and leaves the first on the set: a label edited in another way still follows.
+for (const typed of [false, true]) {
+  // A later plan that moves one variant's label to another property of Prism3's, and leaves the first on the set: a label edited in another way still follows,
+  // but not where that would take words typed in the first.
   const plans = catalog.find((c) => c.id === 'tag')!.plans.slice(0, 2), w = await world('tag', plans);
   const label = (): Any => layersIn(w.member(0)).find((n) => n.name === 'label');
   label().opacity = 0.5;
+  if (typed) label().characters = 'Theirs';
   await w.update(0, 'keep', plans.map((p, i) => { const q = clone(p); for (const n of partsIn(q.root)) if (!i && n.propertyRef?.prop === 'label') n.propertyRef.prop = 'caption'; return q; }));
-  ok(says(label(), 'characters') === 'Tag › caption' && label().opacity === 0.5 && !!w.keyOf('label'), `replaced/kept layer #7171: where Prism3 moves a layer to another property of its own, one edited in another way is linked to it (${says(label(), 'characters')}; ${label().opacity})`);
+  ok(says(label(), 'characters') === (typed ? 'Theirs › label' : 'Tag › caption') && label().opacity === 0.5 && !!w.keyOf('label'), `replaced/${typed ? 'typed in' : 'kept layer'} #7171: where Prism3 moves a layer to another property of its own, one edited in another way ${typed ? 'keeps the words typed in the first, and its link' : 'is linked to it'} (${says(label(), 'characters')}; ${label().opacity})`);
 }
 {
   // A set with no record of what Prism3 made: a link to any other property is taken for theirs.
@@ -116,6 +131,28 @@ for (const arm of seen) { const [how, rest] = arm.split('/'), wrong = bad.get(ar
   label().componentPropertyReferences = { characters: w.set.addComponentProperty(THEIRS, 'TEXT', 'Theirs') };
   await w.update(0, 'keep');
   ok(says(label(), 'characters') === 'Theirs › My property', `unrecorded/own link #7171: on a set with no record of its properties, their link stays too (${says(label(), 'characters')})`);
+}
+
+// RENAMED, NOT DELETED (#7171 review): the property keeps its id, so it is still one Prism3 made. The update adds its own again beside it.
+for (const [id, prop] of [['tag', 'label'], ['text-field', 'entered text']] as const) for (const typed of [true, false]) for (const choice of ['keep', 'overwrite'] as const) {
+  const c = cases.find((x) => x.def === id && x.prop === prop)!, w = await world(id, c.plans), key = w.keyOf(prop)!;
+  const at = [0, 1].map((i) => layersIn(w.member(i)).find((n) => n.componentPropertyReferences?.characters === key)), built = says(at[0], 'characters');
+  const now = w.set.editComponentProperty(key, { name: 'Headline', ...(typed ? { defaultValue: 'Theirs' } : {}) });
+  for (const n of at) n.componentPropertyReferences = { ...n.componentPropertyReferences, characters: now };   // Figma re-keys the links with the rename
+  const left = says(at[0], 'characters');
+  await w.update(0, choice); const first = at.map((n) => says(n, 'characters'));
+  await w.update(1, choice); const then = at.map((n) => says(n, 'characters')), want = choice === 'keep' ? left : built;
+  ok(endedWell && left.endsWith('› Headline') && [...first, ...then].every((x) => x === want), `renamed/${id}, ${typed ? 'with their words' : 'same words'}, ${choice} #7171: ${choice === 'keep' ? 'each text stays on the property they renamed' : "each text is back on Prism3's"}, both times (${left} → ${first.join(' | ')}; ${then.join(' | ')})`);
+}
+{
+  // A link somebody made and stopped listing, on a variant the next update has no reason to write (#7171 review).
+  const plans = catalog.find((c) => c.id === 'tag')!.plans.slice(0, 2);
+  const w = await world('tag', plans), label = (i: number): Any => layersIn(w.member(i)).find((n) => n.name === 'label');
+  label(0).componentPropertyReferences = { characters: w.set.addComponentProperty(THEIRS, 'TEXT', 'Theirs') };
+  await writeBaseline(w.member(0));
+  const went = await w.only(1);
+  ok(went.updated.join() === w.member(1).name && !went.listed.length && says(label(0), 'characters') === 'Theirs › My property' && says(label(1), 'characters') === 'Tag › label',
+    `accepted/another variant due #7171: the run writes only the other variant, and their link stays (${went.updated.length} updated; ${went.listed.length} listed; ${says(label(0), 'characters')}; ${says(label(1), 'characters')})`);
 }
 
 console.log('A text Prism3 links to nothing, linked by hand (#7158)');

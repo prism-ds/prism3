@@ -4723,11 +4723,13 @@ const writeComponentSet = async (
     memberSeats = seats;
     return kids[seats.get(name)!.at];
   };
+  /** #7171: the properties some layer wasn't linked to, as somebody's edit on it was kept. One that no layer uses is then no fault of the run. */
+  const unlinkedFor = new Set<string>();
   /** #7171: would linking a layer somebody edited to a property this run added take something of theirs? A link to a property that isn't
-   *  Prism3's, or words, a showing or a component other than the property's own, which the layer shows once linked. */
+   *  Prism3's, or is one of Prism3's they renamed (its key is no longer the recorded one), or words, a showing or a component other than the property's own, which the layer shows once linked. */
   const takesTheirs = async (node: CompNode, field: string, id: string, caption: unknown): Promise<boolean> => {
     const had = (node.componentPropertyReferences as Record<string, string> | null | undefined)?.[field];
-    if (had !== undefined) return !opts.made?.some((k) => propId(k) === propId(had));
+    if (had !== undefined && !opts.made?.includes(had)) return true;
     const shows = showsNew.get(id);
     if (field === 'characters') return node.characters !== shows && node.characters !== caption;
     if (field === 'visible') return (node.visible !== false) !== shows;
@@ -4790,7 +4792,7 @@ const writeComponentSet = async (
       // designer removed or re-pointed reads as an edit on it and is reported kept: it is not wired again. A
       // property this run added is wired on it only where the link takes nothing of theirs (#7171, `takesTheirs`), since it can
       // be one of Prism3's that somebody deleted.
-      if (node.id != null && keptIds.has(String(node.id)) && (preexistingProps.has(id) || await takesTheirs(node, field, id, textByMember.get(String(member.name))?.get(r.part)))) continue;
+      if (node.id != null && keptIds.has(String(node.id)) && (preexistingProps.has(id) || await takesTheirs(node, field, id, textByMember.get(String(member.name))?.get(r.part)))) { unlinkedFor.add(id); continue; }
       // #1679 — A MEMBER THIS RUN DID NOT BUILD IS REPAIRED, NOT RE-WIRED. On a Build over an existing set
       // every member is skipped by name and reaches this loop with no `builtFor`. A reference that already
       // reads the plan's property is left alone — no write, so a clean existing set costs one read per slot
@@ -4804,6 +4806,8 @@ const writeComponentSet = async (
       if (!builtFor) {
         const had = (node.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
         if (had?.[field] === id) { wiredRefs.push([String(member.name), r.part, field, id, node]); continue; }
+        // #7171 review: a variant the update had no reason to write can hold a link somebody made and stopped listing. It stays.
+        if (opts.update && had?.[field] !== undefined && opts.made && !opts.made.includes(had[field])) { unlinkedFor.add(id); continue; }
         // #6146 — A LABEL SOMEBODY TYPED ON WHILE ITS LINK WAS MISSING KEEPS THEIR WORDS. Linked, it would read its property's
         // default. Prism3 writes only that default or the member's own caption, so any other words are a person's: the label
         // is left unlinked, the check names it, and an update links it once they choose Prism3's.
@@ -5193,7 +5197,7 @@ const writeComponentSet = async (
     for (const n of [member, ...((member.findAll?.(() => true) ?? []) as CompNode[])])
       for (const id of Object.values((n.componentPropertyReferences ?? {}) as Record<string, string>)) referenced.add(id);
   for (const [name, key] of bare)
-    if (!referenced.has(key))
+    if (!referenced.has(key) && !unlinkedFor.has(key))
       propMiss.push(`property ${name} -> ORPHAN (declared on the set, referenced by no node — it appears in the panel and does nothing)`);
 
   // READ BACK the LAYOUT. Two variants at one position is the signature of a set that combined

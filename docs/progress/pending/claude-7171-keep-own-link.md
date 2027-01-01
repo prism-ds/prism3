@@ -8,4 +8,6 @@
 
 **What a link may take.** On a kept layer with no link, the new one is made only where the layer already shows what the property will show. So a layer edited in another way, such as a color, still gets a property Prism3 adds later. A link that is there is left unless the set's record says Prism3 made the property it names.
 
+**From the review.** Two more ways to the same loss. A property of Prism3's that somebody renamed keeps its id, so its links read as Prism3's, and the update moved every one to the property it added again. The recorded key holds the name too, so that is what is asked now. And the wiring loop repairs links on variants the update didn't write, which took a link somebody had made and stopped listing. Where every layer stays on a renamed property, Prism3's own is left unused, and the run no longer reports that as a fault.
+
 **#7158 asks the same record.** With none, nothing says whether a link is somebody's or an earlier Prism3's, so it stays, as before.
