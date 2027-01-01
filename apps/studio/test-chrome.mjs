@@ -38537,6 +38537,98 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]
 }
 } // 5484-weights
 
+if (runs('5484-tiles')) {
+console.log(`\n#5484 — three choices on Surfaces & fills and Interactive are picture tiles, each drawing what it does (Q-CT1 A)\n${'='.repeat(78)}`);
+// EXPECTED is typed: the option names, Light's scrim at 40% and 80% (the engine's steps), and for Hover fill a washed, a
+// filled and an empty button. The choice itself is the control it was.
+// MUTATIONS → by name (choice-pics.ts): the two scrim alphas alike → `standard and strong scrims`; `none` drawn washed →
+// `a washed, a filled and an empty`; a fixed blue for the action color → `follows the action color`; lever-kit.ts not
+// prepending the picture → `each option is a picture`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-tiles ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    const read = (sel) => page.evaluate((s) => [...document.querySelectorAll(`[data-p3="levers-pane"] ${s} [role="radio"]`)].map((b) => {
+      const pic = b.querySelector('.p3-tilepic'), m = pic?.querySelector('.p3-tilepic-btn');
+      return { name: b.textContent, pic: !!pic && pic.getBoundingClientRect().height > 20, on: b.getAttribute('aria-checked'),
+        ground: pic ? getComputedStyle(pic).backgroundImage : null, fill: m ? getComputedStyle(m).backgroundColor : null };
+    }), sel);
+    step = 'the scrim';
+    await goPlace(page, 'color-fills');
+    const scrim = await read('[data-p3="scrim-strength-choice"]');
+    ok(JSON.stringify(scrim.map((o) => [o.name, o.pic])) === '[["Standard",true],["Strong",true]]', `${where}: #5484 each option is a picture over its name, and its text is the name alone (${JSON.stringify(scrim.map((o) => [o.name, o.pic]))})`);
+    ok(scrim[0]?.ground.includes('rgba(0, 0, 0, 0.4)') && scrim[1]?.ground.includes('rgba(0, 0, 0, 0.8)'), `${where}: #5484 standard and strong scrims are drawn at Light's 40% and 80% (${JSON.stringify(scrim.map((o) => o.ground))})`);
+    await hooks.click(page.locator('[data-p3="scrim-strength-choice-strong"] .p3-tilepic'));
+    const picked = await read('[data-p3="scrim-strength-choice"]');
+    ok(picked[1]?.on === 'true' && picked[0]?.on === 'false', `${where}: #5484 pressing a tile's picture picks it (${JSON.stringify(picked.map((o) => o.on))})`);
+    step = 'hover fill';
+    await goPlace(page, 'color-interactive');
+    await openFolds(page);
+    const hover = await read('[data-p3="outline-method-chips"]');
+    const clear = 'rgba(0, 0, 0, 0)';
+    ok(hover.length === 3 && hover[0].fill !== clear && hover[0].fill !== hover[1].fill && hover[1].fill !== clear && hover[2].fill === clear,
+      `${where}: #5484 Hover fill draws a washed, a filled and an empty button (${JSON.stringify(hover.map((o) => [o.name, o.fill]))})`);
+    const gray = await read('[data-p3="neutral-emphasis-chips"]');
+    ok(gray.length === 2 && gray.every((o) => o.pic) && gray[0].fill !== gray[1].fill, `${where}: #5484 the two gray buttons are drawn apart (${JSON.stringify(gray.map((o) => [o.name, o.fill]))})`);
+    step = 'another action color';
+    await hooks.selectOption(page.locator('[data-p3="action-palette-select"]'), 'neutral');
+    await openFolds(page);
+    const after = await read('[data-p3="outline-method-chips"]');
+    ok(after[1]?.fill !== hover[1].fill, `${where}: #5484 the picture follows the action color (${hover[1].fill} then ${after[1]?.fill})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// An added brand's tiles are that brand's, drawn from its Light. EXPECTED is typed: Brand B Light's hovered solid fill,
+// and gray 200 and 950, which Brand B shares with the main brand. Read in its Light and again in its Dark, which holds the same pictures.
+// MUTATIONS → by name (choice-pics.ts): `lightMode` answering 'light' → `Brand B's own colors`; answering the mode in view
+// → `stays Light's`.
+const BRAND_B_LIGHT = { solid: 'rgb(74, 48, 169)', gray: ['rgb(197, 198, 199)', 'rgb(13, 13, 14)'] };
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-tiles Brand B ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    const fills = () => page.evaluate(() => {
+      const of = (role) => [...document.querySelectorAll(`[data-p3="levers-pane"] [data-p3="${role}"] .p3-tilepic-btn`)].map((m) => getComputedStyle(m).backgroundColor);
+      return { solid: of('outline-method-chips')[1] ?? null, gray: of('neutral-emphasis-chips') };
+    });
+    await goPlace(page, 'color-interactive');
+    await openFolds(page);
+    const main = await fills();
+    const inset = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] :is([data-p3="outline-method-chips"], [data-p3="neutral-emphasis-chips"]) [role="radio"]')].map((n) => {
+      const box = n.getBoundingClientRect(), words = document.createRange();
+      words.selectNodeContents([...n.childNodes].find((c) => c.nodeType === 3) ?? n.lastElementChild);
+      return Math.round((box.bottom - words.getBoundingClientRect().bottom) - (n.querySelector('.p3-tilepic').getBoundingClientRect().top - box.top));
+    }));
+    ok(inset.length === 5 && inset.every((d) => Math.abs(d) <= 2), `${where}: #5484 a tile has as much room under its name as above its picture (${inset.join(', ')} px apart)`);
+    step = 'Brand B Light';
+    await pickBarBrand(page, 'Brand B');
+    await openFolds(page);
+    const inLight = await fills();
+    ok(JSON.stringify(inLight) === JSON.stringify(BRAND_B_LIGHT) && inLight.solid !== main.solid, `${where}: #5484 an added brand's tiles are drawn in Brand B's own colors (${JSON.stringify(inLight)}; the main brand's ${JSON.stringify(main)})`);
+    if (w === 1280) {   // at 380 the mode control is on the preview's pane
+      step = 'Brand B Dark';
+      await chooseAnyMode(page, 'brand-b-dark');
+      await openFolds(page);
+      const inDark = await fills();
+      ok(JSON.stringify(inDark) === JSON.stringify(BRAND_B_LIGHT), `${where}: #5484 in Brand B's Dark the pictures stay Light's (${JSON.stringify(inDark)})`);
+      step = 'Brand B HC Light';
+      await chooseAnyMode(page, 'brand-b-hc-light');
+      await openFolds(page);
+      const dim = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="neutral-emphasis-chips"] [role="radio"]')]
+        .map((b) => [b.disabled, getComputedStyle(b.querySelector('.p3-tilepic')).opacity]));
+      ok(JSON.stringify(dim) === '[[true,"0.4"],[true,"0.4"]]', `${where}: #5484 where a choice is read-only its picture dims as its name does (${JSON.stringify(dim)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-tiles
+
 if (runs('5484-names')) {
 console.log(`\n#5484 — a Color or Type row leads with its plain name, and its token is one step away\n${'='.repeat(78)}`);
 // Q-CT3 A. No row of these pages draws a token name. Each token a row is for is at the foot of the picker the row opens,
