@@ -1212,7 +1212,7 @@ for (const def of ['popover', 'menu', 'page-nav']) {
   for (const id of ['focus-ring', 'tag', 'list-item', 'badge', 'divider']) await build(id);
   const NONE = { drawn: [], toDraw: [], stale: [], choice: 'none' }, was = JSON.stringify([...sharedData]), layers = onPages().length;
   const s0 = await state(true);
-  ok(eq(s0?.state?.usage, { ...NONE, edited: [] }) && eq(s0.state.specs, { ...NONE, edited: [] }) && eq(s0.state.cover, { ...NONE, edited: [] }) && eq(s0.state.guides, { ...NONE, edited: [] }), `state: a new file: nothing drawn, nothing due (${JSON.stringify(s0?.state)})`);
+  ok(eq(s0?.state?.usage, { ...NONE, edited: [] }) && eq(s0.state.specs, { ...NONE, of: s0.state.specs.of, edited: [] }) && s0.state.specs.of > 0 && eq(s0.state.cover, { ...NONE, edited: [] }) && eq(s0.state.guides, { ...NONE, edited: [] }), `state: a new file: nothing drawn, nothing due (${JSON.stringify(s0?.state)})`);
   ok(JSON.stringify([...sharedData]) === was && onPages().length === layers, 'state: reading it writes nothing');
   await agent('docs-select', { output: 'usage-panels', choice: 'all' });
   await agent('docs-select', { output: 'specs', add: ['badge', 'tag'] });

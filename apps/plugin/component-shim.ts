@@ -1897,6 +1897,14 @@ export const makeShim = (opts: ShimOpts = {}) => {
   // guard) keeps the pre-#1513 behavior.
   /** #6660: how a text held its words before a property drove them. */
   const ownWords = new WeakMap<Node, PropertyDescriptor>();
+  /** A text whose link goes keeps the words it showed, as its own (#6660). */
+  const freeWords = (n: Node): void => {
+    const own = ownWords.get(n);
+    if (!own) return;
+    let words = n.characters;
+    ownWords.delete(n);
+    Object.defineProperty(n, 'characters', { configurable: true, enumerable: true, get: () => words, set: (v: unknown) => { if (own.set) { own.set.call(n, v); words = own.get!.call(n); } else words = v; } });
+  };
   const guardRefs = (set: Node, propLookup?: (id: string) => { type: string; defaultValue?: unknown } | undefined): void => {
     for (const n of [set, ...(set.findAll as () => Node[])()]) {
       // #1428 — a node INSIDE a nested instance is a sublayer of ANOTHER component, so it cannot hold one
@@ -1969,6 +1977,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
           // (`button-neutral`: 432 of 432 unstyled, 0 references wired), a symptom a bind-time detach cannot
           // produce and therefore could not gate.
           const charId = (v ?? {}).characters;
+          if (!charId) freeWords(n);   // #7158: a link taken off leaves the words, as the layer's own
           const pd = charId ? propLookup?.(charId) : undefined;
           if (pd?.type === 'TEXT') {
             if (!ownWords.has(n)) ownWords.set(n, Object.getOwnPropertyDescriptor(n, 'characters')!);
@@ -2846,12 +2855,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
             delete refs[f];
             // #6660: a text it drove keeps the words it showed, as its own. Left as the view above, a write to one would reach
             // every text the property had driven.
-            const own = f === 'characters' ? ownWords.get(n) : undefined;
-            if (own) {
-              let words = n.characters;
-              ownWords.delete(n);
-              Object.defineProperty(n, 'characters', { configurable: true, enumerable: true, get: () => words, set: (v: unknown) => { if (own.set) { own.set.call(n, v); words = own.get!.call(n); } else words = v; } });
-            }
+            if (f === 'characters') freeWords(n);
           }
         }
       };
