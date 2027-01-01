@@ -76,7 +76,7 @@ import { PALETTES_LIGHT_NOTE_ID, mountPalettesPreview } from '../preview/palette
 import { mountBrandLevers } from '../domains/brand';
 import { mountBrandPreview, type PageLends } from '../preview/brand';
 import { settingOf } from '../preview/press';
-import { openSetting, showHit } from './open-setting';
+import { markSetting, openSetting, settingRow, showHit } from './open-setting';
 import { mountFillsLevers } from '../domains/color-fills';
 import { mountSurfacesPreview } from '../preview/surfaces';
 import { mountInteractiveLevers } from '../domains/color-interactive';
@@ -695,6 +695,27 @@ export const mountFrame = (app: HTMLElement, opts: {
   backRow.append(back);
   function syncBack(): void { if (!wayBack) backRow.remove(); else if (!backRow.isConnected) levers.insertBefore(backRow, leversRegion); }
   const partsFor = (target: string): HTMLElement[] => [...previewBody.querySelectorAll<HTMLElement>('[data-opens]')].filter((n) => n.dataset.opens === target);
+  /** The setting a press opened and the part that was pressed, marked until the person moves to another setting or leaves the
+   *  page. A page redraws its rows whole, on an edit, a mode change or a font's answer, so what it draws is marked again. */
+  let pressed: { readonly sel: string; readonly target: string; readonly nth: number } | null = null;
+  const marks = new MutationObserver(() => markPressed());
+  cleanups.push(() => marks.disconnect());
+  function markPressed(): void {
+    markSetting(levers, pressed?.sel ?? null);
+    const part = pressed ? partsFor(pressed.target)[pressed.nth] : undefined;
+    for (const n of previewBody.querySelectorAll<HTMLElement>('[data-picked]')) if (n !== part) delete n.dataset.picked;
+    if (part) part.dataset.picked = 'true';
+  }
+  function setPressed(next: typeof pressed): void {
+    pressed = next;
+    marks.disconnect();
+    if (next) for (const n of [levers, previewBody]) marks.observe(n, { childList: true, subtree: true });
+    markPressed();
+  }
+  levers.addEventListener('focusin', (e) => {
+    const row = pressed && settingRow(levers, pressed.sel);
+    if (row && !row.contains(e.target as Node) && !backRow.contains(e.target as Node)) setPressed(null);
+  });
   /** Open the setting `part` names: its page, its group, its row. On another page the sample stays beside it, the part where it
    *  was, so the two still read together. */
   function toSetting(part: HTMLElement): void {
@@ -705,12 +726,9 @@ export const mountFrame = (app: HTMLElement, opts: {
     visit = 'sample';
     syncSides();
     if (!openSetting(levers, to.sel)) { leversRegion.querySelector<HTMLElement>(':is(button, select, input):not(:disabled)')?.focus(); }
+    setPressed({ sel: to.sel, target, nth: from.nth });
     const now = partsFor(target)[from.nth];
-    for (const n of previewBody.querySelectorAll<HTMLElement>('[data-picked]')) delete n.dataset.picked;
-    if (now && drawn(now)) {
-      now.dataset.picked = 'true';
-      if (from.page !== page) { cancelEasedScroll(previewBody); previewBody.scrollTop += now.getBoundingClientRect().top - y; }
-    }
+    if (now && drawn(now) && from.page !== page) { cancelEasedScroll(previewBody); previewBody.scrollTop += now.getBoundingClientRect().top - y; }
     wayBack = from;
     syncBack();
     // A pane that was hidden takes its width class a frame after it is shown, and its rows change height with it.
@@ -719,6 +737,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   back.onclick = () => {
     const to = wayBack!;
     wayBack = null;
+    setPressed(null);
     pane = 'preview';
     if (page !== to.page) setPage(to.page); else render();
     visit = 'sample';
@@ -1000,6 +1019,7 @@ export const mountFrame = (app: HTMLElement, opts: {
       mounted = moved;
       visit = null;
       wayBack = null;
+      setPressed(null);
       syncSides();
       syncBack();
       syncDerivedReadOnly();

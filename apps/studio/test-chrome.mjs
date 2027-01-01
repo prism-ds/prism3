@@ -41615,6 +41615,14 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'dark'], ['web', 760, 900,
     await pressPart(page, 'Success');
     const a = await page.evaluate(LANDED, ['[data-p3="fill-pick"][data-role="foreground.success"]', null]);
     ok(a.on && a.seen, `${where}: a press opens a setting a filter was hiding (${JSON.stringify(a)})`);
+    // The marks outlast a redraw, and go when the person moves to another setting. Mutation: the observer dropped → this.
+    const marks = () => page.evaluate(() => [document.querySelector('[data-p3="levers-pane"] [data-hit]')?.dataset.role ?? null, document.querySelector('[data-p3="preview-body"] [data-picked]')?.textContent ?? null]);
+    await pickMode(page, 'dark');
+    await settle(page);
+    const kept = await marks();
+    await page.evaluate(() => document.querySelector('[data-p3="fill-pick"][data-role="foreground.warning"]').focus());
+    const gone = await marks();
+    ok(kept[0] === 'foreground.success' && kept[1] === 'Success' && gone[0] === null && gone[1] === null, `${where}: the row and the part stay marked when the page redraws, until another setting has focus (${JSON.stringify([kept, gone])})`);
     await pickMode(page, 'hc-light');
     await settle(page);
     await pressPart(page, 'Success');

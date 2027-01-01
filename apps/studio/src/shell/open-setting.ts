@@ -12,6 +12,16 @@ const rowOf = (n: HTMLElement): HTMLElement =>
 const CONTROL = ':is(button, select, input):not(:disabled):not([data-p3="lever-info"]):not([aria-disabled="true"])';
 const shows = (n: Element): boolean => n.getClientRects().length > 0;
 
+/** The row of the setting at `sel`, or null while the page draws none. */
+export const settingRow = (pane: HTMLElement, sel: string): HTMLElement | null => { const n = pane.querySelector<HTMLElement>(sel); return n && rowOf(n); };
+
+/** Mark that row, and no other. `null` marks none. */
+export const markSetting = (pane: HTMLElement, sel: string | null): void => {
+  const row = sel === null ? null : settingRow(pane, sel);
+  for (const was of pane.querySelectorAll<HTMLElement>('[data-hit]')) if (was !== row) delete was.dataset.hit;
+  if (row) row.dataset.hit = 'true';
+};
+
 /** Show the setting at `sel` in `pane`, focus it and mark its row. False when the page has none. */
 export const openSetting = (pane: HTMLElement, sel: string): boolean => {
   if (searchQuery.trim()) setSearch('');   // a search hides what it doesn't match
@@ -26,8 +36,7 @@ export const openSetting = (pane: HTMLElement, sel: string): boolean => {
   }
   if (!shows(find()!)) press(pane.querySelector<HTMLElement>('[data-p3="changed-filter-all"]'));   // Changed by you, or Below contrast
   const n = find()!, row = rowOf(n);
-  for (const was of pane.querySelectorAll<HTMLElement>('[data-hit]')) delete was.dataset.hit;
-  row.dataset.hit = 'true';
+  markSetting(pane, sel);
   const to = n.matches(CONTROL) ? n : [...row.querySelectorAll<HTMLElement>(CONTROL)].find(shows) ?? row;
   if (to === row && !row.hasAttribute('tabindex')) row.tabIndex = -1;   // a value the engine sets, or one held in this mode: there is no control to land on
   to.focus({ preventScroll: true });

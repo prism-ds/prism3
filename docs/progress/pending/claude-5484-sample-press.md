@@ -14,3 +14,5 @@ settings and goes back to the page, the place and the part.
 - **A value the engine sets, or one held in a mode made from another,** has no control to land on: its row is shown.
 - **Trap: a hidden pane takes its width class a frame after it is shown,** and its rows grow by hundreds of pixels, so a row
   centered at the press is off screen by the next frame. It is centered again after that frame (`showHit`).
+- **Trap: a page redraws its rows whole,** on an edit, a mode change, or a font check answering, which only happens on a machine
+  without the brand's font. The marks are put back after each redraw, until another setting has focus.
