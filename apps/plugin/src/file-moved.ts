@@ -52,7 +52,9 @@ import type { EffectStyleNode, PaintStyleNode, StylesApi } from './write-styles'
 /** Each variable by id with its value in each mode by id, and each of Theme's styles by id with its one value under `''`; the
  *  ones that are Theme's (`themed`); and the collections. `bare`: nothing here carries Prism3's mark, so in a file with no
  *  saved brand there is no theme. */
-export type FileValues = { readonly themed: ReadonlySet<string>; readonly collections: ReadonlySet<string>; readonly vars: ReadonlyMap<string, Readonly<Record<string, string>>>; readonly bare: boolean };
+export type FileValues = { readonly themed: ReadonlySet<string>; readonly collections: ReadonlySet<string>; readonly vars: ReadonlyMap<string, Readonly<Record<string, string>>>; readonly bare: boolean;
+  /** #7174: each style of Theme's by id, with the kind and name it goes by (`styleName`). A duplicate of the file gives every style a new id. */
+  readonly names?: ReadonlyMap<string, string> };
 
 /** A style's value without the fields a variable holds, at any depth: a shadow layer's color, a gradient stop's. */
 const unbound = (v: unknown): unknown => {
@@ -72,6 +74,7 @@ const textValue = (s: AnyStyle): unknown => {
   return { ...out, bound };
 };
 
+const styleName = (s: AnyStyle): string => `${'paints' in s ? 'paint' : 'effects' in s ? 'effect' : 'layoutGrids' in s ? 'grid' : 'animationEntries' in s ? 'animation' : 'text'}\n${s.name}`;
 /** A style's one value, whichever kind it is, and a variable's in one mode. */
 const styleValue = (s: AnyStyle): string => canon(('paints' in s ? unbound(s.paints) : 'effects' in s ? unbound(s.effects) : 'layoutGrids' in s ? unbound(s.layoutGrids)
   : 'animationEntries' in s ? entriesPrint(s as unknown as AnimationStyleNode) : textValue(s)) ?? null);
@@ -88,6 +91,7 @@ export const readValues = async (host: ThemeHost, tick?: () => Promise<void>, kn
       .map((c) => c.id));
     const vars = new Map<string, Record<string, string>>();
     const themed = new Set<string>();
+    const names = new Map<string, string>();
     for (const v of await (host.variables as VariablesApi).getLocalVariablesAsync()) {
       if (ours.has(v.variableCollectionId)) {
         if (known?.vars.has(v.id) ? known.themed.has(v.id) : v.description || Object.keys((v as { codeSyntax?: object }).codeSyntax ?? {}).length) themed.add(v.id);
@@ -104,10 +108,10 @@ export const readValues = async (host: ThemeHost, tick?: () => Promise<void>, kn
       ...(typeof animations === 'function' ? [[null, () => animations.call(host)] as const] : []),
     ];
     for (const [kind, list] of kinds) for (const s of (await list()) as AnyStyle[]) {
-      if (known?.themed.has(s.id) || isMarkedOwned(s) || (kind && readsAsEngines(kind, s))) { bare = false; themed.add(s.id); vars.set(s.id, { '': styleValue(s) }); }
+      if (known?.themed.has(s.id) || isMarkedOwned(s) || (kind && readsAsEngines(kind, s))) { bare = false; themed.add(s.id); vars.set(s.id, { '': styleValue(s) }); names.set(s.id, styleName(s)); }
       await tick?.();
     }
-    return { vars, themed, collections: ours, bare };
+    return { vars, themed, collections: ours, bare, names };
   } catch { return null; }
 };
 
@@ -115,12 +119,15 @@ const HASH = 8;
 const hash = (s: string): string => fnv(s).slice(0, HASH);
 const same = (s: string): string => s;
 /** Whether `now` holds a value `was` did not, in anything that is Theme's in either: a person's own variable changing stops nothing, since no write would touch it (#7105). `as` spells `now`'s values as `was` has them: hashed, for a stamp. */
-const moved = async (was: Pick<FileValues, 'vars' | 'collections' | 'themed'>, now: FileValues, as: (s: string) => string, tick?: () => Promise<void>): Promise<boolean> => {
+const moved = async (was: Pick<FileValues, 'vars' | 'collections' | 'themed' | 'names'>, now: FileValues, as: (s: string) => string, tick?: () => Promise<void>): Promise<boolean> => {
   if ([...now.collections].some((c) => !was.collections.has(c))) return true;
+  // #7174: a style under an id nobody knows is the one of its kind and name that has gone, as in a duplicate of the file.
+  const gone = new Map([...(was.names ?? [])].flatMap(([id, name]) => (now.vars.has(id) ? [] : [[name, id] as const])));
   for (const [id, modes] of now.vars) {
-    const old = was.vars.get(id);
+    const name = now.names?.get(id), known = was.vars.has(id) || name === undefined ? id : gone.get(name) ?? id;
+    const old = was.vars.get(known);
     if (!old) { if (now.themed.has(id)) return true; continue; }
-    if (!was.themed.has(id) && !now.themed.has(id)) { await tick?.(); continue; }
+    if (!was.themed.has(known) && !now.themed.has(id)) { await tick?.(); continue; }
     if (Object.keys(modes).some((m) => old[m] !== as(modes[m]!))) return true;
     await tick?.();
   }
@@ -135,14 +142,14 @@ export const valuesMoved = (was: FileValues, now: FileValues, tick?: () => Promi
 export type WriteNotes = { start(read: FileValues | null, known: boolean): void; readonly started: boolean; readonly wrote: NonNullable<Tick['wrote']>; values(): FileValues | null };
 export const writeNotes = (): WriteNotes => {
   let read: FileValues | null = null, known = false, started = false;
-  const set = new Map<string, Record<string, string>>(), themed = new Set<string>(), collections = new Set<string>();
+  const set = new Map<string, Record<string, string>>(), themed = new Set<string>(), collections = new Set<string>(), names = new Map<string, string>();
   return {
     start: (r, k) => { read = r; known = k; started = true; },
     get started() { return started; },
     wrote: (node, modeId) => {
       const { id } = node as { id: string };
       themed.add(id);
-      if (modeId === undefined) { set.set(id, { '': styleValue(node as AnyStyle) }); return; }
+      if (modeId === undefined) { set.set(id, { '': styleValue(node as AnyStyle) }); names.set(id, styleName(node as AnyStyle)); return; }
       const v = node as { variableCollectionId: string; valuesByMode: Record<string, unknown> };
       collections.add(v.variableCollectionId);
       const had = set.get(id);
@@ -162,7 +169,7 @@ export const writeNotes = (): WriteNotes => {
         const [first] = Object.keys(modes);
         if (!set.has(id) && first) vars.set(id, { ...Object.fromEntries([...added.get(first) ?? []].map((m) => [m, modes[first]!])), ...modes });
       }
-      return { vars, themed: new Set([...base.themed, ...themed]), collections: new Set([...base.collections, ...collections]), bare: false };
+      return { vars, themed: new Set([...base.themed, ...themed]), collections: new Set([...base.collections, ...collections]), bare: false, names: new Map([...(known ? read.names ?? [] : []), ...names]) };
     },
   };
 };
@@ -206,7 +213,7 @@ export const onItsWay = (root: SharedDataPort, mark: string): string => { const 
 
 export { HELD_KEY };
 /** The collections, the mode lists, by variable or style its mode list's index and a hash per mode, in that order, and the ones that aren't Theme's (`heldIds`, #7105). */
-type Held = { readonly c: readonly string[]; readonly m: readonly (readonly string[])[]; readonly r: Readonly<Record<string, readonly [number, string]>>; readonly o?: readonly string[] };
+type Held = { readonly c: readonly string[]; readonly m: readonly (readonly string[])[]; readonly r: Readonly<Record<string, readonly [number, string]>>; readonly o?: readonly string[]; /** #7174: `FileValues.names`, for the styles. A stamp from before has none. */ readonly n?: Readonly<Record<string, string>> };
 
 /** Leave the stamp beside the brand `mark` names (`brandMark`), after a write: in parts, as the value record is, its index last.
  *  `known` is `WriteNotes.values`, never a read of the file. */
@@ -222,7 +229,7 @@ export const stampHeld = async (root: SharedDataPort, mark: string, known: FileV
     r[id] = [lists.get(list)!, ids.map((m) => hash(modes[m]!)).join('')];
     await tick?.();
   }
-  const held: Held = { c: [...known.collections], m: [...lists.keys()].map((l) => l.split('|')), r, o: Object.keys(r).filter((id) => !known.themed.has(id)) };
+  const held: Held = { c: [...known.collections], m: [...lists.keys()].map((l) => l.split('|')), r, o: Object.keys(r).filter((id) => !known.themed.has(id)), n: Object.fromEntries([...known.names ?? []].filter(([id]) => r[id])) };
   const text = JSON.stringify(held);
   let parts = 0;
   for (let i = 0; i < text.length; i += RECORD_PART) root.setSharedPluginData(NS, partKey(parts++), text.slice(i, i + RECORD_PART));
@@ -239,8 +246,8 @@ export const heldAgrees = async (root: SharedDataPort, mark: string, now: FileVa
     if (ix?.v !== 1 || typeof ix.parts !== 'number' || ix.brand !== hash(mark)) return false;
     let text = '';
     for (let i = 0; i < ix.parts; i++) text += root.getSharedPluginData(NS, partKey(i));
-    const { c, m, r, o = [] } = JSON.parse(text) as Held;
+    const { c, m, r, o = [], n = {} } = JSON.parse(text) as Held;
     const vars = new Map(Object.entries(r).map(([id, [list, hashes]]) => [id, Object.fromEntries((m[list] ?? []).map((mode, i) => [mode, hashes.slice(i * HASH, (i + 1) * HASH)]))]));
-    return !(await moved({ vars, collections: new Set(c), themed: new Set(Object.keys(r).filter((id) => !o.includes(id))) }, now, hash, tick));
+    return !(await moved({ vars, collections: new Set(c), themed: new Set(Object.keys(r).filter((id) => !o.includes(id))), names: new Map(Object.entries(n)) }, now, hash, tick));
   } catch { return false; }
 };
