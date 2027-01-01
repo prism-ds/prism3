@@ -44,6 +44,20 @@ export const SHEET_WORDS = {
   left: (n: number): string => `${n} section${n === 1 ? '' : 's'} nobody has written ${n === 1 ? 'is' : 'are'} left out.`,
   more: (n: number): string => `${n} more row${n === 1 ? '' : 's'} not drawn: this sheet is at its limit.`,
 } as const;
+/** The section for agents, at the end (#7135, Q7135.6 A). The title and the first sentence of the data's line are the owner's (#2996, Q2996.18); the rest is DRAFT. */
+export const AGENT_WORDS = {
+  title: 'For agents', line: 'The facts a tool needs, as text. Each name and value is spelled as the file has it.',
+  component: 'Component', switches: 'Switches', swaps: 'Swaps', slots: 'Slots', codeOnly: 'States in code only', text: 'Text', built: 'Built from', used: 'Used in', rtl: 'On a right-to-left page',
+  variants: (name: string, n?: number): string => `${name}${n === undefined ? '' : `, ${n} variant${n === 1 ? '' : 's'}`}`,
+  turned: (set: string): string => `. Right to left: ${set}`,
+  becomes: (a: string, b: string): string => `${a} becomes ${b}`,
+  data: 'Spec data (JSON)',
+  dataLine: (lines: number, shown: number): string => `This set’s spec as data, for developers and AI agents.${lines > shown ? ` ${String(lines).replace(/\B(?=(\d{3})+$)/g, ',')} lines; the first ${shown} show.` : ''}`,
+} as const;
+/** A component's sizes from small to large: its set starts with its default. */
+const SIZES = ['x-small', 'small', 'medium', 'large', 'x-large'];
+/** How much of the data shows on the sheet. */
+export const DATA_LINES = 12;
 /** The words of the right-to-left section (#5510), approved 2026-12-27 (Q-RC22 A). */
 export const RTL_WORDS = {
   title: 'Right to left',
@@ -147,6 +161,8 @@ export interface SheetContext {
   print: string;
   /** The component's definition for this file's brand, where it has one: what a file can't hold, and a number's rule. */
   spec?: ComponentSpec | null;
+  /** What its definition says for an agent (`SheetRead`). */
+  agents?: SheetRead['agents'];
   /** Prism3 built it: its guidance is written, though maybe not in this file. */
   ours: boolean;
   /** The sections somebody has written in on this page's sheets of it, by id. */
@@ -261,12 +277,28 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   // WHAT PEOPLE WRITE. Ours is on its usage sheet, so nothing asks for it here; what somebody wrote on a sheet stays on it.
   const blank = AUTHORED.filter((a) => !ctx.written.includes(a.id));
   for (const a of AUTHORED) if (!blank.includes(a) || !(ctx.ours || ctx.leaveOut)) sections.push({ id: `author-${a.id}`, title: a.title, line: a.line, tables: [], author: { id: a.id, mark: SHEET_WORDS.author } });
-  if (ctx.ours) add('absent', 'Not on this sheet', 'Prism3\'s definition has these.', plain(blank.map((a) => [a.title, 'On its usage sheet'])));
+  if (ctx.ours) add('absent', 'Not on this sheet', 'Where to find the rest.', plain(blank.map((a) => [a.title, 'On its usage sheet'])));
   else if (ctx.leaveOut && blank.length) sections.push({ id: 'absent', title: 'Not on this sheet', line: SHEET_WORDS.left(blank.length), tables: [] });
   const unread = [...r.unread, ...(r.missing ? [] : ['Which variants are missing: Figma gives only this one here, and not its set'])];
   add('unread', 'Couldn\'t be read', 'Left blank rather than guessed.', plain([...unread.slice(0, UNREAD_LISTED).map((u, i): [string, string] => [String(i + 1), u]), ...(unread.length > UNREAD_LISTED ? [['And more', `${unread.length - UNREAD_LISTED} others like these`] as [string, string]] : [])]));
   add('limits', 'What a file can\'t show', 'True of every sheet read from a design file.', plain([
     ...(spec ? [] : Object.values(CANNOT_KNOW).slice(0, 4).map((t): [string, string] => ['Not in a file', t])), ...NOT_READ.map((t): [string, string] => ['Not listed here', t])]));
+
+  // FOR AGENTS, last of all.
+  if (ctx.agents && spec) {
+    const W = AGENT_WORDS, a = ctx.agents, many = (xs: readonly string[]): string => xs.join(' · ');
+    /** The set's own properties of one kind, by the names they have in it, each with what there is to say of it. */
+    const own = (type: string, says: (p: (typeof r.properties)[number]) => string | undefined): string => many(r.properties.filter((p) => p.type === type).map((p) => [p.name, says(p)].filter(Boolean).join(', ')));
+    const turned = ctx.rtl?.set ? W.turned(W.variants(ctx.rtl.set, ctx.rtl.members?.length)) : '';
+    add('agents', W.title, W.line, plain([
+      [W.component, `${W.variants(r.name, r.members)}${turned}`] as [string, string],
+      ...r.axes.map((x): [string, string] => [x.name, many(x.kind === 'size' ? [...x.values].sort((a, b) => SIZES.indexOf(a) - SIZES.indexOf(b)) : x.values)]),
+      ...([[W.switches, own('BOOLEAN', (p) => (p.unread ? undefined : String(!!p.default)))], [W.swaps, own('INSTANCE_SWAP', (p) => (p.unread || p.default === undefined ? undefined : String(p.default)))], [W.slots, own('SLOT', () => undefined)], [W.codeOnly, many(a.states ?? spec.codeOnlyStates)], [W.text, own('TEXT', (p) => a.text[p.name])], [W.built, many(a.builtFrom)], [W.used, many(a.usedIn)],
+        [W.rtl, many((ctx.rtl?.spec.moves ?? []).flatMap((m) => (m.how === 'order' ? [W.becomes(m.ltr.join(', '), m.rtl.join(', '))] : [])))]] as [string, string][]).filter(([, text]) => text),
+    ]));
+    const text = JSON.stringify(spec, null, 2);
+    sections.push({ id: 'data', title: W.data, line: W.dataLine(text.split('\n').length, DATA_LINES), tables: [], code: { text, lines: DATA_LINES } });
+  }
 
   // THE LIMIT, counted on the sheet.
   // What a sheet has to say about itself is never cut to make room: only the blocks read off the layers share the limit.

@@ -27,6 +27,7 @@
  *   draw over an edited sheet once its right-to-left set is built (`followTurned`) → `Variants/one somebody wrote on is left`
  *   leave out `partChanged` (`shown-words.ts`)                         → `Variants/a box somebody set`
  *   draw one whose component's updates are off                         → `Variants/a component whose updates are off`
+ *   write links on sheets without asking whether they were edited   → `late links/sheets somebody edited`
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -36,7 +37,7 @@ import { componentDefs } from '@prism3/engine/components';
 import { arabicFiles, wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs, turnedInDocs } from './plan-set';
 import { DOC_PANEL_NS, leadsPanel, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelItems, panelPrint, panelRead, panelUnedited, printV5, readPanelTag, recordBarePrints, rerecordDocPanels, usageModes, writePanelTag } from './src/doc-panel';
-import { docPanelDue, drawDocPanel, followTurned, leftLine } from './src/usage-draw';
+import { docPanelDue, drawDocPanel, followTurned, leftLine, linkLate } from './src/usage-draw';
 import { planUsage } from './src/usage-plan';
 import { earlierBox, isEarlierDocs, settleEarlier, settleSheets } from './src/sheet-place';
 import { earlierIn } from './src/earlier-docs';
@@ -114,6 +115,22 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   persistInput(root, { ...brand, name: 'Borealis' } as BrandInput);
   const due = await f.due(); await f.draw();
   is([was, due, headed('Borealis'), await f.due()], [[0, true], 1, true, 0], 'renamed brand/the sheets are due until they carry its new name');
+}
+{
+  // #7135: A SET BUILT AFTER ITS PARTS. Divider's sheets name Accordion and Dialog, which aren't there yet. Once they are, its
+  // sheets get the links they lack, and nothing is drawn again.
+  const f = await file(), linked = (n: Any): string[] => n.findAll((t: Any) => t.type === 'TEXT').flatMap((t: Any) => ((t._own._links ?? []) as Any[]).map((l) => `${String(t.characters).slice(l.start, l.end)} ${l.to.value}`)).filter((x: string) => /^(Accordion|Dialog) /.test(x)).sort();
+  await f.draw(); const s = f.sheets(), before = linked(s);
+  const later = ['accordion', 'dialog'].map((id, i) => { const n = setInDocs(f.host, f.page, id, (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, (_, k) => k < 1); Object.assign(n._own, { x: 9000 + i * 3000, y: 200, width: 900, height: 400 }); return n; });
+  const due = await f.due(), was = s.findAll(() => true).length;
+  is([before, due, await linkLate(f.api, { names })], [[], 1, 1], 'late links/premise: none when drawn, and one sheet lacks them');
+  const want = [`Accordion ${later[0].id}`, `Dialog ${later[1].id}`], got = linked(f.sheets());
+  is([want.every((w) => got.includes(w)), f.sheets() === s, s.findAll(() => true).length === was, await panelRead(s), await f.due()], [true, true, true, 'same', 0], 'late links/each name links to its set, on the very same layers, which still read as nobody’s and aren’t due');
+  is(await linkLate(f.api, { names }), 0, 'late links/and a second time writes nothing');
+  // Somebody's own words on the sheets: nothing is written on them.
+  const g = await file(); await g.draw(); const theirs = g.sheets(), t = theirs.findAll((n: Any) => n.type === 'TEXT' && n.name === 'Caption')[0]; g.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = 'Our caption';
+  setInDocs(g.host, g.page, 'accordion', (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, (_, k) => k < 1);
+  is([await linkLate(g.api, { names }), linked(theirs)], [0, []], 'late links/sheets somebody edited are left as they are');
 }
 {
   // An older file.

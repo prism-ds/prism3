@@ -18,6 +18,8 @@
  *   read an added brand's hidden colors as the roles             → `two brands/…`
  *   leave a section's last row undrawn, or the last Don’t        → `every/no planned word is left undrawn`
  *   cut Avoid when to two sentences                             → `words/…`
+ *   leave a part's role out, or one of a repeated part's         → `built/…`
+ *   leave a component that holds this one out                    → `used/…`
  *   leave the stage's mode pin out                              → `draw/Light and Dark`
  *   fill a sheet white                                          → `draw/the brand's page`
  *   pin a stage after its examples are on it                    → `draw/pinned first`
@@ -43,7 +45,7 @@ import { arabicFiles, themedFile, wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs, turnedInDocs } from './plan-set';
 import { DOC_BLOCK_DEFS, ensureDocBlock } from './src/doc-block';
 import { drawOlderPanel, linkLine, planOlderPanel } from './older-usage-panel';
-import { codeRuns, leadsPanel, usageModes, wholeDraw } from './src/doc-panel';
+import { codeRuns, familyRef, leadsPanel, panelFamily, usageModes, wholeDraw } from './src/doc-panel';
 import { badgePart, ensureDocsParts, headerPart, rowPart, sectionPart, stagePart, textPart } from './src/docs-parts';
 import { linkedDefs, planUsage, type UsagePlan } from './src/usage-plan';
 import { drawUsage, memberFor, usageExamples, type UsageContext } from './src/usage-sheet';
@@ -91,7 +93,8 @@ const missingFrom = (id: string): string[] => {
     case 'Paragraph': if (b.text.startsWith('In RTL: ')) { said('Right to left'); said(b.text.slice(9)); } else said(b.text.replace("Don't items", 'Don’t items')); break;
     case 'Field': said(TITLED[b.label] ?? b.label); said(b.text); break;
     case 'Do-Dont': [...b.do, ...b.dont].forEach(said); break;
-    case 'Links': said(b.label); b.items.map(linkLine).forEach(said); break;
+    // A section of its own now, whose rows name the component itself and not its family (#7135): each has its set here.
+    case 'Links': if (b.label === 'Built from') { const built = rowsOf('built').map((r) => r.def && familyRef(r.def, names).def); for (const i of b.items) if (!built.includes(i.def)) out.push(`Built from: ${linkLine(i)}`); } else { said(b.label); b.items.map(linkLine).forEach(said); } break;
     case 'Chips': {
       const x = b.label === 'States' ? sections.find((q) => q.id === 'states') : undefined, row = b.label === 'States' ? undefined : property(b.label);
       // A state has an example, a place in the States row, or is said to be in code only.
@@ -124,7 +127,7 @@ for (const d of componentDefs) {
 {
   const p = planUsage(def('button'), { modes: ['light', 'dark'], names, rtl: (id) => id === 'button' });
   is(p.sheets.map((s) => [s.id, s.notes.map((n) => n.title), s.sections.map((x) => x.title)]), [
-    ['overview', ['About', 'When to use', 'When not to use', 'Last changed'], ['At a glance', 'Anatomy', 'Properties', 'In this family', 'Related']],
+    ['overview', ['About', 'When to use', 'When not to use', 'Last changed'], ['At a glance', 'Anatomy', 'Properties', 'In this family', 'Built from', 'Used in', 'Related']],
     ['variants', ['In this set'], ['Sizes', 'States', 'Right to left']],
     ['guidance', ['How to use it', 'Right to left'], ['Do and Don’t', 'Accessibility', 'Content']],
   ], 'plan/Button: the approved drawings’ three sheets, in their order');
@@ -152,6 +155,33 @@ for (const d of componentDefs) {
   const inside = planUsage(def('switch-row'), { names, rtl: (id) => id === 'switch-row' });
   is([inside.sheets[0].sections.some((x) => x.id === 'states'), inside.sheets[1].sections.slice(1).map((x) => x.line)], [false, ['Each selection in each state. Pending and read only exist in code only. In code, a disabled one’s label dims too.', 'The rtl/switch-row set, in rest and disabled. The other states look as they do left to right.']], 'plan/a set whose part inside has the states shows them on Variants, and says what is in code only');
   ok(['pagination', 'breadcrumbs'].every((id) => !planUsage(def(id), { names }).sheets.some((s) => s.sections.some((x) => x.id === 'states'))), 'plan/a set that has no states of its own doesn’t show its items’');
+}
+
+{
+  // BUILT FROM AND USED IN (#7135), typed by hand from the approved page and the definitions.
+  const of = (id: string, x: string) => planUsage(def(id), { names }).sheets[0].sections.find((s) => s.id === x);
+  is(of('button', 'built')?.rows, [
+    { name: 'FocusRing', def: 'focus-ring', text: 'The shared focus ring, shown on keyboard focus; it sits outside the button and moves nothing in its layout.' },
+    { name: 'Spinner', def: 'spinner', text: 'Shown while the button is busy: it takes the place of an icon when there is one, and otherwise sits over the hidden label, so the button keeps its width.' },
+  ], 'built/Button: each part, with what it does here');
+  is(of('tabs', 'built')?.rows, [{ name: 'Tab.Item', def: 'tab-item', text: 'The first tab, selected. A second tab. A third tab.' }], 'built/one held three times has one row that says what each does');
+  is(of('button', 'used')?.rows.map((r) => [r.name, r.links!.map((l) => l.def)]), [['4 components', ['button-group', 'password-field', 'toast', 'banner']], ['Button.Group', ['dialog', 'popover']]], 'used/Button: every component that holds it');
+  // Typed by hand: the sheets that cover a family one of whose other members is held outside it (Q7165.1 A).
+  is(leads.flatMap((d) => (of(d.id, 'used')?.rows ?? []).filter((r) => r.def).map((r) => [d.id, r.name, r.links!.map((l) => l.def)])), [
+    ['button', 'Button.Group', ['dialog', 'popover']],
+    ['icon-button', 'FlushIconButton', ['dialog', 'toast', 'breadcrumb-item', 'counter', 'number-input', 'banner', 'popover']],
+    ['checkbox-row', 'Checkbox.Control', ['choice-tile']],
+    ['radio-row', 'Radio.Control', ['choice-tile']],
+  ], 'used/a family member held outside its family has a row, on its family’s sheet');
+  // And nothing is left out: each component something holds is on a sheet, by its own row, its family's, or In this family.
+  const said = new Set(leads.flatMap((d) => (of(d.id, 'used')?.rows ?? []).flatMap((r) => r.links!.map((l) => `${r.def ?? d.id} in ${l.def}`))));
+  is(componentDefs.flatMap((h) => (h.composition?.composesWith ?? []).filter((id) => panelFamily(id) && !panelFamily(id)!.members.includes(h.id) && !said.has(`${id} in ${h.id}`)).map((id) => `${id} in ${h.id}`)), [], 'used/no use outside a family is on no sheet');
+  is(of('text-field', 'used')?.rows.map((r) => [r.name, r.links!.map((l) => l.def)]), [['1 component', ['slider']]], 'used/one reads as one');
+  is([of('field-label', 'built'), of('dialog', 'used')], [undefined, undefined], 'built/one made of nothing has no Built from, and one in nothing no Used in');
+  ok(!of('button', 'related')!.rows.some((r) => r.name === 'Built from'), 'built/Related doesn’t list it again');
+  const arabic = planUsage(def('text-field'), { names, rtl: () => true }).sheets[0];
+  is(arabic, planUsage(def('text-field'), { names }).sheets[0], 'built/a brand with Arabic on reads the same Overview: a right-to-left set is built from the same parts');
+  is(leads.flatMap((d) => (of(d.id, 'built')?.rows ?? []).filter((r) => !r.text).map((r) => `${d.id}: ${r.name}`)), [], 'built/every part in the library says what it does');
 }
 
 // ── how they're drawn ──
@@ -423,15 +453,15 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
     const was = O.host.writes + O.host.reads - b, wrote = O.host.writes - w1, panel = O.page.children.find((k: Any) => k.name.endsWith(' usage')), pn = layers(panel).length;
     panel.remove(); t.remove();
     if (n > pn || calls > was) over.push(`${x.id}: ${n} layers and ${calls} calls, over ${pn} and ${was}`);
-    if (writes > wrote * 1.65) heavy.push(`${x.id}: ${writes} writes, over ${wrote}`);
+    if (writes > wrote * 1.7) heavy.push(`${x.id}: ${writes} writes, over ${wrote}`);
     sum.sheets[0] += n; sum.sheets[1] += calls; sum.sheets[2] += writes; sum.panel[0] += pn; sum.panel[1] += was; sum.panel[2] += wrote;
   }
   is(missed, [], `every/all ${leads.length} components draw with nothing missed`);
   is(lost.slice(0, 5), [], 'every/no planned word is left undrawn');
   is(over, [], 'cost/no component’s Overview and Guidance take more layers or more calls to Figma than its panel');
   // Reads outnumber writes about fifteen to one, so writes are held apart. The ceilings are typed: most components make more than their
-  // panel, Icon button the most more, at 1.6 times.
-  is(heavy, [], 'cost/no component writes more than 1.65 times what its panel did');
+  // panel, Icon button the most more, at 1.65 times with Built from and Used in on it (#7135).
+  is(heavy, [], 'cost/no component writes more than 1.7 times what its panel did');
   ok(sum.sheets[2] <= sum.panel[2] * 1.1, `cost/all of them together write at most 1.1 times what the panels did (${sum.sheets[2]}; the panels, ${sum.panel[2]})`);
   is(dear, [], 'cost/no Variants sheet takes more than its ceiling, by how many examples it has');
   console.log(`    Variants: ${sum.variants[0]} layers and ${sum.variants[1]} writes for ${sum.variants[2]} examples`);

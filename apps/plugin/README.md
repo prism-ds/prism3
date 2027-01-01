@@ -419,6 +419,10 @@ selection** all go through it.
   date, counts it or offers to remove it.
 - **When** (`specKey`): none drawn, an earlier look, or another definition, brand or build of the set. It reads each variant's stamp and no
   layer, so a hand edit to the set doesn't make its sheet due.
+- **For agents** is the end of a sheet whose component has a definition in this file (#7135): a table of facts (`src/agent-facts.ts`), then the
+  component's spec as JSON in one text layer. The layer is cut to 12 lines (`maxLines`) and holds all of it. A right-to-left set's own sheet
+  has neither: its component's sheet does.
+- **No word on a sheet names Prism3** (#7134), because a client may read it. `test-agent-facts.ts` holds this section and that.
 - **Counting:** Docs and Update file count components, a family as one (`specsRow` in `src/docs-state.ts`).
 - **What was there before** goes only once the new sheet stands. One somebody changed goes whole into Earlier docs, a frame somebody wrote
   in moves to the new sheet, and a copy somebody made is left alone.
@@ -435,7 +439,11 @@ failure's reason is kept while the plugin is open. `test-docs-state.ts` and `tes
 frame of sheets, Overview, Variants and Guidance, 2200 wide each and 200 apart. What they say is `src/usage-plan.ts`, from the
 engine's doc section model (`component-doc-sections.ts`), the one the Markdown page renders; a section with no data is not drawn.
 How they look is `src/usage-sheet.ts`, from the shared Docs parts (`src/docs-parts.ts`) on File Components, so they need no other
-set and no Update file builds one for them. Examples are instances of the set's own variants, on a stage pinned to Light and one to
+set and no Update file builds one for them. Overview's **Built from** has a row for each component inside this one, with the first
+sentence of its part's note. **Used in** lists every component whose `composesWith` names it, with a row for each other member of its
+family that is held outside the family (#7135). A component is built after its parts, so the names of sets built later get their links once
+the run's last set is built, or when a run is stopped or the sets left are taken off the queue (`linkLate`): on the sheet as it stands, and
+only where nobody has edited it. Icon, Spinner and ProviderLogo are built as separate components with no set, so their names don't link. Examples are instances of the set's own variants, on a stage pinned to Light and one to
 Dark, and to the inverse ground where the set has it.
 
 **Variants (#7135)** is there for a set with more than one size or state, or a right-to-left set. It holds the sizes, then every value

@@ -164,6 +164,35 @@ type Face = Parameters<Kit['text']>[2];
 /** How a part's words look where the part itself can't be used. */
 const PLAIN: Record<string, readonly [Face, 'ink' | 'quiet']> = { Title: ['heading', 'ink'], Name: ['body', 'ink'], Label: ['badge', 'ink'] };
 
+type Link = { at: number; to: number; id: string };
+/** A row's words as they're written, with the places of its code and its links. */
+const rowWords = (r: UsageRow, linkTo: (def: string | undefined) => string | undefined): { name: ReturnType<typeof codeRuns>; text: string; runs: [number, number][]; links: Link[] } => {
+  const links: Link[] = [], runs: [number, number][] = [];
+  let text = '';
+  for (const [i, part] of (r.links ? r.links.map((l) => ({ ...codeRuns(l.name), id: linkTo(l.def) })) : [{ ...codeRuns(r.text ?? ''), id: undefined }]).entries()) {
+    if (i) text += ' · ';
+    runs.push(...part.runs.map(([a, b]): [number, number] => [a + text.length, b + text.length]));
+    if (part.id) links.push({ at: text.length, to: text.length + part.text.length, id: part.id });
+    text += part.text;
+  }
+  return { name: codeRuns(r.name), text, runs, links };
+};
+/** The texts on drawn sheets that `links` gives a link to, each with its links: what a set built after its parts adds to theirs. */
+export const linkedTexts = (frame: PNode, plan: UsagePlan, links: Readonly<Record<string, string>>): { t: PNode; links: Link[] }[] => {
+  const linkTo = (def: string | undefined): string | undefined => (def ? links[def] : undefined), out: { t: PNode; links: Link[] }[] = [];
+  for (const [i, s] of plan.sheets.entries()) for (const x of s.sections) for (const r of x.rows) {
+    const w = rowWords(r, linkTo), own = linkTo(r.def);
+    if (!w.links.length && !own) continue;
+    const sections = frame.children?.[i]?.children?.find((n) => n.name === 'Body')?.children?.find((n) => n.name === 'Sections'), rows = sections?.children?.find((n) => n.name === x.title)?.children ?? [];
+    const at = rows.find((n) => find(n, 'Name')?.characters === w.name.text && find(n, 'Value 1')?.characters === (w.text || ' '));
+    if (at && w.links.length) out.push({ t: find(at, 'Value 1')!, links: w.links });
+    if (at && own) out.push({ t: find(at, 'Name')!, links: [{ at: 0, to: w.name.text.length, id: own }] });
+  }
+  return out;
+};
+/** Make `links` links in `t`, whose fonts are loaded. */
+export const setLinks = (t: PNode, links: readonly Link[]): void => { for (const l of links) { t.setRangeHyperlink?.(l.at, l.to, { type: 'NODE', value: l.id }); t.setRangeTextDecoration?.(l.at, l.to, 'UNDERLINE'); } };
+
 /** Draw the plan's sheets. `made` lists every layer made here that isn't in the frame yet, for the caller to take back
  *  if the host refuses partway (`wholeDraw`). */
 export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPartsPage, set: PNode, plan: UsagePlan, ctx: UsageContext, made: PNode[] = [], w: DrawWatch = watchDraw()): Promise<UsageDrawing> => {
@@ -226,28 +255,21 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     return null;
   };
   /** The spans of a text just written: code in its style, and names as links. `runs` and `links` are places in the written words. */
-  const dress = async (t: PNode | undefined, runs: readonly [number, number][], links: readonly { at: number; to: number; id: string }[] = [], bullets = false): Promise<void> => {
+  const dress = async (t: PNode | undefined, runs: readonly [number, number][], links: readonly Link[] = [], bullets = false): Promise<void> => {
     if (!t) return;
     if (runs.length) {
       const c = await (code ??= codeOf());
       if (c) for (const [a, b] of runs) try { if ('style' in c) await t.setRangeTextStyleIdAsync?.(a, b, c.style); else t.setRangeFontName?.(a, b, c.font); } catch { miss('code is drawn as plain text'); }
     }
     try {
-      for (const l of links) { t.setRangeHyperlink?.(l.at, l.to, { type: 'NODE', value: l.id }); t.setRangeTextDecoration?.(l.at, l.to, 'UNDERLINE'); }
+      setLinks(t, links);
       if (bullets) t.setRangeListOptions?.(0, String(t.characters).length, { type: 'UNORDERED' });
     } catch { miss('some links or bullets are not set'); }
   };
   const linkTo = (def: string | undefined): string | undefined => (def ? ctx.links[def] : undefined);
 
   const row = async (into: PartNode, r: UsageRow): Promise<void> => {
-    const name = codeRuns(r.name), links: { at: number; to: number; id: string }[] = [], runs: [number, number][] = [];
-    let text = '';
-    for (const [i, part] of (r.links ? r.links.map((l) => ({ ...codeRuns(l.name), id: linkTo(l.def) })) : [{ ...codeRuns(r.text ?? ''), id: undefined }]).entries()) {
-      if (i) text += ' · ';
-      runs.push(...part.runs.map(([a, b]): [number, number] => [a + text.length, b + text.length]));
-      if (part.id) links.push({ at: text.length, to: text.length + part.text.length, id: part.id });
-      text += part.text;
-    }
+    const { name, text, runs, links } = rowWords(r, linkTo);
     // A part with no caption keeps its row, and its value is then a space: the part's own sample word never shows.
     const n = await place(plainRow, into, { Name: name.text, 'Value 1': text || ' ' }, SECTION_W, 'row'), own = linkTo(r.def);
     if (runs.length || links.length) await dress(textIn(n, 'Value 1'), runs, links);
