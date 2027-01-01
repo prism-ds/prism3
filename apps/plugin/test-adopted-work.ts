@@ -280,6 +280,16 @@ const plainOf = (n: Node): Record<string, unknown> => { const { boundVariables: 
       n.componentPropertyReferences = { ...(n.componentPropertyReferences as object | null ?? {}), characters: key }; n.characters = 'Theirs';
     }, two), u = await update(w, 'text-field', two, 'keep');
     ok(renameProperty('text-field', 'value') === 'entered text' && u.listed.length === 1 && u.listed[0]!.endsWith(` ${path}`) && at(path).characters === 'Theirs', `adopted/a property of their own by a name Prism3 once used: a link to it is listed and kept (${js(u.listed)}; ${at(path).characters})`);
+    // And with Prism3's own gone from the set, where only the record can say. Mutation: the record not asked (`set.made`, `linkNames`) → this.
+    const gone = await adopted((m) => {
+      const set = m.parent as Node, now = Object.keys(set.componentPropertyDefinitions as object).find((k) => stem(k) === 'entered text')!;
+      (set.deleteComponentProperty as (k: string) => void)(now);
+      const key = (set.addComponentProperty as (a: string, b: string, c: string) => string)('value', 'TEXT', 'Theirs');
+      write(set, MADE_KEY, js(Object.keys(set.componentPropertyDefinitions as object).filter((k) => k !== key && k.includes('#'))));
+      const n = kid(m, path);
+      n.componentPropertyReferences = { ...(n.componentPropertyReferences as object | null ?? {}), characters: key }; n.characters = 'Theirs';
+    }, two), listed = (await check(gone.w, 'text-field', two)).handEdits.filter((h) => h.member === planComponentName(one)).map((h) => h.path);
+    ok(listed.includes(path), `adopted/a property of their own by that name, with Prism3's deleted: a link to it is listed (${js(listed)})`);
   }
 }
 {
