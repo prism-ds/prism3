@@ -692,7 +692,7 @@
     },
     "accordion": {
       "members": 48,
-      "sha256": "b97b1e849bc5f85ab71e80fa43686db7339b8cab5c1fc3fd9abc4ef998146d08",
+      "sha256": "0c4e060febe3abe916c72c7bd63e15be789087f0a05bd8d97196f1b53112a94a",
       "properties": [
         "content:SLOT",
         "divider:BOOLEAN",
