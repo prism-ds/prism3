@@ -18,7 +18,8 @@ import { prebuildDependencies } from './src/build-deps';
 import { BASELINE_KEY, writeBaseline } from './src/member-baseline';
 import { NS } from './src/persist-figma';
 import { recordKeepsNow } from './src/update-plan';
-import { sizesLeftOut } from './src/size-removal';
+import { COMPONENT_RENAMES } from '@prism3/engine';
+import { coordKey, planComponentName } from '@prism3/engine/components';
 import { check, finish, flat, j, keep, make, ofSize, ok, project, set, update, w } from './size-removal-world';
 
 const ID = 'search-field', IDS = [ID];
@@ -76,6 +77,18 @@ other.fills = fills;
   x.setSharedPluginData(NS, BASELINE_KEY, JSON.stringify({ ...JSON.parse(was), asNamed: 1, fv: 0 }));
   const c = await check(IDS);
   ok(j(c.sizes?.kept) === j(['search-field large kept (28 variants): edited by hand (1 variant).']), `format/marked: an older format's upgrade carries the mark (${j(c.sizes?.kept)})`);
+  x.setSharedPluginData(NS, BASELINE_KEY, was);
+}
+/* A property Prism3 renamed twice: a record under the first name of all is still nobody's edit. */
+{
+  const x = large().filter((c) => linked(c).length)[3], was = x.getSharedPluginData(NS, BASELINE_KEY);
+  set(ID).editComponentProperty(key('entered text'), { name: 'typed' });
+  await writeBaseline(x);
+  set(ID).editComponentProperty(key('typed'), { name: 'entered text' });
+  const ledger = [{ def: ID, kind: 'property-rename' as const, from: 'typed', to: 'value', issue: 6968 }, ...COMPONENT_RENAMES];
+  const t = { def: ID, sizes: { off: new Map(project(def).map((p) => [coordKey(planComponentName(p))!, p])) } };
+  const why = await recordKeepsNow(x, x.name, t as never, ledger);
+  ok(why === null, `twice renamed: a record under a name two renames back is read as recorded (${why})`);
   x.setSharedPluginData(NS, BASELINE_KEY, was);
 }
 {
