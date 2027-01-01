@@ -278,6 +278,13 @@ export const seenOf = (defs: readonly string[], reviewed: readonly CheckedSetVie
  *  says so rather than to update both together. */
 export const blockedOut = (defs: readonly string[], reviewed: readonly CheckedSetView[], refused: readonly string[]): string[] =>
   [...reviewed.filter((c) => c.blocked).map((c) => c.def), ...refused].filter((d) => !defs.includes(d));
+/** #7086: the sets whose last check, made after Theme, breaks something for files using the library that the person's check didn't
+ *  list: the button's count was their acknowledgement, so these wait and are asked about again. */
+export const unshownBreaks = (defs: readonly string[], reviewed: readonly CheckedSetView[], now: readonly CheckedSetView[]): string[] =>
+  defs.filter((id) => {
+    const shown = new Set(reviewed.find((c) => c.def === id)?.changes?.breaking);
+    return !!now.find((c) => c.def === id)?.changes?.breaking?.some((b) => !shown.has(b));
+  });
 /** #6631: the run's choices less any made over other hand edits than its check again reads. A set Theme unblocked is
  *  held to that check (`seenOf`), so only its edits made since are looked for. A dropped choice is Keep's: the edits
  *  stay, and the set's row says so once the run ends. */

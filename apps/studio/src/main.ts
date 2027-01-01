@@ -52,7 +52,7 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, coverHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, looseIn, seenOf, endsRun, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
+import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, looseIn, seenOf, endsRun, startUpdate, statusesOf, unshownBreaks, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
 import { DOCS_ROW_COPY, bySheet, docsDue, docsLines, sheetsBy, type DocsLast } from './state/docs-page';
 import type { DocsOutput, DocsState } from '../../plugin/src/messages';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
@@ -2675,7 +2675,7 @@ const runTheme = (steps: readonly StepKey[] | undefined): boolean => !!steps?.in
 /** `now`: the last check of the sets it updates, where that isn't the one the person reviewed. */
 const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string, now = updateReviewed): void => {
   updatePhase = 'apply';
-  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover, u.dropSizes, seenOf(u.defs, updateReviewed, now), blockedOut(u.defs, updateReviewed, updateRefused));
+  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover, u.dropSizes, seenOf(u.defs, updateReviewed, now), blockedOut(u.defs, updateReviewed, updateRefused), unshownBreaks(u.defs, updateReviewed, now));
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */

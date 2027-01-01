@@ -177,6 +177,8 @@ export type UpdateChoices = {
    *  (`update-sets`). */
   seen?: Readonly<Record<string, readonly [hash: string, drawn: string]>>;
   blocked?: readonly string[];
+  /** #7086: the sets that would break more than the person was shown, by def (`unshownBreaks`). The panel's alone. */
+  more?: readonly string[];
 };
 const choiceFor = (c: UpdateChoices | undefined, set: string): HandEditChoice => c?.sets?.[set]?.handEdits ?? c?.handEdits ?? 'keep';
 const noRecordFor = (c: UpdateChoices | undefined, set: string): NoRecordChoice => c?.sets?.[set]?.noBaseline ?? c?.noBaseline ?? 'update';
@@ -1841,6 +1843,8 @@ export const applyUpdate = async (
       if (!p || p.updatesOff || changed.has(t.def)) continue;
       // One that can't be updated has nothing due around it, so only its own content is compared: its line gives the real reason.
       if (!then || then[0] !== p.previewHash || (!p.blockers.length && then[1] !== drawnOf(p))) changed.set(t.def, WHY.changed());
+      // #7086: as the check read it, but that check came after the person's, and lists breaks theirs didn't.
+      else if (opts.choices?.more?.includes(t.def)) changed.set(t.def, WHY.breaksMore());
     }
     if (changed.size === was) break;
   }
