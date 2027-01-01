@@ -788,6 +788,22 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   (root as any).findAll = () => [];
 }
 
+// #7104 — CLEAN UP READS A RENAMED MODE AS PRISM3 WROTE IT. Somebody renamed `dark` "Night", and an earlier version added a second `dark` beside it. By its name in Figma it is Night that no
+// brand plans, and ticking it would take the mode their layers are on. Mutation: the collections as Figma has them in `prune` (`main.ts`) → both.
+{
+  const brand = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
+  const a = await send({ type: 'apply-theme', input: brand }, ['apply-result']), color: any = file.collections.find((c: any) => c.name === 'color');
+  const night = color.modes.find((m: any) => m.name === 'dark').modeId;
+  color.renameMode(night, 'Night');
+  const second = color.addMode('dark');
+  color.setSharedPluginData('prism3', 'modes:owned', JSON.stringify([...JSON.parse(color.getSharedPluginData('prism3', 'modes:owned')), second]));
+  const pv = await send({ type: 'prune', input: brand, confirm: false }, ['prune-result']);
+  const offered = (pv?.groups?.modes ?? []).flatMap((g: any) => g.names.map((n: string) => `${g.collection}/${n}`)).filter((n: string) => n.startsWith('color/'));
+  ok(a?.ok === true && JSON.stringify(offered) === '["color/dark (added since)"]', `#7104 main/renamed mode: Clean up offers the second dark, and not Night (${JSON.stringify(offered)})`);
+  const pc = await send({ type: 'prune', input: brand, confirm: true, previewHash: pv?.previewHash }, ['prune-result']);
+  ok(pc?.applied === true && color.modes.some((m: any) => m.modeId === night && m.name === 'Night') && !color.modes.some((m: any) => m.modeId === second), `#7104 main/renamed mode kept: Night is still there, and the second one has gone (${JSON.stringify(color.modes.map((m: any) => m.name))})`);
+}
+
 // #4472 — A REMOVED BRAND'S MODE STAYS UNTIL A PERSON TICKS IT IN CLEAN UP. The live check's order: Brand B removed, another
 // added under its name (the old mode steps aside as brand-b-2), then that one renamed to Summer, an update after each, through
 // main.ts. A frame on a page nobody opened pins the old mode, so `findAll` sees it only once the page is loaded, as in Figma.

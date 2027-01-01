@@ -159,6 +159,8 @@ export const PATTERN_TAKES: Readonly<Record<string, string>> = {
   '^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)+$': 'a semantic role path, such as "foreground.primary"',
   '^(duration|spring-duration)\\.[a-z0-9-]+$': 'a duration or a spring duration, such as "duration.fast" or "spring-duration.snappy"',
   '^(easing-role|easing|spring)\\.[a-z0-9-]+$': 'an easing role, an easing or a spring, such as "easing-role.enter", "easing.standard" or "spring.snappy"',
+  '^duration\\.[a-z0-9-]+$': 'a duration step, such as "duration.fast"',
+  '^(easing-role|easing)\\.[a-z0-9-]+$': 'an easing role or an easing, such as "easing-role.enter" or "easing.standard"',
   '^delay\\.[a-z0-9-]+$': 'a motion delay, such as "delay.show"',
   '^preset\\.[a-z0-9-]+(\\.exit)?$': 'a motion preset, such as "preset.fade" or "preset.fade.exit"',
   '^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$': 'a motion distance or a space step, such as "distance.nudge" or "space.200"',

@@ -40,6 +40,7 @@ import { brandTooLarge } from './brand-size';
 import { leftOutOf, stampLeftOut } from './theme-left-out';
 import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
+import { hostAsWritten, lostModesOf, noteModeNames, renamedModesOf, type NamedMode } from './written-modes';
 import { holdsRow, onlyWhatDiffers, plannedLinks } from './write-differs';
 import { variableDetails } from './variable-details';
 import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree, STYLE_RENAMES } from '@prism3/engine/figma';
@@ -80,6 +81,9 @@ export const plansOfTheme = (theme: Theme) => withSharedTree(() => {
 });
 export type ThemePlans = ReturnType<typeof themePlans>;
 
+/** Every mode name these plans write, in any collection (#7104). */
+export const modeNamesIn = (p: ThemePlans): string[] => [...p.colorPlan.color.modes, ...[...p.floatPlan, ...p.fontPlan, ...p.motionPlan, ...p.brandPlan].flatMap((c) => c.modes)];
+
 /** The brand a Theme write is for, with its collision choices and its modes' earlier names. */
 export type ThemeWrite = { input: BrandInput; choices?: CollisionChoices; modesWere?: unknown };
 /** Whether the file's values are its saved brand's: by the stamp, or, for a file from before there was one, by the record of what
@@ -117,11 +121,17 @@ export type ThemePace = { check: () => void; stage: (stage: ApplyStage, done: nu
  * Returns the plans alongside so the caller's report reads the same objects that were written. `beforeWrite` runs once
  * between the two, which is where the plugin saves its named version, and starts `notes` (#6009) when it read the file itself.
  */
-export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWrite?: (notes: WriteNotes) => Promise<void>, pace?: ThemePace, choices?: CollisionChoices, modesWere?: unknown, built?: ThemePlans) => {
+export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWrite?: (notes: WriteNotes) => Promise<void>, pace?: ThemePace, choices?: CollisionChoices, modesWere?: unknown, built?: ThemePlans) => {
   pace?.check();
   const notes = writeNotes();
-  const tick = Object.assign(async () => { await pace?.tick(); }, { wrote: notes.wrote });
+  const wroteModes = new Set<string>();   // #7104
+  const tick = Object.assign(async () => { await pace?.tick(); }, { wrote: (node: object, modeId?: string) => { if (modeId !== undefined) wroteModes.add(modeId); notes.wrote(node, modeId); } });
   const plans = built ?? themePlans(input);
+  // #7104: a mode somebody renamed, by the name Prism3 wrote it under, where this run looks for it.
+  const sought = new Set([...modeNamesIn(plans), ...[...modeNamesOf(file.root, input, modesWere)].flat(2)]);
+  const inFile = await file.variables.getLocalVariableCollectionsAsync();
+  let host = hostAsWritten(file, inFile, sought);
+  const modesBefore = new Map(inFile.flatMap((c) => c.modes.map((m) => [m.modeId, m.name] as const)));
   // THE COLLISION CHOICE (#1909, Q112 A): with the person's Skip or Rename for every collision, the plans below are the
   // ones the choice made, and the pre-flight runs again over them. Without a choice for each, they stay as built, so the
   // pre-flight refuses exactly as before: refusal is the default. The choice is this apply's alone; nothing keeps it.
@@ -200,6 +210,9 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // THE NAMED VERSION (#2828), after the pre-flight passed and before the first write, so a refused apply saves none.
       // The rename pass below is a write too. A host that refuses throws here and nothing is written.
       await beforeWrite?.(notes);
+      // #7104: a version takes seconds to save, and somebody may have renamed a mode in them. Not with a rename of Theme's own to make, which was found over the collections as they read then.
+      // With no wait: `beforeWrite` ended on whether another window wrote, and nothing may come between that and the first write (#6009).
+      if (!moves.length && inFile.some((c) => c.modes.some((m) => (modesBefore.get(m.modeId) ?? m.name) !== m.name))) host = hostAsWritten(file, inFile, sought);
       // #6009: what the file holds as the write starts, known only when it is the saved brand's (`fileAgrees`).
       if (!notes.started) {
         const { mark } = brandMark(host.root), now = await readValues(host, tick);
@@ -229,7 +242,9 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       const mig = await beginMigration(host.variables);
       renameModes(moves);
       // #5279: the modes a person made under a name written below, read now for the run log. Each writer steps its own aside.
-      const handModes = handModesOf(await host.variables.getLocalVariableCollectionsAsync(), preflightPlanOf(exec, names).modes ?? []);
+      const planned = preflightPlanOf(exec, names).modes ?? [], nowCols = await host.variables.getLocalVariableCollectionsAsync();
+      const handModes = handModesOf(nowCols, planned);
+      const lostModes = lostModesOf(nowCols, planned);   // #7104
       // THE BINDING TARGETS' COLLECTIONS (#1904): the ones the pre-flight checked, so every style, text-style and wash
       // binding below resolves where it looked. After the rename pre-pass, so each carries the name the writers find.
       const bindIn = bindingCollectionsOf(preflightPlanOf(exec, names));
@@ -342,7 +357,12 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // target still left these values with this brand.
       const held = notes.values();
       await stampHeld(host.root, markOf(input), held, tick);
-      return { held, details, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames: [...sr, ...tr], modeMoves: moves };
+      // #7104: the name each mode was written under, so the next run knows one somebody renames.
+      const ofTheme = new Set(planned.map((p) => p.collection)), given = new Set([...sought, ...moves.map((m) => m.to), ...handModes.map((m) => m.to)]);
+      for (const c of cols) if (ofTheme.has(c.name)) { noteModeNames(c, given, modesBefore); await tick(); }
+      const renamedModes: NamedMode[] = [];
+      for (const c of await file.variables.getLocalVariableCollectionsAsync()) if (ofTheme.has(c.name)) { renamedModes.push(...renamedModesOf(c, wroteModes)); await tick(); }
+      return { held, details, lostModes, renamedModes, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames: [...sr, ...tr], modeMoves: moves };
       // Stopped or whole: what was written is Prism3's.
       } finally { details.stamp(); }
     },

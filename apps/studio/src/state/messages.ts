@@ -156,6 +156,8 @@ export const MESSAGES = { ...FILE, ...list({
   actions: [{ label: 'Replace brand', hook: 'overwrite-replace' }], dismiss: { label: 'Cancel', hook: 'overwrite-cancel' } },
   /** #5068: the web saves the migrated brand back at once, so it names no save step, but where nothing was written back
    *  (`saved` false, #5729). */
+  // DRAFT title (#6777).
+  'imported-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[]) => UPDATED('Your design.md', notes, true, '') },
   'saved-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[], look = false, saved = true) => UPDATED('Your saved brand', notes, look, saved ? '' : 'Your next edit saves the change in this browser.'),
     dismiss: { label: 'Dismiss', hook: 'restore-migrated-close' } },
 }) };
