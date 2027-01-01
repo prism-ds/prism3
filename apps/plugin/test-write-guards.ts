@@ -101,6 +101,7 @@ const file = new FileShim();
 const events: string[] = [];
 const API = ['getLocalEffectStylesAsync', 'getLocalPaintStylesAsync', 'getLocalGridStylesAsync', 'getLocalTextStylesAsync', 'createEffectStyle',
   'createPaintStyle', 'createGridStyle', 'createTextStyle', 'loadFontAsync', 'listAvailableFontsAsync'] as const;
+const shared = new Map<string, string>();
 const figmaShim: Record<string, unknown> = {
   variables: file,
   showUI: () => undefined,
@@ -114,7 +115,8 @@ const figmaShim: Record<string, unknown> = {
   commitUndo: () => { events.push('commit'); },
   root: {
     name: 'undo file', type: 'DOCUMENT', children: [],
-    getSharedPluginData: () => '', setSharedPluginData: () => undefined, getPluginData: () => '', setPluginData: () => undefined,
+    // Kept, as Figma keeps it: it is how the second run knows the file still holds the first one's values (#7097).
+    getSharedPluginData: (ns: string, k: string) => shared.get(`${ns}/${k}`) ?? '', setSharedPluginData: (ns: string, k: string, v: string) => { shared.set(`${ns}/${k}`, v); }, getPluginData: () => '', setPluginData: () => undefined,
     findAllWithCriteria: () => [], findAll: () => [], findOne: () => null,
   },
 };

@@ -120,6 +120,7 @@ A request that ran can still have `ok: false`. `result.verdict.summary` says why
 | You see | Do this |
 |---|---|
 | The summary says Theme has changes that aren't in the file yet, after `apply-theme` | The person has changes in Prism3 that they haven't saved, and nothing was written. Ask them to run **Update file** or discard them, then write the request again. Never work around it |
+| The summary says the file's brand, or its variables or styles, changed, after `apply-theme` | Somebody changed them since Prism3 last read or wrote them, or Prism3 can't tell, and nothing was written. Ask the person whether to keep them. Only if they say to replace them, write the request again with `"replace": true` beside `input` |
 | `result.data.conflicts`, after `apply-theme` | The file already has things under those names, and nothing was written. Show the person the list, and ask whether to skip or rename each. Write it again with `"collisions": {"<key>": "skip"}` or `"rename"` beside `input` |
 | `error` in `result.verdict`, after `add-queue` | It names an id Prism3 doesn't have, and none of the list was kept. Fix it, then send the whole list again |
 | Anything else | Give the person the summary, and ask before you try again |

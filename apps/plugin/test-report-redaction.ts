@@ -52,6 +52,7 @@ import { brandTheme, serializeBrandInput, type BrandInput } from '@prism3/engine
 import { UPDATE_COPY } from '../studio/src/state/update-file';
 import { buildReport, DETAIL_HEADS, type ReportEntry } from '../studio/src/state/report';
 import { themePlans } from './src/apply-theme';
+import { COMING_KEY } from './src/file-moved';
 import { FileShim } from './file-shim';
 
 let failed = 0;
@@ -94,6 +95,7 @@ const HOST_SECRET = 'in get_name: node "Checkout Hero / Q3 launch" on page "Unan
 const file = new FileShim();
 const API = ['getLocalEffectStylesAsync', 'getLocalPaintStylesAsync', 'getLocalGridStylesAsync', 'getLocalTextStylesAsync', 'createEffectStyle',
   'createPaintStyle', 'createGridStyle', 'createTextStyle', 'loadFontAsync', 'listAvailableFontsAsync'] as const;
+const shared = new Map<string, string>();
 const figmaShim: Record<string, unknown> = {
   variables: file,
   showUI: () => undefined,
@@ -106,7 +108,8 @@ const figmaShim: Record<string, unknown> = {
   getNodeByIdAsync: async () => null,
   root: {
     name: 'redaction file', type: 'DOCUMENT', children: [],
-    getSharedPluginData: () => '', setSharedPluginData: () => undefined, getPluginData: () => '', setPluginData: () => undefined,
+    // Kept, as Figma keeps it: Theme's own record is how an agent's next run knows the last one's values (#7097).
+    getSharedPluginData: (ns: string, k: string) => shared.get(`${ns}/${k}`) ?? '', setSharedPluginData: (ns: string, k: string, v: string) => { shared.set(`${ns}/${k}`, v); }, getPluginData: () => '', setPluginData: () => undefined,
     findAllWithCriteria: () => [], findAll: () => [], findOne: () => null,
   },
 };
@@ -157,10 +160,14 @@ console.log('Report a problem over the plugin\'s own lines (#3697 H4)\n');
 
 /* ── 2. Apply Theme that throws: the host's message ────────────────────────────────────────────────────────────────── */
 {
-  const real = figmaShim.getLocalTextStylesAsync;
-  figmaShim.getLocalTextStylesAsync = async () => { throw new TypeError(HOST_SECRET); };
+  const real = figmaShim.getLocalTextStylesAsync as (...x: unknown[]) => unknown, root = figmaShim.root as Record<string, unknown>, realSet = root.setSharedPluginData as (...x: string[]) => void;
+  // Once the write has begun, as its first word in the file says: a file it can't read before that is refused, not written (#7097).
+  let writing = false;
+  root.setSharedPluginData = (ns: string, k: string, v: string) => { if (k === COMING_KEY) writing = true; realSet(ns, k, v); };
+  figmaShim.getLocalTextStylesAsync = async (...x: unknown[]) => { if (writing) throw new TypeError(HOST_SECRET); return real(...x); };
   const posted = (await run((sink) => (main.ACTIONS.applyTheme as (...a: unknown[]) => Promise<void>)(BRAND, undefined, sink))).filter((m) => m.type === 'apply-result');
   figmaShim.getLocalTextStylesAsync = real;
+  root.setSharedPluginData = realSet;
   const raw = rawText(posted);
   ok(posted.length === 1 && /write failed/.test(raw), `#3697 H4 premise: a thrown write posts its failure (${JSON.stringify(posted[0]?.summary)})`);
   // D3703.1 B: the Activity drawer shows the verdict's lines as posted, so the designer keeps Figma's reason. Typed whole.
@@ -254,7 +261,9 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
   f.vars.forEach(refuse);
   const real = f.createVariable;
   f.createVariable = (...a) => refuse(real.apply(file, a));
-  const applied = (await run((sink) => (main.ACTIONS.applyTheme as (...a: unknown[]) => Promise<void>)(BRAND, undefined, sink))).filter((m) => m.type === 'apply-result');
+  // #7097: refused over those changes first, then told to go ahead.
+  await run((sink) => (main.ACTIONS.applyTheme as (...a: unknown[]) => Promise<void>)(BRAND, undefined, sink));
+  const applied = (await run((sink) => (main.ACTIONS.applyTheme as (...a: unknown[]) => Promise<void>)(BRAND, undefined, sink, undefined, true))).filter((m) => m.type === 'apply-result');
   f.createVariable = real;
   for (const [v, w] of kept) v.setValueForMode = w;
   const line = applied[0]?.lines?.find((l) => l.includes('variable writes refused by Figma'));
