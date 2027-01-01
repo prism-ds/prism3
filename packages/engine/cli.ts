@@ -295,7 +295,10 @@ const main = () => {
   // #4200 E (DRAFT): voice standard §2 bans "note"; say what happened and why.
   if (fidelity) console.error('  --fidelity ignored — it diffs a standard-dialect brief, and this one is engine-native');
   let input;
-  try { input = parseDesignMd(text).input; }
+  try {
+    const md = parseDesignMd(text); input = md.input;
+    for (const n of md.notes ?? []) console.error(`  ${n}`);   // #7066, #6777: what was changed to read it
+  }
   catch (e) { return fail(`parse error in ${designPath}: ${(e as Error).message}`); }
   validateOrExit(input, designPath!);
   let theme: Theme;

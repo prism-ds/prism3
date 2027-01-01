@@ -240,6 +240,9 @@ console.log('\n7b. #1756: a saved brand that still holds its own stored motion n
   const moved = toast(25), exact = toast(24);
   ok(moved.held === true && moved.look === true && exact.held === undefined && exact.look === undefined,
     `#7066 a moved distance is held and asks for a look, an exact one is neither (${JSON.stringify([moved.held, moved.look, exact.held, exact.look])})`);
+  // #6777: a size that moved is held too, so the typed one isn't saved over on open.
+  const sized = migrateStoredInput(plant({ motionPersonality: { patterns: { 'dialog/enter': { 'panel.transform': { scale: 0.92 } } } } }));
+  ok(sized.held === true && sized.look === true && sized.notes.length === 1, `#6777 a moved start size is held and asks for a look (${JSON.stringify([sized.held, sized.look, sized.notes.length])})`);
   const empty = migrateStoredInput(plant({ motionPersonality: { brandOnly: {} } }));
   ok(!('motionPersonality' in (empty.input as object)) && empty.held === undefined && empty.notes.length === 0,
     `#1756 an empty group goes with nothing said, and nothing is held (${String(empty.held)}, ${empty.notes.length} notes)`);
