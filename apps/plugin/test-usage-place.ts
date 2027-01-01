@@ -26,13 +26,14 @@
  *   read a right-to-left example's words as Prism3's whatever they say → `Variants/words typed on a right-to-left example`
  *   draw over an edited sheet once its right-to-left set is built (`followTurned`) → `Variants/one somebody wrote on is left`
  *   leave out `partChanged` (`shown-words.ts`)                         → `Variants/a box somebody set`
+ *   compare that part's values as they were written (`partChanged`)      → `Variants/a box whose value an update renamed`
  *   draw one whose component's updates are off                         → `Variants/a component whose updates are off`
  *   write links on sheets without asking whether they were edited   → `late links/sheets somebody edited`
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXAMPLE_BRANDS_JSON, brandTheme, type BrandInput } from '@prism3/engine';
+import { COMPONENT_RENAMES, EXAMPLE_BRANDS_JSON, brandTheme, type BrandInput, type ComponentRename } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 import { arabicFiles, wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs, turnedInDocs } from './plan-set';
@@ -544,6 +545,19 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
   is([new Set(states().map((e) => box(e).componentProperties.state.value)).size > 1, await panelRead(f.sheets())], [true, 'same'], 'Variants/the boxes Prism3 set read as nobody’s');
   const again = await f.draw();
   is([again.replaced, again.kept.length], [1, 0], 'Variants/and the next draw replaces them');
+  {
+    // An update renames a value, or the property, on the component and on every copy. Before the file has that update, its copies have the old name.
+    const list = COMPONENT_RENAMES as ComponentRename[], had = list.length, boxes = (): Any[] => states().map((e) => e.findAll((n: Any) => n.componentProperties?.selection)[0]), reads: string[] = [];
+    const rename = (from: string, to: string, value?: [string, string]): void => { for (const b of boxes()) b._asInstance(b.mainComponent, Object.fromEntries(Object.entries(b.componentProperties as Record<string, Any>).map(([k, p]) => (k === from ? [to, value && p.value === value[0] ? { ...p, value: value[1] } : p] : [k, p])))); };
+    list.push({ def: 'checkbox-control', kind: 'value', axis: 'selection', from: 'unchecked', to: 'off', issue: 1 }); reads.push(await panelRead(f.sheets()));
+    rename('selection', 'selection', ['unchecked', 'off']); reads.push(await panelRead(f.sheets()));
+    list.push({ def: 'checkbox-control', kind: 'axis', from: 'state', to: 'phase', issue: 1 }); reads.push(await panelRead(f.sheets()));
+    rename('state', 'phase'); reads.push(await panelRead(f.sheets()));
+    const one = f.sheets().findAll((n: Any) => n.componentProperties?.phase)[0]; one._asInstance(one.mainComponent, { ...one.componentProperties, phase: { type: 'VARIANT', value: 'hover' } }); reads.push(await panelRead(f.sheets()));
+    list.length = had;
+    is(reads, ['same', 'same', 'same', 'same', 'edited'], 'Variants/a box whose value an update renamed, or its property, is still Prism3’s, before that update and after, and a person’s change to it is still theirs');
+    f.sheets().remove(); await f.draw();
+  }
   for (const [what, at, to] of [['in another state', 0, { state: 'hover' }], ['back as its component has it', 7, { selection: 'unchecked', state: 'rest' }]] as const) {
     box(states()[at]).setProperties(to);
     const o = await f.draw();

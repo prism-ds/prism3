@@ -86,8 +86,8 @@ export interface UsageExample { where: Record<string, string>; caption: string }
 /** A stage of examples: pinned to a mode, or the inverse one. */
 export interface UsageStage { mode?: string; inverse?: true; examples: UsageExample[]; /** Shown where the set has none of them. */ otherwise?: UsageExample }
 /** A property of the set, by the name its variants carry, and the values shown. `sizes`: each name says how tall it is, and which is the default.
- *  `inside`: the property is a part's inside it, which the set shows as its own (Checkbox's box). */
-export interface UsageAxis { prop: string; values: readonly string[]; sizes?: { default: string }; inside?: true }
+ *  `inside`: the property is a part's inside it, which the set shows as its own (Checkbox's box), and this is that component's id. */
+export interface UsageAxis { prop: string; values: readonly string[]; sizes?: { default: string }; inside?: string }
 /** A table of variants: the properties across and down, the outermost first. What doesn't fit across goes down (`variant-table.ts`). */
 export interface UsageTable { cols: UsageAxis[]; rows: UsageAxis[] }
 /** A row: its name, linked to a def's set where it names one, and its text, or a line of names each linked to theirs. */
@@ -111,11 +111,11 @@ const axesOf = (def: ComponentDef): { name: string; shown: string; values: reado
 
 /** THE PART INSIDE A SET THAT HAS ITS STATES (#7135, Q3 C): Checkbox's row has none, but the box in it does, and the row shows that
  *  property as its own. Only for a component that says it has states: Pagination's don't belong to it but to its items. The first such part, its states, and the first look it has, where the row shows that too. */
-const statesInside = (def: ComponentDef): { states: { name: string; values: readonly string[] }; look?: { shown: string; values: readonly string[] } } | undefined => {
+const statesInside = (def: ComponentDef): { id: string; states: { name: string; values: readonly string[] }; look?: { shown: string; values: readonly string[] } } | undefined => {
   for (const p of Object.values(def.anatomy?.parts ?? {}) as { nests?: unknown; nesting?: { kind?: string; expose?: readonly string[] } }[]) {
     const shows = p.nesting?.kind === 'nest-exposed' ? p.nesting.expose ?? [] : [], inner = componentDefs.find((d) => d.id === p.nests), states = inner?.figmaProperties?.stateAxis;
     if (!inner || !states || states.values.length < 2 || !shows.includes(states.name)) continue;
-    return { states, look: axesOf(inner).find((a) => a.values.length > 1 && shows.includes(a.name) && !NOT_THE_LOOK.includes(a.name)) };
+    return { id: inner.id, states, look: axesOf(inner).find((a) => a.values.length > 1 && shows.includes(a.name) && !NOT_THE_LOOK.includes(a.name)) };
   }
   return undefined;
 };
@@ -202,7 +202,7 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   const states = def.figmaProperties?.stateAxis, inside = states || !def.states.length ? undefined : statesInside(def);
   // States down, and each value across, once on each surface: the inverse one is the right half.
   const table = (values: readonly string[] | undefined): UsageTable => ({ cols: [...(inverse ? [{ prop: 'surface', values: ['default', 'inverse'] }] : []), ...(look ? [{ prop: look.shown, values: look.values }] : [])], rows: states && values?.length ? [{ prop: states.name, values }] : [] });
-  const insideTable = (values?: readonly string[]): UsageTable => ({ cols: inside?.look ? [{ prop: inside.look.shown, values: inside.look.values, inside: true }] : [], rows: inside && values ? [{ prop: inside.states.name, values, inside: true }] : [] });
+  const insideTable = (values?: readonly string[]): UsageTable => ({ cols: inside?.look ? [{ prop: inside.look.shown, values: inside.look.values, inside: inside.id }] : [], rows: inside && values ? [{ prop: inside.states.name, values, inside: inside.id }] : [] });
   if (states && states.values.length > 1) section(variants, { id: 'states', title: W.states, line: W.statesLine(look && words(look.shown), inverse, def.states.filter((s) => !states.values.includes(s)).map(words)), rows: [], table: table(states.values) });
   else if (inside) section(variants, { id: 'states', title: W.states, line: [W.statesLine(inside.look && words(inside.look.shown), false, def.states.filter((s) => !inside.states.values.includes(s)).map(words)), ...(def.tokens['disabled.label'] ? [W.labelDims] : [])].join(' '), rows: [], table: insideTable(inside.states.values) });
   // Where nothing in Figma has them, they are still named.

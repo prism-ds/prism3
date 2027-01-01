@@ -338,16 +338,16 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     }
   };
   /** Set the part in an example. One that Figma won't set is taken out, as it would show another state than its name says. */
-  const setInside = (i: PNode | undefined, inside: Readonly<Record<string, string>>): void => {
+  const setInside = (i: PNode | undefined, id: string, inside: Readonly<Record<string, string>>): void => {
     if (!i || !Object.keys(inside).length) return;
-    try { setPart(i, inside); } catch { miss(`the part inside ${plan.def} has no ${Object.entries(inside).map(([p, v]) => `${words(p)} ${words(v)}`).join(', ')}`); drop(i as unknown as PartNode); }
+    try { setPart(i, id, inside); } catch { miss(`the part inside ${plan.def} has no ${Object.entries(inside).map(([p, v]) => `${words(p)} ${words(v)}`).join(', ')}`); drop(i as unknown as PartNode); }
   };
   /** A table of variants, from the set or its right-to-left set. Whether it holds any. */
   const drawVariants = async (into: PartNode, t: UsageTable, rtl: boolean): Promise<boolean> => {
     const on = rtl ? tableOf(there!, t, String(ctx.turned!.set.name)) : tableOf(here, t);
     on.lost.forEach(miss);
     if (!on.cols.length && !on.rows.length) return false;
-    await drawTable(k, into, on, SECTION_W, { example: async (at, m, inside) => setInside(rtl ? await turnedSpecimen(at, m) : specimen(at, m), inside), made: (n) => { made.push(n as unknown as PNode); }, drop });
+    await drawTable(k, into, on, SECTION_W, { example: async (at, m, inside) => setInside(rtl ? await turnedSpecimen(at, m) : specimen(at, m), [...t.cols, ...t.rows].find((a) => a.inside)?.inside ?? '', inside), made: (n) => { made.push(n as unknown as PNode); }, drop });
     return true;
   };
   /** The numbered examples: the default, then one more for each variant that shows a part the ones before it don't. */

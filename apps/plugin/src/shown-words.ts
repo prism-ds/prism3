@@ -20,7 +20,7 @@
  */
 import { RTL_SAMPLES } from './rtl-samples';
 import { fnv, type SgNode } from './style-guide';
-import { sourceIdOf } from '@prism3/engine';
+import { coordPairs, currentDefId, renameCoordinate, sourceIdOf } from '@prism3/engine';
 
 /** One thing a copy shows: the `at`th instance on the sheet, what of it, and its value. `listed`: Figma lists that field there. */
 export interface Shown { readonly at: number; readonly what: string; readonly value: string; readonly listed: boolean }
@@ -62,20 +62,25 @@ export const recordExample = (sheet: unknown, example: unknown): void => {
 /** The part in a copy or a variant that has these properties as its own, the first. */
 export const partWith = (n: unknown, props: readonly string[]): SgNode | undefined =>
   ((n as SgNode | undefined)?.findAll?.((x) => { const own = (x as SgNode).type === 'INSTANCE' ? get(x as SgNode, 'componentProperties') as Props | undefined : undefined; return !!own && props.every((p) => own[p]?.type === 'VARIANT'); }) as SgNode[] | undefined)?.[0];
-/** On an example: what Prism3 set on the part inside it. */
+const pairsOf = (v: Readonly<Record<string, string>>): string => Object.entries(v).map((x) => x.join('=')).join(', ');
+/** On an example: what Prism3 set on the part inside it, and which component that part is. */
 const PART_KEY = 'docExamplePart';
 /** Set the part inside an example, and record it with nothing between the two. Throws where there is none or Figma won't. */
-export const setPart = (example: unknown, to: Readonly<Record<string, string>>): void => {
+export const setPart = (example: unknown, of: string, to: Readonly<Record<string, string>>): void => {
   const part = partWith(example, Object.keys(to)) as unknown as { setProperties(p: Readonly<Record<string, string>>): void };
   part.setProperties(to);
-  (example as Data).setSharedPluginData?.('prism3', PART_KEY, JSON.stringify(to));
+  (example as Data).setSharedPluginData?.('prism3', PART_KEY, JSON.stringify([of, pairsOf(to)]));
 };
-/** Whether somebody changed that part. One its component no longer has went with the component. */
+/** Whether somebody changed that part. One its component no longer has went with the component. What was set and what is there are both read by the
+ *  names used now, since an update that renames a value renames it on the copies too, and the file may not have had that update yet. */
 const partChanged = (example: SgNode, main: SgNode | undefined): boolean => {
   const raw = (example as Data).getSharedPluginData?.('prism3', PART_KEY);
   if (!raw) return false;
-  const to = JSON.parse(raw) as Record<string, string>, now = get(partWith(example, Object.keys(to)), 'componentProperties') as Props | undefined;
-  return now ? Object.entries(to).some(([k, v]) => now[k].value !== v) : !!partWith(main, Object.keys(to));
+  const [of, was] = JSON.parse(raw) as [string, string], now = (v: string): string => renameCoordinate(currentDefId(of), v).key;
+  const ways = [was, now(was)].map((v) => coordPairs(v).map(([k]) => k)), keys = ways.find((w) => partWith(example, w));
+  if (!keys) return ways.some((w) => !!partWith(main, w));
+  const has = get(partWith(example, keys), 'componentProperties') as Props;
+  return now(pairsOf(Object.fromEntries(keys.map((k) => [k, String(has[k].value)])))) !== now(was);
 };
 /** Whether somebody typed on an example, or changed the part Prism3 set in it: `edited`, its words aren't its component's; `unsure`, it can't be laid beside its component,
  *  and nothing says its words are the ones drawn. */
