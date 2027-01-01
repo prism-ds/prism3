@@ -4613,7 +4613,7 @@ const writeComponentSet = async (
       const gotKeys = (back?.preferredValues ?? []).map((v) => String(v.key));
       if (JSON.stringify(gotKeys) !== JSON.stringify(preferredValues.map((v) => v.key)))
         misses.push(`property ${p.name}.preferred -> NOT KEPT (wrote ${preferredValues.length} icons; the set holds ${gotKeys.length})`);
-      else recordOptions(liveSet(), key, preferredValues);
+      recordOptions(liveSet(), key, back?.preferredValues);   // what Figma kept, so one that took fewer is written again next time
     }
   }
 

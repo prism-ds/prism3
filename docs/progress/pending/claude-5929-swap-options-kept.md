@@ -8,6 +8,8 @@
 
 **The cost, and what keeps it small.** An old list from before the file gained an icon reads as unrecorded too. So each run, and each build of the icons, first records every list in the file that is still today's (`noteLists`), before it adds an icon and makes them all old. Where Clean up removes an icon, it takes it off Prism3's lists and the record follows.
 
+**A list that is just today's is Prism3's, record or not** (review). Somebody who adds the file's new icon to a list themselves has made it Prism3's again, and a copied file can give its icons new keys. Compared with the record alone, both were named as somebody's and stopped taking icons.
+
 **The executor decides, the check reports.** Both ask `swap-options.ts`. The executor reads the live set as it writes, so a list changed after the check is kept too.
 
 **The redraw gate leaves the record out.** `reach-draw.ts` compares a set's stored data too, so it read List item and Search field as redrawn for having the record. Nothing drawn differs. It now passes over `madeOptions`, as it does a record's `settings` (#7099). It never compared the values themselves: the stand-in keeps a set's property definitions out of its read (#7194). `test-swap-options.ts` and `test-slot-constraints.ts` hold those.

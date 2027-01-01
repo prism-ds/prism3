@@ -37,10 +37,11 @@ export const optionsMade = (set: unknown): Record<string, string> => {
     return v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, string> : {};
   } catch { return {}; }
 };
-/** Whose list a property holds: Prism3's, or nobody's (`null`), somebody's (`changed`), or not known (`unrecorded`). `today` is what Prism3 would write now. */
+/** Whose list a property holds: Prism3's, or nobody's (`null`), somebody's (`changed`), or not known (`unrecorded`). `today` is what Prism3 would write now:
+ *  a list that is just that is Prism3's whatever the record says, as where somebody added a new icon by hand. */
 export const optionsWas = (key: string, now: Options, made: Readonly<Record<string, string>> | undefined, today: () => Options): 'changed' | 'unrecorded' | null =>
-  !now?.length ? null : made && propId(key) in made ? (made[propId(key)] === printOf(now) ? null : 'changed') : printOf(now) === printOf(today()) ? null : 'unrecorded';
-/** Record that Prism3 wrote this list, in the turn it wrote it. Never throws. */
+  !now?.length || made?.[propId(key)] === printOf(now) || printOf(now) === printOf(today()) ? null : made && propId(key) in made ? 'changed' : 'unrecorded';
+/** Record the list a property holds once Prism3 has written it, in the same turn. Never throws. */
 export const recordOptions = (set: unknown, key: string, options: Options): void => {
   try {
     const was = optionsMade(set), print = printOf(options);

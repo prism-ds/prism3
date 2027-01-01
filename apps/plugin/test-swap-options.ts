@@ -12,6 +12,7 @@
  *   · the executor not asking (`optionsWas` in its icon swaps) → `kept/…`, `no record/…`, `put back/theirs again`; always leaving a list → `ours/follows`;
  *   · nothing recorded after a write (`recordOptions`) → `ours/follows`, `kept/recorded …`;
  *   · the check not asking → every `… named`;
+ *   · a recorded list compared with its record alone (`today` not asked first) → `today's/…`; what was written recorded, not what was kept → `kept fewer/…`;
  *   · a list with no record taken for Prism3's → `no record/…`; an empty one taken for somebody's → `cleared/…`;
  *   · a property of somebody's own under this name not told apart (`opts.made`) → `own property/kept`;
  *   · `noteLists` doing nothing → `noted/follows`; taking any list → `noted/a person's`; not called in `applyUpdate` → `lists/noted` in `test-icon-retire.ts`;
@@ -45,8 +46,9 @@ const world = async () => {
   await applyComponentPlan(plans, shim);
   const set = page.children.find((n) => n.type === 'COMPONENT_SET') as Any, added: Any[] = [];
   recordMade(set, plans, []);
+  let rekeyed = false;
   const find = shim.root.findAllWithCriteria;
-  const findAllWithCriteria = (c: { types: string[] }): Any[] => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n) => n.type === 'COMPONENT_SET') : [...find(c), ...(c.types.includes('COMPONENT') ? added : [])]);
+  const findAllWithCriteria = (c: { types: string[] }): Any[] => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n) => n.type === 'COMPONENT_SET') : [...find(c), ...(c.types.includes('COMPONENT') ? added : [])].map((n: Any) => (rekeyed && String(n.name).startsWith('icon/') ? Object.create(n, { key: { value: `new ${n.key}` } }) : n)));
   const api = { ...shim, root: { ...shim.root, findAllWithCriteria } } as Any, host = api as ApplyHost;
   const icons = (): Any[] => (api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as Any[]).filter((c) => String(c.name).startsWith('icon/'));
   /** Every icon in the file but the placeholder, by name: what Prism3 offers. */
@@ -64,7 +66,9 @@ const world = async () => {
     return { said: (line: string): boolean => [previewVerdict(pre).lines.join(), String(checkedSetOf(pre.sets[0], 'tag').rebuilds), applyVerdict(res).lines.join()].every((x) => x.includes(line)),
       quiet: !applyVerdict(res).lines.join().includes('Preferred values'), line: applyVerdict(res).lines[0], edits: setResults(res)[0].edits, ok: applyVerdict(res).ok, settled: setUpToDate((await previewUpdate(host, t)).sets[0]) };
   };
-  return { set, host, every, list, choose, bell, addIcon, forget, update, key };
+  /** Every icon under a new key, and each list pointed at it. */
+  const rekey = (): void => { rekeyed = true; choose(every()); };
+  return { set, host, rekey, every, list, choose, bell, addIcon, forget, update, key };
 };
 const same = (a: string[], b: string[]): boolean => JSON.stringify(a) === JSON.stringify(b);
 const LINE = `Preferred values kept on 1 property, as somebody changed them: "${SWAP}"`, UNKNOWN = `Preferred values kept on 1 property, as Prism3 has no record of writing them: "${SWAP}"`;
@@ -98,6 +102,28 @@ for (const [why, line, record] of [['recorded', LINE, true], ['no record', UNKNO
   w.addIcon('icon/yak');
   await w.update(1);
   ok(same(w.list(), w.every()) && w.list().includes('K:icon/yak'), `ours/follows again: and the next one (${w.list().length})`);
+}
+{
+  // Two ways a recorded list comes to differ from its record and still be just what Prism3 would write (#7195 review).
+  const w = await world();
+  w.addIcon('icon/zebra'); w.choose(w.every());
+  const a = await w.update(0), b = await (w.addIcon('icon/yak'), w.update(1));
+  ok(a.quiet && b.quiet && same(w.list(), w.every()) && w.list().includes('K:icon/yak'), `today's/added by hand: a list somebody brought up to date themselves isn't called theirs, and takes the next icon (${a.line}; ${w.list().length} of ${w.every().length})`);
+  const c = await world();
+  c.rekey();
+  const d = await c.update(0), e = await (c.addIcon('icon/yak'), c.update(1));
+  ok(d.quiet && e.quiet && same(c.list(), c.every()) && c.list().includes('new K:icon/yak'), `today's/new keys: nor is one in a copied file whose icons, and lists, have new keys (${d.line}; ${c.list().length} of ${c.every().length})`);
+}
+{
+  // A host that keeps fewer than it was given. The next run tries again, and calls nothing somebody's.
+  const w = await world(), real = w.set.editComponentProperty;
+  w.addIcon('icon/zebra');
+  w.set.editComponentProperty = (k: string, e: { preferredValues?: unknown[] }) => real.call(w.set, k, e.preferredValues ? { ...e, preferredValues: e.preferredValues.slice(0, 2) } : e);
+  await w.update(0);
+  const few = w.list().length;
+  w.set.editComponentProperty = real;
+  const r = await w.update(1);
+  ok(few === 2 && r.quiet && same(w.list(), w.every()), `kept fewer/tried again: a list Figma cut short is written again at the next update (${few}, then ${w.list().length} of ${w.every().length})`);
 }
 for (const record of [true, false]) {
   const w = await world();
