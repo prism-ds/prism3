@@ -59,6 +59,7 @@ import { glyph, h, hook } from '../shell/dom';
 import { choice, infoTip, inlineConfirm, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, stateLine, switchButton, plainLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
 import { noteSectionEdit } from '../preview/follow-edit';
 import { tokenNote } from '../ui/token-line';
+import { scrimPic } from '../ui/choice-pics';
 import { FOLD_COPY, allHead, foldSection, searchFolds } from '../ui/section-fold';
 import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, resolvedShade, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
 import { baselineRoleOf, unoverridden } from '../state/interactive-input';
@@ -333,7 +334,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   const scrim = (): Item[] => {
     const b = leverBlock('scrimStrength', { group: true });
     const L = leverOf('scrimStrength');
-    const opts = (L?.options ?? []).map((o) => ({ v: String(o.value) as ReturnType<typeof brandScrimStrength>, l: o.label }));
+    const opts = (L?.options ?? []).map((o) => ({ v: String(o.value) as ReturnType<typeof brandScrimStrength>, l: o.label, pic: scrimPic(String(o.value)) }));
     const c = choice(L?.label ?? 'Scrim strength', 'scrim-strength-choice', opts, (v) => edit('scrimStrength', () => setScrimStrength(v)));
     c.set(brandScrimStrength());
     b.ctl.append(c.el);
