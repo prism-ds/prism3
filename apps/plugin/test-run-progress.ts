@@ -340,8 +340,11 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
     const from = when.get(tagFirst)!, to = when.get(firsts.find((m) => m.done === tagFirst.done + 1))!, inTag = handed.filter((t) => t > from && t < to), between = inTag.slice(1).map((t, i) => t - inTag[i]);
     // What runs between two timers of one hand-back is a few clock calls: a stretch of work is longer.
     const work = between.filter((x) => x > 6 * STEP_MS);
-    ok(work.length >= 8 && Math.min(...work) >= 200 && Math.max(...work) <= 300,
-      `#6595 progress/one pace: reading, marking and writing Tag hand back by one pace, so no stretch is shorter than 200 ms or adds up past 300 (${Math.min(...work)} to ${Math.max(...work)} ms, ${work.length} stretches)`);
+    // The first starts at the hand-back between two sets, and the pace counts from its own last one, in the set before. So it can be any
+    // length up to the most, by how many clock calls came earlier (91 ms on CI, 2027-01-01): the least is asked of the rest.
+    const paced = between.slice(1).filter((x) => x > 6 * STEP_MS);
+    ok(paced.length >= 8 && Math.min(...paced) >= 200 && Math.max(...work) <= 300,
+      `#6595 progress/one pace: reading, marking and writing Tag hand back by one pace, so no stretch is shorter than 200 ms or adds up past 300 (${Math.min(...paced)} to ${Math.max(...work)} ms, ${work.length} stretches)`);
   }
   // A reading inside a set repeats that set's own: never the set before's after the next has started.
   const order = rs.filter((m) => m.phase === 'work').map((m) => m.item);

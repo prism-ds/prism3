@@ -33,7 +33,8 @@
 import { coordKey, coordPairs } from '@prism3/engine';
 import { figmaAnatomyMembers, planComponentName, planSetLayout, type AnatomyPlan, type ComponentDef, type SizePlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './build-deps';
-import { isLivePanel, panelUnedited, type PNode } from './doc-panel';
+import { isLivePanel, type PNode } from './doc-panel';
+import { usageUnedited } from './usage-read';
 import { RETIRE_COPY, above, holdersIn, instancesOf, placesOf, type Live, type Root } from './icon-retire';
 import { labelColumns, readLabelColumn } from './label-columns';
 import { pacer } from './pace';
@@ -97,7 +98,7 @@ export const readSize = async (l: readonly SizeOff[], nodes: ReadonlyMap<string,
       const spec = isLiveSpecPanel(p);
       if (!spec && !isLivePanel(p as unknown as PNode)) continue;
       again = true;
-      drawn.set(p.id, await (spec ? specPanelUnedited(p as unknown as PNode) : panelUnedited({ root } as never, p as unknown as PNode)).catch(() => false) ? ids : new Set());   // #6758: one that can't be read is a use
+      drawn.set(p.id, await (spec ? specPanelUnedited(p as unknown as PNode) : usageUnedited({ root } as never, p as unknown as PNode)).catch(() => false) ? ids : new Set());   // #6758: one that can't be read is a use
     }
     if (!again) break;
     got = await all();

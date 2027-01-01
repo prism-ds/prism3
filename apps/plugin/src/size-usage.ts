@@ -32,7 +32,8 @@ import { coordKey, coordPairs, formerDefIds, renameCoordinate } from '@prism3/en
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { isLivePanel, panelUnedited, type PanelApi, type PNode } from './doc-panel';
+import { isLivePanel, type PanelApi, type PNode } from './doc-panel';
+import { usageUnedited } from './usage-read';
 import { above, instancesOf, placesOf, prism3s, type Live } from './icon-retire';
 import { specPanelUnedited } from './spec-panel';
 import { isLiveSpecPanel } from './spec-tag';
@@ -94,7 +95,7 @@ const reader = (host: UsageHost): ((x: Live) => Promise<Kind>) => {
   const mainOf = once(async (n): Promise<Live | null> => { try { return (await (n as Inst).getMainComponentAsync?.()) ?? null; } catch { return null; } });
   const drawn = once(async (p): Promise<boolean> => {
     const n = p as unknown as PNode;
-    try { return isLivePanel(n) ? await panelUnedited(host as unknown as Pick<PanelApi, 'root'>, n) : await specPanelUnedited(n); } catch { return false; }
+    try { return isLivePanel(n) ? await usageUnedited(host as unknown as Pick<PanelApi, 'root'>, n) : await specPanelUnedited(n); } catch { return false; }
   });
   const read = (m: Live) => ({ id: m.id, stamp: m.getSharedPluginData?.(NS, STAMP_KEY) ?? '', recordId: readBaseline(m)?.id });
   /** For a set, or a component in none: whether one of its components is Prism3's and not a copy. */

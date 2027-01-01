@@ -40,6 +40,12 @@
  *   count an unfinished sheet as drawn                        → `using/a sheet left unfinished`
  *   post a selection's reading after a later one              → `using/a slow answer`
  *   leave the strip unread after a draw                       → `using/the sheet counts`
+ *   give `tables` the rows with the odd variants in them      → `odd/`, each edit
+ *   leave `stray` empty                                       → `odd/a layer added to one`
+ *   let any number of variants be unlike the rest             → `odd/more than a few`
+ *   take a variant out whatever it saves                      → `odd/Button as Prism3 builds it`
+ *   draw a later table for each mix, alike or not             → `odd/later tables`
+ *   show the nearest variant, unlike the rest or not          → `odd/the example`
  */
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -48,7 +54,7 @@ import { DocsHost, brandFile } from './docs-shim';
 import { hostOf } from './read-compare';
 import { boundPaint, foreignChip, foreignHost, node, solid, varOf, type N } from './sheet-fixture';
 import { buildSet, plansFor } from './sheet-harness';
-import { readFacts } from './src/component-facts';
+import { readFacts, targetOf } from './src/component-facts';
 import { readRecords } from './src/component-records';
 import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_KEY, SHEET_OPEN, SHEET_PIECE, UNFINISHED, breakName, drawSheet, sheetsOf, writtenOn, type SheetResult } from './src/component-sheet';
 import type { SheetPlan } from './src/component-sheet-model';
@@ -127,6 +133,62 @@ ok(rows(ours, 'definition').some((r) => r[0] === 'States in code only' && r[1] =
   // Ours, read from its library: the brand here isn't the one it was built with, so nothing of this file's definition is on it.
   const far = planFor({ type: 'sheet-facts', id: 2, facts: { ...bf, remote: true, whole: false }, records: { ...br, remote: true, plan: null, edits: [], edited: 0 }, brand: AURORA, written: [] });
   is([far.path, section(far, 'definition'), section(far, 'differs'), far.column[0].text.split('\n')[0], row(far, 'spacing', 'Whole component, min width')?.[0]], ['Components /', undefined, undefined, STATUS_WORDS.unknown, '104 · raw'], 'plan/ours from a library: no brand, no definition and no rule of this file\'s');
+}
+
+console.log('\na few variants unlike the rest (#7202)\n');
+{
+  // One set, each edit made by hand and taken back. What a sheet should say is typed here, and its tables held to the untouched ones.
+  const bt = await buildSet('button', AURORA), vs = (bt.set as Any).children as Any[], host = await hostOf(bt.shim), DATA = ['spacing', 'type', 'color', 'effects'];
+  const label = (v: Any): Any => v.findAll((n: Any) => n.type === 'TEXT' && n.name === 'label')[0], red = [solid(0.8, 0.1, 0.1)];
+  const plan = async (): Promise<SheetPlan> => planFor({ type: 'sheet-facts', id: 1, facts: await readFacts(bt.set, host), records: br, brand: AURORA, written: [] });
+  const tablesOf = (p: SheetPlan): string => JSON.stringify(DATA.map((id) => section(p, id)?.tables.map(({ shows: _s, ...t }) => t))), total = (p: SheetPlan): number => p.sections.reduce((n, x) => n + x.tables.length, 0);
+  const odd = (p: SheetPlan): string[][] => section(p, 'odd')?.tables.flatMap((t) => t.rows.map((r) => [r.name, ...r.cells.map((c) => c.text)])) ?? [];
+  const at = (name: string): Any => vs.find((v) => v.name === name);
+  const A = 'appearance=filled, surface=default, inset=default, size=medium, state=hover, leading icon=true, trailing icon=true', B = 'appearance=filled, surface=default, inset=default, size=small, state=hover, leading icon=true, trailing icon=true';
+  const IN = 'appearance filled, surface default, inset default, size medium, state hover, leading icon true, trailing icon true';
+  const clean = await plan(), base = tablesOf(clean);
+  is([odd(clean), total(clean) < 35], [[], true], `odd/Button as Prism3 builds it has none, and few tables (${total(clean)})`);
+  const edits: [string, () => () => void, string[][], string][] = [
+    ['a label color on two', () => { const ls = [A, B].map((n) => label(at(n))), was = ls.map((l) => l.fills); ls.forEach((l) => { l.fills = red; }); return () => ls.forEach((l, i) => { l.fills = was[i]; }); },
+      [['label, ink', '#CC1A1A · raw', 'color/interactive/primary/on-fill', `2 of 576: ${IN.replace('size medium', 'size medium or small')}`]], 'color'],
+    ['a gap on one', () => { const v = at(A), was = v.boundVariables.itemSpacing.id, px = v.itemSpacing; v.setBoundVariable('itemSpacing', null); v.itemSpacing = 31; return () => { v.itemSpacing = px; v.setBoundVariable('itemSpacing', { id: was }); }; },
+      [['Whole component, gap', '31 · raw', 'space/100', `1 of 576: ${IN}`]], 'spacing'],
+    ['a layer added to one', () => { const t = (bt.shim as Any).createFrame(); t.name = 'My badge'; t.resize(8, 9); t.fills = red; at(A).appendChild(t); return () => t.remove(); },
+      [['My badge, fill', '#CC1A1A · raw', 'None', `1 of 576: ${IN}`]], 'color'],
+  ];
+  for (const [name, make, want, where] of edits) {
+    const undo = make(), p = await plan(); undo();
+    is(odd(p).filter((r) => want.some((w) => w[0] === r[0])), want, `odd/${name}: said once, with what the rest hold`);
+    ok(tablesOf(p) === base && total(p) <= total(clean) + 2, `odd/${name}: the tables are the untouched ones (${total(clean)}, then ${total(p)} with what differs)`);
+    ok(/ (1 variant is|2 variants are) unlike the rest, and listed above /.test(section(p, where)!.line), `odd/${name}: the ${where} section says some are listed apart`);
+  }
+  {
+    const undo = edits.map(([, make]) => make()), p = await plan(); undo.reverse().forEach((u) => u());
+    ok(tablesOf(p) === base && total(p) <= total(clean) + 2, `odd/all of them at once: a few edits never multiply the tables (${total(clean)}, then ${total(p)})`);
+  }
+  {
+    // The example over a table is one of the variants the table describes.
+    const dflt = section(clean, 'color')!.tables[0].shows!.of[0].member, l = label(at(dflt)), was = l.fills;
+    l.fills = red; const p = await plan(); l.fills = was;
+    ok(odd(p).length === 1 && section(p, 'color')!.tables[0].shows!.of[0].member !== dflt && section(p, 'measure')!.example!.member === section(clean, 'measure')!.example!.member, 'odd/the example over a table is never the odd one, and the measurements stay on the default variant');
+  }
+  is(await plan(), clean, 'odd/each edit was taken back');
+}
+{
+  // Forty variants: two can be unlike the rest. `hue` gives each its fill.
+  const TONE = ['a', 'b', 'c', 'd', 'e'], STATE = ['Rest', 'Hover'], SIDE = ['x', 'y'], SIZE = ['S', 'L'], opt = (v: string[]): Any => ({ type: 'VARIANT', defaultValue: v[0], variantOptions: v });
+  const read = async (hue: (tone: string, state: string, side: string, size: string) => number): Promise<SheetPlan> => planFor({ type: 'sheet-facts', id: 1, records, brand: null, written: [], facts: await readFacts(node('COMPONENT_SET', 'F', { key: 'f', remote: false, componentPropertyDefinitions: { Tone: opt(TONE), State: opt(STATE), Side: opt(SIDE), Size: opt(SIZE) },
+    children: TONE.flatMap((t) => STATE.flatMap((s) => SIDE.flatMap((d) => SIZE.map((z) => node('COMPONENT', `Tone=${t}, State=${s}, Side=${d}, Size=${z}`, { layoutMode: 'NONE', fills: [solid(hue(t, s, d, z), 0, 0)] }))))) }), foreignHost) });
+  const own = (t: string): number => TONE.indexOf(t) / 5, hexes = (p: SheetPlan): number => p.sections.find((s) => s.id === 'color')!.tables.flatMap((t) => t.rows).flatMap((r) => r.cells).filter((c) => c.text.startsWith('#FF0000')).length;
+  const two = await read((t, s, d, z) => (t === 'b' && s === 'Hover' && d !== 'x' && z === 'S') || (t === 'd' && s === 'Rest' && d === 'x' && z === 'L') ? 1 : own(t));
+  const three = await read((t, s, d, z) => (t === 'b' && s === 'Hover' && d !== 'x' && z === 'S') || (t === 'd' && s === 'Rest' && d === 'x' && z === 'L') || (t === 'e' && s === 'Rest' && d === 'y' && z === 'S') ? 1 : own(t));
+  const rule = await read((t, s, d) => (t === 'b' && s === 'Hover' && d === 'y' ? 1 : own(t)));
+  is([section(two, 'odd')?.tables[0].rows.map((r) => r.cells[2].text), hexes(two)], [['1 of 40: Tone b, State Hover, Side y, Size S', '1 of 40: Tone d, State Rest, Side x, Size L'], 0], 'odd/two of forty are named apart');
+  is([section(three, 'odd'), hexes(three)], [undefined, 3], 'odd/more than a few are no exception: every one is in the tables');
+  is([section(rule, 'odd'), hexes(rule)], [undefined, 1], 'odd/a rule for one corner that costs few tables stays in them');
+  // Two later tables that say the same are one.
+  const alike = await read((t, s, d) => (d === 'x' ? 0 : t === 'a' ? 0.2 : 0.4)), titles = section(alike, 'color')!.tables.map((t) => t.title);
+  is(titles, ['Tone a, Side x', 'Tone a, Side y', 'Tone b or c or d or e, Side y', undefined], 'odd/later tables that list the same differences are one, which names them all');
 }
 {
   const f = JSON.parse(JSON.stringify(facts)) as typeof facts, kid = f.members[0].root.kids![1];
@@ -471,19 +533,21 @@ console.log('\nfrom the selection, through main.ts\n');
   const fig: Any = { ...api, currentPage: cur, viewport: { scrollAndZoomIntoView: () => undefined }, showUI: () => undefined, on: () => undefined, off: () => undefined, notify: () => undefined,
     root: { ...data, name: 'f', get children() { return h.pages; }, appendChild: () => undefined, insertChild: (i: number, p: Any) => { h.pages.splice(h.pages.indexOf(p), 1); h.pages.splice(i, 0, p); }, findAllWithCriteria: api.root.findAllWithCriteria },
     createPage: () => h.page('Page'), clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
-    saveVersionHistoryAsync: async (t: string) => { versions.push(t); return { id: 'v' }; }, getStyleByIdAsync: async () => null, getNodeByIdAsync: async () => null,
+    saveVersionHistoryAsync: async (t: string) => { versions.push(t); return { id: 'v' }; }, getStyleByIdAsync: async () => null, getNodeByIdAsync: async (id: string) => sel.find((n) => String(n.id) === id) ?? page.children.find((n: Any) => String(n.id) === id) ?? null,
     variables: { ...api.variables, getVariableByIdAsync: async () => null, getVariableCollectionByIdAsync: async () => null },
     ui: { postMessage: (m: Any) => { posts.push(m); if (m.type === 'sheet-facts') queueMicrotask(() => fig.ui.onmessage({ type: 'sheet-plan', id: m.id, plan: planFor(m) })); }, resize: () => undefined, on: () => undefined } };
   (globalThis as Any).figma = fig; (globalThis as Any).__html__ = ''; (globalThis as Any).PRISM3_BUILD = 'test'; (globalThis as Any).PRISM3_DEV = false; (globalThis as Any).PRISM3_NETWORK = false;
   await import('./src/main');
-  const run = async (): Promise<Any> => { posts.length = 0; fig.ui.onmessage({ type: 'draw-sheet' }); for (let i = 0; i < 4000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x)); return posts.find((p) => p.type === 'component-update-result'); };
+  const asks = async (): Promise<Any> => { const t = await targetOf(sel[0]); return { layer: String(sel[0]?.id), id: typeof t === 'string' ? '' : String((t.target as Any).id) }; };
+  const run = async (): Promise<Any> => { const of = await asks(); posts.length = 0; fig.ui.onmessage({ type: 'draw-sheet', of }); for (let i = 0; i < 4000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x)); return posts.find((p) => p.type === 'component-update-result'); };
   const none = await run();
-  is([none?.ok, none?.summary, versions.length], [false, 'Select a component, or a copy of one, then draw its sheet.', 0], 'main/nothing selected: it says what to do, and writes nothing');
+  is([none?.ok, none?.summary, versions.length], [false, 'That component is no longer in this file.', 0], 'main/a component that isn\'t there: it says so, and writes nothing');
   sel = [set.children[0].createInstance()];
   const v = await run(), drawn = page.children.find((n: Any) => n.name === 'Card specs');
   ok(v?.completed === true && !!drawn && versions.length === 1, `main/a copy of a component selected: its sheet is drawn after a version is saved (${v?.headline}: ${String(v?.summary).slice(0, 160)})`);
   ok(!JSON.stringify(posts.filter((p) => p.type === 'component-update-result')).includes('Card'), 'main/the result never names someone\'s component');
   ok(posts.find((p) => p.type === 'sheet-facts')?.facts.members.length === 2 && text(drawn).includes('S · L'), 'main/both variants were read through the copy');
+  ok(posts.find((p) => p.type === 'component-update-result')?.sheet === String(drawn.id), 'main/the result names the sheet’s layer, for Show on canvas');
   ok(String(v?.summary).includes('Added the page "↳ File Components"'), 'main/a page made for the parts is said');
   is([posts.find((p) => p.type === 'sheet-facts')?.leaveOut, posts.find((p) => p.type === 'sheet-facts')?.written, text(drawn).filter((t) => t === 'Needs an author').length], [undefined, [], 4], 'main/the unwritten sections show unless the file says otherwise');
   fig.ui.onmessage({ type: 'doc-settings-save', settings: { panels: false, cover: null, styleGuide: null, sheetLeaveOut: true } });
@@ -522,6 +586,7 @@ console.log('\nfrom the selection, through main.ts\n');
     fig.viewport.scrollAndZoomIntoView = (ns: Any[]) => { zoomed.push(ns.map((n) => String(n.id))); };
     const go = async (): Promise<Any[]> => { posts.length = 0; page.selection = []; fig.ui.onmessage({ type: 'select-layers', ids: [String(own.id)] }); for (let i = 0; i < 20; i++) await new Promise((x) => setImmediate(x)); return posts.filter((p) => p.type === 'layers-gone'); };
     is([await go(), page.selection.map((n: Any) => String(n.id)), zoomed], [[], [String(own.id)], [[String(own.id)]]], 'edits/shown: it is selected and in view, and nothing is said to be gone');
+    is(posts.filter((p) => p.type === 'layers-shown').map((p) => p.ids), [[String(own.id)]], '#7131 edits/shown: and the panel is told that it is in view');
     is([JSON.stringify(store) === before, page.findAll(() => true).length === layers], [true, true], 'edits/read only: reading and showing write nothing');
     fig.getNodeByIdAsync = async () => null;
     is([await go(), page.selection.length, zoomed.length], [[{ type: 'layers-gone', ids: [String(own.id)] }], 0, 1], 'edits/deleted: one deleted since is named as gone, and the view stays');
@@ -541,16 +606,16 @@ console.log('\nfrom the selection, through main.ts\n');
     const before = page.children.length;
     posts.length = 0; sel = [copy()];
     fig.ui.onmessage({ type: 'sheet-watch', on: true }); await settle();
-    is(picks(), [{ picked: { name: 'Card', ours: true, library: true, drawn: false }, sheets: 1 }], 'using/the strip is told the component by its set, that Prism3 built it for a library, and that this page has no sheet of it');
+    is(picks(), [{ picked: { layer: 'copy', id: 'far:1', name: 'Card', ours: true, library: true, copy: true, drawn: false } }], 'using/Docs is told the component by its set, that Prism3 built it for a library, and that this page has no sheet of it');
     const u = await run(), sheet = page.children.at(-1), sent = posts.find((p) => p.type === 'sheet-facts'); await settle();
     ok(u?.completed === true && page.children.length === before + 1 && sent.facts.remote && sent.facts.members.length === set.children.length && text(sheet).includes('S · L'), `using/its sheet is drawn here from the whole set, published on an earlier engine (${u?.summary})`);
     is(wrote, [], 'using/nothing is written to the library, and nothing is imported');
     ok(text(sheet).join('\n').includes(STATUS_WORDS.unknown) && !text(sheet).join('\n').includes(STATUS_WORDS.edited), 'using/its status never says somebody edited it');
-    is(picks().at(-1), { picked: null, sheets: 2 }, 'using/the sheet counts once it is drawn, and it is what is selected then');
-    posts.length = 0; sel = [copy()]; heard.forEach((f) => f()); await settle();
+    is(picks().at(-1)?.picked?.drawn, true, 'using/the sheet counts once it is drawn, and the copy is still what is selected');
+    sel = []; heard.forEach((f) => f()); await settle(); posts.length = 0; sel = [copy()]; heard.forEach((f) => f()); await settle();
     is(picks().at(-1)?.picked?.drawn, true, 'using/the copy selected again: its sheet is on this page');
-    sheet.setSharedPluginData('prism3', 'componentSheetFrom', ''); sel = []; heard.forEach((f) => f()); await settle();
-    is(picks().at(-1), { picked: null, sheets: 1 }, 'using/a sheet left unfinished isn\'t counted as drawn');
+    sheet.setSharedPluginData('prism3', 'componentSheetFrom', ''); heard.forEach((f) => f()); await settle();
+    is(picks().at(-1)?.picked?.drawn, false, 'using/a sheet left unfinished isn\'t counted as drawn');
     let free = (): void => undefined; wait = new Promise((x) => { free = x; });
     posts.length = 0; sel = [copy()]; heard.forEach((f) => f()); await settle(); sel = [set]; heard.forEach((f) => f()); await settle(); free(); await settle();
     is(picks().map((p) => p.picked?.library), [false], 'using/a slow answer about an earlier selection is never the last word');
@@ -558,8 +623,6 @@ console.log('\nfrom the selection, through main.ts\n');
     is([heard.length, picks().length], [0, 0], 'using/off screen, the selection is not followed');
     sheet.remove();
   }
-  sel = [page.children[0], page.children[1]];
-  ok((await run())?.summary === 'Select one component, then draw its sheet.', 'main/two things selected is refused');
 }
 {
   // Somebody writes in the new sheet, and Figma then refuses a layer: through main.ts, the run says why and what it left.
@@ -572,7 +635,7 @@ console.log('\nfrom the selection, through main.ts\n');
   };
   h.ui.onmessage({ type: 'doc-settings-save', settings: { panels: false, cover: null, styleGuide: null, sheetLeaveOut: false } });
   page.selection = [page.children.find((n: Any) => n.type === 'COMPONENT_SET')];
-  h.ui.onmessage({ type: 'draw-sheet' });
+  h.ui.onmessage({ type: 'draw-sheet', of: { layer: String(page.selection[0].id), id: String(page.selection[0].id) } });
   for (let i = 0; i < 4000 && !said.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x));
   h.createText = was; h.ui.postMessage = post;
   is([said.find((p) => p.type === 'component-update-result')?.lines, text(page).includes('Typed as it failed.')], [['TypeError: in createText: refused', 'Somebody changed the unfinished sheet, so it stays on the page.'], true], 'main/a draw that fails after somebody wrote in the sheet says it left it there');
@@ -589,7 +652,7 @@ for (const how of ['deleted', 'part'] as const) {
     return was();
   };
   page.selection = [page.children.find((n: Any) => n.type === 'COMPONENT_SET')];
-  h.ui.onmessage({ type: 'draw-sheet' });
+  h.ui.onmessage({ type: 'draw-sheet', of: { layer: String(page.selection[0].id), id: String(page.selection[0].id) } });
   for (let i = 0; i < 4000 && !said.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x));
   h.createText = was; h.ui.postMessage = post;
   const v = said.find((p) => p.type === 'component-update-result');
