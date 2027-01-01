@@ -44,6 +44,7 @@ import { readsAsEngines, type StyleKind } from './prune-figma';
 import { fnv } from './theme-emission';
 import type { ThemeHost } from './theme-ports';
 import { RECORD_PART } from './theme-record';
+import { HELD_KEY, heldPart as partKey } from './held-ids';
 import { entriesPrint, type AnimationStyleNode } from './write-animation-styles';
 import { ownedModeIds, type Tick, type VariablesApi } from './write-figma';
 import type { EffectStyleNode, PaintStyleNode, StylesApi } from './write-styles';
@@ -113,12 +114,13 @@ export const readValues = async (host: ThemeHost, tick?: () => Promise<void>, kn
 const HASH = 8;
 const hash = (s: string): string => fnv(s).slice(0, HASH);
 const same = (s: string): string => s;
-/** Whether `now` holds a value `was` did not. `as` spells `now`'s values as `was` has them: hashed, for a stamp. */
-const moved = async (was: Pick<FileValues, 'vars' | 'collections'>, now: FileValues, as: (s: string) => string, tick?: () => Promise<void>): Promise<boolean> => {
+/** Whether `now` holds a value `was` did not, in anything that is Theme's in either: a person's own variable changing stops nothing, since no write would touch it (#7105). `as` spells `now`'s values as `was` has them: hashed, for a stamp. */
+const moved = async (was: Pick<FileValues, 'vars' | 'collections' | 'themed'>, now: FileValues, as: (s: string) => string, tick?: () => Promise<void>): Promise<boolean> => {
   if ([...now.collections].some((c) => !was.collections.has(c))) return true;
   for (const [id, modes] of now.vars) {
     const old = was.vars.get(id);
     if (!old) { if (now.themed.has(id)) return true; continue; }
+    if (!was.themed.has(id) && !now.themed.has(id)) { await tick?.(); continue; }
     if (Object.keys(modes).some((m) => old[m] !== as(modes[m]!))) return true;
     await tick?.();
   }
@@ -202,10 +204,9 @@ export const onItsWay = (root: SharedDataPort, mark: string): string => { const 
 
 /* ── the stamp ── */
 
-export const HELD_KEY = 'themeHeld';
-const partKey = (i: number): string => `${HELD_KEY}.${i}`;
-/** The collections, the mode lists, and by variable or style its mode list's index and a hash per mode, in that order. */
-type Held = { readonly c: readonly string[]; readonly m: readonly (readonly string[])[]; readonly r: Readonly<Record<string, readonly [number, string]>> };
+export { HELD_KEY };
+/** The collections, the mode lists, by variable or style its mode list's index and a hash per mode, in that order, and the ones that aren't Theme's (`heldIds`, #7105). */
+type Held = { readonly c: readonly string[]; readonly m: readonly (readonly string[])[]; readonly r: Readonly<Record<string, readonly [number, string]>>; readonly o?: readonly string[] };
 
 /** Leave the stamp beside the brand `mark` names (`brandMark`), after a write: in parts, as the value record is, its index last.
  *  `known` is `WriteNotes.values`, never a read of the file. */
@@ -221,7 +222,7 @@ export const stampHeld = async (root: SharedDataPort, mark: string, known: FileV
     r[id] = [lists.get(list)!, ids.map((m) => hash(modes[m]!)).join('')];
     await tick?.();
   }
-  const held: Held = { c: [...known.collections], m: [...lists.keys()].map((l) => l.split('|')), r };
+  const held: Held = { c: [...known.collections], m: [...lists.keys()].map((l) => l.split('|')), r, o: Object.keys(r).filter((id) => !known.themed.has(id)) };
   const text = JSON.stringify(held);
   let parts = 0;
   for (let i = 0; i < text.length; i += RECORD_PART) root.setSharedPluginData(NS, partKey(parts++), text.slice(i, i + RECORD_PART));
@@ -238,8 +239,8 @@ export const heldAgrees = async (root: SharedDataPort, mark: string, now: FileVa
     if (ix?.v !== 1 || typeof ix.parts !== 'number' || ix.brand !== hash(mark)) return false;
     let text = '';
     for (let i = 0; i < ix.parts; i++) text += root.getSharedPluginData(NS, partKey(i));
-    const { c, m, r } = JSON.parse(text) as Held;
+    const { c, m, r, o = [] } = JSON.parse(text) as Held;
     const vars = new Map(Object.entries(r).map(([id, [list, hashes]]) => [id, Object.fromEntries((m[list] ?? []).map((mode, i) => [mode, hashes.slice(i * HASH, (i + 1) * HASH)]))]));
-    return !(await moved({ vars, collections: new Set(c) }, now, hash, tick));
+    return !(await moved({ vars, collections: new Set(c), themed: new Set(Object.keys(r).filter((id) => !o.includes(id))) }, now, hash, tick));
   } catch { return false; }
 };

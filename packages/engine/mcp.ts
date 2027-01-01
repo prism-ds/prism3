@@ -1367,8 +1367,10 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       } else {
         // No report keys here: an engine-native brief returns exactly theme_brand's sections plus
         // `derivedBrandInput` (#1868 holds the two key sets equal).
-        input = parseDesignMd(args.brief).input;
-        report = {};
+        const md = parseDesignMd(args.brief);
+        input = md.input;
+        // What was changed to read the brief (#7066, #6777); no key when nothing was, so the sections stay theme_brand's.
+        report = md.notes ? { repaired: md.notes } : {};
       }
     }
     catch (e) { return text({ error: `could not parse the design.md brief: ${(e as Error).message}` }, true); }

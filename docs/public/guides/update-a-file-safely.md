@@ -67,7 +67,7 @@ If the update writes every set and some still differ from the plan, the run goes
 
 ## The rules every write follows
 
-- **Check first, write second.** The theme step reads everything it will touch before its first write, and writes nothing if anything conflicts, unless you choose Skip or Rename for each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#e6055d51 --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
+- **Check first, write second.** The theme step reads everything it will touch before its first write, and writes nothing if anything conflicts, unless you choose Skip or Rename for each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#e6055d51 --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#32a320c4 -->
 - **Prism3 changes only what Prism3 made.** Each collection, style and component Prism3 creates carries a mark saying so, and later runs read that mark before changing anything. <!-- src: apps/plugin/src/provenance.ts@"/**\n * The OWNERSHIP MARK — what says \"Prism3 wrote this style\" in the file itself (#1884, #506 case c).".."} catch { /* best-effort: see the module header */ }\n};"#5b120f29 --> <!-- src: apps/plugin/src/preflight.ts@"* Each item is judged"#f83b8069 -->
 - **Nothing is deleted unless you ask.** The **Queue** tab deletes a font weight variable the brand no longer uses, and the result names it (see [Write the theme to a Figma file](apply-a-theme.md#writing-it-again)); and, only when you check **Remove unused icons**, the icons that row names (see [Unused icons](#unused-icons)). Removing anything else the brand no longer uses is the **Clean up** tab, and it shows what it will delete before it deletes. <!-- src: apps/studio/src/state/update-file.ts@"tabQueue: 'Queue',".."tabClean: 'Clean up'" -->
 - **A locked screen pauses a run.** If your computer sleeps, or its screen is locked, a run can stop moving. It carries on when you're back. A run that has said nothing for a minute tells you how long ago it last moved. For a long run, keep the screen on. <!-- src: apps/studio/src/state/status-strip.ts@"/** #5621 (owner decision A".."export const STALL_MS"#02dded8d -->
@@ -146,7 +146,7 @@ One undo takes back everything that one press of the button wrote: the theme, co
 
 If a run stops partway, the finished sets are current and the rest are still due; running Update file again finishes them. <!-- src: apps/plugin/src/update-apply.ts@"* two axis lists at ".."* it. One undo reverts"#3185a020 -->
 
-To bring variants Prism3 did not build under its updates, an agent can claim them once with `adopt-members`, through the [agent link](agent-link.md). That command writes plugin data only, no design changes, and the panel has no control for it. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS".."] as const" -->
+To bring variants Prism3 did not build under its updates, an agent can claim them once with `adopt-members`, through the [agent link](agent-link.md). That command writes plugin data only, no design changes, and the panel has no control for it. What you drew on one that Prism3 draws differently counts as a hand edit: the command names the layers, and the next update keeps them unless you choose **Use Prism3's**. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS".."] as const" -->
 
 ### Updates off
 
@@ -269,7 +269,7 @@ Before it removes a usage sheet, a spec or a style guide, the tab saves a named 
 ### When a custom mode becomes a brand
 
 Every custom mode is a brand of its own. In a file an earlier version wrote, a custom mode was one of the modes of `color`. The next Update file with **Theme** adds it to the `brand` collection, under the mode's own name, with every appearance the file has on. <!-- src: packages/engine/brand-mode.ts@"export const modesAsBrands".."return { ...c, brand };\n  });\n};" -->
-The old mode stays where it was, with the values it had, and frames set to it look as they did. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#24de2057 -->
+The old mode stays where it was, with the values it had, and frames set to it look as they did. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#143ec087 -->
 The run log names it. <!-- src: apps/plugin/src/prune-figma.ts@"export const supersededBrandModesItem".."offers to remove"#4d0064d5 -->
 
 To move a frame, set its `brand` mode to the brand and its `color` mode to Light or Dark. Then remove the old mode in **Clean up**.
@@ -297,7 +297,7 @@ A brand you remove, and another you add, are two brands, whatever you call the s
 
 An older file with a custom mode named like an added brand's generated high contrast works like a rename. Prism3 gives that mode a new name as the file opens, the old one with a number after it, and a note says so. Update file then renames the mode in the file. It also becomes a brand, a mode of the `brand` collection. <!-- src: packages/engine/mode-clash.ts@"export const renameClashingModes".."return { from, to, brand };"#16dc7fb2 --> <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
 
-Prism3 only knows about a change made in this panel. If a mode's name changed outside it, such as in a design.md you then open here, the mode arrives as a new one, and the old mode stays. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#24de2057 -->
+Prism3 only knows about a change made in this panel. If a mode's name changed outside it, such as in a design.md you then open here, the mode arrives as a new one, and the old mode stays. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#143ec087 -->
 
 To move frames off an old mode, then remove it. Removing a mode removes its values from every variable in the collection, so move the frames first: <!-- src: apps/plugin/src/prune-figma.ts@"*   • MODES of a plan".."*     guarantees a survivor, since Figma refuses to remove a collection's last mode.\n *"#979f9c19 -->
 

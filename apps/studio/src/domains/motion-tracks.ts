@@ -67,19 +67,6 @@ const trackPanel = (pat: MotionPattern, t: MotionTrack, w: TrackWrites | null): 
     fields.append(l);
     return c;
   };
-  const num = (role: string, v: number | undefined, ok: (n: number) => boolean, f: TrackField, dflt?: number): HTMLInputElement => {
-    const x = hook(h('input', 'p3-text-input'), role);
-    x.type = 'number';
-    x.value = v === undefined ? '' : String(v);
-    if (dflt !== undefined) x.placeholder = String(dflt);
-    x.onchange = () => {
-      const n = Number(x.value);
-      if (x.value === '' || n === dflt) write(f, undefined);
-      else if (ok(n)) write(f, n);
-      else x.value = v === undefined ? '' : String(v);
-    };
-    return x;
-  };
 
   // The preset: every half the engine lets this pattern's half play on (an entrance not on an exit half, an exit not on
   // an arriving preset's entering half).
@@ -112,8 +99,9 @@ const trackPanel = (pat: MotionPattern, t: MotionTrack, w: TrackWrites | null): 
     field(C.distance, select('motion-track-distance', [['', C.dflt(said(base.distance))], ...trackTargets().distance.map((d) => [d, said({ token: d })] as const)],
       td && 'token' in td && !(bd && 'token' in bd && bd.token === td.token) ? td.token : '', (v) => write('distance', v || undefined)), true);   // its longest choice needs the row
   }
-  // A scale's start, above 0 and at most 1 (Q-PT10 A).
-  if (t.transform === 'scale') field(C.scale, num('motion-track-scale', t.scale, (n) => n > 0 && n <= 1, 'scale', base.scale)).step = '0.01';
+  // A scale's start, from the short list (Q-PT10 A, #6777), the engine's own marked.
+  if (t.transform === 'scale') field(C.scale, select('motion-track-scale', trackTargets().scale.map((n) => [String(n), n === base.scale ? C.dflt(String(n)) : String(n)] as const), String(t.scale),
+    (v) => write('scale', Number(v) === base.scale ? undefined : Number(v))));
   // The reduced kind (Q-PT11 A), the engine's own marked.
   const dk = reducedKindOf(base, engine ?? pat);
   field(C.reduced, select('motion-track-reduced', trackTargets().reduced.map((k) => [k, k === dk ? C.dflt(k) : k] as const), reducedKindOf(t, pat),
