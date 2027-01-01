@@ -35,7 +35,7 @@ import { themedFile, wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
 import { DOC_BLOCK_DEFS, ensureDocBlock } from './src/doc-block';
 import { drawOlderPanel, linkLine, planOlderPanel } from './older-usage-panel';
-import { codeRuns, familyRef, leadsPanel, usageModes, wholeDraw } from './src/doc-panel';
+import { codeRuns, familyRef, leadsPanel, panelFamily, usageModes, wholeDraw } from './src/doc-panel';
 import { badgePart, ensureDocsParts, headerPart, rowPart, sectionPart, stagePart, textPart } from './src/docs-parts';
 import { linkedDefs, planUsage, type UsagePlan } from './src/usage-plan';
 import { drawUsage, memberFor, usageExamples, type UsageContext } from './src/usage-sheet';
@@ -145,7 +145,17 @@ for (const d of componentDefs) {
     { name: 'Spinner', def: 'spinner', text: 'Shown while the button is busy: it takes the place of an icon when there is one, and otherwise sits over the hidden label, so the button keeps its width.' },
   ], 'built/Button: each part, with what it does here');
   is(of('tabs', 'built')?.rows, [{ name: 'Tab.Item', def: 'tab-item', text: 'The first tab, selected. A second tab. A third tab.' }], 'built/one held three times has one row that says what each does');
-  is(of('button', 'used')?.rows.map((r) => [r.name, r.links!.map((l) => l.def)]), [['4 components', ['button-group', 'password-field', 'toast', 'banner']]], 'used/Button: every component that holds it');
+  is(of('button', 'used')?.rows.map((r) => [r.name, r.links!.map((l) => l.def)]), [['4 components', ['button-group', 'password-field', 'toast', 'banner']], ['Button.Group', ['dialog', 'popover']]], 'used/Button: every component that holds it');
+  // Typed by hand: the sheets that cover a family one of whose other members is held outside it (Q7165.1 A).
+  is(leads.flatMap((d) => (of(d.id, 'used')?.rows ?? []).filter((r) => r.def).map((r) => [d.id, r.name, r.links!.map((l) => l.def)])), [
+    ['button', 'Button.Group', ['dialog', 'popover']],
+    ['icon-button', 'FlushIconButton', ['dialog', 'toast', 'breadcrumb-item', 'counter', 'number-input', 'banner', 'popover']],
+    ['checkbox-row', 'Checkbox.Control', ['choice-tile']],
+    ['radio-row', 'Radio.Control', ['choice-tile']],
+  ], 'used/a family member held outside its family has a row, on its family’s sheet');
+  // And nothing is left out: each component something holds is on a sheet, by its own row, its family's, or In this family.
+  const said = new Set(leads.flatMap((d) => (of(d.id, 'used')?.rows ?? []).flatMap((r) => r.links!.map((l) => `${r.def ?? d.id} in ${l.def}`))));
+  is(componentDefs.flatMap((h) => (h.composition?.composesWith ?? []).filter((id) => panelFamily(id) && !panelFamily(id)!.members.includes(h.id) && !said.has(`${id} in ${h.id}`)).map((id) => `${id} in ${h.id}`)), [], 'used/no use outside a family is on no sheet');
   is(of('text-field', 'used')?.rows.map((r) => [r.name, r.links!.map((l) => l.def)]), [['1 component', ['slider']]], 'used/one reads as one');
   is([of('field-label', 'built'), of('dialog', 'used')], [undefined, undefined], 'built/one made of nothing has no Built from, and one in nothing no Used in');
   ok(!of('button', 'related')!.rows.some((r) => r.name === 'Built from'), 'built/Related doesn’t list it again');

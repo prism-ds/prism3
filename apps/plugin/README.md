@@ -436,7 +436,9 @@ frame of two sheets, Overview and Guidance, 2200 wide each and 200 apart. What t
 engine's doc section model (`component-doc-sections.ts`), the one the Markdown page renders; a section with no data is not drawn.
 How they look is `src/usage-sheet.ts`, from the shared Docs parts (`src/docs-parts.ts`) on File Components, so they need no other
 set and no Update file builds one for them. Overview's **Built from** has a row for each component inside this one, with the first
-sentence of its part's note, and **Used in** lists every component whose `composesWith` names it (#7135). Examples are instances of the set's own variants, on a stage pinned to Light and one to
+sentence of its part's note. **Used in** lists every component whose `composesWith` names it, with a row for each other member of its
+family that is held outside the family (#7135). A component is built after its parts, so the names of sets built later get their links once
+the run's last set is built (`linkLate`): on the sheet as it stands, and only where nobody has edited it. Examples are instances of the set's own variants, on a stage pinned to Light and one to
 Dark, and to the inverse ground where the set has it.
 
 - **Where** (`src/sheet-place.ts`, Q4488.3 A): 160 under the set, at its left edge, or under whatever is already there. A set never

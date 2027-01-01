@@ -12,7 +12,7 @@
  *   Theming                         Overview: At a glance stands on a stage in Light and one in Dark (Q4488.4 A)
  *   In this family, Related         Overview, as rows whose names link to their sets
  *   Built from                      Overview, a row for each component inside it, with what it does here (#7135)
- *   Used in (from every def)        Overview, one line of the components that hold this one (#7135)
+ *   Used in (from every def)        Overview, the components that hold this one, and a row for each family member held elsewhere (#7135)
  *   Usage guidelines                Guidance: How to use it and Right to left in the narrow column, then Do and Don't
  *   Accessibility, Content          Guidance, as rows
  *   Building it in code             the docs site alone, as before (`PANEL_OMITS`)
@@ -179,8 +179,11 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   section(overview, { id: 'properties', title: W.properties, line: W.propertiesLine, rows: propertyRows(def, of('styles')?.axes ?? []) });
   if (others.length) section(overview, { id: 'family', title: W.family, line: W.linksLine, rows: [def, ...others].map((d) => ({ name: nameInFamily(name(d.id), fam!.page), def: d.id, text: d === def ? W.itself : firstSentences(d.summary, 1) })) });
   section(overview, { id: 'built', title: W.built, line: W.builtLine, rows: builtRows(def, name) });
-  const users = componentDefs.filter((d) => d.composition?.composesWith?.includes(def.id));
-  if (users.length) section(overview, { id: 'used', title: W.used, line: W.usedLine, rows: [{ name: W.usedCount(users.length), links: users.map((d) => ({ name: name(d.id), def: d.id })) }] });
+  // The family's other members have no sheet of their own, so one that is held outside the family has a row here (Q7165.1 A).
+  const holders = (id: string, but: readonly string[] = []): LinkItem[] => componentDefs.filter((d) => d.composition?.composesWith?.includes(id) && !but.includes(d.id)).map((d) => ({ name: name(d.id), def: d.id }));
+  const users = holders(def.id);
+  section(overview, { id: 'used', title: W.used, line: W.usedLine, rows: [...(users.length ? [{ name: W.usedCount(users.length), links: users }] : []),
+    ...others.flatMap((m): UsageRow[] => { const links = holders(m.id, fam!.members); return links.length ? [{ name: name(m.id), def: m.id, links }] : []; })] });
   const r = of('related');
   if (r) {
     // By family, each once, in the first list that names it, as the panel lists them (#2970 Q5 A, #3552 Q-UG3 A).

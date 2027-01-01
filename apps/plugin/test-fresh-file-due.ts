@@ -34,6 +34,7 @@
  * `#5879 main/write before comparing`.
  * #5918 / #5919: the quiet re-record reading the panel fields again (`restampQuiet`) → `#5919 main/no usage panel`;
  * `dueOf` calling every moved def due → `#5918 main/words only`.
+ * #7135: no links written once a run's last set is built (`linkSheets`) → `#7135 links/with the last one built`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -42,7 +43,7 @@ import type { BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
-import { PANEL_FORMAT } from './src/doc-panel';
+import { DOC_PANEL_LINKS, PANEL_FORMAT, panelUnedited, readPanelTag } from './src/doc-panel';
 
 let failed = 0;
 let executed = 0;
@@ -84,6 +85,8 @@ const shim = makeShim({
   vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
   styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
+  // The usage sheets on the pages, which the links of a later set are written on (#7135).
+  liveSets: true,
   page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true }) as Record<string, any>;
 const root = shim.root as Record<string, unknown>;
 const pluginData = new Map<string, string>();
@@ -96,6 +99,7 @@ Object.assign(root, {
   appendChild: (child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.push(child); },
   getSharedPluginData: (ns: string, k: string) => sharedData.get(`${ns}:${k}`) ?? '',
   setSharedPluginData: (ns: string, k: string, v: string) => { sharedData.set(`${ns}:${k}`, v); },
+  getSharedPluginDataKeys: (ns: string) => [...sharedData].flatMap(([k, v]) => (v && k.startsWith(`${ns}:`) ? [k.slice(ns.length + 1)] : [])),
   getPluginData: (k: string) => pluginData.get(k) ?? '',
   setPluginData: (k: string, v: string) => { pluginData.set(k, v); },
 });
@@ -271,6 +275,23 @@ for (const id of ['link', 'icon']) {
 const reread = await send({ type: 'file-sets-request' }, ['file-sets']);
 for (const id of ['link', 'icon'])
   ok(reread?.due?.[id]?.state === 'unrecorded', `#4909 due/${id}: Update file still reads it unrecorded, as before the build (${JSON.stringify(reread?.due?.[id])})`);
+
+// 5. #7135: A PART BUILT BEFORE WHAT HOLDS IT, THROUGH `main.ts`. Link's sheets name Card row and Step item, which are built after it. With
+// the run's last queued set built, and not before, Link's sheets hold their links, on the sheets as they were drawn.
+{
+  const onPage = (): any[] => pages.flatMap((p) => all(p as { children?: unknown[] })), idOf = (name: string): string => String(onPage().find((n) => n.type === 'COMPONENT_SET' && n.name === name)?.id);
+  const sheets = (): any => onPage().find((n) => { const t = n.type === 'FRAME' && readPanelTag(n); return t && t.state === 'live' && t.def === 'link'; });
+  const links = (): Record<string, string> => JSON.parse(sheets()?.getSharedPluginData(STAMP_NS, DOC_PANEL_LINKS) || '{}');
+  const was = sheets();
+  ok(!!was && !links()['card-row'] && !links()['step-item'], `#7135 links/premise: Link's sheets are drawn, and link neither (${Object.keys(links()).join(', ')})`);
+  const q = await send({ type: 'add-queue', ids: ['card-row', 'steps'], on: true }, ['add-queue']);
+  ok(['card-row', 'steps'].every((id) => q?.queued?.includes(id)), `#7135 links/premise: two sets are queued (${q?.queued})`);
+  const one = await send({ type: 'build-components', def: 'card-row' }, ['component-result']);
+  ok(one?.completed === true && !links()['card-row'], `#7135 links/not before the last: nothing is written on Link's sheets while a set is queued (${said(one)})`);
+  const two = await send({ type: 'build-components', def: 'steps' }, ['component-result']);
+  ok(two?.completed === true && links()['card-row'] === idOf('card-row') && links()['step-item'] === idOf('step-item'), `#7135 links/with the last one built, Link's sheets link both (${JSON.stringify(links())}; ${said(two)})`);
+  ok(sheets() === was && await panelUnedited(null, was), '#7135 links/the sheets are the ones that were there, and read as nobody’s');
+}
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

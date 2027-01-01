@@ -94,7 +94,7 @@ import { clearOrphanSpecPanels, homeOf, ownSpec, specFamily, specKey, specLead, 
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { coverRow, docsFailures, guidesRow, reasonIn, specsRow as specsDocsRow, usageRow, usageWaits, type SpecState } from './docs-state';
 import { USAGE_EDITS, editedPanels, livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
-import { LATE_MS, clearOrphanPanels, drawDocPanel, leftLine, usagePlanOf } from './usage-draw';
+import { LATE_MS, clearOrphanPanels, drawDocPanel, leftLine, linkLate, usagePlanOf } from './usage-draw';
 import { isEarlierDocs, settleSheets } from './sheet-place';
 import { dropEarlier } from './earlier-docs';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, ownPanel, lastChangedKey, leadsPanel, hasPanel, notDrawn, PANEL_FORMAT, panelFamily, readPanelTag, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
@@ -1538,6 +1538,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     }
     // A NAMED VERSION BEFORE THE FIRST WRITE (#2828), for the def and the sets it adds first. A host that refuses
     // lands in the catch below with nothing written.
+    tried.add(def.id);
     await saveBeforeBuild(figma as unknown as Parameters<typeof saveBeforeBuild>[0], def, { defs: cat.defs, project });
     // Every reading kept, for the end-of-run summary. 54 objects for a 648 build — the memory is nothing
     // and the alternative is a running aggregate that cannot report a distribution.
@@ -1549,6 +1550,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       const r = await buildOne(def, reports, landed);
       return { alsoBuilt, r };
     }, ({ page, defId }) => placeHeader(page, defId));
+    await linkSheets(hand.every).catch(() => undefined);
     // THE SETTLE PROBE (#684), RUN WITHOUT THE VERDICT WAITING ON IT (#908). It still starts at the exact
     // moment the executor returns — the moment the pill says done and the file was previously frozen for
     // 1m10s — and the console telemetry below still carries its number, so #684's coupling is intact. What
@@ -1721,6 +1723,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       // #1633: a dependency's failure carries the host's own error as `original`, which is where the
       // executor attached its partial-write facts; the message is the dependency's, naming both defs.
       const partial = partialWriteOf(e instanceof DependencyBuildError ? e.original : e);
+      if (defId && tried.has(defId)) await linkSheets(hand.every).catch(() => undefined);   // it may have been the last one queued
       sink.data({ build: { def: defId ?? button.id, threw: (e as Error)?.message ?? String(e), partialWrite: partial } });
       postVerdict({
         type: 'component-result', ok: false, completed: false,
@@ -1769,6 +1772,16 @@ const markUndrawn = (defs: readonly string[]): void => {
 
 /** A component's display name by id, for the usage panel's Related chips (#846). */
 const defName = (id: string): string => componentDefs.find((d) => d.id === id)?.name ?? id;
+/** What every usage sheet in this file is planned with. */
+const usageSays = () => ({ names: defName, rtl: hasRtl(setsOf(brandOf(undefined))) });
+/** The sets a run has tried to add while the plugin is open. One that fails stays queued, and the run's links don't wait for it. */
+const tried = new Set<string>();
+/** LINKS TO THE SETS THIS RUN ADDED (`linkLate`), once, with the last queued set built. An update adds none. */
+const linkSheets = async (breathe: () => Promise<unknown>): Promise<void> => {
+  const there = new Set(figma.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }).map((s) => s.name));
+  if (readQueue(queueRoot()).some((id) => queueable(id) && !tried.has(id) && !there.has(id))) return;
+  await linkLate(figma as unknown as PanelApi, usageSays(), breathe);
+};
 /**
  * THE USAGE PANEL FOR ONE SET (#846, `doc-panel.ts`), drawn after its labels on a build or an update. CAUGHT HERE, never
  * rethrown, as the labels are: the set is already written, and the panel is documentation, not the build.
@@ -1777,7 +1790,7 @@ const panelFor = async (set: XNode, defId: string, api: PanelApi): Promise<Panel
   const def = componentDefs.find((d) => d.id === defId);
   if (!def) return { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [] };
   let o: PanelOutcome;
-  try { o = await drawDocPanel(api, set as unknown as PNode, def, { names: defName, rtl: hasRtl(setsOf(brandOf(undefined))), settle: () => new Promise((done) => { setTimeout(done, LATE_MS); }) }); }
+  try { o = await drawDocPanel(api, set as unknown as PNode, def, { ...usageSays(), settle: () => new Promise((done) => { setTimeout(done, LATE_MS); }) }); }
   catch (e) { o = { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [`${notDrawn(set as unknown as PNode, defId)}: Figma refused the write (${failureDetail(e)})`, ...leftLine(e, defId)], misses: [] }; }
   // #5898: A PANEL STILL OWED. The census lists no panel missing, so the set's entry carries `panel: 0`, no panel format, and
   // Update file goes on listing it until a draw lands (`dueOf`). A set with no panel is the census's to list.
