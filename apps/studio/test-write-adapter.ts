@@ -189,7 +189,11 @@ accepts('font-list with style names, a non-string family dropped together with i
 accepts('font-list without styles (older host)', { type: 'font-list', families: ['Inter'] },
   { kind: 'font-list', families: ['Inter'], styles: [0] });
 
-drops('agent-link-state (the panel\'s own listener reads it)', wire({ type: 'agent-link-state', state: { on: true } }));
+accepts('agent-link-state, the part Start reads (#6310)', { type: 'agent-link-state', state: { on: true, since: 'T', check: '4827', heard: { at: 'T', cmd: 'status', read: true }, build: 'x' } },
+  { kind: 'agent-link-state', state: { on: true, standby: false, since: 'T', check: '4827', heard: { at: 'T', cmd: 'status', read: true } } });
+accepts('agent-link-state on standby with no bridge (#4539)', { type: 'agent-link-state', state: { on: true, standby: true, transports: { mailbox: false, bridge: false }, since: 'T', check: '4827', heard: null } },
+  { kind: 'agent-link-state', state: { on: true, standby: true, since: 'T', check: '4827', heard: null } });
+drops('agent-link-state with no switch', wire({ type: 'agent-link-state', state: {} }));
 drops('agent-result', wire({ type: 'agent-result', result: { id: 'a' } }));
 // UI redesign S11: the agent's runs, which the Activity drawer shows.
 accepts('agent-started', { type: 'agent-started', id: 'a1', cmd: 'apply-theme' }, { kind: 'agent-started', id: 'a1', cmd: 'apply-theme' });

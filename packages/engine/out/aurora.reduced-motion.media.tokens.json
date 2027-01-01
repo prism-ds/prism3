@@ -37,6 +37,10 @@
         "longest": {
           "$type": "duration",
           "$value": "{ads.motion.duration-reduced.longest}"
+        },
+        "slowest": {
+          "$type": "duration",
+          "$value": "{ads.motion.duration-reduced.slowest}"
         }
       },
       "preset": {
@@ -110,6 +114,12 @@
           "duration": {
             "$type": "duration",
             "$value": "{ads.motion.preset.expand.duration-reduced}"
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{ads.motion.preset.expand.exit.duration-reduced}"
+            }
           }
         },
         "step": {

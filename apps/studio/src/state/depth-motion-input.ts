@@ -61,6 +61,13 @@ export const inheritedShadow = (mode: string, key: ShadowKey): number | null => 
   return dark && key === 'tint.amount' && !tints ? 0 : brandShadowValue(key);
 };
 
+/** Whether `mode` is an added brand's own dark (#6431), where no tint can ship: the brand's light and dark hold one tint, and the engine
+ *  gives it to light alone. A dark mode added to the file itself, with no brand on it, sets its own. */
+export const tintIsLightOnly = (mode: string): boolean => {
+  const custom = brandState.customModes?.find((m) => m.name === mode);
+  return custom?.base === 'dark' && custom.brand !== undefined;
+};
+
 /** One shadow key. In Light: writes `shadow.<key>` (the tint one key at a time, so a partial tint stays
  *  partial). In another mode: writes `modeLevers[mode].shadow.<key>`, or clears it (pruned) when `v` is
  *  `undefined` (the Auto reset) or lands exactly on `brandValue`, the unset value the slider was drawn against

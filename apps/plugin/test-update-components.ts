@@ -933,7 +933,7 @@ section('adopt — the one-time claim of members Prism3 did not build (#2283, §
   const clear = (n: Node): void => { for (const k of [STAMP_KEY, BASELINE_KEY]) (n.setSharedPluginData as (ns: string, k: string, v: string) => void)(NS, k, ''); };
   // Two members a designer made by hand: one on a planned coordinate, one renamed off the plan.
   const planned = membersOf(b.set)[5];
-  const offPlan = membersOf(b.set)[6];
+  const offPlan = membersOf(b.set)[20];   // no prototype link leads to it from the other
   clear(planned); clear(offPlan);
   offPlan.name = setValue(String(offPlan.name), 'size', 'huge');
   const before = (await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }])).sets[0];

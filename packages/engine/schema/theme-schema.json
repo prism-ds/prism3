@@ -41,7 +41,20 @@
           "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Custom mode name — a lowercase slug (letters/digits/hyphen, starts with a letter or digit). Must not collide with a built-in mode (light/dark/hc-light/hc-dark/wireframe) or another custom mode; brandTheme() rejects those." },
           "base": { "type": "string", "enum": ["light", "dark"], "description": "The mode this one started from, kept for reference, and the appearance it derives with. Only 'light' or 'dark' (hc/wireframe cannot be a base). It need not be a mode this brand generates: the custom mode carries its own copy of that mode's per-mode input." },
           "brand": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Set only on a mode that belongs to an added brand: that brand's name as a lowercase slug. An added brand is held as one mode per appearance, and this field marks them as one brand, so the file can switch brand with one mode change. A brand's modes each have a different base and share the same non-color settings. It can't name the file's own brand. Omitted, the mode is a brand of its own, named after the mode." },
-          "brandName": { "type": "string", "description": "An added brand's name as it was typed, such as \"BrightCo & Sons\", for a panel to show in place of the name read off `brand`. Figma and code use `brand`; nothing built reads this. Held on each of the brand's modes." }
+          "brandName": { "type": "string", "description": "An added brand's name as it was typed, such as \"BrightCo & Sons\", for a panel to show in place of the name read off `brand`. Figma and code use `brand`; nothing built reads this. Held on each of the brand's modes." },
+          "imported": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What an added brand's design.md last gave this mode: the brand's name, and the mode's entry in each per-mode map. Written as the brand is added. When it is added again, a setting that differs from this was changed in the file since, so it is kept. Nothing built reads this.",
+            "properties": {
+              "name": { "type": "string", "description": "The brand's name in that design.md." },
+              "modePalettes": { "type": "object", "description": "The mode's entry in `modePalettes`, as the design.md gave it." },
+              "surfaces": { "type": "object", "description": "The mode's entry in `surfaces`, as the design.md gave it." },
+              "modeLevers": { "type": "object", "description": "The mode's entry in `modeLevers`, as the design.md gave it." },
+              "overrides": { "type": "object", "description": "The mode's entry in `overrides`, as the design.md gave it." },
+              "modeAnchors": { "type": "object", "description": "The mode's entry in `modeAnchors`, as the design.md gave it." }
+            }
+          }
         }
       }
     },
@@ -478,6 +491,28 @@
           "propertyNames": { "enum": ["state", "fade", "crossfade", "move", "reveal", "draw", "surface", "expand", "step", "settle", "pop", "press"] },
           "description": "Re-points a preset's slots, brand-wide. Each slot names a motion path, never a number, so the preset snaps to the shared scale. A preset eased by a spring plays for that spring's settle time: its duration is spring-duration.<the same spring>, and is filled in when absent. The reduced duration follows the duration and cannot be set. Absent slots keep the default. An unknown preset, slot or target is refused by name. Deep-validated by brandTheme()."
         },
+        "phonePresets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "duration": { "type": "string", "pattern": "^duration\\.[a-z0-9-]+$", "description": "duration.<step>." },
+              "easing": { "type": "string", "pattern": "^(easing-role|easing)\\.[a-z0-9-]+$", "description": "easing-role.<role> or easing.<curve>, a brand curve included." },
+              "exit": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "What the closing half plays on a phone. Absent, it keeps the closing the brand set, or follows the phone opening.",
+                "properties": {
+                  "duration": { "type": "string", "pattern": "^duration\\.[a-z0-9-]+$", "description": "duration.<step>." },
+                  "easing": { "type": "string", "pattern": "^(easing-role|easing)\\.[a-z0-9-]+$", "description": "easing-role.<role> or easing.<curve>, a brand curve included." }
+                }
+              }
+            }
+          },
+          "propertyNames": { "enum": ["state", "fade", "crossfade", "move", "reveal", "draw", "surface", "expand", "step", "settle", "pop", "press"] },
+          "description": "What a preset plays on a phone instead, below 768px wide: another duration step, easing role or curve, never a number, a delay or a spring. It reaches the token CSS, Tailwind and shadcn/ui, and the phone token file; Figma has no phone motion. Reduced motion still wins. A preset not named here plays the same at every width. Deep-validated by brandTheme()."
+        },
         "patterns": {
           "type": "object",
           "description": "Changes a track of a motion pattern, keyed by the pattern (dialog/enter) and the track (<element>.<property>, panel.transform). A brand changes a track's preset, distance, start scale or reduced kind, never which tracks exist. Deep-validated by brandTheme(): an unknown pattern, track or preset, a field on the wrong kind of track, and an override that leaves a pattern with every track off under reduced motion are refused by name. The patterns are listed in the agent file's motion_patterns.",
@@ -490,7 +525,7 @@
               "properties": {
                 "preset": { "type": "string", "pattern": "^preset\\.[a-z0-9-]+(\\.exit)?$", "description": "preset.<name>, or preset.<name>.exit for an arriving preset's closing half." },
                 "distance": { "type": "string", "pattern": "^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$", "description": "A slide's distance: distance.<name> or space.<step>." },
-                "scale": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "A scale's start scale, above 0 and at most 1." },
+                "scale": { "type": "number", "enum": [0.9, 0.95, 0.96, 0.98], "description": "A scale's start size: one of the listed sizes." },
                 "reduced": { "type": "string", "enum": ["fade", "keep", "off"], "description": "What the track does under reduced motion: fade (its movement becomes a fade), keep (it plays on the reduced duration) or off (it jumps to its end)." }
               }
             }

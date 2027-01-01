@@ -159,6 +159,14 @@ console.log('\nA. a file Theme has written no Arabic type to');
   at.modes = modes;
   const withIt = await asked();
   ok(without === true && withIt === undefined, `A the panel is told while the file has none, and not once it has (${without}, ${withIt})`);
+  // #7144: somebody renamed the mode. With the name Theme wrote it under on the collection it is still the one; with none nobody can say. Section B builds under it.
+  // Mutations: `hasScriptMode` asking by the name in Figma → `A renamed`; `scriptModeOf` the same → `B built`, `B Arabic`.
+  const arabic = at.modes.find((m: any) => m.name === 'arabic');
+  arabic.name = 'Gulf';
+  const unrecorded = await asked();
+  at.getSharedPluginData = (_: string, k: string) => (k === 'modes:names' ? JSON.stringify([arabic.modeId, 'arabic']) : '');
+  const recorded = await asked();
+  ok(unrecorded === true && recorded === undefined, `A renamed: it is still the Arabic type where Theme left the name it wrote (${unrecorded}, ${recorded})`);
 }
 
 console.log('\nB. a right-to-left set first, on pages with nothing else');
@@ -176,6 +184,9 @@ console.log('\nB. a right-to-left set first, on pages with nothing else');
   const right = Math.max(...block.map((n) => Number(n.x) + Number(n.width)));
   ok(block.length === 2 && right + 160 <= left(rest), `B left: the mirrored grip and its header sit left of the icons (${right}, icons from ${left(rest)})`);
   ok(!!setOf('rtl/textarea') && pageNamed('Textarea').children.some((n) => /"def":"rtl\/textarea"/.test(data(n, 'furniture'))), 'B labels: the set has its canvas labels');
+  const at = (await shim.variables.getLocalVariableCollectionsAsync()).find((c: any) => c.name === 'script');
+  ok(at.modes.some((m: any) => m.name === 'Gulf'), 'B renamed: all of that was under the name somebody gave the mode');
+  at.modes.find((m: any) => m.name === 'Gulf').name = 'arabic'; delete at.getSharedPluginData;
 }
 
 console.log('\nC. the left-to-right set after it, and a second right-to-left set');

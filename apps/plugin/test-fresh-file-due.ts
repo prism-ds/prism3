@@ -34,6 +34,9 @@
  * `#5879 main/write before comparing`.
  * #5918 / #5919: the quiet re-record reading the panel fields again (`restampQuiet`) → `#5919 main/no usage panel`;
  * `dueOf` calling every moved def due → `#5918 main/words only`.
+ * #7135: no links written once a run's last set is built (`linkSheets`) → `#7135 links/with the last one built`; none when a run ends with
+ * sets still queued → `#7135 links/a stopped run`; none when those are taken off the queue → `#7135 links/the sets left taken off`; none
+ * owed by an update that renames a set → `#7135 links/a set the update renamed`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -42,7 +45,7 @@ import type { BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
-import { PANEL_FORMAT } from './src/doc-panel';
+import { DOC_PANEL_LINKS, PANEL_FORMAT, panelUnedited, readPanelTag } from './src/doc-panel';
 
 let failed = 0;
 let executed = 0;
@@ -84,6 +87,8 @@ const shim = makeShim({
   vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
   styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
+  // The usage sheets on the pages, which the links of a later set are written on (#7135).
+  liveSets: true,
   page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true }) as Record<string, any>;
 const root = shim.root as Record<string, unknown>;
 const pluginData = new Map<string, string>();
@@ -96,6 +101,7 @@ Object.assign(root, {
   appendChild: (child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.push(child); },
   getSharedPluginData: (ns: string, k: string) => sharedData.get(`${ns}:${k}`) ?? '',
   setSharedPluginData: (ns: string, k: string, v: string) => { sharedData.set(`${ns}:${k}`, v); },
+  getSharedPluginDataKeys: (ns: string) => [...sharedData].flatMap(([k, v]) => (v && k.startsWith(`${ns}:`) ? [k.slice(ns.length + 1)] : [])),
   getPluginData: (k: string) => pluginData.get(k) ?? '',
   setPluginData: (k: string, v: string) => { pluginData.set(k, v); },
 });
@@ -271,6 +277,47 @@ for (const id of ['link', 'icon']) {
 const reread = await send({ type: 'file-sets-request' }, ['file-sets']);
 for (const id of ['link', 'icon'])
   ok(reread?.due?.[id]?.state === 'unrecorded', `#4909 due/${id}: Update file still reads it unrecorded, as before the build (${JSON.stringify(reread?.due?.[id])})`);
+
+// 5. #7135: A PART BUILT BEFORE WHAT HOLDS IT, THROUGH `main.ts`. Link's sheets name Card row and Step item, which are built after it. With
+// the run's last queued set built, and not before, Link's sheets hold their links, on the sheets as they were drawn.
+{
+  const onPage = (): any[] => pages.flatMap((p) => all(p as { children?: unknown[] })), idOf = (name: string): string => String(onPage().find((n) => n.type === 'COMPONENT_SET' && n.name === name)?.id);
+  const sheets = (): any => onPage().find((n) => { const t = n.type === 'FRAME' && readPanelTag(n); return t && t.state === 'live' && t.def === 'link'; });
+  const links = (): Record<string, string> => JSON.parse(sheets()?.getSharedPluginData(STAMP_NS, DOC_PANEL_LINKS) || '{}');
+  const was = sheets();
+  ok(!!was && !links()['card-row'] && !links()['step-item'], `#7135 links/premise: Link's sheets are drawn, and link neither (${Object.keys(links()).join(', ')})`);
+  /** The links are written after the answer, so they are waited for. */
+  const settled = async (id: string): Promise<boolean> => { for (let i = 0; i < 1500 && !links()[id]; i++) await new Promise((r) => realTimeout(r, 2)); return !!links()[id] && links()[id] === idOf(id); };
+  /** A build once the links before it are done with the file, which they hold as they're written. */
+  const build = async (def: string): Promise<any> => { for (;;) { const r = await send({ type: 'build-components', def }, ['component-result']); if (r?.type !== 'refused') return r; await new Promise((res) => realTimeout(res, 5)); } };
+  const q = await send({ type: 'add-queue', ids: ['card-row', 'steps', 'breadcrumbs'], on: true }, ['add-queue']);
+  ok(['card-row', 'steps', 'breadcrumbs'].every((id) => q?.queued?.includes(id)), `#7135 links/premise: three sets are queued (${q?.queued})`);
+  const one = await build('card-row');
+  ok(one?.completed === true && !links()['card-row'], `#7135 links/not before the last: nothing is written on Link's sheets while a set is queued (${said(one)})`);
+  // Stopped there: the panel sends no more builds, and the run ends with a queue write of no ids, its other sets still queued.
+  const end = await send({ type: 'add-queue', ids: [], on: false }, ['add-queue']);
+  ok(end?.queued?.length === 2 && await settled('card-row'), `#7135 links/a stopped run: Link's sheets link the set it built (${JSON.stringify(links())}; ${end?.queued})`);
+  const two = await build('steps');
+  ok(two?.completed === true && !links()['step-item'], `#7135 links/not before the last, again (${said(two)})`);
+  const off = await send({ type: 'add-queue', ids: ['breadcrumbs'], on: false }, ['add-queue']);
+  ok(off?.queued?.length === 0 && await settled('step-item'), `#7135 links/the sets left taken off the queue: Link's sheets link the ones that were built (${JSON.stringify(links())})`);
+  await send({ type: 'add-queue', ids: ['breadcrumbs'], on: true }, ['add-queue']);
+  const last = await build('breadcrumbs');
+  ok(last?.completed === true && links().breadcrumbs === idOf('breadcrumbs') && links()['step-item'] === idOf('step-item'), `#7135 links/with the last one built, Link's sheets link it (${JSON.stringify(links())}; ${said(last)})`);
+  ok(sheets() === was && await panelUnedited(null, was), '#7135 links/the sheets are the ones that were there, and read as nobody’s');
+
+  // A set under its component's earlier name has no link, and the update that gives it today's name owes it one.
+  const made = await build('tabs'), tabs = onPage().find((n) => { const t = n.type === 'FRAME' && readPanelTag(n); return t && t.state === 'live' && t.def === 'tabs'; });
+  const tabLinks = (): Record<string, string> => JSON.parse(tabs?.getSharedPluginData(STAMP_NS, DOC_PANEL_LINKS) || '{}'), item = onPage().find((n) => n.type === 'COMPONENT_SET' && n.name === 'tab-item');
+  ok(made?.completed === true && tabLinks()['tab-item'] === String(item?.id), `#7135 links/premise: Tabs' sheets link Tab item (${JSON.stringify(tabLinks())}; ${said(made)})`);
+  item.name = 'tab'; await build('divider');
+  ok(!tabLinks()['tab-item'], `#7135 links/premise: and not under its earlier name (${JSON.stringify(tabLinks())})`);
+  const check = await send({ type: 'update-check-request', defs: ['tab-item'] }, ['update-check']);
+  const done = await send({ type: 'update-sets', handEdits: 'keep', defs: ['tab-item'], previewHash: check?.previewHash }, ['component-update-result']);
+  await send({ type: 'add-queue', ids: [], on: false }, ['add-queue']);
+  for (let i = 0; i < 1500 && !tabLinks()['tab-item']; i++) await new Promise((r) => realTimeout(r, 2));
+  ok(item.name === 'tab-item' && tabLinks()['tab-item'] === String(item.id), `#7135 links/a set the update renamed is linked when the run ends (${item.name}; ${JSON.stringify(tabLinks())}; ${said(check)}; ${said(done)})`);
+}
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

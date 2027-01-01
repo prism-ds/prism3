@@ -27,6 +27,7 @@ type Ports = ReadPorts & { varsNamed?: ReadonlyMap<string, DrawVar> };
 type Value = { text: string; color?: string };
 /** One edited variant, as the check read it. `now` and `baseline` are what the edit was found by. */
 export type EditedVariant = { name: string; id: string; snap: SnapNode; baseline: Baseline | null; now: Baseline; plan?: AnatomyPlan; live?: unknown; whole?: boolean;
+  /** #7101: on a variant Prism3 adopted, the settings of each layer that are its person's. */ adopted?: ReadonlyMap<string, readonly string[]>;
   edits: readonly { path: string; layer?: 'added' | 'removed'; /** The update removes the layer, or builds it again. */ lost?: true }[] };
 
 /** DRAFT words: what a designer calls each setting, by the fields a record holds. The order is the list's. */
@@ -39,13 +40,13 @@ const WORDS: readonly (readonly [string, readonly string[]])[] = [
   ['Size', ['width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'targetAspectRatio']],
   ['Resizing', ['primaryAxisSizingMode', 'counterAxisSizingMode', 'layoutSizingHorizontal', 'layoutSizingVertical', 'layoutGrow', 'layoutAlign', 'textAutoResize']],
   ['Alignment', ['primaryAxisAlignItems', 'counterAxisAlignItems', 'textAlignHorizontal', 'textAlignVertical']], ['Direction', ['layoutMode', 'layoutWrap', 'grid']],
-  ['Position', ['layoutPositioning', 'constraints']], ['Clip content', ['clipsContent']],
+  ['Position', ['layoutPositioning', 'constraints', 'x', 'y']], ['Clip content', ['clipsContent']],
   ['Blend mode', ['blendMode']], ['Rotation', ['rotation']], ['Border dashes', ['dashPattern']], ['Scrolling', ['overflowDirection']], ['Text truncation', ['textTruncation']],
   ['Paragraph spacing', ['paragraphSpacing']], ['Vertical trim', ['leadingTrim']], ['Layer order', ['kids']],
   ['Component properties', ['props', 'refs', 'isExposedInstance']],
 ];
 /** DRAFT: a setting no word above covers; and a layer whose record can't say what differs. */
-const OTHER = 'Another setting', UNSURE = 'Prism3 can’t tell which setting';
+const INSIDE = 'Something set inside it', OTHER = 'Another setting', UNSURE = 'Prism3 can’t tell which setting';
 /** What an update puts back on a layer whose plan says nothing of the setting. */
 const BARE: Record<string, string> = { fills: 'None', strokes: 'None', effects: 'None', opacity: '100%', visible: 'Shown' };
 /** #7099: a setting `Baseline.settings` holds, in words (DRAFT). `undefined` is the default, which the record leaves out. */
@@ -55,6 +56,9 @@ const SETTING: Record<string, (v: unknown) => string> = {
 };
 const sentence = (v: unknown): string => { const t = String(v).toLowerCase().replace(/_/g, ' '); return t[0]!.toUpperCase() + t.slice(1); };
 const CORNERS = ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'];
+
+/** #7101: a plan's word for what a record names by another. */
+const RECORDED: Record<string, string> = { propertyRef: 'refs', visibleProp: 'refs', slotProp: 'refs', swapTarget: 'main', nestTarget: 'main', nestVariant: 'main', nestOverrides: 'props', nestTexts: 'props', literalPaints: 'fills', gradientFill: 'fills', paddingPx: 'paddingLeft', literalFont: 'textStyle', minLines: 'minHeight', placementWidth: 'width', placementHeight: 'height', aspectRatio: 'targetAspectRatio' };
 
 type RGB = { r: number; g: number; b: number };
 const hex = (c: RGB): string => `#${[c.r, c.g, c.b].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
@@ -147,16 +151,16 @@ const marksAt = (live: unknown, path: string): ListedEdit['fields'] => { const n
 
 const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: ReadonlyMap<string, string>, ports: Ports, brand: string, parts: Map<string, Part>, nodes: Map<string, SnapNode>, causes: ReturnType<typeof handEditCauses>): ListedEdit['fields'] => {
   if (path === REACTIONS_PATH) return [{ what: 'Prototype links' }];
-  const c = causes.find((x) => x.path === path), n = nodes.get(path);
+  const own = v.adopted?.get(path), c = own ? { path, via: 'nodes' as const, fields: own.map((f) => RECORDED[f] ?? f) } : causes.find((x) => x.path === path), n = nodes.get(path);
   if (c?.via === 'ink') return [{ what: 'Color of the words inside' }];
   if (c?.via === 'words') return [{ what: 'Words inside' }];
-  if (c?.via === 'held') return [{ what: 'Something set inside it' }];
+  if (c?.via === 'held') return [{ what: INSIDE }];
   const part = parts.get(path === '.' ? '.' : renamedPath(path.replace(/#\d+$/, ''), layers));
   if (c?.via === 'art' && !c.fields?.length) return [{ what: 'Artwork' }];
   // A record that holds no fields (from before #5266), or that holds the edit as built (#6969), can't say what moved. What differs from today's plan
   // would be a guess: some of it is Prism3's own, from an earlier version, and some of what a person did isn't in a plan at all.
   if (!c?.fields?.length) return [{ what: UNSURE }];
-  const moved = c.fields.filter((f) => f !== 'kids' || !kidsToo);
+  const moved = c.fields.filter((f) => f !== 'inside' && (f !== 'kids' || !kidsToo));
   const out: { what: string; yours?: string; prism3?: string; yoursColor?: string; prism3Color?: string }[] = [];
   for (const [what, fields] of WORDS) {
     const hit = fields.filter((f) => moved.includes(f));
@@ -170,6 +174,7 @@ const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: Read
     out.push({ what, ...(a && !same ? { yours: a.text, ...(a.color ? { yoursColor: a.color } : {}) } : {}), ...(b && !same ? { prism3: b.text, ...(b.color ? { prism3Color: b.color } : {}) } : {}) });
   }
   if (moved.some((f) => !WORDS.some(([, l]) => l.includes(f)))) out.push({ what: OTHER });
+  if (own?.includes('inside')) out.push({ what: INSIDE });
   return out;
 };
 

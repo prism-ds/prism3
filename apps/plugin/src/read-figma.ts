@@ -22,6 +22,7 @@
  * `VariablesApi` port with the write executor, so it's unit-testable against the same in-memory
  * shim (see `apps/plugin/test-readback.ts`).
  */
+import { asWritten } from './written-modes';
 import { type ReadbackSnapshot, type ReadValue, axisSource, inAxis, BRAND_COLLECTION, SCRIPT_COLLECTION } from '@prism3/engine/figma';
 import type { VariablesApi, VariableAlias, AliasWithOpacity, ReadVarValue } from './write-figma';
 import { plannedModeNames } from './write-figma';
@@ -59,7 +60,10 @@ const isAliasWithOpacity = (v: ReadVarValue): v is AliasWithOpacity =>
  * binds are the same tier, and there is no second one left to go unread. See `read-back.ts`'s header.
  */
 export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesReadApi): Promise<ReadbackSnapshot> => {
-  const collections = await vars.getLocalVariableCollectionsAsync();
+  // #7104: a renamed mode is read under the name Prism3 wrote it under. Where a collection's modes are the planned names, in order, nobody renamed one, and the
+  // read at open doesn't ask for that record.
+  const inFile = await vars.getLocalVariableCollectionsAsync(), plannedIn = new Map(inFile.map((c) => [c.id, plannedModeNames(c)] as const));
+  const collections = inFile.map((c) => (JSON.stringify(plannedIn.get(c.id)) === JSON.stringify(c.modes.map((m) => m.name)) ? c : asWritten(c)));
   // ALL local variables (no type filter): `getLocalVariablesAsync('COLOR')` returns ONLY COLOR vars,
   // which would make the FLOAT axes (#146) read back EMPTY. We index by collection below, so the
   // unfiltered fetch serves both the colour collections and the FLOAT ones. `nameById` (alias-target
@@ -226,7 +230,7 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
 
   const modesPlanned: Record<string, string[]> = {};
   for (const c of collections) {
-    const planned = plannedModeNames(c);
+    const planned = plannedIn.get(c.id);
     if (planned) modesPlanned[c.name] = planned;
   }
 

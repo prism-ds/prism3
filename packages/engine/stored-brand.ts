@@ -23,9 +23,11 @@
  *     anchors, because the build refuses an old icon name ahead of them.
  *   - #1756 (Q-MH13 A): `motionPersonality.brandOnly`, a brand's own stored motion numbers, is dropped. Nothing read
  *     them, so no motion changes. Before anything that builds the brand, which refuses the group.
- *   - #1756 (Q-MH2 A): an exit track saved on `preset.draw` takes `preset.draw.exit`, its closing half now. The engine
- *     refuses an exit on an arriving preset's opening, and Studio offered this pick before.
+ *   - #1756 (Q-MH2 A, Q-MH3 A): an exit track saved on `preset.draw` or `preset.expand` takes that preset's `.exit`, its
+ *     closing half now. The engine refuses an exit on an arriving preset's opening, and Studio offered these picks before.
+ *     `draw`'s closing is shorter, so the load says so; `expand`'s is timed the same. A design.md is read the same way.
  *   - #7066: a motion track's typed distance, refused since #6777, becomes the nearest space step.
+ *   - #6777: a motion start size outside the list takes the nearest one in it.
  *   - #4206 (owner decision A, 2026-11-19): `typography.links: []` (refused since #3707) is dropped, so the default applies.
  *   - #5068: a `typography.links` without bare `body` and `caption` (refused since #4040) gets both back, first, with every
  *     other entry kept in its stored order. A sized one (`body.lg`) goes, since the bare one covers its size.
@@ -44,7 +46,7 @@
  */
 import { brandTheme, type BrandInput } from './theme';
 import { withoutBlanks } from './brand-shape';
-import { MOTION_PATTERNS, repairTypedDistances } from './motion-patterns';
+import { repairSavedExits, repairStartScales, repairTypedDistances } from './motion-patterns';
 import { migrateIconNames, type IconNameMigration } from './icon-map';
 import { raiseMinViewport } from './min-viewport';
 import { resolveAllModes } from './modes';
@@ -58,9 +60,11 @@ export type StoredRepair =
   | ({ readonly kind: 'mode' } & ModeRename)
   | { readonly kind: 'icons'; readonly renamed: IconNameMigration['renamed']; readonly dropped: IconNameMigration['dropped'] }
   | { readonly kind: 'radio-dot'; readonly from: unknown; readonly to: number }
+  | { readonly kind: 'start-scale'; readonly typed: number; readonly scale: number }
   | { readonly kind: 'brand-only'; readonly names: readonly string[] }
   | { readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number }
   | { readonly kind: 'link-rest' }
+  | { readonly kind: 'expand-exit' }
   | { readonly kind: 'draw-exit' }
   | { readonly kind: 'links-empty' }
   | { readonly kind: 'links-required' }
@@ -120,14 +124,22 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
   if (dot !== null) { repairs.push({ kind: 'radio-dot', from: b.radioDot, to: dot }); b.radioDot = dot; }
 
   let moved = false;
-  for (const own of Object.values(isObj(b.overrides) ? b.overrides : {})) for (const k of Object.keys(isObj(own) ? own : {})) {
-    const now = k.replace(OLD_LINK_REST, '$1.rest'), of = own as Loose;
-    if (now === k) continue;
-    of[now] ??= of[k];
-    delete of[k];
-    moved = true;
-  }
+  const restNamed = (own: unknown): boolean => {
+    let any = false;
+    for (const k of Object.keys(isObj(own) ? own : {})) {
+      const now = k.replace(OLD_LINK_REST, '$1.rest'), of = own as Loose;
+      if (now === k) continue;
+      of[now] ??= of[k];
+      delete of[k];
+      any = true;
+    }
+    return any;
+  };
+  for (const own of Object.values(isObj(b.overrides) ? b.overrides : {})) moved = restNamed(own) || moved;
   if (moved) repairs.push({ kind: 'link-rest' });
+  // And in the record of an added brand's last import (#6876), or adding it again reads the move as somebody's. No repair to tell of.
+  let record = false;
+  for (const c of Array.isArray(b.customModes) ? b.customModes : []) if (isObj(c) && isObj(c.imported)) record = restNamed(c.imported.overrides) || record;
 
   const { icons, renamed, dropped } = migrateIconNames(b.icons as BrandInput['icons']);
   if (renamed.length) {
@@ -142,16 +154,10 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
     if (!Object.keys(mp).length) delete b.motionPersonality;
   }
 
-  const patterns = isObj(b.motionPersonality) ? b.motionPersonality.patterns : undefined;
+  repairs.push(...repairSavedExits(b.motionPersonality));
   repairs.push(...repairTypedDistances(b.motionPersonality));
-  for (const [name, tracks] of isObj(patterns) ? Object.entries(patterns) : []) {
-    if (MOTION_PATTERNS.find((p) => p.name === name)?.half !== 'exit' || !isObj(tracks)) continue;
-    for (const track of Object.values(tracks)) {
-      if (!isObj(track) || track.preset !== 'preset.draw') continue;
-      track.preset = 'preset.draw.exit';
-      repairs.push({ kind: 'draw-exit' });
-    }
-  }
+
+  repairs.push(...repairStartScales(b.motionPersonality));
 
   const t = b.typography;
   if (isObj(t) && Array.isArray(t.links) && t.links.length === 0) {
@@ -212,5 +218,5 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
 
   repairs.push(...renameClashingNames(b).map((r) => ({ kind: 'name' as const, ...r })));
 
-  return { input: repairs.length ? b : raw, repairs };
+  return { input: repairs.length || record ? b : raw, repairs };
 };
