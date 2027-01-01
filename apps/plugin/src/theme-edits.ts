@@ -92,10 +92,11 @@ const editedHere = async (host: ThemeHost, moved: readonly Moved[]): Promise<Edi
   return out;
 };
 
-/** What somebody changed in the theme this file holds: none in a file with no brand, and null where nothing says what Prism3 left there. */
+/** What somebody changed in the theme this file holds: none in a file with no theme, and null where nothing says what Prism3 left there. */
 export const themeEditsHere = async (host: ThemeHost, tick?: () => Promise<void>): Promise<EditedHere[] | null> => {
   const { mark } = brandMark(host.root);
-  if (!mark) return [];
+  // A theme whose saved brand is gone has nothing to be set against.
+  if (!mark) return (await readValues(host, tick))?.bare ? [] : null;
   const values = pastedSince(host.root) ? null : await readValues(host, tick);
   const moved = (values && await movedFrom(host.root, mark, values, tick)) ?? await movedFromRecord(host, () => { const held = restoreInput(host.root); return held && themePlans(held); }, tick);
   return moved && editedHere(host, moved);

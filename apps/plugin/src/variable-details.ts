@@ -58,8 +58,9 @@ export const openDetails = (root: SharedDataPort, by: 'theme' | 'paste' = 'paste
   const ix = readIndex(root);
   if (ix && ix.open !== by && ix.open !== 'paste') root.setSharedPluginData(NS, DETAILS_KEY, JSON.stringify({ ...ix, open: by }));
 };
-/** Whether an agent's paste has written since the last whole Theme (#678): what that Theme left then says nothing of the file's values. */
-export const pastedSince = (root: SharedDataPort): boolean => readIndex(root)?.open === 'paste';
+/** Whether an agent's paste may have written since the last whole Theme (#678): what that Theme left then says nothing of the file's values. A file last themed before this record was kept has
+ *  none for a paste to mark, so nobody can say there. */
+export const pastedSince = (root: SharedDataPort): boolean => { const ix = readIndex(root); return !ix || ix.open === 'paste'; };
 
 /** One Theme run's reading of them. `begin` before its first write; `asked` before each write of a field: true where it is a person's, and is to be left. */
 export type VariableDetails = { begin(): void; asked(id: string, name: () => string, f: Detail, held: unknown, want: unknown): boolean; made(id: string): void;

@@ -155,14 +155,16 @@ export const writeNotes = (/** #678: where each value that moves is put down as 
   const set = new Map<string, Record<string, string>>(), themed = new Set<string>(), collections = new Set<string>(), styles = new Map<string, string>();
   const going = root && putDown(root, HELD_KEY), late = new Map<string, Record<string, string>>();
   let last: HeldValues | null = null;
-  /** Put down `id`'s values where one isn't what the stamp has. */
+  /** Put down `id`'s values where one isn't what the stamp has. With no stamp nothing here could be read (`movedFrom`), and a first Theme would put down every value it writes. */
   const put = (id: string, modes: Readonly<Record<string, string>>): void => {
-    if (!going || !read) return;
-    const was = last?.vars.get(id), moves = Object.entries(modes).map(([m, x]) => [m, hash(x)] as const).filter(([m, h]) => was?.[m] !== h || late.get(id)?.[m] !== undefined);
+    if (!going || !read || !last) return;
+    try {   // the record is no reason to fail the theme
+    const was = last.vars.get(id), moves = Object.entries(modes).map(([m, x]) => [m, hash(x)] as const).filter(([m, h]) => was?.[m] !== h);
     if (!moves.length) return;
     const all = { ...late.get(id), ...Object.fromEntries(moves) };
     late.set(id, all);
     going.put(id, Object.entries(all).map((x) => x.join('=')).join('|'));
+    } catch { /* as above */ }
   };
   return {
     start: (r, k) => {

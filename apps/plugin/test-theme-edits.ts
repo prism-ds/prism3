@@ -14,6 +14,8 @@
  *   older/…, paste/…    a file with the value record alone is compared with that: `movedFromRecord` answering null → fails; `pastedSince` not asked → `paste/another version's`.
  *   nothing/…           with neither, the answer is "can't tell", never an edit.
  *   stopped/…           a run cut off at any write leaves none of its own values listed, and every edit still is: `put` in `writeNotes` (`file-moved.ts`) doing nothing → fails.
+ *   cost/…              a first Theme, with no stamp to be read beside, puts nothing down: `heldOf` in `writeNotes` answering an empty stamp for none → fails.
+ *   cleared/…           `clearPutDown` not called by `stampHeld` → fails; its parts taken away first to last (`put-down.ts`) → `stopped/while the parts are taken away`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
@@ -143,6 +145,10 @@ const drop = (f: FileShim, ...keys: string[]): void => { const d = (f as Any).ro
   ok(got?.length === 2 && got.some((e) => e.variant === 'color/text/primary' && e.fields[0]!.yours === '#FF0000'), `older/edited: a color and an effect are found by it (${said(got)})`);
   drop(f, 'themeRecord');
   ok(await list(f, H) === null, 'nothing/no stamp and no record: can’t tell');
+  const gone = await themed(H), t = v(gone, 'color/text/primary');
+  drop(gone, 'brandInput');
+  t.valuesByMode[mode(gone, t, 'light')] = RED;
+  ok(await list(gone, H) === null, 'nothing/a theme whose saved brand is gone: can’t tell, never none');
   const bare = host(new FileShim(), H);
   ok(said(await list(bare, H)) === '', 'nothing/a file with no theme lists none');
 }
@@ -156,6 +162,11 @@ const drop = (f: FileShim, ...keys: string[]): void => { const d = (f as Any).ro
   // Beside a third brand: an edit that is what the next update writes isn't listed, which would hide these beside H.
   const third = { ...A, primary: { ...(A as Any).primary, h: ((A as Any).primary.h + 90) % 360 } } as BrandInput, got = said(await list(f, third));
   ok(got === '', `paste/another version's: none of what it wrote is an edit (${got.slice(0, 200)})`);
+  // A file last themed before the details record was kept (#7152): a paste has nothing to mark there, so the value record is asked.
+  drop(f, 'themeDetails');
+  ok(said(await list(f, third)) === '', `paste/no details record: none of what it wrote is an edit there either (${said(await list(f, third)).slice(0, 200)})`);
+  drop(f, 'themeRecord');
+  ok(await list(f, third) === null, 'paste/stopped, no details record: can’t tell');
   const same = await themed(H), e = (same as Any).rootData as Map<string, string>;
   e.set('prism3/themeDetails', JSON.stringify({ ...JSON.parse(e.get('prism3/themeDetails')!), open: 'paste' }));
   const text = v(same, 'color/text/primary');
@@ -176,6 +187,21 @@ console.log('\nA run cut off part-way');
     await Promise.race([closed, theme(f, next, () => new Promise((go) => { n++; if (typeof at === 'number' ? n === at : at(f)) { queueMicrotask(() => queueMicrotask(() => stop('cut'))); return; } go(); }))]);
     return { f, steps: n };
   };
+  {
+    // A first Theme has no stamp to be read beside, so nothing is put down for it.
+    const f = host(new FileShim(), H), d = (f as Any).rootData as Map<string, string>, set = d.set.bind(d);
+    let downs = 0;
+    d.set = (k, x) => { if (k.startsWith('prism3/themeHeld.ahead.')) downs++; return set(k, x); };
+    await theme(f, H);
+    const first = downs;
+    await theme(host(f, H, moved), moved);
+    ok(first === 0 && downs > 0, `cost/a first Theme puts nothing down as it goes, and a later one does (${first}, then ${downs - first})`);
+    await theme(f, H);
+    const ramp = plans(H).colorPlan.palette, next = plans(moved).colorPlan.palette, i = ramp.findIndex((x, j) => next[j]?.name === x.name && JSON.stringify(x.value) !== JSON.stringify(next[j]!.value)), step = f.vars.find((x: Any) => x.name === ramp[i]!.name)!;
+    step.valuesByMode[mode(f, step)] = { ...next[i]!.value };
+    const left = [...d.keys()].filter((k) => k.startsWith('prism3/themeHeld.ahead.')).length;
+    ok(left === 0 && (await list(f, H))?.length === 1, `cleared/after whole Themes: none of what they put down is left, and a value set by hand to one an earlier run wrote is an edit (${left}; ${said(await list(f, H)).slice(0, 200)})`);
+  }
   const { steps } = await cut(0), bad: string[] = [];
   const points = Array.from({ length: 24 }, (_, i) => 1 + Math.floor((i * (steps - 1)) / 24));
   let kept = 0;

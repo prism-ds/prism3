@@ -1604,7 +1604,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // the brands in the one held may be from before a write.
       const brandLines = themeChanges && !countOut && !liveAtOpen?.error ? brandChangeLines(liveAtOpen?.brands ?? null, shownName(), undefined, undefined, lend.read().savedBrand).map((l) => line('update-theme-brand', l)) : [];
       // #678 (Q-HE4 A): what somebody changed here, wherever the file holds a theme, "Up to date" included, since that word can't cover an edit.
-      const found = !fresh || themeMatchesOf(liveAtOpen) || liveAtOpen?.themeDetail ? r.themeEdits : undefined;
+      // The host can't tell only where the file holds one, set up or not.
+      const found = r.themeEdits === null || !fresh || themeMatchesOf(liveAtOpen) || liveAtOpen?.themeDetail ? r.themeEdits : undefined;
       const row = pickRow({ role: 'update-row-theme', id: 'theme', tile: { row: 'theme' }, name: UPDATE_COPY.themeRow,
         line: themeState !== null && themeState !== UPDATE_COPY.themeCurrent ? hook(h('p', 'p3-sub p3-upd-setline', themeState), 'update-theme-state') : null,
         word: state, held: !on && !!themeChanges, end: chev, extra: brandLines, badge: found?.length ? handBadge() : null,

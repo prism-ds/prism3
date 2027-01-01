@@ -30076,6 +30076,15 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const n0 = await s2Read(page);
     ok(n0.themeRow && n0.chevron === null,
       `${where}: #5198 no record yet: Theme is due and its row is drawn, with no chevron (Q5198.5 A) (${JSON.stringify([n0.themeRow, n0.chevron])})`);
+    // #678: a file Set up file never ran on, with a theme and no record. Mutation: null asked about only once the file is set up → this arm.
+    await postMsg(page, { ...S2_FILE, setUp: false });
+    await postMsg(page, { type: 'theme-edits', list: null });
+    await settle(page);
+    const unset = await page.evaluate(() => document.querySelector('.p3-upd-pick[data-id="theme"] [data-p3="update-theme-edits"]')?.textContent ?? null);
+    ok(!!unset?.startsWith('Prism3 can’t tell whether somebody changed a variable or a style here.'), `${where}: #678 can't tell, not set up: the Theme row says so there too (${JSON.stringify(unset)})`);
+    await postMsg(page, { type: 'theme-edits', list: [] });
+    await postMsg(page, S2_FILE);
+    await settle(page);
     await closeDrawer();
     step = 'up to date';
     await due({ theme: false, themeDetail: S2_DETAIL });
