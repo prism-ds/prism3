@@ -460,6 +460,6 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
     noteCommand,
     poll,
     /** The current published state (for `status`). */
-    state: (): AgentLinkState => state,
+    state: (): LinkState => state,
   };
 };

@@ -69,7 +69,7 @@ const init = initialHostSession();
 ok(same(plain(init), {
   seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, brandMoved: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, sheetState: null, manifestExport: null, specLeads: [], sheetPick: null, specsClean: { busy: false, count: null, verdict: null }, earlierClean: { busy: false, count: null, verdict: null }, coverClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null, remapState: null, remapProgress: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
-  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, agentSeen: null, refused: null, docSettings: null, docsState: null, layersGone: [], fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
+  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, docsState: null, layersGone: [], fileSets: null, agentSeen: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
 }), 'initial session: every slot empty');
 {

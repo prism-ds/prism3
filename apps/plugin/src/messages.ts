@@ -4,8 +4,7 @@
  * The plugin runs in TWO isolated JS contexts (main-thread sandbox + UI iframe) that can
  * only communicate by message passing. This module is the SHARED wire contract between
  * them: two discriminated unions, one per direction. It is deliberately near-PURE — a
- * type-only import type { LinkState } from './agent-link';
-import of `BrandInput` (erased at compile) — so it compiles under BOTH tsconfigs
+ * type-only import of `BrandInput` (erased at compile) — so it compiles under BOTH tsconfigs
  * (main = no DOM, ui = no plugin API) and neither side can smuggle a context-specific type
  * across the seam.
  *
@@ -27,7 +26,8 @@ import type { BrandInput, MatchTargets } from '@prism3/engine';
 import type { ComponentFacts } from './component-facts-model';
 import type { RecordFacts } from './component-records-model';
 import type { SheetPick, SheetPlan, TurnedSet } from './component-sheet-model';
-import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
+import type { AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
+import type { LinkState } from './agent-link';
 import type { WriteCmd } from './run-guard';
 /** #5563: what a scan reads: the agent link's own `scan-facts` scope, or the current page whatever is selected. */
 type ScopeChoice = Extract<ScanFactsArgs, { op: 'start' }>['scope'] | { from: 'current-page' };
