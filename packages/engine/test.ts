@@ -59480,7 +59480,11 @@ import { resolveHexAnchors } from './hex-anchors';
   const full = panel(false).map((e) => `${e.delay.split('/').slice(1).join('/')}:${e.delayMs}`).sort();
   ok(full.join() === 'motion/duration/normal:200,motion/stagger:40', `#1756 track start: each full entry binds its step's variable as its delay (${full.join()})`);
   const low = panel(true);
-  ok(low.length > 0 && low.every((e) => e.delayMs === 0 && e.delay.endsWith('/delay')), `#1756 track start: a reduced entry does not wait (${low.map((e) => e.delayMs).join()})`);
+  ok(low.length > 0 && low.every((e) => e.delayMs === 0 && e.delay === ''), `#1756 track start: a reduced entry does not wait (${low.map((e) => e.delayMs).join()})`);
+  // Nor does it take its preset's delay, `hold` included: the start took the delay's place at full motion too.
+  const held = brandTheme({ ...MINIMAL_BRAND, motionPersonality: { presets: { surface: { delay: 'delay.hold' } }, patterns: { 'dialog/enter': { 'panel.opacity': { after: 'stagger' } } } } } as BrandInput);
+  const waits = buildAnimationStylesPlan(held).styles.filter((s) => s.pattern === 'dialog/enter').flatMap((s) => s.entries.filter((e) => e.element === 'panel' && e.kind === 'opacity').map((e) => `${s.reduced ? 'reduced' : 'full'}:${e.delayMs}`)).sort();
+  ok(waits.join() === 'full:40,reduced:0', `#1756 track start on a preset that holds: 40ms at full motion, nothing reduced (${waits.join()})`);
   const words = styles.filter((s) => !s.reduced).map((s) => s.description).join(' ');
   const quiet = styles.filter((s) => s.reduced).map((s) => s.description).join(' ');
   ok(/after the normal duration/.test(words) && /after a short stagger/.test(words) && !/after/.test(quiet), `#1756 track start: the style says when it starts, and the reduced one does not (${words})`);
