@@ -160,6 +160,7 @@ export const PATTERN_TAKES: Readonly<Record<string, string>> = {
   '^(duration|spring-duration)\\.[a-z0-9-]+$': 'a duration or a spring duration, such as "duration.fast" or "spring-duration.snappy"',
   '^(easing-role|easing|spring)\\.[a-z0-9-]+$': 'an easing role, an easing or a spring, such as "easing-role.enter", "easing.standard" or "spring.snappy"',
   '^delay\\.[a-z0-9-]+$': 'a motion delay, such as "delay.show"',
+  '^(stagger|duration\\.[a-z]+)$': 'a step to start after, such as "stagger" or "duration.normal"',
   '^preset\\.[a-z0-9-]+(\\.exit)?$': 'a motion preset, such as "preset.fade" or "preset.fade.exit"',
   '^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$': 'a motion distance or a space step, such as "distance.nudge" or "space.200"',
   '^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$': 'a pattern name: lowercase slugs joined by slashes, such as "dialog/enter"',
