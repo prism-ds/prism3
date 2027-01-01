@@ -40677,7 +40677,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
 if (runs('6351')) {
 console.log(`\n#6351 — a due set's row says what its update does, in "variant"\n${'='.repeat(78)}`);
 // Five due sets as the plugin's check answers for them: Button redraws variants, Tag only its set (`beside`), Select nothing,
-// Badge has no as-built record and Link was edited by hand.
+// Badge has no as-built record, so its row waits with its box off (#7098), and Link was edited by hand.
 // EXPECTED is typed here. MUTATION → this arm, by name: `beside` not read by `checkedSet` (write-adapter.ts).
 for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
   const where = `6351 figma ${theme} ${w}`;
@@ -40694,7 +40694,7 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
     await page.waitForFunction(() => document.querySelectorAll('[data-p3="update-set-check"][data-state="checked"]').length === 5, null, WAIT).catch(() => {});
     await settle(page);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `6351-${w}-${theme}.png`) });
-    const lines = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="update-due-row"]')].map((r) => [r.dataset.id, r.querySelector('[data-p3="update-set-check"]')?.textContent])));
+    const lines = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:has([data-p3="update-set-check"])')].map((r) => [r.dataset.id, r.querySelector('[data-p3="update-set-check"]')?.textContent])));
     ok(lines.button === '4 of 45 variants change' && lines.tag === 'Description to update · 1 usage panel to draw' && lines.select === 'Prism3 update · No variant changes'
       && lines.badge === '45 variants not checked' && /(^|· )45 variants edited by hand$/.test(lines.link),
       `${where}: a due set's line says what its update does, never "0 of 45" (${JSON.stringify(lines)})`);
