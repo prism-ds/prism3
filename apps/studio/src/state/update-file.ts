@@ -40,6 +40,7 @@
  * `ok`), or after the step running when Stop is asked for. `main.ts` starts each step and reports its verdict here.
  */
 import type { Catalog } from './component-catalog';
+import { endingOf } from './run-ending';
 import { displayNameOf, inListOrder, isPrivate, ltrIdOf, neededOf } from './component-groups';
 import type { ChangeKinds, CheckedSetView, FacetView, ListedEditView, MovedView, SetDueView } from '../write-adapter';
 import type { PruneGroups, PruneHold, PruneWhy, SetResult } from '../../../plugin/src/messages';
@@ -357,7 +358,9 @@ export type StepResult = { readonly step: StepKey; readonly ok: boolean; readonl
   /** #3308: not clean, but the step did all it was asked: every queued set was built, some with problems. The run goes
    *  on to the next step; the verdict line says the step had problems. Never set with `ok`. #4067 `sets`: the update step's sets written to, its verdict's count. */
   readonly warn?: true; readonly sets?: number; /** #6801: it only drew usage sheets, how many components'. */ readonly usage?: number; /** #6801: Docs outputs it was to draw and didn't. */ readonly missed?: readonly ('usage' | 'cover')[];
-  /** #6873: of a To add step that tried every set, how many failed. */ readonly failed?: number };
+  /** #6873: of a To add step that tried every set, how many failed. */ readonly failed?: number;
+  /** #6761: the step wrote nothing and asked the person something. */ readonly asked?: true;
+  /** #6724: the person's Stop left the step short, nothing having failed; `after`, the set it added last. */ readonly cut?: { readonly after: string | null } };
 export type UpdateRun = {
   readonly steps: readonly StepKey[];
   /** The sets the `sets` step builds: the add queue, in Components' order (#3129). */
@@ -382,8 +385,8 @@ export type UpdateRun = {
 export const startUpdate = (steps: readonly StepKey[], sets: readonly string[], update: UpdateRun['update'] = null, holdCover = false, docs = false): UpdateRun =>
   ({ steps: [...steps], sets: [...sets], update, ...(holdCover ? { holdCover: true as const } : {}), ...(docs ? { docs: true as const } : {}), results: [], stopping: false, done: steps.length === 0 });
 
-/** #4882 (Q-DX7 A): whether a step ended short of what it was to do; a Stop heard before it wrote anything is no failure. */
-export const stepFailed = (x: StepResult): boolean => !x.ok && !x.warn && !/^⚠\s*stopped\b/iu.test(x.headline);
+/** #4882 (Q-DX7 A), #6615: whether a step failed (`endingOf`, the one place that says). */
+export const stepFailed = (x: StepResult): boolean => endingOf(x) === 'failed';
 /** #6801: the Docs outputs a run was to draw and didn't: a step that failed, and what a step that went on said it missed. A
  *  later step that draws an output again settles it (the cover's own step, after an update that drew it too). */
 export const docsMissed = (results: readonly StepResult[]): ReadonlySet<'guides' | 'usage' | 'specs' | 'cover'> => {
@@ -428,11 +431,11 @@ export const replaceOnly = (c: CheckedSetView | undefined): HandEditChoice => (c
 /** #7098 (owner decision Q-HE5 A): a set with variants Prism3 has no record of waits, out of the run, until Overwrite or Accept as baseline is chosen for
  *  it. Ticking it can't say what those variants are, so its choice is what puts it in. One the check blocks has another reason to wait. */
 export const waitsUnchecked = (c: CheckedSetView | undefined, choice: HandEditChoice | undefined): boolean => !!c && !c.blocked && c.noBaseline > 0 && (choice === undefined || choice === 'keep' || typeof choice === 'object');
-export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0): UpdateRun => {
+export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0, how: Pick<StepResult, 'asked' | 'cut'> = {}): UpdateRun => {
   const step = stepOf(r);
   if (!step) return r;
   const w = !ok && warn;
-  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage !== null ? { usage } : {}), ...(missed?.length ? { missed } : {}), ...(step === 'sets' && failed ? { failed } : {}) }];
+  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage !== null ? { usage } : {}), ...(missed?.length ? { missed } : {}), ...(step === 'sets' && failed ? { failed } : {}), ...how }];
   return { ...r, results, done: (!ok && !w) || r.stopping || results.length >= r.steps.length };
 };
 
