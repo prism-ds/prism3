@@ -45,8 +45,8 @@ modes `<brand>-light` and `<brand>-dark`, generates its high contrast, and says 
   [`mcp-and-figma.md`](mcp-and-figma.md).
 - **What doesn't come with it** stays as the file's own brand has it: the type scale and which weights each category ships,
   `italics`, `responsive`, link styles, line heights and letter spacing (`modeLevers` can set those two after), the base
-  radius, breakpoints and columns, every component style and option, icons, gradients, its own motion curves, presets and
-  patterns, the rules for disabled, outline and icon colors, an action or link palette other than the file's choice, and
+  radius, breakpoints and columns, every component style and option, icons, gradients, its own motion curves, presets, phone
+  presets and patterns, the rules for disabled, outline and icon colors, an action or link palette other than the file's choice, and
   `root`. `name` is listed too, though the brand still shows its own. A `brandColors` entry comes in only when the file's own
   brand has one by the same name, or the brand's page is on it. Each one that differs is listed. Read that list to the owner:
   it is where the added brand won't match its own file.
