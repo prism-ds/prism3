@@ -2814,8 +2814,8 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
    and the Queue never scrolls sideways at 380. */
 .p3-upd-pick > .p3-seg.p3-upd-choice { flex: none; width: auto; max-width: 100%; }
 .p3-upd-choice > .p3-seg-tab { min-height: calc(var(--p3-ctl-h-xs) - 2 * var(--p3-space-025)); padding-inline: var(--p3-space-150); font-size: var(--p3-fs-12); }
-.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-choice) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: var(--p3-space-075); }
-.p3-frame[data-w="narrow"] .p3-upd-pick > .p3-seg.p3-upd-choice { grid-column: 3 / -1; grid-row: 2; justify-self: start; margin-block-start: 0; }
+:is(.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-choice), .p3-frame .p3-upd-pick:has(> .p3-upd-choice-under)) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: var(--p3-space-075); }
+:is(.p3-frame[data-w="narrow"] .p3-upd-pick > .p3-seg.p3-upd-choice, .p3-frame .p3-upd-pick > .p3-seg.p3-upd-choice.p3-upd-choice-under) { grid-column: 3 / -1; grid-row: 2; justify-self: start; margin-block-start: 0; }
 /* #5484 (Q-HE3 A): a set's edits, opened under its row, from its name's edge; at the narrow tier, from the card's. */
 .p3-btn.p3-upd-editlink { justify-self: start; flex: none; min-height: var(--p3-ctl-h-xs); padding: 0; border-width: 0; font-size: var(--p3-fs-12); text-decoration: underline; text-underline-offset: var(--p3-space-025); }
 .p3-upd-editlink[aria-disabled="true"] { color: var(--p3-disabled-ink); cursor: not-allowed; }

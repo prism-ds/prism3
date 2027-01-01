@@ -20,6 +20,7 @@
  *   · one accepted taken for renamed → `renamed/and accepted`; the layer looked up by its path, which the update renames → `switch/renamed layer`;
  *   · the last of two icons of a name taken → `twice/kept`; not said in the result → `twice/named`; one under another of Prism3's names taken for renamed →
  *     `renamed/not a rename`;
+ *   · a variant with no record not asked, kept or skipped (`ownSwaps`) → `no record/…`;
  *   · only the variants the run writes asked for an icon of somebody's → `chosen/a layer …`.
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
@@ -185,6 +186,23 @@ for (const how of ['the up to date', 'a layer added by hand'] as const) {
   else { const f = w.shim.createFrame() as Layer; f.name = 'my badge'; a.appendChild(f); search.plans = WAS; }
   const named = (await w.check()).handEdits.some((h) => h.path.endsWith('/leadingVisual')), r = await w.run();
   ok(held && !named && r.updated === (how === 'the up to date' ? 1 : 5) && w.icon(a).mainComponent!.name === MINE, `accepted/${how}: a variant the run doesn't write keeps the icon accepted on it (${w.icon(a).mainComponent!.name}; ${r.updated} updated; ${r.why})`);
+}
+
+// #6979, #7098: with no record, nothing can say whose the icon on a variant is, so one this run keeps or skips holds the default as a chosen one does.
+for (const [how, choices, one] of [['kept', { handEdits: 'accept' }, false], ['skipped', { noBaseline: 'skip' }, false], ['one kept', { handEdits: 'accept' }, true], ['one skipped', { noBaseline: 'skip' }, true]] as [string, UpdateChoices, boolean][]) {
+  const w = await world(), bare = (one ? w.set.children.slice(0, 1) : w.set.children) as unknown as { setSharedPluginData(n: string, k: string, v: string): void }[];
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(MINE).id });
+  await w.record();
+  for (const m of bare) m.setSharedPluginData('prism3', 'memberAsBuilt', '');
+  const r = await w.run(choices), kept = bare.every((m) => w.icon(m as unknown as Layer).mainComponent!.name === MINE);
+  ok(kept && r.updated === (choices.handEdits ? 6 : 6 - bare.length), `no record/${how} #6979: a variant with no record keeps the icon it shows (${w.shows()}; ${r.updated} updated, ${r.skipped.length} left; ${r.why})`);
+}
+{
+  const w = await world();
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
+  for (const m of w.set.children) (m as unknown as { setSharedPluginData(n: string, k: string, v: string): void }).setSharedPluginData('prism3', 'memberAsBuilt', '');
+  const r = await w.run({ handEdits: 'overwrite' });
+  ok(w.shows() === SEARCH && r.updated === 6, `no record/replaced: with Overwrite it takes Prism3's (${w.shows()}; ${r.updated} updated)`);
 }
 
 {

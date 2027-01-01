@@ -3461,15 +3461,15 @@ export const uncheckedIn = (p: Pick<SetPreview, 'states'>): string[] => p.states
 const stuckIn = (p: Pick<SetPreview, 'states'>): number => p.states.filter((s) => s.state === 'noBaseline' && s.restructured).length;
 /** #7098 (owner decision Q-HE5 A), DRAFT: why a set waits for those, or ''. NOT CHECKED COUNTS AS THE PERSON'S: with no record nothing can say whether one was
  *  edited, so nothing in the set is written until somebody says what they are. Either choice ends it, and each is told with all it does: Overwrite takes the
- *  edits Prism3 does have a record of too, which "Overwrite not checked" (`noBaseline: 'update'` under Keep) keeps, and a variant accepted as it is gets no update after. */
+ *  edits Prism3 does have a record of too, which "Use Prism3's where not checked" (`noBaseline: 'update'` under Keep) keeps, and a variant accepted as it is gets no update after. */
 export const uncheckedLine = (p: Pick<SetPreview, 'states' | 'counts' | 'handEdits'>): string => {
   const l = uncheckedIn(p), one = l.length === 1, more = l.length - DIFFERENCE_LINES, it = one ? 'it' : 'them', edited = editedIn(p), stuck = stuckIn(p);
   if (!l.length) return '';
   const names = `${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}`;
   return `Prism3 has no record ${p.counts.earlierRecord ? 'it can read ' : ''}of how it built ${n(l.length, 'variant')}, so it can't tell whether somebody edited ${it} (${names}). `
-    + (edited ? `To replace ${it} with Prism3's and keep the edits on the ${n(edited, 'variant')} edited by hand, choose Overwrite not checked for this set. Overwrite replaces those too. ` : `To replace ${it} with Prism3's, choose Overwrite for this set. `)
-    + (stuck ? `Accept as baseline can't keep ${it} here: this update adds, removes or moves layers in ${one ? 'it' : stuck === l.length ? 'all of them' : `${stuck} of them`}, so it would leave ${stuck === 1 ? 'that one' : 'those'} and turn this set's updates off`
-      : `To keep ${it} as ${one ? 'it is' : 'they are'}${l.length < p.counts.members ? ' and update the rest' : ''}, choose Accept as baseline. Later updates then leave ${it} alone too`);
+    + (edited ? `To replace ${it} with Prism3's and keep the edits on the ${n(edited, 'variant')} edited by hand, choose Use Prism3's where not checked for this set. Use Prism3's replaces those too. ` : `To replace ${it} with Prism3's, choose Use Prism3's for this set. `)
+    + (stuck ? `Keep mine can't keep ${it} here: this update adds, removes or moves layers in ${one ? 'it' : stuck === l.length ? 'all of them' : `${stuck} of them`}, so it would leave ${stuck === 1 ? 'that one' : 'those'} and turn this set's updates off`
+      : `To keep ${it} as ${one ? 'it is' : 'they are'}${l.length < p.counts.members ? ' and update the rest' : ''}, choose Keep mine. Later updates then leave ${it} alone too${edited ? ', and the edits stop being listed' : ''}`);
 };
 /** #5896, DRAFT: why a set waits for the ones that use it, or ''. */
 const HELD: Record<HeldBy['why'], (set: string) => string> = {

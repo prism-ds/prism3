@@ -1074,13 +1074,15 @@ const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<s
 };
 
 /** #6953: the swap properties whose icon somebody changed on this variant, of the layers this run leaves (`keep`). A layer kept for anything else
- *  still takes the plan's icon. One accepted as the baseline agrees with its record, which can't say what about it was accepted, so it counts (#6969). */
+ *  still takes the plan's icon. One accepted as the baseline agrees with its record, which can't say what about it was accepted, so it counts (#6969). With no record
+ *  nothing says whose any of them is, so each one counts (#6979). */
 const ownSwaps = (c: unknown, snap: SnapNode, keep: Pick<ReadonlySet<string>, 'has' | 'size'>): string[] => {
-  const stored = keep.size ? readBaseline(c) : null, at = stored && nodesByPath(snap);
-  return at ? [...handEditCauses(stored, baselineOf(snap)), ...(stored.accepted ?? []).map((path) => ({ path, fields: null }))].flatMap((x) => {
+  if (!keep.size) return [];
+  const stored = readBaseline(c), at = nodesByPath(snap);
+  return [...(stored ? handEditCauses(stored, baselineOf(snap)) : []), ...(stored ? stored.accepted ?? [] : [...at.keys()]).map((path) => ({ path, fields: null }))].flatMap((x) => {
     const link = (at.get(x.path)?.componentPropertyReferences as Record<string, string> | null | undefined)?.mainComponent;
     return link && keep.has(x.path) && (x.fields === null || x.fields.includes('main')) ? [link] : [];
-  }) : [];
+  });
 };
 /** #5896: does a variant this update merges away hold a person's work that its check didn't list? Asked of a set before its first write,
  *  and of the sets around it before the ones they nest merge, so both get one answer. */
@@ -1223,7 +1225,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       // #6953: and on a variant this run leaves whole, which the switch would reach as well. What the check named there is somebody's, and so is
       // what its record holds as accepted: the check names nothing on one that is up to date.
       if (swaps.length) for (const c of kidsOf(live)) {
-        const left = ours.has(c) ? undefined : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')).concat(readBaseline(c)?.accepted ?? []));
+        // #6979: one skipped for having no record is left whole too, and nothing on it can be named, so every icon on it counts.
+        const left = ours.has(c) ? undefined : !readBaseline(c) && (c as Marked).getSharedPluginData?.(NS, STAMP_KEY) ? { has: () => true, size: 1 } : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')).concat(readBaseline(c)?.accepted ?? []));
         if (left?.size) { for (const k of ownSwaps(c, await snapshotMember(c), left)) chosen.add(k); await tick?.(); }
       }
       if (p.properties.remove.length || p.properties.retype.length) for (const c of kidsOf(live)) if (!ours.has(c) && readBaseline(c)) { others.push([c, await snapshotMember(c)]); await tick?.(); }
@@ -2665,8 +2668,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       ...furnitureParts(o.undrawn, 'to draw', 'to clear'),
       keptIn(o) ? `${n(keptIn(o), 'hand edit')} ${o.handEdits === 'overwrite' ? 'overwritten' : o.handEdits === 'accept' ? 'accepted as baseline' : 'kept'}${o.unlisted ? `, ${o.unlisted === keptIn(o) ? 'no longer listed' : `${o.unlisted} of them no longer listed`}` : ''}${keptProps(o)}` : '',
       // #7098, DRAFT.
-      accepted(o).length ? `${accepted(o).length} with no as-built record before kept as ${accepted(o).length === 1 ? 'it is' : 'they are'} and accepted as baseline` : '',
-      still(o).length ? `${still(o).length} accepted as baseline before, so left as ${still(o).length === 1 ? 'it was' : 'they were'}` : '',
+      accepted(o).length ? `${accepted(o).length} with no as-built record before kept as ${accepted(o).length === 1 ? 'it is' : 'they are'} and recorded so` : '',
+      still(o).length ? `${still(o).length} kept as ${still(o).length === 1 ? 'it is' : 'they are'} by an earlier choice` : '',
       o.unrecorded.length - (o.earlierRecord?.length ?? 0) ? `${o.unrecorded.length - (o.earlierRecord?.length ?? 0)} of them without an as-built record` : '',
       // The owner's wording (2026-10-09).
       o.earlierRecord?.length ? `${o.earlierRecord.length} of them recorded by an earlier plugin version` : '',
@@ -2819,7 +2822,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
                       // count and words are the panel's own for the same run (`STRIP_COPY.updated` over this verdict's `sets`).
                       : described ? `✓ ${n(written, 'set')} updated`
                       // #7098, DRAFT: a run over variants accepted whole, now or before, changed none of them.
-                      : asAccepted ? `✓ ${n(asAccepted, 'variant')} left as accepted`
+                      : asAccepted ? `✓ ${n(asAccepted, 'variant')} kept as ${asAccepted === 1 ? 'it is' : 'they are'}`
                       // DRAFT wording for the owner (#2803, Q379 A): a run whose only work was the canvas furniture.
                       : sheetsOnly ? `✓ usage drawn for ${n(sheets, 'component')}`
                       : furnished ? `✓ labels and usage drawn for ${n(furnished, 'set')}`

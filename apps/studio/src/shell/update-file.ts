@@ -1383,6 +1383,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       g.paint(now, null);
       g.el.querySelectorAll<HTMLElement>('[role="radio"]').forEach((b, i) => { b.dataset.key = b.getAttribute('aria-checked') === 'true' || (now === null && i === 0) ? key : `${key}/other`; });
       g.el.classList.add('p3-upd-choice');
+      // #7098: what a waiting set's row has to say is long, and it can have three choices, so they go under it at every width, chosen or not.
+      if (its.includes('accept')) g.el.classList.add('p3-upd-choice-under');
       return g.el;
     };
     /** What Use Prism3's replaces, once it is chosen and the check has listed the edits. A variant with no record is no edit it knows of (#7098). */
@@ -1456,12 +1458,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         const stays = edits.some((e) => e.left) ? UPDATE_COPY.editsLeft : mine !== 'overwrite' && edits.some((e) => e.whole) ? UPDATE_COPY.keptWhole : null;
         if (stays) li.append(hook(h('p', 'p3-upd-editline', stays), 'update-edit-left'));
         // Accept as baseline's place now (Q-HE2 A): on one variant, beside Keep mine. Not where the update doesn't write the variant, so can't record it.
-        else if (member !== undefined && mine !== 'overwrite') {
+        // Nor in a set that holds one with no record (#7098): its own choice says what becomes of them all.
+        else if (member !== undefined && mine !== 'overwrite' && !c?.noBaseline) {
           const on = off.includes(member), ekey = `unlist=${id}/${i}`, words = on ? UPDATE_COPY.relist(edits.length) : UPDATE_COPY.unlist(edits.length);
           const b = btn('p3-btn p3-btn-ghost p3-upd-editlink p3-upd-unlist', 'update-edit-unlist', ekey, words, () => {
             const next = on ? off.filter((m) => m !== member) : [...off, member];
             refocus = ekey;
-            chooseFor(id, next.length ? { unlist: next } : 'keep', onPick);
+            chooseFor([id], next.length ? { unlist: next } : 'keep', onPick);
           });
           b.setAttribute('aria-label', `${words}: ${variant}`);
           // The press first, so it stays where it was pressed.
@@ -1655,7 +1658,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #7098: one choice for every set that waits, in a file where many do. Each row keeps its own.
     if (toChoose.length > 1) {
       const row = hook(h('div', 'p3-upd-handrow'), 'update-unchecked-all'), all = [...toChoose], can = all.filter((id) => checkOf(id)?.overwriteEnds?.accept);
-      const press = (role: string, c: Parameters<typeof chooseFor>[1], label: string, ids = all): HTMLButtonElement => btn('p3-btn p3-btn-page', role, role, label, () => { refocus = `hand=${ids[0]}`; chooseFor(ids, c); paint(); });
+      const press = (role: string, c: Parameters<typeof chooseFor>[1], label: string, ids = all): HTMLButtonElement => btn('p3-btn p3-btn-page', role, role, label, () => { refocus = `hand=${ids[0]}`; chooseFor(ids, c); });
       row.append(h('span', 'p3-sub', UPDATE_COPY.uncheckedAll(all.length, all.reduce((n, id) => n + (checkOf(id)?.handEdited ?? 0), 0), can.length)), press('update-overwrite-all', (id) => replaceOnly(checkOf(id)), UPDATE_COPY.overwriteAll(all.length)), ...(can.length ? [press('update-accept-all', 'accept', UPDATE_COPY.acceptAll(can.length, all.length), can)] : []));
       comps.list.before(row);
     }
@@ -1699,7 +1702,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // after its name and its own two choices in the status column, before its ⋯. The
       // foot's one "Hand edits" select is gone; each set carries its own choice, which the update sends by def (`sets`).
       const hand = sw === 'hand';
-      // #7098: one with variants Prism3 has no record of takes the same choice, and waits, unticked, until it is made.
+      // #7098: one with variants Prism3 has no record of takes its choice on the same control, and waits, unticked, until it is made.
       const bare = !!shown && !shown.blocked && shown.noBaseline > 0;
       if (hand || bare) extra.unshift(...droppedLine(id));
       // An unticked set waits as it is, so its edits are not in question.

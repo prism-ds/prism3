@@ -303,7 +303,7 @@ harmless.
 ## Asking before an overwrite: elicitation (#4646 step 3)
 
 A choice for hand edits is `keep`, `overwrite` or `accept`. In Updates, `keep` is **Keep mine**, `overwrite` is **Use Prism3's**, and
-`accept` is **Stop listing** on every edit of the set; the plugin's answers use the words in Updates.
+`accept` is **Stop listing** on every edit of the set, and **Keep mine** in a set that waits for a variant with no as-built record; the plugin's answers use the words in Updates.
 
 An `update-components` or `update-file` confirm with `handEdits: "overwrite"`, for the whole run or for one set under
 `choices.sets`, replaces hand edits with the plan (`update-file` hands its `choices` to the same update, #4994 PR A). Before the bridge sends one, it asks the person
