@@ -7,6 +7,7 @@
  *
  * Mutations, each failing the line named:
  *   leave out a fact, or list Used in from nothing               → `facts/Button`
+ *   name a text by its prop and not its property                 → `facts/every set’s properties…`
  *   show the right-to-left rows to a brand with no Arabic        → `facts/no Arabic`
  *   hold only the lines that show                                → `data/the layer holds all of it`
  *   leave the cut off                                            → `data/twelve lines show`
@@ -55,16 +56,42 @@ console.log('the facts\n');
 is(facts(B), [
   ['Component', 'button, 576 variants'], ['appearance', 'filled · outline · text'], ['surface', 'default · inverse'], ['inset', 'default · flush'], ['size', 'small · medium · large'],
   ['state', 'rest · hover · pressed · pending · focus-visible · disabled'], ['leading icon', 'false · true'], ['trailing icon', 'false · true'],
-  ['States in code only', 'inactive'], ['Text', 'label, 3 words or fewer, wraps'], ['Built from', 'focus-ring · spinner'], ['Used in', 'button-group · password-field · toast · banner'],
+  ['Swaps', '↳ swap leading icon, icon/placeholder · ↳ swap trailing icon, icon/placeholder'], ['States in code only', 'inactive'], ['Text', 'label, 3 words or fewer, wraps'], ['Built from', 'focus-ring · spinner'], ['Used in', 'button-group · password-field · toast · banner'],
 ], 'facts/Button: each name and value as the file spells it, then what only its definition knows');
 is(facts(T), [
   ['Component', 'text-field, 84 variants'], ['status', 'default · error · warning · success'], ['size', 'small · medium · large'], ['state', 'rest · hover · filled · focus-visible · focus-visible-filled · disabled · read-only'],
-  ['Switches', 'leading icon, off · trailing icon, off · message, off'], ['States in code only', 'pending · empty'], ['Text', 'placeholder, scrolls · value, scrolls'], ['Built from', 'field-label · field-message'], ['Used in', 'slider'],
+  ['Switches', 'leading icon, false · trailing icon, false · message, false'], ['Swaps', '↳ swap leading icon, icon/placeholder · ↳ swap trailing icon, icon/placeholder'], ['States in code only', 'pending · empty'], ['Text', 'placeholder, scrolls · entered text, scrolls'], ['Built from', 'field-label · field-message'], ['Used in', 'slider'],
 ], 'facts/no Arabic: Text field says nothing of right to left');
 is([facts(A)![0], facts(A)!.at(-1)], [['Component', 'text-field, 84 variants. Right to left: rtl/text-field, 36 variants'], ['On a right-to-left page', 'leadingVisual, entry, trailingVisual becomes trailingVisual, entry, leadingVisual']], 'facts/with Arabic: the set to use, and which parts change order');
 is(facts(A)!.slice(1, -1), facts(T)!.slice(1), 'facts/with Arabic: and the rest is the same');
-is([agentFacts(def('tag')).text, agentFacts(def('divider')).text, agentFacts(def('dialog')).text], [['label, about 1 word and at most 3, wraps'], ['label, about 1 word and at most 2, wraps'], ['title, wraps', 'description, 2 sentences or fewer, wraps']], 'facts/a length with a most, and one in sentences');
-is(componentDefs.flatMap((d) => agentFacts(d).text).filter((t) => /undefined|null/.test(t)), [], 'facts/every text in the library reads as words');
+is([agentFacts(def('tag')).text, agentFacts(def('divider')).text, agentFacts(def('dialog')).text], [{ label: 'about 1 word and at most 3, wraps' }, { label: 'about 1 word and at most 2, wraps' }, { '↳ title text': 'wraps', '↳ description text': '2 sentences or fewer, wraps' }], 'facts/a length with a most, and one in sentences');
+is(componentDefs.flatMap((d) => Object.values(agentFacts(d).text)).filter((t) => /undefined|null/.test(t)), [], 'facts/every text in the library reads as words');
+
+{
+  // EVERY SET, AGAINST THE SET ITSELF: each of its properties is in the table once, by the name and the value it has there, and the table
+  // names no other. Read off `componentPropertyDefinitions`, never off the definition.
+  const ROWS: Record<string, string> = { TEXT: 'Text', BOOLEAN: 'Switches', INSTANCE_SWAP: 'Swaps', SLOT: 'Slots' }, off: string[] = [];
+  let sets = 0;
+  for (const d of componentDefs) {
+    if (!d.figmaProperties || d.figmaProperties.emitAsComponents) continue;
+    const { set, shim } = await buildSet(d.id, BRAND);
+    if (!set) continue;
+    sets++;
+    const got = facts(plan({ facts: await readFacts(set, await hostOf(shim)), records: await readRecords(set, (x) => plansFor(x, BRAND)) }, BRAND))!;
+    const defs = Object.entries((set as Any).componentPropertyDefinitions as Record<string, { type: string; defaultValue: unknown; variantOptions?: string[] }>).map(([k, v]) => ({ name: k.replace(/#[^#]*$/, ''), ...v }));
+    for (const [type, row] of Object.entries(ROWS)) {
+      const want = defs.filter((x) => x.type === type), has = (got.find(([n]) => n === row)?.[1] ?? '').split(' · ').filter(Boolean);
+      const says = (x: (typeof defs)[number]): string => (type === 'BOOLEAN' ? `${x.name}, ${x.defaultValue}` : x.name);
+      if (has.length !== want.length || !want.every((x) => has.some((h) => h === says(x) || h.startsWith(`${says(x)}, `)))) off.push(`${d.id} ${row}: ${has} for ${want.map(says)}`);
+    }
+    for (const x of defs.filter((v) => v.type === 'VARIANT')) if (got.find(([n]) => n === x.name)?.[1].split(' · ').sort().join() !== [...x.variantOptions ?? []].sort().join()) off.push(`${d.id} ${x.name}`);
+  }
+  // At least the 74 there were when this was written.
+  ok(sets >= 74, `facts/every set is asked (${sets})`);
+  is(off, [], 'facts/every set’s properties are named and valued as the set has them, and no other is');
+  const states = async (id: string): Promise<string | undefined> => facts(plan(await read(id), BRAND))!.find(([n]) => n === 'States in code only')?.[1];
+  is([await states('checkbox-row'), await states('switch-row')], ['rest · hover · pressed · focus-visible · disabled · read-only', 'rest · hover · pressed · pending · focus-visible · disabled · read-only'], 'facts/a set with no property for its states has them all in code only');
+}
 
 console.log('\nthe data\n');
 const parsed = (s: string): Any => { try { return JSON.parse(s); } catch { return {}; } };

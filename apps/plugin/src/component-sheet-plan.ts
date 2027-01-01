@@ -46,7 +46,7 @@ export const SHEET_WORDS = {
 /** The section for agents, at the end (#7135, Q7135.6 A). The title and the first sentence of the data's line are the owner's (#2996, Q2996.18); the rest is DRAFT. */
 export const AGENT_WORDS = {
   title: 'For agents', line: 'The facts a tool needs, as text. Each name and value is spelled as the file has it.',
-  component: 'Component', switches: 'Switches', codeOnly: 'States in code only', text: 'Text', built: 'Built from', used: 'Used in', rtl: 'On a right-to-left page',
+  component: 'Component', switches: 'Switches', swaps: 'Swaps', slots: 'Slots', codeOnly: 'States in code only', text: 'Text', built: 'Built from', used: 'Used in', rtl: 'On a right-to-left page',
   variants: (name: string, n?: number): string => `${name}${n === undefined ? '' : `, ${n} variant${n === 1 ? '' : 's'}`}`,
   turned: (set: string): string => `. Right to left: ${set}`,
   becomes: (a: string, b: string): string => `${a} becomes ${b}`,
@@ -290,12 +290,14 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
 
   // FOR AGENTS, last of all.
   if (ctx.agents && spec) {
-    const W = AGENT_WORDS, a = ctx.agents, off = r.properties.filter((p) => p.type === 'BOOLEAN'), many = (xs: readonly string[]): string => xs.join(' · ');
+    const W = AGENT_WORDS, a = ctx.agents, many = (xs: readonly string[]): string => xs.join(' · ');
+    /** The set's own properties of one kind, by the names they have in it, each with what there is to say of it. */
+    const own = (type: string, says: (p: (typeof r.properties)[number]) => string | undefined): string => many(r.properties.filter((p) => p.type === type).map((p) => [p.name, says(p)].filter(Boolean).join(', ')));
     const turned = ctx.rtl?.set ? W.turned(W.variants(ctx.rtl.set, ctx.rtl.members?.length)) : '';
     add('agents', W.title, W.line, plain([
       [W.component, `${W.variants(r.name, r.members)}${turned}`] as [string, string],
       ...r.axes.map((x): [string, string] => [x.name, many(x.kind === 'size' ? [...x.values].sort((a, b) => SIZES.indexOf(a) - SIZES.indexOf(b)) : x.values)]),
-      ...([[W.switches, many(off.map((p) => `${p.name}${p.unread ? '' : `, ${p.default ? 'on' : 'off'}`}`))], [W.codeOnly, many(spec.codeOnlyStates)], [W.text, many(a.text)], [W.built, many(a.builtFrom)], [W.used, many(a.usedIn)],
+      ...([[W.switches, own('BOOLEAN', (p) => (p.unread ? undefined : String(!!p.default)))], [W.swaps, own('INSTANCE_SWAP', (p) => (p.unread || p.default === undefined ? undefined : String(p.default)))], [W.slots, own('SLOT', () => undefined)], [W.codeOnly, many(a.states ?? spec.codeOnlyStates)], [W.text, own('TEXT', (p) => a.text[p.name])], [W.built, many(a.builtFrom)], [W.used, many(a.usedIn)],
         [W.rtl, many((ctx.rtl?.spec.moves ?? []).flatMap((m) => (m.how === 'order' ? [W.becomes(m.ltr.join(', '), m.rtl.join(', '))] : [])))]] as [string, string][]).filter(([, text]) => text),
     ]));
     const text = JSON.stringify(spec, null, 2);
