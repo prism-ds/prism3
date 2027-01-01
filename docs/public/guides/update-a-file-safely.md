@@ -174,7 +174,7 @@ The update saves a version and writes the sets first. Then it reads each size ag
 
 Some changes leave no trace in that record. The row names the likeliest, and a variant with nothing but these is removed with its size, so look through the sizes before you check the row: <!-- src: apps/studio/src/state/update-file.ts@"dropSizesUnseen: 'Prism3 can"#93811321 -->
 
-- **Place and shape:** a layer moved or resized, or its scrolling. Prism3 now records where it puts focus rings, spinners, badges, and pinned icons and bars, so moving one of those far enough to see does count, but only in a variant built or updated since.
+- **Place and shape:** a layer moved or resized. Prism3 now records where it puts focus rings, spinners, badges, and pinned icons and bars, so moving one of those far enough to see does count, but only in a variant built or updated since.
 - **Color:** the opacity of a color bound to a variable, or a gradient's angle.
 - **Inside a nested component:** a change made on one of its layers, such as text typed there, rather than through its properties.
 - **Prototype and motion:** a timeline, or the timing or web address of the variant's own link.

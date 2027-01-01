@@ -49,6 +49,7 @@ import { componentDefs, figmaAnatomyMembers, componentDescription, standaloneCom
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets, setNameOf, sourceIdOf } from './build-deps';
 import { partsOf, strokesByHand, strokesRead } from './strokes-in';
+import { settingsSince, withSettings } from './layer-settings';
 import { renamedPath } from './renamed-paths';
 import { defaultsMade, defaultWas, keptWords, ledgerDropsAxis, ledgerNames, madeNameOf, madeOn, withWords, wordsLost } from './made-properties';
 import { bareName, twinsOn } from './own-links';
@@ -849,8 +850,8 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   const marks = plan ? marksGoing(m, plan, layers, [...edit.changed, ...edit.added, ...edit.removed]).filter((p) => !edit.added.includes(p)) : [];
   edit.changed.push(...marks.filter((p) => !edit.changed.includes(p)));
   if (!m.updating) return edit;
-  const kept = new Set(m.updating);
-  const changed = edit.changed.filter((p) => kept.has(p) || marks.includes(p));
+  const kept = new Set(m.updating), set = plan ? settingsSince(m.baseline, now, m.stamp, partAt) : [];   // #7099: no update leaves one of those
+  const changed = edit.changed.filter((p) => kept.has(p) || marks.includes(p) || set.includes(p));
   if (m.left) {
     const since = baselineDiff(m.left, now);
     if (resized) since.changed.push('.');
@@ -886,6 +887,14 @@ const linkedLate = (def: string, stored: HostMember, now: Baseline, plan: Anatom
   const left = m.left && withLateLinks(m.left, now, m.snap, linksOf);
   return baseline === m.baseline && left === m.left ? m : { ...m, baseline, ...(left ? { left } : {}) };
 };
+
+/** #7099: and with the settings an earlier record doesn't hold (`withSettings`). Read so wherever edits are, and never written down. */
+const settled = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>): HostMember => {
+  const partAt = plan ? partsOf(plan, layers) : () => undefined, baseline = withSettings(m.baseline, now, m.stamp, partAt), left = withSettings(m.left, now, m.stamp, partAt);
+  return baseline === m.baseline && left === m.left ? m : { ...m, baseline, ...(left ? { left } : {}) };
+};
+const linkedSettled = (def: string, stored: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, ledger?: readonly ComponentRename[]): HostMember =>
+  settled(linkedLate(def, stored, now, plan, layers, ledger), now, plan, layers);
 
 /** #6900: does a record leave what is set on an instance open anywhere? */
 const stillOpen = (b: Baseline): boolean => !b.held || Object.values(b.held).includes(UNKNOWN_HELD);
@@ -986,7 +995,7 @@ const insideAsPlanned = (e: Inside, part: AnatomyPlan['root'] | undefined, names
  * fault is: never a hand edit, never current, and the update writes them again from the plan.
  */
 export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, plannedRx: ReadonlyMap<string, PlannedReaction[]>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, names?: Names) => {
-  const m = linkedLate(def, stored, now, plan, layers, ledger), damaged = m.drawn ?? [];
+  const linked = linkedLate(def, stored, now, plan, layers, ledger), m = settled(linked, now, plan, layers), damaged = m.drawn ?? [];
   const all = editsOn(m, now, plan, layers, names);
   let edit = all;
   if (damaged.length && edit) {
@@ -1002,7 +1011,7 @@ export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: 
   if (rxv.dangling && edit) edit = { ...edit, changed: edit.changed.filter((p) => p !== REACTIONS_PATH) };
   // #6969: links a person changed and accepted are no reason to write the variant.
   const own = !rxv.dangling && !!m.baseline?.accepted?.includes(REACTIONS_PATH) && !all?.changed.includes(REACTIONS_PATH);
-  return { m, edit, all, damaged, rx, rxv: own ? { ...rxv, differs: false } : rxv };
+  return { m, late: linked !== stored, edit, all, damaged, rx, rxv: own ? { ...rxv, differs: false } : rxv };
 };
 
 /**
@@ -1091,7 +1100,8 @@ const insideOdd = (m: HostMember, into: HostMember): string[] => {
  *  this one. `other`: the nested parts the check found edited there. */
 const ownWork = (def: string, m: HostMember, into: HostMember, other: readonly string[] = []): { paths: string[]; structural: boolean } | null => {
   const a = nodesByPath(m.snap), b = nodesByPath(into.snap), there = editedOn(into);
-  const e = m.baseline && baselineDiff(m.baseline, baselineOf(m.snap));
+  // #7099: but for the settings beside the hashes, which `m.theirs` compares with the variant that stays. Figma may give every layer one.
+  const e = m.baseline && baselineDiff({ ...m.baseline, settings: undefined }, baselineOf(m.snap));
   const paths = (e?.changed ?? []).filter((p) => !sameNested(def, a.get(p), b.get(p), m.name, into.name) && !(a.get(p)?.type === 'INSTANCE' && other.includes(p)));
   if (e) paths.push(...e.added, ...e.removed);
   // #6900: what a record from before `Baseline.held` can't say of a nested part, where the variant that stays holds something else.
@@ -1131,7 +1141,7 @@ const unlikeTwin = (gone: HostMember, into: HostMember): string[] => {
  *  check read it, so a nested part already edited on the variant that stays (`other`) is passed over only while nobody has
  *  changed this one's (#5890's comparison, which knows what the run itself renamed). */
 export const ownWorkNow = async (def: string, c: unknown, name: string, into: unknown, intoName: string, since: { was?: AsRead; renamed: ReadonlyMap<string, string> }, other: readonly string[] = [], late?: { def: string; plan: AnatomyPlan | undefined; ledger?: readonly ComponentRename[] }): Promise<boolean> => {
-  const at = async (x: unknown, as: string): Promise<HostMember> => { const m = await readMember(x, as); return late ? linkedLate(late.def, m, baselineOf(m.snap), late.plan, partRenames(late.def, late.ledger), late.ledger) : m; };
+  const at = async (x: unknown, as: string): Promise<HostMember> => { const m = await readMember(x, as); return late ? linkedSettled(late.def, m, baselineOf(m.snap), late.plan, partRenames(late.def, late.ledger), late.ledger) : m; };
   const m = await at(c, name), now = since.was && changedInRun(since.was, m.snap, since.renamed);
   return !!ownWork(def, m, await at(into, intoName), other.filter((p) => !now?.changed.has(p)));
 };
@@ -1284,7 +1294,7 @@ const recordKeeps = (m: HostMember, plan?: AnatomyPlan, layers?: ReadonlyMap<str
 export const recordKeepsNow = async (c: unknown, name: string, t: { def: string; sizes?: SizesLeftOut }, ledger?: readonly ComponentRename[]): Promise<string | null> => {
   const m = await readMember(c, name);
   const plan = t.sizes?.off.get(coordKey(name) ?? ''), layers = partRenames(t.def, ledger);
-  return recordKeeps(linkedLate(t.def, m, baselineOf(m.snap), plan, layers, ledger), plan, layers);
+  return recordKeeps(linkedSettled(t.def, m, baselineOf(m.snap), plan, layers, ledger), plan, layers);
 };
 
 /** #6969: a variant as `recordedEdits` reads it, or null where its record says nothing. */
@@ -1394,7 +1404,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // #4929: a member an earlier update already kept and marked deprecated is done, unless the plan now renames it.
     if (!planned.has(target) && read.sizesOff?.has(target)) {
       for (const { m } of ours) {
-        const why = recordKeeps(linkedLate(defId, m, baselineOf(m.snap), read.sizesOff.get(target), layerMap, ledger), read.sizesOff.get(target), layerMap);
+        const why = recordKeeps(linkedSettled(defId, m, baselineOf(m.snap), read.sizesOff.get(target), layerMap, ledger), read.sizesOff.get(target), layerMap);
         sizesOff.push({ member: m.name, id: m.id, ...(why ? { why } : {}) });
       }
       continue;
@@ -1411,8 +1421,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     for (const l of ours) if (l !== keep) {
       if ((l.merged || keep.reused) && keep.m.stamp) {
         // Its own plan is gone, and the variant it merges into has the same links.
-        const plan = planned.get(target), seen = linkedLate(defId, l.m, baselineOf(l.m.snap), plan, layerMap, ledger);
-        const stays = linkedLate(defId, keep.m, baselineOf(keep.m.snap), plan, layerMap, ledger), own = ownWork(defId, seen, stays);
+        const plan = planned.get(target), seen = linkedSettled(defId, l.m, baselineOf(l.m.snap), plan, layerMap, ledger);
+        const stays = linkedSettled(defId, keep.m, baselineOf(keep.m.snap), plan, layerMap, ledger), own = ownWork(defId, seen, stays);
         const parts = nodesByPath(keep.m.snap), other = [...editedOn(stays) ?? []].filter((p) => parts.get(p)?.type === 'INSTANCE');
         merges.push({ member: l.m.name, into: keep.m.name, ...(own ? { own: true as const, ...(l.m.face ? { face: l.m.face() } : {}) } : {}), ...(seen !== l.m ? { linked: planComponentName(plan!) } : {}), ...(other.length ? { other } : {}) });
         for (const path of own?.paths ?? []) mergedEdits.push({ member: l.m.name, path, conflict: true, structural: own!.structural });
@@ -1486,11 +1496,11 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   for (const l of matched) {
     const plan = planned.get(l.target)!;
     if (!l.m.stamp) { states.push({ member: l.m.name, state: 'unstamped' }); continue; }
-    const { now, m, edit: found, all, damaged, rx, rxv } = reads.get(l)!;
+    const { now, m, late, edit: found, all, damaged, rx, rxv } = reads.get(l)!;
     let edit = found;
     for (const x of iconsRenamed(l.m, now, plan, layerMap)) { const k = `${x.was} ${x.to}`; renamedIcons.set(k, { was: x.was, to: x.to, members: [...renamedIcons.get(k)?.members ?? [], l.m.name] }); }
     countedOn.set(m.id, pathsOf(all));
-    if (m !== l.m) lateLinks = true;
+    if (late) lateLinks = true;
     // One with a layer added by hand is left as it is, so nothing on it is redrawn.
     if (edit && m.updating && !m.left && !edit.added.length) partWay.push(m.name);
     const differs = !!edit && (edit.changed.length + edit.added.length + edit.removed.length > 0);
@@ -1877,7 +1887,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const fingerprint = read.members.map((m) => {
     const b = baselineOf(m.snap);
     // One the plan has no place for is read as the pass after load reads it.
-    prints.push(...editsPrintOf(m, b, [...(countedOn.get(m.id) ?? (m.stamp ? pathsOf(editsOn(m, b, undefined, layerMap)) : [])), ...(listed.get(m.name) ?? [])]));
+    prints.push(...editsPrintOf(m, b, [...(countedOn.get(m.id) ?? (m.stamp ? pathsOf(editsOn(settled(m, b, undefined, layerMap), b, undefined, layerMap)) : [])), ...(listed.get(m.name) ?? [])]));
     return [m.id, m.name, m.stamp, b.nodes, b.reactions ?? null];
   });
   // #6907: AND WHAT EACH HAND EDIT HOLDS NOW. A node's hash leaves out the drawing of its vectors, and the ink and words set inside a
@@ -1891,8 +1901,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // What Keep does with the variant as a whole (`plan` in `update-apply.ts`): leaves it out of the update for its edits.
     const moved = new Set([...states.filter((s) => s.restructured), ...handEdits.filter((h) => h.lost), ...replacements.filter((r) => r.path === '.')].map((h) => h.member));
     for (const h of handEdits) edited.set(h.member, [...(edited.get(h.member) ?? []), h]);
+    const readOf = new Map([...reads.values()].map((r) => [r.m.id, r.m] as const));   // #7099: each record as the edits were found by
     onEdits(read.members.filter((m) => edited.has(m.name)).map((m) => ({
-      name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name)!, whole: moved.has(m.name) })), layerMap);
+      name: m.name, id: m.id, snap: m.snap, baseline: readOf.get(m.id)?.baseline ?? m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name)!, whole: moved.has(m.name) })), layerMap);
   }
   return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
@@ -2256,7 +2267,7 @@ export const asideMembers = async (set: LiveSet, plans: readonly AnatomyPlan[], 
     if (!m?.stamp) return { id, to: null, edited: false, why: 'own' };
     const to = coordKey(`${m.name}, ${own.join('=')}`);
     if (to === null || !planned.has(to)) return { id, to: null, edited: false, why: 'unbuilt' };
-    const e = editsOn(m, baselineOf(m.snap), planned.get(to), layers, names);
+    const now = baselineOf(m.snap), plan = planned.get(to), e = editsOn(settled(m, now, plan, layers), now, plan, layers, names);
     return { id, to, edited: !!m.baseline?.accepted?.length || (!!e && e.changed.length + e.added.length + e.removed.length > 0) };   // #6969
   });
 };
@@ -2464,7 +2475,7 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
   const reads = own.map((y) => {
     const x = ports?.drawVars && y.baseline!.accepted?.length && y.live ? { ...y, drawn: drawnFaults(y.live(), ports.drawVars, undefined, y.snap) } : y;
     const now = baselineOf(x.snap), plan = planOf.get(coordKey(x.name) ?? x.name);
-    const m = linkedLate(t.def, x, now, plan, layers), d = editsOn(m, now, plan, layers)!;
+    const m = linkedSettled(t.def, x, now, plan, layers), d = editsOn(m, now, plan, layers)!;
     return { x, now, m, d, rec: plan ? recordedOf(t.def, m, now, d, plan, layers) : null };
   });
   // #6969: and the edits a record holds as built, on each variant an update would write, as the check lists them.
@@ -2516,7 +2527,7 @@ export const unnotedEdits = async (host: UpdateHost, t: UpdateTarget, names: () 
   const all = ownedView(v.view).members.flatMap((x) => {
     const plan = planOf.get(coordKey(x.name) ?? x.name);
     if (!x.stamp || !x.baseline || !plan) return [];
-    const now = baselineOf(x.snap), m = linkedLate(t.def, x, now, plan, layers), e = editsOn(m, now, plan, layers, ports)!, rec = recordedOf(t.def, m, now, { ...e, added: [], removed: [] }, plan, layers);
+    const now = baselineOf(x.snap), m = linkedSettled(t.def, x, now, plan, layers), e = editsOn(m, now, plan, layers, ports)!, rec = recordedOf(t.def, m, now, { ...e, added: [], removed: [] }, plan, layers);
     return rec ? [e.added.length + e.removed.length ? { ...rec, settled: false } : rec].map((r) => ({ m, r })) : [];
   });
   await breathe?.();

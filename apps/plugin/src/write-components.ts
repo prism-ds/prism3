@@ -70,6 +70,7 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
 import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, liveSnap, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { partsOf, strokesKept } from './strokes-in';
+import { withSettings } from './layer-settings';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
 import { createRunEdits, isGone, lookAt, type Meanwhile, type RunEdits, type StyleWrite } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
@@ -3745,7 +3746,6 @@ const writeComponentSet = async (
    */
   const finishUpdated = async (m: CompNode, mName: string, entry: { keep: ReadonlySet<string>; accept?: boolean }): Promise<string | null> => {
     try {
-      const prior = readBaseline(m);
       const snap = await snapshotMember(m, !!during);
       // #5890: an undo took this member's writes back, or somebody deleted it, so it is left for the next run. Nothing is
       // awaited from here to the stamp.
@@ -3753,8 +3753,9 @@ const writeComponentSet = async (
       const since = during?.since(mName, m, snap);
       let now = baselineOf(snap);
       // #6921: "Strokes included in layout" on the layers kept: what Prism3 would have there, where a person's stays an edit, and else what is there.
-      const spec = planByMember.get(mName);
-      const strokes = strokesKept(prior, now, entry, m.getSharedPluginData?.(NS, STAMP_KEY) ?? '', stampByMember.get(mName) ?? '', snap, spec && partsOf(spec));
+      const spec = planByMember.get(mName), stamp = m.getSharedPluginData?.(NS, STAMP_KEY) ?? '', partAt = spec && partsOf(spec);
+      const prior = withSettings(readBaseline(m), now, stamp, partAt ?? (() => undefined));   // #7099: an earlier record, as the check read it
+      const strokes = strokesKept(prior, now, entry, stamp, stampByMember.get(mName) ?? '', snap, partAt);
       const accepted = acceptedIn(prior, now, entry.keep, !!entry.accept, since ?? undefined)   // #6969: before the hashes below are put back
         .filter((p) => entry.accept || !strokes.theirs.has(p) || prior?.accepted?.includes(p));
       if (!entry.accept) for (const p of entry.keep) if (prior?.nodes[p] !== undefined) now.nodes[p] = prior.nodes[p];
@@ -3794,6 +3795,11 @@ const writeComponentSet = async (
       if (!entry.accept && now.place) for (const p of entry.keep) {
         if (prior?.place?.[p] !== undefined) now.place[p] = prior.place[p];
         else delete now.place[p];
+      }
+      // And a setting no hash holds (#7099).
+      if (!entry.accept && now.settings && prior?.settings) for (const p of entry.keep) {
+        if (prior.settings[p] !== undefined) now.settings[p] = prior.settings[p];
+        else delete now.settings[p];
       }
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
       if (!entry.accept) for (const p of entry.keep) {
