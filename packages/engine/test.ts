@@ -55979,7 +55979,10 @@ arm: {
     const want = tree[Object.keys(tree)[0]!].motion['spring-easing'].snappy.$value as string;
     let css = '', item: any = {};
     const e = refused(() => { const hh = webThemeHandoff(tree, th.id); css = tailwindThemeCss(hh); item = shadcnRegistryItem(hh); });
-    ok(!e && /^linear\(/.test(want) && css.includes(`  --ease-press: ${want};\n`) && item.cssVars?.theme?.['ease-press'] === want,
+    // Q-MH6 A (#1756): the row reads `--motion-ease-<preset>`, which holds the curve and which reduced motion re-points.
+    const carried = (c: string, i: any, k: string): boolean => c.includes(`  --ease-${k}: var(--motion-ease-${k});\n`) && c.includes(`  --motion-ease-${k}: ${want};\n`)
+      && i.cssVars?.theme?.[`ease-${k}`] === `var(--motion-ease-${k})` && i.cssVars?.light?.[`motion-ease-${k}`] === want;
+    ok(!e && /^linear\(/.test(want) && carried(css, item, 'press'),
       `#4628 a spring-eased preset projects its easing as the spring's linear() curve, in the Tailwind theme and the registry item (${e || (css.includes('--ease-press:') ? 'value differs' : 'row missing')})`);
     // #4760: an exit half played on a spring projects `--ease-<preset>-exit` the same way, and its enter row keeps its
     // curve. Expected: the spring-easing leaf of the brand's own canonical tree, and the literal `-exit` key names.
@@ -55987,7 +55990,7 @@ arm: {
     const xtree = buildTree(xth).tree as any;
     let xcss = '', xitem: any = {};
     const xe = refused(() => { const hh = webThemeHandoff(xtree, xth.id); xcss = tailwindThemeCss(hh); xitem = shadcnRegistryItem(hh); });
-    ok(!xe && xcss.includes(`  --ease-fade-exit: ${want};\n`) && xitem.cssVars?.theme?.['ease-fade-exit'] === want
+    ok(!xe && carried(xcss, xitem, 'fade-exit')
       && /^cubic-bezier\(/.test(xitem.cssVars?.theme?.['ease-fade'] ?? '') && xitem.cssVars?.theme?.['transition-duration-fade-exit'] === 'var(--motion-duration-fade-exit)' && /^\d+ms$/.test(xitem.cssVars?.light?.['motion-duration-fade-exit'] ?? ''),
       `#4760 a spring-eased exit half projects --ease-<preset>-exit as the spring's linear() curve, in the Tailwind theme and the registry item, and the enter row keeps its curve (${xe || (xcss.includes('--ease-fade-exit:') ? 'value differs' : 'row missing')})`);
     // #4752: a duration row reads its `:root` variable, set to the preset's duration, and the reduced-motion rule sets it
@@ -59558,7 +59561,7 @@ import { resolveHexAnchors } from './hex-anchors';
     for (const a of figmaArtifacts(th).artifacts) if (!/^motion(\.[^/]+)?\.json$/.test(a.path)) parts[`figma/${a.path}`] = JSON.stringify(a.content);
     // #4628: the web themes carry each preset's duration and easing rows. Those lines are motion; the rest of each file
     // stays a non-motion part, held byte for byte. #4752: so are the duration variables the rows read, full and reduced.
-    const MOTION_ROW = /^\s*"?(?:--)?(?:transition-duration|ease|motion-duration)-[a-z0-9-]+"?\s*:/;
+    const MOTION_ROW = /^\s*"?(?:--)?(?:transition-duration|ease|motion-duration|motion-ease)-[a-z0-9-]+"?\s*:/;
     const themeMotion: string[] = [];
     for (const f of [...shadcnFiles(h), ...tailwindFiles(h)]) {
       const lines = f.text.split('\n');

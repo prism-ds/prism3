@@ -126,6 +126,13 @@ const FIXTURE = [
 /** #4752: the variable a duration key must read, typed from the owner decision of 2026-12-03 (`--motion-duration-<preset>`,
  *  `--motion-duration-<preset>-exit`). */
 const durationVar = (key) => key.replace(/^transition-duration-/, 'motion-duration-');
+/** Q-MH6 A (#1756): an easing key on a spring reads `--motion-ease-<preset>[-exit]`, which reduced motion re-points; one on a
+ *  curve stays a literal. The value compared with the tree, or the row itself when it does not hop as typed. */
+const easeValue = (got, curve, key, vars) => {
+  if (typeof curve !== 'string') return got;
+  const h = hop(got, key.replace(/^ease-/, 'motion-ease-'), vars);
+  return h.error ? h.error : h.value;
+};
 /** A duration key's value, one `var()` hop followed: `{ value }` when the key reads `var(--<want>)` and `--<want>` holds a
  *  value in `vars`, else `{ error }` saying what it read. A literal row or a second hop is an error, by design. */
 const hop = (got, want, vars) => {
@@ -342,14 +349,14 @@ for (const [brand, themeFile, treeFile, itemFile] of samples) {
     if (!Number.isFinite(wantMs)) fail(`[MOTION] ${brand}: motion.preset.${p}.duration does not resolve to a duration in the tree`);
     if (!(Array.isArray(curve) && curve.length === 4) && !/^linear\(/.test(String(curve))) fail(`[MOTION] ${brand}: motion.preset.${p}.easing does not resolve to a cubicBezier or a linear() curve in the tree`);
     for (const [where, read, vars] of SOURCES) {
-      const e = read(`ease-${p}`);
+      const e = easeValue(read(`ease-${p}`), curve, `ease-${p}`, vars);
       durationCheck('[MOTION]', where, `transition-duration-${p}`, read(`transition-duration-${p}`), vars, wantMs, `motion.preset.${p}.duration`);
       if (e === undefined) fail(`[MOTION] ${brand}: ${where} — --ease-${p} is missing`);
       else if (!sameEase(e, curve)) fail(`[MOTION] ${brand}: ${where} — --ease-${p} is ${e}, not motion.preset.${p}.easing (${JSON.stringify(curve)})`);
     }
     // [MOTION-UTILITY] what the stock CLI compiled.
     const dur = decl(ruleBody(css, `.duration-${p}`), 'transition-duration');
-    const ease = decl(ruleBody(css, `.ease-${p}`), 'transition-timing-function');
+    const ease = easeValue(decl(ruleBody(css, `.ease-${p}`), 'transition-timing-function'), curve, `ease-${p}`, (n) => decl(compiledRoot, `--${n}`));
     if (dur === undefined) fail(`[MOTION-UTILITY] ${brand}: duration-${p} utility unresolved (no transition-duration in a .duration-${p} rule)`);
     else durationCheck('[MOTION-UTILITY]', 'the compiled CSS', `transition-duration-${p}`, dur, (n) => decl(compiledRoot, `--${n}`), wantMs, `motion.preset.${p}.duration`);
     if (ease === undefined) fail(`[MOTION-UTILITY] ${brand}: ease-${p} utility unresolved (no transition-timing-function in a .ease-${p} rule)`);
@@ -366,13 +373,13 @@ for (const [brand, themeFile, treeFile, itemFile] of samples) {
     if (!Number.isFinite(xMs)) fail(`[MOTION] ${brand}: motion.preset.${p}.exit.duration does not resolve to a duration in the tree`);
     if (!(Array.isArray(xCurve) && xCurve.length === 4) && !/^linear\(/.test(String(xCurve))) fail(`[MOTION] ${brand}: motion.preset.${p}.exit.easing does not resolve to a cubicBezier or a linear() curve in the tree`);
     for (const [where, read, vars] of SOURCES) {
-      const e = read(`ease-${p}-exit`);
+      const e = easeValue(read(`ease-${p}-exit`), xCurve, `ease-${p}-exit`, vars);
       durationCheck('[MOTION]', where, `transition-duration-${p}-exit`, read(`transition-duration-${p}-exit`), vars, xMs, `motion.preset.${p}.exit.duration`);
       if (e === undefined) fail(`[MOTION] ${brand}: ${where} — --ease-${p}-exit is missing`);
       else if (!sameEase(e, xCurve)) fail(`[MOTION] ${brand}: ${where} — --ease-${p}-exit is ${e}, not motion.preset.${p}.exit.easing (${JSON.stringify(xCurve)})`);
     }
     const xDur = decl(ruleBody(css, `.duration-${p}-exit`), 'transition-duration');
-    const xEase = decl(ruleBody(css, `.ease-${p}-exit`), 'transition-timing-function');
+    const xEase = easeValue(decl(ruleBody(css, `.ease-${p}-exit`), 'transition-timing-function'), xCurve, `ease-${p}-exit`, (n) => decl(compiledRoot, `--${n}`));
     if (xDur === undefined) fail(`[MOTION-UTILITY] ${brand}: duration-${p}-exit utility unresolved (no transition-duration in a .duration-${p}-exit rule)`);
     else durationCheck('[MOTION-UTILITY]', 'the compiled CSS', `transition-duration-${p}-exit`, xDur, (n) => decl(compiledRoot, `--${n}`), xMs, `motion.preset.${p}.exit.duration`);
     if (xEase === undefined) fail(`[MOTION-UTILITY] ${brand}: ease-${p}-exit utility unresolved (no transition-timing-function in a .ease-${p}-exit rule)`);
@@ -384,7 +391,7 @@ for (const [brand, themeFile, treeFile, itemFile] of samples) {
     const { preset: p, spring, damping: z, stiffness: k } = SPRING_SAMPLE;
     const s = full[root].motion?.spring?.[spring]?.$value;
     if (s?.damping !== z || s?.stiffness !== k) fail(`[MOTION-UTILITY] premise: ${brand}: motion.spring.${spring} is ${JSON.stringify(s)}, not the typed { damping: ${z}, stiffness: ${k} }`);
-    const ease = decl(ruleBody(css, `.ease-${p}`), 'transition-timing-function');
+    const ease = easeValue(decl(ruleBody(css, `.ease-${p}`), 'transition-timing-function'), 'linear()', `ease-${p}`, (n) => decl(compiledRoot, `--${n}`));
     const h = hop(decl(ruleBody(css, `.duration-${p}`), 'transition-duration'), durationVar(`transition-duration-${p}`), (n) => decl(compiledRoot, `--${n}`));
     const T = ms(h.value);
     const m = /^linear\(([^()]*)\)$/.exec(String(ease ?? '').trim());

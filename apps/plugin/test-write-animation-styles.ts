@@ -465,9 +465,12 @@ const host3 = shimOf(varsOf(delayed), HOST_KINDS, HOST_PROPS);
 const r3 = await apply('a delayed brand', buildAnimationStylesPlan(delayed), host3);
 const byId3 = new Map(varsOf(delayed).map((v) => [v.id, v.name] as const));
 const onSurface = host3.styles.filter((st) => st.animationEntries.some((e) => /\/motion\/preset\/surface\/duration(-reduced)?$/.test(byId3.get((e.props.duration as { id: string })?.id) ?? ''))).map((st) => st.name);
-const delayOff = onSurface.filter((n) => host3.styles.find((st) => st.name === n)!.animationEntries.some((e) => byId3.get((e.props.delay as { id?: string })?.id ?? '') !== `${ROOT}/motion/preset/surface/delay`) || stamped(host3, n).length !== stamped(host, n).length);
+// A reduced style keeps no delay (Q-MH6 A, #1756): on surface it binds no delay variable and is written 0. Typed by the
+// style's `reduced` leaf.
+const delayOff = onSurface.filter((n) => host3.styles.find((st) => st.name === n)!.animationEntries.some((e) => (n.endsWith('/reduced') && /\/motion\/preset\/surface\//.test(byId3.get((e.props.duration as { id: string })?.id) ?? '')
+  ? e.props.delay !== 0 : byId3.get((e.props.delay as { id?: string })?.id ?? '') !== `${ROOT}/motion/preset/surface/delay`)) || stamped(host3, n).length !== stamped(host, n).length);
 ok(onSurface.length >= 10 && delayOff.length === 0 && !r3.misses.some((m) => /delay/.test(m)),
-  `#4707: a brand that delays the surface preset binds surface/delay on every style that plays on surface, with no delay miss (${onSurface.length} styles; off: ${delayOff.slice(0, 3).join(', ') || 'none'})`);
+  `#4707: a brand that delays the surface preset binds surface/delay on every default style that plays on surface and writes 0 on the reduced ones, with no delay miss (${onSurface.length} styles; off: ${delayOff.slice(0, 3).join(', ') || 'none'})`);
 const host4 = shimOf([], HOST_KINDS, HOST_PROPS);
 await apply('a delayed brand, no variables', buildAnimationStylesPlan(delayed), host4);
 const delayValues = host4.styles.flatMap((st) => st.animationEntries.filter((e) => typeof e.props.delay === 'number'));
