@@ -18,8 +18,8 @@ import { prebuildDependencies } from './src/build-deps';
 import { BASELINE_KEY, writeBaseline } from './src/member-baseline';
 import { NS } from './src/persist-figma';
 import { recordKeepsNow } from './src/update-plan';
-import { COMPONENT_RENAMES } from '@prism3/engine';
-import { coordKey, planComponentName } from '@prism3/engine/components';
+import { COMPONENT_RENAMES, coordKey } from '@prism3/engine';
+import { planComponentName } from '@prism3/engine/components';
 import { check, finish, flat, j, keep, make, ofSize, ok, project, set, update, w } from './size-removal-world';
 
 const ID = 'search-field', IDS = [ID];
