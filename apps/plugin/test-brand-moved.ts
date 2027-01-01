@@ -313,6 +313,18 @@ ok(h5?.ok === false && color.now() === color.set && hueIn(held()) === 53, `#7097
 const h6 = await agent(withHue(54), { replace: 'yes' });
 ok(h6?.ok === false && h6?.error?.code === 'bad-args', `#7097 agent/replace is true or nothing (${JSON.stringify(h6?.error)})`);
 
+// A replace covers one write. Undone, the file is as the refusal described it, and the agent is refused again.
+// Mutation: `agentTold = null` after a write dropped → `#7097 agent/replace is used once`.
+await agent(withHue(53), { replace: true }); await agent(withHue(53), { replace: true });
+const pv = file.vars.find((x: any) => !x.removed && x.resolvedType === 'COLOR' && x.variableCollectionId === file.collections.find((c: any) => c.name === 'core').id)!;
+const pm = Object.keys(pv.valuesByMode)[0]!, paintIt = () => pv.setValueForMode(pm, { r: 0.9, g: 0.1, b: 0.2, a: 1 });
+paintIt();
+const u1 = await agent(withHue(53)), u2 = await agent(withHue(53), { replace: true });
+paintIt();
+const u3 = await agent(withHue(53), { replace: true });
+ok(u1?.ok === false && u2?.ok === true && u3?.ok === false && JSON.stringify(pv.valuesByMode[pm]).includes('0.9'),
+  `#7097 agent/replace is used once: a change put back after it is asked about again (${u1?.ok}, ${u2?.ok}, ${u3?.ok}, ${reasonOf(u3)})`);
+
 // The panel's brand differs from the file's, but the panel holds no edits of its own: a teammate moved the file.
 await teammate(withHue(80));
 const a3a = await agent(withHue(90));
