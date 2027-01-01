@@ -174,7 +174,7 @@ If the file has more than one brand, the same download holds them all. Set two a
 | shadcn/ui and Tailwind | `data-brand="brand-b"` | `class="dark"` |
 
 - The name is the brand's mode in Figma's `brand` collection, in lowercase with hyphens. In Studio it's under the brand's name, on **Brand** › **Modes**. With no `data-brand`, the page shows the main brand.
-- Brands can nest. An element takes the nearest `data-brand` above it. Put one on a card, and only the card changes.
+- Brands can nest. An element takes the nearest `data-brand` above it. Put one on a card, and a button in the card changes.
 - Load each brand's font the same way: see [Fonts](#fonts).
 - Light inside dark works in plain CSS only. In shadcn/ui and Tailwind, nothing inside `class="dark"` goes back to light, and there is no high contrast.
 - Older browsers show the main brand. `data-brand` needs Chrome or Edge 118, Safari 17.4 or Firefox 146. In plain CSS, `data-theme="brand-b-dark"` picks both at once in any browser.

@@ -64,12 +64,14 @@ Under **Brand** › **Modes**, **Brands in this file** lists the main brand, the
 
 The main brand's name can't be one an added brand shows either. <!-- src: apps/studio/src/state/file-brands.ts@"export const mainNameTaken".."return !!typed.trim()"#9552a4f2 -->
 
-For what happens to frames in Figma when you rename or remove one, see [When a brand is renamed or removed](update-a-file-safely.md#when-a-brand-is-renamed-or-removed).
+The main brand can't be removed. To start over with another, choose **New project…** in the brand menu.
+
+Renaming and removing change nothing in a Figma file until Update file. See [When a brand is renamed or removed](update-a-file-safely.md#when-a-brand-is-renamed-or-removed).
 
 ### Add a brand from a design.md
 
 1. In the brand menu, choose **Add a brand…**.
-2. On **Import a design.md**, choose **Upload…** or **Paste**, then **Import**. <!-- src: apps/studio/src/shell/start-area.ts@"const importWay = (lend: StartLend)".."START_COPY.importMd, START_COPY.importHint" -->
+2. On **Import a design.md**, choose **Upload…** and pick the file, or **Paste** the brief and choose **Add to this file**. <!-- src: apps/studio/src/state/start-review.ts@"addUse: 'Add to this file'" -->
 3. Read the result. It says which modes were added, and lists each setting the brand couldn't bring. <!-- src: apps/studio/src/shell/start-area.ts@"const addedScreen".."return out;"#40de7afc -->
 4. In the plugin, run **Update file** with **Theme** ticked to write the brand to the file.
 
@@ -81,12 +83,13 @@ A brand with the main brand's own id can't be added. Nor can one that needs a mo
 
 ### What doesn't come with an added brand
 
-These stay as the main brand has them, and the result lists each one that differs: <!-- src: packages/engine/brand-mode.ts@"const FIELD_FATE = {".."satisfies Record<keyof MotionPersonality"#b3020e07 -->
+These stay as the main brand has them, and the result lists each one that differs. The list on screen is the full one; these are the main ones: <!-- src: packages/engine/brand-mode.ts@"const FIELD_FATE = {".."satisfies Record<keyof MotionPersonality"#b3020e07 -->
 
-- Type: the type scale, the weights each kind of text comes in, line heights and letter spacing. You can set the last two for the brand afterward: see [Give a mode its own density or type](#give-a-mode-its-own-density-or-type).
+- Type: the type scale, the weights each kind of text comes in, which text has an italic, heading sizes on a phone, link styles, line heights and letter spacing. You can set the last two for the brand afterward: see [Give a mode its own density or type](#give-a-mode-its-own-density-or-type).
 - Shape and layout: the base radius, breakpoints and columns.
 - Components: their styles and options, such as control shape, field style, button icons and the icon set.
-- Color rules: how disabled, outline and icon colors are picked.
+- Color rules: how disabled, outline and icon colors are picked, and a button or link color that isn't the main brand's choice.
+- Its token namespace: every brand in a file uses the main brand's. The list has `name` too, but the brand still shows its own name.
 - Motion: curves, presets and patterns of its own.
 - Gradients.
 
@@ -98,13 +101,9 @@ After Update file, the file has a `brand` collection with one mode for each bran
 2. In the frame's variable modes, set `brand` to the brand.
 3. Set `color` to `light`, `dark`, `hc-light` or `hc-dark`.
 
-The two are separate, so any brand shows in any color mode. Every component on the frame follows, with no swap. The `brand` variables themselves are hidden from the variable pickers: a brand is picked by its mode. <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
+The two are separate, so any brand shows in any color mode. Every component on the frame follows, with no swap. Heading sizes, line height and letter spacing stay the main brand's in Figma: see [Give a mode its own density or type](#give-a-mode-its-own-density-or-type). The `brand` variables themselves are hidden from the variable pickers: a brand is picked by its mode. <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
 
 In code, a brand is picked with `data-brand`: see [More than one brand](use-tokens-in-an-app.md#more-than-one-brand).
-
-The main brand can't be removed. To start over with another, choose **New project…** in the brand menu.
-
-Renaming and removing change nothing in a Figma file until Update file. See [When a brand is renamed or removed](update-a-file-safely.md#when-a-brand-is-renamed-or-removed).
 
 ## Add Arabic type
 
