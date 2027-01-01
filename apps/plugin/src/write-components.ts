@@ -2332,6 +2332,20 @@ const writeComponentSet = async (
     let nestedMain: CompNode | undefined;
     let kept = !!ex && (!!keep?.has(path) || !!during?.theirs(ex, n.type === 'GLYPH' ? { whole: true } : {}));
     if (kept && ex!.id != null) keptIds.add(String(ex!.id));
+    /** #7139: the shapes of a drawn icon somebody edited by hand. They are no part of the plan, so each is asked by its own path in the file. */
+    const mine = new Set<unknown>();
+    if (ex && n.type === 'GLYPH' && keep?.size) {
+      const walk = (x: Wr, at: string): void => {
+        const seen = new Map<string, number>();
+        for (const c of (x.children ?? []) as Wr[]) {
+          const own = at ? `${at}/${layerPart(c)}` : layerPart(c), k = (seen.get(own) ?? 0) + 1;
+          seen.set(own, k);
+          if (keep.has(own) || keep.has(`${own}#${k}`)) mine.add(c);
+          walk(c, own);
+        }
+      };
+      walk(ex, path === '.' ? '' : path);
+    }
     /** #5890: did somebody change this layer during the wait just taken? From there it is kept as a hand edit is. */
     const changed = (): boolean => {
       if (!kept && ex && during?.theirs(ex)) { kept = true; if (ex.id != null) keptIds.add(String(ex.id)); }
@@ -2548,7 +2562,8 @@ const writeComponentSet = async (
         // host inks (`descendantFills`, every icon) does not: its fills are the binding written after, never the import's.
         const ownPaint = !n.descendantFills;
         const sig = (k: Wr): string => (k.children ?? []).map((v) => JSON.stringify([v.type, (v as { vectorPaths?: unknown }).vectorPaths ?? null, Math.round(v.width ?? 0), Math.round(v.height ?? 0), ...(ownPaint ? [(v as { fills?: unknown }).fills ?? null] : [])])).join('|');
-        if (sig(fresh) !== sig(ex) && (!during || during.mayRedraw(ex))) {
+        // #7139: a drawing with a shape kept as a hand edit stays whole, as an edited part keeps every field of its own.
+        if (!mine.size && sig(fresh) !== sig(ex) && (!during || during.mayRedraw(ex))) {
           for (const old of [...(ex.children ?? [])]) if (!during || during.mayDrop(old, path)) wr(old).remove?.();
           for (const v of [...(fresh.children ?? [])]) { ex.appendChild?.(v); during?.made(v); }
         }
@@ -2578,8 +2593,8 @@ const writeComponentSet = async (
       // 24px it was drawn at, so a 16px instance would show the glyph's top-left corner. This is the one
       // property of the import that gets overridden, which is why it is the only write in this branch.
       // A glyph's own layers are written with it, so they are Prism3's from here (#5890).
-      if (ex && !kept) for (const d of node.findAll?.(() => true) ?? []) during?.wrote(d);
-      for (const v of drawn) put.set(wr(v as CompNode), 'constraints', { horizontal: 'SCALE', vertical: 'SCALE' });
+      if (ex && !kept) for (const d of node.findAll?.(() => true) ?? []) if (!mine.has(d)) during?.wrote(d);
+      for (const v of drawn) if (!mine.has(v)) put.set(wr(v as CompNode), 'constraints', { horizontal: 'SCALE', vertical: 'SCALE' });
       // THE LITERAL GLYPH SIZE (#1340). A non-root glyph whose def states `glyphPx` binds no `size` variable
       // and is not sized by an instancing host, so it stays at its 24px import — a stray small mark in a
       // large frame. Resize it to the literal here, AFTER the artboard read-back above (which reads the
@@ -3021,7 +3036,7 @@ const writeComponentSet = async (
         // #6595: the same layers in the component, which say whether an ink read here was put here.
         const main = opts.update && node.type === 'INSTANCE' ? (put.mainOf(node) as CompNode | undefined)?.findAll?.(takesInk) as CompNode[] | undefined : undefined;
         const drawnIn = main?.length === vecs.length ? main : undefined;
-        for (const [i, vec] of vecs.entries()) {
+        for (const [i, vec] of vecs.entries()) if (!mine.has(vec)) {
           const p = paint(n.descendantFills, 'descendantFills');
           if (p && node.type === 'INSTANCE') put.setInside(vec, 'fills', [p], drawnIn?.[i]);
           else if (p) put.set(wr(vec as CompNode), 'fills', [p]);
@@ -3604,8 +3619,10 @@ const writeComponentSet = async (
       const layerOps = glyphLayerOpacities(n.glyphSvg ?? '');
       let vi = 0;
       for (const d of node.findAll?.(() => true) ?? []) {
+        const opacity = (d as CompNode).type === 'VECTOR' ? layerOps[vi++] : undefined;
+        if (mine.has(d)) continue;
         if (ex) during?.wrote(d);
-        claimDefaults(wr(d as CompNode), n, misses, 'imported', put, (d as CompNode).type === 'VECTOR' ? layerOps[vi++] : undefined);
+        claimDefaults(wr(d as CompNode), n, misses, 'imported', put, opacity);
       }
     }
     return node;
