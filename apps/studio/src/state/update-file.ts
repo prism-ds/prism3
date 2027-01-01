@@ -979,6 +979,9 @@ export const blockedWhy = (line: string, nameOf: (id: string) => string = (id) =
     return { why: 'Figma can’t read its properties.', next: 'Fix the variant names in Figma.' };
   if ((m = line.match(/^The set named (.+) isn't one Prism3 built/)))
     return { why: `Prism3 didn’t build the set named ${m[1]}.`, next: 'Rename that set to have Prism3 build its own.' };
+  // #7086, DRAFT.
+  if (/^After Theme ran, this update would break more/.test(line))
+    return { why: 'after Theme ran, its update would break more in files that use this library than was listed before.', next: 'Open Update file again to see the changes and decide.' };
   if (/^It changed in the file since the check/.test(line))
     return { why: 'it changed in the file since the check.', next: 'Open Update file again to see what changes now.' };
   if (/^Waits for Theme: /.test(line))
