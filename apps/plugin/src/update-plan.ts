@@ -61,7 +61,7 @@ import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
 import { literalHeld, DESCRIPTION_KEY, adoptions, lifts, descriptionIsOurs, emitCoordValue, engineHalf, memberStamp, planHalf, revHalf, respaceSets, snugSets, STAMP_KEY, type RespaceBox } from './write-components';
-import { FURNITURE_KEY, FURNITURE_NS, drawnPieces, furnitureDue, furnitureDueCount, furnitureLayout, hasFurniture, readTag, type FurnitureApi, type FurnitureDue, type XNode } from './canvas-furniture';
+import { FURNITURE_KEY, FURNITURE_NS, drawnPieces, formerPieces, furnitureDue, furnitureDueCount, furnitureLayout, hasFurniture, readTag, type FurnitureApi, type FurnitureDue, type XNode } from './canvas-furniture';
 import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
@@ -2810,8 +2810,10 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
       // #7009: which pieces are the draw's own, read here because the apply moves the grid they were drawn around.
       const file = host as unknown as Pick<FurnitureApi, 'root'>, node = v.set as unknown as XNode;
       const ours = hasFurniture(t.def) ? drawnPieces(file, node, furnitureLayout(t.plans), t.def, preview.moves) : [];
-      Object.defineProperty(preview, 'drawnIds', { enumerable: false, value: new Set(ours.map((n) => String(n.id))) });
-      const due: FurnitureDue = hasFurniture(t.def) ? furnitureDue(file, node, furnitureLayout(t.plans), t.def, ours) : { labels: 0, backdrops: 0, clear: 0 };
+      // #6971: and an earlier name's, which the redraw hides.
+      const former = hasFurniture(t.def) ? formerPieces(file, node, furnitureLayout(t.plans), t.def, preview.moves) : [];
+      Object.defineProperty(preview, 'drawnIds', { enumerable: false, value: new Set([...ours, ...former].map((n) => String(n.id))) });
+      const due: FurnitureDue = hasFurniture(t.def) ? furnitureDue(file, node, furnitureLayout(t.plans), t.def, ours, former) : { labels: 0, backdrops: 0, clear: 0 };
       // THE USAGE SHEETS (#846, #4488): due when missing, drawn from another plan, or out of their set's place.
       if (t.doc) {
         const plan = planUsage(t.doc.def, { modes: (await modes()).modes, names: t.doc.names, rtl: t.doc.rtl });
@@ -3487,7 +3489,9 @@ const overwriteNeeds = (p: SetPreview, def: string, run: readonly SetPreview[], 
 export const furnitureParts = (d: FurnitureDue | undefined, draw: string, clear: string): string[] => {
   if (!d) return [];
   const parts = [d.labels ? `${n(d.labels, 'canvas label')} ${draw}` : '', d.backdrops ? `${n(d.backdrops, 'backdrop')} ${draw}` : '', d.panels ? `${n(d.panels, 'usage sheet')} ${draw}` : ''].filter(Boolean);
-  return parts.length ? parts : d.clear ? [`${n(d.clear, 'canvas label or backdrop', 'canvas labels or backdrops')} ${clear}`] : [];
+  // #6971: always said, beside a draw too: the pieces stay in the file. DRAFT wording for the owner.
+  const hide = d.hide ? [`${n(d.hide, 'old canvas label or backdrop', 'old canvas labels or backdrops')} ${clear === 'to clear' ? 'to hide' : 'hidden'}`] : [];
+  return [...(parts.length ? parts : d.clear ? [`${n(d.clear, 'canvas label or backdrop', 'canvas labels or backdrops')} ${clear}`] : []), ...hide];
 };
 
 /** #5629 — a combined set's old sets, as the check lists them and as the update did them. DRAFT wording. */
