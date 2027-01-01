@@ -54,9 +54,10 @@ import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slo
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, partialWriteOf, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauses, nodesByPath, faceMark, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
+import { BASELINE_KEY, CORE_ICONS, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauses, nodesByPath, faceMark, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
 import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGone, lookOf, marksSaid, saysNow, switchedIn, type AsRead, type Look, type Meanwhile, type RunEdits } from './run-edits';
 import { layerAt } from './by-hand';
+import { RETIRED_ICONS } from './icon-retire';
 import { drivenIn, freedIn, stillSays, type Driven, type Removed } from './freed-words';
 import { renamedPath, renameRecord } from './renamed-paths';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
@@ -1052,10 +1053,13 @@ const ownSwaps = (c: unknown, snap: SnapNode, keep: Pick<ReadonlySet<string>, 'h
     return link && keep.has(x.path) && (x.fields === null || x.fields.includes('main')) ? [link] : [];
   }) : [];
 };
-/** #6979: the swap properties under which this variant shows another component than the one the update moves their default to. */
-const otherSwaps = (snap: SnapNode, swaps: readonly { name: string; to: string }[]): string[] => [...nodesByPath(snap).values()].flatMap((n) => {
+/** #6979: the swap properties under which a variant somebody made shows an icon of their own: one that isn't Prism3's, or isn't the set's default. An
+ *  earlier icon of Prism3's that is still the default goes with the switch: no update writes this variant, so holding it would hold it for good. */
+const theirIcons = (snap: SnapNode, swaps: readonly { name: string; to: string }[], defs: LiveSet['componentPropertyDefinitions']): string[] => [...nodesByPath(snap).values()].flatMap((n) => {
   const link = (n.componentPropertyReferences as Record<string, string> | null | undefined)?.mainComponent, to = link && swaps.find((x) => x.name === link.replace(/#[^#]*$/, ''))?.to;
-  return link && to && n.type === 'INSTANCE' && idOf(n.main) !== to ? [link] : [];
+  const main = n.main as (Marked & { name?: unknown }) | null | undefined, name = String(main?.name ?? '');
+  const ours = CORE_ICONS.has(name) || RETIRED_ICONS.some((x) => name === `icon/${x}`) || !!main?.getSharedPluginData?.(NS, STAMP_KEY);
+  return link && to && n.type === 'INSTANCE' && idOf(main) !== to && !(ours && idOf(main) === defs?.[link]?.defaultValue) ? [link] : [];
 });
 /** #5896: does a variant this update merges away hold a person's work that its check didn't list? Asked of a set before its first write,
  *  and of the sets around it before the ones they nest merge, so both get one answer. */
@@ -1190,9 +1194,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       const ours = new Set<unknown>(mine.map(([, c]) => c));
       // #6953: and on a variant this run leaves whole, which the switch would reach as well. What the check named there is somebody's, and so is
       // what its record holds as accepted: the check names nothing on one that is up to date.
-      // #6979: and on a variant somebody made themselves, which the switch reaches too. Nothing on it is Prism3's, so any icon but the one the default moves to holds it.
+      // #6979: and on a variant somebody made themselves, which the switch reaches too. An icon of their own there holds the default.
       if (swaps.length) for (const c of kidsOf(live)) {
-        if (!ours.has(c) && !readBaseline(c) && !(c as Marked).getSharedPluginData?.(NS, STAMP_KEY)) { for (const k of otherSwaps(await snapshotMember(c), swaps)) chosen.add(k); await tick?.(); continue; }
+        if (!ours.has(c) && !readBaseline(c) && !(c as Marked).getSharedPluginData?.(NS, STAMP_KEY)) { for (const k of theirIcons(await snapshotMember(c), swaps, live.componentPropertyDefinitions)) chosen.add(k); await tick?.(); continue; }
         const left = ours.has(c) ? undefined : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')).concat(readBaseline(c)?.accepted ?? []));
         if (left?.size) { for (const k of ownSwaps(c, await snapshotMember(c), left)) chosen.add(k); await tick?.(); }
       }

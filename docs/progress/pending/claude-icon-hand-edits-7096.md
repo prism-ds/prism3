@@ -6,7 +6,7 @@
 - **An icon colored while the update runs (#7062).** What a layer looks like during a run (`stand`) held the words' color inside an instance and not the icon's. It also missed a color set after Prism3 had written the variant: that one stayed, but was recorded as Prism3's, so the next update would have painted over it.
 - **A note, an export setting or "Ready for dev" put on a layer while the update runs (#7117).** `mayDrop` now asks for them, whichever choice was made. Overwrite still takes the ones its check listed, and only as they were then.
 - **The same on a shape inside an icon Prism3 draws (#7117).** If the drawing changes, that variant keeps its old one and the result says why (DRAFT words).
-- **The icon of a variant somebody made in the set themselves (#6979).** The swap property's default isn't moved while such a variant shows another icon than the one it would move to. #7124 does the same for a variant Prism3 built and has no record of.
+- **The icon of a variant somebody made in the set themselves (#6979).** The swap property's default isn't moved while such a variant shows an icon that isn't Prism3's, or one of Prism3's that isn't the set's default. It does move where the variant shows Prism3's earlier icon, since no update ever writes that variant and the default would stay on it for good. #7124 does the same for a variant Prism3 built and has no record of.
 
 **What a diff cannot show.** The icon's color is read by value, not from Figma's list of overrides, as #6900 settled. It costs one more search of each instance per look: 57 a variant on Search field, whose variants hold four instances.
 
