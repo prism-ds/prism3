@@ -221,14 +221,16 @@ Rules:
 - **Work up to a full style guide one table at a time.** `style-guide` takes `tables`, a list of table keys, such as
   `color|<collection id>|<group path>`. A title is refused with `bad-args` (#5404). To list the file's keys, send
   `style-guide-select {"tables":["?"]}`: no table has that key, so it saves nothing and `result.verdict.error` names
-  every key. It draws only the tables the file keeps, Docs › Style guides' choice (#5410), and a file nobody has chosen for,
+  every key. `style-guide` draws only the tables the file keeps, Docs › Style guides' choice (#5410). A file nobody has chosen for,
   with no style guides drawn, keeps none. So keep each table before you draw it, with
   `style-guide-select {"tables":["<table key>"],"view":null,"add":true}`. Name the tables kept already too: the add drops any
   it isn't given. If a table asked for isn't kept, the whole command is refused, nothing is written, and
-  `result.verdict.summary` holds the request that adds it. A finished run also gives each table's key in `result.data.styleGuide.tables`. A key that matches no table
+  `result.verdict.summary` holds the request that adds it. A finished run also gives each table's key in
+  `result.data.styleGuide.tables`. A key that matches no table
   is reported in `result.verdict.summary`. A run limited to chosen tables never deletes or reports another
-  table as stale. To have the generator judge those, run it with no `tables`, `collections` or `types` in a file that keeps
-  every table (`style-guide-select {"choice":"all"}`): with only some kept, that run is limited to them.
+  table as stale; run without `tables` to have the generator judge those.
+  That takes a file that keeps every table (`style-guide-select {"choice":"all"}`) and no `collections` or `types`: with
+  only some kept, the run is limited to them.
 - **`prune` with `confirm: true` deletes.** Send the preview (`confirm: false`) first and report its
   `result.verdict.summary` to the owner before sending the delete. The delete echoes the preview's
   `result.data.previewHash` as `args.previewHash`, and is refused when the file has changed since, or does not hold the
