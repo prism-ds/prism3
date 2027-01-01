@@ -326,6 +326,9 @@ const plainOf = (n: Node): Record<string, unknown> => { const { boundVariables: 
   // An icon whose component Figma can't give, off Prism3's property.
   const icon = first((n) => !!n.swapTarget), lostMain = await adopted((m) => { const n = kid(m, icon.path); n.componentPropertyReferences = {}; Object.defineProperty(n, 'mainComponent', { configurable: true, value: null }); n.getMainComponentAsync = async () => null; }, icon.plans), pre = await check(lostMain.w, icon.def, icon.plans);
   ok(pre.handEdits.map((h) => h.path).join() === icon.path, `adopted/an icon whose component can't be read: listed (${icon.def} ${js(pre.handEdits.map((h) => h.path))})`);
+  // A gradient somebody faded (review of #7147).
+  const veil = first((n) => !!(n as unknown as { gradientFill?: unknown }).gradientFill), faded = await on(veil, (n) => { n.fills = (copy(n.fills) as Record<string, unknown>[]).map((p) => ({ ...p, opacity: 0.3 })); });
+  ok(faded.listed.join() === veil.path && (faded.n.fills as { opacity?: number }[])[0]!.opacity === 0.3, `adopted/a faded gradient: listed and kept (${veil.def} ${js(faded.listed)}; ${(faded.n.fills as { opacity?: number }[])[0]?.opacity})`);
   // A layer Prism3 builds hidden, shown by Prism3's own switch: the set's, and no edit.
   const off = first((n) => n.visible === false && !!(n as unknown as { visibleProp?: string }).visibleProp), shown = await on(off, (n) => { n.visible = true; });
   ok(!shown.listed.length, `adopted/a layer on Prism3’s switch, turned on for the set: no edit (${off.def} ${js(shown.listed)})`);

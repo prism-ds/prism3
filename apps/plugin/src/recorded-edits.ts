@@ -248,6 +248,8 @@ const planned = (also: string[], ...bare: unknown[]): Rule => (h, v) => says(h, 
 const paint = (f: 'fills' | 'strokes'): Rule => (h, v) => {
   const own = h.part.literalPaints?.[f], held = h.n[f];
   if (own) return !(Array.isArray(held) ? held : []).some((p) => layered([p], undefined, h.ports, h.variant));
+  // A gradient is on no variable, so its own opacity is nobody's but theirs.
+  if (f === 'fills' && h.part.gradientFill && !h.part.paints?.fills && !near((held as Paint[] | undefined)?.[0]?.opacity ?? 1, 1, 0.005)) return false;
   return h.part.paints?.[f] || (f === 'fills' && h.part.gradientFill) ? !layered(held, h.part.paints?.[f], h.ports, h.variant) : !some(v) && v !== 'MIXED';
 };
 const weight: Rule = (h, v) => !some(h.n.strokes) || says(h, 'strokeWeight', 'strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight') || v === 1;
