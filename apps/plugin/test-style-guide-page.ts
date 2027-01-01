@@ -42,7 +42,8 @@ import { DocsHost, standInComponents, wholeFile } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
 import { runStyleGuide, untouchedTables } from './src/style-guide';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
-import { persistInput } from './src/persist-figma';
+import { brandMark, persistInput } from './src/persist-figma';
+import { readValues, stampHeld } from './src/file-moved';
 import { readDocSettings, writeDocSettings } from './src/doc-settings';
 
 const J = JSON.stringify;
@@ -388,7 +389,7 @@ section('#4488 the Overview, built since — components built after the sheet, a
 section('together — an edit each of three fixes protects, over one agent\'s run of Theme and the style guides (#5961, #7050, #7097)');
 {
   // A brand's whole file with its guides drawn. Somebody then recolors one section's title, puts a shape among another's rows, and changes a color
-  // by hand. An agent sends a new theme, which stops, and draws the guides again, twice. What was set is typed here and read off the file.
+  // by hand. An agent sends the theme, which stops, and draws the guides again, twice. What was set is typed here and read off the file.
   // Mutations: a section's look not asked about (`relooked`) → the title's line; a layer with no words not counted → the shape's; the agent's Theme not
   // asked about the file → the color's.
   type Any = any;
@@ -415,8 +416,16 @@ section('together — an edit each of three fixes protects, over one agent\'s ru
   const TABLES = { tables: (ofType('style-guide-catalog').at(-1)?.catalog?.tables as { key: string; title: string }[]).filter((t) => ['Text', 'Radius'].includes(t.title)).map((t) => t.key) }, all = (p: (x: Any) => boolean): Any[] => pages.flatMap((x) => x.findAll(p)), at = (t: string): Any => all((x) => x.name === `Style guide — ${t}`)[0];
   const drew = await agent('style-guide', TABLES);
   const title = at('Text').children[0].children[0].findAll((x: Any) => x.name === 'Title')[0], shape = live.api.createFrame() as Any, color = live.vars.find((v) => /color\/text\/primary$/.test(v.name)) as Any, mode = Object.keys(color.valuesByMode)[0]!;
+  // The file says what Theme last wrote, so the color is the one thing that can stop it: before anybody changes it, the agent's Theme goes on to
+  // write, which this stand-in can't take. What it left on the way is put back.
+  await stampHeld(root as never, brandMark(root as never).mark, await readValues(host as never));
+  await toMain({ type: 'ui-ready' });   // the panel opens on the file, which is when the window learns what it holds
+  for (let i = 0; i < 4000 && !ofType('restore-input').length; i++) await new Promise((r) => realSetTimeout(r, 2));
+  const before = new Map(saved), calm = await agent('apply-theme', { input: brand });
+  saved.clear(); for (const [k, v] of before) saved.set(k, v);
+  ok(calm?.result?.data?.refusals === undefined && calm?.result?.verdict?.headline === '✗ write failed', `together/premise: with no color changed, the agent's Theme isn't stopped (${J(calm?.result?.data?.refusals ?? calm?.result?.verdict?.headline ?? calm?.error)})`);
   title.fills = RED; shape.name = 'Mine'; at('Radius').children[0].appendChild(shape); color.valuesByMode[mode] = { r: 0.5, g: 0.25, b: 0.75, a: 1 };
-  const theme = await agent('apply-theme', { input: { ...brand, primary: { ...(brand as Any).primary, h: 200 } } });
+  const theme = await agent('apply-theme', { input: brand });
   ok(theme?.ok === false && theme?.result?.data?.refusals?.[0]?.reason === 'theme-values-moved' && J(color.valuesByMode[mode]) === J({ r: 0.5, g: 0.25, b: 0.75, a: 1 }), `together/a color changed by hand (#7097): the agent's Theme stops over it, and it stays (${J(theme?.result?.data?.refusals ?? theme?.error ?? theme?.result?.verdict)}; ${J(color.valuesByMode[mode])})`);
   for (const turn of ['one run', 'a second']) {
     const r = await agent('style-guide', TABLES), edited = all((x) => x.type === 'FRAME' && / \(edited\)$/.test(x.name));
