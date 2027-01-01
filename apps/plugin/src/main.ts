@@ -112,6 +112,7 @@ import { fontLoader } from './host-lookups';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
 import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-modes';
 import { PACE_MS, pacer, handBack } from './pace';
+import { whileWriting } from './write-pace';
 import { searchComponents } from './component-search';
 import { BRAND_COPY, brandFault, materializerFor, sizePlanFor } from './brand-def';
 import { leftoverSlots, propertyKeys, readMade, recordMade, slotsLeft } from './made-properties';
@@ -3046,7 +3047,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
       furniture.push(...got);
       return got;
     };
-    // #3170: the panel's own update reports each set boundary and hands the thread back after about `PACE_MS` inside a
+    // #3170: the panel's own update reports each set boundary and hands the thread back after about `WRITE_PACE_MS` inside a
     // set (`chunk: 1`, the run's `handBack`, #4476), and reads its Stop at each boundary. An agent's update reports its
     // set boundaries to its own sink (#4656, `agentReadings`), and since #4992 S5 (B9) reads a person's Stop on it from
     // the Updates drawer (`agentStop`) at the same boundaries.
@@ -3054,14 +3055,15 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const agent = panel ? null : agentReadings(sink, 'update');
     let last: ApplyProgress | null = null;
     // #4476: the run's one hand-back. Its reads and set boundaries hand back at every pass as before (`every`), and its
-    // members once `PACE_MS` of work has run (the panel's run asks after every member, `chunk: 1`), saying the last reading
+    // members once `WRITE_PACE_MS` of work has run (#6595; the panel's run asks after every member, `chunk: 1`), saying the last reading
     // again first; all of it spaced out while a hidden window throttles it, which the readings then say. An agent's run
     // hands back by it too.
     const say = (p: ApplyProgress, twice: boolean): void => { if (agent) agent(p, twice); else postProgress('update', p, hand.throttled); };
     const progress = (p: ApplyProgress): void => { last = p; say(p, false); };
     again = () => { if (last) say(last, true); };
+    const writing = whileWriting(hand);   // #6595: one pace for a set's reading, marking and writing
     const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress, stop: agentStop.asked };
-    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? { judged } : { issued: (h: string) => issued.sets.has(h) }), descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
+    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? { judged } : { issued: (h: string) => issued.sets.has(h) }), descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: writing, marking: writing, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
     ran = r;
     r.refused.push(...refused);
     if (r.cover) noteCover(r.cover); // #4882
@@ -3268,7 +3270,7 @@ const specRun = (brand: BrandInput | null | undefined): SpecRun => {
  * definition gets it in its place under the set (`homeOf`), whichever page is open. Any other component's is drawn on the open page,
  * clear of what is there. Answers with why there is none, or with what was drawn. DRAFT wording.
  */
-const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; kept: readonly KeptSpec[]; late: boolean }> => {
+const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; /** The component Docs lists it under. */ lead: string | null; kept: readonly KeptSpec[]; late: boolean }> => {
   const { pause, brand } = run;
   // A right-to-left set Prism3 built here is on its component's own sheet (#5510, Q-RC17 A), where the file has that component. Somebody's own
   // set of that name, or a library's, is another component than this file's, so it gets its own.
@@ -3314,12 +3316,15 @@ const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant
   // CAUGHT: the sheet stands and the one before it is gone. Without its last line it reads as due, so the next run finishes it.
   let late = false;
   if (home && drew.drawn) try { await home.finish(drew.sheet as unknown as PNode, key); } catch { late = true; }
-  return { drew, parts, both: !!own && answer.plan.sections.some((s) => s.pair), home: set, kept: home?.kept ?? [], late };
+  return { drew, parts, both: !!own && answer.plan.sections.some((s) => s.pair), home: set, lead: homeDef && prism3Built(set as never) ? specLead(homeDef.id) : null, kept: home?.kept ?? [], late };
 };
-/** A sheet drawn from the selection is kept up to date like any other (`withDrawn`), so a file that kept none now keeps the drawn ones.
- *  Nothing else is picked. */
-const pickDrawn = (): void => {
-  try { const kept = readDocSettings(figma.root).specs; if (!kept || kept.choice === 'none') keepDocs({ ...docsBase(), specs: { choice: 'chosen', list: kept ? [] : legacySpecs?.list ?? [] } }); } catch { /* the next pick keeps it */ }
+/** A component drawn from the selection joins Chosen (#4882, Q-DX5 A, owner decision 2026-12-23), one Prism3 built alone: somebody's own
+ *  set can have the name of one. Under All it is kept already. */
+const pickDrawn = (lead: string): void => {
+  try {
+    const was = readDocSettings(figma.root).specs ?? legacySpecs ?? NONE_KEPT, specs = withPicked(was, [lead], true, []);
+    if (JSON.stringify(specs) !== JSON.stringify(was)) keepDocs({ ...docsBase(), specs });
+  } catch { /* the next pick keeps it */ }
 };
 /**
  * DRAW ONE SHEET FOR THE SELECTED COMPONENT (#4365 PR 3, Q4365.3 A), whoever made it, in the file that is open. The selection
@@ -3345,8 +3350,8 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     try { brand = restoreInput(figma.root); } catch { brand = undefined; }
     const got = await specSheet(target, specRun(brand), { version: true, left: () => { left = true; } });
     if (typeof got === 'string') return no(got);
-    const { drew: o, parts, both, home, kept, late } = got;
-    if (home && !o.cut) pickDrawn();
+    const { drew: o, parts, both, home, kept, late, lead } = got;
+    if (lead && !o.cut) pickDrawn(lead);
     // Somebody may have moved the sheet to another page, or gone to one: then Figma may refuse this, and the sheet is drawn all the same.
     const here = o.sheet && (!home || pageHolding(home as never)?.id === page.id);
     if (here) try { page.selection = [o.sheet as unknown as SceneNode]; figma.viewport.scrollAndZoomIntoView([o.sheet as unknown as SceneNode]); } catch { /* it stands, and the result says so */ }
@@ -4582,7 +4587,7 @@ onUiMessage((msg: UiToMain) => {
       // agent's confirmed `update-components` is: the same action.
       // #3421 (Q39 A): a Kept edits set's own choice rides `sets` (`UpdateChoices.sets`), over the one for every set.
       void ACTIONS.updateComponents(msg.defs, msg.previewHash, { handEdits: msg.handEdits, ...(keptChoices(msg.sets) ? { sets: keptChoices(msg.sets) } : {}),
-        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(Array.isArray(msg.dropSizes) ? { dropSizes: msg.dropSizes.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}), ...(msg.seen ? { seen: msg.seen } : {}), ...(msg.blocked ? { blocked: msg.blocked } : {}) }, msg.input, uiSink);
+        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(Array.isArray(msg.dropSizes) ? { dropSizes: msg.dropSizes.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}), ...(msg.seen ? { seen: msg.seen } : {}), ...(msg.blocked ? { blocked: msg.blocked } : {}), ...(msg.more ? { more: msg.more } : {}) }, msg.input, uiSink);
       return;
     case 'update-run':
       // #6722: one press of Update file, from its start to its end, is one undo step.

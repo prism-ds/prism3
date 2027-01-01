@@ -258,7 +258,7 @@ export type CheckedSetView = {
   /** #6823 — the sentence in `rebuilds` that Overwrite, chosen for each of `needs`, makes untrue. */
   readonly overwriteEnds?: { readonly line: string; readonly needs: readonly string[] };
   /** #3711 (Q-UF2 A) — those changes, each named, and how many in all, for the callout before the run. Absent otherwise. */
-  readonly changes?: { readonly count: number; readonly lines: readonly string[]; readonly kinds?: ChangeKinds };
+  readonly changes?: { readonly count: number; readonly lines: readonly string[]; readonly kinds?: ChangeKinds; /** #7086: each breaking change, hashed. */ readonly breaking?: readonly string[] };
 };
 /** #4481 — a set's changes for files that use the library, counted by what they do there: break them, retire a member,
  *  or take the set out of the library. The three add up to the set's count. */
@@ -427,7 +427,8 @@ export interface HostCommit {
     /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean,
     /** #5556: the sets ticked to remove their turned-off sizes, by def. */ dropSizes?: readonly string[],
     /** #6824: each set as the person's check read it, by def (`seenOf`), so one changed since waits by itself. */ seen?: Readonly<Record<string, readonly [string, string]>>,
-    /** #6824: the sets that check couldn't update, by def. */ blocked?: readonly string[]): void;
+    /** #6824: the sets that check couldn't update, by def. */ blocked?: readonly string[],
+    /** #7086: the sets that would break more than the person was shown, by def (`unshownBreaks`). */ more?: readonly string[]): void;
   /** Register a callback for host→UI notifications: the result of an `apply-theme` write, the #109
    *  read-back seed summary, the #131 knob-rehydration (the persisted `BrandInput`, typed `unknown`
    *  here to keep this DOM layer free of the engine type import) or its #480 loud refusal when the
@@ -738,7 +739,7 @@ const endsOf = (x: unknown): { overwriteEnds?: CheckedSetView['overwriteEnds'] }
 const changesOf = (x: unknown): { changes?: CheckedSetView['changes'] } => {
   const c = x as Record<string, unknown> | null;
   const k = c && typeof c === 'object' ? count(c.count) : null;
-  return k && Array.isArray(c!.lines) && c!.lines.length && c!.lines.every(str) ? { changes: { count: k, lines: [...c!.lines as string[]], ...kindsOf(c!.kinds, k) } } : {};
+  return k && Array.isArray(c!.lines) && c!.lines.length && c!.lines.every(str) ? { changes: { count: k, lines: [...c!.lines as string[]], ...kindsOf(c!.kinds, k), ...(Array.isArray(c!.breaking) && c!.breaking.every(str) ? { breaking: [...c!.breaking as string[]] } : {}) } } : {};
 };
 /** #4481: the changes' counts by kind, kept only when each is a count and they add up to the set's count, so the summary
  *  never states a split the host didn't send. Absent otherwise, and the summary then gives the total alone. */
@@ -1066,7 +1067,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // #4882 (PR 11). A selection with no name to say reads as nothing selected.
   'sheet-pick': (m) => {
     const x = (m.pick ?? {}) as Record<string, unknown>, p = x.picked as Record<string, unknown> | null | undefined;
-    return { kind: 'sheet-pick', pick: { sheets: typeof x.sheets === 'number' ? x.sheets : 0, picked: p && str(p.name) && p.name ? { name: p.name, ours: p.ours === true, library: p.library === true, drawn: p.drawn === true } : null } };
+    return { kind: 'sheet-pick', pick: { sheets: typeof x.sheets === 'number' ? x.sheets : 0, picked: p && str(p.name) && p.name ? { name: p.name, ours: p.ours === true, library: p.library === true, drawn: p.drawn === true, ...(str(p.lead) && p.lead ? { lead: p.lead } : {}) } : null } };
   },
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
   'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null, ...sentOf(m.sent) }),
@@ -1256,8 +1257,8 @@ const figmaCommit = (): HostCommit => ({
   requestUpdateCheck(defs, input, seq) {
     post({ type: 'update-check-request', defs: [...defs], input: input as ApplyTheme['input'], seq });
   },
-  postUpdateSets(defs, previewHash, handEdits, input, sets, retire, holdCover, dropSizes, seen, blocked) {
-    post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}), ...(dropSizes?.length ? { dropSizes: [...dropSizes] } : {}), ...(holdCover ? { holdCover: true } : {}), ...(seen ? { seen: { ...seen } } : {}), ...(blocked?.length ? { blocked: [...blocked] } : {}) });
+  postUpdateSets(defs, previewHash, handEdits, input, sets, retire, holdCover, dropSizes, seen, blocked, more) {
+    post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}), ...(dropSizes?.length ? { dropSizes: [...dropSizes] } : {}), ...(holdCover ? { holdCover: true } : {}), ...(seen ? { seen: { ...seen } } : {}), ...(blocked?.length ? { blocked: [...blocked] } : {}), ...(more?.length ? { more: [...more] } : {}) });
   },
   postUpdateStop() {
     post({ type: 'update-stop' });

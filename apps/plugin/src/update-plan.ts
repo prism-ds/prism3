@@ -61,7 +61,7 @@ import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
 import { literalHeld, DESCRIPTION_KEY, adoptions, lifts, descriptionIsOurs, emitCoordValue, engineHalf, memberStamp, planHalf, revHalf, respaceSets, snugSets, STAMP_KEY, type RespaceBox } from './write-components';
-import { FURNITURE_KEY, FURNITURE_NS, drawnPieces, furnitureDue, furnitureDueCount, furnitureLayout, hasFurniture, readTag, type FurnitureApi, type FurnitureDue, type XNode } from './canvas-furniture';
+import { FURNITURE_KEY, FURNITURE_NS, drawnPieces, formerPieces, furnitureDue, furnitureDueCount, furnitureLayout, hasFurniture, readTag, type FurnitureApi, type FurnitureDue, type XNode } from './canvas-furniture';
 import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
@@ -87,7 +87,7 @@ import { COVER_NAME, coverDue, holdsCover, coverDueLine, coverIsWork, coverPageO
 import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
 import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from './icon-retire';
-import { setByHand, setByHandOver, unsaidOn } from './by-hand';
+import { layerAt, marksOn, setByHand, setByHandOver, unsaidOn } from './by-hand';
 import { formerInks, settingInks } from './former-inks';
 import { WHY, type Reason } from './update-reasons';
 import { editList, type EditedVariant } from './edit-list';
@@ -767,6 +767,31 @@ const iconsRenamed = (m: HostMember, now: Baseline, plan: AnatomyPlan, layers: R
       ? [{ path, was: String((n.mainComponent as { name?: unknown }).name), to: part.swapTarget }] : [];
   });
 };
+/** #7100: the layers an update would take away, or build again as another, that hold a note, an export setting or a dev status, by their paths in
+ *  the file. No record holds those, and they go with the layer, so here each one is an edit: Keep then leaves the variant, as it does for any edit
+ *  on such a layer. Nothing is read from the file unless a layer goes. */
+const marksGoing = (m: HostMember, plan: AnatomyPlan, layers: ReadonlyMap<string, string>, edited: readonly string[]): string[] => {
+  const live = m.live?.();
+  if (!live) return [];
+  const moves: Parameters<typeof movesOf>[4] = [];
+  movesOf(plan.root, renamedSnap(m.snap, layers), '.', new Set(edited.map((p) => renamedPath(p.replace(/#\d+$/, ''), layers))), moves);
+  const moved = new Map(moves.map((x) => [x.from, x.plan] as const)), out: string[] = [];
+  // `part` is what the plan makes of `n`, and undefined where `n` goes. `at` is its path under the plan's names, which the moves go by.
+  const walk = (n: SnapNode, part: AnatomyPlan['root'] | undefined, at: string, file: string): void => {
+    if (!part) { const x = layerAt(live, file); if (x && marksOn(x).length) out.push(file); }
+    if (n.type === 'INSTANCE' || part?.type === 'GLYPH') return;
+    const seen = new Map<string, number>();
+    for (const c of n.children ?? []) {
+      const seg = c.name.replace(/^↳ /, ''), k = (seen.get(seg) ?? 0) + 1, name = layers.get(c.name) ?? c.name, to = at === '.' ? name : `${at}/${name}`;
+      seen.set(seg, k);
+      const its = moved.get(to) ?? part?.children?.find((x) => x.name === name);
+      walk(c, its && fits(its, c) && !(its.type === 'INSTANCE_SWAP' && c.type === 'FRAME') ? its : undefined, to, `${file === '.' ? '' : `${file}/`}${k === 1 ? seg : `${seg}#${k}`}`);
+    }
+  };
+  // The variant itself is never taken away.
+  walk(m.snap, plan.root, '.', '.');
+  return out;
+};
 export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, names?: Names): { changed: string[]; added: string[]; removed: string[] } | null => {
   if (!m.baseline) return null;
   const edit = baselineDiff(m.baseline, now);
@@ -821,9 +846,11 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   const offPlan = !!plan && KEEPS_SIZE.has(plan.component) && sizeMoved([plan.root.placementWidth ?? null, plan.root.placementHeight ?? null], now.size);
   const resized = offPlan && (!m.baseline.size || sizeMoved(m.baseline.size, now.size));
   if (resized && !edit.changed.includes('.')) edit.changed.push('.');
+  const marks = plan ? marksGoing(m, plan, layers, [...edit.changed, ...edit.added, ...edit.removed]).filter((p) => !edit.added.includes(p)) : [];
+  edit.changed.push(...marks.filter((p) => !edit.changed.includes(p)));
   if (!m.updating) return edit;
   const kept = new Set(m.updating);
-  const changed = edit.changed.filter((p) => kept.has(p));
+  const changed = edit.changed.filter((p) => kept.has(p) || marks.includes(p));
   if (m.left) {
     const since = baselineDiff(m.left, now);
     if (resized) since.changed.push('.');
@@ -990,13 +1017,15 @@ export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: 
  * WHAT A PATH HOLDS is every reading `baselineOf` takes of it, whichever those are: one kept by path is read there, and one of
  * the member as a whole (its `size`, #4392) at the member's own. `''` when nothing is counted.
  */
-export const editsPrintOf = (m: Pick<HostMember, 'id'>, now: Baseline, paths: Iterable<string>): unknown[] => {
+export const editsPrintOf = (m: Pick<HostMember, 'id' | 'live'>, now: Baseline, paths: Iterable<string>): unknown[] => {
   const at = [...new Set(paths)].sort();
   if (!at.length) return [];
   const { reactions, ...whole } = Object.fromEntries(Object.getOwnPropertyNames(now).map((k) => [k, now[k as keyof Baseline]])) as Record<string, unknown>;
   const byPath = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
   const held = (p: string): unknown => (p === REACTIONS_PATH ? reactions : Object.entries(whole).map(([k, v]) => [k, byPath(v) ? v[p] : p === '.' ? v : undefined]));
-  return [[m.id, at.map((p) => [p, held(p)])]];
+  // #7100: and the note, export setting or dev status on it, which no reading holds.
+  const live = m.live?.(), marks = (p: string): unknown[] => { const x = live && p !== REACTIONS_PATH ? layerAt(live, p) : null, l = x ? marksOn(x) : []; return l.length ? [l] : []; };
+  return [[m.id, at.map((p) => [p, held(p), ...marks(p)])]];
 };
 const pathsOf = (e: { changed: string[]; added: string[]; removed: string[] } | null | undefined): string[] => (e ? [...e.changed, ...e.added, ...e.removed] : []);
 const editsPrint = (l: readonly unknown[]): string => (l.length ? fnv(JSON.stringify(l)) : '');
@@ -2810,8 +2839,10 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
       // #7009: which pieces are the draw's own, read here because the apply moves the grid they were drawn around.
       const file = host as unknown as Pick<FurnitureApi, 'root'>, node = v.set as unknown as XNode;
       const ours = hasFurniture(t.def) ? drawnPieces(file, node, furnitureLayout(t.plans), t.def, preview.moves) : [];
-      Object.defineProperty(preview, 'drawnIds', { enumerable: false, value: new Set(ours.map((n) => String(n.id))) });
-      const due: FurnitureDue = hasFurniture(t.def) ? furnitureDue(file, node, furnitureLayout(t.plans), t.def, ours) : { labels: 0, backdrops: 0, clear: 0 };
+      // #6971: and an earlier name's, which the redraw hides.
+      const former = hasFurniture(t.def) ? formerPieces(file, node, furnitureLayout(t.plans), t.def, preview.moves) : [];
+      Object.defineProperty(preview, 'drawnIds', { enumerable: false, value: new Set([...ours, ...former].map((n) => String(n.id))) });
+      const due: FurnitureDue = hasFurniture(t.def) ? furnitureDue(file, node, furnitureLayout(t.plans), t.def, ours, former) : { labels: 0, backdrops: 0, clear: 0 };
       // THE USAGE SHEETS (#846, #4488): due when missing, drawn from another plan, or out of their set's place.
       if (t.doc) {
         const plan = planUsage(t.doc.def, { modes: (await modes()).modes, names: t.doc.names, rtl: t.doc.rtl });
@@ -2842,7 +2873,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
       if (combineOf(t.def, ledger)) {
         const { due, off: held } = await combineDue(host, t, v.set, ledger, breathe), blocked = preview.blockers.length > 0;
         if (!blocked) for (const name of held) preview.blockers.push(WHY.partOff(name));
-        if (due.length) { if (!blocked) preview.combine = due; preview.previewHash = fnv(JSON.stringify([preview.previewHash, due])); }
+        // #7086: a set only Theme blocks takes them over once Theme has run, so they are listed before it.
+        if (due.length) { if (!blocked || (preview.themeBlocked && !held.length)) preview.combine = due; preview.previewHash = fnv(JSON.stringify([preview.previewHash, due])); }
       }
       const unreadable = carryUnreadable(v.set);
       if (unreadable.length) preview.carryUnreadable = unreadable;
@@ -3300,7 +3332,7 @@ export const drawnOf = (p: SetPreview): string => fnv(JSON.stringify([p.place, p
 /** One set as Update file's scoped check posts it (#2909): its counts, whether it is blocked (and, #3713, why) or up to date, and, on a
  *  published set, its consumer-breaking line (#2831). `def` is the target's id, which the preview's set name may not
  *  be. */
-export const checkedSetOf = (p: SetPreview, def: string, run: readonly SetPreview[] = []): CheckedSet => ({
+export const checkedSetOf = (p: SetPreview, def: string, run: readonly SetPreview[] = [], breaking = p.breaking?.length ? p.breaking : p.themeBlocked ? breakingOf(p, true) : []): CheckedSet => ({
   def, hash: p.previewHash, drawn: drawnOf(p), members: p.counts.members, update: p.counts.update, add: p.counts.add, drop: p.counts.drop,
   handEdited: editedIn(p), edits: p.editsPrint ?? '', noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
   ...(p.editList ? { list: p.editList } : {}),
@@ -3308,12 +3340,13 @@ export const checkedSetOf = (p: SetPreview, def: string, run: readonly SetPrevie
   ...(p.themeBlocked ? { themeBlocked: true as const } : {}),
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
   ...(p.blockers.length ? { reasons: [...p.blockers] } : {}),
-  ...(p.breaking?.length ? { breaks: breakingSummary(p.breaking, p.set) } : {}),
+  // #7086: a set only Theme blocks lists them too, since a run with Theme in goes on to make them. The panel counts only the sets its run takes.
+  ...(breaking.length ? { breaks: breakingSummary(breaking, p.set) } : {}),
   // #5895: beside it, the properties the update removes and the ones it keeps because Prism3 can't tell it made them.
   ...(rowNotes(p) ? { rebuilds: rowNotes(p) } : {}),
   ...(overwriteEnds(p, def, run) ? { overwriteEnds: overwriteEnds(p, def, run) } : {}),
   // #3711 (Q-UF2 A): each of those changes named, for the callout above Update file's button, and how many in all.
-  ...(p.breaking?.length ? { changes: { count: p.breaking.length, lines: consumerLines(p.set, p.breaking), kinds: changeKinds(p.breaking) } } : {}),
+  ...(breaking.length ? { changes: { count: breaking.length, lines: consumerLines(p.set, breaking), kinds: changeKinds(breaking), breaking: breaking.filter(breaksConsumers).map((b) => fnv(breakingLine(p.set, b))) } } : {}),
 });
 
 /** #4481 (owner decision A): a set's changes for files that use the library, counted by what they do there, uncapped,
@@ -3487,7 +3520,9 @@ const overwriteNeeds = (p: SetPreview, def: string, run: readonly SetPreview[], 
 export const furnitureParts = (d: FurnitureDue | undefined, draw: string, clear: string): string[] => {
   if (!d) return [];
   const parts = [d.labels ? `${n(d.labels, 'canvas label')} ${draw}` : '', d.backdrops ? `${n(d.backdrops, 'backdrop')} ${draw}` : '', d.panels ? `${n(d.panels, 'usage sheet')} ${draw}` : ''].filter(Boolean);
-  return parts.length ? parts : d.clear ? [`${n(d.clear, 'canvas label or backdrop', 'canvas labels or backdrops')} ${clear}`] : [];
+  // #6971: always said, beside a draw too: the pieces stay in the file. DRAFT wording for the owner.
+  const hide = d.hide ? [`${n(d.hide, 'old canvas label or backdrop', 'old canvas labels or backdrops')} ${clear === 'to clear' ? 'to hide' : 'hidden'}`] : [];
+  return [...(parts.length ? parts : d.clear ? [`${n(d.clear, 'canvas label or backdrop', 'canvas labels or backdrops')} ${clear}`] : []), ...hide];
 };
 
 /** #5629 — a combined set's old sets, as the check lists them and as the update did them. DRAFT wording. */
@@ -3560,11 +3595,12 @@ export const previewLine = (p: SetPreview): string => {
 };
 
 /** #2831 — what a set's update breaks for library consumers, from what its dry run lists. Empty for a set that is not
- *  published (nothing reaches another file), and for a set the update refuses (it changes nothing). A replacement of
+ *  published (nothing reaches another file), and for a set the update refuses (it changes nothing). `afterTheme` (#7086), for a set
+ *  only Theme blocks: what it breaks once Theme has run, in a run that goes on to update it. A replacement of
  *  the member itself is left out: the update refuses that member, so it is not replaced. The replacements are read from
  *  `replacedLayers` (#3025), uncapped and only on members the update acts on, never from the capped `replacements`. */
-export const breakingOf = (p: SetPreview): Breaking[] => {
-  if (!isPublished(p.publish) || p.blockers.length) return [];
+export const breakingOf = (p: SetPreview, afterTheme = false): Breaking[] => {
+  if (!isPublished(p.publish) || (p.blockers.length && !afterTheme)) return [];
   const hidden = (name: string): boolean => name.startsWith('_') || name.startsWith('.');
   return [
     ...(p.setRename && hidden(p.setRename.to) && !hidden(p.setRename.from) ? [{ kind: 'private' as const, ...p.setRename }] : []),

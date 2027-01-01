@@ -52,7 +52,7 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, coverHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, looseIn, seenOf, endsRun, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
+import { UPDATE_COPY, blockedOut, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, looseIn, seenOf, endsRun, startUpdate, statusesOf, unshownBreaks, STEP_TITLE, stepDone, stepOf, stopUpdate, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun, docsMissed, stepFailed } from './state/update-file';
 import { DOCS_ROW_COPY, bySheet, docsDue, docsLines, sheetsBy, type DocsLast } from './state/docs-page';
 import type { DocsOutput, DocsState } from '../../plugin/src/messages';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
@@ -605,7 +605,12 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   }
   if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
   else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
-  else if (m.kind === 'apply-result' && m.ok) { fileThemed = true; startLoaded = null; }
+  else if (m.kind === 'apply-result' && m.ok) {
+    fileThemed = true; startLoaded = null;
+    // #7094: whatever Undo reset or Undo load still offers after a write isn't what was written. Not told by id: every
+    // brand started from a color is `untitled`.
+    if (undoLoad) unwritten = undoLoad;
+  }
   if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) remapThemed();
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
@@ -1644,6 +1649,8 @@ const resetBrand = (): void => {
   if (commit.isFigma) { resetAsked = true; barChanged(); commit.requestSavedInput(); }
   else resetWith(null);
 };
+/** #7094: the offer a write has since left out of the file. */
+let unwritten: UndoLoad | null = null;
 /** #6776: the right-to-left sets the last reset took out of the file's queue, which its Undo puts back. */
 let resetTook: readonly string[] = [];
 /** The reset itself: `saved` the file's brand, or null for the last load. Undo takes back the brand as it was. */
@@ -1713,11 +1720,11 @@ const undoLastLoad = (): void => {
   // #6193: between two tabs' brands, the one leaving the screen can be the only copy, once the other tab has closed. So it
   // is on offer in its turn, whichever way the person goes.
   const swap = u === openedOver || u === theirs ? stashForLoad(shownName(brandState), true) : null;
-  // #6614: a pick brought back over an agent's brand isn't in the file, so Start's steps don't say the file has it (#6948).
-  const agents = agentNote?.keep === u;
+  // #6614, #7094: a pick brought back over what the file now holds isn't in it, so Start's steps don't say it is (#6948).
+  const elsewhere = agentNote?.keep === u || unwritten === u;
   replaceWorking(() => {
     restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset');
-    if (agents) startLoaded = provenance.origin;
+    if (elsewhere) startLoaded = provenance.origin;
   }, undoBy !== 'reset');
   // #6776: an Undo here takes back a reset or a load, and neither adds to the queue, so it takes nothing out (a tick is an
   // edit, which ends the offer). Undo reset puts back what the reset took, and only that.
@@ -2676,7 +2683,7 @@ const runTheme = (steps: readonly StepKey[] | undefined): boolean => !!steps?.in
 /** `now`: the last check of the sets it updates, where that isn't the one the person reviewed. */
 const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string, now = updateReviewed): void => {
   updatePhase = 'apply';
-  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover, u.dropSizes, seenOf(u.defs, updateReviewed, now), blockedOut(u.defs, updateReviewed, updateRefused));
+  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover, u.dropSizes, seenOf(u.defs, updateReviewed, now), blockedOut(u.defs, updateReviewed, updateRefused), unshownBreaks(u.defs, updateReviewed, now));
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */

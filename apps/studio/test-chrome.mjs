@@ -4737,17 +4737,19 @@ for (const host of ['web', 'figma']) {
         ok(!!ovS && ovS.visible && ovS.words === 'Exporting manifest' && ovS.area <= BUSY_OVERLAP_MAX && ovS.arcFits && ovS.position !== 'static',
           `#2908 ${where}: the busy spinner sits beside "Exporting manifest", not over it (shared area ${ovS?.area ?? 'unmeasured'}px², at most ${BUSY_OVERLAP_MAX}; arc ${ovS?.arc?.w}×${ovS?.arc?.h} in a ${ovS ? Math.round((ovS.cell.r - ovS.cell.l) * 10) / 10 : '?'}px cell, cell position ${ovS?.position}; ${JSON.stringify(ovS)})`);
         await postMsg(page, { type: 'component-manifest', text: null });
-        // #4365 PR 3: Draw sheet for selection posts draw-sheet alone, and its result is the row's own result line. While it
+        // #4365 PR 3: Draw specs for the selected component posts draw-sheet alone, and its result is the row's own result line. While it
         // draws it is a specs run in History, and the foot's Update file waits. The rest of how the two hold each other is
         // `test-style-guides-page.mjs`'s. Mutation: its click posts draw-specs → `sheet/posts`; a sheet left out of
         // `ownWriteView` → `sheet/holds the foot`.
-        const shOn = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null }; });
+        await postMsg(page, { type: 'sheet-pick', pick: { picked: { name: 'Button', ours: true, library: false, drawn: false, lead: 'button' }, sheets: 0 } });
+        await settle(page);
+        const shOn = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-strip-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null }; });
         await settleWrites(page);
-        await hooks.click(page.locator('[data-p3="docs-sheet-draw"]'), WAIT);
+        await hooks.click(page.locator('[data-p3="docs-strip-draw"]'), WAIT);
         const shW = await takeWrites(page);
-        ok(shOn.off === null && shOn.label === 'Draw sheet for selection' && shW.length === 1 && canon(shW[0]) === canon({ type: 'draw-sheet' }),
+        ok(shOn.off === null && shOn.label === 'Draw specs for Button' && shW.length === 1 && canon(shW[0]) === canon({ type: 'draw-sheet' }),
           `${where}: #4365 sheet/posts: Draw sheet is on and posts draw-sheet alone (${JSON.stringify(shOn)}, posted ${JSON.stringify(shW)})`);
-        const shFoot = await footIs('off'), ovD = await page.evaluate(BUSY_OVERLAP, '[data-p3="docs-sheet-draw"]');
+        const shFoot = await footIs('off'), ovD = await page.evaluate(BUSY_OVERLAP, '[data-p3="docs-strip-draw"]');
         ok(!!ovD && ovD.visible && ovD.words === 'Drawing the sheet' && ovD.area <= BUSY_OVERLAP_MAX && ovD.arcFits && ovD.position !== 'static',
           `#2908 ${where}: the busy spinner sits beside "Drawing the sheet", not over it (${JSON.stringify(ovD)})`);
         await settle(page);
@@ -4756,7 +4758,7 @@ for (const host of ['web', 'figma']) {
           `${where}: #4365 sheet/holds the foot: while it draws, Update file is off and History's Specs row runs (${shFoot}, ${JSON.stringify(shD.ops['specs'] ?? null)})`);
         await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'Select a component.', lines: ['Select a component.'] });
         await page.waitForFunction(() => document.querySelector('[data-p3="docs-sheet-result"]')?.textContent?.includes('no sheet drawn'), null, { timeout: 5000 }).catch(() => {});
-        const shR = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-sheet-result"]')?.textContent?.trim() ?? null, busy: document.querySelector('[data-p3="docs-sheet-draw"]')?.getAttribute('aria-busy') ?? null }));
+        const shR = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-sheet-result"]')?.textContent?.trim() ?? null, busy: document.querySelector('[data-p3="docs-strip-draw"]')?.getAttribute('aria-busy') ?? null }));
         ok(shR.line === 'no sheet drawn. Select a component.' && shR.busy === null && await footIs('on') === 'on', `${where}: #4365 sheet/result: the host's answer ends it and is the row's result line, and the foot's button is back (${JSON.stringify(shR)})`);
         // Q4365.4 A: its switch is on by default, and turned off it saves that one choice in the file and draws nothing.
         // Mutation: the switch saves `on` for `!on` → `sheet/unwritten`.
@@ -23351,7 +23353,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // → this arm, by name.
       step = 'a set only Theme blocks';
       const TB0 = [sets[0], { ...sets[1], hash: 'hs-0', update: 4, upToDate: false, blocked: true, themeBlocked: true }];
-      const TB1 = [sets[0], { ...sets[1], hash: 'hs-1', update: 4, upToDate: false, blocked: false }];
+      // #7086: the check after Theme lists a breaking change on Select that the one before it didn't.
+      const TB1 = [sets[0], { ...sets[1], hash: 'hs-1', update: 4, upToDate: false, blocked: false, changes: { count: 1, lines: ['Select · property label · removed'], kinds: { breaks: 1, retired: 0, leaves: 0 }, breaking: ['b1'] } }];
       await page.evaluate(() => { window.__ia2.length = 0; window.__due.length = 0; });
       // #4992 S4: the run above ended with the drawer shut, so it opens on the receipt; Done takes it to the Queue.
       await updatesOpen(page);
@@ -23410,9 +23413,13 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       const reTB = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-check-request').map((m) => m.defs));
       await postMsg(page, { type: 'update-check', previewHash: 'H-TB1', missing: [], refused: [], sets: TB1 });
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
-      const sentTB = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-sets').map((m) => ({ defs: m.defs, previewHash: m.previewHash })));
+      const sentTB = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-sets').map((m) => ({ defs: m.defs, previewHash: m.previewHash, more: m.more })));
+      const moreTB = sentTB.map((m) => { const x = m.more; delete m.more; return x; });
       ok(JSON.stringify(reTB) === '[["button","select"]]' && JSON.stringify(sentTB) === '[{"defs":["button","select"],"previewHash":"H-TB1"}]',
         `${where}: #3421 Q39 A: a set only Theme blocks rides the run: after Theme it is checked again, and the update posts it under the new check's hash (${JSON.stringify({ rechecked: reTB, sent: sentTB })})`);
+      // MUTATION: `unshownBreaks` dropped from `postUpdate` (`apps/studio/src/main.ts`) → this arm, by name.
+      ok(JSON.stringify(moreTB) === '[["select"]]',
+        `${where}: #7086 a set that would break more after Theme than the list named is sent to wait, and only that one (${JSON.stringify(moreTB)})`);
       await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ 2 sets updated', summary: '', lines: [] });
       await page.waitForFunction(() => window.__ia2.filter((m) => m.type === 'file-sets-request').length >= 1, null, { timeout: 5000 }).catch(() => {});
       await postMsg(page, { ...FILE, due: CURRENT });

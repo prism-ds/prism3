@@ -177,6 +177,8 @@ export type UpdateChoices = {
    *  (`update-sets`). */
   seen?: Readonly<Record<string, readonly [hash: string, drawn: string]>>;
   blocked?: readonly string[];
+  /** #7086: the sets that would break more than the person was shown, by def (`unshownBreaks`). The panel's alone. */
+  more?: readonly string[];
 };
 const choiceFor = (c: UpdateChoices | undefined, set: string): HandEditChoice => c?.sets?.[set]?.handEdits ?? c?.handEdits ?? 'keep';
 const noRecordFor = (c: UpdateChoices | undefined, set: string): NoRecordChoice => c?.sets?.[set]?.noBaseline ?? c?.noBaseline ?? 'update';
@@ -991,8 +993,7 @@ const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: S
 
 /** #5891: `leaveMember` over a set's marked members, handing the thread back as it goes. #5890: with what a person changed on
  *  one the build had reached, or had left. */
-const leaveMembers = async (marked: readonly unknown[], t: UpdateTarget, edits: RunEdits, breathe?: () => Promise<void>): Promise<void> => {
-  const tick = breathe && pacer(breathe);
+const leaveMembers = async (marked: readonly unknown[], t: UpdateTarget, edits: RunEdits, tick?: () => Promise<void>): Promise<void> => {
   for (const m of marked) {
     const name = namesFor(t).coordOf(String((m as LiveNode).name ?? ''));
     const reached = !((m as Marked).getSharedPluginData?.(NS, UPDATING_KEY) ?? ' ').startsWith(' ');
@@ -1056,7 +1057,7 @@ const mergesIn = (t: UpdateTarget, p: SetPreview, live: LiveSet): { mg: NonNulla
 });
 /** #6851, DRAFT: said with why a set waits, where some of its instances had moved by then. */
 const movedAlready = (k: number): string => `${n(k, 'placed instance')} already moved to the variant that stays, with everything set on ${k === 1 ? 'it' : 'them'}`;
-const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { /** #6917: the sets it is drawn on that this run leaves. Said beside its own reasons, since one of those may be why they wait. */ needs?: readonly string[]; description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; around: (p: SetPreview) => ReturnType<ReturnType<typeof holders>>; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
+const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { /** #6917: the sets it is drawn on that this run leaves. Said beside its own reasons, since one of those may be why they wait. */ needs?: readonly string[]; description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; around: (p: SetPreview) => ReturnType<ReturnType<typeof holders>>; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; marking?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
   const out: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: opts.handEdits, identity: [], content: [], misses: [] };
   const work = plan(p, opts.handEdits, opts.noBaseline);
@@ -1158,7 +1159,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     });
     for (const name of [...work.members.keys()]) if (!here.has(name)) { edits.report(name, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); work.members.delete(name); }
     if (setWrites) {
-      const tick = opts.breathe && pacer(opts.breathe);
+      const tick = opts.marking ?? (opts.breathe && pacer(opts.breathe));
       const to = (l: ReadonlySet<string>): Set<string> => new Set([...l].map((x) => renamedPath(x, renames)));
       for (const [name, c, was] of mine) {
         const snap = await snapshotMember(c, true), e = changedSince(was, snap, since.renamed);
@@ -1404,7 +1405,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // #5890: the same read says what a person changed since the check, and is what the build compares each member with right
   // before writing it. One that changed is left.
   {
-    const tick = opts.breathe && pacer(opts.breathe);
+    const tick = opts.marking ?? (opts.breathe && pacer(opts.breathe));
     for (const c of opts.marked ?? []) {
       const name = nameOf.get(c)!, was = since.members.get(idOf(c));
       let snap: SnapNode;
@@ -1437,7 +1438,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       ...(opts.descriptionFor ? { descriptionFor: opts.descriptionFor } : {}),
       ...(opts.yieldTo ? { yieldTo: opts.yieldTo } : {}),
       // #3170 Q3170.5 A: the plugin passes 1, so `yieldTo` is asked after every member and hands the thread back once
-      // about 50 ms of work has run (the run's `handBack` in `main.ts`, #4476). The executor's own chunking is unchanged.
+      // about 200 ms of work has run (`whileWriting` over the run's `handBack` in `main.ts`, #4476, #6595). The executor's own chunking is unchanged.
       ...(opts.chunk ? { chunk: opts.chunk } : {}),
       ...(pageFor(t, live) ? { targetPage: pageFor(t, live) } : {}),
       // A single-component def is built and updated as the build makes it: separate components, no set (#2296).
@@ -1804,6 +1805,9 @@ export const applyUpdate = async (
     today?: string;
     /** #3170: members per executor chunk, passed through to the build's pass (`ComponentApplyOptions.chunk`). */
     chunk?: number;
+    /** #6595: how a set's variants being read again and marked hand the thread back. The plugin gives the same pace as `yieldTo`, so
+     *  reading, marking and writing never add up to a longer stretch. Absent, as the run's reads do. */
+    marking?: () => Promise<void>;
     /** #3170: told at the check, at every set boundary, and when the sets are done (`ApplyProgress`). Synchronous. */
     progress?: (p: ApplyProgress) => void;
     /** #3170 Q3170.4 A: read before the first write and at every set boundary after the first set; true stops the run
@@ -1841,6 +1845,8 @@ export const applyUpdate = async (
       if (!p || p.updatesOff || changed.has(t.def)) continue;
       // One that can't be updated has nothing due around it, so only its own content is compared: its line gives the real reason.
       if (!then || then[0] !== p.previewHash || (!p.blockers.length && then[1] !== drawnOf(p))) changed.set(t.def, WHY.changed());
+      // #7086: as the check read it, but that check came after the person's, and lists breaks theirs didn't.
+      else if (opts.choices?.more?.includes(t.def)) changed.set(t.def, WHY.breaksMore());
     }
     if (changed.size === was) break;
   }
@@ -2014,7 +2020,7 @@ export const applyUpdate = async (
   try {
     // #6801: only usage sheets to draw: the version says that, not that sets were updated.
     const usage = !ready.length && !moving.length && !reorder && !painting && !relocate && !retable && !headering && !retiring && !!furnishing.length
-      && furnishing.every((p) => !!p.furniture?.panels && !p.furniture.labels && !p.furniture.backdrops && !p.furniture.clear);
+      && furnishing.every((p) => !!p.furniture?.panels && !p.furniture.labels && !p.furniture.backdrops && !p.furniture.clear && !p.furniture.hide);
     res.version = (await saveVersion(host, { run: 'update', usage, sets: setIds.map((set) => ({ set, name: opts.nameOf?.(set) })), pageOrder: reorder, canvas: painting, about: aboutIsWork(preview.about), cover: coverIsWork(preview.cover), pageMoves: relocate, headers: headering })).title;
   } catch (err) {
     res.refusedAll = `the named version could not be saved (${failureDetail(err)}), so nothing was written`;
@@ -2148,6 +2154,8 @@ export const applyUpdate = async (
     opts.progress?.({ phase: 'work', item: t.def, done: i, total: ready.length });
     // Q3170.5 A: a reported run hands the thread back at every set boundary, so the panel repaints with the reading.
     if (opts.progress) await opts.breathe?.();
+    // #6595: a Stop pressed in the last stretch of the set before is heard in that hand-back, so it is asked for again.
+    if (i > 0 && opts.stop?.()) { halt(i); break; }
     // Re-read: a nested set updated just before this one changed what this one's instances point at.
     const fresh = (await liveFor(host, t, p.set, opts.ledger)) ?? live;
     if (stampOnly) {
@@ -2208,7 +2216,7 @@ export const applyUpdate = async (
       }
     }
     let begun: SetOutcome | undefined;
-    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { needs: needsNow({ t, p }), description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, removed, around, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(() => leaveMembers(marked, t, edits, opts.breathe)).catch((err: unknown) => {
+    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { needs: needsNow({ t, p }), description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, marking: opts.marking, edits, removed, around, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(() => leaveMembers(marked, t, edits, opts.marking ?? (opts.breathe && pacer(opts.breathe)))).catch((err: unknown) => {
       // #4421: a throw after the set moved still says what became of its placed copies. As a set that stopped, so it isn't
       // recorded as built: its checks didn't finish.
       if (begun?.keptDefaults || begun?.notKept || begun?.frees || begun?.loose) res.outcomes.push({ ...begun, stopped: begun.stopped ?? failureDetail(err) });
@@ -2522,7 +2530,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   // #6801: a run whose only set work was usage sheets changed no component, and says so rather than counting sets updated:
   // how many it drew, and (review of #6816) whether one it was to draw is still to draw, which is never counted as drawn.
   const worked = r.outcomes.filter(wroteTo);
-  const bare = (f: FurnitureDue | undefined): boolean => !f?.labels && !f?.backdrops && !f?.clear;
+  const bare = (f: FurnitureDue | undefined): boolean => !f?.labels && !f?.backdrops && !f?.clear && !f?.hide;
   const sheetsOnly = !!worked.length && !r.outcomes.some((o) => o.refused || o.stopped) && !r.halted && !r.failed
     && worked.every((o) => (!!o.furniture?.panels || !!o.undrawn?.panels) && bare(o.furniture) && bare(o.undrawn)
       && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.combined && !o.sizesRemoved && !o.described && !o.moved && !o.setMoved)
