@@ -2582,7 +2582,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (receipt && open && tab === 'queue') receipt.seen = true;
     const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null, look: null };
     // #6615: answering or dismissing the question clears the stopped run: nothing waits any more.
-    if (receipt?.asked && !r.asking) receipt = null;
+    if (receipt?.asked && !r.asking && !r.counting) receipt = null;   // with the count of a brand loaded, so the Queue checks it once
     cardEnds(receipt && !receipt.seen && !receipt.toast && !receipt.asked ? receipt : null, jobOf(r) === null || hs.look?.at === onCards.write?.at ? hs.look : null);
     // #5866: the button's name says of History only what runs; the History tab marks the rest.
     const inName: HistoryState = { ...hs, unseen: null };

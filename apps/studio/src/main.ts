@@ -615,9 +615,11 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // to the last load.
   if (m.kind === 'saved-input' && resetAsked) {
     const saved = savedFrom(m.input), load = loadAsked;
-    resetAsked = loadAsked = false;
+    resetAsked = false;
     // #6009: "Load the file's brand", when this build can't take it: the choice again, without Load. Never the last load.
     if (load && !saved) { setHost({ brandMoved: { loadable: false } }); hostChanged(); } else { resetWith(saved); resetSent = saved && !lastError && m.sent ? m.sent : 0; if (resetSent) commit.postBrandTaken(resetSent); }
+    // #6615: after the brand is on screen, so the stopped run stays until the count of that brand is asked for.
+    loadAsked = false;
   }
   // Q5976.4.5: the work kept on this computer for this file, and whether the last keep was kept.
   if (PRISM3_HOST === 'figma' && m.kind === 'kept-edits') { keptRead = m; notRead = !m.ok; }
@@ -2429,7 +2431,7 @@ const collisionsLend: CollisionsLend = {
  *  Reset does, with its Undo; Replace runs the apply again for the brand the refusal was about; Cancel leaves both. */
 const brandMovedLend: BrandMovedLend = {
   read: () => host.brandMoved,
-  load: () => { runAsked = null; setHost({ brandMoved: null }); hostChanged(); resetAsked = true; loadAsked = true; commit.requestSavedInput(); },
+  load: () => { runAsked = null; resetAsked = true; loadAsked = true; setHost({ brandMoved: null }); hostChanged(); commit.requestSavedInput(); },
   replace: () => { if (runAsked) goOnReplacing(); else runApply(undefined, true); },
   cancel: () => { runAsked = null; setHost({ brandMoved: null }); hostChanged(); },
 };
@@ -3041,7 +3043,7 @@ let updatesOffTheme = false;
 const goToStart = (): void => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, asking: !!host.brandMoved || !!host.collisions, off: writeOff(), noBrand: noBrand(), brandLoads, savedBrand: lastApplied,
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, asking: !!host.brandMoved || !!host.collisions || loadAsked, off: writeOff(), noBrand: noBrand(), brandLoads, savedBrand: lastApplied,
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     layersGone: host.layersGone, handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,

@@ -833,7 +833,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     const verdict = res.refused ? res.summary ?? '' : verdictWords(res.verdict);
     if (verdict) {
       const title = h('p', 'p3-upd-receipt-title');
-      const mark = glyph(KIND_GLYPH[kind]);
+      // #6615: a refused command did nothing, so it draws no check.
+      const mark = glyph(res.refused ? 'info' : KIND_GLYPH[kind]);
       mark.setAttribute('aria-hidden', 'true');
       title.append(mark, hook(h('span', undefined, verdict), 'op-verdict'));
       top.append(title);
@@ -892,7 +893,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       rowEls.set(e.key, el);
     }
     const res = e.res;
-    const kind: Kind | 'run' = res ? kindOfResult(res) : 'run';
+    const kind: Kind | 'run' | 'note' = !res ? 'run' : res.refused ? 'note' : kindOfResult(res);
     el.root.dataset.op = e.k;
     el.root.dataset.state = !res ? 'running' : res.ok ? 'ok' : 'bad';
     el.root.dataset.kind = kind;
@@ -1053,7 +1054,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   /** #5176: a kept run as a result History draws: its runner named, its steps (Update file's) with no verdict to match. */
   const keptResult = (run: KeptRun): Result => ({ ok: run.kind === 'ok', kind: run.kind, verdict: run.verdict, summary: run.summary, lines: run.lines, publish: run.publish,
     causes: run.op === 'update' ? null : run.causes, agent: run.agent, t: new Date(run.at), ref: run, failed: run.failed, took: run.took, by: run.by,
-    brand: run.brand, engine: run.engine, rows: run.rows, edits: run.edits, canvas: run.canvas, version: run.version,
+    brand: run.brand, engine: run.engine, rows: run.rows, edits: run.edits, canvas: run.canvas, version: run.version, ...(run.verdict === ENDING_COPY.refused ? { refused: true as const } : {}),
     // A step's operation is never Update file itself; one that reads as it is dropped.
     ...(run.op === 'update' ? { steps: run.steps.flatMap((st): UpdateStepReading[] => (st.op === 'update' ? [] : [{ ...st, op: st.op, ref: null }])) } : {}) });
   /** #5176: the file's kept runs, drawn once, when the main thread hands them over: oldest first, as this session's own
