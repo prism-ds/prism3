@@ -49,7 +49,7 @@ const notesOf = (r: StoredRepair): string[] => {
     case 'link-rest': return [];
     case 'expand-exit': return []; // The closing is timed the same, so there is nothing to tell (#1756).
     // DRAFT wording for the owner (#1756).
-    case 'draw-exit': return ['A saved exit on draw now plays the closing half of draw, which is shorter.'];
+    case 'draw-exit': return [motionRepairWords(r)];
     case 'links-empty': return ['Link styles use the default text types again.'];
     case 'links-required': return [LINKS_NOTE];
     case 'min-viewport': return [`The minimum viewport moved from ${r.from}px to ${r.to}px, because it must be above 0px.`];

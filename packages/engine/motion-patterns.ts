@@ -424,7 +424,9 @@ export const repairTypedDistances = (personality: unknown): Array<{ readonly kin
 
 /** What a motion repair is said as, once for the Studio's notices, a design.md's import, the CLI and the agent tool.
  *  DRAFT wording for the owner (#7066, #6777). */
-export const motionRepairWords = (r: { readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number } | { readonly kind: 'start-scale'; readonly typed: number; readonly scale: number }): string =>
-  (r.kind === 'distance'
+export const motionRepairWords = (r: { readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number } | { readonly kind: 'start-scale'; readonly typed: number; readonly scale: number } | { readonly kind: 'draw-exit' } | { readonly kind: 'expand-exit' }): string =>
+  (r.kind === 'draw-exit' ? 'A saved exit on draw now plays the closing half of draw, which is shorter.'
+    : r.kind === 'expand-exit' ? 'A saved exit on expand now plays the closing half of expand, which is timed the same.'
+    : r.kind === 'distance'
     ? `A typed motion distance of ${r.typed}px is now ${r.step} (${r.px}px), because a distance is a space step.`
     : `A motion start size of ${r.typed} is now ${r.scale}, because a start size is picked from a list.`);

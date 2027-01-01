@@ -59480,6 +59480,10 @@ import { resolveHexAnchors } from './hex-anchors';
     `#6777: a saved size outside the list takes the nearest, and says so (${scaleOf(moved.input)}, ${scaleOf(one.input)}, ${listed.repairs.length})`);
   const md = `---\n${Object.entries(of(0.92)).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n`;
   ok(scaleOf(parse(md).input) === 0.9, `#6777: a design.md with another start size reads as the nearest (${scaleOf(parse(md).input)})`);
+  const exits = { ...MINIMAL_BRAND, motionPersonality: { patterns: { 'dialog/exit': { 'panel.opacity': { preset: 'preset.draw' }, 'scrim.opacity': { preset: 'preset.expand' } } } } };
+  const said = parse(`---\n${Object.entries(exits).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n`).notes ?? [];
+  ok(said.length === 2 && said.some((n) => /closing half of draw, which is shorter/.test(n)) && said.some((n) => /closing half of expand, which is timed the same/.test(n)),
+    `#6777: a design.md says its old exits on draw and expand moved too (${said.join(' | ')})`);
   ok(JSON.stringify(parse(md).notes) === '["A motion start size of 0.92 is now 0.9, because a start size is picked from a list."]', `#6777: and the read says what it changed (${JSON.stringify(parse(md).notes)})`);
 }
 
