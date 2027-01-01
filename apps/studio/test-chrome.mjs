@@ -44657,6 +44657,46 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     await smallDrop(page, SMALL.id, SMALL_INFO.id);
     const last = await page.evaluate(() => document.activeElement.dataset.p3 ?? document.activeElement.tagName);
     ok(last === 'rail-theme', `${where}: changes form: the line goes with its last message, and focus goes back where it was (${last})`);
+    // #6946: focus stays on its card when the card's words change, and when a worse message arrives. EXPECTED, typed: the
+    // card, the control, whether Details is open and whether the stack is. Mutations, each failing here by name: `det.open`
+    // not kept in `fill` → `new words, focus on Copy`; the summary's case dropped from `settle` → `new words, focus on the
+    // Details summary`; `keep` dropped from `draw` → `a worse message`.
+    const held = () => page.evaluate(() => { const n = document.activeElement, c = n.closest('[data-p3="message-card"]');
+      return [c?.dataset.message ?? null, n.dataset.p3 ?? n.tagName, !!c?.querySelector('details')?.open, document.querySelector('[data-p3="message-more"]')?.textContent ?? null]; });
+    const stays = async (want, what) => { const got = await held(); ok(JSON.stringify(got) === JSON.stringify(want), `${where}: focus on its card: ${what} (${JSON.stringify(got)}, expected ${JSON.stringify(want)})`); };
+    const worse = { ...SMALL, id: 'test-danger', level: 'danger', title: "This file's brand couldn't be opened" };
+    const newer = (n) => ({ ...SMALL, body: `The other tab has newer changes. ${n}` });
+    for (const [wide, tallness] of [[380, 640], [1280, 800]]) {
+      step = `focus on its card ${wide}`;
+      await size(tallness, wide);
+      await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id);
+      await smallPut(page, SMALL);
+      await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
+      await page.locator('[data-p3="message-copy"]').focus();
+      await smallPut(page, newer(1));
+      await stays(['test-warning', 'message-copy', true, null], `${wide}: new words, focus on Copy: still there, with Details open`);
+      await page.locator('[data-p3="message-detail"] summary').focus();
+      await smallPut(page, newer(2));
+      await stays(['test-warning', 'SUMMARY', true, null], `${wide}: new words, focus on the Details summary: still there`);
+      await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = false; }); await settle(page);
+      await smallPut(page, newer(3));
+      await stays(['test-warning', 'SUMMARY', false, null], `${wide}: new words, Details closed: it stays closed, with focus on its summary`);
+      await page.locator('[data-p3="card-act-2"]').focus();
+      await smallPut(page, { ...newer(4), actions: [{ label: 'Reload', hook: 'card-reload' }] });
+      await stays(['test-warning', 'card-reload', false, null], `${wide}: new words without the button that had focus: the card's button takes it`);
+      await smallPut(page, SMALL);
+      await page.locator('[data-p3="card-act-2"]').focus();
+      await smallPut(page, worse);
+      await stays(['test-warning', 'card-act-2', false, 'Show less'], `${wide}: a worse message: the stack opens, and focus stays on its button`);
+      // The focused card second in an open stack, so a worse one moves it up past another.
+      await smallDrop(page, worse.id);
+      await smallPut(page, SMALL_INFO);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await page.locator('[data-message="test-warning"] [data-p3="card-act"]').focus();
+      await smallPut(page, worse);
+      await stays(['test-warning', 'card-act', false, 'Show less'], `${wide}: a worse message over an open stack: focus stays on its button`);
+    }
+    await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id);
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
   } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${stopped(e)})`); }
   await ctx.close();
