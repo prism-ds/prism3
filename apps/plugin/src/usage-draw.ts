@@ -11,14 +11,14 @@
  * set what it had (#5898).
  */
 import { componentDefs, type ComponentDef } from '@prism3/engine/components';
-import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, PANEL_FORMAT, earlierPanels, ownPanel, panelFamily, panelPrint, panelRead, panelUnedited, readPanelTag, setIds, usageModes, wholeDraw, writePanelTag, type Box, type HasRtl, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, PANEL_FORMAT, earlierPanels, ownPanel, panelFamily, panelPrint, panelRead, panelUnedited, readPanelTag, setIds, usageModes, wholeDraw, writePanelTag, type Box, type HasRtl, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases, type SheetBack } from './doc-panel';
 import { nameCopies, nameLeft, removeOwn } from './spec-tag';
-import { ownSpecsOf } from './spec-panel';
+import { ownSpecsOf, specMovedByHand } from './spec-panel';
 import { linkedDefs, planUsage, type UsagePlan } from './usage-plan';
 import { drawUsage, linkedTexts, setLinks, usageExamples } from './usage-sheet';
 import { SHEET_CLEAR, earlierBox, settleEarlier, sheetMisplaced, sheetSpot, takeOrder } from './sheet-place';
 import { keepEarlier } from './earlier-docs';
-import { markAnchor } from './set-moved';
+import { markAnchor, sheetsMovedByHand } from './set-moved';
 import { fileComponentsPageOf } from './file-setup';
 import { brandNameOf, savedBrand } from './cover-frame';
 import { TOUCHED, watchDraw, type DrawWatch } from './draw-watch';
@@ -102,6 +102,9 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
 
   // What the examples show is noted before they are drawn: a set somebody changes meanwhile then reads as due.
   const shows = showsKey(set, plan, brand);
+  // #7106: what somebody moved and this draw puts back, read before anything moves. An edited one goes to Earlier docs, and its own line says so.
+  const usageAway = unedited.some((p) => sheetsMovedByHand(set, p));
+  const back: SheetBack[] = usageAway ? ['usage'] : unedited.length && specs.some((sp) => specMovedByHand(set, sp)) ? ['specs'] : [];
   const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand, specs: specs.length > 0 }, made, w);
   const frame = d.frame, kids = (): readonly PNode[] => parent.children as readonly PNode[];
   Object.assign(out, { misses: d.misses, grounds: d.grounds });
@@ -150,6 +153,7 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   };
   await clear(unedited.shift());
   out.drawn = true;
+  if (back.length) out.back = back;
   out.sections = plan.sheets.flatMap((s) => s.sections.map((x) => x.id));
   markAnchor(set, 'panel', frame);
   try {

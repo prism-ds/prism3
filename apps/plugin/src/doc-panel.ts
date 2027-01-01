@@ -338,6 +338,10 @@ export const readPanelTag = (n: PNode): PanelTag | null => {
 export const isLivePanel = (n: PNode): boolean => readPanelTag(n)?.state === 'live';
 export const writePanelTag = (n: PNode, t: PanelTag): void => n.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_KEY, JSON.stringify({ ...t, id: String(n.id ?? '') }));
 
+export type SheetBack = 'usage' | 'specs';
+/** The run's line for a sheet put back (#7106). Which of the two was moved can't be told for a usage sheet, so it says neither. DRAFT wording. */
+export const backLine = (def: string, which: SheetBack): string => (which === 'usage'
+  ? `The usage sheet for ${def} is back under its set. Somebody had moved one of the two` : `The specs sheet for ${def} is back in its place under the set. Somebody had moved it`);
 /** What drawing did for one set. */
 export interface PanelOutcome {
   def: string;
@@ -348,6 +352,8 @@ export interface PanelOutcome {
   replaced: number;
   /** Earlier panels a designer edited, kept aside under these names. */
   kept: string[];
+  /** #7106: the sheets this draw put back under the set, where somebody had moved them. */
+  back?: readonly SheetBack[];
   skipped: string[];
   missing?: string[];
   /** Part markers placed on the Anatomy specimen. */
@@ -854,7 +860,7 @@ export type HasRtl = (id: string) => boolean;
 /** The run's clauses for a panel: each skip, each panel kept aside, and what could not be written. DRAFT wording. */
 export const panelItems = (o: PanelOutcome | undefined): string[] => {
   if (!o) return [];
-  const parts = [...o.skipped, ...(o.grounds ?? [])];
+  const parts = [...o.skipped, ...(o.grounds ?? []), ...(o.back ?? []).map((b) => backLine(o.def, b))];
   for (const k of o.kept) parts.push(`The usage sheet for ${o.def} ${whyAside(k)}, so it is kept as "${k}" in Earlier docs. ${k.endsWith(ASIDE.unsure) ? 'Remove it in Clean up if it holds nothing of yours' : "Move the change into the component's definition to keep it in the sheet"}`);
   if (o.drawn && o.misses.length) parts.push(`Parts of the usage sheet for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
   return parts;

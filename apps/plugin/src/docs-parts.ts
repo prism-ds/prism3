@@ -87,6 +87,8 @@ export interface PartNode extends DNode {
   findAll?(predicate: (n: PartNode) => boolean): PartNode[];
   addComponentProperty?(name: string, type: string, value: string | boolean): string;
   setExplicitVariableModeForCollection?(collection: unknown, modeId: string): void;
+  getSharedPluginData?(namespace: string, key: string): string;
+  setSharedPluginData?(namespace: string, key: string, value: string): void;
   setBoundVariable?(field: string, variable: unknown): void;
 }
 export type DocsPartsApi = DocBlockApi;
@@ -433,19 +435,47 @@ const listed = (owned: Kit['owned']): boolean => [...new Set(owned.map(([c]) => 
   try { const has = Object.keys(probe.componentProperties ?? {}); return owned.every(([of, id]) => of !== c || has.includes(id)); } finally { probe.remove?.(); }
 });
 
+const SETTINGS_KEY = 'partSettings';
+/**
+ * WHAT PRISM3 SETS ON A PART A FILE ALREADY HAS, AND NOTHING A PERSON SET (#7109). The pins, widths and spacing below are asked for at every draw, since they follow the file's modes, and somebody can
+ * restyle a part. So the part keeps what Prism3 last set, by layer and setting, and one that holds anything else since is theirs and stays.
+ *
+ * `gone`: whether what Prism3 last set is no more, as a mode that was deleted: then whatever Figma left there is nobody's. A part with no record of a setting, from before this, takes Prism3's once,
+ * as it did at every draw.
+ */
+const settingsOn = (part: PartNode): { put(n: PartNode, field: string, now: unknown, to: unknown, write: () => void, gone?: (was: string) => boolean): void; done(): void } => {
+  let was: Record<string, string> = {}, moved = false;
+  try { was = JSON.parse(part.getSharedPluginData?.('prism3', SETTINGS_KEY) || '{}') as Record<string, string>; } catch { /* read as none */ }
+  return {
+    put: (n, field, now, to, write, gone = () => false) => {
+      const k = `${String(n.id)} ${field}`, had = was[k];
+      if (String(now) !== String(to)) { if (had !== undefined && had !== String(now) && !gone(had)) return; write(); }
+      if (had !== String(to)) { was[k] = String(to); moved = true; }
+    },
+    done: () => { if (moved) try { part.setSharedPluginData?.('prism3', SETTINGS_KEY, JSON.stringify(was)); } catch { /* asked again at the next draw */ } },
+  };
+};
+/** Whether a collection no longer has a mode. One that can't say has it. */
+const modeGone = (collection: unknown) => (id: string): boolean => { const m = (collection as { modes?: readonly { modeId: string }[] } | undefined)?.modes; return !!m && !m.some((x) => x.modeId === id); };
+
 /**
  * LET A PART FOLLOW THE WIDTH IT IS PUT AT (#3928), in the component, as `pinRows` pins swatches: a layer in an instance
  * takes no width of its own. Each layer as wide as the room it has fills it from then on, so a part a file already has, made
  * for a wider sheet and maybe restyled, fits this one, and an instance at the part's own width looks the same. Tabs past the
  * edge go on a second line. Its fonts are loaded first.
  */
-export const followWidth = (part: PartNode): void => {
+export const followWidth = (part: PartNode): void => { const kept = settingsOn(part); follow(part, kept); kept.done(); };
+const follow = (part: PartNode, kept: ReturnType<typeof settingsOn>): void => {
   if (part.layoutMode !== 'VERTICAL') return;
   const room = Number(part.width) - Number(part.paddingLeft ?? 0) - Number(part.paddingRight ?? 0);
   for (const k of part.children ?? []) {
-    if (k.name === 'Tabs' && k.layoutMode === 'HORIZONTAL' && k.layoutWrap !== 'WRAP') { k.layoutWrap = 'WRAP'; k.counterAxisSpacing = 16; k.layoutSizingHorizontal = 'FILL'; continue; }
-    followWidth(k);
-    if (k.layoutSizingHorizontal !== 'FILL' && Math.abs(Number(k.width) - room) < 0.5) k.layoutSizingHorizontal = 'FILL';
+    if (k.name === 'Tabs' && k.layoutMode === 'HORIZONTAL') {
+      const wraps = k.layoutWrap === 'WRAP';
+      kept.put(k, 'wrap', k.layoutWrap, 'WRAP', () => { k.layoutWrap = 'WRAP'; k.counterAxisSpacing = 16; k.layoutSizingHorizontal = 'FILL'; });
+      if (!wraps) continue;
+    }
+    follow(k, kept);
+    if (k.layoutSizingHorizontal === 'FILL' || Math.abs(Number(k.width) - room) < 0.5) kept.put(k, 'fill', k.layoutSizingHorizontal, 'FILL', () => { k.layoutSizingHorizontal = 'FILL'; });
   }
 };
 
@@ -473,27 +503,32 @@ export const ensureDocsParts = async (api: DocsPartsApi, page: DocsPartsPage, wa
  * same is left as it is, and one whose modes were made again is corrected.
  */
 export const pinRows = (rows: PartNode, pins: readonly { readonly collection: { readonly id: string }; readonly modes: readonly string[] }[]): void => {
+  const kept = settingsOn(rows);
   for (const [i, name] of ['First', 'Second'].entries()) for (const cell of rows.findAll?.((n) => n.name === name) ?? [])
     for (const sw of (cell.children ?? []).filter((n) => n.name === 'Swatch')) for (const p of pins) {
       const mode = p.modes[i];
-      if (mode && sw.explicitVariableModes?.[p.collection.id] !== mode) sw.setExplicitVariableModeForCollection?.(p.collection, mode);
+      if (mode) kept.put(sw, `mode ${p.collection.id}`, sw.explicitVariableModes?.[p.collection.id], mode, () => sw.setExplicitVariableModeForCollection?.(p.collection, mode), modeGone(p.collection));
     }
+  kept.done();
 };
 /** Pin the Arabic sample to its script's mode, in the component, as `pinRows` pins the swatches; the words under it stay as they are. */
 export const pinScript = (specimens: PartNode, collection: { readonly id: string }, mode: string): void => {
-  for (const n of specimens.findAll?.((x) => x.name === 'Mark' && x.parent?.name === 'Arabic') ?? []) if (n.explicitVariableModes?.[collection.id] !== mode) n.setExplicitVariableModeForCollection?.(collection, mode);
+  const kept = settingsOn(specimens);
+  for (const n of specimens.findAll?.((x) => x.name === 'Mark' && x.parent?.name === 'Arabic') ?? []) kept.put(n, `mode ${collection.id}`, n.explicitVariableModes?.[collection.id], mode, () => n.setExplicitVariableModeForCollection?.(collection, mode), modeGone(collection));
+  kept.done();
 };
 /** What one place in a Modes row stands for: a mode in each collection its color is read through, and whether a brand starts there. */
 export interface ModeColumn { readonly name: string; readonly brand?: string; readonly starts: boolean; readonly pins: readonly { readonly collectionId: string; readonly modeId: string }[] }
 /** Give the part's places their modes, their share of the width, and the space before each brand, in the component, as
  *  `pinRows` pins swatches. `sets`: the columns of each section a file has, the most of which set the widths. */
 export const pinModes = (part: PartNode, sets: readonly (readonly ModeColumn[])[], collectionOf: (id: string) => unknown): void => {
-  const most = [...sets].sort((a, b) => b.length - a.length)[0] ?? [], width = Math.floor(MODES_W / Math.max(1, most.length));
+  const most = [...sets].sort((a, b) => b.length - a.length)[0] ?? [], width = Math.floor(MODES_W / Math.max(1, most.length)), kept = settingsOn(part);
   for (const v of part.children ?? []) for (const [i, c] of most.entries()) for (const cell of (v.children ?? []).filter((n) => n.name === `Column ${i + 1}`)) {
     if (v.name === 'Type=row') for (const p of sets.flatMap((s) => s[i]?.pins ?? []))
-      if (cell.explicitVariableModes?.[p.collectionId] !== p.modeId) cell.setExplicitVariableModeForCollection?.(collectionOf(p.collectionId), p.modeId);
+      kept.put(cell, `mode ${p.collectionId}`, cell.explicitVariableModes?.[p.collectionId], p.modeId, () => cell.setExplicitVariableModeForCollection?.(collectionOf(p.collectionId), p.modeId), modeGone(collectionOf(p.collectionId)));
     const gap = c.starts && i > 0 ? BRAND_GAP : 0;
-    if (cell.paddingLeft !== gap) cell.paddingLeft = gap;
-    if (cell.width !== width) { cell.resize?.(width, cell.height ?? 1); cell.layoutSizingVertical = 'HUG'; }
+    kept.put(cell, 'space', cell.paddingLeft, gap, () => { cell.paddingLeft = gap; });
+    kept.put(cell, 'width', cell.width, width, () => { cell.resize?.(width, cell.height ?? 1); cell.layoutSizingVertical = 'HUG'; });
   }
+  kept.done();
 };

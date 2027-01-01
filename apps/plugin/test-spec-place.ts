@@ -184,6 +184,19 @@ console.log('\nwhat was there before\n');
   is([sheets().length, earlierIn([earlier]).length, words(earlierIn([earlier])[1]).includes('Reworded by hand')], [1, 2, true], 'edited/so does a sheet somebody changed, whichever way the next one is drawn');
 }
 {
+  // #7106: one somebody moved goes back under its set at the next draw, and the run says so. Mutation: `specMovedByHand` giving false (`spec-panel.ts`) → this; giving true → `moved back/not said again`.
+  const { divider } = await open('divider'); keep(CHOSEN('divider')); await settle(); await update();
+  const first = await select(divider), s = sheets()[0]; s.x = 7000; s.y = 90;
+  const v = await select(divider), again = await select(divider), line = 'The specs sheet for divider is back in its place under the set. Somebody had moved it';
+  is([at(sheets()[0]), String(v?.summary).includes(line)], [[100, 760], true], `#7106 moved back/the run says so (${v?.summary})`);
+  is([first, again].map((x: Any) => String(x?.summary).includes('back')), [false, false], `#7106 moved back/not said again (${again?.summary})`);
+  // Beside the usage sheets, which move with the set: one line, for them.
+  const u = await usage(divider); await select(divider);
+  const beside = at(sheets()[0]); u.x = 6000;
+  const w = await select(divider);
+  is([at(sheets()[0]), String(w?.summary).includes('The usage sheet for divider is back under its set'), String(w?.summary).includes('The specs sheet for divider is back')], [beside, true, false], `#7106 moved back/the usage sheets, put back by a specs draw (${w?.summary})`);
+}
+{
   // Copies.
   const { divider } = await open('divider'); await select(divider);
   const mine = sheets()[0].clone(); page.appendChild(mine); mine.x = 9000; mine.name = 'Divider specs, for the handbook';
