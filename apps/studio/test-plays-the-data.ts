@@ -149,8 +149,8 @@ const CSS_OF: Record<string, string[]> = { opacity: ['opacity'], transform: ['tr
 const KIND_WORD = { fade: 'fades instead', off: 'off' } as const;
 const SIDE_CAPS = { default: ['Default', 'This brand'], before: ['Before', 'Now'] } as const;
 /** The floor on patterns per brand: the starter set is 22 (Q-PT16 A). */
-const MIN_PATTERNS = 22;
-/** The 22 chip labels, as the owner approved them (#4665, 2026-11-28; three changed on #4676, 2026-11-28). Typed by
+const MIN_PATTERNS = 27;
+/** The chip labels: 22 as the owner approved them (#4665, 2026-11-28; three changed on #4676, 2026-11-28). Typed by
  *  hand, the expected side (docs/34): never derived from `patternLabel` or any rule that composes it. */
 const CHIP_LABELS: Record<string, string> = {
   'dialog/enter': 'Dialog enter', 'dialog/exit': 'Dialog exit',
@@ -163,6 +163,8 @@ const CHIP_LABELS: Record<string, string> = {
   'fade/in': 'Fade in', 'fade/out': 'Fade out',
   hover: 'Hover', pressed: 'Press', 'pressed/release': 'Release',
   'tabs/select': 'Tabs select', 'switch/toggle': 'Switch toggle', 'segmented/select': 'Segmented control select',
+  // #1756: DRAFT labels, composed as the rest are from the pattern names the owner approved.
+  step: 'Step', reveal: 'Reveal', 'draw/in': 'Draw in', 'draw/out': 'Draw out', settle: 'Settle',
 };
 
 // ── the emitted data, resolved here ─────────────────────────────────────────────────────────────
@@ -221,7 +223,8 @@ const fixtureInput = (): BrandInput => {
       crossfade: { delay: 'delay.hide' },                                       // a delay: the tabs panel
       move: { duration: 'duration.slower' },
     },
-    patterns: { ...(mp.patterns ?? {}), 'toast/enter': { 'toast.transform': { preset: 'preset.pop' } } },
+    // #1756: `step`'s one track moved off it, so one preset still has no pattern and plays on its specimen.
+    patterns: { ...(mp.patterns ?? {}), 'toast/enter': { 'toast.transform': { preset: 'preset.pop' } }, step: { 'slide.transform': { preset: 'preset.move' } } },
   } as BrandInput['motionPersonality'];
   const ml = (input.modeLevers ?? {}) as Record<string, Record<string, unknown>>;
   input.modeLevers = { ...ml, dark: { ...(ml.dark ?? {}), tempo: 'relaxed', easings: { enter: 'expressive' } } } as BrandInput['modeLevers'];

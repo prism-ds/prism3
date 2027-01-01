@@ -13,9 +13,10 @@
  * brand-wide (§4.1), so outside Light the stepper is held.
  *
  * THE FOUR PRESETS NO COMPONENT USES wait behind "4 more" (Q-MO6 A). Which are unused is read from the patterns the engine
- * resolved, so a brand that moves a track onto one brings it out.
+ * resolved, less the general patterns no component plays (`PATTERNS_WITHOUT_COMPONENT`), so a brand that moves a component's
+ * track onto one brings it out.
  */
-import { MOTION_PRESET_DEFAULTS, exitStepOf, presetAdvisories, presetSlotTargets, type Theme } from '@prism3/engine';
+import { MOTION_PRESET_DEFAULTS, PATTERNS_WITHOUT_COMPONENT, exitStepOf, presetAdvisories, presetSlotTargets, type Theme } from '@prism3/engine';
 import { currentMode, theme } from '../state/store';
 import { presetIsOwn } from '../state/feel-input';
 import { presetSlotSet, type PresetHalf } from '../state/motion-input';
@@ -130,7 +131,7 @@ export const motionWall = (o: WallOpts, say: (t: string) => void): { el: HTMLEle
   const wall = hook(h('div', 'p3-mo-wall'), 'motion-wall');
   wall.setAttribute('role', 'group');
   wall.setAttribute('aria-label', W.label);
-  const used = new Set((mo.patterns ?? []).flatMap((p) => p.tracks.map((t) => t.preset.replace(/\.exit$/, ''))));
+  const used = new Set((mo.patterns ?? []).filter((p) => !PATTERNS_WITHOUT_COMPONENT.includes(p.name)).flatMap((p) => p.tracks.map((t) => t.preset.replace(/\.exit$/, ''))));
   const idle = PRESET_GROUPS.flatMap((g) => g.presets).filter((n) => !used.has(n));
 
   const tile = (name: string): HTMLButtonElement => {

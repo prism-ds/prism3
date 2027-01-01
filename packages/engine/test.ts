@@ -119,7 +119,7 @@ import { planToPluginJs, planSetToPluginJs, planSetChunks, settleChunks, stripPa
 import { heightExclusions } from './branded-button';
 import { makeSignInButton } from './components/sign-in-button';
 import { PROVIDER_LOGO_NAMES as SIGN_IN_MARK_NAMES } from './provider-logo-glyphs';
-import { MOTION_PATTERNS, patternProblems, motionProse, reducedKindOf, trackKey, type MotionPattern } from './motion-patterns';
+import { MOTION_PATTERNS, PATTERNS_WITHOUT_COMPONENT, patternProblems, motionProse, reducedKindOf, trackKey, type MotionPattern } from './motion-patterns';
 import { componentDefs, button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, icon, focusRing, fieldLabel, fieldMessage, textField, checkboxControl, checkboxRow, checkboxGroup, radioGroup, textarea, radioControl, radioRow, switchControl, switchRow, select, spinner, tag, tab, divider, counter, searchField, cardNumberField, progress } from './components/index';
 import { uncelled } from './fixtures/banner-uncelled';
 // The glyph vocabulary, for #864's geometry assertions. Imported so EXPECTED comes from the set rather
@@ -40765,7 +40765,7 @@ arm: {
       ['draw', 'slow'], ['surface', 'moderate'], ['expand', 'normal'], ['step', 'moderate'], ['settle', 'slow'],
       ['pop', 'fast'], ['press', 'instant'],
     ] as const).flatMap(([p, step]) => slots(`preset/${p}`, step, dur, red)),
-    ...([['fade', 'fast'], ['reveal', 'moderate'], ['surface', 'normal'], ['settle', 'moderate'], ['pop', 'instant']] as const)
+    ...([['fade', 'fast'], ['reveal', 'moderate'], ['draw', 'moderate'], ['surface', 'normal'], ['settle', 'moderate'], ['pop', 'instant']] as const)
       .flatMap(([p, step]) => slots(`preset/${p}/exit`, step, dur, red)),
   ];
   const REF_LEGACY_MOTION: Row[] = [
@@ -40826,7 +40826,7 @@ arm: {
       ['surface', 'enter'], ['expand', 'default'], ['step', 'default'], ['settle', 'enter'], ['pop', 'enter'], ['press', 'default']] as const).map(([p, role]): ERow => [
       `motion/preset/${p}/easing`, role === 'enter' ? bez(0, 0, 0.2, 1) : bez(0.2, 0, 0, 1), `motion/easing-role/${role}`, false]),
     // #2857 phase 2 (Q-PT3 A): each arriving preset's exit half eases on the exit role.
-    ...(['fade', 'reveal', 'surface', 'settle', 'pop'] as const).map((p): ERow => [`motion/preset/${p}/exit/easing`, bez(0.4, 0, 1, 1), 'motion/easing-role/exit', false]),
+    ...(['fade', 'reveal', 'draw', 'surface', 'settle', 'pop'] as const).map((p): ERow => [`motion/preset/${p}/exit/easing`, bez(0.4, 0, 1, 1), 'motion/easing-role/exit', false]),
   ];
 
   /** The emitted `motion.json` of a theme, through the same shell regen writes with. */
@@ -56264,7 +56264,7 @@ arm: {
 
   // (1) THE EXIT HALVES (Q-PT3 A): each arriving preset, and only those, carries `exit`, one step shorter on the exit
   // role, the same five slots; the sidecar names them and what they resolve to.
-  const EXIT: Record<string, string> = { fade: 'fast', reveal: 'moderate', surface: 'normal', settle: 'moderate', pop: 'instant' };
+  const EXIT: Record<string, string> = { fade: 'fast', reveal: 'moderate', draw: 'moderate', surface: 'normal', settle: 'moderate', pop: 'instant' };
   {
     const mo = treeOf(withMotion({})).motion;
     const side = sidecar(withMotion({})).motion_presets;
@@ -56277,7 +56277,7 @@ arm: {
         || s?.token !== `motion.preset.${n}.exit.transition` || s?.resolves_to?.duration !== `motion.duration.${step}` || s?.resolves_to?.easing !== 'motion.easing-role.exit';
     });
     ok(JSON.stringify(withExit) === JSON.stringify(Object.keys(EXIT).sort()) && bad.length === 0,
-      `#2857 Q-PT3 A: fade, reveal, surface, settle and pop each carry an exit half one step shorter on the exit role, in the tree and the sidecar, and no in-place preset has one (with exit: ${withExit.join(', ')}${bad.length ? `; wrong: ${bad.map(([n]) => n).join(', ')}` : ''})`);
+      `#2857 Q-PT3 A: fade, reveal, draw, surface, settle and pop each carry an exit half one step shorter on the exit role, in the tree and the sidecar, and no in-place preset has one (with exit: ${withExit.join(', ')}${bad.length ? `; wrong: ${bad.map(([n]) => n).join(', ')}` : ''})`);
     // A brand re-points an exit slot, and only that half moves.
     const over = treeOf(withMotion({ presets: { surface: { exit: { duration: 'duration.fast', easing: 'easing.accelerate' } } } })).motion;
     ok(over.preset.surface.exit.duration.$value === '{prism.motion.duration.fast}' && over.preset.surface.exit.easing.$value === '{prism.motion.easing.accelerate}'
@@ -56332,6 +56332,8 @@ arm: {
       ['toast/enter', 'enter'], ['toast/exit', 'exit'], ['tooltip/show', 'enter'], ['tooltip/hide', 'exit'], ['popover/open', 'enter'], ['popover/close', 'exit'],
       ['accordion/expand', 'enter'], ['accordion/collapse', 'exit'], ['fade/in', 'enter'], ['fade/out', 'exit'], ['hover', 'change'], ['pressed', 'change'], ['pressed/release', 'change'],
       ['tabs/select', 'change'], ['switch/toggle', 'change'], ['segmented/select', 'change'],
+      // #1756 Q-MH2 A: the general patterns.
+      ['step', 'change'], ['reveal', 'enter'], ['draw/in', 'enter'], ['draw/out', 'exit'], ['settle', 'change'],
     ];
     ok(JSON.stringify(MOTION_PATTERNS.map((p) => [p.name, p.half])) === JSON.stringify(TABLE),
       `#2857 Q-PT16 A: the starter set is the §2 table, in order (got ${MOTION_PATTERNS.map((p) => p.name).join(', ')})`);
@@ -56450,13 +56452,13 @@ arm: {
   // pattern typed whole.
   {
     const mp = sidecar(withMotion({})).motion_patterns;
-    ok(Object.keys(mp).length === 22 && JSON.stringify(mp['dialog/enter']) === JSON.stringify({ half: 'enter', tracks: [
+    ok(Object.keys(mp).length === 27 && JSON.stringify(mp['dialog/enter']) === JSON.stringify({ half: 'enter', tracks: [
       { element: 'scrim', property: 'opacity', preset: 'motion.preset.surface', reduced: 'keep' },
       { element: 'panel', property: 'opacity', preset: 'motion.preset.surface', reduced: 'keep' },
       { element: 'panel', property: 'transform', transform: 'scale', preset: 'motion.preset.surface', scale: 0.96, reduced: 'off' },
       { element: 'content', property: 'opacity', preset: 'motion.preset.fade', reduced: 'keep' },
     ] }) && mp['toast/enter'].tracks[1].distance === 'motion.distance.nudge',
-      `#2857 Q-PT1 A: the agent file carries the 22 patterns, dialog/enter as typed (${JSON.stringify(mp['dialog/enter'])?.slice(0, 200)})`);
+      `#2857 Q-PT1 A: the agent file carries the 27 patterns, dialog/enter as typed (${JSON.stringify(mp['dialog/enter'])?.slice(0, 200)})`);
   }
 
   // (8) THE DEFS NAME THEIR PATTERNS, AND THEIR PROSE IS GENERATED FROM THEM (Q-PT2 A). The set of defs and the names
@@ -57772,7 +57774,7 @@ import { resolveHexAnchors } from './hex-anchors';
   const aiDoc = buildAiMetadata(mappedTheme, buildTree(mappedTheme).tree) as any;
   // Phase 2 takes 0.9: motion_presets gains each arriving preset's exit half, and motion_patterns joins.
   // #5123 step 4 takes 0.10: the icons block gains `coverage`. #6001 takes 0.11: `composited_over` may be a list.
-  ok(aiDoc.$schema === 'prism3-ai-metadata/0.12' && aiSchema.$id === 'prism3-ai-metadata/0.12' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
+  ok(aiDoc.$schema === 'prism3-ai-metadata/0.13' && aiSchema.$id === 'prism3-ai-metadata/0.13' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
     && Object.values<any>(aiDoc.motion_presets).every((p) => typeof p.token === 'string' && typeof p.resolves_to === 'object'),
     `#3076 / #2857 / #5123: the sidecar is schema 0.11 since composited_over takes a list (#6001), with icons and their coverage, the preset tokens and the patterns in it (got $schema ${aiDoc.$schema}, $id ${aiSchema.$id})`);
   const xErrs = validateJsonSchema(JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-defs.schema.json'), 'utf8')), JSON.parse(JSON.stringify(xdoc)));
@@ -59326,8 +59328,14 @@ import { resolveHexAnchors } from './hex-anchors';
   const said = (k: string) => used[k]!.map((u) => `${u.pattern} ${u.track}`).join('; ');
   ok(said('surface') === 'dialog/enter scrim.opacity; dialog/enter panel.opacity; dialog/enter panel.transform; dialog/bottom/enter scrim.opacity; dialog/bottom/enter panel.transform; dialog/end/enter scrim.opacity; dialog/end/enter panel.transform',
     `#4571 surface is used by the three dialog entrances' scrim and panel (${said('surface')})`);
-  ok(['reveal', 'draw', 'step', 'settle'].every((p) => used[p]!.length === 0) && used['reveal.exit']!.length === 0,
-    '#4571 the four presets no pattern names have empty used-by lists (they play on a plain specimen, proposal §3.1)');
+  // #1756: the four presets no component plays are named by the general patterns alone, and no component def names those.
+  const general = ['reveal', 'draw', 'step', 'settle'].map((p) => said(p));
+  ok(JSON.stringify(general) === JSON.stringify(['reveal element.opacity; reveal element.transform', 'draw/in line.transform', 'step slide.transform', 'settle element.transform'])
+    && said('draw.exit') === 'draw/out line.transform' && used['reveal.exit']!.length === 0,
+    `#1756 the four general presets are used by their own patterns alone (${general.join(' | ')})`);
+  const named = new Set(componentDefs.flatMap((d) => (d as { motion?: { patterns?: string[] } }).motion?.patterns ?? []));
+  ok(named.size > 0 && PATTERNS_WITHOUT_COMPONENT.join() === 'step,reveal,draw/in,draw/out,settle' && PATTERNS_WITHOUT_COMPONENT.every((p) => !named.has(p)),
+    `#1756 no component def names a pattern listed as having no component (defs name ${[...named].join(', ')})`);
   ok(patternsReachedBy(base.motion.patterns!, 'fade').join() === 'dialog/enter,dialog/exit,dialog/bottom/enter,dialog/bottom/exit,toast/enter,toast/exit,fade/in,fade/out',
     `#4571 fade plays in both halves of every pattern that names it (${patternsReachedBy(base.motion.patterns!, 'fade').join()})`);
   // A track override moves a track in the map: used-by reads the resolved patterns, not the engine's defaults.

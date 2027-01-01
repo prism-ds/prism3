@@ -155,7 +155,8 @@ export const MOTION_DISTANCE_NAMES: readonly string[] = ['nudge'];
  * - move: a change of position within the layout → `normal`, in place (Q-PT5 A: the in-place travels, the tab underline,
  *   the switch thumb, the segmented pill, the accordion indicator, and Studio's eased scroll, Q-PT6 A).
  * - reveal: content arriving on view → `slow`, arriving.
- * - draw: a line drawn on → `slow`, in place. Under reduced motion it fades in (owner decision, 2026-11-20).
+ * - draw: a line drawn on → `slow`, in place; it has an exit half, the line leaving by its other end (Q-MH2 A). Under
+ *   reduced motion it fades (owner decision, 2026-11-20).
  * - surface: a dialog, sheet or drawer arriving → `moderate`, arriving.
  * - expand: a height change → `normal`, in place (owner decision, 2026-11-20).
  * - step: a carousel advancing one item → `moderate`, in place.
@@ -180,7 +181,7 @@ export const MOTION_PRESET_DEFAULTS: readonly { preset: string; step: string; ro
 ];
 /** The presets that bring something in, each with an exit half (#2857, Q-PT3 A). An in-place preset has none: it
  *  plays the same both ways (an accordion collapses on `expand`). */
-export const ARRIVING_PRESETS: readonly string[] = ['fade', 'reveal', 'surface', 'settle', QUICK_ARRIVAL_PRESET];
+export const ARRIVING_PRESETS: readonly string[] = ['fade', 'reveal', 'draw', 'surface', 'settle', QUICK_ARRIVAL_PRESET];
 /** An exit half's default step: one shorter than its entrance (rule R3), never below the first step. */
 export const exitStepOf = (step: string): string => DURATION_STEPS[Math.max(0, DURATION_STEPS.indexOf(step) - 1)]!;
 /** REDUCED OUTPUT DROPS SPRINGS (Q-MH6 A, #1756): the curve role a spring-eased half takes under reduced motion in
