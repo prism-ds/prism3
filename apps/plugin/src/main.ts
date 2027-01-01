@@ -1538,7 +1538,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     }
     // A NAMED VERSION BEFORE THE FIRST WRITE (#2828), for the def and the sets it adds first. A host that refuses
     // lands in the catch below with nothing written.
-    tried.add(def.id);
+    tried.add(def.id); linksOwed = true;
     await saveBeforeBuild(figma as unknown as Parameters<typeof saveBeforeBuild>[0], def, { defs: cat.defs, project });
     // Every reading kept, for the end-of-run summary. 54 objects for a 648 build — the memory is nothing
     // and the alternative is a running aggregate that cannot report a distribution.
@@ -1776,10 +1776,13 @@ const defName = (id: string): string => componentDefs.find((d) => d.id === id)?.
 const usageSays = () => ({ names: defName, rtl: hasRtl(setsOf(brandOf(undefined))) });
 /** The sets a run has tried to add while the plugin is open. One that fails stays queued, and the run's links don't wait for it. */
 const tried = new Set<string>();
-/** LINKS TO THE SETS THIS RUN ADDED (`linkLate`), once, with the last queued set built. An update adds none. */
-const linkSheets = async (breathe: () => Promise<unknown>): Promise<void> => {
+/** A set was added, or may have been renamed, since links were last written. */
+let linksOwed = false;
+/** LINKS TO THE SETS THIS RUN ADDED (`linkLate`), once, with the last queued set built, or at the `end` of a run with some still queued. */
+const linkSheets = async (breathe: () => Promise<unknown>, end = false): Promise<void> => {
   const there = new Set(figma.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }).map((s) => s.name));
-  if (readQueue(queueRoot()).some((id) => queueable(id) && !tried.has(id) && !there.has(id))) return;
+  if (!end && readQueue(queueRoot()).some((id) => queueable(id) && !tried.has(id) && !there.has(id))) return;
+  linksOwed = false;
   await linkLate(figma as unknown as PanelApi, usageSays(), breathe);
 };
 /**
@@ -2295,7 +2298,8 @@ const refusedWhileHeld = (sink: ActionSink): string | null => {
 /** The panel's queue write: set or clear `ids`' keys, then clear the keys a read leaves out (the sets the file holds,
  *  the defs the engine no longer builds), and answer with the queue. It writes no layer, so it saves no version. While a
  *  run holds the file it is refused (#4541, `refusedWhileHeld`): the answer is the queue as the file holds it, so a box
- *  ticked during a run goes back. An Update file run ends with one carrying no ids. */
+ *  ticked during a run goes back. An Update file run ends with one carrying no ids. A run that was stopped leaves sets queued, so the
+ *  links its sets are owed are written then, or when the sets left are taken off the queue (#7135). */
 const addQueue = async (ids: readonly string[], on: boolean, add = false, sink: ActionSink = uiSink): Promise<void> => {
   const busy = refusedWhileHeld(sink);
   if (busy) {
@@ -2303,6 +2307,9 @@ const addQueue = async (ids: readonly string[], on: boolean, add = false, sink: 
     sink.post({ type: 'add-queue', ok: false, queued: queuedFor(presentCache ?? []), error: busy });
     return;
   }
+  // Started before the first wait, so it is part of the run that ended, and of its one undo step.
+  const end = !ids.length;
+  if (end && linksOwed) void linkOwed(true, sink);
   let error: string | undefined;
   // #4940: a Components add, kept, is confirmed by the add notice: "again" when the file's queue already held every set it
   // names, else "new" (#4926's rule: new means the queue changed). Read before the write; a refused write shows none.
@@ -2318,6 +2325,7 @@ const addQueue = async (ids: readonly string[], on: boolean, add = false, sink: 
   // #4994 PR B: through the caller's sink: the panel's channel, or an agent's `add-queue`, whose verdict it is.
   // A refused write fails an agent's `add-queue` (review of #5005, S4): the dispatcher reads only `ok`. The panel ignores it.
   sink.post({ type: 'add-queue', queued: queuedFor(present), ...(error ? { ok: false, error } : {}) });
+  if (!end && !on && linksOwed && !guard.held()) void linkOwed(false, sink);
 };
 /** The print of the plans each def would be drawn from now, against `input`'s brand (#3082 Q811 A): the plans a build
  *  hands the executor (`project` in `buildComponents`). A def the engine cannot plan has none. Memoized across calls
@@ -3078,6 +3086,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     }
     settleSpecs();
     settleCover();
+    if (targets.some((t) => formerDefIds(t.def).length)) linksOwed = true;   // the update gives a set under an earlier name today's (#7135)
     // THE APPLY (#2265 PR 2): the same plans the check laid against the file, applied over it only while it still
     // hashes as the check did. `figma` is both the file the check reads and the executor's port.
     const cat = setsOf(brandOf(input));
@@ -4013,6 +4022,8 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
     return guard.run(cmd, () => { undo.start(to === uiSink); return fn(...a); }).finally(() => { undo.end(); presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); docsAgain(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
   };
 
+/** `linkSheets` outside a build: it writes, so it holds the file as one. */
+const linkOwed = guarded('build-components', (end: boolean, _sink: ActionSink) => linkSheets(breathe, end).catch(() => undefined));
 /**
  * THE ACTION TABLE — the one set of handlers the panel's buttons and the agent link both reach.
  *

@@ -284,13 +284,37 @@ for (const id of ['link', 'icon'])
   const links = (): Record<string, string> => JSON.parse(sheets()?.getSharedPluginData(STAMP_NS, DOC_PANEL_LINKS) || '{}');
   const was = sheets();
   ok(!!was && !links()['card-row'] && !links()['step-item'], `#7135 links/premise: Link's sheets are drawn, and link neither (${Object.keys(links()).join(', ')})`);
-  const q = await send({ type: 'add-queue', ids: ['card-row', 'steps'], on: true }, ['add-queue']);
-  ok(['card-row', 'steps'].every((id) => q?.queued?.includes(id)), `#7135 links/premise: two sets are queued (${q?.queued})`);
-  const one = await send({ type: 'build-components', def: 'card-row' }, ['component-result']);
+  /** The links are written after the answer, so they are waited for. */
+  const settled = async (id: string): Promise<boolean> => { for (let i = 0; i < 1500 && !links()[id]; i++) await new Promise((r) => realTimeout(r, 2)); return !!links()[id] && links()[id] === idOf(id); };
+  /** A build once the links before it are done with the file, which they hold as they're written. */
+  const build = async (def: string): Promise<any> => { for (;;) { const r = await send({ type: 'build-components', def }, ['component-result']); if (r?.type !== 'refused') return r; await new Promise((res) => realTimeout(res, 5)); } };
+  const q = await send({ type: 'add-queue', ids: ['card-row', 'steps', 'breadcrumbs'], on: true }, ['add-queue']);
+  ok(['card-row', 'steps', 'breadcrumbs'].every((id) => q?.queued?.includes(id)), `#7135 links/premise: three sets are queued (${q?.queued})`);
+  const one = await build('card-row');
   ok(one?.completed === true && !links()['card-row'], `#7135 links/not before the last: nothing is written on Link's sheets while a set is queued (${said(one)})`);
-  const two = await send({ type: 'build-components', def: 'steps' }, ['component-result']);
-  ok(two?.completed === true && links()['card-row'] === idOf('card-row') && links()['step-item'] === idOf('step-item'), `#7135 links/with the last one built, Link's sheets link both (${JSON.stringify(links())}; ${said(two)})`);
+  // Stopped there: the panel sends no more builds, and the run ends with a queue write of no ids, its other sets still queued.
+  const end = await send({ type: 'add-queue', ids: [], on: false }, ['add-queue']);
+  ok(end?.queued?.length === 2 && await settled('card-row'), `#7135 links/a stopped run: Link's sheets link the set it built (${JSON.stringify(links())}; ${end?.queued})`);
+  const two = await build('steps');
+  ok(two?.completed === true && !links()['step-item'], `#7135 links/not before the last, again (${said(two)})`);
+  const off = await send({ type: 'add-queue', ids: ['breadcrumbs'], on: false }, ['add-queue']);
+  ok(off?.queued?.length === 0 && await settled('step-item'), `#7135 links/the sets left taken off the queue: Link's sheets link the ones that were built (${JSON.stringify(links())})`);
+  await send({ type: 'add-queue', ids: ['breadcrumbs'], on: true }, ['add-queue']);
+  const last = await build('breadcrumbs');
+  ok(last?.completed === true && links().breadcrumbs === idOf('breadcrumbs') && links()['step-item'] === idOf('step-item'), `#7135 links/with the last one built, Link's sheets link it (${JSON.stringify(links())}; ${said(last)})`);
   ok(sheets() === was && await panelUnedited(null, was), '#7135 links/the sheets are the ones that were there, and read as nobody’s');
+
+  // A set under its component's earlier name has no link, and the update that gives it today's name owes it one.
+  const made = await build('tabs'), tabs = onPage().find((n) => { const t = n.type === 'FRAME' && readPanelTag(n); return t && t.state === 'live' && t.def === 'tabs'; });
+  const tabLinks = (): Record<string, string> => JSON.parse(tabs?.getSharedPluginData(STAMP_NS, DOC_PANEL_LINKS) || '{}'), item = onPage().find((n) => n.type === 'COMPONENT_SET' && n.name === 'tab-item');
+  ok(made?.completed === true && tabLinks()['tab-item'] === String(item?.id), `#7135 links/premise: Tabs' sheets link Tab item (${JSON.stringify(tabLinks())}; ${said(made)})`);
+  item.name = 'tab'; await build('divider');
+  ok(!tabLinks()['tab-item'], `#7135 links/premise: and not under its earlier name (${JSON.stringify(tabLinks())})`);
+  const check = await send({ type: 'update-check-request', defs: ['tab-item'] }, ['update-check']);
+  const done = await send({ type: 'update-sets', handEdits: 'keep', defs: ['tab-item'], previewHash: check?.previewHash }, ['component-update-result']);
+  await send({ type: 'add-queue', ids: [], on: false }, ['add-queue']);
+  for (let i = 0; i < 1500 && !tabLinks()['tab-item']; i++) await new Promise((r) => realTimeout(r, 2));
+  ok(item.name === 'tab-item' && tabLinks()['tab-item'] === String(item.id), `#7135 links/a set the update renamed is linked when the run ends (${item.name}; ${JSON.stringify(tabLinks())}; ${said(check)}; ${said(done)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
