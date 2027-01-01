@@ -646,6 +646,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (PRISM3_HOST === 'figma') stripHears(m);
   // #6419: the run's first version is the one that brings back everything it changed.
   if (m.kind === 'version-saved' && updateRun && activityRun && !activityRun.version) activityRun = { ...activityRun, version: m.title };
+  // Whether Update file's run was out before this message, which may end it.
+  const runWasOut = !!updateRun;
   // #2909: Update file's run moves to its next step on the verdict of the one out, before this message's topics fire.
   if (PRISM3_HOST === 'figma') advanceUpdate(m, prev);
   // #6804: a Theme written since the run that stopped at it, on a collision's choice, was applied after all.
@@ -659,6 +661,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #2956: "Turn off updates" / "Turn updates back on" answered, written or not: Update file reads the file again, against
   // the brand its Theme tick picked when asked, and its checklist redraws in place from that answer.
   if (PRISM3_HOST === 'figma' && m.kind === 'updates-off') askFileSets(updatesOffTheme);
+  // #6562: a Set up file outside Update file's run (an agent's) changes whether the count holds it, which only the file's
+  // read says. Update file's own run reads the file as it ends.
+  if (PRISM3_HOST === 'figma' && m.kind === 'file-setup-result' && !runWasOut) askFileSets(false);
   const effect = brandEffectFor(m, prev, host);
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
