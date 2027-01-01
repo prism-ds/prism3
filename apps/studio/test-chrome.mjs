@@ -40696,7 +40696,7 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `6351-${w}-${theme}.png`) });
     const lines = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="update-due-row"]')].map((r) => [r.dataset.id, r.querySelector('[data-p3="update-set-check"]')?.textContent])));
     ok(lines.button === '4 of 45 variants change' && lines.tag === 'Description to update · 1 usage panel to draw' && lines.select === 'Prism3 update · No variant changes'
-      && lines.badge === '45 variants to update, with no as-built record' && /(^|· )45 variants edited by hand$/.test(lines.link),
+      && lines.badge === '45 variants not checked' && /(^|· )45 variants edited by hand$/.test(lines.link),
       `${where}: a due set's line says what its update does, never "0 of 45" (${JSON.stringify(lines)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {

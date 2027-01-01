@@ -114,7 +114,7 @@
  *                  Mutation: the description replaced → `drop/description`.
  *   keys/record id an updated member's record names its own node (#2300). Mutation: the id left out of the update's
  *                  record → `keys/record id`.
- *   unrecorded/…   a member with no as-built record is updated by default and NAMED in the verdict as updated
+ *   unrecorded/…   a member with no as-built record is updated under `update` or Overwrite and NAMED in the verdict as updated
  *                  without a record, never read as having no hand edits; `choices.noBaseline: 'skip'` leaves it.
  *                  Mutations: the default skips → `unrecorded/updated`; not listed → `unrecorded/updated`,
  *                  `unrecorded/words`.
@@ -188,7 +188,7 @@
  *                  `recordfail/out of date`, `recordfail/set member`. The verdict reading no misses (#2477) →
  *                  `recordfail/verdict`, `recordfail/set verdict`, `misses/other`. A skip on a member whose name is a
  *                  prefix of a refused one's (`name=status-success` / `name=status-success-solid`) hiding that refusal → `recordfail/prefix`.
- *   unrecorded single/…  the icons with no as-built record: updated and named by default, recorded after; under
+ *   unrecorded single/…  the icons with no as-built record: updated and named under `update`, recorded after; under
  *                  `noBaseline: 'skip'`, left exactly and named (#2373). Mutations: the default skipping →
  *                  `unrecorded single/updated`; the choice ignored → `unrecorded single/skip`.
  *   duplicate single/…  the icons and the spinner in a copy of their file (new keys), each given the original's stamp
