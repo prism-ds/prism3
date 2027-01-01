@@ -1138,7 +1138,8 @@ export type CleanItem = { readonly key: string; readonly group: CleanGroup; read
   readonly n: number; readonly tile: CleanTile; readonly hold: CleanHold; readonly vars?: readonly string[];
   /** #6140 (Q-HE7 A): it starts unticked, and this says why. */
   readonly why?: PruneWhy['w'];
-  /** #4882: it starts unticked, with no reason to badge: the cover, one frame and often the file's thumbnail. */
+  /** #4882: it starts unticked, with no reason to badge: the cover, one frame and often the file's thumbnail. #7131: and a specs sheet,
+   *  which somebody may have drawn by itself and kept. */
   readonly unticked?: true };
 
 /**
@@ -1189,7 +1190,7 @@ export const cleanItemsOf = (o: {
     for (const s of o.panels.sets ?? []) out.push({ key: `panel=${s.set}`, group: 'panels', name: s.name, n: s.n, word: W.panels,
       line: UPDATE_COPY.cleanPanelLine, tile: { row: 'usage-panels' }, hold: { kind: 'panel', set: s.set } });
   }
-  for (const s of o.specs?.sets ?? []) out.push({ key: `spec=${s.set}`, group: 'specs', name: s.name, n: s.n, word: W.specs,
+  for (const s of o.specs?.sets ?? []) out.push({ key: `spec=${s.set}`, group: 'specs', name: s.name, n: s.n, word: W.specs, unticked: true,
     line: UPDATE_COPY.cleanSpecLine, tile: { row: 'usage-panels' }, hold: { kind: 'spec', set: s.set } });
   // A run removes the tables nobody changed by itself, so one it still lists was edited, moved or copied, or can't be checked.
   const kept = o.tables.map((t) => ({ ...t, off: false, why: t.unrecorded ? 'unchecked' as const : 'edited' as const }));
