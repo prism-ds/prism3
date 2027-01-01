@@ -36,13 +36,16 @@ const announce = (msg: string): void => {
 
 const timers = new WeakMap<HTMLElement, number>();
 
-/** Make `btn` copy `text` on click (and so on Enter and Space), with its accessible name and its Copied state. */
-export const copyButton = (btn: HTMLElement, text: string): HTMLElement => {
+/** Make `btn` copy `text` on click (and so on Enter and Space), with its accessible name and its Copied state. What it copies is
+ *  its `data-copy` at the press, so a button whose value moves is changed in place. Where copying is blocked, `part` of it is
+ *  selected, for a button that shows more than its value. */
+export const copyButton = (btn: HTMLElement, text: string, part: HTMLElement = btn): HTMLElement => {
   btn.setAttribute('type', 'button');
   btn.setAttribute('aria-label', `Copy ${text}`);
   btn.dataset.copy = text;
   btn.dataset.copiedText = COPIED;   // what the visible Copied state draws (`styles.css`)
   btn.addEventListener('click', () => {
+    const text = btn.dataset.copy!;
     void copyText(text).then((ok) => {
       const old = timers.get(btn);
       if (old !== undefined) clearTimeout(old);
@@ -53,9 +56,9 @@ export const copyButton = (btn: HTMLElement, text: string): HTMLElement => {
         timers.set(btn, window.setTimeout(() => { delete btn.dataset.copied; timers.delete(btn); }, COPIED_MS));
       } else {
         // A pill can show a short label (`fill.rest`): it shows the whole value now, so what is selected is what was asked for.
-        if (btn.textContent !== text) btn.textContent = text;
+        if (part.textContent !== text) part.textContent = text;
         const sel = window.getSelection();
-        if (sel) { const rg = document.createRange(); rg.selectNodeContents(btn); sel.removeAllRanges(); sel.addRange(rg); }
+        if (sel) { const rg = document.createRange(); rg.selectNodeContents(part); sel.removeAllRanges(); sel.addRange(rg); }
         announce(COPY_BLOCKED);
       }
     });
