@@ -1,6 +1,6 @@
 ## (2027-01-01) — A style guide somebody restyled isn't removed, and Clean up lists the edited ones (#5961, #7045)
 
-**What changed.** A style guide section whose own frame or heading somebody recolored, outlined, faded, hid or aligned stays theirs after any number of updates. How a section's frames align and clip is read too. So are letter case, letter spacing, alignment and clipping on a table of the look before the sheets. With style guides on None, Clean up lists every table, and one that may be somebody's starts unticked with the word why (Q-HE7 A).
+**What changed.** A style guide section whose own frame or heading somebody recolored, outlined, faded, hid or aligned stays theirs after any number of updates. How a section's frames align and clip is read too. So are letter case, letter spacing and alignment on a table of the look before the sheets. With style guides on None, Clean up lists every table, and one that may be somebody's starts unticked with the word why (Q-HE7 A).
 
 **What was left after #6459, #7028 and #6542** was measured, not read from the code: 20 kinds of edit in seven places, before an update and after one.
 
@@ -8,7 +8,7 @@
 
 **A section an earlier build drew** has no such record. The next update takes one where the print still matches, or where the layer looks as Prism3 draws it. Otherwise the layer counts as somebody's.
 
-**An older table can't be given a record,** since Prism3 draws those no more. It never set those fields on one, so finding one is proof (`rearranged`).
+**An older table can't be given a record,** since Prism3 draws those no more. It never set those fields on one, so finding one is proof (`rearranged`), but for two things. It turned clipping off on each Effect styles cell, so clipping isn't read there. And a sample's letter spacing and case can come from a variable or a text style, so those count only on a text with neither. A file drawn whole by the generator of that time reads as untouched, all 49 tables.
 
 **A new form of the print** (`4:`) reads the arrangement. One in the form before is compared in that form, so no section reads as edited or due because of it.
 

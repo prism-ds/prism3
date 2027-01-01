@@ -2680,13 +2680,20 @@ const keptIn = (f: SgNode): SgNode[] => [f, ...((f.children ?? []) as SgNode[]).
 /** Whether somebody changed how what a run keeps of a section looks. One with no record reads as it did before there was one. */
 const relooked = (f: SgNode): boolean => isSheetLook(f) && keptIn(f).some((n) => { const was = readRecord(n, LOOKED_KEY); return !!was && was !== lookedKey(n); });
 /** What a designer sets on a table of the look before the sheets that its print doesn't read, and Prism3 never set on one: Prism3
- *  draws those no more, so no new record can hold it (#5961). */
-const NEVER_OURS = /^(textCase|letterSpacing|textAlignHorizontal|textAlignVertical|clipsContent|primaryAxisAlignItems|counterAxisAlignItems)$/;
-const rearranged = (f: SgNode): boolean => !isSheetLook(f) && ((f.type === 'INSTANCE'
+ *  draws those no more, so no new record can hold it (#5961). Clipping isn't here: it turned that off on each Effect styles cell. */
+const NEVER_OURS = /^(textCase|letterSpacing|textAlignHorizontal|textAlignVertical|primaryAxisAlignItems|counterAxisAlignItems)$/;
+/** What a text style or a variable sets: Prism3 put both on samples, and Figma may list what they give. */
+const STYLED = /^(textCase|letterSpacing)$/;
+const rearranged = (f: SgNode): boolean => {
+  if (isSheetLook(f)) return false;
   // An instance lists every layer in it.
-  ? ((f as { overrides?: readonly { overriddenFields: readonly string[] }[] }).overrides ?? []).some((o) => o.overriddenFields.some((k) => NEVER_OURS.test(k)))
-  : f.type === 'FRAME' && (read(f, 'clipsContent') === false || ['primaryAxisAlignItems', 'counterAxisAlignItems'].some((k) => !['', '"MIN"'].includes(stable(read(f, k))))))
-  || (f.type !== 'INSTANCE' && ((f.children ?? []) as SgNode[]).some(rearranged)));
+  if (f.type === 'INSTANCE') return ((f as { overrides?: readonly { id: string; overriddenFields: readonly string[] }[] }).overrides ?? []).some((o) => o.overriddenFields.some((k) => {
+    if (!NEVER_OURS.test(k) || !STYLED.test(k)) return NEVER_OURS.test(k);
+    const n = (String(o.id) === String(f.id) ? f : f.findOne?.((x) => String((x as SgNode).id) === String(o.id))) as SgNode | null | undefined;
+    return !!n && !read(n, 'textStyleId') && !boundOf(read(n, 'boundVariables'), k);
+  }));
+  return (f.type === 'FRAME' && ['primaryAxisAlignItems', 'counterAxisAlignItems'].some((k) => !['', '"MIN"'].includes(stable(read(f, k))))) || ((f.children ?? []) as SgNode[]).some(rearranged);
+};
 /** Whether a designer changed the table `f` on page `p` since the generator last wrote it, and how: what a run asks of a
  *  superseded table, and Clean up of every table once Docs' style guides are None (#5411). Its Dev Mode links are asked for
  *  last, and only of a table nothing else keeps: they take a call of their own (#6542). */
