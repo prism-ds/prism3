@@ -85,7 +85,7 @@ import { modeNamesOf, modesAsideNote, recordAsRenamed, renameModes, resolveModes
 import { detailOf, recordOf } from './src/theme-record';
 import { staleModesOf } from './src/prune-figma';
 import { ownedModeIds } from './src/write-figma';
-import { brandFamilyFaces, brandFontGapLines, modeFamilyFaces } from './src/preload-fonts';
+import { brandFamilyFaces, brandFontGapLines } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
 import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
 import { keepUsedByKeptModes, leftoverCoreModesItem, supersededBrandModesItem } from './src/prune-figma';
@@ -278,7 +278,8 @@ const main = async () => {
     ok(JSON.stringify(left) === '["pds3/brand/radius/sm"]',
       `C: every orphaned radius twin is removed but the one a variable still reads (${J(left)})`);
     const bl = g.ok ? g.result.bl : null;
-    ok(!!bl && JSON.stringify(bl.removed) === JSON.stringify(radiusTwins.filter((n: string) => n !== 'pds3/brand/radius/sm')) && JSON.stringify(bl.kept) === '["pds3/brand/radius/sm"]',
+    // #6768: aurora's radius moved the large control's corner too, so its twin goes with the others.
+    ok(!!bl && JSON.stringify(bl.removed) === JSON.stringify(['pds3/brand/control/size/lg/radius', ...radiusTwins.filter((n: string) => n !== 'pds3/brand/radius/sm')]) && JSON.stringify(bl.kept) === '["pds3/brand/radius/sm"]',
       `C: the run names what it removed and what it kept (removed ${J(bl?.removed)}, kept ${J(bl?.kept)})`);
     const notes = brandLayerChangeNotes(bl);
     ok(notes.length === 2 && notes[0]!.startsWith(`Removed ${bl!.removed.length} brand variables no brand needs now (`) && notes[1]!.startsWith('⚠ Kept 1 brand variable no brand needs now, because a variable still uses it (pds3/brand/radius/sm'),
@@ -576,13 +577,15 @@ const main = async () => {
   }
 
   // ── M  A BRAND'S OWN GRAYS AND STATUS COLORS (#4472 phase 3) ─────────────────────────────────────────────────────
-  // The old input is what the plugin stored before: harbor's modes swap its primary alone and take the file's shadow tint.
+  // The old input is what the plugin stored before: harbor's modes swap its primary alone and take the file's shadow tint,
+  // with no record of what the add gave them.
   console.log('M — a brand added before its grays came in gets them when it is added again');
   {
     const now = addBrandAsModes(prism3, harbor).input as BrandInput & Record<string, any>;
     const OWN = ['harbor-neutral', 'harbor-success', 'harbor-warning', 'harbor-danger'];   // typed: what harbor's design.md sets
     const old = structuredClone(now);
     old.brandColors = old.brandColors.filter((c: any) => !OWN.includes(c.name));
+    for (const c of old.customModes!) delete c.imported;   // such a file holds no record of the add (#6876)
     for (const m of ['harbor-light', 'harbor-dark']) { old.modePalettes[m] = { primary: 'harbor-primary' }; delete old.modeLevers[m].shadow; }
     const f = fileFor([now]);
     await apply(old, f);
@@ -658,7 +661,7 @@ const main = async () => {
     ok(modes0.length >= 2 && shadows0.length > 0 && pending.length === 1 && J(holds(NEW).filter((x) => !x.startsWith('brand '))) === J(modes0) && holds(NEW).length === modes0.length + 1 && !holds(OLD).length && J(shadows(OLD)) === J(shadows0),
       `#4472 N: the update renames the mode in place under its own id, beside the brand's own mode (#5642), and keeps its shadow styles (${J([modes0, holds(NEW)])})`);
     // The renamed modes keep every value, so a layer on one looks as it did; the run log names them as old brand modes.
-    ok(kept0.length > 250 && J(keptNow()) === J(kept0) && g.ok && J(g.result.ob.map((o) => `${o.collection}/${o.mode}`)) === J([`radius/${NEW}`, `color/${NEW}`]),
+    ok(kept0.length > 250 && J(keptNow()) === J(kept0) && g.ok && J(g.result.ob.map((o) => `${o.collection}/${o.mode}`)) === J([`radius/${NEW}`, `control/${NEW}`, `color/${NEW}`]),
       `#4472 N: the renamed mode's ${kept0.length} values don't move, and the run log offers it to Clean up (${J(g.ok ? g.result.ob : g)})`);
     ok(!pendingModeRenames(f.root as any).length && J(restoreInput(f.root as any)) === J(next), '#4472 N: the file then stores the new name, so nothing is left to rename');
   }
@@ -756,12 +759,12 @@ const main = async () => {
     ok([...modeNamesOf(e.f.root as any, withModes('sale'), { sale: 'promo' })].length === 0 && J([...modeNamesOf(e.f.root as any, withModes('sale'), { sale: [1, 'promo'] })]) === '[["sale",["promo"]]]' && !modeNamesOf(e.f.root as any, withModes('sale'), null).size, '#5828 O: a malformed record names nothing');
   }
 
-  // ── I  A CUSTOM MODE'S OWN FAMILY, IN THE ONE-COLLECTION LAYOUT (#5376) ─────────────────────────────────────────
-  // The old layout: Brand B a custom mode in `core`, no `brand` layer, its display and title on a face no other brand in
+  // ── I  A CUSTOM MODE'S OWN FAMILY (#5376) ─────────────────────────────────────────
+  // Brand B a custom mode with no record, which is a brand of its own (#5642), its display and title on a face no other brand in
   // the file uses (Urbanist, typed here, so the arm doesn't lean on the example's face, docs/34). The house brand alone is
-  // applied first, so text styles bind the family; then the old layout writes Urbanist into Brand B's mode of that row,
+  // applied first, so text styles bind the family; then Apply Theme writes Urbanist into Brand B's mode of that row's twin,
   // which re-resolves the bound styles. Before #5376 nothing preloaded Urbanist, and Figma refused the write.
-  // Mutation: `modeFamilyFaces` dropped from Apply Theme's preload → `#5376 I: the old layout's apply …`.
+  // Mutation: `brandFamilyFaces` dropped from Apply Theme's preload → `#5376 I: the apply …`.
   console.log('I — a custom mode\'s own family is loaded before the write (#5376)');
   {
     const OLD = oldPrism3() as BrandInput & Record<string, any>;
@@ -770,8 +773,7 @@ const main = async () => {
     const FAM = 'pds3/core/font/family/display';
     // The cut Brand B's display resolves to IN ITS OWN MODE, typed from the input (#5204 × #5385): where Brand B sets display
     // italic (`modeLevers['brand-b'].italicDefault`, the example's since #5204), each style's default-mode cut takes its
-    // italic, `Regular` → `Italic` and `Medium` → `Medium Italic`; otherwise the cut stays. `modeFamilyFaces` reads the
-    // mode's own cut variable since #5385, so the default mode's baked `fontStyle` alone was the wrong oracle here.
+    // italic, `Regular` → `Italic` and `Medium` → `Medium Italic`; otherwise the cut stays.
     const italicThere = ((OLD.modeLevers?.['brand-b']?.italicDefault ?? []) as string[]).includes('display');
     // #5384: Brand B also moves the heading weight (`modeLevers['brand-b'].weights.max`, 400 in the example), and display
     // ships `max` alone, so its cut there is that weight's cut, typed here, before the italic.
@@ -781,9 +783,6 @@ const main = async () => {
     // Both are loaded: the default mode's cut, which Brand B's new mode still holds when the family row is written (the
     // shim re-resolves in the mode written), and the mode's own cut, which follows with the cut row.
     const cuts = [...new Set(p.textPlan.filter((r) => r.fontFamilyVar === FAM).flatMap((r) => [r.fontStyle, own(r.fontStyle)]))];
-    const mine = modeFamilyFaces(p.fontPlan, p.textPlan).filter((x) => x.family === 'Urbanist');
-    ok(cuts.length > 0 && cuts.every((st) => mine.some((x) => x.style === st)),
-      `#5376 I: modeFamilyFaces crosses Brand B's own display family with each display style's cut and its cut in Brand B's mode${italicThere ? ' (italic there, #5204)' : ''} (${J(cuts)}, ${J(mine)})`);
     const f = new FileShim();
     f.faces = facesFor([prism3Alone(), OLD], cuts.map((style) => ({ family: 'Urbanist', style })));
     const r0 = await apply(prism3Alone(), f);
@@ -791,26 +790,7 @@ const main = async () => {
     // The type-variable stage's refusals, the list main.ts reports as "variable writes refused by Figma".
     const refused = r1.guarded.ok ? r1.guarded.result.tv.refused.map((x: { name: string }) => x.name) : ['(the apply was refused)'];
     ok(r0.guarded.ok && r1.guarded.ok && refused.length === 0 && cuts.every((st) => f.loaded.has(`Urbanist|${st}`)),
-      `#5376 I: the old layout's apply over bound styles loads Brand B's own family first, and Figma refuses no write (ok ${r1.guarded.ok}, refused ${J(refused)}, loaded ${J([...f.loaded].filter((k) => k.startsWith('Urbanist|')))})`);
-  }
-
-  // ── J  A CUSTOM MODE'S OWN CUT, NOT THE DEFAULT'S (#5385) ───────────────────────────────────────────────────────
-  // A custom mode that moves a weight holds another cut in the bound cut variable (`core/font/style/…`), but the style's
-  // baked cut is the default mode's. The mode's own family must be crossed with the mode's own cut, or Figma can refuse
-  // the write that re-resolves the bound styles. The default's cut stays crossed too: a mode the apply just added still
-  // holds it when the family row is written (#5204 × #5385, arm I). This reads the plan: Brand B's display family on
-  // Urbanist, its `strong` weight moved to 500 (body/strong is Semi Bold by default).
-  // Mutation: `modeFamilyFaces` back to the style's baked `fontStyle` alone → `#5385 J: …`.
-  console.log('J — a custom mode\'s family is crossed with that mode\'s own cut (#5385)');
-  {
-    const MOVED = oldPrism3() as BrandInput & Record<string, any>;
-    MOVED.modeLevers = { ...MOVED.modeLevers, 'brand-b': { ...MOVED.modeLevers?.['brand-b'], families: { body: 'Urbanist' }, weights: { strong: 500 } } };
-    const p = plansOfTheme(plainTheme(MOVED));
-    const styleRow = p.fontPlan.flatMap((c) => c.rows).find((r) => /\/font\/style\/body\/strong$/.test(r.name))!;
-    const own = new Set(styleRow.valuesByMode.map(String)), baked = p.textPlan.find((r) => r.fontStyleVar === styleRow.name)!.fontStyle;
-    const mine = modeFamilyFaces(p.fontPlan, p.textPlan).filter((x) => x.family === 'Urbanist').map((x) => x.style);
-    ok(own.size === 2 && mine.includes('Medium') && own.has(baked),
-      `#5385 J: Urbanist is crossed with Brand B's own Medium cut, not the default mode's ${baked} alone (cut variable ${J(styleRow.valuesByMode)}, crossed ${J(mine)})`);
+      `#5376 I: the apply over bound styles loads Brand B's own family first, and Figma refuses no write (ok ${r1.guarded.ok}, refused ${J(refused)}, loaded ${J([...f.loaded].filter((k) => k.startsWith('Urbanist|')))})`);
   }
 
   // ── K  A FONT FAMILY IS A TYPEFACE TOKEN (#5642) ─────────────────────────────────────────────────────────────────
@@ -869,11 +849,6 @@ const main = async () => {
         `#5642 K: ${route}, ${what}: its typefaces are hidden from publishing with no scopes (${hidden.length})`);
     }
     // THE FONT PRELOAD AND THE CUTS read a family's font beside its typeface alias, in a one-brand file too.
-    const old = oldPrism3() as BrandInput & Record<string, any>;
-    old.modeLevers = { ...old.modeLevers, 'brand-b': { ...old.modeLevers?.['brand-b'], families: { display: 'Urbanist', title: 'Urbanist' } } };
-    const p = plansOfTheme(plainTheme(old));
-    ok(modeFamilyFaces(p.fontPlan, p.textPlan).some((x) => x.family === 'Urbanist'),
-      `#5642 K: a custom mode's own family is still loaded before the write (${J(modeFamilyFaces(p.fontPlan, p.textPlan).map((x) => x.family))})`);
     const tight = { ...harbor, typography: { ...harbor.typography, weights: { ...harbor.typography?.weights, body: ['default', 'emphasis'] }, weightRoles: { ...harbor.typography?.weightRoles, emphasis: 600 } } } as BrandInput;
     const f6 = new FileShim();
     f6.faces = facesFor([tight]).map((x) => ({ ...x, style: x.style.replace('Semi Bold', 'SemiBold') }));
@@ -1101,6 +1076,19 @@ const main = async () => {
       `#5279 S: ${path}: Brand B's spacious 56px comes through brand, prism3's stays 44px, and every id holds (${J(at(f, 'pds3/brand/size/md/height', 'brand-b'))})`);
     await run(f, prism3);
     ok(!v(f, 'pds3/brand/size/md/height') && px(H, 'Default') === 44 && kept(), `#5279 S: ${path}: with Brand B back on the file's density its twin goes and the height stays 44px`);
+  }
+
+  // DARK'S RADIUS MOVED ON A FILE THAT ALREADY HAS THE MODE (#6768): every corner follows it each time, the control's with the others. Typed
+  // here: the control corner is square at 0, and 2px from 0.5 to 1.25. MUTATION: `control` given a mode only where the corner differs
+  // (`controlModes`, emit-figma-dims.ts) → `#6768 S`, at 1.25, where the 0 from before would stay.
+  for (const [path, run] of [['Update file', async (f: FileShim, i: BrandInput) => { await apply(i, f); }], ['the agent paste', (f: FileShim, i: BrandInput) => PASTE(i, f)]] as const) {
+    const f = fileFor([prism3Alone()]), px = (name: string): unknown => { const x = at(f, name, 'dark'); return typeof x === 'string' ? at(f, x, 'Default') : x; };
+    const seen: string[] = [];
+    for (const radius of [0, 1.25, 0.5, 0]) {
+      await run(f, { ...prism3Alone(), modeLevers: { dark: { radius } } } as BrandInput);
+      seen.push(`${radius}: ${px('pds3/control/size/md/radius')}`);
+    }
+    ok(seen.join(', ') === '0: 0, 1.25: 2, 0.5: 2, 0: 0', `#6768 S: ${path}: as Dark's radius moves, the control corner in the file's dark mode moves with it (${seen.join(', ')})`);
   }
 
   // A PERSON'S OWN `dark` MODE on `size`, `control` and `radius`, made by hand before Dark had these in Figma: it steps aside with

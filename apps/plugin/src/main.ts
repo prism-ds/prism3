@@ -50,7 +50,7 @@ import { availableStylesByFamily, brandFontGapLines } from './preload-fonts';
 import { brandSizeLine } from './brand-size';
 import { fontsNow, listedFace, readLeftOut } from './theme-left-out';
 import { conflictKey, choiceNote, isChoices, type CollisionChoices } from './collision-choice';
-import { APPLY_STAGES, fileAgrees, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans, type ThemeWrite } from './apply-theme';
+import { modeNamesIn, APPLY_STAGES, fileAgrees, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans, type ThemeWrite } from './apply-theme';
 import { emissionOf, fnv as fnvOf, themeDue } from './theme-emission';
 import { newerFileMessage } from './build-stamp';
 import { detailOf, readRecord as readValueRecord, recordOf, type ThemeDetail, type ThemeRecord } from './theme-record';
@@ -109,6 +109,7 @@ import { contractAsHeld, handModesNote, modeKeysOf, modeNamesOf, modesAsideNote,
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
 import { beforeStamps, themeData } from './older-file';
+import { asWritten, lostModesNote, renamedModesNote } from './written-modes';
 import { detailLines, keptDetailsNote, unsureDetailsNote } from './variable-details';
 import { heldAgrees, onItsWay, readValues, valuesMoved, wordFor, type FileValues, type WriteNotes } from './file-moved';
 import { facade } from './host-facade';
@@ -229,6 +230,8 @@ let agentLinkSwitched = false;
  *  serves the repo's `docs/public/` at `/docs` (`apps/studio/docs-route.mjs`). Opened in the browser by
  *  `figma.openExternal`, which needs no network permission, so the release build opens it too. */
 const DOCS_URL = 'https://prism3-ds.vercel.app/docs/';
+/** Figma's page on the apps that connect to it (#6310, Q-AG6 A), as the approved drawing cites it. */
+const FIGMA_AGENT_APPS_URL = 'https://help.figma.com/hc/en-us/articles/39252411778583-Figma-MCP-server-FAQs';
 /** #5176 (owner decision A, 2026-12-14): who runs in this session, as History names a kept run. `figma.currentUser`
  *  needs the `currentuser` permission, and throws without it; `runnerName` reads that as nobody, "Someone". */
 const runner = (): string => runnerName(() => figma.currentUser);
@@ -736,7 +739,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
     }
     for (const line of detailLines(guarded.result.details.kept, guarded.result.details.unsure)) console.log(line);   // #7102
-    const { details, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
+    const { details, lostModes, renamedModes, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -847,6 +850,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       modesAsideNote(modeMoves),   // #5828
       handModesNote(handModes.filter((m) => !m.presumed)),   // #5279
       presumedModesNote(handModes),   // #6782
+      renamedModesNote(renamedModes), lostModesNote(lostModes),   // #7104
       keptDetailsNote(details.kept), unsureDetailsNote(details.unsure),   // #7102
     ];
     // #499: styles whose emitted name was corrected (e.g. `Semi Bold` → `SemiBold`). Worth surfacing
@@ -1009,8 +1013,10 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     // The plans, exactly as `applyTheme` builds them (`themePlans`) — the plan is what defines "stale". No write. Since
     // #4472 the same call, so a two-brand file's `brand` collection and its regrouped modes are planned here too: built
     // apart, a brand's internal modes would read as planned and the layer as stranded.
-    const { theme, colorFiles, colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan, textPlan, stylesPlan, gridPlan } = themePlans(held);
-    const cols = await figma.variables.getLocalVariableCollectionsAsync();
+    const themed = themePlans(held);
+    const { theme, colorFiles, colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan, textPlan, stylesPlan, gridPlan } = themed;
+    const sought = new Set(modeNamesIn(themed));
+    const cols = (await figma.variables.getLocalVariableCollectionsAsync()).map((c) => asWritten(c, sought));   // #7104
     const styles = await localStyles();
     // #5642: a mode an earlier version wrote on `color` is still the file's only copy until Theme moves it into `brand`.
     const unmoved = withOldNames(unmovedModesOf(theme, cols.find((c) => c.name === brandPlan[0]?.name)?.modes.map((m) => m.name) ?? []), renames);
@@ -4791,6 +4797,9 @@ onUiMessage((msg: UiToMain) => {
     case 'open-docs':
       // #2637 Q384 — the bar's Docs. A read of nothing and a write to nothing in the file: never guarded.
       figma.openExternal(DOCS_URL);
+      return;
+    case 'open-agent-apps':
+      figma.openExternal(FIGMA_AGENT_APPS_URL);
       return;
     case 'open-issue':
       // #2069 Q116 A — Report a problem's prefilled issue. Only the issue form on this repo opens; anything else is dropped.

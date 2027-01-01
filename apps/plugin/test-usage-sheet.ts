@@ -453,16 +453,16 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
     const was = O.host.writes + O.host.reads - b, wrote = O.host.writes - w1, panel = O.page.children.find((k: Any) => k.name.endsWith(' usage')), pn = layers(panel).length;
     panel.remove(); t.remove();
     if (n > pn || calls > was) over.push(`${x.id}: ${n} layers and ${calls} calls, over ${pn} and ${was}`);
-    if (writes > wrote * 1.7) heavy.push(`${x.id}: ${writes} writes, over ${wrote}`);
+    if (writes > wrote * 1.8) heavy.push(`${x.id}: ${writes} writes, over ${wrote}`);
     sum.sheets[0] += n; sum.sheets[1] += calls; sum.sheets[2] += writes; sum.panel[0] += pn; sum.panel[1] += was; sum.panel[2] += wrote;
   }
   is(missed, [], `every/all ${leads.length} components draw with nothing missed`);
   is(lost.slice(0, 5), [], 'every/no planned word is left undrawn');
   is(over, [], 'cost/no component’s Overview and Guidance take more layers or more calls to Figma than its panel');
   // Reads outnumber writes about fifteen to one, so writes are held apart. The ceilings are typed: most components make more than their
-  // panel, Icon button the most more, at 1.65 times with Built from and Used in on it (#7135).
-  is(heavy, [], 'cost/no component writes more than 1.7 times what its panel did');
-  ok(sum.sheets[2] <= sum.panel[2] * 1.1, `cost/all of them together write at most 1.1 times what the panels did (${sum.sheets[2]}; the panels, ${sum.panel[2]})`);
+  // panel, Icon button the most more, at 1.75 times with Built from, Used in and the four places for a brand's words (#7135).
+  is(heavy, [], 'cost/no component writes more than 1.8 times what its panel did');
+  ok(sum.sheets[2] <= sum.panel[2] * 1.15, `cost/all of them together write at most 1.15 times what the panels did (${sum.sheets[2]}; the panels, ${sum.panel[2]})`);
   is(dear, [], 'cost/no Variants sheet takes more than its ceiling, by how many examples it has');
   console.log(`    Variants: ${sum.variants[0]} layers and ${sum.variants[1]} writes for ${sum.variants[2]} examples`);
   console.log(`    ${leads.length} components: sheets ${sum.sheets[0]} layers, ${sum.sheets[1]} calls; panels ${sum.panel[0]} layers, ${sum.panel[1]} calls`);
@@ -473,10 +473,11 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
   const P = fileOf('harbor');
   P.host.current = P.page;
   await ensureDocsParts(P.host.api, P.parts, PARTS);
+  const own = await usageModes(P.host.api), as = ctx({ modes: own.pin });
   const whose = componentDefs.filter((d) => leadsPanel(d.id) && d.states.length && !d.figmaProperties?.stateAxis && Object.values((d.anatomy?.parts ?? {}) as Record<string, Any>).some((p) => p.nesting?.kind === 'nest-exposed' && p.nesting.expose.includes('state')));
   ok(whose.length > 0, `inside/there are components whose part has their states (${whose.length})`);
   for (const x of whose) {
-    const set = setInDocs(P.host, P.page, x.id, P.brand), d = await drawUsage(P.host.api, P.parts, set, planUsage(x, { modes, names }), ctx());
+    const set = setInDocs(P.host, P.page, x.id, P.brand), d = await drawUsage(P.host.api, P.parts, set, planUsage(x, { modes, names }), as);
     const part = Object.values(x.anatomy!.parts as Record<string, Any>).find((p) => p.nesting?.kind === 'nest-exposed')!, inner = def(part.nests), looks = (inner.variants as Any).selection as string[];
     const at = (d.frame as Any).findAll((n: Any) => n.name === 'States' && n.type === 'FRAME')[0].findAll((n: Any) => n.name === 'Row') as Any[];
     const on = at.map((r) => r.children.filter((c: Any) => c.name === 'Example').map((c: Any) => { const v = c.findAll((n: Any) => n.componentProperties?.state)[0].componentProperties; return `${v.selection.value} ${v.state.value}`; }));
@@ -486,7 +487,7 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
   // A part Figma won't set leaves its cell empty: an example in another state than its name says would be wrong.
   const set = setInDocs(P.host, P.page, 'checkbox-row', P.brand);
   for (const n of set.findAll((n: Any) => n.componentProperties?.state)) { const to = n._own._variantOf; n._own._variantOf = (self: Any, v: Any) => { if (v.state === 'hover') throw new Error('in setProperties: Unable to find a variant with those property values'); to(self, v); }; }
-  const d = await drawUsage(P.host.api, P.parts, set, planUsage(def('checkbox-row'), { modes, names }), ctx());
+  const d = await drawUsage(P.host.api, P.parts, set, planUsage(def('checkbox-row'), { modes, names }), as);
   const rows = (d.frame as Any).findAll((n: Any) => n.name === 'States' && n.type === 'FRAME')[0].findAll((n: Any) => n.name === 'Row') as Any[];
   is([rows.map((r) => r.children.filter((c: Any) => c.name === 'Example' && c.children.length).length), d.misses], [[3, 0, 3, 3, 3], ['unchecked', 'checked', 'indeterminate'].map((v) => `the part inside checkbox-row has no selection ${v}, state hover`)], 'inside/a state the part lacks has no example, and is named');
 }

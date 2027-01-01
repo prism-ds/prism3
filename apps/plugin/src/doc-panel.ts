@@ -13,6 +13,7 @@
  *
  * What is drawn is `usage-plan.ts` and `usage-sheet.ts`; when, `usage-draw.ts`; where, `sheet-place.ts`.
  */
+import { asWritten } from './written-modes';
 import { readSetMark } from './set-moved';
 import { facade } from './host-facade';
 import { partName, type DocSectionId, type ComponentDef, componentDefs, CANVAS_FURNITURE } from '@prism3/engine/components';
@@ -455,7 +456,7 @@ export const usageModes = async (api: Pick<PanelApi, 'variables'>): Promise<{ mo
   const col = cols.find((c) => c.id === ground?.variableCollectionId);
   if (!col) return { modes: [], pin };
   for (const m of PANEL_MODES) {
-    const mode = col.modes.find((x) => x.name.toLowerCase() === m);
+    const mode = asWritten(col).modes.find((x) => x.name.toLowerCase() === m);   // #7104; the pin takes the collection itself
     if (mode) pin.set(m, { collection: col, modeId: mode.modeId });
   }
   return { modes: [...pin.keys()], pin };

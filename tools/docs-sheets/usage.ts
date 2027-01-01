@@ -1,7 +1,8 @@
 /**
  * PICTURES OF THE USAGE SHEETS (#4488, PR 6): `npx tsx tools/docs-sheets/usage.ts <out dir> [brand/component …]`, and with
  * `before` first in the list, of the panel the sheets replaced (`apps/plugin/older-usage-panel.ts`), or `place`, of
- * a component's page before and after an Update file over a panel somebody wrote in. The set is
+ * a component's page before and after an Update file over a panel somebody wrote in, or `words`, of sheets with a brand's own words in
+ * their places (#7135), after an update. The set is
  * the engine's own plans (`apps/plugin/plan-set.ts`), the sheets are drawn by the plugin's drawing into `docs-shim.ts`, and
  * a browser lays them out. Its boxes are handed back before the numbered markers go on, as Figma's layout would be. Not a
  * gate: `apps/plugin/test-usage-sheet.ts` holds what can be asserted.
@@ -17,6 +18,7 @@ import { setInDocs, turnedInDocs } from '../../apps/plugin/plan-set';
 import { DOC_BLOCK_DEFS, ensureDocBlock } from '../../apps/plugin/src/doc-block';
 import { drawOlderPanel, panelWidthFor } from '../../apps/plugin/older-usage-panel';
 import { usageModes } from '../../apps/plugin/src/doc-panel';
+import { placeOf, placesOn } from '../../apps/plugin/src/brand-words';
 import { planUsage } from '../../apps/plugin/src/usage-plan';
 import { drawUsage } from '../../apps/plugin/src/usage-sheet';
 import { drawDocPanel } from '../../apps/plugin/src/usage-draw';
@@ -25,7 +27,7 @@ import { htmlOf } from './html';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const HERE = dirname(fileURLToPath(import.meta.url));
-const [out = 'docs-usage-out', ...rest] = process.argv.slice(2), before = rest[0] === 'before', place = rest[0] === 'place', asked = before || place ? rest.slice(1) : rest;
+const [out = 'docs-usage-out', ...rest] = process.argv.slice(2), before = rest[0] === 'before', place = rest[0] === 'place', words = rest[0] === 'words', asked = before || place || words ? rest.slice(1) : rest;
 mkdirSync(out, { recursive: true });
 const { chromium } = createRequire(import.meta.url)('playwright') as typeof import('playwright');
 const browser = await chromium.launch();
@@ -111,6 +113,35 @@ const shot = async (what: string): Promise<void> => {
     await whole(`place-before-${brand}-${id}`);
     await drawDocPanel(host.api, set, def, { names });
     await whole(`place-after-${brand}-${id}`);
+    await tab.close();
+    return;
+  }
+  /** A brand's words in each place, as an agent would write them (`docs/50-brand-words-on-docs-sheets.md`). Made up, and the Arabic is a sample. */
+  if (words) {
+    const def = componentDefs.find((d) => d.id === id)!, draw = async (): Promise<Any> => { const o = await drawDocPanel(host.api, set, def, { names }); if (o.kept.length) throw new Error(o.kept.join()); return page._kids.find((n: Any) => / usage$/.test(n.name)); };
+    let sheets = await draw();
+    const fonts = (n: Any): void => { for (const t of n.findAll((x: Any) => x.type === 'TEXT')) host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); }, put = (i: Any, say: Record<string, string>): Any => { fonts(i); i.setProperties(Object.fromEntries(Object.entries(say).map(([k, v]) => [Object.keys(i.componentProperties).find((x) => x.split('#')[0] === k)!, v]))); return i; };
+    const part = (name: string, variant?: string): Any => { const p = parts._kids.find((n: Any) => n.name === name); return (variant ? p.children.find((v: Any) => v.name === variant) : p).createInstance(); };
+    const spot = (x: string): Any => placesOn(sheets).find((p) => placeOf(p) === x), arabic = id === 'text-field';
+    for (const [x, say] of Object.entries(arabic ? { about: 'حقل لكتابة إجابة قصيرة، مثل الاسم أو البريد.', use: 'للإجابات التي لا تزيد عن سطر واحد.' } : { about: 'Buttons start an action, like booking a berth or paying a bill. To take someone to another page, use a link.', use: 'One filled button on each screen, for the step that matters most.\nOutline for the step beside it, like Save for later.', avoid: 'Moving to another page: use a link.\nTurning a setting on or off: use a switch.' })) {
+      const note = put(spot(x).children[0], { Description: say }), t = note.findAll((n: Any) => n.name === 'Description')[0];
+      if (say.includes('\n')) t.setRangeListOptions(0, say.length, { type: 'UNORDERED' }); else delete t._own._list;
+      delete t._own._runs;
+    }
+    const own = spot('examples');
+    own.appendChild(put(part('_Docs-section'), arabic ? { Title: 'In this brand', Description: 'Real labels, in Arabic.' } : { Title: 'In Harbor', Description: 'How Harbor words its buttons.' }));
+    const stage = part('_Docs-stage', 'Surface=default').detachInstance();
+    own.appendChild(stage);
+    for (const label of arabic ? ['الاسم'] : ['Book a berth', 'Pay the bill']) { const i = set.children[0].createInstance(); fonts(i); i.findAll((n: Any) => n.type === 'TEXT')[0].characters = label; stage.appendChild(i); }
+    own.appendChild(put(part('_Docs-row', 'Type=plain'), { Name: 'Length', 'Value 1': '20 characters or fewer, so a translation still fits on a phone.' }));
+    own.visible = true;
+    sheets = await draw();
+    const color = host.cols.find((c) => c.name === 'color')!;
+    for (const mode of color.modes.slice(0, 2)) {
+      page.setExplicitVariableModeForCollection(color, mode.modeId);
+      await show(sheets, `words-${brand}-${id}-${mode.name}`);
+      for (const s of sheets._kids) await (await tab.$(`[data-n="${s.id}"]`))!.screenshot({ path: join(out, `words-${brand}-${id}-${s.name.toLowerCase()}-${mode.name}.png`) });
+    }
     await tab.close();
     return;
   }

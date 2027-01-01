@@ -1366,26 +1366,34 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
   const mp = `${root}.motion`;
   // An arriving preset's closing half (#2857, Q-PT3 A) is the same five aliases one level down, at
   // `motion.preset.<name>.exit.*`: one step shorter on the `exit` role by default, re-pointed like any slot.
-  const half = (base: string, label: string, h: MotionPresetHalf): Record<string, Token> => {
+  const targetsOf = (h: MotionPresetHalf): { duration: string; easing: string; 'duration-reduced': string } => ({
+    duration: 'step' in h.duration ? `${mp}.duration.${h.duration.step}` : `${mp}.spring-duration.${h.duration.spring}`,
+    easing: 'role' in h.easing ? `${mp}.easing-role.${h.easing.role}` : 'curve' in h.easing ? `${mp}.easing.${h.easing.curve}` : `${mp}.spring-easing.${h.easing.spring}`,
+    'duration-reduced': 'step' in h.reduced ? `${mp}.duration-reduced.${h.reduced.step}` : msPath(h.reduced.ms),
+  });
+  const half = (base: string, label: string, h: MotionPresetHalf, phone?: MotionPresetHalf): Record<string, Token> => {
     const spring = 'spring' in h.easing;
-    const dTarget = 'step' in h.duration ? `${mp}.duration.${h.duration.step}` : `${mp}.spring-duration.${h.duration.spring}`;
-    const eTarget = 'role' in h.easing ? `${mp}.easing-role.${h.easing.role}` : 'curve' in h.easing ? `${mp}.easing.${h.easing.curve}` : `${mp}.spring-easing.${h.easing.spring}`;
+    const { duration: dTarget, easing: eTarget, 'duration-reduced': rTarget } = targetsOf(h);
+    // On a phone (Q-MH7 A, #1756): the target each slot that differs takes there. `buildMobileMedia` reads it.
+    const there = phone && targetsOf(phone);
+    const onPhone = (slot: 'duration' | 'easing' | 'duration-reduced', own: string): Record<string, unknown> =>
+      (there && there[slot] !== own ? { phone: { $type: slot === 'easing' ? 'cubicBezier' : 'duration', aliasOf: there[slot] } } : {});
     const delayTarget = h.delay === null ? msPath(0) : `${mp}.delay.${h.delay}`;
-    const rTarget = 'step' in h.reduced ? `${mp}.duration-reduced.${h.reduced.step}` : msPath(h.reduced.ms);
     const durSays = 'step' in h.duration ? `the ${h.duration.step} step` : `the ${h.duration.spring} spring's settle time`;
     const easeSays = 'role' in h.easing ? `the ${h.easing.role} role (${roleCurveOf.get(h.easing.role)})` : 'curve' in h.easing ? `the ${h.easing.curve} curve` : `the ${h.easing.spring} spring`;
     return {
-      duration: presetSlot('duration', dTarget, `${label} duration — ${durSays}`),
-      easing: presetSlot(spring ? 'linearEasing' : 'cubicBezier', eTarget, `${label} easing — ${easeSays}`),
+      duration: presetSlot('duration', dTarget, `${label} duration — ${durSays}`, onPhone('duration', dTarget)),
+      easing: presetSlot(spring ? 'linearEasing' : 'cubicBezier', eTarget, `${label} easing — ${easeSays}`, onPhone('easing', eTarget)),
       delay: presetSlot('duration', delayTarget, `${label} delay — ${h.delay === null ? 'none, it starts at once' : `the ${h.delay} delay`}`),
-      'duration-reduced': presetSlot('duration', rTarget, `${label} reduced duration — ${'step' in h.reduced ? `the ${h.reduced.step} step's reduced twin` : `a ${h.reduced.ms}ms fade, the short fade a spring becomes`}, derived from the duration`, { derived: true }),
+      'duration-reduced': presetSlot('duration', rTarget, `${label} reduced duration — ${'step' in h.reduced ? `the ${h.reduced.step} step's reduced twin` : `a ${h.reduced.ms}ms fade, the short fade a spring becomes`}, derived from the duration`, { derived: true, ...onPhone('duration-reduced', rTarget) }),
       transition: presetComposite(base, spring, `${label} — ${durSays} on ${easeSays}, ${h.delay === null ? 'at once' : `after the ${h.delay} delay`}`),
     };
   };
   for (const pr of m.presets) {
     const base = `${mp}.preset.${pr.preset}`;
-    motion.preset[pr.preset] = half(base, `preset ${pr.preset}`, pr);
-    if (pr.exit) motion.preset[pr.preset].exit = half(`${base}.exit`, `preset ${pr.preset} exit`, pr.exit);
+    const phone = m.phonePresets?.find((x) => x.preset === pr.preset);
+    motion.preset[pr.preset] = half(base, `preset ${pr.preset}`, pr, phone);
+    if (pr.exit) motion.preset[pr.preset].exit = half(`${base}.exit`, `preset ${pr.preset} exit`, pr.exit, phone?.exit);
   }
 
   // ---- typography axis — primitive tier (Phase 1) ----

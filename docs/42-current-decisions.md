@@ -235,6 +235,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | on a white page the second and third surfaces are 100 and 150 | 2026-12-27 | `docs/06-surface-and-content-color-model.md` | #6691 |
 | 050 is at the lightness its name says, and the steps after it space out evenly | 2026-12-26 | `docs/06-surface-and-content-color-model.md` | #3928 |
 | text has two tiers, and the third is for icons only (Q-VB4 C) | 2026-12-26 | `docs/06-surface-and-content-color-model.md` | #6693 |
+| docs sheets: what changes with the component is drawn, and what changes with the client is written by a person or an agent | 2027-01-01 | `docs/50-brand-words-on-docs-sheets.md` | #7135 |
 
 ## Known gaps, named rather than silent
 

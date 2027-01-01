@@ -176,7 +176,7 @@ export const changedOn = (n: SgNode): string[] => {
 };
 /** Whether a person changed how a text Prism3 wrote looks, or its name: anything Figma lists but the words and sizes, a run of its
  *  words set apart, or a mode pinned on it, which Figma's list leaves out. */
-const restyled = (n: SgNode): boolean => {
+export const restyled = (n: SgNode): boolean => {
   const list = (n as { overrides?: readonly { id: string; overriddenFields: readonly string[] }[] }).overrides ?? [];
   if (list.some((o) => o.overriddenFields.some((k: string) => !OURS_ON_TEXT.has(k)))) return true;
   const runs = new Set(list.filter((o) => o.overriddenFields.includes('styledTextSegments')).map((o) => String(o.id)));

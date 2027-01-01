@@ -2,7 +2,7 @@
  * A COMPONENT'S USAGE SHEETS, DRAWN (#4488, Q4488.2 A; #7135): Overview, Variants and Guidance (`usage-plan.ts`), 2200 wide, side by side
  * in one frame, from the shared Docs parts (`docs-parts.ts`), on the brand's own page color (Q4488.5 A).
  *
- *   usage ─┬ Overview ── header, body ─┬ notes       the narrow column, a Text part for each
+ *   usage ─┬ Overview ── header, body ─┬ notes       the narrow column, a Text part for each, three in a place for a brand's words
  *          │                           └ sections    heading, stages of examples, rows
  *          ├ Variants ── the same, only where it has something to show
  *          └ Guidance ── the same
@@ -27,8 +27,9 @@
  */
 import { SECTION_W, SHEET_PAD, badgePart, ensureDocsParts, followWidth, headerPart, kitOf, rowPart, sectionPart, stagePart, textPart, type DocsPart, type DocsPartsApi, type DocsPartsPage, type Kit, type PartNode } from './docs-parts';
 import { watchDraw, type DrawWatch } from './draw-watch';
+import { WORDS_PRINT, markPlace, type PlaceId } from './brand-words';
 import { CODE_STYLE, TOOL_MONO, variantValues } from './doc-block';
-import { NON_TEXT_FLOOR, codeRuns, fixedInk, groundExample, groundCaption, groundIn, type PNode, type PanelApi, type PanelVariable } from './doc-panel';
+import { NON_TEXT_FLOOR, codeRuns, fixedInk, groundExample, groundCaption, groundIn, panelPrint, type PNode, type PanelApi, type PanelVariable } from './doc-panel';
 import { anatomyMembers, find, partMarkers, reveal, type MarkedSpecimen, type AnatomyMark } from './part-markers';
 import { byTail } from './brand-type';
 import { boundable, tailFinder } from './host-lookups';
@@ -222,8 +223,11 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
 
   const drop = (n: PartNode | undefined): void => { if (n) w.dropped(n); (n as unknown as PNode | undefined)?.remove?.(); };
   const add = (into: PartNode, n: PartNode): PartNode => { into.appendChild?.(n); return n; };
+  const saysIn = (n: PartNode, name: string): string => String(find(n as unknown as PNode, name)?.characters ?? '');
+  /** What a copy that isn't watched said the moment it was written, by its id. A part somebody took a text out of can't say all it's given. */
+  const wrote = new Map<string, readonly [string, string]>();
   /** An instance of a part in `into`, `width` wide, its words set by name; or the same words as plain texts. */
-  const place = async (part: PartNode | undefined, into: PartNode, say: Record<string, string>, width: number, name: DocsPart): Promise<PartNode> => {
+  const place = async (part: PartNode | undefined, into: PartNode, say: Record<string, string>, width: number, name: DocsPart, watched = true): Promise<PartNode> => {
     const i = part && ready.has(part) ? part.createInstance!() as Placed : undefined;
     if (i) {
       made.push(i as unknown as PNode);
@@ -233,7 +237,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       const own = Object.keys(i.componentProperties ?? {}), props: Record<string, string> = {};
       for (const [word, text] of Object.entries(say)) { const key = own.find((x) => x.replace(/#[^#]*$/, '') === word); if (key) props[key] = text; else miss(`${part!.name} has no ${word}`); }
       i.setProperties?.(props);
-      w.said(i);
+      if (watched) w.said(i); else wrote.set(String(i.id), [saysIn(i, 'Title'), saysIn(i, 'Description')]);
       return i;
     }
     const f = k.frame(name === 'row' ? 'Row' : 'Words', 'VERTICAL', { itemSpacing: 4, padding: { t: 12, r: 0, b: 12, l: 0 } });
@@ -413,14 +417,28 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     const notes = add(body, k.frame('Notes', 'VERTICAL', { itemSpacing: 40 })), main = add(body, k.frame('Sections', 'VERTICAL', { itemSpacing: SHEET_PAD }));
     k.wide(notes, NOTES_W); k.wide(main, SECTION_W);
     for (const h of [sheet, body, notes, main]) await w.seal(h, true);
+    /** A frame for a brand's words, in `into`. Writing in it is no change to the sheet, even while the sheet is drawn, so its words aren't
+     *  watched: how it was drawn is kept on it, and only where it still says what was written (`sealed`). */
+    const words = (into: PartNode, id: PlaceId, name: string, ours: string, width: number): { at: PartNode; sealed(): Promise<void> } => {
+      const at = add(into, k.frame(`Brand words: ${name}`, 'VERTICAL', { itemSpacing: 24 }));
+      k.wide(at, width);
+      markPlace(at as unknown as PNode, id, ours, ours && name);
+      return { at, sealed: async () => {
+        const n = at as unknown as PNode, print = await panelPrint(n, false, w.mains), [title, text] = wrote.get(String(at.children?.[0]?.id)) ?? [ours && name, ours];
+        if ((n.children ?? []).length === (ours ? 1 : 0) && saysIn(at, 'Description') === text && saysIn(at, 'Title') === title) n.setSharedPluginData?.('prism3', WORDS_PRINT, print);
+        await w.seal(at, true);
+      } };
+    };
     for (const n of s.notes) {
       const lines = (n.inSet ? inSet(here, s, ctx.turned?.set) : n.text).map(codeRuns), runs: [number, number][] = [];
       let at = 0;
       for (const l of lines) { runs.push(...l.runs.map(([a, b]): [number, number] => [a + at, b + at])); at += l.text.length + 1; }
-      const i = await place(got.parts.text, notes, { Title: n.title, Description: lines.map((l) => l.text).join('\n') }, NOTES_W, 'text');
+      const text = lines.map((l) => l.text).join('\n'), own = n.place ? words(notes, n.place, n.title, text, NOTES_W) : undefined;
+      const i = await place(got.parts.text, own?.at ?? notes, { Title: n.title, Description: text }, NOTES_W, 'text', !own);
       if (runs.length || n.list) await dress(textIn(i, 'Description'), runs, [], n.list);
-      await w.seal(i);
+      await (own ? own.sealed() : w.seal(i));
     }
+    if (s.place) { const own = words(main, s.place, W.examples, '', SECTION_W); own.at.visible = false; await own.sealed(); }
     for (const x of s.sections) {
       if (x.rtl && !ctx.turned) continue;
       const sec = add(main, k.frame(x.title, 'VERTICAL')), line = codeRuns(x.line);
