@@ -4759,19 +4759,20 @@ for (const host of ['web', 'figma']) {
         ok(!!ovS && ovS.visible && ovS.words === 'Exporting manifest' && ovS.area <= BUSY_OVERLAP_MAX && ovS.arcFits && ovS.position !== 'static',
           `#2908 ${where}: the busy spinner sits beside "Exporting manifest", not over it (shared area ${ovS?.area ?? 'unmeasured'}px², at most ${BUSY_OVERLAP_MAX}; arc ${ovS?.arc?.w}×${ovS?.arc?.h} in a ${ovS ? Math.round((ovS.cell.r - ovS.cell.l) * 10) / 10 : '?'}px cell, cell position ${ovS?.position}; ${JSON.stringify(ovS)})`);
         await postMsg(page, { type: 'component-manifest', text: null });
-        // #4365 PR 3: Draw specs for the selected component posts draw-sheet alone, and its result is the row's own result line. While it
+        // #4365 PR 3: Draw specs for the selected component posts draw-sheet alone, and its result is said in its dialog (#7131). While it
         // draws it is a specs run in History, and the foot's Update file waits. The rest of how the two hold each other is
         // `test-style-guides-page.mjs`'s. Mutation: its click posts draw-specs → `sheet/posts`; a sheet left out of
         // `ownWriteView` → `sheet/holds the foot`.
-        await postMsg(page, { type: 'sheet-pick', pick: { picked: { name: 'Button', ours: true, library: false, drawn: false, lead: 'button' }, sheets: 0 } });
+        await postMsg(page, { type: 'sheet-pick', pick: { picked: { layer: '1:1', id: '1:2', name: 'Price tile', ours: false, library: false, drawn: false } } });
         await settle(page);
-        const shOn = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-strip-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null }; });
+        await hooks.click(page.locator('[data-p3="docs-pick-draw"]'), WAIT);
+        const shOn = await page.evaluate(() => { const b = document.querySelector('[data-p3="draw-go"]'); return { off: b?.getAttribute('aria-disabled') ?? null, label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null }; });
         await settleWrites(page);
-        await hooks.click(page.locator('[data-p3="docs-strip-draw"]'), WAIT);
+        await hooks.click(page.locator('[data-p3="draw-go"]'), WAIT);
         const shW = await takeWrites(page);
-        ok(shOn.off === null && shOn.label === 'Draw specs for Button' && shW.length === 1 && canon(shW[0]) === canon({ type: 'draw-sheet' }),
+        ok(shOn.off === null && shOn.label === 'Draw now' && shW.length === 1 && canon(shW[0]) === canon({ type: 'draw-sheet', of: { layer: '1:1', id: '1:2' } }),
           `${where}: #4365 sheet/posts: Draw sheet is on and posts draw-sheet alone (${JSON.stringify(shOn)}, posted ${JSON.stringify(shW)})`);
-        const shFoot = await footIs('off'), ovD = await page.evaluate(BUSY_OVERLAP, '[data-p3="docs-strip-draw"]');
+        const shFoot = await footIs('off'), ovD = await page.evaluate(BUSY_OVERLAP, '[data-p3="draw-go"]');
         ok(!!ovD && ovD.visible && ovD.words === 'Drawing the sheet' && ovD.area <= BUSY_OVERLAP_MAX && ovD.arcFits && ovD.position !== 'static',
           `#2908 ${where}: the busy spinner sits beside "Drawing the sheet", not over it (${JSON.stringify(ovD)})`);
         await settle(page);
@@ -4779,20 +4780,20 @@ for (const host of ['web', 'figma']) {
         ok(shFoot === 'off' && shD.ops['specs']?.state === 'running' && shD.ops['components']?.state !== 'running',
           `${where}: #4365 sheet/holds the foot: while it draws, Update file is off and History's Specs row runs (${shFoot}, ${JSON.stringify(shD.ops['specs'] ?? null)})`);
         await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'Select a component.', lines: ['Select a component.'] });
-        await page.waitForFunction(() => document.querySelector('[data-p3="docs-sheet-result"]')?.textContent?.includes('no sheet drawn'), null, { timeout: 5000 }).catch(() => {});
-        const shR = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-sheet-result"]')?.textContent?.trim() ?? null, busy: document.querySelector('[data-p3="docs-strip-draw"]')?.getAttribute('aria-busy') ?? null }));
-        ok(shR.line === 'no sheet drawn. Select a component.' && shR.busy === null && await footIs('on') === 'on', `${where}: #4365 sheet/result: the host's answer ends it and is the row's result line, and the foot's button is back (${JSON.stringify(shR)})`);
+        await page.waitForFunction(() => document.querySelector('[data-p3="draw-done"]') && document.querySelector('[data-p3="draw-status"]')?.textContent?.includes('no sheet drawn'), null, { timeout: 5000 }).catch(() => {});
+        const shR = await page.evaluate(() => ({ line: document.querySelector('[data-p3="draw-status"]')?.textContent?.trim() ?? null, busy: document.querySelector('[data-p3="draw-go"]')?.getAttribute('aria-busy') ?? null }));
+        ok(shR.line === 'no sheet drawn. Select a component.' && shR.busy === null && await footIs('on') === 'on', `${where}: #4365 sheet/result: the host's answer ends it and is said in the dialog, and the foot's button is back (${JSON.stringify(shR)})`);
+        await hooks.click(page.locator('[data-p3="draw-done"]'), WAIT);
         // Q4365.4 A: its switch is on by default, and turned off it saves that one choice in the file and draws nothing.
         // Mutation: the switch saves `on` for `!on` → `sheet/unwritten`.
         const gaps = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-unwritten"]'); return { on: b?.getAttribute('aria-checked') ?? null, name: b?.getAttribute('aria-label') ?? null, off: b?.disabled ?? null }; });
-        await hooks.click(page.locator('[data-p3="docs-specs-options"]'), WAIT);   // #4882 (Q-DX10 A): behind the row's Options
         const gOn = await gaps();
         await settleWrites(page);
         await page.evaluate(() => { window.__gq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type === 'doc-settings-save') window.__gq.push(JSON.parse(JSON.stringify(m))); }); });
         await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'), WAIT);
         await page.waitForFunction(() => window.__gq.length > 0, null, { timeout: 5000 }).catch(() => {});
         const gOff = await gaps(), gSaid = await page.evaluate(() => window.__gq), gDrew = await takeWrites(page);
-        ok(gOn.on === 'true' && gOn.name === 'Sections that need an author' && gOn.off === false && gOff.on === 'false' && gSaid.length === 1 && gSaid[0].settings.sheetLeaveOut === true && !('specs' in gSaid[0].settings) && gDrew.length === 0,
+        ok(gOn.on === 'true' && gOn.name === 'Space for your notes on every sheet' && gOn.off === false && gOff.on === 'false' && gSaid.length === 1 && gSaid[0].settings.sheetLeaveOut === true && !('specs' in gSaid[0].settings) && gDrew.length === 0,
           `${where}: #4365 sheet/unwritten: the switch is on by default, and off is saved in the file with no draw (${JSON.stringify(gOn)}, ${JSON.stringify(gOff)}, saved ${JSON.stringify(gSaid)})`);
         await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'), WAIT);
         await page.waitForFunction(() => window.__gq.length > 1, null, { timeout: 5000 }).catch(() => {});
@@ -43703,8 +43704,9 @@ for (const w of [1280, 380]) {
       const first = await reported(page);
       step = 'the press';
       await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-      await postMsg(page, { type: 'sheet-pick', pick: { sheets: 0, picked: { name: 'Button', ours: true, library: false, drawn: false, lead: 'button' } } });
-      await hooks.click(page.locator('[data-p3="docs-strip-draw"]'), WAIT);
+      await postMsg(page, { type: 'sheet-pick', pick: { picked: { layer: '1:1', id: '1:2', name: 'Price tile', ours: false, library: false, drawn: false } } });
+      await hooks.click(page.locator('[data-p3="docs-pick-draw"]'), WAIT);
+      await hooks.click(page.locator('[data-p3="draw-go"]'), WAIT);
       await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'x', lines: ['x'], causes: [] });
       await settle(page);
       const then = await reported(page);
@@ -43719,17 +43721,19 @@ for (const w of [1280, 380]) {
     let step = 'Docs';
     try {
       await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-      await postMsg(page, { type: 'sheet-pick', pick: { sheets: 0, picked: { name: 'Button', ours: true, library: false, drawn: false, lead: 'button' } } });
+      await postMsg(page, { type: 'sheet-pick', pick: { picked: { layer: '1:1', id: '1:2', name: 'Price tile', ours: false, library: false, drawn: false } } });
+      await hooks.click(page.locator('[data-p3="docs-pick-draw"]'), WAIT);
       step = 'the draw';
-      await hooks.click(page.locator('[data-p3="docs-strip-draw"]'), WAIT);
+      await hooks.click(page.locator('[data-p3="draw-go"]'), WAIT);
       await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'No sheet.', lines: ['No sheet.'], causes: [] });
       await settle(page);
-      const under = await page.evaluate(() => /no sheet drawn/.test(document.querySelector('[data-p3="docs-sheet-result"]')?.textContent ?? ''));
+      const under = await page.evaluate(() => /no sheet drawn/.test(document.querySelector('[data-p3="draw-status"]')?.textContent ?? ''));
       const cards = await reported(page);
       step = 'History';
+      await hooks.click(page.locator('[data-p3="draw-done"]'), WAIT);
       await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
       const tab = await page.evaluate(() => document.querySelector('[data-p3="update-tab-history"]')?.getAttribute('aria-label') ?? null);
-      ok(JSON.stringify([under, cards, tab]) === '[true,[],null]', `${where}: #6729 sheet: a sheet not drawn is reported under the button and nowhere else ([said under it, cards, History's tab mark]: ${JSON.stringify([under, cards, tab])})`);
+      ok(JSON.stringify([under, cards, tab]) === '[true,[],null]', `${where}: #6729 sheet: a sheet not drawn is reported in its dialog and nowhere else ([said in it, cards, History's tab mark]: ${JSON.stringify([under, cards, tab])})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: #6729 the case stopped at "${step}" — ${stopped(e)}`);
@@ -44103,7 +44107,9 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       // From the review of #6430: with the rest open, Details on the last card opened under the window's edge, unscrolled.
       await cardPut(page, CARDS.danger);
       await cardPut(page, { ...CARDS.warning, detail: `${CARDS.warning.detail}. `.repeat(6), actions: [{ label: 'Open the newer brand that the other tab has saved since this one was opened here', hook: 'card-act' }] });
-      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      // #6946: a worse message that arrived with focus on the warning's card opened the stack already.
+      if ((await page.locator('[data-p3="message-more"]').getAttribute('aria-expanded')) !== 'true') await hooks.click(page.locator('[data-p3="message-more"]'));
+      await settle(page);
       const low = page.locator('[data-p3="message-card"]').last().locator('[data-p3="message-detail"]');
       if (await low.evaluate((n) => n.open)) { await hooks.click(low.locator('summary')); await settle(page); }
       await hooks.click(low.locator('summary')); await settle(page);
@@ -44290,7 +44296,11 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     const long = await page.evaluate(() => { const s = document.querySelector('[data-p3="message-detail"][open] summary')?.getBoundingClientRect(), d = document.querySelector('[data-p3="message-dock"]').getBoundingClientRect(); return s ? [s.top >= d.top - 0.5, s.bottom <= innerHeight] : null; });
     ok(JSON.stringify(long) === JSON.stringify([true, true]), `${where}: long details: taller than the window, it shows from its head (${JSON.stringify(long)})`);
     step = 'dismissed';
-    for (let i = 0; i < 2; i += 1) { await page.locator('[data-p3="card-dismiss"]').last().focus(); await page.keyboard.press('Enter'); await settle(page); }
+    for (let i = 0; i < 2; i += 1) {
+      // #6946: focus never lands on the next card's button, so it leaves the cards, and what is left folds to its line.
+      if (await page.locator('[data-p3="message-line"]').isVisible()) { await hooks.click(page.locator('[data-p3="message-line"]')); await settle(page); }
+      await page.locator('[data-p3="card-dismiss"]').last().focus(); await page.keyboard.press('Enter'); await settle(page);
+    }
     const none = await page.evaluate(() => [document.querySelector('[data-p3="message-cards"]').hidden, document.querySelector('.p3-levers').getBoundingClientRect().bottom, document.activeElement !== document.body]);
     ok(JSON.stringify(none) === JSON.stringify([true, 420, true]), `${where}: dismissed: the page has its height back, and focus is still on it (${JSON.stringify(none)})`);
     // From the review of #6590: the message came second, onto a control that already had focus. Every control Tab reaches in
@@ -44678,6 +44688,96 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     await smallDrop(page, SMALL.id, SMALL_INFO.id);
     const last = await page.evaluate(() => document.activeElement.dataset.p3 ?? document.activeElement.tagName);
     ok(last === 'rail-theme', `${where}: changes form: the line goes with its last message, and focus goes back where it was (${last})`);
+    // #6946: focus stays on its card when the card's words change, and when a worse message arrives. EXPECTED, typed: the
+    // card, the control, whether Details is open and whether the stack is. Mutations, each failing here by name: `det.open`
+    // not kept in `fill` → `new words, focus on Copy`; the summary's case dropped from `settle` → `new words, focus on the
+    // Details summary`; `keep` dropped from `draw` → `a worse message`.
+    const held = () => page.evaluate(() => { const n = document.activeElement, c = n.closest('[data-p3="message-card"]');
+      return [c?.dataset.message ?? null, n.dataset.p3 ?? n.tagName, !!c?.querySelector('details')?.open, document.querySelector('[data-p3="message-more"]')?.textContent ?? null]; });
+    const stays = async (want, what) => { const got = await held(); ok(JSON.stringify(got) === JSON.stringify(want), `${where}: focus on its card: ${what} (${JSON.stringify(got)}, expected ${JSON.stringify(want)})`); };
+    const worse = { ...SMALL, id: 'test-danger', level: 'danger', title: "This file's brand couldn't be opened" };
+    const newer = (n) => ({ ...SMALL, body: `The other tab has newer changes. ${n}` });
+    for (const [wide, tallness] of [[380, 640], [1280, 800]]) {
+      step = `focus on its card ${wide}`;
+      await size(tallness, wide);
+      await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id);
+      await smallPut(page, SMALL);
+      await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
+      await page.locator('[data-p3="message-copy"]').focus();
+      await smallPut(page, newer(1));
+      await stays(['test-warning', 'message-copy', true, null], `${wide}: new words, focus on Copy: still there, with Details open`);
+      await page.locator('[data-p3="message-detail"] summary').focus();
+      await smallPut(page, newer(2));
+      await stays(['test-warning', 'SUMMARY', true, null], `${wide}: new words, focus on the Details summary: still there`);
+      await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = false; }); await settle(page);
+      await smallPut(page, newer(3));
+      await stays(['test-warning', 'SUMMARY', false, null], `${wide}: new words, Details closed: it stays closed, with focus on its summary`);
+      await page.locator('[data-p3="card-act-2"]').focus();
+      await smallPut(page, { ...newer(4), actions: [{ label: 'Reload', hook: 'card-reload' }] });
+      await stays(['test-warning', 'card-dismiss', false, null], `${wide}: new words without the button that had focus: the card's closing button takes it`);
+      await smallPut(page, SMALL);
+      await page.locator('[data-p3="card-act-2"]').focus();
+      await smallPut(page, worse);
+      await stays(['test-warning', 'card-act-2', false, 'Show less'], `${wide}: a worse message: the stack opens, and focus stays on its button`);
+      // The focused card second in an open stack, so a worse one moves it up past another.
+      await smallDrop(page, worse.id);
+      await smallPut(page, SMALL_INFO);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await page.locator('[data-message="test-warning"] [data-p3="card-act"]').focus();
+      await smallPut(page, worse);
+      await stays(['test-warning', 'card-act', false, 'Show less'], `${wide}: a worse message over an open stack: focus stays on its button`);
+      // The review of #7221. Mutations, each failing here by name: the first button of the stack taken as a fallback in
+      // `settle` → `Enter on Dismiss`; `openedFor` not closing → `replaced`; `el.replaceChildren()` dropped from `put` → `came
+      // back`; the `message-more` case dropped → `Show less keeps focus`.
+      const clear = async () => { await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id, 'test-kept', 'test-said'); };
+      /** Focus put there from nowhere, as by a press with nothing focused: there is nowhere to send it back to. */
+      const from = async (sel) => { await page.evaluate((q) => { document.activeElement.blur(); document.querySelector(q).focus(); }, sel); };
+      const mine = (id, hook) => `[data-message="${id}"] [data-p3="${hook}"]`;
+      await clear(); await smallPut(page, SMALL);
+      await from(mine('test-warning', 'card-dismiss'));
+      await smallPut(page, worse);
+      await page.keyboard.press('Enter'); await settle(page);
+      await stays([null, 'rail-theme', false, null], `${wide}: Enter on Dismiss under an opened stack: focus never lands on another card's button`);
+      await clear(); await smallPut(page, SMALL_INFO, SMALL);
+      await from(mine('test-warning', 'card-dismiss'));
+      await smallPut(page, worse);
+      await page.keyboard.press('Enter'); await settle(page);
+      await stays([null, 'message-more', false, '1 more'], `${wide}: Enter on Dismiss with more behind: the stack shuts, and "1 more" has focus`);
+      const kept = { ...SMALL_INFO, id: 'test-kept', actions: [{ label: 'Discard', hook: 'card-act' }] };
+      await clear(); await smallPut(page, SMALL_INFO, kept);
+      await from(mine('test-kept', 'card-act'));
+      await smallPut(page, { ...SMALL_INFO, id: 'test-said' });
+      await smallDrop(page, 'test-kept');
+      await stays([null, 'message-more', false, '1 more'], `${wide}: replaced: the stack opened for a card shuts when it goes`);
+      await clear(); await smallPut(page, SMALL);
+      await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
+      await hooks.click(page.locator('[data-p3="card-dismiss"]')); await settle(page);
+      await smallPut(page, newer(9));
+      const back = await page.evaluate(() => document.querySelector('[data-message="test-warning"] details')?.open);
+      ok(back === false, `${where}: focus on its card: ${wide}: one that was dismissed came back with Details closed (${back})`);
+      await clear(); await smallPut(page, SMALL_INFO, SMALL, worse);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await page.locator('[data-p3="message-more"]').focus();
+      await smallDrop(page, worse.id);
+      await stays([null, 'message-more', false, 'Show less'], `${wide}: the first card of three goes: Show less keeps focus`);
+    }
+    // New words leave the stack scrolled where it was, with focus in it or not. MUTATIONS: `data-kept` not skipped in the
+    // toggle listener → `outside the cards`; `dock.scrollTop = y` dropped → `in the cards`.
+    step = 'stays scrolled';
+    await size(800, 1280);
+    await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id);
+    const deep = (n) => ({ ...SMALL, body: `The other tab has newer changes. ${n}`, detail: `${SMALL.detail}\n`.repeat(60) });
+    await smallPut(page, deep(1));
+    await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
+    const top = (y) => page.evaluate((v) => { const d = document.querySelector('[data-p3="message-dock"]'); if (v !== null) d.scrollTop = v; return d.scrollTop; }, y);
+    for (const [n, focus, what] of [[2, '[data-p3="rail-theme"]', 'outside the cards'], [3, '[data-p3="message-copy"]', 'in the cards']]) {
+      await page.locator(focus).evaluate((e) => e.focus({ preventScroll: true })); await settle(page);
+      const was = await top(40);
+      await smallPut(page, deep(n));
+      const now = await top(null);
+      ok(was === 40 && now === 40, `${where}: focus on its card: new words, focus ${what}: the stack stays where it was scrolled (${was}, then ${now})`);
+    }
+    await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id);
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
   } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${stopped(e)})`); }
   await ctx.close();

@@ -68,9 +68,9 @@ ok(JSON.stringify(panelBehind('badge', { badge: entry({ text: undefined, def: 'o
 
 /* -- specs -- */
 const states = new Map<string, SpecState>([['badge', 'current'], ['tag', 'component'], ['link', 'missing'], ['divider', 'look'], ['avatar', 'missing']]);
-is(specsRow({ choice: 'all', list: [] }, states), { choice: 'all', drawn: ['badge'], toDraw: ['link', 'avatar'], stale: [{ id: 'tag', why: ['component'] }, { id: 'divider', why: ['look'] }] }, 'specs: all');
-is(specsRow({ choice: 'chosen', list: ['link'] }, states), { choice: 'chosen', drawn: ['badge'], toDraw: ['link'], stale: [{ id: 'tag', why: ['component'] }, { id: 'divider', why: ['look'] }] }, 'specs: chosen: one drawn outside the list stays up to date, one deleted outside it stays gone');
-is(specsRow({ choice: 'none', list: ['link'] }, states), { choice: 'none', drawn: ['badge', 'tag', 'divider'], toDraw: [], stale: [] }, 'specs: none');
+is(specsRow({ choice: 'all', list: [] }, states), { choice: 'all', drawn: ['badge'], toDraw: ['link', 'avatar'], stale: [{ id: 'tag', why: ['component'] }, { id: 'divider', why: ['look'] }], of: 5 }, 'specs: all');
+is(specsRow({ choice: 'chosen', list: ['link'] }, states), { choice: 'chosen', drawn: ['badge'], toDraw: ['link'], stale: [{ id: 'tag', why: ['component'] }, { id: 'divider', why: ['look'] }], of: 5 }, 'specs: chosen: one drawn outside the list stays up to date, one deleted outside it stays gone');
+is(specsRow({ choice: 'none', list: ['link'] }, states), { choice: 'none', drawn: ['badge', 'tag', 'divider'], toDraw: [], stale: [], of: 5, behind: ['tag', 'divider'] }, 'specs: none: what is out of date is still told (#7131)');
 {
   const def = componentDefs.find((d) => d.id === 'badge')!, key = specKey({ name: 'badge', children: [] } as never, def, { materialize: (d) => d });
   const drawnFrom = (hash: string): any => ({ getSharedPluginData: (_n: string, k: string) => (k === SPEC_PANEL_PLAN ? hash : '') });
@@ -83,9 +83,9 @@ is(specsRow({ choice: 'none', list: ['link'] }, states), { choice: 'none', drawn
 // A component is counted once, by its family's lead, whichever of its sets a sheet is for (#4488 PR 7).
 {
   const lead = (id: string): string => (id === 'button-neutral' ? 'button' : id), of = (...s: [string, SpecState][]) => new Map(s);
-  is(specsRow({ choice: 'chosen', list: ['button'] }, of(['button', 'current'], ['button-neutral', 'missing']), lead), { choice: 'chosen', drawn: [], toDraw: ['button'], stale: [] }, 'specs: family: picked, with one sheet of two drawn, it is to draw');
-  is(specsRow({ choice: 'chosen', list: [] }, of(['button', 'missing'], ['button-neutral', 'current']), lead), { choice: 'chosen', drawn: ['button'], toDraw: [], stale: [] }, 'specs: family: not picked, the one drawn is up to date and none is added');
-  is(specsRow({ choice: 'all', list: [] }, of(['button', 'current'], ['button-neutral', 'component']), lead), { choice: 'all', drawn: [], toDraw: [], stale: [{ id: 'button', why: ['component'] }] }, 'specs: family: behind while any sheet of it is');
+  is(specsRow({ choice: 'chosen', list: ['button'] }, of(['button', 'current'], ['button-neutral', 'missing']), lead), { choice: 'chosen', drawn: [], toDraw: ['button'], stale: [], of: 1 }, 'specs: family: picked, with one sheet of two drawn, it is to draw');
+  is(specsRow({ choice: 'chosen', list: [] }, of(['button', 'missing'], ['button-neutral', 'current']), lead), { choice: 'chosen', drawn: ['button'], toDraw: [], stale: [], of: 1 }, 'specs: family: not picked, the one drawn is up to date and none is added');
+  is(specsRow({ choice: 'all', list: [] }, of(['button', 'current'], ['button-neutral', 'component']), lead), { choice: 'all', drawn: [], toDraw: [], stale: [{ id: 'button', why: ['component'] }], of: 1 }, 'specs: family: behind while any sheet of it is');
 }
 
 /* -- the cover -- */

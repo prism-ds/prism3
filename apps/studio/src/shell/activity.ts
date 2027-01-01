@@ -172,7 +172,7 @@ export type OpReading = {
   /** How many of the things the run was asked to make failed, when the write reports it as data (the style guide's
    *  tables, S11.2). Above 0, a result is a failure whatever its headline's mark (D-RED A, decision (a)). */
   readonly failed?: number;
-  /** #5866: the result only read the file (a Clean up check), or the page on screen shows it (Remap's, #5563), so no toast says it. */
+  /** #5866: the result only read the file (a Clean up check), or the page on screen shows it (Remap's, #5563; a sheet's dialog, #7131), so no toast says it. */
   readonly quiet?: true;
   /** #6615, #6761: what the verdict says of itself beside its headline, for `endingOf` (`state/run-ending.ts`). */
   readonly asked?: true;
