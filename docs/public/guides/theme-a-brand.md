@@ -7,7 +7,7 @@ Everything in this guide works in both places. Writing the brand to a Figma file
 
 ## Start a brand
 
-The first time Studio opens, it opens on Start. Your brand color comes first, with a small preview of what it makes, and **Other ways to start** lists the rest. <!-- src: apps/studio/src/state/start-review.ts@"others: 'Other ways to start'" -->
+The first time Studio opens, it opens on Start. Your brand color comes first, with a small preview of what it makes, and **Other ways to start** lists the rest. <!-- src: apps/studio/src/state/start-review.ts@"others: 'Other ways to start'" --> In an empty file, **Set up with an AI agent** connects your own agent to do it for you. <!-- src: apps/studio/src/state/agent-setup.ts@"title: 'Set up with an AI agent'" -->
 
 In Figma, a file that uses a published Prism3 library and has no Prism3 theme of its own can open on the library home instead. It names the library when it can, says what the page uses from it, and has the **Agent link** switch. Under **Docs** there, it draws a specs sheet for the component you select. To give the file its own brand, choose **Set up a brand in this file…**, which opens Start. If the plugin can't confirm the library from the current page, it opens on Start. <!-- src: apps/studio/src/shell/home.ts@"export const HOME_COPY".."unnamed: 'Prism3 library'," -->
 
@@ -26,7 +26,7 @@ After another brand replaces yours, **Undo load** appears beside the brand switc
 
 Studio asks before another brand replaces one you edited, imported or saved in the file. From **New project…**, choose **Replace brand** or **Cancel**; you can keep a copy first with **Download design.md** or **Download tokens**, and a download leaves the question open. From Start, choose **Cancel** to keep your brand, or the button beside it, such as "Discard 1 edit" or "Replace brand", to replace it. <!-- src: apps/studio/src/state/leave-guard.ts@"export const SAVE_FIRST".."} as const;" --> <!-- src: apps/studio/src/shell/bar.ts@"/** The overwrite confirm".."can.type = 'button';" --> <!-- src: apps/studio/src/state/start-input.ts@"  discard: n === 0 ? 'Replace brand'" --> On the web, the browser also asks before you leave the page while the brand has unsaved edits, or holds an import that isn't being saved. It also asks while Start holds a pasted brief you haven't imported, or choices in a scan's review. <!-- src: apps/studio/src/main.ts@"/** #3982 (Q-WS1 A):".."subscribe('origin', "#b8d7a8b2 --> It asks too while **Undo load** is offered, because a reload would drop it. <!-- src: apps/studio/src/shell/bar.ts@"undo.textContent = 'Undo load'" -->
 
-![Start, with Start from your brand color first and a list of other ways to start under it: an example, a design.md, a blank brand and this Figma file.](img/start-light.png)
+![Start, with Start from your brand color first, a card to set up with an AI agent, and a list of other ways to start: an example, a design.md, a blank brand and this Figma file.](img/start-light.png)
 
 ## Set the levers
 
@@ -156,7 +156,7 @@ If a stored brand can't be opened, the web Studio offers it as a download instea
 ## Import and export a design.md brief
 
 A `design.md` is a brand written as a short document: settings at the top, prose below. <!-- src: packages/engine/mcp.ts@"description: 'Generate a token" -->
-Studio reads both the Prism3 form and the standard design.md form, <!-- src: apps/studio/src/state/start-input.ts@"export const validateDesignMd".."try { input = parseDesignMd(text).input; }\n    catch (e) { return parseRefusal(text, e); }"#2707489a --> which lists colors as a flat `colors:` map. <!-- src: packages/engine/standard-design-md.ts@"export const isStandardDesignMd".."Object.keys(std.colors" -->
+Studio reads both the Prism3 form and the standard design.md form, <!-- src: apps/studio/src/state/start-input.ts@"export const validateDesignMd".."try { const md = parseDesignMd(text); input = md.input; notes = md.notes; }\n    catch (e) { return parseRefusal(text, e); }"#36e1a738 --> which lists colors as a flat `colors:` map. <!-- src: packages/engine/standard-design-md.ts@"export const isStandardDesignMd".."Object.keys(std.colors" -->
 
 - Import: **Import a design.md** on Start: choose **Upload…**, or **Paste** the brief and choose **Import**. <!-- src: apps/studio/src/shell/start-area.ts@"const importWay = (lend: StartLend)".."START_COPY.importMd, START_COPY.importHint" -->
 - Export: open **Export** in the rail and choose **Download** on **Brand brief**, under **Keep or move this brand**. The file is named `<brand>.design.md`. <!-- src: apps/studio/src/export-settings.ts@"label: 'Brand brief'" --> <!-- src: apps/studio/src/export-settings.ts@"title: 'Keep or move this brand'" -->

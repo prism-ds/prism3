@@ -76,7 +76,7 @@ export { durationTargetsFor, easingSourceOf, patternsReachedBy, presetAdvisories
 export type { EasingSource, PresetAdvisory, SlotTarget } from './motion-editor';
 // The motion previews (#4571 PR 3): a spring as the CSS `linear()` curve a preview plays it on, the patterns' track key.
 export { springLinearEasing } from './spring';
-export { MOTION_PATTERNS, PATTERNS_WITHOUT_COMPONENT, reducedKindOf, trackKey } from './motion-patterns';
+export { MOTION_PATTERNS, PATTERNS_WITHOUT_COMPONENT, reducedKindOf, trackKey, motionRepairWords } from './motion-patterns';
 // The track editor (#4571 PR 5): what a track override may set, from the lists `resolvePatterns` checks.
 export { trackTargets } from './motion-editor';
 // The curve editor (#4571 PR 6): the engine's motion checks, run before a write.
