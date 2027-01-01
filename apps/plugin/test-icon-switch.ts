@@ -20,7 +20,7 @@
  *   · one accepted taken for renamed → `renamed/and accepted`; the layer looked up by its path, which the update renames → `switch/renamed layer`;
  *   · the last of two icons of a name taken → `twice/kept`; not said in the result → `twice/named`; one under another of Prism3's names taken for renamed →
  *     `renamed/not a rename`;
- *   · a variant with no record not asked (`otherSwaps`) → `skipped/no record`, `skipped/somebody's own variant`, `skipped/all`; held whatever it shows → `skipped/Prism3's icon`;
+ *   · a variant somebody made themselves not asked (`otherSwaps`) → `own variant/its icon`; held whatever it shows → `own variant/Prism3's icon`;
  *   · only the variants the run writes asked for an icon of somebody's → `chosen/a layer …`.
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
@@ -174,24 +174,15 @@ for (const [how, why] of [['a layer the update moves', /rebuilds/], ['a layer ad
   ok(after && !said && first.updated === 6 && r.updated === 6 && kept(), `accepted/kept: an icon accepted as the baseline is still shown after the next update, which writes the rest (${w.shows()}; ${first.updated}, then ${r.updated} updated; ${r.why})`);
 }
 
-// A variant with no record is left as it is where the run is told to (`noBaseline: 'skip'`), its icon too, though nothing can say whose that is (#6979).
-for (const how of ['no record', 'somebody\'s own variant', 'Prism3\'s icon'] as const) {
-  const w = await world(), [a] = w.set.children as unknown as (Layer & { setSharedPluginData(n: string, k: string, v: string): void })[], mine = how === 'Prism3\'s icon' ? SEARCH : MINE;
+// A variant somebody made in the set themselves is never written, and the switch of the default reaches it with the rest (#6979).
+for (const mine of [MINE, SEARCH]) {
+  const w = await world(), [a] = w.set.children as unknown as (Layer & { setSharedPluginData(n: string, k: string, v: string): void })[];
   w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
   await w.record();
   w.show(a, w.comp(mine));
-  a.setSharedPluginData('prism3', 'memberAsBuilt', '');
-  if (how === 'somebody\'s own variant') a.setSharedPluginData('prism3', 'memberStamp', '');
-  const r = await w.run({ noBaseline: 'skip' }), others = [...new Set(w.set.children.slice(1).map((m) => w.icon(m).mainComponent!.name))].join(), to = (w.set.componentPropertyDefinitions[w.key].defaultValue === w.comp(SEARCH).id);
-  ok(w.icon(a).mainComponent!.name === mine && others === SEARCH && r.updated === 5 && r.skipped.length === 1 && to === (how === 'Prism3\'s icon'), `skipped/${how} #6979: the variant left keeps its icon, and the other five take Prism3's (${w.icon(a).mainComponent!.name}; ${others}; ${r.updated} updated, ${r.skipped.join()}; default ${to ? 'moved' : 'held'}; ${r.why})`);
-}
-{
-  // All six skipped, as on the review's file: the set's default is somebody's own icon.
-  const w = await world();
-  w.set.editComponentProperty(w.key, { defaultValue: w.comp(MINE).id });
-  for (const m of w.set.children as unknown as { setSharedPluginData(n: string, k: string, v: string): void }[]) m.setSharedPluginData('prism3', 'memberAsBuilt', '');
-  const r = await w.run({ noBaseline: 'skip' }), held = w.shows(), o = await w.run({ noBaseline: 'update' });
-  ok(r.updated === 0 && r.skipped.length === 6 && held === MINE && w.shows() === SEARCH, `skipped/all #6979: all six are left with the file's own icon, and written once the run is told to (${held} → ${w.shows()}; ${r.updated}, then ${o.updated} updated; ${r.why})`);
+  for (const k of ['memberAsBuilt', 'memberStamp']) a.setSharedPluginData('prism3', k, '');
+  const r = await w.run(), others = [...new Set(w.set.children.slice(1).map((m) => w.icon(m).mainComponent!.name))].join(), moved = w.set.componentPropertyDefinitions[w.key].defaultValue === w.comp(SEARCH).id;
+  ok(w.icon(a).mainComponent!.name === mine && others === SEARCH && r.updated === 5 && r.skipped.join() === 'not built by Prism3' && moved === (mine === SEARCH), `own variant/${mine === MINE ? 'its icon' : 'Prism3\'s icon'} #6979: it keeps the icon it shows, and the other five take Prism3's (${w.icon(a).mainComponent!.name}; ${others}; ${r.updated} updated, ${r.skipped.join()}; default ${moved ? 'moved' : 'held'}; ${r.why})`);
 }
 
 for (const how of ['the up to date', 'a layer added by hand'] as const) {

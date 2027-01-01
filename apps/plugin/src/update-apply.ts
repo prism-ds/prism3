@@ -1190,9 +1190,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       const ours = new Set<unknown>(mine.map(([, c]) => c));
       // #6953: and on a variant this run leaves whole, which the switch would reach as well. What the check named there is somebody's, and so is
       // what its record holds as accepted: the check names nothing on one that is up to date.
-      // #6979: nor can anything say whose the icon is on one with no record, so there any icon but the one the default moves to holds it.
+      // #6979: and on a variant somebody made themselves, which the switch reaches too. Nothing on it is Prism3's, so any icon but the one the default moves to holds it.
       if (swaps.length) for (const c of kidsOf(live)) {
-        if (!ours.has(c) && !readBaseline(c)) { for (const k of otherSwaps(await snapshotMember(c), swaps)) chosen.add(k); await tick?.(); continue; }
+        if (!ours.has(c) && !readBaseline(c) && !(c as Marked).getSharedPluginData?.(NS, STAMP_KEY)) { for (const k of otherSwaps(await snapshotMember(c), swaps)) chosen.add(k); await tick?.(); continue; }
         const left = ours.has(c) ? undefined : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')).concat(readBaseline(c)?.accepted ?? []));
         if (left?.size) { for (const k of ownSwaps(c, await snapshotMember(c), left)) chosen.add(k); await tick?.(); }
       }
