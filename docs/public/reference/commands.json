@@ -1302,8 +1302,8 @@
       },
       {
         "name": "apply-theme",
-        "args": "{ input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }",
-        "description": "A full `BrandInput`, as the UI's Apply sends it. #4994: `collisions` are Apply's choices for the variables and styles a refused apply named as already in the file under another owner, each `skip` or `rename`, keyed by each entry's `key` in that refusal's `data.conflicts`. One not given is refused again, as in the panel, and that refusal's `data.chosen` holds the choices already used, to send back with the new one.",
+        "args": "{ input: BrandInput; collisions?: Record<string, 'skip' | 'rename'>; replace?: boolean }",
+        "description": "A full `BrandInput`, as the UI's Apply sends it. #4994: `collisions` are Apply's choices for the variables and styles a refused apply named as already in the file under another owner, each `skip` or `rename`, keyed by each entry's `key` in that refusal's `data.conflicts`. One not given is refused again, as in the panel, and that refusal's `data.chosen` holds the choices already used, to send back with the new one. Refused too, with nothing written, when the file's brand, variables or styles changed since Prism3 last read or wrote them: `data.refusals[0].reason` is `theme-brand-moved` or `theme-values-moved`. `replace: true` then writes over what that refusal was about, and nothing that changed since.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.apply-theme",
         "writes": "Variables, collections, text styles and effect styles for the brand, as the panel's Apply does.",
         "refuses": [
@@ -1313,6 +1313,10 @@
           },
           {
             "message": "apply-theme takes args.collisions as { <key>: skip | rename }, keyed by each data.conflicts[].key in the refusal",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.apply-theme"
+          },
+          {
+            "message": "apply-theme takes args.replace as true, to write over what its last refusal said had changed",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.apply-theme"
           }
         ],

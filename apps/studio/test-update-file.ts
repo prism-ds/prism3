@@ -42,7 +42,7 @@
  * answer overtaken by a newer request never shows`.
  */
 import { readFileSync } from 'node:fs';
-import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, seenOf, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, NO_PICKS, cleared, pickedOf, picksAfter, ticksUsed, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { editsByVariant, unlistOf, retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, seenOf, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, NO_PICKS, cleared, pickedOf, picksAfter, ticksUsed, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -796,6 +796,11 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
   ok(same([...ticksWith(D, hand, []).kept], [['badge', 'accept']]) && same([...ticksWith(D, hand, ['tag']).kept], [['tag', 'overwrite'], ['badge', 'accept']]) && same([...ticksWith(D, { ...hand, cleared: true }, []).kept], []),
     `#6631 hand edits: a set taken out has no choice left where the choice alone would put it in (${JSON.stringify([...ticksWith(D, hand, []).kept])})`);
   ok(same([...withPick(some, ['tag'], null).own], []), '#6631 a set taken out of the queue is forgotten');
+  // #5484 (Q-HE2 A). MUTATION: `ticksWith` or `unlistOf` not reading the object → the first; `editsByVariant` grouped by words → the second.
+  const stop = { ...some, kept: new Map([['badge', { unlist: ['size=small'] }]]) };
+  ok(same(unlistOf(ticksWith(D, stop, []).kept.get('badge')), ['size=small']) && same(unlistOf('keep'), []) && same(unlistOf(undefined), []), '#5484 stop listing: a set keeps the variants chosen, by name');
+  const E = (member: string, layer: string) => ({ id: layer, member, variant: 'small · rest', layer, fields: [] });
+  ok(same(editsByVariant([E('a=1', 'x'), E('a=2', 'y'), E('a=1', 'z')]).map((v) => [v.member, v.edits.map((e) => e.layer)]), [['a=1', ['x', 'z']], ['a=2', ['y']]]), '#5484 two variants whose words are the same are two entries, so Stop listing on one leaves the other');
 }
 
 // #4882 PR 1: Docs' outputs in one set of words, typed here by hand.

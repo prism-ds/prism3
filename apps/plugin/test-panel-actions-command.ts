@@ -509,7 +509,9 @@ section('panels-clean of tables — an agent removes only tables nobody changed,
     posted.length = 0;
     await toMain({ type: 'style-guide-catalog-request' });
     await until(() => posted.some((m) => m.type === 'style-guide-catalog'));
-    const offered = posted.find((m) => m.type === 'style-guide-catalog')?.catalog?.removable;
+    const { removable: offered, edited: listed0 } = posted.find((m) => m.type === 'style-guide-catalog')?.catalog ?? {};
+    // (mutation: the edited ones left out of the catalog → `tables/edited`)
+    ok(same(listed0, [{ id: 'T:2', name: 'Style guide — Alt text' }, { id: 'T:3', name: 'Style guide — Copy' }]), `Q-HE7 tables/edited: and Clean up's tab is told the edited one and the copy, apart (${JSON.stringify(listed0)})`);
     const count = await agent('panels-clean', { of: 'tables' });
     const v = verdictOf(count);
     ok(same(offered, [{ id: 'T:1', name: 'Style guide — Ramp' }]) && v?.drawn === 3 && v?.removable === 1 && same(v?.sets, [{ set: 'T:1', name: 'Style guide — Ramp', n: 1 }]) && here().length === 3,
