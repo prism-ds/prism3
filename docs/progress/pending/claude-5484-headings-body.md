@@ -18,3 +18,8 @@ type-to-search name field. The seven menus keep their title and their place in t
 - **Size:** Studio's script grows 341 B gzip and the chrome CSS 220 B. Both were already over their warning
   sizes. Nothing is taken out.
 - **Pictures:** `docs/superpowers/notes/5484-headings-body/`.
+- **After review:** a search shows the rows it counts and finds the families group by its own words again; Tab
+  from Headings then typing gives Body what was typed (the redraw put the caret at the end, and "InterRoboto"
+  was saved); a name that differs only in case takes Figma's spelling; an emptied field says the brand's font
+  again; each field is described by the types it sets and by its warning, which names the font on a Mixed row.
+  Not changed: a partial name still commits on Tab or blur, which is the owner's call.
