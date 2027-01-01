@@ -27,6 +27,8 @@ import { brandTheme, type BrandInput, EXAMPLE_BRANDS_JSON as exampleBrands } fro
 import { applyAnimationStylesPlan, animationStylesLeftNotes, animationStylesNote, type AnimationStylesResult } from './src/write-animation-styles';
 import { planStyleGuide } from './src/style-guide';
 import { FileShim } from './file-shim';
+import { themePlans } from './src/apply-theme';
+import { emissionOf, fnv } from './src/theme-emission';
 import { heldAgrees, readValues } from './src/file-moved';
 import { markOf } from './src/persist-figma';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -340,6 +342,16 @@ ok(toastDistance?.type === 'VARIABLE_ALIAS' && byId.get(toastDistance.id ?? '')?
   const rn = await apply('a file without the space variable', buildAnimationStylesPlan(moved), hn);
   ok(slideOf(hn) === 32 && rn.misses.includes(`Toast/enter/default: ${STEP_VAR}`),
     `#6777: without ${STEP_VAR} the toast slides by 32px and the miss names the variable (distance ${JSON.stringify(slideOf(hn))}; misses ${JSON.stringify(rn.misses.filter((m) => m.includes('space')))})`);
+}
+// #6777: a file themed while a space-step slide was written as a number reads as due once. The print before the mark is
+// the other plans' alone, computed here. A brand with no such slide prints as it did. MUTATION: `STEP_LINKED` out of the
+// print → `#6777 due`; put in always → `#6777 no step`.
+{
+  const before = (p: ReturnType<typeof themePlans>): string => fnv(JSON.stringify([p.colorPlan, p.floatPlan, p.fontPlan, p.motionPlan, p.stylesPlan, p.gridPlan, p.textPlan]));
+  const moved = themePlans({ ...input, motionPersonality: { patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.400' } } } } } as BrandInput);
+  const plain = themePlans(input);
+  ok(emissionOf(moved) !== before(moved), '#6777 due: a file from before, with a slide by a space step, reads as Theme due');
+  ok(emissionOf(plain) === before(plain), '#6777 no step: a brand with no space-step slide keeps its print');
 }
 const exitPanel = host.styles.find((s) => s.name === 'Dialog/exit/panel/default');
 ok(byId.get((exitPanel?.animationEntries[0]?.props.easing as { id: string })?.id)?.name === `${ROOT}/motion/preset/surface/exit/easing`,
