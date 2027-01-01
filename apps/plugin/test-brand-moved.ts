@@ -261,6 +261,10 @@ await send({ type: 'apply-theme', input: withHue(312), replace: true }, 'apply-r
 const core = file.collections.find((c: any) => c.name === 'core');
 file.createVariable('mine/1', core, 'FLOAT').setValueForMode(core.modes[0].modeId, 4);
 const w10 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+// #7105: nor does changing it, in the window that saw it. Mutation: `moved` comparing every variable (`file-moved.ts`) → this.
+file.vars.find((v: any) => v.name === 'mine/1')!.setValueForMode(core.modes[0].modeId, 8);
+const w10b = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+ok(w10b?.ok === true && file.vars.find((v: any) => v.name === 'mine/1')!.valuesByMode[core.modes[0].modeId] === 8, `#7105 own variable/changed: a person's own variable changing stops nothing, and keeps its value (${w10b?.ok})`);
 const added = file.createVariable('theirs/1', core, 'FLOAT');
 added.description = 'As Theme describes its own.';
 const w11 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');

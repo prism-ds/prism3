@@ -114,12 +114,13 @@ export const readValues = async (host: ThemeHost, tick?: () => Promise<void>, kn
 const HASH = 8;
 const hash = (s: string): string => fnv(s).slice(0, HASH);
 const same = (s: string): string => s;
-/** Whether `now` holds a value `was` did not. `as` spells `now`'s values as `was` has them: hashed, for a stamp. */
-const moved = async (was: Pick<FileValues, 'vars' | 'collections'>, now: FileValues, as: (s: string) => string, tick?: () => Promise<void>): Promise<boolean> => {
+/** Whether `now` holds a value `was` did not, in anything that is Theme's in either: a person's own variable changing stops nothing, since no write would touch it (#7105). `as` spells `now`'s values as `was` has them: hashed, for a stamp. */
+const moved = async (was: Pick<FileValues, 'vars' | 'collections' | 'themed'>, now: FileValues, as: (s: string) => string, tick?: () => Promise<void>): Promise<boolean> => {
   if ([...now.collections].some((c) => !was.collections.has(c))) return true;
   for (const [id, modes] of now.vars) {
     const old = was.vars.get(id);
     if (!old) { if (now.themed.has(id)) return true; continue; }
+    if (!was.themed.has(id) && !now.themed.has(id)) { await tick?.(); continue; }
     if (Object.keys(modes).some((m) => old[m] !== as(modes[m]!))) return true;
     await tick?.();
   }
@@ -238,8 +239,8 @@ export const heldAgrees = async (root: SharedDataPort, mark: string, now: FileVa
     if (ix?.v !== 1 || typeof ix.parts !== 'number' || ix.brand !== hash(mark)) return false;
     let text = '';
     for (let i = 0; i < ix.parts; i++) text += root.getSharedPluginData(NS, partKey(i));
-    const { c, m, r } = JSON.parse(text) as Held;
+    const { c, m, r, o = [] } = JSON.parse(text) as Held;
     const vars = new Map(Object.entries(r).map(([id, [list, hashes]]) => [id, Object.fromEntries((m[list] ?? []).map((mode, i) => [mode, hashes.slice(i * HASH, (i + 1) * HASH)]))]));
-    return !(await moved({ vars, collections: new Set(c) }, now, hash, tick));
+    return !(await moved({ vars, collections: new Set(c), themed: new Set(Object.keys(r).filter((id) => !o.includes(id))) }, now, hash, tick));
   } catch { return false; }
 };

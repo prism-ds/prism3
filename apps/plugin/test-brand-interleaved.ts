@@ -258,10 +258,10 @@ if (!only || only === 'alone') {
       if (color && !f.vars.some((v: any) => v.name === 'own')) f.createVariable('own', color, 'COLOR');
       const r = await runApplyTheme(b, f); said.push(`${r.guarded.ok} ${await agrees(f, b)}`);
     }
-    const v = f.vars.at(-1), m = Object.keys(v.valuesByMode)[0]!, was = v.valuesByMode[m];
-    v.valuesByMode[m] = 'theirs';
-    const told = await agrees(f, runs.at(-1)!);
-    v.valuesByMode[m] = was;
+    const change = async (v: any): Promise<boolean> => { const m = Object.keys(v.valuesByMode)[0]!, was = v.valuesByMode[m]; v.valuesByMode[m] = 'theirs'; const same = await agrees(f, runs.at(-1)!); v.valuesByMode[m] = was; return same; };
+    const told = await change(f.vars.filter((v: any) => v.description).at(-1)), own = f.vars.find((v: any) => v.name === 'own');   // one of Theme's own
+    // #7105: and theirs stops nothing. Mutation: `moved` comparing every variable (`file-moved.ts`) → this.
+    if (own) ok(await change(own), `#7105 alone/${name}, a variable of their own: changing it stops nothing`);
     ok(said.every((s) => s === 'true true') && !told, `#6009 alone/${name}: what it noted is what the file holds, and one value moved is seen (${said.join(', ')}; ${told})`);
   }
   // A VALUE THIS WRITE LEAVES ALONE (#6595): Theme sets only what differs, and notes the rest as its own. The other window's colors
