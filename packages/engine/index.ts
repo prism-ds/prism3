@@ -79,6 +79,7 @@ export { springLinearEasing } from './spring';
 export { MOTION_PATTERNS, PATTERNS_WITHOUT_COMPONENT, reducedKindOf, trackKey } from './motion-patterns';
 // The track editor (#4571 PR 5): what a track override may set, from the lists `resolvePatterns` checks.
 export { trackTargets } from './motion-editor';
+export { motionOnPhone, phoneSlotTargets } from './motion-editor';
 // The curve editor (#4571 PR 6): the engine's motion checks, run before a write.
 export { motionRefusal } from './motion-editor';
 // Motion's named feels (#5484): the one table of them, the one a brand matches, and a brand with one applied.

@@ -402,5 +402,23 @@ console.log('\n#4571 8. Brand curves, the engine\'s guardrails before the write 
     '#4571 removing the last brand curve leaves the brand byte-identical to the one loaded');
 }
 
+console.log('\n#1756 On phones: one slot at a time, and back');
+{
+  load('harbor');
+  const was = JSON.stringify(store.brandState), phones = (): string => JSON.stringify((store.brandState as BrandInput).motionPersonality?.phonePresets);
+  M.setPhoneSlot('surface', 'own', 'duration', 'duration.fast');
+  M.setPhoneSlot('surface', 'exit', 'easing', 'easing.calm');
+  ok(phones() === '{"surface":{"duration":"duration.fast","exit":{"easing":"easing.calm"}}}' && M.phoneIsSet('surface') && compiles() === '', `#1756 phone slots write under phonePresets, and the engine takes them (${phones()}; ${compiles() || 'compiles'})`);
+  // Each half of the spring pair, over a preset on a spring: no phone write may leave a brand the engine refuses.
+  M.setPresetSlot('move', 'own', 'easing', 'spring.bouncy');
+  const said: string[] = [];
+  for (const [slot, path] of [['duration', 'duration.slow'], ['easing', 'easing.linear']] as const) { M.resetPhone('move'); M.setPhoneSlot('move', 'own', slot, path); said.push(compiles()); }
+  ok(said.join('') === '', `#1756 a phone step, or a phone curve, over a spring preset is a brand the engine takes (${said.join(' | ') || 'compiles'})`);
+  ok(F.ownMotionValues() >= 2, `#1756 presets set for phones count among the brand's own motion values (${F.ownMotionValues()})`);
+  M.resetPreset('move');
+  M.resetPhone('move'); M.resetPhone('surface');
+  ok(JSON.stringify(store.brandState) === was, '#1756 resetting every phone preset leaves the brand byte-identical to the one loaded');
+}
+
 console.log(`\n${executed - failed}/${executed} motion preset-write assertions passed.`);
 if (failed) process.exitCode = 1;

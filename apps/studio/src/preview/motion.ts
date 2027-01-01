@@ -35,7 +35,7 @@ import { h, hook } from '../shell/dom';
 import { PRESET_SAYS } from '../ui/motion-words';
 import { DOMAINS, type PageData } from '../shell/pages';
 import { motionStageSection, type CompareWith, type StageCopy } from './sections/index';
-import { brandTheme, type BrandInput, type Theme } from '@prism3/engine';
+import { brandTheme, motionOnPhone, type BrandInput, type Theme } from '@prism3/engine';
 import { SG_SURFACES, ground, palSection } from './sections/kit';
 import { motionContext, sideOf } from './motion-context';
 
@@ -76,6 +76,7 @@ export const MOTION_PREVIEW_COPY = {
     /** #4571 PR 4: approved by the owner on #4680 (2026-11-29). The switches and sides are wireframe A's words; an off
      *  track reads the engine's own kind name, and a fade track reads "fades instead" (the owner's B). */
     reducedView: 'Reduced motion',
+    phoneView: 'Phone',                                                 // DRAFT (#1756)
     /** #5484 (Q-MO5 A): the choice and the Before side. DRAFT. "This brand" and "Default" are the approved words (#4680). */
     compare: 'Compare', compareWith: { off: 'Off', before: 'Before', default: 'Default' },
     side: { before: ['Before', 'Now'], default: ['Default', 'This brand'] },
@@ -145,14 +146,17 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
   const draw = (why: 'mount' | 'brand' | 'mode'): void => {
     const { c, cur, shadow } = motionContext();
     const page = SG_SURFACES[0];
-    const mo = theme.motion;
+    /** A side as the Phone switch has it (#1756). */
+    const differs = !!theme.motion.phonePresets, phone = differs && motionView.phone;
+    const seen = (t: Theme): ReturnType<typeof sideOf> => { const s = sideOf(t); return phone ? { ...s, mo: motionOnPhone(s.mo, reducedView) } : s; };
+    const brand = seen(theme), mo = brand.mo;
     const C = MOTION_PREVIEW_COPY;
 
     const mot = copyOf('Motion');
     const m = palSection(mot.title, mot.desc);
     const reduced = reducedMotion();
-    const base = sideOf(compare === 'default' ? defaultTheme() : lastGoodInput === opened ? theme : beforeTheme());
-    const stage = motionStageSection(c, sideOf(theme), base, cur, {
+    const base = seen(compare === 'default' ? defaultTheme() : lastGoodInput === opened ? theme : beforeTheme());
+    const stage = motionStageSection(c, brand, base, cur, {
         preset: motionView.preset, pattern: motionView.pattern ?? homePattern(mo.patterns ?? [], motionView.preset), slowmo, reduced, played, narrow, reducedView, compare, loop: loop && !reduced,
         onPick: (pattern) => choosePattern(mo.patterns ?? [], pattern, false),
         says: PRESET_SAYS[motionView.preset] ?? '',
@@ -160,6 +164,7 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
         onSlowmo: (v) => { slowmo = v; paint('mode'); },
         onPlay: () => { played = true; },
         onReducedView: (on) => { reducedView = on; paint('mode'); },
+        phoneView: differs ? phone : null, onPhoneView: (on) => { motionView.phone = on; paint('mode'); },
         onCompare: (on) => { compare = on; paint('mode'); },
         shadow,
       }, C.stage);

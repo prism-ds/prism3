@@ -59614,6 +59614,7 @@ import { resolveHexAnchors } from './hex-anchors';
 {
   const { buildOverlaySet, mediaOverlayFiles } = await import('./emit-dtcg-overlay');
   const { tailwindThemeCss } = await import('./web-themes');
+  const { motionOnPhone } = await import('./motion-editor');
   const of = (mp: Record<string, unknown>): BrandInput => ({ ...MINIMAL_BRAND, motionPersonality: mp }) as BrandInput;
   const built = (mp: Record<string, unknown>) => { const th = brandTheme(of(mp)); return { th, tree: buildTree(th).tree as Record<string, any> }; };
   const phoneOf = (mp: Record<string, unknown>): any => {
@@ -59633,6 +59634,17 @@ import { resolveHexAnchors } from './hex-anchors';
     ['preset.surface.exit.duration duration.instant', 'preset.surface.exit.duration-reduced duration-reduced.instant', 'preset.surface.exit.easing easing-role.default']);
   shows('a phone step on a spring preset leaves the spring for the preset\'s own role', { presets: { move: { easing: 'spring.bouncy' } }, phonePresets: { move: { duration: 'duration.fast' } } },
     ['preset.move.duration duration.fast', 'preset.move.duration-reduced duration-reduced.fast', 'preset.move.easing easing-role.default']);
+  shows('a phone curve over a spring leaves its settle time too, for the preset\'s own step', { presets: { surface: { easing: 'spring.gentle', duration: 'spring-duration.gentle' } }, phonePresets: { surface: { easing: 'easing.calm' } } },
+    ['preset.surface.duration duration.moderate', 'preset.surface.duration-reduced duration-reduced.moderate', 'preset.surface.easing easing.calm']);
+  // The editor's read model: what Studio's stage plays with its Phone switch on, and with Reduced motion on beside it, where the
+  // stylesheets give a preset on a spring its default curve at every width.
+  {
+    const m = built({ presets: { surface: { easing: 'spring.gentle' } }, phonePresets: { surface: { easing: 'easing.calm', duration: 'duration.fast' }, move: { easing: 'easing.linear' } } }).th.motion;
+    const of1 = (mo: typeof m, p: string): string => { const x = mo.presets.find((y) => y.preset === p)!; return JSON.stringify([x.duration, x.easing, x.reduced]); };
+    const on = motionOnPhone(m), low = motionOnPhone(m, true);
+    ok(of1(on, 'surface') === '[{"step":"fast"},{"curve":"calm"},{"step":"fast"}]' && of1(on, 'fade') === of1(m, 'fade'), `#1756 phone: the read model swaps in each preset a phone plays differently, and no other (${of1(on, 'surface')})`);
+    ok(of1(low, 'surface') === '[{"step":"fast"},{"spring":"gentle"},{"step":"fast"}]' && of1(low, 'move').includes('{"curve":"linear"}'), `#1756 phone: under reduced motion a preset on a spring keeps to its default curve, and a phone curve over a curve stays (${of1(low, 'surface')}, ${of1(low, 'move')})`);
+  }
   shows('a phone slot that says what the preset already plays adds nothing', { phonePresets: { move: { duration: 'duration.normal' } } }, []);
   shows('a brand curve works on a phone', { curves: { landing: [0.3, 0, 0.1, 1] }, phonePresets: { move: { easing: 'easing.landing' } } }, ['preset.move.easing easing.landing']);
 
