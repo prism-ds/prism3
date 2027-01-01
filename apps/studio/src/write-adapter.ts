@@ -47,6 +47,8 @@ export type HostMessage =
   | { kind: 'apply-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; collisions: readonly CollisionView[] | null; chosen: CollisionChoices | null;
       /** #6009: refused because the file's brand changed since this panel last read or wrote it; null otherwise. */
       brandMoved: BrandMoved | null;
+      /** #6615: the host declined it before writing anything. */
+      declined?: true;
       /** #5828: what became of the modes the post named (`messages.ts`); absent when nothing was written, or the host didn't say. */
       modes?: 'written' | 'part';
       /** #5484: the variables and styles it created; absent when the host did not say. */
@@ -55,10 +57,10 @@ export type HostMessage =
   // malformed list.
   | { kind: 'component-result'; ok: boolean; headline: string; summary: string; completed: boolean; lines: readonly string[] | null; causes: readonly Cause[] | null;
       /** #3359: the ids of the sets the build made first; absent when it sent none, or sent them malformed. */
-      alsoBuilt?: readonly string[] }
+      alsoBuilt?: readonly string[]; /** #6615 */ declined?: true }
   // #2265 — the in-place update's dry run, or a baseline capture: what an update WOULD change, which is not
   // whether a build landed, so it has its own kind and never overwrites the build's verdict.
-  | { kind: 'component-update-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; publish: string | null; causes: readonly Cause[] | null;
+  | { kind: 'component-update-result'; /** #6615 */ declined?: true; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; publish: string | null; causes: readonly Cause[] | null;
       /** #3711 (Q-UF3 A): the applied update went through every set, some left to check; false when the host did not say. */
       completed: boolean;
       /** #5866: it wrote what it was asked and left something to look at: hand edits kept over changes, or changes that
@@ -80,10 +82,11 @@ export type HostMessage =
   /** `completed` (#6016): not ok, but the setup ran to its end, so a run goes on. */
   /** #5484: the file's brand is new to this person on this computer. */
   | { kind: 'file-first-seen' }
+  | { kind: 'file-brand'; moved: boolean; loadable: boolean }
   /** `pages` (#5484): how many it made; absent when the host did not say. */
   | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string; completed?: true; pages?: number }
   // #3394 — the agent link's color overrides: a preview, or a write, its own row (Q3394.7 A).
-  | { kind: 'override-result'; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: readonly string[] | null }
+  | { kind: 'override-result'; /** #6615 */ declined?: true; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: readonly string[] | null }
   // #5329 — the agent's node writes, one operation, "Layer edits": its run's verdict, the panel's only (Q5316.1 A).
   | { kind: 'layer-edits-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null }
   // #259 — the outcome of a `style-guide` run, its own slot.
@@ -825,6 +828,7 @@ const docsStateOf = (v: unknown): DocsState | null => {
   return guides && usage && specs && cover ? { guides, usage, specs, cover } : null;
 };
 
+const declinedOf = (m: { readonly declined?: unknown }): { declined?: true } => (m.declined === true ? { declined: true } : {});
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 const addedOf = (v: unknown): { added?: { variables: number; styles: number } } => {
   const { variables, styles } = (v ?? {}) as { variables?: unknown; styles?: unknown };
@@ -838,24 +842,25 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'apply-result': (m) => {
     const collisions = m.ok ? null : collisionsOf(m.collisions);
     return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null,
-      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true, ...((m.brandMoved as { variables?: unknown }).variables === true ? { variables: true as const } : {}) } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}), ...addedOf(m.added) };
+      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true, ...((m.brandMoved as { variables?: unknown }).variables === true ? { variables: true as const } : {}) } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}), ...addedOf(m.added), ...declinedOf(m) };
   },
   // The default says "built" without a count, because an older host that sends no headline sends no
   // counts to put in one either.
   // `completed` (S8.2, C1): required of the host (`messages.ts`), and never inferred from `ok`. Only a literal `true`
   // reads as a build that ran to the end. A malformed value is not dropped (a dropped terminal result leaves the
   // panel on "Building…", #870); it reads as a build that did not finish, the claim that needs no evidence.
-  'component-result': (m) => ({ ...verdict('component-result', m, '✓ built', '✗ build failed'), completed: m.completed === true, lines: linesOf(m.lines), causes: causesOf(m.causes), ...(linesOf(m.alsoBuilt) ? { alsoBuilt: linesOf(m.alsoBuilt)! } : {}) }),
+  'component-result': (m) => ({ ...verdict('component-result', m, '✓ built', '✗ build failed'), completed: m.completed === true, lines: linesOf(m.lines), causes: causesOf(m.causes), ...(linesOf(m.alsoBuilt) ? { alsoBuilt: linesOf(m.alsoBuilt)! } : {}), ...declinedOf(m) }),
   'component-update-result': (m) => ({ ...verdict('component-update-result', m, '✓ checked', '✗ check failed'), lines: linesOf(m.lines),   // #2265
     publish: typeof m.publish === 'string' && m.publish ? m.publish : null, causes: causesOf(m.causes), completed: m.completed === true, ...(m.look === true ? { look: true as const } : {}),
-    ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}), ...(typeof m.usage === 'number' && Number.isInteger(m.usage) && m.usage >= 0 ? { usage: m.usage } : {}), ...(Array.isArray(m.missed) && m.missed.length ? { missed: m.missed.filter((x): x is 'usage' | 'cover' => x === 'usage' || x === 'cover') } : {}), ...(typeof m.canvas === 'number' && Number.isInteger(m.canvas) && m.canvas > 0 ? { canvas: m.canvas } : {}), ...(Array.isArray(m.results) ? { results: resultsOf(m.results) } : {}) }),   // #2858, #3326, #3711, #4067
+    ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}), ...(typeof m.usage === 'number' && Number.isInteger(m.usage) && m.usage >= 0 ? { usage: m.usage } : {}), ...(Array.isArray(m.missed) && m.missed.length ? { missed: m.missed.filter((x): x is 'usage' | 'cover' => x === 'usage' || x === 'cover') } : {}), ...(typeof m.canvas === 'number' && Number.isInteger(m.canvas) && m.canvas > 0 ? { canvas: m.canvas } : {}), ...(Array.isArray(m.results) ? { results: resultsOf(m.results) } : {}), ...declinedOf(m) }),   // #2858, #3326, #3711, #4067
   'version-saved': (m) => (typeof m.title === 'string' && m.title ? { kind: 'version-saved', title: m.title } : null),   // #6419
   'file-first-seen': () => ({ kind: 'file-first-seen' }),
+  'file-brand': (m) => ({ kind: 'file-brand', moved: m.moved === true, loadable: m.loadable === true }),   // #6739
   'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}), ...(isCount(m.pages) ? { pages: m.pages } : {}) }),   // #1558
   // #3394: the plugin always sends a headline; one that arrives without falls back to the summary's first words.
   'override-result': (m) => {
     const summary = String(m.summary ?? '');
-    return { kind: 'override-result', ok: !!m.ok, preview: !!m.preview, applied: !!m.applied, headline: typeof m.headline === 'string' && m.headline ? m.headline : summary, summary, lines: linesOf(m.lines) };
+    return { kind: 'override-result', ok: !!m.ok, preview: !!m.preview, applied: !!m.applied, headline: typeof m.headline === 'string' && m.headline ? m.headline : summary, summary, lines: linesOf(m.lines), ...declinedOf(m) };
   },
   // #5329: as `override-result`, without a preview: a node write has none.
   'layer-edits-result': (m) => {
@@ -1031,6 +1036,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'ui-minimized': null,
   // The chrome theme's kept choice: read by the plugin's UI entry (`apps/plugin/src/ui/entry.ts`), not here.
   'theme-pref': null,
+  // #5484: the previews kept on their full list: read by the plugin's UI entry (`state/preview-side.ts`), not here.
+  'preview-lists': null,
   // #4864: the add notice's View updates: read by the plugin's UI entry, which opens Update file (`shell/update-file.ts`).
   'open-update-file': null,
   // #5176: the file's kept History: read by the plugin's UI entry, which hands it to History (`shell/activity.ts`), not here.

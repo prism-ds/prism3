@@ -372,6 +372,8 @@ export type ApplyResult = {
   /** `null` when the confirm was refused before anything was read for writing. */
   outcomes: SetOutcome[];
   refusedAll?: string;
+  /** #6615: refused because the confirm's check is out of date: declined, not failed. */
+  declined?: true;
   /** #5389: how many members' earlier records were stored upgraded before the first set was written (`writeUpgrade`). */
   upgraded?: number;
   /** #4097: how many usage and spec panels that read unedited were recorded again in the current print form before the
@@ -1878,6 +1880,7 @@ export const applyUpdate = async (
   const res: ApplyResult = { outcomes: [], missing: preview.missing, refused: preview.refused };
   if (seen ? !previewHash.endsWith(fileHashOf(preview)) : previewHashOf(preview) !== previewHash) {
     res.refusedAll = staleRefusal(previewHash, options.issued);
+    res.declined = true;
     return res;
   }
   // #6917: worked out again from what this run leaves, since the choices made for the sets decide it.
@@ -2526,10 +2529,10 @@ const contentClause = (o: SetOutcome): string[] => o.content.length
 /** #3711 (Q-UF3 A): `completed` is true when the run went through every set it was given: none stopped, none refused or
  *  left not updated, and no stop asked for. A run that wrote every set and left some to check is `completed` and not
  *  `ok`: Update file's run goes on past it as a warning, as a To add step with problems does (#3308). */
-export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean; headline: string; summary: string; lines: string[]; causes: Cause[]; sets: number; canvas?: number; look?: true; results?: SetResult[] } => {
+export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; completed: boolean; headline: string; summary: string; lines: string[]; causes: Cause[]; sets: number; canvas?: number; look?: true; results?: SetResult[] } => {
   if (r.refusedAll) {
     const lines = [`Nothing was updated: ${r.refusedAll}.`];
-    return { ok: false, completed: false, headline: '✗ update refused', summary: lines.join('\n'), lines, causes: [runCause('✗ update refused', r.refusedAll)], sets: 0 };
+    return { ...(r.declined ? { declined: true as const } : {}), ok: false, completed: false, headline: '✗ update refused', summary: lines.join('\n'), lines, causes: [runCause('✗ update refused', r.refusedAll)], sets: 0 };
   }
   const stopped = r.outcomes.find((o) => o.stopped);
   // A miss from the build's own pass is a set not verified, as an identity or content difference is (#2477): the set

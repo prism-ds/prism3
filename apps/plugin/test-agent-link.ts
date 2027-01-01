@@ -434,7 +434,8 @@ const withoutLines = (m: Record<string, unknown> | undefined): Record<string, un
   if (!m) return m;
   // #3326: `causes` is the drawer's too, dropped with `lines` (`forAgent`). #1909: so is a refusal's `collisions`, the
   // panel's Skip or Rename list. #4878: and a prune preview's `groups`, Clean up's rows.
-  const { lines: _drawer, causes: _marks, collisions: _panel, groups: _rows, ...rest } = m;
+  // #6615: and so is `declined`, which tells the panel a refusal is no failure.
+  const { lines: _drawer, causes: _marks, collisions: _panel, groups: _rows, declined: _refused, ...rest } = m;
   return rest;
 };
 /** Each verdict kind's keys as the agent link read them before #2177, in order: typed here, never read from the code. */
@@ -2952,6 +2953,29 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   const goVerdicts = [verdictOf(go), ...((dataOf(go).earlierVerdicts ?? []) as { type?: string }[])];
   ok(!goVerdicts.some((x) => x?.type === 'run-progress'), `#4656 set-override/not-verdicts: no run-progress among its verdicts (${goVerdicts.map((x) => x?.type).join(', ')})`);
   ok(OP_TITLE.override === 'Color override', `set-override/row: the drawer names the row "Color override" (${OP_TITLE.override})`);
+
+  // #6615: a Theme write that declines before writing (a mode, variable or size cap) declines the override, which the panel
+  // reads as no failed update. EXPECTED, typed. Mutation: `declined` not carried to `override-result` → `#6615 set-override/declined`.
+  {
+    const again = { mode: 'light', role: BORDER, palette: 'neutral', step: '550' };   // passes its floor, so the preview plans it
+    const hashed = dataOf(await run({ changes: [again], confirm: false })).previewHash as string;
+    const real = actions.applyTheme;
+    actions.applyTheme = async (...a: unknown[]) => { (a[2] as { post(m: unknown): void }).post({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: 'Too many modes.', lines: ['Too many modes.'] }); };
+    posted.length = 0;
+    const no = await run({ changes: [again], confirm: true, previewHash: hashed });
+    actions.applyTheme = real;
+    const panel = posted.find((m) => m.type === 'override-result');
+    // And one that failed part-way is no refusal: the file may be half written. Mutation: every failed override marked
+    // declined (main.ts) → `#6615 set-override/part-way`.
+    const h2 = dataOf(await run({ changes: [again], confirm: false })).previewHash as string;
+    actions.applyTheme = async (...a: unknown[]) => { (a[2] as { post(m: unknown): void }).post({ type: 'apply-result', ok: false, headline: '✗ write failed', summary: 'The host stopped.', lines: ['The host stopped.'] }); };
+    posted.length = 0;
+    await run({ changes: [again], confirm: true, previewHash: h2 });
+    actions.applyTheme = real;
+    const broke = posted.find((m) => m.type === 'override-result');
+    ok(broke?.ok === false && broke.declined === undefined, `#6615 set-override/part-way: an override whose write failed is not marked declined (${broke?.headline}, ${broke?.declined})`);
+    ok(no.ok === false && panel?.declined === true && !('declined' in (verdictOf(no) ?? {})), `#6615 set-override/declined: the panel is told the override was declined, and the agent's verdict is as it was (${panel?.declined}, ${JSON.stringify(verdictOf(no))})`);
+  }
 
   // The designer edits Theme while the agent's write runs: the panel keeps the edit, and is not sent the stored brand.
   await toUi({ type: 'due-request', input: { ...(stored as Record<string, unknown>), overrides: { light: LIGHT } }, seq: 5 });

@@ -44,6 +44,7 @@ import { SG_SURFACES, el, ground, groupCards, oppositeOf, sgContext, type SgRole
 import { themeBadgeMarks } from './badge-marks';
 import { previewColumns } from './interactive';
 import { FLOOR_GROUND_LABEL } from './surfaces';
+import { mountColorSample } from './sample';
 
 /** Mount the Contrast preview into `host`. Subscriptions are released through `cleanups`. */
 export type ContrastView = 'sections' | 'grounds' | 'pairs';
@@ -65,7 +66,7 @@ export const showNearLimit = (): void => {
   repaintMounted?.();
 };
 
-export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[], lend?: PageLends): void => {
+export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[], lend: PageLends): void => {
   const stack = hook(h('div', 'p3-stack p3-preview-stack'), 'contrast-preview');
   liveRegion();   // the sections draw copy buttons (#5811)
   const card = hook(h('div', 'p3-legacy-card p3-ipv p3-marks'), 'contrast-style-guide');
@@ -78,9 +79,11 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
   card.append(swRow, body);
   stack.append(card);
   host.replaceChildren(stack);
+  card.dataset.sideOnly = 'list';   // #5484: the header's switch shows these checks, or the sample
+  mountColorSample(stack, cleanups, lend);
   const nav: ContrastNav = {
     goPage: (p) => setPage(p),
-    openTokens: (token) => lend?.tokens?.(token),
+    openTokens: (token) => lend.tokens?.(token),
     showMode: (m) => { if (currentMode !== m) setCurrentMode(m as typeof currentMode); },
     pageName: (p) => pageOf(placeOfPage(p)!)!.label,
   };

@@ -353,6 +353,8 @@ export const DOMAINS = [
         { ctl: 'typeScale', keys: ['typography.typeScale'] },
         { ctl: 'responsive', keys: ['typography.responsive'], advanced: true },
       ] },
+      // #5484 (Q-CT16 A): the number behind each weight name, as five specimens on the first view.
+      { title: 'Weights', rows: [{ ctl: 'weightRoles', keys: ['typography.weightRoles'] }] },
       {
         title: 'Text types', desc: 'Each text type’s sizes, line height, letter spacing and weights.', rows: [
           // Each card holds, in order: the family it uses (read-only; set in Font family for each text type), its Line
@@ -373,7 +375,6 @@ export const DOMAINS = [
       },
       {
         title: 'Every text type', desc: 'Settings all text types share.', advanced: true, rows: [
-          { ctl: 'weightRoles', keys: ['typography.weightRoles'] },
           { ctl: 'links', keys: ['typography.links'] },
           // #2942 (owner Q3 A): beside Underlined link styles, because it writes tokens and the -link text styles.
           { ctl: 'underline', keys: ['typography.underline'] },

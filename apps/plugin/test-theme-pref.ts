@@ -100,6 +100,17 @@ ok(posted.every((m) => m?.type !== 'activity-height'), `a kept drawer height is 
 const mainSrc = readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
 ok(!/activity-height|ACTIVITY_HEIGHT/.test(mainSrc), 'the main thread keeps no Activity drawer height: no prism3:activity-height key and no set-activity-height case in main.ts');
 
+// 7. #5484: the previews left on their full list are kept and sent back the same way; anything that isn't a short list of
+// names is refused. Mutation: the `set-preview-lists` case dropped from `main.ts` → `the previews left on their list are kept`.
+const listReplies = (): unknown[] => posted.filter((m) => m?.type === 'preview-lists').map((m) => m.pages);
+ok(listReplies().length === 0, `with nothing kept, ui-ready sends no preview-lists (sent ${JSON.stringify(listReplies())})`);
+send({ type: 'set-preview-lists', pages: ['fills', 'type'] });
+send({ type: 'set-preview-lists', pages: 'fills' });
+send({ type: 'set-preview-lists', pages: ['x'.repeat(400)] });
+send({ type: 'ui-ready' });
+await settle();
+ok(JSON.stringify(listReplies()) === '[["fills","type"]]', `the previews left on their list are kept, and the next ui-ready sends them back (sent ${JSON.stringify(listReplies())})`);
+
 console.log(`\n${executed - failed}/${executed} theme-pref assertions passed.`);
 if (failed) process.exit(1);
 process.exit(0);

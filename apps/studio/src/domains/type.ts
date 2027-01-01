@@ -1309,7 +1309,9 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const b = leverBlock('typography.weightRoles', { label: S63.weightsLabel, desc: S63.weightsTip, group: true });
     const roles = ty.weightRolesByMode?.[mode] ?? ty.weightRoles;
     const body = ty.families.find((f) => f.group === 'body') ? stackOf('body') : 'inherit';
-    const rows = hook(h('div', 'p3-fillrows'), 'weight-rows');
+    // #5484 (Q-CT16 A): the five names side by side, each drawn at its number; the open one's picker under them all.
+    const rows = hook(h('div', 'p3-wtiles'), 'weight-rows');
+    const pickers: HTMLElement[] = [];
     // #5224 (owner decision A, 2026-12-11): a weight name that display or title ships draws its samples in that heading
     // face, any other name in the body face; each step at the weight the face can draw: for a known face lacking it, the
     // nearest it has, a tie to the heavier, synthesis off (`nearestWeight`, the engine's list and rule, which the
@@ -1326,11 +1328,20 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const value = light ? (ov ?? w.value) : (ov ?? w.value);
       const key = `weight:${w.role}`;
       const id = `p3-weight-${w.role}`;
-      const row = hook(h('div', 'p3-tweight'), 'weight-row');
+      const row = hook(h('div', 'p3-wtile'), 'weight-row');
       row.dataset.role = w.role;
       const now = !light && ov === undefined ? S63.autoLight(String(lightV)) : `${value}${WEIGHT_NAME[value] ? ` · ${WEIGHT_NAME[value]}` : ''}`;
       const btn = pickButton(key, id, 'weight-pick', S63.weightName(w.role), now, ov !== undefined);
       btn.dataset.role = w.role;
+      const ag = h('span', 'p3-wtile-ag', 'Ag');
+      ag.dataset.content = '';   // the brand's own font at its own weight: brand content, not chrome
+      ag.setAttribute('aria-hidden', 'true');
+      ag.style.fontFamily = sampleStack;
+      const faceHas = knownWeightsOf(sampleFace), agAt = faceHas && !faceHas.includes(value) ? nearestWeight(faceHas, value) : value;
+      ag.style.fontWeight = String(agAt);
+      if (agAt !== value) ag.style.setProperty('font-synthesis', 'none');
+      btn.querySelector('.p3-ico')?.remove();
+      btn.prepend(ag);
       row.append(plainLabel(`font.weight-role.${w.role}`, S63.weightName(w.role), id), btn);
       rows.append(row);
       const prev = i > 0 ? roles[i - 1] : null, next = i + 1 < roles.length ? roles[i + 1] : null;
@@ -1350,8 +1361,9 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
         onPick: (n) => edit('typography.weightRoles', () => setWeightRole(mode, w.role, n)),
         onReset: () => edit('typography.weightRoles', () => setWeightRole(mode, w.role, undefined)),
       });
-      if (pk) rows.append(pk);
+      if (pk) pickers.push(pk);
     });
+    rows.append(...pickers);
     b.ctl.append(rows);
     // #3138 (owner decision Q4 A): a family that has no cut at a weight its text types use, named with the cuts it
     // has, so the gap shows here before Apply skips those styles (#237). Exact in Figma (its style names); on the web
@@ -1491,7 +1503,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   };
   /** Text types (#3079, Q3079.1 A): one card per text type, in the order every Type table lists them. */
   const typesSection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 3);
+    const el = sectionShell(s.title, s.desc, 4);
     const { light } = modeNow();
     if (!light) el.append(subLine(S63.mobileBrandWide));
     const out: Item[] = [];
@@ -1503,10 +1515,18 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     }
     return { el, items: out };
   };
+  /** #5484 (Q-CT16 A): the number behind each weight name, on the first view, titled by the lever's own name (said once). */
+  const weightsSection = (s: Section): { el: HTMLElement; items: Item[] } => {
+    const el = sectionShell(s.title, s.desc, 3);
+    const out = weightRows();
+    el.append(out[0]!.el);
+    if (out[0]!.block) promoteLever(el, out[0]!.block);
+    return { el, items: out };
+  };
   /** Every text type (#3079): the brand-wide settings, drawn only with advanced. */
   const everySection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 4);
-    const out: Item[] = [...weightRows(), linksBlock(), underline(), spacingNames('lineHeights'), spacingNames('letterSpacings')];
+    const el = sectionShell(s.title, s.desc, 5);
+    const out: Item[] = [linksBlock(), underline(), spacingNames('lineHeights'), spacingNames('letterSpacings')];
     for (const it of out) el.append(it.el);
     return { el, items: out };
   };
@@ -1571,7 +1591,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     nav.setAttribute('aria-label', 'Sections on this page');
     nav.append(jumpLabel());
     PAGE.sections.forEach((s, i) => {
-      if (i === 4 && !advShown()) return;
+      if (i === 5 && !advShown()) return;
       const a = hook(h('a', 'p3-jump-link', s.title), 'type-jump-link');
       a.href = `#p3-lsec-type-${i}`;
       a.onclick = (e) => {
@@ -1595,13 +1615,14 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const intro = h('div', 'p3-tintro');
     intro.append(h('p', 'p3-intro', PAGE.intro), jumps(), advSwitch());
     const parts: HTMLElement[] = [intro];
-    const [libS, famS, scaleS, typesS, everyS] = PAGE.sections;
+    const [libS, famS, scaleS, weightsS, typesS, everyS] = PAGE.sections;
     const lx = librarySection(libS);
     const fx = familiesSection(famS);
     const sc = scaleSection(scaleS);
+    const wt = weightsSection(weightsS);
     const tx = typesSection(typesS);
-    parts.push(lx.el, fx.el, sc.el, tx.el);
-    items.push(...lx.items, ...fx.items, ...sc.items, ...tx.items);
+    parts.push(lx.el, fx.el, sc.el, wt.el, tx.el);
+    items.push(...lx.items, ...fx.items, ...sc.items, ...wt.items, ...tx.items);
     // Every text type is advanced only: drawn with the switch on, or while a search runs (Q3079.2 A).
     if (advShown()) {
       const ex = everySection(everyS);
