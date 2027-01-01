@@ -530,7 +530,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const set = (phone && slot !== 'delay' ? phoneSlotSet(preset, half, slot) : presetSlotSet(preset, half, slot)) !== undefined;
     const slotName = P.slot[slot].toLowerCase() as PresetSlot;
     const title = phone ? PHONE_COPY.title(preset, half === 'exit', slotName) : P.title(preset, half, slotName);
-    const shown = now === null ? P.noDelay : `${now} · ${resolved(now)}`;
+    const shown = now === null ? P.noDelay : [now, resolved(now)].filter(Boolean).join(' · ');
     const cell = hook(h('div', 'p3-tweight p3-preset-slot'), 'preset-slot');
     cell.dataset.slot = slot;
     // The easing rows' label (QA-B2): the slot's name first, its token under it.
@@ -786,6 +786,11 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       const p = root.querySelector(`[data-p3="motion-track-panel"][data-motion-track="${track}"]`);
       return p?.querySelector<HTMLElement>(`[data-p3="${focusKey}"]`) ?? p?.querySelector<HTMLElement>('[data-p3="motion-track-preset"]') ?? null;
     };
+    // A preset's Reset goes too, and another preset may have one: focus stays in the row it was pressed in, never on the next
+    // preset's Reset, which a second press would use (#1756).
+    const resetIn = focusKey === 'preset-phone-reset' || focusKey === 'preset-reset' ? had?.dataset.preset : undefined;
+    const inRow = (): HTMLElement | null => root.querySelector<HTMLElement>(`[data-p3="${focusKey}"][data-preset="${resetIn}"]`)
+      ?? root.querySelector<HTMLElement>(focusKey === 'preset-reset' ? `#p3-preset-${resetIn}-own-duration` : `[data-p3="preset-phone-toggle"][data-preset="${resetIn}"]`);
     const scrollTop = host.scrollTop;
     shapeKey = shape();
     items = [];
@@ -798,7 +803,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     for (const it of items) it.block.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
     filter();
     if (focusPick && pickFocus) { focusPick = false; (pickFocus as () => void)(); }
-    else if (focusKey) (track ? inTrack() : again())?.focus({ preventScroll: true });
+    else if (focusKey) (track ? inTrack() : resetIn ? inRow() : again())?.focus({ preventScroll: true });
     if (host.scrollTop !== scrollTop) host.scrollTop = scrollTop;
   };
 

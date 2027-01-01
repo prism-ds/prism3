@@ -45,7 +45,6 @@ export const PHONE_COPY = {
   hint: { duration: 'A step of the duration scale.', easing: 'An easing role or a curve.' },
   reset: (preset: string): string => `Reset ${preset} on phones`,
   now: (arriving: string, leaving: string | null): string => `On phones: ${arriving}${leaving ? ` arriving, ${leaving} leaving` : ''}.`,
-  brandWide: MODE_NOTE.same('Presets on phones'),
 } as const;
 
 /** Speed and Feel, the two controls a person meets first. Speed is the engine's tempo, by the name a person looks for. */

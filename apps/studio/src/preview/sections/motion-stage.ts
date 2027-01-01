@@ -148,7 +148,7 @@ export type StageState = {
   says: string;
   /** Another pattern of the same preset. The preset itself is chosen on the settings' wall (#5484). */
   onPick: (pattern: string) => void; onSlowmo: (v: number) => void; onPlay: () => void;
-  /** #1756: whether the stage plays as a phone does, or null, with no switch, where the brand plays the same on one. Each side
+  /** #1756: whether the stage plays as a phone does, or null, with no switch, where neither side plays otherwise on one. Each side
    *  is handed in already in that form. */
   phoneView: boolean | null; onPhoneView: (on: boolean) => void;
   onReducedView: (on: boolean) => void; onCompare: (w: CompareWith) => void;

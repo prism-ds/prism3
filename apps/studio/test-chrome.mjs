@@ -13018,16 +13018,56 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       await page.waitForFunction(() => document.querySelector('[data-p3="motion-stage-phone-view"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).catch(() => {});
       const wide = await panel();
       ok(wide === '0.3s · cubic-bezier(0, 0, 0.2, 1) · false', `${P1}: with Phone off the stage plays the preset's own timing (${wide})`);
+      // Another preset edit turns Phone off, so the stage shows that one. Then the two switches together, over a preset on a spring:
+      // the stylesheets give it its default curve, not the phone's, at the phone step's reduced time.
+      const flip = async (hook, on) => { await hooks.click(page.locator(`[data-p3="${hook}"]`)); await page.waitForFunction(([h, v]) => document.querySelector(`[data-p3="${h}"]`)?.getAttribute('aria-checked') === v, [hook, String(on)], { timeout: 5000 }).catch(() => {}); };
+      await flip('motion-stage-phone-view', true);
+      await hooks.click(page.locator(presetPick('surface', 'own', 'easing')));
+      await pickPath(page, 'spring.gentle');
+      await page.waitForFunction(() => document.querySelector('[data-p3="motion-stage-phone-view"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).catch(() => {});
+      const other = await panel();
+      ok(/^0\.435s · linear\(.* · false$/.test(other), `${P1}: another preset edit turns Phone off, and the stage plays that edit (${other.slice(0, 24)} … ${other.slice(-5)})`);
+      await flip('motion-stage-phone-view', true);
+      await flip('motion-stage-reduced-view', true);
+      const both = await panel();
+      ok(both === '0.1s · cubic-bezier(0, 0, 0.2, 1) · true', `${P1}: with Reduced motion too, a preset on a spring plays its default curve, as the stylesheets do (${both})`);
+      await flip('motion-stage-reduced-view', false);
+      // RESET BY KEYBOARD: the button goes once it is used, and focus stays in its own preset's row. MUTATION: `inRow` back to
+      // `again()` → both arms, by name.
+      const focused = () => page.evaluate(() => { const n = document.activeElement; return `${n?.dataset.p3 ?? n?.tagName} ${n?.dataset.preset ?? ''}`; });
+      await page.locator('[data-p3="preset-reset"][data-preset="surface"]').focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => !document.querySelector('[data-p3="preset-reset"][data-preset="surface"]'), null, { timeout: 5000 }).catch(() => {});
+      const ownAt = await focused();
+      ok(ownAt === 'preset-pick surface', `${P1}: a preset's own Reset leaves focus in its row (${ownAt})`);
+      await hooks.click(page.locator('[data-p3="preset-phone-toggle"][data-preset="fade"]'));
+      await hooks.click(page.locator('[data-p3="preset-phone-pick"][data-preset="fade"][data-half="own"][data-slot="duration"]'));
+      await pickPath(page, 'duration.fast');
+      await page.locator('[data-p3="preset-phone-reset"][data-preset="fade"]').focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => !document.querySelector('[data-p3="preset-phone-reset"][data-preset="fade"]'), null, { timeout: 5000 }).catch(() => {});
+      const at = await focused(), kept = await page.locator('[data-p3="preset-phone-reset"][data-preset="surface"]').count();
+      ok(at === 'preset-phone-toggle fade' && kept === 1, `${P1}: Reset on phones leaves focus on that preset's On phones, and another preset's setting alone (${at}; surface ${kept ? 'kept' : 'cleared'})`);
+      await hooks.click(page.locator('[data-p3="preset-phone-toggle"][data-preset="fade"]'));
       await closeDetails(page);
       await chooseTile(page, 'surface');
       const line = await page.locator('[data-p3="preset-tweak-phone"]').textContent().catch(() => null);
       ok(line === 'On phones: 100ms arriving, 50ms leaving.', `${P1}: the chosen tile says what phones play (${line})`);
-      await openDetails(page);
+      // A visit that opens with the setting and resets it: Phone stays, so the stage can say what it was. The next visit has none.
+      const revisit = async () => { await goPlace(page, 'layout'); await openMotion(page); await openDetails(page); };
+      await revisit();
       await hooks.click(page.locator('[data-p3="preset-phone-reset"][data-preset="surface"]'));
+      await page.waitForFunction(() => !document.querySelector('[data-p3="preset-phone-reset"]'), null, { timeout: 5000 }).catch(() => {});
+      const marks = await page.evaluate(() => [document.querySelector('[data-p3="motion-stage-phone-view"]')?.getAttribute('aria-checked') ?? 'no switch', document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="panel.opacity"] [data-p3="motion-timeline-changed"]')?.textContent ?? 'unmarked'].join(', '));
+      ok(marks === 'true, was 100ms', `${P1}: after a Reset the stage still has Phone, and marks what the phone time was (${marks})`);
+      await revisit();
       await page.waitForFunction(() => !document.querySelector('[data-p3="motion-stage-phone-view"]'), null, { timeout: 5000 }).catch(() => {});
       ok(await page.locator('[data-p3="motion-stage-phone-view"]').count() === 0, `${P1}: with nothing set for phones again, the Phone switch is gone`);
       if (host === 'web') await waitPersisted(page, (b) => b.motionPersonality?.phonePresets === undefined);
       if (host === 'web') ok(JSON.stringify(await persisted(page)) === JSON.stringify(b5), `${P1}: its Reset leaves the brand byte for byte as it was`);
+      // Open again what the visits closed, for the count in Dark below.
+      await hooks.click(page.locator('[data-p3="preset-phone-toggle"][data-preset="surface"]'));
+      if (host === 'web') await hooks.click(page.locator('[data-p3="preset-exit-toggle"][data-preset="surface"]'));
     }
     // Brand-wide: previewing Dark, every preset picker is disabled under one line, and nothing writes.
     await chooseMode(page, 'dark');

@@ -147,7 +147,9 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
     const { c, cur, shadow } = motionContext();
     const page = SG_SURFACES[0];
     /** A side as the Phone switch has it (#1756). */
-    const differs = !!theme.motion.phonePresets, phone = differs && motionView.phone;
+    const baseTheme = compare === 'default' ? defaultTheme() : lastGoodInput === opened ? theme : beforeTheme();
+    // Either side: a brand that has just lost its phone settings still has them to compare with.
+    const differs = !!theme.motion.phonePresets || !!baseTheme.motion.phonePresets, phone = differs && motionView.phone;
     const seen = (t: Theme): ReturnType<typeof sideOf> => { const s = sideOf(t); return phone ? { ...s, mo: motionOnPhone(s.mo, reducedView) } : s; };
     const brand = seen(theme), mo = brand.mo;
     const C = MOTION_PREVIEW_COPY;
@@ -155,7 +157,7 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
     const mot = copyOf('Motion');
     const m = palSection(mot.title, mot.desc);
     const reduced = reducedMotion();
-    const base = seen(compare === 'default' ? defaultTheme() : lastGoodInput === opened ? theme : beforeTheme());
+    const base = seen(baseTheme);
     const stage = motionStageSection(c, brand, base, cur, {
         preset: motionView.preset, pattern: motionView.pattern ?? homePattern(mo.patterns ?? [], motionView.preset), slowmo, reduced, played, narrow, reducedView, compare, loop: loop && !reduced,
         onPick: (pattern) => choosePattern(mo.patterns ?? [], pattern, false),
