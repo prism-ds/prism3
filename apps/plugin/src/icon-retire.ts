@@ -50,7 +50,8 @@ import { byWhy } from '../../studio/src/state/update-scope';
 import { failureDetail } from './apply-summary';
 import { SWAP_TARGET, sourceIdOf } from './build-deps';
 import { heldByHand, setByHand } from './by-hand';
-import { STAMP_SHAPE, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, faceOf, markUnproven, readBaseline, snapshotMember, upgradeRecord } from './member-baseline';
+import { STAMP_SHAPE, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, faceOf, markUnproven, propId, readBaseline, snapshotMember, upgradeRecord } from './member-baseline';
+import { iconOptions, optionsMade, optionsWas, recordOptions } from './swap-options';
 import { NS } from './persist-figma';
 import { ownDescription } from './update-plan';
 import { readUpdatesOff } from './updates-off';
@@ -232,20 +233,20 @@ export const holdersIn = (root: Root): Live[] => (root.findAllWithCriteria({ typ
 /** Built by Prism3 and still its to update. A Duplicate's records name the nodes it was copied from, so it is the
  *  designer's here, as a set whose updates are off is. */
 export const prism3s = (h: Live): boolean => !readUpdatesOff(h) && (h.type === 'COMPONENT_SET' ? h.children ?? [] : [h]).some((m) => stamped(m) && readBaseline(m)?.id === m.id);
-const iconSwaps = new Map<string, boolean>();
-/** Whether Prism3's own plan for the set declares this property as an icon swap, whose list the build writes. A property a
+const iconSwaps = new Map<string, string | null>();
+/** The icon this property starts on where Prism3's own plan for the set declares it an icon swap, whose list the build writes, or null. A property a
  *  designer added to the set is not in the plan. */
-const isIconSwap = (set: string, prop: string): boolean => {
+const iconSwapOf = (set: string, prop: string): string | null => {
   const k = `${set}/${prop}`;
   if (!iconSwaps.has(k)) {
     const def = componentDefs.find((d) => d.id === sourceIdOf(set));   // a right-to-left set has its component's swaps
-    let hit = false;
-    if (def) for (const p of figmaAnatomyMembers(def, { swapTarget: SWAP_TARGET })) if (planSetProperties([p]).some((x) => x.type === 'INSTANCE_SWAP' && x.name === prop && x.preferIcons)) { hit = true; break; }
+    let hit: string | null = null;
+    if (def) for (const p of figmaAnatomyMembers(def, { swapTarget: SWAP_TARGET })) { const x = planSetProperties([p]).find((q) => q.type === 'INSTANCE_SWAP' && q.name === prop && q.preferIcons); if (x?.type === 'INSTANCE_SWAP') { hit = x.swapTarget; break; } }
     iconSwaps.set(k, hit);
   }
   return iconSwaps.get(k)!;
 };
-const ownSwap = (h: Live, key: string, d: PropDef): boolean => d.type === 'INSTANCE_SWAP' && isIconSwap(h.name, key.split('#')[0]) && prism3s(h);
+const ownSwap = (h: Live, key: string, d: PropDef): boolean => d.type === 'INSTANCE_SWAP' && iconSwapOf(h.name, key.split('#')[0]) !== null && prism3s(h);
 
 /** Why the file's component properties keep `c`, or `null`. `before`: the update has not run, so a Prism3 swap that starts
  *  on it may yet be pointed elsewhere, as an instance in a Prism3 component may. */
@@ -262,6 +263,24 @@ const namedBy = (c: Live, holders: readonly Live[], before: boolean): string | n
   }
   return by.length ? RETIRE_COPY.named(by) : unread.length ? RETIRE_COPY.unreadProps(unread) : null;
 };
+/** #5929: every swap list in the file that is just what Prism3 would write today, and has nothing recorded of it, is Prism3's. Asked before a run adds an
+ *  icon, which would make each of them an older list that nobody can place. Never throws. */
+export const noteLists = (root: Root): void => {
+  const today = new Map<string, readonly { key: string }[]>();
+  let comps: readonly Live[] | undefined;
+  const offered = (h: Live, k: string): readonly { key: string }[] => {
+    const target = iconSwapOf(h.name, k.split('#')[0]) as string;
+    if (!today.has(target)) today.set(target, iconOptions(comps ??= root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly Live[], target).options);
+    return today.get(target)!;
+  };
+  for (const h of root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly Live[]) {
+    try {
+      const made = optionsMade(h);
+      for (const [k, d] of Object.entries(h.componentPropertyDefinitions ?? {}))
+        if (d.type === 'INSTANCE_SWAP' && d.preferredValues?.length && !(propId(k) in made) && ownSwap(h, k, d) && !optionsWas(k, d.preferredValues, made, () => offered(h, k))) recordOptions(h, k, d.preferredValues);
+    } catch { /* read as with none */ }
+  }
+};
 /** Take the removed icons' keys out of Prism3's own swap lists, which the update wrote while the icons were still there. */
 const unlist = (root: Root, keys: ReadonlySet<string>, out: IconsRetired): void => {
   for (const h of holdersIn(root)) {
@@ -269,7 +288,10 @@ const unlist = (root: Root, keys: ReadonlySet<string>, out: IconsRetired): void 
       for (const [k, d] of Object.entries(h.componentPropertyDefinitions ?? {})) {
         const list = d.preferredValues ?? [];
         const left = list.filter((v) => !keys.has(v.key));
-        if (left.length < list.length && ownSwap(h, k, d)) h.editComponentProperty!(k, { preferredValues: left.map((v) => ({ type: v.type, key: v.key })) });
+        if (left.length === list.length || !ownSwap(h, k, d)) continue;
+        const made = optionsMade(h), own = propId(k) in made && !optionsWas(k, list, made, () => undefined);
+        h.editComponentProperty!(k, { preferredValues: left.map((v) => ({ type: v.type, key: v.key })) });
+        if (own) recordOptions(h, k, left);   // #5929: still Prism3's list, less an icon
       }
     } catch (e) { out.listed.push({ name: h.name, why: failureDetail(e) }); }
   }
