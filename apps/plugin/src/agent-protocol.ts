@@ -125,8 +125,10 @@ export type AgentArgs = {
   'build-components': { def?: string };
   /** The page scaffold + the two template assets. No payload. */
   'file-setup': Record<string, never>;
-  /** The color style-guide tables (#259) — every field optional, as Docs' options for them. `tables` draws only
-   *  the tables named, by key; a title is refused (#5404). */
+  /** The style-guide tables (#259) — every field optional, as Docs' options for them. It draws only the tables Docs › Style
+   *  guides keeps in this file: with no `tables`, `collections` or `types`, every one of those. `tables` names them by key; a
+   *  title is refused (#5404). If any table asked for is one the file doesn't keep, the whole command is refused, nothing is
+   *  written, and the answer gives the `style-guide-select` request that adds it (#5410). */
   'style-guide': StyleGuideOptions;
   /** `confirm: false` previews, and its result carries a `previewHash`. `confirm: true` deletes, and must echo that
    *  `previewHash` (#3697 R6); a named version is saved first. Stale means stale for the brand the file holds, not for
