@@ -23365,7 +23365,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // → this arm, by name.
       step = 'a set only Theme blocks';
       const TB0 = [sets[0], { ...sets[1], hash: 'hs-0', update: 4, upToDate: false, blocked: true, themeBlocked: true }];
-      const TB1 = [sets[0], { ...sets[1], hash: 'hs-1', update: 4, upToDate: false, blocked: false }];
+      // #7086: the check after Theme lists a breaking change on Select that the one before it didn't.
+      const TB1 = [sets[0], { ...sets[1], hash: 'hs-1', update: 4, upToDate: false, blocked: false, changes: { count: 1, lines: ['Select · property label · removed'], kinds: { breaks: 1, retired: 0, leaves: 0 }, breaking: ['b1'] } }];
       await page.evaluate(() => { window.__ia2.length = 0; window.__due.length = 0; });
       // #4992 S4: the run above ended with the drawer shut, so it opens on the receipt; Done takes it to the Queue.
       await updatesOpen(page);
@@ -23424,9 +23425,13 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       const reTB = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-check-request').map((m) => m.defs));
       await postMsg(page, { type: 'update-check', previewHash: 'H-TB1', missing: [], refused: [], sets: TB1 });
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
-      const sentTB = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-sets').map((m) => ({ defs: m.defs, previewHash: m.previewHash })));
+      const sentTB = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-sets').map((m) => ({ defs: m.defs, previewHash: m.previewHash, more: m.more })));
+      const moreTB = sentTB.map((m) => { const x = m.more; delete m.more; return x; });
       ok(JSON.stringify(reTB) === '[["button","select"]]' && JSON.stringify(sentTB) === '[{"defs":["button","select"],"previewHash":"H-TB1"}]',
         `${where}: #3421 Q39 A: a set only Theme blocks rides the run: after Theme it is checked again, and the update posts it under the new check's hash (${JSON.stringify({ rechecked: reTB, sent: sentTB })})`);
+      // MUTATION: `unshownBreaks` dropped from `postUpdate` (`apps/studio/src/main.ts`) → this arm, by name.
+      ok(JSON.stringify(moreTB) === '[["select"]]',
+        `${where}: #7086 a set that would break more after Theme than the list named is sent to wait, and only that one (${JSON.stringify(moreTB)})`);
       await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ 2 sets updated', summary: '', lines: [] });
       await page.waitForFunction(() => window.__ia2.filter((m) => m.type === 'file-sets-request').length >= 1, null, { timeout: 5000 }).catch(() => {});
       await postMsg(page, { ...FILE, due: CURRENT });

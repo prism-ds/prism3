@@ -1669,7 +1669,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // row out, in a file that lacks the template's sets, the run doesn't build the template, so no panel is drawn.
       if (r.panels && f.unpaneled?.includes(id)) extra.push(line('update-due-panel', UPDATE_COPY.duePanel));
       // #2831: on a published set, what the update breaks for library consumers, under the set.
-      if (shown?.breaks && !shown.blocked) extra.push(hook(h('p', 'p3-sub p3-upd-setline p3-upd-breaks', shown.breaks), 'update-set-breaks'));
+      if (shown?.breaks && (!shown.blocked || shown.themeBlocked)) extra.push(hook(h('p', 'p3-sub p3-upd-setline p3-upd-breaks', shown.breaks), 'update-set-breaks'));
       // #5466 (owner decision C): the layers its update rebuilds with a new id, on any set.
       if (shown?.rebuilds && (!shown.blocked || shown.themeBlocked) && notesOf(shown)) extra.push(line('update-set-rebuilds', notesOf(shown)));
       const menu = turnOffMenu(id);

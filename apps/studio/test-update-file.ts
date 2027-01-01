@@ -494,17 +494,15 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
   const cap = libraryChangesOfFull(['wallet-button'], { sets: [set('wallet-button', { count: 11, lines: nine })] });
   ok(cap.count === 11 && cap.lines.length === 9 && UPDATE_COPY.goLibrary(cap.count) === 'Update, including 11 library changes',
     `uf2/past the cap: the button counts all 11 changes while the callout lists 9 lines (${JSON.stringify({ count: cap.count, lines: cap.lines.length })})`);
-  // Review of #3751, should-fix 2, pinned AS BUILT pending the owner's call: a set the check read as blocked only by
-  // Theme's variables and styles (#3421) carries no `changes`, because the host lists nothing as breaking on a blocked
-  // set (`breakingOf`). With Theme ticked it is in the run, yet adds nothing to the callout or the button. The run checks
-  // it again after Theme and applies it whatever it then passes on. Literal. If the owner picks a different behavior,
-  // this arm is the one that changes.
-  const tb = { ...set('tag'), blocked: true, themeBlocked: true as const, reasons: ['1 variable Prism3 binds is not in this file (a)'] };
+  // #7086 (owner, 2026-12-31): a set the check read as blocked only by Theme's variables and styles (#3421) is in a run with
+  // Theme in, so its changes are in the callout and the count; with Theme held it isn't, and neither are they. What the plugin
+  // lists for such a set is `test-library-changes-before.ts`.
+  const tb = { ...set('tag', { count: 1, lines: ['Tag · property label · removed'] }), blocked: true, themeBlocked: true as const, reasons: ['1 variable Prism3 binds is not in this file (a)'] };
   const tcheck = { sets: [set('wallet-button', { count: 2, lines: ['Wallet button · variant=a · retired', 'Wallet button · variant=b · retired'] }), tb] };
-  const tticks = { setup: false, theme: true, guides: false, panels: false, update: new Set(['wallet-button', 'tag']), handEdits: 'keep' as const, kept: new Map() };
-  const tdefs = updateDefsOf(tticks, tcheck, []);
-  ok(same(tdefs, ['wallet-button', 'tag']) && same(libraryChangesOf(tdefs, tcheck), { count: 2, lines: ['Wallet button · variant=a · retired', 'Wallet button · variant=b · retired'] }),
-    `uf2/theme-blocked: a set only Theme blocks runs with Theme ticked, and adds nothing to the callout or the count until the owner decides (${JSON.stringify(tdefs)})`);
+  const ticksWith = (theme: boolean) => ({ setup: false, theme, guides: false, panels: false, update: new Set(['wallet-button', 'tag']), handEdits: 'keep' as const, kept: new Map() });
+  const countWith = (theme: boolean): number => libraryChangesOf(updateDefsOf(ticksWith(theme), tcheck, []), tcheck).count;
+  ok(countWith(true) === 3 && countWith(false) === 2,
+    `#7086 uf2/theme-blocked: a set only Theme blocks adds its changes to the count with Theme ticked, and none without (${countWith(true)}, ${countWith(false)})`);
 }
 
 // #4481 (owner decision A, 2026-11-23): THE CALLOUT'S ONE LINE COUNTS THE CHANGES BY KIND. Each set's split comes from

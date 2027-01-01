@@ -306,6 +306,9 @@ export type UiToMain =
       /** #6824: the sets that check couldn't update, by def, so they aren't in this run: one that waits for such a set says so, rather
        *  than to update both together. */
       blocked?: string[];
+      /** #7086: the sets that, checked again after Theme, would break more for files using the library than the person was shown, by
+       *  def. Each waits by itself, named, and the rest are written. */
+      more?: string[];
       /** #4100: the icons, by node id, ticked to remove once nothing uses them. Absent unless the person ticked it. */
       retire?: string[];
       /** #5556: the sets, by def, ticked to remove their turned-off sizes once nothing uses them. Absent unless ticked. */
@@ -359,7 +362,7 @@ export type CheckedSet = {
    *  them. Absent when the set is not blocked. */
   reasons?: string[];
   /** #2831 — on a published set, what this update breaks for library consumers, as one line (`breakingSummary`).
-   *  Absent for a set that is not published, or where nothing breaks. */
+   *  Absent for a set that is not published, or where nothing breaks. #7086: a `themeBlocked` set's is what a run with Theme in breaks. */
   breaks?: string;
   /** #5466 (owner decision C) — the layers this update rebuilds with a new id, as one line (`rebuiltLine`), on any set,
    *  published or not. Absent when none, or when the set is blocked. */
@@ -369,7 +372,9 @@ export type CheckedSet = {
   overwriteEnds?: { line: string; needs: string[] };
   /** #3711 (Q-UF2 A) — the same changes, each named (`consumerLines`, capped as the check's section is), and how many
    *  in all, for the callout above Update file's button. Absent where `breaks` is. */
-  changes?: { count: number; lines: string[]; kinds: ChangeKinds };
+  changes?: { count: number; lines: string[]; kinds: ChangeKinds;
+    /** #7086 — each change that breaks files using the library, hashed and uncut, so a run can tell one nobody was shown. */
+    breaking: string[] };
 };
 /** #4878 (owner decision A): what a prune preview would remove, by kind, as Update file › Clean up lists it: each style
  *  kind's names (and those admitted by their description alone, `renamed`), the variables and the modes by collection,

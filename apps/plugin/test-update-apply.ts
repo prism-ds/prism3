@@ -9162,7 +9162,7 @@ section('published — on a set in a team library, what breaks consumer files is
     // (11), the callout's lines the capped 8 plus the count of the rest. Literal. Mutations: `count` read off the capped
     // lines (9), or the lines left uncapped (11) → `uf2/checked set past the cap`.
     const past = checkedSetOf({ ...p, breaking: many }, TAG).changes;
-    ok(JSON.stringify(past) === JSON.stringify({ count: 11, lines: wantCap.slice(1, 10), kinds: { breaks: 0, retired: 11, leaves: 0 } }),
+    ok(JSON.stringify(past) === JSON.stringify({ count: 11, lines: wantCap.slice(1, 10), kinds: { breaks: 0, retired: 11, leaves: 0 }, breaking: [] }),
       `uf2/checked set past the cap: the button counts all 11 changes, the callout lists 8 and counts the other 3 (${JSON.stringify(past && { count: past.count, lines: past.lines.length })})`);
     // #4481 (owner decision A): THE SPLIT BY KIND, for Update file's one-line summary, counted over every change, never
     // the capped lines. A literal mix typed here: 8 members merged and removed, 1 property removed, 1 layer replaced and
@@ -9212,7 +9212,9 @@ section('published — on a set in a team library, what breaks consumer files is
     // removed and never warned of. Mutation: every removed layer read as rebuilt → `rebuild/removed only`.
     ok(p.removedLayers?.length === 1 && p.rebuiltLayers === undefined, `rebuild/removed only: a layer the plan no longer names is removed, not warned of as rebuilt (${JSON.stringify(p.rebuiltLayers ?? null)})`);
     // unpublished set carries none. Literal. Mutation: `changes` dropped from `checkedSetOf` → `uf2/checked set`.
-    ok(JSON.stringify(checkedSetOf(p, TAG).changes) === JSON.stringify({ count: 1, lines: [`${TAG} · ${CHECK} · removed from 15 variants — breaks files that use this library: overrides on it are lost. If checkGlyph is this layer renamed, declare the rename and the update renames it in place.`], kinds: { breaks: 1, retired: 0, leaves: 0 } })
+    // #7086: and each breaking one hashed, here the one.
+    const { breaking: keys, ...named } = checkedSetOf(p, TAG).changes ?? { breaking: [] };
+    ok(keys.length === 1 && JSON.stringify(named) === JSON.stringify({ count: 1, lines: [`${TAG} · ${CHECK} · removed from 15 variants — breaks files that use this library: overrides on it are lost. If checkGlyph is this layer renamed, declare the rename and the update renames it in place.`], kinds: { breaks: 1, retired: 0, leaves: 0 } })
       && !('changes' in checkedSetOf(qp, TAG)),
       `uf2/checked set: the published set's changes are named and counted for the callout, the unpublished set's absent (${JSON.stringify(checkedSetOf(p, TAG).changes)})`);
     const shipped = (await previewUpdate(w.host, [{ def: TAG, plans: planned }])).sets[0];

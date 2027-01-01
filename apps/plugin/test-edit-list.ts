@@ -18,6 +18,7 @@
  *   · an edit with nothing to say of it dropped (`UNSURE` returned as no fields) → `an older record`, `an older record, beside an added layer`;
  *   · each variable's name asked of Figma again → `names`;
  *   · `unlist` not read by `plan` (`update-apply.ts`) → `stop listing`; recorded for every variant → the same; `heldOf` counting those → `stop listing and Kept edits`;
+ *   · what an earlier run held back carried whole (`listed` not read by `ledgerAfter`) → `after an earlier Keep mine`; `unlist` read whatever the choice → `goes with Keep mine alone`;
  *   · `whole` not marked → `kept whole`; marked on every variant → `kept whole, only there`;
  *   · a layer Figma won't read let through (`idAt`'s catch dropped) → `deleted meanwhile`.
  */
@@ -27,8 +28,8 @@ import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { causeSink, checkedSetOf, previewUpdate, type UpdateTarget } from './src/update-plan';
 import { variantWords } from './src/edit-list';
-import { BASELINE_KEY } from './src/member-baseline';
-import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
+import { BASELINE_KEY, UNPROVEN_KEY } from './src/member-baseline';
+import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, type ApplyHost } from './src/update-apply';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
@@ -124,12 +125,12 @@ await Promise.all(KINDS.map(async (k) => {
 /** What the two choices do in the file (#5484, Q-HE2 A): a run with `choices` on a new version that recolors every label, beside two recolored by hand. */
 const A = 'type=select, selection=unselected, size=medium, state=rest', B2 = 'type=select, selection=unselected, size=medium, state=hover', BLUE = 'color/interactive/primary/indicator/rest';
 const look = (n: any): unknown => [n.name, n.fills, n.strokes, n.opacity, n.boundVariables, n.primaryAxisAlignItems, n.textStyleId, (n.children ?? []).map(look)]; // eslint-disable-line @typescript-eslint/no-explicit-any
-const chosen = async (pick: { handEdits: 'keep' | 'accept'; unlist?: string[] }, change: (q: AnatomyPlan, w: W) => void = (q) => { const t = kid(q.root as unknown as Node, L); if (t) t.paints = { ...t.paints, fills: BLUE }; }) => {
+const chosen = async (pick: { handEdits: 'keep' | 'overwrite'; unlist?: string[] }, change: (q: AnatomyPlan, w: W) => void = (q) => { const t = kid(q.root as unknown as Node, L); if (t) t.paints = { ...t.paints, fills: BLUE }; }) => {
   const w = await world('tag'), next = w.plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; change(q, w); return q; }), on = [{ def: 'tag', plans: next }];
   for (const m of [A, B2]) kid(at(w, m), L).fills = RED;
   const before = await w.list(next);
   const res = await applyUpdate(w.host, w.api, on, previewHashOf(await w.check(false, on)), { choices: { sets: { tag: pick } } });
-  return { before, after: await w.list(next), tree: JSON.stringify(w.members.map(look)), out: res.outcomes[0]!, line: applyVerdict(res).lines.join(' / ') };
+  return { before, after: await w.list(next), tree: JSON.stringify(w.members.map(look)), records: JSON.stringify(w.members.map((m) => [BASELINE_KEY, UNPROVEN_KEY].map((k) => (m as any).getSharedPluginData('prism3', k)))), /* eslint-disable-line @typescript-eslint/no-explicit-any */ out: res.outcomes[0]!, line: applyVerdict(res).lines.join(' / ') };
 };
 {
   const [keep, one, all, odd] = await Promise.all([chosen({ handEdits: 'keep' }), chosen({ handEdits: 'keep', unlist: [A] }), chosen({ handEdits: 'keep', unlist: [A, B2] }), chosen({ handEdits: 'keep', unlist: ['no such variant'] })]);
@@ -140,6 +141,21 @@ const chosen = async (pick: { handEdits: 'keep' | 'accept'; unlist?: string[] },
   ok(keep.out.held?.members.length === 2 && one.out.held?.members.length === 1 && all.out.held === undefined && names(odd) === names(keep) && odd.out.held?.members.length === 2,
     `#5484 stop listing and Kept edits: what the set holds back is counted without it, and a name no variant has changes nothing (${JSON.stringify([keep.out.held, one.out.held, all.out.held])})`);
   ok(/2 hand edits kept(?!,)/.test(keep.line) && /2 hand edits kept, 1 of them no longer listed/.test(one.line) && /2 hand edits kept, no longer listed/.test(all.line), `#5484 stop listing said: the result counts the edits that stopped being listed (${one.line})`);
+}
+{
+  // The usual way there: an earlier Keep mine run put the set under Kept edits, and its members hold today's plan, so this run finds no conflict of its own.
+  const w = await world('tag'), on = [{ def: 'tag', plans: w.plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan, t = kid(q.root as unknown as Node, L); if (t) t.paints = { ...t.paints, fills: BLUE }; return q; }) }];
+  for (const m of [A, B2]) kid(at(w, m), L).fills = RED;
+  let was: Parameters<typeof ledgerAfter>[2] = {};
+  const go = async (unlist: string[]): Promise<number | null> => {
+    const res = await applyUpdate(w.host, w.api, on, previewHashOf(await w.check(false, on)), { choices: { sets: { tag: { handEdits: 'keep', ...(unlist.length ? { unlist } : {}) } } } });
+    was = ledgerAfter(res.outcomes, () => ({ def: 'd', rev: 1, engine: 'e' }), was);
+    return was!.tag?.held?.members ?? null;
+  };
+  const got = [await go([]), await go([]), await go([A]), await go([B2])];
+  ok(JSON.stringify(got) === '[2,2,1,null]' && was!.tag !== undefined, `#5484 stop listing after an earlier Keep mine: two variants held back, still two after another Keep mine, one once the first stops being listed, and with the last the set leaves Kept edits (${JSON.stringify(got)})`);
+  const all = await chosen({ handEdits: 'overwrite' }), named = await chosen({ handEdits: 'overwrite', unlist: [A] });
+  ok(named.tree === all.tree && named.records === all.records && named.out.unlisted === undefined && !named.tree.includes('"r":0.8'), '#5484 stop listing goes with Keep mine alone: under Use Prism3\'s a name is ignored, and what is written and recorded is the same');
 }
 {
   const add = (q: AnatomyPlan): void => { kid(q.root as unknown as Node, 'content').children.push({ name: 'extra', type: 'FRAME', bound: {}, children: [] }); };
