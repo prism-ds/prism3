@@ -202,7 +202,7 @@ const plainOf = (n: Node): Record<string, unknown> => { const { boundVariables: 
   const words = async (def: string, path: string, edit: (n: Node, w: World) => void): Promise<string> => { const plans = plansOf(def).slice(0, 1), { w } = await adopted((m, x) => edit(kid(m, path), x), plans); return js((await check(w, def, plans)).editList?.flatMap((e) => e.fields.map((f) => [e.layer ?? '', f.what, f.yours ?? '']))); };
   const icon = 'content/leadingVisual', mine = (n: Node, w: World): void => { n.componentPropertyReferences = {}; (n.swapComponent as (c: unknown) => void)((w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as Node[]).find((x) => x.name === 'icon/mine')); };
   const said = [await words('tag', icon, mine), await words('tag', 'content', (n) => (n.insertChild as (i: number, c: unknown) => void)(0, (n.children as Node[]).at(-1))), await words('tag', icon, (n) => { for (const v of (n.findAll as (f: (x: Node) => boolean) => Node[])((x) => x.type === 'VECTOR')) v.fills = copy(RED); }), await words('tag', WORDS, (n, w) => { n.componentPropertyReferences = { characters: ((w.members()[0]!.parent as Node).addComponentProperty as (a: string, b: string, c: string) => string)('My words', 'TEXT', 'My words') }; })];
-  ok(js(said) === js([js([['leadingVisual', 'Component', 'icon/mine']]), js([['content', 'Layer order', '']]), js([['leadingVisual', 'Something set inside it', '']]), js([['label', 'Component properties', '']])]), `adopted/words: a swapped icon, an order, a color inside and a link are each named (${said.join(' ')})`);
+  ok(js(said) === js([js([['leadingVisual', 'Component', 'icon/mine']]), js([['content', 'Layer order', '']]), js([['leadingVisual', 'Something set inside it', '']]), js([['label', 'Text', '“My words”'], ['label', 'Component properties', '']])]), `adopted/words: a swapped icon, an order, a color inside and a link are each named (${said.join(' ')})`);
 }
 {
   // Menu item pads its icon's cell to line it up with the words (`firstLine`), which no plan gives a number for. Another padding there is a person's.
@@ -238,6 +238,55 @@ const plainOf = (n: Node): Record<string, unknown> => { const { boundVariables: 
   ok(asked >= 60 && !missed.length, `adopted/each field on a nested component: of ${asked} changes, none is put back with Keep (${missed.slice(0, 12).join('; ')})`);
 }
 {
+  // EACH FIELD, ON EACH KIND OF LAYER IN THE CATALOG: what an update puts back was listed, or it is here with why that loses nothing. `EXCUSED` is the whole list.
+  const MORE: Record<string, unknown> = { ...OTHER, isExposedInstance: true, counterAxisSpacing: 31, gridColumnCount: 7, gridColumnGap: 31, gridRowGap: 31, gridAutoTracks: 'FIXED', gridItemsPositioning: 'MANUAL', letterSpacing: { unit: 'PIXELS', value: 9 }, maxHeight: 302, cornerRadius: 31 };
+  type Case = { k: string; n: Node; root: boolean; switched: string | undefined };
+  const inFlow = (n: Node): boolean => { const up = n.parent as Node | null; return !!up?.layoutMode && up.layoutMode !== 'NONE' && n.layoutPositioning !== 'ABSOLUTE'; };
+  const EXCUSED: readonly (readonly [why: string, (c: Case) => boolean])[] = [
+    ['Figma clips every new frame by itself, so a person’s choice of it can’t be told from none', ({ k }) => k === 'clipsContent'],
+    ['where a variant sits in its set is the set’s', ({ k, root }) => root && /^(constraints|layoutAlign|layoutGrow)$/.test(k)],
+    ['a pin does nothing in a box with auto layout', ({ k, n }) => k === 'constraints' && inFlow(n)],
+    ['a border setting shows nothing with no border', ({ k, n }) => /^stroke/.test(k) && k !== 'strokes' && !(n.strokes as unknown[] | undefined)?.length],
+    ['a layer on Prism3’s own switch shows what the set says', ({ k, n, switched }) => k === 'visible' && switched !== undefined && String((n.componentPropertyReferences as Record<string, string> | null)?.visible).split('#')[0] === switched],
+    ['Figma turns the sizing of a stretched side over by itself', ({ k, n }) => /AxisSizingMode$/.test(k) && n.layoutAlign === 'STRETCH'],
+  ];
+  const kinds = new Map<string, { def: string; path: string; plans: AnatomyPlan[]; part: PlanNode }>();
+  for (const d of componentDefs) {
+    let all: AnatomyPlan[];
+    try { all = plansOf(d.id); } catch { continue; }
+    if (all.length < 2) continue;
+    for (const plan of all) {
+      const walk = (x: PlanNode, at: string, up?: PlanNode): void => {
+        const has = x as unknown as Record<string, unknown>, asks = ['pin', 'absoluteInset', 'absoluteCenter', 'absoluteScale', 'cornerInset', 'footPin', 'atNextStart', 'glyphInset', 'glyphPx', 'layoutMode', 'literalFont', 'literalPaints', 'gradientFill', 'effectStyle', 'firstLine', 'visibleProp', 'aspectRatio', 'paddingPx', 'minLines', 'strokeInLayout', 'overflowDirection', 'nestVariant'].filter((k) => has[k] !== undefined);
+        const key = [x.type, at === '.', !!up?.layoutMode, !!(up as unknown as Record<string, unknown> | undefined)?.firstLine, x.type === 'FRAME' && has.layoutAlign === 'STRETCH' && has.counterAxisSizingMode === 'AUTO' && !!up?.layoutMode && has.layoutMode === (up as unknown as Record<string, unknown>).layoutMode, ...asks, ...Object.keys(x.paints ?? {})].join(' ');
+        if (!kinds.has(key)) kinds.set(key, { def: d.id, path: at, plans: [plan, all.find((p) => p !== plan)!], part: x });
+        for (const c of x.children) walk(c, at === '.' ? c.name : `${at}/${c.name}`, x);
+      };
+      walk(plan.root, '.');
+    }
+  }
+  const lost: string[] = [], used = new Set<string>(), NOT_HERE = new Error('the layer holds that already, or takes no such field'); let asked = 0;
+  // Four sides and four corners are written alike, so each kind takes one of each, in turn.
+  const ALIKE = [/^padding/, /^(top|bottom)(Left|Right)Radius$/, /^stroke(Top|Right|Bottom|Left)Weight$/], turn = (k: string, i: number): boolean => ALIKE.every((a) => !a.test(k) || Object.keys(MORE).filter((x) => a.test(x))[i % 4] === k);
+  for (const [i, { def, path, plans, part }] of [...kinds.values()].entries()) for (const k of [...Object.keys(MORE), 'size'].filter((x) => turn(x, i))) {
+    const look = (n: Node): string => js((k === 'size' ? [n.width, n.height] : [n[k]]).map((v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)));
+    let a: Awaited<ReturnType<typeof adopted>>;
+    try { a = await adopted((m) => {
+      const n = kid(m, path), was = look(n), off = (f: string): void => { if ((n.boundVariables as Record<string, unknown> | undefined)?.[f]) (n.setBoundVariable as (f: string, v: null) => void)(f, null); };
+      try { if (k === 'size') { off('width'); off('height'); (n.resize as (w: number, h: number) => void)(Number(n.width) + 20, Number(n.height) + 20); } else { if (/^(font|line|letter)/.test(k)) n.textStyleId = ''; off(k); n[k] = MORE[k]; } } catch { throw NOT_HERE; }
+      if (look(n) === was || (k !== 'size' && js(n[k]) !== js(MORE[k]))) throw NOT_HERE;
+    }, plans); } catch (e) { if (e === NOT_HERE) continue; throw e; }
+    asked++;
+    const held = look(a.at(path)), u = await update(a.w, def, plans, 'keep'), n = a.at(path);
+    if (look(n) === held) continue;
+    const why = EXCUSED.find(([, is]) => is({ k, n, root: path === '.', switched: (part as unknown as { visibleProp?: string }).visibleProp }));
+    if (why) used.add(why[0]); else lost.push(`${def} ${path} ${k} (${u.listed.length ? 'listed' : 'unlisted'}: ${held.slice(0, 40)} → ${look(n).slice(0, 40)})`);
+  }
+  const idle = EXCUSED.map(([why]) => why).filter((w) => !used.has(w));
+  ok(kinds.size >= 40 && !lost.length, `adopted/each field, each kind of layer: of ${asked} changes on ${kinds.size} kinds, each one put back is excused by name (${lost.slice(0, 8).join('; ')})`);
+  ok(!idle.length, `adopted/each excuse is used: ${idle.join('; ') || 'all'}`);
+}
+{
   // A LAYER THE PLAN TAKES OUT OF THE FLOW, moved, resized, or with other corners: on each set, in the first variant that has it.
   const KINDS = ['pin', 'absoluteInset', 'absoluteCenter', 'cornerInset', 'footPin', 'atNextStart'], lost: string[] = [], reach = new Map<string, number>();
   for (const d of componentDefs) {
@@ -263,6 +312,25 @@ const plainOf = (n: Node): Record<string, unknown> => { const { boundVariables: 
   ok(!lost.length && ['absoluteInset moved', 'absoluteInset resized', 'absoluteInset corner', 'absoluteCenter moved', 'cornerInset moved', 'footPin moved', 'footPin resized', 'atNextStart moved'].every((k) => reach.has(k)), `adopted/a layer out of the flow, every set: each one moved or resized is listed and kept (${js([...reach])}; ${lost.slice(0, 8).join('; ')})`);
 }
 {
+  const first = (is: (n: PlanNode) => boolean): { def: string; path: string; plans: AnatomyPlan[] } => {
+    for (const d of componentDefs) { let all: AnatomyPlan[]; try { all = plansOf(d.id); } catch { continue; } if (all.length > 1) for (const plan of all) { const path = planPaths(plan).find((p) => is(p === '.' ? plan.root : p.split('/').reduce((a, x) => a.children.find((c) => c.name === x)!, plan.root))); if (path) return { def: d.id, path, plans: [plan, all.find((p) => p !== plan)!] }; } }
+    throw new Error('premise: the catalog has one');
+  };
+  const on = async (c: { def: string; path: string; plans: AnatomyPlan[] }, edit: (n: Node, m: Node) => void): Promise<{ listed: string[]; n: Node }> => { const { w, at } = await adopted((m) => edit(kid(m, c.path), m), c.plans), u = await update(w, c.def, c.plans, 'keep'); return { listed: u.listed.map((x) => x.slice(x.lastIndexOf(' ') + 1)), n: at(c.path) }; };
+  // A small drawn mark stretched one way.
+  const mark = first((n) => n.glyphPx !== undefined && !(n as unknown as { absoluteScale?: boolean }).absoluteScale), tall = await on(mark, (n) => { (n.resize as (w: number, h: number) => void)(Number(n.width), Number(n.height) + 10); });
+  ok(tall.listed.join() === mark.path && Number(tall.n.height) > Number(tall.n.width), `adopted/a drawn mark made taller: listed and kept (${mark.def} ${js(tall.listed)}; ${tall.n.width}x${tall.n.height})`);
+  // Words the plan links to nothing, on a property of their own.
+  const fixed = first((n) => n.type === 'TEXT' && !n.propertyRef && !!n.characters), own = await on(fixed, (n, m) => { const id = ((m.parent as Node).addComponentProperty as (a: string, b: string, c: string) => string)('My words', 'TEXT', 'My words'); n.componentPropertyReferences = { ...(n.componentPropertyReferences as object | null ?? {}), characters: id }; n.characters = 'My words'; });
+  ok(own.listed.join() === fixed.path && own.n.characters === 'My words', `adopted/words the plan links to nothing, on a property of their own: listed and kept (${fixed.def} ${js(own.listed)}; ${own.n.characters})`);
+  // An icon whose component Figma can't give, off Prism3's property.
+  const icon = first((n) => !!n.swapTarget), lostMain = await adopted((m) => { const n = kid(m, icon.path); n.componentPropertyReferences = {}; Object.defineProperty(n, 'mainComponent', { configurable: true, value: null }); n.getMainComponentAsync = async () => null; }, icon.plans), pre = await check(lostMain.w, icon.def, icon.plans);
+  ok(pre.handEdits.map((h) => h.path).join() === icon.path, `adopted/an icon whose component can't be read: listed (${icon.def} ${js(pre.handEdits.map((h) => h.path))})`);
+  // A layer Prism3 builds hidden, shown by Prism3's own switch: the set's, and no edit.
+  const off = first((n) => n.visible === false && !!(n as unknown as { visibleProp?: string }).visibleProp), shown = await on(off, (n) => { n.visible = true; });
+  ok(!shown.listed.length, `adopted/a layer on Prism3’s switch, turned on for the set: no edit (${off.def} ${js(shown.listed)})`);
+}
+{
   // Figma rounds a layer it centers or pins far, and each change of its box can leave half a pixel: that is no edit, as it isn't on a variant Prism3 built.
   const plan = plansOf('button').find((p) => p.root.children.some((c) => (c as unknown as { absoluteCenter?: boolean }).absoluteCenter))!, at = plan.root.children.find((c) => (c as unknown as { absoluteCenter?: boolean }).absoluteCenter)!.name;
   const { w } = await adopted((m) => { const n = kid(m, at); n.x = Number(n.x) + 0.5; n.y = Number(n.y) - 1; }, [plan]), pre = await check(w, 'button', [plan]);
@@ -273,6 +341,7 @@ const plainOf = (n: Node): Record<string, unknown> => { const { boundVariables: 
   const shape = 'markerGlyph/picture';
   for (const [k, v] of [['opacity', 0.3], ['visible', false], ['effects', OTHER.effects], ['rotation', 15], ['blendMode', 'MULTIPLY']] as const)
     await holds(`a shape in a drawn icon, its ${k}`, 'image', shape, (n) => { n[k] = copy(v); }, (n) => n[k] ?? null, { at: 'markerGlyph' });
+  await holds('a shape in a drawn icon, its color taken off', 'image', shape, (n) => { n.fills = []; }, paints('fills'), { at: 'markerGlyph' });
   // The track of Spinner's ring is drawn at 20%, so full is somebody's.
   const plans = plansOf('spinner').slice(0, 2), { w, at } = await adopted((m) => { kid(m, 'ringGlyph/track').opacity = 1; }, plans), u = await update(w, 'spinner', plans, 'keep');
   ok(u.listed.length === 1 && u.listed[0]!.endsWith(' ringGlyph') && at('ringGlyph/track').opacity === 1, `adopted/a shape Prism3 draws faint, at full: listed and kept (${js(u.listed)}; ${at('ringGlyph/track').opacity})`);

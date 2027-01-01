@@ -65,6 +65,11 @@ const comesTo = (name: string, ports: Ports, live: unknown): unknown[] => {
 /** The name of the set property that drives a field of the layer, without the id Figma adds. */
 const refOf = (n: SnapNode, field: string): string | undefined => { const id = (n.componentPropertyReferences as Record<string, unknown> | null | undefined)?.[field]; return typeof id === 'string' ? id.split('#')[0] : undefined; };
 
+/** The property the plan has drive a field of the part. */
+const drives = (p: AnatomyPlan['root'], field: string): string | undefined => (p.propertyRef?.field === field ? p.propertyRef.prop : field === 'visible' ? (p as { visibleProp?: string }).visibleProp : undefined);
+/** Is a field driven by the set's property the plan names for it, so what shows there is the set's? */
+const linked = (n: SnapNode, p: AnatomyPlan['root'], field: string): boolean => { const want = drives(p, field); return want !== undefined && refOf(n, field) === want; };
+
 const oddOn = (m: Recorded, ports: Ports, adopted = false): Odd[] => {
   const root = m.plan.root.name, name = planComponentName(m.plan);
   const layers = nodesByPath(m.snap), parts = nodesByPath(m.plan.root as unknown as SnapNode) as unknown as Map<string, AnatomyPlan['root']>;
@@ -74,7 +79,8 @@ const oddOn = (m: Recorded, ports: Ports, adopted = false): Odd[] => {
     if (adopted ? ELSEWHERE.has(d.field) || lacking(d.field, d.actual) : NOT_A_PERSONS.has(d.field)) continue;
     const at = d.path === root ? '.' : d.path.slice(root.length + 1), n = layers.get(at), part = parts.get(at), path = inFile.get(at);
     if (!n || !part || path === undefined) continue;
-    if (d.field === 'characters' && (adopted ? refOf(n, 'characters') !== undefined : part.propertyRef?.field === 'characters')) continue;   // the set's one default, never a layer's; words on another property are `relinked`
+    if (d.field === 'characters' && (adopted ? linked(n, part, 'characters') : part.propertyRef?.field === 'characters')) continue;   // the set's one default, never a layer's
+    if (adopted && d.field === 'visible' && linked(n, part, 'visible')) continue;   // and so is a switch's
     if (adopted && OF_NESTED.has(d.field) && !heldSignature(n) && !ownProps(n).length) continue;   // it shows its component's own values
     if (d.field !== 'bound' && d.field !== 'paints') { out.push({ path, key: `${at}|${d.field}|${d.actual}`, field: d.field, plain: false, other: /^(textStyle|effectStyle)$/.test(d.field) && !/^NO |resolves to no /.test(d.actual) }); continue; }
     const wants = (d.field === 'bound' ? part.bound : part.paints) as Record<string, string | undefined>;
@@ -142,7 +148,7 @@ export const adoptedWork = (m: Recorded, ports: Ports, inside: (n: SnapNode, par
   const note = (p: string, f: string): void => { const l = fields.get(p) ?? []; if (!l.includes(f)) fields.set(p, [...l, f]); };
   for (const o of oddOn(m, ports, true)) note(o.path, o.field);
   const names = [...nodesByPath(m.fileSnap).keys()], parts = nodesByPath(m.plan.root as unknown as SnapNode) as unknown as Map<string, Part>, layers = nodesByPath(m.snap);
-  const pads = padsOf(m, ports, parts), gone: string[] = [];
+  const pads = padsOf(layers, parts, ports, m.live), gone: string[] = [];
   [...layers].forEach(([at, n], i) => {
     const part = parts.get(at), path = names[i]!, up = upOf(at);
     if (gone.some((g) => at.startsWith(`${g}/`))) return;
@@ -152,6 +158,7 @@ export const adoptedWork = (m: Recorded, ports: Ports, inside: (n: SnapNode, par
       gone.push(at); added.push(path); return;
     }
     for (const f of theirsOn({ n, part, bound: (part.bound ?? {}) as Record<string, unknown>, live: m.live ? layerAt(m.live, path) as Record<string, unknown> | null : null, root: at === '.', inFlow: at !== '.' && !!parts.get(up)?.layoutMode, ports, variant: m.live })) if (f !== 'paddingTop' || pads(at)) note(path, f);
+    if (part.glyphPx !== undefined && typeof n.height === 'number' && !near(n.height, part.glyphPx, 0.5)) note(path, 'height');   // the comparison reads its width alone
     for (const f of displaced(n, part, up, layers, parts, ports, m.live)) note(path, f);
     if (n.type === 'INSTANCE' && (inside(n, part) || iconOdd(n, part, ports, m.live))) note(path, 'inside');
     // The order of the layers the plan has too: one it lacks moves none of the others.
@@ -181,7 +188,7 @@ const nthShape = (glyph: SnapNode, at: string): number => {
 const drawnIn = (glyph: Part): string[] => glyph.glyphSvg?.match(/<(path|rect|circle|ellipse|line|polyline|polygon)\b[^>]*>/g) ?? [];
 /** Is this one of the shapes Figma draws from the plan's outline? As many as it has; one more is a person's, and so is anything that isn't a shape. */
 const isShape = (glyph: Part, at: string, n: SnapNode): boolean => { const nth = nthShape(n, at); return nth >= 0 && nth < Math.max(1, drawnIn(glyph).length); };
-/** Something set on a shape besides its color: an update leaves each at Figma's default, or as the outline has it. */
+/** Something set on a shape besides its color: an update leaves each at Figma's default, or as the outline has it. Not its pins: the writer sets those on every shape, a kept one's too. */
 const shapeSet = (n: SnapNode, glyph: Part, nth: number, live: Record<string, unknown> | null, ports: Ports): boolean => {
   const el = drawnIn(glyph)[nth] ?? '', opacity = Number(/\sopacity="([0-9.]+)"/.exec(el)?.[1] ?? 1), bare = { name: n.name, type: 'FRAME', bound: {}, children: [] } as unknown as Part;
   const byOutline = new Set(['fills', 'constraints', ...(/\sstroke(-width)?="/.test(glyph.glyphSvg ?? '') ? ['strokes', 'strokeWeight', 'strokeAlign'] : []), ...(near(n.opacity, opacity, 0.005) ? ['opacity'] : [])]);
@@ -205,23 +212,24 @@ const iconOdd = (n: SnapNode, part: Part, ports: Ports, live: unknown): boolean 
 /** The same for a shape of a glyph, which shows the part's color, or, where the part gives none, the outline's own. */
 const shapeOdd = (n: SnapNode, glyph: Part, ports: Ports, live: unknown): boolean => {
   const fills = n.fills as Paint[] | undefined;
-  if (n.type === 'GROUP' || !Array.isArray(fills) || !fills.length) return false;
-  if (glyph.descendantFills) return inkOdd(fills, glyph.descendantFills, ports, live);
+  if (n.type === 'GROUP' || !Array.isArray(fills)) return false;
+  if (glyph.descendantFills) return !fills.length || inkOdd(fills, glyph.descendantFills, ports, live);   // one with its color taken off gets it back
   const own = [...(glyph.glyphSvg ?? '').matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi)].map(([, h]) => (h!.length === 3 ? [...h!].map((c) => c + c).join('') : h!)).map((h) => ({ r: parseInt(h.slice(0, 2), 16) / 255, g: parseInt(h.slice(2, 4), 16) / 255, b: parseInt(h.slice(4, 6), 16) / 255 }));
-  return own.length > 0 && (layered(fills, undefined, ports, live) || !!fills[0]!.boundVariables?.color || !own.some((c) => alike(c, fills[0]!.color)));
+  return own.length > 0 && fills.length > 0 && (layered(fills, undefined, ports, live) || !!fills[0]!.boundVariables?.color || !own.some((c) => alike(c, fills[0]!.color)));
 };
-/** PRISM3 PADS THE TOP of one of two cells so an icon sits on a text's first line (`firstLine`), which no plan gives a number for. That padding is a person's only
- *  where the pair isn't lined up. */
-const padsOf = (m: Recorded, ports: Ports, parts: Map<string, Part>): ((at: string) => boolean) => {
-  const cells = new Map<string, string>();
-  for (const [at, p] of parts) if (p.firstLine) for (const c of [...parts.keys()].filter((x) => x.startsWith(at === '.' ? '' : `${at}/`))) {
-    const last = c.slice(c.lastIndexOf('/') + 1);
-    if ((last === p.firstLine.glyphCell && upOf(c) === at) || (last === p.firstLine.textCell && (upOf(c) === at || upOf(upOf(c)) === at))) cells.set(c, at);
+/** PRISM3 PADS THE TOP of one of two cells so an icon sits on a text's first line (`firstLine`), which no plan gives a number for: half of what the line is taller than the icon, or the
+ *  other way round, as the writer works it out. Is a cell's padding other than that, and other than none? */
+const padsOf = (layers: ReadonlyMap<string, SnapNode>, parts: ReadonlyMap<string, Part>, ports: Ports, live: unknown): ((at: string) => boolean) => {
+  const due = new Map<string, number>(), last = (p: string): string => p.slice(p.lastIndexOf('/') + 1);
+  for (const [row, { firstLine: f }] of parts) if (f) {
+    const at = [...parts.keys()].filter((p) => p !== '.'), cell = at.find((p) => last(p) === f.glyphCell && upOf(p) === row), words = at.find((p) => last(p) === f.textCell && (upOf(p) === row || upOf(upOf(p)) === row));
+    const said = words ? layers.get(`${words}/${f.text}`) : undefined, inside = said?.type === 'INSTANCE' ? ((said as { findAll?(q: (x: SnapNode) => boolean): SnapNode[] }).findAll?.((x) => x.type === 'TEXT') ?? []) : said ? [said] : [], text = inside.length === 1 ? inside[0] : undefined;
+    const lh = text?.lineHeight as { unit?: string; value?: number } | undefined, line = lh?.unit === 'PIXELS' ? Number(lh.value) : lh?.unit === 'PERCENT' ? (Number(lh.value) / 100) * Number(text!.fontSize) : NaN;
+    const icon = Number(comesTo(f.glyph, ports, live).find((v) => typeof v === 'number')), by = Number.isFinite(line - icon) ? (line - icon) / 2 : 0;
+    if (cell) due.set(cell, Math.max(0, by));
+    if (words) due.set(words, Math.max(0, -by));
   }
-  if (!cells.size) return () => true;
-  const name = planComponentName(m.plan), root = m.plan.root.name;
-  const off = new Set(diffAnatomy([m.plan], [{ ...m.snap, name } as unknown as HostNode], () => name, ports).filter((d) => d.field === 'firstLine').map((d) => (d.path === root ? '.' : d.path.slice(root.length + 1))));
-  return (at) => !cells.has(at) || off.has(cells.get(at)!);
+  return (at) => !due.has(at) || !near(layers.get(at)?.paddingTop, due.get(at), 0.5);
 };
 /** The set's, not one variant's (`slot…`), or asked another way here: the pair `padsOf` reads. */
 const ELSEWHERE: ReadonlySet<string> = new Set(['slotSettings', 'slotPreferred', 'slotPreferredWhenBuilt', 'firstLine']);
@@ -234,7 +242,6 @@ type Held = { n: SnapNode; part: Part; bound: Record<string, unknown>; live: Rec
 type Rule = (h: Held, v: unknown) => boolean;
 const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
 const says = (h: Held, ...fields: string[]): boolean => fields.some((f) => f in h.bound || (h.part as unknown as Record<string, unknown>)[f] !== undefined || (h.part.paddingPx as Record<string, unknown> | undefined)?.[f] !== undefined);
-const drives = (p: Part): string | undefined => (p as { visibleProp?: string }).visibleProp ?? (p.propertyRef?.field === 'visible' ? p.propertyRef.prop : undefined);
 const LIFTED = ['pin', 'absoluteInset', 'absoluteCenter', 'absoluteScale', 'cornerInset', 'cornerEdge', 'footPin', 'atNextStart'];
 /** The plan names it, and the comparison with the plan has asked; else only one of these. */
 const planned = (also: string[], ...bare: unknown[]): Rule => (h, v) => says(h, ...also) || bare.includes(v);
@@ -255,7 +262,7 @@ const said: Rule = () => true;
 const LEFT: Readonly<Record<string, Rule>> = {
   type: said, kids: said,   // the comparison with the plan, and `adoptedWork`
   // Hidden by Prism3's own property, which is the set's. Hidden by one of their own, an update shows it again.
-  visible: (h, v) => v !== false || h.part.visible === false || (!!drives(h.part) && refOf(h.n, 'visible') === drives(h.part)),
+  visible: (h, v) => v !== false || h.part.visible === false || linked(h.n, h.part, 'visible'),
   opacity: (h, v) => says(h, 'opacity', 'zeroOpacity') || v === 1,
   blendMode: planned([], 'PASS_THROUGH', 'NORMAL', undefined), rotation: (_h, v) => Math.abs(Number(v ?? 0)) <= 0.001, dashPattern: (_h, v) => !some(v),
   fills: paint('fills'), strokes: paint('strokes'), strokeAlign: (h, v) => !some(h.n.strokes) || v === 'INSIDE',
@@ -271,20 +278,20 @@ const LEFT: Readonly<Record<string, Rule>> = {
   // A variant's own place is its set's. `layoutSizing…` is what the modes, the grow and the align come to, each asked itself.
   layoutGrow: (h, v) => h.root || v === (h.part.layoutGrow ?? 0), layoutAlign: (h, v) => h.root || says(h, 'layoutAlign') || v === 'INHERIT' || v === 'MIN', layoutSizingHorizontal: said, layoutSizingVertical: said,
   layoutPositioning: (h, v) => v !== 'ABSOLUTE' || says(h, ...LIFTED),
-  constraints: (h, v) => h.root || h.inFlow || says(h, ...LIFTED) || h.part.type === 'GLYPH' || JSON.stringify(v) === '{"horizontal":"MIN","vertical":"MIN"}',
+  constraints: (h, v) => h.root || says(h, ...LIFTED) || h.inFlow || JSON.stringify(v) === '{"horizontal":"MIN","vertical":"MIN"}',
   clipsContent: said,   // Figma clips a new frame by itself, so a person's choice of it can't be told from none
   overflowDirection: planned(['overflowDirection'], 'NONE', undefined), strokesIncludedInLayout: (h, v) => still(h, v) || !some(h.n.strokes) || typeof v !== 'boolean' || v === (h.part.strokeInLayout === true),
   minWidth: planned(['minWidth'], null), maxWidth: planned(['maxWidth'], null), minHeight: planned(['minHeight', 'minLines'], null), maxHeight: planned(['maxHeight'], null),
   width: planned(['width']), height: planned(['height']), targetAspectRatio: planned(['aspectRatio', 'aspectLock', 'absoluteScale'], null),
   textStyle: planned(['textStyle', 'literalFont']), fontSize: planned(['textStyle', 'literalFont']), lineHeight: planned(['textStyle', 'literalFont']), fontName: planned(['textStyle', 'literalFont']), letterSpacing: planned(['textStyle', 'literalFont']),
-  characters: (h, v) => h.n.type !== 'TEXT' || says(h, 'characters') || v === '', isExposedInstance: (_h, v) => v !== true, textTruncation: planned([], 'DISABLED', undefined), textAutoResize: (h, v) => v === (h.part.textAutoResize ?? 'WIDTH_AND_HEIGHT'),
+  characters: (h, v) => h.n.type !== 'TEXT' || says(h, 'characters') || v === '', isExposedInstance: (_h, v) => v !== true, textTruncation: planned([], 'DISABLED', undefined), paragraphSpacing: planned(['textStyle'], 0, undefined), leadingTrim: planned(['textStyle'], 'NONE', undefined), textAutoResize: (h, v) => v === (h.part.textAutoResize ?? 'WIDTH_AND_HEIGHT'),
   textAlignHorizontal: (h, v) => v === (h.part.textAlignHorizontal ?? 'LEFT'), textAlignVertical: (h, v) => v === (h.part.textAlignVertical ?? 'TOP'),
   // A link to a property of Prism3's, asked by the comparison; or one on a field the plan links to none, which an update leaves.
   refs: said,
   main: (h) => mainLeft(h),
 };
 /** Written by an update and held by no snapshot, so read off the node; and two a snapshot holds and no record does. */
-const UNHELD = ['blendMode', 'rotation', 'dashPattern', 'textTruncation', 'overflowDirection', 'strokesIncludedInLayout'];
+const OF_TEXT = ['textTruncation', 'paragraphSpacing', 'leadingTrim'], UNHELD = ['blendMode', 'rotation', 'dashPattern', ...OF_TEXT, 'overflowDirection', 'strokesIncludedInLayout'];
 /** Every field with a rule: a place's is `displaced`. */
 export const ASKED: ReadonlySet<string> = new Set([...Object.keys(LEFT), 'x', 'y']);
 /**
@@ -314,11 +321,13 @@ const displaced = (n: SnapNode, part: Part, up: string, layers: ReadonlyMap<stri
     return null;
   })();
   if (!due) return [];
-  const out = due.flatMap(([at, pin, size], i) => {
+  const pins = (n.constraints ?? {}) as { horizontal?: unknown; vertical?: unknown }, scales = !!part.absoluteScale;
+  const out = [pins.horizontal, pins.vertical].some((p, i) => p !== (scales ? 'SCALE' : due[i]![1])) ? ['constraints'] : [];
+  out.push(...due.flatMap(([at, pin, size], i) => {
     const s = spot[i]!;
     if (![at, s.at, s.size, s.box].every(Number.isFinite)) return [];
     return [...(sameSpot([{ at, size: s.size, box: s.box, pin, own: false }], [{ ...s, own: false }], true) ? [] : [i ? 'y' : 'x']), ...(size === undefined || sameSpot([{ at: 0, size, box: s.box, pin, own: true }], [{ ...s, at: 0, own: true }], true) ? [] : [i ? 'height' : 'width'])];
-  });
+  }));
   // A ring's corners are its box's, grown by as much. One its own component gives is nobody's.
   if (part.absoluteInset) for (const c of ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius']) {
     const host = box[c], its = (n.main as Record<string, unknown> | undefined)?.[c];
@@ -331,16 +340,17 @@ const ON_NESTED: ReadonlySet<string> = new Set(['visible', 'main']);
 /** The component a nested part is of, where no property of Prism3's picks it: the icon, or the very variant, the plan names. */
 const mainLeft = ({ n, part }: Held): boolean => {
   const main = n.mainComponent as { name?: string; parent?: { name?: string; type?: string } | null } | undefined, set = main?.parent?.type === 'COMPONENT_SET' ? main.parent.name : undefined;
-  if (!main?.name || refOf(n, 'mainComponent') !== undefined) return true;
-  if (part.swapTarget) return main.name === part.swapTarget || set === part.swapTarget;
-  if (!part.nestVariant || set !== part.nestTarget) return true;   // another component altogether is the comparison's (`nestTarget`)
+  if (linked(n, part, 'mainComponent')) return true;
+  // An icon whose component can't be read is nobody's to replace unsaid; another component altogether is the comparison's (`nestTarget`), which says so of one it can't read too.
+  if (part.swapTarget) return !!main?.name && (main.name === part.swapTarget || set === part.swapTarget);
+  if (!part.nestVariant || !main?.name || !set) return true;
   const is = new Map(coordPairs(main.name));
-  return Object.entries(part.nestVariant).every(([a, v]) => !is.has(a) || is.get(a) === v);
+  return Object.entries(part.nestVariant).every(([a, v]) => !is.has(a) || is.get(a) === v);   // an option the file's set doesn't have yet says nothing
 };
 /** The fields of a layer that hold something an update wouldn't leave, past what the comparison with the plan asks. One with no rule is the person's. */
 const theirsOn = (h: Held): string[] => {
   const nested = h.n.type === 'INSTANCE' || h.part.type === 'INSTANCE_SWAP' || h.part.type === 'NESTED_INSTANCE', at = (f: string): unknown => { try { return f in h.n ? h.n[f] : h.live?.[f]; } catch { return undefined; } };
-  const held: [string, unknown][] = [...Object.entries(heldFields(h.n)), ...UNHELD.filter((f) => !(f === 'textTruncation' && h.n.type !== 'TEXT')).map((f): [string, unknown] => [f, at(f)])];
+  const held: [string, unknown][] = [...Object.entries(heldFields(h.n)), ...UNHELD.filter((f) => !(OF_TEXT.includes(f) && h.n.type !== 'TEXT')).map((f): [string, unknown] => [f, at(f)])];
   return held.filter(([f, v]) => (!nested || ON_NESTED.has(f)) && !LEFT[f]?.(h, v)).map(([f]) => f);
 };
 
