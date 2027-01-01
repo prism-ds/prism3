@@ -786,7 +786,7 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
   }
   // A file built before #5391: Icon button's three on its page, the flush three on ↳ Flush Icon Button with the page
   // header a build placed there (untagged) and a label of their own.
-  const world = async (extra: (page: unknown, node: (id: string, name: string, type: string, x: number, data?: Record<string, string>) => unknown) => void = () => {}) => {
+  const world = async (extra: (page: unknown, node: (id: string, name: string, type: string, x: number, data?: Record<string, string>) => unknown) => void = () => {}, wrote = JSON.stringify({ Title: 'Flush icon button', Description: 'For a toolbar.' })) => {
     const { api, children, removed } = makePagesShim();
     type N = { id: string; name: string; type: string; x: number; y: number; width: number; height: number; children?: N[]; data: Record<string, string>; getSharedPluginData(ns: string, k: string): string };
     const node = (id: string, name: string, type: string, x: number, data: Record<string, string> = {}, kids?: N[]): N =>
@@ -804,7 +804,7 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
     const iconSets = ICON.map((id, i) => node(`i${i}`, id, 'COMPONENT_SET', i * 200, {}, [stamped(`im${i}`)]));
     for (const n of iconSets) iconPage.appendChild(n);
     const old = Object.assign(pageOf(`${NEST_PREFIX}Flush Icon Button`), { id: 'P:flush' });
-    const header = node('h1', '_Section-header', 'INSTANCE', 0);
+    const header = node('h1', '_Section-header', 'INSTANCE', 0, { headerWrote: wrote });
     const flushSets = OLD_FLUSH.map((id, i) => node(`f${i}`, id, 'COMPONENT_SET', i * 200, {}, [stamped(`fm${i}`)]));
     const label = node('l1', 'label', 'INSTANCE', 0, { furniture: JSON.stringify({ v: 1, def: FLUSH[0], set: 'f0', kind: 'label', as: { at: { on: 'P:flush', x: 0, y: 0 } } }) });
     (label as unknown as { setSharedPluginData(ns: string, k: string, v: string): void }).setSharedPluginData = (_ns, k, v) => { label.data[k] = v; };
@@ -897,6 +897,14 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
     header.type = 'FRAME';
     const r = await relocateSets(w.api, TAXONOMY);
     ok(r.moved.length > 0 && r.emptied.length === 0 && emptyFormerPages(w.children).length === 0, `#7103 pages/rewritten header: a page left with a header somebody changed isn't called empty, and isn't offered (${JSON.stringify(r.emptied)}; ${JSON.stringify(emptyFormerPages(w.children))})`);
+  }
+  {
+    // #7103: a header from before Prism3 kept its words. Nobody can say whether its description was rewritten, so nothing calls its page safe to delete, and Clean up offers it unticked. Mutation:
+    // `relocateSets` naming a page it isn't sure of (`page-moves.ts`) → this.
+    const w = await world(undefined, '');
+    (w.old.children.find((n) => (n as { name?: string }).name === '_Section-header') as unknown as { findOne: unknown }).findOne = (f: (n: unknown) => boolean) => [{ type: 'TEXT', name: 'Title', characters: 'Flush icon button' }, { type: 'TEXT', name: 'Description', characters: 'Ask the web team before you use these' }].find(f) ?? null;
+    const r = await relocateSets(w.api, TAXONOMY);
+    ok(r.moved.length > 0 && r.emptied.length === 0 && emptyFormerPages(w.children).length === 1, `#7103 pages/older header: a page whose header can't be told from a rewritten one is offered, and not called safe to delete (${JSON.stringify(r.emptied)}; ${JSON.stringify(emptyFormerPages(w.children))})`);
   }
   // Two pages may share a name in Figma (#5546 review, must-fix 1), on a fresh file after the move. An empty Brand marks
   // page, one holding a designer's frame, and a divider by the same name: the name is offered once, and only the empty
