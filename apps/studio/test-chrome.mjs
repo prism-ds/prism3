@@ -38367,7 +38367,7 @@ console.log(`\n#5484 — the five weight numbers are on Type's first view, each 
 // EXPECTED is typed: Prism3's five names and numbers. MUTATIONS → by name: the section back under Show advanced
 // (pages.ts, type.ts) → `on the first view`; the sample's weight not set (type.ts) → `drawn at its number`; the pickers
 // appended among the tiles (type.ts) → `opens under all five`.
-for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380], ['figma', 'light', 1280]]) {
   const where = `5484-specimens ${host} ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
   let step = 'opening';
@@ -38375,7 +38375,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await goPlace(page, 'type');
     await hooks.need(page, '[data-p3="weight-pick"]');
     const read = await page.evaluate(() => ({ adv: document.querySelector('#p3-type-advanced')?.getAttribute('aria-checked'),
-      tiles: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="weight-row"]')].filter((r) => r.checkVisibility()).map((r) => [r.dataset.role, r.querySelector('.p3-btn-label').textContent.split(' ')[0], r.querySelector('.p3-tweight-ag').style.fontWeight]) }));
+      tiles: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="weight-row"]')].filter((r) => r.checkVisibility()).map((r) => [r.dataset.role, r.querySelector('.p3-btn-label').textContent.split(' ')[0], r.querySelector('.p3-wtile-ag').style.fontWeight]) }));
     ok(read.adv === 'false' && JSON.stringify(read.tiles.map((t) => t.slice(0, 2))) === '[["subtle","300"],["default","400"],["emphasis","500"],["strong","600"],["max","700"]]',
       `${where}: #5484 the five weight numbers are on the first view, Show advanced off (${JSON.stringify(read)})`);
     ok(read.tiles.length === 5 && read.tiles.every((t) => t[1] === t[2]), `${where}: #5484 each specimen is drawn at its number (${JSON.stringify(read.tiles.map((t) => [t[1], t[2]]))})`);
@@ -38385,6 +38385,30 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     const under = await page.evaluate(() => { const p = document.querySelector('[data-p3="value-picker"]').getBoundingClientRect();
       return [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="weight-row"]')].every((r) => r.getBoundingClientRect().bottom <= p.top + 0.5); });
     ok(under, `${where}: #5484 the picker opens under all five specimens`);
+    if (w === 1280) {
+      // From the review of #7136. A weight edit brings the preview's Weights and styles into view.
+      // MUTATION → by name: the `Weights` line dropped from `PREVIEW_HEADING` (follow-edit.ts) → `scrolls the preview`.
+      step = 'a weight edit';
+      await page.locator('[data-p3="preview-body"]').evaluate((n) => { n.scrollTop = 0; });
+      await hooks.click(page.locator('[data-p3="weight-pick"][data-role="strong"]'));
+      await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="700"]'));
+      await page.waitForFunction(() => document.querySelector('[data-p3="preview-body"]').scrollTop > 0, null, { timeout: 5000 }).catch(() => {});
+      const at = await page.locator('[data-p3="preview-body"]').evaluate((n) => Math.round(n.scrollTop));
+      ok(at > 0, `${where}: #5484 picking a weight scrolls the preview to Weights and styles (scrollTop ${at})`);
+    }
+    // Motion's easing rows and preset slots are a name beside its button on one line, which the tiles must not restyle.
+    // MUTATION → by name: the tile rules written for `.p3-tweight` (chrome.css) → `one line`.
+    if (w === 1280) {
+      step = 'Motion rows';
+      await goPlace(page, 'motion');
+      await openDetails(page);
+      const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="easing-row"], [data-p3="preset-slot"]')].filter((r) => r.checkVisibility()).map((r) => {
+        const name = r.firstElementChild.getBoundingClientRect(), btn = r.querySelector('.p3-btn.p3-pick').getBoundingClientRect();
+        return { hook: r.dataset.p3, h: Math.round(r.getBoundingClientRect().height), beside: btn.left >= name.right - 1 && btn.top < name.bottom && name.top < btn.bottom };
+      }));
+      const bad = rows.filter((r) => !r.beside || r.h > 40);
+      ok(rows.length >= 10 && bad.length === 0, `${where}: #5484 each Motion easing row and preset slot is one line, its name beside its button (${rows.length} rows; ${JSON.stringify(bad.slice(0, 3))})`);
+    }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);

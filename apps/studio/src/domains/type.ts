@@ -1310,7 +1310,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const roles = ty.weightRolesByMode?.[mode] ?? ty.weightRoles;
     const body = ty.families.find((f) => f.group === 'body') ? stackOf('body') : 'inherit';
     // #5484 (Q-CT16 A): the five names side by side, each drawn at its number; the open one's picker under them all.
-    const rows = hook(h('div', 'p3-tweights'), 'weight-rows');
+    const rows = hook(h('div', 'p3-wtiles'), 'weight-rows');
     const pickers: HTMLElement[] = [];
     // #5224 (owner decision A, 2026-12-11): a weight name that display or title ships draws its samples in that heading
     // face, any other name in the body face; each step at the weight the face can draw: for a known face lacking it, the
@@ -1328,12 +1328,12 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const value = light ? (ov ?? w.value) : (ov ?? w.value);
       const key = `weight:${w.role}`;
       const id = `p3-weight-${w.role}`;
-      const row = hook(h('div', 'p3-tweight'), 'weight-row');
+      const row = hook(h('div', 'p3-wtile'), 'weight-row');
       row.dataset.role = w.role;
       const now = !light && ov === undefined ? S63.autoLight(String(lightV)) : `${value}${WEIGHT_NAME[value] ? ` · ${WEIGHT_NAME[value]}` : ''}`;
       const btn = pickButton(key, id, 'weight-pick', S63.weightName(w.role), now, ov !== undefined);
       btn.dataset.role = w.role;
-      const ag = h('span', 'p3-tweight-ag', 'Ag');
+      const ag = h('span', 'p3-wtile-ag', 'Ag');
       ag.dataset.content = '';   // the brand's own font at its own weight: brand content, not chrome
       ag.setAttribute('aria-hidden', 'true');
       ag.style.fontFamily = sampleStack;

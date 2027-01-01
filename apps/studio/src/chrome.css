@@ -1641,7 +1641,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-tsizes-head, .p3-tsizes-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--p3-space-150); align-items: center; }
 .p3-tsizes-row[data-off="true"] .p3-fill-label { color: var(--p3-text-2); }
 .p3-tsizes-cells { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--p3-space-100); }
-.p3-tspace, .p3-tpin { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--p3-space-150); align-items: center; }
+.p3-tweight, .p3-tspace, .p3-tpin { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--p3-space-150); align-items: center; }
 .p3-tspace-ctl { display: grid; gap: var(--p3-space-050); min-width: 0; }
 .p3-titalic { display: grid; gap: var(--p3-space-100); }
 /* #3079 (owner decision 2026-11-18 A): the Type view around the text types. The intro carries the page's one Show
@@ -1659,11 +1659,11 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-pick-tok { flex: none; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-10); }
 .p3-vpick-note { color: var(--p3-text-2); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); }
  /* #5484 (Q-CT16 A): the five weight names as specimens. */
-.p3-tweights { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--p3-space-400) * 2), 1fr)); gap: var(--p3-space-100); }
-.p3-tweights > .p3-picker { grid-column: 1 / -1; }
-.p3-tweight { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--p3-space-050); min-width: 0; }
-.p3-tweight > .p3-btn.p3-pick { display: grid; justify-items: start; gap: var(--p3-space-025); width: 100%; height: auto; min-width: 0; padding: var(--p3-space-100); white-space: normal; text-align: start; }
-.p3-tweight-ag { font-size: var(--p3-fs-20); line-height: var(--p3-lh-compact); }
+.p3-wtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--p3-space-400) * 2), 1fr)); gap: var(--p3-space-100); }
+.p3-wtiles > .p3-picker { grid-column: 1 / -1; }
+.p3-wtile { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--p3-space-050); min-width: 0; }
+.p3-wtile > .p3-btn.p3-pick { display: grid; justify-items: start; gap: var(--p3-space-025); width: 100%; height: auto; min-width: 0; padding: var(--p3-space-100); white-space: normal; text-align: start; }
+.p3-wtile-ag { font-size: var(--p3-fs-20); line-height: var(--p3-lh-compact); }
 /* #5484: a text type's weights, a line each: the check, its sample, its number, its style count, and why it is locked. */
 .p3-wrow-says { margin: 0; }
 .p3-wrows { display: grid; gap: var(--p3-space-075); }
@@ -1702,7 +1702,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-filters { display: grid; gap: var(--p3-space-100); }
 .p3-titalic-reset, .p3-lever-reset { justify-self: start; }
 /* A picker button whose value is long ("Auto: follows Light (160px)") wraps inside its cell rather than run past it. */
-:is(.p3-tsizes-cells, .p3-tspace-ctl) > .p3-btn.p3-pick { min-width: 0; white-space: normal; }
+:is(.p3-tsizes-cells, .p3-tweight, .p3-tspace-ctl) > .p3-btn.p3-pick { min-width: 0; white-space: normal; }
 /* #4571: the Motion page's preset rows. One row per preset, its name and where its easing comes from, then the three
    slot rows on the type rows' two columns; an arriving preset's Exit disclosure under them. */
 .p3-presets { display: grid; gap: var(--p3-space-300); }

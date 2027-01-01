@@ -11,3 +11,7 @@ five.
   weight it has, synthesis off.
 - **Type has one fewer name-and-value row pair**, so the #3337 rhythm sweep's floor for it is 3.
 - **Size:** Studio's script grows 217 B gzip and the chrome CSS 568 B; the row rules the tiles replace are gone.
+- **After review:** the tiles have class names of their own. The first version reused `p3-tweight`, which
+  Motion's easing rows and preset slots also carry, so their layout changed too. The shared rules are as
+  `main` has them; chrome CSS is 14 B larger than the reviewed head. The `5484-specimens` section now
+  checks that each Motion row is one line and that a weight edit scrolls the preview.
