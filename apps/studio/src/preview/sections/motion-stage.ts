@@ -30,6 +30,9 @@
  *  preset's `duration-reduced`, with no delay and a curve in place of a spring (#1756), as the "… / reduced" styles play
  *  them. On the timeline an off track draws no bar and grays out, and a fade track says so.
  *
+ *  PHONE (Q-MH7 A, #1756). The Phone switch, drawn once the brand sets a preset for phones, plays both sides as a phone does: the caller hands in each side's motion with
+ *  its phone presets in place (`motionOnPhone`), so the stage has no rule of its own for it.
+ *
  *  COMPARE (§3.4; Q-MO5 A, #5484). The Compare choice splits the stage in two, a baseline then this brand, both playing from
  *  one Play on one time axis: the brand as it was when Motion opened, or Prism3's default at this brand's tempo (the
  *  caller builds either, `state/motion-default.ts`). A brand track that plays otherwise than the baseline's is marked:
@@ -123,7 +126,7 @@ export type StageCopy = {
   readonly ms: (ms: number) => string; readonly delay: (ms: number) => string; readonly pattern: (name: string) => string;
   /** #4571 PR 4: the Reduced motion switch, the Compare choice and its sides, a changed track's marks, and a reduced
    *  track's kind. */
-  readonly reducedView: string; readonly compare: string; readonly compareWith: Readonly<Record<CompareWith, string>>;
+  readonly reducedView: string; /** #1756: the Phone switch. */ readonly phoneView: string; readonly compare: string; readonly compareWith: Readonly<Record<CompareWith, string>>;
   /** Each comparison's two captions, the baseline's first. */
   readonly side: Readonly<Record<Exclude<CompareWith, 'off'>, readonly [string, string]>>;
   readonly changed: string; readonly was: (ms: number) => string; readonly kind: { readonly fade: string; readonly off: string };
@@ -145,6 +148,9 @@ export type StageState = {
   says: string;
   /** Another pattern of the same preset. The preset itself is chosen on the settings' wall (#5484). */
   onPick: (pattern: string) => void; onSlowmo: (v: number) => void; onPlay: () => void;
+  /** #1756: whether the stage plays as a phone does, or null, with no switch, where neither side plays otherwise on one. Each side
+   *  is handed in already in that form. */
+  phoneView: boolean | null; onPhoneView: (on: boolean) => void;
   onReducedView: (on: boolean) => void; onCompare: (w: CompareWith) => void;
   /** #5484: whether the stage plays again each time it ends. View state; never on under the viewer's reduced motion. */
   loop: boolean; onLoop: (on: boolean) => void;
@@ -205,6 +211,7 @@ export const motionStageSection = (
   bar.append(btn, viewSwitch('motion-stage-loop', copy.loop, s.loop, s.onLoop, s.reduced),
     viewSelect('motion-stage-slowmo', 'p3-mo-slowmo', copy.slow, MOTION_SLOWMO_OPTIONS.map((v) => [String(v), v === 1 ? copy.off : `1/${v}`] as const), String(s.slowmo), (v) => s.onSlowmo(Number(v) || 1)),
     viewSelect('motion-stage-compare', 'p3-mo-compare', copy.compare, (['off', 'before', 'default'] as const).map((k) => [k, copy.compareWith[k]] as const), s.compare, (v) => s.onCompare(v as CompareWith)),
+    ...(s.phoneView === null ? [] : [viewSwitch('motion-stage-phone-view', copy.phoneView, s.phoneView, s.onPhoneView)]),
     viewSwitch('motion-stage-reduced-view', copy.reducedView, s.reducedView, s.onReducedView));
   // ── Used by ──────────────────────────────────────────────────────────────────────────────────
   const users = patterns.filter((p) => p.tracks.some((t) => t.preset === s.preset || t.preset === `${s.preset}.exit`));
