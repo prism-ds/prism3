@@ -48,6 +48,7 @@ import { instancesInFile } from './live-instances';
 import { componentDefs, figmaAnatomyMembers, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, nestVariantMatch, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets, setNameOf, sourceIdOf } from './build-deps';
+import { partsOf, strokesByHand, strokesRead } from './strokes-in';
 import { renamedPath } from './renamed-paths';
 import { defaultsMade, defaultWas, keptWords, ledgerDropsAxis, ledgerNames, madeNameOf, madeOn, withWords, wordsLost } from './made-properties';
 import { bareName, twinsOn } from './own-links';
@@ -60,7 +61,7 @@ import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
 import { literalHeld, DESCRIPTION_KEY, adoptions, lifts, descriptionIsOurs, emitCoordValue, engineHalf, memberStamp, planHalf, revHalf, respaceSets, snugSets, STAMP_KEY, type RespaceBox } from './write-components';
-import { FURNITURE_KEY, FURNITURE_NS, furnitureDue, furnitureDueCount, furnitureLayout, hasFurniture, readTag, type FurnitureApi, type FurnitureDue, type XNode } from './canvas-furniture';
+import { FURNITURE_KEY, FURNITURE_NS, drawnPieces, formerPieces, furnitureDue, furnitureDueCount, furnitureLayout, hasFurniture, readTag, type FurnitureApi, type FurnitureDue, type XNode } from './canvas-furniture';
 import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
@@ -69,9 +70,9 @@ import { DOC_PANEL_KEY, DOC_PANEL_NS, prism3Set, usageModes, type HasRtl, type P
 import { docPanelDue } from './usage-draw';
 import { planUsage } from './usage-plan';
 import { isSheetNode } from './sheet-place';
-import type { ChangeKinds, CheckedSet } from './messages';
+import type { ChangeKinds, CheckedSet, ListedEdit } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { artworkSignature, filledModes, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldAlone, likeMain, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type Inside, type Unlike, type OwnershipRead, type SnapNode } from './member-baseline';
+import { artworkSignature, filledModes, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldAlone, likeMain, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, renamedByHand, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type Inside, type Unlike, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOnWhite, pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -86,9 +87,10 @@ import { COVER_NAME, coverDue, holdsCover, coverDueLine, coverIsWork, coverPageO
 import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
 import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from './icon-retire';
-import { setByHand, setByHandOver, unsaidOn } from './by-hand';
-import { formerInks } from './former-inks';
+import { layerAt, marksOn, setByHand, setByHandOver, unsaidOn } from './by-hand';
+import { formerInks, settingInks } from './former-inks';
 import { WHY, type Reason } from './update-reasons';
+import { editList, type EditedVariant } from './edit-list';
 import { recordedEdits, type Judged, type Recorded } from './recorded-edits';
 import { asRead, changedSince as changedInRun, type AsRead } from './run-edits';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
@@ -261,6 +263,8 @@ export type SetPreview = {
   previewHash: string;
   /** #6631 — which hand edits the set holds (`editsPrintOf`). Absent when nothing differs from its record. */
   editsPrint?: string;
+  /** #5484 — those edits as a person reads them (`editList`), for the panel. Outside the hash. Absent when none, and unless asked for (`lists`). */
+  editList?: ListedEdit[];
   counts: { members: number; current: number; update: number; add: number; drop: number; rename: number; handEdited: number; noBaseline: number; unstamped: number; revisionUnknown: number; reapplied: number;
     /** Of `noBaseline`, those whose record is from an earlier format (#2379 review). */
     earlierRecord?: number;
@@ -307,6 +311,8 @@ export type SetPreview = {
   recorded?: { member: string; paths: string[] }[];
   /** #5891 — the members an update that didn't finish was part-way through (`editsOn`). Absent when none. */
   partWay?: string[];
+  /** #6921 — the variants where the update writes "Strokes included in layout" over a value that may be somebody's: named, not kept. Absent when none. */
+  strokesUnsure?: string[];
   /** #5984 — a record here misses links Prism3 added after it, so an update records them first. Absent when none does. */
   lateLinks?: true;
   blockers: Reason[];
@@ -324,6 +330,9 @@ export type SetPreview = {
   /** #6417 — Prism3's own properties whose default isn't one it wrote, as words typed over a label are: kept, and named. `unrecorded`:
    *  nothing says who wrote it. Absent when none. */
   ownDefaults?: OwnDefault[];
+  /** #6953 — an icon read as Prism3's own, renamed, which the update replaces: nothing tells that from one swapped in whose original was
+   *  deleted, so each is named, with the variants that show it. Absent when none. */
+  renamedIcons?: RenamedIcon[];
   /** #5895 — on a set with no record, the second slot properties the build merges into the plan's (#5577). Nothing shows
    *  whose they are, so they are named. Absent when none. */
   mergedSlots?: string[];
@@ -418,6 +427,9 @@ export type SetPreview = {
   /** #2803 (owner decision Q379 A) — the set's canvas furniture the page lacks or holds out of place (`furnitureDue`),
    *  which the apply draws, touching no member. Absent when the furniture is current, or the def has none. */
   furniture?: FurnitureDue;
+  /** #7009 — the ids of the set's furniture that still reads as drawn (`drawnPieces`), which the redraw clears. Non-enumerable,
+   *  as `sizesSeen` is. */
+  drawnIds?: ReadonlySet<string>;
   needsChoice: Choice[];
   /** Of `blockers`, those Adopt clears by claiming the members they name (`setRefusal`), so it is not refused for
    *  them. Absent when none. */
@@ -743,19 +755,52 @@ export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'mo
  *   · with no `left`, the build was writing this member when it closed, and its changed layers can't be told from an edit.
  *     A layer that neither the record nor the plan has is still nobody's but a designer's. The rest is named (`partWay`).
  */
+/** #6953: the icons on a member read as Prism3's own, renamed (`renamedByHand`): what each is called now, and what the update puts there. */
+const iconsRenamed = (m: HostMember, now: Baseline, plan: AnatomyPlan, layers: ReadonlyMap<string, string>): { path: string; was: string; to: string }[] => {
+  // One accepted as the baseline holds something of somebody's, so under another name it is still theirs (#6969).
+  const moved = m.baseline ? baselineDiff(m.baseline, now).changed.filter((p) => !m.baseline!.accepted?.includes(p)) : [];
+  if (!moved.length) return [];
+  const at = nodesByPath(m.snap), parts = nodesByPath(plan.root as unknown as SnapNode) as unknown as Map<string, AnatomyPlan['root']>;
+  return moved.flatMap((path) => {
+    const part = parts.get(path.split('/').map((x) => layers.get(x) ?? x).join('/')), n = at.get(path);
+    return part?.type === 'INSTANCE_SWAP' && part.swapTarget && n?.type === 'INSTANCE' && renamedByHand(m.baseline!, now, path, n, part.swapTarget)
+      ? [{ path, was: String((n.mainComponent as { name?: unknown }).name), to: part.swapTarget }] : [];
+  });
+};
+/** #7100: the layers an update would take away, or build again as another, that hold a note, an export setting or a dev status, by their paths in
+ *  the file. No record holds those, and they go with the layer, so here each one is an edit: Keep then leaves the variant, as it does for any edit
+ *  on such a layer. Nothing is read from the file unless a layer goes. */
+const marksGoing = (m: HostMember, plan: AnatomyPlan, layers: ReadonlyMap<string, string>, edited: readonly string[]): string[] => {
+  const live = m.live?.();
+  if (!live) return [];
+  const moves: Parameters<typeof movesOf>[4] = [];
+  movesOf(plan.root, renamedSnap(m.snap, layers), '.', new Set(edited.map((p) => renamedPath(p.replace(/#\d+$/, ''), layers))), moves);
+  const moved = new Map(moves.map((x) => [x.from, x.plan] as const)), out: string[] = [];
+  // `part` is what the plan makes of `n`, and undefined where `n` goes. `at` is its path under the plan's names, which the moves go by.
+  const walk = (n: SnapNode, part: AnatomyPlan['root'] | undefined, at: string, file: string): void => {
+    if (!part) { const x = layerAt(live, file); if (x && marksOn(x).length) out.push(file); }
+    if (n.type === 'INSTANCE' || part?.type === 'GLYPH') return;
+    const seen = new Map<string, number>();
+    for (const c of n.children ?? []) {
+      const seg = c.name.replace(/^↳ /, ''), k = (seen.get(seg) ?? 0) + 1, name = layers.get(c.name) ?? c.name, to = at === '.' ? name : `${at}/${name}`;
+      seen.set(seg, k);
+      const its = moved.get(to) ?? part?.children?.find((x) => x.name === name);
+      walk(c, its && fits(its, c) && !(its.type === 'INSTANCE_SWAP' && c.type === 'FRAME') ? its : undefined, to, `${file === '.' ? '' : `${file}/`}${k === 1 ? seg : `${seg}#${k}`}`);
+    }
+  };
+  // The variant itself is never taken away.
+  walk(m.snap, plan.root, '.', '.');
+  return out;
+};
 export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, names?: Names): { changed: string[]; added: string[]; removed: string[] } | null => {
   if (!m.baseline) return null;
   const edit = baselineDiff(m.baseline, now);
-  let planned: Map<string, AnatomyPlan['root']> | undefined;
-  // #6968: a part the plan has since put in another box is still the plan's, so where nothing is planned at its path, the one part of its
-  // name is asked. Two of a name can't say which.
-  const partAt = (p: string): AnatomyPlan['root'] | undefined => {
-    planned ??= nodesByPath(plan!.root as unknown as SnapNode) as unknown as NonNullable<typeof planned>;
-    const names = p.split('/').map((x) => layers.get(x) ?? x), same = planned.get(names.join('/'));
-    if (same) return same;
-    const moved = [...planned.values()].filter((n) => n.name === names[names.length - 1]);
-    return moved.length === 1 ? moved[0] : undefined;
-  };
+  const partAt = plan ? partsOf(plan, layers) : () => undefined;
+  // #6953: a component somebody renamed is still the one Prism3 put here, and the check names it (`renamedIcons`).
+  if (plan && edit.changed.length) {
+    const same = new Set(iconsRenamed(m, now, plan, layers).map((x) => x.path));
+    if (same.size) edit.changed = edit.changed.filter((p) => !same.has(p));
+  }
   // #6968: a record from before #3474 has only the whole hash of a nested part, which moves with its component, so it never matches again; and
   // an update that kept the part wrote that hash on. It can't say whether anybody changed the part, so the part itself is asked.
   if (plan && edit.changed.some((p) => wholeOnly(m.baseline!, now, p))) {
@@ -791,19 +836,25 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   if (plan && stillOpen(m.baseline)) {
     for (const [p, n] of nodesByPath(m.snap)) {
       const doubt = edit.changed.includes(p) ? null : heldDoubt(m.baseline, now, p, n);
-      if (doubt && (doubt.look || (doubt.props && !setAsPlanned(n, partAt(p), names)) || doubt.inside.some((e) => writesInside(e, partAt(p)) && !insideAsPlanned(e, partAt(p), names, false, formerInks(plan, partAt(p)?.name ?? ''))))) edit.changed.push(p);
+      if (doubt && (doubt.look || (doubt.props && !setAsPlanned(n, partAt(p), names)) || doubt.inside.some((e) => (writesInside(e, partAt(p)) || ((e.k === 'fills' || e.k === 'icon') && settingInks(plan.component, partAt(p)?.name ?? '').length > 0)) && !insideAsPlanned(e, partAt(p), names, false, formerInks(plan, partAt(p)?.name ?? ''))))) edit.changed.push(p);
     }
   }
+  // #6921: and "Strokes included in layout", which the record holds only where one was kept.
+  const strokes = plan ? strokesByHand(m.baseline, now, m.stamp, memberStamp(plan), m.snap, partAt) : [];
+  edit.changed.push(...strokes.filter((p) => !edit.changed.includes(p)));
   // #4392: the member's own size, against the one Prism3 builds, or the one somebody accepted.
   const offPlan = !!plan && KEEPS_SIZE.has(plan.component) && sizeMoved([plan.root.placementWidth ?? null, plan.root.placementHeight ?? null], now.size);
   const resized = offPlan && (!m.baseline.size || sizeMoved(m.baseline.size, now.size));
   if (resized && !edit.changed.includes('.')) edit.changed.push('.');
+  const marks = plan ? marksGoing(m, plan, layers, [...edit.changed, ...edit.added, ...edit.removed]).filter((p) => !edit.added.includes(p)) : [];
+  edit.changed.push(...marks.filter((p) => !edit.changed.includes(p)));
   if (!m.updating) return edit;
   const kept = new Set(m.updating);
-  const changed = edit.changed.filter((p) => kept.has(p));
+  const changed = edit.changed.filter((p) => kept.has(p) || marks.includes(p));
   if (m.left) {
     const since = baselineDiff(m.left, now);
     if (resized) since.changed.push('.');
+    since.changed.push(...strokes);
     return { changed: [...new Set([...changed, ...since.changed])], added: since.added, removed: since.removed };
   }
   if (!plan) return { changed, added: [], removed: [] };
@@ -966,13 +1017,15 @@ export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: 
  * WHAT A PATH HOLDS is every reading `baselineOf` takes of it, whichever those are: one kept by path is read there, and one of
  * the member as a whole (its `size`, #4392) at the member's own. `''` when nothing is counted.
  */
-export const editsPrintOf = (m: Pick<HostMember, 'id'>, now: Baseline, paths: Iterable<string>): unknown[] => {
+export const editsPrintOf = (m: Pick<HostMember, 'id' | 'live'>, now: Baseline, paths: Iterable<string>): unknown[] => {
   const at = [...new Set(paths)].sort();
   if (!at.length) return [];
   const { reactions, ...whole } = Object.fromEntries(Object.getOwnPropertyNames(now).map((k) => [k, now[k as keyof Baseline]])) as Record<string, unknown>;
   const byPath = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
   const held = (p: string): unknown => (p === REACTIONS_PATH ? reactions : Object.entries(whole).map(([k, v]) => [k, byPath(v) ? v[p] : p === '.' ? v : undefined]));
-  return [[m.id, at.map((p) => [p, held(p)])]];
+  // #7100: and the note, export setting or dev status on it, which no reading holds.
+  const live = m.live?.(), marks = (p: string): unknown[] => { const x = live && p !== REACTIONS_PATH ? layerAt(live, p) : null, l = x ? marksOn(x) : []; return l.length ? [l] : []; };
+  return [[m.id, at.map((p) => [p, held(p), ...marks(p)])]];
 };
 const pathsOf = (e: { changed: string[]; added: string[]; removed: string[] } | null | undefined): string[] => (e ? [...e.changed, ...e.added, ...e.removed] : []);
 const editsPrint = (l: readonly unknown[]): string => (l.length ? fnv(JSON.stringify(l)) : '');
@@ -1212,14 +1265,14 @@ const cantTell = (m: HostMember, b: Baseline): boolean => !!(m.unproven || b.unp
  *   · So does a record that can't show an edit (`cantTell`).
  *   · And what a person wrote that no record holds (`theirsOn`).
  */
-const recordKeeps = (m: HostMember): string | null => {
+const recordKeeps = (m: HostMember, plan?: AnatomyPlan, layers?: ReadonlyMap<string, string>): string | null => {
   const b = m.baseline;
   if (!b) return RETIRE_COPY.record;
-  const e = baselineDiff(b, baselineOf(m.snap));
-  const differs = e.changed.length + e.added.length + e.removed.length;
-  const theirs = !!m.theirs?.();
+  const now = baselineOf(m.snap), e = baselineDiff(b, now);
+  const edited = [...e.changed, ...e.added, ...e.removed, ...(plan ? strokesByHand(b, now, m.stamp, memberStamp(plan), m.snap, partsOf(plan, layers)) : [])];
+  const differs = edited.length, theirs = !!m.theirs?.();
   // #6968: the set's line only counts them, so the log says what was read as edited.
-  if (differs) logCauses('turned-off size', m.name, b, baselineOf(m.snap), new Set([...e.changed, ...e.added, ...e.removed]));
+  if (differs) logCauses('turned-off size', m.name, b, now, new Set(edited));
   else if (theirs) {
     const line = `[prism3 #6968] turned-off size › ${m.name}: something set on it that no record holds`;
     if (!causeSink.seen.has(line)) { causeSink.seen.add(line); causeSink.log(line); }
@@ -1230,7 +1283,8 @@ const recordKeeps = (m: HostMember): string | null => {
 /** The same, read afresh off the live variant: the removal asks again, as the check asked. */
 export const recordKeepsNow = async (c: unknown, name: string, t: { def: string; sizes?: SizesLeftOut }, ledger?: readonly ComponentRename[]): Promise<string | null> => {
   const m = await readMember(c, name);
-  return recordKeeps(linkedLate(t.def, m, baselineOf(m.snap), t.sizes?.off.get(coordKey(name) ?? ''), partRenames(t.def, ledger), ledger));
+  const plan = t.sizes?.off.get(coordKey(name) ?? ''), layers = partRenames(t.def, ledger);
+  return recordKeeps(linkedLate(t.def, m, baselineOf(m.snap), plan, layers, ledger), plan, layers);
 };
 
 /** #6969: a variant as `recordedEdits` reads it, or null where its record says nothing. */
@@ -1247,7 +1301,8 @@ const logRecorded = (set: string, member: string, paths: readonly string[]): voi
   try { causeSink.log(line); } catch { /* a log that fails decides nothing */ }
 };
 
-export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView, setlessPorts: ReadPorts, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): SetPreview => {
+export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView, setlessPorts: ReadPorts, ledger: readonly ComponentRename[] = COMPONENT_RENAMES,
+  /** #5484: given the edited variants, for the panel's list. */ onEdits?: (variants: EditedVariant[], layers: ReadonlyMap<string, string>) => void): SetPreview => {
   const ports = withSetSlots(setlessPorts, read.definitions);
   // Copies and malformed stamps read as not built by Prism3 (#2300). The hash below still reads the file as it is.
   const host = ownedView(read);
@@ -1339,7 +1394,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // #4929: a member an earlier update already kept and marked deprecated is done, unless the plan now renames it.
     if (!planned.has(target) && read.sizesOff?.has(target)) {
       for (const { m } of ours) {
-        const why = recordKeeps(linkedLate(defId, m, baselineOf(m.snap), read.sizesOff.get(target), layerMap, ledger));
+        const why = recordKeeps(linkedLate(defId, m, baselineOf(m.snap), read.sizesOff.get(target), layerMap, ledger), read.sizesOff.get(target), layerMap);
         sizesOff.push({ member: m.name, id: m.id, ...(why ? { why } : {}) });
       }
       continue;
@@ -1409,12 +1464,13 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const replacedLayers: { member: string; path: string; reason: string }[] = [];
   const rebuiltLayers = new Map<string, { members: number; ifOverwritten: number }>();
   const plannedRx = reactionMap(plans.map((p) => planComponentName(p)), plans[0]?.pressState);
-  const partWay: string[] = [];
+  const partWay: string[] = [], strokesUnsure: string[] = [];
   /** #6631: what each member's edits read as, by id, for the print. */
   const countedOn = new Map<string, string[]>();
   let lateLinks = false;
   // #6417: the words the update keeps on the set are what its texts should say.
   const words = keptWords(defId, host, plans, ledger);
+  const renamedIcons = new Map<string, RenamedIcon>();
   const reads = new Map(matched.filter((l) => l.m.stamp).map((l) => {
     const plan = planned.get(l.target)!, now = baselineOf(l.m.snap);
     return [l, { now, ...editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger, ports) }] as const;
@@ -1432,6 +1488,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     if (!l.m.stamp) { states.push({ member: l.m.name, state: 'unstamped' }); continue; }
     const { now, m, edit: found, all, damaged, rx, rxv } = reads.get(l)!;
     let edit = found;
+    for (const x of iconsRenamed(l.m, now, plan, layerMap)) { const k = `${x.was} ${x.to}`; renamedIcons.set(k, { was: x.was, to: x.to, members: [...renamedIcons.get(k)?.members ?? [], l.m.name] }); }
     countedOn.set(m.id, pathsOf(all));
     if (m !== l.m) lateLinks = true;
     // One with a layer added by hand is left as it is, so nothing on it is redrawn.
@@ -1465,6 +1522,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       if (more.length) { edit = { ...edit, changed: [...edit.changed, ...more] }; logRecorded(defId, m.name, more); }
     }
     const edited = !!edit && edit.changed.length + edit.added.length + edit.removed.length > 0;
+    // #6921: a layer with an edit on it is named already.
+    if (edit && !structural && strokesRead(m.baseline!, now, m.stamp, memberStamp(plan), m.snap, partsOf(plan, layerMap)).unsure.some((p) => !edit!.changed.includes(p))) strokesUnsure.push(m.name);
     const state: MemberState = (damaged.length || rxv.dangling) && !structural ? 'update'
       : !m.baseline ? 'noBaseline'
       : edited ? 'handEdited'
@@ -1779,6 +1838,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(keptProperties.length ? { keptProperties } : {}),
     ...(renamedProperties.length ? { renamedProperties } : {}),
     ...(ownDefaults.length ? { ownDefaults } : {}),
+    ...(renamedIcons.size ? { renamedIcons: [...renamedIcons.values()] } : {}),
     ...(mergedSlots.length ? { mergedSlots } : {}),
     changes: [...changes.values()],
     replacements: replacements,
@@ -1802,6 +1862,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // Updates off, the apply writes nothing to the set (#2956), so nothing on it is rebuilt.
     ...(rebuiltLayers.size && !read.updatesOff ? { rebuiltLayers: [...rebuiltLayers].map(([path, r]) => ({ path, members: r.members, ...(r.ifOverwritten ? { ifOverwritten: r.ifOverwritten } : {}) })) } : {}),
     ...(partWay.length ? { partWay } : {}),
+    ...(strokesUnsure.length ? { strokesUnsure } : {}),
     ...(recorded.length ? { recorded } : {}),
     ...(lateLinks ? { lateLinks: true as const } : {}),
     needsChoice,
@@ -1825,6 +1886,12 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   // #7042: `recorded` is left out, as Theme writes it down earlier in the same run (`unnotedEdits`). The values it is told by are in `values`.
   const previewHash = fnv(JSON.stringify([{ ...body, recorded: undefined }, fingerprint, ...(prints.length ? [prints] : []), ...(values.size ? [{ values: [...values].sort() }] : [])]));
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
+  if (onEdits && handEdits.length) {
+    const edited = new Map<string, SetPreview['handEdits']>(), planFor = new Map(matched.map((l) => [l.m.id, planned.get(l.target)] as const));
+    for (const h of handEdits) edited.set(h.member, [...(edited.get(h.member) ?? []), h]);
+    onEdits(read.members.filter((m) => edited.has(m.name)).map((m) => ({
+      name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name)! })), layerMap);
+  }
   return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
 
@@ -2107,7 +2174,7 @@ export type UpdateTarget = {
 /** The ports, from the FILE's catalogues. A resolver built from the plan would map every id to the name
  *  the comparison hopes for, and see no difference anywhere (`test-roundtrip.ts` says the same). */
 /** The read ports, and the variables `drawn.ts` resolves a paint against (#2379). */
-export type UpdatePorts = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar>; judged?: Judged };
+export type UpdatePorts = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar>; /** #5484 — the same variables by the name read here, so nothing asks Figma for a name again. */ varsNamed?: ReadonlyMap<string, DrawVar>; judged?: Judged };
 export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
   const vars = await host.variables.getLocalVariablesAsync();
   const texts = await host.getLocalTextStylesAsync();
@@ -2115,6 +2182,7 @@ export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
   const v = new Map(vars.map((x) => [x.id, x.name] as const));
   const st = new Map(styles.map((x) => [x.id, x.name] as const));
   const drawVars = new Map(vars.filter((x) => typeof (x as { resolveForConsumer?: unknown }).resolveForConsumer === 'function').map((x) => [x.id, x as unknown as DrawVar] as const));
+  const varsNamed = new Map([...drawVars].map(([id, x]) => [v.get(id)!, x] as const));
   // A component key → its name (#2646), off the file's own components, for a native slot's preferred values.
   const comps = new Map<string, string>();
   for (const c of host.root.findAllWithCriteria({ types: ['COMPONENT_SET', 'COMPONENT'] }) as readonly { key?: unknown; name?: unknown }[])
@@ -2131,7 +2199,7 @@ export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
     const t = texts.find((x) => x.name === name);
     return t && typeof t.fontSize === 'number' ? { size: t.fontSize, variable: t.boundVariables?.fontSize?.id ?? null } : null;
   };
-  return { styleSize, varName: (id) => v.get(id) ?? null, styleName: (id) => st.get(id) ?? null, componentName: (k) => comps.get(k) ?? null, componentById, drawVars };
+  return { styleSize, varName: (id) => v.get(id) ?? null, styleName: (id) => st.get(id) ?? null, componentName: (k) => comps.get(k) ?? null, componentById, drawVars, varsNamed };
 };
 
 /**
@@ -2635,7 +2703,9 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   /** #6824: the defs whose set is not as the person's check read it, so each waits, and nothing counts on what it would add. */
   changed?: ReadonlyMap<string, Reason>,
   /** #7012: what this run's checks found of each value without its variable, read and added to. */
-  judged?: Judged): Promise<UpdatePreview> => {
+  judged?: Judged,
+  /** #5484: list each set's edits too (`SetPreview.editList`). Only the panel's own check reads them. */
+  lists?: boolean): Promise<UpdatePreview> => {
   // #3364: before any kept read is looked up, the file's variables as they are now, so an edited value drops them.
   if (keptViews) await keptViews.under(file);
   // #3177: every set below is found in one read of the file, never by a search of the whole file per set.
@@ -2717,7 +2787,9 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     const { updatesOff: _was, ...seen } = v.view;
     // #4929: the members already kept and marked deprecated, read off the live set every check, as the mark above is.
     const retained = retainedOf(v.set), marked = markedIn(v.set, !!t.single);
-    const preview = dryRunSet(t.def, t.plans, { ...(off ? { ...seen, updatesOff: off } : seen), ...(retained.size ? { retained } : {}), ...(t.sizes ? { sizesOff: t.sizes.off } : {}), ...(marked.size ? { marked } : {}) }, runPorts, ledger);
+    let edited = null as [EditedVariant[], ReadonlyMap<string, string>] | null;
+    const preview = dryRunSet(t.def, t.plans, { ...(off ? { ...seen, updatesOff: off } : seen), ...(retained.size ? { retained } : {}), ...(t.sizes ? { sizesOff: t.sizes.off } : {}), ...(marked.size ? { marked } : {}) }, runPorts, ledger, lists ? (...found) => { edited = found; } : undefined);
+    if (edited) preview.editList = await editList(...edited, runPorts, breathe);
     if (preview.sizesOff && t.sizes?.keptFor) preview.sizesFor = t.sizes.keptFor;
     // The set is named for the current id from here on: the apply finds its preview by that name, and renames the node.
     if (v.from) { preview.setRename = { from: v.from, to: v.name }; preview.set = v.name; }
@@ -2764,7 +2836,13 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     // #4928: a lead set with no furniture (Popover, Menu: a set of one member, #4008, #4007) still has its usage panel, so
     // the panel is read for every lead, and the labels only for a set that has them.
     if (!t.single && !preview.blockers.length && (hasFurniture(t.def) || t.doc)) {
-      const due: FurnitureDue = hasFurniture(t.def) ? furnitureDue(host as unknown as Pick<FurnitureApi, 'root'>, v.set as unknown as XNode, furnitureLayout(t.plans), t.def) : { labels: 0, backdrops: 0, clear: 0 };
+      // #7009: which pieces are the draw's own, read here because the apply moves the grid they were drawn around.
+      const file = host as unknown as Pick<FurnitureApi, 'root'>, node = v.set as unknown as XNode;
+      const ours = hasFurniture(t.def) ? drawnPieces(file, node, furnitureLayout(t.plans), t.def, preview.moves) : [];
+      // #6971: and an earlier name's, which the redraw hides.
+      const former = hasFurniture(t.def) ? formerPieces(file, node, furnitureLayout(t.plans), t.def, preview.moves) : [];
+      Object.defineProperty(preview, 'drawnIds', { enumerable: false, value: new Set([...ours, ...former].map((n) => String(n.id))) });
+      const due: FurnitureDue = hasFurniture(t.def) ? furnitureDue(file, node, furnitureLayout(t.plans), t.def, ours, former) : { labels: 0, backdrops: 0, clear: 0 };
       // THE USAGE SHEETS (#846, #4488): due when missing, drawn from another plan, or out of their set's place.
       if (t.doc) {
         const plan = planUsage(t.doc.def, { modes: (await modes()).modes, names: t.doc.names, rtl: t.doc.rtl });
@@ -3256,6 +3334,7 @@ export const drawnOf = (p: SetPreview): string => fnv(JSON.stringify([p.place, p
 export const checkedSetOf = (p: SetPreview, def: string, run: readonly SetPreview[] = []): CheckedSet => ({
   def, hash: p.previewHash, drawn: drawnOf(p), members: p.counts.members, update: p.counts.update, add: p.counts.add, drop: p.counts.drop,
   handEdited: editedIn(p), edits: p.editsPrint ?? '', noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
+  ...(p.editList ? { list: p.editList } : {}),
   ...(besideOf(p).length ? { beside: besideOf(p) } : {}),
   ...(p.themeBlocked ? { themeBlocked: true as const } : {}),
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
@@ -3314,17 +3393,28 @@ export const ownDefaultsLine = (l: readonly OwnDefault[]): string => [
   [l.filter((x) => !x.unrecorded), (k: number) => `somebody changed ${k === 1 ? 'it' : 'them'}`] as const,
   [l.filter((x) => x.unrecorded), (k: number) => `Prism3 has no record of writing ${k === 1 ? 'it' : 'them'}`] as const,
 ].flatMap(([x, why]) => (x.length ? [`${n(x.length, 'default')} kept, as ${why(x.length)}: ${names(x.map((y) => y.name))}`] : [])).join(', ');
+/** #6953: `was`, what an icon is called in the file; `to`, the one Prism3 puts there; and the variants that show it. */
+export type RenamedIcon = { was: string; to: string; members: string[] };
+/** #6953, DRAFT: the same, before the update (`done` false) and after. */
+export const renamedIconsLine = (l: readonly RenamedIcon[], done: boolean): string => l.map((x) => {
+  const more = x.members.length - DIFFERENCE_LINES, one = x.members.length === 1;
+  return `${n(x.members.length, 'variant')} ${done ? 'showed' : one ? 'shows' : 'show'} "${x.was}" where Prism3 put "${x.to}". This file had no "${x.to}", so it was taken as renamed, and the update ${done ? 'put' : 'puts'} Prism3's in. ${done ? 'If it was an icon of your own, restore the version saved first' : `To keep it, call it "${x.to}" again`}: ${x.members.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${more} more` : ''}`;
+}).join('. ');
 /** #5895, DRAFT: the second slot properties a build merges, on a set with no record. */
 export const mergedSlotsLine = (l: readonly string[]): string => `${n(l.length, 'second slot property', 'second slot properties')} merged into Prism3's own: ${names(l)}`;
 /** #5895, DRAFT: the properties an update removes, before (`made` false) and after. */
 export const removedPropertiesLine = (l: readonly string[], made: boolean): string => `${n(l.length, 'property', 'properties')} ${made ? 'removed' : 'to remove'}, with ${l.length === 1 ? 'its value' : 'their values'} on every instance: ${names(l)}`;
-/** What the check says of a set's properties, on a set it would write. */
+/** #6921, DRAFT: the variants where nobody can say whose the setting was, before (`made` false) and after. One line, however many. */
+export const strokesUnsureLine = (l: readonly string[], made: boolean): string => `"Strokes included in layout" ${made ? 'changed' : 'to change'} on ${n(l.length, 'variant')}, and Prism3 can't tell if somebody set it: ${l.slice(0, 3).join('; ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}`;
+/** What the check says of a set's properties, and of a layout setting it can't tell the owner of, on a set it would write. */
 const propertyNotes = (p: SetPreview): string[] => (p.blockers.length || upToDate(p) || p.updatesOff ? [] : [
   ...(p.properties.remove.length ? [removedPropertiesLine(p.properties.remove.map((x) => x.name), false)] : []),
   ...(p.keptProperties ? [keptPropertiesLine(p.keptProperties)] : []),
   ...(p.renamedProperties ? [renamedPropertiesLine(p.renamedProperties)] : []),
   ...(p.ownDefaults ? [ownDefaultsLine(p.ownDefaults)] : []),
   ...(p.mergedSlots ? [mergedSlotsLine(p.mergedSlots)] : []),
+  ...(p.strokesUnsure ? [strokesUnsureLine(p.strokesUnsure, false)] : []),
+  ...(p.renamedIcons ? [renamedIconsLine(p.renamedIcons, false)] : []),
 ]);
 /** The notes on a set's row in Update file: the layers rebuilt, the variants an unfinished update left, then its properties. */
 const rowNotes = (p: SetPreview): string => [rebuiltLine(p), partWayLine(p), ...mergeNotes(p), ...propertyNotes(p).map((l) => `${l}.`)].filter(Boolean).join(' ');
@@ -3428,7 +3518,9 @@ const overwriteNeeds = (p: SetPreview, def: string, run: readonly SetPreview[], 
 export const furnitureParts = (d: FurnitureDue | undefined, draw: string, clear: string): string[] => {
   if (!d) return [];
   const parts = [d.labels ? `${n(d.labels, 'canvas label')} ${draw}` : '', d.backdrops ? `${n(d.backdrops, 'backdrop')} ${draw}` : '', d.panels ? `${n(d.panels, 'usage sheet')} ${draw}` : ''].filter(Boolean);
-  return parts.length ? parts : d.clear ? [`${n(d.clear, 'canvas label or backdrop', 'canvas labels or backdrops')} ${clear}`] : [];
+  // #6971: always said, beside a draw too: the pieces stay in the file. DRAFT wording for the owner.
+  const hide = d.hide ? [`${n(d.hide, 'old canvas label or backdrop', 'old canvas labels or backdrops')} ${clear === 'to clear' ? 'to hide' : 'hidden'}`] : [];
+  return [...(parts.length ? parts : d.clear ? [`${n(d.clear, 'canvas label or backdrop', 'canvas labels or backdrops')} ${clear}`] : []), ...hide];
 };
 
 /** #5629 — a combined set's old sets, as the check lists them and as the update did them. DRAFT wording. */

@@ -98,9 +98,7 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
   // The subtle inks, `color.text.*-subtle` and `color.icon.*-subtle`, had entries here until #5185 slice B: they are
   // opt-in now, so they are not guaranteed and this register does not see them.
   { match: 'color.icon.on-*', count: 4,
-    reason: 'An icon on each status bold fill (`icon.on-brand` left with #5564: a complete step\'s check reads it). The status families carry the full role set (text, icon, fill, border, and the on-fill inks) so a consumer composes a status pattern from roles; components bind the subset their shapes need. The on-fill TEXT roles are read; no component puts an icon on a bold status fill.' },
-  { match: 'color.border.transparent', count: 1,
-    reason: 'The transparent edge (#5637). The projector binds it (`TRANSPARENT_EDGE`, `anatomy-figma.ts`) on every bordered part\'s member whose def paints no border, so no def names it and this gate\'s readers cannot see it.' },
+    reason: 'An icon on each status bold fill. Banner in Bold binds all four (#3038), but `applyBannerStyle` spells each from its tone, so this gate\'s readers cannot see them.' },
   { match: 'color.border.brand', count: 1,
     reason: 'The brand family\'s border role: its full role set (see `color.icon.on-*`).' },
   { match: 'color.foreground.brand-subtle', count: 1,
@@ -119,7 +117,7 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: '`container.max`: a page layout width for consumers\' own layouts. Components fill their container; only the floor (`container.min`) is bound.' },
   { match: 'grid.**', count: 4,
     reason: 'The layout grid\'s columns, gutter and margin per breakpoint: for consumers\' page layouts. No component lays out a page grid; Card row reads the space between cards alone (#2934).' },
-  { match: 'motion.**', count: 37,
+  { match: 'motion.**', count: 40,
     reason: 'Steps of the motion scale (durations, reduced-motion durations, easing, springs and their CSS curves and settle times, delays, the nudge distance, stagger) no component names, among them the long steps (#2857) a brand can map a preset to, and each preset\'s composite and reduced slot (#2857 phase 1), and, since phase 2, the composites of `pop` and `press` (their reduced slots are read since #4625: Spinner and the press bind them) and the composites and reduced slots of the exit halves: a pattern names a preset, not its slots one by one. Since #4146 the reduced-motion media overlay reads each reduced slot it re-points a duration to, so those left this count. Emitted whole for consumers\' own motion.' },
   { match: 'opacity.*', count: 7,
     reason: 'Steps of the opacity scale no component or role uses. Emitted whole for consumers. (11 until #5185 slice E: the house brand\'s solid-tint wash reads its steps. Slice C reads `opacity.10` for the slider halo and the selected tint, and its literal 10% selected leaves `opacity.30` unread again. Since #6671 each mode takes its own wash: the gray tint reads 30, 40 and 50, and no longer 60.)' },

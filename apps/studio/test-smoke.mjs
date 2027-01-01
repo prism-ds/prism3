@@ -939,9 +939,9 @@ const evalBounds = await boundEvaluates(browser, {
   where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check'),
   onUnwatched: (at) => ok(false, `#5082: test:smoke opened a page it never gave watchStalls, so a stall on it could not say where it stopped — its first bounded call, at ${at}`),
 });
-/** #4465 (owner decision 2A, 2026-12-22): the preview's glide is off on every page this suite opens (`GLIDE_DUR`,
- *  test-hooks.mjs), so an edit's reveal is one script scroll, not 12 to 18: nothing here tests the glide, test:chrome's
- *  sections 15, 21 and 4465 do. Arm 39 counts the scrolls and fails by name if the glide comes back. */
+/** #4465 (owner decision 2A, 2026-12-22): the preview's movement is off on every page this suite opens (`GLIDE_DUR`,
+ *  test-hooks.mjs), so an edit's reveal is its one script scroll with no movement drawn: nothing here tests the movement, test:chrome's
+ *  sections 15, 21 and 4465 do. Arm 39 counts the scrolls. */
 const glideOff = (b) => {
   const make = b.newContext.bind(b);
   b.newContext = async (o) => { const ctx = await make(o); await settleMotion(ctx, [GLIDE_DUR]); return ctx; };
@@ -1238,12 +1238,15 @@ async function tabClick(page, id) {
  *  rail's Theme tile comes first. */
 /** #5484: the settings that measure contrast are in a closed group on Color › Contrast. */
 const openHow = async (page) => { const t = page.locator('[data-p3="contrast-how-toggle"][aria-expanded="false"]'); if (await t.count()) await hooks.click(t); };
+/** #5484: and Surfaces & fills' and Interactive's sections are closed groups. */
+const openFolds = async (page) => { for (const f of (await page.locator('[data-p3="section-fold"][aria-expanded="false"]').all()).reverse()) if (await f.isVisible()) await hooks.click(f); };
 const goPlace = async (page, place) => {
   const away = await page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return f?.dataset.place === 'components' || f?.dataset.layout === 'page'; });
   if (place !== 'components' && away) await hooks.click(page.locator('[data-p3="rail-theme"]'));
   for (const sel of SWEEP_PLACES[place]) await hooks.click(page.locator(sel));
   await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, place);
   if (place === 'color-contrast') await openHow(page);
+  if (place === 'color-fills' || place === 'color-interactive') await openFolds(page);
   await page.evaluate(() => document.fonts.ready);
 };
 /** The places the rendered tab row offers, by the same spelling (`tab-<id>`, then `<id>-sub-<sub>` for a tab with a
@@ -1858,6 +1861,7 @@ for (const [bi, brand] of BRANDS.entries()) {
   // is entered from it: the ramps are the emission's, and every strip sits on Light's background.primary.
   for (const mode of modes) {
     await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+    await openFolds(page);
     await hooks.need(page, '[data-p3="fills-levers"]');
     await pickModeAny(page, mode);
     await hooks.click(page.locator('[data-p3="color-sub-palettes"]'));
@@ -2279,6 +2283,7 @@ for (const brand of BRANDS) {
   ok(!!expectRoots, `${brand} / Surfaces & fills: the suite lists the specimen roots this brand's preview draws (EXPECT_FILLS_ROOTS)`);
   await tabClick(page, 'color');
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="fills-levers"]');
   await hooks.need(page, SG_FILLS);
   const modes = (await page.locator('[data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode)));
@@ -2547,6 +2552,7 @@ for (const brand of BRANDS) {
       const { ctx, page } = await openBrand(brand, undefined, { on: barred });
       await tabClick(page, 'color');
       await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+      await openFolds(page);
       await hooks.need(page, SG_FILLS);
       const where = `${brand} / Surfaces & fills / light, scrollbars drawn`;
       const bar = await page.evaluate((sel) => { let w = 0; for (let n = document.querySelector(sel); n; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowY)) w = Math.max(w, n.offsetWidth - n.clientWidth); return w; }, SG_FILLS);
@@ -2570,6 +2576,7 @@ console.log(`  ${fillsStates} + ${sgStates} states, ${fillsPaint} swatches and $
 const gotoInteractive = async (page) => {
   await tabClick(page, 'color');
   await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="interactive-levers"]');
   await page.evaluate(() => document.fonts.ready);
 };
@@ -2761,6 +2768,7 @@ for (const brand of BRANDS) {
     const disabledPainted = con.paint.filter((n) => /^(inverse\.)?disabled\./.test(n.role)).length;
     ok(disabledPainted >= 1 && offCon.length === 0, `${cw}: every painted card is its emitted hex, ${disabledPainted} disabled among them${offCon.length ? ` — ${offCon.slice(0, 3).join(' | ')}` : ''}`);
     await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+    await openFolds(page);
     await hooks.need(page, SG_INTERACTIVE);
   }
   await ctx.close();
@@ -2928,6 +2936,7 @@ const surfPage = async (page, k) => {
   const [sub, levers] = k === 'floor' ? ['[data-p3="color-sub-contrast"]', '[data-p3="contrast-levers"]'] : ['[data-p3="color-sub-fills"]', '[data-p3="fills-levers"]'];
   if (await page.locator(levers).count()) return;
   await hooks.click(page.locator(sub));
+  if (k !== 'floor') await openFolds(page);
   await hooks.need(page, levers);
   if (k === 'floor') await openHow(page);
 };
@@ -2947,6 +2956,7 @@ s4cArm: for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await tabClick(page, 'color');
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="fills-levers"]');
   const modes = await page.locator('[data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode));
   // One set of controls, whichever mode is previewed (Q22: Light and Dark are no longer side by side).
@@ -3075,6 +3085,7 @@ s4eArm: for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await tabClick(page, 'color');
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="fills-levers"]');
   if (!await previewMode(page, 'light')) { if (!deadPages.has(page)) await ctx.close(); continue s4eArm; }
   const emission = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
@@ -3221,6 +3232,7 @@ s4dArm: for (const brand of BRANDS) {
   const b = brand.toLowerCase();
   await tabClick(page, 'color');
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="fills-levers"]');
   if (!await previewMode(page, 'light')) { if (!deadPages.has(page)) await ctx.close(); continue s4dArm; }
   ok(b in ICONS_PAIRED, `S4d ${brand}: the suite says whether this brand loads with icons paired (ICONS_PAIRED)`);
@@ -4796,7 +4808,7 @@ await hooks.arm('smoke arm 15 of 42', async () => {
   // #3687: the 4:1 click timed out because the 3.5:1 click before it started the edit-reveal's glide, and a glide's script
   // scroll can wait forever on a commit that never completes (#4465, #5463): the page renders no frame and takes no input.
   // Contrast opens on By ground, which has no section to reveal, so no chip here starts one. Count the scripted scrolls
-  // over the clicks and hold them at none: with the glide off (`glideOff`) a chip that reveals still makes one.
+  // over the clicks and hold them at none: with the movement off (`glideOff`) a chip that reveals makes one (#4465).
   // MUTATION: `preview/contrast.ts` opening on `sections` → the #3687 check below, by name.
   await page.evaluate(() => {
     const own = Element.prototype.scrollTo;
@@ -4835,6 +4847,7 @@ await hooks.arm('smoke arm 15 of 42', async () => {
   const cf = await chipFit('contrast-levers');
   ok(cf.tier === 'narrow' && cf.groups >= 1 && cf.over === 0, `${brand} / Contrast at 380: every chip group fits its panel (${cf.groups} group(s), ${cf.over} overflow, frame tier ${cf.tier})`);
   await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="interactive-levers"]');
   const { tier, over } = await chipFit('interactive-levers');
   ok(tier === 'narrow' && over === 0, `${brand} / Interactive at 380: every chip group fits its panel (${over} overflow, frame tier ${tier})`);
@@ -6925,9 +6938,9 @@ await hooks.arm('smoke arm 39 of 42', async () => {
   const ORDER = ['both', 'only', 'upright'];
   for (const [k, chip] of ORDER.entries()) {
     const { ctx, page, drain } = await openBrand(brand);
-    // #5463, #4465 decision 2A: each chip's reveal is one jump, because `glideOff` settles the glide on every page of this
-    // suite. Gliding, these clicks made about 25 script scrolls, and a script scroll can wait forever on a commit that never
-    // completes. This is the suite's guard on that. Mutation this fails by name: `glideOff(browser)` dropped → `#5463 …`.
+    // #5463, #4465: each chip's reveal is one scroll, and `glideOff` leaves its movement undrawn. A scroll a frame made these
+    // clicks about 25 script scrolls, and a script scroll can wait forever on a commit that never completes. This is the
+    // suite's guard on that. A scroll per frame back in the app is section 4465's to catch, in test:chrome.
     await gotoType(page);
     await page.evaluate(() => {
       const own = Element.prototype.scrollTo;
@@ -6948,7 +6961,7 @@ await hooks.arm('smoke arm 39 of 42', async () => {
     await page.waitForTimeout(500);
     const scrolls = await page.evaluate(() => window.__p3Scrolls);
     ok(scrolls <= clicks.length,
-      `#5463 italics chips up to "${WORDS[chip]}" reveal by a jump, the glide off: at most one script scroll per click (${scrolls} for ${clicks.length})`);
+      `#5463 italics chips up to "${WORDS[chip]}" reveal by one scroll: at most one script scroll per click (${scrolls} for ${clicks.length})`);
     const ls = await exported(page);
     ok(pressed && !!ls && RULE[chip](ls), `italics chip "${WORDS[chip]}" on ${G} exports ${SAYS[chip]} (${pressed ? '' : 'a chip never read pressed; '}${ls ? ls.map((l) => `${l.key.split('.').slice(2).join('.')}${l.italic ? '*' : ''}`).join(' ') : 'no export: the base file never arrived'})`);
     errs.push(...drain());
@@ -7212,6 +7225,7 @@ await hooks.arm('smoke arm 42 of 42', async () => {
   const { ctx, page, drain } = await openBrand(fits);
   // On Surfaces & fills: on the opening Palettes the mode control is held (PM1 B, #2321).
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="fills-levers"]');
   await hooks.need(page, '[data-p3="mode-control"]');
   const first = page.locator('[data-p3="mode-control"] [data-p3="mode-option"][aria-checked="true"]');
@@ -7298,6 +7312,7 @@ await hooks.arm('#6058 the Gradients switch', async () => {
   const { ctx, page, drain } = await openBrand('prism3');
   const held = async () => (await inputAt(page))?.gradients;
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   const sw = page.locator('[data-p3="gradients-switch"]');
   await hooks.need(page, sw);
   if ((await sw.getAttribute('aria-checked')) !== 'true') await hooks.click(sw);

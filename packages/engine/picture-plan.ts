@@ -47,7 +47,7 @@ const PLACE = [
 /** What only the file or the properties panel reads, left off so a plan stays small on the plugin's message channel. */
 const UNDRAWN = [
   'propertyRef', 'visibleProp', 'visible', 'textDefault', 'swapTarget', 'nestTarget', 'nestPrefer', 'nestItemPrefer', 'nestVariant',
-  'nestExpose', 'nestOverrides', 'nestTexts', 'nestFill', 'instanceSizing', 'aspectLock', 'fixedPaint', 'literalTint', 'descendantFills', 'nestTextInk',
+  'nestExpose', 'nestOverrides', 'nestTexts', 'nestFill', 'instanceSizing', 'aspectLock', 'fixedPaint', 'literalTint', 'descendantFills', 'nestTextInk', 'nestCodeInk',
   'slotSettings', 'slotPreferred', 'slotPreferredWhenBuilt', 'slotProp', 'absoluteScale', 'overflowDirection', 'textAlignVertical',
   'primaryAxisSizingMode', 'counterAxisSizingMode',
 ] as const satisfies readonly (keyof FigmaNodePlan)[];

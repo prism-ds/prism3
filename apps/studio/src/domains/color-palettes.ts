@@ -3,9 +3,8 @@
  *
  * WHAT IT DRAWS, in v6's order, from the page's sections in `shell/pages.ts`: the page intro; Primary;
  * Brand colors, with a row per color and the dashed add; Neutrals (one source of three: Follow primary, Custom
- * tint or Pinned, then the pinned color while pinned, then chroma); and behind "Show 4 advanced", the four status
- * colors (R2: Palettes keeps the manifest's `advanced` flag; #2175 cleared it on `neutral.anchor`). Last, the way
- * on to the next sub-page. Each manifest key homed here draws its `lever-*` block at most once, and `neutral.anchor`
+ * tint or Pinned, then the pinned color while pinned, then chroma); and the four status colors as tiles (#5484), the
+ * one pressed with its choices under them. Last, the way on to the next sub-page. Each manifest key homed here draws its `lever-*` block at most once, and `neutral.anchor`
  * draws its block only while pinned: unpinned, its control is the Pinned choice in the source.
  *
  * HOW IT REPAINTS: by store subscription only (plan §5). A control writes the brand through
@@ -33,6 +32,7 @@ import { dangerSubstitution, gamutWarning } from '../state/engine-warnings';
 import { resolvedModes } from '../state/verdict';
 import { armEnter, enterMark, glyph, h, hook } from '../shell/dom';
 import { noteEdit } from '../preview/follow-edit';
+import { copyButton, liveRegion } from '../preview/sections/copy';
 import { choice, colorField, inlineConfirm, leverBlock, onCommitted, setText, leverOf, selectField, sliderReadout, slider, stateLine, subLine, type LeverBlock, keepFocus } from '../ui/lever-kit';
 
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'palettes')!;
@@ -59,6 +59,18 @@ const warnLines = (texts: readonly (string | null)[]): HTMLElement | null => lin
 
 /** The open status color's choices, under the tiles. */
 const STATUS_BODY = 'p3-status-choices';
+
+/** The Grays choices' lines and the ramp's words (#5484, DRAFT: the drawing's words). */
+const GRAYS_LINES = {
+  follow: 'Grays lean slightly toward your brand color.',
+  custom: 'You choose the color grays lean toward, and how strongly.',
+  pinned: 'One gray you enter is kept exactly. The rest are built around it.',
+} as const;
+const GRAYS_COPY_HINT = 'Press a step to copy its hex.';
+const GRAYS_PINNED_KEY = '● The gray you entered.';
+const GRAYS_RAMP = 'Gray ramp';
+/** Steps to a row, as `.p3-gramp-steps` draws them. */
+const GRAYS_ACROSS = 5;
 
 /** Mount the Palettes levers into `host`. Returns nothing; everything it subscribes to is released through
  *  `cleanups`, which the frame runs when the page goes. */
@@ -284,15 +296,58 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
           if (v === 'pinned') { edit('neutral.anchor', () => setNeutralPinned(true)); return; }
           edit('neutral.hue', () => { if (brandState.neutral.anchor) setNeutralPinned(false); setNeutralFollow(v === 'follow'); });
         });
-      // Three segments fit the narrow tier only at the tighter padding (chrome.css, `.p3-seg-snug`).
-      src.el.classList.add('p3-seg-snug');
+      // #5484 (the owner's Grays A, 2026-12-24): three plain choices, each with one line saying what it does, and one full
+      // ramp under them that changes with the pick and the sliders. Every word is DRAFT.
+      src.el.classList.add('p3-choice-lines');
+      for (const b of [...src.el.querySelectorAll<HTMLElement>('[role="radio"]')]) {
+        const line = h('span', 'p3-choice-line', GRAYS_LINES[b.dataset.value as keyof typeof GRAYS_LINES]);
+        line.id = `p3-neutral-source-${b.dataset.value}-line`;
+        b.setAttribute('aria-describedby', line.id);
+        b.after(line);
+      }
+      const ramp = hook(h('div', 'p3-gramp'), 'neutral-ramp');
+      liveRegion();   // in the page before a step is pressed, so the first "Copied" is announced
+      const drawRamp = (): void => {
+        const steps = theme.palettes.find((x) => x.palette === 'neutral')?.steps ?? [];
+        const own = brandState.neutral.anchor ? anchorStepFor('neutral') : null;
+        const legend = h('p', 'p3-sub', GRAYS_COPY_HINT);
+        if (own !== null) legend.prepend(h('span', 'p3-gramp-key', GRAYS_PINNED_KEY), ' ');
+        const grid = h('ol', 'p3-gramp-steps');
+        grid.setAttribute('aria-label', GRAYS_RAMP);
+        for (const st of steps) {
+          const b = copyButton(hook(h('button', 'p3-gramp-step'), 'neutral-ramp-step'), st.hex);
+          b.setAttribute('aria-label', `${st.key}${st.num === own ? ', the gray you entered' : ''}: copy ${st.hex}`);
+          if (st.num === own) b.dataset.pinned = 'true';
+          const sw = h('i', 'p3-gramp-sw');
+          sw.dataset.content = '';
+          sw.style.background = st.hex;
+          b.append(sw, h('b', 'p3-gramp-key', st.num === own ? `● ${st.key}` : st.key), h('span', 'p3-gramp-hex', st.hex.slice(1)));
+          const li = h('li');
+          li.append(b);
+          grid.append(li);
+        }
+        // One Tab stop for the ramp: the pinned step, or the first. The arrows move between steps, five to a row.
+        const all = [...grid.querySelectorAll<HTMLButtonElement>('button')];
+        const home = all.find((b) => b.dataset.pinned) ?? all[0];
+        for (const b of all) b.tabIndex = b === home ? 0 : -1;
+        grid.addEventListener('keydown', (e) => {
+          const i = all.indexOf(e.target as HTMLButtonElement);
+          const by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: GRAYS_ACROSS, ArrowUp: -GRAYS_ACROSS }[e.key];
+          const to = by === undefined || i < 0 ? undefined : all[i + by];
+          if (by !== undefined) e.preventDefault();
+          if (!to) return;
+          for (const b of all) b.tabIndex = b === to ? 0 : -1;
+          to.focus();
+        });
+        ramp.replaceChildren(legend, grid);
+      };
       const followLine = subLine('');
       const hue = slider('neutral.hue', 'neutral-hue-slider', hueL.label, (v) => edit('neutral.hue', () => setNeutralHue(v)));
       // As the legacy page: only a custom tint edits hue and chroma. A pinned neutral shows the anchor's
       // own hue and chroma, read-only (they are its readout); under Follow primary the hue follows primary
       // and chroma is read-only too. (Letting chroma move under Follow primary, which the engine reads, is
       // held for the owner, UI redesign S2 review.)
-      a.ctl.append(src.el, follow && !pinned ? followLine : hue.el);
+      a.ctl.append(src.el, ramp, follow && !pinned ? followLine : hue.el);
       hue.el.disabled = pinned;
       // The pinned color, directly under the source while Pinned is selected, in its own lever block.
       const p = pinned ? leverBlock('neutral.anchor', { label: 'Pinned neutral', forId: 'p3-neutral-anchor' }) : null;
@@ -314,6 +369,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
           const n = brandState.neutral;
           const f = !!n.auto;
           src.set(n.anchor ? 'pinned' : f ? 'follow' : 'custom');
+          drawRamp();
           const eff = f ? brandState.primary.h : neutralHue();
           // A gray primary has no hue to follow (#2241, owner Q88 A): its stored hue 0 never reads as a hue.
           const followsNone = f && brandState.primary.c < ACHROMATIC_C;

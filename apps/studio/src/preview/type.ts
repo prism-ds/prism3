@@ -55,7 +55,7 @@ export const mountTypePreview = (host: HTMLElement, cleanups: (() => void)[], le
     const ty = theme.typography;
     const fonts = lend.fonts();
     const secs = [
-      typeSampleSection(c, ty, cur, { ink: page.ink }, fonts),
+      typeSampleSection(c, ty, cur, { ink: page.ink }, fonts, true),
       facesSection(c, ty, cur, { title: 'Font families', desc: FACES_DESC }, (f) => faceStatus(f, fonts), fonts),
       typeScaleSection(c, ty, cur, { title: 'Scale', desc: SCALE_DESC }, fonts),
       weightsByFaceSection(ty, cur, { title: 'Weights and styles', desc: WEIGHTS_DESC }, fonts),

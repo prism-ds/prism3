@@ -231,6 +231,9 @@ export type FacetView = 'size' | 'color' | 'type' | 'effect' | 'layout' | 'conte
 /** #5556: per set, the turned-off sizes a ticked removal takes and how many variants; and a line for each size kept. */
 export type SizesOfferView = { readonly offer: readonly { readonly def: string; readonly sizes: readonly string[]; readonly variants: number }[]; readonly kept: readonly string[] };
 export type IconOfferView = { readonly offer: readonly { readonly id: string; readonly name: string }[]; readonly kept: readonly { readonly name: string; readonly why: string }[] };
+/** #5484: one edited layer of one variant (`ListedEdit` in `apps/plugin/src/messages.ts`). */
+export type ListedEditView = { readonly id: string; readonly variant: string; readonly layer?: string; readonly did?: 'added' | 'removed'; readonly left?: true;
+  readonly fields: readonly { readonly what: string; readonly yours?: string; readonly prism3?: string; readonly yoursColor?: string; readonly prism3Color?: string }[] };
 /** A set as the scoped check reads it (#2909, `CheckedSet` in `apps/plugin/src/messages.ts`). */
 export type CheckedSetView = {
   /** #6824: `drawn` is its place in the file and what is due around it. */
@@ -238,6 +241,8 @@ export type CheckedSetView = {
   readonly handEdited: number; readonly noBaseline: number; readonly blocked: boolean; readonly upToDate: boolean;
   /** #6631 — which hand edits those are, as one print: a choice made over them holds only while it reads the same. */
   readonly edits: string;
+  /** #5484 (Q-HE3 A) — each of those edits, for the set's row to open. Absent when none. */
+  readonly list?: readonly ListedEditView[];
   /** #6351 — the sizes turned off, and what the update does beside its variants when it updates none. */
   readonly beside?: readonly string[];
   /** #3421 — blocked only by variables or styles the brand's Theme writes: a run with Theme updates it after Theme. */
@@ -704,9 +709,20 @@ const checkedSet = (x: unknown): CheckedSetView[] => {
   const n = (['members', 'update', 'add', 'drop', 'handEdited', 'noBaseline'] as const).map((k) => count(c[k]));
   if (n.some((v) => v === null)) return [];
   const [members, update, add, drop, handEdited, noBaseline] = n as number[];
-  return [{ def: c.def, hash: c.hash, ...(str(c.drawn) ? { drawn: c.drawn } : {}), members, update, add, drop, handEdited, edits: str(c.edits) ? c.edits : `${handEdited}`, noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
+  return [{ def: c.def, hash: c.hash, ...(str(c.drawn) ? { drawn: c.drawn } : {}), members, update, add, drop, handEdited, edits: str(c.edits) ? c.edits : `${handEdited}`, ...listOf(c.list), noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
     ...(c.blocked && Array.isArray(c.reasons) && c.reasons.some(str) ? { reasons: (c.reasons as unknown[]).filter(str) } : {}), ...(str(c.breaks) ? { breaks: c.breaks } : {}), ...(str(c.rebuilds) ? { rebuilds: c.rebuilds } : {}), ...endsOf(c.overwriteEnds),
     ...changesOf(c.changes) }];
+};
+/** #5484: the edits as sent. One with a part of the wrong type keeps what can be read of it: an edit left out would be one nobody was shown. */
+const listOf = (x: unknown): { list?: ListedEditView[] } => {
+  const hexOf = (v: unknown): string | undefined => (str(v) && /^#[0-9A-F]{6}$/i.test(v) ? v : undefined);
+  const list = (Array.isArray(x) ? x as unknown[] : []).map((i): ListedEditView => {
+    const e = (i ?? {}) as Record<string, unknown>;
+    return { id: str(e.id) ? e.id : '', variant: str(e.variant) ? e.variant : '', ...(str(e.layer) ? { layer: e.layer } : {}), ...(e.did === 'added' || e.did === 'removed' ? { did: e.did } : {}), ...(e.left === true ? { left: true as const } : {}),
+      fields: (Array.isArray(e.fields) ? e.fields as Record<string, unknown>[] : []).filter((f) => str(f?.what)).map((f) => ({ what: f.what as string, ...(str(f.yours) ? { yours: f.yours } : {}), ...(str(f.prism3) ? { prism3: f.prism3 } : {}),
+        ...(hexOf(f.yoursColor) ? { yoursColor: hexOf(f.yoursColor) } : {}), ...(hexOf(f.prism3Color) ? { prism3Color: hexOf(f.prism3Color) } : {}) })) };
+  });
+  return list.length ? { list } : {};
 };
 /** #6823: a sentence and at least one set, or none. */
 const endsOf = (x: unknown): { overwriteEnds?: CheckedSetView['overwriteEnds'] } => {
@@ -1035,7 +1051,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // #4882 (PR 11). A selection with no name to say reads as nothing selected.
   'sheet-pick': (m) => {
     const x = (m.pick ?? {}) as Record<string, unknown>, p = x.picked as Record<string, unknown> | null | undefined;
-    return { kind: 'sheet-pick', pick: { sheets: typeof x.sheets === 'number' ? x.sheets : 0, picked: p && str(p.name) && p.name ? { name: p.name, ours: p.ours === true, library: p.library === true, drawn: p.drawn === true } : null } };
+    return { kind: 'sheet-pick', pick: { sheets: typeof x.sheets === 'number' ? x.sheets : 0, picked: p && str(p.name) && p.name ? { name: p.name, ours: p.ours === true, library: p.library === true, drawn: p.drawn === true, ...(str(p.lead) && p.lead ? { lead: p.lead } : {}) } : null } };
   },
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
   'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null, ...sentOf(m.sent) }),

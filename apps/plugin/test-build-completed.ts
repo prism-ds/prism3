@@ -1475,5 +1475,23 @@ for (const refuse of [false, true]) {
   else ok(slots().join() === ours && !record.length, `#5930/none recorded: with nothing left, a build still gives an older set no record (${slots().join(', ')}; ${record.join(', ') || 'no record'})`);
 }
 
+// 12. #6139: WHAT SOMEBODY CHANGES WHILE A SET IS BUILT, through the real `main.ts`. The words are DRAFT. The edit lands where the panel is
+// told how far the links are, between two variants. Mutation: the build's `meanwhile` not read in `buildOne` → `#6139/named`, `#6139/deleted`.
+{
+  const clear = (): void => { for (const p of pages) for (const n of p.children.filter((c) => c.type === 'COMPONENT_SET' && c.name === 'badge')) (n as any).remove(); };
+  const during = async (edit: (first: any) => void): Promise<{ v: any; name: string }> => {
+    clear();
+    const ui = shim.ui as { postMessage: (m: any) => void }, post = ui.postMessage;
+    let name = '';
+    ui.postMessage = (m) => { post(m); if (name || m?.type !== 'component-progress' || m.phase !== 'wire') return; const one = (pages.flatMap((p) => p.children).find((c) => c.type === 'COMPONENT_SET' && c.name === 'badge')!.children as any[])[0]; name = one.name; edit(one); };
+    try { return { v: await build('badge'), name }; } finally { ui.postMessage = post; }
+  };
+  const quiet = await during(() => undefined), kept = await during((m) => { m.opacity = 0.4; }), gone = await during((m) => m.remove());
+  const said = (x: { v: any }, what: string): string => ((x.v?.lines ?? []) as string[]).find((l) => l.includes(what)) ?? '';
+  ok(!!quiet.name && !said(quiet, 'while the build was running'), `#6139/quiet: a build nobody touches says nothing of it (${JSON.stringify(quiet.v?.lines)})`);
+  ok(said(kept, 'while the build was running') === `badge: 1 variant built, with an edit made while the build was running kept: ${kept.name}.` && !kept.v.causes.some((c: any) => JSON.stringify(c).includes('while the build')), `#6139/named: the build's result names the variant somebody changed, and lists nothing to do (${said(kept, 'while the build was running')})`);
+  ok(said(gone, 'while the build was running') === `badge: 1 variant not finished, because it was deleted or renamed while the build was running: ${gone.name}.` && gone.v.ok === false && gone.v.headline.startsWith('⚠ 1 ') && gone.v.causes.filter((c: any) => c.subject === 'badge').length === 1 && JSON.stringify(gone.v.causes).includes('deleted or renamed'), `#6139/deleted: one somebody deleted is named, with a warning that says so (${gone.v?.headline}; ${JSON.stringify(gone.v?.causes)})`);
+}
+
 console.log(`\n${executed - failed}/${executed} build-completed assertions passed.`);
 process.exit(failed ? 1 : 0);

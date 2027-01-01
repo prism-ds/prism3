@@ -148,7 +148,7 @@ const stepper = {
     follow: ['size'],
     variantWhen: { state: { disabled: { state: 'disabled' } } },
   },
-  hostInk: 'icon' as const,
+  hostInk: { icon: 'icon' as const },
   hostInkStates: ['disabled'],
 };
 

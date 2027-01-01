@@ -240,7 +240,7 @@
  *     emission's `background.primary`, by name (`EXPECT_INTERACTIVE_SPECIMENS`), both hosts, both themes, every mode.
  *   · CONTROLS REPRESENTED: each of the 10 keys once and shown, every row by its literal role (3 columns × 22, and
  *     the 4 link families), strays fail; no Show advanced; the columns Primary, Neutral, Destructive in that order in
- *     the levers, the jump links and the preview; each jump link resolves to, and focuses, its own group.
+ *     the levers and the preview; no "Jump to" links (Q-CG1 A).
  *   · THE TEXT ROW (Q32), on Interactive and on Brand's Style guide: per column and state, the ink is the emission's
  *     `interactive.‹c›.text.‹s›`, no edge, and the ground over the page is the emitted wash (the page at rest).
  *   · RATIO BADGES: each prints the emission's measured contrast for its role, every mode.
@@ -261,8 +261,7 @@
  *   S5.2 mutations (each after a `wip:` commit): a row writing the light key while previewing Dark → `interactive:
  *   previewing Dark, primary 400 writes modeAnchors.dark.primary and not the light anchor (Q34)`; the Text row
  *   dropped → `text buttons: color-interactive primary has no Text row` and `text buttons: brand primary has no Text
- *   row`; the columns reordered → `… the levers draw the columns in the owner's order …`; a jump link aimed at the
- *   wrong group → `… the jump link "Neutral" resolves to its own column group (neutral) …`.
+ *   row`; the columns reordered → `… the levers draw the columns in the owner's order …`.
  *
  * S4f ADDS (section 18; the owner's QA of 2026-10-02 on Color › Surfaces & fills, #2016, #1971):
  *   · BACKGROUND FILLS AS ROWS (QA-B1, QA-B3, QA-B7): its seven rows by role, in order, each a swatch, its name with
@@ -958,13 +957,13 @@ const PALETTES_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="primary-h
  *  controls, for the previewed mode (owner decision Q22). */
 const FILLS_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="surface-base-pick"]',
   '[data-p3="surface-band-palette"]', '[data-p3="surface-band-step-pick"]', '[data-p3="surface-secondary-pick"]', '[data-p3="surface-tertiary-pick"]',
-  '[data-p3="surface-inverse-secondary-pick"]', '[data-p3="surface-inverse-tertiary-pick"]', '[data-p3="fill-pick"]', '[data-p3="fills-jump-link"]', '[data-p3="raised-surface-link"]', '[data-p3="icons-unpair"]',
+  '[data-p3="surface-inverse-secondary-pick"]', '[data-p3="surface-inverse-tertiary-pick"]', '[data-p3="fill-pick"]', '[data-p3="raised-surface-link"]', '[data-p3="icons-unpair"]',
   '[data-p3="gradients-switch"]', '[data-p3="gradient-name"]', '[data-p3="gradient-remove"]', '[data-p3="gradient-kind"]', '[data-p3="gradient-angle"]',
   '[data-p3="gradient-interpolation"]', '[data-p3="gradient-stop-palette"]', '[data-p3="gradient-stop-step"]', '[data-p3="gradient-stop-position"]',
   '[data-p3="gradient-stop-add"]', '[data-p3="gradient-add"]', '[data-p3="glass-role-add"]', '[data-p3="fills-continue"]'];
 /** Color › Interactive in the two panes (S5.2): the controls its levers must render, by hook, at the top of the
  *  levers (the jump links, then Actions; the rest of the page is section 19's). */
-const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="interactive-jump-link"]', '[data-p3="action-palette-select"]',
+const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="action-palette-select"]',
   '[data-p3="int-pick"]'];
 /** Color › Contrast in the two panes (#4804): the three contrast controls, moved here from Surfaces & fills and
  *  Interactive, and the way on to Type. */
@@ -1061,6 +1060,8 @@ const CONTROL_KINDS = [['p3-brand', 'brand switcher'], ['p3-verdict', 'verdict']
   ['p3-jump-link', 'jump link'],
   // #5484: a status color's tile on Palettes.
   ['p3-stile', 'status tile'],
+  // #5484 (Grays A): a step of the gray ramp, which copies its hex.
+  ['p3-gramp-step', 'ramp step'],
   // S6.3's value picker, first measured open on Depth & motion (S9.2): each value is a button of its own.
   ['p3-vpick', 'picker value'],
   // S13.1: the brand menu's import box; S12: the start window's paste (measured since S13.1 counts every textarea).
@@ -1081,6 +1082,8 @@ const INSPECT_LEGACY = ['[data-p3="token-list"]',
   // S4a: Color › Surfaces & fills' preview draws the Style guide's legacy sections (owner decision Q5), in a host
   // pinned light the same way. Its specimens are held to the brand's page color in section 16.
   '[data-p3="surfaces-style-guide"]',
+  // #5484: Color's sample page, first in Surfaces & fills' and Interactive's previews. Section 5484-sample holds its colors.
+  '[data-p3="color-sample"]',
   // S5.2: Color › Interactive's preview, the same way. Its specimens are held to the brand's page color in section 19.
   '[data-p3="interactive-style-guide"]',
   // #4804: Color › Contrast's preview, the same way. Its sections are held to the brand's page color in test:smoke.
@@ -1199,13 +1202,10 @@ const evalBounds = browser ? await boundEvaluates(browser, {
  *  real durations run, holds each surface's timing and curve, waits for each to finish, and holds the end state it
  *  settles on; and it holds that this override reaches only those three.
  *
- *  #4465 (owner decision 2A, 2026-12-22): THE PREVIEW'S GLIDE IS OFF TOO, by the same override on its own duration
- *  (`GLIDE_DUR`, test-hooks.mjs). A glide is 12 to 18 script scrolls an edit, each needing a commit, and a commit that
- *  never completes is #4465's stall; off, an edit makes one. That cuts the exposure and is not a fix. The sections that
- *  test the glide open their page with `liveGlide: true`: 15 (Q4, the reveal is eased and stepped), 21's first case
- *  (QA-B9 and B17, its duration, curve and in-between positions) and 4465 (no step scrolls inside a frame callback).
- *  Section 4465 holds that list, and counts the scrolls an edit makes both ways. No other section clicks or types
- *  during a glide any more. */
+ *  #4465 (owner decision 2A, 2026-12-22): THE PREVIEW'S MOVEMENT IS OFF TOO, by the same override on its own duration
+ *  (`GLIDE_DUR`, test-hooks.mjs). A drawn movement still needs commits, and a commit that never completes is #4465's
+ *  stall; off, an edit is its one scroll alone, as the runs that stopped stalling were. The sections that test the
+ *  movement open their page with `liveGlide: true`: 15, 21's first case and 4465. Section 4465 holds that list. */
 /** #5827: every page this suite opens on a built bundle is held to draw none of `⚠`, `✓` and `✗` (`panel-marks.mjs`), in
  *  every section, by name. Section 5827 plants one on purpose; a page in `PLANTED` hands its hits there instead. */
 const PLANTED = new WeakMap();
@@ -1294,6 +1294,8 @@ const turnSwitch = async (page, sel) => {
   if (await agree.count()) await hooks.click(agree);
 };
 const openHow = async (page) => { const t = page.locator('[data-p3="contrast-how-toggle"][aria-expanded="false"]'); if (await t.count() && await t.isVisible()) await hooks.click(t); };
+/** #5484: the sections of Surfaces & fills and Interactive are closed groups; most cases are about what is in them. */
+const openFolds = async (page) => { for (const f of (await page.locator('[data-p3="section-fold"][aria-expanded="false"]').all()).reverse()) if (await f.isVisible()) await hooks.click(f); };
 const goPlace = async (page, place, folded = false) => {
   const { narrow, rail, at } = await page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return { narrow: f?.dataset.w === 'narrow', rail: f?.dataset.shell === 'rail', at: f?.dataset.place ?? '' }; });
   const [tabSel, subSel] = PLACE_CLICKS[place];
@@ -1309,6 +1311,7 @@ const goPlace = async (page, place, folded = false) => {
   await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, place);
   // #5484: the settings that measure contrast sit in a closed group; most cases here are about them, so it is opened as a person would.
   if (place === 'color-contrast' && !folded) await openHow(page);
+  if (['color-fills', 'color-interactive'].includes(place) && !folded) await openFolds(page);
   await within(page, `goPlace(${place}): the fonts`, page.evaluate(() => document.fonts.ready.then(() => true)));
 };
 
@@ -4734,17 +4737,19 @@ for (const host of ['web', 'figma']) {
         ok(!!ovS && ovS.visible && ovS.words === 'Exporting manifest' && ovS.area <= BUSY_OVERLAP_MAX && ovS.arcFits && ovS.position !== 'static',
           `#2908 ${where}: the busy spinner sits beside "Exporting manifest", not over it (shared area ${ovS?.area ?? 'unmeasured'}px², at most ${BUSY_OVERLAP_MAX}; arc ${ovS?.arc?.w}×${ovS?.arc?.h} in a ${ovS ? Math.round((ovS.cell.r - ovS.cell.l) * 10) / 10 : '?'}px cell, cell position ${ovS?.position}; ${JSON.stringify(ovS)})`);
         await postMsg(page, { type: 'component-manifest', text: null });
-        // #4365 PR 3: Draw sheet for selection posts draw-sheet alone, and its result is the row's own result line. While it
+        // #4365 PR 3: Draw specs for the selected component posts draw-sheet alone, and its result is the row's own result line. While it
         // draws it is a specs run in History, and the foot's Update file waits. The rest of how the two hold each other is
         // `test-style-guides-page.mjs`'s. Mutation: its click posts draw-specs → `sheet/posts`; a sheet left out of
         // `ownWriteView` → `sheet/holds the foot`.
-        const shOn = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null }; });
+        await postMsg(page, { type: 'sheet-pick', pick: { picked: { name: 'Button', ours: true, library: false, drawn: false, lead: 'button' }, sheets: 0 } });
+        await settle(page);
+        const shOn = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-strip-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null }; });
         await settleWrites(page);
-        await hooks.click(page.locator('[data-p3="docs-sheet-draw"]'), WAIT);
+        await hooks.click(page.locator('[data-p3="docs-strip-draw"]'), WAIT);
         const shW = await takeWrites(page);
-        ok(shOn.off === null && shOn.label === 'Draw sheet for selection' && shW.length === 1 && canon(shW[0]) === canon({ type: 'draw-sheet' }),
+        ok(shOn.off === null && shOn.label === 'Draw specs for Button' && shW.length === 1 && canon(shW[0]) === canon({ type: 'draw-sheet' }),
           `${where}: #4365 sheet/posts: Draw sheet is on and posts draw-sheet alone (${JSON.stringify(shOn)}, posted ${JSON.stringify(shW)})`);
-        const shFoot = await footIs('off'), ovD = await page.evaluate(BUSY_OVERLAP, '[data-p3="docs-sheet-draw"]');
+        const shFoot = await footIs('off'), ovD = await page.evaluate(BUSY_OVERLAP, '[data-p3="docs-strip-draw"]');
         ok(!!ovD && ovD.visible && ovD.words === 'Drawing the sheet' && ovD.area <= BUSY_OVERLAP_MAX && ovD.arcFits && ovD.position !== 'static',
           `#2908 ${where}: the busy spinner sits beside "Drawing the sheet", not over it (${JSON.stringify(ovD)})`);
         await settle(page);
@@ -4753,7 +4758,7 @@ for (const host of ['web', 'figma']) {
           `${where}: #4365 sheet/holds the foot: while it draws, Update file is off and History's Specs row runs (${shFoot}, ${JSON.stringify(shD.ops['specs'] ?? null)})`);
         await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'Select a component.', lines: ['Select a component.'] });
         await page.waitForFunction(() => document.querySelector('[data-p3="docs-sheet-result"]')?.textContent?.includes('no sheet drawn'), null, { timeout: 5000 }).catch(() => {});
-        const shR = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-sheet-result"]')?.textContent?.trim() ?? null, busy: document.querySelector('[data-p3="docs-sheet-draw"]')?.getAttribute('aria-busy') ?? null }));
+        const shR = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-sheet-result"]')?.textContent?.trim() ?? null, busy: document.querySelector('[data-p3="docs-strip-draw"]')?.getAttribute('aria-busy') ?? null }));
         ok(shR.line === 'no sheet drawn. Select a component.' && shR.busy === null && await footIs('on') === 'on', `${where}: #4365 sheet/result: the host's answer ends it and is the row's result line, and the foot's button is back (${JSON.stringify(shR)})`);
         // Q4365.4 A: its switch is on by default, and turned off it saves that one choice in the file and draws nothing.
         // Mutation: the switch saves `on` for `!on` → `sheet/unwritten`.
@@ -5551,25 +5556,18 @@ console.log(`\nThe step picker — on its fixture\n${'='.repeat(78)}`);
 } // 14
 
 // =============================================================================================
-// THE GLIDE LOG (#2042): an eased scroll read on frame time, never on the wall clock.
+// THE GLIDE LOG (#2042, #4465): a reveal read as what it asked for, never on the wall clock.
 //
-//   `easedScrollTo` (`preview/follow-edit.ts`) takes one step per animation frame and reads time only from the
-//   frame's timestamp. #2015 measured its glides by sampling scrollTop from a recorder started after the edit
-//   returned, against `performance.now()`, so each check depended on how fast the machine drew: under load the
-//   recorder joined late and frames came late, and "the glide lasts …" measured 66ms against a 200ms tween.
-//
-//   So the page's animation frames run on a virtual clock here: each frame is exactly FRAME_MS after the one
-//   before it, whatever the wall clock did in between. Every `scrollTo` on the two panes is logged, from before
-//   the edit, with the frame time it ran in, or of the frame whose callback posted the task it ran on (#4465: a glide's
-//   step scrolls on a task its frame callback posts), and null when it ran in the edit itself. Only the
-//   frame timestamp is virtual: Playwright's `page.clock` would also fake every timer, `Date` and
-//   `performance.now` the studio runs on, which nothing here needs. The log is the same on a busy machine as on
-//   an idle one: how many steps a glide takes, the frame time from its first step to its last, and whether
-//   each step lies on the declared curve.
+//   `easedScrollTo` (`preview/follow-edit.ts`) makes ONE scroll, then draws the movement as an animation on the
+//   pane's children. Every `scrollTo` on the two panes is logged, from before the edit, with where the pane was,
+//   and whether it ran in the edit itself (`at` null) or on a task a frame callback posted. Every animation on a
+//   pane's child is logged too, with its duration, its curve, and WHERE IT DRAWS the child: the animation is paused
+//   and read at each quarter of its time, then played from the start. So what is checked is what is on screen, not
+//   the keyframes, and a busy machine reads the same as an idle one.
 // =============================================================================================
 /** One virtual animation frame, in ms: a whole number, so frame times add up exactly. */
 const FRAME_MS = 16;
-/** Put `page`'s animation frames on the virtual clock and start the glide log. Once per page. */
+/** Start the glide log, and mark the frame each scroll belongs to on a virtual clock. Once per page. */
 const installGlideLog = (page) => page.evaluate((frame) => {
   if (window.__glide) return;
   const raf = window.requestAnimationFrame.bind(window);
@@ -5580,10 +5578,10 @@ const installGlideLog = (page) => page.evaluate((frame) => {
     at = n * frame;
     try { cb(at); } finally { at = null; }
   });
-  // #4465: a glide step times itself in the frame callback and scrolls on a task that callback posts (`ui/next-task.ts`,
+  // #4465: a deferred reveal scrolls on a task a frame callback posts (`ui/next-task.ts`,
   // a MessageChannel message), never inside the callback. So a message posted in a frame callback carries that frame's
   // time to its handler (`posted`), and a scroll made there is logged at it: the frame that timed the step. A scroll in
-  // the edit itself still reads null, and a glide timed on the wall clock, or deferred another way, reads null too.
+  // the edit itself reads null.
   const MC = window.MessageChannel;
   window.MessageChannel = class extends MC {
     constructor() {
@@ -5603,12 +5601,26 @@ const installGlideLog = (page) => page.evaluate((frame) => {
     }
   };
   window.__glide = [];
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (keyframes, options) {
+    const a = animate.call(this, keyframes, options);
+    const pane = this.closest('[data-p3="preview-body"], [data-p3="levers-pane"]')?.getAttribute('data-p3');
+    if (pane && this.getClientRects().length) {
+      const dur = options.duration;
+      a.pause();
+      const tops = [0, 0.25, 0.5, 0.75, 1].map((f) => { a.currentTime = f * dur; return this.getBoundingClientRect().top; });
+      a.currentTime = 0;
+      a.play();
+      window.__glide.push({ pane, move: true, dur, ease: options.easing, start: tops[0], drawn: tops.map((t) => t - tops[4]) });
+    }
+    return a;
+  };
   const scrollTo = Element.prototype.scrollTo;
   Element.prototype.scrollTo = function (...a) {
     const pane = this.getAttribute?.('data-p3');
     if (pane === 'preview-body' || pane === 'levers-pane') {
       const o = a[0] && typeof a[0] === 'object' ? a[0] : null;
-      window.__glide.push({ pane, top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at: at ?? posted });
+      window.__glide.push({ pane, was: Math.round(this.scrollTop), top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at: at ?? posted });
     }
     return scrollTo.apply(this, a);
   };
@@ -5628,29 +5640,26 @@ const cubicBezier = (css) => {
     return at(y1, y2, (lo + hi) / 2);
   };
 };
-/** `pane`'s steps in a glide log: how many, what each asked for, the positions strictly between the first and
- *  the last, the frame time from the first step to the last and to the one before it, and whether every step
- *  ran in an animation frame. Given a declared `dur` (ms) and `ease` (a CSS cubic-bezier), also the steps off
- *  that curve by more than 1px, as [frame time, position, the curve's position]. */
-const glideOf = (log, pane, dur = null, ease = null) => {
-  const s = log.filter((x) => x.pane === pane);
-  const asked = s.map((x) => x.behavior);
-  if (!s.length) return { steps: 0, asked, between: 0, span: null, before: null, inFrames: false, instant: false, offCurve: [] };
-  const from = s[0].top, to = s[s.length - 1].top, t0 = s[0].at;
-  const inFrames = s.every((x) => x.at !== null);
+/** `pane`'s reveals in a glide log: how many scrolls, what each asked for, where the first started and the last
+ *  ended, whether they ran in a frame's task, and how many movements were drawn. Of the first movement: its duration
+ *  and curve, how far from its end it was drawn at each quarter, and how many of those are on the way. Given a
+ *  declared `ease` (a CSS cubic-bezier), also the quarters off that curve by more than 1.5px. */
+const glideOf = (log, pane, ease = null) => {
+  const s = log.filter((x) => x.pane === pane && !x.move);
+  const m = log.filter((x) => x.pane === pane && x.move);
+  const drawn = m[0]?.drawn ?? [];
+  const from = s[0]?.was ?? null, to = s.length ? s[s.length - 1].top : null;
   const curve = ease ? cubicBezier(ease) : null;
-  const want = (x) => (x.at - t0 >= dur ? to : Math.round(from + (to - from) * curve((x.at - t0) / dur)));
   return {
-    steps: s.length, asked, from, to,
-    between: new Set(s.map((x) => x.top).filter((t) => (t - from) * (t - to) < 0)).size,
-    span: inFrames ? s[s.length - 1].at - t0 : null,
-    before: inFrames && s.length >= 2 ? s[s.length - 2].at - t0 : null,
-    inFrames, instant: s.every((x) => x.behavior === 'instant'),
-    offCurve: inFrames && curve ? s.filter((x) => Math.abs(x.top - want(x)) > 1).map((x) => [x.at - t0, x.top, want(x)]) : [],
+    steps: s.length, asked: s.map((x) => x.behavior), from, to,
+    inFrames: s.length > 0 && s.every((x) => x.at !== null), instant: s.length > 0 && s.every((x) => x.behavior === 'instant'),
+    moves: m.length, dur: m[0]?.dur ?? null, ease: m[0]?.ease ?? null, drawn: drawn.map(Math.round),
+    between: drawn.filter((d) => Math.abs(d) > 1 && Math.abs(d - drawn[0]) > 1).length,
+    offCurve: curve ? drawn.map((d, i) => [i / 4, Math.round(d), Math.round((to - from) * (1 - curve(i / 4)))]).filter(([, d, w]) => Math.abs(d - w) > 1.5) : [],
   };
 };
 /** One step, taken in the edit itself rather than in an animation frame: a scroll that lands at once. */
-const atOnce = (g) => g.steps === 1 && !g.inFrames;
+const atOnce = (g) => g.steps === 1 && !g.inFrames && g.moves === 0;
 
 // =============================================================================================
 // 15. THE Q4 TRIAL (QA note Q4, for the owner's decision): an EDIT reveals the palette it changes; focus,
@@ -5680,8 +5689,7 @@ console.log(`\nQ4 trial — an edit reveals its palette\n${'='.repeat(78)}`);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   ok((await state('primary')).top === bottom, `Q4: scrolling the levers does not move the preview (scrollTop ${(await state('primary')).top}, was ${bottom})`);
   // An edit does, and smoothly (owner, 2026-10-01; eased on the chrome's motion tokens since QA-B9). The glide
-  // log (#2042, above) records each step of a reveal, the behavior it asks for and its position, from before
-  // the edit and on frame time; `frames()` samples the body's scrollTop on every animation frame until it has
+  // log (#2042, above) records a reveal's scroll and its drawn movement, from before the edit; `frames()` samples the body's scrollTop on every animation frame until it has
   // held still for ten frames, which is how the checks wait for a reveal to finish.
   await installGlideLog(page);
   const reveals = async () => glideOf(await takeGlideLog(page), 'preview-body');
@@ -5691,7 +5699,7 @@ console.log(`\nQ4 trial — an edit reveals its palette\n${'='.repeat(78)}`);
     let still = 0;
     const tick = () => {
       const t = Math.round(b.scrollTop);
-      still = t === tops[tops.length - 1] ? still + 1 : 0;
+      still = t === tops[tops.length - 1] && !b.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getTiming().iterations === 1) ? still + 1 : 0;
       tops.push(t);
       if (still >= 10 || tops.length > 300) res(tops); else requestAnimationFrame(tick);
     };
@@ -5706,10 +5714,9 @@ console.log(`\nQ4 trial — an edit reveals its palette\n${'='.repeat(78)}`);
   const e1 = await state('neutral');
   ok(e1.inView && e1.top < bottom, `Q4: editing the neutral chroma scrolls the preview to the neutral ramp (in view ${e1.inView}, scrollTop ${e1.top}, was ${bottom})`);
   const r1 = await reveals();
-  // QA-B9: the glide is stepped, one \`instant\` position per frame on the chrome's motion tokens, never the
-  // browser's \`smooth\` (which takes no duration or curve).
-  ok(r1.steps >= 2 && r1.instant && r1.inFrames, `Q4: without reduced motion the reveal steps its own eased glide, one instant position per frame — asked ${JSON.stringify(r1.asked)}`);
-  ok(r1.between >= 2, `Q4: without reduced motion the preview passes through positions on its way (${r1.between} in-between positions over ${r1.steps} steps, ${r1.from} → ${r1.to}; it settled at ${t1[t1.length - 1]})`);
+  // #4465: one \`instant\` scroll, and the movement drawn by an animation, never a scroll a frame.
+  ok(r1.steps === 1 && r1.instant && r1.moves >= 1, `Q4: without reduced motion the reveal makes one instant scroll and draws the movement — asked ${JSON.stringify(r1.asked)}, ${r1.moves} movement(s)`);
+  ok(r1.between >= 2, `Q4: without reduced motion the preview is drawn through positions on its way (${r1.between} in-between quarters, ${r1.from} → ${r1.to}; drawn ${JSON.stringify(r1.drawn)}; it settled at ${t1[t1.length - 1]})`);
   // And the primary hex, from the bottom again, reveals the primary ramp.
   await toBottom();
   await hooks.fill(page.locator('[data-p3="primary-hex"]'), '#2244aa');
@@ -6195,6 +6202,17 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       ok(await posted(0) === '', `${where}: opening writes nothing to the queue, though a listed one isn't built`);
       await hooks.click(rowOf('textarea'));
       ok(await posted(1) === '+rtl/textarea' && (await rows())['Textarea'] === 'on: 72 variants', `${where}: a tick is listed and queued`);
+      // #6776: a reset takes the tick back, so its set leaves the queue, and Undo reset puts both back. The listed Password field,
+      // never queued here, is left out of both. MUTATION: `queueFollows` answering without its write → `a reset takes it out`;
+      // Undo reset's `queueSets` dropped → `Undo reset queues it again`.
+      await hooks.click(page.locator('[data-p3="bar-reset"]'), WAIT);
+      await postMsg(page, { type: 'saved-input', input: listedArabic });
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+      const reset = await posted(1);
+      ok(reset === '-rtl/textarea' && (await rows())['Textarea'] === 'off: 72 variants', `${where}: a reset takes it out of the queue with the list (${reset})`);
+      await hooks.click(page.locator('[data-p3="undo-reset"]'), WAIT);
+      const back = await posted(1);
+      ok(back === '+rtl/textarea' && (await rows())['Textarea'] === 'on: 72 variants', `${where}: Undo reset queues it again (${back})`);
       await hooks.click(rowOf('textarea'));
       ok(await posted(1) === '-rtl/textarea' && (await rows())['Textarea'] === 'off: 72 variants', `${where}: unticked, it leaves the list and the queue`);
       await hooks.click(rowOf('select'));
@@ -6227,6 +6245,73 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       const off = await page.evaluate(() => { const n = document.getElementById('p3-rtl-textarea'); return { rows: document.querySelectorAll('[data-p3="rtl-set"][aria-disabled="true"]').length, all: document.querySelector('[data-p3="rtl-all"]').disabled, title: n.title }; });
       ok(off.rows === 13 && off.all && !!off.title && await posted(0) === '' && (await rows())['Textarea'] === 'off, held: 72 variants', `${where}: while a write runs every box waits, and says why (${JSON.stringify(off)})`);
     }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6776: what a reset and an Undo leave in the queue. The queue here holds what a teammate or an agent put there for a brand not
+// yet saved, and none of it may be taken out. Mutations, each failing by name: `queueFollows` taking every queued set the brand
+// doesn't list → `only its own tick`; `undoLastLoad` wrapped in `queueFollows` → `Undo reset leaves`.
+{
+  const where = '#6776 figma, the queue';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    const q = (r) => page.locator(`[data-p3="${r}"]`), rowOf = (id) => page.locator(`#p3-rtl-${id}`);
+    const posted = async (n) => { await page.waitForFunction((k) => window.__rtlq.length >= k, n, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); return page.evaluate(() => window.__rtlq.splice(0).join(' ')); };
+    const arabic = (rtlComponents) => ({ ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents });
+    const queued = async (ids) => { await postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, due: {}, queued: ids }); await goPlace(page, 'brand'); await hooks.need(page, '[data-p3="rtl-set"]'); };
+    await page.evaluate(() => { window.__rtlq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'add-queue') window.__rtlq.push(`${m.on ? '+' : '-'}${m.ids.join()}`); }); });
+    await postMsg(page, { type: 'restore-input', input: arabic(['text-field']) });
+    // Textarea is queued and only the saved brand lists it; Number input is queued and neither does.
+    await queued(['rtl/textarea', 'rtl/number-input']);
+    await hooks.click(rowOf('select'));
+    const tick = await posted(1);
+    await hooks.click(q('bar-reset'), WAIT);
+    await postMsg(page, { type: 'saved-input', input: arabic(['text-field', 'textarea']) });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+    const reset = await posted(1);
+    ok(tick === '+rtl/select' && reset === '-rtl/select', `${where}: a reset takes out only its own tick (${tick}; ${reset})`);
+    await hooks.click(q('undo-reset'), WAIT);
+    const undone = await posted(1);
+    ok(undone === '+rtl/select', `${where}: Undo reset leaves what was queued before the reset (${undone})`);
+    // Undo load: a design.md that lists a queued set is loaded, and taken back.
+    await hooks.click(q('rail-start'));
+    await openPaste(hooks, page);
+    await hooks.fill(q('start-paste'), readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8')
+      .replace(/^typography:$/m, 'rtlComponents: [number-input]\ntypography:\n  scripts: { arabic: { font: Noto Sans Arabic } }'));
+    await hooks.click(q('start-import'));
+    await page.waitForTimeout(150);
+    if (await q('start-guard-discard').count()) await hooks.click(q('start-guard-discard'));
+    await queued(['rtl/textarea', 'rtl/number-input']);
+    ok((await rowOf('number-input').getAttribute('aria-checked')) === 'true' && await posted(0) === '', `${where}: a load that lists a queued set writes nothing`);
+    await hooks.click(q('undo-load'), WAIT);
+    await page.waitForTimeout(300);
+    await goPlace(page, 'brand');
+    await hooks.need(page, '[data-p3="rtl-set"]');
+    const loadUndone = await posted(0);
+    ok((await rowOf('number-input').getAttribute('aria-checked')) === 'false' && loadUndone === '', `${where}: Undo load leaves the queue as it was (${loadUndone})`);
+    // #6310: an agent's brand over a pick is undone by Reset's Undo, and puts back nothing an earlier reset took.
+    await hooks.click(rowOf('password-field'));
+    const ticked = await posted(1);
+    await hooks.click(q('bar-reset'), WAIT);
+    await postMsg(page, { type: 'saved-input', input: arabic(['text-field', 'textarea']) });
+    const again = await posted(1);
+    // A host that has counted the pick, so the agent's brand loads instead of waiting on the recount (#6009).
+    await page.evaluate(() => { window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request') window.postMessage({ pluginMessage: { type: 'file-due', seq: m.seq, present: ['button'], theme: true, themeDetail: null, error: null, due: {}, queued: ['rtl/textarea', 'rtl/number-input'] } }, '*'); }); });
+    await hooks.click(q('rail-start'));
+    if (!(await q('start-example').first().isVisible())) await hooks.click(q('start-another'));
+    await hooks.click(q('start-example').first(), WAIT);
+    await page.waitForTimeout(150);
+    if (await q('start-guard-discard').count()) await hooks.click(q('start-guard-discard'));
+    // Past the recount's debounce, and its answer.
+    await page.waitForTimeout(800);
+    for (const m of [{ type: 'agent-started', id: 'a1', cmd: 'apply-theme', busy: true }, { type: 'restore-input', input: arabic(['text-field']), sent: 1 }, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'] }, { type: 'agent-finished', id: 'a1', cmd: 'apply-theme' }]) await postMsg(page, m);
+    await hooks.need(page, '[data-p3="agent-brand-back"]');
+    await posted(0);
+    await hooks.click(q('agent-brand-back'), WAIT);
+    const back = await posted(0);
+    ok(ticked === '+rtl/password-field' && again === '-rtl/password-field' && back === '', `${where}: Bring back queues nothing an earlier reset took (${ticked}; ${again}; ${back})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
@@ -6854,7 +6939,7 @@ for (const host of ['web', 'figma']) {
     icons: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="icon-rows"] .p3-fillrow [data-p3="fill-pick"]')].map((b) => ({ role: b.dataset.role, disabled: b.disabled, text: b.querySelector('.p3-btn-label')?.textContent ?? '' })),
     pairNote: document.querySelector('[data-p3="levers-pane"] [data-p3="icons-paired"] p')?.textContent ?? null,
     unpair: document.querySelector('[data-p3="levers-pane"] [data-p3="icons-unpair"]')?.textContent ?? null,
-    jumps: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="fills-jump-link"]')].map((a) => ({ text: a.textContent, to: document.querySelector(a.getAttribute('href'))?.querySelector('.p3-lsec-title')?.textContent ?? null })),
+    jumps: document.querySelectorAll('[data-p3="levers-pane"] .p3-jump').length,
   }), [FILLS_LEVERS.map(([, hk]) => hk), [...SURFACE_ROW_ROLES, ...FOREGROUND_ROW_ROLES, ...FILL_ROW_ROLES, ...TEXT_ROW_ROLES, ...BORDER_ROW_ROLES, ...ICON_ROW_ROLES, ...FIELD_ROW_ROLES, ...READONLY_ROW_ROLES, ...SUBTLE_INK_ROW_ROLES], DERIVED_CONTROL_QUERY]);
   // The scrim, read-only (S4c): one row, no control, its primitive and opacity in Light, from the emission's own
   // alias and that primitive's alpha.
@@ -6896,13 +6981,13 @@ for (const host of ['web', 'figma']) {
   const badLock = ICON_ROW_ROLES.filter((r) => !free.includes(r)).filter((r) => { const b = c.icons.find((x) => x.role === r); return !b || !b.disabled || b.text !== `Follows ${twin(r)}`; });
   ok(c.icons.length === ICON_ROW_ROLES.length && badLock.length === 0, `${host}: paired, each of the other ${ICON_ROW_ROLES.length - 2} icon rows is locked and names its text color${badLock.length ? ` — not: ${badLock.slice(0, 4).map((r) => `${r} ${JSON.stringify(c.icons.find((x) => x.role === r))}`).join(', ')}` : ''}`);
   ok(c.pairNote === 'Icons follow their text color, except tertiary. Unpair them to set icons on their own.' && c.unpair === 'Unpair icons from text', `${host}: the Icon section's note and button are the approved copy — read ${JSON.stringify([c.pairNote, c.unpair])}`);
-  // Jump links (Q49): one per section, each to its own section, in order.
-  ok(JSON.stringify(c.jumps.map((j) => j.text)) === JSON.stringify(c.jumps.map((j) => j.to)) && c.jumps.length === 10, `${host}: a jump link to each of the 10 sections, each naming its target — read ${JSON.stringify(c.jumps)}`);
+  // Q-CG1 A (2026-12-31): no "Jump to" links here; the closed sections are the list.
+  ok(c.jumps === 0, `${host}: Surfaces & fills draws no "Jump to" links (${c.jumps})`);
   ok(JSON.stringify([...c.fieldRows].sort()) === JSON.stringify([...FIELD_ROW_ROLES].sort()), `${host}: the Fields section holds exactly the emitted field roles' rows — holds ${JSON.stringify(c.fieldRows)}`);
   // The approved copy (S4c, owner decisions Q26, Q27, Q29; Q23 for "Text color"), read as rendered. Literal.
   const copy = await page.evaluate(() => ({
     intro: document.querySelector('[data-p3="fills-levers"] .p3-intro')?.textContent ?? null,
-    titles: [...document.querySelectorAll('[data-p3="fills-levers"] .p3-lsec-title')].map((n) => n.textContent),
+    titles: [...document.querySelectorAll('[data-p3="fills-levers"] .p3-lsec .p3-lsec-title')].map((n) => n.textContent),
     descs: Object.fromEntries([...document.querySelectorAll('[data-p3="fills-levers"] .p3-lsec')].map((n) => [n.querySelector('.p3-lsec-title')?.textContent, n.querySelector('.p3-lsec-desc')?.textContent ?? null])),
     // The preview's own section descriptions, by title, as rendered (Q23: the levers side copies them).
     previewDescs: Object.fromEntries([...document.querySelectorAll('[data-p3="section-head"]')].map((n) => [n.querySelector('[data-p3="section-title"]')?.textContent, n.querySelector('[data-p3="section-description"]')?.textContent ?? null])),
@@ -7401,6 +7486,8 @@ const fillsControls = (page) => page.evaluate(DERIVED_CONTROLS, [FILLS_SCOPE, DE
 const DERIVED_CONTROLS_FLOOR = 140;
 /** RX1 A's "way to" link on this page (#3093): it edits nothing, so a derived mode leaves it live. */
 const FILLS_STAYS_LIVE = ['raised-surface-link'];
+// #5484 (Q-CT1 A): a closed section's line only opens it, so a derived mode leaves it live, as a way in is.
+const opensOnly = (c) => c.hook === 'section-fold';
 /** At least this many of them enabled in Light: all but the 29 icon rows locked while paired. 114 measured. */
 if (runs('18-s4d')) {
 // #1966: the focus ring's row picks any palette's step, blocks what the engine refuses, writes the mode in view alone, and a
@@ -7516,7 +7603,7 @@ for (const host of ['web', 'figma']) {
     await showMode(page, mode);
     ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode}: the mode control shows the mode, the levers pane says what it is made from, and Surfaces & fills is drawn, before the read`);
     const cs = await fillsControls(page);
-    const live = cs.filter((c) => !c.disabled && !FILLS_STAYS_LIVE.includes(c.hook));
+    const live = cs.filter((c) => !c.disabled && !FILLS_STAYS_LIVE.includes(c.hook) && !opensOnly(c));
     const ways = cs.filter((c) => FILLS_STAYS_LIVE.includes(c.hook));
     ok(ways.length === FILLS_STAYS_LIVE.length && ways.every((c) => !c.disabled), `#3093: ${host} ${mode}: the Dialog panel row's link stays live (${JSON.stringify(ways)})`);
     const unpair = cs.find((c) => c.hook === 'icons-unpair');
@@ -8478,10 +8565,7 @@ for (const host of ['web', 'figma']) {
         strayRows: [...pane.querySelectorAll('.p3-fillrow:not([data-p3="outline-hover-rest"])')].map((n) => n.dataset.role).filter((r) => !roles.includes(r)),
         advanced: [...pane.querySelectorAll('button, a, [role="button"]')].filter((b) => /advanced/i.test(`${b.textContent} ${b.getAttribute('data-p3') ?? ''} ${b.getAttribute('aria-label') ?? ''}`)).map((b) => b.textContent.trim()),
         columns: [...pane.querySelectorAll('[data-p3="interactive-column"]')].map((n) => [n.dataset.column, n.querySelector('.p3-lsec-title')?.firstChild?.textContent]),
-        jumps: [...pane.querySelectorAll('[data-p3="interactive-jump-link"]')].map((a) => {
-          const to = a.hash ? document.getElementById(a.hash.slice(1)) : null;
-          return { col: a.dataset.column, text: a.textContent, target: to ? [to.getAttribute('data-p3'), to.dataset.column, to.querySelector('.p3-lsec-title')?.firstChild?.textContent] : null };
-        }),
+        jumps: pane.querySelectorAll('.p3-jump').length,
         preview: [...document.querySelectorAll('[data-p3="interactive-style-guide"] [data-p3="style-guide-palette"] .sg-rn')].map((n) => n.textContent).filter((t) => t !== 'Disabled'),
       };
     }, [INTERACTIVE_LEVERS.map(([, hk]) => hk), [...INTERACTIVE_ROW_ROLES, ...DISABLED_COLOR_ROLES.map(([r]) => r)]]);
@@ -8498,17 +8582,7 @@ for (const host of ['web', 'figma']) {
     const wantCols = INTERACTIVE_COLUMNS.map(([col, name]) => [col, `${name} interactive colors`]);
     ok(JSON.stringify(c.columns) === JSON.stringify(wantCols), `${host}: the levers draw the columns in the owner's order, Primary, Neutral, Destructive (Q33) — drew ${JSON.stringify(c.columns)}`);
     ok(JSON.stringify(c.preview) === JSON.stringify(INTERACTIVE_COLUMNS.map(([, n]) => n)), `${host}: the preview draws the columns in the same order — drew ${JSON.stringify(c.preview)}`);
-    ok(JSON.stringify(c.jumps.map((j) => j.col)) === JSON.stringify(INTERACTIVE_COLUMNS.map(([col]) => col)), `${host}: a jump link per column, in order — ${JSON.stringify(c.jumps.map((j) => j.col))}`);
-    for (const j of c.jumps) ok(!!j.target && j.target[0] === 'interactive-column' && j.target[1] === j.col && j.target[2] === `${j.text} interactive colors`,
-      `${host}: the jump link "${j.text}" resolves to its own column group (${j.col}) — targets ${JSON.stringify(j.target)}`);
-    // Following a link moves focus to the group it names, and leaves the preview where it was (V1).
-    const view0 = (await previewView(page)).view;
-    for (const [col] of INTERACTIVE_COLUMNS.slice().reverse()) {
-      await hooks.click(page.locator(`[data-p3="interactive-jump-link"][data-column="${col}"]`));
-      const f = await page.evaluate(() => ({ hook: document.activeElement?.getAttribute('data-p3'), col: document.activeElement?.dataset.column }));
-      ok(f.hook === 'interactive-column' && f.col === col, `${host}: following the ${col} jump link focuses its group (${JSON.stringify(f)})`);
-    }
-    ok((await previewView(page)).view === view0, `V1: ${host} following a jump link never moves the preview's home (${view0})`);
+    ok(c.jumps === 0, `${host}: Interactive draws no "Jump to" links (Q-CG1 A) (${c.jumps})`);
     ok(errors.length === 0, `${host} Interactive levers: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `S5.2 represented ${host}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -8773,17 +8847,16 @@ for (const host of ['web', 'plugin']) {
     const u2 = await persisted(page);
     ok(u1 === true && u2 && !('statusSubtleInks' in u2), `#5185 contrast: the subtle inks switch writes true, and off unsets the key (${u1}, then ${JSON.stringify(u2?.statusSubtleInks)})`);
     await goPlace(page, 'color-interactive');
-    // An accent column: promoted, it is last in the levers, the jump links and the preview; removed, it is gone.
+    // An accent column: promoted, it is last in the levers and the preview; removed, it is gone.
     await hooks.click(page.locator('[data-p3="column-add-open"]'));
     await hooks.selectOption(page.locator('[data-p3="column-promote-select"]'), 'accent');
     await hooks.click(page.locator('[data-p3="column-promote"]'));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="interactive-column"][data-column="accent"]'), null, { timeout: 5000 }).catch(() => {});
     const acc = await page.evaluate(() => ({
       levers: [...document.querySelectorAll('[data-p3="interactive-column"]')].map((n) => n.dataset.column),
-      jumps: [...document.querySelectorAll('[data-p3="interactive-jump-link"]')].map((n) => n.dataset.column),
       preview: [...document.querySelectorAll('[data-p3="interactive-style-guide"] [data-p3="style-guide-palette"] .sg-rn')].map((n) => n.textContent).filter((t) => t !== 'Disabled'),
     }));
-    ok(JSON.stringify(acc) === JSON.stringify({ levers: ['primary', 'neutral', 'destructive', 'accent'], jumps: ['primary', 'neutral', 'destructive', 'accent'], preview: ['Primary', 'Neutral', 'Destructive', 'Accent'] }),
+    ok(JSON.stringify(acc) === JSON.stringify({ levers: ['primary', 'neutral', 'destructive', 'accent'], preview: ['Primary', 'Neutral', 'Destructive', 'Accent'] }),
       `interactive: a promoted accent is the last column in the levers, the jump links and the preview (Q33, Q39) — ${JSON.stringify(acc)}`);
     await hooks.click(page.locator('[data-p3="interactive-column"][data-column="accent"] [data-p3="column-remove"]'));
     await page.waitForFunction(() => !document.querySelector('[data-p3="interactive-column"][data-column="accent"]'), null, { timeout: 5000 }).catch(() => {});
@@ -8925,7 +8998,6 @@ if (runs('19')) {
         leverIn: Object.fromEntries([...pane.querySelectorAll('.p3-lever')].map((n) => [n.getAttribute('data-p3'), n.closest('[data-p3="lever-section"], [data-p3="interactive-column"]')?.querySelector('.p3-lsec-title')?.firstChild?.textContent])),
         preview: { Links: prev('Links'), Disabled: prev('Disabled'), Interactive: prev('Interactive') },
         previewTitles: [...document.querySelectorAll('[data-p3="interactive-style-guide"] .psec-t')].map((n) => n.textContent),
-        landmark: pane.querySelector('[data-p3="interactive-jump"]')?.getAttribute('aria-label'),
         add: pane.querySelector('[data-p3="column-add-open"]')?.textContent?.trim() ?? null,
         // The button sets lever's info toggletip, the text its own info button controls (`aria-controls`).
         // #3335 (Q3335.2 A): no longer a toggletip, the visible line above Add button set.
@@ -8934,7 +9006,7 @@ if (runs('19')) {
         visible: [...pane.querySelectorAll('.p3-lsec, .p3-intro, .p3-jump'), document.querySelector('[data-p3="interactive-style-guide"]')].map((n) => {
           const c = n.cloneNode(true); for (const t of c.querySelectorAll('.p3-tip')) t.remove();
           return `${c.textContent} ${[...c.querySelectorAll('[aria-label], [title]')].map((x) => `${x.getAttribute('aria-label') ?? ''} ${x.getAttribute('title') ?? ''}`).join(' ')}`;
-        }).join(' ') + ` ${pane.querySelector('[data-p3="interactive-jump"]')?.getAttribute('aria-label') ?? ''}`,
+        }).join(' '),
       };
     });
     ok(JSON.stringify(copy.sections) === JSON.stringify(EXPECT_INTERACTIVE_SECTIONS),
@@ -8946,7 +9018,6 @@ if (runs('19')) {
     const wantLinks = EXPECT_INTERACTIVE_SECTIONS.find(([n]) => n === 'Links')[1];
     ok(copy.preview.Links === wantLinks, `Q23: the preview's Links description is the levers' ("${copy.preview.Links}")`);
     ok((copy.preview.Interactive ?? '').endsWith(` ${EVERY_SET}`), `Q53: the preview's Interactive description ends "${EVERY_SET}" ("${copy.preview.Interactive}")`);
-    ok(copy.landmark === 'Button sets', `Q53: the jump links' landmark is "Button sets" ("${copy.landmark}")`);
     // The button sets lever's info text is the owner's (approved verbatim, 2026-10-02), the Studio's own for this
     // page; the engine's description (which says "columns") stays as MCP and the emission read it. Literal.
     ok(copy.setsTip === 'Make a button set from any brand color, with its own fill, text, border and states.', `Q53, Q3335.2 A: the button sets' approved text is the line above Add button set — read ${JSON.stringify(copy.setsTip)}`);
@@ -9150,7 +9221,7 @@ if (runs('19')) {
       const ctls = await page.evaluate(DERIVED_CONTROLS, ['[data-p3="levers-pane"] :is([data-p3="lever-section"], [data-p3="interactive-column"], [data-p3="column-add"])', DERIVED_CONTROL_QUERY]);
       const d = {
         n: ctls.length,
-        enabled: ctls.filter((c) => !c.disabled).map((c) => c.hook),
+        enabled: ctls.filter((c) => !c.disabled && !opensOnly(c)).map((c) => c.hook),
         hooks: [...new Set(ctls.map((c) => c.hook))],
         line: await page.evaluate(() => document.querySelector('[data-p3="levers-derived-note"] .p3-sg-warn-text')?.textContent ?? null),
       };
@@ -9462,6 +9533,7 @@ for (const w of [1280, 800]) {
           await page.locator('[data-p3="color-sub-interactive"]').focus();
           await page.keyboard.press('Enter');
           await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'color-interactive');
+          await openFolds(page);
           await page.evaluate(() => document.fonts.ready);
         } else await goPlace(page, 'color-interactive');
         const g = await page.evaluate((rungSels) => {
@@ -9521,6 +9593,7 @@ for (const { w, h } of WIDTHS) {
           await page.locator('[data-p3="color-sub-interactive"]').focus();
           await page.keyboard.press('Enter');
           await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'color-interactive');
+          await openFolds(page);
           await page.evaluate(() => document.fonts.ready);
         } else await goPlace(page, 'color-interactive');
         const where = `${host} ${theme} ${w} / color-interactive`;
@@ -11570,13 +11643,13 @@ const figmaStatusSeen = new Map();   // `${brand} / ${mode} / ${text}` -> { draw
 //     decisions state it (Q23 headings, Q26 and Q44 for the two renamed ones), never read from
 //     `follow-edit.ts`'s table; the motion values are the default theme's `motion.transition.default` as
 //     literals; every position is read from the rendered layout. A glide is read from the glide log (#2042,
-//     above section 15), on frame time: its duration and curve against those literals, never a wall-clock
+//     above section 15): its duration and curve against those literals, never a wall-clock
 //     measurement, so a busy machine reads the same glide as an idle one.
 //
 //     Mutations this fails by name: drop the reveal on Surfaces & fills → `QA-B9: editing a Border step on
 //     Surfaces & fills brings the preview's Border section into view …`; the duration token at 0 →
-//     `QA-B9: both panes scroll on the chrome's default transition …` and `QA-B9: the glide lasts the default
-//     transition's 200ms …`; ignore reduced motion →
+//     `QA-B9: both panes scroll on the chrome's default transition …` and `QA-B9: the movement starts where the
+//     preview was and lasts the default transition's 200ms …`; ignore reduced motion →
 //     `QA-B9: under reduced motion the reveal lands at once …`; reveal on focus → `QA-B9: focusing a lever …
 //     does not move the preview …`; no restore → `QA-I11: back on Surfaces & fills, both panes are where they
 //     were …`; a wrong label → `QA-B17: … the jump links' visible label reads "Jump to:" …`.
@@ -11612,13 +11685,13 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
         let still = 0;
         const tick = () => {
           const y = Math.round(b.scrollTop);
-          still = y === t[t.length - 1] ? still + 1 : 0;
+          still = y === t[t.length - 1] && !b.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getTiming().iterations === 1) ? still + 1 : 0;
           t.push(y);
           if (still >= 10 || t.length > 400) res(t); else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
       }), which), ms);
-      const g = glideOf(await within(page, `${step}: the glide log`, takeGlideLog(page)), which === 'levers' ? 'levers-pane' : 'preview-body', MOTION_MS, MOTION.ease);
+      const g = glideOf(await within(page, `${step}: the glide log`, takeGlideLog(page)), which === 'levers' ? 'levers-pane' : 'preview-body', MOTION.ease);
       return { tops, g };
     };
     const between = (tops) => new Set(tops.filter((t) => t !== tops[0] && t !== tops[tops.length - 1])).size;
@@ -11827,11 +11900,9 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     const fa = await frames('preview');
     const a1 = await sec(PAIRS_FILLS.Border);
     ok(lands(a1), `QA-B9: editing a Border step on Surfaces & fills brings the preview's Border section into view, its top ${a1.pad}px under the body's (top at ${a1.rel}px, scrollTop ${a1.top}, in view ${a1.inView})`);
-    ok(fa.g.between >= 2, `QA-B9: without reduced motion the Surfaces & fills reveal glides through positions on its way (${fa.g.between} in-between over ${fa.g.steps} steps, ${fa.g.from} → ${fa.g.to})`);
-    // #2042: the duration on frame time, not the wall clock. The glide's last step is the first frame at or
-    // past the declared duration after its first, and every step lies on the declared curve.
-    ok(fa.g.inFrames && fa.g.before !== null && fa.g.before < MOTION_MS && fa.g.span >= MOTION_MS && fa.g.offCurve.length === 0,
-      `QA-B9: the glide lasts the default transition's ${MOTION.dur}, on ${MOTION.ease}: its last step is the first frame at or past ${MOTION.dur} after its first (${fa.g.steps} steps, in frames ${fa.g.inFrames}; last at ${fa.g.span}ms, the one before at ${fa.g.before}ms; off the curve ${JSON.stringify(fa.g.offCurve.slice(0, 3))})`);
+    ok(fa.g.steps === 1 && fa.g.between >= 2, `QA-B9: without reduced motion the Surfaces & fills reveal makes one scroll and is drawn through positions on its way (${fa.g.steps} scroll(s), ${fa.g.from} → ${fa.g.to}; drawn ${JSON.stringify(fa.g.drawn)})`);
+    ok(fa.g.dur === MOTION_MS && fa.g.ease === MOTION.ease && fa.g.drawn[0] === fa.g.to - fa.g.from && fa.g.offCurve.length === 0,
+      `QA-B9: the movement starts where the preview was and lasts the default transition's ${MOTION.dur}, on ${MOTION.ease} (${fa.g.dur}ms on ${fa.g.ease}; drawn ${fa.g.drawn[0]} from a move of ${fa.g.to - fa.g.from}; off the curve ${JSON.stringify(fa.g.offCurve.slice(0, 3))})`);
     ok(a1.view === 'surfaces' && a1.place === 'color-fills', `QA-B9: an edit on Surfaces & fills never changes the preview's page or view (V1) — ${a1.place} / ${a1.view}`);
 
     // (b2) #2016 (Q80): Fields has a preview section now, so a field step picked eases the preview's Fields section into
@@ -11879,35 +11950,38 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     ok(d2.tops.every((t) => t === 0), `QA-B9: changing the mode on Surfaces & fills does not move the preview (scrollTops ${JSON.stringify([...new Set(d2.tops)])})`);
     await chooseAnyMode(page, 'light');
 
-    // (f) A jump link eases its section to the top of the levers pane, under the visible "Jump to:".
+    // (f) A jump link eases its section to the top of the levers pane, under the visible "Jump to:". On Type: Color's two
+    // pages dropped theirs (Q-CG1 A).
+    await goPlace(page, 'type');
     const lab = await page.evaluate(() => ({
-      text: document.querySelector('[data-p3="fills-jump"] [data-p3="jump-label"]')?.textContent ?? null,
-      first: document.querySelector('[data-p3="fills-jump"]')?.firstElementChild?.getAttribute('data-p3') ?? null,
-      name: document.querySelector('[data-p3="fills-jump"]')?.getAttribute('aria-label') ?? null,
+      text: document.querySelector('[data-p3="type-jump"] [data-p3="jump-label"]')?.textContent ?? null,
+      first: document.querySelector('[data-p3="type-jump"]')?.firstElementChild?.getAttribute('data-p3') ?? null,
+      name: document.querySelector('[data-p3="type-jump"]')?.getAttribute('aria-label') ?? null,
     }));
-    ok(lab.text === 'Jump to:' && lab.first === 'jump-label', `QA-B17: on Surfaces & fills the jump links' visible label reads "Jump to:", first in the links (${JSON.stringify(lab)})`);
+    ok(lab.text === 'Jump to:' && lab.first === 'jump-label', `QA-B17: on Type the jump links' visible label reads "Jump to:", first in the links (${JSON.stringify(lab)})`);
     ok(lab.name === 'Sections on this page', `QA-B17: the jump links' landmark keeps its accessible name "Sections on this page" ("${lab.name}")`);
     const jumpTo = async (i) => {
       await setTop('levers-pane', 0);
       await takeGlideLog(page);
-      await hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(i));
+      await hooks.click(page.locator('[data-p3="type-jump-link"]').nth(i));
       const f = await frames('levers');
       const j = await page.evaluate((k) => {
         const pane = document.querySelector('[data-p3="levers-pane"]');
-        const s = document.querySelector(`#p3-lsec-fills-${k}`);
+        const s = document.querySelector(`#p3-lsec-type-${k}`);
         return { rel: Math.round(s.getBoundingClientRect().top - pane.getBoundingClientRect().top), top: Math.round(pane.scrollTop),
           focus: document.activeElement?.id ?? null, view: document.querySelector('[data-p3="preview-body"]')?.dataset.view };
       }, i);
       return { f, j };
     };
-    const ja = await jumpTo(6);
-    ok(Math.abs(ja.j.rel) <= 2 && ja.j.focus === 'p3-lsec-fills-6', `QA-B17: the Border jump link lands its section at the top of the levers pane, and focuses it (${JSON.stringify(ja.j)})`);
-    ok(ja.f.g.between >= 2, `QA-B17: without reduced motion a jump link glides through positions on its way (${ja.f.g.between} in-between over ${ja.f.g.steps} steps)`);
+    const ja = await jumpTo(2);
+    ok(Math.abs(ja.j.rel) <= 2 && ja.j.focus === 'p3-lsec-type-2', `QA-B17: the Scale jump link lands its section at the top of the levers pane, and focuses it (${JSON.stringify(ja.j)})`);
+    ok(ja.f.g.steps === 1 && ja.f.g.between >= 2, `QA-B17: without reduced motion a jump link makes one scroll and is drawn through positions on its way (${ja.f.g.steps} scroll(s), drawn ${JSON.stringify(ja.f.g.drawn)})`);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const jb = await jumpTo(4);
+    const jb = await jumpTo(3);
     ok(Math.abs(jb.j.rel) <= 2 && atOnce(jb.f.g) && between(jb.f.tops) === 0, `QA-B17: under reduced motion a jump link lands at once (top at ${jb.j.rel}px, ${jb.f.g.steps} step(s), in frames ${jb.f.g.inFrames}, frames ${JSON.stringify([...new Set(jb.f.tops)])})`);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
 
+    await goPlace(page, 'color-fills');
     // (e) Both panes keep their place per page, for the session: Surfaces & fills → Palettes → back.
     const L = await setTop('levers-pane', 700), P = await setTop('preview-body', 900);
     ok(L > 0 && P > 0, `QA-I11: both panes on Surfaces & fills scroll (levers ${L}, preview ${P}), so the restore is observable`);
@@ -11937,10 +12011,8 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     const fb = await frames('preview');
     const b1 = await sec('Links');
     ok(lands(b1), `QA-B9: editing the link palette on Interactive brings the preview's Links section into view, its top ${b1.pad}px under the body's or the preview at its end (top at ${b1.rel}px, scrollTop ${b1.top} of ${b1.max})`);
-    ok(fb.g.between >= 2, `QA-B9: without reduced motion the Interactive reveal glides through positions on its way (${fb.g.between} in-between over ${fb.g.steps} steps)`);
+    ok(fb.g.steps === 1 && fb.g.between >= 2, `QA-B9: without reduced motion the Interactive reveal makes one scroll and is drawn through positions on its way (${fb.g.steps} scroll(s), drawn ${JSON.stringify(fb.g.drawn)})`);
     ok(b1.view === 'interactive' && b1.place === 'color-interactive', `QA-B9: an edit on Interactive never changes the preview's page or view (V1) — ${b1.place} / ${b1.view}`);
-    const ilab = await page.evaluate(() => ({ text: document.querySelector('[data-p3="interactive-jump"] [data-p3="jump-label"]')?.textContent ?? null, name: document.querySelector('[data-p3="interactive-jump"]')?.getAttribute('aria-label') ?? null }));
-    ok(ilab.text === 'Jump to:' && ilab.name === 'Button sets', `QA-B17: on Interactive the jump links' visible label reads "Jump to:", and the landmark keeps "Button sets" (${JSON.stringify(ilab)})`);
     // (g) Type (S6.3): an edit in a Type lever section eases the preview to the section it pairs with (Q23): the
     // type scale to Scale; a limit (the caption floor) to Scale too, its pair by the scope (§3); a weight tick to
     // Weights and styles. Pairs typed here.
@@ -11960,7 +12032,7 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
       return f;
     };
     const ft = await typeEdit('the type scale', '[data-p3="type-scale-compact"]', 'Scale');
-    ok(ft.g.between >= 2, `QA-B9: without reduced motion the Type reveal glides through positions on its way (${ft.g.between} in-between over ${ft.g.steps} steps)`);
+    ok(ft.g.steps === 1 && ft.g.between >= 2, `QA-B9: without reduced motion the Type reveal makes one scroll and is drawn through positions on its way (${ft.g.steps} scroll(s), drawn ${JSON.stringify(ft.g.drawn)})`);
     await typeEdit('the type scale back', '[data-p3="type-scale-default"]', 'Scale');
     // #3079: an edit in a card (caption sm's switch) reveals Scale; a link tick in Every text type, Weights and styles.
     await typeEdit('caption sm (the Caption card)', EXTRA('caption', 'sm'), 'Scale');
@@ -12802,13 +12874,13 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(surf?.source === 'follows enter' && surf.shown[0] === 'duration.moderate · 300ms' && surf.shown[2] === 'None',
       `${where}: surface follows enter, and its duration shows its token and the ms it resolves to (${JSON.stringify(surf)})`);
     ok(rows.every((r) => !r.reset && r.advisory === 0), `${where}: an untouched brand draws no reset and no advisory`);
-    // The pickers list everything the engine accepts (Q-ME1 A): 4 roles, 6 curves and 4 springs; the nine steps; no
+    // The pickers list everything the engine accepts (Q-ME1 A): 4 roles, 6 curves and 5 springs; the nine steps; no
     // delay and the four delay steps.
     await hooks.click(page.locator(presetPick('surface', 'own', 'easing')));
     await hooks.need(page, '[data-p3="value-picker"]');
     const ez = await pickerValues(page);
-    ok(ez.length === 14 && ez.slice(0, 4).every((v) => v.path.startsWith('easing-role.')) && ez.slice(4, 10).every((v) => v.path.startsWith('easing.')) && ez.slice(10).every((v) => v.path.startsWith('spring.')),
-      `${where}: the easing picker lists 4 roles, then 6 curves, then 4 springs (${ez.map((v) => v.path).join(', ')})`);
+    ok(ez.length === 15 && ez.slice(0, 4).every((v) => v.path.startsWith('easing-role.')) && ez.slice(4, 10).every((v) => v.path.startsWith('easing.')) && ez.slice(10).every((v) => v.path.startsWith('spring.')),
+      `${where}: the easing picker lists 4 roles, then 6 curves, then 5 springs (${ez.map((v) => v.path).join(', ')})`);
     await page.keyboard.press('Escape');
     await hooks.click(page.locator(presetPick('surface', 'own', 'duration')));
     await hooks.need(page, '[data-p3="value-picker"]');
@@ -15232,7 +15304,7 @@ const Q59_WORDS = ' is made from ';
       ok(d.n >= 7 && d.enabled.length === d.n && d.link, `${at}: every Button option is live (${d.enabled.length}/${d.n}), the way to Shape too (${d.link})`);
       for (const hk of ['button-icons-choice-edges', 'button-content-size-choice-smaller', 'button-label-weight-choice-default', 'button-min-width-slider']) ok(d.hooks.includes(hk), `${at}: the ${hk} control is among the Button options`);
       const chips = { field: d.field.chips, tag: d.tag.chips, search: d.search.chips, dialog: d.dialog.chips, banner: d.banner.chips, radio: d.radio.chips, shared: d.shared };
-      const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 2, radio: 3, shared: 4 };
+      const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 3, radio: 3, shared: 4 };
       ok(Object.entries(counts).every(([k, n]) => chips[k].length === n && chips[k].every((x) => !x)) && d.field.link,
         `${at}: every family's settings chips are live (Field, Tag, Search, Dialog, Banner, Radio, Control shape), the way to Control shape too (${JSON.stringify(chips)})`);
       ok(!d.frameLine && d.listN > 20 && d.listHeld === 0, `${at}: the list is usable, with no frame hold over it (${d.listHeld} of ${d.listN} held, frame line ${d.frameLine})`);
@@ -15310,7 +15382,7 @@ const Q59_WORDS = ' is made from ';
     ok(Object.values(d.lines).every((x) => x === LINE), `${at}: every settings block carries the derived line, in the frame's words (N-3 A) (${JSON.stringify(d.lines)})`);
     ok(d.n >= 7 && d.enabled.length === 0 && d.link, `${at}: every Button option is held (${d.n - d.enabled.length}/${d.n}), the way to Shape left live (RX1 A: ${d.link})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
     for (const hk of ['button-icons-choice-edges', 'button-content-size-choice-smaller', 'button-label-weight-choice-default', 'button-min-width-slider']) ok(d.hooks.includes(hk), `${at}: the ${hk} control is among the Button options held`);
-    const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 2, radio: 3, shared: 4 };
+    const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 3, radio: 3, shared: 4 };
     ok(Object.entries(counts).every(([k, n]) => d.chips[k].length === n && d.chips[k].every(Boolean)),
       `${at}: every family's settings chips are held (Field, Tag, Search, Dialog, Banner, Radio, Control shape) (${JSON.stringify(d.chips)})`);
     // #2096: the write itself is refused, not only the DOM's disabled flag. A scripted `input` and its release on the
@@ -15597,9 +15669,9 @@ for (const host of ['web', 'figma']) {
       const BN = r.banners;
       ok(!!BN && JSON.stringify(BN.ids) === JSON.stringify(['banner']) && BN.folds + BN.families === 0,
         `#2924: ${host} ${w}: the Banner section lists Banner as a row, with no family row and no fold (${JSON.stringify({ ids: BN?.ids, folds: BN?.folds, families: BN?.families })})`);
-      // The copy is the DRAFT on #2924 (Q2, the wireframe's words; Bold held on #3038), held here as literals.
-      ok(!!r.bO && r.bO.title === 'Banner options' && r.bO.desc === 'How banners draw their surface and edge.' && JSON.stringify(r.bO.chips) === JSON.stringify(['Tinted', 'Outlined']),
-        `#2924: ${host} ${w}: Banner options: its drafted title and description, and Banner style's chips, Tinted and Outlined (${JSON.stringify(r.bO)})`);
+      // The copy is the DRAFT on #2924 (Q2, the wireframe's words; Bold since #3038), held here as literals.
+      ok(!!r.bO && r.bO.title === 'Banner options' && r.bO.desc === 'How banners draw their surface and edge.' && JSON.stringify(r.bO.chips) === JSON.stringify(['Tinted', 'Outlined', 'Bold']),
+        `#2924: ${host} ${w}: Banner options: its drafted title and description, and Banner style's chips, Tinted, Outlined and Bold (${JSON.stringify(r.bO)})`);
       const RD = r.radios;
       ok(!!RD && JSON.stringify(RD.ids) === JSON.stringify(['radio-control', 'radio-group', 'radio-row']) && RD.folds + RD.families === 0,
         `#3086: ${host} ${w}: the Radio section lists the Radio page's three sets in one row, with no family row and no fold (${JSON.stringify({ ids: RD?.ids, folds: RD?.folds, families: RD?.families })})`);
@@ -15706,6 +15778,9 @@ for (const host of ['web', 'figma']) {
         const bnO = await persisted(page);
         ok(bnO?.bannerStyle === 'outlined' && JSON.stringify(bnO?.modeLevers) === JSON.stringify(before?.modeLevers),
           `#2924 Q54: previewing Dark, Banner options' Outlined writes bannerStyle: outlined and no per-mode value (${bnO?.bannerStyle}, ${JSON.stringify(bnO?.modeLevers)})`);
+        await hooks.click(page.locator('[data-p3="banner-options"] [data-p3="banner-style-choice-bold"]'));
+        await page.waitForFunction(() => document.querySelector('[data-p3="banner-options"] [data-p3="banner-style-choice-bold"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+        ok((await persisted(page))?.bannerStyle === 'bold', `#3038: Banner options' Bold writes bannerStyle: bold (${(await persisted(page))?.bannerStyle})`);
         await hooks.click(page.locator('[data-p3="banner-options"] [data-p3="banner-style-choice-tinted"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="banner-options"] [data-p3="banner-style-choice-tinted"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
         ok((await persisted(page))?.bannerStyle === 'tinted', `#2924: Banner options' Tinted writes bannerStyle: tinted (${(await persisted(page))?.bannerStyle})`);
@@ -17121,7 +17196,7 @@ console.log(`\n#2175 — Pinned, the third neutral source\n${'='.repeat(78)}`);
       underChoice: blk ? blk.previousElementSibling === hue : null,
       state: hue?.querySelector('.p3-lever-state')?.textContent.trim() ?? '',
       switches: levers?.querySelectorAll('[role="switch"]').length ?? -1,
-      titles: [...(levers?.querySelectorAll('.p3-lsec-title') ?? [])].map((t) => t.textContent.trim()),
+      titles: [...(levers?.querySelectorAll('.p3-lsec-title:not(.p3-allhead)') ?? [])].map((t) => t.textContent.trim()),
     };
   });
   const fit = (page) => page.evaluate(() => {
@@ -17516,7 +17591,7 @@ const EXPECT_HEADINGS = {
     L1: ['Typeface library', 'Font family for each text type', 'Scale', 'Text types', 'Every text type'],
     L2: ['Type scale', 'Headings scale between mobile and desktop', 'Display', 'Largest display size', 'Title', 'Body', 'Label', 'Caption',
       'Caption sizes', 'Eyebrow', 'Code', 'Weights', 'Underlined link styles', 'Underline thickness and offset', 'Line height', 'Letter spacing'],
-    L3: ['Show advanced settings', 'Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights it ships'],
+    L3: ['Show advanced settings', 'Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights Display comes in'],
     TH: ['Family', 'Size', 'Desktop', 'Mobile', 'Size · fixed', 'All screens', 'Size · one size on every screen'],
   },
   // #4812: Shape & depth, Depth merged in and every setting shown: Base radius and Shadow tint are sections of their
@@ -19098,7 +19173,7 @@ const RO_EXCEPTIONS = [
   'lever-info',
   // #3079 (Q3079.2 A): Type's two folds became its one Show advanced settings switch, a disclosure too.
   'type-advanced',   // #4812: Shape & depth's two folds went
-  'fills-jump-link', 'interactive-jump-link', 'type-jump-link',   // #5185: Type's jump links
+  'type-jump-link',   // #5185: Type's jump links
   'shape-see-components', 'components-density-link', 'type-fluid-layout', 'type-arabic-link',
   // #2909 Q2909.3 A: Control shape's read-only line on Shape only opens its home.
   'shape-control-shape-link',
@@ -19108,6 +19183,8 @@ const RO_EXCEPTIONS = [
   'disabled-colors-link',
   // #5484: Motion's tiles and their "more" choose what the stage shows, and All details is navigation: none writes.
   'motion-tile', 'motion-wall-more', 'motion-details', 'preset-tweak-details',
+  // #5484: a closed section's line only opens it.
+  'section-fold',
   // #5484: the filters hide rows, and write nothing.
   'changed-filter-all', 'changed-filter-changed', 'changed-filter-below',
   // #5484 step 6: the line's own button shows the mode this one is made from.
@@ -19516,11 +19593,12 @@ for (const host of ['web', 'figma']) {
               const shut = await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="lever-info"]')?.getAttribute('aria-expanded'));
               ok(!!txs && !txs.held && txs.mark === null && shut === 'false',
                 `${at}: #4872: the open tip's × is help too, so a derived mode leaves it live, and it closes the tip (× ${JSON.stringify(txs)}; then expanded ${shut})`);
-              await page.locator('[data-p3="levers-pane"]').evaluate((n) => { n.scrollTop = 0; });
-              await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="fills-jump-link"]').last());
-              await page.waitForFunction(() => document.querySelector('[data-p3="levers-pane"]').scrollTop > 100, null, { timeout: 5000 }).catch(() => {});
-              const top = await page.locator('[data-p3="levers-pane"]').evaluate((n) => n.scrollTop);
-              ok(top > 100, `${at}: a Jump to link scrolls the levers pane in a derived mode (RX1 A) — scrollTop ${top}`);
+              const fold = page.locator('[data-p3="levers-pane"] [data-p3="section-fold"]').last();
+              const was = await fold.getAttribute('aria-expanded');
+              await hooks.click(fold);
+              const now = await fold.getAttribute('aria-expanded');
+              await hooks.click(fold);
+              ok(was !== null && now !== null && was !== now, `${at}: a section's line opens and closes it in a derived mode (RX1 A) — ${was} then ${now}`);
               await page.locator('[data-p3="levers-pane"]').evaluate((n) => { n.scrollTop = 0; });
             }
             if (SHOTS && place === 'color-fills' && mode !== 'hc-dark') {
@@ -31041,8 +31119,8 @@ const CASES = [
   // Kept edits.
   { name: 'a Kept edits set with no usage panel, on Keep, is sent for the panel with its edits kept', file: { due: { button: DUE, tag: KEPT }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [], sent: ['update button,tag'] },
   { name: 'a set whose choice has no row now is sent for its panel without it', theme: true, file: { due: { button: DUE, tag: DUE }, stored: { tag: CUR }, hands: ['tag'], extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [['tag', 'overwrite'], 'theme'], sent: ['update button,tag'] },
-  // Updates off: the plugin leaves the set as it is, whatever is sent (`update-apply.ts`, `updatesOff`; #2956).
-  { name: 'a set with its updates off and no usage panel is sent for the panel, for the plugin to leave', file: { due: { button: DUE, tag: { state: 'off', by: 'designer' } }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [], sent: ['update button,tag'] },
+  // Updates off: the run leaves the set as it is (#2956), so it isn't sent for a panel either (#6661).
+  { name: 'a set with its updates off and no usage panel is not sent for one', file: { due: { button: DUE, tag: { state: 'off', by: 'designer' } }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [], sent: ['update button'] },
   // Queued.
   { name: 'a queued set, unticked, is not built', file: { due: { button: DUE }, queued: ['badge', 'divider'] }, act: ['badge'], sent: ['update button', 'build divider'] },
   { name: 'a queued set, unticked, that a ticked one nests is named on that row', file: { due: { button: DUE }, queued: ['icon', 'tag'] }, act: ['icon'], rows: [['[data-id="tag"] [data-p3="update-add-needs"]', '+ Focus ring, Icon']], sent: ['update button', 'build tag'] },
@@ -33459,31 +33537,50 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
 // #4465: NO SCRIPT SCROLL INSIDE A FRAME CALLBACK. Every fingerprinted stall on #4465 (merge-queue, PR and stall-stress
 // runs, 2026-12-08 to -13) is the renderer's main thread in an untimed `WaitForCommitCompletion`, entered from the
 // `Element.scrollTo` binding, called from a requestAnimationFrame callback: the eased reveal's per-frame step. The
-// studio now times a glide in the frame callback and scrolls on the task after it (`ui/next-task.ts`), and so do the
-// other frame callbacks that scrolled. This section holds that rule as measured, not as written: before boot it marks
+// studio's frame callbacks that scroll do it on the task after the frame (`ui/next-task.ts`). This section holds that rule as measured, not as written: before boot it marks
 // every requestAnimationFrame and ResizeObserver callback, and counts each script scroll (`scrollTo`, `scrollBy`,
 // `scrollIntoView`, the `scrollTop` and `scrollLeft` setters, and a `focus()` not told `preventScroll`, which scrolls a
 // control into view by the same path) made inside one. Then it drives the scrolls the studio makes from a frame: the
-// eased reveal (a Border step on Surfaces & fills), a jump link's glide (QA-B17), smoke arm 39's own path (Type's
+// eased reveal (a Border step on Surfaces & fills), a jump link's move (QA-B17), smoke arm 39's own path (Type's
 // italic chips), a slider drag under reduced motion (its write's reveal is one instant scroll, in the edit), a token
 // link onto the token menu's target row, and the arrow keys on Export's artifact tabs and option segments (focus
 // follows the selection after the redraw), and requires that each drive scrolled and none scrolled in a frame.
 //
-// MUTATIONS, each by name: the glide's `el.scrollTo` back inside the frame callback (`follow-edit.ts`, `step`) →
-// `#4465: the eased reveal …` and `#4465: a jump link's glide …`; `perFrame` (`lever-kit.ts`) on plain
+// MUTATIONS, each by name: the reveal's `el.scrollTo` moved into a frame callback (`follow-edit.ts`) →
+// `#4465: the eased reveal …` and `#4465: a jump link's move …`; `perFrame` (`lever-kit.ts`) on plain
 // requestAnimationFrame → `#4465: a slider drag …`; the target row's scroll (`frame.ts`) on it → `#4465: a token link
 // …`; `bar.ts`'s two focus calls on it → `#4465: an arrow key on Export's artifact tabs …` and `… an Export option
 // segment …`.
 //
-// THE GLIDE IS OFF EVERYWHERE ELSE (owner decision 2A, 2026-12-22). A second case makes the same three moves on two pages:
-// one opened as every other section opens its pages, where each move is ONE scripted scroll, and one with no override at
-// all, the page people use, where each still glides (14 steps: 200 ms on the glide log's 16 ms frames, #2042). And the
-// sections that open a gliding page are read from this file's own code and held to the three typed here.
+// ONE SCROLL FOR EACH EDIT (#4465, option B). A second case makes three moves on the page people
+// use: each is ONE scripted scroll, and the movement is drawn (200 ms) by an animation. Then the movement is
+// interrupted: a second move starts from what is on screen, a hand scroll is kept, and keyboard focus stays on the
+// control that edited. A third holds the very short window, where the frame scrolls and its bar must not move. Tab
+// during a movement leaves the focused control in view, on the web and in the plugin, down and up.
 //
-// MUTATIONS, each by name: `GLIDE_DUR` dropped from the settled list (`browser.newContext`) → `#4465 glide off: … makes one
-// scripted scroll`, all three; `liveGlide: true` added to an unrelated section, or dropped from 15 or 21 → `#4465 glide:
-// only the sections that test it …` (dropped, that section's own glide checks fail too); the glide taken out of the app
-// (`easedScrollTo` always jumping) → `#4465 glide on: …`.
+// MUTATIONS, each by name: a scroll per frame back in `easedScrollTo` → `#4465 one scroll: …`, all three; the
+// the key listener dropped → `#4465 one scroll: Tab during a movement …`; `cancelEasedScroll` dropped from
+// `revealEdit` → `#4465 one scroll: an edit during a movement …`; `liveGlide: true` added to an unrelated section →
+// `#4465 glide: only the sections that test it …`; `animate` call dropped → the same three; `carried` dropped from `off` → `#4465 one scroll: a second move …`; the
+// sticky filter dropped → `#4465 one scroll: in a very short window …`.
+/** A jump link pressed with the levers at `from`, its movement held at its start (mid-way on any machine), then Tab. */
+const tabDuringJump = async (page, rest, from, to) => {
+  await rest('levers-pane');
+  await page.evaluate((y) => { document.querySelector('[data-p3="levers-pane"]').scrollTop = y; }, from);
+  const held = await page.evaluate((i) => {
+    document.querySelectorAll('[data-p3="type-jump-link"]')[i].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    const pane = document.querySelector('[data-p3="levers-pane"]');
+    const anims = pane.getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === 1 && a.playState !== 'finished');
+    for (const a of anims) { a.pause(); a.currentTime = 0; }
+    return { moving: anims.length > 0, landed: Math.round(pane.scrollTop) };
+  }, to);
+  await page.keyboard.press('Tab');
+  const top = await rest('levers-pane');
+  return { ...held, top, ...(await page.evaluate(() => {
+    const p = document.querySelector('[data-p3="levers-pane"]').getBoundingClientRect(), r = document.activeElement.getBoundingClientRect();
+    return { inView: r.top >= p.top - 1 && r.bottom <= p.bottom + 1, at: Math.round(r.top - p.top), height: Math.round(p.height) };
+  })) };
+};
 if (runs('4465')) {
 console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(78)}`);
 {
@@ -33528,11 +33625,14 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first());
     const revealTop = await rest();
     const reveal = await tally();
-    ok(revealTop > 0 && reveal.all >= 3 && reveal.inFrame === 0,
-      `#4465: the eased reveal glides the preview (to ${revealTop}, ${reveal.all} scrolls) with no scroll inside a frame callback (${reveal.inFrame}${reveal.said.length ? `: ${reveal.said.join(' | ')}` : ''})`);
+    ok(revealTop > 0 && reveal.all > 0 && reveal.inFrame === 0,
+      `#4465: the eased reveal moves the preview (to ${revealTop}, ${reveal.all} scrolls) with no scroll inside a frame callback (${reveal.inFrame}${reveal.said.length ? `: ${reveal.said.join(' | ')}` : ''})`);
     step = 'a jump link';
     await page.keyboard.press('Escape');
-    await hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(2));
+    await goPlace(page, 'type');
+    await rest();
+    await tally();
+    await hooks.click(page.locator('[data-p3="type-jump-link"]').nth(2));
     await page.evaluate(() => new Promise((res) => {
       const p = document.querySelector('[data-p3="levers-pane"]');
       let last = -1, still = 0;
@@ -33540,8 +33640,8 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
       requestAnimationFrame(tick);
     }));
     const jump = await tally();
-    ok(jump.all >= 3 && jump.inFrame === 0,
-      `#4465: a jump link's glide scrolls the levers (${jump.all} scrolls) with no scroll inside a frame callback (${jump.inFrame}${jump.said.length ? `: ${jump.said.join(' | ')}` : ''})`);
+    ok(jump.all > 0 && jump.inFrame === 0,
+      `#4465: a jump link's move scrolls the levers (${jump.all} scrolls) with no scroll inside a frame callback (${jump.inFrame}${jump.said.length ? `: ${jump.said.join(' | ')}` : ''})`);
     step = "Type's italic chips (smoke arm 39's path)";
     await goPlace(page, 'type');
     await openTypeAdvanced(page);   // the italic chips are in Type's advanced settings, as smoke's gotoType opens them
@@ -33629,6 +33729,166 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
   } finally { await ctx.close(); }
 }
 {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks', liveMotion: true, liveGlide: true });
+  let step = 'open';
+  const where = '#4465 one scroll';
+  try {
+    const rest = (pane) => page.evaluate((w) => new Promise((res) => {
+      const b = document.querySelector(`[data-p3="${w}"]`);
+      let last = -1, still = 0;
+      const tick = () => { const y = Math.round(b.scrollTop); still = y === last && !b.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getTiming().iterations === 1) ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }), pane);
+    /** One move: `go`, then the scripted scrolls it made and the movement drawn on the pane it moves. */
+    const move = async (what, pane, go) => {
+      step = what;
+      await rest(pane);
+      await page.evaluate((w) => { document.querySelector(`[data-p3="${w}"]`).scrollTop = 0; }, pane);
+      await takeGlideLog(page);
+      await go();
+      const to = await rest(pane);
+      const log = await takeGlideLog(page);
+      const scrolls = log.filter((x) => !x.move).length, g = glideOf(log, pane);
+      ok(to > 0 && scrolls === 1 && g.moves >= 1 && g.dur === 200 && g.drawn[0] === to,
+        `${where}: ${what} makes one scripted scroll and draws the movement (${scrolls} scroll(s), ${g.moves} movement(s) of ${g.dur}ms, drawn from ${g.drawn[0]} for a move to ${to})`);
+    };
+    await installGlideLog(page);
+    // The path #5767's queue stall was on (13b): a status color switched to Custom, its overrides dropped as 13b drops them.
+    await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
+    await hooks.click(page.locator('[data-p3="status-tile-warning"]'));
+    const status = page.locator('[data-p3="status-warning-source"]');
+    await hooks.selectOption(status, 'auto');
+    await page.waitForFunction(() => document.querySelector('[data-p3="status-warning-source"]')?.value === 'auto', null, { timeout: 5000 });
+    await move('a status color switched to Custom', 'preview-body', () => hooks.selectOption(status, 'custom'));
+    await goPlace(page, 'color-fills');
+    await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
+    const next = () => hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first());
+    await move('a Border step', 'preview-body', next);
+    const focused = await page.evaluate(() => document.activeElement?.closest('[data-p3="levers-pane"]') !== null);
+    ok(focused, `${where}: keyboard focus stays in the levers after the edit moves the preview`);
+    await page.keyboard.press('Escape');
+    // Jump links are on Type only (Q-CG1 A).
+    await goPlace(page, 'type');
+    await move('a jump link', 'levers-pane', () => hooks.click(page.locator('[data-p3="type-jump-link"]').nth(2)));
+
+    // A second move while the first is still drawn: held halfway, so it is mid-way on any machine.
+    step = 'a second move during the first';
+    const link = (i) => page.evaluate((k) => { document.querySelectorAll('[data-p3="type-jump-link"]')[k].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, i);
+    await rest('levers-pane');
+    await page.evaluate(() => { document.querySelector('[data-p3="levers-pane"]').scrollTop = 0; });
+    await link(3);
+    const held = await page.evaluate(() => {
+      const c = [...document.querySelectorAll('[data-p3="levers-pane"] *')].find((x) => x.getAnimations().length);
+      for (const a of c?.getAnimations() ?? []) { a.pause(); a.currentTime = 60; }
+      return c ? c.getBoundingClientRect().top : null;
+    });
+    await takeGlideLog(page);
+    await link(1);
+    const second = (await takeGlideLog(page)).find((x) => x.move && x.pane === 'levers-pane');
+    ok(held !== null && !!second && Math.abs(second.start - held) <= 1.5,
+      `${where}: a second move during the first starts from what is on screen (drawn at ${held === null ? 'nothing' : Math.round(held)}, the next starts at ${second ? Math.round(second.start) : 'nothing'})`);
+    await rest('levers-pane');
+
+    // A hand scroll while the movement is drawn: it is kept, and nothing scrolls after it.
+    step = 'a hand scroll during the movement';
+    await page.evaluate(() => { document.querySelector('[data-p3="levers-pane"]').scrollTop = 0; });
+    await takeGlideLog(page);
+    await link(2);
+    const landed = await page.evaluate(() => Math.round(document.querySelector('[data-p3="levers-pane"]').scrollTop));
+    const box = await page.locator('[data-p3="levers-pane"]').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, 120);
+    await page.waitForFunction((y) => Math.round(document.querySelector('[data-p3="levers-pane"]').scrollTop) !== y, landed, { timeout: 5000 });
+    const after = await rest('levers-pane');
+    const scripted = (await takeGlideLog(page)).filter((x) => !x.move).length;
+    ok(Math.abs(after - landed - 120) <= 2 && scripted === 1, `${where}: a hand scroll during the movement is kept (${landed}, then ${after} after 120px of wheel; ${scripted} scripted scroll(s))`);
+    // An edit while a movement is drawn measures where the content IS, not where it is drawn: held mid-way, it lands the
+    // preview where the same edit lands it with nothing moving.
+    step = 'an edit that measures during a movement';
+    await goPlace(page, 'color-fills');
+    const fieldsLandAt = async (hold) => {
+      // Border first, from the top: the Fields edit after it is a move to another lever, so it reveals.
+      await rest('preview-body');
+      await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
+      await page.evaluate(() => { document.querySelector('[data-p3="preview-body"]').scrollTop = 0; });
+      // Held: the app's own movement for the Border edit, paused at its start, so it is still drawn when Fields is edited.
+      await page.evaluate((h) => { window.__p3Hold = h; }, hold);
+      await next();
+      await rest('preview-body');
+      await page.evaluate(() => { window.__p3Hold = false; });
+      await page.keyboard.press('Escape');
+      await hooks.click(page.locator('[data-p3="fills-levers"] .p3-lsec').filter({ has: page.locator('.p3-lsec-title', { hasText: /^Fields$/ }) }).locator('[data-p3="fill-pick"]').nth(1));
+      await next();
+      const at = await rest('preview-body');
+      await page.keyboard.press('Escape');
+      return at;
+    };
+    await page.evaluate(() => {
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) { const a = animate.apply(this, args); if (window.__p3Hold) a.pause(); return a; };
+    });
+    const still = await fieldsLandAt(false);
+    const during = await fieldsLandAt(true);
+    ok(still > 0 && Math.abs(during - still) <= 2, `${where}: an edit during a movement lands the preview where it does with nothing moving (${still}, during a movement ${during})`);
+
+    // Tab during a jump's movement: the control focus lands on is in view once everything has stopped, down and up.
+    await goPlace(page, 'type');
+    for (const [dir, from, to] of [['down', 0, 3], ['up', 1e6, 1]]) {
+      step = `Tab during a movement ${dir}`;
+      const r = await tabDuringJump(page, rest, from, to);
+      ok(r.moving && r.inView && Math.abs(r.top - r.landed) < r.height,
+        `${where}: Tab during a movement ${dir} leaves the focused control in view, near where the jump landed (${JSON.stringify(r)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '#4465 one scroll: plugin 380';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'dark', w: 380, h: 640, liveMotion: true, liveGlide: true });
+  let step = 'open';
+  try {
+    await goPlace(page, 'type');
+    const rest = (pane) => page.evaluate((w) => new Promise((res) => {
+      const b = document.querySelector(`[data-p3="${w}"]`);
+      let last = -1, still = 0;
+      const tick = () => { const y = Math.round(b.scrollTop); still = y === last && !b.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getTiming().iterations === 1) ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }), pane);
+    for (const [dir, from, to] of [['down', 0, 3], ['up', 1e6, 1]]) {
+      step = `Tab during a movement ${dir}`;
+      const r = await tabDuringJump(page, rest, from, to);
+      ok(r.moving && r.inView && Math.abs(r.top - r.landed) < r.height,
+        `${where}: Tab during a movement ${dir} leaves the focused control in view, near where the jump landed (${JSON.stringify(r)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '#4465 one scroll: in a very short window';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 380, h: 260, liveMotion: true, liveGlide: true });
+  let step = 'open';
+  try {
+    await goPlace(page, 'type');
+    await installGlideLog(page);
+    step = 'a jump link';
+    const r = await page.evaluate(() => {
+      const f = document.querySelector('[data-p3="frame"]');
+      f.scrollTop = 0;
+      document.querySelectorAll('[data-p3="type-jump-link"]')[3].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      const moving = [...f.querySelectorAll('*')].filter((c) => c.getAnimations().length);
+      return { short: f.hasAttribute('data-short'), top: Math.round(f.scrollTop), moving: moving.length, stuck: moving.filter((c) => getComputedStyle(c).position === 'sticky').length };
+    });
+    ok(r.short && r.top > 0 && r.moving > 0 && r.stuck === 0, `${where} the frame scrolls, and what moves leaves its stuck bar alone (${JSON.stringify(r)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
   const KEEPS = ['15', '21', '4465'];
   const opens = new Set();
   let at = 'no section';
@@ -33639,47 +33899,6 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
   // `open`'s own plumbing passes the option on, above the first section.
   opens.delete('no section');
   ok(JSON.stringify([...opens].sort()) === JSON.stringify(KEEPS), `#4465 glide: only the sections that test it open a page that glides (want ${KEEPS.join(', ')}; found ${[...opens].sort().join(', ')})`);
-  for (const glides of [false, true]) {
-    const where = `#4465 glide ${glides ? 'on' : 'off'}`;
-    const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks', liveMotion: glides, liveGlide: glides });
-    let step = 'open';
-    try {
-      const rest = (pane) => page.evaluate((w) => new Promise((res) => {
-        const b = document.querySelector(`[data-p3="${w}"]`);
-        let last = -1, still = 0;
-        const tick = () => { const y = Math.round(b.scrollTop); still = y === last ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
-        requestAnimationFrame(tick);
-      }), pane);
-      /** One move: `go`, then the scripted scrolls it made on either pane. */
-      const move = async (what, pane, go) => {
-        step = what;
-        await rest(pane);
-        const from = await page.evaluate((w) => { const b = document.querySelector(`[data-p3="${w}"]`); b.scrollTop = 0; return b.scrollTop; }, pane);
-        await takeGlideLog(page);
-        await go();
-        const to = await rest(pane);
-        const n = (await takeGlideLog(page)).length;
-        ok(to > from && (glides ? n >= 12 : n === 1), glides ? `${where}: on a normal page ${what} still glides (${n} scripted scrolls, ${from} → ${to})`
-          : `${where}: outside the glide's own sections ${what} makes one scripted scroll (${n}, ${from} → ${to})`);
-      };
-      await installGlideLog(page);
-      // The path #5767's queue stall was on (13b): a status color switched to Custom, its overrides dropped as 13b drops them.
-      await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
-      await hooks.click(page.locator('[data-p3="status-tile-warning"]'));
-      const status = page.locator('[data-p3="status-warning-source"]');
-      await hooks.selectOption(status, 'auto');
-      await page.waitForFunction(() => document.querySelector('[data-p3="status-warning-source"]')?.value === 'auto', null, { timeout: 5000 });
-      await move('a status color switched to Custom', 'preview-body', () => hooks.selectOption(status, 'custom'));
-      await goPlace(page, 'color-fills');
-      await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
-      await move('a Border step', 'preview-body', () => hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first()));
-      await page.keyboard.press('Escape');
-      await move('a jump link', 'levers-pane', () => hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(2)));
-      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-    } catch (e) {
-      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
-    } finally { await ctx.close(); }
-  }
 }
 }
 
@@ -35617,7 +35836,7 @@ try {
   }
   // 2. The heading, on Surfaces & fills, and 3c. border.tertiary's picker rated on every ground it is held to.
   await goPlace(page, 'color-fills');
-  const titles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec-title')].map((t) => t.textContent));
+  const titles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec-title:not(.p3-allhead)')].map((t) => t.textContent));
   ok(titles[0] === 'Page background fills' && !titles.includes('Background fills'), `${where}: #5185 Surfaces & fills' first section is "Page background fills" — read ${JSON.stringify(titles.slice(0, 3))}`);
   const bt = EMITTED_AT('light', 'border.tertiary'), bp = EMITTED_AT('light', 'background.primary'), bs = EMITTED_AT('light', 'background.secondary');   // a field's ground since #6691
   const worst = Math.min(contrastOf(bt, bp), contrastOf(bt, bs));
@@ -38182,6 +38401,67 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
 }
 } // 5484-status-tiles
 
+if (runs('5484-weights')) {
+console.log(`\n#5484 — a text type says which weights it comes in: each name's sample, number, style count and lock\n${'='.repeat(78)}`);
+// The control is the chip it was (#4807); the line beside it is what is new. EXPECTED: the words and the numbers
+// Prism3's eyebrow has are typed (three sizes, emphasis alone at 500).
+// MUTATIONS → by name (type.ts): every line's count read from the whole type → `counts its own styles`; the lock reason
+// left off the line → `says why on its line`; the sample's weight not set → `drawn at its number`; its family not set →
+// `the type's font`; its style not set → `leans as its styles do`; the numbers read from Light's in every mode →
+// `the number the mode in view has`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]) {
+  const where = `5484-weights ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);
+    await hooks.need(page, '[data-p3="weights-row"] [data-p3="weight-cell"]');
+    const read = () => page.evaluate(() => {
+      const row = document.querySelector('[data-p3="weights-row"][data-group="eyebrow"]');
+      return { label: row.querySelector('.p3-field-label').textContent, sum: row.querySelector('.p3-tships-sum').textContent,
+        lines: [...row.querySelectorAll('[data-p3="weight-line"]')].map((l) => ({ role: l.querySelector('[data-p3="weight-cell"]').dataset.role,
+          num: l.querySelector('.p3-wrow-num').textContent, styles: l.querySelector('.p3-wrow-styles').textContent,
+          why: l.querySelector('.p3-wrow-why')?.textContent ?? null, said: l.querySelector('[data-p3="weight-cell"]').getAttribute('aria-description'),
+          drawn: l.querySelector('.p3-wrow-ag').style.fontWeight, face: l.querySelector('.p3-wrow-ag').style.fontFamily,
+          lean: getComputedStyle(l.querySelector('.p3-wrow-ag')).fontStyle,
+          tied: (l.querySelector('[data-p3="weight-cell"]').getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent) })) };
+    });
+    step = 'as built';
+    const was = await read();
+    const of = (x, r) => x.lines.find((l) => l.role === r);
+    ok(was.label === 'Weights Eyebrow comes in' && was.sum === '1 ticked, 3 sizes: 3 styles', `${where}: #5484 the field says which type and what the ticks make (${JSON.stringify([was.label, was.sum])})`);
+    ok(of(was, 'emphasis').num === '500' && of(was, 'emphasis').styles === '3 styles' && of(was, 'subtle').styles === 'None', `${where}: #5484 each weight's line counts its own styles (${JSON.stringify(was.lines.map((l) => [l.role, l.num, l.styles]))})`);
+    ok(of(was, 'emphasis').drawn === '500' && of(was, 'subtle').drawn === '300', `${where}: #5484 each sample is drawn at its number (${JSON.stringify(was.lines.map((l) => [l.role, l.drawn]))})`);
+    ok(of(was, 'emphasis').why !== null && was.lines.every((l) => l.why === l.said), `${where}: #5484 a locked weight says why on its line, the words the check describes itself with (${JSON.stringify(was.lines.map((l) => [l.role, l.why]))})`);
+    ok(was.lines.every((l) => l.face.includes('Inter') && l.lean === 'normal'), `${where}: #5484 each sample is drawn upright in the type's font (${JSON.stringify(was.lines.map((l) => [l.face, l.lean]))})`);
+    ok(JSON.stringify(of(was, 'emphasis').tied.slice(0, 2)) === '["500","3 styles"]' && of(was, 'emphasis').tied.length === 3, `${where}: #5484 a check is described by its number, count and reason (${JSON.stringify(of(was, 'emphasis').tied)})`);
+    step = 'ticking subtle';
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-cell"][data-role="subtle"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] .p3-tships-sum')?.textContent === '2 ticked, 3 sizes: 6 styles', null, { timeout: 5000 }).catch(() => {});
+    const now = await read();
+    ok(now.sum === '2 ticked, 3 sizes: 6 styles' && of(now, 'subtle').styles === '3 styles' && of(now, 'emphasis').why === null, `${where}: #5484 a second tick adds its styles and frees the first (${JSON.stringify([now.sum, now.lines.map((l) => [l.role, l.styles, l.why])])})`);
+    step = 'italic only';
+    await hooks.click(page.locator('[data-p3="italic-row"][data-group="eyebrow"] .p3-chip', { hasText: 'Italic only' }));
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] .p3-wrow-ag')).fontStyle === 'italic', null, { timeout: 5000 }).catch(() => {});
+    const leaned = await read();
+    ok(leaned.lines.every((l) => l.lean === 'italic'), `${where}: #5484 each sample leans as its styles do (${JSON.stringify(leaned.lines.map((l) => l.lean))})`);
+    step = 'a number of Dark\'s own';
+    await chooseMode(page, 'dark');
+    await hooks.click(page.locator('[data-p3="weight-pick"][data-role="max"]'));
+    await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="800"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-line"]:last-child .p3-wrow-num')?.textContent === '800', null, { timeout: 5000 }).catch(() => {});
+    const dark = of(await read(), 'max').num;
+    await chooseMode(page, 'light');
+    const light = of(await read(), 'max').num;
+    ok(dark === '800' && light === '700', `${where}: #5484 each line shows the number the mode in view has (${JSON.stringify({ dark, light })})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-weights
+
 if (runs('5484-names')) {
 console.log(`\n#5484 — a Color or Type row leads with its plain name, and its token is one step away\n${'='.repeat(78)}`);
 // Q-CT3 A. No row of these pages draws a token name. Each token a row is for is at the foot of the picker the row opens,
@@ -38235,6 +38515,53 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The Grays choices (the owner's A, 2026-12-24): a line under each, and one full ramp that follows the pick. EXPECTED: the
+// three lines are typed; the ramp's hexes are held against the PREVIEW's neutral ramp, which another renderer draws.
+// MUTATIONS → by name: the ramp not redrawn on a change (color-palettes.ts) → `follows the pick`; no pinned mark → `the gray
+// entered is marked`.
+for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
+  const where = `5484-names ${host} ${theme} 1280, grays`;
+  const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
+  const look = () => page.evaluate(() => {
+    const pane = document.querySelector('[data-p3="levers-pane"]'), src = pane.querySelector('[data-p3="neutral-source"]');
+    const steps = [...pane.querySelectorAll('[data-p3="neutral-ramp-step"]')];
+    return { lines: [...src.querySelectorAll('[role="radio"]')].map((b) => [b.textContent, document.getElementById(b.getAttribute('aria-describedby'))?.textContent ?? null]),
+      ramp: steps.map((b) => b.dataset.copy.slice(1)), pinned: steps.filter((b) => b.dataset.pinned).map((b) => b.getAttribute('aria-label')),
+      preview: [...document.querySelectorAll('[data-p3="palette"][data-palette="neutral"] .p3-sqk-hex')].map((n) => n.textContent) };
+  });
+  try {
+    await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+    await goPlace(page, 'color-palettes');
+    const a = await look();
+    ok(JSON.stringify(a.lines) === JSON.stringify([['Follow primary', 'Grays lean slightly toward your brand color.'], ['Custom tint', 'You choose the color grays lean toward, and how strongly.'], ['Pinned', 'One gray you enter is kept exactly. The rest are built around it.']]),
+      `${where}: #5484 each Grays choice has its line (${JSON.stringify(a.lines)})`);
+    ok(a.ramp.length === 20 && JSON.stringify(a.ramp) === JSON.stringify(a.preview) && a.pinned.length === 0, `${where}: #5484 one full ramp, the preview's own (${a.ramp.length} steps, ${a.preview.length} in the preview, pinned ${a.pinned.length})`);
+    await hooks.click(page.locator('[data-p3="neutral-source-pinned"]'));
+    await hooks.fill(page.locator('[data-p3="neutral-anchor-hex"]'), '#5c6670');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    const b = await look();
+    ok(JSON.stringify(b.ramp) !== JSON.stringify(a.ramp) && JSON.stringify(b.ramp) === JSON.stringify(b.preview), `${where}: #5484 the ramp follows the pick (${b.ramp.slice(8, 12).join(' ')})`);
+    ok(b.pinned.length === 1 && /, the gray you entered: copy #5c6670$/.test(b.pinned[0]), `${where}: #5484 the gray entered is marked, as typed (${JSON.stringify(b.pinned)})`);
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="neutral-ramp-step"]').first());
+    await page.waitForFunction(() => document.getElementById('sg-copy-status')?.textContent === 'Copied', null, { timeout: 5000 }).catch(() => {});
+    const got = await page.evaluate(() => window.__copied);
+    ok(JSON.stringify(got) === JSON.stringify([`#${b.ramp[0]}`]), `${where}: #5484 pressing a step copies its hex (${JSON.stringify(got)})`);
+    // One Tab stop for the twenty steps, and the arrows move a step and a row.
+    const stops = await page.evaluate(() => document.querySelectorAll('[data-p3="neutral-ramp-step"][tabindex="0"]').length);
+    await page.locator('[data-p3="levers-pane"] [data-p3="neutral-ramp-step"][tabindex="0"]').focus();
+    const at = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="neutral-ramp-step"]')].indexOf(document.activeElement));
+    const from = await at();
+    await page.keyboard.press('ArrowRight');
+    const right = await at();
+    await page.keyboard.press('ArrowDown');
+    const down = await at();
+    ok(stops === 1 && right === from + 1 && down === from + 6, `${where}: #5484 the ramp is one Tab stop, and the arrows move in it (${JSON.stringify([stops, from, right, down])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // Motion's and Layout's rows too (Q-CT19 A): a plain name, and the token one step away with Copy. EXPECTED is typed: a row
@@ -38614,6 +38941,75 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
   } finally { await ctx.close(); }
 }
 } // 5484-fix
+
+if (runs('5484-folds')) {
+console.log(`\n#5484 — Surfaces & fills and Interactive: closed, counted groups\n${'='.repeat(78)}`);
+// Q-CT1 A. EXPECTED is typed: the sections that stay open, the ones that close, and how many settings each holds on the
+// example brand. MUTATIONS → by name: a fold counting the page (`mine`, section-fold.ts) → `each says how many settings it
+// holds`; `mustOpen` answering false (color-fills.ts) → `a filter opens the groups it keeps something in`; `data-open` not
+// hiding (chrome.css) → `closed, a group shows its line and nothing else`.
+const FOLDS = {
+  'color-fills': { open: ['Page background fills', 'Scrim'], closed: ['Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'], rows: ['Text color', 14, 'text.primary'] },
+  'color-interactive': { open: ['Interactive settings'], closed: ['Primary interactive colors', 'Neutral interactive colors', 'Destructive interactive colors', 'Links', 'Disabled colors'], rows: ['Disabled colors', 5, 'disabled.fill'] },
+};
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-folds ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  const look = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec')].filter((s) => s.checkVisibility()).map((s) => {
+    const f = s.querySelector('[data-p3="section-fold"]');
+    return { title: s.querySelector('.p3-lsec-title').firstChild.textContent.trim(), fold: !!f, open: s.dataset.open ?? 'true', said: f?.getAttribute('aria-expanded') ?? null, name: f?.getAttribute('aria-label') ?? null, n: Number(f?.querySelector('.p3-secfold-n')?.textContent ?? 1),
+      held: s.querySelectorAll('.p3-pick[data-role]').length, seen: [...s.querySelectorAll('.p3-pick, .p3-lever, .p3-lsec-desc')].filter((x) => x.checkVisibility()).length, over: s.scrollWidth > s.clientWidth + 1 };
+  }));
+  let step = 'opening';
+  try {
+    for (const [place, want] of Object.entries(FOLDS)) {
+      step = place;
+      await goPlace(page, place, true);
+      const a = await look(), closed = a.filter((s) => s.fold);
+      ok(JSON.stringify([a.filter((s) => !s.fold).map((s) => s.title), closed.map((s) => s.title)]) === JSON.stringify([want.open, want.closed]), `${where}: #5484 ${place} opens on its few choices, then a group for every other section (${JSON.stringify(a.map((s) => s.title))})`);
+      ok(closed.every((s) => s.open === 'false' && s.said === 'false' && s.seen === 0 && !s.over), `${where}: #5484 ${place}: closed, a group shows its line and nothing else (${JSON.stringify(closed.filter((s) => s.seen || s.over).map((s) => [s.title, s.seen, s.over]))})`);
+      const [title, n, role] = want.rows, g = closed.find((s) => s.title === title);
+      ok(g.n === n && g.held === n && g.name === `${title}, ${n} settings`, `${where}: #5484 ${place}: each says how many settings it holds (${JSON.stringify([g.n, g.held, g.name])})`);
+      const row = page.locator(`.p3-pick[data-role="${role}"]`), fold = page.locator('.p3-lsec', { has: row }).locator('[data-p3="section-fold"]');
+      ok(!(await row.isVisible()), `${where}: #5484 ${place}: a row in a closed group is out of sight`);
+      await fold.focus();
+      await page.keyboard.press('Enter');
+      ok(await row.isVisible() && (await fold.getAttribute('aria-expanded')) === 'true', `${where}: #5484 ${place}: Enter opens a group`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-folds-${host}-${place}.png`) });
+      await hooks.click(row);
+      await hooks.click(page.locator('[data-p3="step-picker-step"]').nth(12));
+      ok(await page.locator('[data-p3="step-picker"]').isVisible(), `${where}: #5484 ${place}: an edit leaves its group open`);
+      await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+      await hooks.click(fold);
+      ok(!(await row.isVisible()), `${where}: #5484 ${place}: a press closes it again`);
+      await hooks.click(page.locator('[data-p3="changed-filter-changed"]'));
+      ok(await row.isVisible(), `${where}: #5484 ${place}: a filter opens the groups it keeps something in`);
+      await hooks.click(page.locator('[data-p3="changed-filter-all"]'));
+      ok(!(await row.isVisible()), `${where}: #5484 ${place}: All closes them again`);
+      // Search, from the review of #6966: it counted rows in closed groups and showed none of them. EXPECTED is typed.
+      const [query, hit] = { 'color-fills': ['text', 'text.primary'], 'color-interactive': ['disabled', 'disabled.fill'] }[place];
+      const found = page.locator(`.p3-pick[data-role="${hit}"]`);
+      await hooks.click(page.locator('[data-p3="search-open"]'));
+      await hooks.fill(page.locator('[data-p3="search-input"]'), query);
+      await page.waitForTimeout(150);
+      ok(await found.isVisible(), `${where}: #5484 ${place}: a search shows what it matches in a closed group ("${query}")`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-folds-${host}-${place}-search.png`) });
+      await hooks.fill(page.locator('[data-p3="search-input"]'), '');
+      await page.waitForTimeout(150);
+      ok(!(await found.isVisible()), `${where}: #5484 ${place}: the search cleared, the group is closed again`);
+      await page.keyboard.press('Escape');
+    }
+    step = 'a way in';
+    await goPlace(page, 'color-contrast');
+    await hooks.click(page.locator('[data-p3="disabled-colors-link"]'));
+    await page.waitForFunction(() => document.querySelector('[data-section="disabled-colors"]')?.dataset.open === 'true', null, { timeout: 5000 }).catch(() => {});
+    ok(await page.locator('.p3-pick[data-role="disabled.fill"]').isVisible(), `${where}: #5484 the link to the disabled colors opens their group`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-folds
 
 if (runs('5484-changed')) {
 console.log(`\n#5484 — what a person changed: the mark, Reset, the counts and the two filters\n${'='.repeat(78)}`);
@@ -39409,6 +39805,52 @@ for (const what of ['added', 'renamed']) {
     ok(before?.on === 'true' && before.differs && JSON.stringify(before.brands) === (what === 'added' ? '["Adds Brand 3."]' : '[]'), `${where}: #4472: before the run Theme is due, and names only a brand it adds (${JSON.stringify(before)})`);
     ok(waiting && !waiting.differs && waiting.brands.length === 0, `${where}: #4472: Done pressed before the count lands, Theme names no brand and doesn't say it differs (${JSON.stringify(waiting)})`);
     ok(after?.on === 'false' && after.current && !after.differs && after.brands.length === 0, `${where}: #4472: once it lands, Theme is up to date, unticked, and names no brand (${JSON.stringify(after)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Review of #7063: the two places the typed name shows that only the page can hold, the brand list and Update file's line for
+// a brand it stops writing (named from the saved brand, which the working one no longer has). MUTATIONS → by name: the list's
+// name read off the short name (domains/brand.ts) → `the list shows`; `lend.read().savedBrand` dropped from
+// `shell/update-file.ts` → `Update file names`.
+{
+  const where = '4472-meet figma light 1280, the name as typed';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  const typed = 'BRAND\u202e & B', inLine = 'BRAND & B';   // as typed, and as a sentence holds it
+  const input = { ...BOOT_INPUT, customModes: BOOT_INPUT.customModes.map((c) => ({ ...c, brandName: typed })) };
+  const due = (seq) => postMsg(page, { type: 'file-due', seq, present: ['button'], theme: true, due: {}, queued: [], brands: ['brand-b'] });
+  const file = () => postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, due: { button: { state: 'current' } }, queued: [] });
+  let at = 'the file';
+  try {
+    await postMsg(page, { type: 'restore-input', input });
+    await due(4e6);
+    await goPlace(page, 'brand');
+    const shown = await page.evaluate(() => [document.querySelector('[data-p3="file-brand-name"]')?.value, document.querySelector('[data-p3="file-brand-remove"]')?.getAttribute('aria-label')]);
+    ok(shown[0] === typed && shown[1] === `Remove ${typed}`, `${where}: #4472 the list shows the name as typed (${JSON.stringify(shown)})`);
+    // The main brand's field, given the added brand's name. MUTATION: the `mainNameTaken` line in `onCommit` dropped
+    // (domains/brand.ts) → `the main brand's name`.
+    at = 'the main name';
+    const field = page.locator('[data-p3="brand-name"]');
+    const was = await field.inputValue();
+    await hooks.fill(field, inLine.toLowerCase());
+    await field.press('Enter');
+    await settle(page);
+    const took = [await field.inputValue(), await page.locator('[data-p3="brand-name-refused"]').textContent()];
+    ok(took[0] === was && took[1] === `“${inLine.toLowerCase()}” is already used in this file, so this brand is still ${was}.`,
+      `${where}: #4472 the main brand's name can't be an added brand's, and says so (${JSON.stringify(took)})`);
+    // MUTATION: the line appended inside the name's own column (domains/brand.ts) → this arm, by name.
+    const tops = await page.evaluate(() => ['brand-name', 'brand-namespace'].map((k) => Math.round(document.querySelector(`[data-p3="${k}"]`).getBoundingClientRect().top)));
+    ok(tops[0] === tops[1], `${where}: #4472 the two identity fields stay on one line while the refusal shows (${JSON.stringify(tops)})`);
+    at = 'Remove';
+    const asked = await removeLast(page, 0);
+    ok((asked ?? '').startsWith(`Remove ${inLine}?`) && !asked.includes('\u202e'), `${where}: #4472 Remove asks with the name's reordering characters left out (${JSON.stringify(asked)})`);
+    await due(5e6);
+    await updatesOpen(page);
+    await file();
+    await hooks.need(page, '[data-p3="update-theme-brand"]', WAIT);
+    const line = await page.locator('[data-p3="update-theme-brand"]').first().textContent();
+    ok((line ?? '').startsWith(`Stops writing ${inLine}.`), `${where}: #4472 Update file names a brand it stops writing as typed (${JSON.stringify(line)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
@@ -40899,6 +41341,129 @@ for (const theme of ['light', 'dark']) {
 }
 } // 3757
 // =============================================================================================
+// #5484 — COLOR'S SAMPLE PAGE (owner decisions Q-CT2 A, Q-CT10 B; round three)
+// =============================================================================================
+// The fuller sample opens Surfaces & fills' and Interactive's previews. What it must draw is typed here from the coverage
+// table the owner took (comment 8035736174, "Fuller sample"), with round three's card, and never read from
+// `preview/sample.ts`. Each part is found by the word it shows and held to the hex the engine's committed emission gives the
+// role typed beside it, in Light and in Dark (docs/34).
+// Mutations: the Wrong field's edge drawn in `field.border.rest` → `a field with an error`, by name; the glass left out →
+// `glass`; the sample painted once and never again → `turning Controls sit on over redraws the sample`.
+if (runs('5484-sample')) {
+console.log(`\n#5484 — Color's sample page\n${'='.repeat(78)}`);
+/** [what a setting can change, the part's word (null: it shows none), the color of each paint by role]. */
+const COVERS = [
+  ['the page', null, { fill: 'background.primary' }],
+  ['the second page background', 'Second', { fill: 'background.secondary', ink: 'text.primary' }], ['the third page background', 'Third', { fill: 'background.tertiary' }],
+  ['a card', 'Card', { fill: 'foreground.primary', edge: 'border.primary' }], ['an inverse section', 'An inverse section', { ink: 'inverse.text.primary' }],
+  ['the main button at rest', 'Save', { fill: 'interactive.primary.fill.rest', ink: 'interactive.primary.on-fill' }],
+  ['the main button hovered', 'Save', { fill: 'interactive.primary.fill.hover' }], ['the main button pressed', 'Save', { fill: 'interactive.primary.fill.pressed' }],
+  ['the main button with focus', 'Save', { fill: 'interactive.primary.fill.rest', ring: 'border.focus' }],
+  ['a disabled button', 'Save', { fill: 'disabled.fill', ink: 'disabled.on-fill' }],
+  ['an outline button', 'Save', { edge: 'interactive.primary.border.rest', ink: 'interactive.primary.text.rest' }],
+  ['a gray button', 'Save', { fill: 'interactive.neutral.fill.rest', ink: 'interactive.neutral.on-fill' }],
+  ['a delete button', 'Delete', { fill: 'interactive.destructive.fill.rest', ink: 'interactive.destructive.on-fill' }],
+  ['a button on an inverse section', 'Button', { fill: 'inverse.interactive.primary.fill.rest', ink: 'inverse.interactive.primary.on-fill' }],
+  ['a link on an inverse section', 'A link', { ink: 'inverse.text.link.rest' }],
+  ['a link', 'See how it works', { ink: 'text.link.rest' }], ['a visited link', 'A link you visited', { ink: 'text.link.visited' }],
+  ...['success', 'warning', 'danger', 'info'].flatMap((s) => { const n = s[0].toUpperCase() + s.slice(1);
+    return [[`${s}, bold`, n, { fill: `foreground.${s}`, ink: `text.on-${s}` }], [`${s}, subtle`, n, { fill: `foreground.${s}-subtle`, ink: `text.${s}` }], [`the ${s} icon`, null, { ink: `icon.${s}` }]]; }),
+  ['primary text', 'Plan the week in one place', { ink: 'text.primary' }], ['secondary text', 'Secondary text looks like this, for details and dates.', { ink: 'text.secondary' }],
+  ...['primary', 'secondary', 'brand'].map((k) => [`the ${k} icon`, null, { ink: `icon.${k}` }]),
+  ...['primary', 'secondary', 'tertiary'].map((k) => [`the ${k} border`, null, { edge: `border.${k}` }]),
+  ['a field and its placeholder', 'Placeholder', { edge: 'field.border.rest', ink: 'field.placeholder' }], ['a field being typed in', 'Typing', { edge: 'border.focus', ink: 'text.primary', ring: 'border.focus' }],
+  ['a field with an error', 'Wrong', { edge: 'border.danger', ink: 'text.primary' }], ['a disabled field', 'Disabled', { edge: 'disabled.border', ink: 'disabled.text' }],
+  ['the scrim', 'Dialog', { fill: 'scrim.default' }], ['a dialog', 'Dialog', { fill: 'foreground.raised', ink: 'text.primary' }], ['glass', 'Glass', { fill: 'glass.surface' }],
+  ['a button on a card', 'On a card', { fill: 'interactive.primary.fill.rest' }], ['a field on a card', 'A field on a card', { edge: 'field.border.rest' }],
+];
+const emitted = (() => {
+  const out = join(REPO, 'packages/engine/out');
+  const base = JSON.parse(readFileSync(join(out, 'prism3.tokens.json'), 'utf8')), dark = structuredClone(base);
+  const root = Object.keys(base).find((k) => !k.startsWith('$'));
+  const put = (src, dst) => { for (const [k, v] of Object.entries(src)) { if (k.startsWith('$')) continue; if (v && typeof v === 'object' && '$value' in v) dst[k] = v; else put(v, dst[k] ??= {}); } };
+  put(JSON.parse(readFileSync(join(out, 'prism3.dark.overlay.tokens.json'), 'utf8')), dark);
+  const at = (tree, path, seen = 0) => {
+    const v = path.split('.').reduce((n, k) => n?.[k], tree)?.$value;
+    if (v && typeof v === 'object' && typeof v.hex === 'string') return `${v.hex.slice(0, 7)}${v.alpha < 1 ? Math.round(v.alpha * 255).toString(16).padStart(2, '0') : ''}`.toLowerCase();
+    const m = typeof v === 'string' && seen < 20 ? /^\{(.+)\}$/.exec(v) : null;
+    return m ? at(tree, m[1], seen + 1) : typeof v === 'string' ? v.toLowerCase() : null;
+  };
+  return (mode, role) => at(mode === 'dark' ? dark : base, `${root}.color.${role}`);
+})();
+const roles = [...new Set(COVERS.flatMap(([, , p]) => Object.values(p)))];
+const missing = roles.filter((r) => !/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(emitted('light', r) ?? '') || !emitted('dark', r));
+ok(missing.length === 0, `#5484 sample: the emission gives every role typed here a color in Light and Dark (${roles.length} roles${missing.length ? `; missing ${missing.join(', ')}` : ''})`);
+/** Every part the sample draws: its word and its painted colors as hexes. Read off the page, never off its attributes. */
+const READ = () => {
+  const hex = (v) => { const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(v); return m ? `#${[m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join('')}${m[4] !== undefined ? Math.round(Number(m[4]) * 255).toString(16).padStart(2, '0') : ''}` : v; };
+  const root = document.querySelector('[data-p3="preview-body"] [data-p3="color-sample"]');
+  if (!root) return null;
+  const ground = root.querySelector('[data-p3="specimen"]');
+  const box = ground.getBoundingClientRect();
+  const all = [...ground.querySelectorAll('*')].filter((n) => !n.closest('svg'));
+  return {
+    first: root.parentElement.firstElementChild === root,
+    parts: [ground, ...all].map((n) => { const c = getComputedStyle(n), shown = n.checkVisibility() && n.getBoundingClientRect().width > 0; return { shown, text: n === ground ? '' : (n.textContent ?? '').trim(), fill: hex(c.backgroundColor), ink: hex(c.color),
+      edge: parseFloat(c.borderTopWidth) > 0 ? hex(c.borderTopColor) : null, ring: c.outlineStyle === 'solid' && parseFloat(c.outlineWidth) >= 2 ? hex(c.outlineColor) : null }; }).filter((x) => x.shown),
+    out: all.filter((n) => { const r = n.getBoundingClientRect(); return r.right > box.right + 0.5 || r.left < box.left - 0.5 || (getComputedStyle(n).display !== 'inline' && n.scrollWidth > n.clientWidth + 1); }).map((n) => `${n.className} "${(n.textContent ?? '').slice(0, 24)}"`),
+    stops: [...root.querySelectorAll('button, a, input, select, textarea, [tabindex]')].length,
+    pictures: [...root.querySelectorAll('[data-gradient]')].map((n) => [n.dataset.gradient, getComputedStyle(n).backgroundImage.split('(')[0]]),
+  };
+};
+const uncovered = (got, mode) => COVERS.filter(([, word, p]) => !got.parts.some((x) => (word === null || x.text === word) && Object.entries(p).every(([k, r]) => x[k] === emitted(mode, r)))).map(([what]) => what);
+for (const host of ['web', 'figma']) for (const [w, h, theme] of [[1280, 900, 'light'], [760, 900, 'dark'], [380, 640, 'light'], [380, 640, 'dark']]) {
+  if (host === 'web' && w === 380 && theme === 'light') continue;
+  const where = `${host} ${theme} ${w} / #5484 sample`;
+  const { ctx, page, errors } = await open({ host, theme, w, h });
+  try {
+    for (const place of ['color-fills', 'color-interactive']) {
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+      await goPlace(page, place);
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+      for (const mode of ['light', 'dark']) {
+        await pickMode(page, mode);
+        await settle(page);
+        const got = await page.evaluate(READ);
+        const lost = got ? uncovered(got, mode) : ['the sample'];
+        ok(lost.length === 0, `${where}: ${place} in ${mode} draws each of the ${COVERS.length} things its settings change${lost.length ? ` — not ${lost.join('; ')}` : ''}`);
+        if (!got) continue;
+        ok(got.first && got.out.length === 0, `${where}: ${place} in ${mode} opens on the sample, and nothing in it is cut or outside its card${got.out.length ? ` — ${got.out.slice(0, 3).join('; ')}` : ''}`);
+        ok(JSON.stringify(got.pictures) === JSON.stringify([['brand', 'linear-gradient'], ['glow', 'radial-gradient']]), `${where}: ${place} in ${mode} draws each gradient the brand has (${JSON.stringify(got.pictures)})`);
+        ok(got.stops === 0, `${where}: ${place} in ${mode}: the sample is a picture, with nothing to Tab to (${got.stops})`);
+      }
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+// The sample follows the settings: Controls sit on (round two's one gap), a glass fill and a button set the brand adds.
+{
+  const where = 'web light 1280 / #5484 sample';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(page, 'color-fills');
+    const cardField = async () => (await page.evaluate(READ)).parts.find((x) => x.text === 'A field on a card')?.edge;
+    const press = async (sel) => { await hooks.click(page.locator(sel)); await settle(page); };
+    const was = await cardField();
+    const other = await page.evaluate(() => (document.querySelector('[data-p3="interactive-ground-choice-page"]').getAttribute('aria-checked') === 'true' ? 'floor' : 'page'));
+    await press(other === 'page' ? '[data-p3="interactive-ground-choice-page"]' : '[data-p3="interactive-ground-choice-floor"]');
+    const now = await cardField();
+    ok(!!was && !!now && was !== now, `${where}: turning Controls sit on over redraws the sample's field on a card (${was} → ${now})`);
+    await press('[data-p3="glass-role-add"]');
+    await hooks.fill(page.locator('[data-p3="glass-name-input"]'), 'header');
+    await press('[data-p3="glass-name-add"]');
+    ok((await page.evaluate(READ)).parts.some((x) => x.text === 'Glass header'), `${where}: a glass fill the brand adds is drawn, by its name`);
+    await goPlace(page, 'color-interactive');
+    await press('[data-p3="column-add-open"]');
+    const set = await page.evaluate(() => [...document.querySelector('[data-p3="column-promote-select"]').options].find((x) => !x.disabled && x.value)?.value);
+    await hooks.selectOption(page.locator('[data-p3="column-promote-select"]'), set);
+    await press('[data-p3="column-promote"]');
+    const name = set[0].toUpperCase() + set.slice(1);
+    ok((await page.evaluate(READ)).parts.some((x) => x.text === name), `${where}: a button set the brand adds is drawn, by its name (${name})`);
+    ok(errors.length === 0, `${where}: 0 console errors while editing${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+} // 5484-sample
+// =============================================================================================
 // #5480 — THE PREVIEW'S TEXT ROWS FOLLOW THE BRAND'S TEXT BUTTON HOVER (owner, 2026-12-16)
 // =============================================================================================
 // `buttonTextHover` (Text button hover, #2324): under `text`, the default, a text button's hover and pressed change only
@@ -41163,6 +41728,119 @@ for (const what of ['a choice after a collision', 'a refused brand beside the op
 }
 } // 6646
 
+// =============================================================================================
+// #5484 — TYPE'S SAMPLE: the text styles in use (owner decision Q-CT10 B; round three)
+// =============================================================================================
+// Below the five lines section 3138 and test:smoke hold, Type's sample draws what the owner's coverage table lists for it
+// (comment 8035736174): an eyebrow, code, the five weights, an italic, an underlined link, the sizes on a phone, and Arabic
+// when it is on. The values are the Prism3 brand's, typed here from its emission, and read off the page's computed styles.
+// Mutations: the five weights drawn at one number → `the five weights`; the italic drawn upright → `an italic and a link`;
+// the Arabic line drawn while Arabic is off → `no Arabic line while Arabic is off`; that line at the Latin size and 1.5 →
+// `the brand's Arabic body style`; the link drawn upright → `all slanted`; the notes dropped → `each say so`.
+if (runs('5484-type-sample')) {
+console.log(`\n#5484 — Type's sample\n${'='.repeat(78)}`);
+const READ = () => {
+  const sec = document.querySelector('[data-p3="type-style-guide"] [data-sg-section="type-sample"]'), box = sec?.querySelector('.sg-ground')?.getBoundingClientRect();
+  if (!box) return null;
+  const face = (c) => c.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+  const rows = [...sec.querySelectorAll('[data-p3="type-sample-more"]')].filter((r) => r.checkVisibility());
+  return {
+    rows: rows.map((r) => { const t = r.querySelector('.tsm-text'), c = getComputedStyle(t); return { id: r.dataset.line ?? r.dataset.group, note: r.querySelector('[data-p3="type-sample-note"]')?.textContent ?? null,
+      face: face(c), text: t.textContent, upper: c.textTransform === 'uppercase', dir: c.direction, lang: t.lang,
+      parts: [...t.querySelectorAll('span')].map((n) => { const s = getComputedStyle(n); return { text: n.textContent, face: face(s), weight: Number(s.fontWeight), italic: s.fontStyle === 'italic', line: s.textDecorationLine === 'underline' }; }),
+      size: parseFloat(c.fontSize), lead: Math.round((parseFloat(c.lineHeight) / parseFloat(c.fontSize)) * 100) / 100 }; }),
+    out: rows.flatMap((r) => [...r.querySelectorAll('*')]).filter((n) => { const q = n.getBoundingClientRect(); return q.width && (q.right > box.right + 0.5 || q.left < box.left - 0.5); }).map((n) => n.textContent.slice(0, 24)),
+  };
+};
+const inBrand = async (page, w) => { if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); };
+for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900, 'dark'], ['figma', 760, 700, 'light'], ['figma', 380, 640, 'dark']]) {
+  const where = `${host} ${theme} ${w} / #5484 type sample`;
+  const { ctx, page, errors } = await open({ host, theme, w, h });
+  try {
+    await goPlace(page, 'type');
+    if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    for (const mode of ['light', 'dark']) {
+      await pickMode(page, mode);
+      await settle(page);
+      const got = await page.evaluate(READ);
+      const row = (id) => got?.rows.find((r) => r.id === id);
+      ok(JSON.stringify(got?.rows.map((r) => r.id)) === JSON.stringify(['eyebrow', 'code', 'weights', 'styles', 'phone']), `${where}: in ${mode}, no Arabic line while Arabic is off, and each other line is drawn — ${JSON.stringify(got?.rows.map((r) => r.id))}`);
+      if (!got) continue;
+      ok(row('eyebrow')?.upper && row('code')?.face === 'JetBrains Mono', `${where}: in ${mode}, the eyebrow is in capitals and code is in the brand's code font (${row('eyebrow')?.upper}, ${row('code')?.face})`);
+      const weights = row('weights')?.parts.map((p) => [p.text, p.weight]);
+      ok(JSON.stringify(weights) === JSON.stringify([['Subtle', 300], ['Default', 400], ['Emphasis', 500], ['Strong', 600], ['Max', 700]]), `${where}: in ${mode}, the five weights are each drawn at their number (${JSON.stringify(weights)})`);
+      const [it, link] = row('styles')?.parts ?? [];
+      ok(it?.italic && !it.line && link?.line && !link.italic, `${where}: in ${mode}, an italic and a link are drawn, one slanted and one underlined (${JSON.stringify([it, link])})`);
+      ok(row('phone')?.text === 'Display 3xl 48px · Title md 20px · Body md 16px', `${where}: in ${mode}, the sizes on a phone are the brand's ("${row('phone')?.text}")`);
+      ok(got.out.length === 0, `${where}: in ${mode}, no line runs past its card${got.out.length ? ` — ${got.out.join('; ')}` : ''}`);
+    }
+    // Arabic, turned on in Brand › Languages.
+    await inBrand(page, w);
+    await goPlace(page, 'brand');
+    await hooks.click(page.locator('[data-p3="language-arabic"]'));
+    await goPlace(page, 'type');
+    if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    await settle(page);
+    const ar = (await page.evaluate(READ))?.rows.find((r) => r.id === 'arabic');
+    ok(ar?.parts[0]?.face === 'Noto Sans Arabic' && ar.dir === 'rtl' && ar.lang === 'ar', `${where}: with Arabic on, a line of it is drawn in the brand's Arabic font, right to left and marked as Arabic (${JSON.stringify(ar && [ar.parts[0]?.face, ar.dir, ar.lang])})`);
+    // What the brand ships for `type.body.md.default` in Arabic: one size up from Latin's 16, a line height of 1.45, at 400.
+    ok(ar?.size === 18 && ar.lead === 1.45 && ar.parts[0]?.weight === 400, `${where}: the Arabic line is the brand's Arabic body style, 18px at 1.45 and 400 (${JSON.stringify(ar && [ar.size, ar.lead, ar.parts[0]?.weight])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+// The lines follow the settings: a weight's number, a type's italics; and Brand's Style guide keeps its five lines.
+{
+  const where = 'web light 1280 / #5484 type sample';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);
+    await hooks.click(page.locator('[data-p3="weight-pick"][data-role="max"]'));
+    await hooks.click(page.locator('[data-p3="value-picker-value"][data-value="900"]'));
+    await settle(page);
+    const max = (await page.evaluate(READ)).rows.find((r) => r.id === 'weights')?.parts.find((p) => p.text === 'Max')?.weight;
+    ok(max === 900, `${where}: setting Max to 900 draws it at 900 (${max})`);
+    await hooks.click(page.locator('[data-p3="lever-type-body"] [data-p3="italic-choice-upright"]'));
+    await settle(page);
+    const styles = (await page.evaluate(READ)).rows.find((r) => r.id === 'styles')?.parts.map((p) => p.text);
+    ok(JSON.stringify(styles) === '["An underlined link"]', `${where}: with body upright, the one text type with italics, no italic is drawn (${JSON.stringify(styles)})`);
+    await hooks.click(page.locator('[data-p3="lever-type-body"] [data-p3="italic-choice-only"]'));
+    await settle(page);
+    const slant = (await page.evaluate(READ)).rows.filter((r) => ['weights', 'styles', 'phone'].includes(r.id)).flatMap((r) => r.parts);
+    ok(slant.length === 10 && slant.every((p) => p.italic), `${where}: with body on Italic only, the weights, the italic, the link and the phone sizes are all slanted (${slant.filter((p) => !p.italic).map((p) => p.text).join(', ') || `${slant.length} parts`})`);
+    await goPlace(page, 'brand');
+    const guide = await page.evaluate(() => [document.querySelectorAll('[data-p3="brand-style-guide"] [data-p3="type-sample-line"]').length, document.querySelectorAll('[data-p3="brand-style-guide"] [data-p3="type-sample-more"]').length]);
+    ok(guide[0] === 5 && guide[1] === 0, `${where}: Brand's Style guide keeps its five lines (${guide[0]}, and ${guide[1]} of the new ones)`);
+    // A Default weight set in Dark alone moves Latin there. Arabic keeps the brand's base number, as its token does.
+    // Mutation: the body's own weight in place of `scriptWeightIn` → this, by name.
+    await hooks.click(page.locator('[data-p3="language-arabic"]'));
+    await goPlace(page, 'type');
+    await pickMode(page, 'dark');
+    await openTypeAdvanced(page);
+    await hooks.click(page.locator('[data-p3="weight-pick"][data-role="default"]'));
+    await hooks.click(page.locator('[data-p3="value-picker-value"][data-value="300"]'));
+    await settle(page);
+    const dark = (await page.evaluate(READ)).rows, latin = dark.find((r) => r.id === 'weights')?.parts.find((p) => p.text === 'Default')?.weight, arab = dark.find((r) => r.id === 'arabic')?.parts[0]?.weight;
+    ok(latin === 300 && arab === 400, `${where}: with Default at 300 in Dark, Latin is drawn at 300 there and Arabic stays at the 400 its token has (${latin}, ${arab})`);
+    ok(errors.length === 0, `${where}: 0 console errors while editing${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+// A body font this device lacks: each new line set in it says so, as the five lines above do (#3138, Q1 A).
+{
+  const where = 'web light 1280 / #5484 type sample, a body font not installed';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(page, 'type');
+    await hooks.fill(page.locator('[data-p3="face-add-input"]'), 'Nowhere Sans');
+    await hooks.click(page.locator('[data-p3="face-add"]'));
+    await hooks.selectOption(page.locator('[data-p3="family-select"][data-group="body"]'), 'Nowhere Sans');
+    await settle(page);
+    const said = Object.fromEntries((await page.evaluate(READ)).rows.map((r) => [r.id, r.note])), want = 'Nowhere Sans isn’t installed on this computer, so the preview shows a similar font. Your brand still saves Nowhere Sans.';
+    ok(['weights', 'styles', 'phone'].every((id) => said[id] === want) && 'code' in said && !said.code?.includes('Nowhere Sans'), `${where}: the weights, the italic and link, and the phone sizes each say so, and code, in its own font, doesn't name it (${JSON.stringify(said)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+} // 5484-type-sample
 // =============================================================================================
 // 5827. The panel shows Studio's drawn icon for a warning, a success or a failure, never `⚠`, `✓` or `✗` (owner decision,
 //       2026-12-22). Every page in this suite is watched for the characters (`onMark`); this section posts messages that
@@ -41956,6 +42634,126 @@ for (const place of ['drawer', 'rail']) {
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #6713 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6738, #6725: the same row by the two other routes, the drawer left open. Each count below answers at once, so no repaint
+// need fall between the change and its answer. Mutations, each failing by name: `takeCount` not reading `moves` → `#6738`; `movesSeen` not kept in `takeCount` → `… not read or checked again and again`; `agent-finished` dropped from `brandMoved` in `main.ts` →
+// `#6725: while that count is out`.
+for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 'after an agent applies Theme']]) {
+  const where = `6712 figma light 1280 ${issue}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    const theme = () => page.evaluate(() => { const x = document.querySelector('[data-p3="update-drawer"] .p3-upd-pick[data-id="theme"]'); return x ? [x.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') ?? null, /Differs from the brand/.test(x.innerText), /Up to date/.test(x.innerText)] : null; });
+    await pHost(page, ['button']);
+    await page.evaluate(() => { window.__saved = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'saved-input-request') window.__saved++; }); window.__h.post({ type: 'file-sets', present: ['button'], setUp: true, due: window.__h.due, queued: [] }); });
+    await page.waitForFunction(() => window.__h.seq > 0, null, WAIT);
+    await updatesOpen(page);
+    await pRest(page);
+    const before = await theme();
+    // The reads of the file and checks asked so far, so what each act asks for is counted from just before it.
+    const asks = () => page.evaluate(() => [window.__h.reads, window.__h.checks]);
+    let from;
+    if (issue === '#6738') {
+      step = 'the run, refused';
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      await page.waitForFunction(() => window.__h.writes.some((m) => m.type === 'apply-theme'), null, WAIT);
+      const run = await page.evaluate(() => window.__h.seq);
+      await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ not applied', summary: 'Nothing was written.', lines: ['Nothing was written.'], brandMoved: { loadable: true } });
+      // The refusal's own count has landed before the person presses Load, as it has by the time they read the dialog.
+      await page.waitForFunction((n) => window.__h.seq > n, run, WAIT);
+      await settle(page);
+      step = 'Load';
+      from = await asks();
+      await hooks.click(page.locator('[data-p3="brand-moved-load"]'), WAIT);
+      await page.waitForFunction(() => window.__saved > 0, null, WAIT);
+      // The file's brand is another one than the panel's, and from here the file and the panel agree.
+      const asked = await page.evaluate(() => { const H = window.__h; H.theme = false; const input = structuredClone(H.writes.find((m) => m.type === 'apply-theme').input); input.id = 'the-files'; const at = H.seq; H.post({ type: 'saved-input', input, sent: 5 }); return at; });
+      // Its count has landed, over the run's result, before Done brings the Queue back.
+      await page.waitForFunction((n) => window.__h.seq > n, asked, WAIT);
+      await settle(page);
+      await hooks.click(page.locator('[data-key="receipt-done"]').first(), WAIT);
+    } else {
+      step = "the agent's run";
+      from = await asks();
+      // The count that covers the write is held back, as a large file's is slow: until it lands the row says neither.
+      const asked = await page.evaluate(() => { const H = window.__h; H.post({ type: 'agent-started', id: 'ag-t', cmd: 'apply-theme', writes: true, apply: true, busy: true }); H.theme = false; H.count = false; H.post({ type: 'agent-finished', id: 'ag-t', cmd: 'apply-theme' }); return H.seq; });
+      await page.waitForFunction((n) => window.__h.seq > n, asked, WAIT);
+      await settle(page);
+      const waiting = await theme();
+      ok(waiting?.[1] === false && waiting?.[2] === false, `${where}: while that count is out, Theme says neither that it differs nor that it is up to date ([ticked, differs, up to date]: ${JSON.stringify(waiting)})`);
+      await page.evaluate(() => window.__h.counted());
+    }
+    step = 'the count';
+    await page.waitForFunction(() => /Up to date/.test(document.querySelector('[data-p3="update-drawer"] .p3-upd-pick[data-id="theme"]')?.innerText ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await pRest(page);
+    const after = await theme();
+    ok(JSON.stringify(before) === '["true",true,false]' && JSON.stringify(after) === '["false",false,true]', `${where}: ${how}, Theme reads Up to date and is unticked, the drawer left open ([ticked, differs, up to date], before and after: ${JSON.stringify([before, after])})`);
+    // Each read of the file asks another count, so a count taken twice would read it again and again. Typed: what each act
+    // costs from just before it, and nothing more 1.5 s on.
+    step = 'the reads';
+    const asked = async () => (await asks()).map((n, k) => n - from[k]);
+    const first = await asked();
+    await page.waitForTimeout(1500);
+    const later = await asked();
+    const most = issue === '#6738' ? [1, 1] : [2, 2];
+    ok(JSON.stringify([first, later]) === JSON.stringify([most, most]), `${where}: ${how}, the file is not read or checked again and again ([file-sets-request, update-check-request] since before it, then 1.5 s on: ${JSON.stringify([first, later])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6814: Remove pressed from the keyboard, on rows whose answer draws no result line of its own (Earlier docs here). EXPECTED,
+// typed: focus on the drawer while the removal is out, then on a control of the drawer, never on the page. Mutations, each
+// failing by name: the disabled guard out of the repaint → `#6814 … while it runs`; `removePressed` never set → `#6814 … answered`.
+for (const w of [380, 1280]) {
+  const where = `6814 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+  const at = () => page.evaluate(() => { const a = document.activeElement; return a === document.body ? 'BODY' : a.dataset.key ?? a.getAttribute('data-p3'); });
+  let step = 'open';
+  try {
+    await updatesOpen(page);
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 0, summary: 'Nothing', previewHash: 'h1', groups: { styles: [], variables: [], modes: [], collections: [], furniture: [] } });
+    const sets = [{ set: 's1', name: 'Checkbox', n: 2 }, { set: 's2', name: 'Slider', n: 2 }];
+    await postMsg(page, { type: 'panels-clean-result', of: 'earlier', ok: true, applied: false, drawn: 4, removable: 4, removed: 0, kept: 0, sets });
+    await settle(page);
+    step = 'Remove';
+    await hooks.click(page.locator('[data-key="clean-pick=earlier=s1"]'), WAIT);
+    await page.locator('[data-p3="clean-prune-confirm"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const running = await at();
+    ok(running === 'update-drawer', `#6814 ${where}: while it runs, focus stays on the drawer (${running})`);
+    step = 'the answer';
+    await postMsg(page, { type: 'panels-clean-result', of: 'earlier', ok: true, applied: true, drawn: 2, removable: 2, removed: 2, kept: 0, sets: [sets[1]] });
+    await settle(page);
+    const answered = await at();
+    ok(answered === 'clean-pick=earlier=s2', `#6814 ${where}: answered, focus goes to the next control, the row left (${answered})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6814 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6420: at 380 an Updates off row's Turn updates back on stands under its reason, which keeps the row's width; wider, it
+// stays beside it. EXPECTED, typed: a reason of at most two 16px lines, and where the button stands against it. MUTATION: the
+// narrow grid for `.p3-upd-turnon` out of `chrome.css` → `#6420 … 380`.
+for (const w of [380, 760]) {
+  const where = `6420 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+  let step = 'open';
+  try {
+    await updatesOpen(page);
+    await postMsg(page, { type: 'file-sets', present: ['badge', 'tag'], setUp: true, due: { tag: { state: 'due', reason: 'definition' }, badge: { state: 'off', by: 'auto' } } });
+    await hooks.click(page.locator('[data-key="updates-off"]'), WAIT);
+    await settle(page);
+    const got = await page.evaluate(() => { const row = document.querySelector('[data-p3="update-off-row"]'); const r = row.querySelector('[data-p3="update-off-reason"]').getBoundingClientRect(), b = row.querySelector('[data-p3="update-turn-on"]').getBoundingClientRect();
+      return { height: Math.round(r.height), under: b.top >= r.bottom, beside: b.left >= r.right, inside: b.right <= row.getBoundingClientRect().right }; });
+    ok(got.height <= 40 && got.inside && (w === 380 ? got.under : got.beside), `#6420 ${where}: the reason reads in two lines at most, the button ${w === 380 ? 'under' : 'beside'} it (${JSON.stringify(got)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6420 the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 6712
@@ -43615,6 +44413,120 @@ await setupRun('Set up file and an update', PART, ['setup'], { sets: 3, about: f
 await setupRun('not set up, Theme held', FRESH, ['theme', 'tag'], { sets: 3, about: false }, MOVES);
 await setupRun('not set up, Set up file and Theme', FRESH, ['tag'], { sets: 3, about: false }, BOTH);
 } // 6636
+
+if (runs('5484-edits')) {
+console.log(`\n#5484 (Q-HE3 A) — a set's row opens its edits, on the built panel\n${'='.repeat(78)}`);
+// Before a run, a set somebody edited says what they changed: which variant, which layer, theirs beside Prism3's. EXPECTED, typed: the words
+// of each edit as the check sends it. The list is the check's own, whole: a variant past the first 8 is one press away, and the press says how many.
+// Mutations, each failing here by name: `edits?.list` not appended for a due row → `opens`; the slice kept once Show all is pressed → `Show all`;
+// a Kept edits row whose press doesn't ask the check → `kept: asks`; Prism3's value drawn on a variant the update leaves → `left`;
+// `refocus` dropped from the press → `keyboard`; the narrow inset kept from the name's edge → `narrow`.
+const ED = (i, more = {}) => ({ id: `N:${i}`, variant: i === 1 ? 'filled · medium · rest' : `filled · medium · v${i}`, layer: 'label', fields: [{ what: 'Color', yours: '#CC1A1A', yoursColor: '#CC1A1A', prism3: 'color/interactive/primary/on-fill', prism3Color: '#FFFFFF' }], ...more });
+const E_TAG = [ED(1), { id: 'N:2', variant: 'filled · medium · hover', layer: 'content', fields: [{ what: 'Gap', yours: '12px', prism3: 'space/100' }, { what: 'Alignment' }] },
+  { id: 'N:3', variant: 'filled · small · rest', layer: 'note', did: 'added', left: true, fields: [] }, { id: 'N:4', variant: 'filled · small · rest', left: true, fields: [{ what: 'Opacity', yours: '40%', prism3: '100%' }] }];
+const E_ICON = Array.from({ length: 11 }, (_, i) => ED(20 + i));
+const E_SET = (def, list) => ({ def, hash: def, members: 30, update: 4, add: 0, drop: 0, handEdited: new Set(list.map((e) => e.variant)).size, edits: `${def}-1`, list, noBaseline: 0, blocked: false, upToDate: false });
+const E_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: [],
+  due: { button: { state: 'current' }, icon: { state: 'kept', held: { members: 11, changes: ['label: fill → color/interactive/primary/on-fill'] } }, 'focus-ring': { state: 'current' }, tag: { state: 'due', reason: 'definition' } } };
+const E_CHECK = { type: 'update-check', previewHash: 'H-5484e', missing: [], refused: [], sets: [E_SET('tag', E_TAG)] };
+const eRead = (page, id) => page.evaluate((x) => {
+  const d = document.querySelector('[data-p3="update-drawer"]'), box = d?.querySelector(`[data-p3="update-edits"][data-id="${x}"]`), b = d?.querySelector(`[data-key="edits=${x}"]`), body = d?.querySelector('[data-p3="update-body"]');
+  const row = b?.closest('.p3-upd-pick'), at = (n) => { const r = n?.getBoundingClientRect(); return r ? { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) } : null; };
+  return { press: b ? [b.textContent, b.getAttribute('aria-label')] : null, controls: b?.getAttribute('aria-controls') ?? null, boxId: box?.id ?? null, open: !!box, next: !!box && box.previousElementSibling === row,
+    list: box?.querySelector('ul')?.getAttribute('aria-label') ?? null, items: [...(box?.querySelectorAll('[data-p3="update-edit"]') ?? [])].map((li) => ({ name: li.querySelector('.p3-upd-editname').textContent,
+      lines: [...li.querySelectorAll('.p3-upd-editline')].map((p) => [...p.children].map((c) => c.textContent).join(' | ') || p.textContent), shows: [...li.querySelectorAll('[data-p3="update-edit-show"]')].map((s) => s.getAttribute('aria-label')) })),
+    swatches: [...(box?.querySelectorAll('.p3-upd-editsw') ?? [])].slice(0, 2).map((n) => [getComputedStyle(n).backgroundColor, n.getAttribute('aria-hidden')]), all: box?.querySelector('[data-p3="update-edits-all"]')?.textContent ?? null, none: box?.querySelector('[data-p3="update-edits-none"]')?.textContent ?? null,
+    boxAt: at(box), nameAt: at(row?.querySelector('.p3-upd-setname')), cardAt: at(row), focus: document.activeElement?.dataset.key ?? null, sideways: body ? body.scrollWidth - body.clientWidth : null };
+}, id);
+for (const [theme, w] of [['light', 1280], ['dark', 760], ['light', 760], ['light', 380], ['dark', 380]]) {
+  const where = `5484 edits ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 1280 ? 900 : 760, scale: SHOTS ? 2 : 1 });
+  let step = 'the drawer';
+  try {
+    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'select-layers', 'update-sets'].includes(m.type)) window.__q.push(m); }); });
+    await postMsg(page, E_FILE);
+    await countUnread(page);
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, E_FILE);
+    await postMsg(page, E_CHECK);
+    await hooks.need(page, '[data-key="edits=tag"]', WAIT);
+    step = 'closed';
+    const c0 = await eRead(page, 'tag');
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `edits-closed-${theme}-${w}.png`) });
+    ok(JSON.stringify(c0.press) === '["Show 4 edits","Show 4 edits: Tag"]' && !c0.open && c0.controls === null, `${where}: closed: Tag's row says "Show 4 edits", named for its set, and nothing is open (${JSON.stringify(c0.press)})`);
+    step = 'opens';
+    await page.locator('[data-key="edits=tag"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const c1 = await eRead(page, 'tag');
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `edits-open-${theme}-${w}.png`) });
+    ok(c1.open && c1.next && c1.controls === c1.boxId && c1.press[0] === 'Hide 4 edits' && c1.list === '4 edits: Tag'
+      && JSON.stringify(c1.items.slice(0, 2).map((x) => [x.name, x.lines])) === JSON.stringify([['filled · medium · rest', ['label · Color | Yours: #CC1A1A | Prism3’s: color/interactive/primary/on-fill']], ['filled · medium · hover', ['content · Gap | Yours: 12px | Prism3’s: space/100', 'content · Alignment']]])
+      && JSON.stringify(c1.swatches) === '[["rgb(204, 26, 26)","true"],["rgb(255, 255, 255)","true"]]',
+      `${where}: opens: under the row, each variant with its layer, the setting and both values, a color with a swatch no screen reader reads (${JSON.stringify([c1.press, c1.items.slice(0, 2), c1.swatches])})`);
+    ok(c1.items.length === 3 && JSON.stringify(c1.items[2].lines) === JSON.stringify(['Layer added: note', 'Opacity | Yours: 40%', 'With a layer added or removed, Prism3 can’t update this variant. It stays as it is, whichever you choose.']),
+      `${where}: left: a variant with a layer added says it stays whichever is chosen, and offers no value of Prism3's (${JSON.stringify(c1.items[2])})`);
+    ok(c1.focus === 'edits=tag', `${where}: keyboard: Enter opens the list and focus stays on the press (${c1.focus})`);
+    ok(c1.sideways <= 0 && c1.boxAt.l === c1.cardAt.l && c1.boxAt.r <= c1.cardAt.r + 1, `${where}: ${w === 380 ? 'narrow' : 'wide'}: the list keeps inside its card, with no sideways scroll (${JSON.stringify([c1.sideways, c1.boxAt, c1.cardAt])})`);
+    const inset = await page.evaluate(() => { const n = document.querySelector('.p3-upd-editname'), s = document.querySelector('[data-p3="update-due-row"][data-id="tag"] .p3-upd-setname'), r = document.querySelector('[data-p3="update-due-row"][data-id="tag"]'); return [n, s, r].map((x) => Math.round(x.getBoundingClientRect().left)); });
+    ok(Math.abs(inset[0] - (w === 380 ? inset[2] : inset[1])) <= 1, `${where}: narrow: an edit starts ${w === 380 ? 'at the card\'s edge, with the whole width for its values' : 'at its set\'s name'} (${JSON.stringify(inset)})`);
+    step = 'Show in Figma';
+    await hooks.click(page.locator('[data-p3="update-edits"][data-id="tag"] [data-p3="update-edit-show"]').first());
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'select-layers'), null, { timeout: 3000 }).catch(() => {});
+    const sent = await page.evaluate(() => window.__q.filter((m) => m.type === 'select-layers').map((m) => m.ids));
+    ok(JSON.stringify(sent) === '[["N:1"]]' && c1.items[0].shows[0] === 'Show in Figma: filled · medium · rest, label', `${where}: Show in Figma: asks for that layer, and is named for its variant and layer (${JSON.stringify([sent, c1.items[0].shows])})`);
+    step = 'a layer deleted since';
+    // Docs reads the same answer: the words take the button's place and its focus, and the next check that lists the layer brings it back.
+    const one = () => page.evaluate(() => { const r = document.querySelector('[data-p3="update-edits"][data-id="tag"] .p3-upd-editrow'), b = r.querySelector('[data-p3="update-edit-show"]'), g = r.querySelector('[data-p3="update-edit-gone"]'); return { button: b ? b.getAttribute('aria-disabled') : null, has: !!b, gone: g?.textContent ?? null, focus: document.activeElement === (g ?? b) }; });
+    await postMsg(page, { type: 'layers-gone', ids: ['N:1'] });
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-edit-gone"]'), null, { timeout: 3000 }).catch(() => {});
+    const g1 = await one();
+    await postMsg(page, E_CHECK);
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-edit-gone"]'), null, { timeout: 3000 }).catch(() => {});
+    const g2 = await one();
+    ok(!g1.has && g1.gone === 'No longer in this file' && g1.focus && g2.has && g2.gone === null, `${where}: a layer deleted since: the press is answered in its place, with focus, and the next check that lists the layer offers it again (${JSON.stringify([g1, g2])})`);
+    await postMsg(page, { type: 'agent-started', id: 'a5484', cmd: 'update-components', busy: true });
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-edit-show"]')?.getAttribute('aria-disabled') === 'true', null, { timeout: 3000 }).catch(() => {});
+    const b1 = await one();
+    await postMsg(page, { type: 'agent-finished', id: 'a5484', cmd: 'update-components' });
+    // The drawer reads the file again once an agent's write ends, so the list comes back with that answer.
+    await postMsg(page, E_FILE);
+    await postMsg(page, E_CHECK);
+    await hooks.need(page, '[data-p3="update-edit-show"]', WAIT);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-edit-show"]')?.getAttribute('aria-disabled') !== 'true', null, { timeout: 3000 }).catch(() => {});
+    const b2 = await one();
+    ok(b1.has && b1.button === 'true' && b2.has && b2.button === null, `${where}: while an agent writes: Show in Figma is off, since the plugin can't move the view then, and comes back after (${JSON.stringify([b1, b2])})`);
+    step = 'a Kept edits set';
+    await page.evaluate(() => { window.__q.length = 0; });
+    const k0 = await eRead(page, 'icon');
+    await hooks.click(page.locator('[data-key="edits=icon"]'));
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-check-request'), null, { timeout: 3000 }).catch(() => {});
+    const asked = await page.evaluate(() => window.__q.filter((m) => m.type === 'update-check-request').map((m) => [...m.defs].sort())), k1 = await eRead(page, 'icon');
+    ok(k0.press?.[0] === 'Show edits' && JSON.stringify(asked) === '[["icon","tag"]]' && k1.none === 'Reading the edits…', `${where}: kept: asks: a set whose edits were kept last time is read when its list is opened, and says so meanwhile (${JSON.stringify([k0.press, asked, k1.none])})`);
+    await postMsg(page, { ...E_CHECK, sets: [...E_CHECK.sets, E_SET('icon', E_ICON)] });
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="update-edits"][data-id="icon"] [data-p3="update-edit"]').length > 0, null, { timeout: 3000 }).catch(() => {});
+    const k2 = await eRead(page, 'icon');
+    await page.locator('[data-p3="update-edits-all"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const k3 = await eRead(page, 'icon');
+    ok(k2.press[0] === 'Hide 11 edits' && k2.items.length === 8 && k2.all === 'Show all 11 variants' && k3.items.length === 11 && k3.all === null && k3.focus === 'edit=icon/8/0', `${where}: Show all: 8 of 11 variants, then every one, with focus on the first new one (${JSON.stringify([k2.items.length, k2.all, k3.items.length, k3.focus])})`);
+    step = 'the run';
+    await page.evaluate(() => { window.__q.length = 0; });
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    // The list asked for one set more than the run writes, so the run checks its own sets again first.
+    await page.waitForFunction(() => window.__q.some((m) => /^update-(sets|check-request)$/.test(m.type)), null, WAIT);
+    await postMsg(page, E_CHECK);
+    await page.waitForFunction(() => window.__q.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
+    const run = await page.evaluate(() => window.__q.filter((m) => m.type === 'update-sets').map((m) => [[...m.defs], m.handEdits, m.sets ?? null]));
+    ok(run.length === 1 && JSON.stringify(run[0][0]) === '["tag"]' && run[0][1] === 'keep', `${where}: opening a list chooses nothing: the run writes Tag alone, and keeps its edits (${JSON.stringify(run)})`);
+    ok(errors.length === 0, `${where}: no page errors (${errors.join('; ')})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-edits
 
 if (MODE === 'list') {
   console.log(`SECTIONS ${JSON.stringify(REACHED)}`);

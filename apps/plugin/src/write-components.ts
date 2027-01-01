@@ -56,19 +56,22 @@
  * whole suite green; the trigger retired it rather than leaving two mechanisms for one guarantee.
  */
 import { isSheetNode } from './sheet-place';
+import { takesInk } from './icon-shapes';
 import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, keepsMainsLock, applyInnerOverrides, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { facesOf } from './slot-carry';
+import { settingInks } from './former-inks';
 import { heldInside, keepShown, notKept, putBack, showingNested, type HeldInside, type KeepNode, type KeptDefault, type Shown } from './keep-default';
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
-import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, liveSnap, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { partsOf, strokesKept } from './strokes-in';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
-import { isGone, lookAt, type RunEdits } from './run-edits';
+import { createRunEdits, isGone, lookAt, type Meanwhile, type RunEdits, type StyleWrite } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
 import { bindGradientStops } from './write-styles';
 import type { VariableAlias, Rgba } from './write-styles';
@@ -471,6 +474,8 @@ export interface CompPageTarget {
  *  same field set the paste payload returns, so the parity gate compares like with like rather than
  *  translating between two report shapes — with ONE addition, `skipped`, documented on the field. */
 export type ComponentApplyResult = {
+  /** #6139: what somebody changed on this build's own variants while it ran. Absent on an update, which asks its own watch. */
+  meanwhile?: Meanwhile;
   /** #2265 PR 2 — the members this run configured in place, by name. Absent on a build. */
   updatedInPlace?: string[];
   /** #2723 — this run created the set and placed it on its page (`placeNewSet`), with no furniture yet. The build
@@ -1615,6 +1620,9 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
   // frame takes, which leaves it where a fresh build would. The paste twin builds fresh only, so it has no such case.
   const t = node.type;
   if (t === 'INSTANCE' || (t === 'COMPONENT' && !inPlaceMember)) return;
+  // #6921: and whether its strokes count in its layout, which the frame block below gives a fresh member's frame. The paint branch writes it only
+  // beside a stroke, so a member that lost its border kept an earlier plan's value through every update.
+  if (t === 'COMPONENT' && n?.layoutMode && n.layoutMode !== 'GRID') set('strokesIncludedInLayout', n.strokeInLayout === true);
 
   // #1430 — THE SET CARRIES THE VARIANT-SET FRAME. A purple dashed outline with a 5px radius is how a
   // designer PICKS THE SET OUT on a canvas full of ordinary frames — and #865 neutralized the set to a bare
@@ -2087,16 +2095,17 @@ const writeComponentSet = async (
   // AFTER the offline guards, because a throw from them leaves nothing to name (#913).
   trail.component = component;
   const misses: string[] = [];
-  // #5890: what a person changes meanwhile, in an update. `asked` is every wait on Figma inside a member's own write: each
+  // #5890: what a person changes meanwhile. An update brings its own watch, and a build has one for the variants it makes
+  // (#6139): each is read as it is finished, and again before its record. `asked` is every wait on Figma inside a member's own write: each
   // layer written so far is read first, so an edit made during the wait is told from Prism3's own writes.
-  const during = opts.update?.during?.edits;
-  const asked = async <T,>(wait: () => Promise<T>, styled?: unknown): Promise<T> => { during?.still(); try { return await wait(); } finally { during?.woke(styled); } };
+  const during = opts.update ? opts.update.during?.edits : createRunEdits();
+  const asked = async <T,>(wait: () => Promise<T>, style?: StyleWrite): Promise<T> => { during?.still(style); try { return await wait(); } finally { during?.woke(); } };
   // A font stays loaded for the run, so an update waits for each face once: a build's host does so itself (`fontLoader`,
   // #6121). One that is refused is asked for again, and reported.
   const faces = new Set<string>();
   const loadFace = async (f: { family: string; style: string }): Promise<void> => {
     const key = `${f.family}|${f.style}`;
-    if (during && faces.has(key)) return;
+    if (opts.update && during && faces.has(key)) return;
     await asked(() => api.loadFontAsync(f));
     faces.add(key);
   };
@@ -2310,13 +2319,13 @@ const writeComponentSet = async (
    *  A build passes none of `ex`, `keep` or `path`, and runs exactly as it always has. */
   const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void; attach: (frame: Wr) => void }): Promise<Wr | null> => {
     let node: Wr;
-    /** The component a nested instance was made from or points at, when this file resolves it (#6882). */
-    let nestedMain: unknown;
+    /** The component a nested instance was made from or points at, when this file resolves it (#6882), and the colors it draws by itself (#3038). */
+    let nestedMain: CompNode | undefined;
     let kept = !!ex && (!!keep?.has(path) || !!during?.theirs(ex, n.type === 'GLYPH' ? { whole: true } : {}));
     if (kept && ex!.id != null) keptIds.add(String(ex!.id));
     /** #5890: did somebody change this layer during the wait just taken? From there it is kept as a hand edit is. */
-    const changed = (styled?: true): boolean => {
-      if (!kept && ex && during?.theirs(ex, styled ? { styled } : {})) { kept = true; if (ex.id != null) keptIds.add(String(ex.id)); }
+    const changed = (): boolean => {
+      if (!kept && ex && during?.theirs(ex)) { kept = true; if (ex.id != null) keptIds.add(String(ex.id)); }
       return kept;
     };
     if (n.type === 'TEXT') node = ex ?? wr(api.createText());
@@ -2374,7 +2383,7 @@ const writeComponentSet = async (
         misses.push(`${n.name}${res.miss}`);
         return null;
       }
-      nestedMain = res ? res.member : nested;
+      nestedMain = (res ? res.member : nested) as CompNode | undefined;
       if (ex) {
         // IN PLACE: the nested instance stays and is swapped to the member the plan now resolves to. A target the
         // file cannot resolve is reported below, as on a build, and the instance is left pointing where it did.
@@ -2638,9 +2647,9 @@ const writeComponentSet = async (
           // applied here too, it changed nothing, and is one more wait for a person's edit to land in (#5890).
           if (ex && node.textStyleId === st.id) appliedStyle = st;
           else {
-            try { await asked(() => node.setTextStyleIdAsync!(st.id), node); appliedStyle = st; }
+            try { await asked(() => node.setTextStyleIdAsync!(st.id), { node, text: st.id }); appliedStyle = st; }
             catch (err) { misses.push(`${n.name}.textStyle -> ${n.textStyle} REFUSED (${failureDetail(err)})`); }
-            if (changed(true)) return undefined;
+            if (changed()) return undefined;
             if (ex) during?.wrote(ex);
           }
         }
@@ -2724,24 +2733,24 @@ const writeComponentSet = async (
       }
       // IN PLACE, a style the plan no longer names is cleared, so the node does not keep one by default.
       if (ex && !n.textStyle && typeof node.textStyleId === 'string' && node.textStyleId) {
-        try { await asked(async () => node.setTextStyleIdAsync?.(''), node); }
+        try { await asked(async () => node.setTextStyleIdAsync?.(''), { node, text: '' }); }
         catch (err) { misses.push(`${n.name}.textStyle -> could not be cleared (${failureDetail(err)})`); }
-        if (changed(true)) return undefined;
+        if (changed()) return undefined;
         during?.wrote(ex);
       }
       if (ex && !n.effectStyle && typeof (node as { effectStyleId?: unknown }).effectStyleId === 'string' && (node as { effectStyleId?: string }).effectStyleId) {
-        try { await asked(async () => node.setEffectStyleIdAsync?.(''), node); }
+        try { await asked(async () => node.setEffectStyleIdAsync?.(''), { node, effect: '' }); }
         catch (err) { misses.push(`${n.name}.effectStyle -> could not be cleared (${failureDetail(err)})`); }
-        if (changed(true)) return undefined;
+        if (changed()) return undefined;
         during?.wrote(ex);
       }
       if (n.effectStyle) {
         const ef = effectByName.get(n.effectStyle);
         if (!ef) misses.push(`${n.name}.effectStyle -> ${n.effectStyle}`);
         else if (!(ex && (node as { effectStyleId?: unknown }).effectStyleId === ef.id)) {
-          try { await asked(async () => node.setEffectStyleIdAsync?.(ef.id), node); }
+          try { await asked(async () => node.setEffectStyleIdAsync?.(ef.id), { node, effect: ef.id }); }
           catch (err) { misses.push(`${n.name}.effectStyle -> ${n.effectStyle} REFUSED (${failureDetail(err)})`); }
-          if (changed(true)) return undefined;
+          if (changed()) return undefined;
           if (ex) during?.wrote(ex);
         }
       }
@@ -2996,7 +3005,8 @@ const writeComponentSet = async (
         // a painted square behind the glyph. True of a swapped instance, where a HOST is pushing ink down,
         // and true of a `GLYPH`, whose wrapper is the artboard Figma's importer returned. One field, one
         // meaning, from whichever side.
-        const vecs = node.findAll ? node.findAll((x) => x.type === 'VECTOR') : [];
+        // A combined shape in an icon somebody drew is colored as a vector is (#5636, owner decision Q5636.1 A).
+        const vecs = node.findAll ? node.findAll(takesInk) : [];
         if (vecs.length === 0)
           misses.push(`${n.name}.descendantFills -> ${n.descendantFills} (no VECTOR inside this node to paint)`);
         for (const vec of vecs) {
@@ -3014,6 +3024,18 @@ const writeComponentSet = async (
         else if (p) {
           wr(texts[0]).fills = [p];
           if (!boundPaint(texts[0].fills)) misses.push(`${n.name}.nestTextInk -> DISCARDED (paint set, not retained)`);
+        }
+      }
+
+      // A COLOR ANOTHER SETTING LEFT INSIDE IT (#3038, `settingInks`): Banner in Bold colors its title, link and close button, and
+      // in the other styles writes nothing there. So its own color is put back, on a layer that holds one of those colors. Only in
+      // place: a build has nothing left in it, so the paste payload has no twin.
+      const stale = ex && nestedMain && !n.nestTextInk && !n.descendantFills ? settingInks(component, n.name).flatMap((v) => byName.get(v)?.id ?? []) : [];
+      if (stale.length) for (const inked of [(x: { type?: unknown }) => x.type === 'TEXT', takesInk]) {
+        const drawn = nestedMain!.findAll?.(inked)[0] as { fills?: unknown } | undefined;
+        for (const x of (node.findAll?.(inked) ?? []) as CompNode[]) {
+          const id = (x.fills as { boundVariables?: { color?: { id?: string } } }[] | undefined)?.[0]?.boundVariables?.color?.id;
+          if (id && drawn && stale.includes(id)) wr(x).fills = drawn.fills;
         }
       }
 
@@ -3048,7 +3070,7 @@ const writeComponentSet = async (
     // somebody locked it to, which the record behind `kept` doesn't compare. A card kept as a hand edit gets
     // its shape back too, and keeps every edit; one swapped for another card is left alone.
     if (lockOfMain && !sameRatio(ratioOf(node), lockOfMain)
-      && (!ex || (ratioOf(ex) === null && Math.abs(Number(ex.height) - Number((nestedMain as CompNode).height)) < 0.5))
+      && (!ex || (ratioOf(ex) === null && Math.abs(Number(ex.height) - Number(nestedMain!.height)) < 0.5))
       && (!ex || !kept || await asked(() => mainIs(ex, nestedMain)))) {
       if (ex) during?.wrote(ex);
       backToMainsLock(node, kept ? null : n.name, lockOfMain);
@@ -3552,9 +3574,9 @@ const writeComponentSet = async (
     // No `loadFontAsync` here: the style's font was loaded a few lines above, in this same call, and Figma's
     // loaded-font state is per RUN.
     if (appliedStyle && !kept) {
-      try { await asked(async () => node.setTextStyleIdAsync?.(appliedStyle.id), node); }
+      try { await asked(async () => node.setTextStyleIdAsync?.(appliedStyle.id), { node, text: appliedStyle.id }); }
       catch (err) { misses.push(`${n.name}.textStyle -> ${appliedStyle.name} could not be re-applied after the #865 defaults (${failureDetail(err)})`); }
-      if (!changed(true) && ex) during?.wrote(ex);
+      if (!changed() && ex) during?.wrote(ex);
       if (node.textStyleId !== appliedStyle.id)
         misses.push(`${n.name}.textStyle -> DISCARDED (set ${appliedStyle.name} after the #865 defaults, reads ${node.textStyleId ? String(node.textStyleId) : 'no style'})`);
     }
@@ -3664,6 +3686,7 @@ const writeComponentSet = async (
   // measured reason: `planSetLayout`'s cells are `JSON.stringify`d wholesale into the paste payload, so a
   // field added there costs ~19 KB of payload on Button for something the payload never reads. Both
   // derivations call `planComponentName`, so the key agrees with `spec.name` by construction.
+  const planByMember = new Map(plans.map((p) => [planComponentName(p), p] as const));
   const stampByMember = new Map(plans.map((p) => [planComponentName(p), memberStamp(p)] as const));
   // A SET PRISM3 BUILT (#2865, owner decision A is scoped to one): some member carries a stamp, read before this run writes
   // any. The check's `descriptionDue` reads the same thing (`counts.members > counts.unstamped`). A set no member of which
@@ -3729,7 +3752,11 @@ const writeComponentSet = async (
       if (during?.lost(mName, m)) { updated.delete(mName); return null; }
       const since = during?.since(mName, m, snap);
       let now = baselineOf(snap);
-      const accepted = acceptedIn(prior, now, entry.keep, !!entry.accept, since ?? undefined);   // #6969: before the hashes below are put back
+      // #6921: "Strokes included in layout" on the layers kept: what Prism3 would have there, where a person's stays an edit, and else what is there.
+      const spec = planByMember.get(mName);
+      const strokes = strokesKept(prior, now, entry, m.getSharedPluginData?.(NS, STAMP_KEY) ?? '', stampByMember.get(mName) ?? '', snap, spec && partsOf(spec));
+      const accepted = acceptedIn(prior, now, entry.keep, !!entry.accept, since ?? undefined)   // #6969: before the hashes below are put back
+        .filter((p) => entry.accept || !strokes.theirs.has(p) || prior?.accepted?.includes(p));
       if (!entry.accept) for (const p of entry.keep) if (prior?.nodes[p] !== undefined) now.nodes[p] = prior.nodes[p];
       // Reactions kept as a hand edit keep their recorded hash too (#2466), for the same reason.
       if (!entry.accept && entry.keep.has(REACTIONS_PATH) && prior?.reactions !== undefined) now.reactions = prior.reactions;
@@ -3762,6 +3789,12 @@ const writeComponentSet = async (
         else if (prior.held[p] !== undefined) now.held[p] = prior.held[p];
         else delete now.held[p];
       }
+      // And where a moved or resized layer sat (#6294): its new place recorded as built would be put back by the next update. A record
+      // from before that has none, so the layer keeps none.
+      if (!entry.accept && now.place) for (const p of entry.keep) {
+        if (prior?.place?.[p] !== undefined) now.place[p] = prior.place[p];
+        else delete now.place[p];
+      }
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
       if (!entry.accept) for (const p of entry.keep) {
         if (prior?.tint?.[p] !== undefined) now.tint = { ...(now.tint ?? {}), [p]: prior.tint[p] };
@@ -3778,7 +3811,7 @@ const writeComponentSet = async (
       // #4392: the size somebody gave it and accepted, and a size accepted before on a box still kept.
       const size = !KEEPS_SIZE.has(plans[0]!.component) || !entry.keep.has('.') || (entry.accept && since?.changed.has('.')) ? undefined : entry.accept ? now.size : prior?.size;
       if (since) now = asEdited(now, prior, since);
-      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(size ? { size } : {}), ...(accepted.length ? { accepted } : {}), ...(m.id ? { id: String(m.id) } : {}) }));
+      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(size ? { size } : {}), ...(Object.keys(strokes.record).length ? { strokesIn: strokes.record } : {}), ...(accepted.length ? { accepted } : {}), ...(m.id ? { id: String(m.id) } : {}) }));
     } catch (err) { return `${mName}.asBuilt -> NOT RECORDED (${failureDetail(err)})`; }
     // THE STAMP, LAST (§7): only now does the member read current. Then the marker comes off.
     m.setSharedPluginData?.(NS, STAMP_KEY, stampByMember.get(mName) ?? '');
@@ -3803,7 +3836,7 @@ const writeComponentSet = async (
   for (let i = 0; i < cells.length; i++) {
     const spec = cells[i];
     // DRAFT (#5890): the reason the run gives for stopping here.
-    if (during && set && isGone(set)) throw new Error('somebody deleted the set while it was being updated');
+    if (opts.update && during && set && isGone(set)) throw new Error('somebody deleted the set while it was being updated');
     // #3828: AN EMITTED COMPONENT'S NAME HELD BY TWO OR MORE plain components (the #1796 policy). Neither is read as the
     // existing member, and no third is added beside them: named, and left for the designer to resolve.
     if (opts.emitAsComponents && twice(standaloneComponentName(component, emitCoordValue(spec.name)))) {
@@ -3816,7 +3849,7 @@ const writeComponentSet = async (
     const keep = new Set(inPlace?.keep);
     if (during && inPlace && !during.begin(spec.name, existing, keep, opts.emitAsComponents ? null : set)) {
       // Somebody changed it since it was read: left whole, and named.
-    } else if (during && !existing && !opts.update!.during!.adds.has(spec.name)) {
+    } else if (during && !existing && opts.update && !opts.update.during!.adds.has(spec.name)) {
       // Not one the check said this update adds, so somebody deleted or renamed it since. It isn't made again.
       during.report(spec.name, 'left', { changed: new Set(), added: new Set(), removed: new Set() });
     } else if (existing && inPlace) {
@@ -3833,7 +3866,8 @@ const writeComponentSet = async (
       // so it becomes a native slot here as on a fresh build (#2417). A slot the member already held is left alone.
       await toSlots(wr(existing), spec.root, parts, expose, spec.name);
       for (const inst of expose) {
-        if (inst.isExposedInstance === true) continue;
+        // #7025: a part kept as a hand edit keeps this too, and so does one somebody changed since it was written.
+        if (inst.isExposedInstance === true || keptIds.has(String(inst.id)) || during?.theirs(inst)) continue;
         try { inst.isExposedInstance = true; }
         catch (err) { misses.push(`${spec.name}.nestExpose -> REFUSED (${failureDetail(err)})`); continue; }
         if (inst.isExposedInstance !== true)
@@ -3911,7 +3945,9 @@ const writeComponentSet = async (
         // leaves every member unstamped, and every re-run then reports the whole set stale rather than
         // silently reporting it correct.
         comp.setSharedPluginData?.(NS, STAMP_KEY, stampByMember.get(spec.name) ?? '');
-        during?.hold(comp, lookAt(comp));
+        // A build on a host that gives its layers no ids has nothing to follow them by, and goes on with no watch (#6139).
+        const look = during && lookAt(comp);
+        if (look && (opts.update || !look.has(''))) during.hold(comp, look);
         fresh.push(comp);
         plannedName.set(comp, spec.name);
         // AFTER the component exists and is named, under the name the wire loop will look it up by.
@@ -3950,6 +3986,7 @@ const writeComponentSet = async (
     if (gone) { during?.report(name, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); continue; }
     addedBefore(name);
     if (!during?.touched(c)) wr(c).remove?.();
+    else if (!opts.update) during.since(name, c, liveSnap(c));   // #6139: named
   }
 
   // SEPARATE TOP-LEVEL COMPONENTS, NOT A SET (#1012). An `emitAsComponents` def — `icon` — leaves each
@@ -4049,6 +4086,7 @@ const writeComponentSet = async (
     });
     // THE "AS BUILT" BASELINE (#2265), as on the set path: after the last write, on this run's members only.
     for (const c of fresh) {
+      if (!opts.update && during?.lost(String(c.name), c)) continue;   // #6139
       try { await writeBaseline(c, during && ((snap) => during.since(String(c.name), c, snap))); }
       catch (err) { misses.push(`${String(c.name)}.asBuilt -> NOT RECORDED (${failureDetail(err)})`); }
     }
@@ -4062,7 +4100,7 @@ const writeComponentSet = async (
       if (miss) misses.push(miss);
     }
     return {
-      ...(opts.update ? { updatedInPlace: [...updated.keys()] } : {}),
+      ...(opts.update ? { updatedInPlace: [...updated.keys()] } : during?.told() ? { meanwhile: during.told() } : {}),
       // `component` (the def id, e.g. `icon`) is the GROUP label — non-null so the caller's `ok` and its
       // summary resolve, and `emittedComponents` below is what routes the summary to the no-set arm.
       set: component,
@@ -4640,7 +4678,9 @@ const writeComponentSet = async (
     // member rather than shadowing the read-back loop's `held`, which is a different thing entirely.
     const builtFor = builtParts.get(String(member.name));
     // #5890: a member left, deleted, or taken back by an undo is not Prism3's to go on writing.
-    if (during && (builtFor ? during.lost(String(member.name), member) : during.isLeft(String(member.name)))) continue;
+    // A build's variant can be one Figma has replaced since the combine (#1473): its handle is gone, and nobody deleted it.
+    const here = !opts.update && isGone(member) ? liveMember(String(member.name)) ?? member : member;
+    if (during && (builtFor ? during.lost(String(member.name), here) : during.isLeft(String(member.name)))) continue;
     for (const r of refs) {
       // THE #701 FAST ROUTE, and it covers the misses as well as the hits — which is the half worth being
       // explicit about, because it is where a third of this fixture's lookups live. `refs` is deduped
@@ -4710,8 +4750,8 @@ const writeComponentSet = async (
       try {
         let mine = false;
         const write = (): void => { mine = true; wr(node).componentPropertyReferences = Object.assign({}, (node.componentPropertyReferences ?? {}) as object, { [field]: id }); };
-        if (during) during.link(member, node, write); else write();
-        if (!mine) continue;   // #5890: somebody re-pointed this layer's links since, and theirs stay
+        if (during) during.link(member, node, field, write); else write();
+        if (!mine) continue;   // #5890: somebody re-pointed this layer's links since, or changed what this one would set (#6139), and theirs stay
         // Record the field ACTUALLY written (`field` = own?.field ?? r.field), not the deduped `r.field`.
         // The read-back reads back and, on an id divergence, RE-WIRES this slot — so it must name the same
         // field the write above set, or a def where the per-member field differs from the deduped one would
@@ -4739,13 +4779,14 @@ const writeComponentSet = async (
         // #1473: re-resolve the MEMBER from the freshly-settled set (`liveMember`) BEFORE finding the part —
         // re-finding through the combine-time `member` handle lands on the same detached subtree that just
         // threw, which is why the #1337 recovery could not reach the field-label/select persistent misses.
-        const live = findOwnPart(liveMember(String(member.name)) ?? member, r.part);   // #1428: the member's OWN layers
+        const settled = liveMember(String(member.name)) ?? member, live = findOwnPart(settled, r.part);   // #1428: the member's OWN layers
         let recovered = false;
         if (live && live !== node) {
           try {
-            wr(live).componentPropertyReferences = Object.assign({}, (live.componentPropertyReferences ?? {}) as object, { [field]: id });
-            wiredRefs.push([String(member.name), r.part, field, id, live]);
-            refsRepaired++;
+            let mine = false;
+            const write = (): void => { mine = true; wr(live).componentPropertyReferences = Object.assign({}, (live.componentPropertyReferences ?? {}) as object, { [field]: id }); };
+            if (during) during.link(settled, live, field, write); else write();   // #6139: held as Prism3's, like the write above
+            if (mine) { wiredRefs.push([String(member.name), r.part, field, id, live]); refsRepaired++; }
             recovered = true;
           } catch { /* the live node refused it too — report the ORIGINAL cause below */ }
         }
@@ -4818,7 +4859,7 @@ const writeComponentSet = async (
       try {
         const write = (): void => { wr(live).componentPropertyReferences = Object.assign({}, (live.componentPropertyReferences ?? {}) as object, { [d.field]: d.id }); };
         const m = during && liveMember(d.member);
-        if (m) during.link(m, live, write); else write();
+        if (m) during.link(m, live, d.field, write); else write();
       } catch { still.push(d); continue; }   // still refused — keep the ORIGINAL cause for the report
       const reNode = findOwnPart(liveMember(d.member) ?? members.find((c) => c.name === d.member), d.part);
       const reHeld = (reNode?.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
@@ -4929,7 +4970,8 @@ const writeComponentSet = async (
     // fix; #866 stays open and #1218 is the regression home.
     if (node && written.id != null && node.id != null && node.id !== written.id) {
       try {
-        wr(node).componentPropertyReferences = Object.assign({}, (node.componentPropertyReferences ?? {}) as object, { [field]: id });
+        const write = (): void => { wr(node).componentPropertyReferences = Object.assign({}, (node.componentPropertyReferences ?? {}) as object, { [field]: id }); };
+        if (during && member) during.link(member, node, field, write); else write();   // #6139
       } catch { /* the re-wire itself threw — fall through to the miss below */ }
       const reNode = findOwnPart(member, part);   // #1428
       const reHeld = (reNode?.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
@@ -5145,6 +5187,8 @@ const writeComponentSet = async (
   for (const mName of builtParts.keys()) {
     const m = liveMembers.get(mName);
     if (during && (m ? during.lost(mName, m) : updated.has(mName))) { during.report(mName, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); updated.delete(mName); continue; }
+    // #6139: a build's own variant deleted or renamed since it was made. Named as that, and no binding of Prism3's is missing. (One with no name was never kept under it, #6201.)
+    if (!m && mName && during && !opts.update) { during.report(mName, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); continue; }
     if (!m) { asBuiltMiss.push(`${mName}.asBuilt -> NOT RECORDED (the member is not in the set to read)`); continue; }
     const entry = updated.get(mName);
     if (entry) {
@@ -5179,7 +5223,7 @@ const writeComponentSet = async (
   });
 
   return {
-    ...(opts.update ? { updatedInPlace: [...updated.keys()] } : {}),
+    ...(opts.update ? { updatedInPlace: [...updated.keys()] } : during?.told() ? { meanwhile: during.told() } : {}),
     ...(createdSet ? { placed: true as const } : {}),
     set: String(set.name ?? component),
     id: String(set.id ?? ''),

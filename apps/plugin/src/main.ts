@@ -19,8 +19,8 @@
  * `document`/`window` reference is a COMPILE error — the two-context split is enforced by types.
  */
 import { movedSetsOf, type MarkNode } from './set-moved';
-import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote, typeLeftBehindNotes } from './apply-summary';
-import { ENGINE_VERSION, currentDefId, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
+import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, buildMeanwhileLines, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote, typeLeftBehindNotes } from './apply-summary';
+import { ENGINE_VERSION, currentDefId, currentRtlComponents, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
 // #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
@@ -58,7 +58,7 @@ import { tagStyleNote } from './tag-style-note';
 import { gridSkippedNote } from './write-grid-styles';
 import { animationStylesLeftNotes, animationStylesNote } from './write-animation-styles';
 import { styleRenamedNote } from './rename-styles';
-import { applyComponentPlan, partialWriteOf } from './write-components';
+import { applyComponentPlan, partialWriteOf, type ComponentApplyResult } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { rereadAfter } from './run-read';
 import { onVersion, saveBeforeBuild, saveVersion, type Press } from './version-title';
@@ -75,7 +75,7 @@ import { blockHeadersLines, pageHeaderItems, placeBlockHeaders } from './page-he
 import { headerOver, seatLoose, stoodOver, type Stood } from './rtl-block';
 import { catalogFor as setsFor, type Catalog } from './catalog';
 import type { PageHeaderOutcome, HeaderPage } from './page-header';
-import { isRtlName, prism3Built, withPanel, bareFurniture, hasFurniture, clearFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, readTag, staleFurniture, pruneFurniture, furniturePruneText, parentIdOf, FURNITURE_NS, FURNITURE_KEY } from './canvas-furniture';
+import { isRtlName, prism3Built, withPanel, bareFurniture, hasFurniture, clearDrawn, clearFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, readTag, staleFurniture, pruneFurniture, furniturePruneText, parentIdOf, FURNITURE_NS, FURNITURE_KEY } from './canvas-furniture';
 import type { FurnitureApi, FurnitureOutcome, FurnitureParent, FurnitureTag, XNode } from './canvas-furniture';
 import { cause, runCause, CAUSE_WHAT } from './causes';
 import { ensureFurnitureTemplates } from './furniture-templates';
@@ -1352,6 +1352,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     const usage = await panelsAddedNow();
     // #6186: each declared font fallback that landed, one line per set, part and face, as Update file says it (#4068).
     const fontLines: string[] = [];
+    // #6139: what somebody changed on each set while it was built.
+    const during: { id: string; m: ComponentApplyResult['meanwhile'] }[] = [];
     // #6121: the run's own way to ask for a font, handed to the executor in place of the host's: once per face over every set
     // it builds, where each text of each variant asked again. A face Figma refuses is asked for again, so each text still says so.
     const once = facade(figma, { loadFontAsync: fontLoader(figma) });
@@ -1375,7 +1377,10 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
         // This def's earlier labels and backdrop come off FIRST, so the build's placement of a new set never measures
         // furniture left behind by a set someone deleted. Redrawn below once the set has landed.
         if (hasFurniture(target.id) || leadsPanel(target.id)) {
-          clearFurniture(page as unknown as FurnitureParent, target.id);
+          // With the set still there, only what still reads as drawn (#7009).
+          const there = (page as unknown as CompPageTarget).findOne((n) => n.type === 'COMPONENT_SET' && n.name === target.id) as XNode | null;
+          if (there) clearDrawn(figma as unknown as FurnitureApi, there, furnitureLayout(project(target)), target.id);
+          else clearFurniture(page as unknown as FurnitureParent, target.id);
           // Its usage panel too, when its set is gone and no one edited it (#846); an edited one stays.
           await clearOrphanPanels(figma as unknown as PanelApi, page, target.id);
           // And its spec panel (#2830), on the same rule.
@@ -1430,6 +1435,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       // #6186: a face that isn't installed is not a failed binding once the component's own fallback landed: its line says so.
       const fb = splitFontFallbacks(built.misses, project(target));
       built.misses = fb.misses;
+      if (built.meanwhile) during.push({ id: target.id, m: built.meanwhile });
       fontLines.push(...fb.fallbacks.map((f) => fallbackLine(target.id, f)));
       // THE AS-BUILT LEDGER (#2909 Q2909.8 A): a set this build landed whole, every member fresh or already this plan's,
       // is recorded as built from the def it was materialized to. A set holding a member from another plan (`stale`) is
@@ -1555,24 +1561,27 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       // its own, as the agent link's `activity` below already lists it. Its count joins the headline's.
       const depMissed = alsoBuilt.filter((d) => d.misses > 0);
       const own = r.set !== null && r.misses.length === r.skipped;
-      const ok = own && !depMissed.length;
+      const unfinished = during.flatMap(({ id, m }) => { const l = buildMeanwhileLines(id, m, true); return l.length ? [{ id, l }] : []; });
+      const ok = own && !depMissed.length && !unfinished.length;
       const buildCauses = [...(own ? [] : r.set === null
         ? [cause('bad', def.id, CAUSE_WHAT.failed, [head[0], ...(missNote ? [missNote] : [])])]
         : [cause('warn', def.id, CAUSE_WHAT.built, [...(missNote ? [missNote] : []), ...(r.stale && staleItem ? [staleItem] : [])])]),
-        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [missesLine(d.misses)]))];
+        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [missesLine(d.misses)])),
+        ...unfinished.map((d) => cause('warn', d.id, CAUSE_WHAT.built, d.l.map((x) => x.slice(`${d.id}: `.length))))];
       // A missing furniture template makes the run a warning (Q284.3 A, `withTemplateWarning`); a missing `_Doc-block` is
       // the run's note, with the fix that works on this file (#3467 Q2 A, Q5 A; `fix` is read before the settle, above).
       postVerdict(withTemplateWarning({
         type: 'component-result' as const,
         ok,
         completed: r.set !== null,
-        headline: componentHeadline(r.added, r.skipped, r.misses.length - r.skipped - r.stale + depMissed.reduce((n, d) => n + d.misses, 0), r.stale, r.refsRelinked),
+        headline: componentHeadline(r.added, r.skipped, r.misses.length - r.skipped - r.stale + depMissed.reduce((n, d) => n + d.misses, 0) + during.reduce((n, d) => n + (d.m?.left.length ?? 0), 0), r.stale, r.refsRelinked),
         ...fromClauses([
           ...head.map((x) => [', ', x] as const), [', ', missNote], ['. ', staleItem],
           ['. ', alsoBuiltItem(alsoBuilt)], ...pageHeaderItems(headers).map((x) => ['. ', x] as const),
           ['. ', firstPageGone ? FIRST_PAGE_GONE.replace('r', 'R') : ''],
           ...furnitureItems(furniture, 'build').map((x) => ['. ', x] as const), ['. ', docBlockLine(furniture, 'build')],
           ...fontLines.map((x, i) => [i ? ' ' : '. ', x] as const),
+          ...during.flatMap(({ id, m }) => buildMeanwhileLines(id, m)).map((x) => [' ', x] as const),
         ]),
         causes: buildCauses, ...(alsoBuilt.length ? { alsoBuilt: alsoBuilt.map((d) => d.id) } : {}), // #3359: so the panel's run skips them
       }, furniture, 'build'), sink);
@@ -2031,7 +2040,7 @@ const brandHasScript = (brand: BrandInput | null | undefined): boolean => Object
 /** What a set's sheet is drawn from in this brand. */
 const specKeyOf = (set: PNode, def: ComponentDef, brand: BrandInput | null, materialize: (d: ComponentDef) => ComponentDef, turned: unknown): string => {
   const arabic = brandHasScript(brand);
-  return specKey(set, def, { materialize, ...(brand?.name ? { brand: brand.name } : {}), rtl: arabic ? [...brand!.rtlComponents ?? []].filter((id) => id === def.id || RTL_CHOICES[id as keyof typeof RTL_CHOICES]) : null, turned: arabic ? turned as PNode | null : null });
+  return specKey(set, def, { materialize, ...(brand?.name ? { brand: brand.name } : {}), rtl: arabic ? currentRtlComponents(brand!.rtlComponents ?? []).filter((id) => id === def.id || RTL_CHOICES[id as keyof typeof RTL_CHOICES]) : null, turned: arabic ? turned as PNode | null : null });
 };
 /** The components whose spec is kept and is to draw, or drawn and behind, outside Chosen too (#5411): Update file's Specs row, and
  *  what its step draws. */
@@ -2757,7 +2766,7 @@ const checkSets = async (defs: readonly string[], input?: BrandInput, seq?: numb
     const { r, check } = await checkScoped(defs, input, (p, total, before) => over() || postToUi({
       type: 'update-check-progress', ...of, done: before + p.done, total, next: p.next,
       ...(p.set?.preview ? { set: checkedSetOf({ ...p.set.preview, breaking: breakingOf(p.set.preview) }, p.set.def) } : {}),
-    }), over, found);
+    }), over, found, pressed === null);   // #5484: a run's own check has nobody to read its lists
     // #6636: the moves are the file's, whichever sets the check was scoped to (`pageMoves`).
     const moves = r.pageMoves?.length ? { moves: { sets: r.pageMoves.length, about: !!r.about && r.about.state !== 'no-cover' } } : {};
     if (!over()) postToUi({ type: 'update-check', ...of, ...check, ...moves });
@@ -2773,7 +2782,7 @@ const issued = { sets: new Set<string>(), file: new Set<string>(), docs: new Set
 /** #4994 PR A: the scoped check itself, the panel's (`checkSets`) and the agent's `update-file`'s: the update's dry run
  *  over `defs`, its `previewHash`, and each set as the checklist reads it (`checkedSetOf`). `onProgress` gets each reading
  *  with the check's total and how many sets were settled before it started (a def the engine could not plan). */
-const checkScoped = async (defs: readonly string[], input: BrandInput | undefined, onProgress?: (p: CheckProgress, total: number, before: number) => void, over: () => boolean = () => false, asked?: Judged) => {
+const checkScoped = async (defs: readonly string[], input: BrandInput | undefined, onProgress?: (p: CheckProgress, total: number, before: number) => void, over: () => boolean = () => false, asked?: Judged, lists = false) => {
   const hand = async (): Promise<void> => { await breathe(); if (over()) throw OVER; };
   const { targets, refused, badBrand } = await updateTargets(defs, input);
   if (badBrand) throw new Error(`${badBrand.line} ${badBrand.why}`);
@@ -2784,7 +2793,7 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
   let usedAt: number | null = null;
   const preview = (reuse: boolean) => previewUpdate(figma as unknown as UpdateHost, targets, hand, undefined,
     { view: (id) => { const v = reuse ? keptView(id) : undefined; if (v) usedAt ??= viewEpoch(); return v; }, under: printViews, begin: beginView },
-    onProgress ? (p) => onProgress(p, total, refused.length) : undefined, retireNames(brandOf(input)?.icons), undefined, undefined, asked);
+    onProgress ? (p) => onProgress(p, total, refused.length) : undefined, retireNames(brandOf(input)?.icons), undefined, undefined, asked, lists);
   let r = await preview(true);
   // #6790: a change heard only once a kept read had been used: the check starts over, and reads every set itself.
   if (usedAt !== null) { await printViews(); await hand(); if (usedAt !== viewEpoch()) r = await preview(false); }
@@ -3029,9 +3038,9 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // #4954: the set's own outcomes go back to the apply, so its line names what was drawn, not what the check listed.
     // Each font is asked for once over every set's sheets (#6121).
     const loadFontAsync = fontLoader(figma);
-    const furnish = async (def: string, _set: unknown, file: unknown): Promise<FurnitureOutcome[]> => {
+    const furnish = async (def: string, _set: unknown, file: unknown, ours?: ReadonlySet<string>): Promise<FurnitureOutcome[]> => {
       const paneled = !!targets.find((t) => t.def === def)?.doc;
-      const got = await furnishUpdate(file as FurnitureApi, { outcomes: [{ def }] }, targets, paneled ? (set, d) => panelFor(set, d, facade(file as PanelApi, { loadFontAsync })) : undefined);
+      const got = await furnishUpdate(file as FurnitureApi, { outcomes: [{ def }] }, targets, paneled ? (set, d) => panelFor(set, d, facade(file as PanelApi, { loadFontAsync })) : undefined, ours);
       furniture.push(...got);
       return got;
     };
@@ -3257,7 +3266,7 @@ const specRun = (brand: BrandInput | null | undefined): SpecRun => {
  * definition gets it in its place under the set (`homeOf`), whichever page is open. Any other component's is drawn on the open page,
  * clear of what is there. Answers with why there is none, or with what was drawn. DRAFT wording.
  */
-const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; kept: readonly KeptSpec[]; late: boolean }> => {
+const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; /** The component Docs lists it under. */ lead: string | null; kept: readonly KeptSpec[]; late: boolean }> => {
   const { pause, brand } = run;
   // A right-to-left set Prism3 built here is on its component's own sheet (#5510, Q-RC17 A), where the file has that component. Somebody's own
   // set of that name, or a library's, is another component than this file's, so it gets its own.
@@ -3303,12 +3312,15 @@ const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant
   // CAUGHT: the sheet stands and the one before it is gone. Without its last line it reads as due, so the next run finishes it.
   let late = false;
   if (home && drew.drawn) try { await home.finish(drew.sheet as unknown as PNode, key); } catch { late = true; }
-  return { drew, parts, both: !!own && answer.plan.sections.some((s) => s.pair), home: set, kept: home?.kept ?? [], late };
+  return { drew, parts, both: !!own && answer.plan.sections.some((s) => s.pair), home: set, lead: homeDef && prism3Built(set as never) ? specLead(homeDef.id) : null, kept: home?.kept ?? [], late };
 };
-/** A sheet drawn from the selection is kept up to date like any other (`withDrawn`), so a file that kept none now keeps the drawn ones.
- *  Nothing else is picked. */
-const pickDrawn = (): void => {
-  try { const kept = readDocSettings(figma.root).specs; if (!kept || kept.choice === 'none') keepDocs({ ...docsBase(), specs: { choice: 'chosen', list: kept ? [] : legacySpecs?.list ?? [] } }); } catch { /* the next pick keeps it */ }
+/** A component drawn from the selection joins Chosen (#4882, Q-DX5 A, owner decision 2026-12-23), one Prism3 built alone: somebody's own
+ *  set can have the name of one. Under All it is kept already. */
+const pickDrawn = (lead: string): void => {
+  try {
+    const was = readDocSettings(figma.root).specs ?? legacySpecs ?? NONE_KEPT, specs = withPicked(was, [lead], true, []);
+    if (JSON.stringify(specs) !== JSON.stringify(was)) keepDocs({ ...docsBase(), specs });
+  } catch { /* the next pick keeps it */ }
 };
 /**
  * DRAW ONE SHEET FOR THE SELECTED COMPONENT (#4365 PR 3, Q4365.3 A), whoever made it, in the file that is open. The selection
@@ -3334,8 +3346,8 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     try { brand = restoreInput(figma.root); } catch { brand = undefined; }
     const got = await specSheet(target, specRun(brand), { version: true, left: () => { left = true; } });
     if (typeof got === 'string') return no(got);
-    const { drew: o, parts, both, home, kept, late } = got;
-    if (home && !o.cut) pickDrawn();
+    const { drew: o, parts, both, home, kept, late, lead } = got;
+    if (lead && !o.cut) pickDrawn(lead);
     // Somebody may have moved the sheet to another page, or gone to one: then Figma may refuse this, and the sheet is drawn all the same.
     const here = o.sheet && (!home || pageHolding(home as never)?.id === page.id);
     if (here) try { page.selection = [o.sheet as unknown as SceneNode]; figma.viewport.scrollAndZoomIntoView([o.sheet as unknown as SceneNode]); } catch { /* it stands, and the result says so */ }

@@ -83,6 +83,7 @@ import { glyphInkBox } from './icon-map';
 import { standaloneComponentNames } from './anatomy-figma';
 import { mirrorPath, mirrorPlan, rtlSets, unstatedParts, type RtlNodePlan, type RtlPlan, type RtlSet } from './rtl-plan';
 import { RTL_CHOICES, rtlComponentsErrors } from './rtl-components';
+import { DEF_RENAMES, type DefRename } from './def-renames';
 import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, REMOVED_ICON_NAMES, iconSuccessor } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
@@ -9771,7 +9772,11 @@ arm: {
       if (r.placementWidth !== BUILT[width]) wrong.push(`${name} built at ${r.placementWidth}`);
       for (const c of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'])
         if (r.bound?.[c] !== CORNER[width]) wrong.push(`${name} ${c} ${r.bound?.[c]}`);
-      const g = glyphs(r).filter((n) => n.name !== 'close');
+      const g = glyphs(r).filter((n) => n.name !== 'close' && n.name !== 'neutralGlyph');
+      // #3038 (owner decision 2026-12-30): the neutral tone's own glyph, off by default, in every style; no other tone has one.
+      const ng = find(r, 'neutralGlyph'), nc = find(r, 'neutralIconCell');
+      if (tone !== 'neutral' ? ng || nc : ng?.nestTarget !== 'icon/status-info-solid' || ng.descendantFills !== 'color/icon/primary' || ng.bound?.width !== 'icon/size/md' || [ng, nc].some((n) => n?.visible !== false || n.visibleProp !== 'neutral icon'))
+        wrong.push(`${name} neutral icon ${ng?.nestTarget ?? 'none'} in ${ng?.descendantFills}, shown ${ng?.visible ?? true}/${nc?.visible ?? true}, by ${ng?.visibleProp}/${nc?.visibleProp}`);
       if (GLYPH[tone] === null ? g.length !== 0 : (g.length !== 1 || g[0].nestTarget !== GLYPH[tone] || g[0].descendantFills !== `color/icon/${tone}` || g[0].bound?.width !== 'icon/size/md'))
         wrong.push(`${name} glyph ${g.map((n) => `${n.nestTarget} in ${n.descendantFills}`).join(', ') || 'none'}`);
       // The title's ink is the nested Title's (#2456), whose default surface binds text.primary (`title/ink`).
@@ -9789,6 +9794,30 @@ arm: {
     }
     ok(wrong.length === 0 && outlined.length === 10,
       `banner members, Tinted and Outlined (#2924, #3225): each paints foreground.<tone>-subtle (neutral: foreground.primary, #5185) at Tinted and background.primary at Outlined, with a 1px border.<tone> edge (neutral: border.tertiary), its tone's glyph in icon.<tone> (neutral: none), text.primary ink on the title and the body text, radius md contained and none full-bleed, built 480 contained and 960 full-bleed with no side edges at full-bleed, and nests ONE text action, the standard Button in the banner's text.primary on every tone (#3038, #5047), and a flush close dismiss, both off${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
+
+    // #3038 (owner decisions of 2026-12-22 and 2026-12-30): BOLD, every color typed from the decisions. A status tone fills with
+    // `foreground.<tone>`, everything on it is `text.on-<tone>` or `icon.on-<tone>`, and its edge is transparent; neutral is
+    // Tinted's member, field for field (Q2 B). A ring and the action's spinner are for code alone.
+    const bold = figmaAnatomySet(applyBannerStyle(bannerDef, 'bold')) as any[];
+    const boldWrong: string[] = [];
+    for (const m of bold) {
+      const name = planComponentName(m), tone = /tone=(\w+)/.exec(name)?.[1] ?? '', r = m.root;
+      if (tone === 'neutral') {
+        if (JSON.stringify(r) !== JSON.stringify(set.find((x) => planComponentName(x) === name)?.root)) boldWrong.push(`${name} is not as at Tinted`);
+        continue;
+      }
+      const words = `color/text/on-${tone}`, mark = `color/icon/on-${tone}`;
+      const got = {
+        fill: r.paints?.fills, edge: r.paints?.strokes, glyph: find(r, 'toneGlyph')?.descendantFills, body: find(r, 'bodyText')?.paints?.fills,
+        ...Object.fromEntries(['title', 'link', 'action', 'close'].map((p) => { const n = find(r, p); return [p, [n?.nestTextInk, n?.descendantFills, n?.nestCodeInk?.icon, n?.nestCodeInk?.ring].map((x) => x ?? '-').join(' ')]; })),
+      } as Record<string, string>;
+      const decided: Record<string, string> = {
+        fill: `color/foreground/${tone}`, edge: 'color/border/transparent', glyph: mark, body: words,
+        title: `${words} - - -`, link: `${words} - - ${mark}`, action: `${words} - ${mark} ${mark}`, close: `- ${mark} - ${mark}`,
+      };
+      for (const [k, v] of Object.entries(decided)) if (got[k] !== v) boldWrong.push(`${name} ${k} ${got[k]}, want ${v}`);
+    }
+    ok(bold.length === 10 && boldWrong.length === 0, `#3038 banner Bold: the four status tones fill solid, with one color for everything on them and no visible edge, and neutral is Tinted's (${boldWrong.slice(0, 3).join('; ') || '10 members'})`);
 
     // #3225 (Q-BN2.1 A, Q-BN4.1 A): the body row, the body text, the inline link and the rich body, typed from the decision.
     //   · the body row wraps (layoutWrap WRAP) and aligns on the text baseline, shown by default behind `body`;
@@ -9815,7 +9844,7 @@ arm: {
       `banner #3225 body: on all 10 members the body row stacks the body text, then the link on its own line (shown, behind body); the body text fills the column with no max width (#5047 A) and drives body text; the link is an inline, default-weight, medium Link, off; the rich body is an empty slot, off${bodyWrong.length ? ` — ${bodyWrong.join('; ')}` : ''}`);
     // ONE-LINE CENTERING (#5047, owner answer A): the root lines its children up on the text's first baseline, and each glyph
     // sits centered, out of the flow, over one invisible line of the body type in a square of its own size. Typed from the
-    // decision and the Figma test that passed. Neutral has no glyph, so no cell for one.
+    // decision and the Figma test that passed. Neutral has a cell of its own, off by default (#3038).
     const lineWrong = set.flatMap((m) => {
       const cellOff = (cell: string, line: string, glyph: string, size: string): string[] => {
         const c = find(m.root, cell), l = find(m.root, line), g = find(m.root, glyph);
@@ -9823,7 +9852,7 @@ arm: {
           && c.children.length === 2 && l?.type === 'TEXT' && l.zeroOpacity === true && l.characters === 'x' && !l.propertyRef && l.textStyle === find(m.root, 'bodyText')?.textStyle && g?.absoluteCenter === true ? [] : [cell];
       };
       const off = [...(m.root.counterAxisAlignItems === 'BASELINE' ? [] : [`root ${m.root.counterAxisAlignItems}`]),
-        ...(m.coord.tone === 'neutral' ? (find(m.root, 'iconCell') ? ['a glyph cell on neutral'] : []) : cellOff('iconCell', 'iconLine', 'toneGlyph', 'icon/size/md')),
+        ...(m.coord.tone === 'neutral' ? (find(m.root, 'iconCell') ? ['a status glyph cell on neutral'] : cellOff('neutralIconCell', 'neutralIconLine', 'neutralGlyph', 'icon/size/md')) : cellOff('iconCell', 'iconLine', 'toneGlyph', 'icon/size/md')),
         ...cellOff('closeCell', 'closeLine', 'close', 'icon/size/sm')];
       return off.length ? [`${planComponentName(m)} ${off.join(', ')}`] : [];
     });
@@ -9937,8 +9966,8 @@ arm: {
       ...Object.entries(fp.texts ?? {}).map(([k, t]: [string, any]) => t.figmaName ?? k),
       ...Object.entries(fp.booleans ?? {}).map(([k, b]: [string, any]) => (typeof b === 'object' && b.figmaName) || k),
     ];
-    ok(JSON.stringify(propNames) === JSON.stringify(['↳ body text', 'title', 'body', 'rich body', 'icon', 'actions', '↳ link', 'close']),
-      `banner Figma properties: ↳ body text, title, body, rich body, icon, actions, ↳ link, close (#5476), all lowercase (Q345, #3225), the close named as Toast's and Dialog's (#3554 Q-CC26 A), and no second action (Q533.1) (got ${propNames.join(', ')})`);
+    ok(JSON.stringify(propNames) === JSON.stringify(['↳ body text', 'title', 'body', 'rich body', 'icon', 'neutral icon', 'actions', '↳ link', 'close']),
+      `banner Figma properties: ↳ body text, title, body, rich body, icon, neutral icon (#3038), actions, ↳ link, close (#5476), all lowercase (Q345, #3225), the close named as Toast's and Dialog's (#3554 Q-CC26 A), and no second action (Q533.1) (got ${propNames.join(', ')})`);
     // Q533.1 from the other side: the banner's one action is not grouped, so Button group neither pairs with Banner nor
     // says in its prose that it holds a banner's actions (review on #2786).
     const bg = componentDefs.find((d) => d.id === 'button-group')!;
@@ -9979,6 +10008,7 @@ arm: {
         [edge, 'background.primary', 3, `${style}: the ${t} edge against the page`],
         // A status tone's glyph on its fill; the neutral tone has none, and its edge is what carries the shape on a fill
         // close to the page (1.08–1.22:1), so the edge is held against the fill too.
+        ...(t === 'neutral' ? [['icon.primary', fill, 3, `${style}: the neutral tone's optional icon on its fill`]] : []),
         t === 'neutral' ? [edge, fill, 3, `${style}: the ${t} edge against its fill`] : [`icon.${t}`, fill, 3, `${style}: the ${t} glyph on its fill`],
         // #3225 (Q-BN4 all A): the inline link's rest ink on the fill, in every tone.
         ['text.link.rest', fill, 4.5, `${style}: the inline link on the ${t} fill`],
@@ -9993,7 +10023,7 @@ arm: {
       ] as [string, string, number, string][];
     }));
     ok(actionInk === 'text.primary', `#3038 banner action ink: ${actionInk}`);
-    ok(PAIRS.length === 90, `banner contrast covers 90 pairs, 9 per tone in each of the 2 Banner styles (got ${PAIRS.length})`);
+    ok(PAIRS.length === 92, `banner contrast covers 92 pairs, 9 per tone and the neutral icon in each of the 2 Banner styles (got ${PAIRS.length})`);
     for (const [a, b, floor, what] of PAIRS) {
       const { measured, low, min } = measure(a, b, floor);
       ok(measured === CELLS && low.length === 0,
@@ -15939,8 +15969,8 @@ arm: {
       ['tagStyle', 'underline'],
       // #2958 (Q588b A): "Dialog title size" adds no token; Medium and Small move only the materialized Dialog def.
       ['dialogTitleSize', 'medium'], ['dialogTitleSize', 'small'],
-      // #2924 (Q707 A): "Banner style: Outlined" adds no token; it moves only the materialized Banner def.
-      ['bannerStyle', 'outlined'],
+      // #2924 (Q707 A): "Banner style: Outlined" and Bold (#3038) add no token; each moves only the materialized Banner def.
+      ['bannerStyle', 'outlined'], ['bannerStyle', 'bold'],
       // #3345, #4981 Q3 (Full is the default since #4981): "Current page indicator: Partial" adds no token; it moves only the materialized NavItem def's bar.
       ['currentIndicator', 'partial'],
     ];
@@ -23442,8 +23472,8 @@ arm: {
       }
     }
 
-    // (#2924) BANNER STYLE — one brand-wide surface for every banner (owner Q693 A, Q707 A: Tinted and Outlined; Bold held
-    // on #3038). SUBJECT = `applyBannerStyle`; ORACLE = refs, var names and copy typed here from the decision (Tinted →
+    // (#2924) BANNER STYLE — one brand-wide surface for every banner (owner Q693 A, Q707 A: Tinted and Outlined; Bold
+    // since #3038). SUBJECT = `applyBannerStyle`; ORACLE = refs, var names and copy typed here from the decision (Tinted →
     // `color.foreground.{tone}-subtle`, Outlined → `color.background.primary`), never read off the materializer (docs/34).
     {
       const banner = componentDefs.find((x) => x.id === 'banner')!;
@@ -23452,8 +23482,8 @@ arm: {
       // #5185: the neutral tone's Tinted fill is the first surface step, `foreground.primary`.
       const TINT = (t: string): string => (t === 'neutral' ? 'color.foreground.primary' : `color.foreground.${t}-subtle`);
       const EDGE = (t: string): string => (t === 'neutral' ? 'color.border.tertiary' : `color.border.${t}`);
-      const moved = componentDefs.filter((d) => applyBannerStyle(d, 'tinted') !== d || (d.id !== 'banner' && applyBannerStyle(d, 'outlined') !== d)).map((d) => d.id);
-      ok(moved.length === 0, `#2924 identity: Tinted returns every def unchanged, and Outlined every def but Banner (moved: ${moved.join(', ') || 'none'})`);
+      const moved = componentDefs.filter((d) => applyBannerStyle(d, 'tinted') !== d || (d.id !== 'banner' && applyBannerStyle(d, 'outlined') !== d) || (d.id !== 'banner' && applyBannerStyle(d, 'bold') !== d)).map((d) => d.id);
+      ok(moved.length === 0, `#2924 identity: Tinted returns every def unchanged, and Outlined and Bold every def but Banner (moved: ${moved.join(', ') || 'none'})`);
       // The reach is each def's `levers.bannerStyle` (#3698 R5); EXPECTED is typed here.
       const BANNER_STYLE_FILL_KEYS = Object.fromEntries(componentDefs.filter((d) => d.levers?.bannerStyle).map((d) => [d.id, d.levers!.bannerStyle!.fills]));
       ok(JSON.stringify(BANNER_STYLE_FILL_KEYS) === JSON.stringify({ banner: ['info.fill', 'success.fill', 'warning.fill', 'danger.fill', 'neutral.fill'] })
@@ -23469,15 +23499,28 @@ arm: {
       try { applyBannerStyle({ ...banner, tokens: { ...banner.tokens, 'warning.fill': 'color.foreground.warning' } }, 'outlined'); } catch (e) { threw = (e as Error).message; }
       ok(threw.includes('"Banner style" rebinds warning.fill') && threw.includes('color.foreground.warning there'),
         `#2924 refusal: a fill that is not its tone's tint throws by name rather than rebinding it (${threw || 'no throw'})`);
-      ok(validateBrandInput({ ...MINIMAL_BRAND, bannerStyle: 'outlined' } as any).length === 0 && validateBrandInput({ ...MINIMAL_BRAND, bannerStyle: 'bold' } as any).length > 0,
-        '#2924 input: bannerStyle accepts outlined and rejects bold, which is held on #3038');
+      threw = '';
+      try { applyBannerStyle({ ...banner, levers: { bannerStyle: { ...banner.levers!.bannerStyle!, boldInks: { titleBox: { text: 'label' } } } } }, 'bold'); } catch (e) { threw = (e as Error).message; }
+      ok(threw.includes(`"Banner style" colors the nested part 'titleBox', and the def has a 'box' part there`), `#3038 refusal: Bold's inks on a part that nests nothing throw by name (${threw || 'no throw'})`);
+      ok(['outlined', 'bold'].every((s) => validateBrandInput({ ...MINIMAL_BRAND, bannerStyle: s } as any).length === 0) && validateBrandInput({ ...MINIMAL_BRAND, bannerStyle: 'solid' } as any).length > 0,
+        '#2924 #3038 input: bannerStyle accepts outlined and bold, and rejects any other word');
+      const asBold = validateComponentDef(applyBannerStyle(banner, 'bold')).errors;
+      ok(asBold.length === 0, `#3038 the Bold def validates (${asBold.join(' | ') || 'clean'})`);
+      // `hostInkWhen`: each refusal, by name.
+      const withLink = (patch: object) => validateComponentDef({ ...banner, anatomy: { ...banner.anatomy!, parts: { ...banner.anatomy!.parts, link: { ...banner.anatomy!.parts.link!, ...patch } } } } as typeof banner).errors.join(' | ');
+      for (const [why, patch, want] of [
+        ['no hostInk', { hostInkWhen: { tone: ['info'] } }, /'link' declares 'hostInkWhen' without 'hostInk'/],
+        ['no axis', { hostInk: { text: 'label' }, hostInkWhen: {} }, /'link' declares an empty 'hostInkWhen'/],
+        ['an axis the def lacks', { hostInk: { text: 'label' }, hostInkWhen: { mood: ['info'] } }, /hostInkWhen on 'mood', which is not one of the def's variant axes/],
+        ['a value the axis lacks', { hostInk: { text: 'label' }, hostInkWhen: { tone: ['calm'] } }, /hostInkWhen tone \[calm\] — name one or more of \[info, success, warning, danger, neutral\]/],
+      ] as const) ok(want.test(withLink(patch)), `#3038 hostInkWhen refuses ${why} (${withLink(patch) || 'no error'})`);
       const lever = leverManifest.find((l) => l.key === 'bannerStyle');
       const order = leverManifest.filter((l) => l.group === 'form').map((l) => l.key);
       ok(lever?.label === 'Banner style' && lever.group === 'form' && lever.kind === 'value' && lever.control === 'enum' && lever.default === 'tinted' && !lever.advanced
-        && JSON.stringify(lever.options?.map((o) => [o.value, o.label])) === JSON.stringify([['tinted', 'Tinted'], ['outlined', 'Outlined']])
-        && lever.description === 'The surface of every banner. Tinted fills it with the tone’s tint; Outlined draws the edge in the tone on the page color. Either way the edge and glyph clear 3:1.'
+        && JSON.stringify(lever.options?.map((o) => [o.value, o.label])) === JSON.stringify([['tinted', 'Tinted'], ['outlined', 'Outlined'], ['bold', 'Bold']])
+        && lever.description === 'The surface of every banner. Tinted fills it with the tone’s tint; Outlined draws the edge in the tone on the page color; Bold fills it with the solid tone and draws everything on it in one color. A neutral banner stays light in Bold. In every style the glyph clears 3:1.'
         && order.indexOf('bannerStyle') === order.indexOf('dialogTitleSize') + 1,
-        `#2924 lever (DRAFT copy, Q2 on #2924): "Banner style", Tinted / Outlined, default Tinted, a value lever, not advanced, in Form after Dialog title size (form order: ${order.join(', ')})`);
+        `#2924 lever (DRAFT copy, Q2 on #2924): "Banner style", Tinted / Outlined / Bold, default Tinted, a value lever, not advanced, in Form after Dialog title size (form order: ${order.join(', ')})`);
       // THE PROJECTION: every one of the 8 members' fill and edge, read off the plan as Figma will bind them.
       for (const [style, fill] of [['tinted', (t: string) => TINT(t).replace(/\./g, '/')], ['outlined', () => 'color/background/primary']] as const) {
         const plans = figmaAnatomySet(applyBannerStyle(banner, style)) as any[];
@@ -28008,16 +28051,18 @@ arm: {
     const RING: Record<string, string | undefined> = { outline: undefined, ghost: 'focus/ring/offset' };
     const plans = figmaAnatomySet(counter, { swapTarget: 'placeholder' });
     ok(JSON.stringify(counter.variants?.appearance) === JSON.stringify(['outline', 'ghost']) && JSON.stringify(counter.variants?.size) === JSON.stringify(SIZES)
-      && JSON.stringify(counter.figmaProperties?.stateAxis?.values) === JSON.stringify(STATES) && plans.length === 18,
-      `#2427 counter/axes: appearance [outline, ghost] (Q283.4 A), size medium first (Q283.6 B, now every ladder's rule under Q1 B), state [rest, focus-visible, disabled], 18 members (got ${JSON.stringify(counter.variants)} × ${JSON.stringify(counter.figmaProperties?.stateAxis?.values)} = ${plans.length})`);
+      && JSON.stringify(counter.figmaProperties?.stateAxis?.values) === JSON.stringify(STATES) && JSON.stringify(counter.variants?.surface) === JSON.stringify(['default', 'inverse']) && plans.length === 36,
+      `#2427 #3038 counter/axes: appearance [outline, ghost] (Q283.4 A), size medium first (Q283.6 B, now every ladder's rule under Q1 B), state [rest, focus-visible, disabled], surface [default, inverse] (Q3 A), 36 members (got ${JSON.stringify(counter.variants)} × ${JSON.stringify(counter.figmaProperties?.stateAxis?.values)} = ${plans.length})`);
     const offNest: string[] = [], offRow: string[] = [], offPaint: string[] = [], offRing: string[] = [], offLabel: string[] = [];
     for (const p of plans) {
       const name = planComponentName(p);
-      const ap = String(p.coord.appearance), st = String(p.coord.state), sz = String(p.size);
+      const ap = String(p.coord.appearance), st = String(p.coord.state), sz = String(p.size), sf = String(p.coord.surface);
+      // #3038: on the inverse surface each color is its `color.inverse` counterpart, spelled here and not by the projector.
+      const on = (v: string): string => (sf === 'inverse' ? v.replace(/^color\//, 'color/inverse/') : v);
       const control = p.root.children.find((c) => c.name === 'control');
       for (const side of ['decrement', 'increment']) {
         const n = control?.children.find((c) => c.name === side);
-        const want = { shape: SHAPE[ap], size: sz, surface: 'default', tone: 'neutral', state: st === 'disabled' ? 'disabled' : 'rest' };
+        const want = { shape: SHAPE[ap], size: sz, surface: sf, tone: 'neutral', state: st === 'disabled' ? 'disabled' : 'rest' };
         if (n?.nestTarget !== 'flush-icon-button' || JSON.stringify(n?.nestVariant) !== JSON.stringify(want) || JSON.stringify(n?.nestExpose) !== JSON.stringify(['state']))
           offNest.push(`${name}/${side}: ${n?.nestTarget} ${JSON.stringify(n?.nestVariant)} exposing ${JSON.stringify(n?.nestExpose)}, want ${JSON.stringify(want)}`);
       }
@@ -28039,7 +28084,7 @@ arm: {
         offRow.push(`${name}: min height ${control?.bound?.minHeight}, height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft ?? control?.paddingPx?.paddingLeft}/${control?.bound?.paddingRight ?? control?.paddingPx?.paddingRight}, value ${entry?.minWidth} wide`);
       const own = control ? shownPaints(planPaintVars({ ...control, children: [] })) : [];
       // Q-CC10 A (#3554): a disabled outline keeps a box, Text field's disabled fill and edge, literals.
-      const wantPaint = ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest'];
+      const wantPaint = (ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest']).map(on);
       // The edge weight (#3399): the hairline, and the focus width while the value has focus. Literals.
       // Ghost's transparent edge (#1758): nothing at the top and bottom, the hairline at the ends.
       const wantWeight = ap === 'ghost' ? 'border-width/none border-width/hairline border-width/none border-width/hairline'
@@ -28049,10 +28094,10 @@ arm: {
       if (JSON.stringify([...own].sort()) !== JSON.stringify([...wantPaint].sort())) offPaint.push(`${name}: box paints [${own.join(', ')}], want [${wantPaint.join(', ')}]`);
       const value = entry?.children.find((c) => c.name === 'value');
       // The value on the disabled outline fill takes the on-fill ink (#784); ghost's sits on the page.
-      const ink = st !== 'disabled' ? 'color/text/primary' : ap === 'outline' ? 'color/disabled/on-fill' : 'color/disabled/text';
+      const ink = on(st !== 'disabled' ? 'color/text/primary' : ap === 'outline' ? 'color/disabled/on-fill' : 'color/disabled/text');
       if (value?.paints?.fills !== ink) offPaint.push(`${name}: value ${value?.paints?.fills}, want ${ink}`);
       const ring = control?.children.find((c) => c.name === 'focusRing');
-      if ((st === 'focus-visible' && RING[ap] !== undefined) !== !!ring || (ring && ring.absoluteInset !== RING[ap])) offRing.push(`${name}: ring ${ring ? ring.absoluteInset : 'absent'}`);
+      if ((st === 'focus-visible' && RING[ap] !== undefined) !== !!ring || (ring && (ring.absoluteInset !== RING[ap] || ring.nestVariant?.surface !== sf))) offRing.push(`${name}: ring ${ring ? `${ring.absoluteInset}, ${ring.nestVariant?.surface}` : 'absent'}`);
     }
     ok(offNest.length === 0, `#2427 counter/nests: both buttons nest the neutral FlushIconButton exposing [state], outline → flush and ghost → round (Q287 A), at rest unless the Counter is disabled (Q283.7)${offNest.length ? ` — ${offNest.slice(0, 3).join('; ')}` : ''}`);
     ok(offLabel.length === 0, `#2427 counter/label-dims: the nested FieldLabel is primary and regular (#3200) at the Counter's size, disabled on the Counter's disabled members and at rest on the rest${offLabel.length ? ` — ${offLabel.slice(0, 3).join('; ')}` : ''}`);
@@ -28128,15 +28173,15 @@ arm: {
       const control = p.root.children.find((c) => c.name === 'control');
       for (const side of ['decrement', 'increment']) {
         const n = control?.children.find((c) => c.name === side);
-        const want = ap === 'outline' && st === 'disabled' ? 'color/disabled/on-fill' : undefined;
+        const want = ap === 'outline' && st === 'disabled' ? (p.coord.surface === 'inverse' ? 'color/inverse/disabled/on-fill' : 'color/disabled/on-fill') : undefined;
         if (n?.type !== 'NESTED_INSTANCE' || n.descendantFills !== want) off.push(`${planComponentName(p)}/${side}: ${n?.type} ${String(n?.descendantFills)}, want ${String(want)}`);
         if (n?.descendantFills) pairs.push({ at: `${planComponentName(p)}/${side}`, ink: n.descendantFills, ground: control?.paints?.fills });
       }
     }
-    ok(off.length === 0 && pairs.length === 6,
-      `#3554 counter/host-ink: on a disabled outline Counter both nested glyphs draw in color/disabled/on-fill (Q-FL1 A), pushed as descendantFills on the nested instance (Q-FL1.1 A); ghost and every enabled member push nothing (${pairs.length} pushed of 6${off.length ? ` — ${off.slice(0, 3).join('; ')}` : ''})`);
-    ok(pairs.every((x) => x.ground === 'color/disabled/fill'),
-      `#3554 counter/host-ink ground: every pushed glyph sits on the control's color/disabled/fill (${pairs.filter((x) => x.ground !== 'color/disabled/fill').map((x) => `${x.at} on ${String(x.ground)}`).join('; ') || 'ok'})`);
+    ok(off.length === 0 && pairs.length === 12,
+      `#3554 counter/host-ink: on a disabled outline Counter both nested glyphs draw in color/disabled/on-fill (Q-FL1 A), pushed as descendantFills on the nested instance (Q-FL1.1 A); ghost and every enabled member push nothing (${pairs.length} pushed of 12${off.length ? ` — ${off.slice(0, 3).join('; ')}` : ''})`);
+    ok(pairs.every((x) => x.ground === x.ink.replace('on-fill', 'fill')),
+      `#3554 counter/host-ink ground: every pushed glyph sits on the control's color/disabled/fill (${pairs.filter((x) => x.ground !== x.ink.replace('on-fill', 'fill')).map((x) => `${x.at} on ${String(x.ground)}`).join('; ') || 'ok'})`);
     const roleOf = (v: string) => v.replace(/^color\//, '').replace(/\//g, '.');
     const low: string[] = [];
     let measured = 0, expected = 0;
@@ -28164,31 +28209,55 @@ arm: {
     }) as unknown as ComponentDef;
     const noIcon = Object.fromEntries(Object.entries(counter.tokens).filter(([k]) => !/(^|\.)icon(\.|$)/.test(k)));
     const HOST_INK_CASES: Array<{ why: string; def: ComponentDef; want: RegExp }> = [
-      { why: 'a part that builds no instance', def: { ...counter, anatomy: { ...counter.anatomy!, parts: { ...counter.anatomy!.parts, entry: { ...counter.anatomy!.parts.entry!, hostInk: 'icon' } } } } as unknown as ComponentDef, want: /'entry' declares 'hostInk' but is kind 'box'/ },
-      { why: 'a slot other than icon or label', def: withStep({ hostInk: 'value' }), want: /declares hostInk 'value' — only 'icon' and 'label'/ },
+      { why: 'a part that builds no instance', def: { ...counter, anatomy: { ...counter.anatomy!, parts: { ...counter.anatomy!.parts, entry: { ...counter.anatomy!.parts.entry!, hostInk: { icon: 'icon' } } } } } as unknown as ComponentDef, want: /'entry' declares 'hostInk' but is kind 'box'/ },
+      { why: 'an empty map', def: withStep({ hostInk: {} }), want: /'decrement' declares an empty 'hostInk'/ },
+      { why: 'the one-slot form it replaced', def: withStep({ hostInk: 'icon' }), want: /'decrement' declares an empty 'hostInk'/ },
+      { why: 'a key the map does not have', def: withStep({ hostInk: { value: 'icon' } }), want: /declares hostInk 'value' — a host colors only what is inside the nested component: \[text, icon, ring\]/ },
+      { why: 'a word that is no paint slot', def: withStep({ hostInk: { icon: 'glyph' } }), want: /declares hostInk icon 'glyph', which is not a paint slot/ },
+      { why: 'a ring in a color the host does not bind', def: withStep({ hostInk: { icon: 'icon', ring: 'line' } }), want: /declares hostInk ring 'line' but the def binds no 'line' paint key/ },
       { why: 'hostInk beside fixedPaint', def: withStep({ fixedPaint: true }), want: /declares both 'hostInk' and 'fixedPaint'/ },
-      { why: 'a host that keys no icon ink', def: withStep({}, noIcon), want: /declares hostInk 'icon' but the def binds no 'icon' paint key/ },
+      { why: 'a host that keys no icon ink', def: withStep({}, noIcon), want: /declares hostInk icon 'icon' but the def binds no 'icon' paint key/ },
     ];
     for (const c of HOST_INK_CASES) {
       const errs = validateComponentDef(c.def).errors;
       ok(errs.some((e) => c.want.test(e)), `#3554 hostInk refuses ${c.why} (errors: ${errs.join(' | ') || 'none'})`);
     }
-    // #3038 — THE WORDS' INK (`hostInk: 'label'`), and #5577 — THE SWITCH THE PANEL LISTS FIRST: each refusal, by name.
+    // #3038 — THE WORDS' INK (`hostInk.text`), and #5577 — THE SWITCH THE PANEL LISTS FIRST: each refusal, by name.
     const bannerNow = componentDefs.find((d) => d.id === 'banner')!;
     const withAction = (patch: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ ...bannerNow, ...more, anatomy: { ...bannerNow.anatomy!, parts: { ...bannerNow.anatomy!.parts, action: { ...bannerNow.anatomy!.parts.action!, ...patch } } } }) as unknown as ComponentDef;
     const { label: _label, ...noLabel } = bannerNow.tokens;
     const WORDS_CASES: Array<{ why: string; def: ComponentDef; want: RegExp }> = [
-      { why: "a label ink on a member a designer can switch", def: withAction({ nesting: { kind: 'nest-exposed', variant: (bannerNow.anatomy!.parts.action!.nesting as { variant: object }).variant, expose: ['appearance'] } }), want: /'action' declares hostInk 'label' with nesting 'nest-exposed'/ },
-      { why: 'a label ink the host binds no key for', def: withAction({}, { tokens: noLabel }), want: /declares hostInk 'label' but the def binds no 'label' paint key/ },
+      { why: "a label ink on a member a designer can switch", def: withAction({ nesting: { kind: 'nest-exposed', variant: (bannerNow.anatomy!.parts.action!.nesting as { variant: object }).variant, expose: ['appearance'] } }), want: /'action' declares hostInk 'text' with nesting 'nest-exposed'/ },
+      { why: 'a label ink the host binds no key for', def: withAction({}, { tokens: noLabel }), want: /declares hostInk text 'label' but the def binds no 'label' paint key/ },
       { why: 'a panel that leads with no switch of the set', def: { ...bannerNow, figmaProperties: { ...bannerNow.figmaProperties!, panelFirst: ['glyph'] } }, want: /panelFirst: 'glyph' is not one of this def's switches/ },
     ];
     for (const c of WORDS_CASES) {
       const errs = validateComponentDef(c.def).errors;
       ok(errs.some((e) => c.want.test(e)), `#3038 #5577 refuses ${c.why} (errors: ${errs.join(' | ') || 'none'})`);
     }
-    let severalTexts = '';
-    try { figmaAnatomySet(withAction({ nests: 'badge', nesting: { kind: 'nest-fixed', variant: {} }, overrides: undefined })); } catch (e) { severalTexts = (e as Error).message; }
-    ok(/'action' pushes its label ink into 'badge', which draws \d texts .* must draw one/.test(severalTexts), `#3038 refuses a label ink on a nest that does not draw one text (${severalTexts || 'projected'})`);
+    // What a nested component never draws can't take an ink, and the message names it. EXPECTED: typed here.
+    const thrown = (d: ComponentDef): string => { try { figmaAnatomySet(d); return ''; } catch (e) { return (e as Error).message; } };
+    const nesting = (id: string, hostInk: object) => withAction({ nests: id, nesting: { kind: 'nest-fixed', variant: {} }, overrides: undefined, hostInk });
+    for (const [why, d, want] of [
+      ['text on a nest that draws several', nesting('badge', { text: 'label' }), /'action' pushes its text ink into 'badge', which draws \d texts .* must draw one/],
+      ['an icon on a nest with no glyph', nesting('title', { icon: 'icon' }), /'action' pushes its icon ink into 'title', which draws no glyph/],
+      ['a ring on a nest that takes no focus', nesting('title', { ring: 'icon' }), /'action' pushes its ring ink into 'title', which draws no focus ring/],
+    ] as const) ok(want.test(thrown(d)), `#3038 hostInk refuses ${why} (${thrown(d) || 'projected'})`);
+
+    // ALL THREE AT ONCE, AND WHERE EACH LANDS (#3038). The action is built at rest with no icon, so its glyph ink (the spinner's)
+    // and its ring are for code alone; the close button draws its glyph, so that one is written. Tones are typed here: the
+    // neutral tone keys no `icon`, so nothing of it is pushed. SUBJECT: the projected nodes.
+    const three = withAction({ hostInk: { text: 'label', icon: 'icon', ring: 'icon' } });
+    three.anatomy!.parts.close = { ...three.anatomy!.parts.close!, hostInk: { icon: 'icon', ring: 'icon' } } as PartDef;
+    ok(validateComponentDef(three).errors.length === 0, `#3038 a map with all three validates (${validateComponentDef(three).errors.join(' | ') || 'clean'})`);
+    const deep = (n: FigmaNodePlan, name: string): FigmaNodePlan | undefined => n.name === name ? n : n.children.map((c) => deep(c, name)).find(Boolean);
+    const astray = figmaAnatomySet(three).flatMap((p) => {
+      const tone = String(p.coord.tone), ink = tone === 'neutral' ? undefined : `color/icon/${tone}`;
+      const got = (n: FigmaNodePlan | undefined) => JSON.stringify([n?.nestTextInk ?? null, n?.descendantFills ?? null, n?.nestCodeInk?.icon ?? null, n?.nestCodeInk?.ring ?? null]);
+      const want = { action: JSON.stringify(['color/text/primary', null, ink ?? null, ink ?? null]), close: JSON.stringify([null, ink ?? null, null, ink ?? null]) };
+      return (['action', 'close'] as const).filter((n) => got(deep(p.root, n)) !== want[n]).map((n) => `${tone}/${n} ${got(deep(p.root, n))}, want ${want[n]}`);
+    });
+    ok(astray.length === 0, `#3038 hostInk map: words and a drawn glyph are written, a ring and a spinner's ink are for code alone (${astray.slice(0, 2).join('; ') || 'all 10 members'})`);
   }
 
   // ---- #4017: THE CONTROLS WITH A LABEL AND AN ICON DRAW A BUTTON'S ICON — owner decision Q-FG3 A (2026-12-22) ----
@@ -31138,7 +31207,8 @@ arm: {
     // ink into a swapped icon instance cannot paint the instance itself; and since #864 a GLYPH's own ink
     // travels the same channel, because the node `createNodeFromSvg` returns is a FRAME wrapping the
     // outline — the frame is the artboard, so a fill on it paints a square BEHIND the glyph.
-    ok(paintJs.includes("x.type==='VECTOR'"), 'anatomy/paint: ink reaches the VECTORs inside the node — for a swapped instance that is the only reachable outline, and for a GLYPH the wrapper frame is the artboard, so painting it would paint a square behind the glyph');
+    // A combined shape in an icon somebody drew takes it as a vector does (#5636), so the filter names both, short for the paste budget.
+    ok(paintJs.includes('node.findAll(x=>/^(VEC|BOO)/.test(x.type))'), 'anatomy/paint: ink reaches the VECTORs and combined shapes inside the node — for a swapped instance that is the only reachable outline, and for a GLYPH the wrapper frame is the artboard, so painting it would paint a square behind the glyph');
     // Read back from the ARRAY, not the node: a paint binding lives on the paint object, so
     // `node.boundVariables.fills` is not where it is — the read-back would silently always pass.
     ok(paintJs.includes('arr[0].boundVariables.color') && paintJs.includes('DISCARDED (paint set'),
@@ -37035,12 +37105,14 @@ arm: {
             // The cell carries the code input's two statuses since Q-CC1 A (#3554); the Counter has no status axis.
             const statuses = id === 'counter' ? ['default'] : id === 'code-input-cell' ? ['default', 'error'] : Object.keys(ROLE);
             const sizes = fd.variants?.size ?? [];
-            expected += statuses.length * sizes.length * focusStates.length * RADII.length * 2;
+            // Only Counter has an inverse surface (#3038).
+            expected += statuses.length * sizes.length * focusStates.length * RADII.length * 2 * (id === 'counter' ? 2 : 1);
             for (const plan of members) {
               const c = plan.coord as Record<string, string>;
               const status = c.status ?? 'default';
-              seen.add(`${id}/${plan.size}/${status}/${c.state}`);
-              const at = `${id} ${plan.size}/${status}/${c.state}`;
+              seen.add(`${id}/${plan.size}/${status}/${c.state}/${c.surface ?? ''}`);
+              const at = `${id} ${plan.size}/${status}/${c.state}${c.surface ? `/${c.surface}` : ''}`;
+              const role = c.surface === 'inverse' ? ROLE[status]!.replace('color/', 'color/inverse/') : ROLE[status];
               const host = planWalk(plan.root).find((n) => n.name === frame);
               if (!host) { wrong.push(`${at}: no '${frame}' in the plan`); continue; }
               if (planWalk(plan.root).some((n) => n.name === 'focusRing' || n.nestTarget === 'focus-ring')) wrong.push(`${at} plan: a focus ring is nested`);
@@ -37067,7 +37139,7 @@ arm: {
                   if (node.strokeAlign !== 'INSIDE' || node.strokesIncludedInLayout !== false)
                     wrong.push(`${where}: stroke ${String(node.strokeAlign)}, in layout ${String(node.strokesIncludedInLayout)} — the edge must run in from the outer edge and move nothing`);
                   const paint = ((node.strokes as { boundVariables?: { color?: { id?: string } } }[] | undefined) ?? [])[0]?.boundVariables?.color?.id;
-                  if (paint !== ROLE[status]) wrong.push(`${where}: edge color ${String(paint)}, not ${ROLE[status]}`);
+                  if (paint !== role) wrong.push(`${where}: edge color ${String(paint)}, not ${role}`);
                   for (const corner of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'])
                     if (bv[corner]?.value !== R) wrong.push(`${where}: ${corner} ${String(bv[corner]?.value ?? node[corner])}, not the control radius ${R}`);
                   const rings = all.filter((n) => n !== node && (n.name === 'focusRing' || (Array.isArray(n.strokes) && (n.strokes as { boundVariables?: { color?: { id?: string } } }[]).some((p) => Object.values(ROLE).includes(p.boundVariables?.color?.id ?? '')))));
@@ -40680,7 +40752,7 @@ arm: {
   const hid = (name: string, sec: number): Row => [`motion/${name}`, sec, null];
   const al = (name: string, sec: number, target: string): Row => [`motion/${name}`, sec, `motion/${target}`];
   // Each spring's settle time, read once off the emitted brief (the same in every brand: springs ignore tempo).
-  const SETTLES: Row[] = [hid('spring-duration/snappy', 0.317), hid('spring-duration/gentle', 0.435), hid('spring-duration/bouncy', 0.36), hid('spring-duration/effects', 0.231)];
+  const SETTLES: Row[] = [hid('spring-duration/snappy', 0.317), hid('spring-duration/gentle', 0.435), hid('spring-duration/bouncy', 0.36), hid('spring-duration/effects', 0.231), hid('spring-duration/soft', 0.653)];
   // The twelve presets' TIMING slots (#2857, Q-MS1 A; phase 2 adds pop and press, Q-PT4 A and Q-PT7 A, and moves `move`
   // to normal, Q-PT5 A): duration on its step, no delay (the 0ms primitive), and the reduced twin of its step. Then each
   // arriving preset's exit half (Q-PT3 A), one step shorter, at `preset/<name>/exit/*`. Typed per brand, since the
@@ -40749,6 +40821,7 @@ arm: {
     ['motion/spring/gentle', spring(0.2), null, true],
     ['motion/spring/bouncy', spring(0.4), null, true],
     ['motion/spring/effects', spring(0), null, true],
+    ['motion/spring/soft', spring(0), null, true],
     ...([['state', 'default'], ['fade', 'enter'], ['crossfade', 'default'], ['move', 'default'], ['reveal', 'enter'], ['draw', 'default'],
       ['surface', 'enter'], ['expand', 'default'], ['step', 'default'], ['settle', 'enter'], ['pop', 'enter'], ['press', 'default']] as const).map(([p, role]): ERow => [
       `motion/preset/${p}/easing`, role === 'enter' ? bez(0, 0, 0.2, 1) : bez(0.2, 0, 0, 1), `motion/easing-role/${role}`, false]),
@@ -40805,9 +40878,7 @@ arm: {
 
   // "Every DTCG motion token has a Figma form or a stated reason" (#2412 done-when): every family under
   // `<root>.motion` in the DTCG is a key of MOTION_FIGMA_COVERAGE, and the one with no form says why.
-  // Ref Legacy's families, plus the brand-only group (#2857), which only a brand that sets it emits.
-  const brandOnlyFamilies = Object.keys(buildTree(brandTheme({ ...MINIMAL_BRAND, motionPersonality: { brandOnly: { coast: { kind: 'gesture', coastTauMs: 325 } } } } as unknown as BrandInput)).tree.prism.motion);
-  const refLegacyDtcgMotion = [...new Set([...Object.keys(buildTree(refLegacyTheme()).tree[REF_LEGACY_ROOT].motion), ...brandOnlyFamilies])];
+  const refLegacyDtcgMotion = Object.keys(buildTree(refLegacyTheme()).tree[REF_LEGACY_ROOT].motion);
   const uncovered = refLegacyDtcgMotion.filter((f) => !(f in MOTION_FIGMA_COVERAGE));
   ok(uncovered.length === 0 && refLegacyDtcgMotion.length === Object.keys(MOTION_FIGMA_COVERAGE).length,
     `motion: every DTCG motion family has a Figma form or a stated reason (${refLegacyDtcgMotion.join(', ')}${uncovered.length ? ` — UNCOVERED: ${uncovered.join(', ')}` : ''})`);
@@ -40841,7 +40912,7 @@ arm: {
     const shipped = buildTree(refLegacyTheme()).tree[REF_LEGACY_ROOT].motion.spring as Record<string, { $value: Spring }>;
     const shippedErr = Object.entries(shipped).map(([k, v]) => [k, errorOf(v.$value)] as const);
     // Four since #2857: the effects spring (G1 A, stiffness 1600), sampled finer than 5ms so it keeps the same bound.
-    ok(shippedErr.map(([k]) => k).join() === 'snappy,gentle,bouncy,effects' && shippedErr.every(([, e]) => e <= SPRING_EASING_ERROR_BOUND),
+    ok(shippedErr.map(([k]) => k).join() === 'snappy,gentle,bouncy,effects,soft' && shippedErr.every(([, e]) => e <= SPRING_EASING_ERROR_BOUND),
       `#3510: each shipped spring's linear() curve stays within ${SPRING_EASING_ERROR_BOUND} of the analytic spring over its settle time (${shippedErr.map(([k, e]) => `${k} ${e.toFixed(4)}`).join(', ')})`);
     const sweep: Spring[] = [];
     for (const damping of [0.1, 0.3, 0.5, 0.7, 0.9, 1]) for (const stiffness of [50, 200, 500, 800, SPRING_MAX_STIFFNESS]) sweep.push({ damping, stiffness });
@@ -40882,10 +40953,10 @@ arm: {
     // The CSS-only source carries exactly the linearEasing leaves; the projection carries none of them.
     const cssOnly = buildCssOnly(buildTree(refLegacyTheme()).tree) as any;
     const projected = buildOverlaySet(buildTree(refLegacyTheme()).tree).base as any;
-    ok(Object.keys(cssOnly[REF_LEGACY_ROOT].motion).join() === 'spring-easing' && Object.keys(cssOnly[REF_LEGACY_ROOT].motion['spring-easing']).join() === 'snappy,gentle,bouncy,effects'
+    ok(Object.keys(cssOnly[REF_LEGACY_ROOT].motion).join() === 'spring-easing' && Object.keys(cssOnly[REF_LEGACY_ROOT].motion['spring-easing']).join() === 'snappy,gentle,bouncy,effects,soft'
       && !('$extensions' in cssOnly[REF_LEGACY_ROOT].motion['spring-easing'].snappy)
-      && !('spring-easing' in projected[REF_LEGACY_ROOT].motion) && Object.keys(projected[REF_LEGACY_ROOT].motion['spring-duration']).join() === 'snappy,gentle,bouncy,effects',
-      '#3510: the CSS-only source holds the four spring-easing curves and nothing else; the projection holds the durations and not the curves');
+      && !('spring-easing' in projected[REF_LEGACY_ROOT].motion) && Object.keys(projected[REF_LEGACY_ROOT].motion['spring-duration']).join() === 'snappy,gentle,bouncy,effects,soft',
+      '#3510: the CSS-only source holds the five spring-easing curves and nothing else where no preset is on a spring; the projection holds the durations and not the curves');
   }
 
   // Apply Theme writes it: the motion var plan carries the collection, same rows, typed per row.
@@ -41003,7 +41074,7 @@ arm: {
     && cs.files.has('./cs/x.component-contracts.json') && cs.files.has('./cs/x.component-defs.specs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-contracts.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.1' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.3' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.
@@ -41332,7 +41403,8 @@ arm: {
   // took it past.
   // All three re-measured 2026-12-22, with the swap target that ships (#5143): LAST read 33,608 B there against 32,838 B
   // with the bare name. Every chunk also gained 156 B (#4417): `__cls`, and `REFUSED (<class>: …)` on a refused font.
-  const PIN = { first: 27_985, middle: 29_393, last: 33_764 } as const; // typed by hand
+  // LAST raised to 34,403 by #3038: Banner's last variant, the neutral one, carries its optional icon, three more layers (639 B).
+  const PIN = { first: 27_985, middle: 29_393, last: 34_403 } as const; // typed by hand
   const worst = { first: { id: '', bytes: 0 }, middle: { id: '', bytes: 0 }, last: { id: '', bytes: 0 } };
   for (const def of componentDefs) {
     for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'icon/placeholder' }), 1)) {   // what ships (#5143)
@@ -44250,6 +44322,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
     // aligned on the text's first baseline, so the glyph stays beside the first line, which is what this rule protects.
     'banner.iconCell':
       "the text is one invisible letter in a fixed square, so centering places the glyph on that one line, and the banner's row holds the line level with the first line of its text.",
+    'banner.neutralIconCell': 'as banner.iconCell, for the neutral tone\'s own glyph (#3038): one invisible letter in a fixed square.',
     // #5435 (owner decision A, 2026-12-16): Switch.Row's root pairs its text column (the label, and the description
     // under it) with the switch's line-box cell, centered and `space-between`, so the switch trails at fill width. The
     // ONE row family exempt from Q?3 A: the owner chose the settings-row convention, the switch centered on the
@@ -52055,8 +52128,8 @@ arm: {
       }
     }
     const say = (off: string[]): string => off.length ? ` — WRONG (${off.length}): ${off.slice(0, 3).join('; ')}` : '';
-    // 84 members x 5 fields x 2 field styles, and Counter's 18.
-    ok(brands.length >= 5 && checked === brands.length * 3 * (84 * 5 * 2 + 18) && oneOff.length === 0,
+    // 84 members x 5 fields x 2 field styles, and Counter's 36.
+    ok(brands.length >= 5 && checked === brands.length * 3 * (84 * 5 * 2 + 36) && oneOff.length === 0,
       `#1758 one-line field height: every member of the five fields and Counter stands at its size's height, in every committed brand, density and field style (${brands.length} brands, ${checked} checked)${say(oneOff)}`);
     ok(growOff.length === 0, `#1758 field growth: one line at 200% text grows every field, and Counter where two line boxes pass its minimum (${checked} checked)${say(growOff)}`);
     ok(centerOff.length === 0, `#1758 field centering: the glyphs, the value, the caret after it and Counter's buttons center in the box at any height (${checked} checked)${say(centerOff)}`);
@@ -52844,7 +52917,7 @@ arm: {
     'field-message': { errorGlyph: 'never', warningGlyph: 'never', successGlyph: 'never' },
     'checkbox-control': { checkGlyph: 'never', dashGlyph: 'never' }, 'switch-row': { control: 'mirrors' },
     image: { markerGlyph: 'never', errorGlyph: 'never' }, avatar: { personGlyph: 'never', organizationGlyph: 'never' },
-    spinner: { ringGlyph: 'never' }, progress: { arcGlyph: 'mirrors' }, banner: { toneGlyph: 'never' },
+    spinner: { ringGlyph: 'never' }, progress: { arcGlyph: 'mirrors' }, banner: { toneGlyph: 'never', neutralGlyph: 'never' },
     '_accordion-indicator': { chevronDownGlyph: 'never', chevronUpGlyph: 'never', plusGlyph: 'never', minusGlyph: 'never' },
     'list-item': { icon: 'never' }, link: { trailingVisual: 'mirrors' },
     '_breadcrumb-separator': { chevronGlyph: 'mirrors', slashGlyph: 'never' }, breadcrumbs: { backGlyph: 'mirrors' },
@@ -53260,7 +53333,7 @@ arm: {
     ...[1, 2, 3, 4, 5, 6].map((n) => `    cell${n} -> code-input-cell`),
     '  message -> field-message',
   ]);
-  expectTree('Counter', memberOf(rtlSet(defOf('counter')), 'appearance=outline', 'size=medium', 'state=rest'), [
+  expectTree('Counter', memberOf(rtlSet(defOf('counter')), 'appearance=outline', 'size=medium', 'surface=default', 'state=rest'), [
     'container column MIN/MAX',
     '  label -> field-label',
     '  control row CENTER/CENTER pad space/150|space/150',
@@ -54573,7 +54646,10 @@ arm: {
       ['tag', { buttonLabelWeight: { labels: false as unknown as true } }, 'levers.buttonLabelWeight.labels must be true when set'],
       ['banner', { buttonLabelWeight: { labels: true } }, 'levers.buttonLabelWeight needs a size axis'],
       ['dialog', { dialogTitleSize: { titleType: 'no-such-key' } }, "levers.dialogTitleSize.titleType names 'no-such-key', which is not a bound tokens key"],
-      ['banner', { bannerStyle: { fills: ['info.fill', 'nope.fill'] } }, "levers.bannerStyle.fills names 'nope.fill', which is not a bound tokens key"],
+      ['banner', { bannerStyle: { fills: ['info.fill', 'nope.fill'], boldInks: { title: { text: 'label' } } } }, "levers.bannerStyle.fills names 'nope.fill', which is not a bound tokens key"],
+      ['banner', { bannerStyle: { fills: ['info.fill'], boldInks: {} } }, 'levers.bannerStyle.boldInks must name the nested parts that take an ink on a solid fill'],
+      ['banner', { bannerStyle: { fills: ['info.fill'], boldInks: { titleBox: { text: 'label' } } } }, "levers.bannerStyle.boldInks names 'titleBox', a 'box' part; only a nested component takes a host's ink"],
+      ['banner', { bannerStyle: { fills: ['info.fill'], boldInks: { title: { words: 'label' } } } } as unknown as ComponentDef['levers'], 'levers.bannerStyle.boldInks.title must map text, icon or ring to a paint slot (got words: label)'],
       ['link', { currentIndicator: { bar: 'label' } }, "levers.currentIndicator.bar names 'label'"],
       ['button', { outlineInteraction: { opaqueFill: false as unknown as true } }, 'levers.outlineInteraction.opaqueFill must be true when set'],
       ['button', { outlineInteraction: { opaqueFill: true, extra: 1 } as unknown as { opaqueFill: true } }, 'levers.outlineInteraction.extra is not a field of that setting'],
@@ -55941,8 +56017,7 @@ arm: {
 }
 
 // #2857 — MOTION PHASE 1 (owner decisions Q-MP2–Q-MP17, Q-MS1–Q-MS10, the clean break of 2026-11-24): primitives →
-// roles → the published preset tier `motion.preset.<name>.{duration,easing,delay,duration-reduced,transition}`, and the
-// brand-only group outside the contract. EXPECTED throughout is typed here, never read from MOTION_PRESET_DEFAULTS.
+// roles → the published preset tier `motion.preset.<name>.{duration,easing,delay,duration-reduced,transition}`. EXPECTED throughout is typed here, never read from MOTION_PRESET_DEFAULTS.
 {
   const base = { id: 'presets2857', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
   const withMotion = (mp: Record<string, unknown>) => ({ ...base, motionPersonality: mp }) as unknown as BrandInput;
@@ -56087,6 +56162,18 @@ arm: {
       `#2857 Q-MS3 A spring: a spring-eased preset plays for the spring's settle time, fades for min(settle, 100ms) under reduced motion, and its composite is springTransition (${sp.preset.settle.duration.$value}, ${sp.preset.settle['duration-reduced'].$value}, ${sp.preset.settle.transition.$type})`);
     const proj = JSON.stringify(buildBase(buildTree(brandTheme(withMotion({ presets: { settle: { easing: 'spring.gentle' } } }))).tree));
     ok(!proj.includes('springTransition') && !proj.includes('spring-easing.gentle}'), '#2857 spring preset: the conforming projection omits the spring composite and the spring curve slot (#642)');
+    // #1756: the CSS build still ships the combined value. It reads it from the CSS-only source, as a transition over
+    // the preset's own three slots.
+    const css = (buildCssOnly(buildTree(brandTheme(withMotion({ presets: { settle: { easing: 'spring.soft' } } }))).tree) as any).prism.motion.preset.settle.transition;
+    ok(css?.$type === 'transition' && JSON.stringify(css.$value) === '{"duration":"{prism.motion.preset.settle.duration}","timingFunction":"{prism.motion.preset.settle.easing}","delay":"{prism.motion.preset.settle.delay}"}' && !('$extensions' in css),
+      `#1756: a spring preset's combined transition ships to the CSS build, over its own duration, easing and delay (${JSON.stringify(css)})`);
+    // The exit half ships its own, over the exit's slots: `surface` closing on a spring.
+    const out = (buildCssOnly(buildTree(brandTheme(withMotion({ presets: { surface: { exit: { easing: 'spring.effects' } } } }))).tree) as any).prism.motion.preset.surface.exit?.transition;
+    ok(out?.$type === 'transition' && JSON.stringify(out.$value) === '{"duration":"{prism.motion.preset.surface.exit.duration}","timingFunction":"{prism.motion.preset.surface.exit.easing}","delay":"{prism.motion.preset.surface.exit.delay}"}',
+      `#1756: an exit half on a spring ships its combined transition to the CSS build too (${JSON.stringify(out)})`);
+    const soft = treeOf(withMotion({})).motion;
+    ok(JSON.stringify(soft.spring?.soft?.$value) === JSON.stringify({ damping: 1, stiffness: 200 }) && /^linear\(/.test(soft['spring-easing']?.soft?.$value ?? ''),
+      `#1756: motion.spring.soft is damping 1, stiffness 200 (the owner's value for now, 2026-12-31), with a CSS linear() curve (${JSON.stringify(soft.spring?.soft?.$value)}, ${soft['spring-duration']?.soft?.$value})`);
     const mismatch = refusal(() => brandTheme(withMotion({ presets: { settle: { easing: 'spring.gentle', duration: 'duration.slow' } } })));
     ok(/motionPersonality\.presets\.settle\.duration: a preset eased by the spring 'gentle' plays for its settle time, so its duration is 'spring-duration\.gentle' \(got 'duration\.slow'\)/.test(mismatch),
       `#2857 spring rule: a spring easing with a step duration is refused by name (${JSON.stringify(mismatch)})`);
@@ -56107,9 +56194,9 @@ arm: {
     ['a loop period', { presets: { fade: { duration: 'duration.spin' } } }, /motionPersonality\.presets\.fade\.duration: unknown duration 'duration\.spin'/],
     ['unknown easing', { presets: { fade: { easing: 'easing.nope' } } }, /motionPersonality\.presets\.fade\.easing: unknown easing 'easing\.nope'/],
     ['unknown delay', { presets: { fade: { delay: 'delay.later' } } }, /motionPersonality\.presets\.fade\.delay: unknown delay 'delay\.later'/],
-    ['unknown brand-only kind', { brandOnly: { thumb: { kind: 'wobble' } } }, /motionPersonality\.brandOnly\.thumb: unknown kind 'wobble'/],
-    ['unknown brand-only field', { brandOnly: { coast: { kind: 'gesture', friction: 2 } } }, /motionPersonality\.brandOnly\.coast: unknown field 'friction'/],
-    ['missing brand-only field', { brandOnly: { thumb: { kind: 'spring', damping: 0.7 } } }, /motionPersonality\.brandOnly\.thumb: kind 'spring' needs 'stiffness'/],
+    // Q-MH13 A (#1756): the brand-only group is gone, and a file that holds it is told, even an empty one.
+    ['the brand-only group', { brandOnly: { coast: { kind: 'gesture', coastTauMs: 325 } } }, /motionPersonality\.brandOnly: a brand holds no motion values of its own here; remove it/],
+    ['an empty brand-only group', { brandOnly: {} }, /motionPersonality\.brandOnly: a brand holds no motion values of its own here; remove it/],
   ];
   for (const [label, mp, want] of refusals) {
     const msg = refusal(() => brandTheme(withMotion(mp)));
@@ -56154,24 +56241,11 @@ arm: {
       `#2857 Figma: a default preset's slots alias its role, its step and the 0ms primitive (${g('preset/fade/easing')?.alias?.name}, ${g('preset/fade/duration')?.alias?.name}, ${g('preset/fade/delay')?.alias?.name})`);
   }
 
-  // (4) THE BRAND-ONLY GROUP STAYS OUT OF THE CONTRACT. A brand that sets it gets custom-typed leaves under
-  // motion.brand.*, which the conforming projection omits; no corpus member emits them, so the live corpus
-  // intersection and the committed baseline both leave every one out, as guaranteed and as brand-dependent.
-  const oneOffs = { thumb: { kind: 'spring', damping: 0.7, stiffness: 300 }, travel: { kind: 'distance', baseMs: 200, msPerPx: 0.5, maxMs: 900 }, coast: { kind: 'gesture', coastTauMs: 325, rubberBand: 0.55, parallax: 0.3 } };
-  const brandOnlyTheme = brandTheme(withMotion({ brandOnly: oneOffs }));
-  const bo = buildTree(brandOnlyTheme).tree.prism.motion.brand ?? {};
-  ok(bo.thumb?.$type === 'spring' && bo.travel?.$type === 'distanceDuration' && bo.coast?.$type === 'gesture'
-    && bo.travel?.$value?.msPerPx === 0.5 && bo.coast?.$value?.coastTauMs === 325 && Object.values<any>(bo).every((l) => l.$extensions?.prism3?.brandOnly === true),
-    `#2857 brand-only: a brand that sets the group emits one custom-typed motion.brand.* leaf per entry (${JSON.stringify(Object.fromEntries(Object.entries<any>(bo).map(([k, l]) => [k, l.$type])))})`);
-  ok(treeOf(withMotion({})).motion.brand === undefined, '#2857 brand-only: a brand that sets none emits no motion.brand group');
-  const baseProj = JSON.stringify(buildBase(buildTree(brandOnlyTheme).tree));
-  ok(!/"brand":\{"thumb"/.test(baseProj) && !baseProj.includes('distanceDuration'), '#2857 brand-only: the conforming projection omits the custom-typed leaves (#642)');
-  const live = buildContract();
-  const committed = readBaseline();
-  const inContract = (c: { guaranteed: Record<string, string>; brandDependent: string[] }) =>
-    [...Object.keys(c.guaranteed), ...c.brandDependent].filter((p) => p.startsWith('motion.brand.') || p === 'motion.brand');
-  ok(inContract(live).length === 0 && inContract(committed).length === 0 && Object.keys(live.guaranteed).includes('motion.duration.longest'),
-    `#2857 brand-only: no motion.brand.* path is guaranteed or brand-dependent, in the live corpus contract or the committed baseline (live ${JSON.stringify(inContract(live))}, committed ${JSON.stringify(inContract(committed))})`);
+  // (4) NO BRAND-ONLY GROUP (Q-MH13 A, #1756): the brand-input schema refuses it, as `brandTheme` does above, so the
+  // command line and the agent tools say so too; and no brand emits a `motion.brand` group.
+  ok(validateBrandInput(withMotion({ brandOnly: {} }) as never).some((m) => m.includes('motionPersonality.brandOnly is not a field'))
+    && treeOf(withMotion({})).motion.brand === undefined,
+    `#1756 Q-MH13: the brand-input schema refuses motionPersonality.brandOnly, and no motion.brand group is emitted (${validateBrandInput(withMotion({ brandOnly: {} }) as never).join(' | ')})`);
 }
 
 // #2857 — MOTION PHASE 2 (owner decisions Q-PT1–Q-PT17, all A, comment 7168486289): the exit halves, `pop` and `press`,
@@ -57983,11 +58057,11 @@ import { resolveHexAnchors } from './hex-anchors';
   }
   ok(!Object.keys(slotsDoc.slots ?? {}).some((k) => k.startsWith('icon.') || k.startsWith('provider-logo.') || k.startsWith('progress.')),
     '#5123 step 4: icon-slots.json lists no slot for the icon set itself, a provider logo or a component-owned glyph');
-  // Every slot, with its kind, typed (#5173 review S1): 29 drawn, 9 nested, 28 slots, 66 in all. A sample would let one
+  // Every slot, with its kind, typed (#5173 review S1; Banner's neutral glyph since #3038). A sample would let one
   // slot go missing; a count alone would pass a swap of one key for another, so the whole set is compared by key.
   const DRAWN = ['_accordion-indicator.chevronDownGlyph', '_accordion-indicator.chevronUpGlyph', '_accordion-indicator.minusGlyph', '_accordion-indicator.plusGlyph',
     '_breadcrumb-separator.chevronGlyph', '_breadcrumb-separator.slashGlyph', 'avatar.organizationGlyph', 'avatar.personGlyph',
-    'banner.toneGlyph', 'breadcrumbs.backGlyph',
+    'banner.neutralGlyph', 'banner.toneGlyph', 'breadcrumbs.backGlyph',
     'checkbox-control.checkGlyph', 'checkbox-control.dashGlyph', 'field-message.errorGlyph', 'field-message.successGlyph', 'field-message.warningGlyph',
     'menu-item.checkGlyph', 'menu-item.chevronGlyph', 'nav-item.collapsedGlyph', 'nav-item.expandedGlyph',
     'pagination-item.gapGlyph', 'pagination-item.nextGlyph', 'pagination-item.previousGlyph', 'select.chevronGlyph',
@@ -58005,8 +58079,8 @@ import { resolveHexAnchors } from './hex-anchors';
   const gotSlots: Record<string, { kind?: string }> = slotsDoc.slots ?? {};
   const slotsMissing = Object.keys(ALL_SLOTS).filter((k) => !(k in gotSlots)), slotsExtra = Object.keys(gotSlots).filter((k) => !(k in ALL_SLOTS));
   const slotsKind = Object.keys(ALL_SLOTS).filter((k) => k in gotSlots && gotSlots[k]!.kind !== ALL_SLOTS[k]).map((k) => `${k}: ${gotSlots[k]!.kind}, not ${ALL_SLOTS[k]}`);
-  ok(Object.keys(ALL_SLOTS).length === 66 && Object.keys(gotSlots).length === 66 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
-    `#5123 step 4: icon-slots.json lists exactly the 66 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
+  ok(Object.keys(ALL_SLOTS).length === 67 && Object.keys(gotSlots).length === 67 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
+    `#5123 step 4: icon-slots.json lists exactly the 67 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
 
   // THE COVERAGE REPORT. A brand that draws close and status-info, and maps plus to its own add.
   const ART = 'M4 4h16v16H4z', ART2 = 'M6 6h12v12H6z';
@@ -59210,9 +59284,9 @@ import { resolveHexAnchors } from './hex-anchors';
   // Every easing target compiles on an arriving preset, with the duration the spring rule pairs it with.
   const easingRefused = targets.easing.map((t) => [t.path, compileWith({ surface: { easing: t.path, duration: durationTargetsFor(m, t.path)[0]!.path } })])
     .filter(([, err]) => err).map(([p, err]) => `${p}: ${err}`);
-  ok(easingRefused.length === 0 && targets.easing.length === 4 + 6 + 4,
-    `#4571 every easing target the editor offers compiles, 4 roles + 6 curves + 4 springs (${targets.easing.length} offered; refused: ${easingRefused.join(' | ') || 'none'})`);
-  ok(targets.easing.map((t) => t.group).join(',') === [...Array(4).fill('role'), ...Array(6).fill('curve'), ...Array(4).fill('spring')].join(','),
+  ok(easingRefused.length === 0 && targets.easing.length === 4 + 6 + 5,
+    `#4571 every easing target the editor offers compiles, 4 roles + 6 curves + 5 springs (${targets.easing.length} offered; refused: ${easingRefused.join(' | ') || 'none'})`);
+  ok(targets.easing.map((t) => t.group).join(',') === [...Array(4).fill('role'), ...Array(6).fill('curve'), ...Array(5).fill('spring')].join(','),
     `#4571 easing targets list roles first, then curves, then springs (Q-ME1 A) (${targets.easing.map((t) => t.group).join(',')})`);
   const stepRefused = durationTargetsFor(m, 'easing-role.enter').map((t) => [t.path, compileWith({ fade: { duration: t.path } })]).filter(([, e]) => e);
   ok(stepRefused.length === 0 && durationTargetsFor(m, 'easing-role.enter').length === 9,
@@ -61165,9 +61239,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5445, `componentSizes: the catalog projects 5,445 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, Choice tile's 120 and its group's 48, less Flush icon button's destructive 60, #5629, plus Number input's 84) — got ${base}`);
+  ok(base === 5463, `componentSizes: the catalog projects 5,463 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, Choice tile's 120 and its group's 48, less Flush icon button's destructive 60, #5629, plus Number input's 84 and Counter's inverse 18, #3038) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
-  ok(members(narrowed(largeOff)) - base === -1588, `componentSizes: large off everywhere removes 1,588 members — got ${members(narrowed(largeOff)) - base}`);
+  ok(members(narrowed(largeOff)) - base === -1594, `componentSizes: large off everywhere removes 1,594 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.
   const allOff = Object.fromEntries(Object.entries(SIZE_CHOICES).map(([id, c]) => [id, c.sizes.filter((x) => !c.droppable.includes(x))]));
   const plan = resolveComponentSizes(allOff, componentDefs);
@@ -61178,7 +61252,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(plan.kept['flush-icon-button']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
     'componentSizes: Flush icon button keeps small; Button neutral, which Banner only prefers, drops it');
   const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
-  ok(members(allOffDefs) - base === -3158, `componentSizes: every size that can go off, off, removes 3,158 members — got ${members(allOffDefs) - base}`);
+  ok(members(allOffDefs) - base === -3170, `componentSizes: every size that can go off, off, removes 3,170 members — got ${members(allOffDefs) - base}`);
   const btn = allOffDefs.find((d) => d.id === 'button')!;
   ok(figmaVariantCount(btn) === 192 + 24, `componentSizes: Button with small off keeps 192 medium + 24 nested small text members — got ${figmaVariantCount(btn)}`);
   // #5701: the 24 are the ones Banner, Toast and Password field nest: text, no icon on either side, both surfaces, both
@@ -61297,6 +61371,28 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     const copy = leverManifest.find((l) => l.key === 'componentSizes')?.description ?? '';
     ok(copy.includes('is kept for it.') && (!/result says/.test(copy) || /keptFor/.test(JSON.stringify(doc))), '#5556: the Sizes description promises no reason the export does not carry');
   }
+}
+
+// ── #6741: the reference files name the right-to-left sets ───────────────────────────────────────────────
+// The names are written here, not read from `RTL_CHOICES`, so a generator that drops one or names one wrong fails.
+{
+  const WITH = ['card-number-field', 'checkbox-group', 'checkbox-row', 'choice-tile', 'choice-tile-group', 'number-input', 'password-field', 'radio-group', 'radio-row', 'select', 'switch-row', 'text-field', 'textarea'];
+  const read = (p: string): any => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
+  const entries = read('./out/components/components.ai.json').components as Record<string, { rightToLeft?: { figmaSet: string; note: string } }>;
+  const named = Object.entries(entries).filter(([, e]) => e.rightToLeft).map(([id, e]) => `${id}=${e.rightToLeft!.figmaSet}`).sort();
+  ok(JSON.stringify(named) === JSON.stringify(WITH.map((id) => `${id}=rtl/${id}`).sort()),
+    `#6741 components.ai.json names a right-to-left set on each component that can have one, and on no other (${named.join(', ') || 'none'})`);
+  ok(WITH.every((id) => /dir="rtl"/.test(entries[id]?.rightToLeft?.note ?? '')), '#6741 each says code uses the same component with dir="rtl"');
+  const conv = read('../../docs/public/reference/figma-conventions.json').components as { rightToLeft?: { prefix: string; partPrefix: string; rule: string; parts: string[] }; list: Array<{ id: string; rightToLeftSet?: string }> };
+  const listed = conv.list.filter((c) => c.rightToLeftSet).map((c) => `${c.id}=${c.rightToLeftSet}`).sort();
+  ok(JSON.stringify(listed) === JSON.stringify(WITH.map((id) => `${id}=rtl/${id}`).sort()),
+    `#6741 figma-conventions names the right-to-left set of each component that can have one (${listed.join(', ') || 'none'})`);
+  const r = conv.rightToLeft;
+  ok(r?.prefix === 'rtl/' && r.partPrefix === '_rtl/' && r.rule.includes('"rtl/<id>"') && r.rule.includes('"_rtl/"')
+    && JSON.stringify([...r.parts].sort()) === JSON.stringify(['_rtl/field-label', '_rtl/field-message', '_rtl/icon', '_rtl/switch-control']),
+    '#6741 figma-conventions explains the rtl/ and _rtl/ prefixes and lists the hidden parts');
+  const built = [...new Set(rtlSets(WITH, componentDefs).filter((s) => s.hidden).map((s) => s.name.replace(/^(_rtl\/[^/]+).*$/, '$1')))].sort();
+  ok(JSON.stringify(built) === JSON.stringify([...(r?.parts ?? [])].sort()), `#6741 and they are the hidden sets the planner builds for the whole list (${built.join(', ')})`);
 }
 
 // ── #5477: figma-conventions.json lists a standalone def as components, not as a component set ──────────
@@ -62038,7 +62134,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const missed = CLASH.filter(([, edit, ...names]) => { const m = said(edit) ?? ''; return !m.startsWith('two tokens would share one CSS name') || names.some((n) => !m.includes(n)); }).map(([what, edit]) => `${what}: ${said(edit)}`);
   ok(missed.length === 0, `one css name/refused: a brand whose names give two tokens one custom property is refused, naming the property and both tokens (${missed.join('; ') || `all ${CLASH.length}`})`);
   const fine = [{}, { interactivePalettes: [{ palette: 'accent' }, { palette: 'accent-subtle' }] }, { root: 'my--ds' }, { root: 'acme-' }, { brandColors: [{ name: 'a--b', oklch: at(30) }] },
-    { motionPersonality: { curves: { 'a-': [0.4, 0, 0.2, 1] }, brandOnly: { 'swipe--fast': { kind: 'gesture' } } } }].filter((e) => said(e) !== null);
+    { motionPersonality: { curves: { 'a-': [0.4, 0, 0.2, 1] } } }].filter((e) => said(e) !== null);
   ok(fine.length === 0, `one css name/taken: hyphens that make no clash still build, a doubled or a last one included (refused: ${fine.map((e) => said(e)).join('; ') || 'none'})`);
   // Figma's code syntax spells such a name as the stylesheet does.
   const odd = { root: 'my--ds', brandColors: [{ name: 'a-', oklch: at(30) }] };
@@ -62254,6 +62350,46 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(said === 'rampStrength: "bogus" is invalid — must be one of held/classic', `#5976 the setting refuses a value it does not list, by name (got ${JSON.stringify(said)})`);
   const prop = JSON.parse(readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8')).properties.rampStrength;
   ok(JSON.stringify(prop?.enum) === '["held","classic"]' && prop?.default === 'held', `#5976 the schema lists rampStrength as held or classic, default held (got ${JSON.stringify(prop?.enum)}, ${prop?.default})`);
+}
+
+// ── #6653: a brand that lists a component by an older id is read as today's id ──────────────────────────────
+// No listed component has been renamed yet, so the rename is put into the rows the brand build reads, for this block.
+{
+  const rows = DEF_RENAMES as DefRename[];
+  ok(JSON.stringify(COMPONENT_RENAMES.filter((r) => r.kind === 'def')) === JSON.stringify(rows), '#6653 the ledger holds the same def renames the brand build reads');
+  const base = structuredClone((exampleBrands().prism3 as BrandInput));
+  const listing = (rtlComponents: string[]): BrandInput => ({ ...base, typography: { ...base.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents }) as BrandInput;
+  const refusal = (ids: string[]): string => rtlComponentsErrors(ids, { arabic: {} }).join(' | ');
+  rows.push({ def: 'old-text-field', kind: 'def', to: 'text-field', issue: 6653 });
+  try {
+    const old = listing(['old-text-field', 'select']);
+    ok(refusal(old.rtlComponents!) === '' && !!brandTheme(old), `#6653 a brand that lists the old id builds (${refusal(old.rtlComponents!) || 'no refusal'})`);
+    const names = rtlSets(['old-text-field'], componentDefs).map((x) => x.name);
+    ok(names.includes('rtl/text-field'), `#6653 and gets the set under today's name (${names.join(', ')})`);
+    const saved = JSON.parse(serializeBrandInput(old)).input.rtlComponents as string[];
+    ok(JSON.stringify(saved) === '["text-field","select"]', `#6653 a save writes today's id (${JSON.stringify(saved)})`);
+    const written = parseDesignMd(toDesignMd(old)).input.rtlComponents;
+    ok(JSON.stringify(written) === '["text-field","select"]', `#6653 and so does design.md (${JSON.stringify(written)})`);
+    const both = listing(['old-text-field', 'text-field']);
+    ok(refusal(both.rtlComponents!) === '' && JSON.stringify(JSON.parse(serializeBrandInput(both)).input.rtlComponents) === '["text-field"]', '#6653 both ids of one component name it once');
+    ok(/lists 'old-text-field' twice/.test(refusal(['old-text-field', 'old-text-field'])), '#6653 the same id twice is still refused');
+    const twice = JSON.parse(serializeBrandInput(listing(['select', 'select']))).input.rtlComponents as string[];
+    ok(JSON.stringify(twice) === '["select","select"]', `#6653 an id written twice is saved as written (${JSON.stringify(twice)})`);
+    let odd = '';
+    try { serializeBrandInput(listing([5] as unknown as string[])); toDesignMd(listing([null] as unknown as string[])); } catch (e) { odd = (e as Error).message; }
+    ok(odd === '', `#6653 an entry that is no name is still written as it is, for the build to refuse (${odd})`);
+    ok(/"old-thing" has no right-to-left version/.test(refusal(['old-thing'])), '#6653 an id nothing renames is still refused');
+  } finally { rows.pop(); }
+  ok(/"old-text-field" has no right-to-left version/.test(refusal(['old-text-field'])), '#6653 fixture: without the rename the old id is refused');
+}
+
+// ── #6825: Switch row's right-to-left note says what draws it ────────────────────────────────────────────
+// The note is part of the member plan. It said no Figma projection stated the mirrored row, which `rtl/switch-row` does.
+{
+  const def = componentDefs.find((d) => d.id === 'switch-row')!;
+  const note = (def.anatomy?.codeOnly ?? []).find((e) => e.class === 'right-to-left')?.description ?? '';
+  const drawn = rtlSets(['switch-row'], componentDefs).some((s) => s.name === 'rtl/switch-row');
+  ok(drawn && note.includes('`rtl/switch-row`') && !/nothing does/.test(note), `#6825 switch-row's right-to-left note names the set that draws it (${note})`);
 }
 
 // ── #5976 — HOVER AND PRESSED GO THE SAME WAY (owner Q-R10.11 B, 2026-12-23) ──

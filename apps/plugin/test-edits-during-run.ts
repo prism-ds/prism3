@@ -18,7 +18,7 @@ import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, recordKeepsNow, type UpdateTarget } from './src/update-plan';
 import { recordMade } from './src/made-properties';
 import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, type ApplyHost, type ApplyResult, type UpdateChoices } from './src/update-apply';
-import { LEFT_KEY, UPDATING_KEY } from './src/member-baseline';
+import { LEFT_KEY, UPDATING_KEY, writeBaseline } from './src/member-baseline';
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 
 let failed = 0, executed = 0;
@@ -119,6 +119,13 @@ const settled = (w: World): boolean => w.set.children.every((m) => !m.getSharedP
 }
 
 console.log('An edit at each wait between variants (#5890)');
+{
+  // #6921: "Strokes included in layout" turned over by hand before the variant's turn. Mutation: left out of `stand`'s `extra` → `before/strokes in layout`.
+  const w = await world(), a = w.members[7] as Layer & { strokesIncludedInLayout: boolean }, was = a.strokesIncludedInLayout;
+  const { lines } = await run(w, { at: 3, edit: () => { a.strokesIncludedInLayout = !was; } });
+  const n = await check(w);
+  ok(typeof was === 'boolean' && a.strokesIncludedInLayout === !was && !wrote(a) && line(lines, LEFT).includes(a.name) && n.edited.join('|') === a.name, `before/strokes in layout #6921: the setting stays, the result names the variant, and the next check counts it (${was} → ${a.strokesIncludedInLayout}; ${line(lines, LEFT)}; ${n.edited.join('|')})`);
+}
 for (const choice of ['keep', 'overwrite', 'accept'] as const) {
   // Mutations: `begin` returning true whatever it finds → `before/kept`; `leftOut` dropped → `before/named`.
   const w = await world(), a = w.members[7], b = w.members[8], c = w.members[9];
@@ -295,6 +302,24 @@ for (const [when, at] of [['before its turn', 0], ['inside its write', 4], ['aft
     }
   }
 }
+{
+  // #7025: "expose properties" turned off on Text field's label during its own wait, and during a later layer's, when the label is written and what is
+  // left is to expose it. Mutations in the exposure write (`write-components.ts`): neither asked → both; `theirs` alone → `a later wait`.
+  const now = figmaAnatomySet(componentDefs.find((d) => d.id === 'text-field')!, { swapTarget: SWAP_TARGET }).slice(0, 4), older = spaced(now), t: UpdateTarget = { def: 'text-field', plans: now };
+  for (const [when, at] of [['its own wait', 'label'], ['a later wait', 'leadingVisual']] as const) {
+    const w = await world(older, [...now, ...older]), m = w.members[2], label = named(m, 'label') as any, waits = named(m, at) as any;
+    let live = false, done = false;
+    Object.defineProperty(waits, 'getMainComponentAsync', { configurable: true, writable: true, enumerable: false, value: async () => {
+      if (live && !done && m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[') && m.getSharedPluginData('prism3', LEFT_KEY)) { label.isExposedInstance = false; done = true; }
+      return waits.mainComponent;
+    } });
+    const was = label.isExposedInstance, { lines } = await run(w, { t, before: () => { live = true; } });
+    ok(was === true && done && label.isExposedInstance === false && line(lines, 'while the update').includes(m.name) && (await check(w, t)).edited.join() === m.name, `exposed off/${when} #7025: it stays off, the result names the variant, and the next check counts it, alone (${done}, ${label.isExposedInstance}; ${line(lines, 'while the update')})`);
+    await run(w, { t });
+    await run(w, { t: { def: 'text-field', plans: older } });
+    ok(label.isExposedInstance === false, `exposed off/${when}, next update #7025: and the updates after it leave it`);
+  }
+}
 // Three sets whose variants hold a glyph drawn in place.
 const glyph = (n: Layer): Layer => { for (const c of n.children ?? []) { if (c.name.endsWith('Glyph')) return c; const d = c.type === 'INSTANCE' ? undefined : glyph(c); if (d) return d; } return undefined as unknown as Layer; };
 for (const def of ['tooltip', 'image', 'progress'] as const) {
@@ -322,8 +347,10 @@ for (const def of ['tooltip', 'image', 'progress'] as const) {
   for (const x of w.members) x.setSharedPluginData('prism3', 'memberStamp', x.getSharedPluginData('prism3', 'memberStamp').replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
   const { r } = await run(w, { t, at: 3, edit: () => { for (const m of scaled) {
     const f = glyph(m) as any, k = 2 / 3;
-    // As a bound size moves it: `resize` would take the binding off, which nobody did.
-    for (const side of ['width', 'height']) Object.defineProperty(f, side, { configurable: true, writable: true, enumerable: true, value: f[side] * k });
+    // As a bound size moves it: `resize` would take the binding off, which nobody did. One pinned to scale has no size but its
+    // parent's (Image), so there the parent is what changed; alone, it is somebody's resize (#6294).
+    const by = f.constraints?.horizontal === 'SCALE' ? [f, f.parent] : [f];
+    for (const n of by) for (const side of ['width', 'height']) Object.defineProperty(n, side, { configurable: true, writable: true, enumerable: true, value: n[side] * k });
     for (const v of f.children) v.vectorPaths = v.vectorPaths.map((p: { data: string }) => ({ ...p, data: p.data.replace(/-?\d*\.?\d+/g, (x) => String(Math.fround(Number(x) * k))) }));
     if (drawn) vector(m).vectorPaths = vector(m).vectorPaths.map((p: { data: string }) => ({ ...p, data: p.data.replace(/\d+(\.\d+)?/, (x) => String(Number(x) + 1)) }));
   } } });
@@ -340,7 +367,10 @@ console.log('Every layer, at every wait inside its variant (#5890, third review 
   // → `each wait/…`; the passes that place pinned children not looking again → `each wait/pinned`, `each wait/lifted`; `since` read off the
   // snapshot → `each wait/unbound`.
   const all = (n: Layer): Layer[] => [n, ...(n.type === 'INSTANCE' ? [] : (n.children ?? []).flatMap(all))];
-  const EDITS: Record<string, { does: (n: any, w: World) => boolean; reads: (n: any) => unknown }> = {
+  type Edit = { does: (n: any, w: World) => boolean; reads: (n: any) => unknown };
+  const SIZED: Edit = { does: (n) => { if (n.type !== 'TEXT') return false; n.fontSize = 77; n._textStyleId = n.textStyleId = ''; return true; }, reads: (n) => [n.fontSize, n.textStyleId] };
+  const BLURRED: Edit = { does: (n) => { if (n.type === 'INSTANCE') return false; n.effects = [{ type: 'LAYER_BLUR', radius: 4, visible: true }]; n._effectStyleId = n.effectStyleId = ''; return true; }, reads: (n) => [n.effects, n.effectStyleId] };
+  const EDITS: Record<string, Edit> = {
     lifted: { does: (n) => { if (n.type === 'COMPONENT') return false; n.layoutPositioning = n.layoutPositioning === 'ABSOLUTE' ? 'AUTO' : 'ABSOLUTE'; return true; }, reads: (n) => n.layoutPositioning },
     pinned: { does: (n) => { if (n.type === 'COMPONENT') return false; n.constraints = { horizontal: 'MAX', vertical: 'STRETCH' }; return true; }, reads: (n) => n.constraints },
     // Out of the flow. Mutation: `samePlace` always true → `each wait/moved`.
@@ -348,6 +378,11 @@ console.log('Every layer, at every wait inside its variant (#5890, third review 
     // One press of an arrow key. Mutation: a pixel allowed where the parent hasn't changed size → `each wait/nudged`.
     nudged: { does: (n) => { if (n.layoutPositioning !== 'ABSOLUTE') return false; n.x += 1; return true; }, reads: (n) => Math.round(n.x) },
     unbound: { does: (n) => { const k = Object.keys(n.boundVariables ?? {}).find((x) => !/fills|strokes/.test(x)); if (!k) return false; n.setBoundVariable(k, null); return true; }, reads: (n) => Object.keys(n.boundVariables ?? {}).filter((x) => !/fills|strokes/.test(x)).length },
+    // #6260: what a style sets, changed by hand: Figma takes the style off. Mutation: `asStyled` always true → `each wait/sized`,
+    // `each wait/blurred`, `own style write/…`; `typed` always true → these and no other.
+    sized: SIZED, blurred: BLURRED,
+    // A layer's link to the set's property. Mutation: `a.links === b.links` dropped from `woke` → `each wait/unlinked`.
+    unlinked: { does: (n) => { if (!Object.keys(n.componentPropertyReferences ?? {}).length) return false; n.componentPropertyReferences = {}; return true; }, reads: (n) => Object.keys(n.componentPropertyReferences ?? {}).length },
     // Figma gives the layers inside a swapped instance ids of their own.
     swapped: { does: (n, w) => {
       const c = n.type === 'INSTANCE' && w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }).find((x: any) => x.createInstance && x.name !== n.mainComponent?.name && !x.name.includes('='));
@@ -358,29 +393,35 @@ console.log('Every layer, at every wait inside its variant (#5890, third review 
       return true;
     }, reads: (n) => n.mainComponent?.name },
   };
-  for (const def of ['tab-item', 'text-field'] as const) {
-    const now = figmaAnatomySet(componentDefs.find((d) => d.id === def)!, { swapTarget: SWAP_TARGET }).filter((p) => JSON.stringify(p).includes(def === 'tab-item' ? '"focusRing"' : '"caret"')).slice(0, 1), older = spaced(now), t: UpdateTarget = { def, plans: now };
-    /** One run with `edit` made on the `li`th layer inside the `k`th wait. `k` 0: none is made. */
-    const go = async (k: number, li: number, edit: string) => {
+  /** Runs that update one variant from `older` to `now`, with `edit` made on the `li`th layer inside the `k`th wait. `k` 0: none is made. */
+  const runs = (def: string, now: AnatomyPlan[], older: AnatomyPlan[]) => {
+    const t: UpdateTarget = { def, plans: now };
+    return async (k: number, li: number, edit: string) => {
       const w = await world(older, [...now, ...older], true), m = w.members[0], node = all(m)[li] as any, E = EDITS[edit];
       let n = 0, live = false, did = false, val = '';
-      const tick = (): void => {
-        if (!live || !m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[') || !m.getSharedPluginData('prism3', LEFT_KEY) || ++n !== k) return;
+      const waits: string[] = [];
+      const tick = (f = ''): void => {
+        if (!live || !m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[') || !m.getSharedPluginData('prism3', LEFT_KEY)) return;
+        waits.push(f);
+        if (++n !== k) return;
         did = E.does(node, w); val = JSON.stringify(E.reads(node));
       };
       const deep = (x: Layer): Layer[] => [x, ...(x.children ?? []).flatMap(deep)];
       for (const x of deep(w.set) as any[]) for (const f of ['setTextStyleIdAsync', 'setEffectStyleIdAsync', 'getMainComponentAsync']) {
         const was = x[f] ?? (f === 'getMainComponentAsync' && x.type === 'INSTANCE' ? async () => x.mainComponent : undefined);
-        if (typeof was === 'function') Object.defineProperty(x, f, { configurable: true, writable: true, enumerable: false, value: async (...a: unknown[]) => { const r = await was.apply(x, a); tick(); return r; } });
+        if (typeof was === 'function') Object.defineProperty(x, f, { configurable: true, writable: true, enumerable: false, value: async (...a: unknown[]) => { const r = await was.apply(x, a); tick(`${x.name}.${f}`); return r; } });
       }
-      w.waits.font = tick;
+      w.waits.font = () => tick();
       const { lines } = await run(w, { t, before: () => { live = true; } });
       live = false;
       const stays = (): boolean => !node.removed && all(m).includes(node) && JSON.stringify(E.reads(node)) === val;
       const c = await check(w, t), at = `${node.name} at wait ${k}`;
       const wrong = !did ? '' : !stays() ? `${at}: written over` : !line(lines, 'while the update').includes(m.name) ? `${at}: not named` : !c.edited.includes(m.name) ? `${at}: not counted` : '';
-      return { n, did, wrong, layers: all(m).length, quiet: !line(lines, 'while the update') && !c.edited.length };
+      return { n, did, wrong, waits, names: all(m).map((x) => x.name), layers: all(m).length, quiet: !line(lines, 'while the update') && !c.edited.length };
     };
+  };
+  for (const def of ['tab-item', 'text-field'] as const) {
+    const now = figmaAnatomySet(componentDefs.find((d) => d.id === def)!, { swapTarget: SWAP_TARGET }).filter((p) => JSON.stringify(p).includes(def === 'tab-item' ? '"focusRing"' : '"caret"')).slice(0, 1), go = runs(def, now, spaced(now));
     const none = await go(0, 0, 'lifted');
     ok(none.quiet && none.n >= 5 && none.layers >= 5, `each wait/nobody's edit (${def}): ${none.n} waits inside the variant, ${none.layers} layers, and nothing is named`);
     for (const edit of Object.keys(EDITS)) {
@@ -389,6 +430,24 @@ console.log('Every layer, at every wait inside its variant (#5890, third review 
       for (let li = 0; li < none.layers; li++) for (let k = 1; k <= none.n; k++) { const o = await go(k, li, edit); if (!o.did) break; made++; if (o.wrong) wrong.push(o.wrong); }
       ok(made >= none.n && !wrong.length, `each wait/${edit} (${def}): in all ${made} runs the layer stays as it was put, the result names the variant, and the next check counts it (${wrong.length} wrong${wrong.length ? `: ${wrong.slice(0, 4).join('; ')}` : ''})`);
     }
+  }
+  // #6260: EACH OF PRISM3'S OWN STYLE WRITES, putting a style on and taking one off, with the size or the effects of that same layer
+  // changed inside its wait. Mutation: `asStyled` always true → each `own style write/…` but `nobody's edit`.
+  const but = (l: readonly AnatomyPlan[], f: (n: any) => void): AnatomyPlan[] => l.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: any): void => { f(n); n.children.forEach(walk); }; walk(q.root); return q; });
+  const of = (id: string, what: string): AnatomyPlan[] => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET }).filter((p) => JSON.stringify(p).includes(what)).slice(0, 1);
+  const tag = of('tag', '"textStyle"'), menu = of('menu', '"effectStyle"');
+  for (const [what, def, now, older, f] of [
+    ['a text style put on', 'tag', tag, restyled(tag), 'setTextStyleIdAsync'], ['a text style taken off', 'tag', but(tag, (n) => { delete n.textStyle; }), tag, 'setTextStyleIdAsync'],
+    ['an effect style put on', 'menu', menu, but(menu, (n) => { delete n.effectStyle; }), 'setEffectStyleIdAsync'], ['an effect style taken off', 'menu', but(menu, (n) => { delete n.effectStyle; }), menu, 'setEffectStyleIdAsync'],
+  ] as const) {
+    const go = runs(def, now as AnatomyPlan[], older as AnatomyPlan[]), none = await go(0, 0, 'sized'), wrong: string[] = [];
+    let made = 0;
+    for (const [i, w] of none.waits.entries()) if (w.endsWith(f)) for (const edit of ['sized', 'blurred']) {
+      const o = await go(i + 1, none.names.indexOf(w.split('.')[0]), edit);
+      if (o.did) { made++; if (o.wrong) wrong.push(`${edit}, ${o.wrong}`); }
+    }
+    ok(none.quiet, `own style write/nobody's edit (${what}): nothing is named`);
+    ok(made > 0 && !wrong.length, `own style write/${what} (${def}): in all ${made} runs a size or a blur given to that layer meanwhile stays, is named and is counted (${wrong.join('; ')})`);
   }
 }
 
@@ -539,6 +598,7 @@ console.log('Nobody editing, every set (#5890)');
         const bind = m.setBoundVariable;
         Object.defineProperty(m, 'setBoundVariable', { configurable: true, writable: true, enumerable: false, value: (...a: unknown[]) => { if (spinner.layoutPositioning === 'ABSOLUTE') spinner.x = spinner.x; const out = bind.apply(m, a); if (spinner.layoutPositioning === 'ABSOLUTE') spinner.x = spinner.x; return out; } });
       }
+      await writeBaseline(m);   // the real pixels above are what Prism3 built, so the record holds them (#6294)
     }
     const { r } = await run(w, { t });
     ok(pinned >= 9 && !r.outcomes[0].meanwhile && r.outcomes[0].updated.length === now.length && (await check(w, t)).edited.length === 0, `job 172/nobody's edit (minimum width ${least}${how}): Comfortable to Compact updates all ${now.length} pending Buttons, ${pinned} with the spinner in the middle, and none reads as changed by somebody (${JSON.stringify(r.outcomes[0].meanwhile?.left ?? [])})`);

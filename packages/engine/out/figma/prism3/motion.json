@@ -923,6 +923,22 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/motion/spring/soft",
+      "resolvedType": "EASING",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "soft spring, bounce 0 — its length comes from the duration it plays with",
+      "value": {
+        "type": "CUSTOM_SPRING",
+        "easingFunctionSpring": {
+          "bounce": 0
+        }
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/motion/spring-duration/snappy",
       "resolvedType": "TIMING",
       "scopes": [
@@ -976,6 +992,20 @@
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--pds3-motion-spring-duration-effects)"
+      }
+    },
+    {
+      "name": "pds3/motion/spring-duration/soft",
+      "resolvedType": "TIMING",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "653ms — the soft spring's settle time",
+      "value": 0.653,
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--pds3-motion-spring-duration-soft)"
       }
     },
     {

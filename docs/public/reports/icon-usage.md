@@ -17,6 +17,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | avatar | organizationGlyph | `organization` | icon set | drawn | type: icon; shape: square |
 |  | personGlyph | `person` | icon set | drawn | type: icon; shape: circular |
 | banner | close | `close` | icon set | nested | always |
+|  | neutralGlyph | `status-info-solid` | icon set | drawn | tone: neutral |
 |  | toneGlyph | `status-{tone}-solid` | icon set | drawn | tone: info, success, warning, danger |
 | breadcrumb-item | overflow | `more-horizontal` | icon set | nested | kind: overflow |
 | breadcrumbs | backGlyph | `chevron-left` | icon set | drawn | path: parent |
