@@ -1,4 +1,4 @@
-## 2027-01-01 — space-step slide distances are linked in Figma (#6777)
+## (2027-01-01) — Space-step slide distances are linked in Figma (#6777)
 
 **Change.** `buildAnimationStylesPlan` gave a Figma variable only to a `distance.*` token. A `space.<step>` distance now names `<root>/space/<step>`, which the writer already knew how to bind.
 
