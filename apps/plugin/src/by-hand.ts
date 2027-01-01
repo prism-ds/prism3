@@ -9,7 +9,6 @@
  * A field that throws when read counts as set: a host that won't say is no proof that nobody did. One that reads
  * `undefined` is one the layer's type doesn't have. An instance is read, and its insides, its main's, are not.
  */
-import { layerPart } from '@prism3/engine/components';
 import { BLANK, DEFAULT, UNHELD, UNREAD, UNSTYLED, overStyle } from './member-baseline';
 
 type N = Record<string, unknown> & { type?: unknown; children?: readonly N[] };
@@ -39,35 +38,6 @@ const heldAt = (n: N, k: string, root: boolean): string => {
     if (k in DEFAULTS ? v === undefined || v === DEFAULTS[k] || (k === 'blendMode' && v === 'NORMAL') : none(v)) return '';
     return typeof v === 'object' ? JSON.stringify(v) : String(v);
   } catch { return UNREAD; }
-};
-/** The live layer at a record's path (`nodesByPath`'s names), or null. Figma refuses to read a layer deleted since, which is null too. */
-export const layerAt = (live: unknown, path: string): { id?: string } | null => {
-  try {
-    let n = live as { id?: string; children?: readonly unknown[] } | undefined;
-    if (path !== '.') for (const seg of path.split('/')) {
-      const seen = new Map<string, number>();
-      n = (n?.children as { id?: string; name?: string; type?: string; children?: readonly unknown[] }[] | undefined)?.find((c) => {
-        const at = layerPart(c).replace(/^↳ /, ''), k = (seen.get(at) ?? 0) + 1;
-        seen.set(at, k);
-        return (k === 1 ? at : `${at}#${k}`) === seg;
-      });
-      if (!n) return null;
-    }
-    return n ?? null;
-  } catch { return null; }
-};
-/** #7100: WHAT A PERSON PUTS ON A LAYER THAT GOES WHEN THE LAYER DOES: a note, an export setting, a dev status. Each one set, with what it holds.
- *  A layer that stays keeps them, so only one an update takes away is asked. One Figma won't read is not counted here: it won't on
- *  any variant, and each would read as edited. Nor is what an instance only shows because its component has it: its own list says which note or
- *  export setting is its own, and Figma takes a dev status on nothing nested, so one read on an instance is its component's. */
-export const marksOn = (node: unknown): (readonly [mark: 'annotations' | 'exportSettings' | 'devStatus', holds: string])[] => {
-  const n = node as N;
-  let own: unknown;
-  try { const l = n.type === 'INSTANCE' ? n.overrides : undefined; if (Array.isArray(l)) own = (l as { id?: unknown; overriddenFields?: unknown }[]).find((o) => o?.id === n.id)?.overriddenFields ?? []; } catch { /* not listed: what it holds is taken as its own */ }
-  return (['annotations', 'exportSettings', 'devStatus'] as const).flatMap((k) => {
-    const v = heldAt(n, k, false);
-    return v && v !== UNREAD && (k === 'devStatus' ? n.type !== 'INSTANCE' : !Array.isArray(own) || own.includes(k)) ? [[k, v] as const] : [];
-  });
 };
 /** Whether anything here was set by hand on `node` or a layer of it. Reads only, and awaits nothing. */
 export const setByHand = (node: unknown, root = true): boolean => {

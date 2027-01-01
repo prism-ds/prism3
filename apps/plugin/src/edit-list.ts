@@ -14,7 +14,6 @@
  */
 import type { AnatomyPlan, ReadPorts } from '@prism3/engine/components';
 import { handEditCauses, nodesByPath, type Baseline, type SnapNode } from './member-baseline';
-import { layerAt, marksOn } from './by-hand';
 import { REACTIONS_PATH } from './reactions';
 import type { DrawVar } from './drawn';
 import { renamedPath } from './renamed-paths';
@@ -27,7 +26,7 @@ type Ports = ReadPorts & { varsNamed?: ReadonlyMap<string, DrawVar> };
 type Value = { text: string; color?: string };
 /** One edited variant, as the check read it. `now` and `baseline` are what the edit was found by. */
 export type EditedVariant = { name: string; id: string; snap: SnapNode; baseline: Baseline | null; now: Baseline; plan?: AnatomyPlan; live?: unknown;
-  edits: readonly { path: string; layer?: 'added' | 'removed'; /** The update removes the layer, or builds it again. */ lost?: true }[] };
+  edits: readonly { path: string; layer?: 'added' | 'removed' }[] };
 
 /** DRAFT words: what a designer calls each setting, by the fields a record holds. The order is the list's. */
 const WORDS: readonly (readonly [string, readonly string[]])[] = [
@@ -128,10 +127,23 @@ export const variantWords = (name: string): string => name.split(', ').map((x) =
 }).join(' · ');
 
 const lastOf = (p: string): string => p.split('/').pop()!.replace(/#\d+$/, '');
-/** The live layer at a record's path, so it can be shown; the variant itself where there is none. */
-const idAt = (live: unknown, path: string, own: string): string => { try { return layerAt(live, path)?.id ?? own; } catch { return own; } };
-/** #7100: what the layer takes with it where the update removes it. DRAFT words. */
-const marksAt = (live: unknown, path: string): ListedEdit['fields'] => { const n = layerAt(live, path); return n ? marksOn(n).map(([k, v]) => ({ what: k === 'annotations' ? 'Annotation' : k === 'exportSettings' ? 'Export settings' : v.includes('READY_FOR_DEV') ? 'Ready for dev' : 'Dev status' })) : []; };
+/** The live layer at a record's path, so it can be shown; the variant itself where there is none (`nodesByPath`'s names). */
+const idAt = (live: unknown, path: string, own: string): string => {
+  // Figma refuses to read a layer deleted since the check read it. The list decides nothing, so it can't be what fails the check.
+  try {
+    let n = live as { id?: string; children?: readonly unknown[] } | undefined;
+    if (path !== '.') for (const seg of path.split('/')) {
+      const seen = new Map<string, number>();
+      n = (n?.children as { id?: string; name?: string; children?: readonly unknown[] }[] | undefined)?.find((c) => {
+        const at = String(c.name).replace(/^↳ /, ''), k = (seen.get(at) ?? 0) + 1;
+        seen.set(at, k);
+        return (k === 1 ? at : `${at}#${k}`) === seg;
+      });
+      if (!n) return own;
+    }
+    return n?.id ?? own;
+  } catch { return own; }
+};
 
 const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: ReadonlyMap<string, string>, ports: Ports, brand: string, parts: Map<string, Part>, nodes: Map<string, SnapNode>, causes: ReturnType<typeof handEditCauses>): ListedEdit['fields'] => {
   if (path === REACTIONS_PATH) return [{ what: 'Prototype links' }];
@@ -170,9 +182,7 @@ const editsOf = (v: EditedVariant, layers: ReadonlyMap<string, string>, ports: P
   return [
     ...top.map((e): ListedEdit => ({ id: e.layer === 'added' ? idAt(v.live, e.path, v.id) : v.id, variant, layer: lastOf(e.path), did: e.layer!, ...left, fields: [] })),
     ...v.edits.filter((e) => !e.layer).flatMap((e): ListedEdit[] => {
-      const marks = e.lost ? marksAt(v.live, e.path) : [];
-      // A layer listed for its marks alone has nothing else to name.
-      const fields = [...(marks.length && v.baseline && !causes.some((c) => c.path === e.path) ? [] : fieldsOf(v, e.path, boxes.has(e.path), layers, ports, brand, parts, nodes, causes)), ...marks];
+      const fields = fieldsOf(v, e.path, boxes.has(e.path), layers, ports, brand, parts, nodes, causes);
       // None: the record shows the layers in it are all that moved, and they are listed.
       if (!fields.length) return [];
       return [{ id: idAt(v.live, e.path === REACTIONS_PATH ? '.' : e.path, v.id), variant, ...(e.path === '.' || e.path === REACTIONS_PATH ? {} : { layer: lastOf(e.path) }), ...left, fields }];

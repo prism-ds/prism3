@@ -1051,7 +1051,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // #4882 (PR 11). A selection with no name to say reads as nothing selected.
   'sheet-pick': (m) => {
     const x = (m.pick ?? {}) as Record<string, unknown>, p = x.picked as Record<string, unknown> | null | undefined;
-    return { kind: 'sheet-pick', pick: { sheets: typeof x.sheets === 'number' ? x.sheets : 0, picked: p && str(p.name) && p.name ? { name: p.name, ours: p.ours === true, library: p.library === true, drawn: p.drawn === true, ...(str(p.lead) && p.lead ? { lead: p.lead } : {}) } : null } };
+    return { kind: 'sheet-pick', pick: { sheets: typeof x.sheets === 'number' ? x.sheets : 0, picked: p && str(p.name) && p.name ? { name: p.name, ours: p.ours === true, library: p.library === true, drawn: p.drawn === true } : null } };
   },
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
   'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null, ...sentOf(m.sent) }),

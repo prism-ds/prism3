@@ -2515,11 +2515,6 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await pick({ name: 'Promo card', ours: false, library: false, drawn: true }, 1);
   r = await until((x) => !!x.name);
   ok(r.about === 'Not a Prism3 component. Its specs are drawn from its layers; sections nobody has written read “Needs an author”. Specs drawn on this page. Drawing again replaces them, and keeps what somebody changed.', `#4882 strip/a component that isn't Prism3's says so — ${r.about}`);
-  // (mutation: the strip's button not wrapping → this)
-  await pick({ name: 'Marketing/Hero banner with image and two actions', ours: false, library: false, drawn: true }, 1);
-  await until((x) => x.go === 'Draw specs for Marketing/Hero banner with image and two actions');
-  const wide = await page.evaluate(() => ['library-docs', 'docs-strip', 'docs-strip-draw', 'library-docs-specs'].map((k) => Math.round(document.querySelector(`[data-p3="${k}"]`).getBoundingClientRect().right)).filter((x) => x > innerWidth));
-  ok(!wide.length, `#4882 strip/a long name stays in a 380 panel — ${JSON.stringify(wide)}`);
   await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'));
   const kept = (await sent('doc-settings-save', (all) => all.length > 0)).map((m) => m.settings.sheetLeaveOut);
   r = await read();

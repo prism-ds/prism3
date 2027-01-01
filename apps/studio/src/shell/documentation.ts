@@ -13,9 +13,8 @@
  *
  * CHOOSING DRAWS NOTHING. The one button at the foot, Update file, draws what the rows say is to draw or out of date (Q-DX2 A):
  * it opens Updates on a run of the Docs rows alone (`openUpdateFile`), so there is still one write. The components, Theme and
- * the add queue are left to Updates. An option changed asks for the drawn sheets again (`withOption`). The strip at
- * the top is for the component selected in Figma (Q-DX5 A), whoever made it: how its usage and specs stand, and Draw specs, which
- * adds it to Chosen. It and the foot's button hold each other.
+ * the add queue are left to Updates. An option changed asks for the drawn sheets again (`withOption`). Specs also has Draw
+ * sheet for selection (#4365), for a component this file doesn't keep. It and the foot's button hold each other.
  *
  * PEOPLE'S OWN WORK (build brief PR 9): under a row's state, how many of its drawings hold hand edits or notes, and Show on canvas
  * for each. The host reads them after the state, so the lines arrive a moment later. Showing one moves the view and the
@@ -30,11 +29,11 @@
 import { subscribe } from '../state/store';
 import type { DocSettingsView } from '../state/host-session';
 import type { DocsOutput, DocsState, StyleGuideCatalog } from '../../../plugin/src/messages';
-import { DOCS_EDIT_COPY, DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsEdits, docsFoot, docsLines, docsOf, offersRecommended, type DocsLast, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
+import { DOCS_EDIT_COPY, DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsEdits, docsFoot, docsLines, offersRecommended, type DocsLast, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
 import { changedOf, addOf, guidesChoiceOf, guidesRunOf, readSaved, type SavedStyleGuide } from '../state/style-guides';
 import { glyph, h, hook, pageHead, pendingLabel, setBusy, type Glyph } from './dom';
 import { guideOptions, segment } from './style-guides';
-import { selectionStrip, sheetResult, unwrittenSwitch, type SheetLend } from './selection-sheet';
+import { SHEET_COPY, sheetResult, unwrittenSwitch, type SheetLend } from './selection-sheet';
 import { keeps, usageOf, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
 
 /** #4864: which Docs add a save is (`doc-settings-save`'s `add`): `new` changes what Update file has to draw, `again` re-adds what it holds. */
@@ -56,7 +55,7 @@ export type DocumentationLend = {
   readonly leads: () => readonly DocsItem[];
   /** The style guides' tables in this file, and the ask for them. */
   readonly guides: { readonly read: () => { readonly catalog: StyleGuideCatalog; readonly error: string | null } | null; readonly ask: () => void };
-  /** #4365 PR 3: the strip's Draw specs, one sheet for the component selected in Figma, whoever made it. Its own state and
+  /** #4365 PR 3: Specs' Draw sheet, one sheet for the component selected in Figma, whoever made it. Its own state and
    *  result, apart from Update file's: `busy`, a write holds the file, this one's or another's. */
   readonly sheet: SheetLend;
   /** Ask the host for `leads`. */
@@ -116,6 +115,9 @@ export const DOCS_COPY = {
    *  drawn on that page whatever the choice (#5414, 2026-12-22), so the line says so. */
   coverChoice: { none: 'None', all: 'Cover' },
   coverNone: 'Update file draws no cover, and leaves the file thumbnail alone. It still draws “About this library” on the Cover page.',
+  /** #4365 PR 3, DRAFT for the owner: the sheet for any one component, on the Specs row. */
+  sheetDesc: 'Or select any component in Figma, even one Prism3 didn’t make, and draw one sheet with its status, properties and specs.',
+  sheetDraw: 'Draw sheet for selection',
   saveError: 'Couldn’t save the setting in this file. Check you can edit this file, then try again.',
   /** #4469 (owner decision A). DRAFT, for owner approval. */
   manifest: 'Component manifest',
@@ -367,16 +369,6 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     paints.push(paint);
   };
 
-  // ── The selected component (#4882, Q-DX5 A) ── Any one, whoever made it. Update file can't draw it, since it draws what the file
-  // keeps, so the strip has its own button, busy state and result line.
-  {
-    const result = sheetResult(lend.sheet), heading = head.querySelector('h1')!;
-    const strip = selectionStrip(lend.sheet, () => !!known().sheetLeaveOut, () => (result.el.hidden ? heading : result.el), 'h2', (lead) => { const r = lend.state.read(); return r?.state ? docsOf(r.state, lead) : r ? DOCS_COPY.stateError : DOCS_COPY.reading; });
-    // In the page only while something is selected, as the offer's card is.
-    page.append(result.el);
-    paints.push(() => { result.paint(); strip.paint(); if (strip.el.hidden) strip.el.remove(); else if (!strip.el.isConnected) result.el.before(strip.el); });
-  }
-
   // ── The offer (#4882, Q-DX3 A): a file with no docs ──
   /** Set by the offer's press, which takes its own card away: focus goes on to Update file as soon as it can be pressed. */
   let follow = false;
@@ -454,9 +446,23 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     chooser('specs', card, lend.leads, () => (lend.read() ? known().specs ?? null : null),
       (v) => saveComponents('specs', { choice: v, list: known().specs?.list ?? [] }),
       (id, on) => { const c = known().specs; if (c) saveComponents('specs', withPicked(c, [id], on, lend.leads().map((x) => x.id))); });
+    // #4365 PR 3: any one component, by the selection. Update file can't draw it, since it draws what the file keeps, so it
+    // has its own button, busy state and result line here.
+    const sheet = hook(h('button', 'p3-btn p3-btn-page'), 'docs-sheet-draw');
+    sheet.type = 'button';
+    sheet.append(pendingLabel(DOCS_COPY.sheetDraw, SHEET_COPY.busy));
+    sheet.onclick = () => { if (sheet.getAttribute('aria-disabled') !== 'true') lend.sheet.draw(); };
+    const result = sheetResult(lend.sheet);
     const gaps = unwrittenSwitch(() => !!known().sheetLeaveOut, () => (lend.read() ? lend.off() : ''), (leaveOut) => { saveWith({ sheetLeaveOut: leaveOut }); paintAll(); });
+    card.append(h('p', 'p3-sub', DOCS_COPY.sheetDesc), sheet, result.el);
     // Q-DX10 A.
     optionsOf('specs', card, headRow, (box) => { if (!box.children.length) box.append(gaps.el, gaps.desc); gaps.paint(); });
+    paints.push(() => {
+      const { state, busy } = lend.sheet.read(), pending = state === 'pending';
+      setBusy(sheet, pending);
+      if (!pending && busy) sheet.setAttribute('aria-disabled', 'true');   // another write is out: unavailable, not busy
+      result.paint();
+    });
   }
 
   // ── Cover ── (Q-DX9 A: the same choice as the other rows, of one thing)
@@ -551,8 +557,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   paintAll();
   for (const t of ['host', 'host:docs', 'host:docstate', 'host:sgpage', 'host:run', 'host:update'] as const) cleanups.push(subscribe(t, paintAll));
   lend.state.open(true);
-  lend.sheet.watch(true);
-  cleanups.push(() => { lend.state.open(false); lend.sheet.watch(false); });
+  cleanups.push(() => lend.state.open(false));
   lend.guides.ask();
   lend.askLeads();
 };

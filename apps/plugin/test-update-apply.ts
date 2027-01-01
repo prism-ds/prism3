@@ -432,6 +432,13 @@ const moveGap = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => {
   (planChild(q.root, 'content').bound as Record<string, string>).itemSpacing = 'space/999';
   return q;
 });
+/** Radio control built with one member's dot at another size's width, so an update binds that width again (#6595). */
+const otherDot = (plans: AnatomyPlan[], member: string): AnatomyPlan[] => plans.map((p) => {
+  if (planComponentName(p) !== member) return p;
+  const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan, find = (n: AnatomyPlan['root']): AnatomyPlan['root'] | undefined => (n.name === 'dot' ? n : n.children.map(find).find(Boolean));
+  (find(q.root)!.bound as Record<string, string>).width = 'control/size/lg/dot';
+  return q;
+});
 const confirm = async (w: World, targets: UpdateTarget[], opts: Parameters<typeof applyUpdate>[4] = {}) => {
   const pre = await previewUpdate(w.host, targets);
   return { pre, res: await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), opts) };
@@ -1643,9 +1650,8 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   // A BINDING THE HOST DROPPED, NO HAND EDIT. Every member as built, so nothing is kept; the host accepts the dot's
   // width binding on one member and does not keep it. That is a genuine miss, and it is still reported, with its own
   // reason, the set not verified. Mutation: the kept-edit split taking every bound miss → `kept report/real discard`.
-  const plans = plansOf('radio-control');
-  const w = await world('radio-control', plans, { extraVars: ['color/keep/changed'] });
-  const PLAIN = 'selection=checked, status=default, size=medium, state=rest';
+  const plans = plansOf('radio-control'), PLAIN = 'selection=checked, status=default, size=medium, state=rest';
+  const w = await world('radio-control', otherDot(plans, PLAIN), { extraVars: ['color/keep/changed', 'control/size/md/dot'] });
   const dot = childNamed(membersOf(w.set()).find((x) => x.name === PLAIN)!, 'dot');
   const set = dot.setBoundVariable as (f: string, v: unknown) => void;
   (dot as Record<string, unknown>).setBoundVariable = (f: string, v: unknown): void => { set(f, f === 'width' ? null : v); };
@@ -1667,10 +1673,8 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   // kept; the host drops the dot's width binding on another member no one edited. The kept edit is the first member's
   // only: the other member's dropped binding stays a part not written, the set not verified. Mutation: the split
   // matching a kept path against every member's misses, not only its own → `kept report/two members`.
-  const plans = plansOf('radio-control');
-  const w = await world('radio-control', plans, { extraVars: ['color/keep/changed'] });
-  const EDITED = 'selection=checked, status=default, size=medium, state=rest';
-  const OTHER = 'selection=checked, status=default, size=medium, state=hover';
+  const plans = plansOf('radio-control'), EDITED = 'selection=checked, status=default, size=medium, state=rest', OTHER = 'selection=checked, status=default, size=medium, state=hover';
+  const w = await world('radio-control', otherDot(plans, OTHER), { extraVars: ['color/keep/changed', 'control/size/md/dot'] });
   const members = membersOf(w.set());
   const em = members.find((x) => x.name === EDITED);
   const om = members.find((x) => x.name === OTHER);
@@ -1989,11 +1993,12 @@ section('stop — a run that stops part-way finishes when the update runs again'
   const before = identityOf(w.set());
   const next = moveGap(w.plans);
   // The host throws once on the 20th member's content: the run stops there. `unlockAspectRatio` stands for the class
-  // of stop (a host throw, a closed plugin window) because the executor calls it on every node and no rule catches
+  // of stop (a host throw, a closed plugin window) because the executor calls it on every locked node and no rule catches
   // it. It was a refused `setBoundVariable` until #982 made a refused property a MISS, which no longer stops a run.
   const victim = childNamed(membersOf(w.set())[20], 'content');
   const real = victim.unlockAspectRatio as () => void;
   let armed = true;
+  victim.constrainProportions = true;   // #6595: a layer with nothing locked isn't unlocked
   victim.unlockAspectRatio = () => { if (armed) { armed = false; throw new Error('in unlockAspectRatio: the host stopped'); } real.call(victim); };
   const { res } = await confirm(w, [{ def: TAG, plans: next }]);
   ok(!!res.outcomes[0]?.stopped && /the host stopped/.test(res.outcomes[0].stopped!), `premise: the run stopped (${res.outcomes[0]?.stopped})`);
@@ -6289,6 +6294,8 @@ section('what the host draws — after an update in place, every bound paint sho
   const def = componentDefs.find((d) => d.id === 'button')!;
   const was = figmaAnatomySet(materializeForBrand(def, { buttonTextHover: 'fill' } as never), { swapTarget: SWAP_TARGET });
   const next = figmaAnatomySet(materializeForBrand(def, null), { swapTarget: SWAP_TARGET });
+  // Built with another alignment, so the update writes it (#6595).
+  for (const p of was) (p.root as { primaryAxisAlignItems?: string }).primaryAxisAlignItems = 'MAX';
   const w = await world('button', was, {
     extraVars: next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
     extraStyles: next.flatMap((p) => planTextStyles(p.root)),
@@ -6397,7 +6404,8 @@ section("veil — every directional member's gradient stops store the colors the
       (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, STAMP_KEY, st.replace(/\|[^|]*$/, '|0'));
     }
     for (const m of gradientMembers(w)) {
-      let held = m.fills;
+      // Its first stop stored white, so there is a color to put back (#6595).
+      let held: unknown = (m.fills as { gradientStops?: Stop[] }[]).map((p) => (p.gradientStops ? { ...p, gradientStops: p.gradientStops.map((st, k) => (k ? st : { ...st, color: { r: 1, g: 1, b: 1, a: 1 } })) } : p));
       Object.defineProperty(m, 'fills', {
         configurable: true, enumerable: true, get: () => held,
         set: (v: unknown) => {
@@ -7185,7 +7193,10 @@ section('slot names — Figma names a slot\'s layer for its property, and an Upd
   {
     const w = await world(DEF, planned, { componentProps, extraVars: varsIn(moveGap(planned)) });
     const slot = slotsUnder(membersOf(w.set())[3])[0];
-    let kept: Record<string, string> = refsOf(slot);
+    // Missing to begin with, and no record of it, so the update links it again (#6595) and it is nobody's edit.
+    const { visible: _lost, ...left } = refsOf(slot);
+    let kept: Record<string, string> = left;
+    (membersOf(w.set())[3].setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, '');
     Object.defineProperty(slot, 'componentPropertyReferences', { configurable: true, get: () => kept, set: (v: Record<string, string>) => { const { visible: _dropped, ...rest } = v; kept = rest; } });
     // This host never takes the write, so the update tries all six of its waits (`REF_BACKOFF_MS`, 67.5 s in all) before it
     // says so. Each is answered at once here (#6153): time is not what this arm asks about, and `test-write-components.ts`
@@ -8612,6 +8623,8 @@ section('stretched mode — an axis the parent stretches: the verify and the dry
     const n = indicator(m) as Record<string, unknown>;
     let la = n.layoutAlign;
     Object.defineProperty(n, 'layoutAlign', { configurable: true, enumerable: true, get: () => la, set: (v: unknown) => { la = v; if (v === 'STRETCH') n.counterAxisSizingMode = 'FIXED'; } });
+    n.counterAxisSizingMode = 'FIXED';   // as that write left it when the set was built (#6595)
+    (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, '');   // and its record cleared, so it is nobody's edit
   }
   const control = members.find((m) => sizeOf(m) === 'medium')!;
   Object.defineProperty(titleRow(control), 'counterAxisSizingMode', { configurable: true, enumerable: true, get: () => 'FIXED', set: () => {} });

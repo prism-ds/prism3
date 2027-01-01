@@ -235,6 +235,7 @@ const STOP_AT = 40;
 for (const n of below(setOf('tag'))) {
   const real = (n as any).unlockAspectRatio as (() => void) | undefined;
   if (!real) continue;
+  (n as any).constrainProportions = true;   // #6595: a layer with nothing locked isn't unlocked
   (n as any).unlockAspectRatio = () => { if (++calls === STOP_AT) throw new Error('in unlockAspectRatio: the host stopped'); real.call(n); };
 }
 const uStop = await send({ type: 'update-sets', defs: ['tag'], previewHash: cTag?.previewHash, handEdits: 'keep' }, ['component-update-result']);
@@ -385,6 +386,7 @@ const cAgain = await send({ type: 'update-check-request', defs: ['tag'] }, ['upd
 let left = 0;
 for (const n of below(setOf('tag'))) {
   const real = (n as any).unlockAspectRatio as (() => void) | undefined;
+  if (real) (n as any).constrainProportions = true;
   if (real) (n as any).unlockAspectRatio = () => { if (++left === STOP_AT) throw new Error('in unlockAspectRatio: the host stopped'); real.call(n); };
 }
 const uAgain = await send({ type: 'update-sets', defs: ['tag'], previewHash: cAgain?.previewHash, handEdits: 'keep' }, ['component-update-result']);

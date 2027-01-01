@@ -2263,9 +2263,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-docs-card > p { margin: 0; }
 .p3-docs-card > [hidden] { display: none; }
 .p3-docs-card > .p3-btn { justify-self: start; }
-/* The selected component's own name, however long, stays in the card: its title and its button wrap. */
-.p3-docs-strip { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
-.p3-docs-strip > .p3-btn { max-width: 100%; padding-block: var(--p3-space-050); white-space: normal; text-align: start; }
 .p3-docs > [hidden], .p3-docs-cardrow > [hidden] { display: none; }
 .p3-docs-cardrow > .p3-btn-ghost[aria-expanded="true"] > .p3-ico { transform: rotate(180deg); }
 /* #4882: a row's state in this file, a line for each thing it says: a mark in the tone's color, then the words. */
