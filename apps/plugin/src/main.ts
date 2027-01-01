@@ -690,11 +690,11 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, (notes) => saveVersion(figma, { run: 'apply-theme' }).then(async () => { await noteEdits(); const known = await stopTheme(next, sink, replace); if (known !== undefined) notes.start(known, true); from = brandMark(figma.root).mark; began = notes; }), themePace(sink), choices, modesWere);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
     // #6020: the brand is too large for the file to store, refused before the first write, as the two caps below are.
-    if (!guarded.ok && guarded.brandSize) { sink.data({ brandSize: guarded.brandSize }); const line = brandSizeLine(guarded.brandSize); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
+    if (!guarded.ok && guarded.brandSize) { sink.data({ brandSize: guarded.brandSize }); const line = brandSizeLine(guarded.brandSize); postVerdict({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
     // #4157 (owner A): the file's plan allows fewer modes than the apply adds. Refused whole, before any write, in one line.
     // #4472: Figma's variable cap, refused before the first write, as the mode cap below is.
-    if (!guarded.ok && guarded.variableLimit) { sink.data({ variableLimit: guarded.variableLimit }); const line = variableLimitLine(guarded.variableLimit); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
-    if (!guarded.ok && guarded.limit) { sink.data({ modeLimit: guarded.limit }); const line = modeLimitLine(guarded.limit); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
+    if (!guarded.ok && guarded.variableLimit) { sink.data({ variableLimit: guarded.variableLimit }); const line = variableLimitLine(guarded.variableLimit); postVerdict({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
+    if (!guarded.ok && guarded.limit) { sink.data({ modeLimit: guarded.limit }); const line = modeLimitLine(guarded.limit); postVerdict({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
     if (!guarded.ok) {
       // `chosen` (the review of #3518): the choices this apply already used, when a choice made a new collision, so the
       // caller posts them back beside the new one and the first list is not asked again.
@@ -708,7 +708,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       // An agent's verdict leaves `collisions` off: it has them, keyed, through `sink.data` above.
       const collisions = sink === uiSink ? { collisions: guarded.conflicts.map((c) => ({ key: conflictKey(c), kind: c.kind, name: c.name, detail: c.detail })),
         ...chosen } : {};
-      postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
+      postVerdict({ type: 'apply-result', ok: false, declined: true, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
     // #6009: the file holds `input` now. An agent's write is sent to the panel, unless an edit was made there while it ran:
@@ -931,7 +931,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
   } catch (e) {
     if (e instanceof ThemeStop) {
       if (e.refusal) sink.data({ refusals: [e.refusal] });
-      postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: e.line, lines: [e.line], ...(e.verdict ? { brandMoved: e.verdict } : {}) }, sink);
+      postVerdict({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: e.line, lines: [e.line], ...(e.verdict ? { brandMoved: e.verdict } : {}) }, sink);
       return;
     }
     if (began && holdsInput(figma.root, input)) brandWatch.knows(markOf(input));   // #6739: saved before it threw
@@ -1303,7 +1303,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       // was — the disagreement is between two bundles, so naming only one side of it is half a diagnosis.
       sink.data({ build: { def: defId, known: cat.defs.map((d) => d.id) } });
       const unknown = unknownSet(defId!, cat);
-      postVerdict({ type: 'component-result', ok: false, completed: false, headline: '✗ unknown def', summary: unknown, lines: [unknown], causes: [runCause('✗ unknown def', unknown)] }, sink);
+      postVerdict({ type: 'component-result', ok: false, declined: true, completed: false, headline: '✗ unknown def', summary: unknown, lines: [unknown], causes: [runCause('✗ unknown def', unknown)] }, sink);
       return;
     }
     // REFUSED BY DECLARATION (#869) — the def's own `notStandalone`, quoted verbatim as the summary.
@@ -1321,7 +1321,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     // moment, and paraphrasing it here would be a second copy to keep true.
     if (def.figmaProperties?.notStandalone) {
       const why = def.figmaProperties.notStandalone;
-      postVerdict({ type: 'component-result', ok: false, completed: false, headline: '✗ not buildable on its own', summary: why, lines: [why], causes: [cause('bad', def.id, CAUSE_WHAT.failed, [why])] }, sink);
+      postVerdict({ type: 'component-result', ok: false, declined: true, completed: false, headline: '✗ not buildable on its own', summary: why, lines: [why], causes: [cause('bad', def.id, CAUSE_WHAT.failed, [why])] }, sink);
       return;
     }
     // #6076: a brand that can't be used is refused before anything is written.
@@ -1329,7 +1329,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     // A RIGHT-TO-LEFT SET WAITS FOR THEME (#5510, owner decision Q-RC11 A): it is measured in the file's own Arabic type, so
     // a file with none yet gets no set rather than one measured wrong. Nothing is written, and a queued set stays queued.
     const script = cat.scriptMode(def.id);
-    const notBuilt = (why: string): void => postVerdict({ type: 'component-result', ok: false, completed: false, headline: `✗ ${def.name} not built`, summary: `${why}.`, lines: [`${why}.`], causes: [cause('bad', def.id, CAUSE_WHAT.failed, [`${why}.`])] }, sink);
+    const notBuilt = (why: string): void => postVerdict({ type: 'component-result', ok: false, declined: true, completed: false, headline: `✗ ${def.name} not built`, summary: `${why}.`, lines: [`${why}.`], causes: [cause('bad', def.id, CAUSE_WHAT.failed, [`${why}.`])] }, sink);
     if (script && !await hasScriptMode(figma, script)) return notBuilt(WAITS_FOR_THEME);
     // `controlShape` (#1163) and weight availability (#1605) are BRAND levers, so they enter in the catalog — where the
     // plugin knows the brand — by materializing the def BEFORE projection, which is what keeps
@@ -2216,7 +2216,7 @@ const brandToBuild = (panel?: BrandInput): BuildBrand => {
  *  problem report leaves out. */
 const refuseBrand = (r: NonNullable<BuildBrand['refused']>, sink: ActionSink, def?: string): void => {
   const headline = def ? '✗ not built' : '✗ nothing changed', causes = [{ ...runCause(headline, r.line), reasons: [r.why] }];
-  postVerdict(def ? { type: 'component-result', ok: false, completed: false, headline, summary: r.line, lines: [r.line], causes } : { type: 'component-update-result', ok: false, headline, summary: r.line, lines: [r.line], causes }, sink);
+  postVerdict(def ? { type: 'component-result', ok: false, declined: true, completed: false, headline, summary: r.line, lines: [r.line], causes } : { type: 'component-update-result', ok: false, declined: true, headline, summary: r.line, lines: [r.line], causes }, sink);
 };
 /** The ledger entry each def would get if it were built now, against `input`'s brand (#2909 Q2909.8 A, `brandOf`). The
  *  brand's theme is built once for every def (`materializerFor`); a def the engine cannot plan has none, and reads
@@ -2899,7 +2899,7 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
       postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, told);
       return;
     }
-    if (previewHash !== check.previewHash) return postVerdict({ type: 'component-update-result', ...applyVerdict({ outcomes: [], missing: [], refused: [], refusedAll: staleRefusal(previewHash, (h) => issued.file.has(h)) }) }, sink);
+    if (previewHash !== check.previewHash) return postVerdict({ type: 'component-update-result', declined: true, ...applyVerdict({ outcomes: [], missing: [], refused: [], refusedAll: staleRefusal(previewHash, (h) => issued.file.has(h)) }) }, sink);
     // Nothing the update step would act on: the panel runs no Update step then, so this writes nothing and answers the check.
     // Its verdict is held until the style guides and the specs are drawn, so it is still the command's last.
     let last: Extract<MainToUi, { type: 'component-update-result' }> | null = null;
@@ -3006,7 +3006,7 @@ const keptChoices = (x: unknown): UpdateChoices['sets'] => {
 };
 const unknownDef = (defId: string, sink: ActionSink): void => {
   const why = unknownSet(defId, setsOf(brandOf(undefined)));
-  postVerdict({ type: 'component-update-result', ok: false, headline: '✗ unknown def', summary: why, lines: [why], causes: [runCause('✗ unknown def', why)] }, sink);
+  postVerdict({ type: 'component-update-result', ok: false, declined: true, headline: '✗ unknown def', summary: why, lines: [why], causes: [runCause('✗ unknown def', why)] }, sink);
 };
 
 /** #4370 (#4185 B): the raw miss lines the verdict's one line counts: every one to the console, the first REASONS_MAX per
@@ -3213,7 +3213,7 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'due', outer
     settleSpecs();
     const kept = docSettingsNow().specs ?? NONE_KEPT;
     const refusal = specsRefusal(kept, defId === undefined ? undefined : leadOfFamily(defId));
-    if (refusal) return postVerdict({ type: 'component-update-result', ok: false, headline: '✗ no specs drawn', summary: refusal, lines: [refusal], causes: [{ ...runCause('✗ no specs drawn', ''), reasons: [refusal] }] }, sink);
+    if (refusal) return postVerdict({ type: 'component-update-result', ok: false, declined: true, headline: '✗ no specs drawn', summary: refusal, lines: [refusal], causes: [{ ...runCause('✗ no specs drawn', ''), reasons: [refusal] }] }, sink);
     await loadPagesYielding();
     const lead = (id: string): string => specLead(id), due = new Set(scope === 'due' ? specsDue() : []);
     const picks = specTargets(figma as unknown as PanelApi, defId), skipped = picks.skipped;
@@ -4120,7 +4120,7 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
   const applied = previewHash !== null;
   const refused = (r: OverrideRefusal, extra: Record<string, unknown> = {}): void => {
     sink.data({ refusals: [r], ...extra });
-    sink.post({ type: 'override-result', ok: false, preview: !applied, applied: false, headline: r.line, summary: r.line, lines: [r.line] });
+    sink.post({ type: 'override-result', ok: false, declined: true, preview: !applied, applied: false, headline: r.line, summary: r.line, lines: [r.line] });
   };
   const from = brandMark(figma.root).mark;
   let stored: BrandInput | null;
@@ -4136,7 +4136,7 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
   if (!plan.ok || !applied) {
     sink.data(overrideData(plan));
     const v = overrideVerdict(plan, false);
-    sink.post({ type: 'override-result', ok: v.ok, preview: !applied, applied: false, headline: v.headline, summary: v.lines.join('; '), lines: v.lines });
+    sink.post({ type: 'override-result', ok: v.ok, ...(v.ok ? {} : { declined: true as const }), preview: !applied, applied: false, headline: v.headline, summary: v.lines.join('; '), lines: v.lines });
     return;
   }
   // #3693: the echoed hash's changes half names an agent's own mismatch; its brand half, the file's.
@@ -4172,7 +4172,8 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
   if (!res || !res.ok) {
     // The Theme write's own words: it refused, failed or missed, and the brand it stores is only stored when it ran.
     const headline = res?.headline ?? APPLY_FAILED_HEADLINE;
-    sink.post({ type: 'override-result', ok: false, preview: false, applied: holdsInput(figma.root, plan.input), headline, summary: res?.summary ?? headline, lines: res?.lines ?? [headline] });
+    // #6615: a Theme write that declined (a mode, variable or size cap, a collision) declines the override too.
+    sink.post({ type: 'override-result', ok: false, ...(res?.declined ? { declined: true as const } : {}), preview: false, applied: holdsInput(figma.root, plan.input), headline, summary: res?.summary ?? headline, lines: res?.lines ?? [headline] });
     return;
   }
   const v = overrideVerdict(plan, true);

@@ -42761,16 +42761,22 @@ for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 
       // The refusal's own count has landed before the person presses Load, as it has by the time they read the dialog.
       await page.waitForFunction((n) => window.__h.seq > n, run, WAIT);
       await settle(page);
+      // #6761: the run that asked waits for the person. It isn't a failure, nothing says where it stopped, and with nothing
+      // written it names no saved version. Mutations: `asked` dropped from the theme step (main.ts) → `#6761 waiting`.
+      const waits = await page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'); const t = (s) => d.querySelector(s)?.textContent ?? null; return [t('[data-p3="update-receipt-verdict"]'), [...d.querySelectorAll('[data-p3="update-receipt-word"]')].map((x) => x.textContent), t('[data-p3="update-receipt-version"]'), t('[data-p3="update-stopped"]'), /Failed|Stopped/.test(d.innerText)]; });
+      ok(JSON.stringify(waits) === '["Waiting for your answer",["Waiting","Not run"],null,null,false]', `${where}: #6761 waiting: the run that asked reads as waiting for the person ([verdict, row words, saved version, stopped warning, "Failed" or "Stopped" anywhere]: ${JSON.stringify(waits)})`);
       step = 'Load';
       from = await asks();
       await hooks.click(page.locator('[data-p3="brand-moved-load"]'), WAIT);
       await page.waitForFunction(() => window.__saved > 0, null, WAIT);
       // The file's brand is another one than the panel's, and from here the file and the panel agree.
       const asked = await page.evaluate(() => { const H = window.__h; H.theme = false; const input = structuredClone(H.writes.find((m) => m.type === 'apply-theme').input); input.id = 'the-files'; const at = H.seq; H.post({ type: 'saved-input', input, sent: 5 }); return at; });
-      // Its count has landed, over the run's result, before Done brings the Queue back.
       await page.waitForFunction((n) => window.__h.seq > n, asked, WAIT);
       await settle(page);
-      await hooks.click(page.locator('[data-key="receipt-done"]').first(), WAIT);
+      // #6615: loading the file's brand clears the stopped run: the Queue is back by itself. Mutation: the receipt kept once
+      // nothing asks (`receipt?.asked && !r.asking` dropped, shell/update-file.ts) → `#6615 cleared`.
+      const left = await page.evaluate(() => [!!document.querySelector('[data-p3="update-receipt"]'), !!document.querySelector('[data-p3="update-stopped"]'), [...document.querySelectorAll('[data-message="run-failed"], [data-message="run-look"], [data-message="write-failed"]')].map((x) => x.getAttribute('data-message'))]);
+      ok(JSON.stringify(left) === '[false,false,[]]', `${where}: #6615 cleared: Load the file's brand leaves no stopped run behind ([receipt, stopped warning, cards]: ${JSON.stringify(left)})`);
     } else {
       step = "the agent's run";
       from = await asks();
@@ -42794,12 +42800,132 @@ for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 
     const first = await asked();
     await page.waitForTimeout(1500);
     const later = await asked();
-    const most = issue === '#6738' ? [1, 1] : [2, 2];
+    // #6615: both routes show the Queue while the count is out, so each checks it with the brand on screen and again once counted.
+    const most = issue === '#6738' ? [1, 2] : [2, 2];
     ok(JSON.stringify([first, later]) === JSON.stringify([most, most]), `${where}: ${how}, the file is not read or checked again and again ([file-sets-request, update-check-request] since before it, then 1.5 s on: ${JSON.stringify([first, later])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
+}
+// #6615, #6729, #6724: three endings that are no failure, as the built panel says them. The cards and History's tab are the
+// two places a failure is reported away from the press. EXPECTED, typed. Mutations, each failing by name: `inPlaceOnly` answering
+// null (shell/activity.ts) → `#6615 refused` and `#6729 sheet`; `declinedOf` dropped from `applyState` (state/host-session.ts) →
+// `#6615 refused`; the `cut` handed to `endStep` dropped (main.ts) → `#6724 stopped`.
+for (const w of [1280, 380]) {
+  const where = `6712 figma light ${w} endings`;
+  const reported = (page) => page.evaluate(() => [...document.querySelectorAll('[data-message="run-failed"], [data-message="run-look"], [data-message="write-failed"]')].map((x) => x.getAttribute('data-message')));
+  {
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = 'the refused apply';
+    try {
+      await postMsg(page, { type: 'agent-started', id: 'ag-r', cmd: 'apply-theme', writes: true, apply: true, busy: true });
+      await postMsg(page, { type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: 'Not saved.', lines: ['Not saved.'] });
+      await postMsg(page, { type: 'agent-finished', id: 'ag-r', cmd: 'apply-theme' });
+      await settle(page);
+      const cards = await reported(page);
+      await historyOpen(page, 'apply');
+      const drawn = await page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'); return /Failed|failed|didn.t finish/.test(d.innerText) ? d.innerText.slice(0, 200) : /Refused/.test(d.innerText); });
+      ok(JSON.stringify([cards, drawn]) === '[[],true]', `${where}: #6615 refused: an agent's refused apply reads as Refused, and no card says a failure ([cards, History says Refused and no failure]: ${JSON.stringify([cards, drawn])})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6615 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  // A failure still waiting, then the same command refused: the failure's card and History's mark stay. Mutation: a
+  // reported-in-place ending taking the row's mark away (`unseenBy.delete`, shell/activity.ts) → `#6615 after a failure`.
+  {
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = 'the failed apply';
+    try {
+      const agentApply = async (id, more) => {
+        await postMsg(page, { type: 'agent-started', id, cmd: 'apply-theme', writes: true, apply: true, busy: true });
+        await postMsg(page, { type: 'apply-result', ok: false, summary: 'x', lines: ['x'], ...more });
+        await postMsg(page, { type: 'agent-finished', id, cmd: 'apply-theme' });
+        await settle(page);
+      };
+      await agentApply('ag-1', { headline: '✗ write failed' });
+      const first = await reported(page);
+      step = 'the refusal';
+      await agentApply('ag-2', { headline: '✗ not applied', declined: true });
+      const then = await reported(page);
+      ok(JSON.stringify([first, then]) === '[["write-failed"],["write-failed"]]', `${where}: #6615 after a failure: a refused retry leaves the failure's card standing ([cards before, after]: ${JSON.stringify([first, then])})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6615 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  // The Specs row's the same: an agent's draw fails, then a sheet the person pressed for isn't drawn.
+  {
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = "the agent's failed draw";
+    try {
+      await postMsg(page, { type: 'agent-started', id: 'ag-s', cmd: 'draw-specs', writes: true, busy: true });
+      await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ draw specs failed', summary: 'x', lines: ['x'], causes: [] });
+      await postMsg(page, { type: 'agent-finished', id: 'ag-s', cmd: 'draw-specs' });
+      await settle(page);
+      const first = await reported(page);
+      step = 'the press';
+      await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
+      await postMsg(page, { type: 'sheet-pick', pick: { sheets: 0, picked: { name: 'Button', ours: true, library: false, drawn: false, lead: 'button' } } });
+      await hooks.click(page.locator('[data-p3="docs-strip-draw"]'), WAIT);
+      await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'x', lines: ['x'], causes: [] });
+      await settle(page);
+      const then = await reported(page);
+      ok(JSON.stringify([first, then]) === '[["write-failed"],["write-failed"]]', `${where}: #6729 after a failure: a sheet not drawn leaves an earlier failure's card standing ([cards before, after]: ${JSON.stringify([first, then])})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6729 after a failure: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  {
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = 'Docs';
+    try {
+      await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
+      await postMsg(page, { type: 'sheet-pick', pick: { sheets: 0, picked: { name: 'Button', ours: true, library: false, drawn: false, lead: 'button' } } });
+      step = 'the draw';
+      await hooks.click(page.locator('[data-p3="docs-strip-draw"]'), WAIT);
+      await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'No sheet.', lines: ['No sheet.'], causes: [] });
+      await settle(page);
+      const under = await page.evaluate(() => /no sheet drawn/.test(document.querySelector('[data-p3="docs-sheet-result"]')?.textContent ?? ''));
+      const cards = await reported(page);
+      step = 'History';
+      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+      const tab = await page.evaluate(() => document.querySelector('[data-p3="update-tab-history"]')?.getAttribute('aria-label') ?? null);
+      ok(JSON.stringify([under, cards, tab]) === '[true,[],null]', `${where}: #6729 sheet: a sheet not drawn is reported under the button and nowhere else ([said under it, cards, History's tab mark]: ${JSON.stringify([under, cards, tab])})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6729 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  {
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = 'open';
+    try {
+      await pHost(page, []);
+      await page.evaluate(() => { const H = window.__h; H.theme = false; H.queued = ['button', 'tag']; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'build-components') H.writes.push(e.data.pluginMessage); }); H.post({ type: 'file-sets', present: [], setUp: true, due: {}, queued: H.queued }); });
+      await page.waitForFunction(() => window.__h.seq > 0, null, WAIT);
+      await updatesOpen(page);
+      await pRest(page);
+      step = 'the run';
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      // Theme is ticked where the panel holds it as due: its own step is answered first.
+      await page.waitForFunction(() => window.__h.writes.length > 0, null, WAIT);
+      if (await page.evaluate(() => window.__h.writes[0].type === 'apply-theme')) await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'] });
+      await page.waitForFunction(() => window.__h.writes.some((m) => m.type === 'build-components'), null, WAIT);
+      step = 'Stop';
+      await hooks.click(page.locator('[data-p3="update-stop"]'), WAIT);
+      await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'Built.', lines: ['Built.'] });
+      await hooks.need(page, '[data-p3="update-receipt-verdict"]', WAIT);
+      const got = await page.evaluate(() => [document.querySelector('[data-p3="update-receipt-verdict"]').textContent, !!document.querySelector('[data-p3="update-stopped"]')]);
+      ok(JSON.stringify(got) === '["Stopped after Button",false]', `${where}: #6724 stopped: Stop while adding sets ends "Stopped after Button" ([verdict, stopped warning]: ${JSON.stringify(got)})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6724 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
 }
 // #6814: Remove pressed from the keyboard, on rows whose answer draws no result line of its own (Earlier docs here). EXPECTED,
 // typed: focus on the drawer while the removal is out, then on a control of the drawer, never on the page. Mutations, each

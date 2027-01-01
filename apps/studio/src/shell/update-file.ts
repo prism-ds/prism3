@@ -127,6 +127,8 @@ export type UpdateFileLend = {
     readonly run: UpdateRun | null;
     /** The last run that ended on a failed step, with the step and its words, until the next run; else null. */
     readonly stopped: { readonly step: StepKey; readonly headline: string; /** #6873: To add tried every set, and this many failed. */ readonly failed?: number } | null;
+    /** #6615: the run that ended on a question still waits for its answer. */
+    readonly waits: boolean;
     /** Why Update file cannot run now (the file's brand did not restore), or null. */
     readonly off: string | null;
     /** #6646: no brand is chosen (`none`), or the host hasn't said yet (`reading`): the Queue lists and runs nothing. */
@@ -321,7 +323,8 @@ type Receipt = { readonly groups: readonly { readonly title: string; readonly ro
   readonly edits: number; readonly version: string | null; /** #6883: the pages whose canvas color it set. */ readonly canvas: number;
   readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean;
   /** #5866 (Q5866.10 A): a toast says this run's end, so no card does; and whether the person stopped it. */
-  readonly toast: boolean; readonly stopped: boolean; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean };
+  readonly toast: boolean; readonly stopped: boolean; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean;
+  /** #6761: it stopped to ask; it goes once the question is answered. */ readonly asked?: true };
 /** #6801: the tile and the output of each row of a Docs run. */
 const DOCS_TILE = { guides: 'style-guides', usage: 'usage-panels', specs: 'usage-panels', cover: 'setup' } as const;
 const outputOf = (key: string): keyof typeof DOCS_TILE | null => (key === 'panels' ? 'usage' : key === 'guides' || key === 'specs' || key === 'cover' ? key : null);
@@ -982,7 +985,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     };
     // #6419: a due set reads its own result, as the host gave it, and one it gave none for was never reached.
     const setOf = (x: PlanRow): SetResult | null => (x.key.startsWith('due=') ? end?.reading.results?.find((r) => x.ids.includes(r.def)) ?? null : null);
+    // #6761: the step that asked wrote nothing, so its rows are neither done nor failed.
+    const waits = (x: PlanRow): boolean => !!end?.reading.steps[lastSteps.indexOf(x.step)]?.asked;
     const toneOf = (x: PlanRow, was: RowRunState): RowTone | 'skip' => {
+      if (waits(x)) return 'skip';
       const own = setOf(x);
       // #6801: a Docs row left undrawn is failed, though its step went on.
       const out = lastDocs ? outputOf(x.key) : null;
@@ -997,6 +1003,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       return st === 'bad' && was === 'running' ? 'bad' : 'skip';
     };
     const wordOf = (x: PlanRow, tone: RowTone | 'skip'): string => {
+      if (waits(x)) return UPDATE_COPY.rowState.waiting;
       const did = setOf(x)?.did;
       if (did === 'left' || did === 'off') return UPDATE_COPY.notUpdated;
       if (did === 'current') return SET_STATUS_WORD.current;
@@ -1028,7 +1035,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, canvas: u?.canvas ?? 0, version: u?.version ?? null,
       done: all.filter((x) => x.tone === 'ok' || x.tone === 'warn').length, total: all.length, seen: false,
       // A stopped run that also left something to look at is said twice: by the toast, and by a card.
-      toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped, docs: lastDocs };
+      toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped, docs: lastDocs, ...(u?.asked ? { asked: true as const } : {}) };
   };
   /** #5198 slice 5 (owner, 2026-12-09: "Held and Can't update are new results on it"): the run's rows for its receipt in
    *  History, in the Queue's groups as the run drew them, each with how it went as the Done receipt reads it, a row this
@@ -2589,7 +2596,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // while something still runs waits for its end.
     if (receipt && open && tab === 'queue') receipt.seen = true;
     const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null, look: null };
-    cardEnds(receipt && !receipt.seen && !receipt.toast ? receipt : null, jobOf(r) === null || hs.look?.at === onCards.write?.at ? hs.look : null);
+    // #6615: answering the question clears the stopped run: nothing waits any more.
+    if (receipt?.asked && !r.waits) receipt = null;
+    cardEnds(receipt && !receipt.seen && !receipt.toast && !receipt.asked ? receipt : null, jobOf(r) === null || hs.look?.at === onCards.write?.at ? hs.look : null);
     // #5866: the button's name says of History only what runs; the History tab marks the rest.
     const inName: HistoryState = { ...hs, unseen: null };
     if (!drawn || jobOf(r) === null) drawn = { parts: partsNow, n: nNow };

@@ -36,7 +36,10 @@ export type Verdict = { ok: boolean; headline: string; summary: string; lines?: 
   /** #3326: why the run is not clean, as the writer sent it (`Cause`, the plugin's `messages.ts`). Absent or `null`: none sent. */
   causes?: readonly Cause[] | null;
   /** #2858: an Update's library publish description, which the Activity drawer offers to copy. */
-  publish?: string | null };
+  publish?: string | null;
+  /** #6761: the host wrote nothing and asked the person something. #6615: it declined before writing anything. #6724: the
+   *  person's Stop left it short (`state/run-ending.ts`). */
+  asked?: true; declined?: true; cut?: true };
 /** An action's slot: `null` = never run this session, `pending` = posted and not answered yet, else the
  *  host's verdict. */
 export type ActionState = Verdict | 'pending' | null;
@@ -419,6 +422,7 @@ export const initialHostSession = (): HostSession => ({
  *  `pending` when the panel posted, so it goes back to never-run rather than to a verdict it no longer has;
  *  the agent's run, which holds the operation, fills it when its verdict lands. */
 /** A specs run's end: its verdict, and the sheet's too where the run was a sheet (#4365), so no other run's reads as one. */
+const declinedOf = (m: { readonly declined?: true }): { declined?: true } => (m.declined ? { declined: true } : {});
 const specsEnd = (s: HostSession, v: Verdict): Partial<HostSession> => ({ specsState: v, ...(s.sheetState === 'pending' ? { sheetState: v } : {}) });
 const unpend = (op: OpKey, s: HostSession): Partial<HostSession> => {
   switch (op) {
@@ -533,8 +537,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // recount that follows says so again if the brand has moved since.
       // #7097: an agent's run that wrote nothing, or not all, answers the agent. What the panel is asking the person stays as it was;
       // Activity has the agent's row.
-      if (!m.ok && prev.agentRun?.op === 'apply' && !prev.agentRun.settled) return { ...s, applyState: { ok: false, headline: m.headline, summary: m.summary, lines: m.lines } };
-      return { ...s, liveDue: m.ok && s.liveDue ? { ...s.liveDue, theme: false } : s.liveDue, applyState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines }, openDetail: m.ok ? null : 'apply', collisions: m.ok ? null : m.collisions, collisionsChosen: m.ok || !m.collisions ? null : m.chosen, brandMoved: m.ok ? null : m.brandMoved };
+      if (!m.ok && prev.agentRun?.op === 'apply' && !prev.agentRun.settled) return { ...s, applyState: { ok: false, headline: m.headline, summary: m.summary, lines: m.lines, ...declinedOf(m) } };
+      return { ...s, liveDue: m.ok && s.liveDue ? { ...s.liveDue, theme: false } : s.liveDue, applyState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, ...(!m.ok && (m.brandMoved || m.collisions) ? { asked: true as const } : {}), ...declinedOf(m) }, openDetail: m.ok ? null : 'apply', collisions: m.ok ? null : m.collisions, collisionsChosen: m.ok || !m.collisions ? null : m.chosen, brandMoved: m.ok ? null : m.brandMoved };
     case 'component-result': {
       // The progress clears with the verdict, so a next build's first render cannot show this run's fraction.
       // S8.2 (G9): the verdict that answers the panel's own pending build is recorded against the set it posted.
@@ -545,18 +549,18 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       const set = own ? s.componentDef : agentDef ?? null;
       const result: SetBuild = m.ok ? 'ok' : m.completed ? 'issues' : 'failed';
       const setBuilds = set !== null ? new Map([...s.setBuilds, [set, result]]) : s.setBuilds;
-      return { ...s, componentState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, causes: m.causes }, openDetail: m.ok ? null : 'components', componentProgress: null, componentDef: null, setBuilds, componentLatest: 'build', componentSet: set };
+      return { ...s, componentState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, causes: m.causes, ...declinedOf(m) }, openDetail: m.ok ? null : 'components', componentProgress: null, componentDef: null, setBuilds, componentLatest: 'build', componentSet: set };
     }
     case 'component-update-result':
       // Draw specs' verdict, the panel's or an agent's, is Specs' alone (Q713 A): the components row never shows it.
       if (s.specsState === 'pending' || (prev.agentRun?.op === 'specs' && !prev.agentRun.settled))
-        return { ...s, ...specsEnd(s, { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, causes: m.causes }) };
+        return { ...s, ...specsEnd(s, { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, causes: m.causes, ...declinedOf(m) }) };
       // The build's slot, its progress and its set record are left alone: a check is not a build.
-      return { ...s, componentUpdate: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, publish: m.publish, causes: m.causes }, componentLatest: 'update' };
+      return { ...s, componentUpdate: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, publish: m.publish, causes: m.causes, ...declinedOf(m) }, componentLatest: 'update' };
     case 'override-result':
       // A preview writes nothing and is not an Activity run (#3394): it settles the agent's run and fills no slot.
       if (m.preview) return s;
-      return { ...s, overrideState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines } };
+      return { ...s, overrideState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, ...declinedOf(m) } };
     case 'remap-progress':
       return s.remapState === 'pending' ? { ...s, remapProgress: { done: m.done, total: m.total } } : s;
     case 'remap-result':
