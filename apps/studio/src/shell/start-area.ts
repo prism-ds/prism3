@@ -339,7 +339,7 @@ const addIt = (lend: StartLend, incoming: BrandInput): Said | null => {
   return null;
 };
 
-/** What an add did: the modes the brand became, then each field a brand mode cannot hold and what the file kept. */
+/** What an add did: the modes the brand became, what stayed of a brand added again (#6876), then each field a brand mode cannot hold and what the file kept. */
 const addedScreen = (lend: StartLend, a: Added): Node[] => {
   const line = hook(h('p', 'p3-review-line', START_COPY.addedLine(a.name, a.modes)), 'start-added');
   line.setAttribute('role', 'status');
@@ -349,9 +349,10 @@ const addedScreen = (lend: StartLend, a: Added): Node[] => {
     changed.setAttribute('role', 'status');
     out.push(changed);
   }
-  if (droppedLines(a).length) {
-    const box = hook(h('section', 'p3-review-section'), 'start-dropped');
-    box.append(h('h2', 'p3-review-sectitle', START_COPY.droppedTitle), ...droppedLines(a).map((l) => hook(h('p', 'p3-review-hint', l), 'start-dropped-row')));
+  for (const [name, title, lines] of [['kept', START_COPY.keptTitle(a.name), a.kept], ['not-kept', START_COPY.notKeptTitle(a.name), a.notKept], ['brought', START_COPY.broughtTitle(a.name), a.brought], ['dropped', START_COPY.droppedTitle, droppedLines(a)]] as const) {
+    if (!lines.length) continue;
+    const box = hook(h('section', 'p3-review-section'), `start-${name}`);
+    box.append(h('h2', 'p3-review-sectitle', title), ...lines.map((l) => hook(h('p', 'p3-review-hint', l), `start-${name}-row`)));
     out.push(box);
   }
   const theme = btn('review-open-theme', START_COPY.themedLink, 'p3-btn p3-btn-primary');

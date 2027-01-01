@@ -30,7 +30,7 @@ import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './design-md';
 import { componentSizesErrors, resolveComponentSizes, applySizePlan, narrowSizes, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED } from './component-sizes';
 import { readFailure, writeFailure } from './fs-errors';
-import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
+import { addBrand, addBrandAsModes, type ModeSetting, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { renameClashingModes } from './mode-clash';
 import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
 import { componentDescription, figmaPaletteDescription, standaloneComponentDescription } from './figma-description';
@@ -7516,7 +7516,7 @@ arm: {
   const hb = addBrandAsModes(prism3, harbor);
   ok(JSON.stringify(hb.modes) === '[{"name":"harbor-light","appearance":"light"},{"name":"harbor-dark","appearance":"dark"}]',
     `#4472 harbor joins prism3 as harbor-light and harbor-dark (${JSON.stringify(hb.modes)})`);
-  ok(JSON.stringify(hb.input.customModes) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},{"name":"harbor-light","base":"light","brand":"harbor"},{"name":"harbor-dark","base":"dark","brand":"harbor"}]',
+  ok(JSON.stringify(hb.input.customModes?.map(({ imported: _, ...c }) => c)) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},{"name":"harbor-light","base":"light","brand":"harbor"},{"name":"harbor-dark","base":"dark","brand":"harbor"}]',
     `#4472 the new modes follow the file's own custom modes, each based on its appearance and marked as harbor's (${JSON.stringify(hb.input.customModes)})`);
   // The brand layer's mode is the brand's slug, the default brand's included (owner 2026-12-09, docs/47 §2.16).
   ok(brandLayerModeName({ slug: 'prism3', isDefault: true }) === 'prism3' && brandLayerModeName({ slug: 'harbor', isDefault: false }) === 'harbor',
@@ -7904,6 +7904,68 @@ arm: {
     ok(JSON.stringify(plain?.stalePalettes) === '["harbor-accent"]' && plain?.input.brandColors?.some((c) => c.name === 'harbor-accent') === true
       && plain?.input.modePalettes?.['harbor-light']?.accent === undefined,
       `#4472 a palette the earlier import took and the re-import doesn't stays in the file, named (${JSON.stringify(plain?.stalePalettes)})`);
+  }
+
+  // (f2) WHAT SOMEBODY SET BY HAND ON THE BRAND'S MODES STAYS when it is added again (#6876), and what nobody touched follows the new
+  // design.md. EXPECTED is typed here. MUTATIONS, each → its arm: `mergeEntry` returning `copy(theirs)` → kept; the record read as
+  // absent → follows; `addBrand` returning `all` at once → doesn't fit; `levers` for `leversNow` in the dark it gains → brand-wide.
+  {
+    const again = (f: BrandInput, b: BrandInput) => addBrand(f, b, (x) => { try { buildTree(brandTheme(x)); return true; } catch { return false; } });
+    const said = (l: readonly ModeSetting[]): string => l.map((k) => `${k.mode ?? 'brand'} ${k.map} ${k.path.join('.')} ${JSON.stringify(k.value) ?? 'off'}`).join('; ');
+    const once = addBrandAsModes(prism3, harbor).input;
+    const byHand = structuredClone(once) as any;
+    byHand.overrides = { 'harbor-light': { 'text.primary': { palette: 'harbor-neutral', step: '800' } } };
+    byHand.surfaces['harbor-light'] = { base: 'white' };
+    byHand.modeAnchors = { 'harbor-dark': { primary: 400 } };
+    delete byHand.modePalettes['harbor-dark'].warning;
+    for (const m of ['harbor-light', 'harbor-dark']) { byHand.modeLevers[m].radius = 0.5; byHand.modeLevers[m].tempo = 'snappy'; }
+    // A new version: its primary, its page's step and a weight change, and it sets a tempo of its own.
+    const v2 = { ...structuredClone(harbor), primary: { l: 0.42, c: 0.11, h: 160 }, surfaces: { light: { base: { palette: 'sand', step: 50 } } },
+      typography: { ...harbor.typography, weightRoles: { ...harbor.typography?.weightRoles, strong: 800 } } } as BrandInput;
+    const r = again(byHand, v2), i = r.input as any;
+    ok(said(r.kept) === 'harbor-light surfaces base "white"; harbor-light overrides text.primary {"palette":"harbor-neutral","step":"800"}; harbor-dark modePalettes warning off; harbor-dark modeAnchors primary 400; brand modeLevers tempo "snappy"; brand modeLevers radius 0.5'
+      && r.notKept.length === 0 && i.surfaces['harbor-light'].base === 'white' && i.overrides['harbor-light']['text.primary'].step === '800' && i.modeAnchors['harbor-dark'].primary === 400
+      && i.modePalettes['harbor-dark'].warning === undefined && i.modePalettes['harbor-light'].warning === 'harbor-warning'
+      && ['harbor-light', 'harbor-dark'].every((m) => i.modeLevers[m].radius === 0.5 && i.modeLevers[m].tempo === 'snappy'),
+      `#6876 kept: each setting changed by hand on a brand's modes stays when it is added again, and is named (${said(r.kept)})`);
+    ok(i.modeLevers['harbor-light'].weights.strong === 800 && i.brandColors.find((c: { name: string }) => c.name === 'harbor-primary').oklch.h === 160 && threw(() => brandTheme(r.input)) === '',
+      `#6876 follows: what nobody changed takes the new design.md's value beside them (strong ${i.modeLevers['harbor-light'].weights?.strong})`);
+    const r2 = again(once, v2);
+    ok(r2.kept.length === 0 && JSON.stringify((r2.input.surfaces as any)['harbor-light'].base) === '{"palette":"harbor-sand","step":50}' && again(r.input, v2).kept.length === r.kept.length,
+      `#6876 follows: with nothing changed by hand a new page lands and none is named, and a third add still keeps what was (${said(r2.kept)})`);
+    const saved = again(parseDesignMd(toDesignMd(byHand)).input, v2);
+    ok(said(saved.kept) === said(r.kept), `#6876 kept: the same after the file is saved as a design.md and opened (${said(saved.kept)})`);
+    // A file with no record of the last add: nothing says who set a value, so each one the file has stays, and is named.
+    const bare = { ...once, customModes: once.customModes!.map(({ imported: _, ...c }) => c) } as BrandInput, r3 = again(bare, v2);
+    ok(said(r3.kept) === 'harbor-light surfaces base {"palette":"harbor-sand","step":25}; brand modeLevers weights.strong 700', `#6876 no record: what the file has stays, and is named (${said(r3.kept)})`);
+    // And what the design.md sets where the file has nothing comes in, named: somebody may have turned it off.
+    const off = structuredClone(bare) as any;
+    delete off.modePalettes['harbor-dark'].warning;
+    for (const m of ['harbor-light', 'harbor-dark']) delete off.modeLevers[m].tempo;
+    const r6 = again(off, harbor);
+    ok(said(r6.brought) === 'harbor-dark modePalettes warning "harbor-warning"; brand modeLevers tempo "relaxed"' && r6.kept.length === 0 && (r6.input.modeLevers as any)['harbor-light'].tempo === 'relaxed'
+      && again(byHand, v2).brought.length === 0 && addBrandAsModes(prism3, harbor).brought.length === 0,
+      `#6876 no record: a setting the file lacks comes back and is named, and a brand with a record names none (${said(r6.brought)})`);
+    // The stored-brand repair renames a resting link's override (#4165) in the record too, so the move never reads as somebody's.
+    const LINK = { 'text.link.default': { palette: 'primary', step: '600' } }, linked = { ...harbor, overrides: { light: LINK } } as unknown as BrandInput;
+    const opened = repairStoredBrand(addBrandAsModes(prism3, linked).input).input as BrandInput, r7 = again(opened, linked);
+    const handless = structuredClone(addBrandAsModes(prism3, linked).input) as any; delete handless.overrides;
+    const quiet = repairStoredBrand(handless);
+    ok(r7.kept.length === 0 && r7.brought.length === 0 && Object.keys((r7.input.overrides as any)['harbor-light']).length === 1
+      && quiet.repairs.length === 0 && !JSON.stringify(quiet.input).includes('text.link.default'),
+      `#6876 repair: an older link name repaired as the file opens is no change somebody made (${said(r7.kept)}; ${JSON.stringify(Object.keys((r7.input.overrides as any)['harbor-light'] ?? {}))})`);
+    // Heading sizes set by hand that the new sizes leave no room for: those follow the design.md, named, and the radius still stays.
+    const sized = structuredClone(once) as any;
+    for (const m of ['harbor-light', 'harbor-dark']) Object.assign(sized.modeLevers[m], { radius: 0.5, typeSizes: { title: { xl: 40, '2xl': 48 } } });
+    const r4 = again(sized, { ...harbor, typography: { ...harbor.typography, sizes: { title: { lg: 40, xl: 48, '2xl': 56 } } } } as unknown as BrandInput);
+    ok(threw(() => brandTheme(sized)) === '' && threw(() => brandTheme(r4.input)) === '' && said(r4.kept) === 'brand modeLevers radius 0.5' && said(r4.notKept) === 'brand modeLevers typeSizes.title.xl 40; brand modeLevers typeSizes.title.2xl 48',
+      `#6876 doesn't fit: a setting the engine refuses beside the new design.md takes its value and is named, and the others stay (kept ${said(r4.kept)}; not kept ${said(r4.notKept)})`);
+    ok(!JSON.stringify(buildTree(brandTheme(once)).tree).includes('imported') && !JSON.stringify(brandTheme(once).customModes).includes('imported'), '#6876 record: nothing the engine builds carries the record of an add');
+    // Dark is turned on after the brand was added: its new dark holds the brand's hand-set radius too, or the file would be refused.
+    const dayOnly = structuredClone(addBrandAsModes({ id: 'day', primary: prism3.primary, neutral: prism3.neutral, modes: ['light'] } as BrandInput, harbor).input) as any;
+    dayOnly.modeLevers['harbor-light'].radius = 0.5;
+    const r5 = again({ ...dayOnly, modes: ['light', 'dark'] }, harbor);
+    ok((r5.input.modeLevers as any)?.['harbor-dark']?.radius === 0.5 && threw(() => brandTheme(r5.input)) === '', `#6876 brand-wide: a dark the brand gains takes the radius set by hand too (${threw(() => brandTheme(r5.input))})`);
   }
 
   // (g) An anchor on an interactive column the file names with an object entry is carried: the engine names that
@@ -8655,9 +8717,9 @@ arm: {
     // #2857: the presets replaced the transitions. Every preset easing slot on its default names the ROLE, never its
     // curve, so a mode's re-point reaches it through the alias.
     const offRole = Object.entries(mo.preset as Record<string, any>).filter(([, p]) => !/\.motion\.easing-role\.[a-z]+\}$/.test(p.easing.$value));
-    const offRoleExit = Object.entries(mo.preset as Record<string, any>).filter(([, p]) => p.exit && !/\.motion\.easing-role\.exit\}$/.test(p.exit.easing.$value));
+    const offRoleExit = Object.entries(mo.preset as Record<string, any>).filter(([n, p]) => p.exit && (n === 'expand' ? p.exit.easing.$value !== p.easing.$value : !/\.motion\.easing-role\.exit\}$/.test(p.exit.easing.$value)));
     ok(Object.keys(mo.preset).length === 12 && offRole.length === 0 && offRoleExit.length === 0,
-      `D(a0): every default preset's easing names a role, and every exit half the exit role, so they inherit the re-point (${[...offRole, ...offRoleExit].map(([n, p]) => `${n}: ${p.easing.$value}`).join(', ') || '12 presets on roles'})`);
+      `D(a0): every default preset's easing names a role, and every exit half the exit role (expand's its opening's), so they inherit the re-point (${[...offRole, ...offRoleExit].map(([n, p]) => `${n}: ${p.easing.$value}`).join(', ') || '12 presets on roles'})`);
     ok(mo['easing-role'].default.$extensions?.prism3?.modes === undefined,
       'D(a0): an unre-pointed role is untouched (no blanket override)');
     // The BASELINE is settable too, and a mode deviates from it — without that, a mode could override
@@ -8682,7 +8744,8 @@ arm: {
         const wrong = Object.keys(presets).filter((name) => {
           const role = /\.motion\.easing-role\.([a-z]+)\}$/.exec(presets[name].easing.$value)?.[1];
           const curve = /\.motion\.easing\.([a-z0-9-]+)\}$/.exec(mo['easing-role'][role ?? '']?.$value ?? '')?.[1];
-          const exitCurve = /\.motion\.easing\.([a-z0-9-]+)\}$/.exec(mo['easing-role'].exit?.$value ?? '')?.[1];
+          const exitRole = /\.motion\.easing-role\.([a-z]+)\}$/.exec(presets[name].exit?.easing.$value ?? '')?.[1];
+          const exitCurve = /\.motion\.easing\.([a-z0-9-]+)\}$/.exec(mo['easing-role'][exitRole ?? '']?.$value ?? '')?.[1];
           return !curve || !String(presets[name].easing.$description ?? '').endsWith(` (${curve})`)
             || (presets[name].exit && !String(presets[name].exit.easing.$description ?? '').endsWith(` (${exitCurve})`));
         });
@@ -8986,9 +9049,35 @@ arm: {
 
   // (d) No density of its own, no change: each other lever leaves both files byte for byte as they were.
   const plain = files(make({}));
-  for (const [what, lever] of Object.entries({ radius: { radius: 2 }, tempo: { tempo: 'relaxed' }, 'the brand\'s own density': { density: 'comfortable' }, 'heading sizes': { typeSizes: { display: { sm: 40 } } }, 'line height': { lineHeights: { normal: 'relaxed' } } })) {
+  for (const [what, lever] of Object.entries({ tempo: { tempo: 'relaxed' }, 'the brand\'s own density': { density: 'comfortable' }, 'heading sizes': { typeSizes: { display: { sm: 40 } } }, 'line height': { lineHeights: { normal: 'relaxed' } } })) {
     const f = files(make({ modeLevers: { dark: lever } }));
     ok(f.get('size.json') === plain.get('size.json') && f.get('control.json') === plain.get('control.json') && !!plain.get('control.json'), `#5279(d) Dark with only ${what}: size and control are byte for byte what they were`);
+  }
+
+  // #6768: a mode's own radius moves the control corner, so that mode is one of `control` too, and never of `size`. EXPECTED is typed
+  // here: 2px is the control corner at the default radius, and 0 is a square one.
+  // MUTATIONS, each → its arm: `radiusModes` left out of `controlModes` → dark, brand, same corner; `wireframe` left out → wireframe.
+  {
+    const corner = (t: Theme, path: string, at = 'control/size/md/radius'): number | undefined => (files(t).has(path) ? rows(t, path).get(at)?.value : undefined);
+    const at = (t: Theme): string => [...files(t).keys()].filter((f) => /^(size|control)\./.test(f)).sort().join();
+    const sharp = make({ modeLevers: { dark: { radius: 0 } } });
+    ok(at(sharp) === 'control.Default.json,control.dark.json,size.json' && corner(sharp, 'control.Default.json') === 2 && corner(sharp, 'control.dark.json') === 0
+      && rows(sharp, 'control.dark.json').get('control/size/md/height')?.value === rows(sharp, 'control.Default.json').get('control/size/md/height')?.value,
+      `#6768 dark: Dark at radius 0 has a square control corner in a dark mode of control, and its heights don't move (${at(sharp)}: ${corner(sharp, 'control.Default.json')}→${corner(sharp, 'control.dark.json')})`);
+    const added = make({ customModes: [{ name: 'harbor', base: 'light' }], modeLevers: { harbor: { radius: 0 } } });
+    ok(at(added) === 'control.json,size.json' && corner(added, 'brand.harbor.json', 'brand/control/size/md/radius') === 0 && corner(added, 'brand.home.json', 'brand/control/size/md/radius') === 2
+      && rows(added, 'control.json').get('control/size/md/radius')?.alias?.name === 'home/brand/control/size/md/radius' && !/harbor/.test(files(added).get('control.json')!),
+      `#6768 brand: an added brand's own radius moves the corner through brand, and its name is in no control description (${at(added)}: ${corner(added, 'brand.harbor.json', 'brand/control/size/md/radius')})`);
+    const wire = make({ modes: [...base.modes, 'wireframe'] });
+    ok(corner(wire, 'control.wireframe.json') === 0 && at(wire).endsWith('size.json'), `#6768 wireframe: it squares the control corner as it does every other (${at(wire)}: ${corner(wire, 'control.wireframe.json')})`);
+    const both = make({ modeLevers: { dark: { radius: 0, density: 'compact' } } });
+    ok(at(both) === 'control.Default.json,control.dark.json,size.Default.json,size.dark.json' && corner(both, 'control.dark.json') === 0, `#6768 both: Dark with its own radius and density is one mode of control (${at(both)})`);
+    const round = make({ modeLevers: { dark: { radius: 1.25 } } });
+    // A radius that leaves the corner at 2px keeps the mode: Theme never writes one its plan leaves out, so the last radius's corner would stay.
+    ok(corner(round, 'control.dark.json') === 2 && files(round).has('radius.dark.json') && !files(round).has('size.dark.json'), `#6768 same corner: control keeps a mode wherever radius has one, so its corner is written each time (${at(round)}: ${corner(round, 'control.dark.json')})`);
+    const says = (t: Theme, path: string): string => rows(t, path).get('control/size/md/radius')!.description;
+    ok(says(sharp, 'control.dark.json') === 'Checkbox/radio corner — 2px, clamped to the 20px box. 0px in dark.' && says(make({}), 'control.json').endsWith('(does not follow the radius scale).'),
+      `#6768 description: a corner a mode moves isn't said not to follow the radius (${says(sharp, 'control.dark.json')})`);
   }
 
   // (e) What stays behind is named: Dark by its own word, an added brand by its name, each with what it sets.
@@ -17669,21 +17758,21 @@ arm: {
       `#5976 page palette (g): an added brand's page and inverse section keep their color, on a second import too, and a custom mode has a page of its own (${built ? rolesOf(both, 'harbor-light')['background.primary']!.path : 'the joined brand is refused'}, ${rolesOf(custom, 'promo')['background.primary']!.path})`);
 
     // (k) Added again once nothing names its page's color: the page was changed in the file, or a version without one was added
-    // between. Both were refused, the brand's own color taken for a stranger's. A color of another value under that name may be a person's, so it is refused still.
+    // between. Both were refused, the brand's own color taken for a stranger's. A page set by hand stays (#6876). A color of another value under that name may be a person's, so it is refused still.
     const addedAgain = (f: BrandInput): BrandInput | string => { try { return addBrandAsModes(f, ex.harbor!).input; } catch (e) { return (e as Error).message; } };
     const whitePage = { ...structuredClone(joined.input), surfaces: { ...joined.input.surfaces, 'harbor-light': { base: 'white' } } } as BrandInput;
     const noPage = structuredClone(ex.harbor!); delete noPage.brandColors; delete noPage.surfaces;
     const between = addBrandAsModes(joined.input, noPage), saved = parseDesignMd(toDesignMd(whitePage)).input;
-    const wrongAgain = ([['its page changed', whitePage], ['its page changed, then saved and opened', saved], ['a version with no page between', between.input]] as [string, BrandInput][])
-      .filter(([, f]) => { const r = addedAgain(f); return typeof r === 'string' || rolesOf(brandTheme(r), 'harbor-light')['background.primary']!.hex !== '#fbf7f4' || r.brandColors!.filter((c) => c.name === 'harbor-sand').length !== 1; }).map(([n]) => n);
-    ok(wrongAgain.length === 0 && JSON.stringify(addedAgain(whitePage)) === JSON.stringify(joined.input) && between.stalePalettes.join() === 'harbor-sand',
-      `#5976 page palette (k): an added brand is added again after its page is changed, or after a version with no page, and gets its page back (refused or wrong: ${wrongAgain.join('; ') || 'none'})`);
+    const wrongAgain = ([['its page changed', whitePage, '#ffffff'], ['its page changed, then saved and opened', saved, '#ffffff'], ['a version with no page between', between.input, '#fbf7f4']] as [string, BrandInput, string][])
+      .filter(([, f, page]) => { const r = addedAgain(f); return typeof r === 'string' || rolesOf(brandTheme(r), 'harbor-light')['background.primary']!.hex !== page || r.brandColors!.filter((c) => c.name === 'harbor-sand').length !== 1; }).map(([n]) => n);
+    ok(wrongAgain.length === 0 && JSON.stringify(addedAgain(whitePage)) === JSON.stringify(whitePage) && between.stalePalettes.join() === 'harbor-sand',
+      `#5976 page palette (k): an added brand is added again after its page is changed, or after a version with no page, and keeps the page set by hand (refused or wrong: ${wrongAgain.join('; ') || 'none'})`);
     const byHand = { name: 'harbor-sand', oklch: { l: 0.6, c: 0.1, h: 20 } }, IN_WORDS = /^the file already has a color named 'harbor-sand'.*so harbor is not added\. Rename or remove that color/;
     const HAND: [string, BrandInput][] = [
       ['made before the brand was added', { ...structuredClone(ex.prism3!), brandColors: [...(ex.prism3!.brandColors ?? []), byHand] }],
       ['the brand\'s exact color, made before it was added', { ...structuredClone(ex.prism3!), brandColors: [...(ex.prism3!.brandColors ?? []), joined.input.brandColors!.find((c) => c.name === 'harbor-sand')!] }],
       ['made beside a version with no page', (() => { const f = addBrandAsModes(ex.prism3!, noPage).input; return { ...f, brandColors: [...f.brandColors!, byHand] }; })()],
-      ['only its pins differ', { ...whitePage, brandColors: whitePage.brandColors!.map((c) => (c.name === 'harbor-sand' ? { name: c.name, oklch: c.oklch } : c)) }]];
+      ['only its pins differ', { ...between.input, brandColors: between.input.brandColors!.map((c) => (c.name === 'harbor-sand' ? { name: c.name, oklch: c.oklch } : c)) }]];
     const takenOver = HAND.filter(([, f]) => { const r = addedAgain(f); return typeof r !== 'string' || !IN_WORDS.test(r); }).map(([n]) => n);
     ok(takenOver.length === 0, `#5976 page palette (l): a color made by hand under the name the brand's page color takes is refused in words, never overwritten (taken over: ${takenOver.join('; ') || 'none'})`);
     // The MCP's route: the file as `brand`, the brand to add in `brands`.
@@ -40765,15 +40854,15 @@ arm: {
       ['draw', 'slow'], ['surface', 'moderate'], ['expand', 'normal'], ['step', 'moderate'], ['settle', 'slow'],
       ['pop', 'fast'], ['press', 'instant'],
     ] as const).flatMap(([p, step]) => slots(`preset/${p}`, step, dur, red)),
-    ...([['fade', 'fast'], ['reveal', 'moderate'], ['draw', 'moderate'], ['surface', 'normal'], ['settle', 'moderate'], ['pop', 'instant']] as const)
+    ...([['fade', 'fast'], ['reveal', 'moderate'], ['draw', 'moderate'], ['surface', 'normal'], ['settle', 'moderate'], ['pop', 'instant'], ['expand', 'normal']] as const)
       .flatMap(([p, step]) => slots(`preset/${p}/exit`, step, dur, red)),
   ];
   const REF_LEGACY_MOTION: Row[] = [
     prim(0, 0), prim(40, 0.04), prim(50, 0.05), prim(100, 0.1), prim(200, 0.2), prim(300, 0.3), prim(400, 0.4), prim(500, 0.5), prim(800, 0.8),
-    prim(900, 0.9), prim(1100, 1.1), prim(1300, 1.3), prim(1600, 1.6), prim(2600, 2.6),
+    prim(900, 0.9), prim(1100, 1.1), prim(1300, 1.3), prim(1500, 1.5), prim(1600, 1.6), prim(2000, 2), prim(2600, 2.6),
     sem('duration/instant', 50, 0.05), sem('duration/fast', 100, 0.1), sem('duration/normal', 200, 0.2), sem('duration/moderate', 300, 0.3),
     sem('duration/slow', 500, 0.5), sem('duration/slower', 800, 0.8), sem('duration/spin', 800, 0.8), sem('duration/sweep', 1600, 1.6),
-    sem('duration/long', 900, 0.9), sem('duration/longer', 1100, 1.1), sem('duration/longest', 1300, 1.3),
+    sem('duration/long', 900, 0.9), sem('duration/longer', 1100, 1.1), sem('duration/longest', 1300, 1.3), sem('duration/slowest', 1500, 1.5), sem('duration-reduced/slowest', 100, 0.1), sem('delay/hold', 2000, 2),
     // Q-MP17 A: every reduced step is min(full, 100ms).
     sem('duration-reduced/instant', 50, 0.05), sem('duration-reduced/fast', 100, 0.1), sem('duration-reduced/normal', 100, 0.1),
     sem('duration-reduced/moderate', 100, 0.1), sem('duration-reduced/slow', 100, 0.1), sem('duration-reduced/slower', 100, 0.1),
@@ -40787,10 +40876,10 @@ arm: {
   const AURORA_MOTION: Row[] = [
     // 300ms joined with phase 2's motion.delay.hide and motion.delay.skip (Q-PT13 A, Q-PT14 A); delays don't scale with tempo.
     prim(0, 0), prim(30, 0.03), prim(40, 0.04), prim(80, 0.08), prim(100, 0.1), prim(160, 0.16), prim(240, 0.24), prim(300, 0.3), prim(400, 0.4), prim(500, 0.5),
-    prim(640, 0.64), prim(720, 0.72), prim(800, 0.8), prim(880, 0.88), prim(1040, 1.04), prim(1600, 1.6), prim(2600, 2.6),
+    prim(640, 0.64), prim(720, 0.72), prim(800, 0.8), prim(880, 0.88), prim(1040, 1.04), prim(1200, 1.2), prim(1600, 1.6), prim(2000, 2), prim(2600, 2.6),
     sem('duration/instant', 40, 0.04), sem('duration/fast', 80, 0.08), sem('duration/normal', 160, 0.16), sem('duration/moderate', 240, 0.24),
     sem('duration/slow', 400, 0.4), sem('duration/slower', 640, 0.64), sem('duration/spin', 800, 0.8), sem('duration/sweep', 1600, 1.6),
-    sem('duration/long', 720, 0.72), sem('duration/longer', 880, 0.88), sem('duration/longest', 1040, 1.04),
+    sem('duration/long', 720, 0.72), sem('duration/longer', 880, 0.88), sem('duration/longest', 1040, 1.04), sem('duration/slowest', 1200, 1.2), sem('duration-reduced/slowest', 100, 0.1), sem('delay/hold', 2000, 2),
     sem('duration-reduced/instant', 40, 0.04), sem('duration-reduced/fast', 80, 0.08), sem('duration-reduced/normal', 100, 0.1),
     sem('duration-reduced/moderate', 100, 0.1), sem('duration-reduced/slow', 100, 0.1), sem('duration-reduced/slower', 100, 0.1),
     sem('duration-reduced/long', 100, 0.1), sem('duration-reduced/longer', 100, 0.1), sem('duration-reduced/longest', 100, 0.1),
@@ -40827,6 +40916,8 @@ arm: {
       `motion/preset/${p}/easing`, role === 'enter' ? bez(0, 0, 0.2, 1) : bez(0.2, 0, 0, 1), `motion/easing-role/${role}`, false]),
     // #2857 phase 2 (Q-PT3 A): each arriving preset's exit half eases on the exit role.
     ...(['fade', 'reveal', 'draw', 'surface', 'settle', 'pop'] as const).map((p): ERow => [`motion/preset/${p}/exit/easing`, bez(0.4, 0, 1, 1), 'motion/easing-role/exit', false]),
+    // Q-MH3 A (#1756): `expand`'s exit half eases as its opening does until a brand sets it.
+    ['motion/preset/expand/exit/easing', bez(0.2, 0, 0, 1), 'motion/easing-role/default', false],
   ];
 
   /** The emitted `motion.json` of a theme, through the same shell regen writes with. */
@@ -56082,13 +56173,13 @@ arm: {
     const accordion = /\n### Accordion\n([\s\S]*?)(?=\n### )/.exec(motionSkill)?.[1] ?? '';
     const panelRow = accordion.split('\n').find((l) => l.startsWith('| Panel height')) ?? '';
     const cells = panelRow.split('|').slice(2, 4).map((c) => c.trim());
-    const rowOk = cells.length === 2 && cells.every((c) => c === 'the `expand` preset');
+    const rowOk = cells.length === 2 && cells[0] === 'the `expand` preset' && cells[1] === '`motion.preset.expand.exit`';
     const cited = [...motionSkill.matchAll(/`([a-z][a-z-]*)` preset\b/g)].map((m) => m[1]);
     const unknown = cited.filter((n) => !(n in stockPresets));
     const exp = stockPresets.expand ?? {};
-    const missing = [exp.duration, exp.easing, exp.duration_reduced].filter((n) => !n || !accordion.includes(`\`${n}\``));
+    const missing = [exp.duration, exp.easing, exp.duration_reduced, exp.exit?.transition ?? exp.exit?.token, exp.exit?.duration_reduced].filter((n) => !n || !accordion.includes(`\`${n}\``));
     ok(rowOk && cited.includes('expand') && unknown.length === 0 && missing.length === 0,
-      `#4332 owner 2026-11-20: the prism3-motion Accordion recipe plays the panel on the \`expand\` preset both ways and binds its tokens, and every preset it cites is emitted (panel row: ${JSON.stringify(cells)}; cited: ${cited.join(', ')}${unknown.length ? `; unknown ${unknown.join(', ')}` : ''}${missing.length ? `; not named ${missing.join(', ')}` : ''})`);
+      `#4332 owner 2026-11-20: the prism3-motion Accordion recipe plays the panel on the \`expand\` preset, closing on its exit half, and binds its tokens, and every preset it cites is emitted (panel row: ${JSON.stringify(cells)}; cited: ${cited.join(', ')}${unknown.length ? `; unknown ${unknown.join(', ')}` : ''}${missing.length ? `; not named ${missing.join(', ')}` : ''})`);
   }
 
   // (2) Q-MP17 A: every step's reduced twin is min(full, 100ms), at every tempo; the loop periods keep their own.
@@ -56117,8 +56208,9 @@ arm: {
     const relaxed = treeOf(withMotion({ tempo: 'relaxed' })).motion;
     ok(msOf(mo.delay?.show?.$value ?? '') === 400 && msOf(mo.delay?.['min-show']?.$value ?? '') === 500 && msOf(relaxed.delay?.show?.$value ?? '') === 400
       && msOf(mo.delay?.hide?.$value ?? '') === 300 && msOf(mo.delay?.skip?.$value ?? '') === 300 && msOf(relaxed.delay?.hide?.$value ?? '') === 300 && msOf(relaxed.delay?.skip?.$value ?? '') === 300
-      && Object.keys(mo.delay ?? {}).join() === 'show,min-show,hide,skip',
-      `#2857 G6 B, Q-PT13 A, Q-PT14 A: motion.delay.show 400ms, min-show 500ms, hide 300ms and skip 300ms, the same at a relaxed tempo (${mo.delay?.show?.$value}, ${mo.delay?.['min-show']?.$value}, ${mo.delay?.hide?.$value}, ${mo.delay?.skip?.$value}; relaxed ${relaxed.delay?.show?.$value}, ${relaxed.delay?.hide?.$value})`);
+      && msOf(mo.delay?.hold?.$value ?? '') === 2000 && msOf(relaxed.delay?.hold?.$value ?? '') === 2000
+      && Object.keys(mo.delay ?? {}).join() === 'show,min-show,hide,skip,hold',
+      `#2857 G6 B, Q-PT13 A, Q-PT14 A: motion.delay.show 400ms, min-show 500ms, hide 300ms, skip 300ms and hold 2000ms, the same at a relaxed tempo (${mo.delay?.show?.$value}, ${mo.delay?.['min-show']?.$value}, ${mo.delay?.hide?.$value}, ${mo.delay?.skip?.$value}; relaxed ${relaxed.delay?.show?.$value}, ${relaxed.delay?.hide?.$value})`);
     ok(mo.distance?.nudge?.$type === 'dimension' && mo.distance?.nudge?.$value === '{prism.space.100}',
       `#2857 Q-MP6 A: motion.distance.nudge aliases space.100 (${mo.distance?.nudge?.$value})`);
   }
@@ -56264,20 +56356,21 @@ arm: {
 
   // (1) THE EXIT HALVES (Q-PT3 A): each arriving preset, and only those, carries `exit`, one step shorter on the exit
   // role, the same five slots; the sidecar names them and what they resolve to.
-  const EXIT: Record<string, string> = { fade: 'fast', reveal: 'moderate', draw: 'moderate', surface: 'normal', settle: 'moderate', pop: 'instant' };
+  const EXIT: Record<string, string> = { fade: 'fast', reveal: 'moderate', draw: 'moderate', surface: 'normal', settle: 'moderate', pop: 'instant', expand: 'normal' };
   {
     const mo = treeOf(withMotion({})).motion;
     const side = sidecar(withMotion({})).motion_presets;
     const withExit = Object.keys(mo.preset).filter((n) => 'exit' in mo.preset[n]).sort();
     const bad = Object.entries(EXIT).filter(([n, step]) => {
       const x = mo.preset[n]?.exit, s = side[n]?.exit;
-      return !x || x.duration.$value !== `{prism.motion.duration.${step}}` || x.easing.$value !== '{prism.motion.easing-role.exit}'
+      const role = n === 'expand' ? 'default' : 'exit'; // Q-MH3 A (#1756): expand closes as it opens
+      return !x || x.duration.$value !== `{prism.motion.duration.${step}}` || x.easing.$value !== `{prism.motion.easing-role.${role}}`
         || x.delay.$value !== '{prism.motion.duration-ms.0}' || x['duration-reduced'].$value !== `{prism.motion.duration-reduced.${step}}`
         || JSON.stringify(x.transition?.$value) !== JSON.stringify({ duration: `{prism.motion.preset.${n}.exit.duration}`, timingFunction: `{prism.motion.preset.${n}.exit.easing}`, delay: `{prism.motion.preset.${n}.exit.delay}` })
-        || s?.token !== `motion.preset.${n}.exit.transition` || s?.resolves_to?.duration !== `motion.duration.${step}` || s?.resolves_to?.easing !== 'motion.easing-role.exit';
+        || s?.token !== `motion.preset.${n}.exit.transition` || s?.resolves_to?.duration !== `motion.duration.${step}` || s?.resolves_to?.easing !== `motion.easing-role.${role}`;
     });
     ok(JSON.stringify(withExit) === JSON.stringify(Object.keys(EXIT).sort()) && bad.length === 0,
-      `#2857 Q-PT3 A: fade, reveal, draw, surface, settle and pop each carry an exit half one step shorter on the exit role, in the tree and the sidecar, and no in-place preset has one (with exit: ${withExit.join(', ')}${bad.length ? `; wrong: ${bad.map(([n]) => n).join(', ')}` : ''})`);
+      `#2857 Q-PT3 A: fade, reveal, draw, surface, settle and pop each carry an exit half one step shorter on the exit role, and expand one timed as it opens, in the tree and the sidecar, and no in-place preset has one (with exit: ${withExit.join(', ')}${bad.length ? `; wrong: ${bad.map(([n]) => n).join(', ')}` : ''})`);
     // A brand re-points an exit slot, and only that half moves.
     const over = treeOf(withMotion({ presets: { surface: { exit: { duration: 'duration.fast', easing: 'easing.accelerate' } } } })).motion;
     ok(over.preset.surface.exit.duration.$value === '{prism.motion.duration.fast}' && over.preset.surface.exit.easing.$value === '{prism.motion.easing.accelerate}'
@@ -56318,10 +56411,11 @@ arm: {
       for (const n of Object.keys(EXIT)) {
         const p = doc[root].motion.preset[n];
         const [en, ex, enR, exR] = [p.duration.$value, p.exit?.duration.$value, p['duration-reduced'].$value, p.exit?.['duration-reduced'].$value].map((v) => msOf(v));
-        if (!(ex < en) || !(exR <= enR)) wrong.push(`${f} ${n}: exit ${ex}ms (reduced ${exR}) vs enter ${en}ms (reduced ${enR})`);
+        // Q-MH3 A (#1756): `expand`'s exit ships timed like its opening; a brand sets it apart.
+        if (!(n === 'expand' ? ex === en : ex < en) || !(exR <= enR)) wrong.push(`${f} ${n}: exit ${ex}ms (reduced ${exR}) vs enter ${en}ms (reduced ${enR})`);
       }
     }
-    ok(files.length >= 5 && wrong.length === 0, `#2857 R3: in each of ${files.length} committed brands, every exit half is shorter than its entrance and its reduced twin no longer${wrong.length ? ` — ${wrong.slice(0, 3).join('; ')}` : ''}`);
+    ok(files.length >= 5 && wrong.length === 0, `#2857 R3: in each of ${files.length} committed brands, every exit half is shorter than its entrance (expand's equal to it) and its reduced twin no longer${wrong.length ? ` — ${wrong.slice(0, 3).join('; ')}` : ''}`);
   }
 
   // (3) THE STARTER SET (Q-PT16 A): the §2 table's patterns, by name and half; the owner's start scales (Q-PT10 A); the
@@ -56387,7 +56481,7 @@ arm: {
     const exitOnEnter = patternProblems(exitPlanted([{ element: 'x', property: 'opacity', preset: 'surface' }]));
     ok(exitOnEnter.length === 1 && /pattern 'planted\/exit' track 'x\.opacity': an exit plays on an exit half, 'surface\.exit', not 'surface'/.test(exitOnEnter[0]),
       `#4601 owner A: an exit track on an arriving preset's entering half fails by name (${exitOnEnter.join('; ')})`);
-    const inPlace = [...patternProblems(planted([{ element: 'x', property: 'opacity', preset: 'expand' }])), ...patternProblems(exitPlanted([{ element: 'x', property: 'opacity', preset: 'expand' }]))];
+    const inPlace = [...patternProblems(planted([{ element: 'x', property: 'opacity', preset: 'move' }])), ...patternProblems(exitPlanted([{ element: 'x', property: 'opacity', preset: 'move' }]))];
     ok(inPlace.length === 0, `#4601 owner A: an in-place preset plays on an entrance and on an exit (${inPlace.join('; ')})`);
     const misuse = patternProblems(planted([{ element: 'x', property: 'opacity', preset: 'fade', scale: 0.9 }, { element: 'x', property: 'opacity', preset: 'fade' }]));
     ok(misuse.some((m) => /a start scale belongs to a scale/.test(m)) && misuse.some((m) => /two tracks share this key/.test(m)), `#2857: a scale off a scale track and a repeated track key fail by name (${misuse.join('; ')})`);
@@ -58586,7 +58680,7 @@ import { resolveHexAnchors } from './hex-anchors';
   // An open-keyed map gets one key: a mode every brand has where the map is by mode, a preset or a pattern slot the engine
   // has where only those are taken (an unknown one is refused for its name, its value unread), else a made-up name.
   const KEYS: Record<string, string> = { modeLevers: 'dark', surfaces: 'dark', overrides: 'dark', 'overrides.dark': 'text.primary', modePalettes: 'dark', outlineHoverFill: 'dark', 'outlineHoverFill.dark.sets': 'neutral', 'motionPersonality.presets': 'fade', 'motionPersonality.patterns': 'dialog/enter',
-    'motionPersonality.patterns.dialog/enter': 'panel.transform' };
+    'motionPersonality.patterns.dialog/enter': 'panel.transform', 'motionPersonality.phonePresets': 'surface' };
   const walk = (raw: Node, path: Path): void => {
     const s = at$(raw);
     // Set, not added to: each branch of a field that takes several shapes fills in its own.
@@ -59292,15 +59386,15 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(targets.easing.map((t) => t.group).join(',') === [...Array(4).fill('role'), ...Array(6).fill('curve'), ...Array(5).fill('spring')].join(','),
     `#4571 easing targets list roles first, then curves, then springs (Q-ME1 A) (${targets.easing.map((t) => t.group).join(',')})`);
   const stepRefused = durationTargetsFor(m, 'easing-role.enter').map((t) => [t.path, compileWith({ fade: { duration: t.path } })]).filter(([, e]) => e);
-  ok(stepRefused.length === 0 && durationTargetsFor(m, 'easing-role.enter').length === 9,
-    `#4571 every duration step the editor offers compiles, all nine (refused: ${stepRefused.map(([p]) => p).join(', ') || 'none'})`);
+  ok(stepRefused.length === 0 && durationTargetsFor(m, 'easing-role.enter').length === 10,
+    `#4571 every duration step the editor offers compiles, all ten (refused: ${stepRefused.map(([p]) => p).join(', ') || 'none'})`);
   // The spring rule: a spring easing offers only its own settle time, and the engine refuses the step it hides.
   const sp = durationTargetsFor(m, 'spring.gentle').map((t) => t.path);
   ok(sp.join() === 'spring-duration.gentle' && compileWith({ surface: { easing: 'spring.gentle', duration: 'duration.slow' } }) !== '',
     `#4571 the spring rule: spring.gentle offers only spring-duration.gentle (${sp.join()}), and a step with it is refused`);
   const delayRefused = targets.delay.map((t) => [t.path, compileWith({ surface: { delay: t.path } })]).filter(([, e]) => e);
-  ok(delayRefused.length === 0 && targets.delay.map((t) => t.path).join() === 'delay.show,delay.min-show,delay.hide,delay.skip',
-    `#4571 the four delay steps are offered and each compiles (${targets.delay.map((t) => t.path).join()})`);
+  ok(delayRefused.length === 0 && targets.delay.map((t) => t.path).join() === 'delay.show,delay.min-show,delay.hide,delay.skip,delay.hold',
+    `#4571 the five delay steps are offered and each compiles (${targets.delay.map((t) => t.path).join()})`);
   // Bounded from outside: the engine's refusal names the same list the editor offers, so a target added to one and
   // not the other fails here.
   const refusalList = (slot: string, bad: string): string => (compileWith({ surface: { [slot]: bad } }).match(/\(have: ([^;)]*)/)?.[1] ?? '');
@@ -59460,6 +59554,38 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(unsaid.length === 0, `#5484 the prism3-theme skill writes each feel as the table does (off: ${unsaid.map((f) => f.feel).join(', ') || 'none'})`);
 }
 
+// Q-MH3 A (#1756): `expand`'s closing follows the opening as a brand sets it, and no pick on either half is refused.
+// ORACLE = the opening's own emitted aliases, and the two orders a person can pick a spring and a step in.
+{
+  const tree = (expand: Record<string, unknown>): any => buildTree(brandTheme({ ...MINIMAL_BRAND, motionPersonality: { presets: { expand } } } as BrandInput)).tree.prism.motion.preset.expand;
+  const slots = (h: any): string => [h.duration, h.easing, h.delay].map((t) => t.$value).join();
+  const moved = tree({ duration: 'duration.slow', easing: 'easing.calm', delay: 'delay.show' });
+  ok(slots(moved.exit) === slots(moved) && slots(moved) !== slots(tree({})), `#1756 expand: a closing not set follows a re-pointed opening, duration, easing and delay (${slots(moved.exit)})`);
+  const tried = (expand: Record<string, unknown>): string => { try { return slots(tree(expand).exit); } catch (e) { return `refused: ${(e as Error).message}`; } };
+  const a = tried({ duration: 'duration.slow', exit: { easing: 'spring.gentle' } });
+  const b = tried({ easing: 'spring.gentle', exit: { duration: 'duration.fast' } });
+  const c = tried({ easing: 'spring.gentle', duration: 'spring-duration.gentle', exit: { easing: 'easing.calm' } });
+  ok(a.includes('spring-duration.gentle') && b.includes('duration.fast') && !b.includes('spring') && c.includes('motion.easing.calm') && !c.includes('spring'),
+    `#1756 expand: a spring on one half and a step on the other is taken in either order (${a} | ${b} | ${c})`);
+}
+
+// #1756 — A SAVED EXIT ON `draw` OR `expand`, made before each had a closing half. SUBJECT = the stored-brand repair and
+// the design.md reader. ORACLE = the tracks typed here, on an exit pattern and on an entrance.
+{
+  const { repairStoredBrand } = await import('./stored-brand');
+  const { parseDesignMd: parse } = await import('./design-md');
+  const saved = (pattern: string, preset: string) => ({ ...MINIMAL_BRAND, motionPersonality: { patterns: { [pattern]: { 'panel.opacity': { preset } } } } });
+  const trackOf = (i: any, pattern: string): string => i.motionPersonality.patterns[pattern]['panel.opacity'].preset;
+  for (const half of ['draw', 'expand']) {
+    const entrance = repairStoredBrand(saved('dialog/enter', `preset.${half}`));
+    ok(trackOf(entrance.input, 'dialog/enter') === `preset.${half}` && entrance.repairs.length === 0,
+      `#1756 stored repair: preset.${half} on an entrance opens unchanged (${trackOf(entrance.input, 'dialog/enter')}, ${entrance.repairs.length} repairs)`);
+    const md = (pattern: string) => `---\n${Object.entries(saved(pattern, `preset.${half}`)).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n`;
+    const got = [trackOf(parse(md('dialog/exit')).input, 'dialog/exit'), trackOf(parse(md('dialog/enter')).input, 'dialog/enter')];
+    ok(got.join() === `preset.${half}.exit,preset.${half}`, `#1756 Q-6866-3: a design.md with preset.${half} on an exit reads as the closing half, and on an entrance as written (${got.join()})`);
+  }
+}
+
 // Q-MH6 A (#1756) — REDUCED OUTPUT DROPS DELAYS AND SPRING CURVES. SUBJECT = the reduced-motion overlay, the reduced
 // animation styles and the Tailwind theme. ORACLE = a brand typed here whose `move` is on a spring and whose `surface`
 // waits on both halves, and the curve roles those presets play on by default, typed here. Each claim fails by name when
@@ -59483,6 +59609,10 @@ import { resolveHexAnchors } from './hex-anchors';
   const { reducedEasingRole: roleOf, reducedKeepsDelay: keeps } = await import('./theme-motion');
   ok(keeps('hold') && !keeps('show') && !keeps('hide') && !keeps('min-show') && !keeps('skip'), 'Q-MH6 reduced output keeps the hold delay and no other');
   ok(roleOf('expand', true) === 'default' && roleOf('surface', true) === 'exit', `Q-MH6 reduced output: expand closes on its own curve role (${roleOf('expand', true)})`);
+  // With `hold` and `expand`'s closing half both on the tree: the hold stays, and the closing reduces to its own curve.
+  const held = overlayOf(of({ fade: { delay: 'delay.hold' }, expand: { exit: { easing: 'spring.gentle' } } }));
+  ok(!held.fade?.delay && at(held.expand?.exit?.easing) === '{motion.easing-role.default}',
+    `Q-MH6 reduced overlay: a hold delay is kept, and expand's closing on a spring takes the default role (${at(held.fade?.delay) || 'hold kept'}, ${at(held.expand?.exit?.easing)})`);
   const plain = overlayOf(of({}));
   ok(Object.values(plain).every((p: any) => !p.delay && !p.easing && !p.exit?.delay && !p.exit?.easing),
     'Q-MH6 reduced overlay: a brand with no spring and no delay re-points durations alone');
@@ -59539,6 +59669,67 @@ import { resolveHexAnchors } from './hex-anchors';
     '#4571 an exit eased by a spring is compared by its settle time');
 }
 
+// #1756 (Q-MH7 A) — A PRESET ON A PHONE. A brand points a preset at another step or curve below 768px. SUBJECT = the phone
+// overlay, the web themes and the agent file. ORACLE = literals typed here. What a browser computes from the built CSS, in
+// every theme, brand and reduced motion, is `lint-mobile-type.ts`'s and `lint-brand-css.ts`'s. BY-NAME MUTATION: the
+// `phone` extension left off `tree.ts`'s slots → `a phone step reaches the phone file with its reduced twin`.
+{
+  const { buildOverlaySet, mediaOverlayFiles } = await import('./emit-dtcg-overlay');
+  const { tailwindThemeCss } = await import('./web-themes');
+  const of = (mp: Record<string, unknown>): BrandInput => ({ ...MINIMAL_BRAND, motionPersonality: mp }) as BrandInput;
+  const built = (mp: Record<string, unknown>) => { const th = brandTheme(of(mp)); return { th, tree: buildTree(th).tree as Record<string, any> }; };
+  const phoneOf = (mp: Record<string, unknown>): any => {
+    const { th, tree } = built(mp), f = mediaOverlayFiles(tree, buildOverlaySet(tree).base, 'x').find((x) => x.name === 'x.mobile.media.tokens.json')!.tree as Record<string, any>;
+    return f[th.root]?.motion;
+  };
+  const flat = (n: any, p = ''): string[] => (n?.$value !== undefined ? [`${p} ${String(n.$value).replace(/^\{[a-z0-9-]+\.motion\.|\}$/g, '')}`] : Object.entries(n ?? {}).flatMap(([k, v]) => flat(v, p ? `${p}.${k}` : k))).sort();
+  const shows = (what: string, mp: Record<string, unknown>, want: string[]): void => { const got = flat(phoneOf(mp)); ok(JSON.stringify(got) === JSON.stringify([...want].sort()), `#1756 phone: ${what} (${got.join(', ') || 'nothing'})`); };
+  shows('a phone step reaches the phone file with its reduced twin', { phonePresets: { move: { duration: 'duration.fast' } } },
+    ['preset.move.duration duration.fast', 'preset.move.duration-reduced duration-reduced.fast']);
+  shows('a phone curve moves the easing alone', { phonePresets: { press: { easing: 'easing.calm' } } }, ['preset.press.easing easing.calm']);
+  shows('a closing half the brand has not set follows the phone opening', { phonePresets: { surface: { duration: 'duration.slow' } } },
+    ['preset.surface.duration duration.slow', 'preset.surface.duration-reduced duration-reduced.slow', 'preset.surface.exit.duration duration.moderate', 'preset.surface.exit.duration-reduced duration-reduced.moderate']);
+  shows('a closing half the brand set keeps its time', { presets: { surface: { exit: { duration: 'duration.fast' } } }, phonePresets: { surface: { duration: 'duration.slow' } } },
+    ['preset.surface.duration duration.slow', 'preset.surface.duration-reduced duration-reduced.slow']);
+  shows('a closing half can be set for phones alone', { phonePresets: { surface: { exit: { duration: 'duration.instant', easing: 'easing-role.default' } } } },
+    ['preset.surface.exit.duration duration.instant', 'preset.surface.exit.duration-reduced duration-reduced.instant', 'preset.surface.exit.easing easing-role.default']);
+  shows('a phone step on a spring preset leaves the spring for the preset\'s own role', { presets: { move: { easing: 'spring.bouncy' } }, phonePresets: { move: { duration: 'duration.fast' } } },
+    ['preset.move.duration duration.fast', 'preset.move.duration-reduced duration-reduced.fast', 'preset.move.easing easing-role.default']);
+  shows('a phone slot that says what the preset already plays adds nothing', { phonePresets: { move: { duration: 'duration.normal' } } }, []);
+  shows('a brand curve works on a phone', { curves: { landing: [0.3, 0, 0.1, 1] }, phonePresets: { move: { easing: 'easing.landing' } } }, ['preset.move.easing easing.landing']);
+
+  const refused = (mp: Record<string, unknown>): string => { try { brandTheme(of(mp)); return ''; } catch (e) { return (e as Error).message; } };
+  const at = 'motionPersonality.phonePresets';
+  for (const [what, given, says] of [
+    ['a number', { move: { duration: 120 } }, `${at}.move.duration: a phone takes one of duration.instant,`],
+    ['a step that does not exist', { move: { duration: 'duration.quick' } }, `${at}.move.duration: a phone takes one of duration.instant,`],
+    ['a spring', { move: { easing: 'spring.snappy' } }, `${at}.move.easing: a phone takes one of easing-role.default,`],
+    ['a delay', { move: { delay: 'delay.show' } }, `${at}.move: unknown slot 'delay' (have: duration, easing)`],
+    ['a closing half on a preset without one', { move: { exit: { duration: 'duration.fast' } } }, `${at}.move: unknown slot 'exit' (have: duration, easing)`],
+    ['a preset that does not exist', { zoom: { duration: 'duration.fast' } }, `${at}: unknown preset 'zoom' (have: state,`],
+  ] as const) ok(refused({ phonePresets: given }).startsWith(says), `#1756 phone: ${what} is refused by name (${refused({ phonePresets: given }).slice(0, 110) || 'accepted'})`);
+
+  // The whole consumer set, so a brand without the setting, or with an empty one, is the brand it was.
+  const everything = (mp: Record<string, unknown>): string => { const { th, tree } = built(mp), h = webThemeHandoff(tree, 'x'); return JSON.stringify([tree, mediaOverlayFiles(tree, buildOverlaySet(tree).base, 'x'), buildAiMetadata(th, tree as any), tailwindThemeCss(h), shadcnRegistryItem(h)]); };
+  ok(everything({}) === everything({ phonePresets: {} }) && !/phone|767\.98/.test(everything({})), '#1756 phone: a brand that sets none has the same files as before, with no phone rule in its themes');
+  const mp = { phonePresets: { move: { duration: 'duration.instant', easing: 'easing.calm' } } }, { th, tree } = built(mp), h = webThemeHandoff(tree, 'x');
+  const css = tailwindThemeCss(h), item = shadcnRegistryItem(h) as any, queries = [...css.matchAll(/^@media .*(?= \{$)/gm)].map((m) => m[0]);
+  const order = ['@media (max-width: 767.98px)', '@media (prefers-reduced-motion: reduce)', '@media (max-width: 767.98px) and (prefers-reduced-motion: reduce)'];
+  ok(JSON.stringify(queries) === JSON.stringify(order) && JSON.stringify(Object.keys(item.css).filter((k) => k.startsWith('@media'))) === JSON.stringify(order),
+    `#1756 phone: both web themes set a phone first and reduced motion after it (${queries.join(' · ')})`);
+  ok(JSON.stringify(item.css[order[0]!][':root']) === '{"--motion-duration-move":"50ms","--motion-ease-move":"cubic-bezier(0.4, 0, 0.6, 1)"}' && item.cssVars.theme['ease-move'] === 'var(--motion-ease-move)',
+    `#1756 phone: the shadcn theme's ease-move class reads the variable a phone sets (${JSON.stringify(item.css[order[0]!]?.[':root'])})`);
+  const entry = (buildAiMetadata(th, tree as any) as any).motion['motion.preset.move.duration'].when_to_use as string;
+  ok(entry.includes('Below 768px wide it follows `motion.duration.instant` instead'), `#1756 phone: the agent file says what the preset plays on a phone (${entry.slice(-110)})`);
+  const said = (p: string, set: Record<string, unknown>): boolean => { const b = built(set); return (buildAiMetadata(b.th, b.tree as any) as any).motion[`motion.preset.${p}.transition`].when_to_use.includes('Below 768px wide it plays differently'); };
+  const closing = { phonePresets: { surface: { exit: { easing: 'easing.calm' } } } };
+  ok(said('move', mp) && !said('fade', mp) && said('surface.exit', closing) && !said('surface', closing),
+    '#1756 phone: the agent file says it on the transition of the half that switches, and on no other');
+  const back = parseDesignMd(toDesignMd(of(mp))).input as any;
+  ok(JSON.stringify(back.motionPersonality) === JSON.stringify(mp), `#1756 phone: a design.md holds the setting and reads it back (${JSON.stringify(back.motionPersonality)})`);
+  ok(validateBrandInput(of(mp)).length === 0 && validateBrandInput(of({ phonePresets: { move: { easing: 'spring.snappy' } } })).length > 0, '#1756 phone: the published schema takes the setting and refuses a spring there');
+}
+
 // #4571 — THE MOTION-ISOLATION GATE (proposal §4.2's last row, §5 PR 1). A motion-only edit leaves every non-motion
 // part of the emission byte-identical. SUBJECT = the emission for a brand with motion edits. ORACLE = a second,
 // independent emission of the same brand without them: two engine runs, never one run compared with itself. What
@@ -59549,6 +59740,7 @@ import { resolveHexAnchors } from './hex-anchors';
 {
   type Json = Record<string, unknown>;
   const { webThemeHandoff, shadcnFiles, tailwindFiles } = await import('./web-themes') as typeof import('./web-themes');
+  const { mobileMediaFiles } = await import('./emit-dtcg-overlay');
   const stripTree = (tree: unknown): unknown => {
     const t = JSON.parse(JSON.stringify(tree)) as Json;
     for (const [k, v] of Object.entries(t)) if (!k.startsWith('$') && v && typeof v === 'object') delete (v as Json).motion;
@@ -59580,14 +59772,29 @@ import { resolveHexAnchors } from './hex-anchors';
       'ai.json': JSON.stringify(stripAi(ai)),
     };
     for (const o of set.overlays) parts[`${o.mode}.overlay.tokens.json`] = JSON.stringify(stripTree(o.tree));
+    for (const f of mobileMediaFiles(tree, 'x')) parts[f.name] = JSON.stringify(stripTree(f.tree));
     for (const a of figmaArtifacts(th).artifacts) if (!/^motion(\.[^/]+)?\.json$/.test(a.path)) parts[`figma/${a.path}`] = JSON.stringify(a.content);
     // #4628: the web themes carry each preset's duration and easing rows. Those lines are motion; the rest of each file
     // stays a non-motion part, held byte for byte. #4752: so are the duration variables the rows read, full and reduced.
     const MOTION_ROW = /^\s*"?(?:--)?(?:transition-duration|ease|motion-duration|motion-ease)-[a-z0-9-]+"?\s*:/;
+    // #1756: a rule under the phone query is motion too, and only while it holds nothing but those rows: once they are
+    // out it is braces alone. One line of anything else in it keeps the rule, and it reads as a leak.
+    const withoutEmptyPhone = (lines: string[]): string[] => {
+      const out: string[] = [];
+      for (let i = 0; i < lines.length; i++) {
+        let depth = 1, end = i + 1;
+        if (/^\s*"?@media \(max-width: 767\.98px\)/.test(lines[i]!)) while (depth > 0 && end < lines.length && /(\{|^\s*\},?)$/.test(lines[end]!)) depth += lines[end++]!.endsWith('{') ? 1 : -1;
+        if (depth !== 0) { out.push(lines[i]!); continue; }
+        // In JSON, the rule before the last one loses the comma it took for it.
+        if (/^\s*\}/.test(lines[end] ?? '')) out[out.length - 1] = out[out.length - 1]!.replace(/,$/, '');
+        i = end - 1;
+      }
+      return out;
+    };
     const themeMotion: string[] = [];
     for (const f of [...shadcnFiles(h), ...tailwindFiles(h)]) {
       const lines = f.text.split('\n');
-      parts[f.path] = lines.filter((l) => !MOTION_ROW.test(l)).join('\n');
+      parts[f.path] = withoutEmptyPhone(lines.filter((l) => !MOTION_ROW.test(l))).join('\n');
       themeMotion.push(...lines.filter((l) => MOTION_ROW.test(l)));
     }
     const motion = [themeMotion.join('\n'), motionOfTree(tree), ...set.overlays.map((o) => motionOfTree(o.tree)), JSON.stringify(ai.motion_patterns), JSON.stringify(ai.motion_presets),
@@ -59601,6 +59808,7 @@ import { resolveHexAnchors } from './hex-anchors';
   const EDITS: [string, (i: BrandInput) => BrandInput][] = [
     ['tempo', (i) => withMotion(i, { tempo: i.motionPersonality?.tempo === 'relaxed' ? 'snappy' : 'relaxed' })],
     ['easing roles', (i) => withMotion(i, { easingRoles: { enter: 'calm', exit: 'linear' } })],
+    ['phone presets', (i) => withMotion(i, { phonePresets: { surface: { duration: 'duration.fast', easing: 'easing.calm' } } })],
     ['preset slots', (i) => withMotion(i, { presets: { surface: { duration: 'duration.slow', easing: 'easing.calm', delay: 'delay.show', exit: { duration: 'duration.fast' } }, press: { easing: 'spring.snappy' } } })],
     ['track overrides', (i) => withMotion(i, { patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.200', reduced: 'off' } }, 'dialog/enter': { 'panel.transform': { scale: 0.9 } }, 'tooltip/show': { 'tooltip.opacity': { preset: 'preset.fade' } } } })],
     ['per-mode tempo and roles', (i) => withMotion(i, {}, { tempo: i.motionPersonality?.tempo === 'relaxed' ? 'snappy' : 'relaxed', easings: { enter: 'calm' } })],
@@ -60169,7 +60377,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const steps = names(motion.duration).filter((n) => !LOOPS.includes(n));
   const cap = Math.max(...steps.map((n) => ms('duration-reduced', n))), loops = [...new Set(LOOPS.map((n) => ms('duration-reduced', n)))];
   const reduced = bullet('Reduced motion');
-  ok(steps.length === 9 && motionText.includes('nine steps') && steps.every((n) => ms('duration-reduced', n) === Math.min(ms('duration', n), cap))
+  ok(steps.length === 10 && motionText.includes('ten steps') && steps.every((n) => ms('duration-reduced', n) === Math.min(ms('duration', n), cap))
     && reduced.includes(`the shorter of its full value and ${cap}ms, never 0`) && loops.length === 1 && reduced.includes(`two loops slow to ${loops[0]}ms`),
   `#5744 the README's reduced motion is the engine's: the shorter of the full value and ${cap}ms, never 0, and the loops at ${loops.join(' / ')}ms (README: "${reduced.slice(0, 160)}…")`);
   const claimed = [...motionText.matchAll(/`((?:motion|transition)\.[\w.<>*-]+)`/g)].map((m) => m[1]!);

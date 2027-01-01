@@ -10,8 +10,8 @@ shape or step behind it. The preset or role says why; the brand picks the value.
 | Family | Roles | Use it for |
 |---|---|---|
 | `motion.preset.<name>` | `state`, `fade`, `crossfade`, `move`, `reveal`, `draw`, `surface`, `expand`, `step`, `settle`, `pop`, `press` | One kind of change, timed as a whole. Each preset has `.duration`, `.easing`, `.delay` and `.duration-reduced`, and `.transition` bundles the first three. Bind these first. |
-| `motion.preset.<name>.exit` | on `fade`, `reveal`, `draw`, `surface`, `settle`, `pop` | The closing half of an arriving preset, with the same five slots: one step shorter, on the exit role. Bind it for the leave, so a brand that re-times the leave changes it in one place. |
-| `motion.duration.*` | `instant`, `fast`, `normal`, `moderate`, `slow`, `slower`, `long`, `longer`, `longest` | How long a change takes, shortest to longest. Scaled by the brand's tempo. |
+| `motion.preset.<name>.exit` | on `fade`, `reveal`, `draw`, `surface`, `settle`, `pop`, `expand` | The closing half of an arriving preset, with the same five slots: one step shorter, on the exit role. `expand`'s is timed like its opening until the brand sets it. Bind it for the leave, so a brand that re-times the leave changes it in one place. |
+| `motion.duration.*` | `instant`, `fast`, `normal`, `moderate`, `slow`, `slower`, `long`, `longer`, `longest`, `slowest` | How long a change takes, shortest to longest. Scaled by the brand's tempo. |
 | | `spin`, `sweep` | Loop periods: one spinner turn, one pass of an indeterminate progress bar. Not tempo-scaled. |
 | `motion.duration-reduced.*` | the same role names | The twin of each duration under `prefers-reduced-motion`: a short fade that always shows. |
 | `motion.easing-role.*` | `default`, `enter`, `exit`, `emphasized` | The curve, named by what the change does. |
@@ -19,9 +19,15 @@ shape or step behind it. The preset or role says why; the brand picks the value.
 | `motion.spring.*` | `snappy`, `gentle`, `bouncy`, `effects`, `soft` | Physical motion for things a person drags, flicks or releases. `effects` moves opacity and color and never overshoots; `soft` settles slowly and never overshoots either. |
 | `motion.spring-easing.*` | the same spring names | A spring as a CSS curve, for code that can't run a spring. |
 | `motion.spring-duration.*` | the same spring names | How long that spring takes to settle. Play the curve over it. |
-| `motion.delay.*` | `show`, `min-show`, `hide`, `skip` | How long a tooltip or a busy indicator waits before it shows, the least time a shown one stays, how long a tooltip waits before it hides, and the window in which the next tooltip shows at once. Not tempo-scaled. |
+| `motion.delay.*` | `show`, `min-show`, `hide`, `skip`, `hold` | How long a tooltip or a busy indicator waits before it shows, the least time a shown one stays, how long a tooltip waits before it hides, the window in which the next tooltip shows at once, and how long a swapped label, such as a confirmation, stays before the first one returns. Not tempo-scaled. |
 | `motion.distance.*` | `nudge` | The small offset an element travels as it enters or leaves, such as a toast sliding in. |
 | `motion.stagger` | — | The interval between siblings that arrive in sequence. |
+
+**On a phone.** A brand can point a preset at another step or curve below 768px wide. The exported CSS switches the
+preset's own names there, in the token CSS, the Tailwind theme and the shadcn/ui theme, so bind the preset once and write
+no media query for its timing. A component that binds `motion.duration.*` itself doesn't switch. Reduced motion still wins. In the `.ai.json` sidecar, the entry of a
+preset that switches says what it follows on a phone. Figma doesn't show phone motion yet: its animations play the preset's
+timing for every width, so check a phone in the browser.
 
 The `.ai.json` sidecar has one entry per motion token, with what it's for. Its `motion_presets` block
 names each preset's tokens and, in `resolves_to`, what each slot points at for this brand, exit half

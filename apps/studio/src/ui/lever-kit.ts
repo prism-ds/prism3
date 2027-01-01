@@ -568,14 +568,18 @@ export const choice = <V extends string>(label: string, role: string, options: r
     return b;
   });
   el.append(...btns);
+  // #5484: more than three tiles (a palette each) don't fit the levers pane's row. They start stacked, so the page is its full
+  // height before the panel's scroll is put back, and their pictures are shorter there.
+  if (options.length > 3 && options.some((o) => o.pic)) { el.classList.add('p3-manytiles'); el.dataset.stack = 'true'; }
   el.addEventListener('keydown', (e) => {
     const i = btns.indexOf(e.target as HTMLButtonElement);
     if (i < 0) return;
-    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    const end = e.key === 'Home' ? 1 : e.key === 'End' ? -1 : 0;   // the first and last, as the selects these replace had
+    const step = end || (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0);
     if (!step) return;
     e.preventDefault();
     // A disabled option is passed over, as a radio group does (#2233); with none other enabled, nothing moves.
-    let j = i;
+    let j = end ? (end === 1 ? btns.length - 1 : 0) : i;
     do j = (j + step + btns.length) % btns.length; while (j !== i && btns[j].disabled);
     if (j === i) return;
     const to = btns[j];
