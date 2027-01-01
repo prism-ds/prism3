@@ -1114,6 +1114,9 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-tilepic-panel { width: 55%; height: 50%; border-radius: var(--p3-radius-md); }
 .p3-tilepic-btn { display: grid; place-items: center; width: 60%; height: var(--p3-space-300); border: var(--p3-bw-hairline) solid; border-radius: var(--p3-radius-md); }
 .p3-tilepic-bar { width: 55%; height: var(--p3-space-050); border-radius: var(--p3-radius-pill); }
+.p3-tilepic-line { width: 45%; }
+.p3-choice.p3-manytiles[data-stack="true"] .p3-tilepic { height: var(--p3-space-300); }
+.p3-choice.p3-manytiles[data-stack="true"] .p3-tilepic-btn { height: var(--p3-space-200); }
 /* A read-only choice's picture dims as its name does. The space under the picture is the picture's own, so the hidden bold
    copy of the name takes none (#3911 holds it to the shared style). */
 .p3-seg-tab:is(:disabled, [aria-disabled="true"]) > .p3-tilepic { opacity: .4; }
