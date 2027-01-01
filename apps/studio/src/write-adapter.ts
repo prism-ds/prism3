@@ -1036,6 +1036,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'ui-minimized': null,
   // The chrome theme's kept choice: read by the plugin's UI entry (`apps/plugin/src/ui/entry.ts`), not here.
   'theme-pref': null,
+  // #5484: the previews kept on their full list: read by the plugin's UI entry (`state/preview-side.ts`), not here.
+  'preview-lists': null,
   // #4864: the add notice's View updates: read by the plugin's UI entry, which opens Update file (`shell/update-file.ts`).
   'open-update-file': null,
   // #5176: the file's kept History: read by the plugin's UI entry, which hands it to History (`shell/activity.ts`), not here.

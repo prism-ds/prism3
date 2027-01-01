@@ -48,7 +48,6 @@
  */
 
 import { afterFrame } from '../ui/next-task';
-import { fitTypeSamplesNow } from './sections/type-sample';
 
 // ── the notes ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -191,11 +190,15 @@ export const scrollToStart = (el: Element): void => {
  *  where the body's first section sits when the body is at its top. */
 const inset = (body: HTMLElement): number => parseFloat(getComputedStyle(body.firstElementChild as Element).paddingTop || '0') || 0;
 
+/** Whether `el` is on screen or scrolled off it, and not on the side of the preview that isn't showing (#5484): an edit made
+ *  while the sample shows moves nothing, and never changes the side. */
+const drawnIn = (el: Element): boolean => el.getClientRects().length > 0;
+
 /** Scroll `body` so `palette`'s group is in view: its top a little under the body's top when it is not
  *  already wholly visible. Returns whether the palette was found. */
 export const revealGroup = (body: HTMLElement, palette: string): boolean => {
   const el = [...body.querySelectorAll<HTMLElement>('[data-p3="palette"]')].find((n) => n.dataset.palette === palette);
-  if (!el) return false;
+  if (!el || !drawnIn(el)) return false;
   const carried = cancelEasedScroll(body);
   const b = body.getBoundingClientRect(), r = el.getBoundingClientRect();
   const inView = r.top >= b.top && r.bottom <= b.bottom;
@@ -261,12 +264,11 @@ const roleCard = (sec: HTMLElement, role: string): HTMLElement | null => {
 export const revealEdit = (body: HTMLElement, note: SectionEdit): boolean => {
   const sec = previewSection(body, note.section);
   const sameLever = note.lever !== null && note.lever === lastLever && Math.abs(body.scrollTop - lastRest) < 2;
+  if (sec && !drawnIn(sec)) return false;   // nothing was shown, so the next edit of this setting still is
   lastLever = note.lever;
   lastRest = body.scrollTop;
   if (!sec) return false;
   if (sameLever) return true;
-  // #5533: the rebuilt preview's type sample lines are fitted first, so the boxes read below are the ones that land.
-  fitTypeSamplesNow();
   const carried = cancelEasedScroll(body);
   easedScrollTo(body, revealTop(body, sec, note.role) ?? body.scrollTop, carried);
   lastRest = body.scrollTop;
