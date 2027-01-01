@@ -1,0 +1,3 @@
+## (2027-01-01) — Update file pauses less often while it writes a set (#6595)
+
+**What changed.** While Update file reads, marks and writes a set's variants, it hands the thread back to Figma after 200 ms of work, not 50 (`write-pace.ts`). Checks, Theme, builds and the style guide keep 50 ms. **Why / what a diff cannot show.** In real Figma (2026-12-31) one hand-back after writes took 78 to 140 ms, so at 50 ms more than half of a set's time was hand-backs; at 200 ms it is about a third. The cost: a click or Stop waits up to 150 ms longer to be heard. Stop still acts at the end of the set. It has its own file because the revision gate counts `pace.ts` as drawing code; none is touched, so `EXECUTOR_REVISION` stays. The seconds saved aren't measured in Figma yet.

@@ -34,6 +34,9 @@
  *   · `throttle/recover`: once the host turns prompt again, the next stretch of work is back to at most 80 ms;
  *   · `wait/kept`: a wait the executor asks for (500 ms, the reference back-off) is always waited, and a long one is
  *     never read as throttling;
+ *   · `pace/writing`, `pace/writing-hidden` (#6595): `whileWriting`, which Update file writes a set by, hands back after 200 ms of
+ *     work on a prompt host, and as the rest does on a throttled one. Mutations: `WRITE_PACE_MS` back to 50, or `whileWriting`
+ *     waiting by itself instead of asking `hand` → each by name;
  *   · `before`: the `before` hook runs once per hand-back taken, never for an offer skipped;
  *   · `every`: a boundary that hands back at every pass on purpose (a page, a set) still does on a prompt host, and joins
  *     the throttled pace while throttled.
@@ -62,6 +65,7 @@
  * style guide given no `yieldTo` (the executor's `realYield`) → `main/bound`, `main/note`.
  */
 import { handBack, PACE_MS } from './src/pace';
+import { whileWriting } from './src/write-pace';
 import { DocsHost } from './docs-shim';
 
 let failed = 0;
@@ -114,6 +118,24 @@ section('handBack — how often a run hands the thread back, and what it reads a
   }
   ok(PACE_MS === 50 && gaps.length > 0 && Math.min(...gaps) >= 50 && Math.max(...gaps) <= 80 && !hand.throttled,
     `pace/foreground: on a prompt host every stretch of work between hand-backs is 50–80 ms (${Math.min(...gaps)}–${Math.max(...gaps)} ms over ${gaps.length} hand-backs), never throttled (${hand.throttled})`);
+}
+{
+  // #6595: the same offers, as a set is written.
+  const c = fakeClock('prompt');
+  const hand = handBack(c), writing = whileWriting(hand, c.now);
+  const gaps: number[] = [];
+  let since = c.t;
+  for (let i = 0; i < 200; i++) {
+    c.work(30);
+    const n = c.waits.length;
+    await writing();
+    if (c.waits.length > n) { gaps.push(c.t - c.waits[c.waits.length - 1].took - since); since = c.t; }
+  }
+  ok(gaps.length > 0 && Math.min(...gaps) >= 200 && Math.max(...gaps) <= 230 && !hand.throttled,
+    `#6595 pace/writing: while a set is written every stretch of work between hand-backs is 200–230 ms (${Math.min(...gaps)}–${Math.max(...gaps)} ms over ${gaps.length} hand-backs)`);
+  const hidden = fakeClock('minute'), h = handBack(hidden), hiddenWriting = whileWriting(h, hidden.now), start = hidden.t, W = 5600 * 50;
+  for (let i = 0; i < 5600; i++) { hidden.work(50); await hiddenWriting(); }
+  ok(h.throttled && hidden.t - start <= 5 * W + 3 * MIN, `#6595 pace/writing-hidden: on a minute-aligned host it is spaced out as the rest is (${((hidden.t - start) / SEC).toFixed(0)} s for ${W / SEC} s of work)`);
 }
 {
   const c = fakeClock('minute');

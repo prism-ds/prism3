@@ -54,6 +54,7 @@ import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slo
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, partialWriteOf, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
+import { WRITE_PACE_MS } from './write-pace';
 import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauses, nodesByPath, faceMark, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
 import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGone, lookOf, saysNow, switchedIn, type AsRead, type Look, type Meanwhile, type RunEdits } from './run-edits';
 import { drivenIn, freedIn, stillSays, type Driven, type Removed } from './freed-words';
@@ -992,7 +993,7 @@ const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: S
 /** #5891: `leaveMember` over a set's marked members, handing the thread back as it goes. #5890: with what a person changed on
  *  one the build had reached, or had left. */
 const leaveMembers = async (marked: readonly unknown[], t: UpdateTarget, edits: RunEdits, breathe?: () => Promise<void>): Promise<void> => {
-  const tick = breathe && pacer(breathe);
+  const tick = breathe && pacer(breathe, WRITE_PACE_MS);
   for (const m of marked) {
     const name = namesFor(t).coordOf(String((m as LiveNode).name ?? ''));
     const reached = !((m as Marked).getSharedPluginData?.(NS, UPDATING_KEY) ?? ' ').startsWith(' ');
@@ -1158,7 +1159,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     });
     for (const name of [...work.members.keys()]) if (!here.has(name)) { edits.report(name, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); work.members.delete(name); }
     if (setWrites) {
-      const tick = opts.breathe && pacer(opts.breathe);
+      const tick = opts.breathe && pacer(opts.breathe, WRITE_PACE_MS);
       const to = (l: ReadonlySet<string>): Set<string> => new Set([...l].map((x) => renamedPath(x, renames)));
       for (const [name, c, was] of mine) {
         const snap = await snapshotMember(c, true), e = changedSince(was, snap, since.renamed);
@@ -1404,7 +1405,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // #5890: the same read says what a person changed since the check, and is what the build compares each member with right
   // before writing it. One that changed is left.
   {
-    const tick = opts.breathe && pacer(opts.breathe);
+    const tick = opts.breathe && pacer(opts.breathe, WRITE_PACE_MS);
     for (const c of opts.marked ?? []) {
       const name = nameOf.get(c)!, was = since.members.get(idOf(c));
       let snap: SnapNode;
@@ -1437,7 +1438,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       ...(opts.descriptionFor ? { descriptionFor: opts.descriptionFor } : {}),
       ...(opts.yieldTo ? { yieldTo: opts.yieldTo } : {}),
       // #3170 Q3170.5 A: the plugin passes 1, so `yieldTo` is asked after every member and hands the thread back once
-      // about 50 ms of work has run (the run's `handBack` in `main.ts`, #4476). The executor's own chunking is unchanged.
+      // about 200 ms of work has run (`whileWriting` over the run's `handBack` in `main.ts`, #4476, #6595). The executor's own chunking is unchanged.
       ...(opts.chunk ? { chunk: opts.chunk } : {}),
       ...(pageFor(t, live) ? { targetPage: pageFor(t, live) } : {}),
       // A single-component def is built and updated as the build makes it: separate components, no set (#2296).

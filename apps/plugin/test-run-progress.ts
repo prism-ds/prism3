@@ -17,7 +17,8 @@
  *   · `progress/boundaries`: then one `work` reading per set, each naming its set, `done` counting the sets before it;
  *   · `progress/finish`: the last reading says the three are done, before the verdict;
  *   · `progress/inside`: a long set (Tag, 45 members) is heard from again inside it, with its own reading, once about
- *     `PACE_MS` (50 ms) of work has run. The clock is the test's: `Date.now` steps `STEP_MS` a call while the update runs,
+ *     `WRITE_PACE_MS` (200 ms) of work has run, and `progress/writing` holds the stretch between (#6595; mutation: `main.ts`
+ *     giving the update `hand` for `whileWriting(hand)` → it fails). The clock is the test's: `Date.now` steps `STEP_MS` a call while the update runs,
  *     so the count does not hang on this machine's speed. `progress/paced` holds the budget the other way: with a clock
  *     that does not move, no set is heard from inside;
  *   · `progress/agent`, `progress/agent-check`: an agent's update and its check (its own sink) post no reading to the
@@ -306,7 +307,11 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   outOfDate();
   const hash = await hashFor();
   clockOn(STEP_MS);
+  // #6595: when each reading is posted, on the test's clock.
+  const when = new Map<unknown, number>();
+  onPost = (m) => { if (m?.type === 'run-progress') when.set(m, Date.now()); };
   const v = await send({ type: 'update-sets', defs: SETS, previewHash: hash, handEdits: 'keep' }, ['component-update-result']);
+  onPost = null;
   clockOff();
   const all = [...posted];
   const rs = readings(all);
@@ -323,7 +328,10 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   const tagFirst = firsts.find((m) => m.item === 'tag');
   const heart = rs.filter((m) => m.phase === 'work' && m.item === 'tag' && m !== tagFirst);
   ok(heart.length >= 3 && heart.every((m) => m.done === tagFirst?.done),
-    `progress/inside: Tag (${membersOf('tag').length} members) is heard from inside it, its own reading again, once about 50 ms of work has run (${heart.length} times at ${STEP_MS} ms a clock call)`);
+    `progress/inside: Tag (${membersOf('tag').length} members) is heard from inside it, its own reading again, once about 200 ms of work has run (${heart.length} times at ${STEP_MS} ms a clock call)`);
+  const gaps = heart.slice(1).map((m, i) => when.get(m)! - when.get(heart[i])!);
+  ok(gaps.length >= 2 && Math.min(...gaps) >= 200 && Math.max(...gaps) <= 400,
+    `#6595 progress/writing: between two hand-backs inside it run 200 ms of work and at most a variant more, so Stop is heard within that (${Math.min(...gaps)} to ${Math.max(...gaps)} ms, ${gaps.length} times)`);
   // A reading inside a set repeats that set's own: never the set before's after the next has started.
   const order = rs.filter((m) => m.phase === 'work').map((m) => m.item);
   ok(order.every((x, i) => i === 0 || x === order[i - 1] || !order.slice(0, i).includes(x)), `progress/inside: each set's readings come together, between its boundary and the next (${J(order.filter((x, i) => x !== order[i - 1]))})`);
