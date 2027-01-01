@@ -362,22 +362,27 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
     `#4762 badge name: ", style guides" when the row counts (${UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true })})`);
 }
 
-// #6562 (owner A, 2026-12-31): the button counts Set up file while it is listed, and no set left alone for its hand edits.
-// Typed. Mutations, each failing by name: `setup` left out of `badgeSum` → `#6562 not set up`; the ledger's read at open
-// counted (`partial` not asked) → `#6562 partial`; kept sets added to `due` → `#6562 kept`.
+// #6562 (owner A, 2026-12-31): the button counts what an update would change, Set up file included, and no set left alone for
+// its hand edits. Typed. Mutations, each failing by name: `setup` left out of `badgeSum` → `#6562 not set up`; `setupOfferedOf`
+// in place of `!f.setUp` → `#6562 lacking`; Theme counted only as the recount says → `#6562 new file`; the ledger's read at
+// open counted (`partial` not asked) → `#6562 partial`; kept sets added to `due` → `#6562 kept`.
 {
   const base = { present: ['button', 'tag'], setUp: true, error: null, due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'kept', held: { members: 1, changes: ['fill'] } } } } as const;
   const fresh = { present: [], setUp: false, error: null, due: {} } as const;
   const lacking = { ...base, setupIncomplete: ['the header template'] };
   const live = { present: base.present, theme: false, error: null, due: base.due };
-  ok(badgeCount(CATQ, fresh as never, null) === 1 && badgeCount(CATQ, fresh as never, { present: [], theme: true, error: null, due: {} }) === 2,
-    `#6562 not set up: Set up file counts one item, beside Theme (${badgeCount(CATQ, fresh as never, null)})`);
-  ok(badgeCount(CATQ, lacking as never, live) === 2 && badgeCount(CATQ, base as never, live) === 1,
-    `#6562 lacking: a set-up file that lacks something setup builds counts it; a whole one doesn't (${badgeCount(CATQ, lacking as never, live)}, ${badgeCount(CATQ, base as never, live)})`);
+  const empty = { present: [], theme: true, error: null, due: {} };
+  ok(badgeCount(CATQ, fresh as never, empty) === 2 && badgeCount(CATQ, fresh as never, null) === 2,
+    `#6562 not set up: Set up file and Theme count, as both start checked (${badgeCount(CATQ, fresh as never, empty)}, ${badgeCount(CATQ, fresh as never, null)})`);
+  ok(badgeCount(CATQ, fresh as never, { ...empty, theme: false }) === 2, `#6562 new file: Theme counts on a file not set up though it already holds the brand, as its row starts checked (${badgeCount(CATQ, fresh as never, { ...empty, theme: false })})`);
+  const ticks = defaultTicks(CATQ, fresh as never, null, { ...empty, theme: false });
+  ok(ticks.setup && ticks.theme, 'premise: the Queue opens both checked there');
+  ok(badgeCount(CATQ, lacking as never, live) === 1 && !defaultTicks(CATQ, lacking as never, null, live).setup,
+    `#6562 lacking: a set-up file that lacks something lists Set up file unchecked, and it is not counted (${badgeCount(CATQ, lacking as never, live)})`);
   ok(badgeCount(CATQ, { ...fresh, partial: true } as never, null) === 0, '#6562 partial: the read at open, which looks for nothing setup builds, counts none');
   ok(badgeCount(CATQ, base as never, live) === 1, '#6562 kept: a set left alone for its hand edits is not counted');
   ok(badgeCount(CATQ, { ...base, retired: 4 } as never, live) === 1, '#6562 icons: unused icons, which an update removes only once ticked, are not counted');
-  ok(UPDATE_COPY.badgeName(badgeParts(CATQ, fresh as never, { present: [], theme: true, error: null, due: {} })) === 'Updates, set up file, theme', `#6562 name: the button's name says it (${UPDATE_COPY.badgeName(badgeParts(CATQ, fresh as never, { present: [], theme: true, error: null, due: {} }))})`);
+  ok(UPDATE_COPY.badgeName(badgeParts(CATQ, fresh as never, empty)) === 'Updates, set up file, theme', `#6562 name: the button's name says it (${UPDATE_COPY.badgeName(badgeParts(CATQ, fresh as never, empty))})`);
 }
 
 // #4992 S1: the Queue's count, typed: Theme, 2 added, 3 due, 1 Kept edits set run, the Usage panels group = 8; nothing = 0.

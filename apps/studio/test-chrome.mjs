@@ -41748,9 +41748,10 @@ for (const what of ['a choice after a collision', 'a refused brand beside the op
   } finally { await ctx.close(); }
 }
 // #6562 (owner A, 2026-12-31): the button in the built panel. The file's read says the file isn't set up, then that it is and
-// lacks something, then that it is whole; and an agent's Set up file has the panel read the file again. EXPECTED, typed.
+// lacks something, then that it is whole; an agent's Set up file has the panel read the file again, and Update file's own run
+// reads it once, as it ends. With no brand chosen the button has no number. EXPECTED, typed.
 // Mutations, each failing by name: `setup` left out of `badgeSum` → `#6562 button`; the read after `file-setup-result` dropped
-// (main.ts) → `#6562 read again`.
+// (main.ts) → `#6562 read again`; `!updateRun` in place of `!runWasOut` → `#6562 one read`; `r.noBrand` ignored → `#6562 no brand`.
 {
   const where = '6646 figma light 1280 #6562';
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
@@ -41761,12 +41762,59 @@ for (const what of ['a choice after a collision', 'a refused brand beside the op
     const fresh = await badge({ setUp: false });
     const lacking = await badge({ setUp: true, setupIncomplete: ['the header template'] });
     const whole = await badge({ setUp: true });
-    ok(JSON.stringify([fresh, lacking, whole]) === JSON.stringify([['1', 'Updates, set up file'], ['1', 'Updates, set up file'], [null, null]]), `${where}: #6562 button: the count and its name hold Set up file while it is listed (${JSON.stringify([fresh, lacking, whole])})`);
+    ok(JSON.stringify([fresh, lacking, whole]) === JSON.stringify([['2', 'Updates, set up file, theme'], [null, null], [null, null]]), `${where}: #6562 button: the count and its name hold Set up file where its row starts checked (${JSON.stringify([fresh, lacking, whole])})`);
     step = "the agent's Set up file";
     const before = await page.evaluate(() => window.__reads);
     await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'Set up.' });
     await page.waitForFunction((n) => window.__reads > n, before, { timeout: 5000 }).catch(() => {});
     ok((await page.evaluate(() => window.__reads)) === before + 1, `${where}: #6562 read again: a Set up file outside Update file's run has the panel read the file once (${(await page.evaluate(() => window.__reads)) - before})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6562 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '6646 figma light 1280 #6562 run and brand';
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
+  let step = 'boot';
+  try {
+    await page.addInitScript(() => { window.__sent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (!m?.type) return; window.__sent.push(m);
+      if (m.type === 'file-sets-request') window.postMessage({ pluginMessage: { type: 'file-sets', seq: m.seq, present: [], setUp: window.__setUp === true, due: {}, queued: [] } }, '*'); }); });
+    await page.goto(`${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await hooks.need(page, '[data-p3="update-file"]', WAIT);
+    const badge = () => page.evaluate(() => document.querySelector('[data-p3="update-badge"]')?.textContent || null);
+    await postMsg(page, { type: 'restore-input-empty' });
+    await postMsg(page, { type: 'file-sets', present: [], setUp: false, due: {}, queued: [] });
+    await hooks.need(page, '[data-p3="review-page"]', WAIT);
+    await settle(page);
+    const none = await badge();
+    step = 'a brand';
+    await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'prism3' }), WAIT);
+    await settle(page);
+    const chosen = await badge();
+    ok(JSON.stringify([none, chosen]) === '[null,"2"]', `${where}: #6562 no brand: no number until a brand is chosen ([before, after]: ${JSON.stringify([none, chosen])})`);
+    step = 'the run';
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+    // Theme unticked: a run of Set up file alone.
+    await hooks.click(page.locator('[data-p3="update-drawer"] .p3-upd-pick[data-id="theme"] [role="checkbox"]'), WAIT);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => window.__sent.some((m) => m.type === 'file-setup'), null, WAIT);
+    const reads = () => page.evaluate(() => window.__sent.filter((m) => m.type === 'file-sets-request').length);
+    const before = await reads();
+    await page.evaluate(() => { window.__setUp = true; });
+    await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'Set up.' });
+    await page.waitForTimeout(400);
+    const after = await reads();
+    const ran = await page.evaluate(() => window.__sent.filter((m) => ['apply-theme', 'file-setup'].includes(m.type)).map((m) => m.type));
+    ok(JSON.stringify(ran) === '["file-setup"]' && after - before === 1, `${where}: #6562 one read: Update file's own Set up file has the file read once, as the run ends (${JSON.stringify(ran)}, ${after - before} reads)`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #6562 the case stopped at "${step}" — ${stopped(e)}`);

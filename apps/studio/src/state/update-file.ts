@@ -206,7 +206,7 @@ export type LiveDue = { readonly present: readonly string[]; readonly theme: boo
 /** #3137 Q3137.4 A: the Usage panels group counts as one item (`panels`), however many sets it lists. #4762: so does the
  *  Style guides row (`guides`), while it is listed, and so ticked: the badge counts what the checklist opens ticked. */
 export type BadgeParts = { readonly add: number; readonly due: number; readonly theme: boolean; readonly panels: boolean; readonly guides: boolean;
-  /** #6562: Set up file, one item while listed. */
+  /** #6562: Set up file, one item on a file that isn't set up, where its row starts checked. */
   readonly setup: boolean;
   /** #4876: the Specs row, one item while listed. */
   readonly specs: boolean;
@@ -222,11 +222,12 @@ export const themeFontsLine = (live: LiveDue | null): string | null =>
 /** `guides`: how many tables the Style guides step would draw (`guidesRunOf`) as the host last listed the file's tables,
  *  null before it has listed them (it lists them as Update file or Docs › Style guides opens, not at load). */
 export const badgeParts = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null, guides: number | null = null): BadgeParts => {
-  // #6562 (owner A, 2026-12-31): Set up file is counted while it is listed. Only the file's whole read knows: the ledger's
-  // read at open (`partial`) looks for nothing setup builds, and the recount carries no word of it.
-  const setup = !!f && !f.error && !f.partial && setupOfferedOf(f);
-  if (live && !live.error) return { setup, add: queuedOf(catalog, live, queue).length, due: dueCount(catalog, { present: live.present, setUp: true, error: null, due: live.due }), theme: themeDueOf(live), panels: panelSetsOf(catalog, live, queue).length > 0, guides: guidesTickedOf(guides), specs: !!live.specs?.length, cover: !!live.cover };
-  return { setup, add: f && !f.error ? queuedOf(catalog, f, queue).length : 0, due: dueCount(catalog, f), theme: false, panels: !!f && !f.error && panelSetsOf(catalog, f, queue).length > 0, guides: guidesTickedOf(guides), specs: !!f && !f.error && !!f.specs?.length, cover: !!f && !f.error && !!f.cover };
+  // #6562 (owner A, 2026-12-31): on a file that isn't set up, Set up file and Theme both start checked (`defaultTicks`), so
+  // both are counted. A set-up file that lacks something lists Set up file unchecked, and an update leaves it: not counted.
+  // Only the file's whole read knows: the ledger's read at open (`partial`) says `setUp: false` without having looked.
+  const setup = !!f && !f.error && !f.partial && !f.setUp;
+  if (live && !live.error) return { setup, add: queuedOf(catalog, live, queue).length, due: dueCount(catalog, { present: live.present, setUp: true, error: null, due: live.due }), theme: setup || themeDueOf(live), panels: panelSetsOf(catalog, live, queue).length > 0, guides: guidesTickedOf(guides), specs: !!live.specs?.length, cover: !!live.cover };
+  return { setup, add: f && !f.error ? queuedOf(catalog, f, queue).length : 0, due: dueCount(catalog, f), theme: setup, panels: !!f && !f.error && panelSetsOf(catalog, f, queue).length > 0, guides: guidesTickedOf(guides), specs: !!f && !f.error && !!f.specs?.length, cover: !!f && !f.error && !!f.cover };
 };
 /** The parts as one count: the number in the Updates button's circle (#5950). */
 export const badgeSum = (p: BadgeParts): number =>
