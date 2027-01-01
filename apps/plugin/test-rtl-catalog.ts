@@ -61,7 +61,7 @@ ok(named === 'icon,checkbox-control,rtl/text-field,_rtl/field-label,_rtl/icon', 
 console.log('\nE. what the usage sheets say (owner decision Q-RC10 A)');
 const line = (id: string, b: BrandInput | null): string | undefined => {
   const cat = catalogFor(b);
-  return planUsage(componentDefs.find((d) => d.id === id)!, { rtl: (x) => !!cat.find(`rtl/${x}`) }).sheets.flatMap((x) => x.notes).find((x) => x.title === 'Right to left')?.text.join(' ');
+  return planUsage(componentDefs.find((d) => d.id === id)!, { rtl: (x) => (cat.script ? !!cat.find(`rtl/${x}`) : undefined) }).sheets.filter((x) => x.id === 'guidance').flatMap((x) => x.notes).find((x) => x.title === 'Right to left')?.text.join(' ');
 };
 const [off, on, family] = [line('textarea', base), line('textarea', withRtl(['textarea'])), line('checkbox-row', withRtl(['checkbox-group']))];
 ok(!!off && !off.includes('rtl/') && line('textarea', null) === off, 'E a brand without it: the sheets say what they said');

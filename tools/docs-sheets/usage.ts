@@ -10,10 +10,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
-import { componentDefs } from '@prism3/engine/components';
-import { wholeFile } from '../../apps/plugin/docs-shim';
-import { setInDocs } from '../../apps/plugin/plan-set';
+import { EXAMPLE_BRANDS_JSON, brandTheme, type BrandInput } from '@prism3/engine';
+import { RTL_CHOICES, componentDefs } from '@prism3/engine/components';
+import { arabicFiles, wholeFile } from '../../apps/plugin/docs-shim';
+import { setInDocs, turnedInDocs } from '../../apps/plugin/plan-set';
 import { DOC_BLOCK_DEFS, ensureDocBlock } from '../../apps/plugin/src/doc-block';
 import { drawOlderPanel, panelWidthFor } from '../../apps/plugin/older-usage-panel';
 import { usageModes } from '../../apps/plugin/src/doc-panel';
@@ -30,33 +30,37 @@ mkdirSync(out, { recursive: true });
 const { chromium } = createRequire(import.meta.url)('playwright') as typeof import('playwright');
 const browser = await chromium.launch();
 const names = (id: string): string => componentDefs.find((d) => d.id === id)?.name ?? id;
+const pinOf = (host: Any): Any => { const c = host.cols.find((x: Any) => x.name === 'script'); return { collection: c, modeId: c.modes.find((m: Any) => m.name === 'arabic').modeId }; };
 const shot = async (what: string): Promise<void> => {
-  const [brand, id] = what.split('/'), host = wholeFile((f) => JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma', brand, f), 'utf8')));
+  // `aurora+arabic` turns Arabic on, with the component's right-to-left set where a brand can have one.
+  const [whose, id] = what.split('/'), [brand, script] = whose.split('+'), plain = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>)[brand], lists = !!script && id in RTL_CHOICES;
+  const input = (script ? { ...plain, id: whose, typography: { ...plain.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, ...(lists ? { rtlComponents: [id] } : {}) } : plain) as BrandInput, files = script ? arabicFiles(brandTheme(input)) : {};
+  const host = wholeFile((f) => files[f] ?? JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma', brand, f), 'utf8')));
   const page = host.page('Component'), parts = host.page('↳ File Components');
   host.current = page;
-  const set = setInDocs(host, page, id, (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>)[brand]);
-  const { modes, pin } = await usageModes(host.api), plan = planUsage(componentDefs.find((d) => d.id === id)!, { modes, names });
+  const set = setInDocs(host, page, id, input), turned = lists ? turnedInDocs(host, page, `rtl/${id}`, input) : undefined, name = `${whose}-${id}`;
+  const { modes, pin } = await usageModes(host.api), plan = planUsage(componentDefs.find((d) => d.id === id)!, { modes, names, ...(script ? { rtl: (x: string) => lists && x === id } : {}) });
   const tab = await browser.newPage({ viewport: { width: 4700, height: 1400 }, deviceScaleFactor: 1 });
   const show = async (n: Any, name: string): Promise<void> => {
     const file = join(out, `${name}.html`);
-    writeFileSync(file, `<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&family=Syne:wght@500;700&display=swap"><style>body{margin:0;width:max-content}</style>${htmlOf(host, n, { 'Clash Display': 'Syne' }, true)}`);
+    writeFileSync(file, `<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&family=Syne:wght@500;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap"><style>body{margin:0;width:max-content}</style>${htmlOf(host, n, { 'Clash Display': 'Syne' }, true)}`);
     await tab.goto(pathToFileURL(resolve(file)).href);
     await tab.evaluate(() => document.fonts.ready);
   };
   const layout = async (n: Any): Promise<void> => {
-    await show(n, `${brand}-${id}`);
+    await show(n, name);
     const boxes = await tab.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-n]')].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('data-n')!, [r.x, r.y, r.width, r.height]]; })));
     const walk = (x: Any): void => { const b = boxes[x.id]; if (b) { x._own.absoluteBoundingBox = { x: b[0], y: b[1], width: b[2], height: b[3] }; x._own.width = b[2]; x._own.height = b[3]; } for (const c of x._kids) walk(c); };
     walk(n);
   };
-  // The sizes at their laid-out height, which a file's set has and a caption says.
+  // The variants as they're laid out: a caption says a size's height, and a grid runs by how wide they are.
   {
-    const sized = plan.sheets.flatMap((s) => s.sections).flatMap((s) => s.stages ?? []).flatMap((g) => g.examples).filter((e) => e.size).map((e) => Object.entries(e.where)[0][1]);
-    const some = set._kids.filter((m: Any, i: number) => !i || sized.some((v) => m.name.includes(`size=${v}`))).slice(0, 400);
+    const some = [...set._kids];
     const strip = host.node('FRAME'); strip._own.fills = [];
     for (const m of some) strip._kids.push(m);
     Object.assign(strip._own, { layoutMode: 'VERTICAL', layoutSizingHorizontal: 'HUG', layoutSizingVertical: 'HUG' });
     await layout(strip);
+    if (turned) { strip._kids.splice(0, strip._kids.length, ...turned._kids); await layout(strip); }
   }
   if (before) {
     const lib = host.page('Library');
@@ -111,7 +115,8 @@ const shot = async (what: string): Promise<void> => {
     return;
   }
   const at = [host.writes, host.reads, performance.now()];
-  const d = await drawUsage(host.api, parts, set, plan, { modes: pin, links: Object.fromEntries(componentDefs.map((x) => [x.id, 'x'])), brand: brand === 'harbor' ? 'Harbor' : 'Aurora', specs: true });
+  const d = await drawUsage(host.api, parts, set, plan, { modes: pin, links: Object.fromEntries(componentDefs.map((x) => [x.id, 'x'])), brand: brand === 'harbor' ? 'Harbor' : 'Aurora', specs: true,
+    ...(turned ? { turned: { set: turned, pin: pinOf(host) } } : {}) });
   const cost = [host.writes - at[0], host.reads - at[1], Math.round(performance.now() - at[2])], frame = d.frame as Any;
   // Twice: a marker grows its stage, which moves what it points at.
   for (const pass of [1, 2]) { await layout(frame); if (pass === 1) { await d.mark(); for (const n of frame.findAll((x: Any) => /^part \d+$/.test(x.name))) n.remove(); } }
@@ -120,10 +125,10 @@ const shot = async (what: string): Promise<void> => {
   const color = host.cols.find((c) => c.name === 'color')!;
   for (const mode of color.modes.slice(0, 2)) {
     page.setExplicitVariableModeForCollection(color, mode.modeId);
-    await show(frame, `${brand}-${id}-${mode.name}`);
-    for (const s of frame._kids) await (await tab.$(`[data-n="${s.id}"]`))!.screenshot({ path: join(out, `${brand}-${id}-${s.name.toLowerCase()}-${mode.name}.png`) });
+    await show(frame, `${name}-${mode.name}`);
+    for (const s of frame._kids) await (await tab.$(`[data-n="${s.id}"]`))!.screenshot({ path: join(out, `${name}-${s.name.toLowerCase()}-${mode.name}.png`) });
   }
   await tab.close();
 };
-await Promise.all((asked.length ? asked : ['harbor/button', 'aurora/text-field', 'harbor/dialog', 'aurora/divider']).map(shot));
+await Promise.all((asked.length ? asked : ['harbor/button', 'aurora/text-field', 'aurora+arabic/text-field', 'harbor/dialog', 'aurora/divider']).map(shot));
 await browser.close();

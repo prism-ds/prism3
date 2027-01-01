@@ -1,0 +1,157 @@
+/**
+ * A TABLE OF A SET'S VARIANTS (#7135; owner direction 2027-01-01, comment 8282027243): what it holds (`tableOn`), how it's laid out
+ * (`arrange`) and how it's drawn (`drawTable`). Every table of examples on a component's Variants sheet is this one.
+ *
+ * IT FILLS THE COLUMN AND NEVER GETS WIDER. The columns share what the row names leave, equally. What doesn't fit that way goes
+ * down instead, as a group of rows around the ones there are, so a large set makes a long table and not a wide one.
+ *
+ * ONE ROW HEIGHT, the tallest example's and some air, so the eye can run along it. A thin dashed line is between all cells and around
+ * them. The names are outside the lines, with a bracket around each group of them. The inverse surface is the cells on the right,
+ * on its own ground.
+ *
+ * ONLY WHAT THE SET HAS. A value it lacks has no row or column, and one missing combination leaves its cell empty.
+ *
+ * FROM THE BRAND: the line's color and width, the space an example is set in by, the inverse ground, and the names' type and ink.
+ * What is counted here is only how wide a column and how tall a row comes out.
+ */
+import type { PNode } from './doc-panel';
+import type { Kit, PartNode } from './docs-parts';
+import { words, type UsageAxis, type UsageTable } from './usage-plan';
+
+/** What one level of row names takes, and the space an example is set in by, which its padding is bound to (`space/200`). */
+const NAMES_W = 160, INSET = 16, BRACKET = 6;
+/** The least an example has to its right. */
+const LEAST_RIGHT = 8;
+
+type Has = Readonly<Record<string, string>>;
+/** One choice per property, outermost first. */
+type Place = Readonly<Record<string, string>>;
+export interface TableOn { cols: UsageAxis[]; rows: UsageAxis[]; at(place: Place): PNode | undefined; lost: string[] }
+
+/** Every place along some properties, the last one changing first. One empty place where there are none. */
+const places = (axes: readonly UsageAxis[]): Place[] => axes.reduce<Place[]>((all, a) => all.flatMap((p) => a.values.map((v) => ({ ...p, [a.prop]: v }))), [{}]);
+
+/** What a set has of a table: `has`, its default's values, and `member`, which finds the variant with these. `called`: how a property it lacks
+ *  is said to be missing. A size the brand turned off is simply left out. */
+export const tableOn = (has: Has, t: UsageTable, member: (where: Place) => PNode | undefined, called = 'the set'): TableOn => {
+  const lost: string[] = [];
+  const there = (axes: readonly UsageAxis[]): UsageAxis[] => axes.flatMap((a) => {
+    if (!(a.prop in has)) { lost.push(`${called} has no ${a.prop} property`); return []; }
+    const values = a.values.filter((v) => { const m = !!member({ [a.prop]: v }); if (!m && !a.sizes) lost.push(`${called} has no variant with ${words(a.prop)} ${words(v)}`); return m; });
+    return values.length ? [{ ...a, values }] : [];
+  });
+  const cols = there(t.cols), rows = there(t.rows), found = new Map<string, PNode | undefined>();
+  const key = (p: Place): string => JSON.stringify([...cols, ...rows].map((a) => p[a.prop]));
+  for (const p of places([...cols, ...rows])) found.set(key(p), member(p));
+  return { cols, rows, lost, at: (p) => found.get(key(p)) };
+};
+
+export interface Arranged { cols: UsageAxis[]; rows: UsageAxis[]; names: number; /** Each column's width: equal, but for what is left over, which the last one has. */ widths: number[] }
+/** Columns and rows in `width`, for examples at most `widest` wide: the innermost property of the columns goes down first, and what then
+ *  doesn't fit follows it. */
+export const arrange = (t: Pick<TableOn, 'cols' | 'rows'>, widest: number, width: number): Arranged => {
+  let cols = [...t.cols], rows = [...t.rows];
+  const count = (): number => places(cols).length, names = (): number => rows.length * NAMES_W;
+  while (cols.length && (width - names()) / count() < widest + INSET + LEAST_RIGHT) { rows = [cols[cols.length - 1], ...rows]; cols = cols.slice(0, -1); }
+  const n = count(), each = Math.floor((width - names()) / n);
+  return { cols, rows, names: names(), widths: Array.from({ length: n }, (_, i) => (i < n - 1 ? each : width - names() - each * (n - 1))) };
+};
+const sizeOf = (t: TableOn): { widest: number; tallest: number } => {
+  const all = places([...t.cols, ...t.rows]).map((p) => t.at(p));
+  return { widest: Math.max(0, ...all.map((m) => Number(m?.width ?? 0))), tallest: Math.ceil(Math.max(0, ...all.map((m) => Number(m?.height ?? 0)))) };
+};
+/** A name as the component has it. One that is on or off says what is: `message: on`. `group`: it's around others, so it says which property it is. */
+const nameOf = (t: TableOn, a: UsageAxis, v: string, group: boolean): string => {
+  if (a.sizes) { const m = t.at({ ...Object.fromEntries([...t.cols, ...t.rows].map((x) => [x.prop, x.values[0]])), [a.prop]: v }); return [words(v), String(Math.round(Number(m?.height ?? 0))), ...(v === a.sizes.default ? ['default'] : [])].join(' · '); }
+  return group || /^(true|false|on|off)$/i.test(v) ? `${words(a.prop)}: ${words(v)}` : words(v);
+};
+/** Each example by its place, and how the table is laid out: what moves when the set does. */
+export const tableShows = (t: TableOn, width: number): string[] => {
+  const { widest, tallest } = sizeOf(t), a = arrange(t, widest, width);
+  return [`${a.cols.map((x) => x.prop).join('/')} by ${a.rows.map((x) => x.prop).join('/')}, ${tallest}`, ...[...t.cols, ...t.rows].flatMap((x) => x.values.map((v) => nameOf(t, x, v, false))), ...places([...t.cols, ...t.rows]).map((p) => `${t.at(p)?.id ?? ''} ${Object.values(p).join(' ')}`)];
+};
+
+/** Draw it in `into`, `width` wide. `example` puts a copy of a variant in a cell. `made` is told of a layer copied here, and `drop` takes one out. */
+export const drawTable = async (k: Kit, into: PartNode, t: TableOn, width: number, { example, made, drop }: { example(into: PartNode, of: PNode): Promise<unknown>; made(n: PartNode): void; drop(n: PartNode): void }): Promise<void> => {
+  const { widest, tallest } = sizeOf(t), a = arrange(t, widest, width), high = tallest + 2 * INSET, across = places(a.cols);
+  const box = (name: string, dir: 'HORIZONTAL' | 'VERTICAL', at: PartNode, w: number, h?: number): PartNode => {
+    const f = k.frame(name, dir, { counterAlign: dir === 'HORIZONTAL' ? 'CENTER' : 'MIN' });
+    f.clipsContent = false;   // a focus ring is outside its example
+    at.appendChild?.(f);
+    k.wide(f, w);
+    if (h !== undefined) { f.layoutSizingVertical = 'FIXED'; f.resize?.(w, h); }
+    return f;
+  };
+  /** The line, on the sides named. */
+  const lined = (f: PartNode, sides: readonly string[], dash: boolean): void => {
+    k.paint(f, 'line', 'strokes');
+    f.strokeAlign = 'INSIDE';
+    if (dash) f.dashPattern = [4, 4];
+    for (const s of ['Top', 'Right', 'Bottom', 'Left']) {
+      const at = `stroke${s}Weight` as const, on = sides.includes(s);
+      (f as unknown as Record<string, number>)[at] = on ? 1 : 0;
+      if (on) k.bind(f, at, 'border-width/hairline');
+    }
+  };
+  const label = async (at: PartNode, text: string, w: number): Promise<void> => { const n = await k.text('Caption', text, 'note', 'quiet'); at.appendChild?.(n); k.wide(n, w); };
+
+  const all = box('Table', 'VERTICAL', into, width);
+  // THE NAMES OVER THE COLUMNS, a line for each property, the innermost next to the cells.
+  for (const [i, x] of a.cols.entries()) {
+    const head = box('Head', 'HORIZONTAL', all, width), group = i < a.cols.length - 1, span = across.length / places(a.cols.slice(0, i + 1)).length;
+    head.counterAxisAlignItems = 'MAX';
+    if (a.names) box('Space', 'VERTICAL', head, a.names);
+    for (let c = 0; c < across.length; c += span) {
+      const w = a.widths.slice(c, c + span).reduce((s, n) => s + n, 0), cell = box('Name', 'VERTICAL', head, w);
+      cell.paddingLeft = group ? 0 : INSET; if (!group) k.bind(cell, 'paddingLeft', 'space/200');
+      cell.paddingBottom = group ? 0 : 8; if (!group) k.bind(cell, 'paddingBottom', 'space/100');
+      await label(cell, nameOf(t, x, across[c][x.prop], group), w - (group ? 0 : INSET));
+      if (group) { cell.itemSpacing = 4; k.bind(cell, 'itemSpacing', 'space/050'); cell.paddingBottom = 8; k.bind(cell, 'paddingBottom', 'space/100'); lined(box('Bracket', 'VERTICAL', cell, w - 8, BRACKET), ['Top', 'Left', 'Right'], false); }
+    }
+  }
+  /** AN EMPTY CELL OF EACH KIND IS BUILT ONCE AND COPIED: its lines, ground and bindings are a dozen writes, and a large set has hundreds. */
+  const blank = new Map<string, PartNode & { clone?(): PartNode }>();
+  const cellIn = (row: PartNode, first: boolean, c: number, inverse: boolean): PartNode => {
+    const build = (): PartNode => {
+      const b = k.frame('Example', 'HORIZONTAL', { counterAlign: 'CENTER' });
+      b.clipsContent = false;   // a focus ring is outside its example
+      b.layoutSizingHorizontal = 'FIXED'; b.layoutSizingVertical = 'FIXED';
+      b.resize?.(a.widths[c], high);
+      b.paddingLeft = INSET; k.bind(b, 'paddingLeft', 'space/200');
+      k.paint(b, inverse ? 'inversePage' : 'stage');
+      lined(b, [...(first ? ['Top'] : []), 'Right', 'Bottom', ...(c ? [] : ['Left'])], true);
+      return b;
+    };
+    const key = JSON.stringify([first, !c, a.widths[c], inverse]);
+    if (!blank.has(key)) blank.set(key, build());
+    const copied = blank.get(key)!.clone?.(), cell = copied ?? build();
+    if (copied) made(copied);
+    row.appendChild?.(cell);
+    return cell;
+  };
+  let down = 0;
+  /** The rows under one place, each further property a group of them, with its name and a bracket to the left. */
+  const rows = async (at: PartNode, left: readonly UsageAxis[], p: Place, w: number): Promise<void> => {
+    const [x, ...rest] = left;
+    if (!x || !rest.length) {
+      for (const v of x ? x.values : [null]) {
+        const row = box('Row', 'HORIZONTAL', at, w), here = v === null ? p : { ...p, [x.prop]: v }, first = down++ === 0;
+        if (v !== null) await label(box('Name', 'HORIZONTAL', row, NAMES_W, high), nameOf(t, x, v, false), NAMES_W - INSET);
+        for (const [c, col] of across.entries()) {
+          const cell = cellIn(row, first, c, Object.values({ ...col, ...here }).includes('inverse')), of = t.at({ ...col, ...here });
+          if (of) await example(cell, of);
+        }
+      }
+      return;
+    }
+    const each = places(rest).length;
+    for (const v of x.values) {
+      const group = box('Group', 'HORIZONTAL', at, w), side = box('Name', 'HORIZONTAL', group, NAMES_W, each * high);
+      await label(side, nameOf(t, x, v, true), NAMES_W - INSET - BRACKET);
+      lined(box('Bracket', 'VERTICAL', side, BRACKET, each * high - 8), ['Top', 'Left', 'Bottom'], false);
+      await rows(box('Rows', 'VERTICAL', group, w - NAMES_W), rest, { ...p, [x.prop]: v }, w - NAMES_W);
+    }
+  };
+  await rows(all, a.rows, {}, width);
+  for (const b of blank.values()) drop(b);
+};

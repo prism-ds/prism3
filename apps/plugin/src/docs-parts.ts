@@ -135,6 +135,8 @@ export const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: st
     if (v && api.variables) n[as] = [api.variables.setBoundVariableForPaint(solid('#000000')[0] as never, 'color', v as never)]; else miss(INKS[ink]);
     return n;
   };
+  /** A number of `n`'s held to the file's variable. A file without it keeps the plain one. */
+  const bind = (n: PartNode, field: string, tail: string): void => { const v = variableAt(tail); if (v) try { n.setBoundVariable?.(field, v); } catch { /* the plain one stays */ } };
   const text = async (name: string, chars: string, face: Face, ink: DocsInk): Promise<PartNode> => {
     const t = api.createText() as PartNode, s = faceStyle(styles, face);
     t.name = name;
@@ -204,7 +206,7 @@ export const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: st
     stackVariants(s, variants);
     return s;
   };
-  return { paint, text, frame, component, wide, ruled, rounded, words, set, owned };
+  return { paint, bind, text, frame, component, wide, ruled, rounded, words, set, owned };
 };
 export type Kit = Awaited<ReturnType<typeof kitOf>>;
 /** One of the seven: its name, and how it is built where the page lacks it. */

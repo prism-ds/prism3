@@ -79,7 +79,7 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
     if (n.boundVariables?.opacity) s.push(`opacity:${bound('opacity') / 100}`);
     if (fills.length) s.push(`background:${fills.map((p) => layer(p)).reverse().join(',')}`);
     const st = shown(n.strokes)[0];
-    if (st) { const w = (k: string): number => Number(bound('strokeWeight') ?? n[k] ?? n.strokeWeight ?? 1); s.push(`--b:${color(n, st)}`); s.push(`border-style:solid;border-color:${color(n, st)};border-width:${w('strokeTopWeight')}px ${w('strokeRightWeight')}px ${w('strokeBottomWeight')}px ${w('strokeLeftWeight')}px`); }
+    if (st) { const w = (k: string): number => Number(bound('strokeWeight') ?? n[k] ?? n.strokeWeight ?? 1); s.push(`--b:${color(n, st)}`); s.push(`border-style:${n.dashPattern?.length ? 'dashed' : 'solid'};border-color:${color(n, st)};border-width:${w('strokeTopWeight')}px ${w('strokeRightWeight')}px ${w('strokeBottomWeight')}px ${w('strokeLeftWeight')}px`); }
     if (cast.length) s.push(`box-shadow:${cast.join(',')}`);
     const r = n.boundVariables?.topLeftRadius ? valueAt(n, n.boundVariables.topLeftRadius.id) : n.cornerRadius;
     if (r) s.push(`border-radius:${r}px`);
@@ -91,7 +91,7 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
     const B = (k: string): number => (st ? Number(n[k] ?? n.strokeWeight ?? 1) : 0);
     if (auto) s.push(`display:flex;flex-direction:${n.layoutMode === 'HORIZONTAL' ? 'row' : 'column'}`, `gap:${n.itemSpacing ?? 0}px`,
       ...(n.layoutWrap === 'WRAP' ? ['flex-wrap:wrap', `row-gap:${n.counterAxisSpacing ?? 0}px`] : []),
-      `padding:${(n.paddingTop ?? 0) - B('strokeTopWeight')}px ${(bound('paddingRight') ?? n.paddingRight ?? 0) - B('strokeRightWeight')}px ${(n.paddingBottom ?? 0) - B('strokeBottomWeight')}px ${(bound('paddingLeft') ?? n.paddingLeft ?? 0) - B('strokeLeftWeight')}px`,
+      `padding:${Math.max(0, (n.paddingTop ?? 0) - B('strokeTopWeight'))}px ${Math.max(0, (bound('paddingRight') ?? n.paddingRight ?? 0) - B('strokeRightWeight'))}px ${Math.max(0, (n.paddingBottom ?? 0) - B('strokeBottomWeight'))}px ${Math.max(0, (bound('paddingLeft') ?? n.paddingLeft ?? 0) - B('strokeLeftWeight'))}px`,
       `align-items:${{ CENTER: 'center', MAX: 'flex-end', BASELINE: 'baseline' }[String(n.counterAxisAlignItems)] ?? 'flex-start'}`,
       `justify-content:${{ CENTER: 'center', MAX: 'flex-end', SPACE_BETWEEN: 'space-between' }[String(n.primaryAxisAlignItems)] ?? 'flex-start'}`);
     if (n.around === undefined && !grows && !stretch && (!auto || !hug('h'))) s.push(`width:${bound('width') ?? n.width}px`);

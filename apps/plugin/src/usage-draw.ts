@@ -10,12 +10,15 @@
  * was drawn, else kept whole in Earlier docs with everything somebody did to it (Q4488.6 A). A draw that is refused leaves the
  * set what it had (#5898).
  */
+import { sourceIdOf } from '@prism3/engine';
 import { componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, PANEL_FORMAT, earlierPanels, ownPanel, panelFamily, panelPrint, panelRead, panelUnedited, readPanelTag, setIds, usageModes, wholeDraw, writePanelTag, type Box, type HasRtl, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases } from './doc-panel';
 import { nameCopies, nameLeft, removeOwn } from './spec-tag';
 import { ownSpecsOf } from './spec-panel';
 import { linkedDefs, planUsage, type UsagePlan } from './usage-plan';
-import { drawUsage, usageExamples } from './usage-sheet';
+import { drawUsage, usageExamples, type UsageTurned } from './usage-sheet';
+import { turnedIn } from './turned-set';
+import { SCRIPT_COLLECTION } from '@prism3/engine/figma';
 import { SHEET_CLEAR, earlierBox, settleEarlier, sheetMisplaced, sheetSpot, takeOrder } from './sheet-place';
 import { keepEarlier } from './earlier-docs';
 import { markAnchor } from './set-moved';
@@ -29,7 +32,15 @@ import type { DocsPartsApi, DocsPartsPage } from './docs-parts';
 /** What a frame shows of the file: the variants its examples were drawn from with their captions, and the brand's name in its
  *  header. A size added, removed or resized makes it due, and so does a brand that was renamed. */
 export const DOC_PANEL_SHOWS = 'docPanelShows';
-const showsKey = (set: PNode, plan: UsagePlan, brand: string | null): string => fnv(JSON.stringify([brand, usageExamples(set, plan)]), false);
+const showsKey = (set: PNode, plan: UsagePlan, brand: string | null, turned?: PNode): string => fnv(JSON.stringify([brand, usageExamples(set, plan, turned)]), false);
+/** The set's right-to-left set, where the plan shows one (#7135) and the file has it. */
+const turnedOf = (api: Pick<PanelApi, 'root'>, set: PNode, plan: UsagePlan): PNode | undefined =>
+  (plan.sheets.some((s) => s.sections.some((x) => x.rtl)) ? turnedIn(api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }), set) as PNode | null ?? undefined : undefined);
+/** And the mode it is shown in, which a copy outside it doesn't inherit. */
+const pinnedTurned = async (api: PanelApi, t: PNode | undefined): Promise<UsageTurned | undefined> => {
+  const script = t && (await api.variables?.getLocalVariableCollectionsAsync?.())?.find((c) => c.name === SCRIPT_COLLECTION), modeId = script && (t as { explicitVariableModes?: Record<string, string> }).explicitVariableModes?.[script.id];
+  return t && { set: t, ...(modeId ? { pin: { collection: script, modeId } } : {}) };
+};
 /** The page the shared parts stand on; null in a file never set up, which draws no sheets. */
 export const partsPageOf = (api: Pick<PanelApi, 'root'>): DocsPartsPage | null => fileComponentsPageOf(api as unknown as Parameters<typeof fileComponentsPageOf>[0]) as unknown as DocsPartsPage | null;
 /** THE SETS THE ROWS LINK TO (#2970 item 3): each def the plan names, by its one set in the file. */
@@ -48,7 +59,7 @@ export const docPanelDue = (api: Pick<PanelApi, 'root'>, set: PNode, plan: Usage
   if (live.length !== 1) return 1;
   const p = live[0], data = (k: string): string => p.getSharedPluginData?.(DOC_PANEL_NS, k) ?? '';
   return readPanelTag(p)?.set === String(set.id) && data(DOC_PANEL_PLAN) === `${PANEL_FORMAT}:${plan.hash}` && data(DOC_PANEL_LINKS) === JSON.stringify(usageLinks(api, plan))
-    && data(DOC_PANEL_SHOWS) === showsKey(set, plan, brandNameOf(savedBrand(api.root))) && !sheetMisplaced(set, p) ? 0 : 1;
+    && data(DOC_PANEL_SHOWS) === showsKey(set, plan, brandNameOf(savedBrand(api.root)), turnedOf(api, set, plan)) && !sheetMisplaced(set, p) ? 0 : 1;
 };
 
 export type UsageDrawOptions = { names?: (id: string) => string; releases?: PanelReleases; rtl?: HasRtl; /** Lets what other people did arrive (`LATE_MS`). */ settle?: () => Promise<void> };
@@ -92,7 +103,7 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   if (!parent || typeof parent.insertChild !== 'function') { out.skipped.push(`No usage sheets for ${def.id}: the set has no parent to place them on`); return out; }
   if (!parts) { out.missing = ['File Components']; return out; }
   const { modes, pin } = await usageModes(api);
-  const plan = planUsage(def, { modes, names: opts.names, releases: opts.releases, rtl: opts.rtl }), links = usageLinks(api, plan), brand = brandNameOf(savedBrand(api.root));
+  const plan = planUsage(def, { modes, names: opts.names, releases: opts.releases, rtl: opts.rtl }), links = usageLinks(api, plan), brand = brandNameOf(savedBrand(api.root)), turned = await pinnedTurned(api, turnedOf(api, set, plan));
   // Read before anything is made, and left exactly as they are if the new ones can't be drawn. Its specs too, while they are
   // where they were drawn: a copy of one beside the set is the designer's, and stays where they put it.
   const specs = ownSpecsOf(api, set);
@@ -101,8 +112,8 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   for (const p of earlierPanels(api, set, def.id)) { const was = await panelRead(p); (was === 'same' ? unedited : edited).push(p); if (was === 'unsure') unsure.add(p); }
 
   // What the examples show is noted before they are drawn: a set somebody changes meanwhile then reads as due.
-  const shows = showsKey(set, plan, brand);
-  const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand, specs: specs.length > 0 }, made, w);
+  const shows = showsKey(set, plan, brand, turned?.set);
+  const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand, specs: specs.length > 0, turned }, made, w);
   const frame = d.frame, kids = (): readonly PNode[] => parent.children as readonly PNode[];
   Object.assign(out, { misses: d.misses, grounds: d.grounds });
   // One an earlier build drew, whose words its print never read (#6881): where it shows what the new one does, nothing on it is anybody's.
@@ -177,6 +188,21 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   } catch { out.skipped.push(`The new usage sheets for ${def.id} are drawn, but Figma refused the last step. Run Update file again`); }
   out.misses = [...new Set(out.misses)];
   return out;
+};
+
+/**
+ * ONCE A RIGHT-TO-LEFT SET IS BUILT OR UPDATED (#7135): its component's sheets, drawn before it in the same run, show the set as it was.
+ * They are drawn again where they are behind, and only while nobody has changed them: an edited one is left for its own update to set
+ * aside. Null where there was nothing to do.
+ */
+export const followTurned = async (host: PanelApi, turnedId: string, opts: UsageDrawOptions = {}): Promise<PanelOutcome | null> => {
+  const id = sourceIdOf(turnedId), lead = panelFamily(id)?.lead ?? id, def = componentDefs.find((d) => d.id === lead);
+  const sets = (host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).filter((n) => n.name === lead && !n.removed);
+  if (turnedId === id || !def || sets.length !== 1) return null;
+  const live = earlierPanels(host, sets[0], lead);
+  if (live.length !== 1 || (await panelRead(live[0])) !== 'same') return null;
+  const plan = planUsage(def, { modes: (await usageModes(host)).modes, names: opts.names, releases: opts.releases, rtl: opts.rtl });
+  return docPanelDue(host, sets[0], plan) ? drawDocPanel(host, sets[0], def, opts) : null;
 };
 
 /** Before a set is built on `page`: its def's unedited sheets whose set is gone come off, as its labels do. An edited one stays. */

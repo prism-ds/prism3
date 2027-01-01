@@ -1,6 +1,7 @@
 /**
- * A COMPONENT'S USAGE, PLANNED AS TWO SHEETS (#4488, Q4488.2 A): Overview and Guidance, in the drawing approved there
- * (comment 7970217852). Pure: `usage-sheet.ts` draws it and adds no word but a size's height, which only the set knows.
+ * A COMPONENT'S USAGE, PLANNED AS SHEETS (#4488, Q4488.2 A; #7135): Overview, Variants and Guidance, in the drawings approved there
+ * (comment 7970217852) and on #7135. Pure: `usage-sheet.ts` draws it and adds no word but what only the set knows, a size's height and how
+ * many variants there are. Variants is there only where it has something to show.
  *
  * ONE SOURCE. The words are the engine's doc section model (`docSections`), which the Markdown page renders too. Where each
  * section went:
@@ -8,7 +9,7 @@
  *   Overview                        About, When to use and When not to use, in the narrow column
  *   Last changed in                 the narrow column
  *   Anatomy                         Overview, the numbered example and a row for each part
- *   Styles                          Overview: At a glance, Sizes and States as examples, Properties as rows
+ *   Styles                          Overview: At a glance as examples, Properties as rows. Variants: Sizes, and every value in every state
  *   Theming                         Overview: At a glance stands on a stage in Light and one in Dark (Q4488.4 A)
  *   In this family, Related         Overview, as rows whose names link to their sets
  *   Usage guidelines                Guidance: How to use it and Right to left in the narrow column, then Do and Don't
@@ -23,7 +24,7 @@
  *
  * DRAFT, FOR THE OWNER: every word in `USAGE_WORDS`.
  */
-import { docSections, type ComponentDef, type DocSection, componentDefs } from '@prism3/engine/components';
+import { RTL_STATES, docSections, type ComponentDef, type DocSection, componentDefs } from '@prism3/engine/components';
 import { PANEL_DO_ITEMS, PANEL_FULL_ROWS, anatomyEntry, anatomyMarks, familyRef, firstSentences, lastChangedFor, nameInFamily, panelFamily, plain, type HasRtl, type LinkItem, type PanelReleases } from './doc-panel';
 import type { AnatomyMark } from './part-markers';
 import { fnv } from './style-guide';
@@ -35,7 +36,7 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** DRAFT wording. */
 export const USAGE_WORDS = {
-  sheets: { overview: 'Overview', guidance: 'Guidance' },
+  sheets: { overview: 'Overview', variants: 'Variants', guidance: 'Guidance' },
   about: 'About', use: 'When to use', avoid: 'When not to use', changed: 'Last changed',
   how: 'How to use it', rtl: 'Right to left',
   glance: 'At a glance', anatomy: 'Anatomy', sizes: 'Sizes', states: 'States', properties: 'Properties', family: 'In this family', related: 'Related',
@@ -46,7 +47,13 @@ export const USAGE_WORDS = {
   },
   anatomyLine: 'Each part’s number is on the example.',
   sizesLine: 'Chosen once, when placed.',
-  statesLine: (codeOnly: readonly string[]): string => (codeOnly.length ? `${cap(listed(codeOnly))} ${codeOnly.length > 1 ? 'exist' : 'exists'} in code only.` : 'How it looks as it is used.'),
+  statesLine: (look: string | undefined, inverse: boolean, codeOnly: readonly string[]): string => `${look ? `Each ${look} in each state` : 'Each state'}${inverse ? ', on both surfaces' : ''}.${codeOnly.length ? ` ${cap(listed(codeOnly))} ${codeOnly.length > 1 ? 'exist' : 'exists'} in code only.` : ''}`,
+  inSet: 'In this set',
+  /** `of`: the properties, each with how many values it has. */
+  variants: (n: number, of: readonly string[]): string => `${n} variant${n === 1 ? '' : 's'}${of.length ? `: ${of.join(', ')}` : ''}.`,
+  more: (n: number, set: string): string => `${n} more in ${set}.`,
+  rtlLine: (set: string, states: readonly string[], others: boolean): string => `The ${set} set.${states.length && others ? ` It has ${listed(states)}; the other states look as they do left to right.` : ''}`,
+  noRtlSet: 'It has no set of its own. What changes is on Guidance.',
   propertiesLine: 'What an instance can change.',
   noProperty: 'Not a property in Figma.',
   only: ', the only one',
@@ -64,15 +71,19 @@ export const USAGE_WORDS = {
   everyItem: 'What to do with it, and what to avoid.',
 } as const;
 
-export interface UsageNote { title: string; text: string[]; /** Each text is a point of its own. */ list?: true }
-/** One example: the axis values it has, by the names the set's variants carry, and its caption. `size`: its height goes in the caption. */
-export interface UsageExample { where: Record<string, string>; caption: string; size?: true; default?: true }
+export interface UsageNote { title: string; text: string[]; /** Each text is a point of its own. */ list?: true; /** Its text is counted from the set, as it is drawn. */ inSet?: true }
+/** One example: the axis values it has, by the names the set's variants carry, and its caption. */
+export interface UsageExample { where: Record<string, string>; caption: string }
 /** A stage of examples: pinned to a mode, or the inverse one. */
 export interface UsageStage { mode?: string; inverse?: true; examples: UsageExample[]; /** Shown where the set has none of them. */ otherwise?: UsageExample }
+/** A property of the set, by the name its variants carry, and the values shown. `sizes`: each name says how tall it is, and which is the default. */
+export interface UsageAxis { prop: string; values: readonly string[]; sizes?: { default: string } }
+/** A table of variants: the properties across and down, the outermost first. What doesn't fit across goes down (`variant-table.ts`). */
+export interface UsageTable { cols: UsageAxis[]; rows: UsageAxis[] }
 /** A row: its name, linked to a def's set where it names one, and its text, or a line of names each linked to theirs. */
 export interface UsageRow { name: string; def?: string; text?: string; links?: LinkItem[] }
-export interface UsageSection { id: string; title: string; line: string; stages?: UsageStage[]; marks?: AnatomyMark[]; doDont?: { do: string[]; dont: string[] }; rows: UsageRow[] }
-export interface UsageSheet { id: 'overview' | 'guidance'; notes: UsageNote[]; sections: UsageSection[] }
+export interface UsageSection { id: string; title: string; line: string; stages?: UsageStage[]; table?: UsageTable; /** Drawn from the component's right-to-left set, and only where the file has it. */ rtl?: true; marks?: AnatomyMark[]; doDont?: { do: string[]; dont: string[] }; rows: UsageRow[] }
+export interface UsageSheet { id: 'overview' | 'variants' | 'guidance'; notes: UsageNote[]; sections: UsageSection[] }
 export interface UsagePlan { def: string; title: string; lede: string; sheets: UsageSheet[]; hash: string }
 /** Raise when the sheets' drawing moves without the plan moving, so every drawn one reads as due. 2: no number on the Anatomy
  *  crosses words, a control or another number, and none points at empty space (#6847). */
@@ -117,7 +128,7 @@ const propertyRows = (def: ComponentDef, documented: readonly DocAxis[]): UsageR
 };
 
 /**
- * The two sheets for one def's family. `modes`: the file's Light and Dark, by name, where its color collection has them.
+ * The sheets for one def's family. `modes`: the file's Light and Dark, by name, where its color collection has them.
  * `names` gives a component id its display name. `rtl` says which components the file's brand has right to left (#5510).
  */
 export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; names?: (id: string) => string; releases?: PanelReleases; rtl?: HasRtl } = {}): UsagePlan => {
@@ -126,9 +137,9 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   const of = <I extends DocSection['id']>(id: I): Extract<DocSection, { id: I }> | undefined => model.find((s): s is Extract<DocSection, { id: I }> => s.id === id);
   const fam = panelFamily(def.id);
   const others = (fam && fam.lead === def.id ? fam.members.filter((m) => m !== def.id) : []).flatMap((m) => componentDefs.filter((d) => d.id === m));
-  const overview: UsageSheet = { id: 'overview', notes: [], sections: [] }, guidance: UsageSheet = { id: 'guidance', notes: [], sections: [] };
+  const overview: UsageSheet = { id: 'overview', notes: [], sections: [] }, variants: UsageSheet = { id: 'variants', notes: [], sections: [] }, guidance: UsageSheet = { id: 'guidance', notes: [], sections: [] };
   const note = (s: UsageSheet, title: string, text: string[], list?: boolean): void => { const t = text.map(plain).filter(Boolean); if (t.length) s.notes.push({ title, text: t, ...(list ? { list: true as const } : {}) }); };
-  const section = (s: UsageSheet, x: UsageSection): void => { if (x.rows.length || x.stages?.length || x.marks?.length || x.doDont) s.sections.push(x); };
+  const section = (s: UsageSheet, x: UsageSection): void => { if (x.rows.length || x.stages?.length || x.table || x.marks?.length || x.doDont) s.sections.push(x); };
 
   // THE NARROW COLUMN: what it is for, when to use it and when not, and its last change.
   const o = of('overview');
@@ -159,9 +170,11 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
     }) });
   }
   const size = axes.find((x) => x.name === 'size' && x.values.length > 1);
-  if (size) section(overview, { id: 'sizes', title: W.sizes, line: W.sizesLine, rows: [], stages: [{ examples: inOrder(size.values).map((v) => ({ where: { [size.shown]: v }, caption: words(v), size: true as const, ...(v === size.values[0] ? { default: true as const } : {}) })) }] });
+  if (size) section(variants, { id: 'sizes', title: W.sizes, line: W.sizesLine, rows: [], table: { cols: [{ prop: size.shown, values: inOrder(size.values), sizes: { default: size.values[0] } }], rows: [] } });
   const states = def.figmaProperties?.stateAxis;
-  if (states && states.values.length > 1) section(overview, { id: 'states', title: W.states, line: W.statesLine(def.states.filter((s) => !states.values.includes(s)).map(words)), rows: [], stages: [{ examples: states.values.map((v) => ({ where: { [states.name]: v }, caption: words(v) })) }] });
+  // States down, and each value across, once on each surface: the inverse one is the right half.
+  const table = (values: readonly string[] | undefined): UsageTable => ({ cols: [...(inverse ? [{ prop: 'surface', values: ['default', 'inverse'] }] : []), ...(look ? [{ prop: look.shown, values: look.values }] : [])], rows: states && values?.length ? [{ prop: states.name, values }] : [] });
+  if (states && states.values.length > 1) section(variants, { id: 'states', title: W.states, line: W.statesLine(look && words(look.shown), inverse, def.states.filter((s) => !states.values.includes(s)).map(words)), rows: [], table: table(states.values) });
   // A set with no property for them, a row that shows what its control does, still names them.
   else if (def.states.length) section(overview, { id: 'states', title: W.states, line: W.noProperty, rows: [{ name: W.states, text: def.states.map(words).join(' · ') }] });
   section(overview, { id: 'properties', title: W.properties, line: W.propertiesLine, rows: propertyRows(def, of('styles')?.axes ?? []) });
@@ -178,11 +191,19 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
     section(overview, { id: 'related', title: W.related, line: W.linksLine, rows });
   }
 
+  // RIGHT TO LEFT, AT THE END OF VARIANTS (#7135, Q7135.4 A): only for a brand with a right-to-left script (#5510).
+  const turned = [def, ...others].filter((d) => ctx.rtl?.(d.id)), inRtl = states?.values.filter((v) => RTL_STATES.includes(v));
+  if (turned.includes(def)) section(variants, { id: 'rtl', title: W.rtl, line: W.rtlLine(`rtl/${def.id}`, (inRtl ?? []).map(words), inRtl?.length !== states?.values.length), rows: [], rtl: true, table: table(inRtl) });
+  if (variants.sections.length) {
+    variants.notes.push({ title: W.inSet, text: [], inSet: true });
+    if (!turned.length && ctx.rtl?.(def.id) === false && of('usage')?.rtl) note(variants, W.rtl, [W.noRtlSet]);
+  }
+
   // GUIDANCE.
   const u = of('usage');
   if (u) {
     if (u.usage) note(guidance, W.how, [firstSentences(u.usage, 2)]);
-    const sets = [def, ...others].filter((d) => ctx.rtl?.(d.id)).map((d) => `\`rtl/${d.id}\``);
+    const sets = turned.map((d) => `\`rtl/${d.id}\``);
     note(guidance, W.rtl, [...(u.rtl ? [cap(u.rtl)] : []), ...(sets.length ? [`Use ${sets.join(' and ')} on right-to-left pages.`] : [])]);
     const of = [u, ...others.flatMap((d) => docSections(d).sections.flatMap((s) => (s.id === 'usage' ? [s] : [])))];
     const all = [...new Set(of.flatMap((x) => x.do.map(plain)))], allDont = [...new Set(of.flatMap((x) => x.dont.map(plain)))];
@@ -195,7 +216,7 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   const c = of('content');
   if (c && (c.guidelines || c.patterns.length)) guidance.sections.push({ id: 'content', title: W.content, line: c.guidelines ? firstSentences(c.guidelines, 2) : W.contentLine, rows: c.patterns.map((f) => ({ name: f.label, text: firstSentences(f.text[0], 2) })) });
 
-  const body = { def: def.id, title: others.length ? fam!.page : def.name, lede: plain(def.summary), sheets: [overview, guidance].filter((s) => s.notes.length || s.sections.length) };
+  const body = { def: def.id, title: others.length ? fam!.page : def.name, lede: plain(def.summary), sheets: [overview, variants, guidance].filter((s) => s.notes.length || s.sections.length) };
   return { ...body, hash: `u${USAGE_FORMAT}:${fnv(JSON.stringify(body), false)}${fnv(JSON.stringify(body), true)}` };
 };
 /** Each sentence of a text on its own, never cut inside a quote (`firstSentences`). */

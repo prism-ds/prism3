@@ -25,14 +25,14 @@ On a file that isn't set up yet, the same run sets it up first. See [Set up a fi
 
 ## What a build does
 
-For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#cbe146b1 -->
+For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#0ebbe99a -->
 
 - builds any set the chosen one contains first, such as the icon and focus ring inside a button, and Scrim before Dialog, whose examples are drawn on one;
 - creates the set's page if the file does not have it, and switches Figma to that page;
 - builds the set, its properties and its prototype interactions;
 - adds the page header and the labels beside the set;
 - lists the set in the file's component manifest, which agents read: each set's properties, their values and defaults, and the id to place it by; <!-- src: apps/plugin/src/component-manifest.ts@"export const manifestSetOf"#b32934b8 -->
-- draws the family's usage sheets under its lead, when Docs › Usage keeps one for that component. A new file has none added, so its builds draw none. <!-- src: apps/plugin/src/main.ts@"// #846: its usage panel".."// #2909, #4809: only while"#b229908e --> <!-- src: apps/plugin/src/doc-settings.ts@"export const DEFAULT_DOC_SETTINGS"#cb3ce87a --> A family's sheets are drawn once, under its lead set: the Buttons page has them under Button, and the other sets on the page have none of their own. An icon, the spinner and a provider logo are single components, with no set and no sheets. <!-- src: apps/plugin/src/doc-panel.ts@"/** Whether `defId`'".."export const leadsPanel"#b6f87a5f -->
+- draws the family's usage sheets under its lead, when Docs › Usage keeps one for that component. A new file has none added, so its builds draw none. <!-- src: apps/plugin/src/main.ts@"// #846: its usage panel".."// #2909, #4809: only while"#b229908e --> <!-- src: apps/plugin/src/doc-settings.ts@"export const DEFAULT_DOC_SETTINGS"#cb3ce87a --> A family's sheets are drawn once, under its lead set: the Buttons page has them under Button, and the other sets on the page have none of their own. Building a component's right-to-left set draws them again, with that set on their Variants sheet, unless somebody has edited them. <!-- src: apps/plugin/src/usage-draw.ts@"export const followTurned"#56bc8574 --> An icon, the spinner and a provider logo are single components, with no set and no sheets. <!-- src: apps/plugin/src/doc-panel.ts@"/** Whether `defId`'".."export const leadsPanel"#b6f87a5f -->
 
 A new set's description in Figma is its one-line summary from the engine, then a "Use when:" line and an "Avoid when:" line from the same definition. <!-- src: packages/engine/figma-description.ts@"export const USE_WHEN_LABEL".."export const AVOID_WHEN_LABEL" -->
 Each icon is its own component, and its description says what the icon is for, then a "Keywords:" line, so searching the assets panel for a word such as "trash" finds the delete icon. <!-- src: packages/engine/icon-slots.ts@"export const KEYWORDS_LABEL" --> <!-- src: packages/engine/icon-slots.ts@"  delete: { brief" -->

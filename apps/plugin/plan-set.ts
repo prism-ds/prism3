@@ -7,21 +7,34 @@ import { componentDefs, figmaAnatomySet, planComponentName, type AnatomyPlan } f
 import type { BrandInput } from '@prism3/engine';
 import type { DocsHost } from './docs-shim';
 import { materializerFor } from './src/brand-def';
+import { rtlEntries } from './src/catalog';
 import { SWAP_TARGET } from './src/build-deps';
+import { STAMP_KEY } from './src/write-components';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const PLANS = new Map<string, AnatomyPlan[]>();
 const plansOf = (id: string, brand: BrandInput | null): AnatomyPlan[] => {
   const key = `${(brand as { id?: string } | null)?.id ?? ''}/${id}`, had = PLANS.get(key);
   if (had) return had;
+  // A right-to-left set's are its own, where the brand lists its component (#7135).
+  const turned = /^_?rtl\//.test(id) && (brand as { rtlComponents?: string[] } | null)?.rtlComponents;
+  if (turned) for (const [name, e] of rtlEntries(turned, componentDefs.map(materializerFor(brand)))) PLANS.set(`${(brand as { id?: string }).id ?? ''}/${name}`, e.plans);
+  if (turned) return PLANS.get(key) ?? [];
   const def = componentDefs.find((d) => d.id === id);
   let plans: AnatomyPlan[] = [];
   try { if (def?.figmaProperties) plans = figmaAnatomySet(materializerFor(brand)(def), { swapTarget: SWAP_TARGET }); } catch { /* one that can't stand alone is an empty box here */ }
   PLANS.set(key, plans);
   return plans;
 };
-const LAYOUT = ['layoutMode', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'layoutWrap', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'textAlignVertical', 'clipsContent', 'minWidth', 'minHeight'];
+const LAYOUT = ['layoutMode', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'layoutWrap', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'textAlignVertical', 'textAlignHorizontal', 'clipsContent', 'minWidth', 'minHeight'];
 
+/** A right-to-left set as the plugin leaves one: in its script's mode, and marked as Prism3's. */
+export const turnedInDocs = (host: DocsHost, page: Any, id: string, brand: BrandInput): Any => {
+  const set = setInDocs(host, page, id, brand), script = host.cols.find((c) => c.name === 'script');
+  if (script) set.setExplicitVariableModeForCollection(script, script.modes.find((m) => m.name === 'arabic')!.modeId);
+  for (const m of set.children) m.setSharedPluginData('prism3', STAMP_KEY, '1.0.0|0123456789abcdef|1');
+  return set;
+};
 /** `id`'s set on `page`, with every variant whose name `keep` takes. */
 export const setInDocs = (host: DocsHost, page: Any, id: string, brand: BrandInput | null, keep: (name: string, at: number) => boolean = () => true): Any => {
   const tails = new Map<string, Any>(host.vars.filter((v) => !(v.name.split('/')[1] === 'brand')).map((v) => [v.name.split('/').slice(1).join('/'), v]));

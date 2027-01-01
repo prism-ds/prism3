@@ -432,11 +432,16 @@ page while that read stands. With `edits`, a second answer adds what somebody ed
 failure's reason is kept while the plugin is open. `test-docs-state.ts` and `test-docs-choices.ts` § 8 and § 10 hold it.
 
 **The usage sheets (#846, #4488).** Under every family's lead set, a build or an update draws the component's usage as one
-frame of two sheets, Overview and Guidance, 2200 wide each and 200 apart. What they say is `src/usage-plan.ts`, from the
+frame of sheets, Overview, Variants and Guidance, 2200 wide each and 200 apart. What they say is `src/usage-plan.ts`, from the
 engine's doc section model (`component-doc-sections.ts`), the one the Markdown page renders; a section with no data is not drawn.
 How they look is `src/usage-sheet.ts`, from the shared Docs parts (`src/docs-parts.ts`) on File Components, so they need no other
 set and no Update file builds one for them. Examples are instances of the set's own variants, on a stage pinned to Light and one to
 Dark, and to the inverse ground where the set has it.
+
+**Variants (#7135)** is there for a set with more than one size or state, or a right-to-left set. It holds the sizes, then every value
+in every state on each surface, and counts the set's variants. Each is the same table (`src/variant-table.ts`): it fills the column, a
+property that doesn't fit across goes down as a group of rows, and a thin dashed line is between all cells. With Arabic on, the last section shows the component's `rtl/` set, in that set's script mode and with the sample Arabic of
+`src/rtl-samples.ts`. Building or updating that set draws the component's sheets again (`followTurned`), unless somebody has edited them.
 
 - **Where** (`src/sheet-place.ts`, Q4488.3 A): 160 under the set, at its left edge, or under whatever is already there. A set never
   makes room for a sheet and nothing that seats a set reads one as in its way. Once a run's sets are in place, `settleSheets` moves

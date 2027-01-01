@@ -848,8 +848,8 @@ export const wholeDraw = async <A extends PanelApi, T>(host: A, draw: (api: A, m
   }
 };
 
-/** Whether the file's brand has a component's right-to-left set. */
-export type HasRtl = (id: string) => boolean;
+/** Whether the file's brand has a component's right-to-left set. Undefined: the brand has no right-to-left script at all. */
+export type HasRtl = (id: string) => boolean | undefined;
 /** The run's clauses for a panel: each skip, each panel kept aside, and what could not be written. DRAFT wording. */
 export const panelItems = (o: PanelOutcome | undefined): string[] => {
   if (!o) return [];

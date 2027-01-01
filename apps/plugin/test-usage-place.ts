@@ -21,16 +21,20 @@
  *   take back nothing after a refused write (`wholeDraw`)           → `#5898 sweep`
  *   don't tell a refused part from a missing one (`drawAnatomy`)    → `#6136 …`
  *   read the sheets as in the right-to-left block's way             → `right to left/…`
+ *   leave the right-to-left set out of what a frame shows (`showsKey`) → `Variants/a right-to-left set that arrives`
+ *   read the sample Arabic as somebody's words (`due`, `shown-words.ts`) → `Variants/its component's words change`
+ *   read a right-to-left example's words as Prism3's whatever they say → `Variants/words typed on a right-to-left example`
+ *   draw over an edited sheet once its right-to-left set is built (`followTurned`) → `Variants/one somebody wrote on is left`
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+import { EXAMPLE_BRANDS_JSON, brandTheme, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
-import { wholeFile, type DocsHost } from './docs-shim';
-import { setInDocs } from './plan-set';
+import { arabicFiles, wholeFile, type DocsHost } from './docs-shim';
+import { setInDocs, turnedInDocs } from './plan-set';
 import { DOC_PANEL_NS, leadsPanel, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelItems, panelPrint, panelRead, panelUnedited, printV5, readPanelTag, recordBarePrints, rerecordDocPanels, usageModes, writePanelTag } from './src/doc-panel';
-import { docPanelDue, drawDocPanel, leftLine } from './src/usage-draw';
+import { docPanelDue, drawDocPanel, followTurned, leftLine } from './src/usage-draw';
 import { planUsage } from './src/usage-plan';
 import { earlierBox, isEarlierDocs, settleEarlier, settleSheets } from './src/sheet-place';
 import { earlierIn } from './src/earlier-docs';
@@ -510,6 +514,60 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
     s?.remove(); set.remove();
   }
   ok(n > 30 && !wrong.length, `#6887 fresh/none of ${n} components’ new sheets reads as somebody’s (${wrong.join(', ') || 'none'})`);
+}
+// ── Variants (#7135) ──
+{
+  const plain = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, brand = { ...plain, id: 'harbor-arabic', typography: { ...plain.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field'] } as unknown as BrandInput, files = arabicFiles(brandTheme(brand as never));
+  const rtl = (id: string): boolean => id === 'text-field';
+  const field = async (): Promise<F & { arrive(): Any; follow(): Promise<Any>; variants(): Any; kept(): Any[] }> => {
+    const host = wholeFile((f) => files[f] ?? JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma/harbor', f), 'utf8'))), page = host.page('↳ Text field'), parts = host.page('↳ File Components');
+    host.current = page;
+    const set = setInDocs(host, page, 'text-field', brand); Object.assign(set._own, { x: 100, y: 200, width: 900, height: 400 });
+    const api = laid(host.api), opts = { names, rtl }, sheets = (): Any => page.children.find((n: Any) => readPanelTag(n)?.state === 'live');
+    return { host, page, parts, api, set, sheets, draw: () => drawDocPanel(api, set, def('text-field'), opts), due: async () => docPanelDue(api, set, planUsage(def('text-field'), { modes: (await usageModes(api)).modes, ...opts })),
+      arrive: () => { const t = turnedInDocs(host, page, 'rtl/text-field', brand); Object.assign(t._own, { x: -2000, y: 200, width: 900, height: 400 }); return t; }, follow: () => followTurned(api, 'rtl/text-field', opts),
+      variants: () => sheets().children.find((n: Any) => n.name === 'Variants'), kept: () => page.findAll((n: Any) => readPanelTag(n)?.state === 'kept') };
+  };
+  const sec = (f: { variants(): Any }): Any => f.variants().findAll((n: Any) => n.name === 'Right to left' && n.type === 'FRAME')[0], words = (n: Any): Any[] => n.findAll((t: Any) => t.type === 'TEXT'), own = (f: F, t: Any, to: string): void => { f.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = to; };
+  {
+    const f = await field(); await f.draw();
+    is([await f.due(), !!sec(f)], [0, false], 'Variants/drawn before its right-to-left set is there: no section, and not due for ever');
+    f.arrive();
+    is(await f.due(), 1, 'Variants/a right-to-left set that arrives makes the sheets due');
+    const o = await f.follow();
+    is([o?.replaced, o?.kept, !!sec(f), await f.due(), await panelRead(f.sheets()), await f.follow()], [1, [], true, 0, 'same', null], 'Variants/and they’re drawn again with it, read as nobody’s, and only once');
+    is([(await f.draw()).replaced, f.kept().length], [1, 0], 'Variants/the next draw replaces them: the sample Arabic is no edit');
+  }
+  {
+    // An update changes a word of the component: what the sheet says in Arabic is still Prism3's.
+    const f = await field(), t = f.arrive(); await f.draw();
+    for (const x of t.findAll((n: Any) => n.type === 'TEXT' && n.characters === 'Label')) x._own.characters = 'Selected option';
+    for (const s of sec(f).findAll((n: Any) => n.name === 'specimen')) for (const x of words(s)) if (x.characters === 'التسمية') x._own.characters = 'الخيار المحدد';
+    is(await panelRead(f.sheets()), 'same', 'Variants/its component’s words change: an example that follows them is no edit');
+  }
+  for (const [what, to] of [['their own Arabic', 'البريد'], ['the component’s English', 'Label']] as const) {
+    const f = await field(); f.arrive(); await f.draw();
+    own(f, words(sec(f).findAll((n: Any) => n.name === 'specimen')[0]).find((t: Any) => t.characters === 'التسمية'), to);
+    const o = await f.draw();
+    is([o.replaced, o.kept.length, f.kept().length], [0, 1, 1], `Variants/words typed on a right-to-left example, ${what}, are kept with the sheet`);
+  }
+  const notes: [string, (f: Awaited<ReturnType<typeof field>>) => void][] = [
+    ['a word in the table', (f) => own(f, words(f.variants()).find((t: Any) => t.characters === 'focus visible'), 'keyboard focus')],
+    ['the count', (f) => own(f, words(f.variants()).find((t: Any) => String(t.characters).startsWith('84 variants')), 'Ask the brand team.')],
+    ['a note added beside the table', (f) => { const t = f.host.node('TEXT'); Object.assign(t._own, { name: 'note', characters: 'Ours' }); f.variants()._kids.push(t); t._setParent(f.variants()); }],
+    ['an example taken out', (f) => f.variants().findAll((n: Any) => n.name === 'specimen')[5].remove()],
+    ['the sheet moved out', (f) => { const v = f.variants(); f.page.appendChild(v); }],
+  ];
+  for (const [what, edit] of notes) {
+    const f = await field(); f.arrive(); await f.draw(); edit(f);
+    const o = await f.draw();
+    is([o.replaced, o.kept.length], [0, 1], `Variants/${what}: the sheets are set aside whole`);
+  }
+  {
+    const f = await field(); await f.draw(); own(f, words(f.variants()).find((t: Any) => t.characters === 'hover'), 'pointer over');
+    const was = f.sheets().id; f.arrive();
+    is([await f.follow(), f.sheets().id === was, f.kept().length], [null, true, 0], 'Variants/one somebody wrote on is left as it is when its right-to-left set is built');
+  }
 }
 console.log(failed ? `\n${failed} FAILED of ${count}` : `\n✅ ALL PASS — ${count} assertions executed`);
 if (failed) process.exit(1);
