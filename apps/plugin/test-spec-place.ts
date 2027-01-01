@@ -46,6 +46,7 @@ import { SPEC_PANEL_PLAN, specPanelRead, specPanelUnedited, SPEC_PANEL_PRINT } f
 import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_FROM, SHEET_KEY, SHEET_PRINT } from './src/component-sheet';
 import { STAMP_KEY } from './src/write-components';
 import { persistInput } from './src/persist-figma';
+import { readPick } from './src/sheet-pick';
 import { planFor } from './src/ui/component-sheet';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -134,7 +135,16 @@ console.log('one kind of sheet, whichever way it is drawn (#6803)\n');
 {
   const { tag } = await open('tag');
   const w = await select(tag);
-  is([w?.completed, await row(), JSON.parse(store.get('prism3/prism3:docSettings') ?? 'null')?.specs], [true, { drawn: ['tag'], toDraw: [], stale: [] }, { choice: 'chosen', list: [] }], 'one kind/drawn from the selection in a file that kept none: counted, kept up to date, and nothing else is picked');
+  is([w?.completed, await row(), JSON.parse(store.get('prism3/prism3:docSettings') ?? 'null')?.specs], [true, { drawn: ['tag'], toDraw: [], stale: [] }, CHOSEN('tag')], 'one kind/drawn from the selection in a file that kept none: counted, and it alone is Chosen');
+  // #4882 (Q-DX5 A). (mutation: `pickDrawn` leaving a kept list as it is → `chosen/`; adding under All → `chosen/all`)
+  const kept = (): Any => JSON.parse(store.get('prism3/prism3:docSettings') ?? 'null')?.specs;
+  keep(CHOSEN('divider')); await settle(); await select(tag);
+  is(kept(), CHOSEN('divider', 'tag'), '#4882 chosen/the component drawn from the selection joins the ones already chosen');
+  await select(tag);
+  is(kept(), CHOSEN('divider', 'tag'), '#4882 chosen/and only once');
+  keep({ choice: 'all', list: [] }); await settle(); await select(tag);
+  is(kept(), { choice: 'all', list: [] }, '#4882 chosen/all: All has it already, so the choice stays');
+  is((await readPick({ selection: [tag], children: page.children })).picked, { name: 'tag', ours: true, library: false, drawn: true, lead: 'tag' }, '#4882 pick/the strip is told which component Docs lists it under');
   const other = host.pages.find((p) => p.name === 'Notes'); page = other;
   const far = await select(tag); page = host.pages.find((p) => p.name === '↳ Component');
   is([far?.completed, sheets().length, other.children.length, far?.lines.includes('It’s under the component, on another page.')], [true, 1, 0, true], 'one kind/asked for from another page, it is still drawn under its set, and the result says where');
@@ -337,10 +347,17 @@ console.log('\na family, and when a sheet is due\n');
 {
   const s = await open('toggle-button', 'toggle-icon-button');
   await select(s['toggle-icon-button']);
+  // Docs lists a family as one component, so choosing one of its sets chooses them all (#4882, Q-DX5 A).
+  is([sheets().map((n) => n.name), (await row()).toDraw], [['ToggleIconButton specs'], ['toggle-button']], '#4882 family/one drawn from the selection joins Chosen as the component Docs lists, so its other set is to draw');
+  const both = await update();
+  is([both?.completed, sheets().map((n) => n.name).sort(), await row()], [true, ['ToggleButton specs', 'ToggleIconButton specs'], { drawn: ['toggle-button'], toDraw: [], stale: [] }], '#4882 family/and Update file draws it');
+  // Taken off the list, what is drawn is still kept up to date, and nothing is added.
+  keep(CHOSEN()); await settle();
+  sheets().find((n) => n.name === 'ToggleButton specs')!.remove();
   sheets()[0].setSharedPluginData('prism3', SPEC_PANEL_PLAN, '4:0000');
   const due = (await row()).stale.length, v = await update();
-  is([due, v?.lines[0]], [1, 'Drew 1 of 1.'], 'family/one drawn from the selection is kept up to date');
-  is(sheets().map((n) => n.name), ['ToggleIconButton specs'], 'family/one drawn from the selection adds none for the others');
+  is([due, v?.lines[0]], [1, 'Drew 1 of 1.'], 'family/one nobody picked is kept up to date');
+  is(sheets().map((n) => n.name), ['ToggleIconButton specs'], 'family/one nobody picked adds none for the others');
 }
 {
   const { tag } = await open('tag'); await select(tag);
@@ -354,6 +371,7 @@ console.log('\na family, and when a sheet is due\n');
   is((await row()).stale, [{ id: 'tag', why: ['component'] }], 'due/so does a new brand name, which is in its header');
   await update();
   ok(words(sheets()[0]).includes('Northwind Test'), 'due/and the sheet then has it');
+  keep(CHOSEN()); await settle();
   sheets()[0].remove();
   is(await row(), { drawn: [], toDraw: [], stale: [] }, 'due/one deleted that nobody picked doesn’t come back');
 }

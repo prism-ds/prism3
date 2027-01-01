@@ -3266,7 +3266,7 @@ const specRun = (brand: BrandInput | null | undefined): SpecRun => {
  * definition gets it in its place under the set (`homeOf`), whichever page is open. Any other component's is drawn on the open page,
  * clear of what is there. Answers with why there is none, or with what was drawn. DRAFT wording.
  */
-const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; kept: readonly KeptSpec[]; late: boolean }> => {
+const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; /** The component Docs lists it under. */ lead: string | null; kept: readonly KeptSpec[]; late: boolean }> => {
   const { pause, brand } = run;
   // A right-to-left set Prism3 built here is on its component's own sheet (#5510, Q-RC17 A), where the file has that component. Somebody's own
   // set of that name, or a library's, is another component than this file's, so it gets its own.
@@ -3312,12 +3312,14 @@ const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant
   // CAUGHT: the sheet stands and the one before it is gone. Without its last line it reads as due, so the next run finishes it.
   let late = false;
   if (home && drew.drawn) try { await home.finish(drew.sheet as unknown as PNode, key); } catch { late = true; }
-  return { drew, parts, both: !!own && answer.plan.sections.some((s) => s.pair), home: set, kept: home?.kept ?? [], late };
+  return { drew, parts, both: !!own && answer.plan.sections.some((s) => s.pair), home: set, lead: homeDef ? specLead(homeDef.id) : null, kept: home?.kept ?? [], late };
 };
-/** A sheet drawn from the selection is kept up to date like any other (`withDrawn`), so a file that kept none now keeps the drawn ones.
- *  Nothing else is picked. */
-const pickDrawn = (): void => {
-  try { const kept = readDocSettings(figma.root).specs; if (!kept || kept.choice === 'none') keepDocs({ ...docsBase(), specs: { choice: 'chosen', list: kept ? [] : legacySpecs?.list ?? [] } }); } catch { /* the next pick keeps it */ }
+/** A component drawn from the selection joins Chosen (#4882, Q-DX5 A, owner decision 2026-12-23). Under All it is kept already. */
+const pickDrawn = (lead: string): void => {
+  try {
+    const was = readDocSettings(figma.root).specs ?? legacySpecs ?? NONE_KEPT, specs = withPicked(was, [lead], true, []);
+    if (JSON.stringify(specs) !== JSON.stringify(was)) keepDocs({ ...docsBase(), specs });
+  } catch { /* the next pick keeps it */ }
 };
 /**
  * DRAW ONE SHEET FOR THE SELECTED COMPONENT (#4365 PR 3, Q4365.3 A), whoever made it, in the file that is open. The selection
@@ -3343,8 +3345,8 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     try { brand = restoreInput(figma.root); } catch { brand = undefined; }
     const got = await specSheet(target, specRun(brand), { version: true, left: () => { left = true; } });
     if (typeof got === 'string') return no(got);
-    const { drew: o, parts, both, home, kept, late } = got;
-    if (home && !o.cut) pickDrawn();
+    const { drew: o, parts, both, home, kept, late, lead } = got;
+    if (lead && !o.cut) pickDrawn(lead);
     // Somebody may have moved the sheet to another page, or gone to one: then Figma may refuse this, and the sheet is drawn all the same.
     const here = o.sheet && (!home || pageHolding(home as never)?.id === page.id);
     if (here) try { page.selection = [o.sheet as unknown as SceneNode]; figma.viewport.scrollAndZoomIntoView([o.sheet as unknown as SceneNode]); } catch { /* it stands, and the result says so */ }
