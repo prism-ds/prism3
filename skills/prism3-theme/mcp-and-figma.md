@@ -19,7 +19,8 @@ dark and high contrast. Each one you added also has `dropped` (each setting it c
 duration moved to one the file has) and `recoloredPalettes` (each color in the file it changed). When `brand` already holds modes for a
 brand in `brands`, that brand is updated, and three more lists say how: `kept` (each setting that stayed as the file has it),
 `notKept` (each one that doesn't work with the new version, so it follows it) and `brought` (each one set where the file had
-nothing). Each contrast failure says its `brand` and `appearance`. Report `dropped`, `kept`, `notKept` and `brought` to the owner.
+nothing, and only for a brand made in Studio or added by an earlier version: for any other, a new setting is taken without being
+listed). Each contrast failure says its `brand` and `appearance`. Report `dropped`, `kept`, `notKept` and `brought` to the owner.
 
 ## Getting the brand into Figma
 
