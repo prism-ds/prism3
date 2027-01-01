@@ -39,7 +39,8 @@ import type { Node } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
-import { applyComponentPlan } from './src/write-components';
+import { applyComponentPlan, STAMP_KEY } from './src/write-components';
+import { NS } from './src/persist-figma';
 import { entryFor, readLedger, recordSets, LEDGER_KEY } from './src/as-built-ledger';
 import { choicesHeld, seenOf } from '../studio/src/state/update-file';
 import { UPDATES_OFF_KEY } from './src/updates-off';
@@ -229,6 +230,12 @@ ok(ownBefore.length === 4 && tagProps().length === 6 && !madeOnTag().length, `pr
 // set is left part updated, so main.ts must leave its ledger entry as it was: the set still reads due, and Update
 // file's checklist still offers the update that finishes it.
 const cTag = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
+// #7086: a set the panel says would break more than its list named is left whole, and the result says so.
+// Mutation: `more` not passed on by main.ts's `update-sets` → `main/breaks more`.
+const tagC = cTag?.sets?.[0], tagWas = JSON.stringify((setOf('tag').children as Node[]).map((m) => [m.name, (m as any).getSharedPluginData(NS, STAMP_KEY)]));
+const uMore = await send({ type: 'update-sets', defs: ['tag'], previewHash: cTag?.previewHash, handEdits: 'keep', seen: { tag: [tagC?.hash, tagC?.drawn] }, more: ['tag'] }, ['component-update-result']);
+ok(uMore?.ok === false && /would break more/.test(String(uMore?.summary)) && JSON.stringify((setOf('tag').children as Node[]).map((m) => [m.name, (m as any).getSharedPluginData(NS, STAMP_KEY)])) === tagWas,
+  `main/breaks more: main.ts leaves the set as it is, and says why (ok ${uMore?.ok}, "${String(uMore?.summary).slice(0, 200)}")`);
 // Every node of tag's members counts its calls, and the 40th throws once: the run has finished some members by then.
 let calls = 0;
 const STOP_AT = 40;

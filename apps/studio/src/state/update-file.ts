@@ -278,6 +278,13 @@ export const seenOf = (defs: readonly string[], reviewed: readonly CheckedSetVie
  *  says so rather than to update both together. */
 export const blockedOut = (defs: readonly string[], reviewed: readonly CheckedSetView[], refused: readonly string[]): string[] =>
   [...reviewed.filter((c) => c.blocked).map((c) => c.def), ...refused].filter((d) => !defs.includes(d));
+/** #7086: the sets whose last check, made after Theme, breaks something for files using the library that the person's check didn't
+ *  list: the button's count was their acknowledgement, so these wait and are asked about again. */
+export const unshownBreaks = (defs: readonly string[], reviewed: readonly CheckedSetView[], now: readonly CheckedSetView[]): string[] =>
+  defs.filter((id) => {
+    const shown = new Set(reviewed.find((c) => c.def === id)?.changes?.breaking);
+    return !!now.find((c) => c.def === id)?.changes?.breaking?.some((b) => !shown.has(b));
+  });
 /** #6631: the run's choices less any made over other hand edits than its check again reads. A set Theme unblocked is
  *  held to that check (`seenOf`), so only its edits made since are looked for. A dropped choice is Keep's: the edits
  *  stay, and the set's row says so once the run ends. */
@@ -972,6 +979,9 @@ export const blockedWhy = (line: string, nameOf: (id: string) => string = (id) =
     return { why: 'Figma can’t read its properties.', next: 'Fix the variant names in Figma.' };
   if ((m = line.match(/^The set named (.+) isn't one Prism3 built/)))
     return { why: `Prism3 didn’t build the set named ${m[1]}.`, next: 'Rename that set to have Prism3 build its own.' };
+  // #7086, DRAFT.
+  if (/^After Theme ran, this update would break more/.test(line))
+    return { why: 'after Theme ran, its update would break more in files that use this library than was listed before.', next: 'Open Update file again to see the changes and decide.' };
   if (/^It changed in the file since the check/.test(line))
     return { why: 'it changed in the file since the check.', next: 'Open Update file again to see what changes now.' };
   if (/^Waits for Theme: /.test(line))
