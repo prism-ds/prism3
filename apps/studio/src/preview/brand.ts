@@ -30,6 +30,8 @@ export type PageLends = {
   readonly styleGuide: (host: HTMLElement, repaint: () => void) => void;
   /** #5484: shows the preview's pairs close to the limit. The frame's own: `main.ts` lends none. */
   readonly nearLimit?: () => void;
+  /** #5484 (Q-CT9 A): opens the setting a pressed part of the sample names (`preview/press.ts`). The frame's own, as above. */
+  readonly openSetting?: (part: HTMLElement) => void;
   /** What the host has said about its fonts (S6.2: Type's library and its type-ahead). Empty on the web. */
   readonly fonts: () => HostFonts;
   /** Remove an added brand, keeping it for Undo remove (#4472). False when the engine refused it. */
