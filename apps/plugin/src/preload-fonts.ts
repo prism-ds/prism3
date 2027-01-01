@@ -210,40 +210,25 @@ export const brandFamilyFaces = (brand: readonly VarCollectionPlan[], text: Text
   brandFacesByBrand(brand, text).map(({ family, style, transient }) => ({ family, style, ...(transient ? { transient } : {}) }));
 
 /**
- * EVERY MODE'S OWN FAMILY (#5376): a family row a text style binds (`fontFamilyVar`) can hold another family in another
- * mode of its own collection, as a custom mode's `modeLevers.<mode>.families` writes it in the one-collection layout, with
- * no `brand` layer. The text plan names only the default mode's family (`fontFamilyPrimary`), so that mode's family was
- * never loaded, and the write that re-resolves the bound styles threw `unloaded font`. So each literal a bound family row
- * holds, in every mode, is crossed with that mode's own cut of every text style bound to it (#5385). A row that aliases a `brand`
- * twin in a mode adds nothing there: `brandFamilyFaces` covers the twin. One that aliases its typeface (#5642) holds that
- * typeface's face as its literal, so it is read as one.
+ * A SCRIPT'S OWN FACES (#5510): each `script` family's font, crossed with the cut it holds in the same mode, for every text style
+ * bound to the family. The text plan names only the default mode's face, so without these the write that gives a bound style its
+ * Arabic font would be refused. A mode that aliases a `core` row or a `brand` twin adds nothing: the text plan and `brandFamilyFaces`
+ * cover those. Only `script` has a font in a mode of its own: `core` keeps one mode, since every added mode is a brand (#5642).
  */
-export const modeFamilyFaces = (font: readonly VarCollectionPlan[], text: TextStylePlan): FontName[] => {
-  const out: FontName[] = [];
-  for (const p of font) for (const row of p.rows) {
+export const scriptFamilyFaces = (font: readonly VarCollectionPlan[], text: TextStylePlan): FontName[] =>
+  font.flatMap((p) => p.rows.filter((row) => isScriptVar(row.name)).flatMap((row) => {
     const bound = text.filter((r) => r.fontFamilyVar === row.name);
-    if (!bound.length) continue;
-    row.valuesByMode.forEach((family, i) => {
+    return row.valuesByMode.flatMap((family, i) => {
       const via = row.aliasByMode[i];
-      if (typeof family !== 'string' || (via && !isTypefaceVar(via))) return;
-      // #5385: the mode's OWN cut. A text style binds a cut variable (`fontStyleVar`) that a custom mode can move (a
-      // weight, an italic), so the cut in this mode is that variable's literal here; the style's baked `fontStyle` is
-      // the default mode's, and stands in only where the variable is missing from this collection or aliases.
-      // Both cuts, though (#5204 × #5385): the family row is written before the cut row, so when the family lands, a mode
-      // the apply just added still holds the default mode's cut, and the style re-resolves on that; the mode's own cut
-      // follows once the cut row is written. They differ wherever a mode moves a weight or sets italic. Not for a script's
-      // mode (#5510): it is made with its family and its cut before any text style binds it, so Latin's cut is never drawn
-      // in its font, and a missing one is no gap to report.
-      const cuts = new Set(bound.flatMap((r) => {
-        const sv = p.rows.find((x) => x.name === r.fontStyleVar);
-        const v = sv?.valuesByMode[i];
-        return typeof v === 'string' && !sv?.aliasByMode[i] ? (isScriptVar(row.name) ? [v] : [v, r.fontStyle]) : [r.fontStyle];
+      if (typeof family !== 'string' || (via && !isTypefaceVar(via))) return [];
+      // The cut variable's own value in this mode, or the style's baked cut where it is missing or aliases.
+      const cuts = new Set(bound.map((r) => {
+        const cut = p.rows.find((x) => x.name === r.fontStyleVar), v = cut?.valuesByMode[i];
+        return typeof v === 'string' && !cut?.aliasByMode[i] ? v : r.fontStyle;
       }));
-      for (const style of cuts) out.push({ family, style });
+      return [...cuts].map((style) => ({ family, style }));
     });
-  }
-  return out;
-};
+  }));
 
 /**
  * A brand's face (#5355): `brandFamilyFaces`' pairs, each with the brand (the `brand` collection's mode) that sets it.
@@ -405,8 +390,8 @@ export const availableStylesByFamily = async (
 
 /**
  * THE TEXT PLAN, FOLLOWED THROUGH THE SCRIPT LAYER (#5510). With `scripts` a text style binds `script` variables, and in
- * Latin those alias the `core` family and cut the readers below look for by name: each brand's faces, a custom mode's own
- * family, and a cut's spelling. Read off the binding alone they would find nothing. So each row is returned as it is, for
+ * Latin those alias the `core` family and cut the readers below look for by name: each brand's faces
+ * and a cut's spelling. Read off the binding alone they would find nothing. So each row is returned as it is, for
  * the script's own font, and once more for each mode that aliases a `core` family and cut, bound to that pair and named by
  * the font and cut they hold. A brand with no `scripts` gets its plan back.
  */
