@@ -62,6 +62,8 @@ export const mountTypePreview = (host: HTMLElement, cleanups: (() => void)[], le
       lineSpacingSection(c, ty, cur, { title: 'Line height and letter spacing', desc: SPACING_DESC }),
       buildingBlocksSection(c, ty, cur, BUILDING_BLOCKS),
     ];
+    // #5484: the first section is the Sample side of the header's switch; the tables are the other.
+    secs.forEach((s, i) => { s.dataset.sideOnly = i ? 'list' : 'sample'; });
     card.replaceChildren(...secs.map((s) => ground(c, s, page)));
     groupCards(card);
   };
