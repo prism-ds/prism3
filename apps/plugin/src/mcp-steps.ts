@@ -25,7 +25,7 @@
  * Compiled under `tsconfig.main.json` (plugin-typings, no `dom`), so the global `figma` is typed and
  * `const host: ThemeHost = figma` below is a compile-time proof that the real host satisfies every port.
  */
-import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan, beginMigration, ownedModeIds } from './write-figma';
+import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan, beginMigration, claimByKeptNames, modesAsWritten, ownedModeIds } from './write-figma';
 import type { VarCollection, Migration, Variable } from './write-figma';
 import { applyStylesPlan } from './write-styles';
 import { literalOnly, removeOrphanTwins } from './write-brand';
@@ -191,6 +191,7 @@ export const hostOf = (ledgerIn: Ledger | undefined): { host: ThemeHost; shared:
   // Assigned through the port type: this line is the compile-time proof that the real `figma` satisfies
   // `ThemeHost`, the same proof `main.ts` gives for `apply-theme.ts`.
   const live: ThemeHost = figma;
+  claimByKeptNames();   // #7104
   const reason = probeSharedData(figma.root);
   if (reason === null) return { host: live, shared: { mode: 'live' }, ledger: null };
 
@@ -301,7 +302,7 @@ const writeStep = async (
     // file holds none for the plugin to read, and the record's parts would ride every later script's ledger.
     if (kind !== 'persist' && shared.mode === 'live') { try { clearRecord(host.root); openDetails(host.root); /* #7102 */ } catch { /* as above */ } }
     if (d.fonts) {
-      // #5378: and the brand twins' and the custom modes' own faces the step carries (`faces`), as Apply Theme loads them.
+      // #5378: and the brand twins' and a script's own faces the step carries (`faces`), as Apply Theme loads them.
       const pf = await preloadFonts(d.fonts as unknown as TextStylePlan, fontPreloadApiOf(host), (d.faces ?? []) as { family: string; style: string; transient?: true }[]);
       r.fonts = { loaded: pf.loaded, attempted: pf.attempted, unavailable: pf.unavailable };
     }
@@ -544,11 +545,11 @@ export const runReadbackVars = async (raw: unknown): Promise<StepReport> => {
     return (v ?? null) as ReadValue;
   };
   r.total = all.length;
-  r.collections = cols.map((c) => ({ id: c.id, name: c.name, modes: c.modes.map((m) => m.name), owned: ownedModeIds(c).length > 0 }));
+  r.collections = cols.map((c) => ({ id: c.id, name: c.name, modes: modesAsWritten(c).map((m) => m.name), owned: ownedModeIds(c).length > 0 }));
   r.variables = page.map((v) => {
     const c = colById.get(v.variableCollectionId);
     const values: Record<string, ReadValue> = {};
-    for (const m of c?.modes ?? []) values[m.name] = value(v.valuesByMode[m.modeId]);
+    for (const m of c ? modesAsWritten(c) : []) values[m.name] = value(v.valuesByMode[m.modeId]);
     return [colName(v), v.name, v.resolvedType, v.scopes, !!v.hiddenFromPublishing, v.description, values];
   });
   r.rootBrand = host.root.getSharedPluginData('prism3', 'brandInput') !== '';

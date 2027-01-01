@@ -27,6 +27,7 @@
  */
 import { docSections, type ComponentDef, type DocSection, componentDefs } from '@prism3/engine/components';
 import { PANEL_DO_ITEMS, PANEL_FULL_ROWS, anatomyEntry, anatomyMarks, familyRef, firstSentences, lastChangedFor, nameInFamily, panelFamily, plain, type HasRtl, type LinkItem, type PanelReleases } from './doc-panel';
+import type { PlaceId } from './brand-words';
 import type { AnatomyMark } from './part-markers';
 import { fnv } from './style-guide';
 
@@ -39,6 +40,7 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export const USAGE_WORDS = {
   sheets: { overview: 'Overview', guidance: 'Guidance' },
   about: 'About', use: 'When to use', avoid: 'When not to use', changed: 'Last changed',
+  examples: 'Examples',
   how: 'How to use it', rtl: 'Right to left',
   glance: 'At a glance', anatomy: 'Anatomy', sizes: 'Sizes', states: 'States', properties: 'Properties', family: 'In this family', built: 'Built from', used: 'Used in', related: 'Related',
   doDont: 'Do and Don’t', accessibility: 'Accessibility', content: 'Content',
@@ -69,7 +71,7 @@ export const USAGE_WORDS = {
   everyItem: 'What to do with it, and what to avoid.',
 } as const;
 
-export interface UsageNote { title: string; text: string[]; /** Each text is a point of its own. */ list?: true }
+export interface UsageNote { title: string; text: string[]; /** Each text is a point of its own. */ list?: true; /** A brand's words can stand here (#7135). */ place?: PlaceId }
 /** One example: the axis values it has, by the names the set's variants carry, and its caption. `size`: its height goes in the caption. */
 export interface UsageExample { where: Record<string, string>; caption: string; size?: true; default?: true }
 /** A stage of examples: pinned to a mode, or the inverse one. */
@@ -77,7 +79,7 @@ export interface UsageStage { mode?: string; inverse?: true; examples: UsageExam
 /** A row: its name, linked to a def's set where it names one, and its text, or a line of names each linked to theirs. */
 export interface UsageRow { name: string; def?: string; text?: string; links?: LinkItem[] }
 export interface UsageSection { id: string; title: string; line: string; stages?: UsageStage[]; marks?: AnatomyMark[]; doDont?: { do: string[]; dont: string[] }; rows: UsageRow[] }
-export interface UsageSheet { id: 'overview' | 'guidance'; notes: UsageNote[]; sections: UsageSection[] }
+export interface UsageSheet { id: 'overview' | 'guidance'; notes: UsageNote[]; /** An empty place over the sections, hidden until somebody writes in it. */ place?: PlaceId; sections: UsageSection[] }
 export interface UsagePlan { def: string; title: string; lede: string; sheets: UsageSheet[]; hash: string }
 /** Raise when the sheets' drawing moves without the plan moving, so every drawn one reads as due. 2: no number on the Anatomy
  *  crosses words, a control or another number, and none points at empty space (#6847). */
@@ -138,18 +140,19 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   const of = <I extends DocSection['id']>(id: I): Extract<DocSection, { id: I }> | undefined => model.find((s): s is Extract<DocSection, { id: I }> => s.id === id);
   const fam = panelFamily(def.id);
   const others = (fam && fam.lead === def.id ? fam.members.filter((m) => m !== def.id) : []).flatMap((m) => componentDefs.filter((d) => d.id === m));
-  const overview: UsageSheet = { id: 'overview', notes: [], sections: [] }, guidance: UsageSheet = { id: 'guidance', notes: [], sections: [] };
-  const note = (s: UsageSheet, title: string, text: string[], list?: boolean): void => { const t = text.map(plain).filter(Boolean); if (t.length) s.notes.push({ title, text: t, ...(list ? { list: true as const } : {}) }); };
+  const overview: UsageSheet = { id: 'overview', notes: [], sections: [] }, guidance: UsageSheet = { id: 'guidance', notes: [], place: 'examples', sections: [] };
+  const note = (s: UsageSheet, title: string, text: string[], list?: boolean, place?: PlaceId): void => { const t = text.map(plain).filter(Boolean); if (t.length) s.notes.push({ title, text: t, ...(list ? { list: true as const } : {}), ...(place ? { place } : {}) }); };
   const section = (s: UsageSheet, x: UsageSection): void => { if (x.rows.length || x.stages?.length || x.marks?.length || x.doDont) s.sections.push(x); };
 
   // THE NARROW COLUMN: what it is for, when to use it and when not, and its last change.
   const o = of('overview');
-  const TITLES: Record<string, string> = { Purpose: W.about, 'Use when': W.use, 'Avoid when': W.avoid };
+  const TITLES: Record<string, readonly [string, PlaceId]> = { Purpose: [W.about, 'about'], 'Use when': [W.use, 'use'], 'Avoid when': [W.avoid, 'avoid'] };
   if (o?.fields.length) for (const f of o.fields) {
     const full = PANEL_FULL_ROWS.includes(f.label), t = firstSentences(f.text[0], full ? Infinity : 2);
     // Avoid when is a list: each of its sentences names another component to use.
-    note(overview, TITLES[f.label] ?? f.label, full ? sentences(t) : [t], full);
-  } else if (o) note(overview, W.about, [firstSentences(o.description, 2)]);
+    const [title, place] = TITLES[f.label] ?? [f.label];
+    note(overview, title, full ? sentences(t) : [t], full, place);
+  } else if (o) note(overview, W.about, [firstSentences(o.description, 2)], false, 'about');
   const [first, ...items] = lastChangedFor(def.id, ctx.releases);
   if (first) note(overview, W.changed, [first.replace(/^Last changed in/, 'In'), ...items]);
 

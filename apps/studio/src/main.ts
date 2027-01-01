@@ -235,7 +235,7 @@ const syncErrorBar = (): void => {
   if (PRISM3_HOST === 'figma') summaryCard();
   syncRefused();
   // #4206: a stored brand migrated at load says what changed, until it is dismissed, a brand loads, or a Theme write lands.
-  onCard(migratedNote, 'file-brand-updated', 'saved-brand-updated');
+  onCard(migratedNote, 'file-brand-updated', 'saved-brand-updated', 'imported-brand-updated');
   syncOffers();
   if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(null);
   // #3697 Q-R9.1 A: the offer taken over unsaved edits stages the load, and the usual replace confirm takes the offer's
@@ -522,6 +522,7 @@ const summaryRead = (): SummaryRead | null => {
     last: lastChange(history?.runs ?? [], history?.you ?? '', runsKeptHere()) };
 };
 const startLend = (): StartLend => ({
+  noted: (notes) => { noteUpdated(message('imported-brand-updated', [notes], closeMigratedNote)); syncErrorBar(); },
   ...(PRISM3_HOST === 'figma' ? { summary: { read: summaryRead, saved: () => lastApplied ?? brandState, openComponents: () => setPage('components') } } : {}),
   host: commit.isFigma ? 'figma' : 'web',
   themed: () => fileThemed,

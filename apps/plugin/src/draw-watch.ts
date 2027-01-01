@@ -5,6 +5,7 @@
  *
  * Asked before the print, with nothing between the two: whoever draws asks Figma for the components first (`mains`).
  */
+import { apart, placeOf } from './brand-words';
 import { panelPrint, type PNode } from './doc-panel';
 import { examplesRead, type Mains } from './shown-words';
 import { paintsKey, stable, type SgNode } from './style-guide';
@@ -56,8 +57,9 @@ export const watchDraw = (): DrawWatch => {
       for (const [n, was] of words) if (!out.has(n) && (gone(n) || saysOf(n) !== was)) return true;
       for (const { n, holder, print } of pieces) if (!out.has(n) && (gone(n) || (await printOf(n, holder)) !== print)) return true;
       const ids = new Set([...ours, ...made.filter((n) => !n.removed).map((n) => String(n.id))]);
-      const foreign = (n: PNode): boolean => (n.children ?? []).some((c) => !ids.has(String(c.id)) || (c.type !== 'INSTANCE' && foreign(c)));
-      return foreign(root) || examplesRead(root as unknown as SgNode, mains) !== 'same';
+      const foreign = (n: PNode): boolean => (n.children ?? []).some((c) => !ids.has(String(c.id)) || (c.type !== 'INSTANCE' && !placeOf(c) && foreign(c)));
+      // What is in a place for a brand's words is no change to the sheet (#7135).
+      return foreign(root) || examplesRead(apart(root) as unknown as SgNode, mains) !== 'same';
     },
   };
   return w;

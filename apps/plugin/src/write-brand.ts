@@ -36,7 +36,7 @@
  */
 import type { VarCollectionPlan } from '@prism3/engine/figma';
 import { withFaces } from './stand-in-faces';
-import { applyVarCollectionPlan, type LoadFace, type VariablesApi, type Migration, type Tick, type VarCollectionApplyResult } from './write-figma';
+import { applyVarCollectionPlan, modesAsWritten, type LoadFace, type VarCollection, type Variable, type VariablesApi, type Migration, type Tick, type VarCollectionApplyResult } from './write-figma';
 
 /** What the layer writer did, for the run's report. `null` from a file with one brand: nothing was written. */
 export type BrandLayerResult = {
@@ -64,23 +64,40 @@ export const writeBrandTwins = async (plans: readonly VarCollectionPlan[], vars:
   return applyVarCollectionPlan(literalOnly(plans), vars, mig, tick, bindIn, load);
 };
 
+/** The values Figma refused on a kept mode (#6949), on the `brand` collection: variable id, mode id and the value left there, in turn. */
+const LEFT_KEY = 'modes:unfilled';
+const leftIn = (col: VarCollection): string[] => { try { const x: unknown = JSON.parse(col.getSharedPluginData?.('prism3', LEFT_KEY) || '[]'); return Array.isArray(x) ? x.map(String) : []; } catch { return []; } };
 /** The `brand` collection's variables before the write, and the modes it holds that this plan doesn't write: a brand removed, or
  *  one that stepped aside (`resolveModes`), kept until Clean up. Null when it holds none. */
 export const keptModesOf = async (plans: readonly VarCollectionPlan[], vars: VariablesApi): Promise<{ had: ReadonlySet<string>; modeIds: readonly string[]; house: string } | null> => {
   const plan = plans[0], col = plan && (await vars.getLocalVariableCollectionsAsync()).find((c) => c.name === plan.name);
-  const modeIds = col ? col.modes.filter((m) => !plan!.modes.includes(m.name)).map((m) => m.modeId) : [];
-  const house = col?.modes.find((m) => m.name === plan!.modes[0])?.modeId;
+  const modes = col ? modesAsWritten(col) : [], modeIds = modes.filter((m) => !plan!.modes.includes(m.name)).map((m) => m.modeId);
+  const house = modes.find((m) => m.name === plan!.modes[0])?.modeId;
   return modeIds.length && house ? { had: new Set((await vars.getLocalVariablesAsync()).map((v) => v.id)), modeIds, house } : null;
 };
 /** #5828: a twin made by this run holds Figma's blank value (0, white) on each kept mode, and the row it stands behind reads it
- *  from now on. A layer on that mode read the file's own brand there until now, so it is given that brand's value. */
-export const fillKeptModes = async (kept: Awaited<ReturnType<typeof keptModesOf>>, plans: readonly VarCollectionPlan[], vars: VariablesApi, tick: Tick | undefined, load: LoadFace): Promise<void> => {
-  if (!kept) return;
-  const names = new Set(plans.flatMap((p) => p.rows.map((r) => r.name)));
+ *  from now on. A layer on that mode read the file's own brand there until now, so it is given that brand's value.
+ *  #6949: a write Figma refuses is returned with the others the run was refused, and the rest are filled. It is noted on the collection, so
+ *  the next run tries it again, unless somebody gave it a value since. */
+export const fillKeptModes = async (kept: Awaited<ReturnType<typeof keptModesOf>>, plans: readonly VarCollectionPlan[], vars: VariablesApi, tick: Tick | undefined, load: LoadFace): Promise<BrandLayerResult['refused']> => {
+  const refused: BrandLayerResult['refused'] = [];
+  if (!kept) return refused;
+  const names = new Set(plans.flatMap((p) => p.rows.map((r) => r.name))), left: string[] = [];
+  const col = (await vars.getLocalVariableCollectionsAsync()).find((c) => c.name === plans[0]?.name), was = col ? leftIn(col) : [];
+  const held = (v: Variable, id: string): string => String(JSON.stringify(v.valuesByMode?.[id]));
+  const due = (v: Variable, id: string): boolean => !kept.had.has(v.id) || was.some((x, i) => i % 3 === 0 && x === v.id && was[i + 1] === id && was[i + 2] === held(v, id));
   for (const v of await vars.getLocalVariablesAsync()) {
-    const value = !kept.had.has(v.id) && names.has(v.name) ? v.valuesByMode?.[kept.house] : undefined;
-    if (value !== undefined && value !== null) for (const id of kept.modeIds) { await withFaces(load, () => v.setValueForMode(id, value as Parameters<typeof v.setValueForMode>[1])); tick?.wrote?.(v, id); }
+    const value = names.has(v.name) ? v.valuesByMode?.[kept.house] : undefined;
+    if (value !== undefined && value !== null) for (const id of kept.modeIds) if (due(v, id)) {
+      try { await withFaces(load, () => v.setValueForMode(id, value as Parameters<typeof v.setValueForMode>[1])); tick?.wrote?.(v, id); }
+      catch (e) {
+        refused.push({ name: v.name, mode: col?.modes.find((m) => m.modeId === id)?.name ?? id, reason: String((e as { message?: unknown } | null)?.message ?? e) });
+        left.push(v.id, id, held(v, id));
+      }
+    }
   }
+  if (left.join() !== was.join()) try { col?.setSharedPluginData?.('prism3', LEFT_KEY, left.length ? JSON.stringify(left) : ''); } catch { /* as the mode stamp: a note never stops the run */ }
+  return refused;
 };
 
 /** The variable ids some variable in the file aliases, in any mode: a plain alias, or a wash's color or opacity. */

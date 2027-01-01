@@ -171,7 +171,7 @@ const collectCutSlots = (composites: Array<{ leaf: any }>): CutSlot[] => {
 
 /** DARK'S OWN TYPE STAYS OUT OF FIGMA (#5642, owner decision Q3 A, 2026-12-21). `core` keeps one mode, and switching a
  *  frame to Dark never moved its type unless `core` was switched too, so Figma uses Light's type in Dark. The token files
- *  keep Dark's own. Only the built-in `dark`: a custom mode is not covered (Q1 waits for docs/47 phase 3). */
+ *  keep Dark's own. Only the built-in `dark`: an added mode's type is its brand's, in `brand` (docs/47 §4.6). */
 const LIGHT_TYPE_IN_FIGMA = 'dark';
 
 /** Does this theme's Dark set its own family, weight or italic default? Apply Theme's run log says what Figma does then. */
