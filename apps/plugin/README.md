@@ -419,6 +419,10 @@ selection** all go through it.
   date, counts it or offers to remove it.
 - **When** (`specKey`): none drawn, an earlier look, or another definition, brand or build of the set. It reads each variant's stamp and no
   layer, so a hand edit to the set doesn't make its sheet due.
+- **For agents** is the end of a sheet whose component has a definition in this file (#7135): a table of facts (`src/agent-facts.ts`), then the
+  component's spec as JSON in one text layer. The layer is cut to 12 lines (`maxLines`) and holds all of it. A right-to-left set's own sheet
+  has neither: its component's sheet does.
+- **No word on a sheet names Prism3** (#7134), because a client may read it. `test-agent-facts.ts` holds this section and that.
 - **Counting:** Docs and Update file count components, a family as one (`specsRow` in `src/docs-state.ts`).
 - **What was there before** goes only once the new sheet stands. One somebody changed goes whole into Earlier docs, a frame somebody wrote
   in moves to the new sheet, and a copy somebody made is left alone.
