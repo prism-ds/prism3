@@ -269,7 +269,7 @@
  * the projector returned. What makes a pushed ink right is its GROUND, and nothing above asks about the ground: the
  * nested component inked its glyph for the page, and the host overrides it only because it lays a fill underneath.
  *
- * THE RULE, two halves. (a) On a `nest` part, `descendantFills` appears only where the part declares `hostInk`, so a
+ * THE RULE, two halves. (a) On a `nest` part, `descendantFills` appears only where the part declares `hostInk.icon`, so a
  * host cannot retint a nested component by any other route. (b) Every pushed ink's role, as the TOKEN TIER states it
  * (the role's own `against`, the surface its contrast contract is measured on), names the fill the nearest painted
  * ancestor in the plan carries at that coordinate, in every corpus brand and mode. An on-fill ink pushed where no
@@ -279,7 +279,7 @@
  * ancestor's fill. EXPECTED is the token tier's own pairing (`resolveAllModes` → `roles[ink].against`), a tier the def
  * does not author and the projector never reads. The def's key spelling (`disabled.icon.on-fill`) is never consulted.
  *
- * (c) A nest's WORDS (`hostInk: 'label'`, #3038) take an ink whose role is not contracted to the fill, so theirs is
+ * (c) A nest's WORDS (`hostInk.text`, #3038) take an ink whose role is not contracted to the fill, so theirs is
  * measured: at least 4.5:1 on that fill, in every corpus brand and mode.
  *
  * ITS LIMITS, STATED. The ancestor is the nearest one in the HOST's plan that paints a fill; a nested component's own
@@ -338,6 +338,12 @@
  * ITS LIMITS, STATED. Disabled inks are out: WCAG 1.4.3 exempts inactive controls. A text node whose color is a provider's
  * literal carries no role, and is counted. The weight is the style's base weight, so a heavier or lighter weight one mode
  * sets is not read. Text only code draws is not in a plan.
+ *
+ * ── ARM 9: A NESTED COMPONENT READS ON ITS HOST'S FILL (a rule, asserted at zero — #3038) ───────────────────
+ *
+ * Arms 1 to 8, and every contrast check of the token tier, take a component on its own ground. This one opens each nested
+ * component where its host puts it, in every state it can reach there, and measures its text, glyphs and focus ring on the
+ * fill the host lays under it. The rule, its independence and its limits are in `combined-contrast.ts`.
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -351,6 +357,7 @@ import { leverManifest } from './levers';
 // modules by #988's rule; importing a gate SCRIPT here would run its sweep (and possibly its exit)
 // during this file's import.
 import { corpus, MINIMAL_BRAND } from './token-contract';
+import { combinedContrast } from './combined-contrast';
 import { contrastOnSurface, resolveAllModes } from './modes';
 import { contrast, hexToRgb } from './color';
 import { localeFreeCompare } from './locale-free-order';
@@ -404,6 +411,8 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
     'tone `neutral` maps to the page\'s secondary ground, `color.background.secondary`: a message with no status sits on a neutral surface, not a status tint, and the token tier has no neutral-subtle role',
   'banner|neutral.border':
     'tone `neutral` maps to `color.border.tertiary`, the neutral edge contracted at the non-text bar (#2569, #6691); the token tier has no border.neutral role',
+  'banner|neutral.indicator':
+    'tone `neutral` maps to `color.icon.primary`, the text color: its optional glyph carries no status (#3038); the token tier has no icon.neutral role',
   // Toast (#2668, call 9 A): the inverse tier puts `inverse` before the family, so the intent sits one segment later.
   'toast|success.icon':
     'the inverse tier inserts `inverse` before the family: `color.inverse.icon.success` is the success glyph ink on the inverse surface, and `success` is its fourth segment, not its third',
@@ -861,6 +870,7 @@ const paintRows = (n: FigmaNodePlan, path: string, member: string, out: string[]
   if (n.paints?.strokes) out.push(`${member}|${p}|strokes=${n.paints.strokes}`);
   if (n.descendantFills) out.push(`${member}|${p}|descendantFills=${n.descendantFills}`);
   if (n.nestTextInk) out.push(`${member}|${p}|nestTextInk=${n.nestTextInk}`);
+  for (const [k, v] of Object.entries(n.nestCodeInk ?? {})) out.push(`${member}|${p}|nestCodeInk.${k}=${v}`);
   // A GRADIENT fill (#1318) is one row carrying its matrix and both stops in order — so a swapped stop
   // order, a moved direction or a rebound stop each changes the hash, where a row per variable would let
   // a swap of the two stops hash identically.
@@ -1156,7 +1166,7 @@ const reachability = (): { covered: { id: string; reached: number; total: number
     const walk = (n: FigmaNodePlan): void => {
       // A gradient's stops are paint too (#1318) — without them the clear ends a directional veil fades to
       // read as bound and painting nothing.
-      for (const v of [n.paints?.fills, n.paints?.strokes, n.descendantFills, n.nestTextInk, ...(n.gradientFill?.stops ?? []).map((s) => s.variable)]) if (v) hit.add(v);
+      for (const v of [n.paints?.fills, n.paints?.strokes, n.descendantFills, n.nestTextInk, n.nestCodeInk?.icon, n.nestCodeInk?.ring, ...(n.gradientFill?.stops ?? []).map((s) => s.variable)]) if (v) hit.add(v);
       for (const c of n.children) walk(c);
     };
     for (const size of sizes) for (const c of combos) for (const st of states)
@@ -1231,22 +1241,24 @@ const redundantEdges = (): { fails: string[]; notes: string[]; checked: number; 
     for (const m of resolveAllModes(theme))
       modes.push({ brand: id, mode: m.mode, roles: m.roles as unknown as Record<string, { hex: string }> });
 
-  type Pair = { def: string; node: string; fill: string; border: string; coords: number; underPaint: boolean };
+  type Pair = { def: string; node: string; fill: string; border: string; coords: number; underPaint: boolean; ground: string };
   const pairs = new Map<string, Pair>();
   for (const def of censusable()) {
-    const walk = (n: FigmaNodePlan, path: string, underPaint: boolean): void => {
+    // The ground is the one the member says it sits on (#3038): an inverse Counter's disabled fill is laid on the inverse band,
+    // where it is close to the band, and only reads as its own boundary against the page.
+    const walk = (n: FigmaNodePlan, path: string, underPaint: boolean, ground: string): void => {
       const here = `${path}/${n.name}`;
       if (n.paints?.fills && n.paints?.strokes) {
-        const k = `${def.id}|${here}|${n.paints.fills}|${n.paints.strokes}`;
+        const k = `${def.id}|${here}|${n.paints.fills}|${n.paints.strokes}|${ground}`;
         const p = pairs.get(k)
-          ?? { def: def.id, node: here, fill: n.paints.fills, border: n.paints.strokes, coords: 0, underPaint: false };
+          ?? { def: def.id, node: here, fill: n.paints.fills, border: n.paints.strokes, coords: 0, underPaint: false, ground };
         p.coords++;
         // ANY coordinate at which an ancestor paints is enough to disqualify the page as this pair's
         // ground — the pair is one finding, so the weakest coordinate decides whether it is measurable.
         p.underPaint ||= underPaint;
         pairs.set(k, p);
       }
-      for (const c of n.children) walk(c, here, underPaint || !!n.paints?.fills || !!n.gradientFill);
+      for (const c of n.children) walk(c, here, underPaint || !!n.paints?.fills || !!n.gradientFill, ground);
     };
     const sizes = (def.variants?.size ?? []).length ? def.variants!.size! : [undefined];
     const axes = Object.entries(def.variants ?? {}).filter(([a]) => a !== 'size');
@@ -1255,7 +1267,7 @@ const redundantEdges = (): { fails: string[]; notes: string[]; checked: number; 
     const states: (string | undefined)[] = [undefined, ...(def.states ?? [])];
     for (const size of sizes) for (const c of combos) for (const st of states)
       if (!excludedFromSet(def, size, c, st)) for (const leading of [false, true]) for (const trailing of [false, true])
-        walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'placeholder' } as never).root, '', false);
+        walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'placeholder' } as never).root, '', false, c.surface === 'inverse' ? 'inverse.background.primary' : 'background.primary');
   }
 
   const fails: string[] = [];
@@ -1277,8 +1289,8 @@ const redundantEdges = (): { fails: string[]; notes: string[]; checked: number; 
     let missing = '';
     for (const m of modes) {
       const role = m.roles[f];
-      const ground = m.roles['background.primary'];
-      if (!role || !ground) { missing = `${m.brand}/${m.mode} has no ${role ? 'background.primary' : `role '${f}'`}`; break; }
+      const ground = m.roles[p.ground];
+      if (!role || !ground) { missing = `${m.brand}/${m.mode} has no ${role ? p.ground : `role '${f}'`}`; break; }
       ratios.push(contrast(hexToRgb(role.hex), hexToRgb(ground.hex)));
     }
     if (missing) { notes.push(`${at}: fill '${f}' not resolvable in every mode (${missing}) — not measured`); continue; }
@@ -1289,7 +1301,7 @@ const redundantEdges = (): { fails: string[]; notes: string[]; checked: number; 
     if (lo >= SELF_BOUNDING)
       fails.push(
         `redundant edge: ${at} paints fill '${f}' AND border '${b}' — same family '${fs.family}', at ${p.coords} coordinate(s). `
-        + `The fill is ${lo.toFixed(2)}–${hi.toFixed(2)}:1 against the page across all ${ratios.length} brand/mode combinations, so it clears ${SELF_BOUNDING}:1 everywhere and IS this box's boundary. `
+        + `The fill is ${lo.toFixed(2)}–${hi.toFixed(2)}:1 against ${p.ground} across all ${ratios.length} brand/mode combinations, so it clears ${SELF_BOUNDING}:1 everywhere and IS this box's boundary. `
         + `A same-family border beside it can only agree invisibly or disagree visibly — drop the border binding at this coordinate.`,
       );
     else if (hi >= SELF_BOUNDING)
@@ -1379,14 +1391,14 @@ const hostInks = (): { fails: string[]; checked: number; parts: string[] } => {
       const here = `${path}/${n.name}`;
       const part = parts[n.name];
       if (n.type === 'NESTED_INSTANCE' && part?.kind === 'nest' && n.descendantFills) {
-        if (!part.hostInk) fails.push(`host ink: ${def.id}${here} pushes '${n.descendantFills}' into its nest without declaring hostInk — a host retints a nested component only through the declared field`);
+        if (!part.hostInk?.icon) fails.push(`host ink: ${def.id}${here} pushes '${n.descendantFills}' into its nest without declaring hostInk icon — a host retints a nested component only through the declared field`);
         const k = `${def.id}|${here}|${n.descendantFills}|${ground}`;
         const e = pushes.get(k) ?? { node: `${def.id}${here}`, ink: n.descendantFills, ground, coords: 0 };
         e.coords++;
         pushes.set(k, e);
       }
       if (n.nestTextInk) {
-        if (part?.hostInk !== 'label') fails.push(`host ink: ${def.id}${here} colors the words of its nest in '${n.nestTextInk}' without declaring hostInk 'label' (#3038)`);
+        if (!part?.hostInk?.text) fails.push(`host ink: ${def.id}${here} colors the words of its nest in '${n.nestTextInk}' without declaring hostInk text (#3038)`);
         words.set(`${def.id}${here}|${n.nestTextInk}|${ground}`, { node: `${def.id}${here}`, ink: n.nestTextInk, ground });
       }
       const under = n.paints?.fills ?? ground;
@@ -1569,6 +1581,8 @@ const drawnPaints = (defs: readonly ComponentDef[] = componentDefs): { drawn: Dr
         found.push([n.type === 'GLYPH' ? INLINE_GLYPHS[at]?.kind : n.type === 'INSTANCE_SWAP' || n.type === 'NESTED_INSTANCE' ? 'icon' : undefined, n.descendantFills]);
       }
       if (n.nestTextInk) found.push(['text', n.nestTextInk]);
+      if (n.nestCodeInk?.icon) found.push(['icon', n.nestCodeInk.icon]);
+      if (n.nestCodeInk?.ring) found.push(['stroke', n.nestCodeInk.ring]);
       // A color this walk does not read is a paint the rule would silently miss: count every color name on the node.
       const named = JSON.stringify({ ...n, children: undefined }).match(/"color\/[^"]+"/g)?.length ?? 0;
       if (named !== found.length) fails.add(`paint kind: ${at} (${n.type}) carries ${named} color variable(s) and this arm reads ${found.length} — a plan field paints that drawnPaints() does not know`);
@@ -1628,16 +1642,22 @@ const unreadBindings = (defs: readonly ComponentDef[], drawn: readonly Drawn[]):
     .filter(([key, ref]) => typeof ref === 'string' && ref.startsWith('color.') && !(`${def.id}|${key}` in UNREACHED_EXPLAINED) && !drawn.some((d) => d.at.startsWith(`${def.id}/`) && `color.${d.role}` === ref))
     .map(([key, ref]) => `paint kind: ${def.id}|${key} -> ${ref} is bound and this arm never read it`));
 
+/** Crossings only a brand setting draws, approved as `PAINT_KIND_EXCEPTIONS` are. Each has to be drawn under some setting. */
+const SETTING_KIND_EXCEPTIONS: readonly KindException[] = [{
+  why: 'Banner in Bold: the focus ring of what it nests is `icon.on-<tone>`, the one color of everything on the solid fill (#3038, owner decisions of 2026-12-22 and 2026-12-30). The tier has no ring or border role contracted to a status fill',
+  rows: ['bodyRow/link', 'actions/action', 'closeCell/close'].flatMap((p) => ['info', 'success', 'warning', 'danger'].map((t) => `banner/container/${p === 'closeCell/close' ? '' : p === 'bodyRow/link' ? 'content/textColumn/' : 'content/'}${p} | stroke | icon.on-${t}`)),
+}];
+
 /** The options known to swap a component's colors (#5564), typed. Any other the search finds is read too. */
 const SETTINGS_THAT_SWAP_COLOR = [
-  'fieldStyle: underline', 'searchFieldStyle: underline', 'tagStyle: underline', 'bannerStyle: outlined',
+  'fieldStyle: underline', 'searchFieldStyle: underline', 'tagStyle: underline', 'bannerStyle: outlined', 'bannerStyle: bold',
   'outlineInteraction: solid-tint', 'outlineInteraction: opaque-fill', 'outlineInteraction: none',
 ] as const;
 
 /** Arm 7 again, under each brand setting that swaps a color: the defs it changes, as that brand builds them. */
 const settingPaintKinds = (): { fails: string[]; read: string[]; members: number } => {
   const fails: string[] = [];
-  const read: string[] = [];
+  const read: string[] = [], seen = new Set<string>();
   let members = 0;
   const colors = (d: ComponentDef): string => JSON.stringify(Object.entries(d.tokens ?? {}).filter(([, r]) => typeof r === 'string' && r.startsWith('color.')).sort(([a], [b]) => localeFreeCompare(a, b)));
   const plain = brandMaterializer(MINIMAL_BRAND);
@@ -1654,10 +1674,12 @@ const settingPaintKinds = (): { fails: string[]; read: string[]; members: number
     const name = `${lever.key}: ${value}`;
     const plans = drawnPaints(changed);
     members += plans.members;
+    for (const d of plans.drawn) seen.add(`${d.at} | ${d.kind} | ${d.role}`);
     read.push(`${name} (${changed.length})`);
-    for (const f of [...plans.fails, ...judgePaintKinds(plans.drawn, PAINT_KIND_EXCEPTIONS, false), ...unreadBindings(changed, plans.drawn)]) fails.push(`under '${name}', ${f}`);
+    for (const f of [...plans.fails, ...judgePaintKinds(plans.drawn, [...PAINT_KIND_EXCEPTIONS, ...SETTING_KIND_EXCEPTIONS], false), ...unreadBindings(changed, plans.drawn)]) fails.push(`under '${name}', ${f}`);
   }
   for (const s of SETTINGS_THAT_SWAP_COLOR) if (!read.some((n) => n.startsWith(`${s} (`))) fails.push(`paint kind: '${s}' no longer changes any component's colors — if that is meant, remove it from SETTINGS_THAT_SWAP_COLOR; if not, the setting has stopped working or this arm has stopped reading it`);
+  for (const row of SETTING_KIND_EXCEPTIONS.flatMap((e) => e.rows)) if (!seen.has(row)) fails.push(`paint kind: the exception '${row}' is no longer drawn under any setting — remove the row, it asserts something untrue`);
   return { fails, read, members };
 };
 
@@ -1976,6 +1998,10 @@ const main = (): void => {
   fails.push(...inks.fails);
   console.log(`  text ink … ${inks.fails.length === 0 ? 'ok' : `${inks.fails.length} violation(s)`} (${plans.texts.length} distinct text paint(s), ${inks.sized} sized from ${inks.brands} brand(s)' text styles; ${inks.limited} large-text ink(s) kept off small text)`);
   console.log(`  text ink/ not measured: ${plans.uninked.size} text part(s) with no color role [${[...plans.uninked].join(', ')}]; disabled inks (WCAG 1.4.3 exempts inactive controls)`);
+  // ── ARM 9 ─────────────────────────────────────────────────────────────────────────────────────
+  const combined = combinedContrast();
+  fails.push(...combined.fails);
+  console.log(`  combined contrast … ${combined.fails.length === 0 ? 'ok' : `${combined.fails.length} violation(s)`} (${combined.rows} nested text, glyph and ring row(s), each on the fill its host lays under it, in ${combined.tiers} brand-modes; settings: ${combined.settings.join(', ')}; ${combined.explained} explained)`);
 
   if (fails.length) {
     console.error(`\n✗ ${fails.length} failure(s):`);

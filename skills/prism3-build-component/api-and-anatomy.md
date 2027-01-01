@@ -301,7 +301,8 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `nestTexts` | the older way to set a nested instance's text. A new def uses `overrides` |
 | `nestPaddingBlock` | the nested instance's own block padding, overridden in Figma only (Password field's Show) |
 | `nestFill` | the layers inside the nested instance, down to its texts, fill the width its host gives it, so a row that hugs alone wraps a long label in its group (Checkbox group) |
-| `hostInk` | the ink of the host's that a nested component takes, because the host lays a ground under it: `icon` for its glyph (Counter), `label` for its words (Banner's action). One ink in every state of the nested component |
+| `hostInk` | the host's colors a nested component takes, because the host lays a ground under it: a map from what is inside it, `text`, `icon` or `ring` (its focus ring), to one of the host's own paint slots, as in Banner's `{ text: 'label' }`. One color in every state of the nested component. Figma nests a member at rest, so `ring`, and the `icon` of one that shows no glyph at rest, are rules for code |
+| `hostInkWhen` | the members `hostInk` is pushed at, by variant axis, for a host that lays a new ground under some of them only (Banner in Bold: the four status tones) |
 | `hostInkStates` | the states `hostInk` is pushed at, for a host that also keys `icon` at rest (Number input: `disabled`) |
 | `fixedPaint` | content that keeps its own colors, such as a provider's logo |
 | `aspectLock` | a slot or nest whose width follows its content's proportion (a payment tile) |

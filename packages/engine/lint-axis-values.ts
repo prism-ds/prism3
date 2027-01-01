@@ -876,7 +876,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'surface',
     values: ['default', 'inverse'],
-    defs: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'focus-ring', 'link', 'title'],
+    defs: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'focus-ring', 'link', 'title', 'counter'],
     relation: 'sole',
     reason:
       'The ground a control sits on (#1134): `default` the page, `inverse` an inverse band (`inverse.background.primary`). THE '

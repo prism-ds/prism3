@@ -222,9 +222,13 @@ export type FigmaNodePlan = {
    *  `on-fill` / `text.rest` and reaches the vector as a per-instance override. Verified to survive
    *  `createComponentFromNode` and nesting one level deeper into an instance. */
   descendantFills?: string;
-  /** For a `NESTED_INSTANCE`: the HOST's ink for the one TEXT inside it (#3038, `PartDef.hostInk: 'label'`), written on that
+  /** For a `NESTED_INSTANCE`: the HOST's ink for the one TEXT inside it (#3038, `PartDef.hostInk.text`), written on that
    *  text as a per-instance override, as `descendantFills` is on the vectors. Carried only by a part that declares it. */
   nestTextInk?: string;
+  /** For a `NESTED_INSTANCE`: the HOST's inks for what the member it nests does not draw (#3038, `PartDef.hostInk`): the focus
+   *  ring, and the glyphs of a member that shows none at rest (a spinner). FOR CODE ONLY. Figma has no layer to write either
+   *  on, so no executor writes it and no reader looks for it. */
+  nestCodeInk?: { icon?: string; ring?: string };
   /** For a `NESTED_INSTANCE`: the NAME of the component to instantiate, and the whole reason this node
    *  type exists. A name for the same reason `bound` holds names — the plan is brand-invariant.
    *
@@ -1219,11 +1223,22 @@ const nestPreferOf = (defId: string, part: string, p: PartDef): string => {
   return id;
 };
 
-/** A nest whose words take the host's ink (#3038, `hostInk: 'label'`), checked against the registry: the ink lands on the one
- *  text the nested component draws, so one with none, or several, is refused. */
-const oneTextOf = (defId: string, part: string, p: PartDef): void => {
-  const texts = Object.entries(componentDefs.find((x) => x.id === p.nests)?.anatomy?.parts ?? {}).filter(([, q]) => q.kind === 'text').map(([n]) => n);
-  if (texts.length !== 1) throw new Error(`${defId}: anatomy part '${part}' pushes its label ink into '${p.nests}', which draws ${texts.length} texts [${texts.join(', ')}] and must draw one (#3038)`);
+/** A HOST'S INKS, checked against the registry (#3038, `PartDef.hostInk`): what the nested component never draws can't take one,
+ *  and `text` lands on the one text it draws. Returns whether the member the host builds draws a glyph: one that doesn't (a
+ *  text button at rest, whose spinner shows only while pending) has no layer in Figma for the `icon` ink. */
+const hostInkBuilt = (defId: string, part: string, p: PartDef, variant: Record<string, string>): boolean => {
+  const nested = componentDefs.find((x) => x.id === p.nests), parts = Object.entries(nested?.anatomy?.parts ?? {});
+  const texts = parts.filter(([, q]) => q.kind === 'text').map(([n]) => n);
+  if (p.hostInk!.text && texts.length !== 1) throw new Error(`${defId}: anatomy part '${part}' pushes its text ink into '${p.nests}', which draws ${texts.length} texts [${texts.join(', ')}] and must draw one (#3038)`);
+  const glyphs = parts.filter(([, q]) => (q.kind === 'vector' || q.kind === 'slot' || q.kind === 'overlay') && !q.fixedPaint);
+  if (p.hostInk!.icon && !glyphs.length) throw new Error(`${defId}: anatomy part '${part}' pushes its icon ink into '${p.nests}', which draws no glyph (#3038)`);
+  if (p.hostInk!.ring && !parts.some(([, q]) => q.nests === 'focus-ring')) throw new Error(`${defId}: anatomy part '${part}' pushes its ring ink into '${p.nests}', which draws no focus ring (#3038)`);
+  return glyphs.some(([n, q]) => {
+    const axis = nested!.figmaProperties?.slotAxes?.find((s) => s.part === n);
+    if (axis && variant[slotAxisFigmaName(axis)] !== 'true') return false;
+    if (q.kind === 'overlay') return q.when === variant.state;
+    return Object.entries(q.presentWhen ?? {}).every(([a, vs]) => vs.includes(variant[a] ?? (a === STATE_GATE ? 'rest' : '')));
+  });
 };
 
 /** The layers `nestFill` sets to fill (#6199), outermost first: every text the nested component lays out, and every box between
@@ -2309,6 +2324,7 @@ export const figmaAnatomyPlan = (
     let gradientFill: FigmaNodePlan['gradientFill'];
     let descendantFills: string | undefined;
     let nestTextInk: string | undefined;
+    let nestCodeInk: FigmaNodePlan['nestCodeInk'];
     if (p.kind === 'box') {
       // THIS LINE USED TO READ `p.kind === 'box' && p.role === 'target'`, and that was #933: `role`
       // answers "what does the user click", and it was also deciding "what carries colour". The two
@@ -2408,15 +2424,20 @@ export const figmaAnatomyPlan = (
       // A part that keeps its content's own paint (#2343 PR 2, `fixedPaint`) takes none: on a provider logo the host's
       // ink would be the retint the provider forbids.
       if (!p.fixedPaint) descendantFills = paintOf('icon');
-    } else if (p.kind === 'nest' && p.hostInk && (!p.hostInkStates || p.hostInkStates.includes(state ?? 'rest'))) {
-      // HOST-TO-NEST PAINT (owner decisions Q-FL1 A and Q-FL1.1 A, #3554; `PartDef.hostInk`). A nest otherwise keeps
-      // its own component's paint; one that declares `hostInk` takes the HOST's ink for that slot, resolved here exactly
-      // as a glyph part of the host would resolve it, so the disabled branch asks for the on-fill form where the host's
-      // disabled fill lands. Where the host keys nothing for the slot at this coordinate, nothing is pushed and the
-      // nested component's own ink stands. The ink rides `descendantFills` on the NESTED_INSTANCE, which both executors
-      // already paint on every VECTOR inside the node (#2380). The words' ink (#3038) rides `nestTextInk` instead.
-      if (p.hostInk === 'label') { oneTextOf(def.id, name, p); nestTextInk = paintOf('label'); }
-      else descendantFills = paintOf(p.hostInk);
+    } else if (p.kind === 'nest' && p.hostInk && (!p.hostInkStates || p.hostInkStates.includes(state ?? 'rest'))
+      && Object.entries(p.hostInkWhen ?? {}).every(([axis, vs]) => vs.includes(axisValue(axis) ?? ''))) {
+      // HOST-TO-NEST PAINT (owner decisions Q-FL1 A and Q-FL1.1 A, #3554; #3038; `PartDef.hostInk`). A nest otherwise keeps
+      // its own component's paint; one that declares `hostInk` takes the HOST's inks, each resolved here exactly as a part
+      // of the host would resolve it, so the disabled branch asks for the on-fill form where the host's disabled fill lands.
+      // Where the host keys nothing for the slot at this coordinate, nothing is pushed and the nested component's own ink
+      // stands. The glyphs' ink rides `descendantFills`, painted on every VECTOR inside the node (#2380), and the words'
+      // `nestTextInk`. What the built member has no layer for is `nestCodeInk`, which no executor writes.
+      const { text, icon, ring } = p.hostInk;
+      const drawn = hostInkBuilt(def.id, name, p, p.nesting?.kind === 'nest-fixed' || p.nesting?.kind === 'nest-exposed' ? nestVariantOf(p.nesting) : {});
+      if (text) nestTextInk = paintOf(text);
+      const iconInk = icon && paintOf(icon), ringInk = ring && paintOf(ring);
+      if (drawn) descendantFills = iconInk;
+      if ((iconInk && !drawn) || ringInk) nestCodeInk = { ...(iconInk && !drawn ? { icon: iconInk } : {}), ...(ringInk ? { ring: ringInk } : {}) };
     }
 
     // The placeholder lands only on a TEXT node, and only where the def declares a TEXT property for
@@ -2771,6 +2792,7 @@ export const figmaAnatomyPlan = (
       // An inset instance's ink travels with it, onto the child (below): the wrapper frame draws nothing.
       ...(descendantFills && glyphInset === undefined ? { descendantFills } : {}),
       ...(nestTextInk ? { nestTextInk } : {}),
+      ...(nestCodeInk ? { nestCodeInk } : {}),
       ...(p.grid ? { layoutMode: 'GRID' as const, gridColumns: p.grid.columns } : p.layout
         ? {
             layoutMode: p.layout.direction === 'row' ? ('HORIZONTAL' as const) : ('VERTICAL' as const),
@@ -3221,14 +3243,14 @@ export const applyDialogTitleSize = (def: ComponentDef, size: DialogTitleSize): 
 // ── BANNER STYLE (#2924) ────────────────────────────────────────────────────────────────────────
 //
 // One brand-wide surface for every banner (owner Q693 A, Q707 A): Tinted, today's banner, fills it with the tone's tint;
-// Outlined fills it with the page color and keeps the 1px tone edge. A VALUE setting (#2959's rule): it moves one fill
-// binding per tone, so Banner keeps its 8 members and every axis, property and layer name, and a brand switch reaches an
-// existing file through Update. No token is added: `color.background.primary` is emitted for every brand, and the edge,
-// the glyph and the inks bind what they bound. Bold, a solid tone fill, is held on #3038: it needs the nested action and
-// dismiss re-pointed at the on-color, which no materializer can do.
+// Outlined fills it with the page color and keeps the 1px tone edge; Bold (#3038) fills it with the solid tone. A VALUE
+// setting (#2959's rule): it moves color bindings and no structure, so Banner keeps its members and every axis, property and layer name, and a brand switch reaches an
+// existing file through Update. No token is added: `color.background.primary` and every role Bold binds are
+// emitted for every brand. At Outlined the edge, the glyph and the inks bind what they bound.
 
-/* The defs the setting reaches each name their per-tone fill keys in `levers.bannerStyle.fills` (#3698 R5). Banner only
- * (Q4 A on #2924): Toast sits on the inverse surface with no tint, and FieldMessage has no surface. */
+/* The defs the setting reaches each name their per-tone fill keys in `levers.bannerStyle.fills`, and the inks their nested
+ * parts take at Bold in `boldInks` (#3698 R5). Banner only (Q4 A on #2924): Toast sits on the inverse surface with no tint,
+ * and FieldMessage has no surface. */
 /** What each tone's fill binds at Tinted: the tone's tint, and for the neutral tone (#3225) the first surface step (#5185). */
 const bannerTintOf = (tone: string): string => (tone === 'neutral' ? 'color.foreground.primary' : `color.foreground.${tone}-subtle`);
 
@@ -3236,22 +3258,40 @@ const bannerTintOf = (tone: string): string => (tone === 'neutral' ? 'color.fore
  * Materialize a def for the brand's `bannerStyle` lever (#2924). The IDENTITY under `tinted` and for any def not in
  * `levers.bannerStyle`: it returns the same object, so every Tinted plan is byte-identical to before. Under `outlined`
  * each `<tone>.fill` key binds the page color, `color.background.primary`.
+ *
+ * `bold` (#3038, owner decisions of 2026-12-30) fills each status tone with its solid color, `color.foreground.<tone>`. All that
+ * sits on it is one color: the words in `color.text.on-<tone>`, the glyphs in `color.icon.on-<tone>`, both contracted to that
+ * fill. The edge is transparent, not removed: it adds no color, and in forced colors, where the fill goes, it still shows. The
+ * nested parts take their inks from `boldInks`, on those tones alone. The NEUTRAL tone keeps its Tinted look (Q2 B).
+ *
  * THROWS when a key does not hold its tone's tint, `color.foreground.<tone>-subtle` (the neutral tone's
  * `color.foreground.primary`, #3225, #5185): rebinding anything else is the
  * silent-loss shape.
  */
 export const applyBannerStyle = (def: ComponentDef, style: BannerStyle): ComponentDef => {
   if (style === 'tinted') return def;
-  const keys = def.levers?.bannerStyle?.fills;
-  if (!keys) return def;
-  const tokens = { ...def.tokens };
-  for (const key of keys) {
+  const lever = def.levers?.bannerStyle;
+  if (!lever) return def;
+  const tokens = { ...def.tokens }, solid: string[] = [];
+  for (const key of lever.fills) {
     const [tone = ''] = key.split('.');
     if (def.tokens[key] !== bannerTintOf(tone))
       throw new Error(`${def.id}: "Banner style" rebinds ${key} from ${bannerTintOf(tone)}, and the def binds ${def.tokens[key] ?? 'nothing'} there`);
-    tokens[key] = 'color.background.primary';
+    if (style === 'outlined') tokens[key] = 'color.background.primary';
+    else if (tone !== 'neutral') {
+      solid.push(tone);
+      Object.assign(tokens, { [key]: `color.foreground.${tone}`, [`${tone}.border`]: 'color.border.transparent', [`${tone}.label`]: `color.text.on-${tone}`, [`${tone}.body`]: `color.text.on-${tone}`, [`${tone}.icon`]: `color.icon.on-${tone}` });
+    }
   }
-  return { ...def, tokens };
+  if (style === 'outlined') return { ...def, tokens };
+  const parts = { ...def.anatomy!.parts };
+  // A part that already pushes an ink pushes it on every tone; one that starts to at Bold does so on the solid tones only.
+  for (const [name, inks] of Object.entries(lever.boldInks)) {
+    const was = parts[name];
+    if (was?.kind !== 'nest') throw new Error(`${def.id}: "Banner style" colors the nested part '${name}', and the def has ${was ? `a '${was.kind}' part` : 'no part'} there`);
+    parts[name] = { ...was, hostInk: { ...was.hostInk, ...inks }, ...(was.hostInk ? {} : { hostInkWhen: { tone: solid } }) };
+  }
+  return { ...def, tokens, anatomy: { ...def.anatomy!, parts } };
 };
 
 /* The part the brand's `currentIndicator` lever reaches is named in `levers.currentIndicator.bar` (#3345, #3698 R5):

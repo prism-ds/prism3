@@ -19,7 +19,8 @@ import { SAVE_FIRST } from './leave-guard';
 export type MessageType = 'banner' | 'confirm' | 'toast';
 type Button = { readonly label: string; /** The button's `data-p3`. */ readonly hook: string };
 type Words = { readonly title: string; readonly body?: string; /** Technical text, behind Details. */ readonly detail?: string | null;
-  /** The closing button's name, where it depends on what is said. */ readonly dismiss?: string; /** The level, where it does. */ readonly level?: MessageLevel };
+  /** The closing button's name, where it depends on what is said. */ readonly dismiss?: string; /** The level, where it does. */ readonly level?: MessageLevel;
+  /** The first button's name, the same way. */ readonly act?: string };
 type Entry = { readonly type: MessageType; readonly level: MessageLevel;
   readonly say: (...args: any[]) => Words;
   /** Up to two. */
@@ -69,6 +70,14 @@ const fileMessages = () => list({
   'file-brand-refused': { type: 'banner', level: 'danger', say: FILE_BRAND, actions: TO_START },
   /** #1994. */
   'file-brand-unreadable': { type: 'banner', level: 'danger', say: FILE_BRAND, actions: TO_START },
+  /** #6310 (Q-ST1 A), DRAFT: an agent's brand opened in place of Start. */
+  'agent-brand-set': { type: 'banner', level: 'info', say: (name: string) => ({ title: `Your agent set up this file with ${name}.` }) },
+  /** #6310 (Q-ST1 A), DRAFT: the same, waiting while Start holds what was typed there. */
+  'agent-brand-waits': { type: 'banner', level: 'info', say: (name: string) => ({ title: `Your agent set up this file with ${name}.` }), actions: [{ label: 'Open it', hook: 'agent-brand-open' }] },
+  /** #6614 (owner B), DRAFT: an agent's brand took the place of one picked on Start that the file never held. */
+  'agent-brand-replaced': { type: 'banner', level: 'info', say: (name: string, picked: string) => ({ title: `Your agent’s brand replaced ${picked}`,
+    body: `This file now has ${name}. You had picked ${picked} here and not added it to the file.`, act: `Bring ${picked} back` }),
+    actions: [{ label: 'Bring it back', hook: 'agent-brand-back' }] },
   /** #5484 (Q-FR4 A), DRAFT: the first time this person opens a file that already has a brand. */
   'file-set-up': { type: 'banner', level: 'info', say: (name: string) => ({ title: `This file is set up with ${name}.` }), actions: [{ label: 'See what’s in this file', hook: 'file-summary-open' }] },
   /** #3697 R9: the file's brand, held because it arrived after the designer acted. On a card, as the kept work is (#5484 step 7). DRAFT. */
@@ -156,7 +165,7 @@ export const message = <K extends MessageId>(id: K, args: Args<K>, ...runs: read
   const w = e.say(...args);
   const act = (b: Button, i: number, label = b.label): MessageAction[] => { const run = runs[i]; return run ? [{ ...b, label, run }] : []; };
   const all = e.actions ?? [];
-  return { id, type: e.type, level: w.level ?? e.level, title: w.title, body: w.body ?? null, detail: w.detail ?? null, actions: all.flatMap((b, i) => act(b, i)), dismiss: (e.dismiss && act(e.dismiss, all.length, w.dismiss)[0]) ?? null, ...(e.heard ? { heard: e.heard } : {}) };
+  return { id, type: e.type, level: w.level ?? e.level, title: w.title, body: w.body ?? null, detail: w.detail ?? null, actions: all.flatMap((b, i) => act(b, i, i === 0 ? w.act : undefined)), dismiss: (e.dismiss && act(e.dismiss, all.length, w.dismiss)[0]) ?? null, ...(e.heard ? { heard: e.heard } : {}) };
 };
 /** A toast's words: it has no button and no Details. */
 export const toastLine = <K extends 'run-finished' | 'run-stopped' | 'write-finished' | 'write-stopped'>(id: K, ...args: Args<K>): string => message(id, args).title;

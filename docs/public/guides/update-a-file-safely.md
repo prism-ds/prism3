@@ -74,6 +74,8 @@ When the brand changes after a set is built, or a newer Prism3 draws a set diffe
 As the drawer opens, the plugin checks each due set and writes nothing. While it reads the file, the drawer's foot says "Reading this file…". Then the foot counts the sets as they're checked, for example "Checked 7 of 20 sets". <!-- src: apps/studio/src/state/update-file.ts@"checkReading: 'Reading".."checkedOf: (done: number" --> The set being checked reads "Checking…". <!-- src: apps/studio/src/state/update-file.ts@"checkingSet: 'Checking" --> Each checked set says what would change, such as "4 of 12 variants change · 1 kept and marked deprecated · 2 edited by hand", "1 usage panel to draw" when no variant changes, or "No variant changes". Variants with no as-built record, those edited by hand, and those of a size turned off are counted on the line too. <!-- src: apps/studio/src/state/update-file.ts@"/** #3421 (DRAFT, Q3421"..": c.upToDate ? 'No variant" -->
 A set built before Prism3 kept a record of what it drew is "not checked yet". Choose **Check *N* sets** to check them; any that would change join **Components**. <!-- src: apps/studio/src/state/update-file.ts@"unrecorded: (n: number".."checkUnrecorded: (n:" -->
 
+To see what was changed before you choose, press "Show 2 edits", with the count for that set, in the set's row. Each edited variant is listed with the layer and the setting, your value beside Prism3's, and **Show in Figma** selects the layer. <!-- src: apps/studio/src/state/update-file.ts@"editsShow: (n: number".."editShow: 'Show in Figma'" --> A variant with a layer added or removed stays as it is whichever you choose, and the list says so. <!-- src: apps/studio/src/state/update-file.ts@"editsLeft: 'With a layer"#3989a8aa -->
+
 When a set in the Queue carries hand edits, its row shows **Hand-edited** after its name and its own choice at the row's end, so each set keeps or replaces its edits on its own: <!-- src: apps/studio/src/state/update-file.ts@"word: { settings: 'Brand settings'" -->
 
 - **Keep**, the default: each edit stays. A set whose edits hold back changes is listed under **Kept edits** until you choose **Overwrite** or **Accept as baseline** for it. <!-- src: apps/studio/src/state/update-file.ts@"keptSub: (n: number)" -->
@@ -109,7 +111,7 @@ Open **Updates** again to check afresh. <!-- src: apps/studio/src/state/update-f
 
 ### Flush icon button: three components are now one
 
-Flush icon button used to be three components, one per color. It is now one, with a **tone** setting: neutral, the default, or primary. <!-- src: packages/engine/component-renames.ts@"{ def: 'flush-icon-button-neutral', kind: 'def'".."{ def: 'flush-icon-button', kind: 'combine'" --> In a file built before, update the flush icon button and the sets that nest it together, and this is what happens:
+Flush icon button used to be three components, one per color. It is now one, with a **tone** setting: neutral, the default, or primary. <!-- src: packages/engine/component-renames.ts@"{ def: 'flush-icon-button-destructive', kind: 'drop'".."{ def: 'flush-icon-button', kind: 'combine'" --> In a file built before, update the flush icon button and the sets that nest it together, and this is what happens:
 
 | In the file | After the update |
 |---|---|
@@ -168,7 +170,7 @@ The update saves a version and writes the sets first. Then it reads each size ag
 
 Some changes leave no trace in that record. The row names the likeliest, and a variant with nothing but these is removed with its size, so look through the sizes before you check the row: <!-- src: apps/studio/src/state/update-file.ts@"dropSizesUnseen: 'Prism3 can"#93811321 -->
 
-- **Place and shape:** a layer moved or resized, or its scrolling.
+- **Place and shape:** a layer moved or resized, or its scrolling. Prism3 now records where it puts focus rings, spinners, badges, and pinned icons and bars, so moving one of those far enough to see does count, but only in a variant built or updated since.
 - **Color:** the opacity of a color bound to a variable, or a gradient's angle.
 - **Inside a nested component:** a change made on one of its layers, such as text typed there, rather than through its properties.
 - **Prototype and motion:** a timeline, or the timing or web address of the variant's own link.
@@ -267,7 +269,7 @@ The run log names each one. <!-- src: apps/plugin/src/rename-modes.ts@"export co
 
 ### When a brand is renamed or removed
 
-Before you update, the Queue's row for variables and styles names each brand this update adds or stops writing. <!-- src: apps/studio/src/state/file-brands.ts@"export const brandChangeLines".."now.length > 0))];\n};"#6dff84a4 -->
+Before you update, the Queue's row for variables and styles names each brand this update adds or stops writing. <!-- src: apps/studio/src/state/file-brands.ts@"export const brandChangeLines".."now.length > 0))];\n};"#89dcede5 -->
 
 - **You removed the only added brand.** Frames set to it change to the main brand.
 - **You removed one of several.** Frames set to it keep its colors and fonts, but can take the main brand's weights, corners, control heights and motion. Its mode stays in the `brand` collection, and the run log names it.

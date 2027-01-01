@@ -1914,6 +1914,10 @@
           "medium",
           "small",
           "large"
+        ],
+        "surface": [
+          "default",
+          "inverse"
         ]
       },
       "props": [
@@ -1959,6 +1963,14 @@
             "small",
             "medium",
             "large"
+          ]
+        },
+        {
+          "name": "surface",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
           ]
         },
         {
@@ -7905,6 +7917,7 @@
           "button",
           "button-destructive",
           "button-neutral",
+          "counter",
           "flush-icon-button",
           "focus-ring",
           "icon-button",
@@ -11666,6 +11679,14 @@
       },
       {
         "id": "button-neutral",
+        "default": "default",
+        "values": [
+          "default",
+          "inverse"
+        ]
+      },
+      {
+        "id": "counter",
         "default": "default",
         "values": [
           "default",

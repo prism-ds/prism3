@@ -156,6 +156,7 @@
       "body": "BOOLEAN",
       "close": "BOOLEAN",
       "icon": "BOOLEAN",
+      "neutral icon": "BOOLEAN",
       "rich body": "BOOLEAN",
       "title": "BOOLEAN",
       "↳ body content": "SLOT",
@@ -596,9 +597,13 @@
         "disabled",
         "focus-visible",
         "rest"
+      ],
+      "surface": [
+        "default",
+        "inverse"
       ]
     },
-    "members": 18,
+    "members": 36,
     "properties": {
       "label": "BOOLEAN",
       "message": "BOOLEAN",

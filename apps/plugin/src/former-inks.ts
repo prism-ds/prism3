@@ -32,3 +32,16 @@ export const formerInks = (plan: AnatomyPlan, part: string): string[] => {
   const at = new Map(coordPairs(coordKey(planComponentName(plan)) ?? ''));
   return mine.filter((r) => Object.entries(r.where ?? {}).every(([a, v]) => at.get(a) === v)).map((r) => r.was);
 };
+
+/**
+ * THE COLORS A SETTING SETS INSIDE A PART, AND ANOTHER SETTING DOESN'T (#3038). Banner in Bold colors its nested title, link and
+ * close button; in the other two styles each keeps its own color, so the plan writes nothing there. A color set on a nested layer
+ * stays until something is written over it, so a set that leaves Bold would keep a white title on a light tint. The update gives
+ * each its component's own color back, where it holds one of these and nobody changed it. The action isn't here: every style colors it.
+ */
+const STATUS = ['info', 'success', 'warning', 'danger'];
+const SETTING_INKS: readonly { def: string; parts: readonly string[]; inks: readonly string[] }[] = [
+  { def: 'banner', parts: ['title', 'link'], inks: STATUS.map((t) => `color/text/on-${t}`) },
+  { def: 'banner', parts: ['close'], inks: STATUS.map((t) => `color/icon/on-${t}`) },
+];
+export const settingInks = (def: string, part: string): readonly string[] => SETTING_INKS.find((r) => r.def === def && r.parts.includes(part))?.inks ?? [];

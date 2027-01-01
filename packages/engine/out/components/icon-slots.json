@@ -1006,6 +1006,18 @@
       "glyph": "close",
       "nests": "flush-icon-button"
     },
+    "banner.neutralGlyph": {
+      "component": "banner",
+      "part": "neutralGlyph",
+      "mirror": "never",
+      "when": {
+        "tone": [
+          "neutral"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "status-info-solid"
+    },
     "banner.toneGlyph": {
       "component": "banner",
       "part": "toneGlyph",

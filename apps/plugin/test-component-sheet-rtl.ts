@@ -41,7 +41,7 @@
  *   leave the copy's font refusal unread                      → `drawn/a face Figma stands in` (#6873)
  */
 import './fast-yield';
-import { EXAMPLE_BRANDS_JSON, brandTheme, type BrandInput } from '@prism3/engine';
+import { DEF_RENAMES, EXAMPLE_BRANDS_JSON, brandTheme, type BrandInput, type DefRename } from '@prism3/engine';
 import { RTL_CHOICES, componentDefs, rtlSets, rtlSpec, type RtlMove, type RtlNodePlan } from '@prism3/engine/components';
 import { readFileSync } from 'node:fs';
 import { buildBoth, copySet } from './both-ways';
@@ -93,6 +93,14 @@ ok(!rtl(plan({ facts: { ...field.facts, remote: true, whole: false }, records: {
 ok(!rtl(plan({ facts: field.facts, records: { ...field.records, stamped: 0, recorded: 0 } }, LISTS)), 'gate/only the name of one of ours, and no record that Prism3 built it: no section');
 const chip = foreignChip();
 ok(!rtl(plan({ facts: await readFacts(chip.set, chip.host), records: await readRecords(chip.set, () => null) }, LISTS)), 'gate/a component Prism3 didn\'t make has none');
+
+// #6653: a brand saved before a component was renamed lists its old id, and its sheet is the same. The rename is put in here.
+{
+  const rows = DEF_RENAMES as DefRename[];
+  rows.push({ def: 'old-text-field', kind: 'def', to: 'text-field', issue: 6653 });
+  is(JSON.stringify(plan(field, arabic(['old-text-field']))), JSON.stringify(shown), 'gate/listed by an older id: the same sheet');
+  rows.pop();
+}
 
 console.log('\nwhat it says\n');
 is(table(shown, 'What moves'), [HEAD, ['label, message', ...LEFT], ['control, from the left', 'leadingVisual, entry, trailingVisual', 'trailingVisual, entry, leadingVisual'], ['control / content', ...LEFT], LAST], 'rows/Text field: what moves');

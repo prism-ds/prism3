@@ -128,6 +128,7 @@ const ADMITS: Readonly<Record<string, readonly Kind[]>> = {
   fixedPaint: ['slot', 'overlay', 'nest'],
   hostInk: ['nest'],
   hostInkStates: ['nest'],
+  hostInkWhen: ['nest'],
   literal: ['box', 'text', 'nest'],
   tileEdge: ['vector'],
   glyph: ['vector'],

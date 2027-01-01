@@ -16,11 +16,13 @@
  * or a value disappears without an entry here. The pattern is `materialization-renames.ts`'s, one layer
  * over: an authored rule supplies the pairing, and a diff read from git supplies the compulsion.
  *
- * PURE, and it imports nothing that produces a coordinate (only `rtl-source-id.ts`, which reads a set's name). The lint checks this ledger against coordinates
+ * PURE, and it imports nothing that produces a coordinate (only `rtl-source-id.ts`, which reads a set's name, and
+ * `def-renames.ts`, its own whole-component rows). The lint checks this ledger against coordinates
  * made by another revision of the engine; a ledger derived from today's projection would agree with it
  * by construction (`docs/34` shape 11).
  */
 
+import { DEF_RENAMES, followDefRenames } from './def-renames';
 import { RTL_PREFIX, sourceIdOf } from './rtl-source-id';
 
 /** One declared change to a def's variant coordinates. `issue` is the issue that made the change. */
@@ -124,10 +126,10 @@ export type ComponentRename =
  * axis does.
  */
 export const COMPONENT_RENAMES: readonly ComponentRename[] = [
+  // Every whole-component rename, from its own file (#6653). Add one THERE, not here.
+  ...DEF_RENAMES,
   { def: 'accordion', kind: 'axis', from: 'position', to: 'icon position', issue: 2592 },
   { def: 'accordion', kind: 'axis', from: 'iconPosition', to: 'icon position', issue: 2592 },
-  // #2759 PR 3 — Tab is renamed Tab item (owner decision Q353). It is Tabs' slot item, so it stays unprefixed (Q394 A).
-  { def: 'tab', kind: 'def', to: 'tab-item', issue: 2759 },
   { def: 'checkbox-control', kind: 'move', axis: 'state', from: 'error', to: { state: 'rest', status: 'error' }, issue: 2751 },
   { def: 'switch-control', kind: 'move', axis: 'state', from: 'error', to: { state: 'rest', status: 'error' }, issue: 2751 },
   // Q-CC1 A (#3554): the code input cell's error state was a character in the danger border, so it lands on `filled`.
@@ -165,17 +167,11 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'switch-row', kind: 'part', from: 'trackBox', to: 'controlCell', issue: 2759 },
   { def: 'field-label', kind: 'part', from: 'text', to: 'label', issue: 2759 },
   { def: 'badge', kind: 'part', from: 'text', to: 'label', issue: 2759 },
-  // #3148 (owner decision Q847 A) — BrandMark is ProviderLogo: the sets are third-party providers' logos, not the
-  // design system's own brand. Each mark is a single top-level component, so an update renames `brand-mark/<kind>/<name>`
-  // to `provider-logo/<kind>/<name>` in place, every component keeping its id. The #2343 entries below were written
-  // under the old id and name the new one, as entries after a def rename do.
-  { def: 'brand-mark', kind: 'def', to: 'provider-logo', issue: 3148 },
   // #4113 (owner decision OD-I1 A): Image placeholder became Image. Its #2759 part entry names the new id, as entries
   // after a def rename do, so a file built before #2759 still has its marker layer renamed in place. The `marker`
   // boolean retired for the `status` axis (OD-I2 A), so both its spellings are dropped: `marker`, and `Marker` from
   // before #2759 (whose `property-rename` into `marker` would now name a property the set no longer declares). An old
   // member lands on `status=empty`, the axis default, and looks as it did.
-  { def: 'image-placeholder', kind: 'def', to: 'image', issue: 4113 },
   { def: 'image', kind: 'property', property: 'marker', issue: 4113 },
   { def: 'image', kind: 'property', property: 'Marker', issue: 4113 },
   // #5424 (owner decision, 2026-12-15): Textarea's `message` and `character count` switches are replaced by its `footer`
@@ -294,7 +290,6 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   ...(['minus-filled', 'plus-filled', 'plus-circle', 'plus-circle-filled', 'eye-filled', 'eye-off-filled'] as const)
     .map((value) => ({ def: 'icon', kind: 'drop', axis: 'name', value, issue: 5123 }) as const),
   { def: 'link', kind: 'merge', axis: 'selection', into: 'unselected', gone: ['selected'], issue: 4981 },
-  { def: 'page-nav-item', kind: 'def', to: 'nav-item', issue: 4981 },
   { def: 'nav-item', kind: 'merge', axis: 'size', into: 'medium', gone: ['small'], issue: 4981 },
   { def: 'page-nav', kind: 'merge', axis: 'size', into: 'medium', gone: ['small'], issue: 4981 },
   // #5094 — the re-point above kept each placed item's node and its current state, but not its label: PageNav.Item's
@@ -347,7 +342,6 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // #5629 (owner decision C, 2026-12-22) — Flush icon button is one component with a `tone` axis. The neutral set, which six
   // components nest, is renamed into it in place; the old primary set, which held the bare id, gives it up and its placed
   // instances move to `tone=primary`. Destructive has no tone, so its set stays, deprecated.
-  { def: 'flush-icon-button-neutral', kind: 'def', to: 'flush-icon-button', issue: 5629 },
   { def: 'flush-icon-button-destructive', kind: 'drop', issue: 5629 },
   { def: 'flush-icon-button', kind: 'combine', axis: 'tone', own: 'primary', aside: 'flush-icon-button-primary', left: ['flush-icon-button-destructive'], issue: 5629 },
   // #2456: Toast's message is a nested Title, edited on its layer. Nothing is carried: no toast has been placed (owner decision, 2026-12-26).
@@ -405,19 +399,8 @@ export const slotTextMigrationOf = (def: string, ledger: readonly ComponentRenam
 export const nestTextCarriesOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'nest-text' }>[] =>
   ledger.filter((r): r is Extract<ComponentRename, { kind: 'nest-text' }> => r.def === sourceIdOf(def) && r.kind === 'nest-text');
 
-/** The id a def has now, its ledger renames followed (`a` → `b` → `c` resolves to `c`). The id itself when the
- *  ledger does not rename it. A cycle is a ledger error, refused by throwing. */
-export const currentDefId = (id: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): string => {
-  let at = sourceIdOf(id);
-  const seen = new Set([at]);
-  for (;;) {
-    const next = ledger.find((r): r is Extract<ComponentRename, { kind: 'def' }> => r.kind === 'def' && r.def === at);
-    if (!next) return prefixed(id, at);
-    if (seen.has(next.to)) throw new Error(`COMPONENT_RENAMES: the def renames from '${id}' loop back to '${next.to}'`);
-    seen.add(next.to);
-    at = next.to;
-  }
-};
+/** The id a def has now, its ledger renames followed (`followDefRenames`). */
+export const currentDefId = (id: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): string => followDefRenames(id, ledger);
 
 /** Every earlier id the ledger renames into `id`, nearest first: the names a file built before the renames holds
  *  the set under. */

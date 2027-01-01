@@ -50,8 +50,9 @@
  */
 import { redrawKept, setText } from '../ui/lever-kit';
 import { brandState, currentMode, firstRun, page, rp, searchHits, searchQuery, searchSets, setCurrentMode, setPage, setSearch, subscribe, theme as builtTheme } from '../state/store';
-import { appearanceSegments, customModeLabel, MODE_NOTE, modeGroups } from '../state/mode-label';
+import { appearanceSegments, brandLabel, inSentence, MODE_NOTE, modeGroups } from '../state/mode-label';
 import { isDerived, madeFrom } from '../state/verdict';
+import { shownName } from '../state/brand-input';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
 import { escapeTip, glyph, h, hook, linkTile, menuButton, pageHead, tile } from './dom';
 import { messageCards, type MessageCards } from './message-cards';
@@ -262,6 +263,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   readonly collisions: CollisionsLend | null;
   /** #6009: the choice an Update file opens when the file's brand changed under the panel, or null as above. */
   readonly brandMoved: BrandMovedLend | null;
+  /** #6310: an agent's brand waiting while Start holds what was typed: the other areas open it. Null on the web. */
+  readonly waitingBrand: { readonly waits: () => boolean; readonly open: () => void } | null;
   /** #2909: Documentation's reads and writes, or null where there is no Figma file. */
   readonly documentation: DocumentationLend | null;
   /** #5563: Remap's reads and its scan, or null where there is no Figma file. */
@@ -546,7 +549,10 @@ export const mountFrame = (app: HTMLElement, opts: {
   let tokenTarget: string | null = null;
   let lastTheme: PageKey = isMenuPage(page) || page === 'components' ? pageOfTab('brand') : page;
   const goArea = (a: AreaId): void => {
-    if (firstRun() && a !== 'start') return;   // #5345 1b: held until a brand loads
+    if (firstRun() && a !== 'start') {   // #5345 1b: held until a brand loads
+      if (!opts.waitingBrand?.waits()) return;
+      opts.waitingBrand.open();   // #6310: the file has one, so it opens
+    }
     if (a === 'theme') setPage(lastTheme);
     else if (a === 'components') setPage(pageOfTab('components'));
     else { if (a === 'tokens') tokenTarget = null; setPage(a); }
@@ -701,7 +707,7 @@ export const mountFrame = (app: HTMLElement, opts: {
         preview: drawn(previewBody) ? paneTop(previewBody) : was?.preview ?? 0,
       });
     }
-    // A glide in flight belongs to the page being released, and so does any edit note.
+    // A movement in flight belongs to the page being released, and so does any edit note.
     cancelEasedScroll(levers);
     cancelEasedScroll(previewBody);
     dropEdits();
@@ -744,7 +750,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     // The brand as the INPUT holds it, which is what `setModeLever` writes by: an older custom mode names none there.
     const brand = brandState.customModes?.find((m) => m.name === currentMode)?.brand;
     const why = pageNow?.perMode && !isDerived(currentMode) && currentMode !== lightOf(currentMode)
-      ? pageNow.perMode(modeLabel(currentMode), brand === undefined ? null : customModeLabel(brand)) : null;
+      ? pageNow.perMode(modeLabel(currentMode), brand === undefined ? null : inSentence(brandLabel(brand, builtTheme.customModes, shownName(brandState)))) : null;
     const same = mounted === 'palettes' && keptMode !== null;
     if (why === null && !same) { modeLine.remove(); return; }
     setText(modeLineLead, why !== null ? MODE_LINE_COPY.lead(modeLabel(currentMode)) : MODE_LINE_COPY.same);
@@ -806,7 +812,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     // (Palettes reveals its palette itself; Brand has no pairs) is never moved by this. Subscribed after the
     // preview, so the reveal measures the preview this edit repainted.
     paneCleanups.push(subscribe('brand', () => { const s = takeSectionEdit(); if (s) revealEdit(previewBody, s); }));
-    // QA-I11: back where this page was, at once (a restore is not an edit, and does not glide).
+    // QA-I11: back where this page was, at once (a restore is not an edit, and draws no movement).
     const at = scrollMemo.get(moved);
     levers.scrollTo({ top: at?.levers ?? 0, behavior: 'instant' });
     previewBody.scrollTo({ top: at?.preview ?? 0, behavior: 'instant' });
@@ -873,7 +879,7 @@ export const mountFrame = (app: HTMLElement, opts: {
         mountStart(menuPage, opts.start, menuCleanups);
       }
     }
-    rail.paint(homeView ? null : areaOfPage(page), firstRun() && !homeView);
+    rail.paint(homeView ? null : areaOfPage(page), firstRun() && !homeView && !opts.waitingBrand?.waits());
     // #7032: the short window's first row is for the panes alone, so it is set again as they come and go.
     if (layout !== lastLayout) { root.dataset.layout = layout; lastLayout = layout; syncSticky(); }
     root.dataset.pane = pane;
@@ -983,6 +989,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   }
 
   // A page change from anywhere: a tab, the Pages menu, a Continue button, a brand load.
+  // #6310: an agent's brand that starts waiting while Start shows lets the other areas go.
+  if (opts.waitingBrand) cleanups.push(subscribe('host', () => { if (firstRun()) render(); }));
   cleanups.push(subscribe('page', () => {
     if (areaOfPage(page) === 'theme') lastTheme = page;
     place = placeOfPage(page);

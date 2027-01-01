@@ -55,12 +55,14 @@ On **Palettes**, your colors are pinned as anchors on their ramps and never shif
 
 Under **Brand** › **Modes**, **Brands in this file** lists the main brand, then each brand you added. <!-- src: apps/studio/src/state/file-brands.ts@"label: 'Brands in this file'" -->
 
-- **Add a brand** starts a brand as a copy of the main brand's Light. <!-- src: apps/studio/src/state/file-brands.ts@"add: 'Add a brand'" --> It gets its own copy of the main brand's colors, so recoloring one never changes the other. Its Dark is generated, and you can edit it. Grays, status colors, type, corners and motion are shared until you change them for the new brand. <!-- src: apps/studio/src/state/file-brands.ts@"export const addBrandCopy".."return slug;\n};"#8b6c8cb9 -->
+- **Add a brand** starts a brand as a copy of the main brand's Light. <!-- src: apps/studio/src/state/file-brands.ts@"add: 'Add a brand'" --> It gets its own copy of the main brand's colors, so recoloring one never changes the other. Its Dark is generated, and you can edit it. Grays, status colors, type, corners and motion are shared until you change them for the new brand. <!-- src: apps/studio/src/state/file-brands.ts@"export const addBrandCopy".."return slug;\n};"#39d8a422 -->
 - Its colors are on **Palettes**, each named for the brand, such as `brand-2-primary`.
 - To start from a `design.md` instead, choose **Add a brand…** in the brand menu.
 - To edit a brand's settings, pick it in the brand menu first.
-- To rename a brand, type over its name. The line under the field is the name Figma and code use, in lowercase with hyphens. A name another brand or mode already has is refused. <!-- src: apps/studio/src/state/file-brands.ts@"export const renameBrand".."BRANDS_COPY.refused(kept));\n};"#3d27258c -->
+- To rename a brand, type over its name. The line under the field is the name Figma and code use, in lowercase with hyphens. The name shows as you typed it. A name another brand shows, or whose Figma and code form another brand or mode already has, is refused. <!-- src: apps/studio/src/state/file-brands.ts@"export const renameBrand".."BRANDS_COPY.refused(kept));\n};"#eb4bffe9 --> If two brands would show one name, as two brand files can give, only one keeps it: the main brand, or else the first in the list. The other shows the words of its short name, or, where the main brand has those too, the short name as Figma writes it. <!-- src: apps/studio/src/state/mode-label.ts@"Of two added brands typed alike".."return plain;\n};"#5095821a -->
 - **Remove** asks first, and lists what goes: the brand's settings and its colors. <!-- src: apps/studio/src/state/file-brands.ts@"remove: 'Remove'" --> A color something else in the file uses stays. **Undo remove**, beside the brand switcher, brings the brand back until your next edit. <!-- src: apps/studio/src/state/file-brands.ts@"undo: 'Undo remove'" -->
+
+The main brand's name can't be one an added brand shows either. <!-- src: apps/studio/src/state/file-brands.ts@"export const mainNameTaken".."return !!typed.trim()"#9552a4f2 -->
 
 The main brand can't be removed. To start over with another, choose **New project…** in the brand menu.
 

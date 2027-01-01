@@ -27,7 +27,7 @@ const find = (n: PNode | undefined, name: string): PNode | undefined => {
   return undefined;
 };
 export const locate = (root: PNode, path: readonly string[]): PNode | undefined => { let at: PNode | undefined = root; for (const s of path) at = find(at, s); return at; };
-const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : undefined);
+export const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : undefined);
 
 /** The hex `v` resolves to for `node`, in the node's mode (Q2830.9 A): `#RRGGBB`, and its alpha as a percent when below
  *  1 (`#FFFFFF 10%`). Undefined when the host cannot resolve it. */

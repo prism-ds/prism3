@@ -21,6 +21,8 @@
  *     `….link.rest` now. Left alone it would draw nothing, and the next update would change the link color.
  *   - #5729 (owner decision A, 2026-12-22): an icon name #5131 removed takes its successor (`icon-map.ts`). Before the
  *     anchors, because the build refuses an old icon name ahead of them.
+ *   - #1756 (Q-MH13 A): `motionPersonality.brandOnly`, a brand's own stored motion numbers, is dropped. Nothing read
+ *     them, so no motion changes. Before anything that builds the brand, which refuses the group.
  *   - #4206 (owner decision A, 2026-11-19): `typography.links: []` (refused since #3707) is dropped, so the default applies.
  *   - #5068: a `typography.links` without bare `body` and `caption` (refused since #4040) gets both back, first, with every
  *     other entry kept in its stored order. A sized one (`body.lg`) goes, since the bare one covers its size.
@@ -52,6 +54,7 @@ export type StoredRepair =
   | ({ readonly kind: 'mode' } & ModeRename)
   | { readonly kind: 'icons'; readonly renamed: IconNameMigration['renamed']; readonly dropped: IconNameMigration['dropped'] }
   | { readonly kind: 'radio-dot'; readonly from: unknown; readonly to: number }
+  | { readonly kind: 'brand-only'; readonly names: readonly string[] }
   | { readonly kind: 'link-rest' }
   | { readonly kind: 'links-empty' }
   | { readonly kind: 'links-required' }
@@ -124,6 +127,13 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
   if (renamed.length) {
     if (icons) b.icons = icons; else delete b.icons;
     repairs.push({ kind: 'icons', renamed, dropped });
+  }
+
+  const mp = b.motionPersonality;
+  if (isObj(mp) && 'brandOnly' in mp) {
+    repairs.push({ kind: 'brand-only', names: isObj(mp.brandOnly) ? Object.keys(mp.brandOnly) : [] });
+    delete mp.brandOnly;
+    if (!Object.keys(mp).length) delete b.motionPersonality;
   }
 
   const t = b.typography;

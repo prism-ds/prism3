@@ -25,13 +25,13 @@
  *
  * SEARCH (Q3) filters this panel in place, by each lever's label, description and key.
  */
-import { currentMode, lastError, rebuild, rp, searchQuery, setCurrentMode, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { brandState, currentMode, lastError, rebuild, rp, searchQuery, setCurrentMode, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import {
   MODE_NAME, MODE_ROWS, ROOT_RE, currentRoot, hcDarkLocked, modesOn, namespaceNote,
   planModeOff, renameNamespace, setModeOff, setModeOn, setName, shownName, takeIdFromName,
 } from '../state/brand-input';
-import { BRANDS_COPY, BRANDS_IN_FIGMA, addBrandCopy, addedBrands, brandRemovalLines, renameBrand } from '../state/file-brands';
-import { customModeLabel } from '../state/mode-label';
+import { BRANDS_COPY, BRANDS_IN_FIGMA, addBrandCopy, addedBrands, brandRemovalLines, mainNameTaken, renameBrand, brandNameOf } from '../state/file-brands';
+import { inSentence } from '../state/mode-label';
 import { baseOf, isDerived, verdictOf } from '../state/verdict';
 import { arabic, landOnLanguages, setLandOnLanguages } from '../state/languages-input';
 import { languagesRow } from './languages';
@@ -77,7 +77,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     // A mode turned off may be the one the preview shows: the preview goes back to the first mode.
     if (!(rp.modes as readonly string[]).includes(currentMode)) setCurrentMode(rp.modes[0]);
   };
-  const shape = (): string => JSON.stringify([confirm, nameNote, addedBrands(), !!arabic(), lend.fonts().hostFonts.length > 0]);
+  const shape = (): string => JSON.stringify([confirm, nameNote, addedBrands().map((s) => [s, brandNameOf(s)]), !!arabic(), lend.fonts().hostFonts.length > 0]);
   const focusHook = (role: string): HTMLElement | null => root.querySelector<HTMLElement>(`[data-p3="${role}"]`);
   /** Turn a mode off, atomically (`setModeOff`): taken whole, or refused with the brand left as it was. */
   const turnOff = (mode: (typeof MODE_ROWS)[number]['mode']): void => {
@@ -93,7 +93,34 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
   // ── Identity: name and namespace side by side, the notes under both ─────────────────────────────
   const identity = (): Built => {
     const nameB = leverBlock('name', { label: 'Brand name', forId: 'p3-brand-name' });
-    const name = textField('p3-brand-name', 'brand-name', { onInput: (v) => { lastEdited = 'name'; setName(v); }, onCommit: () => { if (takeIdFromName()) edit('name', () => {}); } });
+    // Q-AM3 A: a name an added brand shows is refused here too. The field saves as it is typed, so a taken name is not
+    // written, and leaving the field on one puts back the name from before this edit, with the line a taken name has.
+    let editing: { was: string | undefined } | null = null, refusedFor: unknown = null;
+    const refused = hook(h('p', 'p3-sub p3-idrefused'), 'brand-name-refused');
+    // Under both fields, in a row of its own: the row aligns its fields at their ends, so a line inside the name's column
+    // would lift that field over the namespace's. In the document only while it has something to say.
+    const unsay = (): void => { refusedFor = null; refused.remove(); };
+    const name = textField('p3-brand-name', 'brand-name', {
+      onInput: (v) => {
+        lastEdited = 'name';
+        editing ??= { was: brandState.name };
+        unsay();
+        if (!mainNameTaken(v, editing.was)) setName(v);
+      },
+      onCommit: (v, field) => {
+        const was = editing;
+        editing = null;
+        if (was && mainNameTaken(v, was.was)) {
+          setName(was.was ?? '');
+          field.value = shownName();
+          refused.replaceChildren(stateLine(BRANDS_COPY.taken(inSentence(v.trim()), inSentence(shownName())), 'warn'));
+          nameB.el.parentElement!.append(refused);
+          refusedFor = brandState;
+          edit('name', () => {});
+        } else if (takeIdFromName()) edit('name', () => {});
+      },
+    });
+    refused.setAttribute('role', 'alert');
     nameB.ctl.append(name.el);
     const rootB = leverBlock('root', { label: 'Token namespace', forId: 'p3-brand-namespace', desc: 'The start of every token name. Renaming it renames them all.' });
     const ns = textField('p3-brand-namespace', 'brand-namespace', { mono: true, describedBy: 'p3-namespace-note', onInput: (v) => { rootDraft = v; paintNotes(); } });
@@ -144,7 +171,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     return {
       nodes: [row, notes],
       drawn: [
-        { block: nameB, keys: ['name'], sync: () => name.set(shownName()) },
+        { block: nameB, keys: ['name'], sync: () => { name.set(shownName()); if (refusedFor !== null && refusedFor !== brandState) unsay(); } },
         { block: rootB, keys: ['root'], sync: () => {
           // The brand's namespace moved under the draft (a rename, a brand load): the draft goes.
           if (currentRoot() !== rootSeen) { rootSeen = currentRoot(); if (document.activeElement !== ns.el) rootDraft = null; }
@@ -192,7 +219,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     const addHint = h('span', 'p3-sub');
     syncs.push(() => setText(addHint, BRANDS_COPY.addHint(shownName())));
     addedBrands().forEach((slug, i) => {
-      const name = customModeLabel(slug);
+      const name = brandNameOf(slug);
       const row = hook(h('div', 'p3-brandrow'), 'file-brand');
       const line = h('div', 'p3-list-row');
       const noteId = `p3-file-brand-note-${i}`;
@@ -207,7 +234,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
       note.id = noteId;
       if (nameNote?.slug === slug) note.setAttribute('role', 'alert');
       row.append(line, hook(note, 'file-brand-note'));
-      if (confirm?.kind === 'brandremove' && confirm.slug === slug) row.append(brandRemoveConfirm(slug, name));
+      if (confirm?.kind === 'brandremove' && confirm.slug === slug) row.append(brandRemoveConfirm(slug, inSentence(name)));
       cl.append(row);
       syncs.push(() => nm.set(name));
     });
@@ -273,11 +300,12 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
    *  stays in view: its mode has a new name, so the preview follows it by appearance. */
   const rename = (slug: string, typed: string, field: HTMLInputElement): void => {
     const was = theme.customModes?.find((c) => c.name === currentMode);
+    const named = brandNameOf(slug);
     const r = renameBrand(slug, typed, shownName());
-    field.value = customModeLabel(r.slug);
+    field.value = brandNameOf(r.slug);
     const had = nameNote;
     nameNote = r.line ? { slug: r.slug, line: r.line } : null;
-    if (r.slug === slug) { if (had || nameNote) render(); return; }
+    if (r.slug === slug && brandNameOf(slug) === named) { if (had || nameNote) render(); return; }
     lastEdited = 'customModes';
     refusedHere = null;
     rebuild();

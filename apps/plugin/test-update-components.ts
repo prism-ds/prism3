@@ -414,7 +414,12 @@ section('theme — what Apply Theme moves is not a hand edit');
   // Apply Theme moves each variable's VALUE: a bound number reads a new number, a bound paint a new color,
   // and auto-layout re-derives every unbound size and position. The bindings themselves stay.
   let moved = 0, movedBound = 0;
+  // …but for a layer out of the flow, which auto-layout doesn't place (#6294): Tag's ring is pinned to both edges, so it stays as far
+  // from each as it was, and takes its size from its parent's once that has moved (below).
+  const rings: { n: Node; right: number; bottom: number }[] = [];
+  const num = (n: Node, k: string): number => Number(n[k]);
   const walk = (n: Node): void => {
+    if (n.layoutPositioning === 'ABSOLUTE') { const up = n.parent as Node; rings.push({ n, right: num(up, 'width') - num(n, 'x') - num(n, 'width'), bottom: num(up, 'height') - num(n, 'y') - num(n, 'height') }); return; }
     const bv = (n.boundVariables ?? {}) as Record<string, unknown>;
     // A field the shim models as a getter (an instance's measured size) is the host's to move, not ours.
     const nudge = (k: string, by: number): boolean => { try { n[k] = (typeof n[k] === 'number' ? n[k] as number : 10) + by; moved++; return true; } catch { return false; } };
@@ -438,6 +443,16 @@ section('theme — what Apply Theme moves is not a hand edit');
   };
   const paintVars = new Set<string>();
   for (const m of membersOf(b.set)) walk(m);
+  let stretched = 0;
+  for (const { n, right, bottom } of rings) {
+    const up = n.parent as Node, was = [num(n, 'width'), num(n, 'height')].join();
+    const set = (x: Node, k: string, value: number): void => { Object.defineProperty(x, k, { configurable: true, enumerable: true, writable: true, value }); };
+    // The stand-in measures the tag itself, so its new size is written here.
+    set(up, 'width', num(up, 'width') + 7); set(up, 'height', num(up, 'height') + 7);
+    set(n, 'width', num(up, 'width') - num(n, 'x') - right); set(n, 'height', num(up, 'height') - num(n, 'y') - bottom);
+    if ([num(n, 'width'), num(n, 'height')].join() !== was) stretched++;
+  }
+  ok(rings.length >= 5 && stretched === rings.length && rings.every(({ n }) => JSON.stringify(n.constraints) === '{"horizontal":"STRETCH","vertical":"STRETCH"}'), `#6294 premise: every ring out of the flow is pinned to both edges, and stretched with its tag (${stretched} of ${rings.length})`);
   // Each keeps its own alpha: a theme moves a wash's color, not the fact that it is a wash.
   for (const v of (await b.shim.variables.getLocalVariablesAsync()) as { id: string; setValueForMode(m: string, v: unknown): void; resolveForConsumer(n: unknown): { value: { a?: number } } }[])
     if (paintVars.has(v.id)) v.setValueForMode('theme', { r: 0.11, g: 0.22, b: 0.33, a: v.resolveForConsumer(null).value?.a ?? 1 });
@@ -751,7 +766,7 @@ section('writes — the dry run writes nothing');
   // file-state fingerprint inside the hash can see it.
   childNamed(membersOf(b.set)[3], 'content').opacity = 0.5;
   const moved = await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }]);
-  const text = (x: typeof moved) => JSON.stringify({ ...x.sets[0], previewHash: '', editsPrint: '' });
+  const text = (x: typeof moved) => JSON.stringify({ ...x.sets[0], previewHash: '', editsPrint: '', editList: [] });
   ok(text(moved) === text(twice), 'premise: the preview reads the same with the node edited again');
   ok(moved.sets[0].previewHash !== twice.sets[0].previewHash, 'writes/hash: a file that moved after the preview reads a different hash, even where the preview text did not');
   // #6631: which edits a set holds, as the panel holds a Keep, Overwrite or Accept to. The count is the same both times. Mutations:
