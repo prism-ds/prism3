@@ -252,9 +252,9 @@ ok(same(queuedOf(CATQ, FILEQ, ['focus-ring', 'retired', 'tag', 'tag']), ['tag'])
 ok(same(queuedOf(CATQ, null, ['tag']), []) && same(queuedOf(CATQ, FILEQ, null), []), 'queue: nothing before the host has read the file or the queue');
 ok(same(newSetsOf(CATQ, FILEQ), ['tag', 'badge']), 'queue: Add all and the boxes offer the buildable sets the file lacks');
 const DUEQ = { present: ['button'], setUp: true, error: null, due: { button: { state: 'due', reason: 'definition' } } } as const;
-ok(same(badgeParts(CATQ, DUEQ, null, ['tag', 'badge', 'button']), { add: 2, due: 1, theme: false, panels: false, guides: false, specs: false, cover: false }) && badgeCount(CATQ, DUEQ, null, ['tag', 'badge', 'button']) === 3,
+ok(same(badgeParts(CATQ, DUEQ, null, ['tag', 'badge', 'button']), { setup: false, add: 2, due: 1, theme: false, panels: false, guides: false, specs: false, cover: false }) && badgeCount(CATQ, DUEQ, null, ['tag', 'badge', 'button']) === 3,
   'Q3129.11 A badge: the queue counts, the sets the file lacks only, beside the due sets (2 to add, 1 due: 3)');
-ok(same(badgeParts(CATQ, DUEQ, { present: ['button', 'tag'], theme: true, error: null, due: DUEQ.due }, ['tag', 'badge']), { add: 1, due: 1, theme: true, panels: false, guides: false, specs: false, cover: false }),
+ok(same(badgeParts(CATQ, DUEQ, { present: ['button', 'tag'], theme: true, error: null, due: DUEQ.due }, ['tag', 'badge']), { setup: false, add: 1, due: 1, theme: true, panels: false, guides: false, specs: false, cover: false }),
   'Q3129.11 A badge: against the live recount, the queue counts the sets that recount found missing, and Theme counts as its own part');
 ok(UPDATE_COPY.badgeName({ add: 7, due: 3, theme: false }) === 'Updates, 7 to add, 3 due' && UPDATE_COPY.badgeName({ add: 7, due: 3, theme: true }) === 'Updates, 7 to add, 3 due, theme'
   && UPDATE_COPY.badgeName({ add: 0, due: 2, theme: false }) === 'Updates, 2 due' && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: true }) === 'Updates, theme',
@@ -350,7 +350,7 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
   ok(same(stepsOf({ ...tp, update: new Set(updateDefsOf({ ...tp, update: new Set() }, check, ['badge'])) }, FP, []).includes('update'), true),
     'Q3137.2 A steps: with only the panels ticked, the in-place update step runs');
   const bp = badgeParts(CATP, FP, null, null);
-  ok(same(bp, { add: 0, due: 1, theme: false, panels: true, guides: false, specs: false, cover: false }) && badgeCount(CATP, FP, null, null) === 2,
+  ok(same(bp, { setup: false, add: 0, due: 1, theme: false, panels: true, guides: false, specs: false, cover: false }) && badgeCount(CATP, FP, null, null) === 2,
     `Q3137.4 A badge: the group counts as one item however many sets it lists (${JSON.stringify(bp)}: ${badgeCount(CATP, FP, null, null)})`);
   const live = { present: FP.present, theme: false, error: null, due: FP.due, unpaneled: [] as string[] };
   ok(badgeParts(CATP, FP, live, null).panels === false, 'Q3137.4 A badge: the live recount\'s census replaces the read\'s, so a group it finds empty does not count');
@@ -360,6 +360,29 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
   // #4762 (approved on #4782, 2026-12-02): ", style guides" when the Style guides row counts. Literal.
   ok(UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true }) === 'Updates, 1 to add, style guides',
     `#4762 badge name: ", style guides" when the row counts (${UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true })})`);
+}
+
+// #6562 (owner A, 2026-12-31): the button counts what an update would change, Set up file included, and no set left alone for
+// its hand edits. Typed. Mutations, each failing by name: `setup` left out of `badgeSum` → `#6562 not set up`; `setupOfferedOf`
+// in place of `!f.setUp` → `#6562 lacking`; Theme counted only as the recount says → `#6562 new file`; the ledger's read at
+// open counted (`partial` not asked) → `#6562 partial`; kept sets added to `due` → `#6562 kept`.
+{
+  const base = { present: ['button', 'tag'], setUp: true, error: null, due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'kept', held: { members: 1, changes: ['fill'] } } } } as const;
+  const fresh = { present: [], setUp: false, error: null, due: {} } as const;
+  const lacking = { ...base, setupIncomplete: ['the header template'] };
+  const live = { present: base.present, theme: false, error: null, due: base.due };
+  const empty = { present: [], theme: true, error: null, due: {} };
+  ok(badgeCount(CATQ, fresh as never, empty) === 2 && badgeCount(CATQ, fresh as never, null) === 2,
+    `#6562 not set up: Set up file and Theme count, as both start checked (${badgeCount(CATQ, fresh as never, empty)}, ${badgeCount(CATQ, fresh as never, null)})`);
+  ok(badgeCount(CATQ, fresh as never, { ...empty, theme: false }) === 2, `#6562 new file: Theme counts on a file not set up though it already holds the brand, as its row starts checked (${badgeCount(CATQ, fresh as never, { ...empty, theme: false })})`);
+  const ticks = defaultTicks(CATQ, fresh as never, null, { ...empty, theme: false });
+  ok(ticks.setup && ticks.theme, 'premise: the Queue opens both checked there');
+  ok(badgeCount(CATQ, lacking as never, live) === 1 && !defaultTicks(CATQ, lacking as never, null, live).setup,
+    `#6562 lacking: a set-up file that lacks something lists Set up file unchecked, and it is not counted (${badgeCount(CATQ, lacking as never, live)})`);
+  ok(badgeCount(CATQ, { ...fresh, partial: true } as never, null) === 0, '#6562 partial: the read at open, which looks for nothing setup builds, counts none');
+  ok(badgeCount(CATQ, base as never, live) === 1, '#6562 kept: a set left alone for its hand edits is not counted');
+  ok(badgeCount(CATQ, { ...base, retired: 4 } as never, live) === 1, '#6562 icons: unused icons, which an update removes only once ticked, are not counted');
+  ok(UPDATE_COPY.badgeName(badgeParts(CATQ, fresh as never, empty)) === 'Updates, set up file, theme', `#6562 name: the button's name says it (${UPDATE_COPY.badgeName(badgeParts(CATQ, fresh as never, empty))})`);
 }
 
 // #4992 S1: the Queue's count, typed: Theme, 2 added, 3 due, 1 Kept edits set run, the Usage panels group = 8; nothing = 0.

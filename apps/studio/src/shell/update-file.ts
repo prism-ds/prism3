@@ -2616,7 +2616,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (r.run) { lastDocs = !!r.run.docs; runTheme = r.run.steps.includes('theme'); lastSteps = r.run.steps; lastStopping = r.run.stopping; receipt = null; }
     takeCount(r);
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
-    const partsNow = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
+    // #6646: with no brand the Queue lists and runs nothing, Set up file and Theme included.
+    const counted = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
+    const partsNow = r.noBrand ? { ...counted, setup: false, theme: false } : counted;
     const nNow = badgeSum(partsNow);
     // #4992 S4 (B4, B12): the receipt is seen once the Queue tab shows it in an open drawer. Until then a card says how the
     // run ended (#5866), as it does for a result History holds that nobody has seen, an agent's or a person's. What lands

@@ -30,11 +30,13 @@
  * SPECIMENS SIT ON THE BRAND'S PAGE (plan §9.1). Each contrast-checking section's ground is a specimen root painted
  * with the brand's own `background.primary` for the mode the preview shows (the Page surface), never the chrome's card.
  *
- * THE SAMPLE FIRST (#5484): the brand in use, above the sections (`preview/sample.ts`).
+ * TWO SIDES (#5484): the brand in use (`preview/sample.ts`), and these sections, the full list. The preview header's switch
+ * shows one (`data-side-only`, `shell/frame.ts`).
  *
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier. Nothing else moves
  * it: no scroll, no focus, no lever (V1).
  */
+import type { PageLends } from './brand';
 import { currentMode, rp, subscribe, theme } from '../state/store';
 import { resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
@@ -51,13 +53,14 @@ import { gradientCss, mountColorSample } from './sample';
 export const FLOOR_GROUND_LABEL = (step: string): string => `On the contrast floor (${step})`;
 
 /** Mount the Surfaces & fills preview into `host`. Subscriptions are released through `cleanups`. */
-export const mountSurfacesPreview = (host: HTMLElement, cleanups: (() => void)[]): void => {
+export const mountSurfacesPreview = (host: HTMLElement, cleanups: (() => void)[], lend: PageLends): void => {
   const stack = hook(h('div', 'p3-stack p3-preview-stack'), 'surfaces-preview');
   const card = hook(h('div', 'p3-legacy-card p3-marks'), 'surfaces-style-guide');
   card.dataset.theme = 'light';
   stack.append(card);
   host.replaceChildren(stack);
-  const sample = mountColorSample(stack);
+  card.dataset.sideOnly = 'list';
+  mountColorSample(stack, cleanups, lend);
   liveRegion();
 
   const paint = (): void => {
@@ -69,7 +72,6 @@ export const mountSurfacesPreview = (host: HTMLElement, cleanups: (() => void)[]
       paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
     });
     const c = ctx(true);
-    sample(c);
     // #1971 (Q81): Background, a ground itself, without badges: its identity line has no ratio (#5585).
     const plain = ctx(false);
     // The Page surface: the brand's own `background.primary`, with its own ink and border set.
@@ -91,7 +93,7 @@ export const mountSurfacesPreview = (host: HTMLElement, cleanups: (() => void)[]
       ground(c, iconSection(c), page),
       ground(c, fieldsSection(c, FIELDS_DESC), page),
     ];
-    const grads = theme.gradient?.gradients ?? [];
+    const grads = theme.gradient?.gradientsByMode?.[cur] ?? theme.gradient?.gradients ?? [];   // #7070: an added brand's are its own
     if (grads.length) {
       const sec = palSection('Gradients', 'Each gradient the brand ships, across the card. Stop colors alias the ramp.');
       const list = el('div', 'sg-grads');

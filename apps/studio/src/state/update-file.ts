@@ -207,6 +207,8 @@ export type LiveDue = { readonly present: readonly string[]; readonly theme: boo
 /** #3137 Q3137.4 A: the Usage panels group counts as one item (`panels`), however many sets it lists. #4762: so does the
  *  Style guides row (`guides`), while it is listed, and so ticked: the badge counts what the checklist opens ticked. */
 export type BadgeParts = { readonly add: number; readonly due: number; readonly theme: boolean; readonly panels: boolean; readonly guides: boolean;
+  /** #6562: Set up file, one item on a file that isn't set up, where its row starts checked. */
+  readonly setup: boolean;
   /** #4876: the Specs row, one item while listed. */
   readonly specs: boolean;
   /** #5415: the Cover row, one item while listed. */
@@ -221,12 +223,16 @@ export const themeFontsLine = (live: LiveDue | null): string | null =>
 /** `guides`: how many tables the Style guides step would draw (`guidesRunOf`) as the host last listed the file's tables,
  *  null before it has listed them (it lists them as Update file or Docs › Style guides opens, not at load). */
 export const badgeParts = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null, guides: number | null = null): BadgeParts => {
-  if (live && !live.error) return { add: queuedOf(catalog, live, queue).length, due: dueCount(catalog, { present: live.present, setUp: true, error: null, due: live.due }), theme: themeDueOf(live), panels: panelSetsOf(catalog, live, queue).length > 0, guides: guidesTickedOf(guides), specs: !!live.specs?.length, cover: !!live.cover };
-  return { add: f && !f.error ? queuedOf(catalog, f, queue).length : 0, due: dueCount(catalog, f), theme: false, panels: !!f && !f.error && panelSetsOf(catalog, f, queue).length > 0, guides: guidesTickedOf(guides), specs: !!f && !f.error && !!f.specs?.length, cover: !!f && !f.error && !!f.cover };
+  // #6562 (owner A, 2026-12-31): on a file that isn't set up, Set up file and Theme both start checked (`defaultTicks`), so
+  // both are counted. A set-up file that lacks something lists Set up file unchecked, and an update leaves it: not counted.
+  // Only the file's whole read knows: the ledger's read at open (`partial`) says `setUp: false` without having looked.
+  const setup = !!f && !f.error && !f.partial && !f.setUp;
+  if (live && !live.error) return { setup, add: queuedOf(catalog, live, queue).length, due: dueCount(catalog, { present: live.present, setUp: true, error: null, due: live.due }), theme: setup || themeDueOf(live), panels: panelSetsOf(catalog, live, queue).length > 0, guides: guidesTickedOf(guides), specs: !!live.specs?.length, cover: !!live.cover };
+  return { setup, add: f && !f.error ? queuedOf(catalog, f, queue).length : 0, due: dueCount(catalog, f), theme: setup, panels: !!f && !f.error && panelSetsOf(catalog, f, queue).length > 0, guides: guidesTickedOf(guides), specs: !!f && !f.error && !!f.specs?.length, cover: !!f && !f.error && !!f.cover };
 };
 /** The parts as one count: the number in the Updates button's circle (#5950). */
 export const badgeSum = (p: BadgeParts): number =>
-  p.add + p.due + [p.theme, p.panels, p.guides, p.specs, p.cover].filter(Boolean).length;
+  p.add + p.due + [p.setup, p.theme, p.panels, p.guides, p.specs, p.cover].filter(Boolean).length;
 export const badgeCount = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null = null, guides: number | null = null): number => {
   return badgeSum(badgeParts(catalog, f, live, queue, guides));
 };
@@ -717,7 +723,9 @@ export const UPDATE_COPY = {
   status: SET_STATUS_WORD,
   /** Q3129.11 A: the badge's name, split: "Updates, 7 to add, 3 due" (#4992 S1, approved 2026-12-06: the button's own name first), with ", theme" when the Theme item counts, and
    *  (#3137 Q3137.4 A) ", usage panels" when the Usage panels group does. */
-  badgeName: (p: BadgeParts): string => ['Updates', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage' : '',
+  badgeName: (p: BadgeParts): string => ['Updates', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '',
+    // #6562, DRAFT: the Set up file row's part.
+    p.setup ? 'set up file' : '', p.theme ? 'theme' : '', p.panels ? 'usage' : '',
     // #4762 (approved, comment 7351965380): the Style guides row's part, as the Usage panels group's.
     p.guides ? 'style guides' : '',
     // #4876, DRAFT: the Specs row's part.

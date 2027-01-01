@@ -19,6 +19,7 @@ import './component-pictures';
 import '../../../studio/src/entry';
 import { mountAgentLink } from '../agent-link-ui';
 import { initFigmaTheme, restoreFigmaTheme } from '../../../studio/src/shell/theme';
+import { keepSides, restoreSides } from '../../../studio/src/state/preview-side';
 import { openUpdateFile } from '../../../studio/src/shell/update-file';
 import { onRunKept, setKeptHistory } from '../../../studio/src/shell/activity';
 import type { UiToMain } from '../messages';
@@ -33,11 +34,14 @@ import type { UiToMain } from '../messages';
  */
 const postMain = (m: UiToMain): void => parent.postMessage({ pluginMessage: m }, '*');
 initFigmaTheme((pref) => postMain({ type: 'set-theme-pref', pref }));
+keepSides((pages) => postMain({ type: 'set-preview-lists', pages: [...pages] }));
 // #5176 (owner decision A): each run History draws a result for is kept in the file's History by the main thread.
 onRunKept((run) => postMain({ type: 'history-keep', run }));
 window.addEventListener('message', (e: MessageEvent) => {
   const m = e.data && (e.data as { pluginMessage?: { type?: unknown; pref?: unknown } }).pluginMessage;
   if (m && m.type === 'theme-pref') restoreFigmaTheme(m.pref);
+  // #5484: the previews this person left on their full list, kept as the theme is.
+  if (m && m.type === 'preview-lists') restoreSides((m as { pages?: unknown }).pages);
   // #4864: the add notice's View updates (`../add-notice.ts`): Update file, as its own button opens it.
   if (m && m.type === 'open-update-file') openUpdateFile();
   // #5176 (owner decision A): the file's kept History, read by the main thread at start.
