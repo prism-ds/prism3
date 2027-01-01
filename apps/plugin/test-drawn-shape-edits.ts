@@ -10,7 +10,7 @@
  *
  * Mutations, in `write-components.ts`, each failing by name:
  *   · the kept shapes not looked for (`mine` empty) → every `…, keep` and `…, accept`; looked for under a path with no root of its own → `icon/…`;
- *   · the color written over one → `…/a color, …`; the defaults → `…/an opacity, …`, `…/a shape hidden, …`, `…/a shadow, …`;
+ *   · the color written over one → `…/a color, …`; the defaults → `…/an opacity, …`, `…/a shape hidden, …`, `…/a shadow, …`; the pinning → `…/its pinning, …`;
  *   · its drawing replaced all the same → `…, drawn again/…`; every shape of the drawing left, not the one alone → `beside it`; an
  *     edited shape not counted before it is passed over, so the next takes its opacity → `beside it`.
  */
@@ -51,7 +51,7 @@ const world = async (id: string, plans: AnatomyPlan[]) => {
 };
 
 /** What a person set on a shape, and what it reads as after. */
-const EDITS: [string, string, unknown][] = [['a color', 'fills', RED], ['an opacity', 'opacity', 0.4], ['a shape hidden', 'visible', false], ['a shadow', 'effects', SHADOW]];
+const EDITS: [string, string, unknown][] = [['a color', 'fills', RED], ['an opacity', 'opacity', 0.4], ['a shape hidden', 'visible', false], ['a shadow', 'effects', SHADOW], ['its pinning', 'constraints', { horizontal: 'MIN', vertical: 'MAX' }]];
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 const CHANGED = 'color/keep/changed', inkOf = (c: Any): string => String(c.fills?.[0]?.boundVariables?.color?.id ?? '').replace(/^V:/, '');
