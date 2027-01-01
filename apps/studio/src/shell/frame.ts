@@ -75,6 +75,8 @@ import { mountPalettesLevers } from '../domains/color-palettes';
 import { PALETTES_LIGHT_NOTE_ID, mountPalettesPreview } from '../preview/palettes';
 import { mountBrandLevers } from '../domains/brand';
 import { mountBrandPreview, type PageLends } from '../preview/brand';
+import { settingOf } from '../preview/press';
+import { markSetting, openSetting, settingRow, showHit } from './open-setting';
 import { mountFillsLevers } from '../domains/color-fills';
 import { mountSurfacesPreview } from '../preview/surfaces';
 import { mountInteractiveLevers } from '../domains/color-interactive';
@@ -97,6 +99,9 @@ import { cancelEasedScroll, dropEdits, revealEdit, takeSectionEdit, trackLeverSe
 import { afterFrame } from '../ui/next-task';
 
 /** #5484 (Q-CT8 A): the line that says which mode the settings edit. Every string is DRAFT for the owner. */
+/** #5484: the way back from a setting a press on the sample opened, where one pane shows at a time. DRAFT, from the drawing. */
+export const SAMPLE_BACK = 'Back to the sample';
+
 export const MODE_LINE_COPY = {
   lead: (m: string): string => `You’re editing ${m}.`,
   colors: (m: string): string => `Most color picks apply to ${m} only. Gradients, glass, the link palette, link steps and the action palette apply to every mode.`,
@@ -319,7 +324,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     tip.setAttribute('aria-hidden', 'true');
     escapeTip(b, () => tip.getClientRects().length > 0, (on) => { if (on) b.append(tip); else tip.remove(); });
     b.append(glyph(p === 'settings' ? 'sliders' : 'eye'), h('span', 'p3-pane-word', word), tip);
-    b.onclick = () => { pane = p; render(); };
+    b.onclick = () => { pane = p; wayBack = null; render(); syncBack(); };
     return b;
   });
   paneToggle.append(...paneButtons);
@@ -489,7 +494,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     b.id = `p3-side-${side}`;
     b.setAttribute('role', 'tab');
     b.setAttribute('aria-controls', 'p3-preview-body');
-    b.onclick = () => { if (mounted === null) return; listVisit = false; chooseSide(mounted, side === 'list'); cancelEasedScroll(previewBody); previewBody.scrollTo({ top: 0, behavior: 'instant' }); };
+    b.onclick = () => { if (mounted === null) return; visit = null; chooseSide(mounted, side === 'list'); cancelEasedScroll(previewBody); previewBody.scrollTo({ top: 0, behavior: 'instant' }); };
     return b;
   });
   sides.addEventListener('keydown', (e) => {
@@ -497,8 +502,9 @@ export const mountFrame = (app: HTMLElement, opts: {
     if (to) { e.preventDefault(); to.focus(); to.click(); }
   });
   sides.append(...sideButtons);
-  /** Contrast was opened from the count of what fails, so it shows its checks for this visit. Never kept. */
-  let listVisit = false;
+  /** The side this visit shows whatever was chosen there, never kept: Contrast's checks, opened from the count of what fails, or
+   *  the sample, on a page a press on it led to. */
+  let visit: 'sample' | 'list' | null = null;
   function syncSides(): void {
     const words = mounted !== null ? NEW_PAGES[mounted].list : undefined;
     previewTitle.classList.toggle('p3-sr', words !== undefined);
@@ -510,7 +516,7 @@ export const mountFrame = (app: HTMLElement, opts: {
       return;
     }
     if (!sides.isConnected) previewTitle.after(sides);
-    const list = listVisit || showsList(mounted);
+    const list = visit ? visit === 'list' : showsList(mounted);
     sideButtons[1].textContent = words;
     sideButtons.forEach((b, i) => { const on = list === (i === 1); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
     previewBody.dataset.side = list ? 'list' : 'sample';
@@ -664,7 +670,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     showAllPairs();
     pane = 'preview';
     if (page !== 'contrast') setPage('contrast'); else render();
-    listVisit = true;
+    visit = 'list';
     syncSides();
     const row = previewBody.querySelector<HTMLElement>('[data-p3="contrast-row"]');
     row?.scrollIntoView({ block: 'nearest' });
@@ -675,10 +681,74 @@ export const mountFrame = (app: HTMLElement, opts: {
     showNearLimit();
     pane = 'preview';
     render();
-    listVisit = true;
+    visit = 'list';
     syncSides();
     previewBody.querySelector<HTMLElement>('[data-p3="contrast-filter-near"]')?.focus();
   }
+  // ── a press on the sample (#5484, Q-CT9 A) ───────────────────────────────────────────────────────────────
+  /** Where the last press was made, while its setting is open: the way back, where one pane shows at a time. */
+  let wayBack: { readonly page: typeof page; readonly target: string; readonly nth: number } | null = null;
+  const backRow = hook(h('div', 'p3-smpback'), 'sample-back-row');
+  const back = hook(h('button', 'p3-btn p3-btn-ghost p3-deplink'), 'sample-back');
+  back.type = 'button';
+  back.append(glyph('chev'), h('span', 'p3-btn-label', SAMPLE_BACK));
+  backRow.append(back);
+  function syncBack(): void { if (!wayBack) backRow.remove(); else if (!backRow.isConnected) levers.insertBefore(backRow, leversRegion); }
+  const partsFor = (target: string): HTMLElement[] => [...previewBody.querySelectorAll<HTMLElement>('[data-opens]')].filter((n) => n.dataset.opens === target);
+  /** The setting a press opened and the part that was pressed, marked until the person moves to another setting or leaves the
+   *  page. A page redraws its rows whole, on an edit, a mode change or a font's answer, so what it draws is marked again. */
+  let pressed: { readonly sel: string; readonly target: string; readonly nth: number } | null = null;
+  const marks = new MutationObserver(() => markPressed());
+  cleanups.push(() => marks.disconnect());
+  function markPressed(): void {
+    markSetting(levers, pressed?.sel ?? null);
+    const part = pressed ? partsFor(pressed.target)[pressed.nth] : undefined;
+    for (const n of previewBody.querySelectorAll<HTMLElement>('[data-picked]')) if (n !== part) delete n.dataset.picked;
+    if (part) part.dataset.picked = 'true';
+  }
+  function setPressed(next: typeof pressed): void {
+    pressed = next;
+    marks.disconnect();
+    if (next) for (const n of [levers, previewBody]) marks.observe(n, { childList: true, subtree: true });
+    markPressed();
+  }
+  levers.addEventListener('focusin', (e) => {
+    const row = pressed && settingRow(levers, pressed.sel);
+    if (row && !row.contains(e.target as Node) && !backRow.contains(e.target as Node)) setPressed(null);
+  });
+  /** Open the setting `part` names: its page, its group, its row. On another page the sample stays beside it, the part where it
+   *  was, so the two still read together. */
+  function toSetting(part: HTMLElement): void {
+    const target = part.dataset.opens!, to = settingOf(target);
+    const from = { page, target, nth: partsFor(target).indexOf(part) }, y = part.getBoundingClientRect().top;
+    if (searchQuery.trim()) search.querySelector<HTMLElement>('.p3-search-close')!.click();   // a search hides what it doesn't match
+    pane = 'settings';
+    if (page !== to.page) setPage(to.page); else render();
+    visit = 'sample';
+    syncSides();
+    if (!openSetting(levers, to.sel, () => { if (holding) holdSettings(); })) { leversRegion.querySelector<HTMLElement>(':is(button, select, input):not(:disabled)')?.focus(); }
+    setPressed({ sel: to.sel, target, nth: from.nth });
+    const now = partsFor(target)[from.nth];
+    if (now && drawn(now) && from.page !== page) { cancelEasedScroll(previewBody); previewBody.scrollTop += now.getBoundingClientRect().top - y; }
+    wayBack = from;
+    syncBack();
+    // A pane that was hidden takes its width class a frame after it is shown, and its rows change height with it.
+    afterFrame(() => showHit(levers));
+  }
+  back.onclick = () => {
+    const to = wayBack!;
+    wayBack = null;
+    setPressed(null);
+    pane = 'preview';
+    if (page !== to.page) setPage(to.page); else render();
+    visit = 'sample';
+    syncSides();
+    syncBack();
+    const n = partsFor(to.target)[to.nth];
+    (n ?? sideButtons[0]).focus({ preventScroll: true });
+    n?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (n) afterFrame(() => { if (n.isConnected) n.scrollIntoView({ block: 'nearest', behavior: 'instant' }); });
+  };
   /** A Color › Contrast token link: the Tokens area, opened on that token's row. */
   function toTokens(target: string): void {
     tokenTarget = target;
@@ -855,7 +925,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     // read-only region (N-3 A), which then becomes the pane's content.
     leversRegion.replaceChildren(...levers.childNodes);
     levers.replaceChildren(leversRegion);
-    row.preview(previewBody, paneCleanups, { ...opts.lend, tokens: (t) => toTokens(t) });
+    row.preview(previewBody, paneCleanups, { ...opts.lend, tokens: (t) => toTokens(t), openSetting: toSetting });
     // QA-B9: an edit the levers noted (`noteSectionEdit`, called by Surfaces & fills' and Interactive's edit
     // handlers) reveals the preview section its lever section pairs with. A page whose levers never note one
     // (Palettes reveals its palette itself; Brand has no pairs) is never moved by this. Subscribed after the
@@ -948,8 +1018,11 @@ export const mountFrame = (app: HTMLElement, opts: {
         if (later && !later.slot.get()) openLater(moved, later); else mountPanes(moved);
       }
       mounted = moved;
-      listVisit = false;
+      visit = null;
+      wayBack = null;
+      setPressed(null);
       syncSides();
+      syncBack();
       syncDerivedReadOnly();
       syncModeLine();
     }

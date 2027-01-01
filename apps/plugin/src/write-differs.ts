@@ -12,10 +12,13 @@
  * the step it would have set it: it is this window's as much as one it wrote. The writers don't know which it was, so what
  * they note after each write they note for both.
  *
+ * A DETAIL SOMEBODY SET ON A VARIABLE is left here too (#7102, `variable-details.ts`): every write of one goes through these.
+ *
  * The writers themselves are unchanged. The agent paste runs them from scripts under a size ceiling (`mcp-paste.ts`), with
  * Figma's own variables, and writes everything, as it did.
  */
 import type { TextStylePlan } from '@prism3/engine/figma';
+import type { Detail, VariableDetails } from './variable-details';
 import type { VarCollection, Variable, VariablesApi } from './write-figma';
 import type { TextStylesApi } from './write-text-styles';
 
@@ -50,7 +53,7 @@ export const plannedLinks = (plans: readonly { readonly modes: readonly string[]
  * name in the collections Theme writes (`bindIn`). Under any other link the plain value goes in first, as before, so no two
  * links can meet in a loop, and one whose target is missing ends plain and named.
  */
-export const onlyWhatDiffers = (vars: VariablesApi, links: PlannedLinks, bindIn: readonly string[]): VariablesApi => {
+export const onlyWhatDiffers = (vars: VariablesApi, links: PlannedLinks, bindIn: readonly string[], /** #7102 */ details?: VariableDetails): VariablesApi => {
   let list: Variable[] = [], collections: VarCollection[] = [], targets: Map<string, string | null> | null = null;
   const modes = new Map<string, string>(), real = new WeakMap<Variable, Variable>();
   const modeName = (id: string): string => {
@@ -78,22 +81,26 @@ export const onlyWhatDiffers = (vars: VariablesApi, links: PlannedLinks, bindIn:
   };
   const isLink = (value: unknown): boolean => !!value && typeof value === 'object' && ((value as Held).type === 'VARIABLE_ALIAS' || !!(value as Held).color);
   const looked = (v: Variable): Variable => {
+    let id: string | undefined;
+    /** #7102: is what `v` holds for a detail a person's, where `want` is Theme's? */
+    const theirs = (f: Detail, held: unknown, want: unknown): boolean => !!details?.asked((id ??= v.id), () => v.name, f, held, want);
     const out: Variable = {
       get id() { return v.id; },
       get name() { return v.name; }, set name(x) { v.name = x; targets = null; },
       get variableCollectionId() { return v.variableCollectionId; },
       get resolvedType() { return v.resolvedType; },
       remove: () => { v.remove?.(); targets = null; },
-      get scopes() { return v.scopes; }, set scopes(x) { if (!same(v.scopes, x)) v.scopes = x; },
-      get description() { return v.description; }, set description(x) { if (v.description !== x) v.description = x; },
-      get hiddenFromPublishing() { return v.hiddenFromPublishing; }, set hiddenFromPublishing(x) { if (v.hiddenFromPublishing !== x) v.hiddenFromPublishing = x; },
+      get scopes() { return v.scopes; }, set scopes(x) { const held = v.scopes; if (!theirs('scopes', held, x) && !same(held, x)) v.scopes = x; },
+      get description() { return v.description; }, set description(x) { const held = v.description; if (!theirs('description', held, x) && held !== x) v.description = x; },
+      get hiddenFromPublishing() { return v.hiddenFromPublishing; }, set hiddenFromPublishing(x) { const held = v.hiddenFromPublishing; if (!theirs('hidden', held, x) && held !== x) v.hiddenFromPublishing = x; },
       get valuesByMode() { return v.valuesByMode; },
       setValueForMode: (modeId, value) => {
         const held = v.valuesByMode[modeId];
         if (!same(held, value) && (isLink(value) || !linked(v, modeId, held as Held | undefined))) v.setValueForMode(modeId, value);
       },
-      get codeSyntax() { return v.codeSyntax; },
-      setVariableCodeSyntax: (platform, value) => v.setVariableCodeSyntax(platform, value),
+      // Read only to compare it with the name Theme is about to give: where that is the one held, no write follows to say so.
+      get codeSyntax() { const held = v.codeSyntax; theirs('code', held?.WEB, held?.WEB); return held; },
+      setVariableCodeSyntax: (platform, value) => { if (platform !== 'WEB' || !theirs('code', v.codeSyntax?.WEB, value)) v.setVariableCodeSyntax(platform, value); },
     };
     real.set(out, v);
     return out;
@@ -102,7 +109,7 @@ export const onlyWhatDiffers = (vars: VariablesApi, links: PlannedLinks, bindIn:
     getLocalVariableCollectionsAsync: async () => (collections = await vars.getLocalVariableCollectionsAsync()),
     getLocalVariablesAsync: async (type) => { const got = await vars.getLocalVariablesAsync(type); if (!type) list = [...got]; return got.map(looked); },
     createVariableCollection: (name) => vars.createVariableCollection(name),
-    createVariable: (name, collection, type) => { const v = vars.createVariable(name, collection, type); list.push(v); if (targets && bindIn.includes(collection.name)) add(v); return looked(v); },
+    createVariable: (name, collection, type) => { const v = vars.createVariable(name, collection, type); list.push(v); details?.made(v.id); if (targets && bindIn.includes(collection.name)) add(v); return looked(v); },
     createVariableAlias: (v) => vars.createVariableAlias(real.get(v) ?? v),
   };
 };
