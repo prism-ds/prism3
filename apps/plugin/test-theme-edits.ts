@@ -167,13 +167,13 @@ console.log('\nA run cut off part-way');
 {
   const moved = { ...H, primary: { ...(H as Any).primary, h: ((H as Any).primary.h + 90) % 360 }, density: 'compact' } as BrandInput;
   // The plugin closed at a hand-back: nothing after it runs, so the file is read as it stood then.
-  const cut = async (at: number): Promise<{ f: FileShim; steps: number }> => {
+  const cut = async (at: number | ((f: FileShim) => boolean), next = moved): Promise<{ f: FileShim; steps: number }> => {
     const f = await themed(H), space = f.vars.find((x: Any) => /\/core\/dimension\//.test(x.name) && typeof x.valuesByMode[mode(f, x)] === 'number')!;
     space.valuesByMode[mode(f, space)] = 41;
-    host(f, H, moved);
+    host(f, H, next);
     let n = 0, stop: (x: 'cut') => void = () => undefined;
     const closed = new Promise<'cut'>((r) => { stop = r; });
-    await Promise.race([closed, theme(f, moved, () => new Promise((go) => { if (++n === at) { queueMicrotask(() => queueMicrotask(() => stop('cut'))); return; } go(); }))]);
+    await Promise.race([closed, theme(f, next, () => new Promise((go) => { n++; if (typeof at === 'number' ? n === at : at(f)) { queueMicrotask(() => queueMicrotask(() => stop('cut'))); return; } go(); }))]);
     return { f, steps: n };
   };
   const { steps } = await cut(0), bad: string[] = [];
@@ -183,6 +183,11 @@ console.log('\nA run cut off part-way');
     const { f } = await cut(at), got = said(await list(f, moved));
     if (/^core\/dimension\/[^:\n]+: [^|]+ \| 41 \| \S+$/.test(got)) kept++; else if (got !== '') bad.push(`${at}: ${got.slice(0, 120)}`);
   }
+  // Cut while the parts are being taken away, at the very end, with some gone: what is left starts at the first, so a later run's never run into it.
+  const partsIn = (f: FileShim): number[] => [...((f as Any).rootData as Map<string, string>).keys()].filter((k) => k.startsWith('prism3/themeHeld.ahead.')).map((k) => +k.split('.').pop()!).sort((x, y) => x - y);
+  let most = 0;
+  const { f: end } = await cut((f) => { const n = partsIn(f).length; most = Math.max(most, n); return n > 0 && n < most; }, BRANDS.aurora!), left = partsIn(end);
+  ok(most > 2 && left.length === most - 1 && left.every((x, i) => x === i) && said(await list(end, BRANDS.aurora!)) === '', `stopped/while the parts are taken away: no part is left past a gap (${left.join()} of ${most})`);
   ok(steps > 500 && !bad.length && kept > 0, `stopped/at ${points.length} of ${steps} points: none of its own values is listed, and the edit is until its turn comes (${kept} with it; ${bad.slice(0, 2).join(' / ')})`);
 }
 

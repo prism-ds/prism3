@@ -16,8 +16,13 @@ export const readPutDown = (root: SharedDataPort, key: string): { parts: number;
   for (let text = root.getSharedPluginData(NS, partKey(key, 0)); text; text = root.getSharedPluginData(NS, partKey(key, ++parts))) { try { entries.push(...Object.entries(JSON.parse(text) as Record<string, string>)); } catch { /* one part lost */ } }
   return { parts, entries };
 };
-/** Take them away, once the record holds them. */
-export const clearPutDown = (root: SharedDataPort, key: string): void => { for (let i = 0; root.getSharedPluginData(NS, partKey(key, i)); i++) root.setSharedPluginData(NS, partKey(key, i), ''); };
+/** Take them away, once the record holds them: a whole theme's are fifty parts or so, so `tick` is offered after each call. With none it ends in the one turn. THE LAST PART GOES FIRST, so one
+ *  cut off leaves the first ones, which are read, and none past a gap for a later run's to run into. */
+export const clearPutDown = async (root: SharedDataPort, key: string, tick?: () => Promise<void>): Promise<void> => {
+  let n = 0;
+  while (root.getSharedPluginData(NS, partKey(key, n))) { n++; if (tick) await tick(); }
+  while (n--) { root.setSharedPluginData(NS, partKey(key, n), ''); if (tick) await tick(); }
+};
 
 /** One run's. `from`: the parts already there. `stop` ends it, so nothing due lands after the record is closed. */
 export const putDown = (root: SharedDataPort, key: string): { from(parts: number): void; put(id: string, entry: string): void; stop(): void; readonly part: number } => {

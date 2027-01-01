@@ -244,7 +244,7 @@ type Held = { readonly c: readonly string[]; readonly m: readonly (readonly stri
  *  `known` is `WriteNotes.values`, never a read of the file. */
 export const stampHeld = async (root: SharedDataPort, mark: string, known: FileValues | null, tick?: () => Promise<void>): Promise<void> => {
   root.setSharedPluginData(NS, HELD_KEY, '');
-  if (!known || !mark) { clearPutDown(root, HELD_KEY); return; }
+  if (!known || !mark) { await clearPutDown(root, HELD_KEY, tick); return; }
   await tick?.();
   const lists = new Map<string, number>();
   const r: Record<string, [number, string]> = {};
@@ -259,7 +259,7 @@ export const stampHeld = async (root: SharedDataPort, mark: string, known: FileV
   let parts = 0;
   for (let i = 0; i < text.length; i += RECORD_PART) root.setSharedPluginData(NS, partKey(parts++), text.slice(i, i + RECORD_PART));
   root.setSharedPluginData(NS, HELD_KEY, JSON.stringify({ v: 1, parts, brand: hash(mark) }));
-  clearPutDown(root, HELD_KEY);   // all of it is in the stamp
+  await clearPutDown(root, HELD_KEY, tick);   // all of it is in the stamp
 };
 
 type HeldValues = Pick<FileValues, 'vars' | 'collections' | 'themed' | 'styles'>;

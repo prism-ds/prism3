@@ -111,7 +111,7 @@ export const variableDetails = (root: SharedDataPort): VariableDetails => {
       try {
         const close = (parts: number): void => {
           root.setSharedPluginData(NS, DETAILS_KEY, JSON.stringify({ v: 1, parts, print: root.getSharedPluginData(NS, EMISSION_KEY) }));
-          clearPutDown(root, DETAILS_KEY);
+          void clearPutDown(root, DETAILS_KEY);
         };
         if (!now.size && (!ix || !sure || going.part)) return;   // stopped before it wrote one: what it found stands
         if (!now.size) return close(ix!.parts);
