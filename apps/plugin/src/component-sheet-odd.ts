@@ -28,7 +28,7 @@ const FEW = 0.05;
  * Variants in as few words as hold them: two that differ in one property are one, with both its values. A property every
  * value of is there isn't named.
  */
-export const boxed = (ats: readonly At[], axes: readonly ReadAxis[]): string[] => {
+export const boxesOf = (ats: readonly At[], axes: readonly ReadAxis[]): { text: string; /** How many variants it holds. */ n: number }[] => {
   let boxes = ats.map((at) => new Map(axes.filter((a) => at[a.name] !== undefined).map((a) => [a.name, [at[a.name]]])));
   for (let was = 0; was !== boxes.length;) {
     was = boxes.length;
@@ -42,8 +42,9 @@ export const boxed = (ats: readonly At[], axes: readonly ReadAxis[]): string[] =
       boxes = [...by.values()];
     }
   }
-  return boxes.map((b) => axes.flatMap((a) => { const v = b.get(a.name); return v && (v.length < a.values.length || a.values.length === 1) ? [`${a.name} ${v.join(' or ')}`] : []; }).join(', '));
+  return boxes.map((b) => ({ n: [...b.values()].reduce((n, v) => n * v.length, 1), text: axes.flatMap((a) => { const v = b.get(a.name); return v && (v.length < a.values.length || a.values.length === 1) ? [`${a.name} ${v.join(' or ')}`] : []; }).join(', ') }));
 };
+export const boxed = (ats: readonly At[], axes: readonly ReadAxis[]): string[] => boxesOf(ats, axes).map((b) => b.text);
 
 /**
  * A block's rows with its odd variants taken out, and those. What is left is keyed as the reader keys it, from `base`, so the
