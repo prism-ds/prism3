@@ -77,7 +77,7 @@ import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type Pa
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
-import { uncheckedIn, uncheckedLine, drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, renamedIconsLine, type RenamedIcon, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, type OwnDefault, type HostSetView } from './update-plan';
+import { uncheckedIn, uncheckedLine, drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, renamedIconsLine, type RenamedIcon, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, ownOptionsLine, type OwnDefault, type HostSetView } from './update-plan';
 import { cantMove, moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -95,7 +95,7 @@ import { cause, runCause, mergeCauses, CAUSE_WHAT } from './causes';
 import { andList } from '../../studio/src/state/update-scope';
 import { UPDATES_OFF_COPY, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { SIZES_COPY, notOurs, closeUp, keptSizeLines, bySize, seenIn, readSize, type SizeOff, type SizeRefused } from './size-removal';
-import { RETIRE_COPY, holdUnproven, noneRetired, retiredLines, retireFaults, retireIcons, type IconsRetired, type Live as IconLive, type Root } from './icon-retire';
+import { RETIRE_COPY, holdUnproven, noneRetired, noteLists, retiredLines, retireFaults, retireIcons, type IconsRetired, type Live as IconLive, type Root } from './icon-retire';
 import { COVER_NAME, coverIsWork, coverLine, coverPageOnlyLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 
 type MergeNode = { name?: string; remove?: () => void; getInstancesAsync?: () => Promise<PlacedNode[]> };
@@ -251,6 +251,8 @@ export type SetOutcome = {
   renamedProperties?: { name: string; was: string }[];
   /** #6417 — the defaults somebody gave Prism3's own properties, kept. */
   ownDefaults?: OwnDefault[];
+  /** #5929 — the preferred values somebody set on Prism3's own icon swaps, kept. */
+  ownOptions?: OwnDefault[];
   mergedSlots?: string[];
   /** #6921 — the variants it wrote "Strokes included in layout" on where nobody can say whose the value was. Absent when none. */
   strokesUnsure?: string[];
@@ -1371,7 +1373,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // retype or a removal deletes (the build's pass adds the retyped one back), and a default is edited
   renameProps(false);
   const defsBefore = propertyKeys(live), madeBefore = readMade(live);
-  for (const k of ['keptProperties', 'renamedProperties', 'ownDefaults', 'mergedSlots', 'renamedIcons'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
+  for (const k of ['keptProperties', 'renamedProperties', 'ownDefaults', 'ownOptions', 'mergedSlots', 'renamedIcons'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
   // #6921: of the variants the check named, the ones this run wrote, by the name they have now. A run that stops has written some it didn't
   // finish, and the next finds Prism3's value there and says nothing, so each whose setting has moved is named now.
   type Box = { type?: string; removed?: boolean; strokesIncludedInLayout?: unknown; children?: readonly Box[] };
@@ -2156,6 +2158,7 @@ export const applyUpdate = async (
     // Once each (#5391): a former page left holding only its header is named by the move, and again once that header goes.
     if (h.emptied.length) res.emptied = [...new Set([...(res.emptied ?? []), ...h.emptied])];
   }
+  noteLists(host.root as unknown as Root);   // #5929: before the icon set gains any
   // AN EARLIER RECORD, UPGRADED BEFORE THE FIRST SET IS WRITTEN (#5389, `upgradeRecord`): on every member of every set
   // the check read, but one it leaves off (updates off) or refuses, each path proven as recorded is stored in the current
   // format. Here, before the sets, because a nested set written below moves what an instance of it reads through: after
@@ -2560,8 +2563,8 @@ const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped
  *  apply around. That is Keep doing what it says, so it is neither a failure nor a set the run stopped at. A set left for any
  *  other reason (no as-built record, #2364) is still not updated; a variant somebody made themselves is never Prism3's to write. */
 const keptWhole = (o: SetOutcome): boolean => isIdle(o) && !isDue(o.meanwhile) && !!o.aroundEdits?.length && o.skipped.every((x) => x.reason === NOT_OURS || o.aroundEdits!.includes(x.member));
-/** #6419: how many of a person's edits are still in the set: its layers', the properties they added, and the defaults they changed. */
-const editsLeftIn = (o: SetOutcome): number => (o.edits ?? 0) + (o.keptProperties?.length ?? 0) + (o.ownDefaults?.length ?? 0);
+/** #6419: how many of a person's edits are still in the set: its layers', the properties they added, and the defaults and preferred values they changed. */
+const editsLeftIn = (o: SetOutcome): number => (o.edits ?? 0) + (o.keptProperties?.length ?? 0) + (o.ownDefaults?.length ?? 0) + (o.ownOptions?.length ?? 0);
 /** #6419: HOW EACH SET WENT, as data, so the panel's receipt never has to guess it from the step's own verdict. A set the run
  *  never reached is not in it. */
 /** #6823: the components somebody moved out of a set that this set's update changed. */
@@ -2674,6 +2677,7 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
       o.keptProperties ? keptPropertiesLine(o.keptProperties) : '',
       o.renamedProperties ? renamedPropertiesLine(o.renamedProperties) : '',
       o.ownDefaults ? ownDefaultsLine(o.ownDefaults) : '',
+      o.ownOptions ? ownOptionsLine(o.ownOptions) : '',
       o.renamedIcons ? renamedIconsLine(o.renamedIcons, true) : '',
       o.mergedSlots ? mergedSlotsLine(o.mergedSlots) : '',
       o.deprecated.length ? `${o.deprecated.length} marked deprecated` : '',

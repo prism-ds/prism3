@@ -47,6 +47,7 @@
  *   · `opts.stop` not passed → `stop/last set`, `stop/as counted`; not read after the count → `stop/as counted`;
  *   · the `faceOf` comparison dropped → `apply/edited while counting`; `res.halted` dropped from the skip → `apply/stop pressed`.
  */
+import { iconOptions, OPTIONS_KEY, optionsMade, optionsWas } from './src/swap-options';
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
 import { componentDefs, componentDescription, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -559,6 +560,16 @@ const relist = (c: any): void => tabSet.editComponentProperty(swapKey, { preferr
   const b = await both(c1st);
   ok(b.check === 'offered' && !holds(c1st) && b.u.ok, `lists/no use: Prism3's own list doesn't keep it (${b.check}; ${b.u.headline})`);
   ok(j(listed()) === j(before.filter((k) => k !== c1st.key)), `lists/key dropped: and the removed icon leaves the list, every other one in place (${before.length} → ${listed().length})`);
+  ok(!optionsWas(swapKey, tabSet.componentPropertyDefinitions[swapKey].preferredValues, optionsMade(tabSet), () => []), `lists/record follows #5929: what is left still reads as Prism3's list, not as one somebody set`);
+}
+{
+  // A file from before the record: the run notes the list as Prism3's before it changes any icon, then follows it.
+  const c = await subject(); relist(c);
+  const all = w.shim.root.findAllWithCriteria({ types: ['COMPONENT'] });
+  tabSet.editComponentProperty(swapKey, { preferredValues: iconOptions(all, 'icon/placeholder').options });
+  tabSet.setSharedPluginData('prism3', OPTIONS_KEY, '');
+  const premise = listed().includes(c.key), u = await update(await check(), [], [c.id]);
+  ok(premise && u.ok && !listed().includes(c.key) && swapKey.slice(swapKey.lastIndexOf('#')) in optionsMade(tabSet), `lists/noted #5929: with nothing recorded, a run notes the list Prism3 wrote before it changes the icons (${u.headline}; ${j(optionsMade(tabSet))})`);
 }
 {
   const c = await subject(); relist(c);

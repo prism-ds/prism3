@@ -52,6 +52,7 @@ import { partsOf, strokesByHand, strokesRead } from './strokes-in';
 import { settingsSince, withSettings } from './layer-settings';
 import { renamedPath } from './renamed-paths';
 import { defaultsMade, defaultWas, keptWords, ledgerDropsAxis, ledgerNames, madeNameOf, madeOn, withWords, wordsLost } from './made-properties';
+import { iconOptions, optionsMade, optionsWas } from './swap-options';
 import { bareName, twinsOn } from './own-links';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
 import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
@@ -184,12 +185,14 @@ export type HostSetView = {
   /** Children whose names are not: a designer's copies, left alone. */
   others: string[];
   /** The set's property definitions, or `null` when the host would not give them (#1780). */
-  definitions: Record<string, { type?: string; defaultValue?: unknown }> | null;
+  definitions: Record<string, { type?: string; defaultValue?: unknown; preferredValues?: readonly { key?: unknown }[] }> | null;
   /** #5895 — the keys of the properties Prism3 recorded making on the set (`madeOn`): empty where its record names none there now.
    *  Absent: no record. */
   made?: readonly string[];
   /** #6417 — the default Prism3 last wrote on each property, by its id (`defaultsMade`). Absent: none recorded. */
   defaultsMade?: Readonly<Record<string, unknown>>;
+  /** #5929 — the swap options Prism3 last wrote on each property, by its id (`optionsMade`). Absent: none recorded. */
+  optionsMade?: Readonly<Record<string, string>>;
   /** #2296 — a def built as single components (`emitAsComponents`): no set node, no property definitions, and each
    *  member a top-level component found anywhere in the file. */
   single?: boolean;
@@ -332,6 +335,8 @@ export type SetPreview = {
   /** #6417 — Prism3's own properties whose default isn't one it wrote, as words typed over a label are: kept, and named. `unrecorded`:
    *  nothing says who wrote it. Absent when none. */
   ownDefaults?: OwnDefault[];
+  /** #5929 — Prism3's own icon swaps whose preferred values aren't the ones it wrote: kept, and named. `unrecorded` as above. Absent when none. */
+  ownOptions?: OwnDefault[];
   /** #6953 — an icon read as Prism3's own, renamed, which the update replaces: nothing tells that from one swapped in whose original was
    *  deleted, so each is named, with the variants that show it. Absent when none. */
   renamedIcons?: RenamedIcon[];
@@ -1737,7 +1742,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   // ---- the set's properties ------------------------------------------------------------------------------
   const properties: SetPreview['properties'] = { add: [], edit: [], rename: [], retype: [], remove: [] };
   const keptProperties: string[] = [], mergedSlots: string[] = [];
-  const renamedProperties: { name: string; was: string }[] = [], ownDefaults: OwnDefault[] = [];
+  const renamedProperties: { name: string; was: string }[] = [], ownDefaults: OwnDefault[] = [], ownOptions: OwnDefault[] = [];
   // A single-component def (#2296) has no set, so there are no definitions to read and nothing to compare.
   if (host.single) { /* no properties */ }
   else if (host.definitions === null) {
@@ -1745,7 +1750,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   } else {
     let wanted: ReturnType<typeof planSetProperties> = [];
     try { wanted = planSetProperties(plans); } catch (err) { blockers.push(WHY.contradicts((err as Error).message)); }
-    const have = new Map<string, { key: string; type: string; defaultValue?: unknown }>();
+    const have = new Map<string, { key: string; type: string; defaultValue?: unknown; preferredValues?: readonly { key?: unknown }[] }>();
     const asSlot = (name: string): string | undefined => wanted.find((w) => w.type === 'SLOT' && w.layer === name && w.name !== name)?.name;
     // #5895: Prism3's own by its record, or, with no record, by the ledger. `twins`: a name two properties have, not both
     // Prism3's. The recorded one is the plan's.
@@ -1765,7 +1770,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const was = recorded ? undefined : madeNameOf(k, host.made);
       if (was !== undefined) renamedFrom.set(name, was);
       if (recorded || (!host.made && ledgerNames(defId, name, ledger))) ours.add(name);
-      have.set(name, { key: k, type: String(d.type ?? ''), defaultValue: d.defaultValue });
+      have.set(name, { key: k, type: String(d.type ?? ''), defaultValue: d.defaultValue, ...(d.preferredValues ? { preferredValues: d.preferredValues } : {}) });
     }
     // A NAME THE BUILD WOULD TAKE FOR PRISM3'S OWN (#5895). It finds a property by name, so of two it can wire the designer's,
     // and it merges a second slot property under a slot's name, or its layer's, into the plan's and deletes it (#5577). On a
@@ -1820,6 +1825,11 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       if (w.type !== 'SLOT' && host.made?.length && !ours.has(w.name)) { keep(w.name); continue; }
       // An INSTANCE_SWAP default is a node id the host chose; it has no plan-side value to compare. A SLOT has no
       // default at all (#2417).
+      if (w.type === 'INSTANCE_SWAP' && w.preferIcons) {
+        // #5929: the executor asks the same of the live set, and leaves such a list.
+        const whose = optionsWas(h.key, h.preferredValues, host.optionsMade, () => (ports as UpdatePorts).iconOptions?.(w.swapTarget));
+        if (whose) ownOptions.push({ name: w.name, ...(whose === 'unrecorded' ? { unrecorded: true as const } : {}) });
+      }
       if (w.type === 'INSTANCE_SWAP' || w.type === 'SLOT') continue;
       if (h.defaultValue === w.default) continue;
       // #6417: one Prism3 didn't write is somebody's, or may be, so the update leaves it.
@@ -1865,6 +1875,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(keptProperties.length ? { keptProperties } : {}),
     ...(renamedProperties.length ? { renamedProperties } : {}),
     ...(ownDefaults.length ? { ownDefaults } : {}),
+    ...(ownOptions.length ? { ownOptions } : {}),
     ...(renamedIcons.size ? { renamedIcons: [...renamedIcons.values()] } : {}),
     ...(mergedSlots.length ? { mergedSlots } : {}),
     changes: [...changes.values()],
@@ -2023,8 +2034,8 @@ export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, d
   const labelColumn = readLabelColumn(set);
   const publish = await publishOf(set);
   const updatesOff = readUpdatesOff(set);
-  const made = madeOn(set), defaults = defaultsMade(set);
-  const view: HostSetView = { name: String(set.name ?? ''), id: String(set.id ?? ''), key, page: pageOf(set), members, others, definitions, ...(made ? { made } : {}), ...(Object.keys(defaults).length ? { defaultsMade: defaults } : {}), ...(labelColumn ? { labelColumn } : {}), ...(publish ? { publish } : {}), ...(updatesOff ? { updatesOff } : {}) };
+  const made = madeOn(set), defaults = defaultsMade(set), options = optionsMade(set);
+  const view: HostSetView = { name: String(set.name ?? ''), id: String(set.id ?? ''), key, page: pageOf(set), members, others, definitions, ...(made ? { made } : {}), ...(Object.keys(defaults).length ? { defaultsMade: defaults } : {}), ...(Object.keys(options).length ? { optionsMade: options } : {}), ...(labelColumn ? { labelColumn } : {}), ...(publish ? { publish } : {}), ...(updatesOff ? { updatesOff } : {}) };
   readIn.set(view, modes);
   return view;
 };
@@ -2219,7 +2230,7 @@ export type UpdateTarget = {
 /** The ports, from the FILE's catalogues. A resolver built from the plan would map every id to the name
  *  the comparison hopes for, and see no difference anywhere (`test-roundtrip.ts` says the same). */
 /** The read ports, and the variables `drawn.ts` resolves a paint against (#2379). */
-export type UpdatePorts = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar>; /** #5484 — the same variables by the name read here, so nothing asks Figma for a name again. */ varsNamed?: ReadonlyMap<string, DrawVar>; judged?: Judged };
+export type UpdatePorts = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar>; /** #5484 — the same variables by the name read here, so nothing asks Figma for a name again. */ varsNamed?: ReadonlyMap<string, DrawVar>; judged?: Judged; /** #5929 — what Prism3 offers on an icon swap (`iconOptions`), searched on first use. */ iconOptions?(target: string): readonly { key: string }[] };
 export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
   const vars = await host.variables.getLocalVariablesAsync();
   const texts = await host.getLocalTextStylesAsync();
@@ -2239,12 +2250,14 @@ export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
     compsById ??= new Map((host.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly { id?: unknown; name?: unknown }[]).map((c) => [String(c.id ?? ''), String(c.name ?? '')] as const));
     return compsById.get(id) ?? null;
   };
+  let allComps: readonly object[] | undefined;
+  const optionsFor = (target: string): readonly { key: string }[] => iconOptions(allComps ??= host.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly object[], target).options;
   // #5730: a text style's own size and the variable it is bound to, for a provider's label that follows it.
   const styleSize = (name: string): { size: number; variable: string | null } | null => {
     const t = texts.find((x) => x.name === name);
     return t && typeof t.fontSize === 'number' ? { size: t.fontSize, variable: t.boundVariables?.fontSize?.id ?? null } : null;
   };
-  return { styleSize, varName: (id) => v.get(id) ?? null, styleName: (id) => st.get(id) ?? null, componentName: (k) => comps.get(k) ?? null, componentById, drawVars, varsNamed };
+  return { styleSize, varName: (id) => v.get(id) ?? null, styleName: (id) => st.get(id) ?? null, componentName: (k) => comps.get(k) ?? null, componentById, drawVars, varsNamed, iconOptions: optionsFor };
 };
 
 /** #7101: the name of the property a link goes to, as the update leaves it: one the ledger renames is read under its new name, where it is Prism3's own. By the set's record, or, with none, by the
@@ -3457,6 +3470,11 @@ export const ownDefaultsLine = (l: readonly OwnDefault[]): string => [
   [l.filter((x) => !x.unrecorded), (k: number) => `somebody changed ${k === 1 ? 'it' : 'them'}`] as const,
   [l.filter((x) => x.unrecorded), (k: number) => `Prism3 has no record of writing ${k === 1 ? 'it' : 'them'}`] as const,
 ].flatMap(([x, why]) => (x.length ? [`${n(x.length, 'default')} kept, as ${why(x.length)}: ${names(x.map((y) => y.name))}`] : [])).join(', ');
+/** #5929, DRAFT: the preferred values kept, the same in the check and the result. */
+export const ownOptionsLine = (l: readonly OwnDefault[]): string => [
+  [l.filter((x) => !x.unrecorded), 'somebody changed them'] as const,
+  [l.filter((x) => x.unrecorded), 'Prism3 has no record of writing them'] as const,
+].flatMap(([x, why]) => (x.length ? [`Preferred values kept on ${n(x.length, 'property', 'properties')}, as ${why}: ${names(x.map((y) => y.name))}`] : [])).join(', ');
 /** #6953: `was`, what an icon is called in the file; `to`, the one Prism3 puts there; and the variants that show it. */
 export type RenamedIcon = { was: string; to: string; members: string[] };
 /** #6953, DRAFT: the same, before the update (`done` false) and after. */
@@ -3476,6 +3494,7 @@ const propertyNotes = (p: SetPreview): string[] => (p.blockers.length || upToDat
   ...(p.keptProperties ? [keptPropertiesLine(p.keptProperties)] : []),
   ...(p.renamedProperties ? [renamedPropertiesLine(p.renamedProperties)] : []),
   ...(p.ownDefaults ? [ownDefaultsLine(p.ownDefaults)] : []),
+  ...(p.ownOptions ? [ownOptionsLine(p.ownOptions)] : []),
   ...(p.mergedSlots ? [mergedSlotsLine(p.mergedSlots)] : []),
   ...(p.strokesUnsure ? [strokesUnsureLine(p.strokesUnsure, false)] : []),
   ...(p.renamedIcons ? [renamedIconsLine(p.renamedIcons, false)] : []),
