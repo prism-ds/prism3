@@ -29,3 +29,9 @@ type-to-search name field. The seven menus keep their title and their place in t
   field says "Not saved" and does not call the font missing. The web saves what is typed. New words are DRAFT.
 - **CI without JetBrains Mono** needed two more fixes: the closed line's mark is the warning icon alone, so the title row stays one line from 320 up, and the
   smoke sweep opens Type's folds as it does Color's.
+- **Where a typed name is decided (after the delta review).** The draft, its mark and the live region live
+  outside the drawn page, and `settleFont` alone saves, keeps or drops a name. Only Tab, Enter, a pick and a
+  press away call it. A field's `change` no longer does: removing a focused field fires it, so a redraw saved
+  a half-typed name, Enter saved a name and then said it was not saved, and a page change lost a marked one. A
+  press away is settled after the release, so the click it belongs to still lands. `5484-fonts` runs a table of
+  every way out. The plugin closing runs none of these, so nothing is saved by it.
