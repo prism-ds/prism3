@@ -47,7 +47,8 @@
  *   draw a later table for each mix, alike or not             → `odd/later tables`
  *   show the nearest variant, unlike the rest or not          → `odd/the example`
  *   keep an odd value in the tables and not say it, or move one to another variant → `odd/`, rebuilt from the sheet
- *   name every odd variant, however many                      → `odd/five scattered variants`
+ *   name every odd variant, however many                      → `odd/six scattered variants`
+ *   count the groups left out, and not their variants          → `odd/six scattered variants`
  *   give the section another name, or a line that points to it → `odd/`, the section is called
  */
 import './fast-yield';
@@ -192,10 +193,10 @@ console.log('\na few variants unlike the rest (#7202)\n');
     const undo = edits.map(([, make]) => make()); await whole('all of them at once'); undo.reverse().forEach((u) => u());
   }
   {
-    // Five scattered variants: three named, and all five counted.
-    const ls = ['medium, state=rest, leading icon=false, trailing icon=false', 'small, state=hover, leading icon=true, trailing icon=false', 'large, state=pressed, leading icon=false, trailing icon=true', 'medium, state=focus-visible, leading icon=true, trailing icon=true', 'small, state=pressed, leading icon=false, trailing icon=false'].map((n) => label(at(`appearance=filled, surface=default, inset=default, size=${n}`))), was = ls.map((l) => l.fills);
+    // Six variants in five groups, the last of two: three groups named, and the three variants in the other two counted.
+    const ls = ['medium, state=rest, leading icon=false, trailing icon=false', 'small, state=hover, leading icon=true, trailing icon=false', 'large, state=pressed, leading icon=false, trailing icon=true', 'medium, state=focus-visible, leading icon=true, trailing icon=true', 'small, state=pressed, leading icon=false, trailing icon=false', 'large, state=focus-visible, leading icon=true, trailing icon=true'].map((n) => label(at(`appearance=filled, surface=default, inset=default, size=${n}`))), was = ls.map((l) => l.fills);
     ls.forEach((l) => { l.fills = red; }); const who = odd(await plan()).map((r) => r[3].split('; ')); ls.forEach((l, i) => { l.fills = was[i]; });
-    is([who.length, who[0]?.length, who[0]?.[0].startsWith('5 of 576: appearance filled, '), who[0]?.[3]], [1, 4, true, 'and 2 more'], 'odd/five scattered variants: three are named, and the count holds them all');
+    is([who.length, who[0]?.length, who[0]?.[0].startsWith('6 of 576: appearance filled, '), who[0]?.[3]], [1, 4, true, 'and 3 more'], 'odd/six scattered variants: three groups are named, and the count is of variants, not groups');
   }
   {
     const undo = edits.map(([, make]) => make()), p = await plan(); undo.reverse().forEach((u) => u());
