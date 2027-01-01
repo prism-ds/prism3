@@ -985,8 +985,9 @@ export const sheetWriter = (h: SheetHost) => {
       }
       // Asked last, with nothing waited for between a no and the swap, so words typed while the rows were drawn count too. A
       // heading that went over to its group's new block took its words along. One still here is a copy somebody made, or its group
-      // is gone, so words typed over it are theirs as a row's are.
-      const typed = (b: SgNode): boolean => typedOn(b, said.get(b)!, h.part, h.hash) || kids(b).some((k) => h.part(k) === 'header' && !asWritten(k));
+      // is gone, so words typed over it are theirs as a row's are, and so is a note
+      // or link on a copy (#7075). One whose group is gone has its note named in the result instead.
+      const typed = (b: SgNode): boolean => typedOn(b, said.get(b)!, h.part, h.hash) || kids(b).some((k) => h.part(k) === 'header' && (!asWritten(k) || (moved.some((m) => m.from === b) && carries(k, dev))));
       const into = unsure || old.some(typed) ? await aside(unsure) : null;
       // The new section has the heading that was there, so the kept one gets a copy of it.
       if (into) {
