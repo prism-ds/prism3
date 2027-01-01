@@ -10818,7 +10818,7 @@ console.log(`\nType (S6.3)\n${'='.repeat(78)}`);
  *  font family sections with Font families). */
 // #3079 (owner decision 2026-11-18 A): Scale, then Text types (the cards), then Every text type; the cards reveal the
 // preview's Scale and Every text type its Weights and styles.
-const TYPE_PAIRS = [['Typeface library', 'Font families'], ['Font family for each text type', 'Font families'], ['Scale', 'Scale'], ['Text types', 'Scale'], ['Every text type', 'Weights and styles']];
+const TYPE_PAIRS = [['Typeface library', 'Font families'], ['Font family for each text type', 'Font families'], ['Scale', 'Scale'], ['Weights', 'Weights and styles'], ['Text types', 'Scale'], ['Every text type', 'Weights and styles']];
 /** The S6.3 sections' descriptions, DRAFT, literal (the preview's paired section says the same, Q23). */
 // #3079: the levers' own copy (DRAFT); the preview keeps its sections' copy, so Scale's two descriptions now differ.
 const TYPE_S63_COPY = {
@@ -17598,9 +17598,9 @@ const EXPECT_HEADINGS = {
     // its lever's name; "Font families" is gone from the levers.
     // #3079 (owner decision 2026-11-18 A): Scale, one card per text type (each card's name an L2, its menus and rows L3),
     // then Every text type; read with Show advanced settings on.
-    L1: ['Typeface library', 'Font family for each text type', 'Scale', 'Text types', 'Every text type'],
+    L1: ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'],
     L2: ['Type scale', 'Headings scale between mobile and desktop', 'Display', 'Largest display size', 'Title', 'Body', 'Label', 'Caption',
-      'Caption sizes', 'Eyebrow', 'Code', 'Weights', 'Underlined link styles', 'Underline thickness and offset', 'Line height', 'Letter spacing'],
+      'Caption sizes', 'Eyebrow', 'Code', 'Underlined link styles', 'Underline thickness and offset', 'Line height', 'Letter spacing'],
     L3: ['Show advanced settings', 'Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights Display comes in'],
     TH: ['Family', 'Size', 'Desktop', 'Mobile', 'Size · fixed', 'All screens', 'Size · one size on every screen'],
   },
@@ -26280,7 +26280,8 @@ const RHYTHM_PLACES = {
   'color-contrast': { rows: 2, pairs: 0 },
   // #3079: Type's per-text-type levers moved into one card each, a card one row; measured 18 rows and 4 pairs.
   // #4812: Shape & depth holds Shape's rows and Depth's (#4571: softness and Shadow tint), every one shown.
-  type: { rows: 18, pairs: 4 }, shape: { rows: 6, pairs: 1 },
+  // #5484 (Q-CT16 A): the five weight names are tiles, not rows of a name beside its button, so one pair fewer: 3.
+  type: { rows: 18, pairs: 3 }, shape: { rows: 6, pairs: 1 },
   // #4571 (Q-ME3 A): Motion holds tempo and easing (a pair) and Presets.
   motion: { rows: 3, pairs: 1 },
   layout: { rows: 4, pairs: 1 }, components: { rows: 19, pairs: 10 }, export: { rows: 5, pairs: 4 },
@@ -27879,7 +27880,7 @@ if (runs('3911')) {
 if (runs('3079')) {
 console.log(`\nType around the text types (#3079)\n${'='.repeat(78)}`);
 {
-  const SECTIONS = ['Typeface library', 'Font family for each text type', 'Scale', 'Text types'];
+  const SECTIONS = ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types'];
   const CARDS = ['display', 'title', 'body', 'label', 'caption', 'eyebrow', 'code'];
   const LH = ['1.05', '1.15', '1.25', '1.40', '1.50', '1.65', '1.75'];
   const LH_TOK = ['tight', 'snug', 'compact', 'cozy', 'normal', 'relaxed', 'loose'].map((r) => `line-height-role.${r}`);
@@ -35832,7 +35833,7 @@ const FLOOR_LINE_5185 = 'The background the 47 colors below are checked against.
 const FLOOR_NOT_5185 = 'Primary text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const FLOOR_NOT_SUBTLE_5185 = 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const UNDERLINE_5185 = { line: 'underline', thickness: '0.65px', offset: '3.25px' };   // 0.05em and 0.25em of 13px
-const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Text types'];
+const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types'];
 const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
 const where = '5185 web light 1280';
 try {
@@ -38376,6 +38377,60 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
 }
 } // 5484
 
+if (runs('5484-specimens')) {
+console.log(`\n#5484 — the five weight numbers are on Type's first view, each drawn at its number (Q-CT16 A)\n${'='.repeat(78)}`);
+// EXPECTED is typed: Prism3's five names and numbers. MUTATIONS → by name: the section back under Show advanced
+// (pages.ts, type.ts) → `on the first view`; the sample's weight not set (type.ts) → `drawn at its number`; the pickers
+// appended among the tiles (type.ts) → `opens under all five`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380], ['figma', 'light', 1280]]) {
+  const where = `5484-specimens ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'type');
+    await hooks.need(page, '[data-p3="weight-pick"]');
+    const read = await page.evaluate(() => ({ adv: document.querySelector('#p3-type-advanced')?.getAttribute('aria-checked'),
+      tiles: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="weight-row"]')].filter((r) => r.checkVisibility()).map((r) => [r.dataset.role, r.querySelector('.p3-btn-label').textContent.split(' ')[0], r.querySelector('.p3-wtile-ag').style.fontWeight]) }));
+    ok(read.adv === 'false' && JSON.stringify(read.tiles.map((t) => t.slice(0, 2))) === '[["subtle","300"],["default","400"],["emphasis","500"],["strong","600"],["max","700"]]',
+      `${where}: #5484 the five weight numbers are on the first view, Show advanced off (${JSON.stringify(read)})`);
+    ok(read.tiles.length === 5 && read.tiles.every((t) => t[1] === t[2]), `${where}: #5484 each specimen is drawn at its number (${JSON.stringify(read.tiles.map((t) => [t[1], t[2]]))})`);
+    step = 'the picker';
+    await hooks.click(page.locator('[data-p3="weight-pick"][data-role="default"]'));
+    await hooks.need(page, '[data-p3="value-picker"]');
+    const under = await page.evaluate(() => { const p = document.querySelector('[data-p3="value-picker"]').getBoundingClientRect();
+      return [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="weight-row"]')].every((r) => r.getBoundingClientRect().bottom <= p.top + 0.5); });
+    ok(under, `${where}: #5484 the picker opens under all five specimens`);
+    if (w === 1280) {
+      // From the review of #7136. A weight edit brings the preview's Weights and styles into view.
+      // MUTATION → by name: the `Weights` line dropped from `PREVIEW_HEADING` (follow-edit.ts) → `scrolls the preview`.
+      step = 'a weight edit';
+      await page.locator('[data-p3="preview-body"]').evaluate((n) => { n.scrollTop = 0; });
+      await hooks.click(page.locator('[data-p3="weight-pick"][data-role="strong"]'));
+      await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="700"]'));
+      await page.waitForFunction(() => document.querySelector('[data-p3="preview-body"]').scrollTop > 0, null, { timeout: 5000 }).catch(() => {});
+      const at = await page.locator('[data-p3="preview-body"]').evaluate((n) => Math.round(n.scrollTop));
+      ok(at > 0, `${where}: #5484 picking a weight scrolls the preview to Weights and styles (scrollTop ${at})`);
+    }
+    // Motion's easing rows and preset slots are a name beside its button on one line, which the tiles must not restyle.
+    // MUTATION → by name: the tile rules written for `.p3-tweight` (chrome.css) → `one line`.
+    if (w === 1280) {
+      step = 'Motion rows';
+      await goPlace(page, 'motion');
+      await openDetails(page);
+      const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="easing-row"], [data-p3="preset-slot"]')].filter((r) => r.checkVisibility()).map((r) => {
+        const name = r.firstElementChild.getBoundingClientRect(), btn = r.querySelector('.p3-btn.p3-pick').getBoundingClientRect();
+        return { hook: r.dataset.p3, h: Math.round(r.getBoundingClientRect().height), beside: btn.left >= name.right - 1 && btn.top < name.bottom && name.top < btn.bottom };
+      }));
+      const bad = rows.filter((r) => !r.beside || r.h > 40);
+      ok(rows.length >= 10 && bad.length === 0, `${where}: #5484 each Motion easing row and preset slot is one line, its name beside its button (${rows.length} rows; ${JSON.stringify(bad.slice(0, 3))})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-specimens
+
 if (runs('5484-status-tiles')) {
 console.log(`\n#5484 — a status tile shows the color the theme made, hides in a search, is a Tab stop and reads open in forced colors\n${'='.repeat(78)}`);
 // From the review of #7015. EXPECTED is typed: what Prism3 makes of a pale pink typed as Success, and the words.
@@ -38508,9 +38563,9 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
         const re = new RegExp(src), pane = document.querySelector('[data-p3="levers-pane"]'), prev = document.querySelector('[data-p3="preview-body"]');
         const inPreview = prev.textContent + [...prev.querySelectorAll('[data-copy]')].map((n) => n.dataset.copy).join(' ');
         const rows = [...pane.querySelectorAll('.p3-fill-name[data-role]')].filter((n) => n.checkVisibility());
-        const drawn = rows.map((n) => (n.closest('.p3-fillrow, .p3-tsizes-row, .p3-field, .p3-tspace, .p3-tweight, .p3-facerow, .p3-tpin, .p3-titalic') ?? n).innerText).filter((t) => re.test(t));
+        const drawn = rows.map((n) => (n.closest('.p3-fillrow, .p3-tsizes-row, .p3-field, .p3-tspace, .p3-tweight, .p3-wtile, .p3-facerow, .p3-tpin, .p3-titalic') ?? n).innerText).filter((t) => re.test(t));
         // A size that is off makes no token, and a font style is set for every size at once, so neither has one name to find.
-        const lost = rows.filter((n) => !n.closest('.p3-textra, .p3-tpin') && !n.closest('.p3-fillrow, .p3-tsizes-row, .p3-tspace, .p3-tweight')?.querySelector('.p3-pick:not(:disabled)')
+        const lost = rows.filter((n) => !n.closest('.p3-textra, .p3-tpin') && !n.closest('.p3-fillrow, .p3-tsizes-row, .p3-tspace, .p3-tweight, .p3-wtile')?.querySelector('.p3-pick:not(:disabled)')
           && !n.querySelector('.p3-tip')?.textContent.includes(n.dataset.role) && !inPreview.includes(n.dataset.role)).map((n) => n.dataset.role);
         return { rows: rows.length, drawn: [...new Set(drawn)], lost };
       }, tokenish);
@@ -41062,6 +41117,82 @@ for (const w of [1280, 380]) for (const way of ['failed', 'one unread', 'one cha
     ok(false, `${where}: ${way}: the case stopped at ${step} — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #6739 (owner A, 2026-12-31): the line under the top bar once the file's brand changed, and what its button does. The host's
+// `file-brand` is sent by hand. EXPECTED, typed. Mutations, each failing by name: `file-brand` not handled (main.ts) →
+// `#6739 line`; the saved brand loaded as it arrives (`takeMovedBrand` calling `loadReplacing` whatever is unsaved) →
+// `#6739 asks first`; `movedBrandLoaded` not posting `brand-taken` → `#6739 taken`.
+for (const w of [1280, 380]) {
+  for (const edited of [false, true]) {
+    const where = `6758 figma light ${w} #6739 ${edited ? 'with an unsaved edit' : 'with no edit'}`;
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = 'open';
+    try {
+      await page.evaluate(() => { window.__sent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'saved-input-request' || m?.type === 'brand-taken' || m?.type === 'apply-theme') window.__sent.push(m); }); });
+      // A brand the file holds and the panel shows: one Theme write.
+      await pHost(page, []);
+      await page.evaluate(() => window.__h.post({ type: 'file-sets', present: [], setUp: true, due: {}, queued: [] }));
+      await updatesOpen(page);
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      await page.waitForFunction(() => window.__sent.some((m) => m.type === 'apply-theme'), null, WAIT);
+      await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'] });
+      await updatesClosed(page);
+      const theirs = await page.evaluate(() => ({ ...structuredClone(window.__sent.find((m) => m.type === 'apply-theme').input), name: 'Theirs' }));
+      const shown = () => page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() ?? null);
+      if (edited) {
+        step = 'the edit';
+        await toTheme(hooks, page);
+        await goPlace(page, 'color-fills');
+        await turnSwitch(page, '[data-p3="gradients-switch"]');
+        await settle(page);
+      }
+      const mine = await shown();
+      step = 'the line';
+      await postMsg(page, { type: 'file-brand', moved: true, loadable: true });
+      await settle(page);
+      const line = await page.evaluate(() => { const b = document.querySelector('[data-p3="error-bar"]'); return b && !b.hidden ? [b.querySelector('.p3-errstrip-text').textContent, [...b.querySelectorAll('button')].map((x) => x.textContent)] : null; });
+      ok(JSON.stringify(line) === JSON.stringify(["This file's brand changed. Yours is still on screen.", ["Load the file's brand"]]) && (await shown()) === mine, `${where}: #6739 line: a line under the top bar says the file's brand changed, with Load, and nothing else moves (${JSON.stringify([line, await shown(), mine])})`);
+      step = 'Load';
+      await hooks.click(page.locator('[data-p3="file-brand-load"]'), WAIT);
+      await page.waitForFunction(() => window.__sent.some((m) => m.type === 'saved-input-request'), null, WAIT);
+      await postMsg(page, { type: 'saved-input', input: theirs, sent: 9 });
+      await settle(page);
+      if (edited) {
+        const held = await shown(), asks = await page.evaluate(() => [!!document.querySelector('[data-p3="overwrite-replace"]'), window.__sent.some((m) => m.type === 'brand-taken')]);
+        ok(held === mine && JSON.stringify(asks) === '[true,false]', `${where}: #6739 asks first: with an unsaved edit, Load asks before it replaces anything ([on screen, replace question, taken]: ${JSON.stringify([held, ...asks])})`);
+        step = 'Cancel';
+        await hooks.click(page.locator('[data-p3="overwrite-cancel"]'), WAIT);
+        await settle(page);
+        const back = await page.evaluate(() => !!document.querySelector('[data-p3="file-brand-load"]'));
+        ok(back && (await shown()) === mine, `${where}: #6739 cancel: Cancel keeps the edit, and the line stays (${back}, ${await shown()})`);
+        await hooks.click(page.locator('[data-p3="file-brand-load"]'), WAIT);
+        await postMsg(page, { type: 'saved-input', input: theirs, sent: 9 });
+        await hooks.click(page.locator('[data-p3="overwrite-replace"]'), WAIT);
+        await settle(page);
+      }
+      const after = await page.evaluate(() => [window.__sent.filter((m) => m.type === 'brand-taken').map((m) => m.sent), document.querySelector('[data-p3="error-bar"]')?.hidden ?? null]);
+      ok(/Theirs/.test((await shown()) ?? '') && JSON.stringify(after) === '[[9],true]', `${where}: #6739 taken: the file's brand is on screen, the host is told, and the line goes ([on screen, [brand-taken], line hidden]: ${JSON.stringify([await shown(), ...after])})`);
+      // Another brand chosen while Load's answer is out is the newer choice. Mutation: `fileBrandAsked` kept through a load
+      // (main.ts) → `#6739 newer choice`.
+      if (!edited) {
+        await postMsg(page, { type: 'file-brand', moved: true, loadable: true });
+        await hooks.click(page.locator('[data-p3="file-brand-load"]'), WAIT);
+        await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+        await showWays(hooks, page);
+        await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'Aurora' }), WAIT);
+        if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'), WAIT);
+        await settle(page);
+        const chosen = await shown();
+        await postMsg(page, { type: 'saved-input', input: theirs, sent: 10 });
+        await settle(page);
+        ok(/Aurora/.test(chosen ?? '') && (await shown()) === chosen, `${where}: #6739 newer choice: a brand chosen while Load's answer is out stays (${chosen}, then ${await shown()})`);
+      }
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6739 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+}
 } // 6758
 
 if (runs('6349')) {
@@ -42051,6 +42182,79 @@ for (const what of ['a choice after a collision', 'a refused brand beside the op
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #6562 (owner A, 2026-12-31): the button in the built panel. The file's read says the file isn't set up, then that it is and
+// lacks something, then that it is whole; an agent's Set up file has the panel read the file again, and Update file's own run
+// reads it once, as it ends. With no brand chosen the button has no number. EXPECTED, typed.
+// Mutations, each failing by name: `setup` left out of `badgeSum` → `#6562 button`; the read after `file-setup-result` dropped
+// (main.ts) → `#6562 read again`; `!updateRun` in place of `!runWasOut` → `#6562 one read`; `r.noBrand` ignored → `#6562 no brand`.
+{
+  const where = '6646 figma light 1280 #6562';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    await page.evaluate(() => { window.__reads = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'file-sets-request') window.__reads++; }); });
+    const badge = async (file) => { await postMsg(page, { type: 'file-sets', present: [], due: {}, queued: [], ...file }); await settle(page); return page.evaluate(() => { const b = document.querySelector('[data-p3="update-file"]'); return [b.querySelector('.p3-upd-badge, [data-p3="update-badge"]')?.textContent || null, b.getAttribute('aria-label')]; }); };
+    const fresh = await badge({ setUp: false });
+    const lacking = await badge({ setUp: true, setupIncomplete: ['the header template'] });
+    const whole = await badge({ setUp: true });
+    ok(JSON.stringify([fresh, lacking, whole]) === JSON.stringify([['2', 'Updates, set up file, theme'], [null, null], [null, null]]), `${where}: #6562 button: the count and its name hold Set up file where its row starts checked (${JSON.stringify([fresh, lacking, whole])})`);
+    step = "the agent's Set up file";
+    const before = await page.evaluate(() => window.__reads);
+    await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'Set up.' });
+    await page.waitForFunction((n) => window.__reads > n, before, { timeout: 5000 }).catch(() => {});
+    ok((await page.evaluate(() => window.__reads)) === before + 1, `${where}: #6562 read again: a Set up file outside Update file's run has the panel read the file once (${(await page.evaluate(() => window.__reads)) - before})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6562 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '6646 figma light 1280 #6562 run and brand';
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
+  let step = 'boot';
+  try {
+    await page.addInitScript(() => { window.__sent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (!m?.type) return; window.__sent.push(m);
+      if (m.type === 'file-sets-request') window.postMessage({ pluginMessage: { type: 'file-sets', seq: m.seq, present: [], setUp: window.__setUp === true, due: {}, queued: [] } }, '*'); }); });
+    await page.goto(`${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await hooks.need(page, '[data-p3="update-file"]', WAIT);
+    const badge = () => page.evaluate(() => document.querySelector('[data-p3="update-badge"]')?.textContent || null);
+    await postMsg(page, { type: 'restore-input-empty' });
+    await postMsg(page, { type: 'file-sets', present: [], setUp: false, due: {}, queued: [] });
+    await hooks.need(page, '[data-p3="review-page"]', WAIT);
+    await settle(page);
+    const none = await badge();
+    step = 'a brand';
+    await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'prism3' }), WAIT);
+    await settle(page);
+    const chosen = await badge();
+    ok(JSON.stringify([none, chosen]) === '[null,"2"]', `${where}: #6562 no brand: no number until a brand is chosen ([before, after]: ${JSON.stringify([none, chosen])})`);
+    step = 'the run';
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+    // Theme unticked: a run of Set up file alone.
+    await hooks.click(page.locator('[data-p3="update-drawer"] .p3-upd-pick[data-id="theme"] [role="checkbox"]'), WAIT);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => window.__sent.some((m) => m.type === 'file-setup'), null, WAIT);
+    const reads = () => page.evaluate(() => window.__sent.filter((m) => m.type === 'file-sets-request').length);
+    const before = await reads();
+    await page.evaluate(() => { window.__setUp = true; });
+    await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'Set up.' });
+    await page.waitForTimeout(400);
+    const after = await reads();
+    const ran = await page.evaluate(() => window.__sent.filter((m) => ['apply-theme', 'file-setup'].includes(m.type)).map((m) => m.type));
+    ok(JSON.stringify(ran) === '["file-setup"]' && after - before === 1, `${where}: #6562 one read: Update file's own Set up file has the file read once, as the run ends (${JSON.stringify(ran)}, ${after - before} reads)`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6562 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 6646
 
 // =============================================================================================
@@ -42989,16 +43193,22 @@ for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 
       // The refusal's own count has landed before the person presses Load, as it has by the time they read the dialog.
       await page.waitForFunction((n) => window.__h.seq > n, run, WAIT);
       await settle(page);
+      // #6761: the run that asked waits for the person. It isn't a failure, nothing says where it stopped, and with nothing
+      // written it names no saved version. Mutations: `asked` dropped from the theme step (main.ts) → `#6761 waiting`.
+      const waits = await page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'); const t = (s) => d.querySelector(s)?.textContent ?? null; return [t('[data-p3="update-receipt-verdict"]'), [...d.querySelectorAll('[data-p3="update-receipt-word"]')].map((x) => x.textContent), t('[data-p3="update-receipt-version"]'), t('[data-p3="update-stopped"]'), /Failed|Stopped/.test(d.innerText)]; });
+      ok(JSON.stringify(waits) === '["Waiting for your answer",["Waiting","Not run"],null,null,false]', `${where}: #6761 waiting: the run that asked reads as waiting for the person ([verdict, row words, saved version, stopped warning, "Failed" or "Stopped" anywhere]: ${JSON.stringify(waits)})`);
       step = 'Load';
       from = await asks();
       await hooks.click(page.locator('[data-p3="brand-moved-load"]'), WAIT);
       await page.waitForFunction(() => window.__saved > 0, null, WAIT);
       // The file's brand is another one than the panel's, and from here the file and the panel agree.
       const asked = await page.evaluate(() => { const H = window.__h; H.theme = false; const input = structuredClone(H.writes.find((m) => m.type === 'apply-theme').input); input.id = 'the-files'; const at = H.seq; H.post({ type: 'saved-input', input, sent: 5 }); return at; });
-      // Its count has landed, over the run's result, before Done brings the Queue back.
       await page.waitForFunction((n) => window.__h.seq > n, asked, WAIT);
       await settle(page);
-      await hooks.click(page.locator('[data-key="receipt-done"]').first(), WAIT);
+      // #6615: loading the file's brand clears the stopped run: the Queue is back by itself. Mutation: the receipt kept once
+      // nothing asks (`receipt?.asked && !r.asking` dropped, shell/update-file.ts) → `#6615 cleared`.
+      const left = await page.evaluate(() => [!!document.querySelector('[data-p3="update-receipt"]'), !!document.querySelector('[data-p3="update-stopped"]'), [...document.querySelectorAll('[data-message="run-failed"], [data-message="run-look"], [data-message="write-failed"]')].map((x) => x.getAttribute('data-message'))]);
+      ok(JSON.stringify(left) === '[false,false,[]]', `${where}: #6615 cleared: Load the file's brand leaves no stopped run behind ([receipt, stopped warning, cards]: ${JSON.stringify(left)})`);
     } else {
       step = "the agent's run";
       from = await asks();
@@ -43022,12 +43232,132 @@ for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 
     const first = await asked();
     await page.waitForTimeout(1500);
     const later = await asked();
-    const most = issue === '#6738' ? [1, 1] : [2, 2];
+    // #6615: both routes show the Queue while the count is out, so each checks it with the brand on screen and again once counted.
+    const most = issue === '#6738' ? [1, 2] : [2, 2];
     ok(JSON.stringify([first, later]) === JSON.stringify([most, most]), `${where}: ${how}, the file is not read or checked again and again ([file-sets-request, update-check-request] since before it, then 1.5 s on: ${JSON.stringify([first, later])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
+}
+// #6615, #6729, #6724: three endings that are no failure, as the built panel says them. The cards and History's tab are the
+// two places a failure is reported away from the press. EXPECTED, typed. Mutations, each failing by name: `inPlaceOnly` answering
+// null (shell/activity.ts) → `#6615 refused` and `#6729 sheet`; `declinedOf` dropped from `applyState` (state/host-session.ts) →
+// `#6615 refused`; the `cut` handed to `endStep` dropped (main.ts) → `#6724 stopped`.
+for (const w of [1280, 380]) {
+  const where = `6712 figma light ${w} endings`;
+  const reported = (page) => page.evaluate(() => [...document.querySelectorAll('[data-message="run-failed"], [data-message="run-look"], [data-message="write-failed"]')].map((x) => x.getAttribute('data-message')));
+  {
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = 'the refused apply';
+    try {
+      await postMsg(page, { type: 'agent-started', id: 'ag-r', cmd: 'apply-theme', writes: true, apply: true, busy: true });
+      await postMsg(page, { type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: 'Not saved.', lines: ['Not saved.'] });
+      await postMsg(page, { type: 'agent-finished', id: 'ag-r', cmd: 'apply-theme' });
+      await settle(page);
+      const cards = await reported(page);
+      await historyOpen(page, 'apply');
+      const drawn = await page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'); return /Failed|failed|didn.t finish/.test(d.innerText) ? d.innerText.slice(0, 200) : /Refused/.test(d.innerText); });
+      ok(JSON.stringify([cards, drawn]) === '[[],true]', `${where}: #6615 refused: an agent's refused apply reads as Refused, and no card says a failure ([cards, History says Refused and no failure]: ${JSON.stringify([cards, drawn])})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6615 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  // A failure still waiting, then the same command refused: the failure's card and History's mark stay. Mutation: a
+  // reported-in-place ending taking the row's mark away (`unseenBy.delete`, shell/activity.ts) → `#6615 after a failure`.
+  {
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = 'the failed apply';
+    try {
+      const agentApply = async (id, more) => {
+        await postMsg(page, { type: 'agent-started', id, cmd: 'apply-theme', writes: true, apply: true, busy: true });
+        await postMsg(page, { type: 'apply-result', ok: false, summary: 'x', lines: ['x'], ...more });
+        await postMsg(page, { type: 'agent-finished', id, cmd: 'apply-theme' });
+        await settle(page);
+      };
+      await agentApply('ag-1', { headline: '✗ write failed' });
+      const first = await reported(page);
+      step = 'the refusal';
+      await agentApply('ag-2', { headline: '✗ not applied', declined: true });
+      const then = await reported(page);
+      ok(JSON.stringify([first, then]) === '[["write-failed"],["write-failed"]]', `${where}: #6615 after a failure: a refused retry leaves the failure's card standing ([cards before, after]: ${JSON.stringify([first, then])})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6615 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  // The Specs row's the same: an agent's draw fails, then a sheet the person pressed for isn't drawn.
+  {
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = "the agent's failed draw";
+    try {
+      await postMsg(page, { type: 'agent-started', id: 'ag-s', cmd: 'draw-specs', writes: true, busy: true });
+      await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ draw specs failed', summary: 'x', lines: ['x'], causes: [] });
+      await postMsg(page, { type: 'agent-finished', id: 'ag-s', cmd: 'draw-specs' });
+      await settle(page);
+      const first = await reported(page);
+      step = 'the press';
+      await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
+      await postMsg(page, { type: 'sheet-pick', pick: { sheets: 0, picked: { name: 'Button', ours: true, library: false, drawn: false, lead: 'button' } } });
+      await hooks.click(page.locator('[data-p3="docs-strip-draw"]'), WAIT);
+      await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'x', lines: ['x'], causes: [] });
+      await settle(page);
+      const then = await reported(page);
+      ok(JSON.stringify([first, then]) === '[["write-failed"],["write-failed"]]', `${where}: #6729 after a failure: a sheet not drawn leaves an earlier failure's card standing ([cards before, after]: ${JSON.stringify([first, then])})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6729 after a failure: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  {
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = 'Docs';
+    try {
+      await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
+      await postMsg(page, { type: 'sheet-pick', pick: { sheets: 0, picked: { name: 'Button', ours: true, library: false, drawn: false, lead: 'button' } } });
+      step = 'the draw';
+      await hooks.click(page.locator('[data-p3="docs-strip-draw"]'), WAIT);
+      await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'No sheet.', lines: ['No sheet.'], causes: [] });
+      await settle(page);
+      const under = await page.evaluate(() => /no sheet drawn/.test(document.querySelector('[data-p3="docs-sheet-result"]')?.textContent ?? ''));
+      const cards = await reported(page);
+      step = 'History';
+      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+      const tab = await page.evaluate(() => document.querySelector('[data-p3="update-tab-history"]')?.getAttribute('aria-label') ?? null);
+      ok(JSON.stringify([under, cards, tab]) === '[true,[],null]', `${where}: #6729 sheet: a sheet not drawn is reported under the button and nowhere else ([said under it, cards, History's tab mark]: ${JSON.stringify([under, cards, tab])})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6729 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  {
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = 'open';
+    try {
+      await pHost(page, []);
+      await page.evaluate(() => { const H = window.__h; H.theme = false; H.queued = ['button', 'tag']; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'build-components') H.writes.push(e.data.pluginMessage); }); H.post({ type: 'file-sets', present: [], setUp: true, due: {}, queued: H.queued }); });
+      await page.waitForFunction(() => window.__h.seq > 0, null, WAIT);
+      await updatesOpen(page);
+      await pRest(page);
+      step = 'the run';
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      // Theme is ticked where the panel holds it as due: its own step is answered first.
+      await page.waitForFunction(() => window.__h.writes.length > 0, null, WAIT);
+      if (await page.evaluate(() => window.__h.writes[0].type === 'apply-theme')) await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'] });
+      await page.waitForFunction(() => window.__h.writes.some((m) => m.type === 'build-components'), null, WAIT);
+      step = 'Stop';
+      await hooks.click(page.locator('[data-p3="update-stop"]'), WAIT);
+      await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'Built.', lines: ['Built.'] });
+      await hooks.need(page, '[data-p3="update-receipt-verdict"]', WAIT);
+      const got = await page.evaluate(() => [document.querySelector('[data-p3="update-receipt-verdict"]').textContent, !!document.querySelector('[data-p3="update-stopped"]')]);
+      ok(JSON.stringify(got) === '["Stopped after Button",false]', `${where}: #6724 stopped: Stop while adding sets ends "Stopped after Button" ([verdict, stopped warning]: ${JSON.stringify(got)})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6724 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
 }
 // #6814: Remove pressed from the keyboard, on rows whose answer draws no result line of its own (Earlier docs here). EXPECTED,
 // typed: focus on the drawer while the removal is out, then on a control of the drawer, never on the page. Mutations, each
