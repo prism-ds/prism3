@@ -1479,7 +1479,7 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   // #3421 (Q39 A): the kept dot holds back the plan's size and corner bindings on it, so the verdict names them and the
   // headline says a set kept edits over changes. Typed here.
   ok(v.lines[0] === 'radio-control: 60 updated in place, 1 hand edit kept (dot size).' && v.ok && v.headline === '✓ updated 60 in place · 1 set kept edits over changes'
-    && v.lines[1] === 'radio-control: hand edits kept on 1 variant keep out 2 of Prism3\'s values (dot: size → control/size/md/dot and dot: corner radius → radius/round). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.',
+    && v.lines[1] === 'radio-control: hand edits kept on 1 variant keep out 2 of Prism3\'s values (dot: size → control/size/md/dot and dot: corner radius → radius/round). Listed under Kept edits until Use Prism3\'s is chosen for it, or its edits stop being listed.',
     `kept report/named: the hand edit kept names the property it kept (${JSON.stringify(v)})`);
   // #5866: that is something to look at, though the run is ok. MUTATION: `held ||` dropped from `applyVerdict`'s `look`.
   ok(v.look === true, `#5866 kept report/look: a clean run that kept edits over changes says there is something to look at (${JSON.stringify(v.look)})`);
@@ -1488,7 +1488,7 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   // joined → `kept report/capped`.
   {
     const many = ['dot: size → a', 'dot: corner radius → b', 'label: font size → c', 'label: line height → d', 'track: fill → e'];
-    ok(heldLine('radio-control', { members: 2, changes: many }) === "radio-control: hand edits kept on 2 variants keep out 5 of Prism3's values (dot: size → a, dot: corner radius → b and 3 more). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.",
+    ok(heldLine('radio-control', { members: 2, changes: many }) === "radio-control: hand edits kept on 2 variants keep out 5 of Prism3's values (dot: size → a, dot: corner radius → b and 3 more). Listed under Kept edits until Use Prism3's is chosen for it, or its edits stop being listed.",
       `kept report/capped: five held changes name two and say 3 more, after the count of 5 (${heldLine('radio-control', { members: 2, changes: many })})`);
   }
 
@@ -1602,7 +1602,7 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   (m as Record<string, unknown>).opacity = 0.5;
   const { pre, res } = await confirm(w, [{ def: 'field-message', plans: next }]);
   const line = applyVerdict(res).lines.find((l) => l.startsWith('field-message: hand edits kept on')) ?? '';
-  ok(pre.sets[0].handEdits.some((h) => h.member === EDITED && h.conflict) && line === "field-message: hand edits kept on 1 variant keep out 1 of Prism3's values (height → hug contents). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.",
+  ok(pre.sets[0].handEdits.some((h) => h.member === EDITED && h.conflict) && line === "field-message: hand edits kept on 1 variant keep out 1 of Prism3's values (height → hug contents). Listed under Kept edits until Use Prism3's is chosen for it, or its edits stop being listed.",
     `kept report/sizing kept: the line says "height → hug contents", never the host's key (${line || JSON.stringify(pre.sets[0].handEdits)})`);
 }
 {
@@ -1621,7 +1621,7 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   control.primaryAxisSizingMode = 'AUTO';
   const { pre, res } = await confirm(w, [{ def: 'text-field', plans: next }]);
   const line = applyVerdict(res).lines.find((l) => l.startsWith('text-field: hand edits kept on')) ?? '';
-  ok(line === "text-field: hand edits kept on 1 variant keep out 2 of Prism3's values (control: width → fill container and control: vertical alignment → center). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.",
+  ok(line === "text-field: hand edits kept on 1 variant keep out 2 of Prism3's values (control: width → fill container and control: vertical alignment → center). Listed under Kept edits until Use Prism3's is chosen for it, or its edits stop being listed.",
     `kept report/one word a side: a side that fills its container is said once, and the count is 2 (${line || JSON.stringify(pre.sets[0].handEdits)})`);
   ok(control.layoutAlign === 'INHERIT' && control.primaryAxisSizingMode === 'AUTO', `kept report/one word a side kept: the hand edit is still in the file (${String(control.layoutAlign)}, ${String(control.primaryAxisSizingMode)})`);
 
@@ -9162,7 +9162,7 @@ section('published — on a set in a team library, what breaks consumer files is
     // (11), the callout's lines the capped 8 plus the count of the rest. Literal. Mutations: `count` read off the capped
     // lines (9), or the lines left uncapped (11) → `uf2/checked set past the cap`.
     const past = checkedSetOf({ ...p, breaking: many }, TAG).changes;
-    ok(JSON.stringify(past) === JSON.stringify({ count: 11, lines: wantCap.slice(1, 10), kinds: { breaks: 0, retired: 11, leaves: 0 } }),
+    ok(JSON.stringify(past) === JSON.stringify({ count: 11, lines: wantCap.slice(1, 10), kinds: { breaks: 0, retired: 11, leaves: 0 }, breaking: [] }),
       `uf2/checked set past the cap: the button counts all 11 changes, the callout lists 8 and counts the other 3 (${JSON.stringify(past && { count: past.count, lines: past.lines.length })})`);
     // #4481 (owner decision A): THE SPLIT BY KIND, for Update file's one-line summary, counted over every change, never
     // the capped lines. A literal mix typed here: 8 members merged and removed, 1 property removed, 1 layer replaced and
@@ -9212,7 +9212,9 @@ section('published — on a set in a team library, what breaks consumer files is
     // removed and never warned of. Mutation: every removed layer read as rebuilt → `rebuild/removed only`.
     ok(p.removedLayers?.length === 1 && p.rebuiltLayers === undefined, `rebuild/removed only: a layer the plan no longer names is removed, not warned of as rebuilt (${JSON.stringify(p.rebuiltLayers ?? null)})`);
     // unpublished set carries none. Literal. Mutation: `changes` dropped from `checkedSetOf` → `uf2/checked set`.
-    ok(JSON.stringify(checkedSetOf(p, TAG).changes) === JSON.stringify({ count: 1, lines: [`${TAG} · ${CHECK} · removed from 15 variants — breaks files that use this library: overrides on it are lost. If checkGlyph is this layer renamed, declare the rename and the update renames it in place.`], kinds: { breaks: 1, retired: 0, leaves: 0 } })
+    // #7086: and each breaking one hashed, here the one.
+    const { breaking: keys, ...named } = checkedSetOf(p, TAG).changes ?? { breaking: [] };
+    ok(keys.length === 1 && JSON.stringify(named) === JSON.stringify({ count: 1, lines: [`${TAG} · ${CHECK} · removed from 15 variants — breaks files that use this library: overrides on it are lost. If checkGlyph is this layer renamed, declare the rename and the update renames it in place.`], kinds: { breaks: 1, retired: 0, leaves: 0 } })
       && !('changes' in checkedSetOf(qp, TAG)),
       `uf2/checked set: the published set's changes are named and counted for the callout, the unpublished set's absent (${JSON.stringify(checkedSetOf(p, TAG).changes)})`);
     const shipped = (await previewUpdate(w.host, [{ def: TAG, plans: planned }])).sets[0];

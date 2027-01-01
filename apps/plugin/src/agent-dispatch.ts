@@ -68,8 +68,8 @@ export type AgentActions = {
   /** `choices` (#1909): the panel's Skip or Rename per collision, before the sink (every action's sink is its last
    *  argument, which the run guard reads). An agent's `apply-theme` passes its `collisions` (#4994 PR B), keyed by the
    *  refusal's `data.conflicts[].key`; without them, an apply that collides is refused. */
-  /** `modesWere` (#5828): the panel's own, never an agent's. */
-  applyTheme(input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown): Promise<void>;
+  /** `modesWere` (#5828): the panel's own, never an agent's. `replace` (#7097): an agent's alone; the panel's rides its message. */
+  applyTheme(input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown, replace?: boolean): Promise<void>;
   buildComponents(def: string | undefined, sink: ActionSink): Promise<void>;
   fileSetup(sink: ActionSink): Promise<void>;
   styleGuide(options: StyleGuideOptions, sink: ActionSink): Promise<void>;
@@ -252,7 +252,7 @@ const previewed = <C extends 'rename-layers' | 'set-layout' | 'annotate' | 'set-
 export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   status: async (_c, _a, sink, d) => { sink.data(await d.status()); },
   // #4994 PR B: with Apply's collision choices when the agent sends them, as the panel's `apply-theme` carries them.
-  'apply-theme': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'apply-theme' }>).args; return a.applyTheme(args.input, args.collisions, sink); },
+  'apply-theme': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'apply-theme' }>).args; return a.applyTheme(args.input, args.collisions, sink, ...(args.replace ? [undefined, true] as const : [])); },
   'add-queue': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'add-queue' }>).args; return a.addQueue(args.ids, args.on, sink); },
   'updates-off': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'updates-off' }>).args; return a.updatesOff(args.def, args.off, sink); },
   'panels-add': (_c, a, sink) => a.panelsAdd(sink),

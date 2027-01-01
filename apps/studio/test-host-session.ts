@@ -296,6 +296,15 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   const verdict = step(started.next, { kind: 'apply-result', ok: true, headline: 'H', summary: 'S' });
   ok(same(verdict.next.agentRun, { id: 'a1', op: 'apply', cmd: 'apply-theme', settled: true, progress: null }) && same(verdict.next.applyState, { ok: true, headline: 'H', summary: 'S' }),
     'agent run: the apply verdict settles the run and lands in the apply slot');
+  // #7097: the panel is asking the person about a changed file when an agent's run is refused over the same change.
+  // Mutation: the agent's refusal handled as the panel's own → `#7097 agent refused/question stays`.
+  const refusal = { kind: 'apply-result' as const, ok: false, headline: 'H', summary: 'S', lines: null, collisions: null, chosen: null, brandMoved: null };
+  const asking = { ...init, brandMoved: { loadable: true }, openDetail: 'components' as const };
+  const told = step(step(asking, { kind: 'agent-started', id: 'a3', cmd: 'apply-theme' }).next, refusal).next;
+  ok(same(told.brandMoved, { loadable: true }) && told.openDetail === 'components' && told.agentRun?.settled === true,
+    `#7097 agent refused/question stays: the person's question and the result they have open are as they were (${JSON.stringify([told.brandMoved, told.openDetail])})`);
+  const own = step(asking, refusal).next;
+  ok(own.brandMoved === null && own.openDetail === 'apply', '#7097 agent refused/the panel\'s own: its own refusal still opens its result');
   const other = step(started.next, { kind: 'component-result', ok: true, completed: true, headline: 'H', summary: 'S' });
   ok(other.next.agentRun?.settled === false, 'agent run: another operation\'s verdict does not settle it');
   const stale = step(verdict.next, { kind: 'agent-finished', id: 'zz' });

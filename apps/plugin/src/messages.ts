@@ -298,13 +298,17 @@ export type UiToMain =
    *  the plans the check hashed. */
   | { type: 'update-sets'; defs: string[]; previewHash: string; handEdits: 'keep' | 'overwrite' | 'accept'; input?: BrandInput;
       /** #3421 (Q39 A): a set listed under Kept edits, by def, with the choice made for it there, over `handEdits`. */
-      sets?: Record<string, 'keep' | 'overwrite' | 'accept'>;
+      /** #5484: or Keep, with the variants whose edits stop being listed. */
+      sets?: Record<string, 'keep' | 'overwrite' | 'accept' | { readonly unlist: readonly string[] }>;
       /** #6824: each set as the person's check read it, by def: its `hash`, and the last check's `drawn`. One that isn't so any more waits
        *  by itself, named, and the rest are written. Absent, any change refuses the whole update. */
       seen?: Record<string, readonly [string, string]>;
       /** #6824: the sets that check couldn't update, by def, so they aren't in this run: one that waits for such a set says so, rather
        *  than to update both together. */
       blocked?: string[];
+      /** #7086: the sets that, checked again after Theme, would break more for files using the library than the person was shown, by
+       *  def. Each waits by itself, named, and the rest are written. */
+      more?: string[];
       /** #4100: the icons, by node id, ticked to remove once nothing uses them. Absent unless the person ticked it. */
       retire?: string[];
       /** #5556: the sets, by def, ticked to remove their turned-off sizes once nothing uses them. Absent unless ticked. */
@@ -333,8 +337,9 @@ export type UiToMain =
 
 /** #5484 (Q-HE3 A): one edited layer of one variant. `id`: the layer to show in Figma, the variant itself where the layer is gone. `variant`: its
  *  values, as a person says them. `layer`: absent for the variant's own box. `did`: a layer added or removed. `left`: an update leaves
- *  this variant as it is whatever is chosen, for such a layer. `fields`: each setting that differs, and, where they can be put in a word, both values, a color with its hex. */
-export type ListedEdit = { id: string; variant: string; layer?: string; did?: 'added' | 'removed'; left?: true;
+ *  this variant as it is whatever is chosen, for such a layer. `whole`: Keep leaves the variant out of this update,
+ *  which changes the layers in it, so its edits can't stop being listed. `member`: the variant's name. `fields`: each setting that differs, and, where they can be put in a word, both values, a color with its hex. */
+export type ListedEdit = { id: string; member: string; variant: string; layer?: string; did?: 'added' | 'removed'; left?: true; whole?: true;
   fields: { what: string; yours?: string; prism3?: string; yoursColor?: string; prism3Color?: string }[] };
 /** One set as the scoped check reads it (#2909): its members, what an update would do to them, and whether it is blocked. */
 export type CheckedSet = {
@@ -357,7 +362,7 @@ export type CheckedSet = {
    *  them. Absent when the set is not blocked. */
   reasons?: string[];
   /** #2831 — on a published set, what this update breaks for library consumers, as one line (`breakingSummary`).
-   *  Absent for a set that is not published, or where nothing breaks. */
+   *  Absent for a set that is not published, or where nothing breaks. #7086: a `themeBlocked` set's is what a run with Theme in breaks. */
   breaks?: string;
   /** #5466 (owner decision C) — the layers this update rebuilds with a new id, as one line (`rebuiltLine`), on any set,
    *  published or not. Absent when none, or when the set is blocked. */
@@ -367,7 +372,9 @@ export type CheckedSet = {
   overwriteEnds?: { line: string; needs: string[] };
   /** #3711 (Q-UF2 A) — the same changes, each named (`consumerLines`, capped as the check's section is), and how many
    *  in all, for the callout above Update file's button. Absent where `breaks` is. */
-  changes?: { count: number; lines: string[]; kinds: ChangeKinds };
+  changes?: { count: number; lines: string[]; kinds: ChangeKinds;
+    /** #7086 — each change that breaks files using the library, hashed and uncut, so a run can tell one nobody was shown. */
+    breaking: string[] };
 };
 /** #4878 (owner decision A): what a prune preview would remove, by kind, as Update file › Clean up lists it: each style
  *  kind's names (and those admitted by their description alone, `renamed`), the variables and the modes by collection,
@@ -547,6 +554,8 @@ export interface StyleGuideCatalog {
   notes: string[];
   /** #5411: with Docs' style guides on None, the drawn tables nobody has changed, by node id: Clean up offers them. */
   removable?: { id: string; name: string }[];
+  /** Q-HE7 A: and the ones that may hold somebody's work, which Clean up lists unticked. `unrecorded`: too old to tell. */
+  edited?: { id: string; name: string; unrecorded?: true }[];
 }
 /** Where one table of a run stands (owner decision P1, variant 1). `failed` carries its reason: the run goes on past
  *  it (P6). */

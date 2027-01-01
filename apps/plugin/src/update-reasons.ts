@@ -33,6 +33,8 @@ const all = {
   notPrism3s: (name: string) => `The set named ${name} isn't one Prism3 built, so it was left as it is. Rename it to have Prism3 build its own`,
   // #6824, DRAFT: the check a person saw no longer describes this set.
   changed: () => 'It changed in the file since the check, so it was left as it is. Open Update file again to see what changes now',
+  // #7086, DRAFT.
+  breaksMore: () => 'After Theme ran, this update would break more in files that use this library than was listed before, so it was left as it is. Open Update file again to see the changes and decide',
   // What the file lacks for the plans.
   theme: () => 'Waits for Theme: this file has no Arabic type yet',
   earlier: (name: string) => `It nests ${name}, which this file holds as an earlier component. Update ${name} in the same run`,

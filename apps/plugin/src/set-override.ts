@@ -33,11 +33,12 @@ export type OverrideChange =
   | { readonly mode: string; readonly role: string; readonly palette: string; readonly step: string }
   | { readonly mode: string; readonly role: string; readonly clear: true };
 
-/** Why one change, or the whole list, is refused. The first group is per change; the last six refuse the whole run. */
+/** Why one change, or the whole list, is refused. The first group is per change; the last eight refuse the whole run, the last two of them an `apply-theme` (#7097). */
 export type OverrideRefusalReason =
   | 'below-minimum' | 'clamped' | 'unknown-role' | 'unknown-palette' | 'unknown-step' | 'ground' | 'follows-source' | 'locked'
   | 'nothing-to-clear' | 'unknown-mode' | 'not-customizable'
-  | 'theme-unsaved' | 'no-brand' | 'unreadable-brand' | 'brand-moved' | 'changes-moved' | 'file-moved';
+  | 'theme-unsaved' | 'no-brand' | 'unreadable-brand' | 'brand-moved' | 'changes-moved' | 'file-moved'
+  | 'theme-brand-moved' | 'theme-values-moved';
 
 /** A refusal. `index` is the change it is about, or null when no one change owns it (a whole-run refusal, or a pair that
  *  went below its minimum on a role no change named). A `below-minimum` refusal carries the pair. */
@@ -114,6 +115,9 @@ export const OVERRIDE_COPY = {
   changesMoved: "Not saved — these changes aren't the ones previewed. Preview them first.",
   /** DRAFT (#6009): the file's variables or styles aren't the ones its saved brand wrote, or Prism3 can't tell. */
   fileMoved: "Not saved — Prism3 can't tell whether this file's variables and styles are its saved brand's, so this could put an older brand back. Run Update file with Theme ticked, then preview again.",
+  /** DRAFT (#7097): an agent's `apply-theme`, refused where the panel's Theme asks. */
+  themeBrandMoved: "Not applied — this file's brand changed since Prism3 last read it. Nothing was written. Ask the person whether to keep it. To replace it with the brand you sent, send this again with replace: true.",
+  themeValuesMoved: "Not applied — this file's variables or styles changed since Prism3 last wrote them, or Prism3 can't tell. Nothing was written. Ask the person whether to keep them. To replace them with the brand you sent, send this again with replace: true.",
   noBrand: 'Not saved — this file holds no Prism3 brand. Run Update file with Theme ticked first.',
   /** DRAFT (OWNER DECISION on #3394's PR): a stored brand this build can't read (`restoreInput` throws). */
   unreadableBrand: "Not saved — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again.",
@@ -318,9 +322,9 @@ export const overrideVerdict = (plan: OverridePlan, applied: boolean): { ok: boo
 };
 
 /** A whole-run refusal: one reason, no change owns it. */
-export const wholeRunRefusal = (reason: 'theme-unsaved' | 'no-brand' | 'unreadable-brand' | 'brand-moved' | 'changes-moved' | 'file-moved'): OverrideRefusal => ({
+export const wholeRunRefusal = (reason: 'theme-unsaved' | 'no-brand' | 'unreadable-brand' | 'brand-moved' | 'changes-moved' | 'file-moved' | 'theme-brand-moved' | 'theme-values-moved'): OverrideRefusal => ({
   index: null, mode: null, role: null, reason,
-  line: reason === 'file-moved' ? OVERRIDE_COPY.fileMoved : reason === 'theme-unsaved' ? OVERRIDE_COPY.themeUnsaved : reason === 'brand-moved' ? OVERRIDE_COPY.brandMoved : reason === 'changes-moved' ? OVERRIDE_COPY.changesMoved : reason === 'no-brand' ? OVERRIDE_COPY.noBrand : OVERRIDE_COPY.unreadableBrand,
+  line: reason === 'theme-brand-moved' ? OVERRIDE_COPY.themeBrandMoved : reason === 'theme-values-moved' ? OVERRIDE_COPY.themeValuesMoved : reason === 'file-moved' ? OVERRIDE_COPY.fileMoved : reason === 'theme-unsaved' ? OVERRIDE_COPY.themeUnsaved : reason === 'brand-moved' ? OVERRIDE_COPY.brandMoved : reason === 'changes-moved' ? OVERRIDE_COPY.changesMoved : reason === 'no-brand' ? OVERRIDE_COPY.noBrand : OVERRIDE_COPY.unreadableBrand,
 });
 
 /** The structured facts an agent reads beside the verdict (`data`). The brand itself is not repeated. */
