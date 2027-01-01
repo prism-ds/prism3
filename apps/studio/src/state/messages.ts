@@ -85,10 +85,10 @@ const fileMessages = () => list({
     actions: [{ label: "Open the file's brand", hook: 'error-fix' }] },
   /** #6739 (owner A, 2026-12-31), DRAFT: the file's saved brand is another one than this window knows. A line in the strip
    *  under the top bar, until the brand is loaded or the file holds this window's again. */
-  'file-brand-moved': { type: 'banner', level: 'warning', say: () => ({ title: "This file's brand changed", body: 'Yours is still on screen.' }),
+  'file-brand-moved': { type: 'banner', level: 'warning', say: () => ({ title: "This file's brand changed.", body: 'Yours is still on screen.' }),
     actions: [{ label: "Load the file's brand", hook: 'file-brand-load' }] },
   /** #6739, DRAFT: the same, where this build can't read the file's brand. */
-  'file-brand-moved-unread': { type: 'banner', level: 'warning', say: () => ({ title: "This file's brand changed", body: "This version of Prism3 can't read it, so it can't be loaded here." }) },
+  'file-brand-moved-unread': { type: 'banner', level: 'info', say: () => ({ title: "This file's brand changed.", body: "This version of Prism3 can't read it, so it can't be loaded here." }) },
   /** #4206: a stored brand migrated as it loaded. On a card (#5484 step 7; Q-MS10 A), DRAFT. */
   'file-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[], look = false) => UPDATED('This file’s brand', notes, look, 'Update file saves the change to the file.'),
     dismiss: { label: 'Dismiss', hook: 'restore-migrated-close' } },
