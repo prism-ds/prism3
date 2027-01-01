@@ -34,7 +34,7 @@ import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph, unmarked } from './shell/dom';
 import { caret } from './preview/sections/kit';
-import { putStart, setStartAdding, startAgentWorks, startHoldsWork, startSummaryMoved, startHostMessage, startInUse, startChosen, startFileMoved, startHasSteps, startWork, watchStart, type StartLend } from './shell/start-area';
+import { putStart, setStartAdding, startAgentWorks, startHoldsWork, startSummaryMoved, startAgentMoved, startHostMessage, startInUse, startChosen, startFileMoved, startHasSteps, startWork, watchStart, type StartLend } from './shell/start-area';
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
@@ -236,7 +236,7 @@ const syncErrorBar = (): void => {
   if (PRISM3_HOST === 'figma') summaryCard();
   syncRefused();
   // #4206: a stored brand migrated at load says what changed, until it is dismissed, a brand loads, or a Theme write lands.
-  onCard(migratedNote, 'file-brand-updated', 'saved-brand-updated');
+  onCard(migratedNote, 'file-brand-updated', 'saved-brand-updated', 'imported-brand-updated');
   syncOffers();
   if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(null);
   // #3697 Q-R9.1 A: the offer taken over unsaved edits stages the load, and the usual replace confirm takes the offer's
@@ -523,6 +523,7 @@ const summaryRead = (): SummaryRead | null => {
     last: lastChange(history?.runs ?? [], history?.you ?? '', runsKeptHere()) };
 };
 const startLend = (): StartLend => ({
+  noted: (notes) => { noteUpdated(message('imported-brand-updated', [notes], closeMigratedNote)); syncErrorBar(); },
   ...(PRISM3_HOST === 'figma' ? { summary: { read: summaryRead, saved: () => lastApplied ?? brandState, openComponents: () => setPage('components') } } : {}),
   host: commit.isFigma ? 'figma' : 'web',
   themed: () => fileThemed,
@@ -542,6 +543,7 @@ const startLend = (): StartLend => ({
   open: () => !firstRun(),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
+  ...(PRISM3_HOST === 'figma' ? { agent: { read: () => host.agentSeen, connect: (on) => commit.setAgentLink(on), openList: () => commit.openAgentApps() } } : {}),
   ...(PRISM3_HOST === 'figma' ? { steps: {
     shown: startWaits,
     read: startRead,
@@ -579,7 +581,7 @@ const askFileSets = (theme: boolean): void => commit.requestFileSets(panelBrand(
 /** The same for the update's check, whose answer carries the hash a run sends: an earlier one's is never this one's. */
 let checkSeq = 0;
 const askCheck = (defs: readonly string[], theme: boolean): void => commit.requestUpdateCheck(defs, panelBrand(theme), ++checkSeq);
-if (PRISM3_HOST === 'figma') for (const t of ['host', 'host:run', 'host:update', 'host:components', 'brand', 'identity', 'page'] as const) subscribe(t, () => { startSummaryMoved(); syncSummaryCard(); });
+if (PRISM3_HOST === 'figma') for (const t of ['host', 'host:run', 'host:update', 'host:components', 'brand', 'identity', 'page'] as const) subscribe(t, () => { startAgentMoved(); startSummaryMoved(); syncSummaryCard(); });
 if (PRISM3_HOST === 'figma') onRunsKeptHere(() => startSummaryMoved());
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
   if (raw.kind === 'file-sets' && raw.seq !== undefined && raw.seq !== setsSeq) return;

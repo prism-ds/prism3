@@ -13092,6 +13092,11 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       `${where}: a slide offers its distance as a token only, the engine's marked, with no number to type and no start scale (${JSON.stringify(panel.distance.slice(0, 3))})`);
     ok(JSON.stringify(panel.reduced.map((o) => o.t)) === '["fade","keep","off (default)"]' && panel.reduced.find((o) => o.on)?.v === 'off',
       `${where}: the reduced kinds, the engine's own (off: the toast also fades) marked (${JSON.stringify(panel.reduced)})`);
+    // #6777: a scale's start size is picked from the short list, the engine's marked, never typed.
+    await openTrack(page, 'dialog/enter', 'panel.transform');
+    const sizes = await page.locator('[data-p3="motion-track-panel"][data-motion-track="panel.transform"] [data-p3="motion-track-scale"] option').allTextContents();
+    ok(JSON.stringify(sizes) === '["0.9","0.95","0.96 (default)","0.98"]', `#6777 ${host}: a dialog's start size is one of four, its own marked (${JSON.stringify(sizes)})`);
+    await openTrack(page);
     await hooks.selectOption(own('motion-track-preset'), 'pop');
     await hooks.need(page, '[data-p3="motion-track-everywhere"]');
     const ask = await asked();
@@ -38098,17 +38103,21 @@ for (const w of [380, 1280]) {
     await hooks.click(page.locator('[data-p3="start-import"]'), WAIT);
     await hooks.need(page, '[data-p3="start-added"]', WAIT);
     return page.evaluate(() => ({ added: document.querySelector('[data-p3="start-added"]')?.textContent ?? null,
+      kept: ['start-kept', 'start-not-kept'].map((k) => [...document.querySelectorAll(`[data-p3="${k}"] > *`)].map((n) => n.textContent)),
       changed: [...document.querySelectorAll('[data-p3="start-recolored"]')].map((n) => [n.textContent, n.getAttribute('role'), n.scrollWidth <= n.clientWidth && n.clientWidth <= n.parentElement.clientWidth]) }));
   };
   try {
     const first = await add();
-    ok(!!first.added && first.changed.length === 0, `${where} first: a brand added for the first time has no line about changed colors (${JSON.stringify(first)})`);
+    ok(!!first.added && first.changed.length === 0 && first.kept.flat().length === 0, `${where} first: a brand added for the first time has no line about changed colors or kept settings (${JSON.stringify(first)})`);
     step = 'a change by hand';
-    await page.evaluate(() => { const b = JSON.parse(localStorage.getItem('prism3:brandInput')).input; window.__prism3TestEdit('brandColors', b.brandColors.map((c) => (c.name === 'quay-primary' || c.name === 'quay-accent' ? { ...c, oklch: { ...c.oklch, h: c.oklch.h + 40 } } : c))); });
+    await page.evaluate(() => { const b = JSON.parse(localStorage.getItem('prism3:brandInput')).input; window.__prism3TestEdit('brandColors', b.brandColors.map((c) => (c.name === 'quay-primary' || c.name === 'quay-accent' ? { ...c, oklch: { ...c.oklch, h: c.oklch.h + 40 } } : c))); window.__prism3TestEdit('surfaces', { ...b.surfaces, 'quay-light': { base: 50 } }); });
     step = 'the second add';
     const again = await add();
     ok(JSON.stringify(again.changed) === JSON.stringify([['These colors in the file changed to match Quay: quay-primary, quay-accent.', 'status', true]]),
       `${where} again: one line names the colors that changed, whole in its width (${JSON.stringify(again.changed)})`);
+    // #6876. MUTATION: `a.kept` left out of `addedScreen` → here.
+    ok(JSON.stringify(again.kept) === JSON.stringify([['Kept as this file has them, where Quay’s design.md says something else:', 'Light · Surface: base = 50'], []]),
+      `#6876 ${where} again: the page set by hand between the two adds is named as kept (${JSON.stringify(again.kept)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

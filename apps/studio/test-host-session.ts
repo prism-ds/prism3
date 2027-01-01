@@ -49,7 +49,7 @@ const KINDS = [
   'apply-result', 'component-result', 'component-update-result', 'file-setup-result', 'style-guide-result', 'component-progress', 'style-guide-progress',
   'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'docs-leads', 'sheet-pick', 'docs-state', 'layers-gone', 'saved-input', 'file-sets',
   'hand-edits', 'hand-edits-done', 'update-check', 'update-check-progress', 'file-due', 'add-queue', 'updates-off', 'set-in-file', 'panels-clean-result',
-  'agent-started', 'agent-progress', 'agent-finished', 'refused',
+  'agent-link-state', 'agent-started', 'agent-progress', 'agent-finished', 'refused',
   'style-guide-catalog', 'style-guide-tables', 'style-guide-table', 'style-guide-cleanup-result',
 ] as const;
 const exercised = new Set<string>();
@@ -69,9 +69,14 @@ const init = initialHostSession();
 ok(same(plain(init), {
   seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, brandMoved: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, sheetState: null, manifestExport: null, specLeads: [], sheetPick: null, specsClean: { busy: false, count: null, verdict: null }, earlierClean: { busy: false, count: null, verdict: null }, coverClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null, remapState: null, remapProgress: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
-  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, docsState: null, layersGone: [], fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
+  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, docsState: null, layersGone: [], fileSets: null, agentSeen: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
 }), 'initial session: every slot empty');
+{
+  const seen = { on: true, since: 'T', check: '4827', heard: null };
+  const first = step(init, { kind: 'agent-link-state', state: seen });
+  ok(same(first.next.agentSeen, seen) && same(first.topics, ['host']) && same(step(first.next, { kind: 'agent-link-state', state: { ...seen } }).topics, []), 'agent-link-state is held, and wakes the host topic only when it differs (#6310)');
+}
 
 // ---- the four verdict kinds ------------------------------------------------------------------------------
 // A good verdict closes whatever detail was open; a bad one opens its own. Each lands in its own slot only.

@@ -26,7 +26,8 @@ import type { BrandInput, MatchTargets } from '@prism3/engine';
 import type { ComponentFacts } from './component-facts-model';
 import type { RecordFacts } from './component-records-model';
 import type { SheetAsk, SheetPick, SheetPlan, TurnedSet } from './component-sheet-model';
-import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
+import type { AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
+import type { LinkState } from './agent-link';
 import type { WriteCmd } from './run-guard';
 /** #5563: what a scan reads: the agent link's own `scan-facts` scope, or the current page whatever is selected. */
 type ScopeChoice = Extract<ScanFactsArgs, { op: 'start' }>['scope'] | { from: 'current-page' };
@@ -101,6 +102,8 @@ export type UiToMain =
    *  main thread calls `figma.openExternal` on `DOCS_URL`, the studio's web `/docs/`. Carries no address, so the UI
    *  cannot point it anywhere else. Needs no network permission: `openExternal` hands the address to the browser. */
   | { type: 'open-docs' }
+  /** #6310 (Q-AG6 A): Start's "How to add it". Opens `FIGMA_AGENT_APPS_URL`, Figma's own list; carries no address. */
+  | { type: 'open-agent-apps' }
   /** #2069 (Q116 A): open a prefilled GitHub issue for Report a problem. The main thread opens `url` with
    *  `figma.openExternal` only when it is the issue form on this repo (`isIssueUrl`); anything else is dropped. The
    *  bundle rides in the address because the plugin sends nothing over the network itself. */
@@ -923,7 +926,7 @@ export type MainToUi =
    *  listening, and the last command it ran with its headline. Sent on `ui-ready`, on every switch, and
    *  after every command, so the panel's control always shows what the link is doing. The shared UI body
    *  never reads it — the agent-link control (`agent-link-ui.ts`) is its only consumer. */
-  | { type: 'agent-link-state'; state: AgentLinkState }
+  | { type: 'agent-link-state'; state: LinkState }
   /** The desktop bridge's pairing token from `figma.clientStorage`, or null when none is kept (#3204). Sent on `ui-ready`;
    *  the relay connects only after it arrives. Read by the relay (`agent-bridge-relay.ts`) alone. */
   | { type: 'agent-bridge-token'; token: string | null }

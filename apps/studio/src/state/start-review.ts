@@ -73,6 +73,12 @@ export const START_COPY = {
   recoloredLine: (name: string, colors: readonly string[]): string => `${colors.length === 1 ? 'This color' : 'These colors'} in the file changed to match ${name}: ${colors.join(', ')}.`,
   droppedTitle: "A brand's modes can't hold these, so the file kept its own:",
   droppedRow: (field: string, kept: string): string => `${field} · ${kept}`,
+  // #6876, DRAFT: a brand added again. What stayed as the file has it, one row each, then what couldn't stay.
+  keptTitle: (name: string): string => `Kept as this file has them, where ${name}’s design.md says something else:`,
+  notKeptTitle: (name: string): string => `These didn’t work with ${name}’s new design.md, so they now follow it:`,
+  broughtTitle: (name: string): string => `Set from ${name}’s design.md, where this file had nothing set:`,
+  keptName: (name: string): string => `Name: ${name}`,
+  settingOff: 'turned off',
   addAnother: 'Add another brand',
   addRefused: (why: string): Said => ({ text: ['This brand couldn’t be added.', / is the file's own brand/.test(why) ? 'It’s already this file’s main brand.' : plainReason(why)].filter(Boolean).join(' '), why }),
   themed: 'This file already has a Prism3 theme.',
