@@ -28,7 +28,8 @@
  * opens over the page under the focus, and where the control that had it is gone, what took its place gets it.
  *
  * FOCUS STAYS ON ITS CARD (#6946). New words draw a card again, with Details as the person had it and focus on the same
- * control. A message that would put the card that has focus behind "1 more" opens the stack instead, so the card still shows.
+ * control. A message that would put the card that has focus behind "1 more" opens the stack instead, so the card still shows,
+ * and it shuts again when that card goes. Focus is never sent to another card's button, where Enter would press it.
  */
 import { copyText } from '../ui/copy-text';
 import { lineOf, type Message, type MessageId } from '../state/messages';
@@ -95,7 +96,9 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
 
   const more = hook(h('button', 'p3-btn p3-cards-more'), 'message-more');
   more.type = 'button';
-  more.onclick = () => { open = !open; draw(); dock.scrollTop = dock.scrollHeight; };
+  /** The card the stack was opened for (#6946), until a person presses "1 more" or Show less. */
+  let openedFor: Element | null = null;
+  more.onclick = () => { openedFor = null; open = !open; draw(); dock.scrollTop = dock.scrollHeight; };
 
   /** The card's insides, from what `held` has now: the buttons run what the message lent last, not what it lent first. */
   const fill = (id: MessageId): void => {
@@ -137,7 +140,9 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   /** `keep`: the card focus is on. Behind "1 more" it would not show, so the stack opens (#6946). */
   const draw = (keep: Element | null = null): void => {
     const [first, ...rest] = inOrder();
-    if (rest.some((r) => r.el === keep)) open = true;
+    if (!open && rest.some((r) => r.el === keep)) { open = true; openedFor = keep; }
+    // The stack that opened for a card shuts when that card goes: nothing else asked for it.
+    if (openedFor && ![first, ...rest].some((x) => x?.el === openedFor)) { open = false; openedFor = null; }
     if (!rest.length) open = false;
     if (!first) over = false;
     node.hidden = !first;
@@ -210,7 +215,7 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   let folding = false;
   const foldTo = (): void => {
     const at = document.activeElement, had = node.contains(at);
-    over = false; open = false;
+    over = false; open = false; openedFor = null;
     for (const d of dock.querySelectorAll('details')) d.open = false;
     folding = true;
     draw();
@@ -301,10 +306,11 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     // On its card while that shows: the same control, by its hook or as the summary, which has none; else what the card has (#6946).
     const here = card?.isConnected ? card : null;
     const same = name === 'message-more' && more.isConnected ? more : here && ((name ? here.querySelector<HTMLElement>(`[data-p3="${name}"]`) : null)
-      ?? here.querySelector<HTMLElement>(at?.tagName === 'SUMMARY' && here.querySelector('summary') ? 'summary' : '.p3-msgcard-acts button'));
+      // Else the card's closing button, which writes nothing: an action there could be pressed by an Enter meant for another.
+      ?? here.querySelector<HTMLElement>(at?.tagName === 'SUMMARY' && here.querySelector('summary') ? 'summary' : '.p3-msgcard-acts button:last-child'));
     const before = from;
     const back = from?.isConnected && from !== document.body && from.checkVisibility() && !from.closest('[inert]') ? from : null;
-    const to = same ?? back ?? (shows(line) ? line : dock.querySelector<HTMLElement>('button')) ?? document.querySelector<HTMLElement>('.p3-rail [aria-current]');
+    const to = same ?? back ?? (shows(line) ? line : more.isConnected ? more : null) ?? document.querySelector<HTMLElement>('.p3-rail [aria-current]');
     looked = to; saw = to === seen ? to : null;
     to?.focus({ preventScroll: true });
     if (node.contains(document.activeElement)) from = before;
@@ -335,6 +341,8 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   const speak = (m: Message): void => { if (!fresh.size) queueMicrotask(read); fresh.add(m.id); };
 
   const put = (m: Message, el: HTMLElement): void => change(() => {
+    // A card that was away comes back as a new one: Details closed.
+    if (held.get(m.id)?.away) el.replaceChildren();
     held.set(m.id, { m, at: held.get(m.id)?.at ?? (count += 1), el, away: false, left: INFO_MS });
     fill(m.id);
   });

@@ -44271,7 +44271,11 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     const long = await page.evaluate(() => { const s = document.querySelector('[data-p3="message-detail"][open] summary')?.getBoundingClientRect(), d = document.querySelector('[data-p3="message-dock"]').getBoundingClientRect(); return s ? [s.top >= d.top - 0.5, s.bottom <= innerHeight] : null; });
     ok(JSON.stringify(long) === JSON.stringify([true, true]), `${where}: long details: taller than the window, it shows from its head (${JSON.stringify(long)})`);
     step = 'dismissed';
-    for (let i = 0; i < 2; i += 1) { await page.locator('[data-p3="card-dismiss"]').last().focus(); await page.keyboard.press('Enter'); await settle(page); }
+    for (let i = 0; i < 2; i += 1) {
+      // #6946: focus never lands on the next card's button, so it leaves the cards, and what is left folds to its line.
+      if (await page.locator('[data-p3="message-line"]').isVisible()) { await hooks.click(page.locator('[data-p3="message-line"]')); await settle(page); }
+      await page.locator('[data-p3="card-dismiss"]').last().focus(); await page.keyboard.press('Enter'); await settle(page);
+    }
     const none = await page.evaluate(() => [document.querySelector('[data-p3="message-cards"]').hidden, document.querySelector('.p3-levers').getBoundingClientRect().bottom, document.activeElement !== document.body]);
     ok(JSON.stringify(none) === JSON.stringify([true, 420, true]), `${where}: dismissed: the page has its height back, and focus is still on it (${JSON.stringify(none)})`);
     // From the review of #6590: the message came second, onto a control that already had focus. Every control Tab reaches in
@@ -44685,7 +44689,7 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
       await stays(['test-warning', 'SUMMARY', false, null], `${wide}: new words, Details closed: it stays closed, with focus on its summary`);
       await page.locator('[data-p3="card-act-2"]').focus();
       await smallPut(page, { ...newer(4), actions: [{ label: 'Reload', hook: 'card-reload' }] });
-      await stays(['test-warning', 'card-reload', false, null], `${wide}: new words without the button that had focus: the card's button takes it`);
+      await stays(['test-warning', 'card-dismiss', false, null], `${wide}: new words without the button that had focus: the card's closing button takes it`);
       await smallPut(page, SMALL);
       await page.locator('[data-p3="card-act-2"]').focus();
       await smallPut(page, worse);
@@ -44697,6 +44701,56 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
       await page.locator('[data-message="test-warning"] [data-p3="card-act"]').focus();
       await smallPut(page, worse);
       await stays(['test-warning', 'card-act', false, 'Show less'], `${wide}: a worse message over an open stack: focus stays on its button`);
+      // The review of #7221. Mutations, each failing here by name: the first button of the stack taken as a fallback in
+      // `settle` → `Enter on Dismiss`; `openedFor` not closing → `replaced`; `el.replaceChildren()` dropped from `put` → `came
+      // back`; the `message-more` case dropped → `Show less keeps focus`.
+      const clear = async () => { await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id, 'test-kept', 'test-said'); };
+      /** Focus put there from nowhere, as by a press with nothing focused: there is nowhere to send it back to. */
+      const from = async (sel) => { await page.evaluate((q) => { document.activeElement.blur(); document.querySelector(q).focus(); }, sel); };
+      const mine = (id, hook) => `[data-message="${id}"] [data-p3="${hook}"]`;
+      await clear(); await smallPut(page, SMALL);
+      await from(mine('test-warning', 'card-dismiss'));
+      await smallPut(page, worse);
+      await page.keyboard.press('Enter'); await settle(page);
+      await stays([null, 'rail-theme', false, null], `${wide}: Enter on Dismiss under an opened stack: focus never lands on another card's button`);
+      await clear(); await smallPut(page, SMALL_INFO, SMALL);
+      await from(mine('test-warning', 'card-dismiss'));
+      await smallPut(page, worse);
+      await page.keyboard.press('Enter'); await settle(page);
+      await stays([null, 'message-more', false, '1 more'], `${wide}: Enter on Dismiss with more behind: the stack shuts, and "1 more" has focus`);
+      const kept = { ...SMALL_INFO, id: 'test-kept', actions: [{ label: 'Discard', hook: 'card-act' }] };
+      await clear(); await smallPut(page, SMALL_INFO, kept);
+      await from(mine('test-kept', 'card-act'));
+      await smallPut(page, { ...SMALL_INFO, id: 'test-said' });
+      await smallDrop(page, 'test-kept');
+      await stays([null, 'message-more', false, '1 more'], `${wide}: replaced: the stack opened for a card shuts when it goes`);
+      await clear(); await smallPut(page, SMALL);
+      await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
+      await hooks.click(page.locator('[data-p3="card-dismiss"]')); await settle(page);
+      await smallPut(page, newer(9));
+      const back = await page.evaluate(() => document.querySelector('[data-message="test-warning"] details')?.open);
+      ok(back === false, `${where}: focus on its card: ${wide}: one that was dismissed came back with Details closed (${back})`);
+      await clear(); await smallPut(page, SMALL_INFO, SMALL, worse);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await page.locator('[data-p3="message-more"]').focus();
+      await smallDrop(page, worse.id);
+      await stays([null, 'message-more', false, 'Show less'], `${wide}: the first card of three goes: Show less keeps focus`);
+    }
+    // New words leave the stack scrolled where it was, with focus in it or not. MUTATIONS: `data-kept` not skipped in the
+    // toggle listener → `outside the cards`; `dock.scrollTop = y` dropped → `in the cards`.
+    step = 'stays scrolled';
+    await size(800, 1280);
+    await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id);
+    const deep = (n) => ({ ...SMALL, body: `The other tab has newer changes. ${n}`, detail: `${SMALL.detail}\n`.repeat(60) });
+    await smallPut(page, deep(1));
+    await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
+    const top = (y) => page.evaluate((v) => { const d = document.querySelector('[data-p3="message-dock"]'); if (v !== null) d.scrollTop = v; return d.scrollTop; }, y);
+    for (const [n, focus, what] of [[2, '[data-p3="rail-theme"]', 'outside the cards'], [3, '[data-p3="message-copy"]', 'in the cards']]) {
+      await page.locator(focus).evaluate((e) => e.focus({ preventScroll: true })); await settle(page);
+      const was = await top(40);
+      await smallPut(page, deep(n));
+      const now = await top(null);
+      ok(was === 40 && now === 40, `${where}: focus on its card: new words, focus ${what}: the stack stays where it was scrolled (${was}, then ${now})`);
     }
     await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id);
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
