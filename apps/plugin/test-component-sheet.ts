@@ -46,6 +46,9 @@
  *   take a variant out whatever it saves                      → `odd/Button as Prism3 builds it`
  *   draw a later table for each mix, alike or not             → `odd/later tables`
  *   show the nearest variant, unlike the rest or not          → `odd/the example`
+ *   keep an odd value in the tables and not say it, or move one to another variant → `odd/`, rebuilt from the sheet
+ *   name every odd variant, however many                      → `odd/five scattered variants`
+ *   give the section another name, or a line that points to it → `odd/`, the section is called
  */
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -58,7 +61,7 @@ import { readFacts } from './src/component-facts';
 import { readRecords } from './src/component-records';
 import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_KEY, SHEET_OPEN, SHEET_PIECE, UNFINISHED, breakName, drawSheet, sheetsOf, writtenOn, type SheetResult } from './src/component-sheet';
 import type { SheetPlan } from './src/component-sheet-model';
-import { CELL_LIMIT } from './src/component-sheet-plan';
+import { CELL_LIMIT, planSheet } from './src/component-sheet-plan';
 import { outOfDate, fingerprintOf, STATUS_WORDS } from './src/component-status';
 import { specOfFacts } from './src/component-read';
 import { planFor } from './src/ui/component-sheet';
@@ -160,7 +163,39 @@ console.log('\na few variants unlike the rest (#7202)\n');
     const undo = make(), p = await plan(); undo();
     is(odd(p).filter((r) => want.some((w) => w[0] === r[0])), want, `odd/${name}: said once, with what the rest hold`);
     ok(tablesOf(p) === base && total(p) <= total(clean) + 2, `odd/${name}: the tables are the untouched ones (${total(clean)}, then ${total(p)} with what differs)`);
-    ok(/ (1 variant is|2 variants are) unlike the rest, and listed above /.test(section(p, where)!.line), `odd/${name}: the ${where} section says some are listed apart`);
+    is([section(p, 'odd')?.title, / (1 variant is|2 variants are) unlike the rest, and listed above under “(.+)”\.$/.exec(section(p, where)!.line)?.[2]], ['Other variants', 'Other variants'], `odd/${name}: the section is called “Other variants”, and the ${where} section says some are listed there`);
+  }
+  {
+    // Each variant's own values, said by a sheet of it alone, against what the whole sheet's printed words say of it.
+    const whole = async (label: string): Promise<void> => {
+      const f = await readFacts(bt.set, host), p = await plan(), axes = specOfFacts(f).axes.map((a) => a.name), bare = (t: string): string => t.replace(/ · (raw|derived)$/, ''), names = (x: SheetPlan): string[] => rows(x, 'anatomy').map((r) => r[0]);
+      // `Inset flush, leading icon true or false; …` holds a variant when one of its parts does. A property it leaves out can be any value.
+      const holds = (words: string, at: Record<string, string>): boolean => words.split('; ').some((box) => box.split(', ').every((w) => { const a = axes.find((x) => w.toLowerCase().startsWith(`${x} `))!; return w.slice(a.length + 1).split(' or ').includes(at[a]); }));
+      const wrong: string[] = [];
+      let seen = 0;
+      for (const m of f.members) {
+        const at = Object.fromEntries(m.name.split(', ').map((x) => x.split('='))) as Record<string, string>, one = planSheet(specOfFacts({ ...f, members: [m] }), undefined, { status: [], print: '', ours: true, written: [] }), parts = names(one);
+        for (const id of DATA) {
+          const ts = section(p, id)?.tables ?? [], last = ts.filter((t) => t.head.length), same = ts.find((t) => !t.head.length && t.rows[0]?.cells[0].text === 'The same as the first table.'), says = new Map<string, string>();
+          const mine = last.filter((t) => !t.title || holds(t.title, at)), like = same?.rows.filter((r) => holds(r.name, at)).length ?? 0;
+          if (mine.length + like !== (ts.length ? 1 : 0)) wrong.push(`${m.name}: in ${mine.length + like} ${id} tables`);
+          for (const t of [last[0], ...mine]) for (const r of t?.rows ?? []) { const i = t.head.findIndex((h) => Object.values(at).some((v) => h.toLowerCase() === v)), c = r.cells[i].text; says.set(r.name, c.startsWith('Same as ') ? r.cells[0].text : c); }
+          for (const [name, got, , who] of odd(p)) if (holds(who.replace(/^\d+ of \d+: /, ''), at) && (says.has(name) || section(one, id)?.tables.some((t) => t.rows.some((r) => r.name === name)))) says.set(name, got);
+          const own = new Map((section(one, id)?.tables ?? []).flatMap((t) => t.rows.map((r) => [r.name, r.cells[0].text] as const)));
+          // A row can name a layer this variant doesn't have, which the sheet's parts say.
+          for (const name of new Set([...own.keys(), ...says.keys()])) if (own.has(name) || parts.some((x) => name === x || name.startsWith(`${x}, `))) { seen++; if (bare(says.get(name) ?? 'None') !== bare(own.get(name) ?? 'None')) wrong.push(`${m.name}: ${name} says ${says.get(name)}, holds ${own.get(name)}`); }
+        }
+      }
+      is([wrong.slice(0, 3), wrong.length, f.members.length, seen > 9000], [[], 0, 576, true], `odd/${label}: every variant's values, rebuilt from the sheet, are its own (${seen} values)`);
+    };
+    await whole('untouched');
+    const undo = edits.map(([, make]) => make()); await whole('all of them at once'); undo.reverse().forEach((u) => u());
+  }
+  {
+    // Five scattered variants: three named, and all five counted.
+    const ls = ['medium, state=rest, leading icon=false, trailing icon=false', 'small, state=hover, leading icon=true, trailing icon=false', 'large, state=pressed, leading icon=false, trailing icon=true', 'medium, state=focus-visible, leading icon=true, trailing icon=true', 'small, state=pressed, leading icon=false, trailing icon=false'].map((n) => label(at(`appearance=filled, surface=default, inset=default, size=${n}`))), was = ls.map((l) => l.fills);
+    ls.forEach((l) => { l.fills = red; }); const who = odd(await plan()).map((r) => r[3].split('; ')); ls.forEach((l, i) => { l.fills = was[i]; });
+    is([who.length, who[0]?.length, who[0]?.[0].startsWith('5 of 576: appearance filled, '), who[0]?.[3]], [1, 4, true, 'and 2 more'], 'odd/five scattered variants: three are named, and the count holds them all');
   }
   {
     const undo = edits.map(([, make]) => make()), p = await plan(); undo.reverse().forEach((u) => u());
