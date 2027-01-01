@@ -203,7 +203,8 @@ console.log('An edit inside a variant\'s own write (#5890)');
 /** The edit lands inside the variant's first `call` once the build is writing it. `sooner`: once the set's own writes are done,
  *  while the variant is read for the build, on a set built from these plans. */
 const inside = async (call: 'setTextStyleIdAsync' | 'loadFontAsync' | 'getMainComponentAsync', edit: (m: Layer, w: World) => void, choices?: UpdateChoices, at = 4, sooner?: AnatomyPlan[]) => {
-  const w = await world(sooner), m = w.members[at];
+  // #6595: a label that has its style already takes no style write, so there the set is built with another.
+  const before = sooner ?? (call === 'setTextStyleIdAsync' ? restyled(plansWas) : plansWas), w = await world(before, [...plans, ...plansWas, ...before]), m = w.members[at];
   let live = false, fired = false;
   const fire = (): void => { if (live && !fired && m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[') && !m.getSharedPluginData('prism3', LEFT_KEY) === !!sooner) { fired = true; edit(m, w); } };
   if (call === 'loadFontAsync') {

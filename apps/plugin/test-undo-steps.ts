@@ -475,7 +475,7 @@ for (const how of ['updated', 'update stopped'] as const) {
     };
   }
   // The class of stop `test-update-kept-main.ts` makes: a call that ends the set's own pass.
-  if (how === 'update stopped') for (const m of parts()) { const real = m.unlockAspectRatio; if (real) m.unlockAspectRatio = () => { if (++n === 40) throw new Error('the host stopped'); real.call(m); }; }
+  if (how === 'update stopped') for (const m of parts()) { const real = m.unlockAspectRatio; if (real) m.constrainProportions = true; if (real) m.unlockAspectRatio = () => { if (++n === 40) throw new Error('the host stopped'); real.call(m); }; }
   undo.commitUndo();
   const before = paddings();
   const c = await p.answer({ type: 'update-check-request', defs: ['tag'] }, 'update-check');
