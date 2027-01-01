@@ -7190,7 +7190,8 @@ section('slot names — Figma names a slot\'s layer for its property, and an Upd
     // This host never takes the write, so the update tries all six of its waits (`REF_BACKOFF_MS`, 67.5 s in all) before it
     // says so. Each is answered at once here (#6153): time is not what this arm asks about, and `test-write-components.ts`
     // holds the schedule itself on a virtual clock (#1664).
-    const { res } = await confirm(w, [{ def: DEF, plans: moveGap(planned) }], { yieldTo: () => new Promise<void>((next) => { setImmediate(next); }) });
+    // The variant may have no record here, which would hold the whole set (#7098). This arm is about what a write says.
+    const { res } = await confirm(w, [{ def: DEF, plans: moveGap(planned) }], { yieldTo: () => new Promise<void>((next) => { setImmediate(next); }), choices: { noBaseline: 'update' } });
     const said = res.outcomes[0].misses.concat(res.outcomes[0].editedMisses ?? []).filter((x) => x.includes('body content.visible'));
     ok(said.length === 1 && said[0].includes(String(membersOf(w.set())[3].name)), `#5789 slot named/link missing: a slot whose switch link the host drops is named, once, on its member (${said.join(' | ') || 'nothing said'})`);
   }
