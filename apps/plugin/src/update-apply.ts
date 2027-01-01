@@ -2014,7 +2014,7 @@ export const applyUpdate = async (
   try {
     // #6801: only usage sheets to draw: the version says that, not that sets were updated.
     const usage = !ready.length && !moving.length && !reorder && !painting && !relocate && !retable && !headering && !retiring && !!furnishing.length
-      && furnishing.every((p) => !!p.furniture?.panels && !p.furniture.labels && !p.furniture.backdrops && !p.furniture.clear);
+      && furnishing.every((p) => !!p.furniture?.panels && !p.furniture.labels && !p.furniture.backdrops && !p.furniture.clear && !p.furniture.hide);
     res.version = (await saveVersion(host, { run: 'update', usage, sets: setIds.map((set) => ({ set, name: opts.nameOf?.(set) })), pageOrder: reorder, canvas: painting, about: aboutIsWork(preview.about), cover: coverIsWork(preview.cover), pageMoves: relocate, headers: headering })).title;
   } catch (err) {
     res.refusedAll = `the named version could not be saved (${failureDetail(err)}), so nothing was written`;
@@ -2522,7 +2522,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   // #6801: a run whose only set work was usage sheets changed no component, and says so rather than counting sets updated:
   // how many it drew, and (review of #6816) whether one it was to draw is still to draw, which is never counted as drawn.
   const worked = r.outcomes.filter(wroteTo);
-  const bare = (f: FurnitureDue | undefined): boolean => !f?.labels && !f?.backdrops && !f?.clear;
+  const bare = (f: FurnitureDue | undefined): boolean => !f?.labels && !f?.backdrops && !f?.clear && !f?.hide;
   const sheetsOnly = !!worked.length && !r.outcomes.some((o) => o.refused || o.stopped) && !r.halted && !r.failed
     && worked.every((o) => (!!o.furniture?.panels || !!o.undrawn?.panels) && bare(o.furniture) && bare(o.undrawn)
       && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.combined && !o.sizesRemoved && !o.described && !o.moved && !o.setMoved)
