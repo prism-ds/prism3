@@ -12908,6 +12908,12 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     const b1 = await persisted(page);
     ok(b1?.motionPersonality?.presets?.surface?.duration === 'duration.slow', `#4571 ${host}: a duration pick writes motionPersonality.presets.surface.duration (${JSON.stringify(b1?.motionPersonality?.presets ?? null)})`);
     await page.keyboard.press('Escape');
+    // `expand`'s closing is timed like its opening until set (Q-MH3 A, #1756), so its line says that.
+    await hooks.click(page.locator('[data-p3="preset-exit-toggle"][data-preset="expand"]'));
+    await hooks.need(page, '[data-p3="preset-exit"]');
+    const evenSays = await page.locator('[data-p3="preset-exit"]').first().innerText();
+    ok(evenSays.includes('Follows the entrance until set: timed the same.'), `#1756 ${host}: expand's exit says it is timed the same (${evenSays.split('\n')[0]})`);
+    await hooks.click(page.locator('[data-p3="preset-exit-toggle"][data-preset="expand"]'));
     // The exit half: its disclosure, the line that it follows the entrance, then a pick at its own path.
     await hooks.click(page.locator('[data-p3="preset-exit-toggle"][data-preset="surface"]'));
     await hooks.need(page, presetPick('surface', 'exit', 'duration'));

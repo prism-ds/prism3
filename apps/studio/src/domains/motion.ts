@@ -25,7 +25,7 @@
 import { MODE_NOTE } from '../state/mode-label';
 import {
   durationTargetsFor, easingSourceOf, presetAdvisories, presetSlotTargets, slotPathsOf,
-  type SlotTarget,
+  type SlotTarget, EVEN_EXIT_PRESETS,
 } from '@prism3/engine';
 import { brandState, currentMode, getPath, lastError, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { isDerived } from '../state/verdict';
@@ -80,6 +80,7 @@ export const MOTION_COPY = {
     follows: (role: string): string => `follows ${role}`,
     fixed: 'fixed',
     followsEntrance: 'Follows the entrance until set: one step shorter, on the exit role.',
+    followsEntranceEven: 'Follows the entrance until set: timed the same.', // DRAFT
     reset: 'Reset',
     brandWide: MODE_NOTE.same('Presets'),
     advisory: {
@@ -603,7 +604,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
           const body = hook(h('div', 'p3-preset-exit'), 'preset-exit');
           const xp = slotPathsOf(p.exit);
           const exitSet = getPath(brandState, `motionPersonality.presets.${p.preset}.exit`) !== undefined;
-          if (!exitSet) body.append(subLine(P.followsEntrance));
+          if (!exitSet) body.append(subLine(EVEN_EXIT_PRESETS.includes(p.preset) ? P.followsEntranceEven : P.followsEntrance));
           const xs = h('div', 'p3-fillrows p3-preset-slots');
           for (const slot of ['duration', 'easing', 'delay'] as const) slotControl(p.preset, 'exit', slot, xp[slot], xp.easing, readOnly, xs);
           body.append(xs);
