@@ -144,6 +144,12 @@ console.log('one kind of sheet, whichever way it is drawn (#6803)\n');
   is(kept(), CHOSEN('divider', 'tag'), '#4882 chosen/and only once');
   keep({ choice: 'all', list: [] }); await settle(); await select(tag);
   is(kept(), { choice: 'all', list: [] }, '#4882 chosen/all: All has it already, so the choice stays');
+  // Somebody's own set that has the name of one of Prism3's: the strip calls it theirs, so the press chooses nothing.
+  keep(CHOSEN('divider')); await settle();
+  const stamps = tag.children.map((m: Any) => m.getSharedPluginData('prism3', STAMP_KEY)), bare = (on: boolean): void => tag.children.forEach((m: Any, i: number) => m.setSharedPluginData('prism3', STAMP_KEY, on ? stamps[i] : ''));
+  bare(false); await select(tag);
+  is([(await readPick({ selection: [tag], children: page.children })).picked?.ours, kept()], [false, CHOSEN('divider')], '#4882 chosen/a set of somebody\'s own named like one of Prism3\'s joins nothing');
+  bare(true);
   is((await readPick({ selection: [tag], children: page.children })).picked, { name: 'tag', ours: true, library: false, drawn: true, lead: 'tag' }, '#4882 pick/the strip is told which component Docs lists it under');
   const other = host.pages.find((p) => p.name === 'Notes'); page = other;
   const far = await select(tag); page = host.pages.find((p) => p.name === '↳ Component');

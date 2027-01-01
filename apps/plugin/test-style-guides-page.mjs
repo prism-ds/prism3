@@ -1102,7 +1102,9 @@ for (const width of [1280, 760, 380]) {
   await ready(page);
   const strip = () => page.evaluate(() => { const g = (r) => document.querySelector(`[data-p3="${r}"]`), el = g('docs-strip'); if (!el?.checkVisibility()) return null;
     return { name: g('docs-strip-name').textContent, level: g('docs-strip-name').tagName, about: g('docs-strip-about').textContent, go: g('docs-strip-draw').querySelector('[data-p3="label-idle"]').textContent,
-      first: [...document.querySelectorAll('.p3-docs-card')].filter((n) => n.checkVisibility())[0] === el, fits: el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth }; });
+      first: [...document.querySelectorAll('.p3-docs-card')].filter((n) => n.checkVisibility())[0] === el,
+      // Each card's own right edge: what runs past the window here can't be scrolled to, and the page's scroll width doesn't say so.
+      fits: [...document.querySelectorAll('.p3-docs-card')].every((n) => n.getBoundingClientRect().right <= innerWidth) && el.scrollWidth <= el.clientWidth && g('docs-strip-draw').scrollWidth <= g('docs-strip-draw').clientWidth }; });
   const pick = async (picked) => { await post(page, { type: 'sheet-pick', pick: { picked, sheets: 0 } }); await settle(page); };
   const OURS = { name: 'Button', ours: true, library: false, drawn: false, lead: 'button' };
   if (process.env.SHOTS) { await page.locator('[data-p3="docs-specs"]').evaluate((n) => n.scrollIntoView({ block: 'center' })); await settle(page); await page.screenshot({ path: `${process.env.SHOTS}/specs-${width}.png` }); await page.locator('[data-p3="docs-guides"]').evaluate((n) => n.scrollIntoView({ block: 'end' })); }
@@ -1114,6 +1116,12 @@ for (const width of [1280, 760, 380]) {
   const s = await strip();
   ok(canon(s) === canon({ name: 'Selected: Button', level: 'H2', about: 'Built by Prism3. Usage up to date. Specs not drawn.', go: 'Draw specs for Button', first: true, fits: true }), `#4882 strip/first (${width}): the component, how its usage and specs stand, and the one press, above every row (${JSON.stringify(s)})`);
   if (process.env.SHOTS) for (const theme of ['light', 'dark']) { await page.emulateMedia({ colorScheme: theme }); await settle(page); await page.screenshot({ path: `${process.env.SHOTS}/strip-${width}-${theme}.png` }); }
+  // Somebody's own component can have a name of any length. (mutation: the strip's button not wrapping → `strip/long name`)
+  const clipped = [];
+  for (const name of ['Navigation/Product switcher', 'Marketing/Hero banner with image and two actions', 'MarketingHeroBannerWithImageAndTwoActionsAndNoSpaces']) { await pick({ name, ours: false, library: false, drawn: false }); const x = await strip(); if (!x.fits || x.go !== `Draw specs for ${name}`) clipped.push(name); }
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/strip-long-${width}.png` });
+  ok(!clipped.length, `#4882 strip/long name (${width}): every card stays in the window, and the button says the whole name (${JSON.stringify(clipped)})`);
+  await pick(OURS);
   if (width === 1280) {
     const said = [];
     for (const [usage, specs] of [

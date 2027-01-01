@@ -65,7 +65,7 @@ export const unwrittenSwitch = (leaveOut: () => boolean, off: () => string | nul
 /** The strip. `after`: what takes the focus of a button that goes; it is painted first. `status`: how the docs of a component this
  *  file builds stand, by the id Docs lists it under. */
 export const selectionStrip = (lend: SheetLend, leaveOut: () => boolean, after: () => HTMLElement, level: 'h2' | 'h3' = 'h3', status?: (lead: string) => string): Part => {
-  const el = hook(h('section', 'p3-docs-card'), 'docs-strip');
+  const el = hook(h('section', 'p3-docs-card p3-docs-strip'), 'docs-strip');
   el.setAttribute('aria-label', SHEET_COPY.strip);
   const name = hook(h(level, 'p3-lsec-title', ''), 'docs-strip-name'), about = hook(h('p', 'p3-sub', ''), 'docs-strip-about');
   const go = hook(h('button', 'p3-btn p3-btn-page'), 'docs-strip-draw');

@@ -3312,9 +3312,10 @@ const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant
   // CAUGHT: the sheet stands and the one before it is gone. Without its last line it reads as due, so the next run finishes it.
   let late = false;
   if (home && drew.drawn) try { await home.finish(drew.sheet as unknown as PNode, key); } catch { late = true; }
-  return { drew, parts, both: !!own && answer.plan.sections.some((s) => s.pair), home: set, lead: homeDef ? specLead(homeDef.id) : null, kept: home?.kept ?? [], late };
+  return { drew, parts, both: !!own && answer.plan.sections.some((s) => s.pair), home: set, lead: homeDef && prism3Built(set as never) ? specLead(homeDef.id) : null, kept: home?.kept ?? [], late };
 };
-/** A component drawn from the selection joins Chosen (#4882, Q-DX5 A, owner decision 2026-12-23). Under All it is kept already. */
+/** A component drawn from the selection joins Chosen (#4882, Q-DX5 A, owner decision 2026-12-23), one Prism3 built alone: somebody's own
+ *  set can have the name of one. Under All it is kept already. */
 const pickDrawn = (lead: string): void => {
   try {
     const was = readDocSettings(figma.root).specs ?? legacySpecs ?? NONE_KEPT, specs = withPicked(was, [lead], true, []);
