@@ -278,7 +278,8 @@ const main = async () => {
     ok(JSON.stringify(left) === '["pds3/brand/radius/sm"]',
       `C: every orphaned radius twin is removed but the one a variable still reads (${J(left)})`);
     const bl = g.ok ? g.result.bl : null;
-    ok(!!bl && JSON.stringify(bl.removed) === JSON.stringify(radiusTwins.filter((n: string) => n !== 'pds3/brand/radius/sm')) && JSON.stringify(bl.kept) === '["pds3/brand/radius/sm"]',
+    // #6768: aurora's radius moved the large control's corner too, so its twin goes with the others.
+    ok(!!bl && JSON.stringify(bl.removed) === JSON.stringify(['pds3/brand/control/size/lg/radius', ...radiusTwins.filter((n: string) => n !== 'pds3/brand/radius/sm')]) && JSON.stringify(bl.kept) === '["pds3/brand/radius/sm"]',
       `C: the run names what it removed and what it kept (removed ${J(bl?.removed)}, kept ${J(bl?.kept)})`);
     const notes = brandLayerChangeNotes(bl);
     ok(notes.length === 2 && notes[0]!.startsWith(`Removed ${bl!.removed.length} brand variables no brand needs now (`) && notes[1]!.startsWith('⚠ Kept 1 brand variable no brand needs now, because a variable still uses it (pds3/brand/radius/sm'),
@@ -658,7 +659,7 @@ const main = async () => {
     ok(modes0.length >= 2 && shadows0.length > 0 && pending.length === 1 && J(holds(NEW).filter((x) => !x.startsWith('brand '))) === J(modes0) && holds(NEW).length === modes0.length + 1 && !holds(OLD).length && J(shadows(OLD)) === J(shadows0),
       `#4472 N: the update renames the mode in place under its own id, beside the brand's own mode (#5642), and keeps its shadow styles (${J([modes0, holds(NEW)])})`);
     // The renamed modes keep every value, so a layer on one looks as it did; the run log names them as old brand modes.
-    ok(kept0.length > 250 && J(keptNow()) === J(kept0) && g.ok && J(g.result.ob.map((o) => `${o.collection}/${o.mode}`)) === J([`radius/${NEW}`, `color/${NEW}`]),
+    ok(kept0.length > 250 && J(keptNow()) === J(kept0) && g.ok && J(g.result.ob.map((o) => `${o.collection}/${o.mode}`)) === J([`radius/${NEW}`, `control/${NEW}`, `color/${NEW}`]),
       `#4472 N: the renamed mode's ${kept0.length} values don't move, and the run log offers it to Clean up (${J(g.ok ? g.result.ob : g)})`);
     ok(!pendingModeRenames(f.root as any).length && J(restoreInput(f.root as any)) === J(next), '#4472 N: the file then stores the new name, so nothing is left to rename');
   }
