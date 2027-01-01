@@ -44086,7 +44086,9 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       // From the review of #6430: with the rest open, Details on the last card opened under the window's edge, unscrolled.
       await cardPut(page, CARDS.danger);
       await cardPut(page, { ...CARDS.warning, detail: `${CARDS.warning.detail}. `.repeat(6), actions: [{ label: 'Open the newer brand that the other tab has saved since this one was opened here', hook: 'card-act' }] });
-      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      // #6946: a worse message that arrived with focus on the warning's card opened the stack already.
+      if ((await page.locator('[data-p3="message-more"]').getAttribute('aria-expanded')) !== 'true') await hooks.click(page.locator('[data-p3="message-more"]'));
+      await settle(page);
       const low = page.locator('[data-p3="message-card"]').last().locator('[data-p3="message-detail"]');
       if (await low.evaluate((n) => n.open)) { await hooks.click(low.locator('summary')); await settle(page); }
       await hooks.click(low.locator('summary')); await settle(page);
@@ -44273,7 +44275,11 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     const long = await page.evaluate(() => { const s = document.querySelector('[data-p3="message-detail"][open] summary')?.getBoundingClientRect(), d = document.querySelector('[data-p3="message-dock"]').getBoundingClientRect(); return s ? [s.top >= d.top - 0.5, s.bottom <= innerHeight] : null; });
     ok(JSON.stringify(long) === JSON.stringify([true, true]), `${where}: long details: taller than the window, it shows from its head (${JSON.stringify(long)})`);
     step = 'dismissed';
-    for (let i = 0; i < 2; i += 1) { await page.locator('[data-p3="card-dismiss"]').last().focus(); await page.keyboard.press('Enter'); await settle(page); }
+    for (let i = 0; i < 2; i += 1) {
+      // #6946: focus never lands on the next card's button, so it leaves the cards, and what is left folds to its line.
+      if (await page.locator('[data-p3="message-line"]').isVisible()) { await hooks.click(page.locator('[data-p3="message-line"]')); await settle(page); }
+      await page.locator('[data-p3="card-dismiss"]').last().focus(); await page.keyboard.press('Enter'); await settle(page);
+    }
     const none = await page.evaluate(() => [document.querySelector('[data-p3="message-cards"]').hidden, document.querySelector('.p3-levers').getBoundingClientRect().bottom, document.activeElement !== document.body]);
     ok(JSON.stringify(none) === JSON.stringify([true, 420, true]), `${where}: dismissed: the page has its height back, and focus is still on it (${JSON.stringify(none)})`);
     // From the review of #6590: the message came second, onto a control that already had focus. Every control Tab reaches in
@@ -44661,6 +44667,96 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     await smallDrop(page, SMALL.id, SMALL_INFO.id);
     const last = await page.evaluate(() => document.activeElement.dataset.p3 ?? document.activeElement.tagName);
     ok(last === 'rail-theme', `${where}: changes form: the line goes with its last message, and focus goes back where it was (${last})`);
+    // #6946: focus stays on its card when the card's words change, and when a worse message arrives. EXPECTED, typed: the
+    // card, the control, whether Details is open and whether the stack is. Mutations, each failing here by name: `det.open`
+    // not kept in `fill` → `new words, focus on Copy`; the summary's case dropped from `settle` → `new words, focus on the
+    // Details summary`; `keep` dropped from `draw` → `a worse message`.
+    const held = () => page.evaluate(() => { const n = document.activeElement, c = n.closest('[data-p3="message-card"]');
+      return [c?.dataset.message ?? null, n.dataset.p3 ?? n.tagName, !!c?.querySelector('details')?.open, document.querySelector('[data-p3="message-more"]')?.textContent ?? null]; });
+    const stays = async (want, what) => { const got = await held(); ok(JSON.stringify(got) === JSON.stringify(want), `${where}: focus on its card: ${what} (${JSON.stringify(got)}, expected ${JSON.stringify(want)})`); };
+    const worse = { ...SMALL, id: 'test-danger', level: 'danger', title: "This file's brand couldn't be opened" };
+    const newer = (n) => ({ ...SMALL, body: `The other tab has newer changes. ${n}` });
+    for (const [wide, tallness] of [[380, 640], [1280, 800]]) {
+      step = `focus on its card ${wide}`;
+      await size(tallness, wide);
+      await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id);
+      await smallPut(page, SMALL);
+      await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
+      await page.locator('[data-p3="message-copy"]').focus();
+      await smallPut(page, newer(1));
+      await stays(['test-warning', 'message-copy', true, null], `${wide}: new words, focus on Copy: still there, with Details open`);
+      await page.locator('[data-p3="message-detail"] summary').focus();
+      await smallPut(page, newer(2));
+      await stays(['test-warning', 'SUMMARY', true, null], `${wide}: new words, focus on the Details summary: still there`);
+      await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = false; }); await settle(page);
+      await smallPut(page, newer(3));
+      await stays(['test-warning', 'SUMMARY', false, null], `${wide}: new words, Details closed: it stays closed, with focus on its summary`);
+      await page.locator('[data-p3="card-act-2"]').focus();
+      await smallPut(page, { ...newer(4), actions: [{ label: 'Reload', hook: 'card-reload' }] });
+      await stays(['test-warning', 'card-dismiss', false, null], `${wide}: new words without the button that had focus: the card's closing button takes it`);
+      await smallPut(page, SMALL);
+      await page.locator('[data-p3="card-act-2"]').focus();
+      await smallPut(page, worse);
+      await stays(['test-warning', 'card-act-2', false, 'Show less'], `${wide}: a worse message: the stack opens, and focus stays on its button`);
+      // The focused card second in an open stack, so a worse one moves it up past another.
+      await smallDrop(page, worse.id);
+      await smallPut(page, SMALL_INFO);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await page.locator('[data-message="test-warning"] [data-p3="card-act"]').focus();
+      await smallPut(page, worse);
+      await stays(['test-warning', 'card-act', false, 'Show less'], `${wide}: a worse message over an open stack: focus stays on its button`);
+      // The review of #7221. Mutations, each failing here by name: the first button of the stack taken as a fallback in
+      // `settle` → `Enter on Dismiss`; `openedFor` not closing → `replaced`; `el.replaceChildren()` dropped from `put` → `came
+      // back`; the `message-more` case dropped → `Show less keeps focus`.
+      const clear = async () => { await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id, 'test-kept', 'test-said'); };
+      /** Focus put there from nowhere, as by a press with nothing focused: there is nowhere to send it back to. */
+      const from = async (sel) => { await page.evaluate((q) => { document.activeElement.blur(); document.querySelector(q).focus(); }, sel); };
+      const mine = (id, hook) => `[data-message="${id}"] [data-p3="${hook}"]`;
+      await clear(); await smallPut(page, SMALL);
+      await from(mine('test-warning', 'card-dismiss'));
+      await smallPut(page, worse);
+      await page.keyboard.press('Enter'); await settle(page);
+      await stays([null, 'rail-theme', false, null], `${wide}: Enter on Dismiss under an opened stack: focus never lands on another card's button`);
+      await clear(); await smallPut(page, SMALL_INFO, SMALL);
+      await from(mine('test-warning', 'card-dismiss'));
+      await smallPut(page, worse);
+      await page.keyboard.press('Enter'); await settle(page);
+      await stays([null, 'message-more', false, '1 more'], `${wide}: Enter on Dismiss with more behind: the stack shuts, and "1 more" has focus`);
+      const kept = { ...SMALL_INFO, id: 'test-kept', actions: [{ label: 'Discard', hook: 'card-act' }] };
+      await clear(); await smallPut(page, SMALL_INFO, kept);
+      await from(mine('test-kept', 'card-act'));
+      await smallPut(page, { ...SMALL_INFO, id: 'test-said' });
+      await smallDrop(page, 'test-kept');
+      await stays([null, 'message-more', false, '1 more'], `${wide}: replaced: the stack opened for a card shuts when it goes`);
+      await clear(); await smallPut(page, SMALL);
+      await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
+      await hooks.click(page.locator('[data-p3="card-dismiss"]')); await settle(page);
+      await smallPut(page, newer(9));
+      const back = await page.evaluate(() => document.querySelector('[data-message="test-warning"] details')?.open);
+      ok(back === false, `${where}: focus on its card: ${wide}: one that was dismissed came back with Details closed (${back})`);
+      await clear(); await smallPut(page, SMALL_INFO, SMALL, worse);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await page.locator('[data-p3="message-more"]').focus();
+      await smallDrop(page, worse.id);
+      await stays([null, 'message-more', false, 'Show less'], `${wide}: the first card of three goes: Show less keeps focus`);
+    }
+    // New words leave the stack scrolled where it was, with focus in it or not. MUTATIONS: `data-kept` not skipped in the
+    // toggle listener → `outside the cards`; `dock.scrollTop = y` dropped → `in the cards`.
+    step = 'stays scrolled';
+    await size(800, 1280);
+    await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id);
+    const deep = (n) => ({ ...SMALL, body: `The other tab has newer changes. ${n}`, detail: `${SMALL.detail}\n`.repeat(60) });
+    await smallPut(page, deep(1));
+    await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
+    const top = (y) => page.evaluate((v) => { const d = document.querySelector('[data-p3="message-dock"]'); if (v !== null) d.scrollTop = v; return d.scrollTop; }, y);
+    for (const [n, focus, what] of [[2, '[data-p3="rail-theme"]', 'outside the cards'], [3, '[data-p3="message-copy"]', 'in the cards']]) {
+      await page.locator(focus).evaluate((e) => e.focus({ preventScroll: true })); await settle(page);
+      const was = await top(40);
+      await smallPut(page, deep(n));
+      const now = await top(null);
+      ok(was === 40 && now === 40, `${where}: focus on its card: new words, focus ${what}: the stack stays where it was scrolled (${was}, then ${now})`);
+    }
+    await smallDrop(page, SMALL.id, SMALL_INFO.id, worse.id);
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
   } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${stopped(e)})`); }
   await ctx.close();
