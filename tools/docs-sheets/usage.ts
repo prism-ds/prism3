@@ -111,7 +111,7 @@ const shot = async (what: string): Promise<void> => {
     return;
   }
   const at = [host.writes, host.reads, performance.now()];
-  const d = await drawUsage(host.api, parts, set, plan, { modes: pin, links: Object.fromEntries(componentDefs.map((x) => [x.id, 'x'])), brand: brand === 'harbor' ? 'Harbor' : 'Aurora', specs: true });
+  const d = await drawUsage(host.api, parts, set, plan, { modes: pin, links: Object.fromEntries(componentDefs.filter((x) => !x.figmaProperties?.emitAsComponents).map((x) => [x.id, 'x'])), brand: brand === 'harbor' ? 'Harbor' : 'Aurora', specs: true });
   const cost = [host.writes - at[0], host.reads - at[1], Math.round(performance.now() - at[2])], frame = d.frame as Any;
   // Twice: a marker grows its stage, which moves what it points at.
   for (const pass of [1, 2]) { await layout(frame); if (pass === 1) { await d.mark(); for (const n of frame.findAll((x: Any) => /^part \d+$/.test(x.name))) n.remove(); } }

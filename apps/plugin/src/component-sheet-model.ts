@@ -1,6 +1,7 @@
 /** A component's sheet as the panel plans it and the main thread draws it (#4365 PR 3). Every word and every value is
  *  decided in the plan (`component-sheet-plan.ts`); the drawing (`component-sheet.ts`) adds none. Plain data. */
 import type { ComponentSpec, RtlSpec } from '@prism3/engine/components';
+import type { AgentFacts } from './agent-facts';
 import type { ReadSpec } from './component-read';
 import type { Status } from './component-status';
 
@@ -40,6 +41,8 @@ export interface SheetSection {
   /** The same variant in each direction, side by side (#5510). */
   pair?: PairSide[];
   tables: SheetTable[];
+  /** Text drawn in a mono face, cut to its first `lines` lines on the sheet. The layer holds all of it (#7135). */
+  code?: { text: string; lines: number };
 }
 export interface SheetPlan {
   v: 1;
@@ -59,6 +62,9 @@ export interface SheetRead {
   /** Its definition's, for the file's brand: what a file can't hold, and a number's rule. Null where it isn't ours, comes from a
    *  library, or the brand can't be read. */
   spec: ComponentSpec | null;
+  /** What its definition says for an agent (#7135). Absent where there is no `spec`, and on a right-to-left set read by itself, which the
+   *  sheet of the component it comes from covers. */
+  agents?: AgentFacts;
   /** What changes right to left (#5510), where the file's brand has a right-to-left script and any part of it says. `set`: its
    *  right-to-left set in Figma, where the brand lists it or the file has it. `members`: that set's variants, where the file has it. */
   rtl?: { spec: RtlSpec; set?: string; members?: string[] };

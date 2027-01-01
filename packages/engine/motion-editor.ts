@@ -28,7 +28,7 @@
  *
  * PURE: no `node:*`, no I/O. It is bundled into the Studio and the plugin.
  */
-import { MOTION_DISTANCE_NAMES, presetTargets, PRESET_SLOTS, ARRIVING_PRESETS, EASING_ROLE_DEFAULTS, buildMotion, modeEasings } from './theme-motion';
+import { MOTION_DISTANCE_NAMES, presetTargets, PRESET_SLOTS, ARRIVING_PRESETS, EASING_ROLE_DEFAULTS, buildMotion, modeEasings, EVEN_EXIT_PRESETS } from './theme-motion';
 import type { MotionAxis, MotionPersonality, MotionPresetHalf } from './theme-motion';
 import { presetPaths, trackKey, REDUCED_KINDS, START_SCALES, resolvePatterns } from './motion-patterns';
 import type { MotionPattern, ReducedKind } from './motion-patterns';
@@ -113,7 +113,8 @@ export type PresetAdvisory = { preset: string; half: 'own' | 'exit'; code: 'exit
 /** Where a preset's slots would draw an objection (#4571, Q-ME1 A: warn, never block), in the mode in view, since a
  *  mode's tempo moves the milliseconds. The two the owner named:
  *  - `exit-not-shorter` (the motion skill's R3): an exit half that plays as long as its entrance, or longer, unless
- *    no duration step is shorter than the entrance (an `instant` entrance): there is nothing shorter to point it at;
+ *    no duration step is shorter than the entrance (an `instant` entrance): there is nothing shorter to point it at.
+ *    For `expand`, only a longer one;
  *  - `delay` (G6 B, the proposal's section 2.1 behavior 3): a delay step on a half, so every pattern on it waits.
  *  The engine's defaults raise none. */
 export const presetAdvisories = (m: MotionAxis, mode?: string): PresetAdvisory[] => {
@@ -124,7 +125,9 @@ export const presetAdvisories = (m: MotionAxis, mode?: string): PresetAdvisory[]
     if (p.delay !== null) out.push({ preset: p.preset, half: 'own', code: 'delay' });
     if (!p.exit) continue;
     const shorterStep = Object.values(dur).some((v) => v < ms(p));
-    if (shorterStep && ms(p.exit) >= ms(p)) out.push({ preset: p.preset, half: 'exit', code: 'exit-not-shorter' });
+    // `expand`'s exit is timed like its opening until a brand sets it (Q-MH3 A), so only a longer one is objected to.
+    const slow = EVEN_EXIT_PRESETS.includes(p.preset) ? ms(p.exit) > ms(p) : ms(p.exit) >= ms(p);
+    if (shorterStep && slow) out.push({ preset: p.preset, half: 'exit', code: 'exit-not-shorter' });
     if (p.exit.delay !== null) out.push({ preset: p.preset, half: 'exit', code: 'delay' });
   }
   return out;

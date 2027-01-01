@@ -30,7 +30,7 @@
 import { BrandInput } from './theme';
 import { copyBaseSurfaces, withOwnSurfaces } from './custom-surfaces';
 import { currentRadioDot } from './scale';
-import { motionRepairWords, repairStartScales, repairTypedDistances } from './motion-patterns';
+import { motionRepairWords, repairSavedExits, repairStartScales, repairTypedDistances } from './motion-patterns';
 import { currentRtlComponents } from './rtl-components';
 
 export type DesignMd = { input: BrandInput; prose: string; /** What was changed to read the brief, one line each; absent when nothing was. */ notes?: string[] };
@@ -340,8 +340,9 @@ export const parseDesignMd = (text: string): DesignMd => {
   const prose = restLines.slice(closeIdx + 1).join('\n').trim();
   const input = copyBaseSurfaces(parseYamlSubset(fm, 1) as unknown as BrandInput);
   const dot = currentRadioDot(input.radioDot);   // #6677: a design.md written while 80 was a choice still opens
-  // #7066 and #6777: so does one with a typed motion distance, or a start size outside the list. Unlike the radio dot,
-  // what moved is said (`notes`): an import, the CLI and the agent tool each show it.
+  repairSavedExits(input.motionPersonality);     // #1756 (Q-6866-3): so does one with an exit on `draw` or `expand`
+  // #7066 and #6777: so does one with a typed motion distance, or a start size outside the list. Unlike the radio dot
+  // and the saved exits, what moved is said (`notes`): an import, the CLI and the agent tool each show it.
   const notes = [...repairTypedDistances(input.motionPersonality), ...repairStartScales(input.motionPersonality)].map(motionRepairWords);
   return { input: dot === null ? input : { ...input, radioDot: dot }, prose, ...(notes.length ? { notes } : {}) };
 };

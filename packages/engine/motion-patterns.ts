@@ -128,7 +128,7 @@ export const MOTION_PATTERNS: readonly MotionPattern[] = [
   { name: 'accordion/expand', half: 'enter', tracks: [
     t('panel', 'size', 'expand'), t('panel', 'opacity', 'expand'), t('indicator', 'transform', 'move', { transform: 'turn', reduced: 'off' })] },
   { name: 'accordion/collapse', half: 'exit', tracks: [
-    t('panel', 'size', 'expand'), t('panel', 'opacity', 'expand'), t('indicator', 'transform', 'move', { transform: 'turn', reduced: 'off' })] },
+    t('panel', 'size', 'expand.exit'), t('panel', 'opacity', 'expand.exit'), t('indicator', 'transform', 'move', { transform: 'turn', reduced: 'off' })] },
   { name: 'fade/in', half: 'enter', tracks: [t('element', 'opacity', 'fade')] },
   { name: 'fade/out', half: 'exit', tracks: [t('element', 'opacity', 'fade.exit')] },
   { name: 'hover', half: 'change', tracks: [t('control', 'color', 'state')] },
@@ -386,6 +386,24 @@ export const motionProse = (names: readonly string[], notes: MotionNotes = {}, p
 /** What a def writes for its `motion` field: the pattern names, and its prose generated from them, each of the def's
  *  own `notes` appended after the generated sentences of its field. */
 export const motionOf = (names: readonly string[], notes?: MotionNotes): ComponentMotion => ({ patterns: [...names], ...motionProse(names, notes) });
+
+/** #1756: an exit track saved on `preset.draw` or `preset.expand`, before each had a closing half, takes that half. Exit
+ *  patterns only: an entrance on either preset is what it always was. A stored brand and a design.md are both read
+ *  through it (`stored-brand.ts`, `design-md.ts`); an edit is still refused. Changes `personality`, and says what moved. */
+export const repairSavedExits = (personality: unknown): Array<{ readonly kind: 'draw-exit' } | { readonly kind: 'expand-exit' }> => {
+  const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? v as Record<string, unknown> : {});
+  const out: Array<{ readonly kind: 'draw-exit' } | { readonly kind: 'expand-exit' }> = [];
+  for (const [name, tracks] of Object.entries(obj(obj(personality).patterns))) {
+    if (MOTION_PATTERNS.find((p) => p.name === name)?.half !== 'exit') continue;
+    for (const track of Object.values(obj(tracks)).map(obj)) {
+      const half = track.preset === 'preset.draw' ? 'draw' : track.preset === 'preset.expand' ? 'expand' : null;
+      if (!half) continue;
+      track.preset = `preset.${half}.exit`;
+      out.push({ kind: `${half}-exit` });
+    }
+  }
+  return out;
+};
 
 /** #7066: a track's typed distance, refused since #6777, becomes the nearest space step. A stored brand and a design.md
  *  are both read through it (`stored-brand.ts`, `design-md.ts`); an edit is still refused. Changes `personality`, and
