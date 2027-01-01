@@ -46,6 +46,11 @@ export const DOCS_ROW_COPY = {
     component: 'the component or the brand’s settings changed', version: 'it shows an earlier Prism3 version', name: 'it shows an earlier brand name',
     theme: 'the theme arrived after it', retry: 'the last draw failed',
   } as Record<DocsWhy, string>,
+  /** #4882 (Q-DX5 A), DRAFT: one component's usage or specs, in the strip for the selected one. */
+  one: {
+    notDrawn: 'not drawn', toDraw: 'to draw', upToDate: 'up to date', drawn: 'drawn', unknown: 'not checked yet', off: 'left alone: updates are off',
+    stale: (why: string): string => `out of date: ${why}`, failed: (why: string): string => `couldn’t be drawn: ${why}`,
+  },
 } as const;
 
 /** The foot (build brief PR 4): what its one button, Update file, draws, or why it draws nothing. */
@@ -147,6 +152,14 @@ const whyOf = (stale: DocsRow['stale']): string => {
   for (const s of stale) for (const w of s.why) n.set(w, (n.get(w) ?? 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([w]) => DOCS_ROW_COPY.why[w]).join(', and ');
 };
+
+/** #4882 (Q-DX5 A): how component `id`'s usage and specs stand, in a sentence each. */
+export const docsOf = (s: DocsState, id: string): string => (['usage', 'specs'] as const).map((o) => {
+  const c = DOCS_ROW_COPY.one, r = s[o], failed = r.failed?.find((f) => f.id === id), stale = r.stale.find((x) => x.id === id);
+  const said = failed ? c.failed(failed.reason) : stale ? c.stale(whyOf([stale])) : r.toDraw.includes(id) ? c.toDraw : r.drawn.includes(id) ? (r.choice === 'none' ? c.drawn : c.upToDate)
+    : r.unknown?.includes(id) ? c.unknown : r.off?.includes(id) ? c.off : c.notDrawn;
+  return `${DOCS_ROW_COPY.name[o]} ${said.replace(/[.]$/, '')}.`;
+}).join(' ');
 
 /** A row's lines, in the order they matter: what failed, what is due, then what stands. `r` is already in sheets for the style guides. */
 export const docsLines = (o: DocsOutput, r: DocsRow, last: DocsLast | null = null): DocsLine[] => {

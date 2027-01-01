@@ -44,7 +44,7 @@
  */
 import { anchorMoved, markAnchor, readSetMark } from './set-moved';
 import { failureDetail } from './apply-summary';
-import { currentDefId } from '@prism3/engine';
+import { currentDefId, formerDefIds } from '@prism3/engine';
 import { componentDefs, planSetLayout, CANVAS_FURNITURE, type AnatomyPlan } from '@prism3/engine/components';
 import { isTemplateSet } from './file-components';
 import { setNameOf, sourceIdOf } from './build-deps';
@@ -281,6 +281,8 @@ export interface FurnitureOutcome {
   cleared: number;
   /** #7009: instances carrying this set's tag that were left alone: somebody copied, moved or changed them. */
   kept?: number;
+  /** #6971: an earlier name's pieces hidden and untagged, never removed (Q-6971 B). */
+  hidden?: number;
   /** #6016: Figma refused the draw, so the set has no labels, or only some; `skipped` says why. */
   refused?: true;
   /** A part not drawn, as the verdict sentence: a missing variant, a set with no parent, an ungrouped set. */
@@ -466,7 +468,20 @@ const asLaid = (set: XNode, members: readonly GridMember[], far: number): { grid
  * WITH NO RECORD ON ANY, the set was last drawn before #7009, and they are worked out (`earlierPieces`), once: the draw that
  * follows records its own.
  */
-export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, moves: readonly { from: string; to: string }[] = []): XNode[] => {
+export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, moves: readonly { from: string; to: string }[] = []): XNode[] =>
+  piecesBy(api, set, layout, defId, moves, (t) => t.def === defId, false);
+
+/**
+ * THE SAME FOR PIECES UNDER A NAME THE COMPONENT HAD BEFORE (#6971): #5629 renamed a set in place, so its labels stayed
+ * tagged with the old def, which no redraw took, and the new ones were drawn over them. The same rule, over pieces tagged
+ * with this set's id. These are never removed: the draw hides them and drops the tag (Q-6971 B, `clearDrawn`).
+ */
+export const formerPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, moves: readonly { from: string; to: string }[] = []): XNode[] => {
+  const former = formerDefIds(defId), setId = String(set.id ?? '');
+  return former.length && setId ? piecesBy(api, set, layout, defId, moves, (t) => t.set === setId && former.includes(t.def), true) : [];
+};
+
+const piecesBy = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, moves: readonly { from: string; to: string }[], owns: (t: FurnitureTag) => boolean, former: boolean): XNode[] => {
   const parent = set.parent as FurnitureParent | null | undefined;
   if (!parent?.children) return [];
   const setId = String(set.id ?? ''), here = spotOf(set);
@@ -474,7 +489,7 @@ export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout:
   type Recorded = Piece & { as: Drawn; id: string; /** Where the set stands if this piece is unmoved. */ from: Spot };
   const recorded = (all: readonly Piece[]): Recorded[] => all.flatMap((p) => {
     const as = p.t.as, c = spotOf(p.n);
-    return as && p.t.def === defId ? [{ ...p, as, id: String(p.n.id), from: { on: c.on, x: c.x - as.x, y: c.y - as.y } }] : [];
+    return as && owns(p.t) ? [{ ...p, as, id: String(p.n.id), from: { on: c.on, x: c.x - as.x, y: c.y - as.y } }] : [];
   });
   const own = (p: Recorded): boolean => p.t.set === setId && p.as.id === p.id;
   let all = recorded(pieces(parent.children));
@@ -485,7 +500,7 @@ export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout:
   const taken = new Set(all.filter((p) => own(p) && same(p.from, here)).map(place));
   const standsIn = (p: Recorded): boolean => !ids.has(p.as.id) && !taken.has(place(p)) && !!taken.add(place(p));
   const pool = all.filter((p) => own(p) || (same(p.from, here) && (p.t.set !== setId || standsIn(p))));
-  if (!pool.length) return earlierPieces(api, set, layout, defId, moves);
+  if (!pool.length) return earlierPieces(api, set, layout, defId, moves, owns, former);
   const template = templatesNow(api, defId);
   return untouched(pool).filter((p) => (same(p.from, here) || same(p.from, p.as.at)) && stillDrawn(p.n, p.as, template(p.t.kind))).map((p) => p.n);
 };
@@ -502,7 +517,7 @@ export const drawnPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout:
  * whichever more pieces fit. `moves` are the check's renames, so a member still under its old name has its cell. Where the set
  * was moved, its mark says where from (`set-moved.ts`).
  */
-const earlierPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, moves: readonly { from: string; to: string }[]): XNode[] => {
+const earlierPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, moves: readonly { from: string; to: string }[], owns: (t: FurnitureTag) => boolean, former: boolean): XNode[] => {
   const parent = set.parent as FurnitureParent;
   // A member under its old name takes its new name's cell, and keeps the words its labels were drawn with.
   const cellOf = new Map(layout.cells.map((c) => [c.name, c] as const));
@@ -519,10 +534,37 @@ const earlierPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: Furn
   // The last column's right edge, by the set's frame, and by an even pitch where a kept row below made the frame wider.
   const xs = [...new Set(members.map((m) => m.x))].sort((a, b) => a - b);
   const grids = [{ grid: members, cells: members }, asLaid(set, members, set.width ?? 0), ...(xs.length > 1 ? [asLaid(set, members, xs.length * (xs[1] - xs[0]) + 24)] : [])];
+  // AN EARLIER NAME'S SET MAY HAVE BEEN COMBINED SINCE (#6971): an update before this one added an axis and laid the grid
+  // again, so its old members are those holding one value of it, packed back as the executor lays a grid (24 in, 24 apart).
+  const packed = (some: readonly GridMember[]): GridMember[] => {
+    const rows = [...new Set(some.map((m) => m.row))].sort((a, b) => a - b);
+    const tall = rows.map((r) => Math.max(...some.filter((m) => m.row === r).map((m) => m.height)));
+    return some.map((m) => { const i = rows.indexOf(m.row); return { ...m, row: i, y: 24 + tall.slice(0, i).reduce((a, b) => a + b + 24, 0) }; });
+  };
+  interface Grid { grid: GridMember[]; cells: GridMember[]; rowKeys?: readonly string[] }
+  const every: Grid[] = !former ? grids : grids.flatMap((g): Grid[] => [g, ...layout.rowKeys.filter((k) => k !== 'surface').flatMap((axis) =>
+    [...new Set(g.grid.map((m) => m.values[axis]))].map((value) => {
+      const old = packed(g.grid.filter((m) => m.values[axis] === value));
+      return { grid: old, cells: old, rowKeys: layout.rowKeys.filter((k) => k !== axis) };
+    }))]);
   const around = (at: { x: number; y: number }, pool: readonly Piece[], all: readonly Piece[]): XNode[] =>
-    grids.map((g) => fit(at, pool, all, g.grid, g.cells)).reduce((a, b) => (b.length > a.length ? b : a));
-  const fit = (at: { x: number; y: number }, pool: readonly Piece[], all: readonly Piece[], grid: readonly GridMember[], cells: readonly GridMember[]): XNode[] => {
-    const plan = planFurniture(at, grid, { ...layout, colVals }, defId);
+    every.map((g) => fit(at, pool, all, g.grid, g.cells, g.rowKeys ?? layout.rowKeys)).reduce((a, b) => (b.length > a.length ? b : a));
+  // AN EARLIER NAME'S PIECE IS HELD TO ITS SIZE TOO (#6984 review): it has no record to compare, so a column label is as tall
+  // as its template and as wide as its column or its words, and a row label as wide as its words and what the template has
+  // beside its text. A backdrop is behind the set. Where a size can't be read, the piece stays.
+  const template = (side: 'Top' | 'Left'): XNode | undefined => (labels ? labelMember(labels, side) : undefined);
+  const natural = (n: XNode, side: 'Top' | 'Left'): number | undefined => {
+    const from = template(side), own = textLayers(n)[0]?.width, its = from && textLayers(from)[0]?.width;
+    return own !== undefined && its !== undefined && from?.width !== undefined ? own + from.width - its : undefined;
+  };
+  const columnSized = (n: XNode, column: number, slack: number): boolean => {
+    const hugged = natural(n, 'Top'), tall = template('Top')?.height;
+    return !former || (hugged !== undefined && tall !== undefined && near(h(n), tall) && Math.abs(w(n) - Math.max(column, hugged)) <= slack);
+  };
+  const rowSized = (n: XNode): boolean => { const hugged = natural(n, 'Left'); return !former || (hugged !== undefined && near(w(n), hugged)); };
+  const behind = (n: XNode): boolean => { const kids = parent.children as readonly XNode[], at = kids.indexOf(n); return !former || at < 0 || at < kids.indexOf(set); };
+  const fit = (at: { x: number; y: number }, pool: readonly Piece[], all: readonly Piece[], grid: readonly GridMember[], cells: readonly GridMember[], rowKeys: readonly string[]): XNode[] => {
+    const plan = planFurniture(at, grid, { ...layout, rowKeys, colVals }, defId);
     const out: XNode[] = [];
     const take = (kind: FurnitureTag['kind'], fits: (n: XNode) => boolean): XNode | undefined => {
       const n = pool.find((p) => p.t.kind === kind && !out.includes(p.n) && fits(p.n))?.n;
@@ -540,7 +582,7 @@ const earlierPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: Furn
     };
     for (const c of plan.columns)
       take('label', (n) => says(n, c.text) && asPlaced(n, 'Top') && near((n.x ?? 0) + w(n) / 2, c.x + c.width / 2) && near((n.y ?? 0) + h(n), c.bottom)
-        && w(n) >= c.width - 0.5 && w(n) <= Math.max(c.width, widest) + 0.5);
+        && w(n) >= c.width - 0.5 && w(n) <= Math.max(c.width, widest) + 0.5 && columnSized(n, c.width, cells === members ? 0.501 : 1.001));
     // From the set outward: each column of row labels ends `LEVEL_GAP` left of the widest in the one before it. One that is
     // missing or was dragged is as wide as another with the same words; with none, the columns outside it are in doubt.
     const wide = (text: string): number | null => { const ws = all.filter((p) => p.t.kind === 'label' && p.n.type === 'INSTANCE' && asPlaced(p.n, 'Left') && wordsOf(p.n) === text).map((p) => w(p.n)); return ws.length ? Math.min(...ws) : null; };
@@ -549,7 +591,7 @@ const earlierPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: Furn
       const edge: number | null = right;
       if (edge === null) break;
       const here = plan.rows.filter((r) => r.level === level);
-      const lefts: (number | null)[] = here.map((r) => { const n = take('label', (n) => says(n, r.text) && asPlaced(n, 'Left') && near((n.x ?? 0) + w(n), edge) && near((n.y ?? 0) + h(n) / 2, r.y + r.height / 2)
+      const lefts: (number | null)[] = here.map((r) => { const n = take('label', (n) => says(n, r.text) && asPlaced(n, 'Left') && rowSized(n) && near((n.x ?? 0) + w(n), edge) && near((n.y ?? 0) + h(n) / 2, r.y + r.height / 2)
         // A thin row's label keeps its own height, which the draw never fixes.
         && (near(h(n), r.height) || (h(n) > r.height && (n.layoutSizingVertical !== 'FIXED' || (!!labels && labelMember(labels, 'Left')?.layoutSizingVertical === 'FIXED')))));
         const width = n ? null : wide(r.text);
@@ -558,9 +600,9 @@ const earlierPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: Furn
     }
     // A narrow column's members are centered to a whole pixel, so the width worked back from their place is up to 1 off.
     const slack = cells === members ? 0.501 : 1.001;
-    const most = planFurniture(at, cells, { ...layout, colVals }, defId);
+    const most = planFurniture(at, cells, { ...layout, rowKeys, colVals }, defId);
     const box = (b: FurniturePlan['scrims'][number], max: FurniturePlan['scrims'][number], fits: (n: XNode) => boolean): void => {
-      const corner = (n: XNode): boolean => near(n.x, b.x) && near(n.y, b.y);
+      const corner = (n: XNode): boolean => near(n.x, b.x) && near(n.y, b.y) && behind(n);
       if (!take('backdrop', (n) => corner(n) && Math.abs(w(n) - b.width) <= slack && near(h(n), b.height)))
         take('backdrop', (n) => corner(n) && w(n) <= max.width + slack && h(n) <= max.height + 0.501 && fits(n));
     };
@@ -575,7 +617,7 @@ const earlierPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: Furn
     return out;
   };
 
-  const read = (kids: readonly unknown[]): Piece[] => pieces(kids).filter((p) => p.t.def === defId && !p.t.as);
+  const read = (kids: readonly unknown[]): Piece[] => pieces(kids).filter((p) => owns(p.t) && !p.t.as);
   const kids = read(parent.children), beside = around({ x: set.x ?? 0, y: set.y ?? 0 }, untouched(kids), kids);
   const mark = readSetMark(set)?.furniture;
   if (!mark) return beside;
@@ -591,15 +633,19 @@ const earlierPieces = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: Furn
 
 /** Remove `drawnPieces`, or the ones a check read before the set was written (`ids`). Returns how many went, and how many
  *  that carry this set's tag, or sit beside it with its def's, stayed. */
-export const clearDrawn = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, ids?: ReadonlySet<string>): { cleared: number; kept: number } => {
+export const clearDrawn = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, ids?: ReadonlySet<string>): { cleared: number; kept: number; hidden: number } => {
   const parent = set.parent as FurnitureParent;
   const ours = ids ?? new Set(drawnPieces(api, set, layout, defId).map((n) => String(n.id)));
-  let cleared = 0, kept = 0;
+  const former = formerDefIds(defId);
+  let cleared = 0, kept = 0, hidden = 0;
   for (const { n: c, t } of taggedIn(api, parent)) {
-    if (ours.has(String(c.id))) { c.remove?.(); cleared++; }
+    // Q-6971 B (owner decision 2026-12-31): an earlier name's piece is hidden and untagged, never removed. With no tag it
+    // is the person's: no later update, and no Clean up, finds it.
+    if (ours.has(String(c.id)) && former.includes(t.def)) { c.visible = false; c.setSharedPluginData?.(FURNITURE_NS, FURNITURE_KEY, ''); hidden++; }
+    else if (ours.has(String(c.id))) { c.remove?.(); cleared++; }
     else if (t.set === String(set.id ?? '') || (t.def === defId && parentIdOf(c) === parentIdOf(set))) kept++;
   }
-  return { cleared, kept };
+  return { cleared, kept, hidden };
 };
 
 /** A variant name's axis values. */
@@ -748,8 +794,8 @@ const prism3Scrim = (api: Pick<FurnitureApi, 'root'>): XNode | undefined => {
 /** What a set's furniture lacks, as the dry run lists it (#2803). Each count is a part the draw would place and the page
  *  does not hold where the draw would place it; `clear` counts the set's own drawn pieces (`drawnPieces`) on its parent that
  *  no wanted part matched, which the draw clears. All zero when the furniture is current. */
-export interface FurnitureDue { labels: number; backdrops: number; clear: number; /** The usage panel to draw (#846, `docPanelDue`). */ panels?: number }
-export const furnitureDueCount = (d: FurnitureDue | undefined): number => (d ? d.labels + d.backdrops + d.clear + (d.panels ?? 0) : 0);
+export interface FurnitureDue { labels: number; backdrops: number; clear: number; /** An earlier name's pieces to hide and untag (#6971). */ hide?: number; /** The usage panel to draw (#846, `docPanelDue`). */ panels?: number }
+export const furnitureDueCount = (d: FurnitureDue | undefined): number => (d ? d.labels + d.backdrops + d.clear + (d.hide ?? 0) + (d.panels ?? 0) : 0);
 
 /**
  * WHAT THE DRAW DREW OF WHAT WAS DUE (#4954). The update's line named a set's furniture as drawn from the check's list,
@@ -765,9 +811,10 @@ export const drawnOfDue = (due: FurnitureDue, outcomes: readonly FurnitureOutcom
   const clear = Math.min(due.clear, sum((o) => o.cleared));
   const panels = Math.min(due.panels ?? 0, sum((o) => (o.panel?.drawn ? 1 : 0)));
   const rest = (due.panels ?? 0) - panels;
+  const hide = Math.min(due.hide ?? 0, sum((o) => o.hidden ?? 0)), unhidden = (due.hide ?? 0) - hide;
   return {
-    drawn: { labels, backdrops, clear, ...(panels ? { panels } : {}) },
-    left: { labels: due.labels - labels, backdrops: due.backdrops - backdrops, clear: due.clear - clear, ...(rest ? { panels: rest } : {}) },
+    drawn: { labels, backdrops, clear, ...(hide ? { hide } : {}), ...(panels ? { panels } : {}) },
+    left: { labels: due.labels - labels, backdrops: due.backdrops - backdrops, clear: due.clear - clear, ...(unhidden ? { hide: unhidden } : {}), ...(rest ? { panels: rest } : {}) },
   };
 };
 
@@ -789,8 +836,11 @@ export const drawnOfDue = (due: FurnitureDue, outcomes: readonly FurnitureOutcom
  * label's own width are the template's and are not compared, so a label whose text the designer edited is not due.
  * Positions match within half a pixel.
  */
-export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, ours: readonly XNode[] = drawnPieces(api, set, layout, defId)): FurnitureDue => {
-  const none: FurnitureDue = { labels: 0, backdrops: 0, clear: 0 };
+export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout: FurnitureLayout, defId: string, ours: readonly XNode[] = drawnPieces(api, set, layout, defId), former: readonly XNode[] = formerPieces(api, set, layout, defId)): FurnitureDue => {
+  // #6971: an earlier name's pieces are listed whatever else can be read: before the write, a combined set's variants don't
+  // yet have their new names, so it has no cell of this layout.
+  const hide = former.length ? { hide: former.length } : {};
+  const none: FurnitureDue = { labels: 0, backdrops: 0, clear: 0, ...hide };
   const parent = set.parent as FurnitureParent | null | undefined;
   if (!parent || typeof parent.insertChild !== 'function') return none;
   const members = gridMembers(set, layout.cells);
@@ -843,7 +893,7 @@ export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout
   let dueBoxes = 0;
   for (const b of boxes)
     if (!take(drawnBoxes, (n) => near(n.x, b.x) && near(n.y, b.y) && near(w(n), b.width) && near(h(n), b.height))) dueBoxes++;
-  return { labels: due, backdrops: dueBoxes, clear: [...drawnLabels, ...drawnBoxes].filter(isOurs).length };
+  return { labels: due, backdrops: dueBoxes, clear: [...drawnLabels, ...drawnBoxes].filter(isOurs).length, ...hide };
 };
 
 /**
@@ -856,7 +906,7 @@ export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout
 export const drawFurniture = async (api: FurnitureApi, set: XNode, layout: FurnitureLayout, defId: string, ours?: ReadonlySet<string>): Promise<FurnitureOutcome> => {
   const parent = set.parent as FurnitureParent | null | undefined;
   const beside = (): XNode[] => ((parent?.children ?? []) as readonly XNode[]).filter((c) => !c.removed && readTag(c)?.def === defId);
-  const ids = ours ?? new Set(drawnPieces(api, set, layout, defId).map((n) => String(n.id)));
+  const ids = ours ?? new Set([...drawnPieces(api, set, layout, defId), ...formerPieces(api, set, layout, defId)].map((n) => String(n.id)));
   const isOurs = (c: XNode): boolean => ids.has(String(c.id));
   const right = (n: XNode): number => (n.x ?? 0) + (n.width ?? 0), bottom = (n: XNode): number => (n.y ?? 0) + (n.height ?? 0);
   const samePlace = (a: XNode, b: XNode): boolean => readTag(a)?.kind === readTag(b)?.kind && (readTag(a)?.kind === 'backdrop'
@@ -866,11 +916,12 @@ export const drawFurniture = async (api: FurnitureApi, set: XNode, layout: Furni
   // copy lying on its untouched original doesn't: the original is redrawn under it.
   const mine = beside().filter(isOurs);
   const held = beside().filter((c) => !isOurs(c) && !mine.some((m) => samePlace(m, c)));
-  const { cleared, kept } = parent && typeof parent.insertChild === 'function' ? clearDrawn(api, set, layout, defId, ids) : { cleared: 0, kept: 0 };
+  const { cleared, kept, hidden } = parent && typeof parent.insertChild === 'function' ? clearDrawn(api, set, layout, defId, ids) : { cleared: 0, kept: 0, hidden: 0 };
   const stoodIds = new Set(beside().map((c) => c.id));
   const out = await drawFurnitureOnce(api, set, layout, defId);
   out.cleared = cleared;
   if (kept) out.kept = kept;
+  if (hidden) out.hidden = hidden;
   const drawn = beside().filter((c) => !stoodIds.has(c.id));
   for (const c of drawn) if (held.some((k) => samePlace(k, c))) c.remove?.();
   // #5012 (Q5012.1 B): the set's mark, one node this draw made and where it sits against the set (`set-moved.ts`), so

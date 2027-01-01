@@ -68,7 +68,8 @@ export interface TurnedSet { name: string; members: string[] }
 /** What Docs' strip says of the selection (#4882, PR 11), read by `sheet-pick.ts`. */
 export type SheetPick = {
   /** The one component selected, or a copy of it. Null: nothing, several things, or no component. */
-  picked: { name: string; /** A Prism3 build stamped it. */ ours: boolean; library: boolean; /** This page has its sheet. */ drawn: boolean } | null;
+  picked: { name: string; /** A Prism3 build stamped it. */ ours: boolean; library: boolean; /** This page has its sheet. */ drawn: boolean;
+    /** One Prism3 built in this file: the component Docs lists it under. */ lead?: string } | null;
   /** How many components have a sheet on this page. */
   sheets: number;
 };
