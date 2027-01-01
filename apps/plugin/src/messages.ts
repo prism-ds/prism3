@@ -298,7 +298,7 @@ export type UiToMain =
    *  the plans the check hashed. */
   | { type: 'update-sets'; defs: string[]; previewHash: string; handEdits: 'keep' | 'overwrite' | 'accept'; input?: BrandInput;
       /** #3421 (Q39 A): a set listed under Kept edits, by def, with the choice made for it there, over `handEdits`. */
-      sets?: Record<string, 'keep' | 'overwrite' | 'accept'>;
+      sets?: Record<string, 'keep' | 'overwrite' | 'accept' | /** #7098: the variants with no record are written, and every edit Prism3 knows of is kept. */ 'unrecorded'>;
       /** #6824: each set as the person's check read it, by def: its `hash`, and the last check's `drawn`. One that isn't so any more waits
        *  by itself, named, and the rest are written. Absent, any change refuses the whole update. */
       seen?: Record<string, readonly [string, string]>;
@@ -364,7 +364,8 @@ export type CheckedSet = {
   rebuilds?: string;
   /** #6823 — the sentence in `rebuilds` that says the set waits, where choosing Overwrite ends the wait, and the sets it
    *  must be chosen for. Absent otherwise. */
-  overwriteEnds?: { line: string; needs: string[]; /** #7098: so does Accept as baseline, chosen for this set. */ accept?: true };
+  overwriteEnds?: { line: string; needs: string[]; /** #7098: so does Accept as baseline, chosen for this set. */ accept?: true;
+    /** #7098: or where Accept as baseline can't, how many of its variants with no record this update would change the layers of. */ stuck?: number };
   /** #3711 (Q-UF2 A) — the same changes, each named (`consumerLines`, capped as the check's section is), and how many
    *  in all, for the callout above Update file's button. Absent where `breaks` is. */
   changes?: { count: number; lines: string[]; kinds: ChangeKinds };

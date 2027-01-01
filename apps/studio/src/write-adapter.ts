@@ -254,7 +254,7 @@ export type CheckedSetView = {
   /** #5466 — the layers the update rebuilds with a new id, as one line. Absent when none. */
   readonly rebuilds?: string;
   /** #6823 — the sentence in `rebuilds` that Overwrite, chosen for each of `needs`, makes untrue. */
-  readonly overwriteEnds?: { readonly line: string; readonly needs: readonly string[]; readonly accept?: true };
+  readonly overwriteEnds?: { readonly line: string; readonly needs: readonly string[]; readonly accept?: true; readonly stuck?: number };
   /** #3711 (Q-UF2 A) — those changes, each named, and how many in all, for the callout before the run. Absent otherwise. */
   readonly changes?: { readonly count: number; readonly lines: readonly string[]; readonly kinds?: ChangeKinds };
 };
@@ -418,7 +418,7 @@ export interface HostCommit {
    *  Figma only; inert on the web. */
   postPanelsClean(confirm: boolean, hold?: readonly string[], of?: 'specs' | 'earlier' | 'cover', /** #4488: the drawings in Earlier docs to remove. */ take?: readonly string[]): void;
   /** #2909: update `defs` in place under the check's hash (`update-sets`). Figma only; inert on the web. */
-  postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>,
+  postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept' | 'unrecorded'>>,
     /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean,
     /** #5556: the sets ticked to remove their turned-off sizes, by def. */ dropSizes?: readonly string[],
     /** #6824: each set as the person's check read it, by def (`seenOf`), so one changed since waits by itself. */ seen?: Readonly<Record<string, readonly [string, string]>>,
@@ -726,8 +726,8 @@ const listOf = (x: unknown): { list?: ListedEditView[] } => {
 };
 /** #6823: a sentence and at least one set, or none. */
 const endsOf = (x: unknown): { overwriteEnds?: CheckedSetView['overwriteEnds'] } => {
-  const e = x as { line?: unknown; needs?: unknown; accept?: unknown } | null | undefined;
-  return e && str(e.line) && Array.isArray(e.needs) && e.needs.length && e.needs.every(str) ? { overwriteEnds: { line: e.line, needs: e.needs as string[], ...(e.accept === true ? { accept: true as const } : {}) } } : {};
+  const e = x as { line?: unknown; needs?: unknown; accept?: unknown; stuck?: unknown } | null | undefined;
+  return e && str(e.line) && Array.isArray(e.needs) && e.needs.length && e.needs.every(str) ? { overwriteEnds: { line: e.line, needs: e.needs as string[], ...(e.accept === true ? { accept: true as const } : {}), ...(typeof e.stuck === 'number' && e.stuck > 0 ? { stuck: e.stuck } : {}) } } : {};
 };
 /** #3711 (Q-UF2 A): a set's changes for files that use the library: a count above 0 and every line a string, or none. */
 const changesOf = (x: unknown): { changes?: CheckedSetView['changes'] } => {

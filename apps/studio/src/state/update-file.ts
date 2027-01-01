@@ -352,7 +352,7 @@ export type UpdateRun = {
   /** The sets the `sets` step builds: the add queue, in Components' order (#3129). */
   readonly sets: readonly string[];
   /** The sets the `update` step updates in place, the check's hash it echoes, and the hand-edit choice. */
-  readonly update: { readonly defs: readonly string[]; readonly previewHash: string; readonly handEdits: HandEditChoice;
+  readonly update: { readonly defs: readonly string[]; readonly previewHash: string; readonly handEdits: Exclude<HandEditChoice, 'unrecorded'>;
     /** #3421: each Kept edits set's own choice (`keptChoicesOf`). Absent when none. */
     readonly sets?: Readonly<Record<string, HandEditChoice>>;
     /** #4100: the icons ticked for removal, by node id. Absent when none. */
@@ -401,8 +401,15 @@ export const editsKeptIn = (rs: readonly SetResult[] | null | undefined): number
 /** #6823: the components moved out of a set that a run changed, each once. */
 export const looseIn = (rs: readonly SetResult[] | null | undefined): string[] => [...new Set((rs ?? []).flatMap((r) => r.loose ?? []))];
 /** #6823: a row's notes, less the sentence that says it waits once Overwrite is chosen for every set the wait is on. */
-export const notesAfter = (c: CheckedSetView, overwritten: (def: string) => boolean, accepted = false): string =>
-  c.overwriteEnds && (c.overwriteEnds.needs.every(overwritten) || (accepted && c.overwriteEnds.accept)) ? (c.rebuilds ?? '').replace(c.overwriteEnds.line, '').replace(/ {2,}/g, ' ').trim() : c.rebuilds ?? '';
+export const notesAfter = (c: CheckedSetView, overwritten: (def: string) => boolean, choice?: HandEditChoice): string => {
+  const e = c.overwriteEnds, ends = !!e && (e.needs.every(overwritten) || (choice === 'accept' && !!e.accept) || (choice === 'unrecorded' && (!!e.accept || !!e.stuck)));
+  return ends ? (c.rebuilds ?? '').replace(e.line, '').replace(/ {2,}/g, ' ').trim() : c.rebuilds ?? '';
+};
+/** #7098: the choices a set is offered. Where it holds both an edit Prism3 knows of and a variant it has no record of, one replaces the second and
+ *  keeps the first: Overwrite takes both. Elsewhere that is the same as Overwrite, so it isn't offered. */
+export const choicesOf = (c: CheckedSetView | undefined): readonly HandEditChoice[] => (c && c.noBaseline > 0 && c.handEdited > 0 ? ['keep', 'unrecorded', 'overwrite', 'accept'] : ['keep', 'overwrite', 'accept']);
+/** #7098: what "Overwrite all" chooses for one set that waits: never the edits Prism3 knows of. */
+export const replaceOnly = (c: CheckedSetView | undefined): HandEditChoice => (choicesOf(c).includes('unrecorded') ? 'unrecorded' : 'overwrite');
 /** #7098 (owner decision Q-HE5 A): a set with variants Prism3 has no record of waits, out of the run, until Overwrite or Accept as baseline is chosen for
  *  it. Ticking it can't say what those variants are, so its choice is what puts it in. One the check blocks has another reason to wait. */
 export const waitsUnchecked = (c: CheckedSetView | undefined, choice: HandEditChoice | undefined): boolean => !!c && !c.blocked && c.noBaseline > 0 && (choice ?? 'keep') === 'keep';
@@ -644,12 +651,21 @@ export const UPDATE_COPY = {
   /** #7098, DRAFT: the same press where the list holds variants Prism3 has no record of; what each says there. */
   uncheckedShow: (edits: number, variants: number, open: boolean): string => `${open ? 'Hide' : 'Show'} ${[edits ? `${edits} edit${edits === 1 ? '' : 's'}` : '', `${variants} variant${variants === 1 ? '' : 's'}`].filter(Boolean).join(' and ')}`,
   /** On the row, in place of the check's whole sentence, which names each variant: here the list does. */
-  uncheckedWhy: (n: number): string => `Waits for you: Prism3 has no record of ${n === 1 ? '1 variant' : `${n} variants`}. Overwrite replaces ${n === 1 ? 'it' : 'them'}. Accept as baseline keeps ${n === 1 ? 'it as it is' : 'them as they are'} and updates the rest.`,
+  uncheckedWhy: (c: Pick<CheckedSetView, 'members' | 'noBaseline' | 'handEdited' | 'overwriteEnds'>): string => {
+    const n = c.noBaseline, one = n === 1, it = one ? 'it' : 'them', stuck = c.overwriteEnds?.stuck ?? 0;
+    return `Waits for you: Prism3 has no record of ${one ? '1 variant' : `${n} variants`}. `
+      + (c.handEdited ? `${UPDATE_COPY.handChoice.unrecorded} replaces ${it} and keeps the edits on the ${c.handEdited === 1 ? '1 variant' : `${c.handEdited} variants`} edited by hand. Overwrite replaces those too. ` : `Overwrite replaces ${it}. `)
+      + (stuck ? `Accept as baseline can’t keep ${it} here: this update changes the layers of ${one ? 'it' : stuck === n ? 'all of them' : `${stuck} of them`}, so it would leave ${stuck === 1 ? 'that one' : 'those'} and turn this set’s updates off.`
+        : `Accept as baseline keeps ${it} as ${one ? 'it is' : 'they are'}, in later updates too${n < c.members ? ', and updates the rest' : ''}.`);
+  },
   editsUnchecked: 'Prism3 has no record of how it built this, so it can’t check it for edits.',
   /** #7098, DRAFT: over the sets, where two or more wait: one choice for all of them. */
-  uncheckedAll: (n: number): string => `${n} sets wait: Prism3 has no record of some of their variants, so it can’t tell whether anybody edited them. Choose for each below, or for all ${n}.`,
+  uncheckedAll: (n: number, edited: number, accept: number): string => `${n} sets wait: Prism3 has no record of some of their variants, so it can’t tell whether anybody edited them. Choose for each below, or here. Overwrite all replaces those variants${edited ? `, and keeps the edits on ${edited === 1 ? '1 variant' : `${edited} variants`} edited by hand` : ''}. `
+    + (accept ? 'Accept as baseline keeps them as they are, in later updates too.' : 'Accept as baseline can’t keep them: this update changes their layers.'),
   overwriteAll: (n: number): string => `Overwrite all ${n}`,
-  acceptAll: (n: number): string => `Accept all ${n} as baseline`,
+  acceptAll: (n: number, of: number): string => `Accept ${n === of ? `all ${n}` : `${n} of ${of}`} as baseline`,
+  /** The choice menu's first entry where a set waits for one: Keep isn't a choice made there. */
+  chooseOne: 'Choose…',
   editsReading: 'Reading the edits…',
   editsNone: 'Nothing here differs from what Prism3 wrote.',
   editsMine: 'Yours:',
@@ -662,7 +678,7 @@ export const UPDATE_COPY = {
   editGone: 'No longer in this file',
   /** #7098, DRAFT: the badge on such a set's row, in the place of Hand-edited, and why its box can't be ticked. */
   notCheckedBadge: 'Not checked',
-  handChoice: { keep: 'Keep', overwrite: 'Overwrite', accept: 'Accept as baseline' } as Record<HandEditChoice, string>,
+  handChoice: { keep: 'Keep', overwrite: 'Overwrite', accept: 'Accept as baseline', unrecorded: 'Overwrite not checked' } as Record<HandEditChoice, string>,
   /** DRAFT for the owner (#6631): a choice made over other hand edits than the set holds now, and one made before the set's
    *  hand edits had been read. Then the same on the row of the run that dropped it. */
   choiceDropped: (c: HandEditChoice): string => `${UPDATE_COPY.handChoice[c]} was dropped because the hand edits changed. Choose again.`,

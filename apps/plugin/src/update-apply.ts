@@ -54,7 +54,7 @@ import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slo
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, partialWriteOf, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauses, nodesByPath, faceMark, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
+import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauses, nodesByPath, faceMark, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordBegun, addingOn, noteAdding, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
 import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGone, lookOf, saysNow, switchedIn, type AsRead, type Look, type Meanwhile, type RunEdits } from './run-edits';
 import { drivenIn, freedIn, stillSays, type Driven, type Removed } from './freed-words';
 import { renamedPath, renameRecord } from './renamed-paths';
@@ -292,6 +292,8 @@ export type SetOutcome = {
   unrecorded: string[];
   /** #7098 — the members with no as-built record that Accept as baseline kept as they stood, and recorded. Absent when none. */
   acceptedWhole?: string[];
+  /** #7098 — of `updated`, the ones somebody accepted whole in an earlier run: every layer is theirs, so nothing on them changed. Absent when none. */
+  stillTheirs?: string[];
   /** Of `unrecorded`, those whose record was from an earlier format (#2379 review). */
   earlierRecord?: string[];
   /** Hand edits, by member and path, and what this run did with them (`choices.handEdits`). */
@@ -1014,6 +1016,24 @@ const leaveMembers = async (marked: readonly unknown[], t: UpdateTarget, edits: 
   }
 };
 type Marked = { getSharedPluginData?(ns: string, k: string): string };
+/** #7098: where the variants a run is adding are noted: on the set, and for components with no set, on the page they go to. */
+const addingAt = (t: UpdateTarget, live: LiveSet): unknown => (t.single ? pageFor(t, live) : live);
+/** #7098: after the run, each variant it was adding that has no record yet gets one as it stands, not finished (`recordBegun`). Those that have one are
+ *  off the note. NEVER THROWS: one still on it is read as not finished too (`wasAdding`). */
+const settleAdded = async (host: ApplyHost, t: UpdateTarget, p: SetPreview, live: LiveSet, edits: RunEdits, ledger?: readonly ComponentRename[]): Promise<void> => {
+  try {
+    const on = addingAt(t, live), names = new Set(addingOn(on));
+    if (!names.size) return;
+    const open: string[] = [];
+    for (const c of kidsOf(t.single ? (await liveFor(host, t, p.set, ledger)) ?? live : live)) {
+      const name = String((c as { name?: unknown }).name ?? ''), d = c as Marked;
+      if (!names.has(name) || readBaseline(c) || !d.getSharedPluginData?.(NS, STAMP_KEY)) continue;
+      try { if (!d.getSharedPluginData?.(NS, UPDATING_KEY)) { const at = namesFor(t).coordOf(name); await recordBegun(c, (snap) => { const e = edits.since(at, c, snap); return any(e) ? e : null; }); } } catch { /* stays on the note */ }
+      if (!readBaseline(c)) open.push(name);
+    }
+    noteAdding(on, open);
+  } catch { /* as above */ }
+};
 /** #5890, DRAFT: why a variant was left. */
 const CHANGED_MEANWHILE = 'it changed while the update was running';
 /** #5890, DRAFT: why a set isn't updated. */
@@ -1172,6 +1192,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     });
     // #7098: a variant with no record that Accept as baseline keeps is kept whole: each of its layers, as the check read them.
     const whole = new Set(work.whole);
+    // One accepted whole before keeps every layer again (`recorded-edits.ts`), so the result doesn't call it updated.
+    const theirs = opts.handEdits === 'overwrite' ? [] : mine.filter(([name, c, was]) => { const got = new Set(whole.has(name) ? [] : readBaseline(c)?.accepted); return got.size > 0 && Object.keys(was.base.nodes).every((x) => got.has(x)); }).map(([name]) => name);
+    if (theirs.length) out.stillTheirs = theirs;
     for (const [name, , was] of mine) if (whole.has(name)) for (const x of [...Object.keys(was.base.nodes), REACTIONS_PATH]) for (const l of [work.members.get(name)!.keep, work.members.get(name)!.edited!]) l.add(x.replace(/#\d+$/, ''));
     for (const name of [...work.members.keys()]) if (!here.has(name)) { edits.report(name, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); work.members.delete(name); }
     if (setWrites) {
@@ -1447,6 +1470,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       else if (e) for (const l of [f.edits.changed, f.edits.added]) for (const path of l) e.keep.add(path);
     }
   };
+  // #7098: noted before the first is made, so one left without its record is known as this run's.
+  if (p.adds.length) { const on = addingAt(t, live); try { noteAdding(on, [...addingOn(on), ...p.adds.map((a) => hostOf(a))]); } catch { /* one left so waits, as one nothing is known of */ } }
   let r: ComponentApplyResult;
   try {
     r = await applyComponentPlan(t.plans, api, {
@@ -2226,7 +2251,7 @@ export const applyUpdate = async (
       }
     }
     let begun: SetOutcome | undefined;
-    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { needs: needsNow({ t, p }), description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, removed, around, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(() => leaveMembers(marked, t, edits, opts.breathe)).catch((err: unknown) => {
+    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { needs: needsNow({ t, p }), description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, removed, around, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(async () => { await leaveMembers(marked, t, edits, opts.breathe); await settleAdded(host, t, p, fresh, edits, opts.ledger); }).catch((err: unknown) => {
       // #4421: a throw after the set moved still says what became of its placed copies. As a set that stopped, so it isn't
       // recorded as built: its checks didn't finish.
       if (begun?.keptDefaults || begun?.notKept || begun?.frees || begun?.loose) res.outcomes.push({ ...begun, stopped: begun.stopped ?? failureDetail(err) });
@@ -2527,7 +2552,11 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const whole = r.outcomes.filter(keptWhole).length;
   const refused = r.outcomes.filter((o) => o.refused).length + r.refused.length + idle;
   // A member not finished is not counted as updated: the next dry run reads it out of date (#2477).
-  const done = (o: SetOutcome): number => o.updated.length - unfinishedOf(o).members.length;
+  const still = (o: SetOutcome): string[] => { const short = new Set(unfinishedOf(o).members); return o.updated.filter((m) => o.stillTheirs?.includes(m) && !short.has(m)); };
+  const accepted = (o: SetOutcome): string[] => { const short = new Set(unfinishedOf(o).members); return o.updated.filter((m) => o.acceptedWhole?.includes(m) && !short.has(m)); };
+  // #7098: nor is one whose every layer was kept: its record moved, and nothing on it did.
+  const done = (o: SetOutcome): number => o.updated.length - unfinishedOf(o).members.length - still(o).length - accepted(o).length;
+  const keptIn = (o: SetOutcome): number => { const l = new Set(still(o)); return o.kept.filter((k) => !l.has(k.member)).length; };
   const updated = r.outcomes.reduce((k, o) => k + done(o), 0);
   const added = r.outcomes.reduce((k, o) => k + o.added, 0);
   const deprecated = r.outcomes.reduce((k, o) => k + o.deprecated.length + (o.combined?.filter((x) => !x.marked && !x.refused).length ?? 0), 0);
@@ -2615,9 +2644,10 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       ...furnitureParts(o.furniture, 'drawn', 'cleared'),
       // #4954 (owner decision Q1, 2026-12-05): what was due and not drawn, in the check's own words, as the next check reads it.
       ...furnitureParts(o.undrawn, 'to draw', 'to clear'),
-      o.kept.length ? `${n(o.kept.length, 'hand edit')} ${o.handEdits === 'overwrite' ? 'overwritten' : o.handEdits === 'accept' ? 'accepted as baseline' : 'kept'}${keptProps(o)}` : '',
+      keptIn(o) ? `${n(keptIn(o), 'hand edit')} ${o.handEdits === 'overwrite' ? 'overwritten' : o.handEdits === 'accept' ? 'accepted as baseline' : 'kept'}${keptProps(o)}` : '',
       // #7098, DRAFT.
-      o.acceptedWhole?.length ? `${o.acceptedWhole.length} of them with no as-built record before, kept as ${o.acceptedWhole.length === 1 ? 'it is' : 'they are'} and accepted as baseline` : '',
+      accepted(o).length ? `${accepted(o).length} with no as-built record before kept as ${accepted(o).length === 1 ? 'it is' : 'they are'} and accepted as baseline` : '',
+      still(o).length ? `${still(o).length} accepted as baseline before, so left as ${still(o).length === 1 ? 'it was' : 'they were'}` : '',
       o.unrecorded.length - (o.earlierRecord?.length ?? 0) ? `${o.unrecorded.length - (o.earlierRecord?.length ?? 0)} of them without an as-built record` : '',
       // The owner's wording (2026-10-09).
       o.earlierRecord?.length ? `${o.earlierRecord.length} of them recorded by an earlier plugin version` : '',
@@ -2737,6 +2767,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const written = r.outcomes.filter(wroteTo).length;
   // #4938: whether the run wrote a description (#2865), which is not a member write, so none of the member counts holds it.
   const described = r.outcomes.some((o) => wroteTo(o) && o.described);
+  const asAccepted = r.outcomes.reduce((k, o) => k + still(o).length + accepted(o).length, 0);
   const headline = stopped ? `✗ update stopped at ${stopped.set}`
     : r.halted ? haltedHeadline(r.halted)
     // A set not updated stops the run, so it heads the verdict over any set to check beside it.
@@ -2768,6 +2799,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
                       // #4938: a run whose only set work was descriptions wrote to its sets, so never "already up to date". The
                       // count and words are the panel's own for the same run (`STRIP_COPY.updated` over this verdict's `sets`).
                       : described ? `✓ ${n(written, 'set')} updated`
+                      // #7098, DRAFT: a run over variants accepted whole, now or before, changed none of them.
+                      : asAccepted ? `✓ ${n(asAccepted, 'variant')} left as accepted`
                       // DRAFT wording for the owner (#2803, Q379 A): a run whose only work was the canvas furniture.
                       : sheetsOnly ? `✓ usage drawn for ${n(sheets, 'component')}`
                       : furnished ? `✓ labels and usage drawn for ${n(furnished, 'set')}`

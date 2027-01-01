@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, notesAfter, waitsUnchecked, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, editsByVariant, EDITS_INLINE, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, notesAfter, choicesOf, replaceOnly, waitsUnchecked, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, editsByVariant, EDITS_INLINE, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
@@ -230,7 +230,7 @@ export type UpdateFileLend = {
   readonly checkSets: (defs: readonly string[], theme: boolean) => void;
   /** `update`: the due sets to update in place, the check's hash for exactly those sets (empty when they are fewer than
    *  the check read, and the run checks them again first), and the hand-edit choice. */
-  readonly run: (steps: readonly StepKey[], sets: readonly string[], update: { readonly defs: readonly string[]; readonly previewHash: string; readonly checked: readonly CheckedSetView[]; readonly refused: readonly string[]; readonly handEdits: HandEditChoice;
+  readonly run: (steps: readonly StepKey[], sets: readonly string[], update: { readonly defs: readonly string[]; readonly previewHash: string; readonly checked: readonly CheckedSetView[]; readonly refused: readonly string[]; readonly handEdits: Exclude<HandEditChoice, 'unrecorded'>;
     /** #3421 (Q39 A): each Kept edits set's own choice, when any is run. */
     readonly sets?: Readonly<Record<string, HandEditChoice>>;
     /** #4100: the icons ticked for removal, by node id. */
@@ -1293,7 +1293,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const prog = chk === 'pending' ? r.updateProgress : null;
     const lineOf = (id: string): CheckedSetView | undefined => checkOf(id) ?? prog?.sets.find((c) => c.def === id);
     // #6823: a set counts as overwritten where Overwrite is chosen for it and it is in this run.
-    const notesOf = (c: CheckedSetView): string => notesAfter(c, (id) => t.kept.get(id) === 'overwrite' && (t.update.has(id) || keptSets.includes(id)) && !lineOf(id)?.blocked, t.kept.get(c.def) === 'accept');
+    const notesOf = (c: CheckedSetView): string => notesAfter(c, (id) => t.kept.get(id) === 'overwrite' && (t.update.has(id) || keptSets.includes(id)) && !lineOf(id)?.blocked, t.kept.get(c.def));
     // Q392 A on #2812: a set named as Components names it.
     const nameOf = (id: string): string => displayNameOf(r.catalog, id);
     // A check that read the not-yet-recorded sets lists each one an update would change, once, before anything is drawn.
@@ -1358,17 +1358,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
      *  its old label, "Hand edits on <set>" (`keptChoice`). `onPick` runs after the choice is stored. */
     /** #6631: the sets whose row shows a choice in this draw. A choice held for any other is never sent. */
     const offered = new Set<string>();
-    const chooseFor = (ids: readonly string[], c: HandEditChoice): void => {
+    const chooseFor = (ids: readonly string[], pick: HandEditChoice | ((id: string) => HandEditChoice)): void => {
+      const c = (id: string): HandEditChoice => (typeof pick === 'string' ? pick : pick(id));
       touched = true;
-      choose({ ...picks, kept: new Map([...picks.kept, ...ids.map((id) => [id, c] as const)]) });
+      choose({ ...picks, kept: new Map([...picks.kept, ...ids.map((id) => [id, c(id)] as const)]) });
       for (const id of ids) {
         // The edits the row was drawn from: the check's, else the last one that dropped a choice here, else the pass after load.
         over.set(id, lineOf(id)?.edits ?? seenEdits.get(id) ?? r.handEdits.get(id)?.edits ?? null);
         dropped.delete(id);
       }
-      ticks = { ...t, kept: new Map([...t.kept, ...ids.map((id) => [id, c] as const)]) };
+      ticks = { ...t, kept: new Map([...t.kept, ...ids.map((id) => [id, c(id)] as const)]) };
       // #7098: for a set that waits for one, the choice is what puts it in the run.
-      const into = c === 'keep' ? [] : ids.filter((id) => toChoose.includes(id));
+      const into = ids.filter((id) => c(id) !== 'keep' && toChoose.includes(id));
       if (into.length) { choose(withPick(picks, into, true)); ticks = { ...ticks, update: new Set([...ticks.update, ...into]) }; }
     };
     const handChoice = (role: string, key: string, id: string, onPick: (c: HandEditChoice) => void): HTMLElement => {
@@ -1377,8 +1378,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       sel.id = `p3-upd-${key.replace('=', '-')}`;
       sel.dataset.key = key;
       sel.setAttribute('aria-label', UPDATE_COPY.keptChoice(nameOf(id)));
-      for (const k of ['keep', 'overwrite', 'accept'] as const) {
-        const o = h('option', undefined, UPDATE_COPY.handChoice[k]);
+      for (const k of choicesOf(checkOf(id))) {
+        const o = h('option', undefined, k === 'keep' && waitsUnchecked(checkOf(id), 'keep') ? UPDATE_COPY.chooseOne : UPDATE_COPY.handChoice[k]);
         o.value = k;
         sel.append(o);
       }
@@ -1635,9 +1636,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     }
     // #7098: one choice for every set that waits, in a file where many do. Each row keeps its own.
     if (toChoose.length > 1) {
-      const row = hook(h('div', 'p3-upd-handrow'), 'update-unchecked-all'), all = [...toChoose];
-      const press = (role: string, c: HandEditChoice, label: string): HTMLButtonElement => btn('p3-btn p3-btn-page', role, role, label, () => { refocus = `hand=${all[0]}`; chooseFor(all, c); paint(); });
-      row.append(h('span', 'p3-sub', UPDATE_COPY.uncheckedAll(all.length)), press('update-overwrite-all', 'overwrite', UPDATE_COPY.overwriteAll(all.length)), press('update-accept-all', 'accept', UPDATE_COPY.acceptAll(all.length)));
+      const row = hook(h('div', 'p3-upd-handrow'), 'update-unchecked-all'), all = [...toChoose], can = all.filter((id) => checkOf(id)?.overwriteEnds?.accept);
+      const press = (role: string, c: Parameters<typeof chooseFor>[1], label: string, ids = all): HTMLButtonElement => btn('p3-btn p3-btn-page', role, role, label, () => { refocus = `hand=${ids[0]}`; chooseFor(ids, c); paint(); });
+      row.append(h('span', 'p3-sub', UPDATE_COPY.uncheckedAll(all.length, all.reduce((n, id) => n + (checkOf(id)?.handEdited ?? 0), 0), can.length)), press('update-overwrite-all', (id) => replaceOnly(checkOf(id)), UPDATE_COPY.overwriteAll(all.length)), ...(can.length ? [press('update-accept-all', 'accept', UPDATE_COPY.acceptAll(can.length, all.length), can)] : []));
       comps.list.before(row);
     }
     const pending = new Set<string>();
@@ -1673,7 +1674,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (shown?.breaks && !shown.blocked) extra.push(hook(h('p', 'p3-sub p3-upd-setline p3-upd-breaks', shown.breaks), 'update-set-breaks'));
       // #5466 (owner decision C): the layers its update rebuilds with a new id, on any set.
       // #7098: one that waits only for its variants with no record says it shortly, since its list names them.
-      const notes = !shown?.rebuilds || (shown.blocked && !shown.themeBlocked) ? '' : waits && shown.overwriteEnds?.accept ? [UPDATE_COPY.uncheckedWhy(shown.noBaseline), notesAfter(shown, () => true)].filter(Boolean).join(' ') : notesOf(shown);
+      const notes = !shown?.rebuilds || (shown.blocked && !shown.themeBlocked) ? '' : waits && (shown.overwriteEnds?.accept || shown.overwriteEnds?.stuck) ? [UPDATE_COPY.uncheckedWhy(shown), notesAfter(shown, () => true)].filter(Boolean).join(' ') : notesOf(shown);
       if (notes) extra.push(line('update-set-rebuilds', notes));
       const menu = turnOffMenu(id);
       // #5252 (the owner, 2026-12-10): a due set with hand edits reads as a Kept edits row does: the "Hand-edited" badge

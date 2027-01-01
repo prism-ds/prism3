@@ -454,5 +454,18 @@ ok(renamedIn.children[0].name === 'my layer' && (uR?.lines ?? []).some((l: strin
 const vAt = posted.findIndex((m) => m?.type === 'version-saved'), rAt = posted.findIndex((m) => m?.type === 'component-update-result');
 ok(vAt >= 0 && vAt < rAt && posted[vAt].title === 'Saved before Prism3 updated Radio.Control', `#6419 main/version: the panel is told the saved version's title, before the result (${JSON.stringify(posted[vAt])})`);
 
+// 11. #7098 — A SET WITH AN EDIT PRISM3 KNOWS OF, AND A VARIANT IT HAS NO RECORD OF. "Overwrite not checked", as the panel posts it for that set, writes the second and keeps
+// the first. EXPECTED is typed; ACTUAL is the two nodes. Mutation: `keptChoices` in main.ts not knowing `unrecorded`, or sending it as Overwrite → `#7098 main/not checked alone`.
+(setOf('radio-control') as any).setSharedPluginData('prism3', UPDATES_OFF_KEY, '');
+renamedIn.children[0].name = wasNamed;
+const [known, bare] = (setOf('radio-control').children as any[]).filter((m) => m !== renamedIn).slice(-2);
+known.strokes = [{ ...RED }]; bare.opacity = 0.5; bare.setSharedPluginData('prism3', 'memberAsBuilt', '');
+const cU = await send({ type: 'update-check-request', defs: ['radio-control'] }, ['update-check']);
+const uW = await send({ type: 'update-sets', defs: ['radio-control'], previewHash: cU?.previewHash, handEdits: 'keep' }, ['component-update-result']), stayed = bare.opacity === 0.5;
+const cV = await send({ type: 'update-check-request', defs: ['radio-control'] }, ['update-check']);
+const uV = await send({ type: 'update-sets', defs: ['radio-control'], previewHash: cV?.previewHash, handEdits: 'keep', sets: { 'radio-control': 'unrecorded' } }, ['component-update-result']);
+ok(cU?.sets?.[0]?.noBaseline === 1 && stayed && String(uW?.headline).includes('not updated') && bare.opacity !== 0.5 && !!bare.getSharedPluginData('prism3', 'memberAsBuilt') && JSON.stringify(known.strokes).includes('"r":0.8'),
+  `#7098 main/not checked alone: with no choice the set waits; with this one the variant is written and the edit beside it stays (${JSON.stringify([cU?.sets?.[0]?.noBaseline, uW?.headline, uV?.headline, bare.opacity])})`);
+
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

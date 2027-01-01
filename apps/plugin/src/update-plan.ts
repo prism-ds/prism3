@@ -72,7 +72,7 @@ import { planUsage } from './usage-plan';
 import { isSheetNode } from './sheet-place';
 import type { ChangeKinds, CheckedSet, ListedEdit } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { artworkSignature, filledModes, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldAlone, likeMain, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, renamedByHand, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type Inside, type Unlike, type OwnershipRead, type SnapNode } from './member-baseline';
+import { artworkSignature, filledModes, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, wasAdding, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, heldAlone, likeMain, heldDoubt, heldSignature, UNKNOWN_HELD, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, renamedByHand, withRenamedMains, writeBaseline, writeUpgrade, propId, type Baseline, type InnerWord, type Inside, type Unlike, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOnWhite, pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -1954,12 +1954,16 @@ export const readMember = async (raw: unknown, name: string, nodeName?: string, 
   } catch { updating = []; }
   const left = updating ? readLeft(c) : null;
   const stored = readBaseline(c);
+  // #7098: one an update was adding when it ended is Prism3's own, not finished. Nothing on it was read since, so as with any variant a closed update
+  // was part-way through, only a layer the plan doesn't have can be told from its work.
+  const begun = !stored && !!stamp && wasAdding(c);
+  if (begun) updating ??= [];
   const fmt = stored ? null : recordFormat(c);
   const snap = await snapshotMember(c);
   // #5389: an earlier record is read upgraded where it is proven as recorded. In memory only: the check writes nothing.
   const up = stored ? upgradeRecord(stored, snap) : null;
-  return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
-    ...(drawVars ? { drawn: drawnFaults(c, drawVars, undefined, snap) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
+  return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? (begun ? left ?? { v: BASELINE_V, nodes: {} } : null), snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
+    ...(drawVars ? { drawn: drawnFaults(c, drawVars, undefined, snap) } : {}), ...(!begun && fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
     theirs: (into, sized) => theirsOn(c, into, sized), live: () => raw,
     ...(c.getSharedPluginData?.(NS, UNPROVEN_KEY) || planHalf(stamp) === ADOPTED ? { unproven: true } : {}),
@@ -3449,11 +3453,19 @@ export const waitsFor = (merges: SetPreview['merges']): string => {
 };
 /** #7098: the variants an update would write that Prism3 built and has no record of. */
 export const uncheckedIn = (p: Pick<SetPreview, 'states'>): string[] => p.states.filter((s) => s.state === 'noBaseline').map((s) => s.member);
+/** #7098: of those, the ones whose layers this update would change. Accept as baseline can't keep one and update it, so it leaves it, and turns the set's updates off. */
+const stuckIn = (p: Pick<SetPreview, 'states'>): number => p.states.filter((s) => s.state === 'noBaseline' && s.restructured).length;
 /** #7098 (owner decision Q-HE5 A), DRAFT: why a set waits for those, or ''. NOT CHECKED COUNTS AS THE PERSON'S: with no record nothing can say whether one was
- *  edited, so nothing in the set is written until somebody says what they are. Either choice ends it: Overwrite, or Accept as baseline. */
-export const uncheckedLine = (p: Pick<SetPreview, 'states'>): string => {
-  const l = uncheckedIn(p), one = l.length === 1, more = l.length - DIFFERENCE_LINES, it = one ? 'it' : 'them';
-  return l.length ? `Prism3 has no record of how it built ${n(l.length, 'variant')}, so it can't tell whether somebody edited ${it} (${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}). To replace ${it} with Prism3's, choose Overwrite for this set. To keep ${it} as ${one ? 'it is' : 'they are'} and update the rest, choose Accept as baseline` : '';
+ *  edited, so nothing in the set is written until somebody says what they are. Either choice ends it, and each is told with all it does: Overwrite takes the
+ *  edits Prism3 does have a record of too, which "Overwrite not checked" (`noBaseline: 'update'` under Keep) keeps, and a variant accepted as it is gets no update after. */
+export const uncheckedLine = (p: Pick<SetPreview, 'states' | 'counts' | 'handEdits'>): string => {
+  const l = uncheckedIn(p), one = l.length === 1, more = l.length - DIFFERENCE_LINES, it = one ? 'it' : 'them', edited = editedIn(p), stuck = stuckIn(p);
+  if (!l.length) return '';
+  const names = `${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}`;
+  return `Prism3 has no record ${p.counts.earlierRecord ? 'it can read ' : ''}of how it built ${n(l.length, 'variant')}, so it can't tell whether somebody edited ${it} (${names}). `
+    + (edited ? `To replace ${it} with Prism3's and keep the edits on the ${n(edited, 'variant')} edited by hand, choose Overwrite not checked for this set. Overwrite replaces those too. ` : `To replace ${it} with Prism3's, choose Overwrite for this set. `)
+    + (stuck ? `Accept as baseline can't keep ${it} here: this update adds, removes or moves layers in ${one ? 'it' : stuck === l.length ? 'all of them' : `${stuck} of them`}, so it would leave ${stuck === 1 ? 'that one' : 'those'} and turn this set's updates off`
+      : `To keep ${it} as ${one ? 'it is' : 'they are'}${l.length < p.counts.members ? ' and update the rest' : ''}, choose Accept as baseline. Later updates then leave ${it} alone too`);
 };
 /** #5896, DRAFT: why a set waits for the ones that use it, or ''. */
 const HELD: Record<HeldBy['why'], (set: string) => string> = {
@@ -3510,8 +3522,8 @@ const waitSentence = (p: SetPreview): string => {
 const overwriteEnds = (p: SetPreview, def: string, run: readonly SetPreview[]): CheckedSet['overwriteEnds'] => {
   const line = waitSentence(p), needs = line ? overwriteNeeds(p, def, run, new Set()) : null;
   // #7098: Accept as baseline ends it too where the variants with no record are all it waits for.
-  const accept = `This set won't update as it is. ${uncheckedLine(p)}.` === line;
-  return needs?.length ? { line, needs: [...new Set(needs)], ...(accept ? { accept: true as const } : {}) } : undefined;
+  const alone = `This set won't update as it is. ${uncheckedLine(p)}.` === line, stuck = stuckIn(p);
+  return needs?.length ? { line, needs: [...new Set(needs)], ...(alone ? stuck ? { stuck } : { accept: true as const } : {}) } : undefined;
 };
 /** This set for its own variants, each set it waits for, and what each of those needs in turn, through `run`. `null` where
  *  Overwrite can't end it: another reason along the way, a placed instance that can't go with the merge (`stay`, #6851), or

@@ -44534,19 +44534,23 @@ console.log(`\n#7098 (Q-HE5 A) — a set with variants Prism3 has no record of w
 // what a person reads on the row, what the run is sent, and the same in a file where every set is like that, as one from before the record is.
 // Mutations, each failing here by name: `toChoose` left empty → `waits`, `not in the run`; `chooseFor` not putting the set in the run → `sheet only, chosen`; Accept not ending the
 // wait's own words (`notesAfter`) → `chosen accept`; the sets with a sheet alone not listed (`sheetOnly`) → `sheet only`; `edits` drawn only for a ticked row → `list`;
+// the row's own words without the edits, or the set it can't keep taken by the one press → `said before`, `for the two it can`; the menu's first entry left Keep → `waits`;
 // an empty Queue said where every set waits (`empty`) → `every set`; one press choosing for the first set alone → `for all`.
-const U_LINE = (n, names) => `This set won't update as it is. Prism3 has no record of how it built ${n} variant${n === 1 ? '' : 's'}, so it can't tell whether somebody edited ${n === 1 ? 'it' : 'them'} (${names}). To replace ${n === 1 ? 'it' : 'them'} with Prism3's, choose Overwrite for this set. To keep ${n === 1 ? 'it as it is' : 'them as they are'} and update the rest, choose Accept as baseline.`;
-const U_WHY = 'Waits for you: Prism3 has no record of 2 variants. Overwrite replaces them. Accept as baseline keeps them as they are and updates the rest.';
+const U_LINE = (n, names) => `This set won't update as it is. Prism3 has no record of how it built ${n} variant${n === 1 ? '' : 's'}, so it can't tell whether somebody edited ${n === 1 ? 'it' : 'them'} (${names}). To replace ${n === 1 ? 'it' : 'them'} with Prism3's, choose Overwrite for this set. To keep ${n === 1 ? 'it as it is' : 'them as they are'} and update the rest, choose Accept as baseline. Later updates then leave ${n === 1 ? 'it' : 'them'} alone too.`;
+const U_WHY = 'Waits for you: Prism3 has no record of 2 variants. Overwrite replaces them. Accept as baseline keeps them as they are, in later updates too, and updates the rest.';
+// With an edit Prism3 has a record of, and with a version that changes the layers of one of the two.
+const U_EDITED = 'Waits for you: Prism3 has no record of 2 variants. Overwrite not checked replaces them and keeps the edits on the 3 variants edited by hand. Overwrite replaces those too. Accept as baseline keeps them as they are, in later updates too, and updates the rest.';
+const U_STUCK = 'Waits for you: Prism3 has no record of 2 variants. Overwrite replaces them. Accept as baseline can’t keep them here: this update changes the layers of 1 of them, so it would leave that one and turn this set’s updates off.';
 const U_NAMES = ['type=select, state=rest', 'type=select, state=hover'];
-const U_SET = (def, n) => { const line = U_LINE(n, U_NAMES.slice(0, n).join('; ')); return { def, hash: def, members: 30, update: 30 - n, add: 0, drop: 0, handEdited: 0, edits: n ? `${def}-1` : '', noBaseline: n, blocked: false, upToDate: false,
-  ...(n ? { list: U_NAMES.slice(0, n).map((_x, i) => ({ id: `N:${def}${i}`, variant: i ? 'select · hover' : 'select · rest', unchecked: true, fields: [] })), rebuilds: line, overwriteEnds: { line, needs: [def], accept: true } } : {}) }; };
+const U_SET = (def, n, more = {}, stuck = 0) => { const line = U_LINE(n, U_NAMES.slice(0, n).join('; ')); return { def, hash: def, members: 30, update: 30 - n, add: 0, drop: 0, handEdited: 0, edits: n ? `${def}-1` : '', noBaseline: n, blocked: false, upToDate: false, ...more,
+  ...(n ? { list: U_NAMES.slice(0, n).map((_x, i) => ({ id: `N:${def}${i}`, variant: i ? 'select · hover' : 'select · rest', unchecked: true, fields: [] })), rebuilds: line, overwriteEnds: { line, needs: [def], ...(stuck ? { stuck } : { accept: true }) } } : {}) }; };
 const U_FILE = (due, more = {}) => ({ type: 'file-sets', present: ['button', 'tag', 'badge', 'icon', 'focus-ring'], setUp: true, queued: [],
   due: Object.fromEntries(['button', 'tag', 'badge', 'icon', 'focus-ring'].map((id) => [id, due.includes(id) ? { state: 'due', reason: 'definition' } : { state: 'current' }])), ...more });
 const U_CHECK = (...sets) => ({ type: 'update-check', previewHash: 'H-7098', missing: [], refused: [], sets });
 const uRead = (page) => page.evaluate(() => {
   const d = document.querySelector('[data-p3="update-drawer"]'), body = d.querySelector('[data-p3="update-body"]'), go = d.querySelector('[data-p3="update-go"]');
   const rows = [...d.querySelectorAll('.p3-upd-pick')].filter((r) => r.querySelector('[data-p3="update-hand-choice"]') || ['button', 'tag', 'badge'].includes(r.dataset.id)).map((r) => { const b = r.querySelector('[role="checkbox"]'); return { id: r.dataset.id, badge: r.querySelector('.p3-upd-handbadge')?.textContent ?? null,
-    box: b ? [b.getAttribute('aria-checked'), b.disabled] : null, choice: r.querySelector('select')?.value ?? null, named: r.querySelector('select')?.getAttribute('aria-label') ?? null, line: r.querySelector('[data-p3="update-set-check"]')?.textContent ?? null, why: r.querySelector('[data-p3="update-set-rebuilds"]')?.textContent ?? null, press: r.querySelector('[data-p3="update-edits-show"]')?.textContent ?? null }; });
+    box: b ? [b.getAttribute('aria-checked'), b.disabled] : null, choice: r.querySelector('select')?.value ?? null, offers: [...(r.querySelector('select')?.options ?? [])].map((o) => o.textContent).join('|'), shows: r.querySelector('select')?.selectedOptions[0]?.textContent ?? null, named: r.querySelector('select')?.getAttribute('aria-label') ?? null, line: r.querySelector('[data-p3="update-set-check"]')?.textContent ?? null, why: r.querySelector('[data-p3="update-set-rebuilds"]')?.textContent ?? null, press: r.querySelector('[data-p3="update-edits-show"]')?.textContent ?? null }; });
   return { rows, go: go ? [go.disabled, go.textContent] : null, goWhy: d.querySelector('[data-p3="update-go-why"]')?.textContent ?? null, count: d.querySelector('[data-p3="update-count-line"]')?.textContent ?? null, all: [...(d.querySelector('[data-p3="update-unchecked-all"]')?.children ?? [])].map((c) => c.textContent),
     empty: !!d.querySelector('[data-p3="update-empty"]'), items: [...d.querySelectorAll('[data-p3="update-edit"]')].map((li) => [li.querySelector('.p3-upd-editname').textContent, li.querySelector('.p3-upd-editline').textContent, li.querySelector('[data-p3="update-edit-show"]')?.getAttribute('aria-label')]), sideways: body.scrollWidth - body.clientWidth };
 });
@@ -44573,7 +44577,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 760], ['light', 380], ['dark
     step = 'waits';
     const a = await uRead(page), tag = uRow(a, 'tag');
     await shot('one');
-    ok(tag.badge === 'Not checked' && JSON.stringify(tag.box) === '["false",true]' && tag.choice === 'keep' && tag.named === 'Hand edits on Tag' && tag.line === '28 of 30 variants change · 2 not checked' && tag.why === U_WHY && tag.press === 'Show 2 variants',
+    ok(tag.badge === 'Not checked' && JSON.stringify(tag.box) === '["false",true]' && tag.choice === 'keep' && tag.shows === 'Choose…' && tag.named === 'Hand edits on Tag' && tag.line === '28 of 30 variants change · 2 not checked' && tag.why === U_WHY && tag.press === 'Show 2 variants',
       `${where}: waits: Tag reads "Not checked", its box is off and can't be ticked, and its row says why and both ways out (${JSON.stringify(tag)})`);
     ok(JSON.stringify(uRow(a, 'badge').box) === '["true",false]' && uRow(a, 'badge').badge === null && !a.all.length && a.go[0] === false && /^Updating 1 of 1 change/.test(a.count ?? ''), `${where}: Badge beside it is in the run as before, and one set that waits brings no choice for all (${JSON.stringify([uRow(a, 'badge'), a.go, a.count])})`);
     ok(a.sideways <= 0, `${where}: no sideways scroll (${a.sideways})`);
@@ -44620,11 +44624,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 760], ['light', 380], ['dark
       ok(JSON.stringify(uRow(c, 'tag').box) === '["true",false]' && uRow(c, 'tag').why === null && c.go[0] === false, `${where}: sheet only, chosen: the choice puts Tag in the run, though nothing else was due on it (${JSON.stringify([uRow(c, 'tag'), c.go])})`);
     } catch (e) { ok(false, `${where}: sheet only: the case stopped — ${stopped(e)}`); } finally { await ctx3.close(); }
   }
-  for (const [what, press, choice] of [['not in the run', null, null], ['for all overwrite', 'update-overwrite-all', 'overwrite'], ['for all accept', 'update-accept-all', 'accept']]) {
+  for (const [what, press, choice] of [['not in the run', null, null], ['for all overwrite', 'update-overwrite-all', 'overwrite'], ['for all accept', 'update-accept-all', 'accept'], ['for the two it can', 'update-accept-all', 'accept'], ['for all, edits kept', 'update-overwrite-all', 'overwrite']]) {
+    const mixed = what === 'for the two it can' || what === 'for all, edits kept', some = what === 'for the two it can', takes = some ? ['badge', 'tag'] : ['badge', 'button', 'tag'];
+    // Badge has edits Prism3 knows of, which one press for all never takes.
+    const gets = (id) => (what === 'for all, edits kept' && id === 'badge' ? 'unrecorded' : choice);
     const { ctx: ctx2, page: page2, errors: errors2 } = await open({ host: 'figma', theme, w, h: w === 1280 ? 900 : 760, scale: SHOTS ? 2 : 1 });
     try {
       await page2.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type === 'update-sets') window.__q.push(m); }); });
-      const file = press ? U_FILE(['tag', 'badge', 'button']) : U_FILE(['tag']), check = press ? U_CHECK(U_SET('button', 1), U_SET('tag', 2), U_SET('badge', 2)) : U_CHECK(U_SET('tag', 2), U_SET('badge', 0));
+      const file = press ? U_FILE(['tag', 'badge', 'button']) : U_FILE(['tag']), check = mixed ? U_CHECK(U_SET('button', 2, {}, 1), U_SET('tag', 2), U_SET('badge', 2, { handEdited: 3 })) : press ? U_CHECK(U_SET('button', 1), U_SET('tag', 2), U_SET('badge', 2)) : U_CHECK(U_SET('tag', 2), U_SET('badge', 0));
       await postMsg(page2, file);
       await countUnread(page2);
       await hooks.click(page2.locator('[data-p3="update-file"]'));
@@ -44637,18 +44644,21 @@ for (const [theme, w] of [['light', 1280], ['dark', 760], ['light', 380], ['dark
         ok(r.go[0] === true && r.goWhy === 'Nothing to write yet: choose Overwrite or Accept as baseline for the set above.' && !r.empty, `${where}: not in the run: with Tag alone, Update file is off and says what to choose, and the Queue isn't called empty (${JSON.stringify([r.go, r.goWhy, r.empty])})`);
         continue;
       }
-      if (SHOTS && choice === 'overwrite') await page2.screenshot({ path: join(SHOTS, `unchecked-all-${theme}-${w}.png`) });
-      ok(r.go[0] === true && !r.empty && r.rows.every((x) => x.box[0] === 'false') && JSON.stringify(r.all) === JSON.stringify(['3 sets wait: Prism3 has no record of some of their variants, so it can’t tell whether anybody edited them. Choose for each below, or for all 3.', 'Overwrite all 3', 'Accept all 3 as baseline']) && r.sideways <= 0,
+      if (SHOTS && choice === 'overwrite') await page2.screenshot({ path: join(SHOTS, `unchecked-${mixed ? 'both' : 'all'}-${theme}-${w}.png`) });
+      ok(r.go[0] === true && !r.empty && r.rows.every((x) => x.box[0] === 'false') && JSON.stringify(r.all) === JSON.stringify([`3 sets wait: Prism3 has no record of some of their variants, so it can’t tell whether anybody edited them. Choose for each below, or here. Overwrite all replaces those variants${mixed ? ', and keeps the edits on 3 variants edited by hand' : ''}. Accept as baseline keeps them as they are, in later updates too.`, 'Overwrite all 3', mixed ? 'Accept 2 of 3 as baseline' : 'Accept all 3 as baseline']) && r.sideways <= 0,
         `${where}: every set: three sets wait, none ticked, and one line over them offers one choice for all (${JSON.stringify([r.go, r.all, r.sideways])})`);
+      if (mixed) ok(uRow(r, 'badge').why === U_EDITED && uRow(r, 'button').why === U_STUCK && uRow(r, 'badge').offers === 'Choose…|Overwrite not checked|Overwrite|Accept as baseline' && uRow(r, 'tag').offers === 'Choose…|Overwrite|Accept as baseline', `${where}: said before: a row with edits beside offers a choice that keeps them, and says so, and where Accept as baseline can't keep the variants (${JSON.stringify([uRow(r, 'badge').why, uRow(r, 'button').why])})`);
       await page2.locator(`[data-p3="${press}"]`).focus();
       await page2.keyboard.press('Enter');
       await settle(page2);
       const after = await uRead(page2), focus = await page2.evaluate(() => document.activeElement?.dataset.key ?? null);
-      ok(after.rows.length === 3 && after.rows.every((x) => x.choice === choice && x.box[0] === 'true' && x.why === null) && !after.all.length && after.go[0] === false && focus === 'hand=button', `${where}: ${what}: every row takes the choice and is in the run, and focus goes to the first row's own (${JSON.stringify([after.rows.map((x) => [x.id, x.choice, x.box]), after.all, focus])})`);
+      ok(after.rows.length === 3 && after.rows.every((x) => (takes.includes(x.id) ? x.choice === gets(x.id) && x.box[0] === 'true' && x.why === null : x.choice === 'keep' && x.box[0] === 'false' && x.why === U_STUCK)) && !after.all.length && after.go[0] === false && focus === (some ? `hand=${after.rows.find((x) => takes.includes(x.id)).id}` : 'hand=button'), `${where}: ${what}: ${some ? 'the two it can keep take the choice and the third still waits' : 'every row takes the choice, each its own, and is in the run'}, and focus goes to the first row's own (${JSON.stringify([after.rows.map((x) => [x.id, x.choice, x.box]), after.all, focus])})`);
       await hooks.click(page2.locator('[data-p3="update-go"]'));
+      // Over fewer sets than were checked, the run reads those again first (`recheckFirst`).
+      if (some) { await page2.locator('[data-p3="update-go"]').waitFor({ state: 'detached', ...WAIT }).catch(() => {}); await postMsg(page2, U_CHECK(U_SET('tag', 2), U_SET('badge', 2, { handEdited: 3 }))); }
       await page2.waitForFunction(() => window.__q.length > 0, null, { timeout: 5000 }).catch(() => {});
       const sent = await page2.evaluate(() => window.__q.map((m) => [[...m.defs].sort(), m.sets]));
-      ok(JSON.stringify(sent.map(([d, x]) => [d, Object.entries(x ?? {}).sort()])) === JSON.stringify([[['badge', 'button', 'tag'], [['badge', choice], ['button', choice], ['tag', choice]]]]), `${where}: ${what}: the run is sent all three with it (${JSON.stringify(sent)})`);
+      ok(JSON.stringify(sent.map(([d, x]) => [d, Object.entries(x ?? {}).sort()])) === JSON.stringify([[takes, takes.map((id) => [id, gets(id)])]]), `${where}: ${what}: the run is sent ${some ? 'those two' : 'all three'} with it (${JSON.stringify(sent)})`);
       ok(errors2.length === 0, `${where}: ${what}: no page errors (${errors2.join('; ')})`);
     } catch (e) { ok(false, `${where}: ${what}: the case stopped — ${stopped(e)}`); } finally { await ctx2.close(); }
   }

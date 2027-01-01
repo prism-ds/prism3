@@ -222,7 +222,7 @@ console.log('three deep, and a set whose updates are off');
   forget();
   const placed = place(nav(MED_CUR), screens), was = setNow(placed), r = await runOf(CHAIN), link = rowOf(r.check, 'link'), item = rowOf(r.check, 'nav-item');
   ok(setNow(placed) === was && shows() === AS_BUILT && links.every((m) => !m.removed) && lineOf(r, 'nav-item').startsWith('nav-item: not updated. Prism3 has no record of how it built 1 variant') && lineOf(r, 'link').includes('nav-item still uses'), `unrecorded/Link waits too #7098: nothing in either set changes, and both say why (${lineOf(r, 'nav-item')}; ${lineOf(r, 'link')})`);
-  ok(link.overwriteEnds?.needs?.join() === 'nav-item' && !link.overwriteEnds.accept && item.overwriteEnds?.needs?.join() === 'nav-item' && item.overwriteEnds.accept === true, `unrecorded/ends #7098: Overwrite on nav item ends both waits, and Accept as baseline only its own (${JSON.stringify([link.overwriteEnds, item.overwriteEnds].map((x) => [x?.needs, x?.accept]))})`);
+  ok(link.overwriteEnds?.needs?.join() === 'nav-item' && !link.overwriteEnds.accept && item.overwriteEnds?.needs?.join() === 'nav-item' && !item.overwriteEnds.accept && item.overwriteEnds.stuck === 1, `unrecorded/ends #7098: Overwrite on nav item ends both waits, and Accept as baseline neither, as this version changes that nav item's layers (${JSON.stringify([link.overwriteEnds, item.overwriteEnds].map((x) => [x?.needs, x?.accept, x?.stuck]))})`);
   const over = await runOf(CHAIN, 'overwrite');
   ok(links.every((m) => m.removed) && clean(), `unrecorded/overwrite #7098: with Overwrite both go on in one run (${over.res?.headline})`);
 }

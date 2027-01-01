@@ -39,7 +39,8 @@ type ScopeCheck = { readonly sets: readonly { readonly def: string; readonly blo
 /** The live recount, as `themeDueOf` reads it (`LiveDue`). */
 type ScopeLive = { readonly theme: boolean; readonly error: string | null };
 
-export type HandEditChoice = 'keep' | 'overwrite' | 'accept';
+/** `unrecorded` (#7098): the variants Prism3 has no record of are replaced, and every edit it knows of is kept. */
+export type HandEditChoice = 'keep' | 'overwrite' | 'accept' | 'unrecorded';
 /** The checklist's ticks: each item, each due set, and what the update does with hand edits. The add queue has no tick
  *  (Q3129.7 A): a queued set runs. */
 export type Ticks = {
@@ -50,7 +51,7 @@ export type Ticks = {
   readonly specs: boolean;
   /** #5415: the Cover row's tick, listed once a cover is added in Docs and while it is to draw or behind. */
   readonly cover: boolean;
-  readonly update: ReadonlySet<string>; readonly handEdits: HandEditChoice;
+  readonly update: ReadonlySet<string>; readonly handEdits: Exclude<HandEditChoice, 'unrecorded'>;
   /** #3421 (Q39 A): each Kept edits set's own choice, by def; a set not named keeps its edits (`keep`) and is not run.
    *  #5252 (the owner, 2026-12-10): a due set with hand edits keeps its own choice here too, its row's select; a due set
    *  runs by its tick in `update`, whatever its choice. `handEdits` is then the choice for every set not named. */
