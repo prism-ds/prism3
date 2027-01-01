@@ -54,7 +54,7 @@ import { brandTheme, BrandInput, type Theme } from './theme';
 import { buildTree, FAILS_SCHEMA, validateBrandInput, windowsInvalidName } from './emit-dtcg';
 import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
 import { buildOverlaySet, isScriptFile, mediaOverlayFiles, treeBrands } from './emit-dtcg-overlay';
-import { addBrandAsModes, brandModeSlug, type BrandModes } from './brand-mode';
+import { addBrand, brandModeSlug, type BrandModes } from './brand-mode';
 import type { BrandInputAuthored } from './theme-types';
 import { buildAiMetadata } from './ai-metadata';
 import { buildLeverManifest, type Lever } from './levers';
@@ -832,9 +832,9 @@ const buildBrand = (brand: unknown): { theme: Theme; built: ReturnType<typeof bu
 const refused = (r: ReturnType<typeof buildBrand>): r is ToolResult => 'content' in r;
 /** What adding one brand did (#4472): the file's colors a second add gave another value (#5976), the fields the file can't
  *  hold per brand, and the durations moved to its steps. */
-type AddedBrand = Pick<BrandModes, 'recoloredPalettes' | 'dropped' | 'snapped' | 'notes'>;
+type AddedBrand = Pick<BrandModes, 'recoloredPalettes' | 'kept' | 'notKept' | 'dropped' | 'snapped' | 'notes'>;
 /** `brands` on theme_brand and export_theme (#4472, docs/47 §3 step 8): each a BrandInput, added to `brand` in order as
- *  a brand of its own, the way Add a brand does it (`addBrandAsModes`). A shape failure or a refusal names its entry. */
+ *  a brand of its own, the way Add a brand does it (`addBrand`). A shape failure or a refusal names its entry. */
 const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknown; added: Map<string, AddedBrand> } | ToolResult => {
   const errors = [...validateBrandInput(brand), ...brands.flatMap((b, i) => validateBrandInput(b).map((e) => `brands[${i}]: ${e}`))];
   if (errors.length) return text({ error: FAILS_SCHEMA, errors }, true);
@@ -844,9 +844,9 @@ const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknow
     try {
       // The same id twice would read as a re-import and replace the first one, with nothing said. DRAFT wording.
       if (added.has(brandModeSlug((b as BrandInput).id))) throw new Error(`'${(b as BrandInput).id}' is already in brands; each brand needs an id of its own.`);
-      const r = addBrandAsModes(input, b as BrandInputAuthored);
+      const r = addBrand(input, b as BrandInputAuthored, (x) => { try { buildTree(brandTheme(x)); return true; } catch { return false; } });
       input = r.input;
-      added.set(brandModeSlug((b as BrandInput).id), { recoloredPalettes: r.recoloredPalettes, dropped: r.dropped, snapped: r.snapped, notes: r.notes });
+      added.set(brandModeSlug((b as BrandInput).id), { recoloredPalettes: r.recoloredPalettes, kept: r.kept, notKept: r.notKept, dropped: r.dropped, snapped: r.snapped, notes: r.notes });
     } catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [`brands[${i}]: ${(e as Error).message}`] }, true); }
   }
   return { input, added };

@@ -81,6 +81,16 @@ export type OKLCH = { l: number; c: number; h: number };
  *  engine's default. It is emitted as data on each step of the palette so `$description` carries purpose only. */
 export type PaletteBuild = { palette: string; role: Role; steps: Step[]; description: string; generated?: string; hueSource?: 'brand' | 'default' };
 
+/** What an added brand's design.md last gave one of its modes (#6876): its name, and its entry in each per-mode map. Adding the
+ *  brand again reads it to tell a setting changed in the file since from one the design.md set. */
+export type ImportedMode = {
+  name?: string;
+  modePalettes?: Record<string, string>;
+  surfaces?: SurfaceMode;
+  modeLevers?: ModeLevers;
+  overrides?: Record<string, { palette: string; step: string | number }>;
+  modeAnchors?: Record<string, number>;
+};
 /** Per-mode LEVER overrides for the non-colour axes (Phase D). A customizable mode may override
  *  an input lever the engine RE-DERIVES for that mode — the radius scale, motion tempo, component
  *  density, font families/weights, leading/tracking re-points, easing re-points, shadow personality
@@ -678,8 +688,9 @@ export type BrandInput = {
    *  be a slug (`/^[a-z0-9][a-z0-9-]*$/`), unique, and NOT a reserved built-in mode. Custom modes ARE
    *  customizable. Omit for none (byte-identical). `brand` marks a mode an added brand owns (#4472, docs/47 §2.16):
    *  that brand's slug, on each of its modes, so they read as one brand. A mode without it is its own brand (#5642).
-   *  `brandName` is the added brand's name as typed (Q-AM2 A), for a panel to show: nothing built reads it. */
-  customModes?: { name: string; base: BuiltinModeName; brand?: string; brandName?: string }[];
+   *  `brandName` is the added brand's name as typed (Q-AM2 A), for a panel to show: nothing built reads it.
+   *  `imported` is what an added brand's design.md last gave the mode (`ImportedMode`): nothing built reads it. */
+  customModes?: { name: string; base: BuiltinModeName; brand?: string; brandName?: string; imported?: ImportedMode }[];
   primary: OKLCH;                    // the exact brand anchor (palette 'primary')
   /** Up to three more colors pinned exactly in the primary palette, beside `primary` (#5534). Each snaps to the step
    *  nearest its CIE L*; one the ramp cannot place is refused with the reason. Omit for none (byte-identical). */

@@ -38058,17 +38058,21 @@ for (const w of [380, 1280]) {
     await hooks.click(page.locator('[data-p3="start-import"]'), WAIT);
     await hooks.need(page, '[data-p3="start-added"]', WAIT);
     return page.evaluate(() => ({ added: document.querySelector('[data-p3="start-added"]')?.textContent ?? null,
+      kept: ['start-kept', 'start-not-kept'].map((k) => [...document.querySelectorAll(`[data-p3="${k}"] > *`)].map((n) => n.textContent)),
       changed: [...document.querySelectorAll('[data-p3="start-recolored"]')].map((n) => [n.textContent, n.getAttribute('role'), n.scrollWidth <= n.clientWidth && n.clientWidth <= n.parentElement.clientWidth]) }));
   };
   try {
     const first = await add();
-    ok(!!first.added && first.changed.length === 0, `${where} first: a brand added for the first time has no line about changed colors (${JSON.stringify(first)})`);
+    ok(!!first.added && first.changed.length === 0 && first.kept.flat().length === 0, `${where} first: a brand added for the first time has no line about changed colors or kept settings (${JSON.stringify(first)})`);
     step = 'a change by hand';
-    await page.evaluate(() => { const b = JSON.parse(localStorage.getItem('prism3:brandInput')).input; window.__prism3TestEdit('brandColors', b.brandColors.map((c) => (c.name === 'quay-primary' || c.name === 'quay-accent' ? { ...c, oklch: { ...c.oklch, h: c.oklch.h + 40 } } : c))); });
+    await page.evaluate(() => { const b = JSON.parse(localStorage.getItem('prism3:brandInput')).input; window.__prism3TestEdit('brandColors', b.brandColors.map((c) => (c.name === 'quay-primary' || c.name === 'quay-accent' ? { ...c, oklch: { ...c.oklch, h: c.oklch.h + 40 } } : c))); window.__prism3TestEdit('surfaces', { ...b.surfaces, 'quay-light': { base: 50 } }); });
     step = 'the second add';
     const again = await add();
     ok(JSON.stringify(again.changed) === JSON.stringify([['These colors in the file changed to match Quay: quay-primary, quay-accent.', 'status', true]]),
       `${where} again: one line names the colors that changed, whole in its width (${JSON.stringify(again.changed)})`);
+    // #6876. MUTATION: `a.kept` left out of `addedScreen` → here.
+    ok(JSON.stringify(again.kept) === JSON.stringify([['Kept as this file has them, where Quay’s design.md says something else:', 'Light · Surface: base = 50'], []]),
+      `#6876 ${where} again: the page set by hand between the two adds is named as kept (${JSON.stringify(again.kept)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
