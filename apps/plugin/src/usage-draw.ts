@@ -18,6 +18,7 @@ import { ownSpecsOf } from './spec-panel';
 import { linkedDefs, planUsage, type UsagePlan } from './usage-plan';
 import { drawUsage, usageExamples, type UsageTurned } from './usage-sheet';
 import { turnedIn } from './turned-set';
+import { readUpdatesOff } from './updates-off';
 import { SCRIPT_COLLECTION } from '@prism3/engine/figma';
 import { SHEET_CLEAR, earlierBox, settleEarlier, sheetMisplaced, sheetSpot, takeOrder } from './sheet-place';
 import { keepEarlier } from './earlier-docs';
@@ -192,17 +193,19 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
 
 /**
  * ONCE A RIGHT-TO-LEFT SET IS BUILT OR UPDATED (#7135): its component's sheets, drawn before it in the same run, show the set as it was.
- * They are drawn again where they are behind, and only while nobody has changed them: an edited one is left for its own update to set
- * aside. Null where there was nothing to do.
+ * They are drawn again where they are behind, and only while nobody has changed them. Edited ones are left as they are and answered as
+ * `due`, the component's id, for the caller to list: its next update then sets them aside in Earlier docs, as for any other change.
+ * Null where there was nothing to do, and for a component whose updates are off, which no run touches.
  */
-export const followTurned = async (host: PanelApi, turnedId: string, opts: UsageDrawOptions = {}): Promise<PanelOutcome | null> => {
+export const followTurned = async (host: PanelApi, turnedId: string, opts: UsageDrawOptions = {}): Promise<{ drawn: PanelOutcome } | { due: string } | null> => {
   const id = sourceIdOf(turnedId), lead = panelFamily(id)?.lead ?? id, def = componentDefs.find((d) => d.id === lead);
   const sets = (host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).filter((n) => n.name === lead && !n.removed);
-  if (turnedId === id || !def || sets.length !== 1) return null;
+  if (turnedId === id || !def || sets.length !== 1 || readUpdatesOff(sets[0])) return null;
   const live = earlierPanels(host, sets[0], lead);
-  if (live.length !== 1 || (await panelRead(live[0])) !== 'same') return null;
+  if (!live.length) return null;
   const plan = planUsage(def, { modes: (await usageModes(host)).modes, names: opts.names, releases: opts.releases, rtl: opts.rtl });
-  return docPanelDue(host, sets[0], plan) ? drawDocPanel(host, sets[0], def, opts) : null;
+  if (!docPanelDue(host, sets[0], plan)) return null;
+  return live.length === 1 && (await panelRead(live[0])) === 'same' ? { drawn: await drawDocPanel(host, sets[0], def, opts) } : { due: lead };
 };
 
 /** Before a set is built on `page`: its def's unedited sheets whose set is gone come off, as its labels do. An edited one stays. */

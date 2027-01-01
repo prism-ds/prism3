@@ -52,6 +52,8 @@ export const USAGE_WORDS = {
   /** `of`: the properties, each with how many values it has. */
   variants: (n: number, of: readonly string[]): string => `${n} variant${n === 1 ? '' : 's'}${of.length ? `: ${of.join(', ')}` : ''}.`,
   more: (n: number, set: string): string => `${n} more in ${set}.`,
+  /** DRAFT (#7135, Q7185.1 A): the properties no table on the sheet shows. */
+  notShown: (props: readonly string[]): string => `Not shown here: ${props.join(', ')}.`,
   rtlLine: (set: string, states: readonly string[], others: boolean): string => `The ${set} set.${states.length && others ? ` It has ${listed(states)}; the other states look as they do left to right.` : ''}`,
   noRtlSet: 'It has no set of its own. What changes is on Guidance.',
   propertiesLine: 'What an instance can change.',

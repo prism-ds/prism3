@@ -1514,7 +1514,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
         if (!drawn) { furniture.push(beside); if (built.placed) await seatSet(built.id, target.id); }
         await panelBeside(beside, built.id, target.id, once);
       }
-      if (drawn && isRtlName(target.id) && keeps(usage, leadOfFamily(sourceIdOf(target.id)))) await panelOfTurned(drawn, target.id, once as unknown as PanelApi);
+      if (drawn && isRtlName(target.id) && keeps(usage, leadOfFamily(sourceIdOf(target.id)))) { const behind = await panelOfTurned(drawn, target.id, once as unknown as PanelApi); if (behind) oweSheets([behind]); }
       // The real `PageNode` (same #1561 reasoning as `targetPage` above), which satisfies `HeaderPage`.
       // Keyed by the header it labels (#3172): a block with its own header is labeled beside its page's.
       if (page) landed(headerOver(target.id, page.name, componentDefs)?.key ?? page.name, { page: page as unknown as PageNode, defId: target.id });
@@ -1772,10 +1772,21 @@ const markUndrawn = (defs: readonly string[]): void => {
 /** A component's display name by id, for the usage panel's Related chips (#846). */
 const defName = (id: string): string => componentDefs.find((d) => d.id === id)?.name ?? id;
 const usageDrawOpts = () => ({ names: defName, rtl: hasRtl(setsOf(brandOf(undefined))), settle: (): Promise<void> => new Promise((done) => { setTimeout(done, LATE_MS); }) });
-/** #7135: a right-to-left set just written is on its component's Variants sheet, which is drawn again where it is behind. CAUGHT, as
- *  `panelFor` is: a sheet left behind is listed by the next check. */
-const panelOfTurned = async (f: FurnitureOutcome, id: string, api: PanelApi): Promise<void> => {
-  try { const o = await followTurned(api, id, usageDrawOpts()); if (o) withPanel(f, o); } catch { /* listed by the next check */ }
+/** #7135: a right-to-left set just written is on its component's Variants sheet, which is drawn again where it is behind. Answers the
+ *  component whose sheets are still behind: somebody has edited them, or Figma refused the draw. CAUGHT, as `panelFor` is. */
+const panelOfTurned = async (f: FurnitureOutcome, id: string, api: PanelApi): Promise<string | null> => {
+  const lead = leadOfFamily(sourceIdOf(id));
+  try {
+    const o = await followTurned(api, id, usageDrawOpts());
+    if (!o) return null;
+    if ('due' in o) return o.due;
+    withPanel(f, o.drawn);
+    return o.drawn.skipped.length ? lead : null;
+  } catch { return lead; }
+};
+/** Sheets still behind are listed until they're drawn, as one Figma refused is (#5898): the set's entry carries no panel format. CAUGHT: bookkeeping. */
+const oweSheets = (ids: Iterable<string>): void => {
+  try { const was = readLedger(figma.root); recordSets(figma.root, Object.fromEntries([...ids].flatMap((id) => (was[id] ? [[id, { ...was[id], panel: 0 }]] : [])))); } catch { /* reads as drawn */ }
 };
 /**
  * THE USAGE PANEL FOR ONE SET (#846, `doc-panel.ts`), drawn after its labels on a build or an update. CAUGHT HERE, never
@@ -3091,10 +3102,12 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // #4954: the set's own outcomes go back to the apply, so its line names what was drawn, not what the check listed.
     // Each font is asked for once over every set's sheets (#6121).
     const loadFontAsync = fontLoader(figma);
+    // #7135: the components whose sheets a right-to-left set of this run left behind.
+    const behind = new Set<string>();
     const furnish = async (def: string, _set: unknown, file: unknown, ours?: ReadonlySet<string>): Promise<FurnitureOutcome[]> => {
       const paneled = !!targets.find((t) => t.def === def)?.doc;
       const got = await furnishUpdate(file as FurnitureApi, { outcomes: [{ def }] }, targets, paneled ? (set, d) => panelFor(set, d, facade(file as PanelApi, { loadFontAsync })) : undefined, ours);
-      if (got[0] && isRtlName(def) && keeps(panels, leadOfFamily(sourceIdOf(def)))) await panelOfTurned(got[0], def, facade(file as PanelApi, { loadFontAsync }));
+      if (got[0] && isRtlName(def) && keeps(panels, leadOfFamily(sourceIdOf(def)))) { const b = await panelOfTurned(got[0], def, facade(file as PanelApi, { loadFontAsync })); if (b) behind.add(b); }
       furniture.push(...got);
       return got;
     };
@@ -3140,6 +3153,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // #4437: a refused record is said, never swallowed: those sets read as due again at the next check, and the run says so.
     let unsaved: string[] = [];
     try { recordSets(figma.root, acted); } catch { unsaved = unsavedSetsOf(r.outcomes, acted); }
+    oweSheets(behind);
     markUndrawn(furniture.filter((f) => f.refused && acted[f.def]).map((f) => f.def));
     // #4469: every set the apply read and did not refuse, stop or leave off, listed in the file's component manifest from
     // the plans the apply laid. A set left alone is listed too, so a set built before the manifest is listed by its first update.

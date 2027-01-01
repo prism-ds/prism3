@@ -16,7 +16,9 @@ shorter by the two sections.
   its component's word has (`due`, `shown-words.ts`), and the component's own English on one counts as an edit. A mark of the words drawn is
   written at each example too, for the day a reader corrects a sample.
 - **A right-to-left set is built after its component**, so the sheet drawn in the same run couldn't show it, and would have read as due straight
-  after. `followTurned` draws it again, and leaves one somebody edited alone.
+  after. `followTurned` draws it again. One somebody edited is left alone and its component marked as owing its sheets (`oweSheets`), because
+  nothing else would have listed it: the ledger reads the plan, which doesn't move when the set arrives. A component whose updates are off is passed over.
+- **The sheet says what it leaves out**, from the set and the examples drawn and not from the plan: Progress's sizes happen to show both its shapes, so shape is not missing there.
 - **The sets are read once per draw.** The first version asked the set for a variant at every place, which doubled Button's calls to Figma.
 - **The older panel is no measure for this sheet**, which shows far more. `test-usage-sheet.ts` holds Overview and Guidance to the panel as before, and
   Variants to a ceiling by how many examples it has.

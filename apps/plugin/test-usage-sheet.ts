@@ -178,7 +178,7 @@ const colorOf = (n: Any, h = F.host): string | undefined => h.vars.find((v) => v
   const one = cells(rows[0])[0];
   is([one.dashPattern, boundTo(one.strokes[0].boundVariables.color.id), boundTo(one.boundVariables.strokeTopWeight?.id), boundTo(one.boundVariables.paddingLeft?.id)], [[4, 4], 'color/border/primary', 'border-width/hairline', 'space/200'], 'draw/the line and the space beside an example are the brand’s');
   ok(table.width === 1560 && rows.every((r) => r.children.reduce((n: number, c: Any) => n + c.width, 0) === 1560) && new Set(rows.flatMap((r) => cells(r).map((c) => c.height))).size === 1, 'draw/the table fills the column, and its rows are one height');
-  ok(texts(variants).includes('576 variants: 3 appearances, 2 surfaces, 2 insets, 3 sizes, 6 states, leading icon, trailing icon.'), 'draw/In this set: counted from the set');
+  ok(texts(variants).includes('576 variants: 3 appearances, 2 surfaces, 2 insets, 3 sizes, 6 states, leading icon, trailing icon.\nNot shown here: inset, leading icon, trailing icon.'), 'draw/In this set: counted from the set, and what no table shows is named');
   const tabs = (s: Any): string[] => s.findAll((n: Any) => /^Tab \d+$/.test(n.name) && n.visible).map((t: Any) => `${t.children[0].visible ? '●' : ''}${t.children[1].characters}`);
   is(f.children.map(tabs), [['●Overview', 'Variants', 'Guidance'], ['Overview', '●Variants', 'Guidance'], ['Overview', 'Variants', '●Guidance']], 'draw/tabs name the three sheets, and the dot is on this one');
   const linked = layers(f).filter((n) => n._own?._links?.length).flatMap((n) => n._own._links.map((l: Any) => [String(n.characters).slice(l.start, l.end), l.to.value]));
@@ -313,7 +313,7 @@ const undrawn = (plan: UsagePlan, frame: Any): string[] => {
 const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.split(', ').map((x) => x.split('=')));
 {
   // Against the set itself, for every component: nothing here reads the plan.
-  const wrong: string[] = [], odd: string[] = [], wide: string[] = []; let grids = 0;
+  const wrong: string[] = [], odd: string[] = [], unsaid: string[] = [], wide: string[] = []; let grids = 0;
   for (const x of leads) {
     const set = setInDocs(F.host, F.page, x.id, F.brand), all = set.children.map((m: Any) => valuesOf(m.name)) as Record<string, string>[], many = (k: string): string[] => [...new Set(all.map((v) => v[k]))].filter(Boolean);
     for (const m of set.children) m._own.width = 320;
@@ -327,8 +327,16 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
       if (JSON.stringify(want) !== JSON.stringify(got)) wrong.push(`${x.id}: ${got.length} of ${want.length}`);
     }
     for (const t of f.findAll((n: Any) => n.name === 'Table')) { if (t.width !== 1560) wide.push(x.id); for (const c of t.findAll((n: Any) => n.name === 'Example')) if (c.width < 336) wide.push(x.id); }
+    // What the sheet says it leaves out, against the variants its tables hold: none of these is read from the plan.
+    if (has) {
+      const on = f.findAll((n: Any) => n.name === 'specimen').map((n: Any) => valuesOf(n.mainComponent.name)) as Record<string, string>[], left = Object.keys(all[0]).filter((k) => new Set(on.map((v) => v[k])).size < many(k).length), line = texts(f).join('\n').match(/Not shown here: (.*)\./)?.[1].split(', ') ?? [];
+      const parts = Object.entries((set.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue?: unknown }>).filter(([, d]) => d.type === 'BOOLEAN' && !d.defaultValue).map(([k]) => k.replace(/#.*$/, '').replace(/^↳\s*/, ''));
+      const flat2 = (xs: string[]): string => [...new Set(xs.map(flat))].sort().join();
+      if (flat2([...left, ...parts]) !== flat2(line)) unsaid.push(`${x.id}: says ${line.join(', ')}; leaves out ${[...left, ...parts].join(', ')}`);
+    }
     set.remove(); f.remove();
   }
+  is(unsaid, [], 'every/each sheet names exactly the properties and parts none of its examples shows');
   is(odd, [], 'every/Variants is there for each set with more than one size or state, and for no other');
   ok(grids > 0 && !wrong.length, `every/each table holds every value in every state its set has, once, on each surface (${wrong.join('; ') || grids})`);
   is([...new Set(wide)], [], 'every/each table is 1560 wide, and a field fits in every cell');
@@ -336,7 +344,7 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
 {
   // Counted from the set, whatever the definition says.
   const set = setInDocs(F.host, F.page, 'text-field', F.brand, (n) => !n.includes('size=large') && !n.includes('status=success')), f = (await drawUsage(F.host.api, F.parts, set, planUsage(def('text-field'), { modes, names }), ctx())).frame as Any;
-  ok(texts(f).includes('42 variants: 3 statuses, 2 sizes, 7 states.'), 'table/In this set: a size and a status taken out are not counted');
+  ok(texts(f).some((t) => t.startsWith('42 variants: 3 statuses, 2 sizes, 7 states.')), 'table/In this set: a size and a status taken out are not counted');
   ok(!texts(f.children[1]).includes('success'), 'table/and the status has no column');
   set.remove(); f.remove();
 }
@@ -362,7 +370,7 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
     ok(f.children[1].children[1].children[1].children.at(-1) === sec && !misses.length, `rtl/${id}: the section is the last on Variants, with nothing missed (${misses.join('; ')})`);
   }
   const { f } = await draw('text-field'), line = texts(secOf(f));
-  ok(line.includes('The rtl/text-field set. It has rest, filled and disabled; the other states look as they do left to right.') && texts(f).some((t) => t.endsWith('\n36 more in rtl/text-field.')), 'rtl/the section says which set and states these are, and the count names it too');
+  ok(line.includes('The rtl/text-field set. It has rest, filled and disabled; the other states look as they do left to right.') && texts(f).some((t) => t.includes('\n36 more in rtl/text-field.')), 'rtl/the section says which set and states these are, and the count names it too');
   const none = await draw('text-field', false);
   ok(!secOf(none.f) && none.f.children.length === 3 && !none.misses.length && !texts(none.f).some((t) => t.includes('more in rtl/')), 'rtl/the set isn’t in the file: no section, and nothing missed');
   const has = (id: string, r?: (x: string) => boolean | undefined): string[] => { const v = planUsage(def(id), { names, rtl: r }).sheets.find((s) => s.id === 'variants')!; return [...v.notes.slice(1).flatMap((n) => n.text), ...v.sections.map((s) => s.title)]; };

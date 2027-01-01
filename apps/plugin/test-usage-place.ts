@@ -25,6 +25,7 @@
  *   read the sample Arabic as somebody's words (`due`, `shown-words.ts`) → `Variants/its component's words change`
  *   read a right-to-left example's words as Prism3's whatever they say → `Variants/words typed on a right-to-left example`
  *   draw over an edited sheet once its right-to-left set is built (`followTurned`) → `Variants/one somebody wrote on is left`
+ *   draw one whose component's updates are off                         → `Variants/a component whose updates are off`
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -45,6 +46,7 @@ import { STAMP_KEY } from './src/write-components';
 import { mainsOf, shownOn } from './src/shown-words';
 import { USAGE_EDITS, editedPanels, panelsCleanCount } from './src/panel-census';
 import { persistInput } from './src/persist-figma';
+import { writeUpdatesOff } from './src/updates-off';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 let failed = 0, count = 0;
@@ -535,7 +537,7 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
     f.arrive();
     is(await f.due(), 1, 'Variants/a right-to-left set that arrives makes the sheets due');
     const o = await f.follow();
-    is([o?.replaced, o?.kept, !!sec(f), await f.due(), await panelRead(f.sheets()), await f.follow()], [1, [], true, 0, 'same', null], 'Variants/and they’re drawn again with it, read as nobody’s, and only once');
+    is([o?.drawn.replaced, o?.drawn.kept, !!sec(f), await f.due(), await panelRead(f.sheets()), await f.follow()], [1, [], true, 0, 'same', null], 'Variants/and they’re drawn again with it, read as nobody’s, and only once');
     is([(await f.draw()).replaced, f.kept().length], [1, 0], 'Variants/the next draw replaces them: the sample Arabic is no edit');
   }
   {
@@ -566,7 +568,12 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
   {
     const f = await field(); await f.draw(); own(f, words(f.variants()).find((t: Any) => t.characters === 'hover'), 'pointer over');
     const was = f.sheets().id; f.arrive();
-    is([await f.follow(), f.sheets().id === was, f.kept().length], [null, true, 0], 'Variants/one somebody wrote on is left as it is when its right-to-left set is built');
+    is([await f.follow(), f.sheets().id === was, f.kept().length], [{ due: 'text-field' }, true, 0], 'Variants/one somebody wrote on is left as it is when its right-to-left set is built, and the component is due');
+  }
+  {
+    const f = await field(); await f.draw(); writeUpdatesOff(f.set, 'designer');
+    const was = f.sheets().id; f.arrive();
+    is([await f.follow(), f.sheets().id === was], [null, true], 'Variants/a component whose updates are off is left alone when its right-to-left set is built');
   }
 }
 console.log(failed ? `\n${failed} FAILED of ${count}` : `\n✅ ALL PASS — ${count} assertions executed`);

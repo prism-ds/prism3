@@ -56,6 +56,8 @@ export const arrange = (t: Pick<TableOn, 'cols' | 'rows'>, widest: number, width
   const n = count(), each = Math.floor((width - names()) / n);
   return { cols, rows, names: names(), widths: Array.from({ length: n }, (_, i) => (i < n - 1 ? each : width - names() - each * (n - 1))) };
 };
+/** Each variant a table shows. */
+export const tableMembers = (t: TableOn): PNode[] => places([...t.cols, ...t.rows]).flatMap((p) => t.at(p) ?? []);
 const sizeOf = (t: TableOn): { widest: number; tallest: number } => {
   const all = places([...t.cols, ...t.rows]).map((p) => t.at(p));
   return { widest: Math.max(0, ...all.map((m) => Number(m?.width ?? 0))), tallest: Math.ceil(Math.max(0, ...all.map((m) => Number(m?.height ?? 0)))) };

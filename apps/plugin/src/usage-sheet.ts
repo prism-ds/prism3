@@ -32,8 +32,8 @@ import { NON_TEXT_FLOOR, codeRuns, fixedInk, groundExample, groundCaption, groun
 import { anatomyMembers, find, partMarkers, reveal, type MarkedSpecimen, type AnatomyMark } from './part-markers';
 import { byTail } from './brand-type';
 import { boundable, tailFinder } from './host-lookups';
-import { USAGE_WORDS, words, type UsageExample, type UsagePlan, type UsageRow, type UsageSection, type UsageStage, type UsageTable } from './usage-plan';
-import { drawTable, tableOn, tableShows, type TableOn } from './variant-table';
+import { USAGE_WORDS, words, type UsageExample, type UsagePlan, type UsageRow, type UsageSection, type UsageSheet, type UsageStage, type UsageTable } from './usage-plan';
+import { drawTable, tableMembers, tableOn, tableShows, type TableOn } from './variant-table';
 import { RTL_SAMPLES } from './rtl-samples';
 import { recordExample } from './shown-words';
 import { withFaces } from './stand-in-faces';
@@ -85,10 +85,11 @@ export interface UsageDrawing {
  *  where the set has no such value. */
 export const memberFor = (set: PNode, where: Readonly<Record<string, string>>): PNode | undefined => lookIn(set).member(where);
 /** A set read once: the default's values, each variant's, and `memberFor` over them. Asked for every example, and Button has 576 variants. */
-interface Look { base: Record<string, string>; all: readonly Record<string, string>[]; member(where: Readonly<Record<string, string>>): PNode | undefined }
+interface Look { base: Record<string, string>; all: readonly Record<string, string>[]; /** The names of the parts it can switch on, and has off. */ switches: readonly string[]; member(where: Readonly<Record<string, string>>): PNode | undefined }
 const lookIn = (set: PNode): Look => {
   const kids = set.children ?? [], all = kids.map((m) => variantValues(m.name)), base = all[0] ?? {};
-  return { base, all, member: (where) => {
+  const defs = ((set as unknown as { componentPropertyDefinitions?: Record<string, { type?: string; defaultValue?: unknown }> }).componentPropertyDefinitions ?? {});
+  return { base, all, switches: Object.entries(defs).filter(([, d]) => d.type === 'BOOLEAN' && d.defaultValue === false).map(([k]) => words(k.replace(/#[^#]*$/, '').replace(/^↳\s*/, ''))), member: (where) => {
     let best: PNode | undefined, most = -1;
     for (const [i, v] of all.entries()) {
       if (!Object.entries(where).every(([k, x]) => v[k] === x)) continue;
@@ -115,20 +116,29 @@ const shownOn = (set: Look, g: UsageStage): { found: { e: UsageExample; m: PNode
 const tableOf = (set: Look, t: UsageTable, called?: string): TableOn => tableOn(set.base, t, set.member, called);
 /** `status` → `statuses`; one that is plural already (`columns`) stays. */
 const plural = (s: string): string => (/[^aeious]s$/.test(s) ? s : /is$/.test(s) ? s.replace(/is$/, 'es') : /(s|x|ch|sh)$/.test(s) ? `${s}es` : /[^aeiou]y$/.test(s) ? s.replace(/y$/, 'ies') : `${s}s`);
+/** What a set has that the examples on `sheet` don't show (#7135, Q7185.1 A): its variant properties with a value in none of them, then the
+ *  parts that are off until somebody switches them on. Read off the set and the examples, so a property leaves the line once a table shows it. */
+const notShown = (here: Look, sheet: UsageSheet, turned?: PNode): string[] => {
+  const { all, base, switches } = here, there = turned && lookIn(turned);
+  const on = sheet.sections.flatMap((x) => { const from = x.rtl ? there : here; return x.table && from ? tableMembers(tableOf(from, x.table)) : []; }).map((m) => variantValues(m.name));
+  const left = [...Object.keys(base).filter((k) => all.some((v) => !on.some((o) => o[k] === v[k]))).map(words), ...switches];
+  return left.length ? [USAGE_WORDS.notShown([...new Set(left)])] : [];
+};
 /** How many variants a set has, by property: how many values each has, or only its name for one that is on or off. */
-const inSet = ({ all, base }: Look, turned?: PNode): string[] => {
+const inSet = (here: Look, sheet: UsageSheet, turned?: PNode): string[] => {
+  const { all, base } = here;
   const of = Object.keys(base).flatMap((k) => {
     const v = [...new Set(all.map((x) => x[k]))];
     return v.length < 2 ? [] : [v.every((x) => /^(true|false|on|off)$/i.test(x)) ? words(k) : `${v.length} ${plural(words(k))}`];
   });
-  return [USAGE_WORDS.variants(all.length, of), ...(turned ? [USAGE_WORDS.more((turned.children ?? []).length, String(turned.name))] : [])];
+  return [USAGE_WORDS.variants(all.length, of), ...(turned ? [USAGE_WORDS.more((turned.children ?? []).length, String(turned.name))] : []), ...notShown(here, sheet, turned)];
 };
 /** The sheets a file gets: one that has only the right-to-left section is left out where the file lacks that set. */
 const sheetsOf = (plan: UsagePlan, turned?: PNode): UsagePlan['sheets'] => plan.sheets.filter((s) => s.id !== 'variants' || turned || s.sections.some((x) => !x.rtl));
 /** Every example a plan draws from `set` and its right-to-left set, by its place, and what is counted from them: the variant and its
  *  caption. What moves when the set's sizes do. */
 export const usageExamples = (set: PNode, plan: UsagePlan, turned?: PNode, here = lookIn(set), there = turned && lookIn(turned)): string[] =>
-  sheetsOf(plan, turned).flatMap((sheet) => [...(sheet.notes.some((n) => n.inSet) ? inSet(here, turned) : []), ...sheet.sections.flatMap((s) => {
+  sheetsOf(plan, turned).flatMap((sheet) => [...(sheet.notes.some((n) => n.inSet) ? inSet(here, sheet, turned) : []), ...sheet.sections.flatMap((s) => {
     const from = s.rtl ? there : here;
     return from ? [...(s.stages ?? []).flatMap((g) => shownOn(from, g).found.map(({ e, m }) => `${m.id} ${e.caption}`)), ...(s.table ? tableShows(tableOf(from, s.table), SECTION_W) : [])] : [];
   })]);
@@ -374,7 +384,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     k.wide(notes, NOTES_W); k.wide(main, SECTION_W);
     for (const h of [sheet, body, notes, main]) await w.seal(h, true);
     for (const n of s.notes) {
-      const lines = (n.inSet ? inSet(here, ctx.turned?.set) : n.text).map(codeRuns), runs: [number, number][] = [];
+      const lines = (n.inSet ? inSet(here, s, ctx.turned?.set) : n.text).map(codeRuns), runs: [number, number][] = [];
       let at = 0;
       for (const l of lines) { runs.push(...l.runs.map(([a, b]): [number, number] => [a + at, b + at])); at += l.text.length + 1; }
       const i = await place(got.parts.text, notes, { Title: n.title, Description: lines.map((l) => l.text).join('\n') }, NOTES_W, 'text');

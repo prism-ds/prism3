@@ -257,6 +257,18 @@ ok(pages.some((p) => p.name === '\u21b3 File Components'), 'F fixture: the file 
   const section = (): boolean => below(sheets()).some((n) => n.name === 'Right to left' && n.type === 'FRAME'), was = sheets()?.id, bare = section();
   const b = await build('rtl/textarea');
   ok(!!was && !bare && section() && sheets().id !== was, `F building the right-to-left set puts it on its component's Variants sheet (${bare}, ${section()}, ${said(b)})`);
+  // Its updates are off: nothing is drawn, and nothing is listed.
+  for (const n of [...home.children]) if (n.name === 'rtl/textarea') leave(n);
+  await run();
+  await send({ type: 'updates-off', def: 'textarea', off: true }, ['updates-off']);
+  const kept = sheets().id; await build('rtl/textarea');
+  ok(sheets().id === kept && !section(), `F with Textarea's updates off, building its right-to-left set leaves its sheets alone (${sheets().id === kept}, ${section()})`);
+  await send({ type: 'updates-off', def: 'textarea', off: false }, ['updates-off']);
+  // Somebody has written on them: left as they are, and Textarea is due, so its update sets them aside and draws new ones.
+  const e = await (async () => { for (const n of [...home.children]) if (n.name === 'rtl/textarea') leave(n); await run(); const s = sheets(); below(s).find((n) => n.type === 'TEXT' && (n as any).characters === 'hover')!.name = 'ours'; await build('rtl/textarea'); return { same: sheets().id === s.id, due: await due(), s }; })();
+  ok(e.same && (e.due as any)?.state === 'due', `F with its sheets edited, they stay, and Textarea is due (${e.same}, ${JSON.stringify(e.due)})`);
+  await run();
+  ok(sheets().id !== e.s.id && section() && JSON.parse(data(e.s, 'docPanel')).state === 'kept' && ((await due()) as any)?.state === 'current', `F its update sets them aside, draws the section, and it is current after (${JSON.parse(data(e.s, 'docPanel')).state}, ${section()}, ${JSON.stringify(await due())})`);
   for (const n of [...home.children]) if (n.name === 'rtl/textarea') leave(n);
   home.insertChild(spot, real);
 }
