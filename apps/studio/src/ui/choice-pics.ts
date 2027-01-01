@@ -1,13 +1,18 @@
 /**
- * The small pictures a choice tile shows above its name (#5484, Q-CT1 A): the brand's own colors in Light, drawn as the
- * thing the choice changes. Decoration only (`aria-hidden`, brand content): the option's name says what it is.
+ * The small pictures a choice tile shows above its name (#5484, Q-CT1 A): the colors of the brand in view, in its Light,
+ * drawn as the thing the choice changes. Decoration only (`aria-hidden`, brand content): the option's name says what it is.
  */
 import { resolvedModes } from '../state/verdict';
-import { theme } from '../state/store';
+import { currentMode, inMode, theme } from '../state/store';
 import { h } from '../shell/dom';
 
+/** The Light of the brand in view: an added brand's modes draw that brand's, the file's own draw Light. */
+const lightMode = (): string => {
+  const brand = theme.customModes?.find((m) => m.name === currentMode)?.brand;
+  return (brand !== undefined && theme.customModes?.find((m) => m.brand === brand && m.base === 'light')?.name) || 'light';
+};
 const light = (role: string, otherwise: string): string =>
-  resolvedModes(theme).find((m) => m.mode === 'light')?.roles[role]?.hex ?? otherwise;
+  resolvedModes(theme).find((m) => m.mode === lightMode())?.roles[role]?.hex ?? otherwise;
 const step = (palette: string, key: string, otherwise: string): string =>
   theme.palettes.find((p) => p.palette === palette)?.steps.find((s) => s.key === key)?.hex ?? otherwise;
 
@@ -53,8 +58,9 @@ export const hoverPic = (method: string): HTMLElement => {
 
 /** Gray buttons: a light gray fill, or a near black one. */
 export const emphasisPic = (emphasis: string): HTMLElement => {
-  const dark = step('neutral', '950', '#111111');
-  const fill = emphasis === 'strong' ? dark : step('neutral', '200', '#d9d9d9');
+  const neutral = inMode('neutral', lightMode());
+  const dark = step(neutral, '950', '#111111');
+  const fill = emphasis === 'strong' ? dark : step(neutral, '200', '#d9d9d9');
   const el = box(light('background.primary', '#ffffff'));
   el.append(mark(fill, emphasis === 'strong' ? light('background.primary', '#ffffff') : dark, fill));
   return el;

@@ -38527,6 +38527,52 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// An added brand's tiles are that brand's, drawn from its Light. EXPECTED is typed: Brand B Light's hovered solid fill,
+// and gray 200 and 950, which Brand B shares with the main brand. Read in its Light and again in its Dark, which holds the same pictures.
+// MUTATIONS → by name (choice-pics.ts): `lightMode` answering 'light' → `Brand B's own colors`; answering the mode in view
+// → `stays Light's`.
+const BRAND_B_LIGHT = { solid: 'rgb(74, 48, 169)', gray: ['rgb(197, 198, 199)', 'rgb(13, 13, 14)'] };
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-tiles Brand B ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    const fills = () => page.evaluate(() => {
+      const of = (role) => [...document.querySelectorAll(`[data-p3="levers-pane"] [data-p3="${role}"] .p3-tilepic-btn`)].map((m) => getComputedStyle(m).backgroundColor);
+      return { solid: of('outline-method-chips')[1] ?? null, gray: of('neutral-emphasis-chips') };
+    });
+    await goPlace(page, 'color-interactive');
+    await openFolds(page);
+    const main = await fills();
+    const inset = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] :is([data-p3="outline-method-chips"], [data-p3="neutral-emphasis-chips"]) [role="radio"]')].map((n) => {
+      const box = n.getBoundingClientRect(), words = document.createRange();
+      words.selectNodeContents([...n.childNodes].find((c) => c.nodeType === 3) ?? n.lastElementChild);
+      return Math.round((box.bottom - words.getBoundingClientRect().bottom) - (n.querySelector('.p3-tilepic').getBoundingClientRect().top - box.top));
+    }));
+    ok(inset.length === 5 && inset.every((d) => Math.abs(d) <= 2), `${where}: #5484 a tile has as much room under its name as above its picture (${inset.join(', ')} px apart)`);
+    step = 'Brand B Light';
+    await pickBarBrand(page, 'Brand B');
+    await openFolds(page);
+    const inLight = await fills();
+    ok(JSON.stringify(inLight) === JSON.stringify(BRAND_B_LIGHT) && inLight.solid !== main.solid, `${where}: #5484 an added brand's tiles are drawn in Brand B's own colors (${JSON.stringify(inLight)}; the main brand's ${JSON.stringify(main)})`);
+    if (w === 1280) {   // at 380 the mode control is on the preview's pane
+      step = 'Brand B Dark';
+      await chooseAnyMode(page, 'brand-b-dark');
+      await openFolds(page);
+      const inDark = await fills();
+      ok(JSON.stringify(inDark) === JSON.stringify(BRAND_B_LIGHT), `${where}: #5484 in Brand B's Dark the pictures stay Light's (${JSON.stringify(inDark)})`);
+      step = 'Brand B HC Light';
+      await chooseAnyMode(page, 'brand-b-hc-light');
+      await openFolds(page);
+      const dim = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="neutral-emphasis-chips"] [role="radio"]')]
+        .map((b) => [b.disabled, getComputedStyle(b.querySelector('.p3-tilepic')).opacity]));
+      ok(JSON.stringify(dim) === '[[true,"0.4"],[true,"0.4"]]', `${where}: #5484 where a choice is read-only its picture dims as its name does (${JSON.stringify(dim)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5484-tiles
 
 if (runs('5484-names')) {
