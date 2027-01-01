@@ -443,8 +443,11 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const lab = h('label', 'p3-field-label', pair.label);
       lab.htmlFor = id;
       const write = (raw: string): void => {
-        const face = raw.trim();
-        if (!face || face === shared) return;
+        const typed = raw.trim();
+        // Figma's names are matched by their exact spelling, so a name that differs only in case takes Figma's.
+        const face = f.hostFonts.find((n) => n.toLowerCase() === typed.toLowerCase()) ?? typed;
+        // Emptied, or nothing new: the field says what the brand holds again, and nothing is written.
+        if (!face || face === shared) { field.el.value = shared; return; }
         edit('typography.families', () => {
           // One that follows another of this pair is left following it (#5997).
           for (const g of groups) if (!follows(g)) setFamily(mode, g, face);
@@ -457,14 +460,20 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const combo = fontCombo(field.el, f.hostFonts, { id: `${id}-font`, list: `font-pair-list`, option: 'font-pair-option', picked: write });
       field.el.addEventListener('keydown', (e) => { if (combo.key(e)) e.preventDefault(); });
       const says = hook(subLine(groups.map((g) => S63.groupName(g)).join(', ')), 'font-pair-types');
+      says.id = `${id}-types`;
+      field.el.setAttribute('aria-describedby', says.id);
       const body = h('div', 'p3-field');
       body.append(lab, combo.el, says);
-      const missing = [...new Set(faces.filter(Boolean))].map((x) => faceStatus(x, f)).find((st) => !st.ok);
-      if (missing) {
+      const name = [...new Set(faces.filter(Boolean))].find((x) => !faceStatus(x, f).ok);
+      if (name) {
+        const missing = faceStatus(name, f);
         const note = hook(h('span', 'p3-face-stat'), 'font-pair-status');
         note.dataset.kind = 'warn';
         note.title = missing.title;
         note.append(...marked(missing.label));
+        if (!shared) note.append(` (${name})`);   // a Mixed row says which font
+        note.id = `${id}-status`;
+        field.el.setAttribute('aria-describedby', `${says.id} ${note.id}`);
         body.append(note);
       }
       row.append(ag, body);
@@ -1640,9 +1649,19 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     el.append(a.el);
     out.push(a);
     // #5484 (Q-CT6): folded, one setting per text type; Headings and Body above set most of them.
-    // Code is in neither row above, so a code font that is missing keeps these open: the warning naming it is in here.
+    foldSection(el, 'type-families', [...el.querySelectorAll<HTMLElement>('[data-p3="family-row"]')].map((n) => ({ el: n })), false);
+    // Code is in neither row above, and the warning naming a missing code font is inside these: the closed line marks it,
+    // as Color's closed lines mark what is wrong.
     const code = (theme.typography.familiesByMode?.[currentMode] ?? theme.typography.families).find((f) => f.group === 'code')?.stack[0];
-    foldSection(el, 'type-families', [...el.querySelectorAll<HTMLElement>('[data-p3="family-row"]')].map((n) => ({ el: n })), !!code && !faceStatus(code, fonts()).ok);
+    const st = code ? faceStatus(code, fonts()) : null;
+    const line = el.querySelector<HTMLElement>('.p3-secfold');
+    if (st && !st.ok && line) {
+      const bad = hook(h('span', 'p3-secfold-bad'), 'fold-missing');
+      bad.append(...marked(st.label));
+      bad.title = st.title;
+      line.prepend(bad);
+      line.setAttribute('aria-label', `${line.getAttribute('aria-label')}, ${bad.textContent!.trim()}`);
+    }
     return { el, items: out };
   };
 
@@ -1670,6 +1689,10 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   const render = (): void => {
     // What had focus, found again after the redraw (`keepFocus`, #2487 B5).
     const { key: focusKey, again } = keepFocus(root);
+    // A text field's selection, kept with its focus: Tab into a field selects its value, and a redraw that put the caret
+    // at the end instead made the next keys append to it.
+    const active = document.activeElement;
+    const selection = active instanceof HTMLInputElement && active.type === 'text' && root.contains(active) ? [active.selectionStart, active.selectionEnd] as const : null;
     const typed = root.querySelector<HTMLInputElement>('#p3-face-add')?.value ?? '';
     const scrollTop = host.scrollTop;
     items = [];
@@ -1710,8 +1733,10 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const to = again();
       // #2233: Release pinned sizes is gone once it has worked, so focus stays in Type scale, on its selected chip,
       // the group's one Tab stop, from which the arrows now reach the chips the release enabled.
-      if (to) to.focus({ preventScroll: true });
-      else if (released) root.querySelector<HTMLElement>('[data-p3="type-scale"] [aria-checked="true"]')?.focus({ preventScroll: true });
+      if (to) {
+        to.focus({ preventScroll: true });
+        if (to instanceof HTMLInputElement && selection) to.setSelectionRange(selection[0], selection[1]);
+      } else if (released) root.querySelector<HTMLElement>('[data-p3="type-scale"] [aria-checked="true"]')?.focus({ preventScroll: true });
     }
     if (host.scrollTop !== scrollTop) host.scrollTop = scrollTop;
   };
@@ -1723,11 +1748,11 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     for (const it of shown) it.el.hidden = !!q && !it.said.includes(q);
     const fam = root.querySelector<HTMLElement>('[data-p3="lever-typography-families"]');
     // #3093: the block shows for its own words too (Font families), not only for a text type's row that matches.
-    const famSaid = items.find((it) => it.key === 'typography.families')?.block?.said ?? '';
+    const famSaid = items.find((it) => it.key === 'typography.families' && it.block)?.block?.said ?? '';   // Headings and Body share the key (#5484)
     if (fam) fam.hidden = !!q && !famSaid.includes(q) && !fam.querySelector(':is([data-p3="family-row"], [data-p3="type-arabic"]):not([hidden])');
     // A card hides on its frame, so a section shows while any lever in it sits outside a hidden node.
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) s.hidden = false;
-    for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) s.hidden = !!q && ![...s.querySelectorAll<HTMLElement>('.p3-lever')].some((n) => !n.closest('[hidden]'));
+    for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) s.hidden = !!q && ![...s.querySelectorAll<HTMLElement>('.p3-lever, .p3-fontpair')].some((n) => !n.closest('[hidden]'));
     for (const n of root.querySelectorAll<HTMLElement>('.p3-tintro')) n.hidden = !!q;
     for (const n of root.querySelectorAll<HTMLElement>('.p3-nextrow')) n.hidden = !!q;
     searchFolds(root, q);

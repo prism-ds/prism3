@@ -38741,6 +38741,29 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
       `${where}: #5484 a Headings font is written to Display, Title and Eyebrow alone (${JSON.stringify({ head, now: now.map((r) => r.value) })})`);
     if (host === 'web') {
       // An eyebrow with no font of its own follows Label, so it is Body's.
+      // MUTATIONS → by name (type.ts): the selection not restored after a redraw → `Tab from Headings`; `.p3-fontpair`
+      // left out of the section filter → `a search shows`; the emptied field written → `an emptied field`.
+      step = 'Tab from Headings';
+      const headInput = page.locator('[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-input"]');
+      await hooks.fill(headInput, 'Courier');
+      await headInput.press('Tab');
+      await page.waitForTimeout(300);
+      await page.keyboard.type('Roboto');
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(300);
+      const tabbed = (await persisted(page))?.typography?.families ?? {};
+      ok(tabbed.body === 'Roboto' && tabbed.display === 'Courier', `${where}: #5484 Tab from Headings, then typing, gives Body what was typed (${JSON.stringify(tabbed)})`);
+      step = 'an emptied field';
+      await give('body', '');
+      const kept = (await persisted(page))?.typography?.families ?? {};
+      ok(kept.body === 'Roboto' && (await rows())[1].value === 'Roboto', `${where}: #5484 an emptied field writes nothing and says the brand's font again (${JSON.stringify([kept.body, (await rows())[1].value])})`);
+      step = 'a search';
+      await hooks.click(page.locator('[data-p3="search-open"]'));
+      await hooks.fill(page.locator('[data-p3="search-input"]'), 'headings');
+      const found = await page.locator('[data-p3="font-pair"]').first().isVisible();
+      await hooks.fill(page.locator('[data-p3="search-input"]'), '');
+      await page.keyboard.press('Escape');
+      ok(found, `${where}: #5484 a search shows the Headings row it counts`);
       step = 'an eyebrow that follows';
       await page.evaluate(() => window.__prism3TestEdit('typography.families.eyebrow', undefined));
       await page.waitForTimeout(250);
@@ -38757,13 +38780,14 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
       await give('body', 'Tahoma');
       const own = (await persisted(page))?.typography?.families ?? {};
       ok(own.body === 'Tahoma' && own.label === 'Tahoma' && own.caption === undefined && own.eyebrow === undefined, `${where}: #5484 a caption that follows Body is left following when Body changes (${JSON.stringify(own)})`);
-      // MUTATION → by name: `foldSection` never forced (type.ts) → `a missing code font`.
+      // MUTATION → by name: the closed line's mark left out (type.ts) → `a missing code font`.
       step = 'a missing code font';
       await page.evaluate(() => window.__prism3TestEdit('typography.families.code', 'Nofont Mono'));
       await page.waitForTimeout(250);
-      const missing = await page.evaluate(() => ({ open: document.querySelector('[data-p3="section-fold"][data-key="type-families"]')?.getAttribute('aria-expanded'),
-        said: !!document.querySelector('[data-p3="family-missing"]')?.checkVisibility() }));
-      ok(missing.open === 'true' && missing.said, `${where}: #5484 a missing code font keeps the menus open, so its warning is read (${JSON.stringify(missing)})`);
+      const missing = await page.evaluate(() => { const b = document.querySelector('[data-p3="section-fold"][data-key="type-families"]'), m = b?.querySelector('[data-p3="fold-missing"]');
+        return { open: b?.getAttribute('aria-expanded'), mark: m?.textContent?.trim() ?? '', shown: !!m?.checkVisibility(), name: b?.getAttribute('aria-label') ?? '' }; });
+      ok(missing.open === 'false' && missing.shown && missing.mark.endsWith('Not installed') && missing.name.endsWith(missing.mark),
+        `${where}: #5484 a missing code font is marked on the closed line (${JSON.stringify(missing)})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -45349,7 +45373,7 @@ console.log(`\n#5484 — every Color and Type setting can be reached, ${host}, $
 }
 // A total typed here, so the list can't shrink without this line changing too.
 const COUNT = new Set(STAGES.flatMap((s) => [...(s.settings ?? []), ...(s.shades ?? [])].map(([name]) => name))).size;
-ok(COUNT === 513, `#5484 the list holds every Color and Type setting there was on 2026-12-24, but the two tertiary text colors the owner removed (#6693), plus an added brand color's hex (#6787) and the two focus rings (#1966) (${COUNT})`);
+ok(COUNT === 515, `#5484 the list holds every Color and Type setting there was on 2026-12-24, but the two tertiary text colors the owner removed (#6693), plus an added brand color's hex (#6787), the two focus rings (#1966) and the Headings and Body fonts (#5484) (${COUNT})`);
 } // 5484-settings
 }
 

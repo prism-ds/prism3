@@ -9,7 +9,9 @@ type-to-search name field. The seven menus keep their title and their place in t
   left following.
 - **Mixed** when a row's types differ. Prism3's example reads Mixed for Headings: its eyebrow is set in the
   body face.
-- **A missing code font keeps the menus open**, since no row covers code and its warning is inside them.
+- **A missing code font is marked on the closed line**, since no row covers code and its warning is inside.
+  Holding the menus open instead was tried first: whether a font is installed differs by machine, so CI had
+  them open and they closed under the test when code was turned off.
 - **Not in this change:** the list of this computer's fonts on the web (Q-CT27 A), and moving the typeface
   library and "Set every text type to" into the list, as the drawing has them.
 - **Draft words:** "Fonts", "Headings", "Body", "Mixed".
