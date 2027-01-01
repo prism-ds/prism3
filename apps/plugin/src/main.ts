@@ -1550,9 +1550,12 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     // Every reading kept, for the end-of-run summary. 54 objects for a 648 build — the memory is nothing
     // and the alternative is a running aggregate that cannot report a distribution.
     const reports: ComponentProgress[] = [];
+    const depLines = new Map<string, readonly string[]>();
     const { alsoBuilt, r } = await labelAfterBuilds(async (landed: Landed) => {
       const alsoBuilt = await prebuildDependencies(def, {
-        defs: cat.defs, project, host: figma as unknown as DepHost, build: (d) => buildOne(d, [], landed),
+        defs: cat.defs, project, host: figma as unknown as DepHost,
+        // #6972: each one's miss lines kept, so its sizes are counted apart too.
+        build: async (d) => { const one = await buildOne(d, [], landed); depLines.set(d.id, one.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x))); return one; },
       });
       const r = await buildOne(def, reports, landed);
       return { alsoBuilt, r };
@@ -1618,7 +1621,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       const buildCauses = [...(own ? [] : r.set === null
         ? [cause('bad', def.id, CAUSE_WHAT.failed, [head[0], ...(missNote ? [missNote] : [])])]
         : [cause('warn', def.id, CAUSE_WHAT.built, [...(missNote ? [missNote] : []), ...(r.stale && staleItem ? [staleItem] : [])])]),
-        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [missesLine(d.misses)])),
+        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [depLines.has(d.id) ? missNoteOf(depLines.get(d.id)!) : missesLine(d.misses)])),
         ...unfinished.map((d) => cause('warn', d.id, CAUSE_WHAT.built, d.l.map((x) => x.slice(`${d.id}: `.length))))];
       // A missing furniture template makes the run a warning (Q284.3 A, `withTemplateWarning`); a missing `_Doc-block` is
       // the run's note, with the fix that works on this file (#3467 Q2 A, Q5 A; `fix` is read before the settle, above).

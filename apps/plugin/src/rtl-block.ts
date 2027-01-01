@@ -4,6 +4,7 @@
  * Nothing that was in the file before the run moves.
  */
 import { SET_GAP, pageBox } from './write-components';
+import { readBaseline } from './member-baseline';
 import { setNameOf, sourceIdOf } from './build-deps';
 import { isRtlName, isRtlNode, moveOwn, prism3Built, readTag, FURNITURE_NS, RTL_HEADER, rtlMoves, type XNode } from './canvas-furniture';
 import { ensureHeaderOver, HEADER_FOR_KEY, HEADER_GAP, headerFor, headerSize, type HeaderPage, type HNode, type PageHeaderApi, type PageHeaderOutcome } from './page-header';
@@ -59,18 +60,22 @@ const boxOf = (n: XNode): Box => pageBox(n as Parameters<typeof pageBox>[0]);
 const meets = (a: Box, b: Box): boolean => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 /** A page as it stood before a run wrote there: every node's id, and what already lay over the right-to-left block,
  *  with its box (a backdrop somebody put behind it, say). */
-export type Stood = { had: ReadonlySet<string>; over: ReadonlyMap<string, Box> };
+export type Stood = { had: ReadonlySet<string>; over: ReadonlyMap<string, Box>; /** #6822: each right-to-left set's width then. */ wide: ReadonlyMap<string, number> };
 /** Read BEFORE A RUN WRITES, so `seatRtl` moves only what the run drew, and `settleRtl` only for it. */
 export const stoodOver = (page: { readonly children: readonly unknown[] }): Stood => {
   const kids = page.children as readonly XNode[], block = kids.filter(isRtlNode), mine = block.map(boxOf);
   const over = mine.length ? kids.filter((n) => n.id && !block.includes(n)).map((n) => [n.id!, boxOf(n)] as const).filter(([, b]) => mine.some((m) => meets(b, m))) : [];
-  return { had: new Set(kids.flatMap((n) => (n.id ? [n.id] : []))), over: new Map(over) };
+  const wide = block.flatMap((n) => (n.id && (n.type === 'COMPONENT_SET' || n.type === 'COMPONENT') ? [[n.id, boxOf(n).width] as const] : []));
+  return { had: new Set(kids.flatMap((n) => (n.id ? [n.id] : []))), over: new Map(over), wide: new Map(wide) };
 };
 
 const union = (boxes: readonly Box[]): Box => {
   const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
   return { x, y, width: Math.max(...boxes.map((b) => b.x + b.width)) - x, height: Math.max(...boxes.map((b) => b.y + b.height)) - y };
 };
+/** #6822: whether a set's records name its own variants, as a set Prism3 built here does. A copy somebody made of a whole
+ *  set carries the original's stamps and records, which `prism3Built` reads as built: they name nodes the copy doesn't hold. */
+const recordsItself = (n: XNode): boolean => (n.type === 'COMPONENT_SET' ? (n.children ?? []) as readonly XNode[] : [n]).some((m) => !!m.id && readBaseline(m)?.id === m.id);
 /** Closer than `SET_GAP`, in both directions. */
 const crowds = (a: Box, b: Box): boolean => meets({ x: a.x - SET_GAP, y: a.y - SET_GAP, width: a.width + 2 * SET_GAP, height: a.height + 2 * SET_GAP }, b);
 type Size = { width: number; height: number };
@@ -133,10 +138,10 @@ export const seatRtl = (page: { readonly children: readonly unknown[] }, stood: 
   for (const set of made) {
     const group = withDrawn(set), at = union(group.map(boxOf));
     // Its component: the left-to-right set of that name. A mirrored icon has none, so it goes beside what the page holds.
-    // #6822: of several by that name, the ones Prism3 built. A copy somebody made reads as theirs (`prism3Built`: its record
-    // names the original's ids), so one parked far off sends nothing out to it.
+    // #6822: of several by that name, the ones whose records name their own variants, else the ones Prism3 built: a copy of
+    // it, parked far off, sends nothing out to it. Where none can be told apart, all of them.
     const named = sets.filter((c) => c.name === sourceIdOf(setNameOf(set.name ?? '')));
-    const built = named.filter(prism3Built), own = built.length ? built : named;
+    const self = named.filter(recordsItself), built = self.length ? self : named.filter(prism3Built), own = built.length ? built : named;
     const beside = (own.length ? own : sets).flatMap(withDrawn).map(boxOf);
     // Nothing to go beside: the page holds only what this run made, and the first of it stays where the build put it.
     if (!sets.length) { placed.push(at); obstacles.push(at); continue; }
@@ -144,7 +149,7 @@ export const seatRtl = (page: { readonly children: readonly unknown[] }, stood: 
     // the page, is in the way or isn't, and sends nothing out to it (#6815).
     const row = own.length ? union(own.flatMap(withDrawn).map(boxOf)) : null;
     const inRow = (c: XNode): boolean => !!row && boxOf(c).y < row.y + row.height && boxOf(c).y + boxOf(c).height > row.y;
-    const counted = sets.filter((c) => own.includes(c) || prism3Built(c) || (!named.includes(c) && inRow(c)));
+    const counted = sets.filter((c) => own.includes(c) || (!named.includes(c) && (prism3Built(c) || inRow(c))));
     const edge = union((counted.length ? counted : sets).flatMap(withDrawn).map(boxOf)).x;
     // Beside the block already there, where it lies left of the sets; one that lies anywhere else isn't joined.
     const joins = placed.length > 0 && union(placed).x + union(placed).width + SET_GAP <= edge;
@@ -188,12 +193,15 @@ export const settleRtl = (page: { readonly children: readonly unknown[] }, stood
         if (ours) notePlace(n);
       }
     };
-    const left = Math.min(...mine.map((b) => b.x)), right = Math.max(...mine.map((b) => b.x + b.width)), top = Math.min(...mine.map((b) => b.y));
-    // #6822: a set that only grew wider, into what starts to its right, moves left of it rather than under a whole column.
+    const right = Math.max(...mine.map((b) => b.x + b.width)), top = Math.min(...mine.map((b) => b.y));
+    // #6822: a set that grew wider, and meets only what starts past where it ended before, moves left of it rather than under
+    // a whole column. Room there is asked of every frame, one already partly under the set included.
+    const set = unit[0]!, was = stood?.wide.get(set.id ?? ''), now = boxOf(set);
     const hits = rest.filter((r) => mine.some((b) => meets(b, r)));
-    if (hits.every((r) => r.x > left)) {
+    if (was !== undefined && now.width > was && hits.every((r) => r.x >= now.x + was)) {
       const dx = Math.min(...hits.map((r) => r.x)) - SET_GAP - right;
-      if (!mine.some((b) => [...rest, ...others].some((r) => meets({ ...b, x: b.x + dx }, r)))) { move(dx, 0); continue; }
+      const there = [...shown.filter((n) => !block.includes(n) && !isSheetNode(n)).map(boxOf), ...others];
+      if (!mine.some((b) => there.some((r) => crowds({ ...b, x: b.x + dx }, r)))) { move(dx, 0); continue; }
     }
     let dy = 0;
     for (let hit = true; hit;) {

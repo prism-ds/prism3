@@ -474,14 +474,21 @@ console.log('7. the header over a page\'s right-to-left sets, and where they go'
 
   // #6822: three rare places. Each EXPECTED spot is worked out by hand from the boxes typed here.
   {
-    const member = (): ShimNode => { const v = { type: 'COMPONENT', name: 'size=small' } as ShimNode; marked(v); return v; };
-    // A copy somebody made of the component, parked far off: it carries no record of its own, so nothing is pulled out to it.
-    const copied: At[] = [select, pageHeader, ['select', -6000, 0, 900, 600]];
-    const was = pageOf('↳ Select', copied), stood = stoodOver(was), page = pageOf('↳ Select', [...copied, ['rtl/select', 20000, 0, 500, 200]]);
-    marked(page.children[0] as unknown as ShimNode);
-    (page.children[0] as unknown as ShimNode).children = [member()];
-    seatRtl(page, stood, HEADER);
-    ok(at(page, 'rtl/select') === '-1120,0', `7: #6822 a copy of the component parked far off: the new set still goes beside the one Prism3 built (${at(page, 'rtl/select')})`);
+    /** A variant as Prism3 stamps and records it, its record naming `recorded`. A duplicate keeps both under an id of its own. */
+    const member = (id: string, recorded: string): ShimNode => ({ type: 'COMPONENT', name: 'size=small', id,
+      getSharedPluginData: (_ns: string, k: string) => (k === 'memberStamp' ? '1.0.0|0123456789abcdef|99' : k === 'memberAsBuilt' ? JSON.stringify({ v: 3, id: recorded, nodes: {} }) : '') }) as unknown as ShimNode;
+    // A duplicate of the component, parked far off or near: it carries the original's stamp and record.
+    for (const x of [-6000, -1400]) {
+      const copied: At[] = [select, pageHeader, ['select', x, 0, 900, 600]];
+      const stood = stoodOver(pageOf('↳ Select', copied)), page = pageOf('↳ Select', [...copied, ['rtl/select', 20000, 0, 500, 200]]);
+      const [original, , copy] = page.children as unknown as ShimNode[];
+      original!.children = [member('original:1', 'original:1')];
+      copy!.children = [member('copy:1', 'original:1')];
+      seatRtl(page, stood, HEADER);
+      // Beside the original: 160 and the header's width left of it. At -1400 the copy itself is in the way there, so under it.
+      const got = at(page, 'rtl/select');
+      ok(x === -6000 ? got === '-1120,0' : got === '-1120,1040', `7: #6822 a duplicate of the component at ${x}: the new set still goes beside the one Prism3 built (${got})`);
+    }
 
     /** A headed row of right-to-left sets at y 700, `others` besides. */
     const row = (sets: At[], others: At[]) => {
@@ -497,10 +504,30 @@ console.log('7. the header over a page\'s right-to-left sets, and where they go'
       `7: #6822 only the first of two grown over: it moves down, and the header stays over the other (${at(two.pg, 'rtl/select')}; ${at(two.pg, 'rtl/text-field')}; ${two.head.x},${two.head.y})`);
 
     // Grown 300 wider, to 140, it reaches its component at 40: 160 clear of it is 300 to the left, not under the column.
-    const wider = row([['rtl/select', -660, 700, 800, 200]], [['select', 40, 0, 900, 3000]]);
-    const moved = settleRtlAfterUpdate(wider.pg);
+    /** The row as a run reads it, then `grow` on its first set, then settled. */
+    const grown = (sets: At[], others: At[], grow: (set: ShimNode, others: readonly ShimNode[]) => void) => {
+      const r = row(sets, others), stood = stoodOver(r.pg);
+      grow(r.pg.children.find((n) => n.name === sets[0]![0]) as unknown as ShimNode, r.pg.children as unknown as ShimNode[]);
+      return { ...r, moved: settleRtlAfterUpdate(r.pg, stood) };
+    };
+    const widen = (set: ShimNode): void => { (set as { width: number }).width = 800; };
+    const wider = grown([['rtl/select', -660, 700, 500, 200]], [['select', 40, 0, 900, 3000]], widen);
+    const moved = wider.moved;
     ok(at(wider.pg, 'rtl/select') === '-920,700' && `${wider.head.x},${wider.head.y}` === '-920,520' && moved.join() === 'rtl/select',
       `7: #6822 a set that grew into its component moves left of it, and the header with it (${at(wider.pg, 'rtl/select')}; ${wider.head.x},${wider.head.y}; ${moved.join()})`);
+
+    // Somebody's set under its component, starting 20 to the left of it, and the component grows taller: down, not out.
+    const under = grown([['rtl/select', 20, 760, 500, 200]], [['select', 40, 0, 900, 600]], (_, all) => { (all[0] as { height: number }).height = 750; });
+    ok(at(under.pg, 'rtl/select') === '20,1170', `7: #6822 a set that did not grow wider is not moved left (${at(under.pg, 'rtl/select')})`);
+    // It grows taller onto a note that starts past its left edge: down.
+    const taller = grown([['rtl/select', -660, 700, 500, 200]], [['select', 40, 0, 900, 600], ['note', -640, 950, 300, 100]], (set) => { (set as { height: number }).height = 300; });
+    ok(at(taller.pg, 'rtl/select') === '-660,1390', `7: #6822 a set that grew taller goes under what it met (${at(taller.pg, 'rtl/select')})`);
+    // Wider, with a frame on the left 100 short of where it would land: no room, so under.
+    const full = grown([['rtl/select', -660, 700, 500, 200]], [['select', 40, 0, 900, 3000], ['note', -1120, 650, 100, 300]], widen);
+    ok(at(full.pg, 'rtl/select') === '-660,3340', `7: #6822 no room 160 clear on the left: under its component (${at(full.pg, 'rtl/select')})`);
+    // A frame of theirs already partly under the set is room taken too: it is not slid over.
+    const backed = grown([['rtl/select', -660, 700, 500, 200]], [['select', 40, 0, 900, 3000], ['note', -860, 700, 250, 200]], widen);
+    ok(at(backed.pg, 'rtl/select') === '-660,3340', `7: #6822 a frame already under it is not slid over (${at(backed.pg, 'rtl/select')})`);
   }
 
   // #6877: the block's header goes where its set was moved; one a person moved stays.
