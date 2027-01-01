@@ -5382,10 +5382,20 @@
           "$value": "1300ms",
           "$description": "duration primitive — 1300ms (literal; the semantic tier names the use)"
         },
+        "1500": {
+          "$type": "duration",
+          "$value": "1500ms",
+          "$description": "duration primitive — 1500ms (literal; the semantic tier names the use)"
+        },
         "1600": {
           "$type": "duration",
           "$value": "1600ms",
           "$description": "duration primitive — 1600ms (literal; the semantic tier names the use)"
+        },
+        "2000": {
+          "$type": "duration",
+          "$value": "2000ms",
+          "$description": "duration primitive — 2000ms (literal; the semantic tier names the use)"
         },
         "2600": {
           "$type": "duration",
@@ -5438,6 +5448,11 @@
           "$type": "duration",
           "$value": "{pds3.motion.duration-ms.1300}",
           "$description": "motion duration longest — 1300ms (tempo: standard)"
+        },
+        "slowest": {
+          "$type": "duration",
+          "$value": "{pds3.motion.duration-ms.1500}",
+          "$description": "motion duration slowest — 1500ms (tempo: standard)"
         },
         "spin": {
           "$type": "duration",
@@ -5496,6 +5511,11 @@
           "$value": "{pds3.motion.duration-ms.100}",
           "$description": "reduce-motion longest — 100ms"
         },
+        "slowest": {
+          "$type": "duration",
+          "$value": "{pds3.motion.duration-ms.100}",
+          "$description": "reduce-motion slowest — 100ms"
+        },
         "spin": {
           "$type": "duration",
           "$value": "{pds3.motion.duration-ms.2600}",
@@ -5527,6 +5547,11 @@
           "$type": "duration",
           "$value": "{pds3.motion.duration-ms.300}",
           "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every tempo"
+        },
+        "hold": {
+          "$type": "duration",
+          "$value": "{pds3.motion.duration-ms.2000}",
+          "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every tempo"
         }
       },
       "easing": {
@@ -6011,6 +6036,37 @@
               "delay": "{pds3.motion.preset.expand.delay}"
             },
             "$description": "preset expand — the normal step on the default role (standard), at once"
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{pds3.motion.duration.normal}",
+              "$description": "preset expand exit duration — the normal step"
+            },
+            "easing": {
+              "$type": "cubicBezier",
+              "$value": "{pds3.motion.easing-role.default}",
+              "$description": "preset expand exit easing — the default role (standard)"
+            },
+            "delay": {
+              "$type": "duration",
+              "$value": "{pds3.motion.duration-ms.0}",
+              "$description": "preset expand exit delay — none, it starts at once"
+            },
+            "duration-reduced": {
+              "$type": "duration",
+              "$value": "{pds3.motion.duration-reduced.normal}",
+              "$description": "preset expand exit reduced duration — the normal step's reduced twin, derived from the duration"
+            },
+            "transition": {
+              "$type": "transition",
+              "$value": {
+                "duration": "{pds3.motion.preset.expand.exit.duration}",
+                "timingFunction": "{pds3.motion.preset.expand.exit.easing}",
+                "delay": "{pds3.motion.preset.expand.exit.delay}"
+              },
+              "$description": "preset expand exit — the normal step on the default role (standard), at once"
+            }
           }
         },
         "step": {
