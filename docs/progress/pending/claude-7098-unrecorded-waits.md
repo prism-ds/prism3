@@ -18,4 +18,4 @@
 
 **On #7129's control.** The waiting set's choices are the same group of choices an edited set has, drawn by `choicesOf` and `chosenOf`, with none chosen until somebody picks. It goes under the row's text at every width, as three choices don't fit beside it. Its box, once a choice is made, is the way back out of the run. "Stop listing" isn't offered in such a set: its own choice says what becomes of every variant in it.
 
-**An icon on a variant with no record (#6979).** The update moves a swap property's default, and Figma switches every variant that shows it, kept or not. #6960 holds the default where the record shows somebody chose the icon. With no record nothing can, so every icon on a variant this run keeps or skips now holds it.
+**An icon on a variant with no record (#6979).** The update moves a swap property's default, and Figma switches every variant that shows it, kept or not. #6960 holds the default where the record shows somebody chose the icon. With no record nothing can, so every icon on a variant this run keeps or skips now holds it. A retired one doesn't: it is never written, so no choice would ever let the default go.
