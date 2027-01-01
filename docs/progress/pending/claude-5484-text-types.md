@@ -20,3 +20,7 @@ page, each setting is in its group, and the "Advanced" marks go with the switch 
   sizes.
 - **Pictures:** `docs/superpowers/notes/5484-text-types/`.
 - **Guide:** `docs/public/guides/theme-a-brand.md` named a "Show N advanced settings" button Type no longer had; it now says which lines start closed.
+- **After review:** a press on the sample (#7150) opens a closed text type (`shell/open-setting.ts` walks every
+  `[data-fold]`, not only sections). A closed line says what is wrong inside it ("8px is below the contrast
+  floors’ sizes", or "Refused"; both DRAFT), has `aria-controls`, and a search cleared leaves it open while it
+  holds a picker or a refusal. The separate pass that forced lines open after a redraw is gone.
