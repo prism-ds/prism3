@@ -104,10 +104,25 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   const f = await file(); await f.draw();
   f.set.x = 2000;
   is([await f.due(), await movedSetsOf(new Map([['divider', f.set]]), async (id) => f.page.children.find((n: Any) => n.id === id) ?? null)], [1, ['divider']], 'moved/a set dragged away from its sheets is due');
-  await f.draw();
+  const BACK = ['The usage sheet for divider is back under its set. Somebody had moved one of the two'];
+  const followed = await f.draw();
   is([at(f.sheets()), await f.due()], [[2000, 760], 0], 'moved/and they follow it');
   f.sheets().y = 5000;
   is(await f.due(), 1, 'moved/so is one whose sheets were dragged');
+  // #7106: the run says it put them back. Mutation: `sheetsMovedByHand` giving false (`set-moved.ts`) → these; giving true → `moved back/not said again`.
+  const dragged = await f.draw();
+  is([panelItems(followed), panelItems(dragged), at(f.sheets())], [BACK, BACK, [2000, 760]], '#7106 moved back/the run says so, whichever of the two was moved');
+  is(panelItems(await f.draw()), [], '#7106 moved back/not said again, where nothing was moved');
+  // #7218's review: the set and its sheets moved to another page by a run, which leaves the mark of the page before. Mutation: `a.parent === idOf(set.parent)` out of `sheetsMovedByHand` → this.
+  const g = await file(); await g.draw();
+  const other = g.host.page('↳ Elsewhere'), moved0 = g.sheets();
+  for (const n of [g.set, moved0]) other.appendChild(n);
+  moved0.y = 5000;
+  is(panelItems(await g.draw()), [], '#7106 moved back/on another page, where a run put the two');
+  // One another set reaches is out of its place by nobody's hand.
+  box(f, 'badge', 2000, 900, 500, 300, 'COMPONENT_SET');
+  const reached = await f.draw();
+  is([panelItems(reached), at(f.sheets())[1] > 760], [[], true], '#7106 moved back/one a set reaches moves with nothing said of anybody');
 }
 {
   // The header names the brand, so one that was renamed has every component's sheets due.
