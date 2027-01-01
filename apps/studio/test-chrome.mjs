@@ -44082,7 +44082,9 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       // From the review of #6430: with the rest open, Details on the last card opened under the window's edge, unscrolled.
       await cardPut(page, CARDS.danger);
       await cardPut(page, { ...CARDS.warning, detail: `${CARDS.warning.detail}. `.repeat(6), actions: [{ label: 'Open the newer brand that the other tab has saved since this one was opened here', hook: 'card-act' }] });
-      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      // #6946: a worse message that arrived with focus on the warning's card opened the stack already.
+      if ((await page.locator('[data-p3="message-more"]').getAttribute('aria-expanded')) !== 'true') await hooks.click(page.locator('[data-p3="message-more"]'));
+      await settle(page);
       const low = page.locator('[data-p3="message-card"]').last().locator('[data-p3="message-detail"]');
       if (await low.evaluate((n) => n.open)) { await hooks.click(low.locator('summary')); await settle(page); }
       await hooks.click(low.locator('summary')); await settle(page);
