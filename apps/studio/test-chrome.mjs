@@ -977,7 +977,7 @@ const BRAND_LEVERS_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namesp
 /** Type in the two panes (S6.2): the controls its levers must render, by hook (Faces: the library's Add face, the
  *  face for each text type, the closed groups; the way on to Shape). The lent legacy region is `INSPECT_LEGACY`'s. */
 const TYPE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="face-add-input"]', '[data-p3="face-add"]', '[data-p3="family-select"]',
-  '[data-p3="family-all-apply"]', '[data-p3="box-fold"]', '[data-p3="type-continue"]'];
+  '[data-p3="family-all-apply"]', '[data-p3="box-fold"]', '[data-p3="font-pair-input"]', '[data-p3="type-continue"]'];
 /** Shape & depth in the two panes (S7; #4812 merged Depth's in): the controls its levers must render, by hook (Density's
  *  chips and the way to Components, Radius' slider and Control shape's line, Base radius' picker, the shadow softness
  *  and the two tint sliders, every one shown since #4812, and the way on to Motion). */
@@ -10054,7 +10054,7 @@ for (const host of ['web', 'figma']) {
       });
       const lib = [...pane.querySelectorAll('[data-p3="face-row"]')].map((row) => ({ slug: row.dataset.slug, first: row.querySelector('.p3-fill-name')?.firstElementChild?.className ?? null,
         tok: row.querySelector('.p3-fill-name')?.dataset.role ?? null, drawn: !!row.querySelector('.p3-fill-tok') }));
-      const lsecs = [...pane.querySelectorAll('[data-p3="lever-section"]')].slice(0, 2);
+      const lsecs = [...pane.querySelectorAll('[data-p3="lever-section"]')].slice(1, 3);   // after Fonts (#5484)
       const prev = [...document.querySelectorAll('[data-p3="type-style-guide"] .psec')].find((x) => x.querySelector('.psec-t')?.textContent === 'Font families');
       return {
         blocks: ['lever-typography-typeface-library', 'lever-typography-families'].map((hk) => pane.querySelectorAll(`[data-p3="${hk}"]`).length),
@@ -10085,7 +10085,7 @@ for (const host of ['web', 'figma']) {
     // and the remove button are drawn without any fold: neither of the two sections TY1 A made holds a Show advanced, and
     // Apply to all sits in the family section, in no fold's body.
     const fam = await page.evaluate(() => {
-      const secs = ['#p3-lsec-type-0', '#p3-lsec-type-1'].map((id) => document.querySelector(id));
+      const secs = ['#p3-lsec-type-1', '#p3-lsec-type-2'].map((id) => document.querySelector(id));
       const all = document.querySelector('[data-p3="family-all-apply"]');
       return { titles: secs.map((x) => x?.querySelector('.p3-lsec-title')?.textContent ?? null), folds: secs.reduce((a, x) => a + (x ? x.querySelectorAll('.p3-advrow, [aria-controls^="p3-advb"]').length : 99), 0),
         all: !!all && !!secs[1]?.contains(all), inFold: !!all?.closest('.p3-advbody'),
@@ -10816,7 +10816,7 @@ console.log(`\nType (S6.3)\n${'='.repeat(78)}`);
  *  font family sections with Font families). */
 // #3079 (owner decision 2026-11-18 A): Scale, then Text types (the cards), then Every text type; the cards reveal the
 // preview's Scale and Every text type its Weights and styles.
-const TYPE_PAIRS = [['Typeface library', 'Font families'], ['Font family for each text type', 'Font families'], ['Scale', 'Scale'], ['Weights', 'Weights and styles'], ['Text types', 'Scale'], ['Every text type', 'Weights and styles']];
+const TYPE_PAIRS = [['Fonts', 'Font families'], ['Typeface library', 'Font families'], ['Font family for each text type', 'Font families'], ['Scale', 'Scale'], ['Weights', 'Weights and styles'], ['Text types', 'Scale'], ['Every text type', 'Weights and styles']];
 /** The S6.3 sections' descriptions, DRAFT, literal (the preview's paired section says the same, Q23). */
 // #3079: the levers' own copy (DRAFT); the preview keeps its sections' copy, so Scale's two descriptions now differ.
 const TYPE_S63_COPY = {
@@ -11985,8 +11985,8 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
       }, i);
       return { f, j };
     };
-    const ja = await jumpTo(2);
-    ok(Math.abs(ja.j.rel) <= 2 && ja.j.focus === 'p3-lsec-type-2', `QA-B17: the Scale jump link lands its section at the top of the levers pane, and focuses it (${JSON.stringify(ja.j)})`);
+    const ja = await jumpTo(3);
+    ok(Math.abs(ja.j.rel) <= 2 && ja.j.focus === 'p3-lsec-type-3', `QA-B17: the Scale jump link lands its section at the top of the levers pane, and focuses it (${JSON.stringify(ja.j)})`);
     ok(ja.f.g.steps === 1 && ja.f.g.between >= 2, `QA-B17: without reduced motion a jump link makes one scroll and is drawn through positions on its way (${ja.f.g.steps} scroll(s), drawn ${JSON.stringify(ja.f.g.drawn)})`);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const jb = await jumpTo(3);
@@ -17634,7 +17634,7 @@ const EXPECT_HEADINGS = {
     // its lever's name; "Font families" is gone from the levers.
     // #3079 (owner decision 2026-11-18 A): Scale, one card per text type (each card's name an L2, its menus and rows L3),
     // then Every text type; read with every closed group open.
-    L1: ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'],
+    L1: ['Fonts', 'Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'],
     L2: ['Type scale', 'Headings scale between mobile and desktop', 'Display', 'Largest display size', 'Title', 'Body', 'Label', 'Caption',
       'Caption sizes', 'Eyebrow', 'Code', 'Underlined link styles', 'Underline thickness and offset', 'Line height', 'Letter spacing'],
     L3: ['Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights Display comes in'],
@@ -27927,7 +27927,7 @@ if (runs('3911')) {
 if (runs('3079')) {
 console.log(`\nType around the text types (#3079)\n${'='.repeat(78)}`);
 {
-  const SECTIONS = ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types'];
+  const SECTIONS = ['Fonts', 'Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types'];
   const CARDS = ['display', 'title', 'body', 'label', 'caption', 'eyebrow', 'code'];
   const LH = ['1.05', '1.15', '1.25', '1.40', '1.50', '1.65', '1.75'];
   const LH_TOK = ['tight', 'snug', 'compact', 'cozy', 'normal', 'relaxed', 'loose'].map((r) => `line-height-role.${r}`);
@@ -35918,7 +35918,7 @@ const FLOOR_LINE_5185 = 'The background the 47 colors below are checked against.
 const FLOOR_NOT_5185 = 'Primary text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const FLOOR_NOT_SUBTLE_5185 = 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const UNDERLINE_5185 = { line: 'underline', thickness: '0.65px', offset: '3.25px' };   // 0.05em and 0.25em of 13px
-const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'];
+const TYPE_JUMPS_5185 = ['Fonts', 'Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'];
 const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
 const where = '5185 web light 1280';
 try {
@@ -36032,7 +36032,7 @@ try {
   ok(JSON.stringify(titled) === JSON.stringify(TYPE_JUMPS_5185), `${where}: #5185 each jump link's target is the section of that title — read ${JSON.stringify(titled)}`);
   await hooks.click(page.locator('[data-p3="type-jump-link"]', { hasText: 'Scale' }));
   const focused = await page.evaluate(() => document.activeElement?.id ?? null);
-  ok(focused === 'p3-lsec-type-2', `${where}: #5185 the Scale link moves focus to the Scale section — focus on ${JSON.stringify(focused)}`);
+  ok(focused === 'p3-lsec-type-3', `${where}: #5185 the Scale link moves focus to the Scale section — focus on ${JSON.stringify(focused)}`);
   ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
 } catch (e) {
   ok(false, `${where}: the case stopped — ${stopped(e)}`);
@@ -38704,6 +38704,73 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
   } finally { await ctx.close(); }
 }
 } // 5484-tiles
+
+if (runs('5484-fonts')) {
+console.log(`\n#5484 — Headings and Body, the two fonts first on Type (Q-CT6)\n${'='.repeat(78)}`);
+// EXPECTED is typed: Prism3's faces and which text types each row sets. What a name writes is read from the stored brand.
+// MUTATIONS → by name (type.ts): `pairOf` answering the type's own pair → `a type that follows Label is listed under Body`;
+// `write` setting a type that follows → `a caption that follows Body`; the families fold dropped → `starts closed`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-fonts ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900, query: host === 'web' ? '?p3-test-hooks' : '' });
+  let step = 'opening';
+  try {
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="font-pair"]')].map((r) => ({
+      pair: r.dataset.pair, value: r.querySelector('input').value, holder: r.querySelector('input').placeholder, types: r.querySelector('[data-p3="font-pair-types"]').textContent,
+      face: r.querySelector('.p3-fontpair-ag').style.fontFamily })));
+    await goPlace(page, 'type', true);
+    await hooks.need(page, '[data-p3="font-pair"]');
+    const was = await rows();
+    ok(JSON.stringify(was.map((r) => [r.pair, r.value, r.holder, r.types])) === '[["headings","","Mixed","Display, Title, Eyebrow"],["body","Inter","","Body, Label, Caption"]]',
+      `${where}: #5484 Headings and Body say their font and what they set (${JSON.stringify(was)})`);
+    const fold = await page.evaluate(() => ({ open: document.querySelector('[data-p3="section-fold"][data-key="type-families"]')?.getAttribute('aria-expanded'),
+      shown: [...document.querySelectorAll('[data-p3="family-row"]')].filter((n) => n.checkVisibility()).length }));
+    ok(fold.open === 'false' && fold.shown === 0, `${where}: #5484 the menu for each text type starts closed (${JSON.stringify(fold)})`);
+    const give = async (pair, name) => {
+      const input = page.locator(`[data-p3="font-pair"][data-pair="${pair}"] [data-p3="font-pair-input"]`);
+      await hooks.fill(input, name);
+      await input.press('Enter');
+      await page.waitForTimeout(250);
+    };
+    step = 'a heading font';
+    await give('headings', 'Georgia');
+    // The web keeps the brand where the test reads it; the panel's is read off the rows, which redraw from the brand.
+    const head = (await persisted(page))?.typography?.families ?? null;
+    const now = await rows();
+    ok(now[0].value === 'Georgia' && now[1].value === 'Inter' && (host !== 'web' || (['display', 'title', 'eyebrow'].every((g) => head?.[g] === 'Georgia') && head.body !== 'Georgia')),
+      `${where}: #5484 a Headings font is written to Display, Title and Eyebrow alone (${JSON.stringify({ head, now: now.map((r) => r.value) })})`);
+    if (host === 'web') {
+      // An eyebrow with no font of its own follows Label, so it is Body's.
+      step = 'an eyebrow that follows';
+      await page.evaluate(() => window.__prism3TestEdit('typography.families.eyebrow', undefined));
+      await page.waitForTimeout(250);
+      const followed = await rows();
+      ok(followed[0].types === 'Display, Title' && followed[1].types === 'Body, Label, Caption, Eyebrow',
+        `${where}: #5484 a type that follows Label is listed under Body (${JSON.stringify(followed.map((r) => r.types))})`);
+      await give('headings', 'Verdana');
+      const after = (await persisted(page))?.typography?.families ?? {};
+      ok(after.display === 'Verdana' && after.title === 'Verdana' && after.eyebrow === undefined, `${where}: #5484 an eyebrow that follows Label is left following when Headings changes (${JSON.stringify(after)})`);
+      // Caption follows Body, in the same row, so a Body font leaves it following.
+      step = 'a caption that follows';
+      await page.evaluate(() => window.__prism3TestEdit('typography.families.caption', undefined));
+      await page.waitForTimeout(250);
+      await give('body', 'Tahoma');
+      const own = (await persisted(page))?.typography?.families ?? {};
+      ok(own.body === 'Tahoma' && own.label === 'Tahoma' && own.caption === undefined && own.eyebrow === undefined, `${where}: #5484 a caption that follows Body is left following when Body changes (${JSON.stringify(own)})`);
+      // MUTATION → by name: `foldSection` never forced (type.ts) → `a missing code font`.
+      step = 'a missing code font';
+      await page.evaluate(() => window.__prism3TestEdit('typography.families.code', 'Nofont Mono'));
+      await page.waitForTimeout(250);
+      const missing = await page.evaluate(() => ({ open: document.querySelector('[data-p3="section-fold"][data-key="type-families"]')?.getAttribute('aria-expanded'),
+        said: !!document.querySelector('[data-p3="family-missing"]')?.checkVisibility() }));
+      ok(missing.open === 'true' && missing.said, `${where}: #5484 a missing code font keeps the menus open, so its warning is read (${JSON.stringify(missing)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-fonts
 
 if (runs('5484-names')) {
 console.log(`\n#5484 — a Color or Type row leads with its plain name, and its token is one step away\n${'='.repeat(78)}`);

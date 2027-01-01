@@ -1305,6 +1305,9 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-secfold-bad { display: inline-flex; align-items: center; gap: var(--p3-space-025); color: var(--p3-bad-text); font-size: var(--p3-fs-12); }
 /* The line over the closed groups is a section title, with a title's space under it (TY2 A). */
 /* #5484 (Q-CT1 A, Type): a fold that is one line over its lever block, whose own title that line says. */
+/* #5484 (Q-CT6): Headings and Body, each a specimen beside its name field. */
+.p3-fontpair { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--p3-space-200); align-items: start; }
+.p3-fontpair-ag { min-width: var(--p3-space-400); font-size: var(--p3-space-400); line-height: var(--p3-lh-compact); }
 .p3-foldbox { position: relative; }
 /* The line overhangs its own padding, so the title sits where a lever's name would and the press target stays tall. */
 .p3-boxfold { width: 100%; border-width: 0; justify-content: flex-start; gap: var(--p3-space-100); padding-inline: 0; padding-block: var(--p3-space-100); margin: calc(-1 * var(--p3-space-100)) 0; }

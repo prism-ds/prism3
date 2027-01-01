@@ -127,6 +127,7 @@ export const STAGES = [
   { place: 'color-fills', state: 'subtle text and icons on', shades: fill(both(`${under('text.', SUBTLE)} ${under('icon.', SUBTLE)}`)) },
 
   { place: 'type', state: 'as it opens', settings: [
+    [`${T} › Headings font`, '[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-input"]'], [`${T} › Body font`, '[data-p3="font-pair"][data-pair="body"] [data-p3="font-pair-input"]'],
     [`${T} › Add font family, its name`, at('face-add-input')], [`${T} › Add font family`, at('face-add')],
     ...each(TYPES, (g) => [[`${T} › ${g} family`, `${at('family-select')}[data-group="${g}"]`]]),
     [`${T} › Arabic, the way to its font`, at('type-arabic-link')], [`${T} › Set every text type to`, at('family-all-select')], [`${T} › Set every text type to, Apply to all`, at('family-all-apply')],

@@ -93,7 +93,15 @@ export const familyAuto = (face: string): string => `Auto · follows Light (${fa
 /** #5997: Auto for a text type that takes another's font, naming it. DRAFT, listed in the PR. */
 export const familyFollows = (type: string, face: string): string => `Auto · follows ${type} (${face})`;
 /** The page's own copy (S6.2). APPROVED by the owner on 2026-10-02 unless marked otherwise. */
+/** #5484 (Q-CT6): the two fonts on Type's first view, and the text types each one sets. The split is the drawing's and a DRAFT. */
+const FONT_PAIRS = [
+  { id: 'headings', label: 'Headings', groups: ['display', 'title', 'eyebrow'] },
+  { id: 'body', label: 'Body', groups: ['body', 'label', 'caption'] },
+] as const;
 export const TYPE_COPY = {
+  /** DRAFT: a pair whose text types don't share one font. */
+  fontsMixed: 'Mixed',
+  fontsTitle: 'Fonts',
   libraryLabel: 'Typeface library',
   libraryTip: 'Fonts the brand can use: those in use, and any you add.',
   familiesLabel: 'Font family for each text type',
@@ -399,6 +407,69 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     wrap.append(line);
     if (addError) wrap.append(hook(stateLine(addError, 'warn'), 'face-add-error'));
     return wrap;
+  };
+
+  // ── Headings and Body (#5484, Q-CT6) ──────────────────────────────────────────────
+  /** One row per pair: a specimen, a type-to-search name field (#113's, over this Figma's fonts; a typed name on the web),
+   *  and what it sets. A pair whose types differ reads Mixed and writes nothing until a name is given. */
+  const fontPairs = (): Item[] => {
+    const ty = theme.typography;
+    const mode = currentMode;
+    const fams = ty.familiesByMode?.[mode] ?? ty.families;
+    const f = fonts();
+    /** The type `g` takes its font from while it has none of its own (#5997), or null. */
+    const follows = (g: string): string | null => {
+      const unset = mode === 'light' ? getPath(brandState, `typography.families.${g}`) === undefined : !getModeLever(mode, `families.${g}`);
+      return unset ? followedFamily(mode, g)?.group ?? null : null;
+    };
+    // A type that follows one in the other pair takes that pair's font, so it is listed and set there: the drawing puts
+    // Eyebrow under Headings, and one that follows Label would stop following if Headings wrote it.
+    const pairOf = (g: string): string => {
+      const via = follows(g) ?? g;
+      return FONT_PAIRS.find((p) => (p.groups as readonly string[]).includes(via))!.id;
+    };
+    const members = TYPE_GROUP_ORDER.filter((g) => FONT_PAIRS.some((p) => (p.groups as readonly string[]).includes(g)));
+    return FONT_PAIRS.map((pair) => {
+      const groups = members.filter((g) => pairOf(g) === pair.id);
+      const faces = groups.map((g) => fams.find((x) => x.group === g)?.stack[0] ?? '');
+      const shared = faces.every((x) => x === faces[0]) ? faces[0]! : '';
+      const row = hook(h('div', 'p3-fontpair'), 'font-pair');
+      row.dataset.pair = pair.id;
+      const ag = h('span', 'p3-fontpair-ag', 'Ag');
+      ag.dataset.content = '';
+      ag.setAttribute('aria-hidden', 'true');
+      ag.style.fontFamily = stackOf(groups[0]!);
+      const id = `p3-font-${pair.id}`;
+      const lab = h('label', 'p3-field-label', pair.label);
+      lab.htmlFor = id;
+      const write = (raw: string): void => {
+        const face = raw.trim();
+        if (!face || face === shared) return;
+        edit('typography.families', () => {
+          // One that follows another of this pair is left following it (#5997).
+          for (const g of groups) if (!follows(g)) setFamily(mode, g, face);
+        });
+      };
+      const field = textField(id, 'font-pair-input', { onCommit: (v) => write(v) });
+      field.el.placeholder = shared ? '' : TYPE_COPY.fontsMixed;
+      field.set(shared);
+      field.el.disabled = isDerived(mode);
+      const combo = fontCombo(field.el, f.hostFonts, { id: `${id}-font`, list: `font-pair-list`, option: 'font-pair-option', picked: write });
+      field.el.addEventListener('keydown', (e) => { if (combo.key(e)) e.preventDefault(); });
+      const says = hook(subLine(groups.map((g) => S63.groupName(g)).join(', ')), 'font-pair-types');
+      const body = h('div', 'p3-field');
+      body.append(lab, combo.el, says);
+      const missing = [...new Set(faces.filter(Boolean))].map((x) => faceStatus(x, f)).find((st) => !st.ok);
+      if (missing) {
+        const note = hook(h('span', 'p3-face-stat'), 'font-pair-status');
+        note.dataset.kind = 'warn';
+        note.title = missing.title;
+        note.append(...marked(missing.label));
+        body.append(note);
+      }
+      row.append(ag, body);
+      return { el: row, said: `${TYPE_COPY.fontsTitle} ${pair.label} ${groups.join(' ')}`.toLowerCase(), key: 'typography.families' };
+    });
   };
 
   // ── the face for each text type, for the previewed mode ────────────────────────────────────────
@@ -1483,7 +1554,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   // ── the sections ──────────────────────────────────────────────────────────────────────────────
   /** Scale (#3079): the three scale chips, then, with advanced, how headings scale between mobile and desktop. */
   const scaleSection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 2);
+    const el = sectionShell(s.title, s.desc, 3);
     const out: Item[] = [...typeScale()];
     for (const it of out) el.append(it.el);
     const f = fluidBlock();
@@ -1496,7 +1567,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   };
   /** Text types (#3079, Q3079.1 A): one card per text type, in the order every Type table lists them. */
   const typesSection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 4);
+    const el = sectionShell(s.title, s.desc, 5);
     const { light } = modeNow();
     if (!light) el.append(subLine(S63.mobileBrandWide));
     const out: Item[] = [];
@@ -1510,7 +1581,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   };
   /** #5484 (Q-CT16 A): the number behind each weight name, on the first view, titled by the lever's own name (said once). */
   const weightsSection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 3);
+    const el = sectionShell(s.title, s.desc, 4);
     const out = weightRows();
     el.append(out[0]!.el);
     if (out[0]!.block) promoteLever(el, out[0]!.block);
@@ -1518,7 +1589,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   };
   /** Every text type (#3079): the brand-wide settings, drawn only with advanced. */
   const everySection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 5);
+    const el = sectionShell(s.title, s.desc, 6);
     const out: Item[] = [linksBlock(), underline(), spacingNames('lineHeights'), spacingNames('letterSpacings')];
     for (const it of out) el.append(it.el);
     // #5484 (Q-CT1 A): closed and counted, one setting per name it writes.
@@ -1540,9 +1611,16 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     el.append(head);
     return el;
   };
+  /** #5484 (Q-CT6): Headings and Body, first on the page. */
+  const fontsSection = (s: Section): { el: HTMLElement; items: Item[] } => {
+    const el = sectionShell(s.title, s.desc, 0);
+    const out = fontPairs();
+    for (const it of out) el.append(it.el);
+    return { el, items: out };
+  };
   /** TY1 A (#2190): the typeface library, its own section, titled by the lever's own name, which it says once (BG1 A). */
   const librarySection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 0);
+    const el = sectionShell(s.title, s.desc, 1);
     const lib = library();
     el.append(lib.el);
     if (lib.block) promoteLever(el, lib.block);
@@ -1552,7 +1630,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
    *  to all, always shown: the owner (2026-10-03, #2036) keeps the families out of Show advanced, "a major brand
    *  lever". It and the remove button were behind S6.2's fold (Q64). */
   const familiesSection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 1);
+    const el = sectionShell(s.title, s.desc, 2);
     const out: Item[] = [];
     const fams = families();
     el.append(fams[0].el);
@@ -1561,6 +1639,10 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const a = applyAll();
     el.append(a.el);
     out.push(a);
+    // #5484 (Q-CT6): folded, one setting per text type; Headings and Body above set most of them.
+    // Code is in neither row above, so a code font that is missing keeps these open: the warning naming it is in here.
+    const code = (theme.typography.familiesByMode?.[currentMode] ?? theme.typography.families).find((f) => f.group === 'code')?.stack[0];
+    foldSection(el, 'type-families', [...el.querySelectorAll<HTMLElement>('[data-p3="family-row"]')].map((n) => ({ el: n })), !!code && !faceStatus(code, fonts()).ok);
     return { el, items: out };
   };
 
@@ -1595,14 +1677,15 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const intro = h('div', 'p3-tintro');
     intro.append(h('p', 'p3-intro', PAGE.intro), jumps());
     const parts: HTMLElement[] = [intro];
-    const [libS, famS, scaleS, weightsS, typesS, everyS] = PAGE.sections;
+    const [fontsS, libS, famS, scaleS, weightsS, typesS, everyS] = PAGE.sections;
+    const px = fontsSection(fontsS);
     const lx = librarySection(libS);
     const fx = familiesSection(famS);
     const sc = scaleSection(scaleS);
     const wt = weightsSection(weightsS);
     const tx = typesSection(typesS);
-    parts.push(lx.el, fx.el, sc.el, wt.el, tx.el);
-    items.push(...lx.items, ...fx.items, ...sc.items, ...wt.items, ...tx.items);
+    parts.push(px.el, lx.el, fx.el, sc.el, wt.el, tx.el);
+    items.push(...px.items, ...lx.items, ...fx.items, ...sc.items, ...wt.items, ...tx.items);
     {
       const ex = everySection(everyS);
       parts.push(ex.el);

@@ -1,0 +1,18 @@
+## (2027-01-01) — Headings and Body lead Type, and the menu for each text type folds (#5484)
+
+Q-CT6, the first slice. Type opens on **Fonts**: a Headings row and a Body row, each a specimen beside a
+type-to-search name field. The seven menus keep their title and their place in the page, closed.
+
+- **What a row sets** is the drawing's split: Headings is Display, Title and Eyebrow; Body is Body, Label and
+  Caption. A type that has no font of its own and follows a type in the other row is listed and set there, so
+  writing Headings does not end an eyebrow's following of Label. A type following another in its own row is
+  left following.
+- **Mixed** when a row's types differ. Prism3's example reads Mixed for Headings: its eyebrow is set in the
+  body face.
+- **A missing code font keeps the menus open**, since no row covers code and its warning is inside them.
+- **Not in this change:** the list of this computer's fonts on the web (Q-CT27 A), and moving the typeface
+  library and "Set every text type to" into the list, as the drawing has them.
+- **Draft words:** "Fonts", "Headings", "Body", "Mixed".
+- **Size:** Studio's script grows 341 B gzip and the chrome CSS 220 B. Both were already over their warning
+  sizes. Nothing is taken out.
+- **Pictures:** `docs/superpowers/notes/5484-headings-body/`.
