@@ -435,7 +435,8 @@ failure's reason is kept while the plugin is open. `test-docs-state.ts` and `tes
 frame of two sheets, Overview and Guidance, 2200 wide each and 200 apart. What they say is `src/usage-plan.ts`, from the
 engine's doc section model (`component-doc-sections.ts`), the one the Markdown page renders; a section with no data is not drawn.
 How they look is `src/usage-sheet.ts`, from the shared Docs parts (`src/docs-parts.ts`) on File Components, so they need no other
-set and no Update file builds one for them. Examples are instances of the set's own variants, on a stage pinned to Light and one to
+set and no Update file builds one for them. Overview's **Built from** has a row for each component inside this one, with the first
+sentence of its part's note, and **Used in** lists every component whose `composesWith` names it (#7135). Examples are instances of the set's own variants, on a stage pinned to Light and one to
 Dark, and to the inverse ground where the set has it.
 
 - **Where** (`src/sheet-place.ts`, Q4488.3 A): 160 under the set, at its left edge, or under whatever is already there. A set never

@@ -11,6 +11,8 @@
  *   Styles                          Overview: At a glance, Sizes and States as examples, Properties as rows
  *   Theming                         Overview: At a glance stands on a stage in Light and one in Dark (Q4488.4 A)
  *   In this family, Related         Overview, as rows whose names link to their sets
+ *   Built from                      Overview, a row for each component inside it, with what it does here (#7135)
+ *   Used in (from every def)        Overview, one line of the components that hold this one (#7135)
  *   Usage guidelines                Guidance: How to use it and Right to left in the narrow column, then Do and Don't
  *   Accessibility, Content          Guidance, as rows
  *   Building it in code             the docs site alone, as before (`PANEL_OMITS`)
@@ -38,7 +40,7 @@ export const USAGE_WORDS = {
   sheets: { overview: 'Overview', guidance: 'Guidance' },
   about: 'About', use: 'When to use', avoid: 'When not to use', changed: 'Last changed',
   how: 'How to use it', rtl: 'Right to left',
-  glance: 'At a glance', anatomy: 'Anatomy', sizes: 'Sizes', states: 'States', properties: 'Properties', family: 'In this family', related: 'Related',
+  glance: 'At a glance', anatomy: 'Anatomy', sizes: 'Sizes', states: 'States', properties: 'Properties', family: 'In this family', built: 'Built from', used: 'Used in', related: 'Related',
   doDont: 'Do and Don’t', accessibility: 'Accessibility', content: 'Content',
   glanceLine: (axis: string | undefined, modes: readonly string[], inverse: boolean): string => {
     const on = [...(modes.length ? [`in ${listed(modes.map(cap))}`] : []), ...(inverse ? ['on the inverse surface'] : [])];
@@ -52,6 +54,9 @@ export const USAGE_WORDS = {
   only: ', the only one',
   runtime: 'Changes while in use.', placed: 'Chosen once, when placed.',
   linksLine: 'Each name links to its set.',
+  builtLine: 'Each part inside it, and what it does here. Each name links to its set.',
+  usedLine: 'Components that hold this one. Each name links to its set.',
+  usedCount: (n: number): string => `${n} ${n === 1 ? 'component' : 'components'}`,
   accessibilityLine: 'What the built component has to do.',
   contentLine: 'The words inside it.',
   itself: 'This component',
@@ -116,6 +121,13 @@ const propertyRows = (def: ComponentDef, documented: readonly DocAxis[]): UsageR
   ];
 };
 
+/** What `def` is built from, a row each (`composesWith` is every component its parts nest, #1700). One it holds more than once says what
+ *  each does, and a line they share once. */
+const builtRows = (def: ComponentDef, name: (id: string) => string): UsageRow[] => (def.composition?.composesWith ?? []).map((id) => ({
+  name: name(id), def: id,
+  text: [...new Set(Object.values(def.anatomy?.parts ?? {}).filter((p) => p.nests === id).map((p) => firstSentences(p.note ?? '', 1)))].join(' '),
+}));
+
 /**
  * The two sheets for one def's family. `modes`: the file's Light and Dark, by name, where its color collection has them.
  * `names` gives a component id its display name. `rtl` says which components the file's brand has right to left (#5510).
@@ -166,11 +178,15 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   else if (def.states.length) section(overview, { id: 'states', title: W.states, line: W.noProperty, rows: [{ name: W.states, text: def.states.map(words).join(' · ') }] });
   section(overview, { id: 'properties', title: W.properties, line: W.propertiesLine, rows: propertyRows(def, of('styles')?.axes ?? []) });
   if (others.length) section(overview, { id: 'family', title: W.family, line: W.linksLine, rows: [def, ...others].map((d) => ({ name: nameInFamily(name(d.id), fam!.page), def: d.id, text: d === def ? W.itself : firstSentences(d.summary, 1) })) });
+  section(overview, { id: 'built', title: W.built, line: W.builtLine, rows: builtRows(def, name) });
+  const users = componentDefs.filter((d) => d.composition?.composesWith?.includes(def.id));
+  if (users.length) section(overview, { id: 'used', title: W.used, line: W.usedLine, rows: [{ name: W.usedCount(users.length), links: users.map((d) => ({ name: name(d.id), def: d.id })) }] });
   const r = of('related');
   if (r) {
     // By family, each once, in the first list that names it, as the panel lists them (#2970 Q5 A, #3552 Q-UG3 A).
     const seen = new Set<string>(), rows: UsageRow[] = [];
     for (const l of r.lists) {
+      if (l.label === 'Built from') continue;   // a section of its own, above
       const links = l.ids.map((id) => familyRef(id, name)).filter((x) => !(fam && x.def === fam.lead) && !seen.has(x.def) && !!seen.add(x.def));
       if (links.length) rows.push({ name: l.label, links });
     }
