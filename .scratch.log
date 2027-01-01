@@ -1,7 +1,0 @@
-  ✓ tabler digest: all 46 vendored icons match @tabler/icons@3.49.0 (chrome/tabler-digest.json)
-
-#6758 — a check that failed says why and what it leaves out, and the ticked sets stay in sight
-==============================================================================
-bounded evaluates (#4342): 308 settled; the slowest took 0.2s of the 60s bound — page.waitForFunction (test-chrome.mjs:41065)
-50/50 chrome assertions passed in sections 6758.
-Record: apps/studio/chrome-record/sections.json.
