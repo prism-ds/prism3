@@ -19,8 +19,10 @@
  *   same/float32        the same on a host that hands numbers back at float32. `Math.fround` dropped, or `/ 100` from
  *                       `samePct` → fails.
  *   color/writes        one color changed: every variable write is a value that moved, and each that moved is written.
- *   edited/<what>       somebody changes every value, link, scope, description or text style field: Theme puts back every one.
+ *   edited/<what>       somebody changes every value, link or text style field: Theme puts back every one.
  *                       A comparison dropped from `same`, `looked` or `holdsRow` → the arm of that field.
+ *   details/<what>      a description, scopes, a code name or the publishing switch set by hand is left and named (#7102). `asked` always false (`variable-details.ts`) → fails;
+ *                       the held value printed in place of Prism3's → the second Theme of each fails; `unsure` not noted → `…, an older file`; no print on a stop → `details/stopped`.
  *   meanwhile/kept      a value another window lands while Theme runs, before its turn, is met by a read made at its turn.
  *                       The values read once a run → fails.
  *   miss/plain          a link whose target is gone goes back to the plain value, and is named, as before. `linked` going by
@@ -30,6 +32,7 @@
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { runApplyTheme, themePlans } from './src/apply-theme';
+import { keptDetailsNote, unsureDetailsNote } from './src/variable-details';
 import { onlyWhatDiffers, plannedLinks } from './src/write-differs';
 import { applyFloatPlan, applyWritePlan } from './src/write-figma';
 import { FileShim } from './file-shim';
@@ -148,9 +151,6 @@ console.log('Somebody changed it first: every one is put back');
     'a link made plain': [(f) => { const plain = new Map(f.vars.map((v) => [v.resolvedType, Object.values(other(f, v).valuesByMode)[0]])); values(f, (v, x) => (isLink(x) ? plain.get(v.resolvedType) : undefined)); }, 1000],
     'a plain value made a link': [(f) => { const sound = new Set(f.vars.filter((v) => v.resolvedType === 'FLOAT').slice(0, 1)); values(f, (v, x) => (v.resolvedType === 'FLOAT' && !isLink(x) && !sound.has(v) ? { type: 'VARIABLE_ALIAS', id: [...sound][0].id } : undefined)); }, 200],
     'a wash\'s opacity': [(f) => values(f, (_v, x) => (x?.color ? { ...x, opacity: 0.5 } : undefined)), 4],
-    'a description': [(f) => f.vars.forEach((v) => { v.description += ' edited'; }), 1500],
-    'its scopes': [(f) => f.vars.forEach((v) => { if (v.resolvedType !== 'TIMING' && v.resolvedType !== 'EASING') v.scopes = v.scopes.length ? [] : ['GAP']; }), 1500],
-    'its code name': [(f) => f.vars.forEach((v) => { if (v.codeSyntax.WEB) v.setVariableCodeSyntax('WEB', 'mine'); }), 300],
     'a style\'s description': [text((s) => { s.description += ' edited'; }), 50],
     'a style\'s font': [text((s) => { s.fontName = { ...s.fontName, style: 'Mine' }; }), 50],
     'a style\'s family binding': [text((s) => s.setBoundVariable('fontFamily', null)), 50],
@@ -172,12 +172,64 @@ console.log('Somebody changed it first: every one is put back');
     const left = differing(was, linesOf(f));
     ok(edited >= least && left.length === 0, `edited/${what}: ${edited} changed, ${left.length} left${left.length ? ` (${left[0]!.slice(0, 160)})` : ''}`);
   }
-  // `hiddenFromPublishing` is Theme's only where the plan says it: a `color` role's is the designer's, as it was.
-  const f = await themed(), was = linesOf(f), roles = new Set(themePlans(BRAND).colorPlan.color.create.map((r) => r.name));
-  for (const v of f.vars) if (!roles.has(v.name)) v.hiddenFromPublishing = !v.hiddenFromPublishing;
-  const edited = differing(was, linesOf(f)).length;
-  await again(f);
-  ok(edited > 1000 && differing(was, linesOf(f)).length === 0, `edited/hidden from publishing: ${edited} changed, ${differing(was, linesOf(f)).length} left`);
+}
+console.log('Somebody set a description, scopes, a code name or the publishing switch: theirs stays (#7102)');
+{
+  const roles = new Set(themePlans(BRAND).colorPlan.color.create.map((r) => r.name));
+  /** The edit, whether a variable has the detail from Theme, and how many do. */
+  const DETAILS: Record<string, [(v: Any) => void, (v: Any) => boolean, number]> = {
+    description: [(v) => { v.description += ' edited'; }, () => true, 1500],
+    scopes: [(v) => { v.scopes = v.scopes.length ? [] : ['GAP']; }, (v) => v.resolvedType !== 'TIMING' && v.resolvedType !== 'EASING', 1500],
+    'code name': [(v) => v.setVariableCodeSyntax('WEB', 'mine'), (v) => !!v.codeSyntax.WEB, 300],
+    'publishing setting': [(v) => { v.hiddenFromPublishing = !v.hiddenFromPublishing; }, (v) => !roles.has(v.name), 1000],
+  };
+  const run = async (f: FileShim, brand = BRAND) => { const r = await runApplyTheme(brand, f as Any); if (!r.guarded.ok) throw new Error('premise: Theme runs'); return r.guarded.result.details; };
+  const older = (f: FileShim): void => f.root.setSharedPluginData('prism3', 'themeDetails', '');
+  const hue = { ...BRAND, brandColors: BRAND.brandColors!.map((c: Any) => (c.name === 'accent' ? { ...c, oklch: { ...c.oklch, h: c.oklch.h + 5 } } : c)) } as BrandInput;
+  for (const [what, [edit, has, least]] of Object.entries(DETAILS)) {
+    const f = await themed(), was = linesOf(f), all = f.vars.filter(has), some = all.filter((_, i) => i % 7 === 3);
+    some.forEach(edit);
+    const mine = linesOf(f), one = await run(f), kept = differing(mine, linesOf(f)).length, two = await run(f, hue), left = differing(was, mine).filter((l) => linesOf(f).includes(l)).length;
+    ok(all.length >= least && kept === 0 && left === some.length && one.kept.length === some.length && two.kept.length === some.length && !one.unsure.length,
+      `details/${what}: ${some.length} set by hand, each kept and named, and at the next Theme with another color too (${kept} put back; ${one.kept.length}, ${two.kept.length} named; ${left} left)`);
+    const line = keptDetailsNote(one.kept);
+    ok(line.startsWith(`Kept the ${what} somebody set on ${some.length} variables: `) && line.endsWith(` and ${some.length - 3} more`), `details/${what}, said: ${line}`);
+    // A file last written before there was a record.
+    const g = await themed(), before = linesOf(g);
+    const two2 = g.vars.filter(has).slice(0, 2);
+    two2.forEach(edit); older(g);
+    const first = await run(g), back = differing(before, linesOf(g)).length;
+    two2.forEach(edit);
+    const then = await run(g);
+    ok(back === 0 && first.unsure.length === 2 && !first.kept.length && then.kept.length === 2 && !then.unsure.length && unsureDetailsNote(first.unsure).startsWith(`Replaced the ${what} on 2 variables, and Prism3 can’t tell if somebody set it: `),
+      `details/${what}, an older file: the first Theme writes it and names both, and the next keeps one set since (${back}; ${first.unsure.length}, ${then.kept.length})`);
+  }
+  {
+    const f = await themed(), d = await run(f);
+    const g = await themed(); older(g);
+    const e = await run(g);
+    ok(d.kept.length + d.unsure.length + e.kept.length + e.unsure.length === 0, `details/untouched: nothing is named, in this version's file or an older one (${d.kept.length}, ${d.unsure.length}, ${e.kept.length}, ${e.unsure.length})`);
+  }
+  {
+    // Prism3's own wording, moved by a new version: what the file holds is what the last Theme wrote.
+    const f = await themed(), plans = themePlans(BRAND), row = (plans.colorPlan.color.create as Any[])[0];
+    row.description = 'Reworded in a new version';
+    const r = await runApplyTheme(BRAND, f as Any, undefined, undefined, undefined, undefined, plans), v = f.vars.find((x) => x.name === row.name)!;
+    ok(r.guarded.ok && v.description === row.description && !r.guarded.result.details.kept.length, `details/reworded: a description a new version words differently is written, and is nobody's (${v.description})`);
+  }
+  {
+    // Stopped part-way, over another brand's words, then run again: what the stopped run wrote is Prism3's.
+    const f = await themed(), plans = themePlans(BRAND);
+    for (const r of plans.colorPlan.palette as Any[]) r.description = `${r.description} again`;
+    let n = 0;
+    await runApplyTheme(BRAND, f as Any, undefined, { check() {}, async stage(s) { if (s === 'styles' && !n++) throw new Error('stopped'); }, async tick() {} }, undefined, undefined, plans).catch(() => undefined);
+    const d = await run(f);
+    ok(n === 1 && !d.kept.length && !d.unsure.length, `details/stopped: nothing a stopped Theme wrote reads as somebody's (${d.kept.length})`);
+  }
+  {
+    const f = await themed(), b = f.root.getSharedPluginData('prism3', 'themeDetails'), parts = (JSON.parse(b) as { parts: number }).parts, size = Array.from({ length: parts }, (_, i) => f.root.getSharedPluginData('prism3', `themeDetails.${i}`).length).reduce((x, y) => x + y, 0);
+    ok(size / f.vars.length < 50 && parts >= 1, `details/size: under 50 characters a variable (${size} for ${f.vars.length})`);
+  }
 }
 {
   // Another window's change that lands while Theme runs. Every variable of the last collection written is changed at the first
