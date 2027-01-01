@@ -2650,8 +2650,8 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   ok(JSON.stringify(r.rows) === JSON.stringify(['WhereOn this page, to the right of everything.', 'FirstSaves a version of this file.', 'AfterwardNothing in this file redraws it. Draw it again after a change.']), `#7131 using/the dialog has no list to ask about — ${JSON.stringify(r.rows)}`);
   await hooks.click(page.locator('[data-p3="draw-go"]'));
   await pick({ picked: { ...card, id: '4:2', layer: '4:1', name: 'Dialog' } });
-  r = await until((x) => x.status === 'Drawing the sheet…');
-  ok(JSON.stringify(await sent('draw-sheet', (all) => all.length > 0)) === JSON.stringify([{ type: 'draw-sheet', of: { layer: '3:1', id: '3:2', join: false } }]), `#7131 using/one press draws the one it opened for, once — ${JSON.stringify(await asked('draw-sheet'))}`);
+  r = await until((x) => x.status?.startsWith('Drawing the sheet…'));
+  ok(JSON.stringify(await sent('draw-sheet', (all) => all.length > 0)) === JSON.stringify([{ type: 'draw-sheet', of: { layer: '3:1', id: '3:2' } }]), `#7131 using/one press draws the one it opened for, once — ${JSON.stringify(await asked('draw-sheet'))}`);
   await post(page, { type: 'component-update-result', ok: true, completed: true, sheet: '9:9', headline: '✓ drew 1 sheet', summary: 'Drew a sheet for the selected component.', lines: ['Drew a sheet for the selected component.'], causes: [] });
   r = await until((x) => x.done);
   ok(r.status === 'Drawn on this page, to the right of everything.' && r.focus === 'draw-done', `#7131 using/drawn: the dialog says where, and has the focus — ${JSON.stringify(r)}`);

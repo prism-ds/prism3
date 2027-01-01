@@ -1110,6 +1110,7 @@ const SEL = [
   ['out of date', { picked: OURS }, { stale: [{ id: 'button', why: ['component'] }] }, SOME_ON, 'Button', 'Selected in Figma. Made by Prism3. Its sheet is out of date. Update file redraws it too.', true],
   ['not in the list', { picked: OURS }, {}, SOME_ON, 'Button', 'Selected in Figma. Made by Prism3. Drawing it adds it to the ones Update file redraws.', true],
   ['under All', { picked: OURS }, { toDraw: ['button'] }, ALL_ON, 'Button', 'Selected in Figma. Made by Prism3. Update file draws its sheet too.', true],
+  ['a copy, turned', { picked: { ...OURS, name: 'rtl/button', copy: true, turned: true } }, { drawn: ['button'] }, SOME_ON, 'rtl/button', 'Selected in Figma: a copy. Its left-to-right set’s sheet covers it.', true],
   ['None, no sheet', { picked: OURS }, {}, NONE_ON, 'Button', 'Selected in Figma. Made by Prism3. It has no sheet yet.', true],
   ['None, out of date', { picked: OURS }, { drawn: ['button'], behind: ['button'] }, NONE_ON, 'Button', 'Selected in Figma. Made by Prism3. Its sheet is out of date. Draw it again to update it.', true],
 ];
@@ -1128,6 +1129,11 @@ await Promise.all([1280, 760, 380].map(async (width) => {
   await pick({ picked: OURS });
   const early = await said();
   ok(early.line === 'Selected in Figma. Made by Prism3. Reading this file…' && !early.can, `#7131 pick/reading (${width}): until the file is read it says so, and draws nothing (${JSON.stringify(early)})`);
+  await answer(page, null, { error: 'Prism3 could not read the file' });
+  await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } });
+  const unsure = []; for (const x of [OURS, { ...OURS, twins: 2 }]) { await pick({ picked: x }); unsure.push(await said()); }
+  ok(unsure.every((x) => x.line === 'Selected in Figma. Made by Prism3. Couldn’t read what is drawn in this file.' && !x.can), `#7131 pick/unread (${width}): while the file's choice isn't known, nothing of Prism3's can be drawn, a duplicate's included (${JSON.stringify(unsure)})`);
+  await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null, specs: SOME_ON } });
   const wrong = [], moved = [], cut = []; let at = null;
   // The first part changes with the file's own state, so what is compared is every selection under one state, then each state's own line.
   await answer(page, { guides: N, usage: N, specs: { ...N, choice: 'chosen', drawn: ['badge'], of: 7 }, cover: N });
@@ -1167,7 +1173,7 @@ await Promise.all([1280, 760, 380].map(async (width) => {
 
 // ── #7131: the dialog ────────────────────────────────────────────────────────────────────────────────
 // MUTATIONS, each failing by name: the tick asked off None too → `dialog/asks`; the tick starting on → `dialog/its own`; the draw asked for by what is selected at
-// the press → `dialog/its own`; another run not read → `dialog/held`; closing while it draws → `dialog/drawing`; focus left where the dialog was → `dialog/back`.
+// the press → `dialog/its own`; another run not read → `dialog/held`; what was asked for kept in the page alone → `dialog/away`; a result let go before it is seen → `dialog/waits`; focus left where the dialog was → `dialog/back`.
 console.log('\nDraw specs now: the dialog (#7131)');
 await Promise.all([1280, 380].map(async (width) => {
   const { page, errors } = await openPage(width, 760, { panels: true, cover: true, styleGuide: null, specs: SOME_ON });
@@ -1212,12 +1218,30 @@ await Promise.all([1280, 380].map(async (width) => {
   await press(page, 'draw-go');
   await posted(page, 'draw-sheet', 1);
   let d = await dlg();
-  ok(canon(sentOf(await read(page), 'draw-sheet')) === canon([{ type: 'draw-sheet', of: { layer: '2:1', id: '2:2', join: false } }]) && d.title === 'Draw specs for Button', `#7131 dialog/its own (${width}): it draws the component it opened for, though another is selected, and None isn't touched (${JSON.stringify(sentOf(await read(page), 'draw-sheet'))})`);
+  ok(canon(sentOf(await read(page), 'draw-sheet')) === canon([{ type: 'draw-sheet', of: { layer: '2:1', id: '2:2' } }]) && d.title === 'Draw specs for Button', `#7131 dialog/its own (${width}): it draws the component it opened for, though another is selected, and None isn't touched (${JSON.stringify(sentOf(await read(page), 'draw-sheet'))})`);
+  const DRAWING = 'Drawing the sheet…A large component can take a while. You can close this and carry on: Docs shows the result.';
+  ok(canon([d.status, d.buttons, d.rows, d.focus]) === canon([DRAWING, ['Close', 'Draw now off'], [], 'draw-go']), `#7131 dialog/drawing (${width}): it says so, can be closed, and keeps the focus (${JSON.stringify(d)})`);
+  // Closed while it draws (owner's approved drawing, round two): the draw goes on, and the block says so, whatever is selected and wherever the person has been.
+  const block = () => page.evaluate(() => { const g = (r) => document.querySelector(`[data-p3="${r}"]`), at = (n) => { const b = n.getBoundingClientRect(), t = g('docs-specs').getBoundingClientRect(); return [b.x - t.x, b.y - t.y, b.width, b.height].map((x) => Math.round(x * 10) / 10); }, show = g('docs-pick-show'), name = g('docs-pick-name'), text = document.createRange(); text.selectNodeContents(name);
+    return { name: name.textContent, line: g('docs-pick-line').textContent, go: [...g('docs-pick-draw').children].filter((n) => n.checkVisibility({ visibilityProperty: true })).map((n) => n.textContent).join(), show: show.checkVisibility(), size: JSON.stringify([at(g('docs-pick')), at(g('docs-pick-draw')), at(g('docs-sheet-unwritten'))]), clear: !show.checkVisibility() || show.getBoundingClientRect().left >= name.getBoundingClientRect().right - parseFloat(getComputedStyle(name).paddingRight) }; });
+  const size = (await block()).size;
   await close();
+  const shut = await block();
+  await hooks.click(page.locator('[data-p3="rail-theme"]')); await settle(page);
+  await hooks.click(page.locator('[data-p3="rail-documentation"]')); await settle(page);
+  const back2 = await block();
+  ok(!await page.locator('[data-p3="draw-dialog"]').count() && canon([shut.name, shut.line, shut.go, shut.show]) === canon(['Button', 'Its sheet is being drawn. You can carry on.', 'See progress', false]) && canon([back2.name, back2.go]) === canon(['Button', 'See progress']), `#7131 dialog/away (${width}): closed, the block says what is drawn, and still does after a visit to Theme (${JSON.stringify([shut, back2])})`);
+  await press(page, 'docs-pick-draw');
   d = await dlg();
-  ok(canon([d?.status, d?.buttons, d?.rows, d?.focus]) === canon(['Drawing the sheet…', ['Cancel off', 'Draw now off'], [], 'draw-go']), `#7131 dialog/drawing (${width}): it says so, can't be closed, and keeps the focus (${JSON.stringify(d)})`);
+  ok(canon([d.title, d.status, d.buttons, sentOf(await read(page), 'draw-sheet').length]) === canon(['Draw specs for Button', DRAWING, ['Close', 'Draw now off'], 1]), `#7131 dialog/progress (${width}): the same button opens it again, and draws nothing twice (${JSON.stringify(d)})`);
+  await close();
   await post(page, { type: 'component-update-result', ok: true, completed: true, sheet: '9:9', headline: '✓ drew 1 sheet', summary: 'x', lines: ['Drew a sheet for the selected component.', '1 section somebody wrote is on it as written.'] });
-  await until(page, 'the result', () => !!document.querySelector('[data-p3="draw-done"]'));
+  await until(page, 'the result', () => document.querySelector('[data-p3="docs-pick-show"]')?.checkVisibility());
+  await post(page, { type: 'sheet-pick', pick: { picked: MINE } });
+  await settle(page);
+  const drew = await block();
+  ok(canon([drew.name, drew.line, drew.go, drew.show, drew.clear]) === canon(['Button', 'Its sheet is drawn.', 'See result', true, true]) && [shut, back2, drew].every((b) => b.size === size), `#7131 dialog/waits (${width}): the result waits on the block until it is seen, and nothing there has moved (${JSON.stringify([size, drew])})`);
+  await press(page, 'docs-pick-draw');
   d = await dlg();
   ok(canon([d.status, d.buttons, d.focus, d.fits]) === canon(['Drawn under Button, on the page “↳ Button”.1 section somebody wrote is on it as written.', ['Show on canvas', 'Done'], 'draw-done', true]) && !await page.locator('.p3-toast').first().isVisible(), `#7131 dialog/result (${width}): where it is, and what the run noted, said once (${JSON.stringify(d)})`);
   await press(page, 'draw-show');
@@ -1226,7 +1250,7 @@ await Promise.all([1280, 380].map(async (width) => {
   await settle(page);
   ok(canon(sentOf(await read(page), 'select-layers').at(-1)?.ids) === canon(['9:9']) && (await dlg()).status === 'The sheet is no longer in this file.', `#7131 dialog/shown (${width}): Show on canvas goes to the sheet, and one deleted since is said`);
   await press(page, 'draw-done');
-  ok(await page.evaluate(() => document.activeElement?.dataset.p3) === 'docs-pick-draw' && sentOf(await read(page), 'doc-settings-save').length === 0, `#7131 dialog/done (${width}): the focus is back on the button, and the page saves no choice of its own`);
+  ok((await block()).name === 'Price tile' && await page.evaluate(() => document.activeElement?.dataset.p3) === 'docs-pick-draw' && sentOf(await read(page), 'doc-settings-save').length === 0, `#7131 dialog/done (${width}): the block is the selection's again, the focus is on its button, and the page saves no choice of its own`);
   // On, then: the one way None changes. And joining the list on Only some.
   await open(OURS, NONE_ON, {}); await press(page, 'draw-keep'); await press(page, 'draw-go'); await posted(page, 'draw-sheet', 2);
   await post(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'That component is no longer in this file.', lines: ['That component is no longer in this file.'] });
@@ -1235,6 +1259,13 @@ await Promise.all([1280, 380].map(async (width) => {
   ok(canon([d.status.trim(), d.buttons]) === canon(['no sheet drawn. That component is no longer in this file.', ['Done']]), `#7131 dialog/deleted (${width}): a component deleted since is said, with no sheet to show (${JSON.stringify(d)})`);
   await press(page, 'draw-done');
   await open(OURS, SOME_ON, {});
+  // Somebody changes the choice while it is open: what it says follows, and so does what it asks for. (mutation: `tell` left out of the paint → this)
+  await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null, specs: NONE_ON } }); await settle(page);
+  const turned = await dlg();
+  if (turned.tick) await press(page, 'draw-keep');
+  await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null, specs: SOME_ON } }); await settle(page);
+  const again = await dlg();
+  ok(canon([turned.tick, turned.rows.length, again.tick, again.rows.at(-1)]) === canon(['false', 2, null, 'Afterward: Button joins the list under Only some, and Update file keeps it up to date.']), `#7131 dialog/follows (${width}): the choice changed while it is open, and what it says with it (${JSON.stringify([turned, again])})`);
   // Another run starts while it is open, and ends.
   await post(page, { type: 'agent-started', id: 's1', cmd: 'style-guide', busy: true }); await settle(page);
   const held = await dlg();
@@ -1244,7 +1275,7 @@ await Promise.all([1280, 380].map(async (width) => {
   const free = await dlg();
   ok(canon([held.status, held.buttons, sent, free.status, free.buttons]) === canon(['Another run is writing to this file. You can draw when it ends.', ['Cancel', 'Draw now off'], 2, '', ['Cancel', 'Draw now']]), `#7131 dialog/held (${width}): another run holds it, with the reason, until that run ends (${JSON.stringify([held, sent, free])})`);
   await press(page, 'draw-go'); await posted(page, 'draw-sheet', 3);
-  ok(canon(sentOf(await read(page), 'draw-sheet').map((m) => m.of.join)) === canon([false, true, true]), `#7131 dialog/joins (${width}): None stays unless ticked, and on Only some the component joins (${JSON.stringify(sentOf(await read(page), 'draw-sheet').map((m) => m.of.join))})`);
+  ok(canon(sentOf(await read(page), 'draw-sheet').map((m) => m.of.join ?? null)) === canon([null, 'keep', 'list']), `#7131 dialog/joins (${width}): None stays unless ticked, and on Only some the component joins (${JSON.stringify(sentOf(await read(page), 'draw-sheet').map((m) => m.of.join))})`);
   ok(!errors.length, `#7131 dialog (${width}): no console error (${errors.join(' | ')})`);
   await page.close();
 }));
@@ -1323,6 +1354,8 @@ console.log('\nDraw specs for the selected component, beside Update file (#4365)
   await hooks.click(page.locator('[data-p3="activity-op"][data-op="specs"] [data-p3="op-head"]').first());
   await hooks.click(page.locator('[data-p3="activity-op"][data-op="specs"] [data-p3="op-again"]').first());
   await posted(page, 'draw-sheet', 3);
+  const asked = sentOf(await read(page), 'draw-sheet').slice(-2).map((m) => canon(m.of));
+  ok(asked[0] === asked[1] && asked.length === 2, `#7131 sheet/again: it asks for what was asked, the tick included (${JSON.stringify(asked)})`);
   ok(await drew() === 3 && sentOf(await read(page), 'draw-specs').length === 1, `#4365 sheet/again: Run again on a sheet's result draws the sheet, not the file's specs (${await drew()}, ${sentOf(await read(page), 'draw-specs').length})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();

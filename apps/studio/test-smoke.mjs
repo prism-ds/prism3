@@ -2985,10 +2985,11 @@ s4cArm: for (const brand of BRANDS) {
         await page.waitForFunction((vv) => document.querySelector(`[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="${vv}"]`)?.getAttribute('aria-pressed') === 'true', v, { timeout: 5000 }).catch(() => {});
         if (!await bounded(page, `${at} closes on Escape`, () => page.keyboard.press('Escape'))) { if (deadPages.has(page)) continue s4cArm; continue; }
       } else {
-        const values = await page.locator(SURF(k)).evaluate((x) => [...x.options].map((o) => o.value));
+        // The Inverse fill's palette, a tile per palette (#5484).
+        const values = await page.locator(SURF(k)).evaluate((x) => [...x.querySelectorAll('[role="radio"]')].map((o) => o.dataset.value));
         v = values[Math.min(pick, values.length - 1)];
-        await hooks.selectOption(page.locator(SURF(k)), v);
-        await page.waitForFunction(([sel, vv]) => document.querySelector(sel)?.value === vv, [SURF(k), v], { timeout: 5000 }).catch(() => {});
+        await hooks.click(page.locator(`${SURF(k)} [data-value="${v}"]`));
+        await page.waitForFunction(([sel]) => document.querySelector(sel)?.getAttribute('aria-checked') === 'true', [`${SURF(k)} [data-value="${v}"]`], { timeout: 5000 }).catch(() => {});
       }
       const after = (await inputAt(page))?.surfaces ?? {};
       const want = toSurface(v);
@@ -3001,7 +3002,7 @@ s4cArm: for (const brand of BRANDS) {
   if (derived) {
     if (await previewMode(page, derived)) {
       const dis = [];
-      for (const k of Object.keys(SURF_HOOKS)) { await surfPage(page, k); dis.push(await page.evaluate((x) => document.querySelector(x)?.disabled ?? null, SURF(k))); }
+      for (const k of Object.keys(SURF_HOOKS)) { await surfPage(page, k); dis.push(await page.evaluate((x) => { const n = document.querySelector(x); if (!n) return null; const radios = [...n.querySelectorAll('[role="radio"]')]; return radios.length ? radios.every((o) => o.disabled) : n.disabled; }, SURF(k))); }
       await surfPage(page, 'base');
       ok(dis.every((d) => d === true), `S4c ${brand}: previewing ${derived}, every surface control is disabled, the floor on Contrast included (${JSON.stringify(dis)})`);
     } else if (deadPages.has(page)) continue s4cArm;
@@ -3175,7 +3176,7 @@ s4eArm: for (const brand of BRANDS) {
     if (!await bounded(page, `${at}: Escape closes the picker`, () => page.keyboard.press('Escape'))) return null;
     return vals;
   };
-  const bandPals = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="surface-band-palette"] option')].map((o) => o.value));
+  const bandPals = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="surface-band-palette"] [role="radio"]')].map((o) => o.dataset.value));
   for (const k of ['secondary', 'tertiary']) {
     const pals = await pickerPalettes(k);
     if (deadPages.has(page)) continue s4eArm;

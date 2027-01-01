@@ -86,5 +86,6 @@ export type PickedComponent = {
 };
 /** What is selected in Figma. `none`: why no sheet can be drawn for it. */
 export type SheetPick = { picked: PickedComponent } | { picked: null; none: 'nothing' | 'several' | 'detached' | 'other' };
-/** What Draw now asks for (#7131): the component the dialog named. `join`: Docs keeps its specs up to date from then on. */
-export type SheetAsk = { layer: string; id: string; join: boolean };
+/** What Draw now asks for (#7131): the component the dialog named, and what the dialog said would happen to Docs' choice. `keep`: the person
+ *  ticked that it is kept up to date, the one way a sheet moves None. `list`: it joins Only some, if the file is still on that. */
+export type SheetAsk = { layer: string; id: string; join?: 'keep' | 'list' };

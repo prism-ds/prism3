@@ -98,9 +98,9 @@ const keep = (specs: Any): void => fig.ui.onmessage({ type: 'doc-settings-save',
 const settle = async (): Promise<void> => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
 const update = (): Promise<Any> => act((sink) => ACTIONS.drawSpecs(undefined, 'due', sink));
 /** What Docs' dialog asks for with `n` selected. `join`: as it asks where the component joins the list. */
-const asks = async (n: Any, join = true): Promise<Any> => { const t = await targetOf(n); return { layer: String(n.id), id: typeof t === 'string' ? '' : String((t.target as Any).id), join }; };
+const asks = async (n: Any, join: 'keep' | 'list' | null = 'keep'): Promise<Any> => { const t = await targetOf(n); return { layer: String(n.id), id: typeof t === 'string' ? '' : String((t.target as Any).id), ...(join ? { join } : {}) }; };
 const readPick = (at: Any, sets: Any[] = []): Promise<Any> => pickIn(at, { sets: () => sets, brand: () => true });
-const select = async (n: Any, join = true): Promise<Any> => { fresh(); sel = [n]; posts.length = 0; fig.ui.onmessage({ type: 'draw-sheet', of: await asks(n, join) }); for (let i = 0; i < 9000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((r) => setImmediate(r)); return posts.find((p) => p.type === 'component-update-result'); };
+const select = async (n: Any, join: 'keep' | 'list' | null = 'keep'): Promise<Any> => { fresh(); sel = [n]; posts.length = 0; fig.ui.onmessage({ type: 'draw-sheet', of: await asks(n, join) }); for (let i = 0; i < 9000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((r) => setImmediate(r)); return posts.find((p) => p.type === 'component-update-result'); };
 /** What Docs says of the specs. */
 let seq = 0;
 const row = async (): Promise<Any> => { fresh(); posts.length = 0; const n = ++seq; fig.ui.onmessage({ type: 'docs-state-request', seq: n }); for (let i = 0; i < 9000 && !posts.some((p) => p.type === 'docs-state' && p.seq === n); i++) await new Promise((r) => setImmediate(r)); const s = posts.find((p) => p.type === 'docs-state')?.state?.specs; return s && { drawn: s.drawn, toDraw: s.toDraw, stale: s.stale }; };
@@ -157,10 +157,20 @@ console.log('one kind of sheet, whichever way it is drawn (#6803)\n');
   is((await readPick({ selection: [tag], children: page.children })).picked, { layer: tag.id, id: tag.id, name: 'Tag', ours: true, library: false, drawn: true, lead: 'tag', page: '↳ Component' }, '#4882 pick/Docs is told which component it lists it under, by the name people read, and the page its sheet goes on');
   // #7131: on None a press draws one sheet, and None stays. (mutation: `pickDrawn` leaving an unsaved choice unsaved → `none/stays`)
   store.delete('prism3/prism3:docSettings'); sheets().forEach((n) => n.remove()); await row();
-  const alone = await select(tag, false);
+  const alone = await select(tag, null);
   is([alone?.completed, sheets().length, kept(), await row()], [true, 1, { choice: 'none', list: [] }, { drawn: ['tag'], toDraw: [], stale: [] }], '#7131 none/stays: in a file that never saved a choice, the one sheet doesn’t read back as a list of one');
   await select(tag);
   is(kept(), CHOSEN('tag'), '#7131 none/kept: ticked, it alone is the list');
+  // The dialog opened on Only some, and somebody chose None before the press, or while it drew. (mutation: `pickDrawn` not asking which join → this)
+  const NONE = { choice: 'none', list: ['badge'] };
+  keep(NONE); await settle(); await select(tag, 'list');
+  const before = kept();
+  keep(CHOSEN('badge')); await settle();
+  const post = fig.ui.postMessage; let once = false; fig.ui.postMessage = (m: Any) => { if (m.type === 'sheet-facts') { once = true; store.set('prism3/prism3:docSettings', JSON.stringify({ ...JSON.parse(store.get('prism3/prism3:docSettings')!), specs: NONE })); } post(m); };
+  await select(tag, 'list'); fig.ui.postMessage = post;
+  is([before, once, kept()], [NONE, true, NONE], '#7131 none/chosen meanwhile: joining the list never moves None, before the press or while it draws, and the remembered list stays');
+  keep(CHOSEN('badge')); await settle(); await select(tag, 'list');
+  is(kept(), CHOSEN('badge', 'tag'), '#7131 some/joins: on Only some it joins');
   const other = host.pages.find((p) => p.name === 'Notes'); page = other;
   const far = await select(tag); page = host.pages.find((p) => p.name === '↳ Component');
   is([far?.completed, sheets().length, other.children.length, far?.sheet === sheets()[0].id], [true, 1, 0, true], 'one kind/asked for from another page, it is still drawn under its set, and the result names its layer');
@@ -325,7 +335,7 @@ console.log('\nwhat the panel can tell of the selection (#7131)\n');
   let paused = 0; const ended = await editedSince(String(tag.id), fig, async () => { paused++; throw new Error('moved'); }).then(() => false, () => true);
   is([ended, paused], [true, 1], 'pick/edited: the read ends at the first variant once the selection has moved');
   // The one asked for is drawn, whatever is selected by then; one deleted is said, and nothing is drawn.
-  sheets().forEach((n) => n.remove()); const of = await asks(badge, false);
+  sheets().forEach((n) => n.remove()); const of = await asks(badge, null);
   const ask = async (): Promise<Any> => { posts.length = 0; fig.ui.onmessage({ type: 'draw-sheet', of }); for (let i = 0; i < 9000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((r) => setImmediate(r)); return posts.find((p) => p.type === 'component-update-result'); };
   sel = [tag]; await ask();
   is([sheets().map((n) => n.name), sel[0] === tag], [['Badge specs'], true], 'asked/the component the dialog named is drawn though another is selected, and the selection stays');
@@ -511,5 +521,16 @@ console.log('\nits tab, and Clean up\n');
   }
   ok(points > 0 && !lost.length, `#6886 specs/typed on an example while the sheet is drawn, at ${points} points: the next draw keeps it (${lost.join(', ') || 'none lost'})`);
 }
+console.log('\nan older file, drawn in before it was read (#7131)\n');
+{
+  // Its sheets are its list. Pressed before any read, in a process that has read nothing of it: the list is read first, and written down. (mutation: the
+  // read left out of `drawOneSheet` → this)
+  const { badge, tag } = await open('badge', 'tag'); await select(badge, null);
+  store.delete('prism3/prism3:docSettings');
+  const again = './src/main.ts?older'; await import(again);   // the plugin opened afresh: it has read nothing
+  await select(tag, null);
+  is(JSON.parse(store.get('prism3/prism3:docSettings') ?? 'null')?.specs, CHOSEN('badge'), 'older/a file from before the choice keeps the list its sheets make, and None is never written over them');
+}
+
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);
 process.exit(failed ? 1 : 0);

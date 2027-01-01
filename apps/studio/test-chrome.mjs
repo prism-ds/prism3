@@ -956,14 +956,14 @@ const PALETTES_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="primary-h
  *  the default theme's two gradients, so their editors' controls are here too. Since S4c one set of surface
  *  controls, for the previewed mode (owner decision Q22). */
 const FILLS_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="surface-base-pick"]',
-  '[data-p3="surface-band-palette"]', '[data-p3="surface-band-step-pick"]', '[data-p3="surface-secondary-pick"]', '[data-p3="surface-tertiary-pick"]',
+  '[data-p3="surface-band-palette-neutral"]', '[data-p3="surface-band-step-pick"]', '[data-p3="surface-secondary-pick"]', '[data-p3="surface-tertiary-pick"]',
   '[data-p3="surface-inverse-secondary-pick"]', '[data-p3="surface-inverse-tertiary-pick"]', '[data-p3="fill-pick"]', '[data-p3="raised-surface-link"]', '[data-p3="icons-unpair"]',
   '[data-p3="gradients-switch"]', '[data-p3="gradient-name"]', '[data-p3="gradient-remove"]', '[data-p3="gradient-kind"]', '[data-p3="gradient-angle"]',
   '[data-p3="gradient-interpolation"]', '[data-p3="gradient-stop-palette"]', '[data-p3="gradient-stop-step"]', '[data-p3="gradient-stop-position"]',
   '[data-p3="gradient-stop-add"]', '[data-p3="gradient-add"]', '[data-p3="glass-role-add"]', '[data-p3="fills-continue"]'];
 /** Color › Interactive in the two panes (S5.2): the controls its levers must render, by hook, at the top of the
  *  levers (the jump links, then Actions; the rest of the page is section 19's). */
-const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="action-palette-select"]',
+const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="action-palette-choice-primary"]',
   '[data-p3="int-pick"]'];
 /** Color › Contrast in the two panes (#4804): the three contrast controls, moved here from Surfaces & fills and
  *  Interactive, and the way on to Type. */
@@ -4770,7 +4770,7 @@ for (const host of ['web', 'figma']) {
         await settleWrites(page);
         await hooks.click(page.locator('[data-p3="draw-go"]'), WAIT);
         const shW = await takeWrites(page);
-        ok(shOn.off === null && shOn.label === 'Draw now' && shW.length === 1 && canon(shW[0]) === canon({ type: 'draw-sheet', of: { layer: '1:1', id: '1:2', join: false } }),
+        ok(shOn.off === null && shOn.label === 'Draw now' && shW.length === 1 && canon(shW[0]) === canon({ type: 'draw-sheet', of: { layer: '1:1', id: '1:2' } }),
           `${where}: #4365 sheet/posts: Draw sheet is on and posts draw-sheet alone (${JSON.stringify(shOn)}, posted ${JSON.stringify(shW)})`);
         const shFoot = await footIs('off'), ovD = await page.evaluate(BUSY_OVERLAP, '[data-p3="draw-go"]');
         ok(!!ovD && ovD.visible && ovD.words === 'Drawing the sheet' && ovD.area <= BUSY_OVERLAP_MAX && ovD.arcFits && ovD.position !== 'static',
@@ -7042,8 +7042,7 @@ for (const host of ['web', 'figma']) {
     // The inverse fill's palette select, by its own label (the owner's rename of "band" to "fill", 2026-10-02; S4f DRAFT).
     inverseName: (() => {
       const sel = document.querySelector('[data-p3="fills-levers"] [data-p3="surface-band-palette"]');
-      const lab = sel?.id ? document.querySelector(`[data-p3="fills-levers"] label[for="${sel.id}"]`) : null;
-      return lab?.textContent ?? null;
+      return sel?.closest('.p3-field')?.querySelector('.p3-field-label')?.textContent ?? null;
     })(),
     // QA-I10: the icon contrast block's info text, its toggletip.
     iconTip: (() => {
@@ -9251,7 +9250,7 @@ if (runs('19')) {
       ok(d.line === DERIVED_LINE(label), `Q59: previewing ${label}, the panel's derived line shows (N-3 A) ("${d.line}")`);
       ok(d.n >= DERIVED_CONTROLS_FLOOR && d.enabled.length === 0,
         `Q59: previewing ${label}, every control on Interactive is disabled (${d.n - d.enabled.length}/${d.n}, floor ${DERIVED_CONTROLS_FLOOR})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
-      for (const hk of ['action-palette-select', 'link-palette-select', 'neutral-emphasis-chips-subtle', 'link-rung-hover', 'column-add-open', 'int-pick'])
+      for (const hk of ['action-palette-choice-primary', 'link-palette-select', 'neutral-emphasis-chips-subtle', 'link-rung-hover', 'column-add-open', 'int-pick'])
         ok(d.hooks.includes(hk), `Q59: previewing ${label}, the ${hk} control is among those held disabled`);
     }
     // #4804: the contrast controls moved to Color › Contrast, which holds them read-only in a derived mode as Interactive
@@ -9273,7 +9272,7 @@ if (runs('19')) {
     }
     await goPlace(page, 'color-interactive');
     await chooseAnyMode(page, 'light');
-    const back = await page.evaluate(() => ({ line: !!document.querySelector('[data-p3="levers-derived-note"]'), sel: document.querySelector('[data-p3="action-palette-select"]')?.disabled }));
+    const back = await page.evaluate(() => ({ line: !!document.querySelector('[data-p3="levers-derived-note"]'), sel: document.querySelector('[data-p3="action-palette-choice-primary"]')?.disabled }));
     ok(!back.line && back.sel === false, `Q59: back in Light, the derived line is gone and the levers are editable (${JSON.stringify(back)})`);
     ok(errors.length === 0, `interactive owner copy: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -9831,22 +9830,24 @@ if (runs('19')) {
 //   (a) `paletteRefOptions` drops neutral for actionPalette → `#3365 <host>: the Action palette select offers Primary, Neutral, Accent …`
 //   (b) the select writes 'primary' whatever is chosen      → `#3365 <host>: choosing Neutral puts the primary fill on the neutral ramp …`
 if (runs('19')) {
-  const SEL = '[data-p3="levers-pane"] [data-p3="action-palette-select"]';
+  const SEL = '[data-p3="levers-pane"] [data-p3="action-palette-choice"]';
+  const OPTION = '[data-p3="levers-pane"] [data-p3="action-palette-choice-neutral"]';
+  const picked = (page) => page.evaluate((s) => document.querySelector(`${s} [aria-checked="true"]`)?.dataset.value ?? null, SEL);
   const FILL = '[data-p3="levers-pane"] [data-p3="int-pick"][data-role="interactive.primary.fill.rest"]';
   for (const host of ['web', 'figma']) {
     const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
     try {
       await goPlace(page, 'color-interactive');
       await hooks.need(page, SEL);
-      const opts = await page.evaluate((s) => [...document.querySelector(s).options].map((o) => `${o.value}=${o.textContent}`), SEL);
+      const opts = await page.evaluate((s) => [...document.querySelectorAll(`${s} [role="radio"]`)].map((o) => `${o.dataset.value}=${o.textContent}`), SEL);
       // #1729: the default theme's Brand B ramps are brand colors, so they are offered after accent.
       ok(JSON.stringify(opts) === JSON.stringify(['primary=Primary', 'neutral=Neutral', 'accent=Accent', 'brand-b-primary=Brand-b-primary', 'brand-b-accent=Brand-b-accent']),
         `#3365 ${host}: the Action palette select offers Primary, Neutral, Accent, then Brand B's two colors, in that order (${opts.join(', ')})`);
       // #5484: an automatic row reads "Automatic", so its shade is read from its tooltip.
       const before = await page.locator(FILL).getAttribute('title');
-      await hooks.selectOption(page.locator(SEL), 'neutral');
+      await hooks.click(page.locator(OPTION));
       await page.waitForFunction((f) => /neutral/i.test(document.querySelector(f)?.title ?? ''), FILL, { timeout: 5000 }).catch(() => {});
-      const after = { fill: await page.locator(FILL).getAttribute('title'), sel: await page.locator(SEL).inputValue() };
+      const after = { fill: await page.locator(FILL).getAttribute('title'), sel: await picked(page) };
       ok(/primary/i.test(before ?? '') && /neutral/i.test(after.fill ?? '') && after.sel === 'neutral',
         `#3365 ${host}: choosing Neutral puts the primary fill on the neutral ramp, and the select reads it back after the redraw (${JSON.stringify({ before: before?.trim(), ...after })})`);
       if (host === 'web') {
@@ -9877,15 +9878,15 @@ if (runs('19')) for (const host of ['web', 'figma']) for (const w of [1280, 380]
   const { ctx, page, errors } = await open({ host, theme, w, h: w === 1280 ? 900 : 700, scale: SHOTS ? 2 : 1 });
   const where = `Q5976.4.6 ${host} ${w} ${theme}`;
   const read = () => page.evaluate(() => {
-    const sel = document.querySelector('[data-p3="levers-pane"] [data-p3="action-palette-select"]');
+    const sel = document.querySelector('[data-p3="levers-pane"] [data-p3="action-palette-choice"]');
     const line = document.querySelector('[data-p3="action-palette-every-brand"]');
     const by = sel?.getAttribute('aria-describedby');
-    return { line: line?.textContent ?? null, seen: !!line?.getClientRects().length && line.scrollWidth <= line.clientWidth + 0.5, by: by ? document.getElementById(by)?.textContent ?? null : null, value: sel?.value };
+    return { line: line?.textContent ?? null, seen: !!line?.getClientRects().length && line.scrollWidth <= line.clientWidth + 0.5, by: by ? document.getElementById(by)?.textContent ?? null : null, value: sel?.querySelector('[aria-checked="true"]')?.dataset.value };
   });
   const LINE = 'Every brand in this file.';
   try {
     await goPlace(page, 'color-interactive');
-    await hooks.need(page, '[data-p3="action-palette-select"]');
+    await hooks.need(page, '[data-p3="action-palette-choice"]');
     const main = await read();
     await pickBarBrand(page, 'Brand B');
     await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"], [data-p3="mode-select"] option[value="brand-b-light"]'), null, { timeout: 5000 }).catch(() => {});
@@ -9901,8 +9902,8 @@ if (runs('19')) {
   const { ctx, page } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, brand: 'aurora' });
   try {
     await goPlace(page, 'color-interactive');
-    await hooks.need(page, '[data-p3="action-palette-select"]');
-    const one = await page.evaluate(() => ({ line: !!document.querySelector('[data-p3="action-palette-every-brand"]'), by: document.querySelector('[data-p3="action-palette-select"]').getAttribute('aria-describedby') }));
+    await hooks.need(page, '[data-p3="action-palette-choice"]');
+    const one = await page.evaluate(() => ({ line: !!document.querySelector('[data-p3="action-palette-every-brand"]'), by: document.querySelector('[data-p3="action-palette-choice"]').getAttribute('aria-describedby') }));
     ok(!one.line && one.by === null, `Q5976.4.6: a file with one brand draws no such line, and its select has no description — ${JSON.stringify(one)}`);
   } catch (e) {
     ok(false, `Q5976.4.6 one brand: the case stopped at a step that threw — ${stopped(e)}`);
@@ -38649,7 +38650,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     const gray = await read('[data-p3="neutral-emphasis-chips"]');
     ok(gray.length === 2 && gray.every((o) => o.pic) && gray[0].fill !== gray[1].fill, `${where}: #5484 the two gray buttons are drawn apart (${JSON.stringify(gray.map((o) => [o.name, o.fill]))})`);
     step = 'another action color';
-    await hooks.selectOption(page.locator('[data-p3="action-palette-select"]'), 'neutral');
+    await hooks.click(page.locator('[data-p3="action-palette-choice-neutral"]'));
     await openFolds(page);
     const after = await read('[data-p3="outline-method-chips"]');
     ok(after[1]?.fill !== hover[1].fill, `${where}: #5484 the picture follows the action color (${hover[1].fill} then ${after[1]?.fill})`);
@@ -38698,6 +38699,83 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
       const dim = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="neutral-emphasis-chips"] [role="radio"]')]
         .map((b) => [b.disabled, getComputedStyle(b.querySelector('.p3-tilepic')).opacity]));
       ok(JSON.stringify(dim) === '[[true,"0.4"],[true,"0.4"]]', `${where}: #5484 where a choice is read-only its picture dims as its name does (${JSON.stringify(dim)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Main button and the Inverse fill's palette are a tile per palette too. EXPECTED: the names are typed; each tile's color is
+// held against what choosing it then draws on the row it changes, read from that row's swatch, another renderer's.
+// MUTATIONS → by name (choice-pics.ts): `actionPic` drawing the brand's own fill whatever the palette → `draws the button
+// that choice gives`; `bandPic` drawing the palette's middle step → `draws the band that choice gives`.
+for (const [host, theme, w, brand] of [['web', 'light', 1280, null], ['figma', 'dark', 380, null], ['web', 'light', 1280, 'Brand B']]) {
+  const where = `5484-tiles palettes ${host} ${theme} ${w}${brand ? `, ${brand}` : ''}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900, query: host === 'web' ? '?p3-test-hooks' : '' });
+  let step = 'opening';
+  try {
+    const settled = () => page.waitForFunction(() => !document.querySelector('.p3-tilepic[data-pending]'), null, { timeout: 15000 });
+    const held = async (role, tileSel, rowSel) => {
+      const values = await page.evaluate((s) => [...document.querySelectorAll(`[data-p3="levers-pane"] [data-p3="${s}"] [role="radio"]`)].map((b) => b.dataset.value), role);
+      const out = [];
+      for (const v of values) {
+        const one = `[data-p3="levers-pane"] [data-p3="${role}"] [data-value="${v}"]`;
+        await settled();
+        const tile = await page.evaluate(([o, t]) => getComputedStyle(document.querySelector(`${o} ${t}`)).backgroundColor, [one, tileSel]);
+        await hooks.click(page.locator(one));
+        await openFolds(page);
+        const row = await page.evaluate((r) => getComputedStyle(document.querySelector(r).closest('.p3-fillrow').querySelector('.p3-fill-sw')).backgroundColor, rowSel);
+        out.push({ v, tile, row });
+      }
+      return out;
+    };
+    step = 'Main button';
+    await goPlace(page, 'color-interactive');
+    if (brand) await pickBarBrand(page, brand);
+    await openFolds(page);
+    const main = await held('action-palette-choice', '.p3-tilepic-btn', '[data-p3="levers-pane"] [data-p3="int-pick"][data-role="interactive.primary.fill.rest"]');
+    ok(JSON.stringify(main.map((o) => o.v)) === '["primary","neutral","accent","brand-b-primary","brand-b-accent"]' && main.every((o) => o.tile === o.row) && new Set(main.map((o) => o.tile)).size >= 3,
+      `${where}: #5484 each Main button tile draws the button that choice gives (${JSON.stringify(main)})`);
+    step = 'Inverse fill palette';
+    await goPlace(page, 'color-fills');
+    await openFolds(page);
+    const band = await held('surface-band-palette', '.p3-tilepic', '[data-p3="levers-pane"] [data-p3="surface-band-step-pick"]');
+    ok(band.length >= 4 && band.every((o) => o.tile === o.row) && new Set(band.map((o) => o.tile)).size >= 3,
+      `${where}: #5484 each Inverse fill tile draws the band that choice gives (${JSON.stringify(band)})`);
+    // The checked tile is the band the brand has, whatever step was picked for it. MUTATION → by name: `bandPic` resolving
+    // the checked palette too → `the checked tile draws the step picked`.
+    step = 'another step';
+    const BAND = '[data-p3="levers-pane"] [data-p3="surface-band-palette"]';
+    await hooks.click(page.locator(`${BAND} [data-value="primary"]`));
+    await openFolds(page);
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="surface-band-step-pick"]'));
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="600"]'));
+    await page.waitForTimeout(200);
+    await openFolds(page);
+    await settled();
+    const picked = await page.evaluate((s0) => ({ tile: getComputedStyle(document.querySelector(`${s0} [aria-checked="true"] .p3-tilepic`)).backgroundColor,
+      row: getComputedStyle(document.querySelector('[data-p3="levers-pane"] [data-p3="surface-band-step-pick"]').closest('.p3-fillrow').querySelector('.p3-fill-sw')).backgroundColor }), BAND);
+    ok(picked.tile === picked.row && picked.row !== band.find((o) => o.v === 'primary').row, `${where}: #5484 the checked tile draws the step picked for it (${JSON.stringify(picked)})`);
+    // The other tiles are worked out after the page has painted, and again when the brand changes. MUTATIONS → by name:
+    // `afterPaint` running the job at once → `after the page has painted`; `drawn` never compared with the brand → `redraws`.
+    if (host === 'web' && !brand) {
+      step = 'a brand change';
+      await goPlace(page, 'color-interactive');
+      await openFolds(page);
+      await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="action-palette-choice"] [data-value="neutral"]'));
+      await page.waitForTimeout(200);
+      await settled();
+      const tileOf = () => page.evaluate(() => getComputedStyle(document.querySelector('[data-p3="levers-pane"] [data-p3="action-palette-choice"] [data-value="primary"] .p3-tilepic-btn')).backgroundColor);
+      const before = await tileOf();
+      const waiting = await page.evaluate(() => { window.__prism3TestEdit('primary', { l: 0.55, c: 0.18, h: 145 });
+        return document.querySelectorAll('[data-p3="levers-pane"] [data-p3="action-palette-choice"] .p3-tilepic[data-pending]').length; });
+      ok(waiting >= 3, `${where}: #5484 a tile is worked out again after the page has painted, not inside the edit (${waiting} waiting as the edit returns)`);
+      await settled();
+      const after = await tileOf();
+      await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="action-palette-choice"] [data-value="primary"]'));
+      await openFolds(page);
+      const row = await page.evaluate(() => getComputedStyle(document.querySelector('[data-p3="levers-pane"] [data-p3="int-pick"][data-role="interactive.primary.fill.rest"]').closest('.p3-fillrow').querySelector('.p3-fill-sw')).backgroundColor);
+      ok(after !== before && after === row, `${where}: #5484 an unchecked tile redraws when the brand changes (${JSON.stringify({ before, after, row })})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -39780,7 +39858,7 @@ const RESETS = [
   ['color-interactive', 'outlineWash', 'Wash opacity', ['outline-wash-hover-select', 2]],
   ['color-interactive', 'buttonTextHover', 'Text button hover', ['button-text-hover-chips-fill']],
   ['color-interactive', 'interactiveBorder', 'Outline edge', ['interactive-border-chips-subtle']],
-  ['color-interactive', 'actionPalette', 'Primary action palette', ['action-palette-select', 1]],
+  ['color-interactive', 'actionPalette', 'Primary action palette', ['action-palette-choice-neutral']],
   ['color-interactive', 'neutralEmphasis', 'Neutral emphasis', ['neutral-emphasis-chips-strong']],
   ['color-interactive', 'linkPalette', 'Link palette', ['link-palette-select', 1]],
   ['color-interactive', 'linkStateRungs', 'Link states', ['link-rung-hover', 2]],
@@ -40393,7 +40471,7 @@ for (const mode of ['dark', 'brand-b-dark', 'custom-3']) {
       ['Page background', 'mode', pick('[data-p3="surface-base-pick"]')],
       ['Secondary background', 'mode', pick('[data-p3="surface-secondary-pick"]')],
       ['Tertiary background', 'mode', pick('[data-p3="surface-tertiary-pick"]')],
-      ['Inverse fill palette', 'mode', select('[data-p3="surface-band-palette"]')],
+      ['Inverse fill palette', 'mode', press('[data-p3="surface-band-palette-primary"]')],
       ['Inverse fill step', 'mode', pick('[data-p3="surface-band-step-pick"]')],
       ['Inverse secondary', 'mode', pick('[data-p3="surface-inverse-secondary-pick"]')],
       ['Inverse tertiary', 'mode', pick('[data-p3="surface-inverse-tertiary-pick"]')],
@@ -40434,7 +40512,7 @@ for (const mode of ['dark', 'brand-b-dark', 'custom-3']) {
       ['Label on fill', 'mode', pick('[data-p3="int-pick"][data-role="interactive.primary.on-fill"]')],
       ['Inverse fill color', 'mode', pick('[data-p3="int-pick"][data-role="inverse.interactive.primary.fill.rest"]')],
       ['Neutral emphasis', 'every', press('[data-p3="neutral-emphasis-chips-strong"]')],
-      ['Action palette', 'every', select('[data-p3="action-palette-select"]')],
+      ['Action palette', 'every', press('[data-p3="action-palette-choice-neutral"]')],
       ['Add button set', 'every', async () => { await hooks.click(at('[data-p3="column-add-open"]')); await hooks.click(at('[data-p3="column-promote"]')); }],
       ['Link palette', 'every', select('[data-p3="link-palette-select"]')],
       ['Hover link step', 'every', select('[data-p3="link-rung-hover"]')],

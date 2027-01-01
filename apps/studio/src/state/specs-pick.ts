@@ -27,6 +27,7 @@ export const PICK_COPY = {
   library: 'Selected in Figma: a copy from a library. Nothing in this file redraws its sheet later.',
   twins: (n: number, name: string): string => `This file has ${few(n)} sets named ${name}, so Update file draws ${n === 2 ? 'neither' : 'none of them'}. Rename one.`,
   under: (name: string): string => `The sheet goes under ${name} itself.`,
+  turned: 'Its left-to-right set’s sheet covers it.',
   here: 'The sheet goes on this page.',
   own: 'Not made by Prism3, so this is where to draw it.',
   ownDrawn: 'Not made by Prism3. Its sheet is on this page.',
@@ -34,6 +35,7 @@ export const PICK_COPY = {
   ours: 'Made by Prism3.',
   edited: 'Made by Prism3, edited by hand. Draw it again to show the latest edits.',
   reading: 'Reading this file…',
+  unread: 'Couldn’t read what is drawn in this file.',
   current: 'Its sheet is up to date.',
   behind: 'Its sheet is out of date. Update file redraws it too.',
   behindNone: 'Its sheet is out of date. Draw it again to update it.',
@@ -43,6 +45,10 @@ export const PICK_COPY = {
   due: 'Update file draws its sheet too.',
   none: 'It has no sheet yet.',
   drawnHere: 'Its sheet is on this page.',
+  /** The draw the dialog was closed on, whatever is selected by now. */
+  drawing: 'Its sheet is being drawn. You can carry on.',
+  drew: 'Its sheet is drawn.',
+  failed: 'Its sheet wasn’t finished. See the result.',
 } as const;
 export const DRAW_COPY = {
   title: (name: string): string => `Draw specs for ${name}`,
@@ -67,7 +73,7 @@ export const DRAW_COPY = {
 const standOf = (p: PickedComponent, now: SpecsNow): 'reading' | 'unknown' | 'behind' | 'drawn' | 'none' => {
   const r = now.row, id = p.lead!;
   if (now.using) return p.drawn ? 'drawn' : 'none';
-  if (!r || !now.choice) return now.unread ? 'unknown' : 'reading';
+  if (!r) return now.unread ? 'unknown' : 'reading';
   return r.stale.some((s) => s.id === id) || r.behind?.includes(id) ? 'behind' : r.drawn.includes(id) ? 'drawn' : 'none';
 };
 
@@ -79,32 +85,37 @@ export const pickSaid = (pick: SheetPick | null, now: SpecsNow): PickSaid => {
   const say = (...parts: string[]): PickSaid => ({ name: p.name, line: parts.join(' '), can: true });
   if (p.library) return say(c.library);
   const it = p.copy ? c.copy : c.it;
+  // Until the file's choice is known, what a draw would do to it can't be said, so none is offered.
+  if (p.lead && !now.choice && !now.using) return { ...say(it, c.ours, now.unread ? c.unread : c.reading), can: false };
   if (p.twins) return say(it, c.twins(p.twins, p.name));
   if (!p.lead) return p.ours ? say(it, c.unlisted) : p.drawn ? say(it, c.ownDrawn) : p.copy ? say(it, c.here) : say(it, c.own);
   const stand = standOf(p, now), none = now.choice?.choice === 'none';
   if (stand === 'reading') return { ...say(it, c.ours, c.reading), can: false };
   if (now.using) return say(it, c.ours, stand === 'drawn' ? c.drawnHere : c.none);
-  if (p.copy) return say(it, c.under(p.name), ...(stand === 'behind' ? [c.copyBehind] : p.edited ? [c.copyEdited] : []));
+  if (p.copy) return say(it, p.turned ? c.turned : c.under(p.name), ...(stand === 'behind' ? [c.copyBehind] : p.edited ? [c.copyEdited] : []));
   if (stand === 'unknown') return say(it, c.ours);
   if (stand === 'behind') return say(it, c.ours, none ? c.behindNone : c.behind);
   if (stand === 'drawn') return p.edited ? say(it, c.edited) : say(it, c.ours, c.current);
   return say(it, c.ours, none ? c.none : keeps(now.choice!, p.lead) ? c.due : c.joins);
 };
 
+/** The block while a draw is out, and until its result has been seen. `drew`: null while it goes. */
+export const runSaid = (ask: DrawAsk, drew: boolean | null): PickSaid => ({ name: ask.picked.name, line: drew === null ? PICK_COPY.drawing : drew ? PICK_COPY.drew : PICK_COPY.failed, can: true });
+
 const ROW: DocsRow = { drawn: [], toDraw: [], stale: [] };
 /** Every line the block can say, by asking `pickSaid` for each, so the block is always as tall as the longest. `name`: the longest a
  *  Prism3 component has; no line holds anybody else's. */
 export const everyLine = (name: string): readonly string[] => {
-  const out = new Set<string>(), base: PickedComponent = { layer: '', id: '', name, ours: true, library: false, drawn: false };
+  const out = new Set<string>([PICK_COPY.drawing, PICK_COPY.drew, PICK_COPY.failed]), base: PickedComponent = { layer: '', id: '', name, ours: true, library: false, drawn: false };
   for (const none of ['nothing', 'several', 'detached', 'other'] as const) out.add(pickSaid({ picked: null, none }, { choice: null, row: null }).line);
-  const nows: SpecsNow[] = [{ choice: null, row: null }, { choice: null, row: null, unread: true }, { choice: null, row: null, using: true }];
+  const nows: SpecsNow[] = [{ choice: null, row: null }, { choice: null, row: null, unread: true }, { choice: { choice: 'all', list: [] }, row: null, unread: true }, { choice: null, row: null, using: true }];
   for (const choice of ['none', 'all', 'chosen'] as const) for (const row of [ROW, { ...ROW, drawn: ['x'] }, { ...ROW, stale: [{ id: 'x', why: [] }] }]) nows.push({ choice: { choice, list: [] }, row });
-  for (const now of nows) for (const copy of [{}, { copy: true as const }]) for (const more of [{ lead: 'x' }, { lead: 'x', edited: true as const }, { lead: 'x', drawn: true }, { lead: 'x', twins: 2 }, { lead: 'x', twins: 3 }, { library: true }, {}, { ours: false }, { ours: false, drawn: true }])
+  for (const now of nows) for (const copy of [{}, { copy: true as const }]) for (const more of [{ lead: 'x' }, { lead: 'x', edited: true as const }, { lead: 'x', drawn: true }, { lead: 'x', turned: true as const }, { lead: 'x', turned: true as const, edited: true as const }, { lead: 'x', twins: 2 }, { lead: 'x', twins: 3 }, { library: true }, {}, { ours: false }, { ours: false, drawn: true }])
     out.add(pickSaid({ picked: { ...base, ...copy, ...more } }, now).line);
   return [...out];
 };
 
-/** The dialog, as it opened: it stays about this component, whatever is selected next. */
+/** The dialog. It stays about the component it opened for, whatever is selected next; what it says follows the file's choice until the draw starts. */
 export type DrawAsk = {
   readonly picked: PickedComponent; readonly title: string; readonly rows: readonly (readonly [label: string, text: string])[];
   /** Asked on None alone: what the tick does. */ readonly keep: string | null;

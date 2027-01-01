@@ -3337,7 +3337,7 @@ const specRun = (brand: BrandInput | null | undefined): SpecRun => {
  * definition gets it in its place under the set (`homeOf`), whichever page is open. Any other component's is drawn on the open page,
  * clear of what is there. Answers with why there is none, or with what was drawn. DRAFT wording.
  */
-const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; /** The component Docs lists it under. */ lead: string | null; kept: readonly KeptSpec[]; late: boolean }> => {
+const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void; /** For one Prism3 built here: before the version, and after it. */ read?: () => Promise<void>; settle?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; /** The component Docs lists it under. */ lead: string | null; kept: readonly KeptSpec[]; late: boolean }> => {
   const { pause, brand } = run;
   // A right-to-left set Prism3 built here is on its component's own sheet (#5510, Q-RC17 A), where the file has that component. Somebody's own
   // set of that name, or a library's, is another component than this file's, so it gets its own.
@@ -3370,7 +3370,10 @@ const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant
   if (!answer?.plan) return 'The panel could not lay the sheet out.';
   // Read before the draw, so a set changed while it runs is due again.
   const key = homeDef ? specKeyOf(set!, homeDef, brand ?? null, run.materialize(), turned) : '';
+  const listed = homeDef && prism3Built(set as never) ? specLead(homeDef.id) : null;
+  if (listed) await opts.read?.();
   if (opts.version) await saveVersion(figma, { run: 'specs', sets: [{ set: facts.name, name: facts.name }] });
+  if (listed) opts.settle?.();
   const parts = fileComponentsPageFor(figma as unknown as Parameters<typeof fileComponentsPageFor>[0]);
   await (parts.page as { loadAsync?(): Promise<void> }).loadAsync?.();
   const script = turned && (await figma.variables.getLocalVariableCollectionsAsync()).find((c) => c.name === SCRIPT_COLLECTION), modeId = script && turned.explicitVariableModes[script.id];
@@ -3383,17 +3386,22 @@ const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant
   // CAUGHT: the sheet stands and the one before it is gone. Without its last line it reads as due, so the next run finishes it.
   let late = false;
   if (home && drew.drawn) try { await home.finish(drew.sheet as unknown as PNode, key); (drew.sheet as unknown as PNode).setSharedPluginData?.(SHEET_NS, SHEET_SEEN, factsMark(facts)); } catch { late = true; }
-  return { drew, parts, both: !!own && answer.plan.sections.some((s) => s.pair), home: set, lead: homeDef && prism3Built(set as never) ? specLead(homeDef.id) : null, kept: home?.kept ?? [], late };
+  return { drew, parts, both: !!own && answer.plan.sections.some((s) => s.pair), home: set, lead: listed, kept: home?.kept ?? [], late };
 };
 /** A component drawn from the selection (#7131, owner decision 2027-01-01), one Prism3 built alone: somebody's own set can have the
- *  name of one. It joins the list where the person was told so (`join`). Otherwise the file's choice stays, and is written down where the
- *  file had none saved: the sheet just drawn would read as a list of one (`legacySpecs`). Under All it is kept already. */
-const pickDrawn = (lead: string, join: boolean): void => {
+ *  name of one. It joins the list only as the person was told (`SheetAsk.join`), asked of the choice the file has now: a large sheet takes a
+ *  while, and somebody may have chosen None meanwhile. Under All it is kept already. */
+const pickDrawn = (lead: string, join: SheetAsk['join']): void => {
   try {
-    const saved = readDocSettings(figma.root).specs, was = saved ?? legacySpecs ?? NONE_KEPT, specs = join ? withPicked(was, [lead], true, []) : was;
-    if (!saved || JSON.stringify(specs) !== JSON.stringify(was)) keepDocs({ ...docsBase(), specs });
+    const was = readDocSettings(figma.root).specs ?? legacySpecs ?? NONE_KEPT;
+    if (!join || (join === 'list' && was.choice !== 'chosen')) return;
+    const specs = withPicked(was, [lead], true, []);
+    if (JSON.stringify(specs) !== JSON.stringify(was)) keepDocs({ ...docsBase(), specs });
   } catch { /* the next pick keeps it */ }
 };
+/** Before a sheet is drawn in a file with no saved choice: what the file's own sheets make the choice, written down (#7131). Read after the
+ *  draw, the new sheet would count as one of a list. Before it, so one undo can't take this back and leave the sheet. */
+const settleChoice = (): void => { if (!readDocSettings(figma.root).specs && legacySpecs) keepDocs({ ...docsBase(), specs: legacySpecs }); };
 /**
  * DRAW ONE SHEET FOR ONE COMPONENT (#4365 PR 3, Q4365.3 A; #7131), whoever made it, in the file that is open: the one Docs' dialog
  * names. It was the selection when the dialog opened, as the component, a layer in it, or a copy of it from a library (`specSheet`), and
@@ -3423,7 +3431,8 @@ const drawOneSheet = async (of: SheetAsk, outer: ActionSink): Promise<void> => {
     if (!target) return no('That component is no longer in this file.');
     let brand: BrandInput | null | undefined;
     try { brand = restoreInput(figma.root); } catch { brand = undefined; }
-    const got = await specSheet(target, specRun(brand), { version: true, left: () => { left = true; } });
+    const got = await specSheet(target, specRun(brand), { version: true, left: () => { left = true; }, settle: settleChoice,
+      read: async () => { if (!legacySpecs && !readDocSettings(figma.root).specs) await readSpecs(await readPresent()); } });
     if (typeof got === 'string') return no(got);
     const { drew: o, parts, both, kept, late, lead } = got;
     if (lead && !o.cut) pickDrawn(lead, of.join);
@@ -4763,7 +4772,7 @@ onUiMessage((msg: UiToMain) => {
     case 'draw-sheet':
       // #4365 PR 3: Docs › Specs, one sheet for the component its dialog names, under the same hold as Draw specs.
       // Read again after it: the page has another sheet, and the selection may be as it was.
-      void drawSheetGuarded({ layer: String(msg.of?.layer ?? ''), id: String(msg.of?.id ?? ''), join: msg.of?.join === true }, uiSink).finally(() => pickNow.again());
+      void drawSheetGuarded({ layer: String(msg.of?.layer ?? ''), id: String(msg.of?.id ?? ''), ...(msg.of?.join === 'keep' || msg.of?.join === 'list' ? { join: msg.of.join } : {}) }, uiSink).finally(() => pickNow.again());
       return;
     case 'sheet-watch':
       pickNow.set(msg.on === true);

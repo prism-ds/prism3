@@ -1114,6 +1114,9 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-tilepic-panel { width: 55%; height: 50%; border-radius: var(--p3-radius-md); }
 .p3-tilepic-btn { display: grid; place-items: center; width: 60%; height: var(--p3-space-300); border: var(--p3-bw-hairline) solid; border-radius: var(--p3-radius-md); }
 .p3-tilepic-bar { width: 55%; height: var(--p3-space-050); border-radius: var(--p3-radius-pill); }
+.p3-tilepic-line { width: 45%; }
+.p3-choice.p3-manytiles[data-stack="true"] .p3-tilepic { height: var(--p3-space-300); }
+.p3-choice.p3-manytiles[data-stack="true"] .p3-tilepic-btn { height: var(--p3-space-200); }
 /* A read-only choice's picture dims as its name does. The space under the picture is the picture's own, so the hidden bold
    copy of the name takes none (#3911 holds it to the shared style). */
 .p3-seg-tab:is(:disabled, [aria-disabled="true"]) > .p3-tilepic { opacity: .4; }
@@ -2374,6 +2377,13 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-pickline-one:disabled[aria-checked="true"] > .p3-pickline-dot::after { background: var(--p3-disabled-ink); }
 .p3-specs-pick { display: grid; gap: var(--p3-space-150); min-width: 0; padding: var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); background: var(--p3-fill-1); }
 .p3-specs-pick > .p3-btn { justify-self: start; }
+.p3-specs-top { position: relative; min-width: 0; }
+/* On the name's line, over its end: it comes and goes, and takes no height. */
+.p3-specs-top > .p3-btn { position: absolute; inset: calc(-1 * var(--p3-space-100)) 0 auto auto; }
+.p3-specs-top > [hidden] { display: none; }
+.p3-specs-top:has(> .p3-btn:not([hidden])) .p3-specs-name { padding-inline-end: calc(4 * var(--p3-ctl-h) + var(--p3-space-150)); }
+.p3-specs-go { display: inline-grid; }
+.p3-specs-go > span { grid-area: 1 / 1; }
 .p3-specs-said { min-width: 0; }
 .p3-specs-said p { margin: 0; }
 .p3-specs-name { overflow: hidden; font-weight: var(--p3-fw-strong); text-overflow: ellipsis; white-space: nowrap; }

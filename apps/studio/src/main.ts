@@ -39,6 +39,7 @@ import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
 import { brandNames, lastChange, type SummaryRead } from './state/start-summary';
+import type { DrawAsk } from './state/specs-pick';
 import type { SheetAsk } from '../../plugin/src/component-sheet-model';
 import { badgeParts, badgeSum } from './state/update-file';
 import { activitySteps, fileHistory, onRunsKeptHere, runsKeptHere, kindOf, ENDING_COPY, OP_TITLE, ROW_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
@@ -2286,8 +2287,8 @@ const activityReading = (): ActivityReading => {
       readback: opReading('readback', false, readbackOf(), fixed(null)),
       // #2830 Q713 A: the specs have a row of their own, like Style guides: "Drawing specs…" while
       // they are drawn, by Update file, an agent or Docs' Draw sheet (#4365), then its verdict. The Build set row never shows it.
-      // #7131: a sheet's result is in its dialog, which stays until it is read, so no toast says it again.
-      specs: opReading('specs', host.specsState === 'pending', ((v) => v && { ...v, ...(sheetLast() ? { quiet: true as const } : {}) })(verdictOf(host.specsState)), fixed(PENDING_TEXT.specs)),
+      // #7131: a sheet's result is said on Docs, until somebody has seen it, so no toast says it there too.
+      specs: opReading('specs', host.specsState === 'pending', ((v) => v && { ...v, ...(sheetLast() && sheetSeen ? { quiet: true as const } : {}) })(verdictOf(host.specsState)), fixed(PENDING_TEXT.specs)),
       // #3394 Q3394.7 A: the agent link's color overrides. Only an agent runs them, so the row is never the panel's pending.
       override: opReading('override', false, verdictOf(host.overrideState), fixed(null)),
       // #5329 Q5316.1 A: the agent's node writes, one operation, "Layer edits". Only an agent runs them, as Color override.
@@ -2594,6 +2595,10 @@ const cleanUpGuides = (ids: readonly string[]): void => {
 
 /** #7131: what the last sheet was asked for, which History's "Run again" asks for again. */
 let sheetOf: SheetAsk | null = null;
+/** #7131: its dialog, until somebody has seen the result; kept here so leaving Docs loses nothing. `sheetAsked`: the same, for "Run again". */
+let sheetAsk: DrawAsk | null = null, sheetAsked: DrawAsk | null = null;
+/** Whether the block that says how a sheet goes is on screen. */
+let sheetSeen = false;
 /** #4365: whether a write holds the file, so no sheet can be drawn: any run, a person's or an agent's, a sheet's own included. */
 const sheetHeld = (): boolean => componentBusy() || scopeLend.held();
 /** #2909: Documentation's reads and writes, plugin only: the file's settings, kept in the file through the host. */
@@ -2609,9 +2614,10 @@ const documentationLend: DocumentationLend = {
   // #4365 PR 3: one sheet for the component its dialog names, never beside another write. It needs no brand: the file may hold none.
   sheet: {
     read: () => ({ state: host.sheetState, busy: sheetHeld() }),
-    draw: (of) => {
+    draw: (of, ask) => {
       if (sheetHeld()) return;
       sheetOf = of;
+      sheetAsk = sheetAsked = ask;
       setHost({ specsState: 'pending', sheetState: 'pending' });
       hostChanged();
       commit.postDrawSheet(of);
@@ -2619,7 +2625,9 @@ const documentationLend: DocumentationLend = {
     pick: () => host.sheetPick,
     waiting: () => { const u = updateFileLend.read(); return !!u.liveDue && badgeSum(badgeParts(u.catalog, u.fileSets, u.liveDue, u.queue, u.guides)) > 0; },
     longest: () => (componentCatalog() ?? []).reduce((a, x) => (x.name.length > a.length ? x.name : a), ''),
-    watch: (on) => commit.watchSheetPick(on),
+    run: () => (host.sheetState === null ? null : sheetAsk),
+    seen: () => { sheetAsk = null; hostChanged(); },
+    watch: (on) => { sheetSeen = on; commit.watchSheetPick(on); },
   },
   askLeads: () => commit.requestDocsLeads(),
   // #4882 (Q-DX2 A): the button at the foot. Update file is the one write, so it starts there; `run` here says how that goes.
@@ -3208,7 +3216,7 @@ const activityAgain: NonNullable<ActivityLend['again']> = {
     else if (k === 'styleguide') updateFileLend.run(['guides'], [], null);
     else if (k === 'components' && lastRun) runSets(lastRun.run.kind, lastRun.run.ids);
     else if (k === 'prune') runPrune();
-    else if (k === 'specs') { if (sheetLast() && sheetOf) documentationLend.sheet.draw({ ...sheetOf, join: false }); else updateFileLend.run(['specs'], [], null); }
+    else if (k === 'specs') { if (sheetLast() && sheetOf) documentationLend.sheet.draw(sheetOf, sheetAsked!); else updateFileLend.run(['specs'], [], null); }
   },
 };
 

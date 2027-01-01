@@ -103,7 +103,8 @@ export type FigmaDimsCollections = {
    *  `control.*` family rather than a `size/` sub-branch. Note the reasoning is NOT `icon`'s: a
    *  control box is chosen WITH the control it belongs to, which is exactly why it is density-
    *  derived where the glyph ladder is fixed. Both fields are WIDTH_HEIGHT — a `width` here is a
-   *  switch track's, not a padding sibling. Per-mode with `size`, for the same modes (#5279). */
+   *  switch track's, not a padding sibling. Per-mode with `size`, for the same modes (#5279), and for each mode of
+   *  `radius` (#6768). */
   control: FigmaCollectionFile[];
   borderWidth: FigmaCollectionFile;
   focus: FigmaCollectionFile;
@@ -252,13 +253,15 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
   //
   // MODES (#5279, owner decision A): a mode that sets its own density has its own heights, so it is a mode of `size` and
   // of `control`. Each leaf's per-mode value is the DTCG override `tree.ts` wrote; a leaf with none holds the Default's.
-  // A mode with no density of its own adds nothing here, whatever else it sets, so its brand's files don't move.
+  // A mode with no density of its own adds nothing to `size`, whatever else it sets, so its brand's file doesn't move.
+  // `control` also takes each mode of `radius` (#6768), since a radius moves the control corner. Every one, and not only where the corner
+  // differs today: Theme never writes a mode its plan leaves out, so one that came and went would keep an old corner.
   const densityModes = Object.keys(theme.dims.sizesByMode ?? {});
   const inMode = (leaf: any, mode: string): any => (mode === 'Default' ? leaf : leaf.$extensions?.prism3?.modes?.[mode] ?? leaf);
   // One description covers every mode, so a mode's own px is named in it. An added brand's internal modes are named nowhere.
-  const namedDensityModes = densityModes.filter((m) => !brandInternalModes(theme).has(m));
-  const byMode = (basePx: number, pxIn: (mode: string) => number): Array<[string, number]> =>
-    namedDensityModes.map((m): [string, number] => [m, pxIn(m)]).filter(([, px]) => px !== basePx);
+  const controlModes = [...new Set([...densityModes, ...(wireframe ? ['wireframe'] : []), ...radiusModes])];
+  const byMode = (basePx: number, pxIn: (mode: string) => number, modes: readonly string[] = densityModes): Array<[string, number]> =>
+    modes.filter((m) => !brandInternalModes(theme).has(m)).map((m): [string, number] => [m, pxIn(m)]).filter(([, px]) => px !== basePx);
   const sizeVarsFor = (mode: string): FigmaVar[] =>
     byNumericKey(Object.keys(brand.size)).flatMap((t) => ['height', 'min-height'].flatMap((prop): FigmaVar[] => {
       // `min-height` (#1437) is the interactive target-size floor, present on `md` only, so a rung without it is skipped.
@@ -340,7 +343,9 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
           // fields its scopes name, so an inset scoped WIDTH_HEIGHT would be invisible in the padding
           // control that is its only consumer, and a corner scoped the same way invisible in the radius one.
           scopes: field === 'inset' || field === 'label-inset' ? SIZE_PADDING_SCOPES : field === 'radius' ? RADIUS_SCOPES : SIZE_HEIGHT_SCOPES,
-          description: figmaInModes(figmaControlDescription(field, rungPx, rung), byMode(pxIn('Default'), pxIn)),
+          // A corner some mode moves does follow the radius there, so its line doesn't say it doesn't (#6768).
+          description: ((line, inModes) => figmaInModes(inModes.length ? line.replace(' (does not follow the radius scale)', '') : line, inModes))(
+            figmaControlDescription(field, rungPx, rung), byMode(pxIn('Default'), pxIn, controlModes)),
           value: pxIn(mode),
           alias: isAlias ? { type: 'VARIABLE_ALIAS', name: aliasFigName(v) } : null,
         });
@@ -503,15 +508,15 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
 
   // #4667: each variable's shipped CSS name, where it has one.
   const c = (name: string, variables: FigmaVar[], mode = 'Default'): FigmaCollectionFile => withCodeSyntax(tree, { $collection: name, $mode: mode, variables });
-  const perDensity = (name: string, varsFor: (mode: string) => FigmaVar[]): FigmaCollectionFile[] =>
-    ['Default', ...densityModes].map((m) => c(name, varsFor(m), m));
+  const perMode = (name: string, varsFor: (mode: string) => FigmaVar[], modes: readonly string[]): FigmaCollectionFile[] =>
+    ['Default', ...modes].map((m) => c(name, varsFor(m), m));
   return {
     dimension: c(CORE_COLLECTION, dimVars),
     space: c('space', spaceVars),
     radius: radiusFiles,
-    size: perDensity('size', sizeVarsFor),
+    size: perMode('size', sizeVarsFor, densityModes),
     icon: c('icon', iconVars),
-    control: perDensity('control', controlVarsFor),
+    control: perMode('control', controlVarsFor, controlModes),
     borderWidth: c('border-width', borderVars),
     focus: c('focus', focusVars),
     opacity: c('opacity', opacityVars),

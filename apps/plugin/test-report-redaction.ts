@@ -608,7 +608,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
     figmaShim.getNodeByIdAsync = async () => ({ type: 'COMPONENT', id: 'x', get parent() { return null; }, get removed() { throw Object.assign(new Error(HOST_SECRET), { name: cls }); } });
     const posted: any[] = [];
     ui.postMessage = (m) => { posted.push(m); };
-    ui.onmessage({ type: 'draw-sheet', of: { layer: 'x', id: 'x', join: false } });
+    ui.onmessage({ type: 'draw-sheet', of: { layer: 'x', id: 'x' } });
     for (let i = 0; i < 500 && !posted.some((m) => m.type === 'component-update-result'); i++) await new Promise((r) => setTimeout(r, 2));
     await new Promise((r) => setTimeout(r, 20));   // the run lets go of the file after its result posts
     const said = posted.filter((m) => m.type === 'component-update-result');

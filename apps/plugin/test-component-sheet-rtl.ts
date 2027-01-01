@@ -309,7 +309,7 @@ console.log('\nfrom the selection, through main.ts\n');
     const all = (): Any[] => [page, ...h.pages.filter((p) => p !== page && p.name !== '↳ File Components')].flatMap((p) => p.children), sheets = (): Any[] => all().filter((n: Any) => / specs/.test(n.name));
     for (const n of [...page.children, ...sheets()]) if (!n.removed) n.remove();
     const t = await targetOf(at); fig.getNodeByIdAsync = async (id: string) => [at, typeof t === 'string' ? null : t.target as Any].find((n) => n && String(n.id) === id) ?? null;
-    fig.ui.onmessage({ type: 'draw-sheet', of: { layer: String(at.id), id: typeof t === 'string' ? '' : String((t.target as Any).id), join: false } });
+    fig.ui.onmessage({ type: 'draw-sheet', of: { layer: String(at.id), id: typeof t === 'string' ? '' : String((t.target as Any).id) } });
     for (let i = 0; i < 8000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x));
     const sheet = sheets()[0];
     return { v: posts.find((p) => p.type === 'component-update-result'), asked: posts.find((p) => p.type === 'sheet-facts'), sheet, said: sheet ? wordsIn(sheet).join('\n') : '' };
