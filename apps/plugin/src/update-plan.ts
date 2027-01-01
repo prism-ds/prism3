@@ -94,6 +94,7 @@ import { WHY, type Reason } from './update-reasons';
 import { editList, variantWords, type EditedVariant } from './edit-list';
 import { adoptedWork, recordedEdits, type Judged, type Recorded } from './recorded-edits';
 import { asRead, changedSince as changedInRun, type AsRead } from './run-edits';
+import { asWritten } from './written-modes';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
 
 /** One member of a set as the dry run reads it. */
@@ -2172,7 +2173,7 @@ export type UpdateHost = {
   root: { findAllWithCriteria(c: { types: string[] }): readonly unknown[]; readonly children?: readonly PageLike[]; insertChild?(index: number, child: PageLike): void };
   variables: { getLocalVariablesAsync(): Promise<readonly { id: string; name: string }[]>;
     /** Read only for a target with a script mode (#5510). */
-    getLocalVariableCollectionsAsync?(): Promise<readonly { name: string; modes: readonly { name: string }[] }[]> };
+    getLocalVariableCollectionsAsync?(): Promise<readonly { name: string; modes: readonly { modeId: string; name: string }[] }[]> };
   getLocalTextStylesAsync(): Promise<readonly { id: string; name: string; fontName?: { family: string; style: string }; fontSize?: number; boundVariables?: { fontSize?: { id: string } } }[]>;
   getLocalEffectStylesAsync(): Promise<readonly { id: string; name: string }[]>;
   /** The dry run loads every font a set's text needs, so a font that will not load blocks the set there (#2601). */
@@ -3155,9 +3156,9 @@ const absentNests = (have: ReadonlySet<string>, plans: readonly AnatomyPlan[]): 
   return [...want].filter((w) => !have.has(w)).sort();
 };
 
-/** Whether the file has a script mode, which Apply Theme writes with the script's type (#5510). */
+/** Whether the file has a script mode, which Apply Theme writes with the script's type (#5510), under the name it was written under (#7144). */
 export const hasScriptMode = async (host: Pick<UpdateHost, 'variables'>, at: ScriptModeRef): Promise<boolean> =>
-  ((await host.variables.getLocalVariableCollectionsAsync?.()) ?? []).some((c) => c.name === at.collection && c.modes.some((m) => m.name === at.mode));
+  ((await host.variables.getLocalVariableCollectionsAsync?.()) ?? []).some((c) => c.name === at.collection && asWritten(c).modes.some((m) => m.name === at.mode));
 /** The owner's words (Q-RC11 A, 2026-12-24) for a right-to-left set in a file Theme has written no Arabic type to. */
 export const WAITS_FOR_THEME = WHY.theme();
 /** Why a right-to-left set is left alone (review of #6521): Prism3 built no variant of it, so it is somebody's own. DRAFT. */
