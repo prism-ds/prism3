@@ -8655,9 +8655,9 @@ arm: {
     // #2857: the presets replaced the transitions. Every preset easing slot on its default names the ROLE, never its
     // curve, so a mode's re-point reaches it through the alias.
     const offRole = Object.entries(mo.preset as Record<string, any>).filter(([, p]) => !/\.motion\.easing-role\.[a-z]+\}$/.test(p.easing.$value));
-    const offRoleExit = Object.entries(mo.preset as Record<string, any>).filter(([, p]) => p.exit && !/\.motion\.easing-role\.exit\}$/.test(p.exit.easing.$value));
+    const offRoleExit = Object.entries(mo.preset as Record<string, any>).filter(([n, p]) => p.exit && (n === 'expand' ? p.exit.easing.$value !== p.easing.$value : !/\.motion\.easing-role\.exit\}$/.test(p.exit.easing.$value)));
     ok(Object.keys(mo.preset).length === 12 && offRole.length === 0 && offRoleExit.length === 0,
-      `D(a0): every default preset's easing names a role, and every exit half the exit role, so they inherit the re-point (${[...offRole, ...offRoleExit].map(([n, p]) => `${n}: ${p.easing.$value}`).join(', ') || '12 presets on roles'})`);
+      `D(a0): every default preset's easing names a role, and every exit half the exit role (expand's its opening's), so they inherit the re-point (${[...offRole, ...offRoleExit].map(([n, p]) => `${n}: ${p.easing.$value}`).join(', ') || '12 presets on roles'})`);
     ok(mo['easing-role'].default.$extensions?.prism3?.modes === undefined,
       'D(a0): an unre-pointed role is untouched (no blanket override)');
     // The BASELINE is settable too, and a mode deviates from it — without that, a mode could override
@@ -8682,7 +8682,8 @@ arm: {
         const wrong = Object.keys(presets).filter((name) => {
           const role = /\.motion\.easing-role\.([a-z]+)\}$/.exec(presets[name].easing.$value)?.[1];
           const curve = /\.motion\.easing\.([a-z0-9-]+)\}$/.exec(mo['easing-role'][role ?? '']?.$value ?? '')?.[1];
-          const exitCurve = /\.motion\.easing\.([a-z0-9-]+)\}$/.exec(mo['easing-role'].exit?.$value ?? '')?.[1];
+          const exitRole = /\.motion\.easing-role\.([a-z]+)\}$/.exec(presets[name].exit?.easing.$value ?? '')?.[1];
+          const exitCurve = /\.motion\.easing\.([a-z0-9-]+)\}$/.exec(mo['easing-role'][exitRole ?? '']?.$value ?? '')?.[1];
           return !curve || !String(presets[name].easing.$description ?? '').endsWith(` (${curve})`)
             || (presets[name].exit && !String(presets[name].exit.easing.$description ?? '').endsWith(` (${exitCurve})`));
         });
@@ -40765,15 +40766,15 @@ arm: {
       ['draw', 'slow'], ['surface', 'moderate'], ['expand', 'normal'], ['step', 'moderate'], ['settle', 'slow'],
       ['pop', 'fast'], ['press', 'instant'],
     ] as const).flatMap(([p, step]) => slots(`preset/${p}`, step, dur, red)),
-    ...([['fade', 'fast'], ['reveal', 'moderate'], ['surface', 'normal'], ['settle', 'moderate'], ['pop', 'instant']] as const)
+    ...([['fade', 'fast'], ['reveal', 'moderate'], ['surface', 'normal'], ['settle', 'moderate'], ['pop', 'instant'], ['expand', 'normal']] as const)
       .flatMap(([p, step]) => slots(`preset/${p}/exit`, step, dur, red)),
   ];
   const REF_LEGACY_MOTION: Row[] = [
     prim(0, 0), prim(40, 0.04), prim(50, 0.05), prim(100, 0.1), prim(200, 0.2), prim(300, 0.3), prim(400, 0.4), prim(500, 0.5), prim(800, 0.8),
-    prim(900, 0.9), prim(1100, 1.1), prim(1300, 1.3), prim(1600, 1.6), prim(2600, 2.6),
+    prim(900, 0.9), prim(1100, 1.1), prim(1300, 1.3), prim(1500, 1.5), prim(1600, 1.6), prim(2000, 2), prim(2600, 2.6),
     sem('duration/instant', 50, 0.05), sem('duration/fast', 100, 0.1), sem('duration/normal', 200, 0.2), sem('duration/moderate', 300, 0.3),
     sem('duration/slow', 500, 0.5), sem('duration/slower', 800, 0.8), sem('duration/spin', 800, 0.8), sem('duration/sweep', 1600, 1.6),
-    sem('duration/long', 900, 0.9), sem('duration/longer', 1100, 1.1), sem('duration/longest', 1300, 1.3),
+    sem('duration/long', 900, 0.9), sem('duration/longer', 1100, 1.1), sem('duration/longest', 1300, 1.3), sem('duration/slowest', 1500, 1.5), sem('duration-reduced/slowest', 100, 0.1), sem('delay/hold', 2000, 2),
     // Q-MP17 A: every reduced step is min(full, 100ms).
     sem('duration-reduced/instant', 50, 0.05), sem('duration-reduced/fast', 100, 0.1), sem('duration-reduced/normal', 100, 0.1),
     sem('duration-reduced/moderate', 100, 0.1), sem('duration-reduced/slow', 100, 0.1), sem('duration-reduced/slower', 100, 0.1),
@@ -40787,10 +40788,10 @@ arm: {
   const AURORA_MOTION: Row[] = [
     // 300ms joined with phase 2's motion.delay.hide and motion.delay.skip (Q-PT13 A, Q-PT14 A); delays don't scale with tempo.
     prim(0, 0), prim(30, 0.03), prim(40, 0.04), prim(80, 0.08), prim(100, 0.1), prim(160, 0.16), prim(240, 0.24), prim(300, 0.3), prim(400, 0.4), prim(500, 0.5),
-    prim(640, 0.64), prim(720, 0.72), prim(800, 0.8), prim(880, 0.88), prim(1040, 1.04), prim(1600, 1.6), prim(2600, 2.6),
+    prim(640, 0.64), prim(720, 0.72), prim(800, 0.8), prim(880, 0.88), prim(1040, 1.04), prim(1200, 1.2), prim(1600, 1.6), prim(2000, 2), prim(2600, 2.6),
     sem('duration/instant', 40, 0.04), sem('duration/fast', 80, 0.08), sem('duration/normal', 160, 0.16), sem('duration/moderate', 240, 0.24),
     sem('duration/slow', 400, 0.4), sem('duration/slower', 640, 0.64), sem('duration/spin', 800, 0.8), sem('duration/sweep', 1600, 1.6),
-    sem('duration/long', 720, 0.72), sem('duration/longer', 880, 0.88), sem('duration/longest', 1040, 1.04),
+    sem('duration/long', 720, 0.72), sem('duration/longer', 880, 0.88), sem('duration/longest', 1040, 1.04), sem('duration/slowest', 1200, 1.2), sem('duration-reduced/slowest', 100, 0.1), sem('delay/hold', 2000, 2),
     sem('duration-reduced/instant', 40, 0.04), sem('duration-reduced/fast', 80, 0.08), sem('duration-reduced/normal', 100, 0.1),
     sem('duration-reduced/moderate', 100, 0.1), sem('duration-reduced/slow', 100, 0.1), sem('duration-reduced/slower', 100, 0.1),
     sem('duration-reduced/long', 100, 0.1), sem('duration-reduced/longer', 100, 0.1), sem('duration-reduced/longest', 100, 0.1),
@@ -56081,13 +56082,13 @@ arm: {
     const accordion = /\n### Accordion\n([\s\S]*?)(?=\n### )/.exec(motionSkill)?.[1] ?? '';
     const panelRow = accordion.split('\n').find((l) => l.startsWith('| Panel height')) ?? '';
     const cells = panelRow.split('|').slice(2, 4).map((c) => c.trim());
-    const rowOk = cells.length === 2 && cells.every((c) => c === 'the `expand` preset');
+    const rowOk = cells.length === 2 && cells[0] === 'the `expand` preset' && cells[1] === "the `expand` preset's exit half";
     const cited = [...motionSkill.matchAll(/`([a-z][a-z-]*)` preset\b/g)].map((m) => m[1]);
     const unknown = cited.filter((n) => !(n in stockPresets));
     const exp = stockPresets.expand ?? {};
-    const missing = [exp.duration, exp.easing, exp.duration_reduced].filter((n) => !n || !accordion.includes(`\`${n}\``));
+    const missing = [exp.duration, exp.easing, exp.duration_reduced, exp.exit?.transition ?? exp.exit?.token, exp.exit?.duration_reduced].filter((n) => !n || !accordion.includes(`\`${n}\``));
     ok(rowOk && cited.includes('expand') && unknown.length === 0 && missing.length === 0,
-      `#4332 owner 2026-11-20: the prism3-motion Accordion recipe plays the panel on the \`expand\` preset both ways and binds its tokens, and every preset it cites is emitted (panel row: ${JSON.stringify(cells)}; cited: ${cited.join(', ')}${unknown.length ? `; unknown ${unknown.join(', ')}` : ''}${missing.length ? `; not named ${missing.join(', ')}` : ''})`);
+      `#4332 owner 2026-11-20: the prism3-motion Accordion recipe plays the panel on the \`expand\` preset, closing on its exit half, and binds its tokens, and every preset it cites is emitted (panel row: ${JSON.stringify(cells)}; cited: ${cited.join(', ')}${unknown.length ? `; unknown ${unknown.join(', ')}` : ''}${missing.length ? `; not named ${missing.join(', ')}` : ''})`);
   }
 
   // (2) Q-MP17 A: every step's reduced twin is min(full, 100ms), at every tempo; the loop periods keep their own.
@@ -56116,8 +56117,9 @@ arm: {
     const relaxed = treeOf(withMotion({ tempo: 'relaxed' })).motion;
     ok(msOf(mo.delay?.show?.$value ?? '') === 400 && msOf(mo.delay?.['min-show']?.$value ?? '') === 500 && msOf(relaxed.delay?.show?.$value ?? '') === 400
       && msOf(mo.delay?.hide?.$value ?? '') === 300 && msOf(mo.delay?.skip?.$value ?? '') === 300 && msOf(relaxed.delay?.hide?.$value ?? '') === 300 && msOf(relaxed.delay?.skip?.$value ?? '') === 300
-      && Object.keys(mo.delay ?? {}).join() === 'show,min-show,hide,skip',
-      `#2857 G6 B, Q-PT13 A, Q-PT14 A: motion.delay.show 400ms, min-show 500ms, hide 300ms and skip 300ms, the same at a relaxed tempo (${mo.delay?.show?.$value}, ${mo.delay?.['min-show']?.$value}, ${mo.delay?.hide?.$value}, ${mo.delay?.skip?.$value}; relaxed ${relaxed.delay?.show?.$value}, ${relaxed.delay?.hide?.$value})`);
+      && msOf(mo.delay?.hold?.$value ?? '') === 2000 && msOf(relaxed.delay?.hold?.$value ?? '') === 2000
+      && Object.keys(mo.delay ?? {}).join() === 'show,min-show,hide,skip,hold',
+      `#2857 G6 B, Q-PT13 A, Q-PT14 A: motion.delay.show 400ms, min-show 500ms, hide 300ms, skip 300ms and hold 2000ms, the same at a relaxed tempo (${mo.delay?.show?.$value}, ${mo.delay?.['min-show']?.$value}, ${mo.delay?.hide?.$value}, ${mo.delay?.skip?.$value}; relaxed ${relaxed.delay?.show?.$value}, ${relaxed.delay?.hide?.$value})`);
     ok(mo.distance?.nudge?.$type === 'dimension' && mo.distance?.nudge?.$value === '{prism.space.100}',
       `#2857 Q-MP6 A: motion.distance.nudge aliases space.100 (${mo.distance?.nudge?.$value})`);
   }
@@ -56263,20 +56265,21 @@ arm: {
 
   // (1) THE EXIT HALVES (Q-PT3 A): each arriving preset, and only those, carries `exit`, one step shorter on the exit
   // role, the same five slots; the sidecar names them and what they resolve to.
-  const EXIT: Record<string, string> = { fade: 'fast', reveal: 'moderate', surface: 'normal', settle: 'moderate', pop: 'instant' };
+  const EXIT: Record<string, string> = { fade: 'fast', reveal: 'moderate', surface: 'normal', settle: 'moderate', pop: 'instant', expand: 'normal' };
   {
     const mo = treeOf(withMotion({})).motion;
     const side = sidecar(withMotion({})).motion_presets;
     const withExit = Object.keys(mo.preset).filter((n) => 'exit' in mo.preset[n]).sort();
     const bad = Object.entries(EXIT).filter(([n, step]) => {
       const x = mo.preset[n]?.exit, s = side[n]?.exit;
-      return !x || x.duration.$value !== `{prism.motion.duration.${step}}` || x.easing.$value !== '{prism.motion.easing-role.exit}'
+      const role = n === 'expand' ? 'default' : 'exit'; // Q-MH3 A (#1756): expand closes as it opens
+      return !x || x.duration.$value !== `{prism.motion.duration.${step}}` || x.easing.$value !== `{prism.motion.easing-role.${role}}`
         || x.delay.$value !== '{prism.motion.duration-ms.0}' || x['duration-reduced'].$value !== `{prism.motion.duration-reduced.${step}}`
         || JSON.stringify(x.transition?.$value) !== JSON.stringify({ duration: `{prism.motion.preset.${n}.exit.duration}`, timingFunction: `{prism.motion.preset.${n}.exit.easing}`, delay: `{prism.motion.preset.${n}.exit.delay}` })
-        || s?.token !== `motion.preset.${n}.exit.transition` || s?.resolves_to?.duration !== `motion.duration.${step}` || s?.resolves_to?.easing !== 'motion.easing-role.exit';
+        || s?.token !== `motion.preset.${n}.exit.transition` || s?.resolves_to?.duration !== `motion.duration.${step}` || s?.resolves_to?.easing !== `motion.easing-role.${role}`;
     });
     ok(JSON.stringify(withExit) === JSON.stringify(Object.keys(EXIT).sort()) && bad.length === 0,
-      `#2857 Q-PT3 A: fade, reveal, surface, settle and pop each carry an exit half one step shorter on the exit role, in the tree and the sidecar, and no in-place preset has one (with exit: ${withExit.join(', ')}${bad.length ? `; wrong: ${bad.map(([n]) => n).join(', ')}` : ''})`);
+      `#2857 Q-PT3 A: fade, reveal, surface, settle and pop each carry an exit half one step shorter on the exit role, and expand one timed as it opens, in the tree and the sidecar, and no in-place preset has one (with exit: ${withExit.join(', ')}${bad.length ? `; wrong: ${bad.map(([n]) => n).join(', ')}` : ''})`);
     // A brand re-points an exit slot, and only that half moves.
     const over = treeOf(withMotion({ presets: { surface: { exit: { duration: 'duration.fast', easing: 'easing.accelerate' } } } })).motion;
     ok(over.preset.surface.exit.duration.$value === '{prism.motion.duration.fast}' && over.preset.surface.exit.easing.$value === '{prism.motion.easing.accelerate}'
@@ -56384,7 +56387,7 @@ arm: {
     const exitOnEnter = patternProblems(exitPlanted([{ element: 'x', property: 'opacity', preset: 'surface' }]));
     ok(exitOnEnter.length === 1 && /pattern 'planted\/exit' track 'x\.opacity': an exit plays on an exit half, 'surface\.exit', not 'surface'/.test(exitOnEnter[0]),
       `#4601 owner A: an exit track on an arriving preset's entering half fails by name (${exitOnEnter.join('; ')})`);
-    const inPlace = [...patternProblems(planted([{ element: 'x', property: 'opacity', preset: 'expand' }])), ...patternProblems(exitPlanted([{ element: 'x', property: 'opacity', preset: 'expand' }]))];
+    const inPlace = [...patternProblems(planted([{ element: 'x', property: 'opacity', preset: 'move' }])), ...patternProblems(exitPlanted([{ element: 'x', property: 'opacity', preset: 'move' }]))];
     ok(inPlace.length === 0, `#4601 owner A: an in-place preset plays on an entrance and on an exit (${inPlace.join('; ')})`);
     const misuse = patternProblems(planted([{ element: 'x', property: 'opacity', preset: 'fade', scale: 0.9 }, { element: 'x', property: 'opacity', preset: 'fade' }]));
     ok(misuse.some((m) => /a start scale belongs to a scale/.test(m)) && misuse.some((m) => /two tracks share this key/.test(m)), `#2857: a scale off a scale track and a repeated track key fail by name (${misuse.join('; ')})`);
@@ -59289,15 +59292,15 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(targets.easing.map((t) => t.group).join(',') === [...Array(4).fill('role'), ...Array(6).fill('curve'), ...Array(5).fill('spring')].join(','),
     `#4571 easing targets list roles first, then curves, then springs (Q-ME1 A) (${targets.easing.map((t) => t.group).join(',')})`);
   const stepRefused = durationTargetsFor(m, 'easing-role.enter').map((t) => [t.path, compileWith({ fade: { duration: t.path } })]).filter(([, e]) => e);
-  ok(stepRefused.length === 0 && durationTargetsFor(m, 'easing-role.enter').length === 9,
-    `#4571 every duration step the editor offers compiles, all nine (refused: ${stepRefused.map(([p]) => p).join(', ') || 'none'})`);
+  ok(stepRefused.length === 0 && durationTargetsFor(m, 'easing-role.enter').length === 10,
+    `#4571 every duration step the editor offers compiles, all ten (refused: ${stepRefused.map(([p]) => p).join(', ') || 'none'})`);
   // The spring rule: a spring easing offers only its own settle time, and the engine refuses the step it hides.
   const sp = durationTargetsFor(m, 'spring.gentle').map((t) => t.path);
   ok(sp.join() === 'spring-duration.gentle' && compileWith({ surface: { easing: 'spring.gentle', duration: 'duration.slow' } }) !== '',
     `#4571 the spring rule: spring.gentle offers only spring-duration.gentle (${sp.join()}), and a step with it is refused`);
   const delayRefused = targets.delay.map((t) => [t.path, compileWith({ surface: { delay: t.path } })]).filter(([, e]) => e);
-  ok(delayRefused.length === 0 && targets.delay.map((t) => t.path).join() === 'delay.show,delay.min-show,delay.hide,delay.skip',
-    `#4571 the four delay steps are offered and each compiles (${targets.delay.map((t) => t.path).join()})`);
+  ok(delayRefused.length === 0 && targets.delay.map((t) => t.path).join() === 'delay.show,delay.min-show,delay.hide,delay.skip,delay.hold',
+    `#4571 the five delay steps are offered and each compiles (${targets.delay.map((t) => t.path).join()})`);
   // Bounded from outside: the engine's refusal names the same list the editor offers, so a target added to one and
   // not the other fails here.
   const refusalList = (slot: string, bad: string): string => (compileWith({ surface: { [slot]: bad } }).match(/\(have: ([^;)]*)/)?.[1] ?? '');

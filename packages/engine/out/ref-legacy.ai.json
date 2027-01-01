@@ -10132,7 +10132,7 @@
     "motion.delay.hold": {
       "$description": "delay hold — 2000ms",
       "meaning": "Motion delay — hold",
-      "when_to_use": "How long a tooltip or a busy indicator waits before it shows, so a fast result shows nothing. The same at every tempo.",
+      "when_to_use": "How long a swapped label, such as a confirmation, stays before the first one returns. The same at every tempo.",
       "resolves_to": "{refds.motion.duration-ms.2000}"
     },
     "motion.easing-role.default": {

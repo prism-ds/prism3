@@ -12886,8 +12886,8 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(surf?.source === 'follows enter' && surf.shown[0] === 'duration.moderate · 300ms' && surf.shown[2] === 'None',
       `${where}: surface follows enter, and its duration shows its token and the ms it resolves to (${JSON.stringify(surf)})`);
     ok(rows.every((r) => !r.reset && r.advisory === 0), `${where}: an untouched brand draws no reset and no advisory`);
-    // The pickers list everything the engine accepts (Q-ME1 A): 4 roles, 6 curves and 5 springs; the nine steps; no
-    // delay and the four delay steps.
+    // The pickers list everything the engine accepts (Q-ME1 A): 4 roles, 6 curves and 5 springs; the ten steps; no
+    // delay and the five delay steps.
     await hooks.click(page.locator(presetPick('surface', 'own', 'easing')));
     await hooks.need(page, '[data-p3="value-picker"]');
     const ez = await pickerValues(page);
@@ -12897,7 +12897,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     await hooks.click(page.locator(presetPick('surface', 'own', 'duration')));
     await hooks.need(page, '[data-p3="value-picker"]');
     const du = await pickerValues(page);
-    ok(du.length === 9 && du.every((v) => v.path.startsWith('duration.')), `${where}: the duration picker lists the nine steps (${du.map((v) => v.path).join(', ')})`);
+    ok(du.length === 10 && du.every((v) => v.path.startsWith('duration.')), `${where}: the duration picker lists the ten steps (${du.map((v) => v.path).join(', ')})`);
     // The writes, read back from the persisted brand: web, where the brand persists to localStorage (the figma host
     // keeps it in the file, so section 23's Q22 writes run on web too).
     if (host === 'figma') await page.keyboard.press('Escape');
