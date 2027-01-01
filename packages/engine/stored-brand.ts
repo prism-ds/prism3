@@ -122,14 +122,22 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
   if (dot !== null) { repairs.push({ kind: 'radio-dot', from: b.radioDot, to: dot }); b.radioDot = dot; }
 
   let moved = false;
-  for (const own of Object.values(isObj(b.overrides) ? b.overrides : {})) for (const k of Object.keys(isObj(own) ? own : {})) {
-    const now = k.replace(OLD_LINK_REST, '$1.rest'), of = own as Loose;
-    if (now === k) continue;
-    of[now] ??= of[k];
-    delete of[k];
-    moved = true;
-  }
+  const restNamed = (own: unknown): boolean => {
+    let any = false;
+    for (const k of Object.keys(isObj(own) ? own : {})) {
+      const now = k.replace(OLD_LINK_REST, '$1.rest'), of = own as Loose;
+      if (now === k) continue;
+      of[now] ??= of[k];
+      delete of[k];
+      any = true;
+    }
+    return any;
+  };
+  for (const own of Object.values(isObj(b.overrides) ? b.overrides : {})) moved = restNamed(own) || moved;
   if (moved) repairs.push({ kind: 'link-rest' });
+  // And in the record of an added brand's last import (#6876), or adding it again reads the move as somebody's. No repair to tell of.
+  let record = false;
+  for (const c of Array.isArray(b.customModes) ? b.customModes : []) if (isObj(c) && isObj(c.imported)) record = restNamed(c.imported.overrides) || record;
 
   const { icons, renamed, dropped } = migrateIconNames(b.icons as BrandInput['icons']);
   if (renamed.length) {
@@ -206,5 +214,5 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
 
   repairs.push(...renameClashingNames(b).map((r) => ({ kind: 'name' as const, ...r })));
 
-  return { input: repairs.length ? b : raw, repairs };
+  return { input: repairs.length || record ? b : raw, repairs };
 };
