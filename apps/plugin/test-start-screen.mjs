@@ -1037,6 +1037,58 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   await page.close();
 }
 
+// ── §4d, on Start — your own write, then Undo reset to a picked brand (#7094, #6948) ─────────────────────────
+// The file holds the first pick. Another is picked, Reset goes back to the file's, that one is written again, and Undo
+// reset brings the pick back. The file doesn't hold it, so Start's steps can't say it does. EXPECTED: typed text.
+console.log('\n4d, on Start. Your own write, then Undo reset to a picked brand (#7094)');
+{
+  const { page, errors } = await openPanel();
+  await post(page, { type: 'restore-input-empty' });
+  ok(await waitStart(page, true), '#7094 premise: an empty file shows Start');
+  // The host's side of a write and of Reset: the file holds what was last applied.
+  await page.evaluate(() => {
+    const back = (m) => window.postMessage({ pluginMessage: m }, '*');
+    let held = null;
+    window.addEventListener('message', (e) => { const m = e.data?.pluginMessage;
+      if (m?.type === 'apply-theme') { held = m.input; back({ type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'], added: { variables: 789, styles: 78 } }); }
+      if (m?.type === 'file-setup') back({ type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'Set up.', pages: 9 });
+      if (m?.type === 'saved-input-request') back({ type: 'saved-input', input: held }); });
+  });
+  const examples = page.locator('[data-p3="start-example"]');
+  const switcher = () => page.locator('[data-p3="brand-switcher"]').textContent();
+  const start = async () => { await hooks.click(page.locator('[data-p3="rail-start"]')); await waitStart(page, true); };
+  const said = () => page.locator('[data-p3="review-page"]').textContent();
+  await hooks.click(examples.first());
+  const first = await switcher();
+  await start();
+  await hooks.click(page.locator('[data-p3="start-setup"]'));
+  await page.waitForFunction(() => document.querySelector('[data-p3="review-page"]')?.textContent.includes('The file has your brand'), null, { timeout: 4000 }).catch(() => {});
+  // A real host also says which components the file holds: none.
+  await post(page, { type: 'file-sets', present: [], setUp: true, due: {}, queued: [] });
+  ok((await said()).includes('The file has your brand'), `#7094 premise: after your own write, Start says the file has your brand (${(await said()).slice(0, 80)})`);
+  if (!(await examples.nth(1).isVisible())) await hooks.click(page.locator('[data-p3="start-another"]'));
+  await hooks.click(examples.nth(1));
+  await page.waitForTimeout(150);
+  // The file holds the first, so picking another asks.
+  await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+  await page.waitForTimeout(150);
+  const picked = await switcher();
+  await hooks.click(page.locator('[data-p3="bar-main"] > [data-p3="bar-reset"]'));
+  await page.locator('[data-p3="bar-main"] > [data-p3="undo-reset"]').waitFor({ timeout: 4000 }).catch(() => {});
+  ok(picked !== first && (await switcher()) === first, `#7094 premise: Reset goes back from the pick to the file's brand (${JSON.stringify([first, picked, await switcher()])})`);
+  await post(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'] });
+  await page.waitForTimeout(150);
+  await hooks.click(page.locator('[data-p3="bar-main"] > [data-p3="undo-reset"]'));
+  await page.waitForTimeout(150);
+  const after = await switcher();
+  await start();
+  const text = await said();
+  ok(after === picked && !text.includes('The file has your brand') && text.includes('This file already has a Prism3 theme'),
+    `#7094 Undo reset after your own write: Start doesn't say the file has the pick (${JSON.stringify([after, text.slice(0, 120)])})`);
+  ok(errors.length === 0, `#7094: no console errors (${errors[0] ?? 'none'})`);
+  await page.close();
+}
+
 // ── §4d, on Start — an agent sets up the file while Start shows (#6009, #6310) ───────────────────────────
 // The owner's answers: Q-ST1 A (2026-12-23), the agent's brand opens by itself on Theme and a card says so, unless the person
 // has typed on Start: then they stay, and the card has Open it. Q-ST2 A, while the agent's command runs Start says so and its
