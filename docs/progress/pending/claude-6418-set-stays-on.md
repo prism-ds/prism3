@@ -9,3 +9,5 @@
 **Files already turned off.** The mark an update wrote (`auto`) reads as on, and the next update of the set clears it. One a person wrote (`designer`) stands. With nothing left to write `auto`, the reason line under Updates off and the words for a set "Prism3 turned off" are gone.
 
 **Not here.** The variant itself still takes nothing, under Use Prism3's too. That needs layers matched by a mark that outlives a rename, and an executor revision: the second PR of the plan on the issue.
+
+**It has a revision though nothing is drawn differently.** The executor asks whether a right-to-left block's sets have their updates off before it moves them, and that answer changed for a set marked `auto`.
