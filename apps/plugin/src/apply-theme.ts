@@ -209,6 +209,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // after the last. A run that throws part-way, or a plugin closed mid-run, leaves new variables under the old stored
       // brand; with the old print beside it, the recount (`themeDue`) read the file as matching that brand. With no print,
       // the file reads as due until a whole run stamps it (`theme-emission.ts`: a file with no print reads as differing).
+      details.begin();   // #7102: before the print it is read against is cleared
       stampEmission(host.root, '');
       sayComing(host.root, markOf(input));   // #6009: the brand this is writing, for a window that has not its saved brand yet
       // #6013: this build is writing the theme, said before the first write so a run that stops part-way says so too.

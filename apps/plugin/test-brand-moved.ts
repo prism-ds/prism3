@@ -204,6 +204,22 @@ const r10 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-resu
 ok(good !== '' && r10?.ok === true && hueIn(held()) === 312, `#6009 no brand/written: a file whose brand is gone holds nothing to replace, so the panel's applies (${r10?.ok}, hue ${hueIn(held())})`);
 
 /* ── another window, whose saved brand has not reached this one (the live check at d5308b9b) ── */
+console.log('\nthe result says what Theme did with a description somebody set (#7102)');
+{
+  // Mutation: either note taken out of `main.ts` → these; `detailLines` not logged → `in the run log`.
+  const v = file.vars.find((x) => x.description)!, was = v.description, logs: string[] = [], log = console.log;
+  v.description = 'Ours';
+  console.log = (...a: unknown[]) => { logs.push(a.join(' ')); };
+  const kept = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+  root.setSharedPluginData('prism3', 'themeDetails', '');   // a file last written before there was a record
+  const first = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+  console.log = log;
+  const has = (r: any, line: string): boolean => [...(r?.lines ?? []), r?.summary ?? ''].some((l: string) => l.includes(line));
+  ok(has(kept, `Kept the description somebody set on 1 variable: ${v.name}`), `#7102 result/kept: named in the panel's result (${JSON.stringify(kept?.lines?.slice(-4))})`);
+  ok(has(first, `Replaced the description on 1 variable, and Prism3 can’t tell if somebody set it: ${v.name}`) && v.description === was, `#7102 result/unsure: and so is one it wrote over and couldn't tell (${v.description})`);
+  ok(logs.includes(`[prism3 #7102] ${v.name}: description kept as set by hand`) && logs.includes(`[prism3 #7102] ${v.name}: description replaced, and may have been set by hand`), `#7102 result/in the run log: each variable, since the result names three (${logs.filter((l) => l.includes('#7102')).join(' | ')})`);
+}
+
 console.log('\nanother window writes a brand, and only its variables reach this one');
 const inWindow = async (h: number): Promise<{ deliver(): void }> => {
   const w = file.otherWindow();

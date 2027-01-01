@@ -73,6 +73,7 @@ import { themeDue, emissionOf, EMISSION_KEY } from './src/theme-emission';
 import { LEFT_OUT_KEY, PASTE_LEFT_KEY, readLeftOut } from './src/theme-left-out';
 import { readRecord, recordOf } from './src/theme-record';
 import { COMING_KEY, HELD_KEY } from './src/file-moved';
+import { DETAILS_KEY } from './src/variable-details';
 import { NS } from './src/persist-figma';
 import { renameMap, CORE_COLLECTION } from '@prism3/engine/figma';
 import { fixHostMethods, makeShim } from './component-shim';
@@ -143,7 +144,8 @@ const snapshot = (f: FileShim) => {
   // #6077: what the paste's scripts tell its last one, so those keys are the paste's alone. What a run left out is both's.
   // #6009: the plugin alone stamps what the file reads as after Theme (`file-moved.ts`). A file the paste wrote has none for its
   // brand, so the panel asks before its first Theme write there.
-  const root = Object.fromEntries(Object.entries(f.rootRecord()).filter(([k]) => !k.startsWith(`${NS}/${PASTE_LEFT_KEY}:`) && !k.startsWith(`${NS}/${HELD_KEY}`) && k !== `${NS}/${COMING_KEY}`));
+  // #7102: nor does a paste leave the print of each variable's description, scopes, code name and switch (`variable-details.ts`).
+  const root = Object.fromEntries(Object.entries(f.rootRecord()).filter(([k]) => !k.startsWith(`${NS}/${PASTE_LEFT_KEY}:`) && !k.startsWith(`${NS}/${HELD_KEY}`) && !k.startsWith(`${NS}/${DETAILS_KEY}`) && k !== `${NS}/${COMING_KEY}`));
   return { collections, variables, styles, root };
 };
 type Snap = ReturnType<typeof snapshot>;
@@ -273,6 +275,31 @@ await section('re-theme', async () => {
   const res = await runAll(writes(second), B);
   ok(g.guarded.ok === res.filter((r) => r.kind === 'preflight').every((r) => r.ok), 're-theme: the plugin and the paste pre-flight agree on the second brand');
   for (const [name, pass, why] of arms(snapshot(A), snapshot(B), themePlans(second))) ok(pass, `re-theme: ${name}${why}`);
+});
+
+/* ── #7102: a paste's own words are nobody's ─────────────────────────────────────────────────────────── */
+await section('details', async () => {
+  // Radii are in their descriptions, so a paste of other corners rewords them. Mutations: `sure` always true (`variable-details.ts`) → `after a paste`; `openDetails` not called by a step (`mcp-steps.ts`) → `after part of one`.
+  const input = PARITY[1]![1], round = { ...input, radius: { ...(input as any).radius, scale: 2 }, density: (input as any).density === 'compact' ? 'spacious' : 'compact' } as BrandInput;
+  let first = new Set<string>();   // the other density makes a size this brand has none of, which Theme leaves
+  const words = (f: FileShim): string => JSON.stringify(f.vars.filter((v) => !first.size || first.has(v.name)).map((v) => [v.name, v.description, [...v.scopes].sort(), v.hiddenFromPublishing, v.codeSyntax]).sort());
+  const theme = async (f: FileShim): Promise<any> => { const r = await runApplyTheme(input, f as any); if (!r.guarded.ok) throw new Error('premise: Theme runs'); return r.guarded.result.details; };
+  const A = fresh();
+  await theme(A);
+  first = new Set(A.vars.map((v) => v.name));
+  const mine = words(A);
+  const all = writes(round);
+  await runAll(all, A);
+  const other = words(A), d = await theme(A), after = words(A), again = await theme(A);
+  ok(other !== mine && after === mine && !d.kept.length && !again.kept.length && !again.unsure.length, `details/after a paste of other corners: Theme puts its own words back, calls none somebody's, and has nothing to say the next time (${d.kept.length} kept, then ${again.kept.length} and ${again.unsure.length})`);
+  // A paste that stopped part-way, after a Theme that did: neither stamps a print.
+  const B = fresh();
+  await theme(B);
+  B.root.setSharedPluginData('prism3', 'themeEmission', '');
+  const ix = JSON.parse(B.root.getSharedPluginData('prism3', 'themeDetails')); B.root.setSharedPluginData('prism3', 'themeDetails', JSON.stringify({ ...ix, print: '' }));
+  await runAll(all.slice(0, Math.ceil(all.length * 0.7)), B);
+  const e = await theme(B);
+  ok(words(B) === mine && !e.kept.length, `details/after part of one: the same (${e.kept.length} kept)`);
 });
 
 /* ── interrupted: a paste that stops part-way leaves no "matching" print (#3742) ─────────────────────── */

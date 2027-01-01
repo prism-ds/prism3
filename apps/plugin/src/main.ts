@@ -107,7 +107,7 @@ import { contractAsHeld, handModesNote, modeKeysOf, modeNamesOf, modesAsideNote,
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
 import { beforeStamps, themeData } from './older-file';
-import { keptDetailsNote, unsureDetailsNote } from './variable-details';
+import { detailLines, keptDetailsNote, unsureDetailsNote } from './variable-details';
 import { heldAgrees, onItsWay, readValues, valuesMoved, wordFor, type FileValues, type WriteNotes } from './file-moved';
 import { facade } from './host-facade';
 import { fontLoader } from './host-lookups';
@@ -714,6 +714,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       agentTold = null;   // #7097: `replace` covers one write
       if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
     }
+    for (const line of detailLines(guarded.result.details.kept, guarded.result.details.unsure)) console.log(line);   // #7102
     const { details, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
