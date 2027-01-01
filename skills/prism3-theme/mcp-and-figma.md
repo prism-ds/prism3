@@ -13,6 +13,12 @@ when asked for with `include`, and they are large. To get the actual files, call
 `export_theme`, which writes them to a directory and returns a manifest. `validate_brand`
 checks an input against the schema without emitting.
 
+**More than one brand in the file:** give the file's own brand as `brand`, and the others in `brands`, each a whole `BrandInput`
+with an `id` of its own. `theme_brand` and `export_theme` take both. The result's `brands` lists every brand with the mode that is its light,
+dark and high contrast. Each one you added also has `dropped` (each setting it couldn't bring, and what the file kept), `snapped` (each
+duration moved to one the file has) and `recoloredPalettes` (each color in the file it changed). Each contrast failure says its
+`brand` and `appearance`. Report `dropped` to the owner.
+
 ## Getting the brand into Figma
 
 - **By hand:** the owner opens Start in the plugin, uses **Import a design.md**, then runs Update file with
@@ -22,3 +28,8 @@ checks an input against the schema without emitting.
   send `collisions` back. Then run `file-setup`, which draws the cover from the new brand.
 - `apply-theme` replaces the file's brand settings. If the file already has a brand, ask first, and start from that
   brand's own `design.md`.
+- **To add a brand beside the one it has,** the owner opens the brand menu in the plugin, chooses **Add a brand…** and imports its
+  `design.md`, then runs Update file with Theme ticked. Don't send the second brand alone as `apply-theme`'s `input`: it
+  would replace the first.
+- **To show an added brand,** set the frame's `brand` mode to it, and its `color` mode to `light`, `dark`, `hc-light` or
+  `hc-dark`. Nothing is swapped or rebound, and no layer binds a `brand/*` variable.

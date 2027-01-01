@@ -164,6 +164,24 @@ body {
 
 This file also makes headings smaller on a phone and shortens motion for people who ask for less. With Arabic turned on, text under `lang="ar"` takes the Arabic type.
 
+## More than one brand
+
+If the file has more than one brand, the same download holds them all. Set two attributes, on `<html>` or on any element:
+
+| | Brand | Light or dark |
+|---|---|---|
+| Plain CSS | `data-brand="brand-b"` | `data-theme="dark"`, or `light`, `hc-light` or `hc-dark` |
+| shadcn/ui and Tailwind | `data-brand="brand-b"` | `class="dark"` |
+
+- The name is the brand's mode in Figma's `brand` collection, in lowercase with hyphens. In Studio it's under the brand's name, on **Brand** › **Modes**. With no `data-brand`, the page shows the main brand.
+- Brands can nest. An element takes the nearest `data-brand` above it. Put one on a card, and only the card changes.
+- Load each brand's font the same way: see [Fonts](#fonts).
+- Light inside dark works in plain CSS only. In shadcn/ui and Tailwind, nothing inside `class="dark"` goes back to light, and there is no high contrast.
+- Older browsers show the main brand. `data-brand` needs Chrome or Edge 118, Safari 17.4 or Firefox 146. In plain CSS, `data-theme="brand-b-dark"` picks both at once in any browser.
+- In the token files, each brand's modes are overlays of their own, such as `untitled.brand-b-dark.overlay.tokens.json`. `untitled.brands.json` says which overlay is which brand's.
+
+**Check:** add `data-brand` with the second brand's name to `<html>`. The button takes that brand's color.
+
 ## Your own build
 
 Any tool that reads DTCG can use the token files. This is the smallest build with Style Dictionary, a common one.

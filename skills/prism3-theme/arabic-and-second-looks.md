@@ -33,5 +33,20 @@ modeLevers: { promo: { radius: 2, tempo: snappy } }
 - `modeLevers` takes `radius` (0 to 2), `tempo`, `density`, `families`, `weights`, `shadow` (its `softness` as a
   number, 0 to 2) and the other per-mode levers in the schema. The type scale stays brand-wide.
 - To give a brand its own dark too, add a second mode with `base: dark`, and the same `brand: <slug>` on both.
-- In code, each is a `[data-theme]` value and an overlay file (`<id>.promo.overlay.tokens.json`). In Figma, the `brand`
-  collection gains a mode for it, and light or dark stays a mode of `color`.
+- In the web CSS, `data-brand="promo"` picks it and `data-theme` picks light or dark. The token files hold an overlay for each
+  of its modes (`<id>.promo.overlay.tokens.json`). In Figma, the `brand` collection gains a mode for it, and light or dark stays a
+  mode of `color`.
+
+**A second brand that has its own `design.md`:** don't copy its values into `customModes` by hand. Prism3 adds it, names its
+modes `<brand>-light` and `<brand>-dark`, generates its high contrast, and says what it couldn't bring.
+
+- **In Studio or the plugin:** the brand menu, **Add a brand…**, then **Import a design.md**.
+- **Over the MCP:** `theme_brand` and `export_theme` take it in `brands`, a list beside `brand`. See
+  [`mcp-and-figma.md`](mcp-and-figma.md).
+- **What doesn't come with it** stays as the file's own brand has it: the type scale and which weights each category ships, line
+  heights and letter spacing (`modeLevers` can set those two after), the base radius, breakpoints and columns, every component style and option, icons, gradients, its own motion curves, presets and
+  patterns, and the rules for disabled, outline and icon colors. A `brandColors` entry comes in only when the file's own brand
+  has one by the same name, or the brand's page is on it. Each one that differs is listed. Read that list to the owner: it is where the added brand
+  won't match its own file.
+- **Renaming or removing one** is done in Studio, in Brand › Modes, **Brands in this file**. A rename there keeps the frames
+  set to it. Editing the name in a `design.md` makes another brand, and the old mode stays in the file.

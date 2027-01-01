@@ -1997,10 +1997,7 @@ export const applyUpdate = async (
     const v = views.get(p);
     if (!v || stampOnly || carryOnly || descOnly) continue;
     const at = new Map(v.members.map((m) => [m.name, m.live?.()] as const));
-    // #7162: and on every layer of a variant with no record, whose edits the check can't list. A choice to replace it was made over all of it.
-    const layers = (x: LiveNode): LiveNode[] => [x, ...(x.type === 'INSTANCE' ? [] : kidsOf(x).flatMap(layers))];
-    const marks = new Map([...p.handEdits.map((h) => layerAt(at.get(h.member), h.path)), ...uncheckedIn(p).flatMap((name) => { const x = at.get(name) as LiveNode | undefined; return x ? layers(x) : []; })]
-      .flatMap((x) => { const said = x ? marksSaid(x) : ''; return said ? [[String((x as { id?: unknown }).id), said] as const] : []; }));
+    const marks = new Map(p.handEdits.flatMap((h) => { const x = layerAt(at.get(h.member), h.path), said = x ? marksSaid(x) : ''; return said ? [[String(x!.id), said] as const] : []; }));
     checked.set(p, { marks, members: new Map(v.members.map((m) => [m.id, asRead(m.name, m.snap)] as const)), definitions: v.definitions });
     await opts.breathe?.();
   }

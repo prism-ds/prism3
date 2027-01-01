@@ -64,6 +64,44 @@ Under **Brand** › **Modes**, **Brands in this file** lists the main brand, the
 
 The main brand's name can't be one an added brand shows either. <!-- src: apps/studio/src/state/file-brands.ts@"export const mainNameTaken".."return !!typed.trim()"#9552a4f2 -->
 
+For what happens to frames in Figma when you rename or remove one, see [When a brand is renamed or removed](update-a-file-safely.md#when-a-brand-is-renamed-or-removed).
+
+### Add a brand from a design.md
+
+1. In the brand menu, choose **Add a brand…**.
+2. On **Import a design.md**, choose **Upload…** or **Paste**, then **Import**. <!-- src: apps/studio/src/shell/start-area.ts@"const importWay = (lend: StartLend)".."START_COPY.importMd, START_COPY.importHint" -->
+3. Read the result. It says which modes were added, and lists each setting the brand couldn't bring. <!-- src: apps/studio/src/shell/start-area.ts@"const addedScreen".."return out;"#40de7afc -->
+4. In the plugin, run **Update file** with **Theme** ticked to write the brand to the file.
+
+The new brand brings its primary color, grays, page colors, fonts, weights, heading sizes, corners, density, shadow and tempo. A status color comes in when its brief sets one. Another of its colors comes in when the main brand has one by the same name, or when its page is on it. <!-- src: packages/engine/brand-mode.ts@"* `addBrandAsModes(file, incoming)` is a pure".."each based on its appearance."#aa0863b1 -->
+
+High contrast is generated for it, and can't be edited. <!-- src: packages/engine/brand-mode.ts@"THE HIGH-CONTRAST MODES A RECORDED BRAND GETS".."no recorded brand"#71591b6f --> Its durations move to the nearest ones the file has. <!-- src: packages/engine/brand-mode.ts@"/** An added brand's duration moved".."to: number };"#ab0a31ee -->
+
+A brand with the main brand's own id can't be added. Nor can one that needs a mode or color name the file already uses. Studio says which, and the file stays as it was. <!-- src: apps/studio/src/state/start-add.ts@"/** Add `incoming` to `file` as modes".."refused: (e as Error).message }; }"#4341a003 -->
+
+### What doesn't come with an added brand
+
+These stay as the main brand has them, and the result lists each one that differs: <!-- src: packages/engine/brand-mode.ts@"const FIELD_FATE = {".."satisfies Record<keyof MotionPersonality"#b3020e07 -->
+
+- Type: the type scale, the weights each kind of text comes in, line heights and letter spacing. You can set the last two for the brand afterward: see [Give a mode its own density or type](#give-a-mode-its-own-density-or-type).
+- Shape and layout: the base radius, breakpoints and columns.
+- Components: their styles and options, such as control shape, field style, button icons and the icon set.
+- Color rules: how disabled, outline and icon colors are picked.
+- Motion: curves, presets and patterns of its own.
+- Gradients.
+
+### Show a brand in Figma
+
+After Update file, the file has a `brand` collection with one mode for each brand. <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
+
+1. Select a frame.
+2. In the frame's variable modes, set `brand` to the brand.
+3. Set `color` to `light`, `dark`, `hc-light` or `hc-dark`.
+
+The two are separate, so any brand shows in any color mode. Every component on the frame follows, with no swap. The `brand` variables themselves are hidden from the variable pickers: a brand is picked by its mode. <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
+
+In code, a brand is picked with `data-brand`: see [More than one brand](use-tokens-in-an-app.md#more-than-one-brand).
+
 The main brand can't be removed. To start over with another, choose **New project…** in the brand menu.
 
 Renaming and removing change nothing in a Figma file until Update file. See [When a brand is renamed or removed](update-a-file-safely.md#when-a-brand-is-renamed-or-removed).

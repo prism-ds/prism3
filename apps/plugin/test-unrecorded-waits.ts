@@ -17,8 +17,6 @@
  *   · the row without the edits it knows of, or without `stuckIn` → `both/said before`, `accept/restructured, said before`;
  *   · a variant's links not among what Accept keeps → `accept/link`; one kept whole counted as updated → `accept/kept …`, `accept/all, the next version`;
  *   · the print without these variants, in the check or in the pass after load → `choice/…`.
- *   · its layers' notes not counted as chosen over (`marks` in `applyUpdate`) → `dropped/…, Use Prism3's`, `dropped/…, not checked alone`; any mark let go (`mayDrop`) →
- *     `dropped/…, put there during the run`.
  * A set nested in one that waits: `test-merged-edits-nested.ts`, `unrecorded/…`.
  */
 import { makeShim, type Node, type Page } from './component-shim';
@@ -97,22 +95,6 @@ say('The two ways out');
   w.forget(m); part(m, 'labelCheck').fills = clone(RED);
   const { o } = await w.run(tag(NEXT), { handEdits: 'keep', sets: { tag: { handEdits: 'overwrite' } } }), after = (await w.check(tag(NEXT))).sets[0]!;
   ok(!o.refused && o.updated.length === TAG.length && JSON.stringify(part(m, 'labelCheck').fills) !== JSON.stringify(RED) && !!readBaseline(m) && after.counts.current === TAG.length, `overwrite/written: the variant is Prism3's again, recorded, and the next check finds nothing (${o.updated.length}; ${JSON.stringify(after.counts)})`);
-}
-// A layer the plan drops, with something on it no record holds (#7162). The choice was made over the whole variant, so one update replaces it.
-for (const [what, name, set] of [['a note on a layer', 'labelCheck', (n: Any) => { n.annotations = [{ label: 'Ask first' }]; }], ['a note on its icon', 'leadingVisual', (n: Any) => { n.annotations = [{ label: 'Ask first' }]; }], ['its icon turned', 'leadingVisual', (n: Any) => { n.rotation = 15; }]] as const) {
-  const less = TAG.map((p) => { const q = clone(p), c = part(q.root, 'content'); c.children = c.children.filter((x: Any) => x.name !== name); return q; });
-  for (const [how, choices] of [["Use Prism3's", { handEdits: 'overwrite' }], ['not checked alone', { noBaseline: 'update' }]] as [string, UpdateChoices][]) {
-    const w = await world(), m = w.at(A), layer = part(m, name);
-    w.forget(m); set(layer);
-    const { o } = await w.run(tag(less), choices), after = (await w.check(tag(less))).sets[0]!;
-    ok(!o.refused && !o.meanwhile && o.updated.length === TAG.length && layer.removed === true && after.counts.current === TAG.length, `dropped/${what}, ${how} #7162: the first update replaces the variant, and the next check finds nothing (${o.updated.length} of ${TAG.length}; ${o.meanwhile?.left.join() ?? 'nothing left'}; ${JSON.stringify(after.counts.current)} current)`);
-  }
-  // Put on while the update runs, it is nobody's choice yet, so it stays.
-  const w = await world(), m = w.members().at(-1), layer = part(m, name);
-  w.forget(m);
-  let k = 0;
-  const t = tag(less), r = await applyUpdate(w.host, w.api, t, previewHashOf(await w.check(t)), { choices: { handEdits: 'overwrite' }, chunk: 1, yieldTo: async () => { if (++k === 3) set(layer); } }), o = r.outcomes[0]!;
-  ok(!layer.removed && o.meanwhile?.left.join() === m.name && o.updated.length === TAG.length - 1, `dropped/${what}, put there during the run #7162: it stays, and the variant is named (${layer.removed ? 'gone' : 'there'}; ${o.meanwhile?.left.join() ?? 'not named'})`);
 }
 for (const [what, edit, kept] of [
   ['a color', (m: Any) => { part(m, 'labelCheck').fills = clone(RED); }, (m: Any) => JSON.stringify(part(m, 'labelCheck').fills) === JSON.stringify(RED)],
