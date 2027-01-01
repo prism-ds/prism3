@@ -19,7 +19,9 @@
  *   · the reading back to vectors (`shapes`) → `by hand/named`, `by hand/kept`;
  *   · a combined shape's fill still read as a layer's own (`takesInk(c)` in `shownInside`) → `icon recolored/nobody's`;
  *   · one in its component's color counted (`untouched`) → `mixed/nobody's`;
+ *   · how many are colored left out of the value (`own`), or one put back not asked about (`left`) → `mixed/put back`; asked whatever it shows → `mixed/icon recolored`; asked of an older file (`COLORED_SINCE`) → `mixed/older, icon recolored`;
  *   · one with nothing set not noted (`here.length`) → `by hand/during the run`;
+ *   · what an icon is colored left out of a look (`iconInk` in `stand`, `member-baseline.ts`) → every `during/…`; vectors or combined shapes alone read there → the other's `during/…`;
  *   · the paste script back to vectors (`anatomy-paste.ts`) → `pasted/…`;
  *   · what is drawn not asked of one (`drawn.ts`) → `drawn wrong/due`; the revision naming fewer sets → `due/…`.
  */
@@ -34,6 +36,7 @@ import { applyUpdate, previewHashOf, type ApplyHost } from './src/update-apply';
 import { snapshotMember, writeBaseline } from './src/member-baseline';
 import { asRead, changedSince } from './src/run-edits';
 import { reaches } from './src/executor-reach';
+import { COLORED_SINCE } from './src/icon-shapes';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
@@ -41,6 +44,7 @@ const realLog = console.log;
 console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; realLog(...a); };
 
 type Any = any;
+/** The revision that first colored such a shape, which names every set that shows an icon. */
 const NS = 'prism3', REVISION = 135;
 const BLACK = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 0, g: 0, b: 0 } }];
 /** The color every icon component in the file is drawn in. */
@@ -86,7 +90,8 @@ const file = async (id: string, plans: AnatomyPlan[], shaped = (_name: string): 
     by?.();
   };
   const check = async (next = plans) => (await previewUpdate(host, [{ def: id, plans: next }])).sets[0]!;
-  const update = async (next = plans, handEdits: 'keep' | 'overwrite' = 'keep') => { const t = [{ def: id, plans: next }]; return (await applyUpdate(host, api, t, previewHashOf(await previewUpdate(host, t)), { choices: { handEdits } })).outcomes[0]!; };
+  /** `during`: what lands at the run's third hand back, before its last variants are written. */
+  const update = async (next = plans, handEdits: 'keep' | 'overwrite' = 'keep', during?: () => void) => { const t = [{ def: id, plans: next }]; let k = 0; return (await applyUpdate(host, api, t, previewHashOf(await previewUpdate(host, t)), { choices: { handEdits }, ...(during ? { chunk: 1, yieldTo: async () => { if (++k === 3) during(); } } : {}) })).outcomes[0]!; };
   return { api, page, built, members, slots, before, older, check, update };
 };
 const missed = (l: readonly string[]): string[] => l.filter((x) => x.includes('descendantFills'));
@@ -175,21 +180,55 @@ console.log('every component that shows an icon');
   ok(colorOf(union(s.inst)) === s.want, `by hand/overwrite: Overwrite gives it the part's color again (${colorOf(union(s.inst))})`);
 }
 
+// Colored by hand while the update runs, before it reaches that variant, or right after it wrote it (#7062).
+for (const shape of ['combined shape', 'vector'] as const) for (const when of ['before its turn', 'after it'] as const) for (const choice of ['keep', 'overwrite'] as const) {
+  const f = await file('search-field', plansOf('search-field').filter((p) => p.size === 'medium').slice(0, 6), () => shape === 'combined shape');
+  const drawn = (m: Any): Any => nodesOf(m).find((n) => n.type === 'INSTANCE' && n.name === 'leadingVisual').findAll((x: Any) => x.type === 'VECTOR' || x.type === 'BOOLEAN_OPERATION')[0];
+  f.members.forEach(f.older);
+  const m = f.members[when === 'after it' ? 0 : 5], others = f.members.filter((x) => x !== m);
+  const o = await f.update(undefined, choice, () => { drawn(m).fills = RED; }), said = [...(o.meanwhile?.left ?? []), ...(o.meanwhile?.kept ?? [])], next = await f.check();
+  ok(colorOf(drawn(m)) === 'red' && others.every((x) => colorOf(drawn(x)) !== 'red') && said.join() === m.name && o.updated.length === (when === 'after it' ? 6 : 5) && next.handEdits.map((h) => h.member).join() === m.name,
+    `during/${shape}, ${when}, ${choice} #7062: its color stays, the result names that variant alone, and the next check lists it (${colorOf(drawn(m))}; ${said.join() || 'not named'}; ${o.updated.length} updated; ${next.handEdits.length} listed)`);
+}
+
 {
   // An icon of a vector and a combined shape, on a file from before: Prism3 colored the vector and left the shape in its component's color.
-  const f = await file('search-field', plansOf('search-field').slice(0, 4));
+  const f = await file('search-field', plansOf('search-field').filter((p) => ['rest', 'disabled'].includes(String(p.coord.state)) && p.size === 'medium').slice(0, 4), (name) => name.startsWith('icon/'));
+  let dotted: Any[] = BLACK;
   const mix = (inst: Any): void => {
     const u = union(inst), v = { name: 'Vector', type: 'VECTOR', id: `${u.id}v`, fills: JSON.parse(JSON.stringify(u.fills)), strokes: [] }, all = inst.findAll.bind(inst);
-    const main = inst.mainComponent, theirs = main.findAll.bind(main), dot = { name: 'Vector', type: 'VECTOR', id: 'dot', fills: BLACK, strokes: [] };
+    const main = inst.mainComponent, theirs = main.findAll.bind(main), dot = { name: 'Vector', type: 'VECTOR', id: 'dot', get fills() { return dotted; }, strokes: [] };
     Object.defineProperty(inst, 'findAll', { configurable: true, value: (g: (x: Any) => boolean) => [...[v].filter(g), ...all(g)] });
-    Object.defineProperty(inst, 'getMainComponentAsync', { configurable: true, value: async () => ({ type: 'COMPONENT', name: main.name, id: 'mixed', parent: main.parent, children: [dot, ...main.children], findAll: (g: (x: Any) => boolean) => [...[dot].filter(g), ...theirs(g)] }) });
+    Object.defineProperty(inst, 'getMainComponentAsync', { configurable: true, value: async () => ({ type: 'COMPONENT', name: main.name, id: 'mixed', parent: main.parent, componentPropertyDefinitions: {}, children: [dot, ...main.children], findAll: (g: (x: Any) => boolean) => [...[dot].filter(g), ...theirs(g)] }) });
   };
   f.members.forEach((m) => f.slots(m).forEach((s) => mix(s.inst)));
+  // The icon's vector was in the part's color when the record was made, and has another since.
+  dotted = f.slots(f.members.find((x) => /state=rest/.test(x.name))!)[0]!.inst.findAll((x: Any) => x.type === 'VECTOR')[0].fills;
+  await f.before();
+  dotted = BLACK;
+  const since = await f.check();
+  ok(!since.handEdits.length, `mixed/older, icon recolored: nor on an older file whose icon has changed since (${since.handEdits.map((h) => h.path).join() || 'none'})`);
   await f.before();
   // Their records say nothing by value, as before #6900.
   for (const m of f.members) { const { held: _h, ...b } = JSON.parse(m.getSharedPluginData(NS, 'memberAsBuilt')); m.setSharedPluginData(NS, 'memberAsBuilt', JSON.stringify(b)); }
   const p = await f.check();
   ok(!p.handEdits.length, `mixed/nobody's: a combined shape still in its component's color, beside a vector in the part's, is no edit (${p.handEdits.length})`);
+  // Once this revision has colored both, a shape put back to the icon's own color by hand is a person's, though the vector beside it still shows the part's.
+  await f.update();
+  const m = f.members.find((x) => x.name.includes('state=disabled')), s = f.slots(m)[0]!, colored = colorOf(union(s.inst)), calm = await f.check();
+  union(s.inst).fills = BLACK;
+  const seen = await f.check(), named = seen.handEdits.map((h) => `${h.member} ${h.path.split('/').pop()}`);
+  f.members.forEach(f.older);
+  // Due for its plan, and written by the first version whose record counts the colored shapes.
+  m.setSharedPluginData(NS, STAMP_KEY, m.getSharedPluginData(NS, STAMP_KEY).replace(/\|[0-9a-f]{4}([0-9a-f]*)\|\d+$/, `|0000$1|${COLORED_SINCE}`));
+  await f.update();
+  ok(colored === 'color/disabled/on-fill' && !calm.handEdits.length && named.join() === `${m.name} ${s.part}` && colorOf(union(s.inst)) === 'own', `mixed/put back: a combined shape set back to the icon's own color on a disabled variant is named and kept (${colored}; ${named.join() || 'not named'}; ${colorOf(union(s.inst))})`);
+  // The icon itself given the disabled color since: nobody touched the variants.
+  await f.update(undefined, 'overwrite');
+  icon = JSON.parse(JSON.stringify(union(s.inst).fills));
+  const same = await f.check();
+  icon = BLACK;
+  ok(!same.handEdits.length, `mixed/icon recolored: the icon given the part's own color since is no edit (${same.handEdits.map((h) => h.path).join() || 'none'})`);
 }
 
 {

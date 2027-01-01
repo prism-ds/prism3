@@ -1,0 +1,13 @@
+## (2027-01-01) — Update file keeps and names four more things a person does to an icon (#7096, #7062, #7117, #6979)
+
+**What changed.** Four edits an update painted over, replaced or dropped without saying so. Each was reproduced first.
+
+- **A combined shape set back to the icon's own color, beside a vector (#7096).** It read as planned, since an older version leaves it that way. On a variant written by this revision or later it is an edit. `COLORED_SINCE` is this PR's `EXECUTOR_REVISION`, because records from before it don't say how many shapes were colored.
+- **An icon colored while the update runs (#7062).** What a layer looks like during a run (`stand`) held the words' color inside an instance and not the icon's. It also missed a color set after Prism3 had written the variant: that one stayed, but was recorded as Prism3's, so the next update would have painted over it.
+- **A note, an export setting or "Ready for dev" put on a layer while the update runs (#7117).** `mayDrop` now asks for them, whichever choice was made. Overwrite still takes the ones its check listed, and only as they were then.
+- **The same on a shape inside an icon Prism3 draws (#7117).** If the drawing changes, that variant keeps its old one and the result says why (DRAFT words).
+- **A variant skipped for having no record (#6979).** The swap property's default isn't moved while such a variant shows another icon than the one it would move to. The same holds for a variant Prism3 didn't build. #7124 doesn't close this: it keeps `noBaseline: 'skip'`, and can leave one such variant while it writes the rest.
+
+**What a diff cannot show.** The icon's color is read by value, not from Figma's list of overrides, as #6900 settled. It costs one more search of each instance per look: 57 a variant on Search field, whose variants hold four instances.
+
+**Not covered.** A note on an icon's own shape can't be listed before the run, since only Figma's import can say which drawings change. Nothing here ran in Figma.

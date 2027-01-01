@@ -2539,7 +2539,7 @@ const writeComponentSet = async (
         // host inks (`descendantFills`, every icon) does not: its fills are the binding written after, never the import's.
         const ownPaint = !n.descendantFills;
         const sig = (k: Wr): string => (k.children ?? []).map((v) => JSON.stringify([v.type, (v as { vectorPaths?: unknown }).vectorPaths ?? null, Math.round(v.width ?? 0), Math.round(v.height ?? 0), ...(ownPaint ? [(v as { fills?: unknown }).fills ?? null] : [])])).join('|');
-        if (sig(fresh) !== sig(ex)) {
+        if (sig(fresh) !== sig(ex) && (!during || during.mayRedraw(ex))) {
           for (const old of [...(ex.children ?? [])]) if (!during || during.mayDrop(old, path)) wr(old).remove?.();
           for (const v of [...(fresh.children ?? [])]) { ex.appendChild?.(v); during?.made(v); }
         }
