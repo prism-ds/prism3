@@ -24,7 +24,7 @@ const CASES: { [K in keyof typeof WHY]: [Parameters<(typeof WHY)[K]>, string] } 
   sameCoordinate: [[2, 'selection=on, size=small', '1:2, 1:3'], '2 variants share one name, selection=on, size=small.'], unlikeAxes: [['[size] vs [size,state]'], 'don’t all have the same properties'],
   noDefinitions: [[], 'Figma can’t read its properties'], collapse: [[], 'would merge variants into one'], unstamped: [[2, 'a; b'], '2 variants not built by Prism3'],
   renameClash: [['size=a', 'size=b'], 'enaming size=a would clash with size=b'], sameName: [[2, 'Popover'], '2 sets in this file are named Popover'],
-  notPrism3s: [['button-rtl'], 'didn’t build the set named button-rtl'], changed: [[], 'It changed in the file since the check'], theme: [[], 'no Arabic type yet'],
+  notPrism3s: [['button-rtl'], 'didn’t build the set named button-rtl'], changed: [[], 'It changed in the file since the check'], breaksMore: [[], 'would break more in files that use this library'], theme: [[], 'no Arabic type yet'],
   earlier: [['nav-item'], 'nests Nav item, which this file holds as an earlier component'], absent: [['icon/close', 'icon'], 'needs Icon, which this file doesn’t have'],
   variables: [[2, 'a, b'], 'needs 2 variables'], textStyles: [[1, 'Body/md'], 'a text style this file doesn’t have: Body/md'], effectStyles: [[2, 'a, b'], 'effect styles this file doesn’t have: a, b'],
   swaps: [[1, 'icon/close'], 'swaps to Icon'], fonts: [['Inter Bold'], 'fonts won’t load: Inter Bold'], partOff: [['old-button'], 'Old button is part of it now'],
@@ -38,7 +38,7 @@ const nameOf = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1).
 const lineOf = (k: keyof typeof WHY): string => (WHY[k] as (...a: unknown[]) => string)(...((CASES[k]?.[0] ?? ['x', 'x', 'x']) as unknown[]));
 const all = Object.keys(WHY) as (keyof typeof WHY)[];
 const unlisted = [...all.filter((k) => !(k in CASES)), ...Object.keys(CASES).filter((k) => !(k in WHY))];
-ok(all.length === 33 && !unlisted.length, `words/listed: each of the plugin's ${all.length} reasons has its words typed here (${unlisted.join(', ') || 'all'})`);
+ok(all.length === 34 && !unlisted.length, `words/listed: each of the plugin's ${all.length} reasons has its words typed here (${unlisted.join(', ') || 'all'})`);
 const wordless = all.filter((k) => /doesn’t recognize/.test(blockedWhy(lineOf(k), nameOf).why));
 ok(!wordless.length, `words/every reason: Studio has words for every reason the plugin gives (${wordless.join(', ') || 'all'})`);
 const wrong = all.filter((k) => k in CASES && !blockedReason([lineOf(k)], false, nameOf).includes(CASES[k][1]));
