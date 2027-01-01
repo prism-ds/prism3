@@ -12847,7 +12847,7 @@ for (const host of ['web', 'figma']) {
 if (runs('4571')) console.log(`\nMotion › Presets (#4571)\n${'='.repeat(78)}`);
 /** The presets, in the engine's order (Q-MP2 A, with pop and press from Q-PT4 A and Q-PT7 A), and the five that arrive. */
 const PRESETS_4571 = ['state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'];
-const ARRIVING_4571 = ['fade', 'reveal', 'surface', 'settle', 'pop'];
+const ARRIVING_4571 = ['fade', 'reveal', 'surface', 'expand', 'settle', 'pop'];
 const presetPick = (preset, half, slot) => `[data-p3="preset-pick"][data-preset="${preset}"][data-half="${half}"][data-slot="${slot}"]`;
 /** The values the open picker lists: each value's label (its path) and the group it sits under. */
 const pickerValues = (page) => page.evaluate(() => {
@@ -12881,7 +12881,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       shown: [...r.querySelectorAll(':scope > .p3-preset-slots [data-p3="preset-pick"]')].map((b) => b.textContent.trim()) })));
     ok(JSON.stringify(rows.map((r) => r.preset)) === JSON.stringify(PRESETS_4571), `${where}: one row per preset, in the engine's order (${rows.map((r) => r.preset).join(', ')})`);
     ok(rows.every((r) => JSON.stringify(r.slots) === '["duration","easing","delay"]'), `${where}: every row has a duration, an easing and a delay picker`);
-    ok(JSON.stringify(rows.filter((r) => r.exit).map((r) => r.preset)) === JSON.stringify(ARRIVING_4571), `${where}: the five arriving presets, and only they, have an Exit disclosure (${rows.filter((r) => r.exit).map((r) => r.preset).join(', ')})`);
+    ok(JSON.stringify(rows.filter((r) => r.exit).map((r) => r.preset)) === JSON.stringify(ARRIVING_4571), `${where}: the six arriving presets, and only they, have an Exit disclosure (${rows.filter((r) => r.exit).map((r) => r.preset).join(', ')})`);
     const surf = rows.find((r) => r.preset === 'surface');
     ok(surf?.source === 'follows enter' && surf.shown[0] === 'duration.moderate · 300ms' && surf.shown[2] === 'None',
       `${where}: surface follows enter, and its duration shows its token and the ms it resolves to (${JSON.stringify(surf)})`);

@@ -8716,6 +8716,12 @@
       "when_to_use": "A whole-screen change that needs longer than `motion.duration.longer`, the longest step. Under reduced motion, use `motion.duration-reduced.longest`.",
       "resolves_to": "{rsds.motion.duration-ms.1300}"
     },
+    "motion.duration.slowest": {
+      "$description": "motion duration slowest — 1500ms (tempo: standard)",
+      "meaning": "Motion duration role — slowest",
+      "when_to_use": "How long a transition runs. Under reduced motion, use `motion.duration-reduced.slowest`.",
+      "resolves_to": "{rsds.motion.duration-ms.1500}"
+    },
     "motion.duration.spin": {
       "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every tempo",
       "meaning": "Motion duration role — one full turn of a spinner",
@@ -8782,6 +8788,12 @@
       "when_to_use": "The duration of `motion.duration.longest` when the user prefers reduced motion.",
       "resolves_to": "{rsds.motion.duration-ms.100}"
     },
+    "motion.duration-reduced.slowest": {
+      "$description": "reduce-motion slowest — 100ms",
+      "meaning": "Reduced-motion duration role — slowest",
+      "when_to_use": "The duration of `motion.duration.slowest` when the user prefers reduced motion.",
+      "resolves_to": "{rsds.motion.duration-ms.100}"
+    },
     "motion.duration-reduced.spin": {
       "$description": "reduce-motion spin — 2600ms per full turn: a slow turn, kept rather than removed, because the spinner is how a sighted user sees work continuing",
       "meaning": "Reduced-motion duration role — one slow turn of a spinner",
@@ -8817,6 +8829,12 @@
       "meaning": "Motion delay — skip",
       "when_to_use": "After one tooltip closes, how long the next shows at once, with no delay and no animation. The same at every tempo.",
       "resolves_to": "{rsds.motion.duration-ms.300}"
+    },
+    "motion.delay.hold": {
+      "$description": "delay hold — 2000ms",
+      "meaning": "Motion delay — hold",
+      "when_to_use": "How long a tooltip or a busy indicator waits before it shows, so a fast result shows nothing. The same at every tempo.",
+      "resolves_to": "{rsds.motion.duration-ms.2000}"
     },
     "motion.easing-role.default": {
       "$description": "easing role 'default' → standard — the intent a transition names, so a mode can substitute a curve without redefining one",
@@ -9216,6 +9234,40 @@
         "delay": "{rsds.motion.preset.expand.delay}"
       }
     },
+    "motion.preset.expand.exit.duration": {
+      "$description": "preset expand exit duration — the normal step",
+      "meaning": "Motion preset expand, exit — duration",
+      "when_to_use": "How long a expand exit runs, shorter than its entrance by default. Under reduced motion, use `motion.preset.expand.exit.duration-reduced`.",
+      "resolves_to": "{rsds.motion.duration.normal}"
+    },
+    "motion.preset.expand.exit.easing": {
+      "$description": "preset expand exit easing — the default role (standard)",
+      "meaning": "Motion preset expand, exit — easing",
+      "when_to_use": "The easing of a expand exit. Reference the preset, not what it points at.",
+      "resolves_to": "{rsds.motion.easing-role.default}"
+    },
+    "motion.preset.expand.exit.delay": {
+      "$description": "preset expand exit delay — none, it starts at once",
+      "meaning": "Motion preset expand, exit — delay",
+      "when_to_use": "How long a expand exit waits before it starts.",
+      "resolves_to": "{rsds.motion.duration-ms.0}"
+    },
+    "motion.preset.expand.exit.duration-reduced": {
+      "$description": "preset expand exit reduced duration — the normal step's reduced twin, derived from the duration",
+      "meaning": "Motion preset expand, exit — reduced-motion duration",
+      "when_to_use": "The duration of a expand exit when the user prefers reduced motion: a short fade, derived from the exit's duration.",
+      "resolves_to": "{rsds.motion.duration-reduced.normal}"
+    },
+    "motion.preset.expand.exit.transition": {
+      "$description": "preset expand exit — the normal step on the default role (standard), at once",
+      "meaning": "Motion preset expand, exit — its transition composite",
+      "when_to_use": "A whole expand exit, the change that takes the thing away: its duration, easing and delay together. Apply it whole.",
+      "resolves_to": {
+        "duration": "{rsds.motion.preset.expand.exit.duration}",
+        "timingFunction": "{rsds.motion.preset.expand.exit.easing}",
+        "delay": "{rsds.motion.preset.expand.exit.delay}"
+      }
+    },
     "motion.preset.step.duration": {
       "$description": "preset step duration — the moderate step",
       "meaning": "Motion preset step — duration",
@@ -9575,6 +9627,19 @@
         "easing": "motion.easing-role.default",
         "delay": "motion.duration-ms.0",
         "duration_reduced": "motion.duration-reduced.normal"
+      },
+      "exit": {
+        "token": "motion.preset.expand.exit.transition",
+        "duration": "motion.preset.expand.exit.duration",
+        "easing": "motion.preset.expand.exit.easing",
+        "delay": "motion.preset.expand.exit.delay",
+        "duration_reduced": "motion.preset.expand.exit.duration-reduced",
+        "resolves_to": {
+          "duration": "motion.duration.normal",
+          "easing": "motion.easing-role.default",
+          "delay": "motion.duration-ms.0",
+          "duration_reduced": "motion.duration-reduced.normal"
+        }
       }
     },
     "step": {
@@ -9924,13 +9989,13 @@
         {
           "element": "panel",
           "property": "size",
-          "preset": "motion.preset.expand",
+          "preset": "motion.preset.expand.exit",
           "reduced": "off"
         },
         {
           "element": "panel",
           "property": "opacity",
-          "preset": "motion.preset.expand",
+          "preset": "motion.preset.expand.exit",
           "reduced": "keep"
         },
         {
@@ -13555,6 +13620,8 @@
         "motion.preset.draw.delay",
         "motion.preset.draw.transition",
         "motion.preset.expand.delay",
+        "motion.preset.expand.exit.delay",
+        "motion.preset.expand.exit.transition",
         "motion.preset.expand.transition",
         "motion.preset.fade.delay",
         "motion.preset.fade.exit.delay",
@@ -13625,10 +13692,12 @@
         "motion.duration-reduced.normal",
         "motion.duration-reduced.slow",
         "motion.duration-reduced.slower",
+        "motion.duration-reduced.slowest",
         "motion.duration.fast",
         "motion.preset.crossfade.duration-reduced",
         "motion.preset.draw.duration-reduced",
         "motion.preset.expand.duration-reduced",
+        "motion.preset.expand.exit.duration-reduced",
         "motion.preset.fade.duration-reduced",
         "motion.preset.fade.exit.duration",
         "motion.preset.fade.exit.duration-reduced",
@@ -13659,6 +13728,8 @@
         "motion.preset.crossfade.duration",
         "motion.preset.crossfade.transition",
         "motion.preset.expand.duration",
+        "motion.preset.expand.exit.duration",
+        "motion.preset.expand.exit.transition",
         "motion.preset.expand.transition",
         "motion.preset.fade.duration",
         "motion.preset.fade.transition",
@@ -13749,6 +13820,15 @@
         "motion.duration.longest"
       ]
     },
+    "motion.duration-ms.1500": {
+      "$description": "duration primitive — 1500ms (literal; the semantic tier names the use)",
+      "meaning": "Motion duration primitive",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `motion.duration.*` role (or its `motion.duration-reduced.*` twin), not the raw step.",
+      "aliased_by": [
+        "motion.duration.slowest"
+      ]
+    },
     "motion.duration-ms.1600": {
       "$description": "duration primitive — 1600ms (literal; the semantic tier names the use)",
       "meaning": "Motion duration primitive",
@@ -13756,6 +13836,15 @@
       "consume": "Private primitive — reference a `motion.duration.*` role (or its `motion.duration-reduced.*` twin), not the raw step.",
       "aliased_by": [
         "motion.duration.sweep"
+      ]
+    },
+    "motion.duration-ms.2000": {
+      "$description": "duration primitive — 2000ms (literal; the semantic tier names the use)",
+      "meaning": "Motion duration primitive",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `motion.duration.*` role (or its `motion.duration-reduced.*` twin), not the raw step.",
+      "aliased_by": [
+        "motion.delay.hold"
       ]
     },
     "motion.duration-ms.2600": {
@@ -13786,6 +13875,8 @@
         "motion.preset.draw.easing",
         "motion.preset.draw.transition",
         "motion.preset.expand.easing",
+        "motion.preset.expand.exit.easing",
+        "motion.preset.expand.exit.transition",
         "motion.preset.expand.transition",
         "motion.preset.move.easing",
         "motion.preset.move.transition",

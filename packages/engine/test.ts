@@ -40827,6 +40827,8 @@ arm: {
       `motion/preset/${p}/easing`, role === 'enter' ? bez(0, 0, 0.2, 1) : bez(0.2, 0, 0, 1), `motion/easing-role/${role}`, false]),
     // #2857 phase 2 (Q-PT3 A): each arriving preset's exit half eases on the exit role.
     ...(['fade', 'reveal', 'surface', 'settle', 'pop'] as const).map((p): ERow => [`motion/preset/${p}/exit/easing`, bez(0.4, 0, 1, 1), 'motion/easing-role/exit', false]),
+    // Q-MH3 A (#1756): `expand`'s exit half eases as its opening does until a brand sets it.
+    ['motion/preset/expand/exit/easing', bez(0.2, 0, 0, 1), 'motion/easing-role/default', false],
   ];
 
   /** The emitted `motion.json` of a theme, through the same shell regen writes with. */

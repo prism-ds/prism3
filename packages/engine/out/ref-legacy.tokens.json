@@ -18752,6 +18752,17 @@
             }
           }
         },
+        "1500": {
+          "$type": "duration",
+          "$value": "1500ms",
+          "$description": "duration primitive — 1500ms (literal; the semantic tier names the use)",
+          "$extensions": {
+            "prism3": {
+              "generated": true,
+              "ms": 1500
+            }
+          }
+        },
         "1600": {
           "$type": "duration",
           "$value": "1600ms",
@@ -18760,6 +18771,17 @@
             "prism3": {
               "generated": true,
               "ms": 1600
+            }
+          }
+        },
+        "2000": {
+          "$type": "duration",
+          "$value": "2000ms",
+          "$description": "duration primitive — 2000ms (literal; the semantic tier names the use)",
+          "$extensions": {
+            "prism3": {
+              "generated": true,
+              "ms": 2000
             }
           }
         },
@@ -18881,6 +18903,18 @@
               "role": "semantic",
               "aliasOf": "refds.motion.duration-ms.1300",
               "ms": 1300
+            }
+          }
+        },
+        "slowest": {
+          "$type": "duration",
+          "$value": "{refds.motion.duration-ms.1500}",
+          "$description": "motion duration slowest — 1500ms (tempo: standard)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "refds.motion.duration-ms.1500",
+              "ms": 1500
             }
           }
         },
@@ -19018,6 +19052,18 @@
             }
           }
         },
+        "slowest": {
+          "$type": "duration",
+          "$value": "{refds.motion.duration-ms.100}",
+          "$description": "reduce-motion slowest — 100ms",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "refds.motion.duration-ms.100",
+              "ms": 100
+            }
+          }
+        },
         "spin": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.2600}",
@@ -19089,6 +19135,18 @@
               "role": "semantic",
               "aliasOf": "refds.motion.duration-ms.300",
               "ms": 300
+            }
+          }
+        },
+        "hold": {
+          "$type": "duration",
+          "$value": "{refds.motion.duration-ms.2000}",
+          "$description": "delay hold — 2000ms",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "refds.motion.duration-ms.2000",
+              "ms": 2000
             }
           }
         }
@@ -20085,6 +20143,67 @@
             "$extensions": {
               "prism3": {
                 "role": "composite"
+              }
+            }
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{refds.motion.duration.normal}",
+              "$description": "preset expand exit duration — the normal step",
+              "$extensions": {
+                "prism3": {
+                  "role": "preset",
+                  "aliasOf": "refds.motion.duration.normal"
+                }
+              }
+            },
+            "easing": {
+              "$type": "cubicBezier",
+              "$value": "{refds.motion.easing-role.default}",
+              "$description": "preset expand exit easing — the default role (standard)",
+              "$extensions": {
+                "prism3": {
+                  "role": "preset",
+                  "aliasOf": "refds.motion.easing-role.default"
+                }
+              }
+            },
+            "delay": {
+              "$type": "duration",
+              "$value": "{refds.motion.duration-ms.0}",
+              "$description": "preset expand exit delay — none, it starts at once",
+              "$extensions": {
+                "prism3": {
+                  "role": "preset",
+                  "aliasOf": "refds.motion.duration-ms.0"
+                }
+              }
+            },
+            "duration-reduced": {
+              "$type": "duration",
+              "$value": "{refds.motion.duration-reduced.normal}",
+              "$description": "preset expand exit reduced duration — the normal step's reduced twin, derived from the duration",
+              "$extensions": {
+                "prism3": {
+                  "role": "preset",
+                  "aliasOf": "refds.motion.duration-reduced.normal",
+                  "derived": true
+                }
+              }
+            },
+            "transition": {
+              "$type": "transition",
+              "$value": {
+                "duration": "{refds.motion.preset.expand.exit.duration}",
+                "timingFunction": "{refds.motion.preset.expand.exit.easing}",
+                "delay": "{refds.motion.preset.expand.exit.delay}"
+              },
+              "$description": "preset expand exit — the normal step on the default role (standard), at once",
+              "$extensions": {
+                "prism3": {
+                  "role": "composite"
+                }
               }
             }
           }

@@ -213,6 +213,20 @@
       }
     },
     {
+      "name": "ads/motion/duration-ms/1200",
+      "resolvedType": "TIMING",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "1200ms — duration primitive",
+      "value": 1.2,
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-1200)"
+      }
+    },
+    {
       "name": "ads/motion/duration-ms/1600",
       "resolvedType": "TIMING",
       "scopes": [
@@ -224,6 +238,20 @@
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--ads-motion-duration-ms-1600)"
+      }
+    },
+    {
+      "name": "ads/motion/duration-ms/2000",
+      "resolvedType": "TIMING",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "2000ms — duration primitive",
+      "value": 2,
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-2000)"
       }
     },
     {
@@ -382,6 +410,22 @@
       },
       "codeSyntax": {
         "WEB": "var(--ads-motion-duration-longest)"
+      }
+    },
+    {
+      "name": "ads/motion/duration/slowest",
+      "resolvedType": "TIMING",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "1200ms — slowest duration",
+      "value": 1.2,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/motion/duration-ms/1200"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-slowest)"
       }
     },
     {
@@ -561,6 +605,22 @@
       }
     },
     {
+      "name": "ads/motion/duration-reduced/slowest",
+      "resolvedType": "TIMING",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "100ms — slowest duration with reduce motion on",
+      "value": 0.1,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-reduced-slowest)"
+      }
+    },
+    {
       "name": "ads/motion/duration-reduced/spin",
       "resolvedType": "TIMING",
       "scopes": [
@@ -654,6 +714,22 @@
       },
       "codeSyntax": {
         "WEB": "var(--ads-motion-delay-skip)"
+      }
+    },
+    {
+      "name": "ads/motion/delay/hold",
+      "resolvedType": "TIMING",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "2000ms — hold delay",
+      "value": 2,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/motion/duration-ms/2000"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-delay-hold)"
       }
     },
     {
@@ -1854,6 +1930,78 @@
       },
       "codeSyntax": {
         "WEB": "var(--ads-motion-preset-expand-duration-reduced)"
+      }
+    },
+    {
+      "name": "ads/motion/preset/expand/exit/duration",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "normal — expand exit duration",
+      "resolvedType": "TIMING",
+      "value": 0.16,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/motion/duration/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-expand-exit-duration)"
+      }
+    },
+    {
+      "name": "ads/motion/preset/expand/exit/easing",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "default — expand exit easing",
+      "resolvedType": "EASING",
+      "value": {
+        "type": "CUSTOM_CUBIC_BEZIER",
+        "easingFunctionCubicBezier": {
+          "x1": 0.2,
+          "y1": 0,
+          "x2": 0,
+          "y2": 1
+        }
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-expand-exit-easing)"
+      }
+    },
+    {
+      "name": "ads/motion/preset/expand/exit/delay",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "none — expand exit delay",
+      "resolvedType": "TIMING",
+      "value": 0,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-expand-exit-delay)"
+      }
+    },
+    {
+      "name": "ads/motion/preset/expand/exit/duration-reduced",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "normal reduced — expand exit reduced duration",
+      "resolvedType": "TIMING",
+      "value": 0.1,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/motion/duration-reduced/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-expand-exit-duration-reduced)"
       }
     },
     {

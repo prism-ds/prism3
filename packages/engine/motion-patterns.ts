@@ -103,7 +103,7 @@ export const MOTION_PATTERNS: readonly MotionPattern[] = [
   { name: 'accordion/expand', half: 'enter', tracks: [
     t('panel', 'size', 'expand'), t('panel', 'opacity', 'expand'), t('indicator', 'transform', 'move', { transform: 'turn', reduced: 'off' })] },
   { name: 'accordion/collapse', half: 'exit', tracks: [
-    t('panel', 'size', 'expand'), t('panel', 'opacity', 'expand'), t('indicator', 'transform', 'move', { transform: 'turn', reduced: 'off' })] },
+    t('panel', 'size', 'expand.exit'), t('panel', 'opacity', 'expand.exit'), t('indicator', 'transform', 'move', { transform: 'turn', reduced: 'off' })] },
   { name: 'fade/in', half: 'enter', tracks: [t('element', 'opacity', 'fade')] },
   { name: 'fade/out', half: 'exit', tracks: [t('element', 'opacity', 'fade.exit')] },
   { name: 'hover', half: 'change', tracks: [t('control', 'color', 'state')] },

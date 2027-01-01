@@ -37,6 +37,10 @@
         "longest": {
           "$type": "duration",
           "$value": "{refds.motion.duration-reduced.longest}"
+        },
+        "slowest": {
+          "$type": "duration",
+          "$value": "{refds.motion.duration-reduced.slowest}"
         }
       },
       "preset": {
@@ -104,6 +108,12 @@
           "duration": {
             "$type": "duration",
             "$value": "{refds.motion.preset.expand.duration-reduced}"
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{refds.motion.preset.expand.exit.duration-reduced}"
+            }
           }
         },
         "step": {

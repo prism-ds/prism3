@@ -103,8 +103,9 @@ export const EASING_ROLE_DEFAULTS = [
 ] as const;
 // The semantic duration scale, shortest to longest. `long`, `longer` and `longest` (#2857, Q-MP7 option 3) extend
 // it past `slower` for surface and choreographed moves, near where a reference brand's long motions cluster. Every
-// step scales with tempo, and each has a reduced twin at `min(full, 100ms)` (Q-MP17 A).
-const DURATION_BASE: Record<string, number> = { instant: 50, fast: 100, normal: 200, moderate: 300, slow: 500, slower: 800, long: 900, longer: 1100, longest: 1300 };
+// step scales with tempo, and each has a reduced twin at `min(full, 100ms)` (Q-MP17 A). `slowest` (Q-MH3 A, #1756)
+// is one step past `longest`, for the moves that are longer than it; no preset defaults to it.
+const DURATION_BASE: Record<string, number> = { instant: 50, fast: 100, normal: 200, moderate: 300, slow: 500, slower: 800, long: 900, longer: 1100, longest: 1300, slowest: 1500 };
 /** The steps of the semantic duration scale, shortest to longest: what a preset may map to. Loop periods are not steps. */
 export const DURATION_STEPS: readonly string[] = Object.keys(DURATION_BASE);
 /** Reduced motion (Q-MP17 A, closing #3484 and #3493): every step's reduced twin is `min(full, REDUCED_CAP_MS)`, a
@@ -135,9 +136,10 @@ export const SPRINGS: Readonly<Record<string, { damping: number; stiffness: numb
 };
 /** The delay steps (G6 B): how long a tooltip or a busy indicator waits before it shows, and the least time a shown
  *  one stays, so a fast result flashes nothing. Perception thresholds, not pace: the same at every tempo. */
-export const MOTION_DELAYS: Readonly<Record<string, number>> = { show: 400, 'min-show': 500, hide: 300, skip: 300 };
+export const MOTION_DELAYS: Readonly<Record<string, number>> = { show: 400, 'min-show': 500, hide: 300, skip: 300, hold: 2000 };
 // `hide` (Q-PT13 A): how long a tooltip stays after the pointer leaves, so the pointer can move onto it (WCAG 1.4.13).
 // `skip` (Q-PT14 A): after one tooltip closes, how long the next shows at once, with no delay and no animation.
+// `hold` (Q-MH10 A, #1756): how long a swapped label, such as a confirmation, stays before the first one returns.
 /** The eleventh preset's name (#2857, Q-PT4 A). The preset is approved; its NAME is still the owner's (the field
  *  offers the KB's "pop", `popup` and `contextual`), so it lives in this one constant: renaming it is mechanical. */
 export const QUICK_ARRIVAL_PRESET = 'pop';
@@ -157,7 +159,8 @@ export const MOTION_DISTANCE_NAMES: readonly string[] = ['nudge'];
  * - reveal: content arriving on view → `slow`, arriving.
  * - draw: a line drawn on → `slow`, in place. Under reduced motion it fades in (owner decision, 2026-11-20).
  * - surface: a dialog, sheet or drawer arriving → `moderate`, arriving.
- * - expand: a height change → `normal`, in place (owner decision, 2026-11-20).
+ * - expand: a height change → `normal`, in place (owner decision, 2026-11-20). Its exit half is timed the same
+ *   until a brand sets it (Q-MH3 A).
  * - step: a carousel advancing one item → `moderate`, in place.
  * - settle: a moved thing coming to rest → `slow`, arriving.
  * - pop (the name is a placeholder, `QUICK_ARRIVAL_PRESET`; Q-PT4 A): a small surface or element arriving quickly, such
@@ -179,8 +182,11 @@ export const MOTION_PRESET_DEFAULTS: readonly { preset: string; step: string; ro
   { preset: 'press', step: 'instant', role: 'default' },
 ];
 /** The presets that bring something in, each with an exit half (#2857, Q-PT3 A). An in-place preset has none: it
- *  plays the same both ways (an accordion collapses on `expand`). */
-export const ARRIVING_PRESETS: readonly string[] = ['fade', 'reveal', 'surface', 'settle', QUICK_ARRIVAL_PRESET];
+ *  plays the same both ways. `expand` has one since Q-MH3 A (#1756): an accordion collapses on it. */
+export const ARRIVING_PRESETS: readonly string[] = ['fade', 'reveal', 'surface', 'settle', QUICK_ARRIVAL_PRESET, 'expand'];
+/** The presets whose exit half defaults to the opening's own step and role, not one step shorter on `exit`: a brand
+ *  can set the closing apart, and until it does the closing is timed as it was before it had a half of its own. */
+export const EVEN_EXIT_PRESETS: readonly string[] = ['expand'];
 /** An exit half's default step: one shorter than its entrance (rule R3), never below the first step. */
 export const exitStepOf = (step: string): string => DURATION_STEPS[Math.max(0, DURATION_STEPS.indexOf(step) - 1)]!;
 /** The slots a brand may set on a preset. The reduced duration is derived, never set (Q-MS6 A). */
@@ -332,8 +338,15 @@ const resolvePreset = (d: { preset: string; step: string; role: string }, given:
   const gx = (ge ?? {}) as Record<string, unknown>;
   for (const k of Object.keys(gx)) if (!(PRESET_SLOTS as readonly string[]).includes(k))
     throw new Error(`${at}.exit: unknown slot '${k}' (have: ${PRESET_SLOTS.join(', ')}; the reduced duration follows the duration)`);
-  const exitStep = exitStepOf('step' in own.duration ? own.duration.step : d.step);
-  return { preset: d.preset, ...own, exit: resolveHalf(`${at}.exit`, { step: exitStep, role: 'exit' }, gx, easing, springs, roles) };
+  const opening = 'step' in own.duration ? own.duration.step : d.step;
+  if (!EVEN_EXIT_PRESETS.includes(d.preset))
+    return { preset: d.preset, ...own, exit: resolveHalf(`${at}.exit`, { step: exitStepOf(opening), role: 'exit' }, gx, easing, springs, roles) };
+  // An even exit starts as the opening resolved, a brand's re-points included, and the exit half's own slots win. A
+  // spring's settle time goes with its spring (the spring rule), so a re-pointed exit easing drops the opening's.
+  const inherited = { ...g, exit: undefined } as Record<string, unknown>;
+  delete inherited.exit;
+  if (gx.easing !== undefined && typeof inherited.duration === 'string' && inherited.duration.startsWith('spring-duration.')) delete inherited.duration;
+  return { preset: d.preset, ...own, exit: resolveHalf(`${at}.exit`, { step: opening, role: d.role }, { ...inherited, ...gx }, easing, springs, roles) };
 };
 
 /** THE FILE'S DURATION STEPS (#4472, docs/47 §4.3, owner Q-BL3 A, 2026-12-11): every millisecond value a file's own

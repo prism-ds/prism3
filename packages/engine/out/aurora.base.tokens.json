@@ -4649,10 +4649,20 @@
           "$value": "1040ms",
           "$description": "duration primitive — 1040ms (literal; the semantic tier names the use)"
         },
+        "1200": {
+          "$type": "duration",
+          "$value": "1200ms",
+          "$description": "duration primitive — 1200ms (literal; the semantic tier names the use)"
+        },
         "1600": {
           "$type": "duration",
           "$value": "1600ms",
           "$description": "duration primitive — 1600ms (literal; the semantic tier names the use)"
+        },
+        "2000": {
+          "$type": "duration",
+          "$value": "2000ms",
+          "$description": "duration primitive — 2000ms (literal; the semantic tier names the use)"
         },
         "2600": {
           "$type": "duration",
@@ -4705,6 +4715,11 @@
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.1040}",
           "$description": "motion duration longest — 1040ms (tempo: snappy)"
+        },
+        "slowest": {
+          "$type": "duration",
+          "$value": "{ads.motion.duration-ms.1200}",
+          "$description": "motion duration slowest — 1200ms (tempo: snappy)"
         },
         "spin": {
           "$type": "duration",
@@ -4763,6 +4778,11 @@
           "$value": "{ads.motion.duration-ms.100}",
           "$description": "reduce-motion longest — 100ms"
         },
+        "slowest": {
+          "$type": "duration",
+          "$value": "{ads.motion.duration-ms.100}",
+          "$description": "reduce-motion slowest — 100ms"
+        },
         "spin": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.2600}",
@@ -4794,6 +4814,11 @@
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.300}",
           "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every tempo"
+        },
+        "hold": {
+          "$type": "duration",
+          "$value": "{ads.motion.duration-ms.2000}",
+          "$description": "delay hold — 2000ms"
         }
       },
       "easing": {
@@ -5247,6 +5272,37 @@
               "delay": "{ads.motion.preset.expand.delay}"
             },
             "$description": "preset expand — the normal step on the default role (standard), at once"
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{ads.motion.duration.normal}",
+              "$description": "preset expand exit duration — the normal step"
+            },
+            "easing": {
+              "$type": "cubicBezier",
+              "$value": "{ads.motion.easing-role.default}",
+              "$description": "preset expand exit easing — the default role (standard)"
+            },
+            "delay": {
+              "$type": "duration",
+              "$value": "{ads.motion.duration-ms.0}",
+              "$description": "preset expand exit delay — none, it starts at once"
+            },
+            "duration-reduced": {
+              "$type": "duration",
+              "$value": "{ads.motion.duration-reduced.normal}",
+              "$description": "preset expand exit reduced duration — the normal step's reduced twin, derived from the duration"
+            },
+            "transition": {
+              "$type": "transition",
+              "$value": {
+                "duration": "{ads.motion.preset.expand.exit.duration}",
+                "timingFunction": "{ads.motion.preset.expand.exit.easing}",
+                "delay": "{ads.motion.preset.expand.exit.delay}"
+              },
+              "$description": "preset expand exit — the normal step on the default role (standard), at once"
+            }
           }
         },
         "step": {
