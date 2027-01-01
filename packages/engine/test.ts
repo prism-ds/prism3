@@ -56320,10 +56320,11 @@ arm: {
       for (const n of Object.keys(EXIT)) {
         const p = doc[root].motion.preset[n];
         const [en, ex, enR, exR] = [p.duration.$value, p.exit?.duration.$value, p['duration-reduced'].$value, p.exit?.['duration-reduced'].$value].map((v) => msOf(v));
-        if (!(ex < en) || !(exR <= enR)) wrong.push(`${f} ${n}: exit ${ex}ms (reduced ${exR}) vs enter ${en}ms (reduced ${enR})`);
+        // Q-MH3 A (#1756): `expand`'s exit ships timed like its opening; a brand sets it apart.
+        if (!(n === 'expand' ? ex === en : ex < en) || !(exR <= enR)) wrong.push(`${f} ${n}: exit ${ex}ms (reduced ${exR}) vs enter ${en}ms (reduced ${enR})`);
       }
     }
-    ok(files.length >= 5 && wrong.length === 0, `#2857 R3: in each of ${files.length} committed brands, every exit half is shorter than its entrance and its reduced twin no longer${wrong.length ? ` — ${wrong.slice(0, 3).join('; ')}` : ''}`);
+    ok(files.length >= 5 && wrong.length === 0, `#2857 R3: in each of ${files.length} committed brands, every exit half is shorter than its entrance (expand's equal to it) and its reduced twin no longer${wrong.length ? ` — ${wrong.slice(0, 3).join('; ')}` : ''}`);
   }
 
   // (3) THE STARTER SET (Q-PT16 A): the §2 table's patterns, by name and half; the owner's start scales (Q-PT10 A); the

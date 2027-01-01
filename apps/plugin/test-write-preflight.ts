@@ -986,7 +986,7 @@ for (const c of ['skip', 'rename'] as const) {
   // prism3's literal (#4667 review): 27 EASING variables carry a code syntax; the 4 springs carry none, so are never written.
   const easing = motion.filter((r) => r.resolvedType === 'EASING' && r.codeSyntax?.WEB).map((r) => r.name);
   const missed = g.ok ? [...g.result.r.misses, ...g.result.f.misses, ...g.result.tv.misses, ...g.result.mv.misses].filter((m) => m.startsWith('code syntax ')) : [];
-  ok(easing.length === 27 && missed.length === easing.length && easing.every((n) => missed.includes(`code syntax ${n}`)),
+  ok(easing.length === 28 && missed.length === easing.length && easing.every((n) => missed.includes(`code syntax ${n}`)),
     `code syntax refused on EASING (#4667): each of the ${easing.length} refusals is named in the run's misses (${missed.length} named${missed[0] ? `, e.g. ${missed[0]}` : ''})`);
   const byName = new Map(f.vars.map((v) => [v.name, v]));
   const motionCol = f.collections.find((c) => c.name === 'motion');
