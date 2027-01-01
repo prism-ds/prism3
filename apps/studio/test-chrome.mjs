@@ -38876,6 +38876,72 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// In the plugin, leaving the field saves only a name Figma has (owner, 2026-01-01: A). By keyboard at 380. EXPECTED is typed:
+// the host's list, and what each row and the Display and Body menus then hold; the menus read the brand.
+// MUTATIONS → by name (type.ts): any name saved on leaving → `a half-typed name`; the draft not kept across a redraw → `keeps
+// what was typed`; Escape not dropping it → `Escape`.
+{
+  const where = '5484-fonts figma light 380, leaving the field';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 380, h: 900 });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'type', true);
+    await hooks.need(page, '[data-p3="font-pair"]');
+    const input = page.locator('[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-input"]');
+    const read = () => page.evaluate(() => {
+      const row = document.querySelector('[data-p3="font-pair"][data-pair="headings"]'), field = row.querySelector('input'), note = row.querySelector('[data-p3="font-pair-unsaved"]');
+      return { value: field.value, note: note?.textContent?.trim() ?? null, tied: !!note && (field.getAttribute('aria-describedby') ?? '').split(' ').includes(note.id),
+        said: document.querySelector('[data-p3="font-pair-said"]')?.textContent ?? '', brand: document.querySelector('[data-p3="family-select"][data-group="display"]')?.value ?? null };
+    });
+    const leaveWith = async (name) => { await hooks.fill(input, name); await input.press('Tab'); await page.waitForTimeout(300); };
+    const hostList = async () => { await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'font-list', families: ['Georgia', 'Inter', 'Roboto'], styles: [4, 18, 36] } }, '*')); await page.waitForTimeout(300); };
+    const was = (await read()).brand;
+    step = 'no font list yet';
+    await leaveWith('Rob');
+    const early = await read();
+    ok(early.value === 'Rob' && early.note === 'Not saved. Press Enter to save it.' && early.tied && early.brand === was,
+      `${where}: #5484 with no font list yet, a typed name is kept and not called missing (${JSON.stringify(early)})`);
+    step = 'the list arrives';
+    await hostList();
+    const listed = await read();
+    ok(listed.value === 'Rob' && listed.note === 'Not in this Figma. Press Enter to save it anyway.' && listed.tied && listed.brand === was,
+      `${where}: #5484 a redraw keeps what was typed, now marked (${JSON.stringify(listed)})`);
+    step = 'Enter';
+    await input.press('Enter');
+    await page.waitForTimeout(300);
+    const forced = await read();
+    ok(forced.brand === 'Rob' && forced.note === null, `${where}: #5484 Enter saves it anyway (${JSON.stringify(forced)})`);
+    step = 'another case';
+    await leaveWith('georgia');
+    const cased = await read();
+    ok(cased.brand === 'Georgia' && cased.value === 'Georgia' && cased.note === null, `${where}: #5484 a name Figma has is saved on leaving, in Figma's spelling (${JSON.stringify(cased)})`);
+    step = 'half typed';
+    await leaveWith('Robo');
+    const half = await read();
+    ok(half.brand === 'Georgia' && half.value === 'Robo' && half.note === 'Not in this Figma. Press Enter to save it anyway.' && half.tied && half.said === 'Headings: Not in this Figma. Press Enter to save it anyway.',
+      `${where}: #5484 a half-typed name is not saved on leaving, and is said (${JSON.stringify(half)})`);
+    step = 'Escape';
+    await input.focus();
+    await input.press('Escape');   // closes the list
+    await input.press('Escape');
+    await page.waitForTimeout(300);
+    const dropped = await read();
+    await input.press('Tab');
+    await page.waitForTimeout(300);
+    const after = await read();
+    ok(dropped.value === 'Georgia' && dropped.note === null && after.brand === 'Georgia' && after.value === 'Georgia', `${where}: #5484 Escape puts the brand's font back and drops the name (${JSON.stringify([dropped, after])})`);
+    step = 'picked from the list';
+    await hooks.fill(input, 'Rob');
+    await input.press('ArrowDown');
+    await input.press('Enter');
+    await page.waitForTimeout(300);
+    const picked = await read();
+    ok(picked.brand === 'Roboto' && picked.value === 'Roboto' && picked.note === null, `${where}: #5484 a name picked from the list is saved (${JSON.stringify(picked)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5484-fonts
 
 if (runs('5484-names')) {

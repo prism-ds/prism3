@@ -1298,6 +1298,7 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-secfold:has(+ .p3-lsec-end) { margin-inline-end: 0; padding-inline: var(--p3-space-050); }   /* the count stays on one line at 380 */
 .p3-secfold + .p3-lsec-end { margin-inline-start: 0; }
 .p3-lsec[data-fold] .p3-lsec-titlerow:has(> .p3-lsec-end) { flex-wrap: wrap; }   /* only where even that doesn't fit, at 320 */
+.p3-lsec-titlerow:has([data-p3="fold-missing"]) { flex-wrap: wrap; }   /* Type's menus, with a code font marked missing, at 320 */
 /* At 320px the line shrinks rather than pushing its button past the window (#6477's reading). */
 .p3-lsec[data-fold] .p3-lsec-title { min-width: min-content; }
 .p3-lsec[data-fold] .p3-lsec-title[data-changed] { white-space: nowrap; }

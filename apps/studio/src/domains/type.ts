@@ -101,6 +101,9 @@ const FONT_PAIRS = [
 export const TYPE_COPY = {
   /** DRAFT: a pair whose text types don't share one font. */
   fontsMixed: 'Mixed',
+  /** DRAFT (#5484, owner 2026-01-01: A): under a Headings or Body field in the plugin that holds a name not saved. */
+  notSaved: 'Not saved. Press Enter to save it.',
+  notInFigma: '⚠ Not in this Figma. Press Enter to save it anyway.',
   fontsTitle: 'Fonts',
   libraryLabel: 'Typeface library',
   libraryTip: 'Fonts the brand can use: those in use, and any you add.',
@@ -409,6 +412,16 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     return wrap;
   };
 
+  /** #5484 (owner, 2026-01-01: A): what is typed in a Headings or Body field and not saved, by mode and row, so a redraw
+   *  keeps it. `base` is the brand's font it was typed over: once that changes, the draft is gone. `left`: the field was
+   *  left with it, so the row says it isn't saved. */
+  const drafts = new Map<string, { text: string; base: string; left: boolean }>();
+  /** Says that line as it appears: focus has moved on, and the panel is redrawn under it. */
+  const unsavedSaid = hook(h('div', 'p3-sr'), 'font-pair-said');
+  unsavedSaid.setAttribute('aria-live', 'polite');
+  document.body.append(unsavedSaid);
+  cleanups.push(() => unsavedSaid.remove());
+
   // ── Headings and Body (#5484, Q-CT6) ──────────────────────────────────────────────
   /** One row per pair: a specimen, a type-to-search name field (#113's, over this Figma's fonts; a typed name on the web),
    *  and what it sets. A pair whose types differ reads Mixed and writes nothing until a name is given. */
@@ -442,30 +455,71 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const id = `p3-font-${pair.id}`;
       const lab = h('label', 'p3-field-label', pair.label);
       lab.htmlFor = id;
-      const write = (raw: string): void => {
+      const key = `${mode} ${pair.id}`;
+      if (drafts.get(key) && drafts.get(key)!.base !== shared) drafts.delete(key);
+      const draft = drafts.get(key);
+      // Figma's names are matched by their exact spelling, so a name that differs only in case takes Figma's.
+      const inFigma = (name: string): string | undefined => f.hostFonts.find((n) => n.toLowerCase() === name.toLowerCase());
+      /** The field was left, or `anyway`: Enter, or a name picked from the list. In the plugin only a name Figma has is
+       *  saved on leaving (owner, 2026-01-01: A); with no font list yet nothing can be checked, so it waits for Enter
+       *  without being called missing. The web saves what is typed. */
+      const leave = (raw: string, anyway: boolean): void => {
         const typed = raw.trim();
-        // Figma's names are matched by their exact spelling, so a name that differs only in case takes Figma's.
-        const face = f.hostFonts.find((n) => n.toLowerCase() === typed.toLowerCase()) ?? typed;
+        const has = inFigma(typed);
+        const face = has ?? typed;
         // Emptied, or nothing new: the field says what the brand holds again, and nothing is written.
-        if (!face || face === shared) { field.el.value = shared; return; }
+        if (!face || face === shared) {
+          field.el.value = shared;
+          if (drafts.delete(key)) render();
+          return;
+        }
+        if (!anyway && has === undefined && PRISM3_HOST === 'figma') {
+          drafts.set(key, { text: typed, base: shared, left: true });
+          unsavedSaid.textContent = `${pair.label}: ${f.hostFonts.length ? TYPE_COPY.notInFigma.slice(2) : TYPE_COPY.notSaved}`;
+          render();
+          return;
+        }
+        drafts.delete(key);
+        unsavedSaid.textContent = '';
         edit('typography.families', () => {
           // One that follows another of this pair is left following it (#5997).
           for (const g of groups) if (!follows(g)) setFamily(mode, g, face);
         });
       };
-      const field = textField(id, 'font-pair-input', { onCommit: (v) => write(v) });
+      const field = textField(id, 'font-pair-input', { onInput: (v) => { drafts.set(key, { text: v, base: shared, left: false }); }, onCommit: (v) => leave(v, false) });
       field.el.placeholder = shared ? '' : TYPE_COPY.fontsMixed;
-      field.set(shared);
+      field.set(draft ? draft.text : shared);
       field.el.disabled = isDerived(mode);
-      const combo = fontCombo(field.el, f.hostFonts, { id: `${id}-font`, list: `font-pair-list`, option: 'font-pair-option', picked: write });
-      field.el.addEventListener('keydown', (e) => { if (combo.key(e)) e.preventDefault(); });
+      const combo = fontCombo(field.el, f.hostFonts, { id: `${id}-font`, list: `font-pair-list`, option: 'font-pair-option', picked: (name) => leave(name, true) });
+      field.el.addEventListener('keydown', (e) => {
+        // The list takes its own keys first: Escape closes it, and Enter takes the option under the keyboard.
+        if (combo.key(e)) { e.preventDefault(); return; }
+        if (e.key === 'Enter') { e.preventDefault(); leave(field.el.value, true); return; }
+        // Escape again puts the brand's font back and drops the name.
+        if (e.key === 'Escape' && (field.el.value !== shared || drafts.has(key))) {
+          e.preventDefault();
+          e.stopPropagation();
+          field.el.value = shared;
+          unsavedSaid.textContent = '';
+          if (drafts.delete(key)) render();
+        }
+      });
       const says = hook(subLine(groups.map((g) => S63.groupName(g)).join(', ')), 'font-pair-types');
       says.id = `${id}-types`;
       field.el.setAttribute('aria-describedby', says.id);
       const body = h('div', 'p3-field');
       body.append(lab, combo.el, says);
       const name = [...new Set(faces.filter(Boolean))].find((x) => !faceStatus(x, f).ok);
-      if (name) {
+      // A name not saved: said under the field, and part of what describes it.
+      const unsaved = draft?.left ? hook(h('span', 'p3-face-stat'), 'font-pair-unsaved') : null;
+      if (unsaved) {
+        unsaved.dataset.kind = 'warn';
+        unsaved.append(...marked(f.hostFonts.length && !inFigma(draft!.text) ? TYPE_COPY.notInFigma : TYPE_COPY.notSaved));
+        unsaved.id = `${id}-unsaved`;
+        field.el.setAttribute('aria-describedby', `${says.id} ${unsaved.id}`);
+        body.append(unsaved);
+      }
+      if (name && !unsaved) {
         const missing = faceStatus(name, f);
         const note = hook(h('span', 'p3-face-stat'), 'font-pair-status');
         note.dataset.kind = 'warn';
