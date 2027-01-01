@@ -40,6 +40,12 @@
  *   count an unfinished sheet as drawn                        → `using/a sheet left unfinished`
  *   post a selection's reading after a later one              → `using/a slow answer`
  *   leave the strip unread after a draw                       → `using/the sheet counts`
+ *   give `tables` the rows with the odd variants in them      → `odd/`, each edit
+ *   leave `stray` empty                                       → `odd/a layer added to one`
+ *   let any number of variants be unlike the rest             → `odd/more than a few`
+ *   take a variant out whatever it saves                      → `odd/Button as Prism3 builds it`
+ *   draw a later table for each mix, alike or not             → `odd/later tables`
+ *   show the nearest variant, unlike the rest or not          → `odd/the example`
  */
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -127,6 +133,62 @@ ok(rows(ours, 'definition').some((r) => r[0] === 'States in code only' && r[1] =
   // Ours, read from its library: the brand here isn't the one it was built with, so nothing of this file's definition is on it.
   const far = planFor({ type: 'sheet-facts', id: 2, facts: { ...bf, remote: true, whole: false }, records: { ...br, remote: true, plan: null, edits: [], edited: 0 }, brand: AURORA, written: [] });
   is([far.path, section(far, 'definition'), section(far, 'differs'), far.column[0].text.split('\n')[0], row(far, 'spacing', 'Whole component, min width')?.[0]], ['Components /', undefined, undefined, STATUS_WORDS.unknown, '104 · raw'], 'plan/ours from a library: no brand, no definition and no rule of this file\'s');
+}
+
+console.log('\na few variants unlike the rest (#7202)\n');
+{
+  // One set, each edit made by hand and taken back. What a sheet should say is typed here, and its tables held to the untouched ones.
+  const bt = await buildSet('button', AURORA), vs = (bt.set as Any).children as Any[], host = await hostOf(bt.shim), DATA = ['spacing', 'type', 'color', 'effects'];
+  const label = (v: Any): Any => v.findAll((n: Any) => n.type === 'TEXT' && n.name === 'label')[0], red = [solid(0.8, 0.1, 0.1)];
+  const plan = async (): Promise<SheetPlan> => planFor({ type: 'sheet-facts', id: 1, facts: await readFacts(bt.set, host), records: br, brand: AURORA, written: [] });
+  const tablesOf = (p: SheetPlan): string => JSON.stringify(DATA.map((id) => section(p, id)?.tables.map(({ shows: _s, ...t }) => t))), total = (p: SheetPlan): number => p.sections.reduce((n, x) => n + x.tables.length, 0);
+  const odd = (p: SheetPlan): string[][] => section(p, 'odd')?.tables.flatMap((t) => t.rows.map((r) => [r.name, ...r.cells.map((c) => c.text)])) ?? [];
+  const at = (name: string): Any => vs.find((v) => v.name === name);
+  const A = 'appearance=filled, surface=default, inset=default, size=medium, state=hover, leading icon=true, trailing icon=true', B = 'appearance=filled, surface=default, inset=default, size=small, state=hover, leading icon=true, trailing icon=true';
+  const IN = 'appearance filled, surface default, inset default, size medium, state hover, leading icon true, trailing icon true';
+  const clean = await plan(), base = tablesOf(clean);
+  is([odd(clean), total(clean) < 35], [[], true], `odd/Button as Prism3 builds it has none, and few tables (${total(clean)})`);
+  const edits: [string, () => () => void, string[][], string][] = [
+    ['a label color on two', () => { const ls = [A, B].map((n) => label(at(n))), was = ls.map((l) => l.fills); ls.forEach((l) => { l.fills = red; }); return () => ls.forEach((l, i) => { l.fills = was[i]; }); },
+      [['label, ink', '#CC1A1A · raw', 'color/interactive/primary/on-fill', `2 of 576: ${IN.replace('size medium', 'size medium or small')}`]], 'color'],
+    ['a gap on one', () => { const v = at(A), was = v.boundVariables.itemSpacing.id, px = v.itemSpacing; v.setBoundVariable('itemSpacing', null); v.itemSpacing = 31; return () => { v.itemSpacing = px; v.setBoundVariable('itemSpacing', { id: was }); }; },
+      [['Whole component, gap', '31 · raw', 'space/100', `1 of 576: ${IN}`]], 'spacing'],
+    ['a layer added to one', () => { const t = (bt.shim as Any).createFrame(); t.name = 'My badge'; t.resize(8, 9); t.fills = red; at(A).appendChild(t); return () => t.remove(); },
+      [['My badge, fill', '#CC1A1A · raw', 'None', `1 of 576: ${IN}`]], 'color'],
+  ];
+  for (const [name, make, want, where] of edits) {
+    const undo = make(), p = await plan(); undo();
+    is(odd(p).filter((r) => want.some((w) => w[0] === r[0])), want, `odd/${name}: said once, with what the rest hold`);
+    ok(tablesOf(p) === base && total(p) <= total(clean) + 2, `odd/${name}: the tables are the untouched ones (${total(clean)}, then ${total(p)} with what differs)`);
+    ok(/ (1 variant is|2 variants are) unlike the rest, and listed above /.test(section(p, where)!.line), `odd/${name}: the ${where} section says some are listed apart`);
+  }
+  {
+    const undo = edits.map(([, make]) => make()), p = await plan(); undo.reverse().forEach((u) => u());
+    ok(tablesOf(p) === base && total(p) <= total(clean) + 2, `odd/all of them at once: a few edits never multiply the tables (${total(clean)}, then ${total(p)})`);
+  }
+  {
+    // The example over a table is one of the variants the table describes.
+    const dflt = section(clean, 'color')!.tables[0].shows!.of[0].member, l = label(at(dflt)), was = l.fills;
+    l.fills = red; const p = await plan(); l.fills = was;
+    ok(odd(p).length === 1 && section(p, 'color')!.tables[0].shows!.of[0].member !== dflt && section(p, 'measure')!.example!.member === section(clean, 'measure')!.example!.member, 'odd/the example over a table is never the odd one, and the measurements stay on the default variant');
+  }
+  is(await plan(), clean, 'odd/each edit was taken back');
+}
+{
+  // Forty variants: two can be unlike the rest. `hue` gives each its fill.
+  const TONE = ['a', 'b', 'c', 'd', 'e'], STATE = ['Rest', 'Hover'], SIDE = ['x', 'y'], SIZE = ['S', 'L'], opt = (v: string[]): Any => ({ type: 'VARIANT', defaultValue: v[0], variantOptions: v });
+  const read = async (hue: (tone: string, state: string, side: string, size: string) => number): Promise<SheetPlan> => planFor({ type: 'sheet-facts', id: 1, records, brand: null, written: [], facts: await readFacts(node('COMPONENT_SET', 'F', { key: 'f', remote: false, componentPropertyDefinitions: { Tone: opt(TONE), State: opt(STATE), Side: opt(SIDE), Size: opt(SIZE) },
+    children: TONE.flatMap((t) => STATE.flatMap((s) => SIDE.flatMap((d) => SIZE.map((z) => node('COMPONENT', `Tone=${t}, State=${s}, Side=${d}, Size=${z}`, { layoutMode: 'NONE', fills: [solid(hue(t, s, d, z), 0, 0)] }))))) }), foreignHost) });
+  const own = (t: string): number => TONE.indexOf(t) / 5, hexes = (p: SheetPlan): number => p.sections.find((s) => s.id === 'color')!.tables.flatMap((t) => t.rows).flatMap((r) => r.cells).filter((c) => c.text.startsWith('#FF0000')).length;
+  const two = await read((t, s, d, z) => (t === 'b' && s === 'Hover' && d !== 'x' && z === 'S') || (t === 'd' && s === 'Rest' && d === 'x' && z === 'L') ? 1 : own(t));
+  const three = await read((t, s, d, z) => (t === 'b' && s === 'Hover' && d !== 'x' && z === 'S') || (t === 'd' && s === 'Rest' && d === 'x' && z === 'L') || (t === 'e' && s === 'Rest' && d === 'y' && z === 'S') ? 1 : own(t));
+  const rule = await read((t, s, d) => (t === 'b' && s === 'Hover' && d === 'y' ? 1 : own(t)));
+  is([section(two, 'odd')?.tables[0].rows.map((r) => r.cells[2].text), hexes(two)], [['1 of 40: Tone b, State Hover, Side y, Size S', '1 of 40: Tone d, State Rest, Side x, Size L'], 0], 'odd/two of forty are named apart');
+  is([section(three, 'odd'), hexes(three)], [undefined, 3], 'odd/more than a few are no exception: every one is in the tables');
+  is([section(rule, 'odd'), hexes(rule)], [undefined, 1], 'odd/a rule for one corner that costs few tables stays in them');
+  // Two later tables that say the same are one.
+  const alike = await read((t, s, d) => (d === 'x' ? 0 : t === 'a' ? 0.2 : 0.4)), titles = section(alike, 'color')!.tables.map((t) => t.title);
+  is(titles, ['Tone a, Side x', 'Tone a, Side y', 'Tone b or c or d or e, Side y', undefined], 'odd/later tables that list the same differences are one, which names them all');
 }
 {
   const f = JSON.parse(JSON.stringify(facts)) as typeof facts, kid = f.members[0].root.kids![1];
