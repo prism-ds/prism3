@@ -12666,6 +12666,38 @@ for (const host of ['web', 'figma']) {
   } finally { await ctx.close(); }
 }
 
+// #6431: an added brand's dark ships black shadows, and its one tint goes to its light. There both tint sliders are off, the amount reads
+// the 0 that ships and a line names the brand; its light and the file's own Dark keep theirs. The brand's stored tint is set first, as a person's.
+// MUTATIONS, each → its arm: `off` always false (`domains/depth.ts`) → dark; `tintIsLightOnly` true of every dark → own Dark.
+{
+  const where = '#6431 web light 1280';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  const tint = () => page.evaluate(() => { const at = (k) => document.querySelector(`[data-p3="${k}"]`), on = (n) => !!n && !n.hidden;
+    return { off: ['shadow-tint-hue', 'shadow-tint-amount'].map((k) => at(k).disabled), softness: at('shadow-softness').disabled, amount: at('shadow-tint-amount').value,
+      says: at('shadow-tint-black')?.textContent ?? null, whole: (at('shadow-tint-black')?.scrollWidth ?? 0) <= (at('shadow-tint-black')?.clientWidth ?? 0), auto: ['shadow-tint-amount-auto', 'shadow-tint-amount-reset'].some((k) => on(at(k))) }; });
+  try {
+    await openDepth(page);
+    await page.evaluate(() => { const b = JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? {}; const set = { shadow: { tint: { hue: 120, amount: 0.8 } } };
+      window.__prism3TestEdit('modeLevers', { ...b.modeLevers, 'brand-b-light': { ...b.modeLevers?.['brand-b-light'], ...set }, 'brand-b-dark': { ...b.modeLevers?.['brand-b-dark'], ...set } }); });
+    await chooseModeAny(page, 'brand-b-dark');
+    await openTint(page);
+    const dark = await tint();
+    ok(JSON.stringify(dark) === JSON.stringify({ off: [true, true], softness: false, amount: '0', says: 'Brand B’s dark shadows are always black. Switch to its Light to set its tint.', whole: true, auto: false }),
+      `${where} dark: both tint sliders are off, the amount reads 0, and a line says why (${JSON.stringify(dark)})`);
+    await chooseModeAny(page, 'brand-b-light');
+    await openTint(page);
+    const light = await tint();
+    ok(!light.off.includes(true) && light.amount === '0.8' && light.says === null, `${where} light: the brand's own tint is there to change (${JSON.stringify(light)})`);
+    await chooseMode(page, 'dark');
+    await openTint(page);
+    const own = await tint();
+    ok(!own.off.includes(true) && own.says === null && own.auto, `${where} own Dark: the file's own Dark still sets a tint (${JSON.stringify(own)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+
 // Q22 (the previewed mode) and Q59 (derived modes): web. Light writes the brand value; previewing Dark the same
 // control writes modeLevers.dark.*, says "Auto · follows Light (‹value›)" until set and offers Return to Auto once it
 // is; a slider landing on Light's value clears the override (the legacy bytes). A custom mode based on Dark names
