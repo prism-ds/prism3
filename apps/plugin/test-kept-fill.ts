@@ -41,7 +41,7 @@ const theme = async (b: BrandInput, f: FileShim, modesWere?: unknown): Promise<{
 };
 
 for (const way of ['plain', 'by hand', 'renamed']) {
-  const hand = way === 'by hand', also = way === 'renamed' ? ' (#7104: the main brand\'s mode renamed)' : '';
+  const hand = way === 'by hand', also = way === 'renamed' ? ' (the main brand\'s mode renamed)' : '';
   const f = new FileShim();
   f.faces = [...plans.textPlan.map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle })), ...brandFamilyFaces(plans.brandPlan, plans.textPlan)];
   await theme(before, f);
