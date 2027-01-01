@@ -1270,6 +1270,9 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     // A preset that plays differently on a phone (Q-MH7 A, #1756), said on the slot it changes. DRAFT copy.
     const phone = node.$extensions?.prism3?.phone?.aliasOf;
     if (phone) e.when_to_use += ` Below 768px wide it follows \`${strip(phone)}\` instead, and the exported CSS switches by itself.`;
+    // The transition is what an agent binds first, and it has no slot of its own to mark.
+    const half = /^motion\.preset\..+\.transition$/.test(path) ? nodeAt(path.slice(0, -'.transition'.length)) : undefined;
+    if (half?.duration?.$extensions?.prism3?.phone || half?.easing?.$extensions?.prism3?.phone) e.when_to_use += ' Below 768px wide it plays differently, and the exported CSS switches by itself.';
     (thin.tier === 'motion' ? motion : thin.tier === 'typography' ? typography : layout)[path] = e;
   }
 

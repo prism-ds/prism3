@@ -268,7 +268,8 @@ const springKeys = (h: Handoff): string[] => Object.entries(TAILWIND_MOTION)
 /** The motion rows that play differently on a phone, and the easing rows a phone or a spring gives a `:root` variable. */
 const phoneKeys = (h: Handoff): string[] => Object.entries(TAILWIND_MOTION).filter(([, role]) => at(h.phone, role)).map(([k]) => k);
 const easeVarKeys = (h: Handoff): string[] => { const on = new Set([...springKeys(h), ...phoneKeys(h)]); return Object.keys(TAILWIND_MOTION).filter((k) => k.startsWith('ease-') && on.has(k)); };
-/** At reduced motion only a spring's row moves: a curve, a phone's own included, plays on over the short fade. */
+/** At reduced motion only a spring's row moves. A curve plays on over the short fade, a phone's own included, unless the
+ *  preset is on a spring elsewhere: reduced motion then sets the preset's default curve at every width, as the token CSS does. */
 export const motionEaseVars = (h: Handoff, of: Handoff, reduced: boolean): Array<[string, string]> => (reduced ? springKeys(h) : easeVarKeys(h)).map((k): [string, string] => {
   const preset = k.slice('ease-'.length), exit = preset.endsWith('-exit');
   const role = `motion.easing-role.${reducedEasingRole(preset.replace(/-exit$/, ''), exit)}`;

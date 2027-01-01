@@ -59591,6 +59591,10 @@ import { resolveHexAnchors } from './hex-anchors';
     `#1756 phone: the shadcn theme's ease-move class reads the variable a phone sets (${JSON.stringify(item.css[order[0]!]?.[':root'])})`);
   const entry = (buildAiMetadata(th, tree as any) as any).motion['motion.preset.move.duration'].when_to_use as string;
   ok(entry.includes('Below 768px wide it follows `motion.duration.instant` instead'), `#1756 phone: the agent file says what the preset plays on a phone (${entry.slice(-110)})`);
+  const said = (p: string, set: Record<string, unknown>): boolean => { const b = built(set); return (buildAiMetadata(b.th, b.tree as any) as any).motion[`motion.preset.${p}.transition`].when_to_use.includes('Below 768px wide it plays differently'); };
+  const closing = { phonePresets: { surface: { exit: { easing: 'easing.calm' } } } };
+  ok(said('move', mp) && !said('fade', mp) && said('surface.exit', closing) && !said('surface', closing),
+    '#1756 phone: the agent file says it on the transition of the half that switches, and on no other');
   const back = parseDesignMd(toDesignMd(of(mp))).input as any;
   ok(JSON.stringify(back.motionPersonality) === JSON.stringify(mp), `#1756 phone: a design.md holds the setting and reads it back (${JSON.stringify(back.motionPersonality)})`);
   ok(validateBrandInput(of(mp)).length === 0 && validateBrandInput(of({ phonePresets: { move: { easing: 'spring.snappy' } } })).length > 0, '#1756 phone: the published schema takes the setting and refuses a spring there');
