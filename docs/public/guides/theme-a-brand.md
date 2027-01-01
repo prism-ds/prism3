@@ -81,11 +81,12 @@ The preview doesn't show Arabic text yet. <!-- src: apps/studio/src/preview/bran
 
 ## Give a mode its own density or type
 
-Dark, or an added brand, can have its own density, heading sizes, line height and letter spacing. Pick the mode in the preview header, then change the setting. Not all of them reach Figma:
+Dark, or an added brand, can have its own density, corners, heading sizes, line height and letter spacing. Pick the mode in the preview header, then change the setting. Not all of them reach Figma:
 
 | Setting | In Figma |
 |---|---|
-| Density | Yes, for control heights. For Dark, set the frame's `size` and `control` modes to `dark`, as well as its `color` mode. For an added brand, the frame's `brand` mode is enough. <!-- src: packages/engine/emit-figma-dims.ts@"size: perDensity('size', sizeVarsFor)".."control: perDensity('control'" --> |
+| Density | Yes, for control heights. For Dark, set the frame's `size` and `control` modes to `dark`, as well as its `color` mode. For an added brand, the frame's `brand` mode is enough. <!-- src: packages/engine/emit-figma-dims.ts@"size: perMode('size', sizeVarsFor, densityModes)".."control: perMode('control'" --> |
+| Corners | Yes. For Dark, set the frame's `radius` and `control` modes to `dark`, as well as its `color` mode. `control` has a `dark` mode only where the corners of a checkbox or a radio change too. For an added brand, the frame's `brand` mode is enough. <!-- src: packages/engine/emit-figma-dims.ts@"const cornerModes".."const controlModes" --> |
 | Heading sizes | No. In Dark, "Figma uses Light’s heading sizes. Code uses this mode’s." An added brand uses the main brand's. <!-- src: apps/studio/src/domains/type.ts@"figmaSizes: (whose: string)" --> |
 | Line height and letter spacing | No. In Dark, "Figma uses Light’s text spacing. Code uses this mode’s." An added brand uses the main brand's. <!-- src: apps/studio/src/domains/type.ts@"figmaSpacing: (whose: string)" --> |
 
