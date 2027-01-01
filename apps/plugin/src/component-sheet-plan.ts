@@ -84,8 +84,8 @@ export const RTL_WORDS = {
   after: { auto: [['Empty', 'Right edge'], ['After Arabic', 'Left end of the text'], ['After Latin or a number', 'Right end of the text']], ltr: [['Empty', 'Right edge'], ['After any digits', 'Right end of the number']] },
   /** Without the alignment, Chromium starts an empty field at the left: `auto` with nothing typed reads as left to right. */
   attributes: (dir: string): string => `dir="${dir}", and text-align: match-parent, with -webkit-match-parent before it`,
-  /** DRAFT, these three (#5510): the caption over a drawing the text cursor is marked on, and the ends of a row's padding. */
-  marked: 'Right to left. The line is where typing goes on', start: 'start', end: 'end',
+  /** Approved by the owner, 2027-01-01, these three (#5510): the caption over a drawing the text cursor is marked on, and the ends of a row's padding. */
+  marked: 'Right to left. The line marks where typing continues', start: 'start', end: 'end',
 } as const;
 /** Sample Arabic for the right-to-left drawing, by the words Prism3 builds each layer with. DRAFT: no reader of Arabic has checked it. */
 export const RTL_SAMPLES: Readonly<Record<string, string>> = {
@@ -235,7 +235,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   add('anatomy', 'Parts', `${r.members} variant${r.members === 1 ? '' : 's'}. Each part is named by its layers.`, plain(r.anatomy.map((p) => [partName(p.part),
     [KIND[p.kind], p.members === r.members ? '' : p.when ? `when ${Object.entries(p.when).map(([a, v]) => `${a} is ${v.join(' or ')}`).join(', ')}` : `in ${p.members} of ${r.members} variants`,
       p.shownBy ? `shown by ${by(p.shownBy, p.members)}` : '', p.filledBy ? `words from ${by(p.filledBy, p.members)}` : '', p.hidden ? `hidden in ${p.hidden === p.members ? 'every variant' : `${p.hidden} variants`}` : '',
-      p.unsure ? 'which layer this is in each variant can\'t be told' : ''].filter(Boolean).join(', ')])));
+      p.unsure ? 'which layer this is in each variant can’t be told' : ''].filter(Boolean).join(', ')])));
 
   // MEASUREMENTS: the default variant, with today's redlines over it.
   const where = Object.fromEntries(r.axes.map((a) => [a.name, a.default ?? a.values[0]]));
@@ -302,7 +302,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
     ...r.missing.pairs.map((m): [string, string] => [list(m.where), `None of these ${m.count} combinations`]), ...r.missing.some.map((m): [string, string] => [list(m), SHEET_WORDS.noVariant]),
     ...(!r.missing.pairs.length && r.missing.count > r.missing.some.length ? [['And more', `${r.missing.count - r.missing.some.length} others`] as [string, string]] : r.missing.some.length >= MISSING_NAMED ? [['And more', 'The count above covers them all'] as [string, string]] : [])]));
   const spec = ctx.spec;
-  if (spec) add('definition', 'From the definition', 'The design file can\'t hold these.', plain([
+  if (spec) add('definition', 'From the definition', 'The design file can’t hold these.', plain([
     ...(spec.codeOnlyStates.length ? [['States in code only', spec.codeOnlyStates.join(', ')] as [string, string]] : []),
     ...Object.entries(spec.motion ?? {}).map(([k, v]): [string, string] => [`Motion, ${words(k.replace(/^motion\./, ''))}`, v]),
     ...(spec.focusRing ?? []).map((f): [string, string] => ['Focus ring, gap', f.offset]),
@@ -313,8 +313,8 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   if (ctx.ours) add('absent', 'Not on this sheet', 'Where to find the rest.', plain(blank.map((a) => [a.title, 'On its usage sheet'])));
   else if (ctx.leaveOut && blank.length) sections.push({ id: 'absent', title: 'Not on this sheet', line: SHEET_WORDS.left(blank.length), tables: [] });
   const unread = [...r.unread, ...(r.missing ? [] : ['Which variants are missing: Figma gives only this one here, and not its set'])];
-  add('unread', 'Couldn\'t be read', 'Left blank rather than guessed.', plain([...unread.slice(0, UNREAD_LISTED).map((u, i): [string, string] => [String(i + 1), u]), ...(unread.length > UNREAD_LISTED ? [['And more', `${unread.length - UNREAD_LISTED} others like these`] as [string, string]] : [])]));
-  add('limits', 'What a file can\'t show', 'True of every sheet read from a design file.', plain([
+  add('unread', 'Couldn’t be read', 'Left blank rather than guessed.', plain([...unread.slice(0, UNREAD_LISTED).map((u, i): [string, string] => [String(i + 1), u]), ...(unread.length > UNREAD_LISTED ? [['And more', `${unread.length - UNREAD_LISTED} others like these`] as [string, string]] : [])]));
+  add('limits', 'What a file can’t show', 'True of every sheet read from a design file.', plain([
     ...(spec ? [] : Object.values(CANNOT_KNOW).slice(0, 4).map((t): [string, string] => ['Not in a file', t])), ...NOT_READ.map((t): [string, string] => ['Not listed here', t])]));
 
   // FOR AGENTS, last of all.

@@ -1885,7 +1885,7 @@ const readGo = async (page) => {
   await hooks.click(page.locator('[data-p3="update-collapse"]'));
   return r;
 };
-const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it.";
+const OFF_HINT = "Off until a brand loads. This file’s saved brand didn’t open, and writing now would put the demo brand over it.";
 {
   const base = { root: 'rf', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true } };
   const REFUSED = { ...base, id: 'refused-brand', overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } };
@@ -1909,7 +1909,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   const off = await read();
   ok((off.brand ?? '').includes('refused-brand'),
     `#1989 the refused brand is the one loaded (the restore was not dropped) — brand switcher reads ${JSON.stringify(off.brand)}`);
-  ok((off.bar ?? '').includes("This file's brand couldn't be opened") && (off.bar ?? '').includes("'background.secondary'")
+  ok((off.bar ?? '').includes("This file’s brand couldn’t be opened") && (off.bar ?? '').includes("'background.secondary'")
     && (off.bar ?? '').includes('Update file and Clean up are off'),
     `#1989 the card says the file's brand couldn't be opened, names the refused role, and says why the writes are off — read ${JSON.stringify((off.bar ?? '').slice(0, 160))}`);
   const go = await readGo(page);
@@ -2116,7 +2116,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ]);
     return { off: st.off, top: st.top, listed: st.file, file: dl ? dl.suggestedFilename() : null };
   };
-  const tokensOff = (t) => t.off === true && t.file === null && t.listed === null && (t.top ?? '').includes("these files would be the demo brand's");
+  const tokensOff = (t) => t.off === true && t.file === null && t.listed === null && (t.top ?? '').includes("these files would be the demo brand’s");
   /** Choose an example, through Start (#5345 step 2: the brand menu no longer lists them; its "Add a brand…" opens Start),
    *  answering Start's overwrite confirm when edits are at risk. */
   const chooseExample = async (page) => {
@@ -2182,11 +2182,11 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', ...c.edit } });
     await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     const off = await read(page);
-    ok((off.bar ?? '').includes("This file's brand couldn't be opened") && (off.bar ?? '').includes(c.says),
+    ok((off.bar ?? '').includes("This file’s brand couldn’t be opened") && (off.bar ?? '').includes(c.says),
       `#1994 ${c.label}: the card says the file's brand couldn't be opened and names what was refused — read ${JSON.stringify((off.bar ?? '').slice(0, 140))}`);
     // Owner copy by kind: only a LOAD ends this one, so the bar says "loads", and the tooltip is the one wording.
     const hint = off.hint;
-    ok((off.bar ?? '').includes('Update file and Clean up are off') && hint === "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it.",
+    ok((off.bar ?? '').includes('Update file and Clean up are off') && hint === "Off until a brand loads. This file’s saved brand didn’t open, and writing now would put the demo brand over it.",
       `#2007 ${c.label}: the card says the writes are off, and the tooltip is the one approved wording — bar ${JSON.stringify((off.bar ?? '').slice(-110))}, tooltip ${JSON.stringify(hint)}`);
     ok(allOff(off), `#1994 ${c.label}: Update file's action and Clean up's Delete are off — ${JSON.stringify(off)}`);
     const t = await tryWrites(page);
@@ -2205,7 +2205,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       `#1994 ${c.label}: a demo edit does not turn the writes back on — edited ${edited}, ${JSON.stringify(after)}`);
     const ex = await exportBrief(page);
     ok(ex.off === false && !!ex.file && ex.file.name === 'rejected-brand.design.md' && ex.file.text.includes(c.kept)
-      && (ex.note ?? '').includes("This is the file's saved brand"),
+      && (ex.note ?? '').includes("This is the file’s saved brand"),
       `#1994 ${c.label}: Export design.md writes the file's brand that failed, and says so — file ${JSON.stringify(ex.file?.name ?? null)}, keeps it ${!!ex.file?.text.includes(c.kept)}, note ${JSON.stringify(ex.note)}`);
     const tk = await exportTokensTry(page);
     ok(tokensOff(tk), `#2007 ${c.label}: Export's Token files is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
@@ -2229,7 +2229,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await post(page, { type: 'restore-input-error', message: 'saved with a newer Prism3 (v9); this plugin reads up to v3.' });
     await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     const off = await read(page);
-    ok((off.bar ?? '').includes("This file's brand couldn't be opened") && (off.bar ?? '').includes('newer Prism3 (v9)'),
+    ok((off.bar ?? '').includes("This file’s brand couldn’t be opened") && (off.bar ?? '').includes('newer Prism3 (v9)'),
       `#1994 unreadable: the card says the file's brand couldn't be opened, with the host's reason — read ${JSON.stringify((off.bar ?? '').slice(0, 140))}`);
     ok(allOff(off), `#1994 unreadable: Update file's action and Clean up's Delete are off — ${JSON.stringify(off)}`);
     const t = await tryWrites(page);
@@ -2262,7 +2262,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       const b = [...document.querySelectorAll('[data-p3="message-card"]')].at(-1);
       return { start: !!document.querySelector('[data-p3="review-page"]'), bar: b && b.checkVisibility() ? b.textContent : null };
     });
-    ok(onStart.start && (onStart.bar ?? '').includes("This file's brand couldn't be opened"),
+    ok(onStart.start && (onStart.bar ?? '').includes("This file’s brand couldn’t be opened"),
       `#2007 New brand: the start screen still says the file's brand did not resolve — "New brand" loads nothing, so the failure stands — start screen ${onStart.start}, bar ${JSON.stringify((onStart.bar ?? '').slice(0, 80))}`);
     await hooks.click(page.locator('[data-p3="start-example"]').first(), { timeout: 4000 }).catch(() => {});
     // #5979: the brand it replaces is the file's own, though it did not resolve, so the choice asks first.
@@ -2277,7 +2277,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
     const undone = await read(page);
     const tried = await tryWrites(page);
-    ok((undone.bar ?? '').includes("This file's brand couldn't be opened") && allOff(undone) && tried.posted.length === 0,
+    ok((undone.bar ?? '').includes("This file’s brand couldn’t be opened") && allOff(undone) && tried.posted.length === 0,
       `#5979 undo to a brand that did not open: the writes are off again, for the same reason, and post nothing — ${JSON.stringify({ bar: (undone.bar ?? '').slice(0, 70), off: undone.apply, posted: tried.posted })}`);
     ok(errors.length === 0, `#2007 New brand: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
@@ -2375,7 +2375,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       [', ', '⚠ 2 variables the brand no longer writes (color: 2) — likely renames; nothing was deleted'], ['. ', BUILT],
     ] },
     { op: 'components', type: 'component-result', extra: { completed: true }, headline: '⚠ 648, 4 missed', items: [
-      ['', "set 'Button': 648 variants (+0 built, 648 already present), grid 24×27, 2210×1890px, axes size/variant/state/icon, properties label/leading-icon/trailing-icon, 1296 refs across 648 members"],
+      ['', "set 'Button': 648 variants (+0 built, 648 already present), grid 24×27, 2210×1890px, properties: size/variant/state/icon, properties label/leading-icon/trailing-icon, 1296 refs across 648 members"],
       [', ', '⚠ 4 misses (focus/ring/offset; icon/size; label/weight; …)'], ['. ', 'Also built: icon (2 misses)'],
       ['. ', 'Header added to ↳ Buttons'], ['. ', BUILT],
     ] },
@@ -2513,7 +2513,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ] },
     { op: 'components', type: 'component-result', extra: { completed: true }, runs: [
       { headline: '⚠ 648, 4 missed', items: [
-        ['', "set 'Button': 648 variants (+0 built, 648 already present), grid 24×27, axes size/variant/state/icon"],
+        ['', "set 'Button': 648 variants (+0 built, 648 already present), grid 24×27, properties: size/variant/state/icon"],
         [', ', '⚠ 4 misses (focus/ring/offset; icon/size; label/weight; …)'], ['. ', 'Also built: icon, badge'], ['. ', BUILT_A]] },
       { headline: '✗ Nothing written', items: [
         ['', 'Nothing was written. 3 conflicts with existing content: Button/size=sm; Button/size=md; Button/size=lg'], ['. ', BUILT_B]] },
@@ -2712,7 +2712,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     state: document.querySelector('[data-p3="op-publish-state"]')?.textContent ?? null,
     live: document.querySelector('[data-p3="op-publish-state"]')?.getAttribute('aria-live') ?? null,
   }));
-  ok(seen.text === publish && seen.copy === 'Copy' && seen.state === "Paste it into Publish library in Figma's Assets panel." && seen.live === 'polite',
+  ok(seen.text === publish && seen.copy === 'Copy' && seen.state === "Paste it into Publish library in Figma’s Assets panel." && seen.live === 'polite',
     `#2858 an Update's publish description is shown as sent, with a Copy button — read ${JSON.stringify(seen)}`);
   await hooks.click(page.locator('[data-p3="op-publish-copy"]'));
   await page.waitForFunction(() => (document.querySelector('[data-p3="op-publish-state"]')?.textContent ?? '').startsWith('Copied') || (document.querySelector('[data-p3="op-publish-state"]')?.textContent ?? '').startsWith('Selected'), null, { timeout: 5000 }).catch(() => {});

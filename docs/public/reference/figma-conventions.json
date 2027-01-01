@@ -1,5 +1,5 @@
 {
-  "about": "How a Prism3 Figma file is laid out and named: pages, components, icons, native slots, variables and canvas furniture. Generated from the code; do not edit by hand.",
+  "about": "How a Prism3 Figma file is laid out and named: pages, components, icons, native slots, variables, and canvas labels and backdrops. Generated from the code; do not edit by hand.",
   "generatedBy": "npx tsx packages/engine/emit-figma-conventions.ts",
   "checkedBy": "npx tsx packages/engine/emit-figma-conventions.ts --check",
   "pages": {
@@ -398,7 +398,7 @@
     ]
   },
   "components": {
-    "rule": "A component set is named for its def id, and each member for its variant values in Figma's `key=value, key=value` form. A def that builds single components names each `<id>/<value>`, or names its one component `<id>` when it has no variant; it has no variant properties, and `values` lists what `<value>` can be.",
+    "rule": "A component set is named for its def id, and each variant for its values in Figma's `key=value, key=value` form. A def that builds single components names each `<id>/<value>`, or names its one component `<id>` when it has no variant; it has no variant properties, and `values` lists what `<value>` can be.",
     "source": "packages/engine/anatomy-figma.ts#export const planComponentName",
     "privatePrefix": {
       "prefix": "_",
@@ -4884,7 +4884,7 @@
     ]
   },
   "canvasFurniture": {
-    "rule": "Canvas furniture is drawn around a component set on its page and is never part of the set: label instances for its rows and columns, backdrops behind its inverse members, and instances of the Scrim component behind a dialog's modal members. Each instance carries shared plugin data under namespace \"prism3\", key \"furniture\", so a reader can skip it.",
+    "rule": "Canvas labels and backdrops are drawn around a component set on its page and are never part of the set: label instances for its rows and columns, backdrops behind its inverse variants, and instances of the Scrim component behind a dialog's modal variants. Each instance carries shared plugin data under namespace \"prism3\", key \"furniture\", so a reader can skip it.",
     "source": "apps/plugin/src/canvas-furniture.ts#export const FURNITURE_KEY",
     "tag": {
       "namespace": "prism3",
@@ -4997,7 +4997,7 @@
       }
     ],
     "aboutFrame": {
-      "rule": "An Update draws one \"About this library\" frame on the Cover page, beside the file's thumbnail: the engine and token contract versions, the date it was drawn, and what changed in the latest release. A later Update redraws it when it saves a named version before changing sets or pages, or finds the frame missing or drawn for another engine or token contract; a run that stops part way leaves it. It carries shared plugin data under namespace \"prism3\", key \"about\", so a reader can skip it; a copy a designer edited is renamed \"About this library (edited)\" and loses the tag.",
+      "rule": "Update file draws one \"About this library\" frame on the Cover page, beside the file's thumbnail: the engine and token contract versions, the date it was drawn, and what changed in the latest release. A later Update file redraws it when it saves a named version before changing sets or pages, or finds the frame missing or drawn for another engine or token contract; a run that stops part way leaves it. It carries shared plugin data under namespace \"prism3\", key \"about\", so a reader can skip it; a copy a designer edited is renamed \"About this library (edited)\" and loses the tag.",
       "name": "About this library",
       "tag": {
         "namespace": "prism3",
@@ -5045,7 +5045,7 @@
       }
     },
     "fileTemplates": {
-      "rule": "Page headers are instances of \"_Section-header\"; \"_Headings\" is a labeling set a designer places by hand. Both live on the Sandbox section's file components page with the furniture templates, and their names start with \"_\" so a library leaves them out.",
+      "rule": "Page headers are instances of \"_Section-header\"; \"_Headings\" is a labeling set a designer places by hand. Both live on the Sandbox section's file components page with the canvas label and backdrop templates, and their names start with \"_\" so a library leaves them out.",
       "names": [
         "_Section-header",
         "_Headings"

@@ -181,7 +181,7 @@ export const STRIP_COPY = {
   docsShort: 'Some docs weren’t drawn',
   /** #4882 (Q-DX7 A), DRAFT: how a Docs run that ended short went, row by row. */
   docsCounts: (drawn: number, failed: number, notRun: number): string => `${drawn} drawn, ${failed} failed, ${notRun} not run`,
-  step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating components', sets: 'Adding sets', guides: 'Style guides', specs: 'Specs',
+  step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating components', sets: 'Adding components', guides: 'Style guides', specs: 'Specs',
     // #3308 (Q3308.4 A), DRAFT.
     cover: 'Cover' } as Record<StepKey, string>,
   adding: (name: string): string => `Adding ${name}`,
@@ -203,10 +203,10 @@ export const STRIP_COPY = {
   lastFinishing: 'The last item is finishing',
   lastTable: 'This table is the last item',
   /** Each step's words once it is done, for the run's result. */
-  done: { setup: 'File set up', theme: 'Theme applied', sets: 'Sets added', guides: 'Style guides drawn', specs: 'Specs drawn', cover: 'Cover page drawn' } as Record<Exclude<StepKey, 'update'>, string>,
+  done: { setup: 'File set up', theme: 'Theme applied', sets: 'Components added', guides: 'Style guides drawn', specs: 'Specs drawn', cover: 'Cover page drawn' } as Record<Exclude<StepKey, 'update'>, string>,
   updated: (n: number): string => `${sets(n)} updated`,
-  /** #6823, DRAFT for the owner: said with the run's result, not only in the step's lines. */
-  changedOutside: (names: readonly string[]): string => `${names.length === 1 ? '1 component' : `${names.length} components`} moved out of a set changed: ${names.slice(0, 3).map((x) => `“${x}”`).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.`,
+  /** #6823, approved by the owner, 2027-01-01: said with the run's result, not only in the step's lines. */
+  changedOutside: (names: readonly string[]): string => `${names.length === 1 ? '1 component' : `${names.length} components`} moved out of a set also changed: ${names.slice(0, 3).map((x) => `“${x}”`).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.`,
   fileUpdated: 'File updated',
   /** #6761, DRAFT: a run that stopped to ask the person something. */
   waiting: 'Waiting for your answer',
@@ -226,7 +226,7 @@ export const STRIP_COPY = {
   /** #3189: the line under an agent's run. */
   agentSub: 'An agent runs this. Details in History.',
   /** The writing controls' reason while a run is out (Q3170.3 A), on hover. */
-  busy: 'Update is running',
+  busy: 'Update file is running',
 } as const;
 
 /** The panel's clock, m:ss. */

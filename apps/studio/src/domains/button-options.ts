@@ -50,7 +50,7 @@ export const BUTTON_OPTIONS_COPY = {
   outlineLink: 'Set it in Theme › Color › Interactive',
   /** What the chosen Button label & icon gives a medium button, in the brand's sizes (#2918). DRAFT, option A. */
   contentSize: (c: ContentSizeView): string => c.rung === 'sm'
-    ? `Medium button label: ${c.labelPx}px, the small button's (label/sm). Icon: ${c.iconPx}px.`
+    ? `Medium button label: ${c.labelPx}px, the small button’s (label/sm). Icon: ${c.iconPx}px.`
     : `Medium button label: ${c.labelPx}px (label/md). Icon: ${c.iconPx}px.`,
 } as const;
 

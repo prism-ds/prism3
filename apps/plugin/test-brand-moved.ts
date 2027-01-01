@@ -299,7 +299,7 @@ const a2 = await agent(withHue(70));
 const v2 = a2?.result?.verdict;
 ok(a2?.ok === false && hueIn(held()) === 51 && versions === 0 && !posted.some((m) => m.type === 'restore-input'),
   `#6009 agent/refused over unsaved edits: nothing is written, and the panel keeps its edits (${a2?.ok}, hue ${hueIn(held())}, ${versions} versions)`);
-ok(v2?.headline === '✗ not applied' && String(v2?.summary).startsWith("Not saved — Theme has changes that aren't in the file yet. Run Update file or discard them, then send this again.") && a2?.result?.data?.refusals?.[0]?.reason === 'theme-unsaved',
+ok(v2?.headline === '✗ not applied' && String(v2?.summary).startsWith("Not saved — Theme has changes that aren’t in the file yet. Run Update file or discard them, then send this again.") && a2?.result?.data?.refusals?.[0]?.reason === 'theme-unsaved',
   `#6009 agent/told why: the set-override refusal's words and reason (${JSON.stringify(v2?.summary)}, ${a2?.result?.data?.refusals?.[0]?.reason})`);
 
 // #6615: the panel is told it was declined before anything was written, so it reads as no failed update; the agent's own

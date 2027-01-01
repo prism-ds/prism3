@@ -99,9 +99,9 @@ console.log('What is set by hand on a placed Nav item goes with it (#6917)');
   ok(words(inside) === 'Inside item', `own component/words: the words typed on one in a person's own component are there after (${String(words(inside))})`);
   ok(same(textOf(inside).fills, RED), `own component/color: and its color (${JSON.stringify(textOf(inside).fills)})`);
   ok(words(copy) === 'Inside item' && same(textOf(copy).fills, RED) && !copy.own().length, `its copy/follows: the copy of it shows both, with nothing set on it, so it goes on following (${String(words(copy))}; ${copy.own().join()})`);
-  ok(lines(r).includes(`Couldn't keep this item's "text size" setting (31)`) && String(r.res.headline).startsWith('⚠'), `named/size: a text size, which isn't carried, is named and the run warns (${lines(r)})`);
+  ok(lines(r).includes(`Couldn’t keep this item’s "text size" setting (31)`) && String(r.res.headline).startsWith('⚠'), `named/size: a text size, which isn’t carried, is named and the run warns (${lines(r)})`);
   ok(words(plain) === 'Nav item' && !plain.own().length, `nothing set/untouched: one nobody touched has nothing written on it (${plain.own().join()})`);
-  ok(!lines(r).includes("that component's update handles it"), 'own component/no other update is promised');
+  ok(!lines(r).includes("that component’s update handles it"), 'own component/no other update is promised');
 }
 {
   all = [];
@@ -110,7 +110,7 @@ console.log('What is set by hand on a placed Nav item goes with it (#6917)');
   i.type_('Orders');
   textOf(i).fills = RED;
   const r = await runOf(['icon', 'focus-ring', 'link', 'nav-item']);
-  ok(words(i) === 'Orders' && (r.lines as string[]).some((l) => l.includes("label's color could not be put back")) && !!setOf().getSharedPluginData('prism3', 'nestTextCarry'), `refused/named: a color Figma won't take back is named, and kept for the next run (${lines(r)})`);
+  ok(words(i) === 'Orders' && (r.lines as string[]).some((l) => l.includes("label's color could not be put back")) && !!setOf().getSharedPluginData('prism3', 'nestTextCarry'), `refused/named: a color Figma won’t take back is named, and kept for the next run (${lines(r)})`);
 }
 console.log('Nothing is dropped unsaid (review of #6920)');
 const GREEN = [{ type: 'SOLID', color: { r: 0, g: 1, b: 0 } }], ALL = ['icon', 'focus-ring', 'link', 'nav-item'];
@@ -124,7 +124,7 @@ for (const [name, color, lines_] of [['its own', GREEN, 2], ['only shown', null,
   linkOn(inside).fills = RED;
   if (color) linkOn(copy).fills = color;
   const r = await runOf(ALL);
-  ok(count(r, '"color" setting') === lines_, `a copy's loss/${name}: a color on the old Link that is ${name === 'its own' ? 'another one on the copy is named for both' : "the original's is named once"} (${lines(r)})`);
+  ok(count(r, '"color" setting') === lines_, `a copy’s loss/${name}: a color on the old Link that is ${name === 'its own' ? 'another one on the copy is named for both' : "the original’s is named once"} (${lines(r)})`);
 }
 {
   all = [];
@@ -133,7 +133,7 @@ for (const [name, color, lines_] of [['its own', GREEN, 2], ['only shown', null,
   list();
   textOf(inside).fontSize = 31;
   const r = await runOf([...ALL, 'page-nav']);
-  ok(textOf(copy).fontSize !== 31 && count(r, '"text size" setting (31)') === 1, `a copy's loss/from a variant of Page nav: a text size the copy shows from there is named on the copy, since that variant's own update says nothing of it (${lines(r)})`);
+  ok(textOf(copy).fontSize !== 31 && count(r, '"text size" setting (31)') === 1, `a copy’s loss/from a variant of Page nav: a text size the copy shows from there is named on the copy, since that variant’s own update says nothing of it (${lines(r)})`);
 }
 {
   all = [];
@@ -149,8 +149,8 @@ for (const [name, color, lines_] of [['its own', GREEN, 2], ['only shown', null,
   linkOn(variant).getMainComponentAsync = async () => link.children.find((c: any) => c.id !== kidsOf(med)[0]._liveMain.id);
   const r = await runOf(ALL);
   ok(words(i) === 'Orders' && same(textOf(i).fills, RED), `renamed Link/kept: with its layer renamed, the words and color are there after (${String(words(i))}; ${lines(r)})`);
-  ok(!(r.lines as string[]).some((l) => l.startsWith('"Nav item"') && l.includes('swapped component')), `swapped Link/not a variant: one on another variant of the Link's own set isn't called swapped (${lines(r)})`);
-  ok(count(r, '"swapped component" setting') === 3, `swapped Link/named: another component put in the Link's place is named, one with no parent and one Figma won't give too (${lines(r)})`);
+  ok(!(r.lines as string[]).some((l) => l.startsWith('"Nav item"') && l.includes('swapped component')), `swapped Link/not a variant: one on another variant of the Link’s own set isn’t called swapped (${lines(r)})`);
+  ok(count(r, '"swapped component" setting') === 3, `swapped Link/named: another component put in the Link’s place is named, one with no parent and one Figma won’t give too (${lines(r)})`);
 }
 {
   all = [];
@@ -160,8 +160,8 @@ for (const [name, color, lines_] of [['its own', GREEN, 2], ['only shown', null,
   textOf(big).fontSize = 31;
   textOf(only).fontSize = 27;
   const r = await runOf(ALL);
-  ok(same(textOf(i).fills, RED) && !(r.lines as string[]).some((l) => l.includes('styling on part') || l.includes('"color" setting')) && count(r, '"text size" setting (31)') === 1, `one look throughout/said once: a kept color isn't also said to be lost, and a text size is named once (${lines(r)})`);
-  ok(count(r, '"text size" setting') === 2, `one look throughout/listed as a whole: a text size only the text's styling as a whole says is named too (${lines(r)})`);
+  ok(same(textOf(i).fills, RED) && !(r.lines as string[]).some((l) => l.includes('styling on part') || l.includes('"color" setting')) && count(r, '"text size" setting (31)') === 1, `one look throughout/said once: a kept color isn’t also said to be lost, and a text size is named once (${lines(r)})`);
+  ok(count(r, '"text size" setting') === 2, `one look throughout/listed as a whole: a text size only the text’s styling as a whole says is named too (${lines(r)})`);
 }
 {
   all = [];

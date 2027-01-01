@@ -48,7 +48,7 @@ Component settings, such as how buttons place their icons, are in the **Componen
 
 On **Type**, each text type, **Every text type** and how headings scale between mobile and desktop start closed. Select a line to open it, or search for a setting. <!-- src: apps/studio/src/shell/pages.ts@"id: 'type', label: '".."title: 'Every text type'" -->
 
-A brand file, from an agent or an earlier version, may carry personality words, which fill settings the file leaves unset. A control they fill says so; pick another value on it to change it. <!-- src: apps/studio/src/ui/lever-kit.ts@"export const PERSONALITY_SOURCE"#29442b09 -->
+A brand file, from an agent or an earlier version, may carry personality words, which fill settings the file leaves unset. A control they fill says so; pick another value on it to change it. <!-- src: apps/studio/src/ui/lever-kit.ts@"export const PERSONALITY_SOURCE"#b40d6de2 -->
 On **Palettes**, your colors are pinned as anchors on their ramps and never shifted. <!-- src: apps/studio/src/shell/pages.ts@"id: 'palettes', label" -->
 
 ## Add, rename or remove a brand

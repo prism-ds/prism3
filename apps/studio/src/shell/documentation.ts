@@ -105,7 +105,7 @@ export const DOCS_COPY = {
   reading: 'Reading this file…',
   stateError: 'Couldn’t read what is drawn in this file.',
   /** A catalog the host could not read (owner decision SG4). */
-  readError: "Couldn't read this file's variables. Close the page and open it again.",
+  readError: "Couldn’t read this file’s variables. Close the page and open it again.",
   /** #4882 (Q-DX3 A): the offer in a file with no docs, in the words the design drew. DRAFT for the owner. */
   offerTitle: 'No docs in this file yet',
   offerDesc: 'Style guides and usage for every component, and a cover. Specs stay off until you choose components.',
@@ -117,9 +117,9 @@ export const DOCS_COPY = {
   coverChoice: { none: 'None', all: 'Cover' },
   coverNone: 'Update file draws no cover, and leaves the file thumbnail alone. It still draws “About this library” on the Cover page.',
   saveError: 'Couldn’t save the setting in this file. Check you can edit this file, then try again.',
-  /** #4469 (owner decision A). DRAFT, for owner approval. */
+  /** #4469 (owner decision A). DRAFT, for owner approval, except `manifestDesc` (approved by the owner, 2027-01-01). */
   manifest: 'Component manifest',
-  manifestDesc: 'This file’s component sets and their properties, for agents to read. Build and Update file keep it current; nothing is drawn. The export fits this file only.',
+  manifestDesc: 'This file’s component sets and their properties, for agents to read. Update file keeps it current. The export fits this file only.',
   manifestExport: 'Export manifest',
   manifestBusy: 'Exporting manifest',
   manifestEmpty: 'No manifest in this file yet. Building or updating a set writes it.',

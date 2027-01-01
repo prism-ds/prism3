@@ -2198,7 +2198,7 @@ const readbackOf = (): Omit<OpReading, 'phase' | 'progress' | 'agent'> | null =>
   if (!o) return { state: 'bad', ref: err, verdict: SHORT.notRestored, summary: refused };
   const [text, ok] = o.state === 'error' ? [o.message, false]
     : o.state === 'absent' ? ['No Prism3 theme in this file. The settings start from defaults.', true]
-      : [isUnrecoverable(o) ? `${o.detail.replace(/[.\s]+$/, "")}. The settings aren't stored in this file, so they start from defaults.` : o.detail, o.contractOk];
+      : [isUnrecoverable(o) ? `${o.detail.replace(/[.\s]+$/, "")}. The settings aren’t stored in this file, so they start from defaults.` : o.detail, o.contractOk];
   const verdict = o.state === 'error' ? SHORT.failed
     : o.state === 'absent' ? SHORT.noTheme
       : o.contractOk ? SHORT.clean
@@ -2448,15 +2448,15 @@ const heldRestoreLoaded = (): void => {
 const failedBrandOf = (input: unknown): BrandInput | null => {
   try { toDesignMd(input as BrandInput); return input as BrandInput; } catch { return null; }
 };
-const BRIEF_IS_FAILED = "This is the file's saved brand, which didn't open, not the demo brand on screen.";
-const BRIEF_NONE = "Nothing to export: this file's saved brand couldn't be read.";
+const BRIEF_IS_FAILED = "This is the file’s saved brand, which didn’t open, not the demo brand on screen.";
+const BRIEF_NONE = "Nothing to export: this file’s saved brand couldn’t be read.";
 /** Over the cards after a failed restore (DRAFT): the approved line for each file, said once for the rows it turns off. */
-const FILES_NONE = "Off after a failed restore: these files would be the demo brand's, not this file's.";
+const FILES_NONE = "Off after a failed restore: these files would be the demo brand’s, not this file’s.";
 /** #5978, DRAFT: a brand with Dark off exports a theme with light alone. */
 const THEME_LIGHT_ONLY = 'This brand has no Dark mode, so the theme has no dark colors. To add them, turn on Dark in Brand › Modes.';
 const SPECS_WEB_OFF = 'In the Figma plugin: the component specs are built from the component definitions, which the web Studio leaves out.';   // a fallback no host reaches since #3429: the plugin provides the exporter, the web a loader
 /** The tooltip on every write that is off after a failed restore: one wording for every kind (owner). */
-const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it.";
+const RESTORE_OFF_HINT = "Off until a brand loads. This file’s saved brand didn’t open, and writing now would put the demo brand over it.";
 
 /** #6646: no brand is chosen, so the one the panel holds is the boot placeholder, which nothing may write to the file. `none`:
  *  the file has none, and Start asks for one. `reading`: the host hasn't said yet. Null once there is one, or after a failed

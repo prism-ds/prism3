@@ -26,8 +26,8 @@ const all = {
   unlikeAxes: (lists: string) => `the variants disagree on the axis list (${lists}), so Figma cannot read the set's properties (#1780)`,
   noDefinitions: () => "the set's property definitions could not be read",
   collapse: () => 'an axis Prism3 removed would collapse variants onto one coordinate, and they cannot stay in the set',
-  unstamped: (k: number, some: string) => `the axes change, and ${k} member${s(k)} not built by Prism3 would be left on the old ones (${some})`,
-  renameClash: (from: string, to: string) => `renaming ${from} would give it the name of another member (${to})`,
+  unstamped: (k: number, some: string) => `the axes change, and ${k} variant${s(k)} not built by Prism3 would be left on the old ones (${some})`,
+  renameClash: (from: string, to: string) => `renaming ${from} would give it the name of another variant (${to})`,
   sameName: (k: number, name: string) => `${k} sets are named ${name}`,
   // #6521, DRAFT: Prism3 built no variant of it, so it is somebody's own.
   notPrism3s: (name: string) => `The set named ${name} isn't one Prism3 built, so it was left as it is. Rename it to have Prism3 build its own`,

@@ -18071,7 +18071,7 @@
         "instant": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.65}",
-          "$description": "motion duration instant — 65ms (tempo: relaxed)",
+          "$description": "motion duration instant — 65ms (speed: relaxed)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18083,7 +18083,7 @@
         "fast": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.130}",
-          "$description": "motion duration fast — 130ms (tempo: relaxed)",
+          "$description": "motion duration fast — 130ms (speed: relaxed)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18095,7 +18095,7 @@
         "normal": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.260}",
-          "$description": "motion duration normal — 260ms (tempo: relaxed)",
+          "$description": "motion duration normal — 260ms (speed: relaxed)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18107,7 +18107,7 @@
         "moderate": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.390}",
-          "$description": "motion duration moderate — 390ms (tempo: relaxed)",
+          "$description": "motion duration moderate — 390ms (speed: relaxed)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18119,7 +18119,7 @@
         "slow": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.650}",
-          "$description": "motion duration slow — 650ms (tempo: relaxed)",
+          "$description": "motion duration slow — 650ms (speed: relaxed)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18131,7 +18131,7 @@
         "slower": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.1040}",
-          "$description": "motion duration slower — 1040ms (tempo: relaxed)",
+          "$description": "motion duration slower — 1040ms (speed: relaxed)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18143,7 +18143,7 @@
         "long": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.1170}",
-          "$description": "motion duration long — 1170ms (tempo: relaxed)",
+          "$description": "motion duration long — 1170ms (speed: relaxed)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18155,7 +18155,7 @@
         "longer": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.1430}",
-          "$description": "motion duration longer — 1430ms (tempo: relaxed)",
+          "$description": "motion duration longer — 1430ms (speed: relaxed)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18167,7 +18167,7 @@
         "longest": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.1690}",
-          "$description": "motion duration longest — 1690ms (tempo: relaxed)",
+          "$description": "motion duration longest — 1690ms (speed: relaxed)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18179,7 +18179,7 @@
         "slowest": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.1950}",
-          "$description": "motion duration slowest — 1950ms (tempo: relaxed)",
+          "$description": "motion duration slowest — 1950ms (speed: relaxed)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18191,7 +18191,7 @@
         "spin": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.800}",
-          "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every tempo",
+          "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18203,7 +18203,7 @@
         "sweep": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.1600}",
-          "$description": "motion duration sweep — 1600ms per pass of an indeterminate progress bar's segment across its track, the same at every tempo",
+          "$description": "motion duration sweep — 1600ms per pass of an indeterminate progress bar's segment across its track, the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18363,7 +18363,7 @@
         "show": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.400}",
-          "$description": "delay show — 400ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every tempo",
+          "$description": "delay show — 400ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18375,7 +18375,7 @@
         "min-show": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.500}",
-          "$description": "delay min-show — 500ms, the least time a shown busy indicator stays, so it does not flash; the same at every tempo",
+          "$description": "delay min-show — 500ms, the least time a shown busy indicator stays, so it does not flash; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18387,7 +18387,7 @@
         "hide": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.300}",
-          "$description": "delay hide — 300ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every tempo",
+          "$description": "delay hide — 300ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18399,7 +18399,7 @@
         "skip": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.300}",
-          "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every tempo",
+          "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18411,7 +18411,7 @@
         "hold": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.2000}",
-          "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every tempo",
+          "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -24227,7 +24227,7 @@
         "action: the primary palette, by default — actionPalette is not set.",
         "danger: the brand's hue 27.",
         "dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).",
-        "motion: 'relaxed' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.",
+        "motion: 'relaxed' speed sets the durations; each reduced-motion twin is a short fade of at most 100ms.",
         "shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 65 at 0.15. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.",
         "gradient: none — the brand declares no gradients, and none are added by default.",
         "layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.",

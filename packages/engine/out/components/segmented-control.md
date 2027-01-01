@@ -17,7 +17,7 @@ A compact row of two to five short options in one neutral track, where exactly o
 
 ## Anatomy
 
-Shown on the default member: size `medium`.
+Shown on the default variant: size `medium`.
 
 1. **Container** — The control: a label above the track. It fills its column.
 2. **Label** (optional) — The visible label, naming what is being chosen, shown by default; its text, required marker and weight are set on the control.
@@ -124,7 +124,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 3 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 3 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -132,13 +132,13 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/label` | instance | every member |
-| `container/track` | frame | every member |
-| `container/track/items` | slot | every member |
-| `container/track/items/segment1` | instance | every member |
-| `container/track/items/segment2` | instance | every member |
-| `container/track/items/segment3` | instance | every member |
+| `container` | frame | every variant |
+| `container/label` | instance | every variant |
+| `container/track` | frame | every variant |
+| `container/track/items` | slot | every variant |
+| `container/track/items/segment1` | instance | every variant |
+| `container/track/items/segment2` | instance | every variant |
+| `container/track/items/segment3` | instance | every variant |
 
 ### Spacing and size
 
@@ -172,9 +172,9 @@ Keyed by `size`.
 
 ### Color
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |

@@ -17,7 +17,7 @@ A quiet placeholder shaped like the content it stands for: lines of text, a circ
 
 ## Anatomy
 
-Shown on the default member: shape `text`, size `medium`.
+Shown on the default variant: shape `text`, size `medium`.
 
 1. **Container** — The box the skeleton holds open for the content. It paints nothing.
 2. **First line** — The first line: one line of body text tall, so the lines keep the rhythm of the text they stand for.
@@ -108,7 +108,7 @@ The shapes hold no copy. The status message names what is loading, in sentence c
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 4 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -116,7 +116,7 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
+| `container` | frame | every variant |
 | `container/firstLine` | frame | shape=text |
 | `container/firstLine/firstBar` | frame | shape=text |
 | `container/middleLine` | frame | shape=text |

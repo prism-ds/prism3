@@ -17,7 +17,7 @@ A 1px rule that separates groups of content when spacing alone leaves the groupi
 
 ## Anatomy
 
-Shown on the default member: orientation `horizontal`, inset `none`, labeled `false`, emphasis `bold`.
+Shown on the default variant: orientation `horizontal`, inset `none`, labeled `false`, emphasis `bold`.
 
 1. **Container** — The divider's footprint: the thickness one way and the length the other, with the inset as its padding. A labeled divider is one label line tall. It paints nothing.
 2. **Rule** — The rule itself: one box drawn as a stroke in the border color, bold or subtle, with no children. Its thickness is the hairline border width; its length fills the container it sits in, less the inset, so the standalone length is a placeholder a host stretches.
@@ -106,7 +106,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 14 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 14 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -114,7 +114,7 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
+| `container` | frame | every variant |
 | `container/rule` | frame | labeled=false |
 | `container/leadingRule` | frame | labeled=true |
 | `container/label` | text | labeled=true |
@@ -179,11 +179,11 @@ Keyed by `orientation`, `inset`, `labeled`.
 
 ### Type
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
-| every member | `container/label` | `type.label.md.default` |
+| every variant | `container/label` | `type.label.md.default` |
 
 ### Color
 

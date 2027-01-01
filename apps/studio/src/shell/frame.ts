@@ -98,14 +98,15 @@ import { chooseSide, onSideChange, showsList } from '../state/preview-side';
 import { cancelEasedScroll, dropEdits, revealEdit, takeSectionEdit, trackLeverSections } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 
-/** #5484 (Q-CT8 A): the line that says which mode the settings edit. Every string is DRAFT for the owner. */
+/** #5484 (Q-CT8 A): the line that says which mode the settings edit. Every string is DRAFT for the owner, except
+ *  `colors` and `contrast` (approved by the owner, 2027-01-01). */
 /** #5484: the way back from a setting a press on the sample opened, where one pane shows at a time. DRAFT, from the drawing. */
 export const SAMPLE_BACK = 'Back to the sample';
 
 export const MODE_LINE_COPY = {
   lead: (m: string): string => `You’re editing ${m}.`,
-  colors: (m: string): string => `Most color picks apply to ${m} only. Gradients, glass, the link palette, link steps and the action palette apply to every mode.`,
-  contrast: (m: string): string => `The background contrast is measured on applies to ${m} only.`,
+  colors: (m: string): string => `Most color picks apply to ${m} only. Gradients, glass, links and the action palette apply to every mode.`,
+  contrast: (m: string): string => `The contrast background you pick here applies to ${m} only.`,
   // In an added brand these three are the brand's, written to every mode of it (#5734, `setModeLever`), so the line names it.
   type: (m: string, brand: string | null): string => `Fonts, desktop sizes and weight numbers you set apply to ${brand === null ? `${m} only` : `every mode of ${brand}`}.`,
   same: 'The same in every mode.',

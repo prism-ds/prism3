@@ -17,7 +17,7 @@ The picture of a specific person or organization. It shows a photo when there is
 
 ## Anatomy
 
-Shown on the default member: size `medium`, shape `circular`, type `initials`.
+Shown on the default variant: size `medium`, shape `circular`, type `initials`.
 
 1. **Container** — The bounding square. It sets the size and clips nothing, so the presence dot can sit on its corner and overhang the picture.
 2. **Mask** — The shape: a circle or a rounded square that clips what it holds. Its neutral fill sits behind the initials, the glyph or a photo. Drop a photo onto it as an image fill.
@@ -112,7 +112,7 @@ Write the name the way the interface writes it next to the avatar, with the same
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 30 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 30 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -120,13 +120,13 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/mask` | frame | every member |
+| `container` | frame | every variant |
+| `container/mask` | frame | every variant |
 | `container/mask/initials` | text | type=initials |
-| `container/presenceRing` | frame | every member |
-| `container/presenceRing/presenceDot` | instance | every member |
-| `container/mask/personGlyph` | instance | 5 of 30 members |
-| `container/mask/organizationGlyph` | instance | 5 of 30 members |
+| `container/presenceRing` | frame | every variant |
+| `container/presenceRing/presenceDot` | instance | every variant |
+| `container/mask/personGlyph` | instance | 5 of 30 variants |
+| `container/mask/organizationGlyph` | instance | 5 of 30 variants |
 
 ### Spacing and size
 
@@ -228,7 +228,7 @@ Keyed by `size`, `shape`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/mask/initials` | `type.label.sm.emphasis` |
 | size=x-small | `container/mask/initials` | `type.label.sm.emphasis` |

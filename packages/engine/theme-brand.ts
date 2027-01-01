@@ -267,7 +267,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
       throw new Error(`modeLevers: mode '${m}' density '${lev.density}' is invalid — must be one of ${DENSITY_VALUES.join('/')}`);
   }
   const leverModes = Object.entries(input.modeLevers ?? {}).filter(([, l]) => l && (l.radius !== undefined || l.families || l.weights || l.lineHeights || l.letterSpacings || l.tempo || l.shadow || l.density)).map(([m]) => m);
-  if (leverModes.length) notes.push(`modeLevers: global levers overridden in ${leverModes.join(', ')} (radius, font family, weight, line height, letter spacing, motion tempo, shadow, density) — rebuilt the same way as the base; the token set is unchanged.`);
+  if (leverModes.length) notes.push(`modeLevers: global levers overridden in ${leverModes.join(', ')} (radius, font family, weight, line height, letter spacing, motion speed, shadow, density) — rebuilt the same way as the base; the token set is unchanged.`);
 
   // #332 — GLOBAL lever validation (enum + declared numeric range), covering every lever the modeLevers
   // checks above did NOT already cover for its own per-mode counterpart (tempo/density/shadow.softness
@@ -706,7 +706,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   notes.push(`dimensions: ${baseUnit}px grid, ${spaceBase}px spacing rhythm, '${density}' density (sets component sizes), radius scale ${n2(rScale)} (base radius ${n2(baseMd)}px).`);
   // #2053: the lever is retired. A brand file that still sets it is told it changes nothing.
   if (input.radiusHairline !== undefined) notes.push(`radius: radiusHairline is retired — radius.hairline (1px) is always emitted, so the setting changes nothing.`);
-  notes.push(`motion: '${input.motionPersonality?.tempo ?? 'standard'}' tempo sets the durations; each reduced-motion twin is a short fade of at most ${REDUCED_CAP_MS}ms.`);
+  notes.push(`motion: '${input.motionPersonality?.tempo ?? 'standard'}' speed sets the durations; each reduced-motion twin is a short fade of at most ${REDUCED_CAP_MS}ms.`);
   // Per-mode MOTION TEMPO (Phase D): a customizable mode overriding `tempo` re-derives its duration ramp
   // (+ reduce-motion + stagger) via the SAME buildMotion the baseline uses, just at the mode's tempo.
   // Only a mode whose tempo DIFFERS from the baseline gets an entry (no-diff suppression) → byte-identical
@@ -1230,7 +1230,8 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // hold. Each is applied exactly (`modes.ts` `pickBrand`, `exact`, #331), and `pickBrand` used to swap an off-ramp
   // step for 500 without a word, so a typo became a different, uncorrected color, and the build failed contrast on a
   // step nobody chose. A `modeAnchors` column must be one the engine reads: primary, destructive, or a declared
-  // interactive column; any other key was ignored. Wording: DRAFT for the owner.
+  // interactive column; any other key was ignored. Wording: DRAFT for the owner, except the "not a button set" line (approved
+  // by the owner, 2027-01-01).
   const paletteOf = (name: string) => palettes.find((p) => p.palette === name);
   if (input.actionAnchorStep !== undefined)
     requireStep('actionAnchorStep', input.actionAnchorStep, input.actionAnchorStep, paletteOf(roleToPalette.action), 'a step number', '');
@@ -1245,7 +1246,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     for (const [col, step] of Object.entries(cols ?? {})) {
       const palette = anchorColumns.get(col);
       if (palette === undefined)
-        throw new Error(`modeAnchors.${mode}: '${col}' is not an interactive column. Use ${[...anchorColumns.keys()].join(', ')}.`);
+        throw new Error(`modeAnchors.${mode}: '${col}' is not a button set. Use ${[...anchorColumns.keys()].join(', ')}.`);
       requireStep(`modeAnchors.${mode}.${col}`, step, step, paletteOf(palette), 'a step number', '');
     }
   }

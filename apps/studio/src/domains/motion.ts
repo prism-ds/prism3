@@ -54,8 +54,8 @@ const section = (title: string) => PAGE.sections.find((s) => s.title === title)!
 /** The page's own copy. Tempo's and easing's are APPROVED (owner, 2026-10-04) unless marked DRAFT, as they were on
  *  Depth & motion. Everything under `presets` is DRAFT (#4571, listed in the PR's "Strings for owner approval"). */
 export const MOTION_COPY = {
-  autoLight: (v: string): string => `Auto · follows Light (${v})`,
-  toAuto: 'Return to Auto',
+  autoLight: (v: string): string => `Automatic · follows Light (${v})`,
+  toAuto: 'Return to Automatic',
   easingRow: (role: string): string => `Easing for ${role}`,
   easingHint: 'The six curves are fixed. Each role picks one.',
   next: 'Continue to Layout',
@@ -70,8 +70,8 @@ export const MOTION_COPY = {
     /** A picker's title: `surface, duration` or `surface exit, easing`. */
     title: (preset: string, half: PresetHalf, slot: PresetSlot): string => `${preset}${half === 'exit' ? ' exit' : ''}, ${slot}`,
     hint: {
-      duration: 'A step of the duration scale. With a spring easing, the spring\'s settle time.',
-      easing: 'An easing role, a curve or a spring. A role follows the brand\'s choice for it.',
+      duration: 'A step of the duration scale. With a spring easing, the spring’s settle time.',
+      easing: 'An easing role, a curve or a spring. A role follows the brand’s choice for it.',
       delay: 'How long the preset waits before it starts. The steps are tooltip thresholds.',
     } as Record<PresetSlot, string>,
     groups: { step: 'Steps', 'spring-duration': 'Spring settle time', role: 'Roles', curve: 'Curves', spring: 'Springs', delay: 'Delays' } as Record<SlotTarget['group'], string>,

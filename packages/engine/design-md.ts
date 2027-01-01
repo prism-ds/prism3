@@ -82,11 +82,11 @@ export class DesignMdError extends Error {
 
 // #4119: a mapping key that names an object's prototype machinery. Stored with `o[key] = …`, `__proto__` runs the
 // prototype setter instead of making a key, so its values vanish from the schema check and from what the designer
-// wrote, with no error. Refused loudly, the same way L-08 refuses a duplicate key. Wording is DRAFT.
+// wrote, with no error. Refused loudly, the same way L-08 refuses a duplicate key. Wording approved by the owner, 2027-01-01.
 const PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const refuseProtoKey = (key: string, src?: number): void => {
   if (PROTO_KEYS.has(key)) {
-    const why = 'is not allowed: it names a JavaScript object\'s prototype, so its values would be dropped without a word. Rename or remove it.';
+    const why = 'is not allowed, because its values would be lost without a message. Rename or remove it.';
     throw new DesignMdError(`design.md: key '${key}'${src ? ` at line ${src}` : ''} ${why}`, src, `design.md: key '${key}' ${why}`);
   }
 };

@@ -17,7 +17,7 @@ A set of one to three buttons for the actions that close a task: Cancel and Save
 
 ## Anatomy
 
-Shown on the default member: layout `inline`.
+Shown on the default variant: layout `inline`.
 
 1. **Container** — The group: a column holding the items slot. It fills the width it is given.
 2. **Items** — The buttons: a native slot holding one to three Buttons, two by default. A row at the end edge inline, a column stacked, a row whose buttons share the width at fill.
@@ -108,7 +108,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 3 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 3 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -116,8 +116,8 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/items` | slot | every member |
+| `container` | frame | every variant |
+| `container/items` | slot | every variant |
 | `container/items/cancel` | instance | layout=inline |
 | `container/items/save` | instance | layout=inline |
 | `container/items/saveStacked` | instance | layout=stacked |

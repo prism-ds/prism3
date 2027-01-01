@@ -360,8 +360,8 @@ export const brandFontGapLines = (gaps: readonly BrandFontGap[]): string[] => {
   return brands.map((brand) => {
     const mine = gaps.filter((g) => g.brand === brand);
     const n = mine.reduce((t, g) => t + g.styles.length, 0);
-    return `⚠ ${brand} uses ${n === 1 ? 'a font' : 'fonts'} this Figma doesn't have: ${mine.map((g) => `${g.family} (${g.styles.join(', ')})`).join(', ')}. ` +
-      `Text in ${brand} shows Figma's missing-font state until ${n === 1 ? "it's" : "they're"} installed. The theme was still written`;
+    return `⚠ ${brand} uses ${n === 1 ? 'a font' : 'fonts'} this Figma doesn’t have: ${mine.map((g) => `${g.family} (${g.styles.join(', ')})`).join(', ')}. ` +
+      `Text in ${brand} shows Figma’s missing-font state until ${n === 1 ? "it’s" : "they’re"} installed. The theme was still written`;
   });
 };
 

@@ -17,7 +17,7 @@ One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is
 
 ## Anatomy
 
-Shown on the default member: selection `unchecked`, indicator `radio`, size `medium`, status `default`.
+Shown on the default variant: selection `unchecked`, indicator `radio`, size `medium`, status `default`.
 
 1. **Container** — The box, and the whole hit target. A 1px outline when unchecked; a light tint and a 2px outline when checked, drawn inside so nothing moves.
 2. **Content** — The control and the text, side by side and top-aligned.
@@ -130,7 +130,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 120 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 120 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -138,19 +138,19 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/content` | frame | every member |
-| `container/content/controlCell` | frame | every member |
+| `container` | frame | every variant |
+| `container/content` | frame | every variant |
+| `container/content/controlCell` | frame | every variant |
 | `container/content/controlCell/radioControl` | instance | indicator=radio |
-| `container/content/textStack` | frame | every member |
-| `container/content/textStack/visual` | swap | every member |
-| `container/content/textStack/texts` | frame | every member |
-| `container/content/textStack/texts/label` | text | every member |
-| `container/content/textStack/texts/description` | text | every member |
+| `container/content/textStack` | frame | every variant |
+| `container/content/textStack/visual` | swap | every variant |
+| `container/content/textStack/texts` | frame | every variant |
+| `container/content/textStack/texts/label` | text | every variant |
+| `container/content/textStack/texts/description` | text | every variant |
 | `container/focusRing` | instance | state=focus-visible |
 | `container/content/controlCell/checkboxControl` | instance | indicator=checkbox |
 
-Code-only states, with no design-file member: `read-only`.
+Code-only states, with no design-file variant: `read-only`.
 
 ### Spacing and size
 
@@ -240,7 +240,7 @@ Keyed by `size`, `selection`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/content/textStack/texts/label` | `type.body.sm.default` |
 | size=medium | `container/content/textStack/texts/description` | `type.body.xs.default` |

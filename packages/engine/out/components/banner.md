@@ -17,7 +17,7 @@ A message that sits in the page flow and stays until the user dismisses it or th
 
 ## Anatomy
 
-Shown on the default member: tone `info`, edge `contained`.
+Shown on the default variant: tone `info`, edge `contained`.
 
 1. **Container** — The banner: the tone's tinted surface (the page color when the brand's Banner style is Outlined, the solid tone when it is Bold) with a 1px edge in the tone's border color, transparent in Bold, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.
 2. **Tone glyph** (optional) — The tone glyph, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color. An i in a circle for info, a check in a circle for success, an exclamation in a triangle for warning and in a circle for danger.
@@ -143,7 +143,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 10 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 10 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -151,23 +151,23 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
+| `container` | frame | every variant |
 | `container/iconCell` | frame | tone=info or success or warning or danger |
 | `container/iconCell/iconLine` | text | tone=info or success or warning or danger |
 | `container/iconCell/toneGlyph` | instance | tone=info or success or warning or danger |
-| `container/content` | frame | every member |
-| `container/content/textColumn` | frame | every member |
-| `container/content/textColumn/titleBox` | frame | every member |
-| `container/content/textColumn/titleBox/title` | instance | every member |
-| `container/content/textColumn/bodyRow` | frame | every member |
-| `container/content/textColumn/bodyRow/bodyText` | text | every member |
-| `container/content/textColumn/bodyRow/link` | instance | every member |
-| `container/content/textColumn/body content` | slot | every member |
-| `container/content/actions` | frame | every member |
-| `container/content/actions/action` | instance | every member |
-| `container/closeCell` | frame | every member |
-| `container/closeCell/closeLine` | text | every member |
-| `container/closeCell/close` | instance | every member |
+| `container/content` | frame | every variant |
+| `container/content/textColumn` | frame | every variant |
+| `container/content/textColumn/titleBox` | frame | every variant |
+| `container/content/textColumn/titleBox/title` | instance | every variant |
+| `container/content/textColumn/bodyRow` | frame | every variant |
+| `container/content/textColumn/bodyRow/bodyText` | text | every variant |
+| `container/content/textColumn/bodyRow/link` | instance | every variant |
+| `container/content/textColumn/body content` | slot | every variant |
+| `container/content/actions` | frame | every variant |
+| `container/content/actions/action` | instance | every variant |
+| `container/closeCell` | frame | every variant |
+| `container/closeCell/closeLine` | text | every variant |
+| `container/closeCell/close` | instance | every variant |
 | `container/neutralIconCell` | frame | tone=neutral |
 | `container/neutralIconCell/neutralIconLine` | text | tone=neutral |
 | `container/neutralIconCell/neutralGlyph` | instance | tone=neutral |
@@ -210,14 +210,14 @@ Keyed by `edge`.
 
 ### Type
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
-| every member | `container/iconCell/iconLine` | `type.body.md.default` |
-| every member | `container/content/textColumn/bodyRow/bodyText` | `type.body.md.default` |
-| every member | `container/closeCell/closeLine` | `type.body.md.default` |
-| every member | `container/neutralIconCell/neutralIconLine` | `type.body.md.default` |
+| every variant | `container/iconCell/iconLine` | `type.body.md.default` |
+| every variant | `container/content/textColumn/bodyRow/bodyText` | `type.body.md.default` |
+| every variant | `container/closeCell/closeLine` | `type.body.md.default` |
+| every variant | `container/neutralIconCell/neutralIconLine` | `type.body.md.default` |
 
 ### Color
 
@@ -335,7 +335,7 @@ Keyed by `tone`, `edge`.
 
 ### Nesting and properties
 
-- `container/iconCell/toneGlyph` holds `icon/status-info-solid`, `icon/status-success-solid`, `icon/status-warning-solid`, `icon/status-danger-solid`, by member; it is not a swap
+- `container/iconCell/toneGlyph` holds `icon/status-info-solid`, `icon/status-success-solid`, `icon/status-warning-solid`, `icon/status-danger-solid`, by variant; it is not a swap
 - `container/content/textColumn/titleBox/title` nests `title` at `ramp=body, size=medium, weight=bold, surface=default`
 - `container/content/textColumn/bodyRow/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`
 - `container/content/textColumn/body content` is a slot

@@ -278,7 +278,7 @@ console.log('\n3. variables in the file but no stored brand: start screen, and t
 console.log('\n3b. a late restore-input after the designer acted is offered, not applied (#3697 R9)');
 {
   const OFFER = 'This file has its own brand You chose another first, so yours is on screen.';
-  const ACTION = "Open the file's brand";
+  const ACTION = "Open the file’s brand";
   const CONFIRM = /^Replace the current brand with this file’s brand\? Your edits to .+ are not saved anywhere else\.$/;
   const strip = (page) => page.evaluate(() => {
     // The offer is on a card since #5484 step 7; the question it asks over unsaved edits is on the strip.
@@ -961,7 +961,7 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   await post(page, REFUSED);
   await hooks.need(page, DLG);
   const d = await page.evaluate((sel) => { const e = document.querySelector(sel); return { modal: e.getAttribute('aria-modal'), inside: e.contains(document.activeElement), text: e.textContent, buttons: [...e.querySelectorAll('.p3-bardlg-foot button')].map((b) => b.textContent) }; }, DLG);
-  ok(d.modal === 'true' && d.inside && /Nothing was written/.test(d.text) && JSON.stringify(d.buttons) === JSON.stringify(['Cancel', 'Replace it', "Load the file's brand"]),
+  ok(d.modal === 'true' && d.inside && /Nothing was written/.test(d.text) && JSON.stringify(d.buttons) === JSON.stringify(['Cancel', 'Replace it', "Load the file’s brand"]),
     `#6009 panel: the refusal opens a modal choice with focus in it (${JSON.stringify(d.buttons)}, modal ${d.modal}, focus ${d.inside})`);
   await clear();
   await page.keyboard.press('Escape');
@@ -986,7 +986,7 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   await post(page, { ...REFUSED, brandMoved: { loadable: false, variables: true } });
   await page.waitForSelector(DLG, { timeout: 4000 }).catch(() => {});
   const vm = await page.evaluate((sel) => ({ text: document.querySelector(sel)?.textContent ?? '', b: [...document.querySelectorAll(`${sel} .p3-bardlg-foot button`)].map((x) => x.textContent) }), DLG);
-  ok(JSON.stringify(vm.b) === JSON.stringify(['Cancel', 'Replace it']) && vm.text.includes('The file may have changed') && vm.text.includes("Prism3 can't tell") && !vm.text.includes('Someone, or an undo') && !vm.text.includes("can't read"), `#6009 panel: a file the plugin can't vouch for says so, and offers no Load (${JSON.stringify(vm.b)}, "${vm.text.slice(0, 160)}")`);
+  ok(JSON.stringify(vm.b) === JSON.stringify(['Cancel', 'Replace it']) && vm.text.includes('The file may have changed') && vm.text.includes("Prism3 can’t tell") && !vm.text.includes('Someone, or an undo') && !vm.text.includes("can’t read"), `#6009 panel: a file the plugin can't vouch for says so, and offers no Load (${JSON.stringify(vm.b)}, "${vm.text.slice(0, 160)}")`);
   if (vm.b.length) await hooks.click(page.locator('[data-p3="brand-moved-cancel"]'));
   await post(page, REFUSED);
   await hooks.click(page.locator('[data-p3="brand-moved-load"]'));
@@ -1017,7 +1017,7 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   }, [SLIDER, { type: 'restore-input', input: TEAM, sent: 8 }]);
   // #6615: the refused write above asked a question, so it leaves no card that says a failure, and this one stands alone.
   const strip = await page.evaluate(() => document.querySelector('[data-message="file-brand-held"]')?.textContent ?? '');
-  ok(v3 && /Open the file's brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 2, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, card "${strip}")`);
+  ok(v3 && /Open the file’s brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 2, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, card "${strip}")`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
@@ -1055,7 +1055,7 @@ console.log('\nStart: set up with an AI agent (#6310)');
   ok((await sent()) === '' && (await page.locator('[data-p3="start-agent-steps"] > li').count()) === 3, '#6310 steps: three, and nothing is switched on by opening them');
   await hooks.click(page.locator('[data-p3="start-agent-steps"] summary'));
   await hooks.click(page.locator('[data-p3="start-agent-list"]'));
-  ok((await sent()) === 'apps', '#6310 how to add it: opens Figma’s own list');
+  ok((await sent()) === 'apps', '#6310 how to add it: opens Figma\'s own list');
   ok((await page.locator('[data-p3="start-agent-message"]').inputValue()).includes('check number'), '#6310 message: asks the agent for the check number');
   await hooks.click(page.locator('[data-p3="start-agent-on"]'));
   ok((await sent()) === 'link true', '#6310 Turn on and copy: one press switches the link on');
@@ -1331,7 +1331,7 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
     await settled(page);
     const a = await look(page);
     ok(a.brand === was.brand && a.start && a.focus === was.focus && a.taken.length === 0, `#6310 ${name}: stays, with focus where it was (${JSON.stringify([was.brand, was.focus, a])})`);
-    ok(a.card === LINE && JSON.stringify(a.acts) === '["Open it","Dismiss"]' && a.strip === null, `#6310 ${name}: the card has Open it, and nothing else says a brand is held (${JSON.stringify([a.card, a.acts])})`);
+    ok(a.card === LINE && JSON.stringify(a.acts) === '["Open the file’s brand","Dismiss"]' && a.strip === null, `#6310 ${name}: the card has Open it, and nothing else says a brand is held (${JSON.stringify([a.card, a.acts])})`);
     // Q-SA1 B: past the ten seconds an Info card has, the two with a button are still there.
     await page.waitForTimeout(11000);
     ok((await look(page)).card === LINE, `#6310 ${name}: the card with Open it stays past ten seconds (${JSON.stringify((await look(page)).card)})`);
@@ -1749,7 +1749,7 @@ const TWO_BRANDS = { ...REF_LEGACY_BRAND, modes: ['light', 'dark'], customModes:
   await post(page, { type: 'restore-input', input: { ...TWO_BRANDS, modeLevers: { 'second-light': { tempo: 'snappy' } } } });
   await hooks.need(page, '[data-p3="message-card"]', { timeout: 5000 }).catch(() => {});
   const said = await page.evaluate(() => document.querySelector('[data-p3="message-dock"]')?.textContent ?? '');
-  ok(said.includes("This file's brand couldn't be opened") && said.includes('must hold the same non-color settings'),
+  ok(said.includes("This file’s brand couldn’t be opened") && said.includes('must hold the same non-color settings'),
     `#5734 plugin: a file whose added brand's modes disagree is not opened, and the card says why (${JSON.stringify(said.slice(0, 80))})`);
   await page.close();
 }
@@ -2852,7 +2852,7 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await hooks.click(page.locator('[data-p3="home-rebind-copy"]'));
   await page.waitForFunction(() => document.querySelector('[data-p3="home-rebind-says"]')?.textContent !== '', null, { timeout: 2000 }).catch(() => {});
   r = await read();
-  ok(JSON.stringify(r.copied) === JSON.stringify([`Use the prism3-rebind skill to move this Figma file's layers from another library onto ${name}, screen by screen, keeping every instance attached. Work through the Prism3 agent link.`])
+  ok(JSON.stringify(r.copied) === JSON.stringify([`Use the prism3-rebind skill to move this Figma file’s layers from another library onto ${name}, screen by screen, keeping every instance attached. Work through the Prism3 agent link.`])
     && r.says === 'Copied — paste it to your agent.', `rebind/copy: a press copies the prompt and says so — ${JSON.stringify(r)}`);
   await page.close();
 }
@@ -3264,7 +3264,7 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
       theme: document.querySelector('[data-p3="review-open-theme"]')?.textContent ?? null,
     }));
     ok(done.line === 'Added Lakeside to this file as 1 mode: lakeside-light.', `#5345 step 3 plugin: the result names the brand and its one mode (the file is light-only) — "${done.line}"`);
-    ok(done.rows.includes("name · the file's default") && done.rows.includes("root · the file's value") && !done.rows.some((r) => r.startsWith('neutral')) && done.title === "A brand's modes can't hold these, so the file kept its own:",
+    ok(done.rows.includes("name · the file's default") && done.rows.includes("root · the file's value") && !done.rows.some((r) => r.startsWith('neutral')) && done.title === "A brand’s modes can’t hold these, so the file kept its own:",
       `#5345 step 3 plugin: each dropped field is listed with what the file kept, and its grays, which come in (#4472), are not — ${JSON.stringify(done.rows.slice(0, 3))} under "${done.title}"`);
     ok(done.another && done.theme === 'Open it in Theme', `#5345 step 3 plugin: the result offers Add another brand and Open it in Theme — ${JSON.stringify(done)}`);
     await openMenu(page);
@@ -3301,7 +3301,7 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
     for (const [role, what, choice, add] of [['start-go', 'Start from this color', 'a new brand', true], ['start-blank', 'Start blank', 'a new brand', true], ['start-example', 'an example', null, true], ['start-go', 'Start from this color, on plain Start', 'a new brand', false]]) {
       const g = await press(role, add);
       ok(g && /^Replace restored-brand with /.test(g.title) && (choice === null || g.title === `Replace restored-brand with ${choice}?`) && g.go === 'Replace brand'
-        && g.body === 'It opens in place of restored-brand, not beside it. Undo load brings restored-brand back until your next edit. The next Update file would write it over restored-brand in this file.'
+        && g.body === 'It replaces restored-brand rather than opening beside it. Undo load brings restored-brand back until your next edit. The next Update file would write the new brand over restored-brand in this file.'
         && (await switcherText(page)).includes('restored-brand'), `#5979 plugin: ${what} asks before it replaces the file's brand, and says how to get it back — ${JSON.stringify(g)}`);
       if (!g) { await hooks.click(page.locator('[data-p3="rail-theme"]')); await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND }); await page.waitForTimeout(150); continue; }
       await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
@@ -3341,8 +3341,8 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
         return page.evaluate(() => { const g = document.querySelector('[data-p3="start-guard"]'); return g && { title: g.querySelector('h2')?.textContent, body: g.querySelector('p')?.textContent, go: g.querySelector('[data-p3="start-guard-discard"]')?.textContent }; });
       };
       const g = await press();
-      ok(g && g.title.startsWith("Replace this file's saved brand with ") && (choice === null || g.title === `Replace this file's saved brand with ${choice}?`) && g.go === 'Replace brand'
-        && g.body === "This file's saved brand couldn't be read. The next Update file would write the new brand over it." && await switcherText(page) === was && await banner(),
+      ok(g && g.title.startsWith("Replace this file’s saved brand with ") && (choice === null || g.title === `Replace this file’s saved brand with ${choice}?`) && g.go === 'Replace brand'
+        && g.body === "This file’s saved brand couldn’t be read. The next Update file would write the new brand over it." && await switcherText(page) === was && await banner(),
         `#6160 ${why}: ${role} asks first and loads nothing (${JSON.stringify(g)})`);
       if (g) {
         await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
@@ -3386,7 +3386,7 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
     await page.waitForTimeout(100);
     const back = await switcherText(page);
     ok(!left.includes('lakeside') && !left.includes('untitled') && offered === 1 && back.includes('lakeside'), `#5979 plugin: a color, then an example, from ${where}: Undo load goes back to the import — ${JSON.stringify({ left, offered, back })}`);
-    ok(where === 'plain Start' ? second === null : second === 'It opens in place of untitled, not beside it. Undo load brings lakeside back until your next edit.',
+    ok(where === 'plain Start' ? second === null : second === 'It replaces untitled rather than opening beside it. Undo load brings lakeside back until your next edit.',
       `#5979 plugin: the second question from ${where} names the brand Undo load returns to, or isn't asked — ${JSON.stringify(second)}`);
     await page.close();
   }

@@ -117,7 +117,7 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   // #6823: what the update changed outside its set is said with the result. Mutations: `loose` not read by `stripVerdict` →
   // `verdict/moved out`; `looseIn` answering [] → `verdict/moved out: each once`.
   const moved = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓', sets: 5 }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf, loose: ['my nav item'] });
-  ok(moved.tone === 'ok' && moved.what === '5 sets updated' && 'sub' in moved && moved.sub === '1 component moved out of a set changed: “my nav item”. Details in History.', `#6823 verdict/moved out: named under the result (${J(moved)})`);
+  ok(moved.tone === 'ok' && moved.what === '5 sets updated' && 'sub' in moved && moved.sub === '1 component moved out of a set also changed: “my nav item”. Details in History.', `#6823 verdict/moved out: named under the result (${J(moved)})`);
   ok(J(looseIn([{ def: 'link', did: 'updated', loose: ['a', 'b'] }, { def: 'nav-item', did: 'updated', loose: ['a'] }, { def: 'tag', did: 'current' }])) === J(['a', 'b']), '#6823 verdict/moved out: each once');
   const waits = { rebuilds: 'Layer rebuilt. This set won\'t update as it is. X. Its update changes 1 component.', overwriteEnds: { line: 'This set won\'t update as it is. X.', needs: ['nav-item'] } } as unknown as Parameters<typeof notesAfter>[0];
   ok(notesAfter(waits, () => false) === waits.rebuilds && notesAfter(waits, (d) => d === 'nav-item') === 'Layer rebuilt. Its update changes 1 component.',
@@ -173,7 +173,7 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   const warned = stripVerdict({ results: [{ step: 'setup', ok: true, headline: '✓ file set up' }, { step: 'theme', ok: true, headline: '✓ applied' },
     { step: 'sets', ok: false, headline: '⚠ Built 9 sets · 5 with problems', warn: true }, { step: 'guides', ok: true, headline: '✓ drawn' }],
   steps: ['setup', 'theme', 'sets', 'guides'], stopped: false, run: startStripRun(T0), now: T0 + 95_000, nameOf });
-  ok(J(drawn(warned)) === J({ tone: 'warn', what: 'File updated', n: '1:35', sub: 'File set up, Theme applied, Sets added, Style guides drawn. Built 9 sets · 5 with problems. Details in History.' }),
+  ok(J(drawn(warned)) === J({ tone: 'warn', what: 'File updated', n: '1:35', sub: 'File set up, Theme applied, Components added, Style guides drawn. Built 9 sets · 5 with problems. Details in History.' }),
     `verdict/warn: a run whose sets step had problems ends "File updated" as a warning, naming them (${J(warned)})`);
   // #3711 (Q-UF3 A): the owner's run of 2026-11-12, once sets to check no longer stop it: the update wrote all 47 sets, 2
   // left to check, then the style guides ran. A warning, not "Stopped at the update". Literal.

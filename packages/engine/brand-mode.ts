@@ -540,7 +540,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   // The italic default (#5348, owner A): the second brand's list becomes its modes' `modeLevers.<mode>.italicDefault`,
   // which REPLACES the file's list there (#5204), so `[]` sets upright a category the file sets italic. A mode keeps the
   // file's `italics` and `faces`, and the engine refuses a mode's italic category that either names (or one the file
-  // ships no face for): each such category stays upright in the mode, and is named. The two new reasons are DRAFT (#5348).
+  // ships no face for): each such category stays upright in the mode, and is named. The two new reasons are approved by the owner, 2027-01-01 (#5348).
   const italicOf = (y: TypographyInput): TypeGroup[] => TYPE_GROUPS.filter((g) => Array.isArray(y.italicDefault) && y.italicDefault.includes(g));
   const italicH = italicOf(yH);
   if (!same(italicOf(yI), italicH)) {
@@ -549,8 +549,8 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     const boundH = new Set(deriveFamilies(yH.families).map((b) => b.group));
     const italicHeld = italicOf(yI).filter((g) => {
       const why = !boundH.has(g) ? 'the file ships no face for this category'
-        : (yH.italics ?? []).includes(g) ? "upright: the file pairs this category with -italic variants (typography.italics)"
-        : Object.values(yH.faces?.[g] ?? {}).some(Boolean) ? "upright: the file pins this category's faces (typography.faces)" : '';
+        : (yH.italics ?? []).includes(g) ? "upright: the file gives this text type both upright and italic styles (typography.italics)"
+        : Object.values(yH.faces?.[g] ?? {}).some(Boolean) ? "upright: the file sets this text type's font styles by hand (typography.faces)" : '';
       if (why) drop(`typography.italicDefault.${g}`, why);
       return !why;
     });

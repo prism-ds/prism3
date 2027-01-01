@@ -2918,7 +2918,7 @@ const SEARCH_SAMPLE = [
   { key: 'buttonIcons', label: 'Button icons', place: 'components' },
   { key: 'density', label: 'Density', place: 'shape' },
   { key: 'primary', label: 'Primary brand color', place: 'color-palettes' },
-  { key: 'motionPersonality.tempo', label: 'Motion tempo', place: 'motion' },
+  { key: 'motionPersonality.tempo', label: 'Speed', place: 'motion' },
   { key: 'motionPersonality.presets', label: 'Motion presets', place: 'motion' },   // #4571
 ];
 /** The hook rule, written here (read by section 12 too) (the `leverHook` contract: dots to dashes, camel case to kebab case). */
@@ -5382,7 +5382,7 @@ console.log(`\nRemove a brand color — the confirm\n${'='.repeat(78)}`);
   const p1 = await panel();
   confirmChecks: {
   // #1729: the default theme's Brand B swaps accent for its own, so that swap goes too, and the confirm says so.
-  const WANT_ITEMS = ['The success color goes back to Auto.', 'In Brand B Light, accent is no longer swapped for brand-b-accent.', 'In Brand B Dark, accent is no longer swapped for brand-b-accent.', 'In the brand gradient, 1 stop switches to primary.', 'In the glow gradient, 1 stop switches to primary.'];
+  const WANT_ITEMS = ['The success color goes back to Automatic.', 'In Brand B Light, accent is no longer swapped for brand-b-accent.', 'In Brand B Dark, accent is no longer swapped for brand-b-accent.', 'In the brand gradient, 1 stop switches to primary.', 'In the glow gradient, 1 stop switches to primary.'];
   ok(p1.n === 1 && p1.title === 'Remove accent?' && p1.named === 'Remove accent?' && p1.focus === 'brand-color-confirm-go',
     `confirm: Remove accent asks first, "Remove accent?" names it and focus is on its action, as S3's confirms do (${JSON.stringify(p1)})`);
   ok(JSON.stringify(p1.items) === JSON.stringify(WANT_ITEMS), `confirm: it names what else the removal changes — ${JSON.stringify(p1.items)}, want ${JSON.stringify(WANT_ITEMS)}`);
@@ -5560,7 +5560,7 @@ console.log(`\nThe step picker — on its fixture\n${'='.repeat(78)}`);
     // Return to Auto.
     await hooks.click(page.locator('[data-p3="step-picker-auto"]'));
     w = await page.evaluate(() => window.__writes.slice(2));
-    ok(JSON.stringify(w) === JSON.stringify(['neutral 300', 'auto']), `${where}: a neutral step writes "neutral 300", and Return to Auto writes "auto" — wrote ${JSON.stringify(w)}`);
+    ok(JSON.stringify(w) === JSON.stringify(['neutral 300', 'auto']), `${where}: a neutral step writes "neutral 300", and Return to Automatic writes "auto" — wrote ${JSON.stringify(w)}`);
     // Escape closes and returns focus to the opener; Close does the same.
     await page.locator('[data-p3="step-picker-step"]').first().focus();
     await page.keyboard.press('Escape');
@@ -7155,8 +7155,8 @@ for (const host of ['web', 'figma']) {
 const GLASS_REFUSE = {
   empty: 'A glass fill needs a name, such as card.',
   slug: 'A name is lowercase letters, digits and hyphens, starting with a letter, such as top-bar.',
-  surface: "surface is the shipped glass fill, so another fill can't use its name.",
-  dup: (n) => `This brand already has glass.${n}. Each glass fill needs its own name.`,
+  surface: "surface is the built-in glass fill, so another fill can't use its name.",
+  dup: (n) => `This brand already has a glass fill named ${n}. Each glass fill needs its own name.`,
 };
 /** The two rows' geometry and type, read off the levers pane: the shipped glass's and the first added fill's. */
 const GLASS_PROBE = () => {
@@ -8111,9 +8111,9 @@ if (runs('18-s4f')) {
         const names = [...tiers[mode].rows.map((r) => r.ax), ...floorNames];
         const auto = /^Auto\b/.test(floor.text ?? '');
         if (auto) {
-          const step = (/^Auto · ([a-z0-9-]+ [0-9]+)$/.exec(floor.text ?? '') ?? [])[1] ?? null;
-          const want = brand === 'prism3' && EMITTED_FLOOR[mode]?.step ? `Auto · ${EMITTED_FLOOR[mode].step.split('.').join(' ')}` : null;
-          ok(step !== null && (want === null || floor.text === want), `${where}: FL1 A: the Contrast floor's Auto label reads "Auto · ‹step›"${want ? ` (${JSON.stringify(want)}, the emission's floor)` : ''} — read ${JSON.stringify(floor.text)}`);
+          const step = (/^Automatic · ([a-z0-9-]+ [0-9]+)$/.exec(floor.text ?? '') ?? [])[1] ?? null;
+          const want = brand === 'prism3' && EMITTED_FLOOR[mode]?.step ? `Automatic · ${EMITTED_FLOOR[mode].step.split('.').join(' ')}` : null;
+          ok(step !== null && (want === null || floor.text === want), `${where}: FL1 A: the Contrast floor's Auto label reads "Automatic · ‹step›"${want ? ` (${JSON.stringify(want)}, the emission's floor)` : ''} — read ${JSON.stringify(floor.text)}`);
           // #2228: WHETHER IT FOLLOWS comes from the emission for prism3 (`EMITTED_FLOOR`: the floor's step is
           // `background.secondary`'s), so a change that drops "follows" from the name AND the tooltip fails here by name.
           // Elsewhere there is no committed emission to read, and the tooltip stands in, as before.
@@ -8122,9 +8122,9 @@ if (runs('18-s4f')) {
           // read from the studio: HC light is drawn from Light, HC dark from Dark, and prism3's share their floor's step.
           const SURFACE_SOURCE = { 'hc-light': 'light', 'hc-dark': 'dark' };
           const emitted = brand === 'prism3' ? EMITTED_FLOOR[SURFACE_SOURCE[mode] ?? mode] : undefined;
-          const follows = emitted ? emitted.step === emitted.secondary : floor.title === `Auto · follows background.secondary (${step})`;
+          const follows = emitted ? emitted.step === emitted.secondary : floor.title === `Automatic · follows background.secondary (${step})`;
           if (emitted && follows) followedSeen++;
-          const wantTitle = follows ? `Auto · follows background.secondary (${step})` : floor.text;
+          const wantTitle = follows ? `Automatic · follows background.secondary (${step})` : floor.text;
           ok(step !== null && floor.title === wantTitle,
             `${where}: FL1 A: the Contrast floor's tooltip is ${emitted ? (follows ? 'the full sentence (the emission: the floor is background.secondary\'s step)' : 'its label (the emission: the floor is not background.secondary\'s step)') : 'the full sentence for the same step, or the label where it follows no tier'} — want ${JSON.stringify(wantTitle)}, read ${JSON.stringify(floor.title)}`);
           // Owner, option 1 on #2193: "Contrast floor, ‹mode›: Auto · ‹step›, follows ‹role›. Pick a step"; with no tier
@@ -8308,7 +8308,7 @@ for (const theme of ['light', 'dark']) {
     const WANT_NONE = 'No page background in Light sits on a neutral step, so the floor stays Auto.';
     const none = await text(`${PANE} [data-p3="surface-floor-none"]`);
     ok(none === WANT_NONE, `#2250: Primary Black: the line under the floor picker reads "${WANT_NONE}" — read ${JSON.stringify(none)}`);
-    const WANT_UNFOLLOWED = 'Contrast background, Light: Auto · neutral 950. Pick a step';
+    const WANT_UNFOLLOWED = 'Contrast background, Light: Automatic · neutral 950. Pick a step';
     const unfollowed = await floorName();
     ok(unfollowed === WANT_UNFOLLOWED, `#2228: Primary Black: the Auto floor follows no tier, and its computed accessible name is ${JSON.stringify(WANT_UNFOLLOWED)}, with no "follows" — read ${JSON.stringify(unfollowed)}`);
     await fills();
@@ -8379,7 +8379,7 @@ for (const theme of ['light', 'dark']) {
   ok(await card() === rgbOf(palHex('primary', '700')), `fills: the preview's brand fill repaints to the emission's primary 700 ${palHex('primary', '700')} (${await card()})`);
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
   await page.waitForFunction(() => /^Auto/.test(document.querySelector('[data-p3="fill-row-foreground-brand"] [data-p3="fill-pick"]')?.textContent?.trim() ?? ''), null, { timeout: 5000 }).catch(() => {});
-  ok(await card() === rgbOf(palHex('primary', '450')), `fills: Return to Auto puts the brand fill back on the emission's primary 450 (${await card()})`);
+  ok(await card() === rgbOf(palHex('primary', '450')), `fills: Return to Automatic puts the brand fill back on the emission's primary 450 (${await card()})`);
   await page.keyboard.press('Escape');
   const closed = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"]'), focus: document.activeElement?.getAttribute('data-p3'), role: document.activeElement?.dataset.role }));
   ok(!closed.open && closed.focus === 'fill-pick' && closed.role === 'foreground.brand', `fills: Escape closes the picker to its button (${JSON.stringify(closed)})`);
@@ -8822,7 +8822,7 @@ for (const host of ['web', 'plugin']) {
     ok(await filledRest() === rgbOf(palHex('primary', '700')), `interactive: the preview's primary Filled rest repaints to the emission's primary 700 ${palHex('primary', '700')} (${await filledRest()})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
     await page.waitForFunction(() => /^Auto/.test(document.querySelector('[data-p3="int-pick"][data-role="interactive.primary.fill.rest"]')?.textContent?.trim() ?? ''), null, { timeout: 5000 }).catch(() => {});
-    ok((await persisted(page))?.actionAnchorStep === undefined && await filledRest() === rgbOf(palHex('primary', '450')), `interactive: Return to Auto clears the anchor and the fill is the emission's primary 450 again (${await filledRest()})`);
+    ok((await persisted(page))?.actionAnchorStep === undefined && await filledRest() === rgbOf(palHex('primary', '450')), `interactive: Return to Automatic clears the anchor and the fill is the emission's primary 450 again (${await filledRest()})`);
     await page.keyboard.press('Escape');
     const closed = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"]'), focus: document.activeElement?.getAttribute('data-p3'), role: document.activeElement?.dataset.role }));
     ok(!closed.open && closed.focus === 'int-pick' && closed.role === 'interactive.primary.fill.rest', `interactive: Escape closes the picker to its button (${JSON.stringify(closed)})`);
@@ -8845,7 +8845,7 @@ for (const host of ['web', 'plugin']) {
     await chooseMode(page, 'light');
     // The link palette: neutral writes it; Auto unsets it (Q36); the WCAG 1.4.1 warning follows the engine's note.
     const lp = page.locator('[data-p3="link-palette-select"]');
-    ok((await lp.inputValue()) === '' && (await lp.locator('option').first().textContent()) === 'Auto · follows action palette', `interactive: the link palette starts on "Auto · follows action palette" (${await lp.inputValue()})`);
+    ok((await lp.inputValue()) === '' && (await lp.locator('option').first().textContent()) === 'Automatic · follows action palette', `interactive: the link palette starts on "Automatic · follows action palette" (${await lp.inputValue()})`);
     await hooks.selectOption(lp, 'neutral');
     await page.waitForFunction(() => !!document.querySelector('[data-p3="link-palette-warning"]'), null, { timeout: 5000 }).catch(() => {});
     const warn = await page.evaluate(() => document.querySelector('[data-p3="link-palette-warning"]')?.textContent ?? null);
@@ -8922,7 +8922,7 @@ if (runs('19')) {
       if (role === 'disabled.on-fill') ok(!(await page.evaluate(() => document.querySelector('[data-p3="int-pick"][data-role="disabled.on-fill"]')?.dataset.follows)), '#5428: an overridden Label or mark on fill no longer says it follows Fill');
       await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
       await page.waitForFunction((r) => /^Auto/.test(document.querySelector(`[data-p3="int-pick"][data-role="${r}"] .p3-btn-label`)?.textContent ?? ''), role, { timeout: 5000 }).catch(() => {});
-      ok((await persisted(page))?.overrides?.light?.[role] === undefined, `#5428: the ${name} row's Return to Auto clears overrides.light["${role}"] (${JSON.stringify((await persisted(page))?.overrides)})`);
+      ok((await persisted(page))?.overrides?.light?.[role] === undefined, `#5428: the ${name} row's Return to Automatic clears overrides.light["${role}"] (${JSON.stringify((await persisted(page))?.overrides)})`);
       await page.keyboard.press('Escape');
     }
     // Kept below the floor (the owner's decision): a light Text pick passes 3:1 nowhere near, then the floor rises to 4.5.
@@ -10603,8 +10603,8 @@ for (const host of ['web', 'figma']) {
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), 'type: setting body back to Inter returns the persisted brand to its bytes');
     await chooseMode(page, 'dark');
     const auto = await page.evaluate(() => { const s = document.querySelector('[data-p3="family-select"][data-group="body"]'); return { value: s?.value, text: s?.selectedOptions[0]?.textContent, line: document.querySelector('[data-p3="lever-typography-families"]')?.closest('.p3-lsec')?.querySelector(':scope > .p3-lsec-head > .p3-sub')?.textContent }; });
-    ok(auto.value === '' && auto.text === 'Auto · follows Light (Inter)' && auto.line === undefined,
-      `Q62, #5185: previewing Dark, the body select starts on "Auto · follows Light (Inter)", with no editing line above it (${JSON.stringify(auto)})`);
+    ok(auto.value === '' && auto.text === 'Automatic · follows Light (Inter)' && auto.line === undefined,
+      `Q62, #5185: previewing Dark, the body select starts on "Automatic · follows Light (Inter)", with no editing line above it (${JSON.stringify(auto)})`);
     await hooks.selectOption(page.locator('[data-p3="family-select"][data-group="body"]'), 'JetBrains Mono');
     await page.waitForFunction(() => !!document.querySelector('[data-p3="family-reset"][data-group="body"]'), null, { timeout: 5000 }).catch(() => {});
     const p2 = await persisted(page);
@@ -10614,7 +10614,7 @@ for (const host of ['web', 'figma']) {
     ok(prevFace === 'JetBrains Mono', `type: previewing Dark, the preview's Faces section names the Dark body face (${prevFace})`);
     await hooks.click(page.locator('[data-p3="family-reset"][data-group="body"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="family-select"][data-group="body"]')?.value === '');
-    ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), 'type: Return to Auto prunes modeLevers: the persisted brand is the one loaded');
+    ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), 'type: Return to Automatic prunes modeLevers: the persisted brand is the one loaded');
     await chooseMode(page, 'light');
     // #5997 (owner decision 2026-12-27, A): a caption with no font of its own follows body, and its Auto says so, with the font,
     // in Light and in a mode with its own body font. BY-NAME MUTATION: the `follows` option dropped in domains/type.ts → here.
@@ -10628,18 +10628,18 @@ for (const host of ['web', 'figma']) {
       };
       const named = await reads('caption', 'Inter');
       await pick('caption', '');
-      const auto1 = await reads('caption', 'Auto · follows Body (Inter)');
+      const auto1 = await reads('caption', 'Automatic · follows Body (Inter)');
       const cleared = !('caption' in ((await persisted(page))?.typography?.families ?? {}));
       await pick('eyebrow', '');
-      const brow = await reads('eyebrow', 'Auto · follows Label (Inter)');
+      const brow = await reads('eyebrow', 'Automatic · follows Label (Inter)');
       await chooseMode(page, 'dark');
       await pick('body', 'JetBrains Mono');
-      const inDark = await reads('caption', 'Auto · follows Body (JetBrains Mono)');
+      const inDark = await reads('caption', 'Automatic · follows Body (JetBrains Mono)');
       await pick('body', '');
       await chooseMode(page, 'light');
       await pick('caption', 'Inter');
       await pick('eyebrow', 'Inter');
-      ok(named === 'Inter' && auto1 === 'Auto · follows Body (Inter)' && cleared && brow === 'Auto · follows Label (Inter)' && inDark === 'Auto · follows Body (JetBrains Mono)',
+      ok(named === 'Inter' && auto1 === 'Automatic · follows Body (Inter)' && cleared && brow === 'Automatic · follows Label (Inter)' && inDark === 'Automatic · follows Body (JetBrains Mono)',
         `#5997: type: a caption on Auto says it follows Body and an eyebrow Label, with the font, and in Dark the caption follows Dark's body (${JSON.stringify({ named, auto1, cleared, brow, inDark })})`);
     }
     // The library: add a face, refuse a duplicate by slug, then remove it under Show advanced.
@@ -10688,7 +10688,7 @@ for (const host of ['web', 'figma']) {
       await page.waitForFunction(() => document.querySelector('[data-p3="family-select"][data-group="code"]')?.value === 'Inter', null, { timeout: 5000 }).catch(() => {});
       await chooseMode(page, 'dark');
       const darkOffered = await page.evaluate(() => [...(document.querySelector('[data-p3="family-select"][data-group="code"]')?.options ?? [])].map((o) => o.textContent));
-      ok(darkOffered[0] === 'Auto · follows Light (Inter)' && darkOffered.filter((t) => t === 'JetBrains Mono').length === 1,
+      ok(darkOffered[0] === 'Automatic · follows Light (Inter)' && darkOffered.filter((t) => t === 'JetBrains Mono').length === 1,
         `#4852: type: previewing Dark, the Code family select offers JetBrains Mono once, after Auto (offers ${JSON.stringify(darkOffered)})`);
       await hooks.selectOption(codeSel, 'JetBrains Mono');
       await page.waitForFunction(() => !!document.querySelector('[data-p3="family-reset"][data-group="code"]'), null, { timeout: 5000 }).catch(() => {});
@@ -10704,7 +10704,7 @@ for (const host of ['web', 'figma']) {
       const po = await persisted(page);
       await chooseMode(page, 'dark');
       const darkOff = await page.evaluate(() => { const s = document.querySelector('[data-p3="family-select"][data-group="code"]'); return { disabled: s?.disabled, offers: [...(s?.options ?? [])].map((o) => o.textContent) }; });
-      ok(!('code' in (po?.typography?.families ?? {})) && JSON.stringify(po?.modeLevers) === BRAND_B_LEVERS && darkOff.disabled === true && JSON.stringify(darkOff.offers) === '["Auto · follows Light (None — no code styles)"]',
+      ok(!('code' in (po?.typography?.families ?? {})) && JSON.stringify(po?.modeLevers) === BRAND_B_LEVERS && darkOff.disabled === true && JSON.stringify(darkOff.offers) === '["Automatic · follows Light (None — no code styles)"]',
         `#4852: type: None in Light clears Dark's code override too, and Dark's Code family select is then one disabled Auto line (modeLevers ${JSON.stringify(po?.modeLevers)}, Dark ${JSON.stringify(darkOff)})`);
       await chooseMode(page, 'light');
     }
@@ -10957,25 +10957,25 @@ for (const host of ['web', 'figma']) {
     await chooseMode(page, 'dark');
     // Dark: the weight.
     const auto = await page.evaluate(() => document.querySelector('[data-p3="weight-pick"][data-role="strong"] .p3-btn-label')?.textContent);
-    ok(auto === 'Auto · follows Light (600)', `Q62: previewing Dark, the strong weight reads "Auto · follows Light (600)" ("${auto}")`);
+    ok(auto === 'Automatic · follows Light (600)', `Q62: previewing Dark, the strong weight reads "Automatic · follows Light (600)" ("${auto}")`);
     await pick('[data-p3="weight-pick"][data-role="strong"]', 700);
     const p1 = await persisted(page);
     ok(p1?.modeLevers?.dark?.weights?.strong === 700 && JSON.stringify(p1?.typography?.weightRoles) === JSON.stringify(p0?.typography?.weightRoles),
       `previewing Dark, a weight edit writes modeLevers.dark.weights.strong and not the brand value — wrote modeLevers ${JSON.stringify(p1?.modeLevers)}, typography.weightRoles ${JSON.stringify(p1?.typography?.weightRoles)}`);
     await reset('[data-p3="weight-pick"][data-role="strong"]');
     await close();
-    ok(JSON.stringify(await persisted(page)) === JSON.stringify(pZero), 'Q62: Return to Auto on the Dark weight prunes modeLevers: the persisted brand is the one before');
+    ok(JSON.stringify(await persisted(page)) === JSON.stringify(pZero), 'Q62: Return to Automatic on the Dark weight prunes modeLevers: the persisted brand is the one before');
     // Dark: a heading's desktop size.
     const sizeBtn = '[data-p3="type-size-desktop"][data-group="title"][data-variant="xs"]';
     const sAuto = await page.evaluate((s) => document.querySelector(`${s} .p3-btn-label`)?.textContent, sizeBtn);
-    ok(sAuto === 'Auto · follows Light (18px)', `Q62: previewing Dark, title xs's desktop size reads "Auto · follows Light (18px)" ("${sAuto}")`);
+    ok(sAuto === 'Automatic · follows Light (18px)', `Q62: previewing Dark, title xs's desktop size reads "Automatic · follows Light (18px)" ("${sAuto}")`);
     await pick(sizeBtn, 16);
     const p2 = await persisted(page);
     ok(p2?.modeLevers?.dark?.typeSizes?.title?.xs === 16 && p2?.typography?.sizes === undefined,
       `previewing Dark, a heading's desktop size writes modeLevers.dark.typeSizes.title.xs and not typography.sizes — wrote ${JSON.stringify(p2?.modeLevers)}, ${JSON.stringify(p2?.typography?.sizes)}`);
     await reset(sizeBtn);
     await close();
-    ok(JSON.stringify(await persisted(page)) === JSON.stringify(pZero), 'Q62: Return to Auto on the Dark size prunes modeLevers');
+    ok(JSON.stringify(await persisted(page)) === JSON.stringify(pZero), 'Q62: Return to Automatic on the Dark size prunes modeLevers');
     // Dark: a line height swap (Light has none).
     // Bounded (#2550): this `selectOption` timed out once in a cloud run, as a bare 30s throw. Now a stall fails this
     // step by name and says what the page was doing; the rest of the swap is skipped, not timed out again.
@@ -11224,7 +11224,7 @@ for (const host of ['web', 'figma']) {
 // two sentences' words, never read from the page's module (docs/34).
 {
   const CLASH = 'Some sizes you set would clash at this scale. Reset them to the scale to switch.';
-  const FLOOR = "Compact can't be used while the title floor is 16px. Raise the title floor to use it.";
+  const FLOOR = "Compact can’t be used while the title floor is 16px. Raise the title floor to use it.";
   const scaleState = (page) => page.evaluate(() => {
     const lev = document.querySelector('[data-p3="lever-typography-type-scale"]');
     const chip = (b) => ({ off: !!b?.disabled, why: b?.title ?? '' });
@@ -12466,14 +12466,14 @@ const DEPTH_COPY = {
   note: 'Shadows use this color at 10–14% opacity, so the hue looks subtler than the swatch.',
   hint: 'The six curves are fixed. Each role picks one.',
   durations: 'Each duration at this tempo, and its reduced-motion value.',
-  spin: 'A loop, not a step: the same at every tempo.',
+  spin: 'A loop, not a step: the same at every speed.',
   springs: 'For platforms that animate with springs. Read-only.',
   blocks: 'Every millisecond value the durations use.',
   reduced: 'Reduced motion is on: playing once on request.',
   next: 'Continue to Motion',   // #4571; #4812: Shape & depth's Continue, approved on #4829 (2026-12-03)
   slow: ['Off', '1/2', '1/4', '1/8'],
   /** #4571: Motion's intro and Continue (DRAFT), and its Presets line (DRAFT). */
-  motionIntro: 'Tempo, easing curves and presets.',
+  motionIntro: 'Speed, feel and presets.',
   motionNext: 'Continue to Layout',
   Presets: 'Each preset’s duration, easing and delay. A change re-times every motion that uses it.',
   /** #5484 (Q-MO7 A): the other sections of All details. DRAFT. */
@@ -12723,13 +12723,13 @@ for (const host of ['web', 'figma']) {
     await openTint(page);
     const autoOf = (hk) => page.evaluate((h) => { const a = document.querySelector(`[data-p3="${h}-auto"]`); const r = document.querySelector(`[data-p3="${h}-reset"]`); return { auto: a && !a.hidden ? a.textContent : null, reset: !!r && !r.hidden }; }, hk);
     const a0 = await autoOf('shadow-softness');
-    ok(a0.auto === 'Auto · follows Light (1.4 · soft)' && !a0.reset, `Q22: previewing Dark, softness under Auto says "Auto · follows Light (1.4 · soft)", no Return to Auto (${JSON.stringify(a0)})`);
+    ok(a0.auto === 'Automatic · follows Light (1.4 · soft)' && !a0.reset, `Q22: previewing Dark, softness under Auto says "Automatic · follows Light (1.4 · soft)", no Return to Automatic (${JSON.stringify(a0)})`);
     await slide(page, 'shadow-softness', 2);
     const b2 = await persisted(page);
     ok(b2?.modeLevers?.dark?.shadow?.softness === 2 && b2?.shadow?.softness === 1.4,
       `Q22: previewing Dark, a softness edit writes modeLevers.dark.shadow.softness and not the brand value (dark ${JSON.stringify(b2?.modeLevers?.dark ?? null)}, brand ${JSON.stringify(b2?.shadow ?? null)})`);
     const a1 = await autoOf('shadow-softness');
-    ok(a1.auto === null && a1.reset, `Q22: previewing Dark, a set softness offers Return to Auto in place of the Auto line (${JSON.stringify(a1)})`);
+    ok(a1.auto === null && a1.reset, `Q22: previewing Dark, a set softness offers Return to Automatic in place of the Auto line (${JSON.stringify(a1)})`);
     await slide(page, 'shadow-softness', 1.4);
     const b3 = await persisted(page);
     ok(b3?.modeLevers?.dark?.shadow?.softness === undefined, `Q22: previewing Dark, a slider landing on Light's value clears the override (the legacy bytes; dark ${JSON.stringify(b3?.modeLevers?.dark ?? null)})`);
@@ -12737,7 +12737,7 @@ for (const host of ['web', 'figma']) {
     await hooks.click(page.locator('[data-p3="shadow-tint-amount-reset"]'));
     const b4 = await persisted(page);
     ok(b4?.modeLevers?.dark?.shadow === undefined && JSON.stringify(b4?.shadow) === JSON.stringify(b3?.shadow),
-      `Q22: previewing Dark, Return to Auto clears the tint amount and leaves the brand value (dark ${JSON.stringify(b4?.modeLevers?.dark ?? null)})`);
+      `Q22: previewing Dark, Return to Automatic clears the tint amount and leaves the brand value (dark ${JSON.stringify(b4?.modeLevers?.dark ?? null)})`);
     // #4571: tempo is on Motion now; the previewed mode carries across the tabs.
     await openMotion(page);
     await hooks.click(page.locator('[data-p3="tempo-relaxed"]'));
@@ -12751,12 +12751,12 @@ for (const host of ['web', 'figma']) {
     await hooks.click(page.locator('[data-p3="tempo-snappy"]'));
     await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.modeLevers?.['brand-b-dark']?.tempo === 'snappy'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const t0 = await autoOf('tempo');
-    ok(t0.auto === null && t0.reset, `Q22: previewing brand-b-dark, its tempo is its own setting, with Return to Auto (${JSON.stringify(t0)})`);
+    ok(t0.auto === null && t0.reset, `Q22: previewing brand-b-dark, its tempo is its own setting, with Return to Automatic (${JSON.stringify(t0)})`);
     await hooks.click(page.locator('[data-p3="tempo-reset"]'));
     await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.modeLevers?.['brand-b-dark']?.tempo === undefined; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const t = await autoOf('tempo');
     const lightTempo = { snappy: 'Snappy', standard: 'Standard', relaxed: 'Relaxed' }[b5?.motionPersonality?.tempo ?? 'standard'];
-    ok(t.auto === `Auto · follows Light (${lightTempo})`, `Q22: previewing brand-b-dark on Auto, Auto names Light's value, not Dark's override — says ${JSON.stringify(t.auto)}, want "Auto · follows Light (${lightTempo})" (Dark is relaxed)`);
+    ok(t.auto === `Automatic · follows Light (${lightTempo})`, `Q22: previewing brand-b-dark on Auto, Auto names Light's value, not Dark's override — says ${JSON.stringify(t.auto)}, want "Automatic · follows Light (${lightTempo})" (Dark is relaxed)`);
     // Q59: a derived mode draws the preview and disables every control, on each of the two pages (#4571).
     await chooseModeAny(page, 'hc-light');
     const held = (guide) => page.evaluate((g) => {
@@ -14005,7 +14005,7 @@ const LOOPS_4693 = [
   ['sweep', 'full', 'motion.duration.sweep', '1600ms'], ['sweep', 'reduced', 'motion.duration-reduced.sweep', '2600ms'],
 ];
 const SWEEP_2790 = { title: 'Progress sweep', pills: ['motion.duration.sweep', 'motion.duration-reduced.sweep'], mono: ['1600ms per sweep', 'reduced 2600ms'],
-  note: 'The same at every tempo. Under reduced motion it sweeps slower, never stops.' };
+  note: 'The same at every speed. Under reduced motion it sweeps slower, never stops.' };
 if (runs('4693')) for (const host of ['web', 'figma']) {
   for (const w of [1280, 640]) {
     const { ctx, page, errors } = await open({ host, theme: 'light', w, h: 900 });
@@ -14387,7 +14387,7 @@ for (const host of ['web', 'figma']) {
     await page.waitForFunction((b) => document.querySelector(`[data-p3="bp-gutter-pick"][data-bp="${b}"]`)?.dataset.set !== 'true', bp0, { timeout: 5000 }).catch(() => {});
     await hooks.click(page.locator('[data-p3="value-picker-close"]'));
     L = await layoutPersisted(page);
-    ok(!!L && !('gutterOverrides' in L), `Layout: Return to Auto on the last gutter deletes gutterOverrides, never {} — ${JSON.stringify(L)}`);
+    ok(!!L && !('gutterOverrides' in L), `Layout: Return to Automatic on the last gutter deletes gutterOverrides, never {} — ${JSON.stringify(L)}`);
     ok(errors.length === 0, `Layout edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `S10 Layout edits: the case stopped at a step that threw — ${stopped(e)}`);
@@ -14803,7 +14803,7 @@ for (const host of ['web', 'figma']) {
     await chooseMode(page, 'dark');
     const auto = await page.evaluate(() => ({ d: document.querySelector('[data-p3="density-auto"]')?.textContent ?? null, r: document.querySelector('[data-p3="radius-scale-auto"]')?.textContent ?? null,
       line: document.querySelector('[data-p3="shape-density-mode"]')?.textContent ?? null }));
-    ok(auto.d === 'Auto · follows Light (Comfortable)' && auto.r === 'Auto · follows Light (1.0 · standard)', `Q22: previewing Dark, Density and Radius softness read Auto, following Light (${JSON.stringify(auto)})`);
+    ok(auto.d === 'Automatic · follows Light (Comfortable)' && auto.r === 'Automatic · follows Light (1.0 · standard)', `Q22: previewing Dark, Density and Radius softness read Auto, following Light (${JSON.stringify(auto)})`);
     ok(auto.line === SHAPE_COPY.densityMode, `previewing Dark, the Density lever keeps the decided sentence ("${auto.line}")`);
     await chip('density-choice-spacious');
     const p1 = await persisted(page);
@@ -14821,7 +14821,7 @@ for (const host of ['web', 'figma']) {
     await hooks.click(page.locator('[data-p3="density-reset"]'));
     await hooks.click(page.locator('[data-p3="radius-scale-reset"]'));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="radius-scale-auto"]'), null, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await persisted(page)) === JSON.stringify(pBase), 'Q22: Return to Auto on both prunes modeLevers: the persisted brand is the one before Dark');
+    ok(JSON.stringify(await persisted(page)) === JSON.stringify(pBase), 'Q22: Return to Automatic on both prunes modeLevers: the persisted brand is the one before Dark');
     // An added brand's dark, with the file's Dark at Compact: Brand B's has no density of its own, so on Auto it follows
     // LIGHT, not Dark (scope finding 7).
     await chip('density-choice-compact');
@@ -14829,7 +14829,7 @@ for (const host of ['web', 'figma']) {
     await chooseAnyMode(page, cm);
     await page.waitForFunction(() => !!document.querySelector('[data-p3="density-auto"]') && !document.querySelector('[data-p3="density-auto"]').hidden, null, { timeout: 5000 }).catch(() => {});
     const ca = await page.evaluate(() => document.querySelector('[data-p3="density-auto"]')?.textContent ?? null);
-    ok(ca === 'Auto · follows Light (Comfortable)', `an added brand's dark, on Auto, says it follows Light, not Dark's Compact (${cm}: "${ca}")`);
+    ok(ca === 'Automatic · follows Light (Comfortable)', `an added brand's dark, on Auto, says it follows Light, not Dark's Compact (${cm}: "${ca}")`);
     ok((await previewView(page)).view === view0, `V1 edit: Shape's edits never move the preview's home (${view0})`);
     ok(errors.length === 0, `shape edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -21279,7 +21279,7 @@ if (runs('42')) {
 console.log(`\nChoice rows: reasons, announced state lines, arrows, focus after Release (#2233)\n${'='.repeat(78)}`);
 {
   const CLASH = 'Some sizes you set would clash at this scale. Reset them to the scale to switch.';
-  const FLOOR = "Compact can't be used while the title floor is 16px. Raise the title floor to use it.";
+  const FLOOR = "Compact can’t be used while the title floor is 16px. Raise the title floor to use it.";
   const PINNED_ONE = '1 size is set individually. They keep their size when the scale moves.';
   const GROUP = '[data-p3="type-scale"]';
   const LIVE = '[data-p3="choice-live"][data-key="typography.typeScale"]';
@@ -24487,7 +24487,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
         ['Elevation', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null], ['Opacity', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null],
         ['Breakpoints', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null]])
       && rows.master === 'true' && rows.masterText === 'Remove 38 of 41' && rows.masterCount === '38 of 41' && canon(rows.why) === canon(['Edited', 'Edited', 'Edited'])
-      && canon(rows.consequence) === canon(['Deleting a style or variable unbinds any layer that uses it.']) && rows.last === 'clean-consequence'
+      && canon(rows.consequence) === canon(['Deleting a style or variable removes it from any layer that uses it.']) && rows.last === 'clean-consequence'
       && rows.line === 'Removing 38 of 41 items. Saves a version first.' && canon(rows.foot) === canon(['clean-cancel', 'clean-prune-confirm']) && rows.label === 'Remove 38 items'
       && canon(rows.chevrons) === canon(['Stale variables in color', 'Stale variables in size']) && rows.oneRow && rows.clipped.length === 0 && rows.tab === 'Clean up 41',
       `${where}: #5198 s4 Clean up rows: the board's groups and rows, each its second line and status word, all checked but the three tables somebody changed, marked Edited (#6140); "Remove 38 of 41"; the consequence line once, at the end; the foot "Removing 38 of 41 items", Cancel and "Remove 38 items" on one row, none clipped (${JSON.stringify(rows)})`);
@@ -25082,8 +25082,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       return { boxes, sw, draw };
     };
     const during = await offs();
-    ok(during.boxes.length > 0 && during.boxes.every(([d, t]) => d && t === 'Update is running') && JSON.stringify(during.sw) === '[true,"Update is running"]' && during.draw === true,
-      `${where}: Q3170.3 A: while the run is out every writing control is off, "Update is running" on hover: ${during.boxes.length} boxes on Components, Docs' Usage choice, and Update file gone from its foot (${JSON.stringify({ boxes: [...new Set(during.boxes.map(String))], sw: during.sw, draw: during.draw })})`);
+    ok(during.boxes.length > 0 && during.boxes.every(([d, t]) => d && t === 'Update file is running') && JSON.stringify(during.sw) === '[true,"Update file is running"]' && during.draw === true,
+      `${where}: Q3170.3 A: while the run is out every writing control is off, "Update file is running" on hover: ${during.boxes.length} boxes on Components, Docs' Usage choice, and Update file gone from its foot (${JSON.stringify({ boxes: [...new Set(during.boxes.map(String))], sw: during.sw, draw: during.draw })})`);
     await updatesOpen(page);
     // ── Q3170.5 A ──
     step = 'the silence';
@@ -25461,7 +25461,7 @@ const runs3326 = async (page, where, w) => {
   ok(b.notesLabel === 'Note' && JSON.stringify(b.notes) === JSON.stringify([['note', 'info', `To add: ${TEMPLATE_NOTE_3326}`]]) && b.causes.length === 0
     && JSON.stringify(b.order.slice(0, 4)) === JSON.stringify(['op-notes-label', 'op-notes', 'op-steps-label', 'op-steps']),
     `#3326 PR 2 ${where}: a note draws under "Note", the info mark and its step first, before the steps, and is not a cause (${JSON.stringify({ label: b.notesLabel, notes: b.notes, causes: b.causes, order: b.order })})`);
-  ok(b.mark === 'ok' && b.verdict === 'Sets added',
+  ok(b.mark === 'ok' && b.verdict === 'Components added',
     `#3326 PR 2 ${where}: a note keeps the run clean (${JSON.stringify({ mark: b.mark, verdict: b.verdict })})`);
 };
 for (const theme of ['light', 'dark']) {
@@ -35981,7 +35981,7 @@ try {
     const r = { label: await label5186(sel), same: (await raw5186()) === before, autoOff: await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker-auto"]')?.disabled ?? null) };
     // MUTATION: the picker's `autoNow` guard dropped (step-picker.ts) → this arm, by name, for both rows.
     ok(l0 === want && r.label === want && r.same && r.autoOff === true,
-      `${where}: #5186 picking ${role}'s Auto step is a no-op: "${want}" before and after, nothing stored, Return to Auto disabled — read ${JSON.stringify({ before: l0, ...r })}`);
+      `${where}: #5186 picking ${role}'s Auto step is a no-op: "${want}" before and after, nothing stored, Return to Automatic disabled — read ${JSON.stringify({ before: l0, ...r })}`);
     await page.keyboard.press('Escape');
   }
   // 3a, 3b. The contrast floor's two lines.
@@ -36002,7 +36002,7 @@ try {
   // light's Auto floor is neutral 050, the second page background. The label keeps "Auto · neutral 050", the stored
   // brand is byte for byte the same (no `surfaces.light.floorStep`), and Return to Auto stays disabled.
   {
-    const FLOOR_SEL = '[data-p3="levers-pane"] [data-p3="surface-floor-pick"]', FLOOR_AUTO = 'Auto · neutral 050';
+    const FLOOR_SEL = '[data-p3="levers-pane"] [data-p3="surface-floor-pick"]', FLOOR_AUTO = 'Automatic · neutral 050';
     const before = await raw5186();
     const l0 = await label5186(FLOOR_SEL);
     await hooks.click(page.locator(FLOOR_SEL));
@@ -36015,7 +36015,7 @@ try {
       autoOff: await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker-auto"]')?.disabled ?? null) };
     // MUTATION: the floor's picker given back `pinsAuto: true` (124bc7c2's opt-out of the `autoNow` guard) → this arm, by name.
     ok(l0 === FLOOR_AUTO && r.label === FLOOR_AUTO && r.same && r.floorStep === null && r.autoOff === true,
-      `${where}: #5186 picking the contrast floor's Auto step is a no-op: "${FLOOR_AUTO}" before and after, nothing stored, Return to Auto disabled — read ${JSON.stringify({ before: l0, ...r })}`);
+      `${where}: #5186 picking the contrast floor's Auto step is a no-op: "${FLOOR_AUTO}" before and after, nothing stored, Return to Automatic disabled — read ${JSON.stringify({ before: l0, ...r })}`);
     await page.keyboard.press('Escape');
   }
   // 5. Text buttons underlined, with the brand's thickness and offset; the outline row is not.
@@ -36271,7 +36271,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     // The words are the owner's (S4 C), typed here. MUTATION: `says` reading the phase or the height alone (`shell/remap.ts`) → these arms.
     await hooks.click(page.locator('[data-p3="page-head"] .p3-remap-info'));
     const tip = await page.evaluate(() => { const t = document.querySelector('#p3-remap-tip'), r = t.getBoundingClientRect(); return { open: t.matches(':popover-open'), says: t.querySelector('.p3-tip-text').textContent, fits: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, name: document.querySelector('.p3-remap-info').getAttribute('aria-label') }; });
-    ok(JSON.stringify(c.about) === '[false,true]' && tip.open && tip.fits && tip.name === 'About Remap' && tip.says === "Swaps colors, sizes and text styles for your brand's. Nothing changes until you press Apply.", `${where}: after a scan the ⓘ beside the title says what Remap does (S3 A, S4 C) (${JSON.stringify([c.about, tip])})`);
+    ok(JSON.stringify(c.about) === '[false,true]' && tip.open && tip.fits && tip.name === 'About Remap' && tip.says === "Swaps colors, sizes and text styles for your brand’s. Nothing changes until you press Apply.", `${where}: after a scan the ⓘ beside the title says what Remap does (S3 A, S4 C) (${JSON.stringify([c.about, tip])})`);
     await page.keyboard.press('Escape');
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-remap-${theme}-${w}.png`) });
     await hooks.click(page.locator('[data-p3="remap-include-hidden"]'));
@@ -36967,7 +36967,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await hooks.click(page.locator('[data-p3="start-example"][data-example="aurora"]'));
     // #5979: the working brand is the draft this case confirmed above, somebody's work with no edit in it, so it asks first.
     const asked = await page.locator('[data-p3="start-guard"]').waitFor(WAIT).then(() => page.evaluate(() => document.querySelector('[data-p3="start-guard"]')?.textContent ?? ''), () => null);
-    ok(asked?.includes(`It opens in place of ${before}, not beside it. Undo load brings ${before} back until your next edit.`) && !asked.includes('Update file') && (await readStart(page)).brand === before,
+    ok(asked?.includes(`It replaces ${before} rather than opening beside it. Undo load brings ${before} back until your next edit.`) && !asked.includes('Update file') && (await readStart(page)).brand === before,
       `#5979 ${where}: an example over a confirmed scan asks first, and says how to get it back (${JSON.stringify(asked)})`);
     if (asked !== null) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
     await page.waitForFunction((b) => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() !== b, before, WAIT).catch(() => {});
@@ -37566,7 +37566,7 @@ for (const w of [1280, 380]) {
       const n = document.querySelector('[data-message="saved-brand-refused"]');
       return { inStart: !!document.querySelector('[data-p3="review-page"]')?.checkVisibility(), visible: !!n?.checkVisibility(), says: n?.querySelector('[data-p3="message-title"]')?.textContent, dismiss: n?.querySelector('[data-p3="message-dismiss"]')?.textContent };
     });
-    ok(r.inStart && r.visible && r.says === "Your saved brand couldn't be opened" && r.dismiss === 'Dismiss', `${where}: the refused brand's card shows over Start (#5484 step 7) (${JSON.stringify(r)})`);
+    ok(r.inStart && r.visible && r.says === "Your saved brand couldn’t be opened" && r.dismiss === 'Dismiss', `${where}: the refused brand's card shows over Start (#5484 step 7) (${JSON.stringify(r)})`);
   } catch (e) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
@@ -40336,10 +40336,10 @@ console.log(`\n#5484 — a line says which mode the settings edit, with the way 
 // Dark goes back to its own Light, not the file's.
 // MUTATIONS → by name: `perMode` left off Contrast (frame.ts) → `Contrast says`; `lightOf` returning 'light' → `goes back to its
 // own Light`; the line drawn in Light too → `says nothing in Light`; `same` dropped → `Palettes says`.
-const picks = (m) => `You’re editing ${m}. Most color picks apply to ${m} only. Gradients, glass, the link palette, link steps and the action palette apply to every mode.`;
+const picks = (m) => `You’re editing ${m}. Most color picks apply to ${m} only. Gradients, glass, links and the action palette apply to every mode.`;
 const LINES = {
   'color-fills': picks('Dark'), 'color-interactive': picks('Dark'),
-  'color-contrast': 'You’re editing Dark. The background contrast is measured on applies to Dark only.',
+  'color-contrast': 'You’re editing Dark. The contrast background you pick here applies to Dark only.',
   type: 'You’re editing Dark. Fonts, desktop sizes and weight numbers you set apply to Dark only.',
 };
 const NAMED = { 'color-fills': 'Surfaces & fills', 'color-interactive': 'Interactive', 'color-contrast': 'Contrast', type: 'Type' };
@@ -40893,8 +40893,8 @@ const keptIn5262 = (page) => page.evaluate(() => [...document.querySelectorAll('
 const CASES_5262 = [
   ['no brand', { ok: false, applied: false, count: 0, summary: 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.' },
     'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.'],
-  ['unreadable brand', { ok: false, applied: false, count: 0, summary: "Nothing removed — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again." },
-    "Nothing removed — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again."],
+  ['unreadable brand', { ok: false, applied: false, count: 0, summary: "Nothing removed — this file’s brand was saved by a Prism3 build this plugin can’t read. Update the plugin, then try again." },
+    "Nothing removed — this file’s brand was saved by a Prism3 build this plugin can’t read. Update the plugin, then try again."],
   ['a Remove refused, the file moved', { ok: false, applied: false, count: 0, summary: 'Nothing removed — the file changed after the check. Check again.' },
     'Nothing removed — the file changed after the check. Check again.'],
   // The control: a check that ran and found nothing keeps the tab's own line, whatever the plugin's summary says.
@@ -41481,7 +41481,7 @@ for (const w of [1280, 380]) {
       await postMsg(page, { type: 'file-brand', moved: true, loadable: true });
       await settle(page);
       const line = await page.evaluate(() => { const b = document.querySelector('[data-p3="error-bar"]'); return b && !b.hidden ? [b.querySelector('.p3-errstrip-text').textContent, [...b.querySelectorAll('button')].map((x) => x.textContent)] : null; });
-      ok(JSON.stringify(line) === JSON.stringify(["This file's brand changed. Yours is still on screen.", ["Load the file's brand"]]) && (await shown()) === mine, `${where}: #6739 line: a line under the top bar says the file's brand changed, with Load, and nothing else moves (${JSON.stringify([line, await shown(), mine])})`);
+      ok(JSON.stringify(line) === JSON.stringify(["This file's brand changed. Yours is still on screen.", ["Load the file’s brand"]]) && (await shown()) === mine, `${where}: #6739 line: a line under the top bar says the file's brand changed, with Load, and nothing else moves (${JSON.stringify([line, await shown(), mine])})`);
       step = 'Load';
       await hooks.click(page.locator('[data-p3="file-brand-load"]'), WAIT);
       await page.waitForFunction(() => window.__sent.some((m) => m.type === 'saved-input-request'), null, WAIT);
@@ -42858,7 +42858,7 @@ console.log(`\n#6057, #6062, #6041 — the verdict, the levers and the file name
 //   · #6715: the line naming a control for the words again → `#6062 web … says the brand file's word generous sets it`.
 //   · `takeIdFromName` never moving the id → `#6041 … every file is named acme …`.
 const SLIDER_LINE = '1 of 1976 below floor, 1 mode';
-const FROM_WORD = (w) => `Auto · from the word “${w}” in the brand file. Pick another value to change it.`;
+const FROM_WORD = (w) => `Automatic · from the word “${w}” in the brand file. Pick another value to change it.`;
 const FROM_GENEROUS = FROM_WORD('generous'), FROM_BOLD = FROM_WORD('bold');
 /** A brand with words, as an agent writes one (#6715): Studio has no control that adds them. */
 const WORDS_BRIEF = '---\nid: untitled\nroot: prism\nmodes: [light]\nprimary: { l: 0.5, c: 0.03, h: 250 }\nneutral: { hue: 250, chroma: 0.004, auto: true }\npersonality: [generous, bold]\n---\n';
@@ -43457,7 +43457,7 @@ for (const place of ['drawer', 'rail']) {
     await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
     await postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, queued: [], due: { button: { state: 'current' } } });
     await updatesOpen(page);
-    step = "the agent's run";
+    step = "the agent’s run";
     await postMsg(page, { type: 'agent-started', id: 'ag-1', cmd: 'update-file', apply: true, busy: true });
     await hooks.need(page, '[data-p3="update-agent-stop"]', WAIT);
     await page.evaluate(() => { window.__stop = document.querySelector('[data-p3="update-agent-stop"]'); });
@@ -43593,7 +43593,7 @@ for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 
       const left = await page.evaluate(() => [!!document.querySelector('[data-p3="update-receipt"]'), !!document.querySelector('[data-p3="update-stopped"]'), [...document.querySelectorAll('[data-message="run-failed"], [data-message="run-look"], [data-message="write-failed"]')].map((x) => x.getAttribute('data-message'))]);
       ok(JSON.stringify(left) === '[false,false,[]]', `${where}: #6615 cleared: Load the file's brand leaves no stopped run behind ([receipt, stopped warning, cards]: ${JSON.stringify(left)})`);
     } else {
-      step = "the agent's run";
+      step = "the agent’s run";
       from = await asks();
       // The count that covers the write is held back, as a large file's is slow: until it lands the row says neither.
       const asked = await page.evaluate(() => { const H = window.__h; H.post({ type: 'agent-started', id: 'ag-t', cmd: 'apply-theme', writes: true, apply: true, busy: true }); H.theme = false; H.count = false; H.post({ type: 'agent-finished', id: 'ag-t', cmd: 'apply-theme' }); return H.seq; });
@@ -43870,7 +43870,7 @@ console.log(`\n#5484 — the message card, on the built Studio and panel\n${'='.
 // Ids of the test's own: one of the list's is dropped by the page once it isn't true.
 const CARD = (id, level, title, body, detail, actions, dismiss) => ({ id, type: 'banner', level, title, body, detail, actions: actions.map(([label, h]) => ({ label, hook: h })), dismiss: { label: dismiss, hook: 'card-dismiss' } });
 const CARDS = {
-  danger: CARD('test-danger', 'danger', "This file's brand couldn't be opened", 'Update file and Clean up are off, so nothing in the file gets overwritten.', 'UnrecognizedPersistedInputError: stored brand is from a newer build', [['Go to Start', 'card-act']], 'Dismiss'),
+  danger: CARD('test-danger', 'danger', "This file’s brand couldn’t be opened", 'Update file and Clean up are off, so nothing in the file gets overwritten.', 'UnrecognizedPersistedInputError: stored brand is from a newer build', [['Go to Start', 'card-act']], 'Dismiss'),
   warning: CARD('test-warning', 'warning', 'This brand is open in another tab', 'The other tab has newer changes, so this tab has stopped saving.', 'storage event: the saved brand was changed by another tab', [['Open the newer brand', 'card-act'], ['Keep this one', 'card-act-2']], 'Dismiss'),
   info: CARD('test-info', 'info', 'You have work from December 20', 'Theme edits and a pasted design.md are kept on this computer, not in this file.', null, [['Bring back', 'card-act']], 'Discard'),
   success: CARD('test-success', 'success', 'File updated', '3 sets were updated.', null, [], 'Dismiss'),

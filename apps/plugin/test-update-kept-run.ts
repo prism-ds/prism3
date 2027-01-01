@@ -161,7 +161,7 @@ const nameOf = (id: string): string => displayNameOf(catalog, id);
 // Its other reasons are all variables Theme writes, so with Theme ticked none is counted. Its first is a fault of
 // Prism3's own, which no person can put right (#6824).
 const ROW_DRY = 'Can’t update yet — Prism3 couldn’t plan its update. The fault is Prism3’s, not your file’s. Report it with Report a problem.';
-const ROW_AFTER_THEME = 'Updated after Theme — Theme writes the variables and styles it binds first';
+const ROW_AFTER_THEME = 'Updated after Theme — Theme writes the variables and styles it uses';
 {
   const lacking = { ...host, root: { ...host.root, findAllWithCriteria: (c: { types: string[] }) => host.root.findAllWithCriteria(c).filter((n) => String((n as { name?: unknown }).name) !== 'icon/close') } } as unknown as ApplyHost;
   const p = (await previewUpdate(lacking, targetsOf(['tag']))).sets[0];

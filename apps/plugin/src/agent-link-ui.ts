@@ -89,11 +89,12 @@ const HOME_SLOT = '[data-p3="home-agent"]';
 const REBIND_SLOT = '[data-p3="home-rebind"]';
 
 /** #3113 (Q3113.7 A): each agent command in operation words, the Activity drawer's titles where the command is one of its
- *  operations. DRAFT wording for the rest. */
+ *  operations. DRAFT wording for the rest, except "Adopt variants"
+ *  (approved by the owner, 2027-01-01). */
 export const AGENT_CMD_WORDS: Readonly<Record<string, string>> = {
   status: 'Status', 'apply-theme': OP_TITLE['apply'], 'build-components': OP_TITLE.components, 'file-setup': OP_TITLE.filesetup,
   'style-guide': OP_TITLE.styleguide, prune: OP_TITLE.prune, readback: OP_TITLE.readback, 'draw-specs': OP_TITLE.specs,
-  'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets', 'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage',
+  'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets', 'adopt-members': 'Adopt variants', 'panels-clean': 'Clean up usage',
   'updates-off': 'Updates off',  // #4994 PR B: approved, the owner's decision B on #5005 (2026-12-06).
   // #5329 Q5316.1 A: every node write is the one Layer edits operation.
   ...Object.fromEntries(NODE_WRITE_COMMANDS.map((c) => [c, OP_TITLE.layeredits])),
@@ -109,16 +110,17 @@ export const agoWords = (ms: number): string => {
 };
 
 /** The link's full status line, from the published state (the old popover's words; since #2213, the open Activity drawer's
- *  first line). Since #3113 (Q3113.7 A) in operation words with a relative age: "Listening for agent commands (file
- *  mailbox, every 2 s). Last: Build set, built 48 variants, 2 min ago." DRAFT wording. `now` is milliseconds since the
+ *  first line). Since #3113 (Q3113.7 A) in operation words with a relative age: "Listening for agent commands (in this
+ *  file, every 2 s). Last: Build set, built 48 variants, 2 min ago." DRAFT wording, except how it listens and "nothing is
+ *  connected" (approved by the owner, 2027-01-01). `now` is milliseconds since the
  *  epoch. `bridgeHeld` (#3297): the relay was told another paired instance holds the desktop bridge (Prism3 open with the
  *  link on in another file), so this one listens on its mailbox and the line says why. Pure. */
 export const agentLinkStatusText = (s: AgentLinkState | null, now: number = Date.now(), bridgeHeld = false): string => {
   if (!s || !s.on) return 'Off — agent commands are ignored.';
   const every = `${Math.round(s.pollMs / 100) / 10} s`;
-  const how = [s.transports.mailbox && `file mailbox, every ${every}`, s.transports.bridge && 'desktop bridge'].filter(Boolean).join(', and the ');
+  const how = [s.transports.mailbox && `in this file, every ${every}`, s.transports.bridge && 'through the desktop bridge'].filter(Boolean).join(', and ');
   // #4539: on standby the mailbox is another window's, so the line says that instead of "not listening".
-  const listening = (how ? `Listening for agent commands (${how}).` : s.standby ? MAILBOX_HELD_LINE : 'On, but not listening: no transport is open.')
+  const listening = (how ? `Listening for agent commands (${how}).` : s.standby ? MAILBOX_HELD_LINE : 'On, but not listening: nothing is connected.')
     + (how && s.standby ? ` ${MAILBOX_HELD_LINE}` : '')
     + (bridgeHeld && !s.transports.bridge ? ` ${BRIDGE_HELD_LINE}` : '');
   const c = s.lastCommand;

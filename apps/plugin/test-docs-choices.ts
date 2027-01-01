@@ -224,9 +224,9 @@ await build('badge');
 await build('divider');
 {
   const f = await fileRead();
-  ok(eq(f?.present, ['badge', 'divider']) && f?.specs === undefined && eq((await groups()).specs, []), `none: a new file's Update file lists no specs, for the panel and an agent (${JSON.stringify({ present: f?.present, panel: f?.specs })})`);
+  ok(eq(f?.present, ['badge', 'divider']) && f?.specs === undefined && eq((await groups()).specs, []), `none: a new file’s Update file lists no specs, for the panel and an agent (${JSON.stringify({ present: f?.present, panel: f?.specs })})`);
   const one = (await agent('draw-specs', { def: 'badge' })).verdict, all = (await agent('draw-specs')).verdict;
-  ok(one?.ok === false && one.lines[0] === "This file doesn't keep specs for badge. Add it with docs-select {\"output\":\"specs\",\"add\":[\"badge\"]}, or in Docs \u203a Specs, then draw specs again.",
+  ok(one?.ok === false && one.lines[0] === "This file doesn’t keep specs for badge. Add it with docs-select {\"output\":\"specs\",\"add\":[\"badge\"]}, or in Docs \u203a Specs, then draw specs again.",
     `none: agent, one component: draw-specs is refused, and says how to add it (${one?.summary})`);
   ok(all?.ok === false && all.headline === '\u2717 no specs drawn' && all.summary.startsWith('This file keeps no specs: Docs \u203a Specs is set to None.'), `none: agent, the file: refused too (${all?.summary})`);
   const page = await send({ type: 'draw-specs' }, ['component-update-result']);
@@ -241,12 +241,12 @@ await build('divider');
   const v = (await agent('docs-select', { output: 'specs', add: ['badge'] })).verdict;
   ok(eq(v?.settings?.specs, { choice: 'chosen', list: ['badge'] }) && v.settings.panels === false, `chosen: an agent picks Badge (${JSON.stringify(v?.settings)})`);
   const f = await fileRead();
-  ok(eq(f?.specs, ['badge']) && eq((await groups()).specs, ['badge']), `chosen: Update file lists Badge's spec, for the panel and an agent (${JSON.stringify(f?.specs)})`);
+  ok(eq(f?.specs, ['badge']) && eq((await groups()).specs, ['badge']), `chosen: Update file lists Badge’s spec, for the panel and an agent (${JSON.stringify(f?.specs)})`);
   const other = (await agent('draw-specs', { def: 'divider' })).verdict;
-  ok(other?.ok === false && /^This file doesn't keep specs for divider\. /.test(other.summary), `chosen: another component is refused by name (${other?.summary})`);
+  ok(other?.ok === false && /^This file doesn’t keep specs for divider\. /.test(other.summary), `chosen: another component is refused by name (${other?.summary})`);
   const d = await drawDue();
   // (Its verdict carries notes here: the shim's instances have no layers to write the text on, as in `test-build-completed.ts` 8a.)
-  ok(d?.completed === true && names(specs()) === 'badge', `chosen: the step draws Badge's spec, in a file with no usage panels (${said(d)}; ${names(specs())}; ${JSON.stringify(d?.lines).slice(0, 600)})`);
+  ok(d?.completed === true && names(specs()) === 'badge', `chosen: the step draws Badge’s spec, in a file with no usage panels (${said(d)}; ${names(specs())}; ${JSON.stringify(d?.lines).slice(0, 600)})`);
   ok(!setNamed('_Doc-block') && names(usagePanels()) === '' && record()?.panels === false, `chosen: #4488 no template is built for it, and no usage sheet is added (${names(usagePanels())})`);
   const after = await fileRead();
   ok(after?.specs === undefined, 'chosen: with it drawn, Update file lists no specs');
@@ -272,7 +272,7 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
 /* -- 4. none again, and back -- */
 {
   const page = pages.find((p) => p.children.includes(specs().badge as Node))!;
-  const own = shim.createFrame() as Node; (own as { name?: string }).name = "designer's sketch"; page.appendChild(own);
+  const own = shim.createFrame() as Node; (own as { name?: string }).name = "designer’s sketch"; page.appendChild(own);
   const edited = specs().badge, drawn = Object.keys(specs()).length;
   editWords(edited, 'Ask before using this one');
   const early = (await agent('panels-clean', { of: 'specs', confirm: true, previewHash: 'x' })).verdict;
@@ -315,10 +315,10 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   const v = (await agent('docs-select', { output: 'usage-panels', add: ['badge'] })).verdict;
   const f = await fileRead();
   ok(v?.settings?.panels === true && eq(v.settings.usage, { choice: 'chosen', list: ['badge'] }) && eq(v.settings.specs, { choice: 'all', list: ['badge'] }), `usage: Badge is picked, and the specs' choice is untouched (${JSON.stringify(v?.settings)})`);
-  ok(eq(f?.unpaneled, ['badge']) && eq((await groups()).panels, ['badge']), `usage: Update file lists Badge's panel alone, for the panel and an agent (${JSON.stringify(f?.unpaneled)})`);
+  ok(eq(f?.unpaneled, ['badge']) && eq((await groups()).panels, ['badge']), `usage: Update file lists Badge’s panel alone, for the panel and an agent (${JSON.stringify(f?.unpaneled)})`);
   await update(['badge']);
   const p = usagePanels().badge as { x?: number; y?: number; width?: number } | undefined, s = specs().badge as { x?: number; y?: number };
-  ok(names(usagePanels()) === 'badge' && p?.x === stood.x && Number(p?.y) >= Number(stood.y) && onPages().every((n) => n === p as never || n.parent !== (p as any).parent || apart(n as never, p as never)), `#5412 the usage sheets drawn later take the spec's place under the set, on nothing (${p?.x},${p?.y} vs ${stood.x},${stood.y})`);
+  ok(names(usagePanels()) === 'badge' && p?.x === stood.x && Number(p?.y) >= Number(stood.y) && onPages().every((n) => n === p as never || n.parent !== (p as any).parent || apart(n as never, p as never)), `#5412 the usage sheets drawn later take the spec’s place under the set, on nothing (${p?.x},${p?.y} vs ${stood.x},${stood.y})`);
   ok(s.x === Number(p?.x) + Number(p?.width) + 80 && s.y === p?.y, `#5412 the spec moves beside them (${s.x} vs ${Number(p?.x) + Number(p?.width)} + 80)`);
   await build('avatar');
   await build('tag');
@@ -366,7 +366,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   badge.remove = () => { throw new Error('in remove: refused'); };
   const one = await send({ type: 'panels-clean', confirm: true }, ['panels-clean-result']);
   badge.remove = realRemove;
-  ok(one?.ok === false && one.removed === 0 && one.failed === 1 && one.removable === 1 && !one.uncounted && /refused/.test(one.error), `#6015 one refused: a panel Figma won't remove is counted and still listed (${JSON.stringify(one)})`);
+  ok(one?.ok === false && one.removed === 0 && one.failed === 1 && one.removable === 1 && !one.uncounted && /refused/.test(one.error), `#6015 one refused: a panel Figma won’t remove is counted and still listed (${JSON.stringify(one)})`);
   // Badge's panel can be read as the clean-up counts, before and after, and not as it removes: the removal goes on past it, to
   // Tag's edited one, and says why it stayed.
   let prints = 0;
@@ -375,7 +375,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   const unread = await send({ type: 'panels-clean', confirm: true }, ['panels-clean-result']);
   badge.getSharedPluginData = readKey;
   ok(unread?.ok === false && unread.removed === 0 && unread.failed === 1 && unread.removable === 1 && unread.kept === 1 && /its record could not be read/.test(unread.error) && names(usagePanels()) === 'badge,tag',
-    `#6015 one unread: a panel that can't be read as it is removed is counted as not removed, and the removal goes on (${JSON.stringify(unread)})`);
+    `#6015 one unread: a panel that can’t be read as it is removed is counted as not removed, and the removal goes on (${JSON.stringify(unread)})`);
   // "Turn off updates" asked while a write runs: refused, and answered, since the Queue waits for the answer.
   const run = send({ type: 'panels-clean', confirm: true }, ['panels-clean-result']);
   const at = posted.length;
@@ -388,7 +388,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
     `#6015 updates off: refused behind a write, it still answers with why (${JSON.stringify(said6015)})`);
   await agent('docs-select', { output: 'usage-panels', choice: 'chosen' });
   await update(['badge']);
-  ok(names(usagePanels()) === 'badge,tag', `fixture: Badge's panel is drawn again (${names(usagePanels())})`);
+  ok(names(usagePanels()) === 'badge,tag', `fixture: Badge’s panel is drawn again (${names(usagePanels())})`);
   // Badge's panel goes, then Tag's can't be read as the clean-up counts what is left. (mutation: the catch in `panelsClean`
   // sending 0 removed → `#6015 removed, then unread`)
   await agent('docs-select', { output: 'usage-panels', choice: 'none' });
@@ -437,7 +437,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   const was = record();
   const r = await send({ type: 'doc-settings-save', settings: { panels: true, cover: false, styleGuide: null } }, ['doc-settings']);
   ok(record()?.panelsAdded === false && r?.settings?.panels === false && eq(record()?.usage, was.usage), `stale save: usage panels set to None stay so (${JSON.stringify(record())})`);
-  ok(eq(record()?.specs, { choice: 'all', list: ['badge'] }) && record()?.cover === false, `stale save: specs keep the file's choice, and the save's own change is kept (${JSON.stringify(record()?.specs)})`);
+  ok(eq(record()?.specs, { choice: 'all', list: ['badge'] }) && record()?.cover === false, `stale save: specs keep the file's choice, and the save’s own change is kept (${JSON.stringify(record()?.specs)})`);
   // #5817: and the style guides'. The file's own None is another panel's; this one still holds the Chosen it opened with. (mutations:
   // `keepChoices` taking a save's null over the file's → `cover`; the save's record whole → `an option`; `guidesDrawn` not read → `a run`)
   const mine = { tables: null, view: null, opt: { valueFormat: 'hex', rem: true }, added: [], choice: 'none', list: ['a', 'b'] };
@@ -446,10 +446,10 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   const c = await post({ cover: true });
   ok(eq(guide(), mine) && eq(c?.settings?.styleGuide, mine), `stale save: the cover: style guides set to None stay so (${JSON.stringify(guide())})`);
   await post({ styleGuide: { tables: ['a'], opt: { valueFormat: 'hsl' } } });
-  ok(guide().choice === 'none' && eq(guide().list, ['a', 'b']) && eq(guide().opt, { valueFormat: 'hsl', rem: true }) && eq(guide().tables, ['a']), `stale save: an option: it is kept, with the file's other options and its choice (${JSON.stringify(guide())})`);
+  ok(guide().choice === 'none' && eq(guide().list, ['a', 'b']) && eq(guide().opt, { valueFormat: 'hsl', rem: true }) && eq(guide().tables, ['a']), `stale save: an option: it is kept, with the file’s other options and its choice (${JSON.stringify(guide())})`);
   await post({ styleGuide: { ...mine, choice: 'chosen', added: ['a', 'b', 'c'], list: ['a', 'b', 'c'] } });
   await post({ styleGuide: { ...mine, added: [] }, guidesDrawn: ['a'] });
-  ok(guide().choice === 'chosen' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b', 'c']), `stale save: a run: the file's queue loses the table it drew, and nothing else changes (${JSON.stringify(guide())})`);
+  ok(guide().choice === 'chosen' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b', 'c']), `stale save: a run: the file’s queue loses the table it drew, and nothing else changes (${JSON.stringify(guide())})`);
   // #5948: B added `b`; A, opened before that, knew only `a`, and adds `c`. Both stay chosen and queued, and B's stays ticked.
   // (mutations: `guidesOver` not read → `an add keeps`; the add sent as a whole list → `an add narrows`; the ticks left as sent →
   // `an add ticks`; the file's None or All not read → `an add over None`, `an add over All`)
@@ -458,7 +458,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   await file({});
   const kept = await adds({ added: [], list: ['a'] }, { tables: ['a', 'c'], added: ['a', 'c'], list: ['a', 'c'] });
   ok(eq(guide().added, ['b', 'a', 'c']) && eq(guide().list, ['b', 'a', 'c']) && guide().choice === 'chosen' && eq(kept?.settings?.styleGuide, guide()), `stale save: an add keeps the table another panel added, chosen and queued (${JSON.stringify(guide())})`);
-  ok(eq(guide().tables, ['a', 'c', 'b']), `stale save: an add ticks the other panel's table too, so the next add keeps it (${JSON.stringify(guide().tables)})`);
+  ok(eq(guide().tables, ['a', 'c', 'b']), `stale save: an add ticks the other panel’s table too, so the next add keeps it (${JSON.stringify(guide().tables)})`);
   await adds({ added: ['b', 'a', 'c'], list: ['b', 'a', 'c'] }, { tables: ['a'], added: ['a'], list: ['a'] });
   ok(eq(guide().added, ['a']) && eq(guide().list, ['a']) && eq(guide().tables, ['a']), `stale save: an add narrows the queue and the list this panel knew, as before (${JSON.stringify(guide())})`);
   await file({ choice: 'none', added: [] });
@@ -472,7 +472,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   // the list → `a pick adds`)
   await file({ added: [] });
   await adds({ added: [], list: ['a'] }, { added: [], list: ['a', 'c'] });
-  ok(eq(guide().list, ['a', 'b', 'c']) && eq(guide().added, []), `stale save: a pick adds its table and keeps another panel's, queueing nothing (${JSON.stringify(guide())})`);
+  ok(eq(guide().list, ['a', 'b', 'c']) && eq(guide().added, []), `stale save: a pick adds its table and keeps another panel’s, queueing nothing (${JSON.stringify(guide())})`);
   await file({ added: [] });
   await adds({ added: [], list: ['a'] }, { added: [], list: [] });
   ok(eq(guide().list, ['b']) && guide().choice === 'chosen', `stale save: a pick removes only what this panel unpicked (${JSON.stringify(guide())})`);
@@ -498,9 +498,9 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   old(before.divider, 'specPanelPlan');
   (before.tag as any).remove();
   const f1 = await fileRead();
-  ok(eq(f1?.specs, ['divider']) && eq((await groups()).specs, ['divider']), `outside: specs behind: Divider's is listed, for the panel and an agent, and Tag's, deleted, is not (${JSON.stringify(f1?.specs)})`);
+  ok(eq(f1?.specs, ['divider']) && eq((await groups()).specs, ['divider']), `outside: specs behind: Divider’s is listed, for the panel and an agent, and Tag’s, deleted, is not (${JSON.stringify(f1?.specs)})`);
   await drawDue();
-  ok(!!specs().divider && specs().divider !== before.divider && specs().link === before.link && !specs().tag && (await fileRead())?.specs === undefined, `outside: specs drawn again: Divider's alone (${names(specs())})`);
+  ok(!!specs().divider && specs().divider !== before.divider && specs().link === before.link && !specs().tag && (await fileRead())?.specs === undefined, `outside: specs drawn again: Divider’s alone (${names(specs())})`);
   old(specs().link, 'specPanelPlan');
   await agent('docs-select', { output: 'specs', choice: 'none' });
   ok((await fileRead())?.specs === undefined, 'outside: specs under None: one that is behind is not listed');
@@ -522,10 +522,10 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   const listed = await due();
   // The Updates button's own count reads the same. (mutation: `withDrawn` taken out of `fileDue` → this)
   const live = (await send({ type: 'due-request', seq: 1, input: undefined }, ['file-due']))?.due ?? {}, counted = Object.keys(live).filter((id) => live[id].reason === 'panel');
-  ok(eq(counted, ['divider']), `outside: usage panel counted: the button counts Divider's too (${JSON.stringify(counted)})`);
+  ok(eq(counted, ['divider']), `outside: usage panel counted: the button counts Divider’s too (${JSON.stringify(counted)})`);
   ok(eq(listed, ['divider']), `outside: usage panel behind: Divider is due for its panel, and Tag, whose panel was deleted, is not (${JSON.stringify(listed)})`);
   const u = await update(['divider', 'tag']), now = usagePanels();
-  ok(!!now.divider && now.divider !== panels.divider && now.link === panels.link && !now.tag && eq(await due(), []), `outside: usage panel drawn again: Divider's, and a deleted one stays deleted (${names(now)}; ${said(u)})`);
+  ok(!!now.divider && now.divider !== panels.divider && now.link === panels.link && !now.tag && eq(await due(), []), `outside: usage panel drawn again: Divider’s, and a deleted one stays deleted (${names(now)}; ${said(u)})`);
   // A release: Divider's entry names an older engine, and the next write records it again. The record of its panel stays (`recordSets`).
   const entry = (): any => { let hit: any; const walk = (o: any): void => { for (const [k, v] of Object.entries(o ?? {})) if (v && typeof v === 'object') { if (k === 'divider' && 'engine' in v) hit = v; else walk(v); } }; const all = JSON.parse(sharedData.get(key)!); walk(all); return { all, hit }; };
   const e = entry(), was = e.hit.panel; e.hit.engine = '0.0.1'; sharedData.set(key, JSON.stringify(e.all));
@@ -533,7 +533,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   await due();
   await build('spinner');
   const settled = await due(), after = entry().hit;
-  ok(after.engine !== '0.0.1' && was !== undefined && after.panel === was && eq(settled, []), `outside: recorded again: a release leaves Divider's usage panel up to date (${JSON.stringify({ engine: after.engine, was, panel: after.panel })})`);
+  ok(after.engine !== '0.0.1' && was !== undefined && after.panel === was && eq(settled, []), `outside: recorded again: a release leaves Divider’s usage panel up to date (${JSON.stringify({ engine: after.engine, was, panel: after.panel })})`);
   // #5918: A DEFINITION WHOSE WORDS MOVED, as another build leaves it: another build and definition, the same plan. Link's
   // panel showed other words, or its entry doesn't say which; Badge's and Divider's showed today's. (mutations: `dueOf` without
   // `wordsMoved` → `words: other words`, `words: none recorded`; `quietOf` without its empty `text` → `words: none recorded,
@@ -588,7 +588,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   (specs().badge as { remove?: () => void }).remove?.();
   ok(eq((await fileRead())?.specs, ['badge']), 'older file: a spec deleted after that is listed');
   const seen = (await agent('update-file')).data?.updateFile, applied = (await agent('update-file', { confirm: true, previewHash: seen?.previewHash })).verdict;
-  ok(!!specs().badge, `older file: and an agent's Update file draws it again (${names(specs())}; ${said(applied)})`);
+  ok(!!specs().badge, `older file: and an agent’s Update file draws it again (${names(specs())}; ${said(applied)})`);
 }
 
 /* -- 7. All components, in a new file's first run -- */
@@ -610,7 +610,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   // whatever the specs did → `not drawn: …`)
   (specs().divider as any).remove();
   const seen = (await agent('update-file')).data?.updateFile, v = await on({ createFrame: () => { throw new Error('in createFrame: refused'); } }, async () => (await agent('update-file', { confirm: true, previewHash: seen?.previewHash })).verdict);
-  ok(eq(seen?.groups?.specs, ['divider']) && v?.ok === false && !specs().divider && /No specs sheet for divider: Figma refused the write/.test(String(v?.summary)), `not drawn: an agent's Update file ends on the spec it couldn't draw (${said(v)})`);
+  ok(eq(seen?.groups?.specs, ['divider']) && v?.ok === false && !specs().divider && /No specs sheet for divider: Figma refused the write/.test(String(v?.summary)), `not drawn: an agent’s Update file ends on the spec it couldn’t draw (${said(v)})`);
 }
 
 /* -- 7b. a spec draw Figma refuses partway (#5821) -- */
@@ -683,13 +683,13 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   const check = await agent('update-file'), before = ids();
   ok(!setNamed('_Doc-block') && check.verdict?.headline !== '\u2713 all sets up to date' && check.data?.updateFile?.sets?.filter((x: any) => SETS.includes(x.def)).every((x: any) => !x.upToDate), `first panels: the check says each set changes (${said(check.verdict)})`);
   const planned = await beside();
-  ok(still === null && planned === null, `first panels: room: the check moves no set to make room for Tag's sheets (${JSON.stringify(still)}, then ${JSON.stringify(planned)})`);
+  ok(still === null && planned === null, `first panels: room: the check moves no set to make room for Tag’s sheets (${JSON.stringify(still)}, then ${JSON.stringify(planned)})`);
   const refused = await on({ saveVersionHistoryAsync: async () => { throw new Error('refused'); } }, () => update(SETS));
   ok(refused?.ok === false && ids() === before, `first panels: refused a version, the update writes nothing (${said(refused)})`);
   const saved: boolean[] = [];
   const first = await on({ saveVersionHistoryAsync: async (...a: unknown[]) => { saved.push(names(usagePanels()) !== ''); return shim.saveVersionHistoryAsync(...a); } }, () => update(SETS));
   ok(eq(saved, [false]) && !/already up to date/.test(String(first?.headline)) && first?.completed === true, `first panels: one version, saved before anything is drawn, and the run says what it drew (${JSON.stringify(saved)}; ${said(first)})`);
-  ok(!setNamed('_Doc-block') && names(usagePanels()) === 'badge,divider,tag' && !(await fileRead())?.unpaneled?.some((id: string) => SETS.includes(id)), `first panels: one run draws every one, Tag's being Tag.Group's too, with no template (${names(usagePanels())})`);
+  ok(!setNamed('_Doc-block') && names(usagePanels()) === 'badge,divider,tag' && !(await fileRead())?.unpaneled?.some((id: string) => SETS.includes(id)), `first panels: one run draws every one, Tag’s being Tag.Group’s too, with no template (${names(usagePanels())})`);
 
   // UPDATES OFF on every set, in a file with no template: the update leaves them, and builds and draws nothing. (mutation: `settle`
   // drawing beside a set that is off → `updates off`)
@@ -793,7 +793,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
     ok(r0.coverAdded === true && r0.panelsAdded === true && r0.usage?.choice === 'all' && r0.specs?.choice === 'all' && r0.styleGuide?.choice === 'all', `${at}: other saves: each choice is kept through the saves after it (${JSON.stringify({ ...r0, styleGuide: r0.styleGuide?.choice })})`);
     const all4 = await listed(), g = await groups();
     ok(eq(all4.rows, { cover: 'missing', guides: GUIDES, panels: SET_IDS, specs: SPEC_LEADS }) && eq({ cover: g.cover, guides: g.guides, panels: [...g.panels].sort(), specs: [...g.specs].sort() }, all4.rows),
-      `${at}: everything due: all four are listed, the panel's and an agent's lists the same (${JSON.stringify(all4.rows)})`);
+      `${at}: everything due: all four are listed, the panel’s and an agent’s lists the same (${JSON.stringify(all4.rows)})`);
     ok(eq(all4.steps, ['update', 'guides', 'specs', 'cover']), `${at}: steps: the run goes panels, style guides, specs, cover (${all4.steps.join(', ')})`);
     const bad = await run(), left = (await listed()).rows;
     ok(DOCS_PARTS.every((n) => onPages().filter((x) => /^COMPONENT/.test(String(x.type)) && x.name === n).length === 1), `${at}: everything due: the run builds each part it draws from, once (${DOCS_PARTS.filter((n) => !setNamed(n)).join(', ') || 'none missing'})`);
@@ -803,7 +803,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
     // A designer's work on each, and a frame of their own.
     const cover = covers()[0], guide = guides()[GUIDES[0]], panel = usagePanels().badge, spec = specs().badge;
     for (const n of [cover, guide, panel, spec]) editWords(n, 'A designer wrote this');
-    const own = shim.createFrame() as Node; (own as { name?: string }).name = "designer's sketch"; pages.find((p) => p.name === 'Cover')!.appendChild(own);
+    const own = shim.createFrame() as Node; (own as { name?: string }).name = "designer’s sketch"; pages.find((p) => p.name === 'Cover')!.appendChild(own);
     const held = (): boolean => [cover, guide, panel, spec].every((n) => onPages().includes(n) && wordsIn(n, 'A designer wrote this')) && onPages().includes(own);
     if (age === 'older') {
       // The record an older version left: panels added, a cover switch, no specs and no list.
@@ -825,7 +825,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
     const again = (await listed()).rows, bad2 = await run(), left2 = (await listed()).rows;
     ok(eq(again.panels, ['divider']) && eq(again.specs, ['badge', 'divider', 'tag']) && eq(again.guides, [GUIDES[1]]), `${at}: due again: what was deleted and what is behind are listed (${JSON.stringify(again)})`);
     ok(!bad2.length && held() && specs().badge !== spec && String(spec.name).endsWith(' (edited)') && usagePanels().badge === panel && covers().length === 1 && covers()[0] === cover && names(specs()) === SPEC_SETS.join(',') && names(usagePanels()) === SET_IDS.join(',') && !left2.specs.length && !left2.panels.length && !left2.guides.length,
-      `${at}: due again: one run draws them, and a designer's edited drawings are kept (${JSON.stringify({ bad2, left2, spec: spec.name, panel: panel.name })})`);
+      `${at}: due again: one run draws them, and a designer’s edited drawings are kept (${JSON.stringify({ bad2, left2, spec: spec.name, panel: panel.name })})`);
     // A cover deleted by hand is drawn again beside the rest's saved choices.
     (cover as any).remove();
     const gone = (await listed()).rows.cover;
@@ -844,7 +844,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
   posted.length = 0;
   await fileRead();
   const told = posted.filter((m) => m?.type === 'doc-settings').at(-1)?.settings;
-  ok(rec.specs?.choice === 'chosen' && !('coverAdded' in rec) && told?.cover === true, `together: specs saved: an older file's specs are saved with no word on its cover (${JSON.stringify(rec)}, then ${told?.cover})`);
+  ok(rec.specs?.choice === 'chosen' && !('coverAdded' in rec) && told?.cover === true, `together: specs saved: an older file’s specs are saved with no word on its cover (${JSON.stringify(rec)}, then ${told?.cover})`);
 }
 
 /* -- 9. a designer's copy of a panel (#5897) -- */
@@ -1002,7 +1002,7 @@ for (const tags of ['with an id', 'from before'] as const) {
   await none(); await clean();
   for (const output of ['usage-panels', 'specs']) await agent('docs-select', { output, choice: 'chosen' });
   const f1 = await fileRead();
-  ok(eq(f1?.unpaneled, ['badge']) && eq(f1?.specs, ['badge']), `another page, chosen again: Badge's panel and spec are both listed (${JSON.stringify({ specs: f1?.specs, unpaneled: f1?.unpaneled })})`);
+  ok(eq(f1?.unpaneled, ['badge']) && eq(f1?.specs, ['badge']), `another page, chosen again: Badge’s panel and spec are both listed (${JSON.stringify({ specs: f1?.specs, unpaneled: f1?.unpaneled })})`);
   await update(['badge']); await drawDue();
   const f2 = await fileRead();
   ok(own('docPanel').length === 1 && own('specPanel').length === 1 && !f2?.unpaneled?.length && f2?.specs === undefined && early.children.includes(uc) && early.children.includes(pc), `another page, chosen again: both are drawn, nothing is left due, and the copies stay (${JSON.stringify({ specs: f2?.specs, unpaneled: f2?.unpaneled })})`);
@@ -1048,7 +1048,7 @@ for (const tags of ['with an id', 'from before'] as const) {
     ok(frames().length === 1 && mine.parent === frames()[0] && wordsIn(mine, 'Our own docPanel words') && spec.parent === frames()[0] && eq(count?.sets, [{ set: mine.id, name: 'Badge usage (edited)', n: 1 }, { set: spec.id, name: 'Badge specs (edited)', n: 1 }]), `earlier: kept: the edited usage and specs are in one Earlier docs frame, the words in it, and Clean up counts it (${JSON.stringify(count?.sets)})`);
     // Asked for by name alone: one the list never held, set aside by a run since, is left whoever asks for the others.
     const held = await ask({ confirm: true, hold: [] });
-    ok(held?.removed === 0 && onPages().includes(mine) && onPages().includes(spec) && held?.sets?.length === 2, `earlier: held: one that isn't asked for by name stays, and is still listed (${held?.removed})`);
+    ok(held?.removed === 0 && onPages().includes(mine) && onPages().includes(spec) && held?.sets?.length === 2, `earlier: held: one that isn’t asked for by name stays, and is still listed (${held?.removed})`);
     const later = shim.createFrame() as any; later.name = 'Badge usage (edited) 2'; frames()[0].appendChild(later);
     later.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def: 'badge', set: set().id, state: 'kept', id: String(later.id) }));
     const first = await ask({ confirm: true, take: [later.id] });

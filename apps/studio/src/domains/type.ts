@@ -89,9 +89,9 @@ const NEXT = { label: 'Shape & depth', page: 'shape' } as const;
  *  that names no code face reads as. */
 export const CODE_NONE = 'None — no code styles';
 /** A select's or a picker's Auto in a mode other than Light (owner decision Q62, APPROVED). */
-export const familyAuto = (face: string): string => `Auto · follows Light (${face})`;
+export const familyAuto = (face: string): string => `Automatic · follows Light (${face})`;
 /** #5997: Auto for a text type that takes another's font, naming it. DRAFT, listed in the PR. */
-export const familyFollows = (type: string, face: string): string => `Auto · follows ${type} (${face})`;
+export const familyFollows = (type: string, face: string): string => `Automatic · follows ${type} (${face})`;
 /** The page's own copy (S6.2). APPROVED by the owner on 2026-10-02 unless marked otherwise. */
 export const TYPE_COPY = {
   libraryLabel: 'Typeface library',
@@ -128,7 +128,7 @@ export const S63 = {
   weightName: (r: string): string => `${r[0].toUpperCase()}${r.slice(1)}`,
   textType: 'Text type',
   autoLight: familyAuto,
-  toAuto: 'Return to Auto',
+  toAuto: 'Return to Automatic',
   // Scale
   scaleLabel: 'Type scale',
   // The lever's own description, word for word (#2070, owner 2026-10-04; #2089). `test-lever-tips.ts` holds it to
@@ -137,7 +137,7 @@ export const S63 = {
   scaleTip: 'Moves every heading size one step up or down. Body, label, caption and code stay.',
   scaleClash: 'Some sizes you set would clash at this scale. Reset them to the scale to switch.',
   /** Compact refused for the 16px title floor, on the chip and under the chips (owner decision Q55 B, APPROVED, #2194). */
-  scaleTitleFloor: "Compact can't be used while the title floor is 16px. Raise the title floor to use it.",
+  scaleTitleFloor: "Compact can’t be used while the title floor is 16px. Raise the title floor to use it.",
   /** #4193 E (DRAFT): the button names what it loses, the sizes set by hand. */
   release: (n: number): string => `Reset ${n} size${n === 1 ? '' : 's'} to the scale`,
   pinned: (n: number): string => `${n} ${n === 1 ? 'size is' : 'sizes are'} set individually. They keep their size when the scale moves.`,
@@ -172,7 +172,7 @@ export const S63 = {
   ceilingTip: 'The largest display size. Larger ones are left out.',
   /** A ceiling that would trim a display size set individually (owner, 2026-10-04, #2044). */
   /** DRAFT (#6062): the ceiling a personality word sets, in the select. */
-  ceilingAuto: (v: string): string => `Auto · ${v}`,
+  ceilingAuto: (v: string): string => `Automatic · ${v}`,
   ceilingPinned: (size: string): string => `Smaller than display ${size}, which you set individually.`,
   /** A ceiling that would trim a display size picked for link styles (#5081, owner option A). Owner-approved 2026-12-07. */
   ceilingLinked: (size: string): string => `Smaller than display ${size}, which you picked for link styles.`,
@@ -204,12 +204,12 @@ export const S63 = {
   // #2942 — DRAFT placeholders (owner Q2 A): the owner replaces this wording before merge. `underlineTip` is the
   // lever's own description, word for word (`test-lever-tips.ts` holds it to the manifest).
   underlineLabel: 'Underline thickness and offset',
-  underlineTip: 'The link underline\'s thickness and offset, as a share of the font size.',
+  underlineTip: 'The link underline’s thickness and offset, as a share of the font size.',
   underlineSwitch: 'Custom underline',
   underlineThickness: 'Underline thickness, %',
   underlineOffset: 'Underline offset, %',
-  underlineThicknessHint: 'Share of font size: 5% is 0.8px on 16px text. Auto uses the font’s own.',
-  underlineOffsetHint: 'Gap below the text: 25% of font size is 4px on 16px text. Auto uses the font’s own.',
+  underlineThicknessHint: 'Share of font size: 5% is 0.8px on 16px text. Automatic uses the font’s own.',
+  underlineOffsetHint: 'Gap below the text: 25% of font size is 4px on 16px text. Automatic uses the font’s own.',
   underlineRange: (lo: number, hi: number): string => `A whole number from ${lo} to ${hi}. A value outside it is set to the nearest end.`,
   italicsLabel: 'Italic styles',
   italicsTip: 'Upright ships no italic; Upright + italic adds one per weight; Italic only is italic.',
@@ -269,8 +269,9 @@ export const TYPE_VIEW_COPY = {
   currentEntry: (values: string): string => `Current · ${values}`,
   currentNote: 'Set as steps from the default; pick a value to replace it.',
   menuAria: (g: string, what: string, value: string): string => `${g}, ${what}: ${value}. Pick a value`,
-  /** #5484 (the weights redraw): every string here is a DRAFT, pending the owner's approval. */
-  shipsLabel: (g: string): string => `Weights ${g} comes in`,
+  /** #5484 (the weights redraw): every string here is a DRAFT, pending the owner's approval, except `shipsLabel` (approved by
+   *  the owner, 2027-01-01). */
+  shipsLabel: (g: string): string => `Weights for ${g}`,
   shipsSays: (g: string): string => `${g} gets text styles at every size for each weight you tick.`,
   shipsSum: (ticked: number, sizes: number): string => `${ticked} ticked, ${sizes} ${sizes === 1 ? 'size' : 'sizes'}:`,
   shipsNone: 'None',
@@ -458,8 +459,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
           const reset = hook(h('button', 'p3-btn p3-btn-page'), 'family-reset');
           reset.type = 'button';
           reset.dataset.group = g;
-          reset.append(h('span', 'p3-btn-label', 'Return to Auto'));
-          reset.setAttribute('aria-label', `${FACE_NAME[g]}: Return to Auto`);
+          reset.append(h('span', 'p3-btn-label', 'Return to Automatic'));
+          reset.setAttribute('aria-label', `${FACE_NAME[g]}: Return to Automatic`);
           reset.onclick = () => edit('typography.families', () => setFamily(mode, g, undefined));
           line.append(reset);
         }

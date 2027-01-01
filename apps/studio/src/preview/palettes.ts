@@ -272,7 +272,7 @@ export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[]
   const boards = {
     brand: board('Brand palettes', 'Each brand color grown into a 20-step ramp. Your color is pinned as the anchor, never shifted.', 'board-brand'),
     neutral: board('Neutral', '', 'board-neutral'),
-    status: board('Status palettes', 'Success, warning, danger and info. Auto reuses a brand color when its hue fits, or makes one.', 'board-status'),
+    status: board('Status palettes', 'Success, warning, danger and info. Automatic reuses a brand color when its hue fits, or makes one.', 'board-status'),
     alpha: board('Alpha and opacity', `On a checkerboard, so the alpha shows. ${COPY_HINT}`, 'board-alpha'),
   };
   const note = hook(h('p', 'p3-note', PALETTES_LIGHT_NOTE), 'palettes-light-note');

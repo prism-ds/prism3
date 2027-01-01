@@ -33,7 +33,7 @@ console.log('nothing edited, and one variant edited');
   const { member, placed } = await fresh();
   const small = member(SMALL), med = member(MED);
   const { check, res, lines } = await run('keep');
-  ok(check?.sets?.[0]?.handEdited === 0 && !check.sets[0].rebuilds && wrote(res) && merges(small) && placed.mainComponent === med && lines.some((l) => l.includes('2 merged into another member')),
+  ok(check?.sets?.[0]?.handEdited === 0 && !check.sets[0].rebuilds && wrote(res) && merges(small) && placed.mainComponent === med && lines.some((l) => l.includes('2 merged into another variant')),
     `control/merged: both small variants merge, and the instance moves (${lines[0]})`);
 }
 for (const how of ['keep', 'accept']) {
@@ -107,7 +107,7 @@ const dated = (m: any): void => { const { fields: _f, fv: _v, ...b } = JSON.pars
     const was = state(placed), r = await run('keep'), wrong = waited(r, was, placed);
     if (wrong) lost.push(`${name}: ${wrong}`);
   }
-  ok(CASES.length === 14 && !lost.length, `doubt/waits: each of ${CASES.length} records that can't show whether it was edited leaves the set, with the variant named (${lost.join('; ') || 'all wait'})`);
+  ok(CASES.length === 14 && !lost.length, `doubt/waits: each of ${CASES.length} records that can’t show whether it was edited leaves the set, with the variant named (${lost.join('; ') || 'all wait'})`);
 }
 {
   // Property links Prism3 added after the record was written (#5984): no edit, and one beside them still counts.
@@ -294,7 +294,7 @@ const prop = (m: any, name: string, value: unknown): void => { const l = below(m
     for (const defs of runs) await runOf(defs);
     out.push(small.removed ? 'merges' : 'waits');
   }
-  ok(out.join() === 'merges,merges', `stays edited/nested: an edit in the medium one's nested Link leaves the small one to merge, in one run and after an earlier one that redrew both (${out.join()})`);
+  ok(out.join() === 'merges,merges', `stays edited/nested: an edit in the medium one’s nested Link leaves the small one to merge, in one run and after an earlier one that redrew both (${out.join()})`);
 }
 {
   // Accepted before #5862, so the small one's record holds its red as built, and then the medium one edited too.
@@ -326,7 +326,7 @@ const prop = (m: any, name: string, value: unknown): void => { const l = below(m
     const { lines } = await runOf(CHAIN, how);
     out.push(!small.removed && lines.some((l) => l.startsWith('nav-item: not updated.') && l.includes(SMALL)) ? 'waits' : 'lost');
   }
-  ok(out.join() === 'waits,waits', `during/nested: a label typed in its nested Link once the run began makes the set wait, with the medium one's Link edited too, and with Overwrite where the check listed another edit on it (${out.join()})`);
+  ok(out.join() === 'waits,waits', `during/nested: a label typed in its nested Link once the run began makes the set wait, with the medium one’s Link edited too, and with Overwrite where the check listed another edit on it (${out.join()})`);
 }
 
 done();

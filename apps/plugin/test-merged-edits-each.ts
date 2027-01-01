@@ -111,7 +111,7 @@ console.log('each kind of edit, in each place, on each variant');
   const read = async (n: any): Promise<string> => JSON.stringify([...setInsides(await snapshotMember({ name: 'm', type: 'COMPONENT', id: '1:1', children: [n] }))]);
   const own = [await read(inst('2:1', 'small', { fontSize: 14, boundVariables: { fontSize: { id: 'V:small' } } })), await read(inst('2:2', 'medium', { fontSize: 16, boundVariables: { fontSize: { id: 'V:medium' } } })),
     await read(inst('2:3', 'small', { width: 40, layoutSizingHorizontal: 'HUG', x: 3 }, ['width', 'x']))];
-  ok(own.join() === '[],[],[]', `listed/its own: a size, a binding or a measure Figma lists that the nested component's own layer has too, or that Figma works out, is no edit (${own.join()})`);
+  ok(own.join() === '[],[],[]', `listed/its own: a size, a binding or a measure Figma lists that the nested component’s own layer has too, or that Figma works out, is no edit (${own.join()})`);
   const edits = [await read(inst('2:1', 'small', { fontSize: 20 })), await read(inst('2:1', 'small', {}, [], '7:9')), await read(inst('2:1', 'small', { boundVariables: {} }))];
   ok(edits[0].includes('label: fontSize') && edits[1].includes('icon: component') && edits[2].includes('boundVariables.fontSize'), `listed/an edit: another size, an icon swapped inside and a binding taken off are (${edits.join()})`);
 }
@@ -163,7 +163,7 @@ console.log('each kind of edit, in each place, on each variant');
   said.length = 0;
   await run('keep');
   ok(small.removed === true, 'same words/merged: a description and a link that both variants have are no edit, and it merges');
-  const logged = said.filter((l) => l.includes("Figma won't say"));
-  ok(logged.length > 0 && logged.every((l) => l.startsWith('[prism3 #5896] nav-item: ') && l.endsWith(': annotations')), `unsaid/logged: a field Figma won't say on any variant is named in the run log (${logged[0]})`);
+  const logged = said.filter((l) => l.includes("Figma won’t say"));
+  ok(logged.length > 0 && logged.every((l) => l.startsWith('[prism3 #5896] nav-item: ') && l.endsWith(': annotations')), `unsaid/logged: a field Figma won’t say on any variant is named in the run log (${logged[0]})`);
 }
 done();

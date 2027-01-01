@@ -17,7 +17,7 @@ Shows where a person is in a fixed sequence of steps, such as a checkout. Each s
 
 ## Anatomy
 
-Shown on the default member: orientation `horizontal`, size `medium`.
+Shown on the default variant: orientation `horizontal`, size `medium`.
 
 1. **Container** — The navigation: a box around its steps, with no padding and no fill. A horizontal row is as wide as its steps. A vertical list starts 320px wide, and a long step name wraps at whatever width you give it.
 2. **Items** — The steps: a native slot holding StepItem instances in a row or a column, one complete, one current and one not started by default.
@@ -114,7 +114,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 4 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -122,11 +122,11 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/items` | slot | every member |
-| `container/items/step1` | instance | every member |
-| `container/items/step2` | instance | every member |
-| `container/items/step3` | instance | every member |
+| `container` | frame | every variant |
+| `container/items` | slot | every variant |
+| `container/items/step1` | instance | every variant |
+| `container/items/step2` | instance | every variant |
+| `container/items/step3` | instance | every variant |
 
 ### Spacing and size
 

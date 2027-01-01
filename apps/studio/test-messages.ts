@@ -22,7 +22,7 @@ const ok = (cond: boolean, label: string): void => {
 };
 const J = JSON.stringify;
 const noop = (): void => {};
-const FILE_LINE = "This file's brand couldn't be opened Update file and Clean up are off, so nothing in the file gets overwritten.";
+const FILE_LINE = "This file’s brand couldn’t be opened Update file and Clean up are off, so nothing in the file gets overwritten.";
 const WHY = 'The first breakpoint must be 0px. This brand starts at 320px.';
 
 const KEPT: Offer = { key: 'k', at: new Date(2026, 11, 22, 16, 10).getTime(), file: 'Shop', sure: true, start: { paste: '---' } } as unknown as Offer;
@@ -44,13 +44,13 @@ const TODAY: readonly (readonly [label: string, m: Message, level: string, line:
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
   ['replace-brand, the file’s brand with none', message('replace-brand', ['this file’s brand', null, 'Prism3'], noop, noop), 'confirm warning', 'Replace the current brand with this file’s brand? Undo load brings Prism3 back until your next edit.', null,
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
-  ['file-brand-held', message('file-brand-held', [], noop, noop), 'banner info', 'This file has its own brand You chose another first, so yours is on screen.', null, [["Open the file's brand", 'error-fix']]],
-  ['file-brand-moved', message('file-brand-moved', [], noop), 'banner warning', 'This file\'s brand changed. Yours is still on screen.', null, [['Load the file\'s brand', 'file-brand-load']]],
-  ['file-brand-first', message('file-brand-first', [], noop), 'banner warning', 'This file has a brand now.', null, [['Load the file\'s brand', 'file-brand-load']]],
+  ['file-brand-held', message('file-brand-held', [], noop, noop), 'banner info', 'This file has its own brand You chose another first, so yours is on screen.', null, [["Open the file’s brand", 'error-fix']]],
+  ['file-brand-moved', message('file-brand-moved', [], noop), 'banner warning', 'This file\'s brand changed. Yours is still on screen.', null, [['Load the file’s brand', 'file-brand-load']]],
+  ['file-brand-first', message('file-brand-first', [], noop), 'banner warning', 'This file has a brand now.', null, [['Load the file’s brand', 'file-brand-load']]],
   ['file-brand-moved-unread, with no brand chosen', message('file-brand-moved-unread', [true]), 'banner info', 'This file has a brand now. This version of Prism3 can\'t read it, so it can\'t be loaded here.', null, []],
   ['file-brand-moved-unread', message('file-brand-moved-unread', []), 'banner info', 'This file\'s brand changed. This version of Prism3 can\'t read it, so it can\'t be loaded here.', null, []],
   ['agent-brand-set', message('agent-brand-set', ['Harbor']), 'banner info', 'Your agent set up this file with Harbor.', null, []],
-  ['agent-brand-waits', message('agent-brand-waits', ['Harbor'], noop), 'banner info', 'Your agent set up this file with Harbor.', null, [['Open it', 'agent-brand-open']]],
+  ['agent-brand-waits', message('agent-brand-waits', ['Harbor'], noop), 'banner info', 'Your agent set up this file with Harbor.', null, [['Open the file’s brand', 'agent-brand-open']]],
   ['agent-brand-replaced', message('agent-brand-replaced', ['Harbor', 'Aurora'], noop), 'banner info', 'Your agent’s brand replaced Aurora This file now has Harbor. You had picked Aurora here and not added it to the file.', null, [['Bring Aurora back', 'agent-brand-back']]],
   ['file-set-up', message('file-set-up', ['Harbor'], noop), 'banner info', 'This file is set up with Harbor.', null, [['See what’s in this file', 'file-summary-open']]],
   ['file-brand-updated', message('file-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', 'This file’s brand was updated for this version Details lists what changed. Update file saves the change to the file.', 'One.\nTwo.', [['Dismiss', 'restore-migrated-close']]],
@@ -93,8 +93,8 @@ for (const [label, m, level, line, detail, buttons] of TODAY) {
 }
 // The web's saved brand, put on its card by `entry.ts`.
 for (const [why, lines] of [
-  ['No primary color.', ["Your saved brand couldn't be opened", 'No primary color.', 'Studio started without it. Choosing a brand replaces it.']],
-  [null, ["Your saved brand couldn't be opened", 'It’s damaged, or another version of Studio saved it.', 'Studio started without it. Choosing a brand replaces it.']],
+  ['No primary color.', ["Your saved brand couldn’t be opened", 'No primary color.', 'Studio started without it. Choosing a brand replaces it.']],
+  [null, ["Your saved brand couldn’t be opened", 'It’s damaged, or another version of Studio saved it.', 'Studio started without it. Choosing a brand replaces it.']],
 ] as const) {
   const m = message('saved-brand-refused', [why], noop, noop);
   ok(J([m.title, m.detail, m.body]) === J(lines) && J(m.actions.map((b) => [b.label, b.hook])) === J([['Export saved brand', 'refused-brand-export'], ['Clear it', 'refused-brand-clear']]) && m.level === 'danger',

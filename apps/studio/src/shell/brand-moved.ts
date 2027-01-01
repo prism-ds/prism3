@@ -12,15 +12,15 @@ import { focusables, glyph, h, hook, trapTab } from './dom';
 
 /** DRAFT copy (#6009). */
 export const BRAND_MOVED_COPY = {
-  title: "The file's brand changed",
-  intro: "Someone, or an undo, changed this file's brand after Prism3 last read it. Nothing was written.",
-  loadHint: "Load puts the file's brand on screen in place of yours. Undo reset brings yours back.",
-  unreadable: "This version of Prism3 can't read the file's brand, so it can't be loaded here.",
+  title: "The file’s brand changed",
+  intro: "Someone, or an undo, changed this file’s brand after Prism3 last read it. Nothing was written.",
+  loadHint: "Load puts the file’s brand on screen in place of yours. Undo reset brings yours back.",
+  unreadable: "This version of Prism3 can’t read the file’s brand, so it can’t be loaded here.",
   unsure: 'The file may have changed',
-  unsureIntro: "Prism3 can't tell whether this file's variables and styles are still its saved brand's. Nothing was written.",
-  variables: "The saved brand here may be an older one, so there's no Load. If someone else is updating this file, cancel and try again when they finish.",
-  replaceHint: "Replace writes the brand on screen over the file's. A version is saved first, so the file's can be restored.",
-  load: "Load the file's brand",
+  unsureIntro: "Prism3 can’t tell whether this file’s variables and styles are still its saved brand’s. Nothing was written.",
+  variables: "The saved brand here may be an older one, so there’s no Load. If someone else is updating this file, cancel and try again when they finish.",
+  replaceHint: "Replace writes the brand on screen over the file’s. A version is saved first, so the file’s can be restored.",
+  load: "Load the file’s brand",
   replace: 'Replace it',
   cancel: 'Cancel',
   close: 'Close',

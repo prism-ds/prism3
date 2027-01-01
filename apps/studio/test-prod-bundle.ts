@@ -126,7 +126,7 @@ const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src
 {
   let later = '';
   for (const [file, what, words] of [
-    ['start-review.js', "Start's review", ['prism3-file-seed/', 'review-overview-tiles']],
+    ['start-review.js', "Start’s review", ['prism3-file-seed/', 'review-overview-tiles']],
     ['motion.js', "Theme's Motion page", ['motion-wall-live', 'motion-style-guide', 'motion-stage']],
   ] as const) {
     const at = join(HERE, 'public/dist', file);

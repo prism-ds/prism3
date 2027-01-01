@@ -277,8 +277,8 @@ export const fileLabel = (name: unknown): string => {
 export const overwriteQuestion = (sets: { set: string; handEdited: number }[] | null, fileName?: unknown, cmd = 'update-components'): string => [
   `Overwrite hand edits in ${fileLabel(fileName)}?`,
   sets === null
-    ? `${cmd} will replace the hand edits its check found with the plan. That check didn't run through this bridge, so it can't list them here.`
-    : `${cmd} will replace hand edits with the plan in ${sets.length === 1 ? '1 set' : `${sets.length} sets`}: ${sets.map((s) => `${s.set} (${s.handEdited} ${s.handEdited === 1 ? 'variant' : 'variants'})`).join(', ')}.`,
+    ? `${cmd} will replace the hand edits its check found with Prism3’s values. That check didn't run through this bridge, so it can't list them here.`
+    : `${cmd} will replace hand edits with Prism3’s values in ${sets.length === 1 ? '1 set' : `${sets.length} sets`}: ${sets.map((s) => `${s.set} (${s.handEdited} ${s.handEdited === 1 ? 'variant' : 'variants'})`).join(', ')}.`,
   'The plugin saves a named version first. Decline, and nothing is written.',
 ].join('\n');
 /** How long a question waited, for the timeout answer: whole minutes, else seconds. */
@@ -374,14 +374,14 @@ export const docsToClean = (check: AgentResult | null): number | null => {
   const n = (check?.result as { verdict?: { removable?: unknown } } | undefined)?.verdict?.removable;
   return typeof n === 'number' ? n : null;
 };
-/** DRAFT (#4994), in prune's approved shape. */
+/** #4994, in prune's approved shape; the words approved by the owner, 2027-01-01. */
 export const cleanDocsQuestion = (n: number | null, of: unknown, fileName?: unknown): string => {
   const many = of === 'specs' ? 'specs' : of === 'tables' ? 'style-guide tables' : 'usage sheets';
   return [
     `Remove ${many} from ${fileLabel(fileName)}?`,
-    n === null ? `panels-clean will remove the ${many} its count listed. That count didn't run through this bridge, so it can't say how many. Edited ones stay.`
-      : `panels-clean will remove ${n} ${n === 1 ? many.slice(0, -1) : many} nobody has edited. Edited ones stay.`,
-    'The plugin saves a named version first. Decline, and nothing is written.',
+    n === null ? `Prism3 will remove the ${many} its count listed. That count didn't run through this bridge, so it can't say how many. Edited ones stay.`
+      : `Prism3 will remove ${n} ${n === 1 ? many.slice(0, -1) : many} nobody has edited. Edited ones stay.`,
+    'Prism3 saves a named version first. Decline, and nothing is written.',
   ].join('\n');
 };
 /**
@@ -448,14 +448,14 @@ export const updateQuestion = (
   if (extra === null) {
     // owner-approved 2026-12-07 (#4688), as is asking at all with no check to read: nothing to count from. The
     // hand-edit line, when there is one, already says why.
-    const what = unrecordedPossible ? 'bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated' : 'mark any variants the plan no longer has as deprecated';
+    const what = unrecordedPossible ? 'bring any variants with no record of how Prism3 built them to Prism3’s values, and mark any variants Prism3 no longer expects as deprecated' : 'mark any variants Prism3 no longer expects as deprecated';
     lines.push(hand === null
       ? `It may also ${what}.`
       : `${cmd} may ${what}. That check didn't run through this bridge, so it can't list them here.`);
   } else {
     // owner-approved 2026-12-07 (#4688): from the check's counts.
-    if (extra.unrecorded.length) lines.push(`${cmd} will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in ${setList(extra.unrecorded)}.`);
-    if (extra.drops.length) lines.push(`${cmd} will mark variants the plan no longer has as deprecated, and keep them, in ${setList(extra.drops)}.`);
+    if (extra.unrecorded.length) lines.push(`${cmd} will bring variants with no record of how Prism3 built them to Prism3’s values, so a hand edit on one would be lost, in ${setList(extra.unrecorded)}.`);
+    if (extra.drops.length) lines.push(`${cmd} will mark variants Prism3 no longer expects as deprecated, and keep them, in ${setList(extra.drops)}.`);
   }
   lines.push('The plugin saves a named version first. Decline, and nothing is written.');
   return lines.join('\n');

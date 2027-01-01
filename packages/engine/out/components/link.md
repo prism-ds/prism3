@@ -17,7 +17,7 @@ Text that goes to another page, a place on the page, a file or another site. A l
 
 ## Anatomy
 
-Shown on the default member: style `standalone`, weight `emphasis`, size `medium`, surface `default`, tone `interactive`.
+Shown on the default variant: style `standalone`, weight `emphasis`, size `medium`, surface `default`, tone `interactive`.
 
 1. **Container** — The link: a row that hugs its label and any icon, with no padding and no fill.
 2. **Label** — The link text, in the link color or, at the neutral tone, the text color. Standalone: plain at rest, underlined at hover, pressed and focus. Inline: underlined at every state, at either tone.
@@ -132,7 +132,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 256 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 256 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -140,8 +140,8 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/label` | text | every member |
+| `container` | frame | every variant |
+| `container/label` | text | every variant |
 | `container/trailingVisual` | swap | style=standalone |
 | `container/focusRing` | instance | state=focus-visible |
 
@@ -183,7 +183,7 @@ Keyed by `size`.
 
 Keyed by `size`, `style`, `weight`, `state`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium, style=standalone, weight=emphasis, state=rest | `container/label` | `type.body.md.strong` |
 | size=medium, style=standalone, weight=emphasis, state=hover | `container/label` | `type.body.md.strong-link` |

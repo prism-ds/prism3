@@ -107,7 +107,7 @@ const copyEdited = (i: Copy, from: PNode): boolean => {
 /** The page `n` is on, as the line says it. It names a copy that couldn't be read, too, so it never throws. */
 const pageOf = (n: PNode): string => {
   try { for (let p: PNode | null | undefined = n; p; p = p.parent as PNode | null | undefined) if (p.type === 'PAGE') return `the page ${String(p.name)}`; } catch { /* as with none */ }
-  return "a page Prism3 couldn't read";
+  return "a page Prism3 couldn’t read";
 };
 /** What Prism3 drew, by id, and what the line calls it. `lines`: a usage panel Prism3 types List items' words on, whose own record says
  *  whether they were changed, so only its examples are read here. */

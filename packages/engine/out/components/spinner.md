@@ -17,7 +17,7 @@ A rotating arc over a faint full ring, showing that work is in progress with no 
 
 ## Anatomy
 
-Shown on the default member: size `2x-small`.
+Shown on the default variant: size `2x-small`.
 
 1. **Frame** — The square the spinner turns in; it paints nothing and takes the size of the slot it is placed in.
 2. **Ring glyph** — The composed drawing: the track (a full ring at 20% layer opacity) under the head arc (33% of the circle, round caps), both filled outlines in the one icon color. Drawn at the rest position — the arc starting at twelve o'clock and running clockwise.
@@ -97,7 +97,7 @@ Label: specific and in sentence case — "Loading results", "Updating profile" �
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 5 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 5 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -105,8 +105,8 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `frame` | frame | every member |
-| `frame/ringGlyph` | glyph | every member |
+| `frame` | frame | every variant |
+| `frame/ringGlyph` | glyph | every variant |
 
 ### Spacing and size
 
@@ -151,9 +151,9 @@ Keyed by `size`.
 
 ### Color
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |

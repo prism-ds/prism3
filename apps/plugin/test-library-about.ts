@@ -81,7 +81,7 @@ section('words — the About frame at engine 0.237.0, from the bundled release n
     { label: 'Engine', value: '0.237.0', note: 'Released 2026-10-15' },
     { label: 'Token contract', value: '14.7.0', note: 'Changes only when a token name is added, renamed or removed.' },
     { label: 'Updated', value: '2026-10-20', note: 'By Update file.' },
-  ]), `words/rows: engine with its release date, the contract, the Update's date (${JSON.stringify(c.rows)})`);
+  ]), `words/rows: engine with its release date, the contract, the Update’s date (${JSON.stringify(c.rows)})`);
   ok(c.heading === 'What changed in 0.237.0' && c.counts === '0.237.0: 29 new, 1 fix. No breaking changes.', `words/latest only: the heading and counts of 0.237.0 (${c.heading}; ${c.counts})`);
   ok(eq(c.changes, [
     '8 new sets: accordion, divider, list, list-item, segmented-control, segmented-control-segment, tab, tabs.',
@@ -112,9 +112,9 @@ section('cap — more changes than the frame lists');
 section('last — "Last changed in", from the release notes only');
 {
   const b = lastChangedIn('button', '0.237.0');
-  ok(eq(lastChangedLines(b), ['Last changed in 0.236.0 · 2026-10-10', 'Builds differently.']), `last/button: the wireframe's block (${JSON.stringify(lastChangedLines(b))})`);
+  ok(eq(lastChangedLines(b), ['Last changed in 0.236.0 · 2026-10-10', 'Builds differently.']), `last/button: the wireframe’s block (${JSON.stringify(lastChangedLines(b))})`);
   const tf = lastChangedIn('text-field', '0.237.0');
-  ok(eq(lastChangedLines(tf), ['Last changed in 0.236.0 · 2026-10-10', 'state has a new value, focus-visible-filled.']), `last/text field: the wireframe's block (${JSON.stringify(lastChangedLines(tf))})`);
+  ok(eq(lastChangedLines(tf), ['Last changed in 0.236.0 · 2026-10-10', 'state has a new value, focus-visible-filled.']), `last/text field: the wireframe’s block (${JSON.stringify(lastChangedLines(tf))})`);
   const capped = lastChangedIn('button', '0.235.0');
   ok(eq(lastChangedLines(capped), ['Last changed in 0.235.0 · 2026-10-09', 'Has a new property, inset, with the values default and flush.']), `last/capped at the engine (${JSON.stringify(lastChangedLines(capped))})`);
   ok(eq(lastChangedLines(lastChangedIn('avatar', '0.237.0')), ['Unchanged since 0.234.0']), `last/unnamed set: unchanged since the oldest notes (${JSON.stringify(lastChangedLines(lastChangedIn('avatar', '0.237.0')))})`);
@@ -150,7 +150,7 @@ section('publish — the description offered after an Update');
     `publish/wireframe: word for word (${JSON.stringify(d)})`);
   const r = publishDescription({ title: 'Before Prism3 updated button', sets: ['button'], from: '0.234.0', engine: '0.237.0', contract: '14.7.0', consumerBreaks: 2 });
   ok(r === 'Prism3 updated button. Engine 0.237.0, from 0.234.0. Token contract 14.7.0.\nbutton: builds differently.\nbutton: has a new property, inset, with the values default and flush.\n2 breaking changes for library consumers.',
-    `publish/range: each release after the file's engine, newest first, and the consumer breaks (${JSON.stringify(r)})`);
+    `publish/range: each release after the file’s engine, newest first, and the consumer breaks (${JSON.stringify(r)})`);
   // One change seen from two sides: a breaking release item and the Update's own consumer break are counted once (#2876 review).
   const bix: ReleaseIndex = { releases: [{ version: '9.0.0', from: '8.0.0', date: '2026-11-01', counts: { breaking: 1, new: 0, fix: 0 },
     items: [{ class: 'breaking', area: 'figma', kind: 'axis-removed', component: 'button', text: '`button`: the `tone` property is gone.' }] }] };
@@ -166,7 +166,7 @@ section('publish — the description offered after an Update');
   const heads = [publishDescription({ title: titled, sets: ['icon', 'badge'], from: '0.236.0', engine: '0.237.0', contract: '14.7.0' }),
     publishDescription({ title: versionOf({ run: 'update', sets: [{ set: 'tag', name: 'Tag' }] }).title, sets: ['tag'], from: null, engine: '0.237.0', contract: '14.7.0' })];
   ok(heads.every((h) => !h.startsWith(MARKER) && !/^[^.]*\bbefore\b/i.test(h)) && heads[0].startsWith('Prism3 updated icon, badge. ') && heads[1].startsWith('Prism3 updated tag. '),
-    `publish/head: "Prism3 updated <sets>.", never the version title's "${MARKER}" (#2914) (${JSON.stringify(heads.map((h) => h.split('\n')[0]))})`);
+    `publish/head: "Prism3 updated <sets>.", never the version title’s "${MARKER}" (#2914) (${JSON.stringify(heads.map((h) => h.split('\n')[0]))})`);
   // The no-set arm: an Update that only reordered pages changed no set, so the head is still that version's own title,
   // word for word, as main shipped it before #2914 (the wording is an open owner decision on #2914).
   const pageOrder = versionOf({ run: 'update', sets: [], pageOrder: true }).title;
@@ -180,7 +180,7 @@ section('publish — the description offered after an Update');
     items: [{ class: 'fix', area: 'figma', kind: 'builds-differently', component: 'button', text: `\`button\` fix ${v}.` }, { class: 'fix', area: 'figma', kind: 'builds-differently', component: 'tag', text: `\`tag\` fix ${v}.` }] })) };
   const per = publishDescription({ title: 'T', sets: ['button', 'tag'], from: '0.237.0', engine: '0.238.0', contract: '1.0.0', ix: rix, stampedBy: { button: ['0.237.0', '0.235.0'], tag: ['unknown'] } });
   ok(per.split('\n').slice(1).join('\n') === 'button: fix 0.238.0.\nbutton: fix 0.237.0.\nbutton: fix 0.236.0.\ntag: fix 0.238.0.\nNo breaking changes.',
-    `publish/own stamp: each set's range starts at its oldest stamped engine, else the file's (${JSON.stringify(per)})`);
+    `publish/own stamp: each set’s range starts at its oldest stamped engine, else the file’s (${JSON.stringify(per)})`);
   // #4381 owner decision (2026-11-20, the first line → A): when the sets' starting versions differ, the head names the
   // OLDEST one, so it never understates what the list covers. Each expected head is typed here from the case.
   //   - the issue's case: `button` starts at 0.235.0, `tag` at the file's 0.237.0 → "from 0.235.0";
@@ -195,7 +195,7 @@ section('publish — the description offered after an Update');
   ok(eq(heads2, ['Prism3 updated button, tag. Engine 0.238.0, from 0.235.0. Token contract 1.0.0.', 'Prism3 updated button, tag. Engine 0.238.0, from 0.236.0. Token contract 1.0.0.',
     'Prism3 updated button, tag. Engine 0.238.0, from 0.236.0. Token contract 1.0.0.', 'Prism3 updated button, tag. Engine 0.238.0, from 0.236.0. Token contract 1.0.0.',
     'Prism3 updated button, tag. Engine 0.238.0, from 0.237.0. Token contract 1.0.0.']),
-    `publish/head names the oldest start: the first line's "from" is the oldest version any set's range starts at (${JSON.stringify(heads2)})`);
+    `publish/head names the oldest start: the first line's "from" is the oldest version any set’s range starts at (${JSON.stringify(heads2)})`);
 }
 
 /* ── the shim as a file with a Cover page ────────────────────────────────────────────────────────────── */
@@ -265,7 +265,7 @@ section('redraw — a new engine; a frame left alone is replaced, an edited one 
   t.characters = 'By Update. Ask Sam before publishing.';
   // The dry run says so before anything is written (#2876 review).
   const dueEdited = await aboutDue(f.root, '0.237.0', '14.7.0');
-  ok(eq(dueEdited, { state: 'current', edited: true }) && aboutDueLine(dueEdited) === 'About this library: edited by hand. An Update that writes keeps your copy aside, named "About this library (edited)", and draws a new one.',
+  ok(eq(dueEdited, { state: 'current', edited: true }) && aboutDueLine(dueEdited) === 'About this library: edited by hand. Update file keeps your copy, named "About this library (edited)", and draws a new one.',
     `redraw/dry run names the edit (${JSON.stringify(dueEdited)}; ${aboutDueLine(dueEdited)})`);
   const e = await drawAbout(f.api as AboutApi, f.root, { updated: '2026-10-22', engine: '0.237.0', contract: '14.7.0' });
   const after = tagged(f.cover);
@@ -285,7 +285,7 @@ section('redraw — a new engine; a frame left alone is replaced, an edited one 
 }
 
 /* ── type ────────────────────────────────────────────────────────────────────────────────────────────── */
-section('type — the brand\'s text styles, then its font by its variables, then Inter (#6684)');
+section('type — the brand’s text styles, then its font by its variables, then Inter (#6684)');
 {
   const px = (fontSize: number) => ({ fontSize, lineHeight: { unit: 'PERCENT' as const, value: 120 } });
   const SIZES = { 'title/xl/max': px(32), 'title/sm/max': px(20), 'body/lg/default': px(18), 'body/md/default': px(16), 'body/md/strong': px(16), 'body/sm/default': px(14), 'body/xs/default': px(12) };
@@ -366,7 +366,7 @@ section('type — the brand\'s text styles, then its font by its variables, then
   const load = away.api.loadFontAsync;
   away.api = { ...away.api, loadFontAsync: async (x: { family: string }) => { if (x.family === 'DM Sans') throw new Error('no font'); return load(x); } };
   const m = await draw(away);
-  ok(nodes(tagged(away.cover)[0]).every((t) => (t.fontName as { family: string }).family === 'Inter' && !t.textStyleId) && eq(m.fontMisses, ['DM Sans Bold unavailable']), `type/the brand's font isn't installed: Inter, and it is named once (${m.fontMisses.join('; ')})`);
+  ok(nodes(tagged(away.cover)[0]).every((t) => (t.fontName as { family: string }).family === 'Inter' && !t.textStyleId) && eq(m.fontMisses, ['DM Sans Bold unavailable']), `type/the brand’s font isn’t installed: Inter, and it is named once (${m.fontMisses.join('; ')})`);
   // A Cover page with nothing on it has no layer to read a variable on.
   const empty = fileWithCover(false);
   empty.cover.children.length = 0;
@@ -375,7 +375,7 @@ section('type — the brand\'s text styles, then its font by its variables, then
 }
 
 /* ── sheet ───────────────────────────────────────────────────────────────────────────────────────────── */
-section('sheet — a Docs sheet, drawn from the shared parts on the brand\'s page color (#4882, Q-DX8 A)');
+section('sheet — a Docs sheet, drawn from the shared parts on the brand’s page color (#4882, Q-DX8 A)');
 {
   const read = (brand: string) => (f: string) => JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma', brand, f), 'utf8'));
   const file = (brand = 'harbor') => {
@@ -409,7 +409,7 @@ section('sheet — a Docs sheet, drawn from the shared parts on the brand\'s pag
   await draw(g);
   const ground = (x: ReturnType<typeof file>): string => JSON.stringify(x.host.valueAt(one(x), bound(one(x))!));
   ok(sheet.width === 1720 && bound(sheet) === pageVar(f).id && bound(one(g)) === pageVar(g).id && ground(f) !== ground(g),
-    `#4882 page color: the sheet, 1720 wide, is bound to each brand's page color (${sheet.width}; ${ground(f)} and ${ground(g)})`);
+    `#4882 page color: the sheet, 1720 wide, is bound to each brand’s page color (${sheet.width}; ${ground(f)} and ${ground(g)})`);
   const literal = walk(sheet).filter((n) => !instances(sheet).some((i) => walk(i).includes(n))).flatMap((n) => [...(n.fills ?? []), ...(n.strokes ?? [])].filter((p: any) => !p.boundVariables?.color).map(() => n.name));
   ok(!literal.length, `#4882 bound: every paint the frame draws itself is a variable (plain: ${literal.join(', ') || 'none'})`);
   ok(eq(await due(f), { state: 'current' }), `#4882 current: just drawn (${JSON.stringify(await due(f))})`);
@@ -421,7 +421,7 @@ section('sheet — a Docs sheet, drawn from the shared parts on the brand\'s pag
 
   // An edit of the sheet, in a part's layer and in the frame, is somebody's: kept aside as before.
   const EDITS: [string, (s: any) => void][] = [
-    ['a row\'s words', (s) => { const i = instances(s)[1], key = Object.keys(i.componentProperties).find((k) => k.startsWith('Value 1'))!; i.setProperties({ [key]: 'Mine' }); }],
+    ['a row’s words', (s) => { const i = instances(s)[1], key = Object.keys(i.componentProperties).find((k) => k.startsWith('Value 1'))!; i.setProperties({ [key]: 'Mine' }); }],
     ['a link on the title', (s) => { walk(instances(s)[0]).find((n) => n.name === 'Title').hyperlink = { type: 'URL', value: 'https://example.com' }; }],
     ['the change list', (s) => { walk(s).filter((n) => n.type === 'TEXT').at(-1).characters = 'Mine'; }],
     ['its width', (s) => { s.resize(2000, 400); }],
@@ -438,7 +438,7 @@ section('sheet — a Docs sheet, drawn from the shared parts on the brand\'s pag
   ok(!lost.length, `#4882 kept edits: each of ${EDITS.length} edits keeps the sheet aside, renamed (lost: ${lost.join(', ') || 'none'})`);
 
   // #6881: a sheet the build before drew, whose print never read its rows' words. Its record says what they were.
-  for (const [what, edit, want] of [['untouched', () => undefined, undefined], ['a row\'s words', EDITS[0][1], 'About this library (kept)'], ['the change list', EDITS[2][1], 'About this library (edited)']] as [string, (s: any) => void, string | undefined][]) {
+  for (const [what, edit, want] of [['untouched', () => undefined, undefined], ['a row’s words', EDITS[0][1], 'About this library (kept)'], ['the change list', EDITS[2][1], 'About this library (edited)']] as [string, (s: any) => void, string | undefined][]) {
     const x = file();
     await draw(x);
     const s = one(x), rec = JSON.parse(s.getSharedPluginData(ABOUT_NS, ABOUT_KEY));
@@ -548,7 +548,7 @@ section('update — through a real Update in the component shim');
   ok(res.about?.drawn === true && fr.length === 1 && fr[0].x === 1960 && fr[0].y === 0, `update/drawn beside the thumbnail, read off the shim (${fr.length}, ${fr[0]?.x}, ${fr[0]?.y})`);
   ok(eq(api._versions, []) && !res.version, `update/about only: no version saved (${JSON.stringify(api._versions)})`);
   const shown = textsOf(fr[0]);
-  ok(shown.includes('2026-10-21'), `update/the run's date on the canvas (${shown.slice(7, 9)})`);
+  ok(shown.includes('2026-10-21'), `update/the run’s date on the canvas (${shown.slice(7, 9)})`);
   const verdict = applyVerdict(res);
   ok(verdict.headline === '✓ About this library drawn' && verdict.lines.includes('About this library: drawn on the Cover page.'), `update/verdict (${verdict.headline}; ${verdict.lines.join(' | ')})`);
   ok(verdict.lines.includes('No version saved first — only About this library changed, no set.') && !verdict.lines.some((l) => l.startsWith('Saved a version')), `update/about only: the run log says no version was saved (${verdict.lines.join(' | ')})`);
@@ -568,7 +568,7 @@ section('update — through a real Update in the component shim');
   ok(res3.about?.drawn && res3.about.replaced && fr3.length === 1 && textsOf(fr3[0]).includes('2026-10-23'),
     `update/redrawn by a run that changed a set, with its date (${JSON.stringify(api._versions)}; ${fr3.length})`);
   ok(typeof res3.publish === 'string' && !res3.publish.startsWith(res3.version!) && !res3.publish.startsWith(MARKER), `update/publish does not open with the version title (#2914) (${JSON.stringify(res3.publish)})`);
-  ok(typeof res3.publish === 'string' && res3.publish.startsWith('Prism3 updated tag. Engine ') && res3.publish.includes('Token contract '), `update/publish names the set's run (${JSON.stringify(res3.publish)})`);
+  ok(typeof res3.publish === 'string' && res3.publish.startsWith('Prism3 updated tag. Engine ') && res3.publish.includes('Token contract '), `update/publish names the set’s run (${JSON.stringify(res3.publish)})`);
   // Q498 B's other side: a set change while the frame is also due still saves one version (Q7): the set in the title,
   // the frame in the description (#2828).
   for (const n of tagged(cover)) (n.remove as () => void)();
@@ -592,11 +592,11 @@ section('update — through a real Update in the component shim');
     .flatMap((r) => (r.items ?? []).filter((i) => i.area === 'figma' && i.component === 'tag')).length;
   const listed = (res5.publish ?? '').split('\n').filter((l) => l.startsWith('tag: ')).length;
   ok(eq(pre5.sets[0]?.engines, ['0.235.0']) && want > 0 && listed === want,
-    `update/own stamp: the set's range starts at its members' 0.235.0, not the file's engine (${JSON.stringify(pre5.sets[0]?.engines)}; ${listed} of ${want} tag items; ${JSON.stringify(res5.publish)})`);
+    `update/own stamp: the set’s range starts at its members' 0.235.0, not the file’s engine (${JSON.stringify(pre5.sets[0]?.engines)}; ${listed} of ${want} tag items; ${JSON.stringify(res5.publish)})`);
   // #4381 owner decision (2026-11-20): the real run's head names that start too. The file's own `from` is today's
   // engine, so before the decision the head named no "from" while the list ran from 0.235.0.
   ok(/^Prism3 updated tag\. Engine [^,]+, from 0\.235\.0\. Token contract /.test(res5.publish ?? ''),
-    `update/head names the oldest start: a real Update's first line says "from 0.235.0" (${JSON.stringify((res5.publish ?? '').split('\n')[0])})`);
+    `update/head names the oldest start: a real Update’s first line says "from 0.235.0" (${JSON.stringify((res5.publish ?? '').split('\n')[0])})`);
 }
 
 /* ── the index the plugin bundles ────────────────────────────────────────────────────────────────────── */

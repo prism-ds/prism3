@@ -123,7 +123,7 @@ export const PALETTE_REFS: readonly NameRef[] = [
       if (!Object.keys(rc).length) b.roleColors = undefined;
     },
     effects: (b, x) => Object.entries((b.roleColors ?? {}) as Record<string, string>).filter(([, v]) => v === x).map(([r]) =>
-      (['success', 'warning', 'danger', 'info'].includes(r) ? `The ${r} color goes back to Auto.` : `The ${r} role goes back to its default palette.`)),
+      (['success', 'warning', 'danger', 'info'].includes(r) ? `The ${r} color goes back to Automatic.` : `The ${r} role goes back to its default palette.`)),
   },
   {
     // A per-mode palette swap (#1729) names a palette on both sides: the palette a mode replaces and its replacement.
@@ -193,7 +193,7 @@ export const PALETTE_REFS: readonly NameRef[] = [
     },
     effects: (b, x) => Object.entries((b.surfaces ?? {}) as ByMode).flatMap(([mode, sm]) => SURFACE_KEYS
       .filter(([k]) => isObj(sm?.[k]) && (sm![k] as { palette?: string }).palette === x)
-      .map(([, label]) => `The ${mode} ${label} goes back to Auto.`)),
+      .map(([, label]) => `The ${mode} ${label} goes back to Automatic.`)),
   },
   {
     // A pick is a `palette.step`. Removed, the pick goes back to the default rule; a pressed pick alone goes back to
@@ -232,8 +232,8 @@ export const PALETTE_REFS: readonly NameRef[] = [
       const held = heldOverrides(b, x);
       if (!held.length) return [];
       return [held.length === 1
-        ? `1 role is still overridden to it: ${held[0]} — the color can't be removed until it's re-picked.`
-        : `${held.length} roles are still overridden to it: ${held.join(', ')} — the color can't be removed until each is re-picked.`];
+        ? `1 role is still overridden to it: ${held[0]} — the color can’t be removed until it’s re-picked.`
+        : `${held.length} roles are still overridden to it: ${held.join(', ')} — the color can’t be removed until each is re-picked.`];
     },
   },
   {
@@ -242,7 +242,7 @@ export const PALETTE_REFS: readonly NameRef[] = [
     rename: (b, p, n) => { for (const g of Object.values(b.glassRoles ?? {})) if (paletteOfStep(g.palette) === p) g.palette = restep(g.palette!, n); },
     remove: () => {},
     effects: (b, x) => Object.entries(b.glassRoles ?? {}).filter(([, g]) => paletteOfStep(g.palette) === x)
-      .map(([n]) => `The ${n} glass is drawn from it — the color can't be removed until the glass is re-picked.`),
+      .map(([n]) => `The ${n} glass is drawn from it — the color can’t be removed until the glass is re-picked.`),
   },
   {
     // What an added brand's design.md last gave its modes (#6876): a record, so it follows a rename and holds no color.
@@ -362,7 +362,7 @@ export const COLUMN_REFS: readonly NameRef[] = [
     },
     remove: () => {},
     effects: (b, x) => Object.entries(b.glassRoles ?? {}).filter(([, g]) => roleNamesColumn(g.role, x))
-      .map(([n]) => `The ${n} glass is drawn from its button set — the color can't be removed until the glass is re-picked.`),
+      .map(([n]) => `The ${n} glass is drawn from its button set — the color can’t be removed until the glass is re-picked.`),
   },
   {
     field: 'customModes[].imported', kind: 'column',

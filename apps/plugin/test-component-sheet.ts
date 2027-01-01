@@ -71,14 +71,14 @@ const section = (p: SheetPlan, id: string) => p.sections.find((s) => s.id === id
 const row = (p: SheetPlan, id: string, name: string, table = 0): string[] | undefined => section(p, id)?.tables[table]?.rows.find((r) => r.name === name)?.cells.map((c) => c.text);
 const rows = (p: SheetPlan, id: string): string[][] => section(p, id)?.tables.flatMap((t) => t.rows.map((r) => [r.name, r.cells[0].text])) ?? [];
 
-console.log("what a sheet says: a component Prism3 didn't make\n");
+console.log("what a sheet says: a component Prism3 didn’t make\n");
 const chip = foreignChip(), facts = await readFacts(chip.set, chip.host), records = await readRecords(chip.set, () => null);
 const theirs = planFor({ type: 'sheet-facts', id: 1, facts: facts, records: records, brand: null, written: [] });
 is([theirs.title, theirs.path, theirs.column[0]], ['Chip', 'Components /', { title: 'Status', text: STATUS_WORDS.none }], 'plan/its name, no brand it doesn\'t have, and its status');
-is(rows(theirs, 'properties'), [['Size', 'S · L, default S'], ['State', 'Rest · Hover, default Rest'], ['Label', 'Text, default Chip'], ['Icon', 'A component, default Star, 1 preferred'], ['Show icon', 'On or off, default off'], ['Mark', 'A component, default not readable']], 'plan/properties, one of them with a default Figma can\'t find');
+is(rows(theirs, 'properties'), [['Size', 'S · L, default S'], ['State', 'Rest · Hover, default Rest'], ['Label', 'Text, default Chip'], ['Icon', 'A component, default Star, 1 preferred'], ['Show icon', 'On or off, default off'], ['Mark', 'A component, default not readable']], 'plan/properties, one of them with a default Figma can’t find');
 is([row(theirs, 'spacing', 'Whole component, padding right'), row(theirs, 'spacing', 'Whole component, padding left')], [['10 · raw', '14 · raw'], ['Space 2.5/x · 10', 'Space 2.5/x · 10']], 'plan/sizes as columns, a raw number marked raw and a variable by its own name');
 is([row(theirs, 'color', 'Whole component, fill'), row(theirs, 'color', 'Whole component, fill 2'), row(theirs, 'color', 'label, ink')], [['Brand/Main', 'Brand/Hover'], ['#000000 8% · raw', 'None'], ['#FFFFFF · raw', 'Same as Rest']], 'plan/states as columns, both paints of one fill, and a state that changes nothing');
-is(row(theirs, 'color', 'a/b, fill'), ['Not readable', 'Not readable'], 'plan/a color Figma can\'t name is not readable, never its raw color');
+is(row(theirs, 'color', 'a/b, fill'), ['Not readable', 'Not readable'], 'plan/a color Figma can’t name is not readable, never its raw color');
 is(rows(theirs, 'missing'), [['Size S, State Hover', 'No variant']], 'plan/the combination with no variant');
 const authors = (p: SheetPlan): string[] => p.sections.filter((s) => s.author).map((s) => `${s.author!.id}: ${s.title}, ${s.author!.mark}`);
 is([authors(theirs), section(theirs, 'absent')], [['purpose: Purpose, Needs an author', 'use: When to use it, and when not to, Needs an author', 'accessibility: Accessibility, Needs an author', 'writing: Writing, Needs an author'], undefined], 'plan/a section nobody has written shows its heading, marked "Needs an author" (Q4365.4 A)');
@@ -86,8 +86,8 @@ const off = planFor({ type: 'sheet-facts', id: 1, facts: facts, records: records
 is([authors(off), section(off, 'absent')?.line, section(off, 'absent')?.tables], [[], '4 sections nobody has written are left out.', []], 'option/off: none of them, and one line says how many');
 const someOff = planFor({ type: 'sheet-facts', id: 1, facts: facts, records: records, brand: null, written: ['use', 'writing', 'purpose'], leaveOut: true });
 is([someOff.sections.filter((s) => s.author).map((s) => s.author!.id), section(someOff, 'absent')?.line], [['purpose', 'use', 'writing'], '1 section nobody has written is left out.'], 'option/one somebody wrote stays on the sheet with the option off, and is not counted');
-is(rows(theirs, 'unread').map((r) => r[1]), ['label [2], fills: more than one in one text', '1 variable has no name Figma will give'], 'plan/nothing left out: each thing that couldn\'t be read is listed');
-ok(rows(theirs, 'limits').length === 13, `plan/what a file can't show is on the sheet (${rows(theirs, 'limits').length} lines)`);
+is(rows(theirs, 'unread').map((r) => r[1]), ['label [2], fills: more than one in one text', '1 variable has no name Figma will give'], 'plan/nothing left out: each thing that couldn’t be read is listed');
+ok(rows(theirs, 'limits').length === 13, `plan/what a file can’t show is on the sheet (${rows(theirs, 'limits').length} lines)`);
 is(outOfDate(theirs.print, fingerprintOf(specOfFacts(facts))), [], 'plan/the sheet keeps the print it was drawn from');
 const library = planFor({ type: 'sheet-facts', id: 1, facts: { ...facts, remote: true, whole: false }, records: { ...records, remote: true, def: 'button', stamped: 1 }, brand: null, written: [] });
 ok(!section(library, 'missing') && rows(library, 'unread').some((r) => r[1].startsWith('Which variants are missing')) && library.column.some((c) => c.title === 'Where it was read') && library.column[0].text.startsWith(STATUS_WORDS.unknown), 'plan/from a library: missing variants are not claimed, and it says why');
@@ -104,7 +104,7 @@ ok(!section(library, 'missing') && rows(library, 'unread').some((r) => r[1].star
   const cells = section(p, 'color')!.tables[0].rows.find((r) => r.name === 'Whole component, fill')!.cells;
   is(cells, [{ text: 'Brand/Main at 10%', paint: { var: 'v2', opacity: 0.1 } }, { text: 'Linear gradient, top to bottom at 20%', note: '#000000 · raw (0%) → #FFFFFF · raw (40%)' }], 'plan/a color the layer sees through says by how much, and a gradient its turn, its stops and its opacity');
   is(section(p, 'effects')!.tables[0].rows[0].cells[0], { text: 'drop shadow 0 2 4 0 #000000 20%', note: 'color Brand/Main' }, 'plan/a shadow with a variable names it, and is not called raw');
-  is(rows(p, 'anatomy').slice(1), [['mark', 'Text, shown by Show tag (1 of 2 variants) and Show alert (1 of 2 variants)'], ['dot', "Shape, which layer this is in each variant can't be told"], ['dot [2]', "Shape, when State is Rest, which layer this is in each variant can't be told"]], 'plan/both properties that show a part, and a part whose layer can\'t be told');
+  is(rows(p, 'anatomy').slice(1), [['mark', 'Text, shown by Show tag (1 of 2 variants) and Show alert (1 of 2 variants)'], ['dot', "Shape, which layer this is in each variant can’t be told"], ['dot [2]', "Shape, when State is Rest, which layer this is in each variant can’t be told"]], 'plan/both properties that show a part, and a part whose layer can’t be told');
 }
 
 {
@@ -132,7 +132,7 @@ ok(rows(ours, 'definition').some((r) => r[0] === 'States in code only' && r[1] =
 {
   // Ours, read from its library: the brand here isn't the one it was built with, so nothing of this file's definition is on it.
   const far = planFor({ type: 'sheet-facts', id: 2, facts: { ...bf, remote: true, whole: false }, records: { ...br, remote: true, plan: null, edits: [], edited: 0 }, brand: AURORA, written: [] });
-  is([far.path, section(far, 'definition'), section(far, 'differs'), far.column[0].text.split('\n')[0], row(far, 'spacing', 'Whole component, min width')?.[0]], ['Components /', undefined, undefined, STATUS_WORDS.unknown, '104 · raw'], 'plan/ours from a library: no brand, no definition and no rule of this file\'s');
+  is([far.path, section(far, 'definition'), section(far, 'differs'), far.column[0].text.split('\n')[0], row(far, 'spacing', 'Whole component, min width')?.[0]], ['Components /', undefined, undefined, STATUS_WORDS.unknown, '104 · raw'], 'plan/ours from a library: no brand, no definition and no rule of this file’s');
 }
 
 console.log('\na few variants unlike the rest (#7202)\n');
@@ -218,7 +218,7 @@ const file = (): { host: DocsHost; specs: Any; parts: Any; draw: (p?: SheetPlan,
   return { host, specs, parts, draw: (p = theirs, pause = async () => undefined, left = () => undefined) => drawSheet(host.api, specs, parts, p, { member: () => { const c = host.node('COMPONENT'); c.name = 'x'; return c; }, variable: async () => null, pause, left }) };
 };
 const f = file(), note = f.host.node('FRAME');
-note.name = "a designer's note"; note.x = 100; note.y = 40; note.resize(500, 300); f.specs.appendChild(note);
+note.name = "a designer’s note"; note.x = 100; note.y = 40; note.resize(500, 300); f.specs.appendChild(note);
 const r = await f.draw(), sheet = r.sheet as Any;
 ok(r.drawn && !r.replaced && f.specs.children.length === 2 && sheet.width === 2200, `draw/one frame, 2200 wide, on a page with no component set (${f.specs.children.map((n: Any) => n.name).join(', ')})`);
 {
@@ -358,21 +358,21 @@ console.log('\nwhat people do to it while it is still being drawn\n');
     const act = during(g, (s) => { x = pick(g, s) ?? null; if (!x) return false; was = text(x).join(); take(g, x); if (how === 'the sheet deleted') s.remove(); return true; });
     await g.draw(theirs, async () => { await act(); if (x && how === 'the draw failing') throw new Error('Figma stopped.'); }, () => { left++; }).catch(() => { threw = true; });
     const sheets = g.specs.children.filter((n: Any) => n.name === 'Chip specs (unfinished)').length, stands = how === 'the draw failing' ? 1 : 0;
-    ok(threw && !!x && alive(g, x) && was !== '' && text(x).join() === was && left === stands && sheets === stands && g.specs.children.length === stands + (where === 'to another page' ? 0 : 1), `out/${what} taken ${where}, then ${how}: it stays as it was, and nothing of the draw's is left loose`);
+    ok(threw && !!x && alive(g, x) && was !== '' && text(x).join() === was && left === stands && sheets === stands && g.specs.children.length === stands + (where === 'to another page' ? 0 : 1), `out/${what} taken ${where}, then ${how}: it stays as it was, and nothing of the draw’s is left loose`);
   }
   for (const how of ['the sheet deleted', 'the draw failing'] as const) {
     // A row is unfinished while its colors are looked up.
     const g = file(); let row: Any = null, copy: Any = null;
     const variable = async (): Promise<null> => { const s = g.specs.children[0]; if (row) return null; row = rowOf(s); if (!row) return null; copy = s.children[0].clone(); g.specs.appendChild(copy); g.specs.appendChild(row); if (how === 'the draw failing') throw new Error('Figma stopped.'); s.remove(); return null; };
     await drawSheet(g.host.api, g.specs, g.parts, theirs, { member: () => undefined, variable, pause: async () => undefined }).catch(() => undefined);
-    ok(!!row && alive(g, row) && alive(g, copy), `out/a row that isn't finished, and a copy of a piece, then ${how}: both stay`);
+    ok(!!row && alive(g, row) && alive(g, copy), `out/a row that isn’t finished, and a copy of a piece, then ${how}: both stay`);
   }
   for (const end of ['fails', 'finishes'] as const) {
     const g = file(); let note: Any = null, left = 0;
     const variable = async (): Promise<null> => { const at = note ? null : rowOf(g.specs.children[0]); if (!at) return null; note = g.host.node('TEXT'); g.host.loaded.add('Inter|Regular'); note.characters = 'a note in a row'; at.appendChild(note); if (end === 'fails') throw new Error('Figma stopped.'); return null; };
     await drawSheet(g.host.api, g.specs, g.parts, theirs, { member: () => undefined, variable, pause: async () => undefined, left: () => { left++; } }).catch(() => undefined);
     const b = await g.draw();
-    ok(!!note && alive(g, note) && b.kept === 1 && left === (end === 'fails' ? 1 : 0), `out/a note in a row that isn't finished, and the draw ${end}: the sheet stays with it, at the next draw too`);
+    ok(!!note && alive(g, note) && b.kept === 1 && left === (end === 'fails' ? 1 : 0), `out/a note in a row that isn’t finished, and the draw ${end}: the sheet stays with it, at the next draw too`);
   }
   for (const [where, go] of [['on the page', (_g: Any, s: Any) => { s.x = 9000; }], ['to another page', WHERE[1][1]], ['into a group', WHERE[2][1]]] as const) {
     const g = file(); let s: Any = null, left = 0;
@@ -453,7 +453,7 @@ console.log('\na sheet, a section or a row deleted or moved, at every point the 
       if (act !== 'deleted' && !movedOnly && (x.removed || JSON.stringify(shape(x)) !== was)) say('what was taken out changed');
       if (sheetGone) { if (res.e?.name !== 'SheetStopped' || res.e.how !== 'deleted') say('it did not end by saying the sheet was deleted'); if (live && (w.old.removed || !text(w.old).includes('From before.'))) say('the earlier sheet changed'); if (w.specs.children.length !== (act === 'deleted' ? 2 : 3)) say(`left on the page: ${page}`); }
       else if (movedOnly) { const s = res.r?.sheet as Any; if (!res.r?.drawn || s.x !== 7000 || s.y !== 90 || s.name !== 'Chip specs' || !w.old.removed) say('a moved sheet did not finish where it was put'); }
-      else if (live) { const s = res.r?.sheet as Any; if (!res.r?.cut || res.r.drawn) say('a sheet with a part gone was called drawn'); else if (!s.name.endsWith(UNFINISHED) || w.old.removed || !text(w.old).includes('From before.')) say('the earlier sheet, or the unfinished one\'s name, changed'); if (w.specs.children.length !== (act === 'deleted' ? 3 : 4)) say(`left on the page: ${page}`); }
+      else if (live) { const s = res.r?.sheet as Any; if (!res.r?.cut || res.r.drawn) say('a sheet with a part gone was called drawn'); else if (!s.name.endsWith(UNFINISHED) || w.old.removed || !text(w.old).includes('From before.')) say('the earlier sheet, or the unfinished one’s name, changed'); if (w.specs.children.length !== (act === 'deleted' ? 3 : 4)) say(`left on the page: ${page}`); }
       else if (!res.r?.drawn) say('a finished sheet was not called drawn');
     }
     for (const c of of === lastRow ? ['pause', 'variable'] : ['pause', 'variable', 'setTextStyleIdAsync', 'setFillStyleIdAsync', 'loadFontAsync']) if (!calls.has(c)) bad.push(`never tried at ${c}`);
@@ -562,7 +562,7 @@ console.log('\nfrom the selection, through main.ts\n');
   // Figma refuses to select a layer that is on another page, which a sheet can be by the time it's done.
   const show = fig.viewport.scrollAndZoomIntoView; fig.viewport.scrollAndZoomIntoView = () => { throw new Error('in scrollAndZoomIntoView: not on this page'); };
   const both = await run(); fig.viewport.scrollAndZoomIntoView = show;
-  ok(both?.completed === true && String(both.lines[0]) === 'Replaced 2 sheets for the selected component with one.' && page.children.filter((n: Any) => n.name === 'Card specs').length === 1, `main/two untouched sheets replaced by one: the result says two, even if Figma won't show the new one (${both?.lines[0]})`);
+  ok(both?.completed === true && String(both.lines[0]) === 'Replaced 2 sheets for the selected component with one.' && page.children.filter((n: Any) => n.name === 'Card specs').length === 1, `main/two untouched sheets replaced by one: the result says two, even if Figma won’t show the new one (${both?.lines[0]})`);
   sel = [set];
   ok((await run())?.lines[0] === 'Replaced the sheet for the selected component.', 'main/one sheet replaced says so as before');
   {
@@ -612,7 +612,7 @@ console.log('\nfrom the selection, through main.ts\n');
     posts.length = 0; sel = [copy()]; heard.forEach((f) => f()); await settle();
     is(picks().at(-1)?.picked?.drawn, true, 'using/the copy selected again: its sheet is on this page');
     sheet.setSharedPluginData('prism3', 'componentSheetFrom', ''); sel = []; heard.forEach((f) => f()); await settle();
-    is(picks().at(-1), { picked: null, sheets: 1 }, 'using/a sheet left unfinished isn\'t counted as drawn');
+    is(picks().at(-1), { picked: null, sheets: 1 }, 'using/a sheet left unfinished isn’t counted as drawn');
     let free = (): void => undefined; wait = new Promise((x) => { free = x; });
     posts.length = 0; sel = [copy()]; heard.forEach((f) => f()); await settle(); sel = [set]; heard.forEach((f) => f()); await settle(); free(); await settle();
     is(picks().map((p) => p.picked?.library), [false], 'using/a slow answer about an earlier selection is never the last word');

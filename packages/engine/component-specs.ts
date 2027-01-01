@@ -505,7 +505,7 @@ export const projectComponentSpecs = (defs: readonly ComponentDef[]) => ({
 // ---- markdown ---------------------------------------------------------------------------------
 
 const code = (s: string) => `\`${s}\``;
-const whereText = (w: SpecWhere): string => Object.entries(w).map(([a, v]) => `${a}=${v}`).join(', ') || 'every member';
+const whereText = (w: SpecWhere): string => Object.entries(w).map(([a, v]) => `${a}=${v}`).join(', ') || 'every variant';
 const valueText = (v: SpecValue): string =>
   'token' in v ? `${code(v.token)}${v.px === undefined ? '' : ` · ${v.px}px`}` : !('px' in v) ? `computed: ${v.rule}` : `${v.px}px (${v.source}${'rule' in v ? `: ${v.rule}` : ''})`;
 const LABEL: Record<SpecProperty, string> = {
@@ -525,18 +525,18 @@ export const DEFAULT_SETTINGS_NOTE = 'The token names and px values here are the
 
 export const renderSpecsMarkdown = (spec: ComponentSpec | undefined, hidden: ReturnType<typeof partsBuiltHidden> = new Map()): string[] => {
   if (!spec) return [];
-  const out: string[] = ['## Specs', '', `Generated from the plan that builds the design-file component: ${spec.members} member${spec.members === 1 ? '' : 's'}. Values are token names; a px value appears only where the build writes a number.`, '', DEFAULT_SETTINGS_NOTE, ''];
+  const out: string[] = ['## Specs', '', `Generated from the plan that builds the design-file component: ${spec.members} variant${spec.members === 1 ? '' : 's'}. Values are token names; a px value appears only where the build writes a number.`, '', DEFAULT_SETTINGS_NOTE, ''];
 
   out.push('### Anatomy', '', '| Part | Kind | In |', '| --- | --- | --- |');
   for (const p of spec.anatomy) {
-    const inText = p.members === spec.members ? 'every member' : p.when ? Object.entries(p.when).map(([a, vs]) => `${a}=${vs.join(' or ')}`).join(', ') : `${p.members} of ${spec.members} members`;
+    const inText = p.members === spec.members ? 'every variant' : p.when ? Object.entries(p.when).map(([a, vs]) => `${a}=${vs.join(' or ')}`).join(', ') : `${p.members} of ${spec.members} variants`;
     const off = hidden.get(p.part);
     out.push(`| ${code(p.part)} | ${p.kind} | ${inText}${off ? `, hidden at ${off.axis}=${off.values.join(' or ')}` : ''} |`);
   }
-  if (spec.codeOnlyStates.length) out.push('', `Code-only states, with no design-file member: ${spec.codeOnlyStates.map(code).join(', ')}.`);
+  if (spec.codeOnlyStates.length) out.push('', `Code-only states, with no design-file variant: ${spec.codeOnlyStates.map(code).join(', ')}.`);
   out.push('');
 
-  out.push('### Spacing and size', '', 'Padding reads top / right / bottom / left when its sides differ.', '', `Keyed by ${spec.redlineKey.map(code).join(', ') || 'nothing: one row covers every member'}.`, '');
+  out.push('### Spacing and size', '', 'Padding reads top / right / bottom / left when its sides differ.', '', `Keyed by ${spec.redlineKey.map(code).join(', ') || 'nothing: one row covers every variant'}.`, '');
   for (const row of spec.redlines) {
     if (!row.parts.length) continue;
     out.push(`**${whereText(row.where)}**`, '', '| Part | Padding | Gap | Height | Width | Min width | Other |', '| --- | --- | --- | --- | --- | --- | --- |');
@@ -552,12 +552,12 @@ export const renderSpecsMarkdown = (spec: ComponentSpec | undefined, hidden: Ret
   }
 
   if (spec.type.some((r) => r.parts.length)) {
-    out.push('### Type', '', `Keyed by ${spec.typeKey.map(code).join(', ') || 'nothing: one row covers every member'}.`, '', '| Members | Part | Text style |', '| --- | --- | --- |');
+    out.push('### Type', '', `Keyed by ${spec.typeKey.map(code).join(', ') || 'nothing: one row covers every variant'}.`, '', '| Variants | Part | Text style |', '| --- | --- | --- |');
     for (const row of spec.type) for (const p of row.parts) out.push(`| ${whereText(row.where)} | ${code(p.part)} | ${code(p.textStyle)} |`);
     out.push('');
   }
 
-  out.push('### Color', '', `Keyed by ${spec.colorKey.map(code).join(', ') || 'nothing: one row covers every member'}.`, '');
+  out.push('### Color', '', `Keyed by ${spec.colorKey.map(code).join(', ') || 'nothing: one row covers every variant'}.`, '');
   for (const row of spec.colors) {
     if (!row.parts.length) continue;
     out.push(`**${whereText(row.where)}**`, '', '| Part | Fill | Stroke | Ink | Icon |', '| --- | --- | --- | --- | --- |');
@@ -577,7 +577,7 @@ export const renderSpecsMarkdown = (spec: ComponentSpec | undefined, hidden: Ret
         const where = (n.where ?? []).map((w) => `${code(Object.entries(w.when).map(([a, x]) => `${a}=${x}`).join(', '))} takes ${code(Object.entries(w.set).map(([a, x]) => `${a}=${x}`).join(', '))}`);
         out.push(`- ${code(n.part)} nests ${code(n.component)}${variant ? ` at ${code(variant)}` : ''}${when.length ? `; ${when.join(', ')}` : ''}${where.length ? `; ${where.join(', ')}` : ''}${n.follows.length ? `; follows ${n.follows.map(code).join(', ')}` : ''}${n.exposes.length ? `; exposes ${n.exposes.map(code).join(', ')}` : ''}`);
       } else if (n.kind === 'fixed') {
-        out.push(`- ${code(n.part)} holds ${n.components.map(code).join(', ')}, by member; it is not a swap`);
+        out.push(`- ${code(n.part)} holds ${n.components.map(code).join(', ')}, by variant; it is not a swap`);
       } else if (n.kind === 'swap') {
         out.push(`- ${code(n.part)} is a swap slot, property ${code(n.property)}${n.visibility ? `, shown by ${code(n.visibility)}` : ''}${n.default ? `, default ${code(n.default)}` : ''}`);
       } else {
