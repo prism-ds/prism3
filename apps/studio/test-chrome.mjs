@@ -1061,7 +1061,7 @@ const CONTROL_KINDS = [['p3-brand', 'brand switcher'], ['p3-verdict', 'verdict']
   // #5484: a status color's tile on Palettes.
   ['p3-stile', 'status tile'],
   // #5484 (Grays A): a step of the gray ramp, which copies its hex.
-  ['p3-gramp-step', 'ramp step'],
+  ['p3-gramp-step', 'ramp step'], ['p3-sqk-copy', 'ramp step'],
   // S6.3's value picker, first measured open on Depth & motion (S9.2): each value is a button of its own.
   ['p3-vpick', 'picker value'],
   // S13.1: the brand menu's import box; S12: the start window's paste (measured since S13.1 counts every textarea).
@@ -22059,6 +22059,16 @@ console.log(`\n#2487 names, landmarks, the selected segment and the display-only
             `${where} / ${place}: the preview body is a Tab stop exactly when it scrolls and holds nothing a keyboard reaches (${JSON.stringify(r)})`);
           if (w === 380) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'), WAIT);
         }
+        // #5484: in the plugin every place that scrolls has something to reach now, Palettes' steps included, so the frame is
+        // also given a tall body with nothing in it to reach.
+        step = 'a tall body with no controls';
+        if (w === 380) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'), WAIT);
+        await page.evaluate(() => { const tall = document.createElement('div'); tall.style.height = '4000px'; document.querySelector('[data-p3="preview-body"]').replaceChildren(tall); });
+        await settle(page);
+        await page.waitForTimeout(120);
+        const bare = await bodyRead(page);
+        ok(!!bare && bare.scrolls && bare.reachable === 0 && bare.tabindex === '0', `${where}: a scrolling preview body with nothing to reach is a Tab stop (${JSON.stringify(bare)})`);
+        if (bare?.scrolls && bare.reachable === 0) seen.stop++;
         ok(seen.stop > 0, `${where}: some place drew a scrolling preview body with nothing to reach, so the stop was measured (${JSON.stringify(seen)})`);
         ok(seen.held > 0, `${where}: some place drew a scrolling preview body that holds controls, so the stop's absence was measured (${JSON.stringify(seen)})`);
         ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -38849,7 +38859,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]
     });
     step = 'before';
     const was = await read();
-    ok(was.anchor.length === 1 && was.pin.length === 0 && JSON.stringify(was.legend) === '["Your brand color"]',
+    ok(was.anchor.length === 1 && was.pin.length === 0 && JSON.stringify(was.legend) === '["Your brand color","Press a step to copy its hex."]',
       `${where}: #5484 with no added color, one step is marked and the legend names it (${JSON.stringify(was)})`);
     step = 'adding a color';
     const pins = page.locator('[data-p3="lever-primary-pins"]');
@@ -38861,17 +38871,95 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]
     ok(now.pin.length === 1 && row.includes(`Step ${at}`), `${where}: #5484 the added color's step is marked, the one its row says (${at}, ${JSON.stringify(row)})`);
     ok(now.anchor.length === 1 && now.anchor[0].edge === 'solid' && now.pin[0]?.edge === 'dashed' && now.anchor[0].shape === 'p3-ancmark' && now.pin[0]?.shape === 'p3-pinmark'
       && now.anchor[0].said === ' (anchor)' && now.pin[0]?.said === ' (added)', `${where}: #5484 the two marks are told apart by edge, shape and words (${JSON.stringify([now.anchor, now.pin])})`);
-    ok(JSON.stringify(now.legend) === '["Your brand color","A color you added"]', `${where}: #5484 the legend names both marks (${JSON.stringify(now.legend)})`);
+    ok(JSON.stringify(now.legend) === '["Your brand color","A color you added","Press a step to copy its hex."]', `${where}: #5484 the legend names both marks (${JSON.stringify(now.legend)})`);
     step = 'removing it';
     await hooks.click(pins.locator('[data-p3="pin-remove"]'));
     const gone = await read();
-    ok(gone.pin.length === 0 && JSON.stringify(gone.legend) === '["Your brand color"]', `${where}: #5484 removing the color takes its mark away (${JSON.stringify(gone)})`);
+    ok(gone.pin.length === 0 && JSON.stringify(gone.legend) === '["Your brand color","Press a step to copy its hex."]', `${where}: #5484 removing the color takes its mark away (${JSON.stringify(gone)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 5484-ramp-marks
+// =============================================================================================
+// #5484 — A PRESS ON A PALETTES STEP COPIES ITS HEX (the owner's round three)
+// =============================================================================================
+// EXPECTED: each hex as the emission has it, read from `out/prism3.tokens.json`, never from the page. MUTATIONS, by name: the
+// square's press dropped → `pressing a square`; a step left copying the color it was drawn with → `after the brand color
+// changes`; a stop for every step → `one Tab stop`.
+if (runs('5484-hex')) {
+console.log(`\n#5484 — a press on a Palettes step copies its hex\n${'='.repeat(78)}`);
+const tree = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.tokens.json'), 'utf8')), ramps = tree[Object.keys(tree).find((k) => !k.startsWith('$'))].core.palette;
+const hexOf = (p, step) => { const v = ramps[p]?.[step]?.$value; return (typeof v === 'string' ? v : v?.hex)?.slice(0, 7).toLowerCase(); };
+for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900, 'dark'], ['figma', 380, 640, 'light']]) {
+  const where = `${host} ${theme} ${w} / #5484 hex`;
+  const { ctx, page, errors } = await open({ host, theme, w, h });
+  const step = (p, n) => page.locator(`[data-p3="palette"][data-palette="${p}"] [data-p3="ramp-step"]`).nth(n);
+  const copied = () => page.evaluate(() => window.__copied.at(-1) ?? null);
+  const show = async (pane) => { if (onePane(w)) await hooks.click(page.locator(pane === 'preview' ? '[data-p3="pane-toggle-preview"]' : '[data-p3="pane-toggle-settings"]')); };
+  try {
+    await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+    await goPlace(page, 'color-palettes');
+    await show('preview');
+    await settle(page);
+    const said = [];
+    for (const [p, n, key] of [['primary', 9, '450'], ['primary', 0, '025'], ['neutral', 19, '950'], ['danger', 10, '500']]) {
+      await hooks.click(step(p, n));
+      await page.waitForFunction(() => document.getElementById('sg-copy-status')?.textContent === 'Copied', null, { timeout: 5000 }).catch(() => {});
+      const got = await copied(), r = await page.evaluate(() => ({ live: document.getElementById('sg-copy-status')?.textContent, marked: document.querySelectorAll('[data-p3="ramp-step"][data-copied]').length }));
+      if (!hexOf(p, key) || got !== hexOf(p, key) || r.live !== 'Copied' || !r.marked) said.push(`${p} ${key}: ${got}, emitted ${hexOf(p, key)}, ${JSON.stringify(r)}`);
+    }
+    ok(said.length === 0, `${where}: pressing a step copies the hex the files have, and says Copied${said.length ? ` — ${said.join('; ')}` : ''}`);
+    await hooks.click(page.locator('[data-p3="palette"][data-palette="primary"] .p3-sq').nth(12));
+    await settle(page);
+    ok(await copied() === hexOf('primary', '600'), `${where}: pressing a square copies as its label does (${await copied()}, emitted ${hexOf('primary', '600')})`);
+    await hooks.click(page.locator('[data-p3="alpha-ramp"] [data-p3="ramp-step"]').nth(2));
+    await settle(page);
+    ok(await copied() === '#0000001a', `${where}: an alpha step copies its eight digits (${await copied()})`);
+    const look = await page.evaluate(() => { const r = [...document.querySelectorAll(':is([data-p3="palette"], [data-p3="alpha-ramp"])')].filter((x) => x.querySelector('[data-p3="ramp-step"]')), b = [...document.querySelectorAll('[data-p3="ramp-step"]')];
+      return { ramps: r.length, stops: r.map((x) => x.querySelectorAll('[data-p3="ramp-step"][tabindex="0"]').length), small: b.filter((x) => x.getBoundingClientRect().height < 24 || x.getBoundingClientRect().width < 24).length,
+        cut: b.filter((x) => [...x.children].some((c) => !c.matches('.p3-sr') && c.scrollWidth > c.clientWidth + 1)).length, split: b.filter((x) => x.dataset.copy.length === 7).map((x) => x.querySelector('.p3-sqk-hex')).filter((n) => { const g = document.createRange(); g.selectNodeContents(n); return new Set([...g.getClientRects()].map((q) => Math.round(q.top))).size !== 1; }).length, name: document.querySelector('[data-palette="primary"] [data-anchor] [data-p3="ramp-step"]').getAttribute('aria-label'), hints: [...document.querySelectorAll('[data-p3="palette-legend"]')].filter((x) => /Press a step to copy its hex\.$/.test(x.textContent)).length, legends: document.querySelectorAll('[data-p3="palette-legend"]').length }; });
+    ok(look.ramps >= 8 && look.stops.every((n) => n === 1), `${where}: each ramp is one Tab stop (${JSON.stringify(look.stops)})`);
+    ok(look.small === 0 && look.cut === 0 && look.split === 0, `${where}: every step is 24px or more each way, with nothing cut and each six-digit hex on one line (${look.small} small, ${look.cut} cut, ${look.split} split)`);
+    ok(look.name === `450, your brand color: copy ${hexOf('primary', '450')}` && look.hints === look.legends && look.legends > 0, `${where}: a step is named by its number, its mark and its hex, and each ramp says what a press does (${JSON.stringify([look.name, look.hints, look.legends])})`);
+    const at = () => page.evaluate(() => { const r = document.activeElement.closest('[data-p3="palette"]'); return r ? [...r.querySelectorAll('[data-p3="ramp-step"]')].indexOf(document.activeElement) : null; });
+    await step('primary', 9).focus();
+    const seen = [];
+    for (const k of ['ArrowRight', 'ArrowUp', 'Home', 'End']) { await page.keyboard.press(k); seen.push(await at()); }
+    const per = w === 1280 || w === 760 ? 10 : 5;
+    ok(JSON.stringify(seen) === JSON.stringify([10, 10 - per, 0, 19]), `${where}: the arrows move a step and a row, and Home and End to the ends (${JSON.stringify(seen)})`);
+    await page.keyboard.press('Enter');
+    await settle(page);
+    ok(await copied() === hexOf('primary', '950'), `${where}: Enter copies (${await copied()})`);
+    await show('settings');
+    await hooks.fill(page.locator('[data-p3="primary-hex"]'), '#b3261e');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    await show('preview');
+    await settle(page);
+    const own = page.locator('[data-palette="primary"] [data-anchor] [data-p3="ramp-step"]');
+    await hooks.click(own);
+    await settle(page);
+    ok(await copied() === '#b3261e' && /copy #b3261e$/.test(await own.getAttribute('aria-label')), `${where}: after the brand color changes, its step copies the new one (${await copied()}, ${await own.getAttribute('aria-label')})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+// Where copying is blocked, the hex is selected and the step keeps its number.
+{
+  const where = 'web light 1280 / #5484 hex';
+  const { ctx, page } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('blocked'); } } }); document.execCommand = () => false; });
+    await goPlace(page, 'color-palettes');
+    const b = page.locator('[data-p3="palette"][data-palette="primary"] [data-p3="ramp-step"]').first();
+    await hooks.click(b);
+    await page.waitForFunction(() => /blocked/.test(document.getElementById('sg-copy-status')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    const got = await page.evaluate(() => ({ sel: String(getSelection()), said: document.getElementById('sg-copy-status')?.textContent }));
+    ok(got.sel === hexOf('primary', '025') && /blocked/.test(got.said) && /^025/.test(await b.textContent()), `${where}: where copying is blocked, the hex is selected and the step keeps its number (${JSON.stringify(got)})`);
+  } catch (e) { ok(false, `${where}: the blocked case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
+} // 5484-hex
 
 if (runs('5484-sweep')) {
 console.log(`\n#5484 — every Color and Type row: no doubled word, no shared title, every copied name a real token\n${'='.repeat(78)}`);
