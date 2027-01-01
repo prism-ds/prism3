@@ -427,8 +427,13 @@ const NOT_CARRIED_WANT: Record<string, string[]> = {
 };
 // Each one's miss, typed whole: what it names and why.
 const MISS_WANT: Record<string, RegExp> = {
-  'its own-size distance': /: its own-size distance is not written yet, because Figma's property for it is not named \(#2857\)$/,
+  'its own-size distance': /: its own-size distance is not written, because a Figma slide takes a number, not a share of the element$/,
 };
+const TRAVEL_LINE = 'No Figma style for step or settle: each moves between two places.';
+// #2857: the two general patterns Theme previews that only travel are said in the run. Typed. MUTATION: `travelOnly` left
+// empty → `#2857 the run says`.
+ok(JSON.stringify(animationStylesLeftNotes(first)) === JSON.stringify([TRAVEL_LINE]),
+  `#2857 the run says step and settle get no Figma style, and no component's travel (${JSON.stringify(animationStylesLeftNotes(first))})`);
 const stamped = (h: typeof host, name: string): string[] => { const raw = h.styles.find((s) => s.name === name)?.getSharedPluginData('prism3', 'animation-not-carried'); return raw ? JSON.parse(raw) : []; };
 const stampOff = host.styles.filter((s) => JSON.stringify(stamped(host, s.name).sort()) !== JSON.stringify([...(NOT_CARRIED_WANT[s.name] ?? [])].sort())).map((s) => `${s.name}: ${JSON.stringify(stamped(host, s.name))}`);
 ok(stampOff.length === 0, `#4765: each style carries the list of what it doesn't carry yet, and only those four do, the own-size distances (off: ${stampOff.slice(0, 3).join('; ') || 'none'})`);
@@ -693,7 +698,7 @@ const migrated = (styles: readonly ShimAnimationStyle[], ids: Map<string, string
   const left = SPACED_TRAVELS.map((n) => h.styles.find((st) => st.name === n)?.animationEntries.map((e) => e.styleId));
   ok(JSON.stringify(left) === '[["Opacity"],["Opacity"],["Opacity"]]' && JSON.stringify(r.noLongerWritten) === JSON.stringify(SPACED_TRAVELS),
     `Q-MF3: the travel styles an earlier build wrote are left as they were, never rewritten, and listed as no longer written (hold ${JSON.stringify(left)}; listed ${JSON.stringify(r.noLongerWritten)})`);
-  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(['3 animation styles the brand no longer writes: Tabs / select / underline / default, Switch / toggle / thumb / default, Segmented / select / pill / default.']),
+  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(['3 animation styles the brand no longer writes: Tabs / select / underline / default, Switch / toggle / thumb / default, Segmented / select / pill / default.', TRAVEL_LINE]),
     `Q-MF3: the run's summary lists them once, in one line (${JSON.stringify(animationStylesLeftNotes(r))})`);
   ok(m.plays?.name === 'Toast/enter/default' && JSON.stringify(m.plays.animationEntries.map((e) => e.styleId)) === JSON.stringify(['Opacity', 'Position']),
     `#4764: a frame playing "Toast / enter / default" still plays it, now "Toast/enter/default" with the plan's entries (${JSON.stringify([m.plays?.name, m.plays?.animationEntries.map((e) => e.styleId)])})`);
@@ -838,7 +843,7 @@ const filling = (v: ShimVar[]) => shimOf(v, HOST_KINDS, HOST_PROPS, undefined, F
     && toast.animationEntries[1]?.props.duration === 0.5 && JSON.stringify(r.kept) === '["Toast/enter/default"]'
     && otherAfter.length === otherBefore.length && otherAfter.length > 0 && !otherAfter.some((id) => otherBefore.includes(id)),
     `Q-MF4: a hand-edited style is kept as the designer left it, and named, while the others are rewritten (kept ${JSON.stringify(r.kept)}; Toast/enter holds ${JSON.stringify(toast.animationEntries.map((e) => [e.styleId, e.props.duration]))}; Toast/exit rewritten: ${!otherAfter.some((id) => otherBefore.includes(id))})`);
-  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(["Kept your edits to 1 animation style: Toast/enter/default. Prism3 didn't rewrite it."]),
+  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(["Kept your edits to 1 animation style: Toast/enter/default. Prism3 didn't rewrite it.", TRAVEL_LINE]),
     `Q-MF4: the run's summary reports the kept style (${JSON.stringify(animationStylesLeftNotes(r))})`);
   const again = await apply('a second run after the hand edit', plan, h);
   ok(JSON.stringify(again.kept) === '["Toast/enter/default"]' && toast.animationEntries[1]?.props.duration === 0.5,
@@ -857,7 +862,7 @@ const filling = (v: ShimVar[]) => shimOf(v, HOST_KINDS, HOST_PROPS, undefined, F
     && theirs.getSharedPluginData('prism3', 'owned') === '' && theirs.getSharedPluginData('prism3', 'animation-written') === ''
     && h.styles.filter((st) => st.name === 'Toast/enter/default').length === 1 && r.created === 59 && JSON.stringify(r.theirs) === '["Toast/enter/default"]',
     `Q-MF4: an unmarked style under a row's name keeps its entries, description and lack of a mark, is named, and gets no twin (theirs ${JSON.stringify(r.theirs)}; created ${r.created}; holds ${JSON.stringify(theirs.animationEntries.map((e) => e.styleId))}; mark ${JSON.stringify(theirs.getSharedPluginData('prism3', 'owned'))})`);
-  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(['Toast/enter/default: a style of yours already has this name, so Prism3 left it alone.']),
+  ok(JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify(['Toast/enter/default: a style of yours already has this name, so Prism3 left it alone.', TRAVEL_LINE]),
     `Q-MF4: the run's summary reports the stranger's style (${JSON.stringify(animationStylesLeftNotes(r))})`);
 }
 {
@@ -888,7 +893,7 @@ for (const added of [0, 1]) {
   const left = toast.animationEntries.length;
   toast.addAnimationEntryAsync = add;
   const r = await apply('the run after the close', plan, h);
-  ok(closed && left === added && JSON.stringify(toast.animationEntries.map((e) => e.styleId)) === '["Opacity","Position"]' && JSON.stringify(r.kept) === '[]' && animationStylesLeftNotes(r).length === 0,
+  ok(closed && left === added && JSON.stringify(toast.animationEntries.map((e) => e.styleId)) === '["Opacity","Position"]' && JSON.stringify(r.kept) === '[]' && JSON.stringify(animationStylesLeftNotes(r)) === JSON.stringify([TRAVEL_LINE]),
     `#6019 closed after ${added}: the style left with ${left} of 2 entries is written whole by the next run, and no edit is reported (holds ${JSON.stringify(toast.animationEntries.map((e) => e.styleId))}; kept ${JSON.stringify(r.kept)})`);
 }
 {
@@ -943,7 +948,7 @@ for (const added of [0, 1]) {
     'Q: a style of yours already has this name, so Prism3 left it alone.',
     'R: a style of yours already has this name, so Prism3 left it alone.',
     "2 more styles of yours already have Prism3's names, so Prism3 left them alone.",
-  ]) && JSON.stringify(animationStylesLeftNotes(first)) === '[]',
+  ]) && JSON.stringify(animationStylesLeftNotes(first)) === JSON.stringify([TRAVEL_LINE]),
     `Q-MF4: five kept and five strangers read three names each and a count, and a clean run says nothing (${JSON.stringify(animationStylesLeftNotes(many))})`);
 }
 // Q-MF3 A (2026-12-07): the no-longer-written line's singular and overflow forms, on typed results (owner-approved 2026-12-07).
