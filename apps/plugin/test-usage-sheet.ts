@@ -296,16 +296,16 @@ const undrawn = (plan: UsagePlan, frame: Any): string[] => {
     const was = O.host.writes + O.host.reads - b, wrote = O.host.writes - w1, panel = O.page.children.find((k: Any) => k.name.endsWith(' usage')), pn = layers(panel).length;
     panel.remove(); t.remove();
     if (n > pn || calls > was) over.push(`${x.id}: ${n} layers and ${calls} calls, over ${pn} and ${was}`);
-    if (writes > wrote * 1.65) heavy.push(`${x.id}: ${writes} writes, over ${wrote}`);
+    if (writes > wrote * 1.75) heavy.push(`${x.id}: ${writes} writes, over ${wrote}`);
     sum.sheets[0] += n; sum.sheets[1] += calls; sum.sheets[2] += writes; sum.panel[0] += pn; sum.panel[1] += was; sum.panel[2] += wrote;
   }
   is(missed, [], `every/all ${leads.length} components draw with nothing missed`);
   is(lost.slice(0, 5), [], 'every/no planned word is left undrawn');
   is(over, [], 'cost/no component’s sheets take more layers or more calls to Figma than its panel');
   // Reads outnumber writes about fifteen to one, so writes are held apart. The ceilings are typed: most components make more than their
-  // panel, Icon button the most more, at 1.6 times.
-  is(heavy, [], 'cost/no component writes more than 1.65 times what its panel did');
-  ok(sum.sheets[2] <= sum.panel[2] * 1.1, `cost/all of them together write at most 1.1 times what the panels did (${sum.sheets[2]}; the panels, ${sum.panel[2]})`);
+  // panel, Icon button the most more, at 1.7 times with the four places for a brand's words (#7135).
+  is(heavy, [], 'cost/no component writes more than 1.75 times what its panel did');
+  ok(sum.sheets[2] <= sum.panel[2] * 1.15, `cost/all of them together write at most 1.15 times what the panels did (${sum.sheets[2]}; the panels, ${sum.panel[2]})`);
   console.log(`    ${leads.length} components: sheets ${sum.sheets[0]} layers, ${sum.sheets[1]} calls; panels ${sum.panel[0]} layers, ${sum.panel[1]} calls`);
 }
 

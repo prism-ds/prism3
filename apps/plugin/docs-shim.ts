@@ -71,6 +71,8 @@ export class DocsHost {
   failInstance = Infinity;
   /** Whether the host refuses to turn a layer on through its property. */
   refuseShow = false;
+  /** Refuse to put `n` in `into`, or, with no `into`, to remove it. */
+  refuseMove: ((n: Any, into?: Any) => boolean) | null = null;
   /** A component the host won't give back, as one deleted from a library it came from. */
   unreadable: ((main: Any) => boolean) | null = null;
   /** On: an instance lists none of its component's properties, as Figma does until the turn after the part was made (#4900). */
@@ -102,6 +104,7 @@ export class DocsHost {
       insertChild: (i: number, c: Any) => {
         if (type === 'TEXT') throw new Error('in appendChild: a text has no children');
         if (host.instanceAbove(self, true)) throw new Error('in appendChild: Cannot move node. New parent is an instance or is inside of an instance');
+        if (host.refuseMove?.(c, self)) throw new Error('in insertChild: refused');
         host.writes++;
         const at = c.parent?._kids.indexOf(c) ?? -1;
         if (at >= 0) c.parent._kids.splice(at, 1);
@@ -111,6 +114,7 @@ export class DocsHost {
       _setParent: (p: Any) => { raw.parent = p; },
       remove: () => {
         if (host.instanceAbove(raw.parent, true)) throw new Error('in remove: Removing this node is not allowed');
+        if (host.refuseMove?.(self)) throw new Error('in remove: refused');
         host.writes++;
         const at = raw.parent?._kids.indexOf(self) ?? -1;
         if (at >= 0) raw.parent._kids.splice(at, 1);

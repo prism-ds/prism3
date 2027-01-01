@@ -29,7 +29,8 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
-import { DOC_PANEL_NS, leadsPanel, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelItems, panelPrint, panelRead, panelUnedited, printV5, readPanelTag, recordBarePrints, rerecordDocPanels, usageModes, writePanelTag } from './src/doc-panel';
+import { DOC_PANEL_NS, leadsPanel, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelItems, panelPrint, printV5, readPanelTag, recordBarePrints, rerecordDocPanels, usageModes, writePanelTag } from './src/doc-panel';
+import { sheetsRead, usageUnedited, writtenPlaces } from './src/usage-read';
 import { docPanelDue, drawDocPanel, leftLine } from './src/usage-draw';
 import { planUsage } from './src/usage-plan';
 import { earlierBox, isEarlierDocs, settleEarlier, settleSheets } from './src/sheet-place';
@@ -37,6 +38,7 @@ import { earlierIn } from './src/earlier-docs';
 import { settleRtl } from './src/rtl-block';
 import { isRtlNode, seatNewSet } from './src/canvas-furniture';
 import { readSetMark, movedSetsOf } from './src/set-moved';
+import { WORDS_KEY, placesOn } from './src/brand-words';
 import { STAMP_KEY } from './src/write-components';
 import { mainsOf, shownOn } from './src/shown-words';
 import { USAGE_EDITS, editedPanels, panelsCleanCount } from './src/panel-census';
@@ -341,7 +343,8 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   const o = await f0.draw();
   is([o.replaced, o.kept, s.removed, s.findAll((x: Any) => x.characters === 'Our own words.').length], [0, ['Divider usage (edited)'], false, 1], '#6881 usage/a reworded row keeps its sheet, words and all');
   // A SHEET THE BUILD BEFORE DREW: its print never read the words.
-  const age = async (n: Any): Promise<void> => n.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PRINT, await printV5(n));
+  // It had no places for a brand's words either (#7135).
+  const age = async (n: Any): Promise<void> => { for (const x of placesOn(n)) (x as Any).setSharedPluginData('prism3', WORDS_KEY, ''); n.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PRINT, await printV5(n)); };
   f0 = await file(); await f0.draw(); const same = f0.sheets(); await age(same);
   is([await clean(), (await editedPanels({ root: f0.api.root } as Any, [same], USAGE_EDITS, async () => undefined)).map((x) => x.unsure)], [0, [true]], '#6881 earlier build/on its own it can’t be told: Clean up leaves it, and Docs is told so');
   const again = await f0.draw();
@@ -379,6 +382,8 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
 const typeable = (n: Any, examples: boolean): Any[] => { const inside = new Set(n.findAll((x: Any) => x.name === 'specimen').flatMap((x: Any) => x.findAll((t: Any) => t.type === 'TEXT'))); return n.findAll((x: Any) => x.type === 'TEXT' && inside.has(x) === examples); };
 const retype = (f: F, t: Any, words = 'Our own words.'): void => { f.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = words; };
 const holding = (f: F, words = 'Our own words.'): number => f.host.pages.flatMap((p: Any) => p.findAll((t: Any) => t.type === 'TEXT' && t.characters === words)).length;
+/** Words typed in a place for a brand's own are carried to the new sheet, and need no copy of the old one (#7135). */
+const carried = async (f: F): Promise<boolean> => (await writtenPlaces(f.sheets())).length > 0;
 const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)).length;
 {
   // #6887: somebody types while the new sheet is drawn, at one wait after another, on the sheet that was there and on the new one.
@@ -397,7 +402,7 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
       points++;
       if (holding(f) !== 1 || (which === 'old' && o.kept[0] !== 'Divider usage (edited)' && !old.removed && old !== f.sheets() && copies(f) !== 1)) lost.push(`wait ${at}`);
       await f.draw(); if (holding(f) !== 1) lost.push(`wait ${at}, one draw later`);
-      await f.draw(); await f.draw(); if (copies(f) !== 1) piled.push(`wait ${at}: ${copies(f)}`);
+      await f.draw(); await f.draw(); if (copies(f) !== (await carried(f) ? 0 : 1)) piled.push(`wait ${at}: ${copies(f)}`);
     }
     ok(points > 5, `#6887 ${which}/premise: somebody typed at ${points} points of the draw`);
     is(lost, [], `#6887 ${which}/words typed on the ${which} sheet while it’s drawn are kept, by this draw and the next`);
@@ -423,7 +428,7 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
     let painted = 0; const all = (): void => { for (const p of f.host.pages) for (const c of p.children) if (c.type === 'FRAME') repaint(c); }, put = f.page.appendChild;
     f.host.wait = all; Object.defineProperty(f.page, 'appendChild', { configurable: true, value: (c: Any) => { put(c); all(); } });
     const kept: string[] = []; for (let i = 0; i < 4; i++) { const o = await f.draw(); kept.push(...o.kept); }
-    is([painted > 0, kept, copies(f), await panelRead(f.sheets())], [true, [], 0, 'same'], '#6887 untouched/drawn four times while Figma repaints it: no copy, and it reads as nobody’s');
+    is([painted > 0, kept, copies(f), await sheetsRead(f.sheets())], [true, [], 0, 'same'], '#6887 untouched/drawn four times while Figma repaints it: no copy, and it reads as nobody’s');
   }
   // Somebody else's edit, which reaches this computer only once the draw hands the thread back (a real file, 2026-12-30).
   for (const which of ['old', 'new', 'nobody'] as const) {
@@ -473,13 +478,13 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
   // #6886, owner decision 2026-12-29: words typed on an example are an edit of its sheet.
   const f = await file('button'), examples = async (): Promise<Any[]> => { await f.draw(); return typeable(f.sheets(), true); };
   const all = await examples(), s = f.sheets();
-  const same = await panelUnedited(null, s), missed: string[] = [];
-  for (const t of all) { const was = t.characters; retype(f, t); if (await panelUnedited(null, s)) missed.push(`${t.parent.name}/${t.name}`); retype(f, t, was); }
-  is([all.length > 10, same, missed, await panelUnedited(null, s)], [true, true, [], true], `#6886 usage/each of ${all.length} words on its examples counts, and put back it doesn’t`);
+  const same = await usageUnedited(null, s), missed: string[] = [];
+  for (const t of all) { const was = t.characters; retype(f, t); if (await usageUnedited(null, s)) missed.push(`${t.parent.name}/${t.name}`); retype(f, t, was); }
+  is([all.length > 10, same, missed, await usageUnedited(null, s)], [true, true, [], true], `#6886 usage/each of ${all.length} words on its examples counts, and put back it doesn’t`);
   // The sheets a build before drew: whatever their print says, no build wrote a word on an example.
   retype(f, all[0]); s.setSharedPluginData(DOC_PANEL_NS, 'docExamples', '');
-  const reads: unknown[] = [await panelRead(s)];
-  s.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PRINT, await printV5(s)); reads.push(await panelRead(s));
+  const reads: unknown[] = [await sheetsRead(s)];
+  s.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PRINT, await printV5(s)); reads.push(await sheetsRead(s));
   is(reads, ['edited', 'edited'], '#6886 earlier build/a retyped example is known to be somebody’s');
   const o = await f.draw();
   is([o.kept, s.removed, holding(f)], [['Buttons usage (edited)'], false, 1], '#6886 usage/and the next draw keeps the sheet');
@@ -497,7 +502,7 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
   is([kept, copies(f)], [[], 0], '#6886 untouched/a sheet nobody typed on leaves no copy: drawn again, its component reworded, or its component unreadable');
   // Its component can't be read, and nothing says what the examples said: kept, and not called edited.
   const s = f.sheets(); s.setSharedPluginData(DOC_PANEL_NS, 'docExamples', ''); f.host.unreadable = (m) => !!m && f.set.children.includes(m);
-  is(await panelRead(s), 'unsure', '#6886 can’t be told/an example with no component to read, on a sheet that didn’t record its words');
+  is(await sheetsRead(s), 'unsure', '#6886 can’t be told/an example with no component to read, on a sheet that didn’t record its words');
   f.host.unreadable = null;
 }
 {
@@ -505,7 +510,7 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
   const f = await file(), host = f.host, brand = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, wrong: string[] = []; let n = 0;
   for (const d of componentDefs.filter((x) => leadsPanel(x.id))) {
     const set = setInDocs(host, f.page, d.id, brand, (_: unknown, k: number) => k < 24); await drawDocPanel(f.api, set, d, { names });
-    const s = f.page.children.find((x: Any) => readPanelTag(x)?.def === d.id), was = s && await panelRead(s);
+    const s = f.page.children.find((x: Any) => readPanelTag(x)?.def === d.id), was = s && await sheetsRead(s);
     n++; if (was !== 'same') wrong.push(`${d.id}: ${was}`);
     s?.remove(); set.remove();
   }
