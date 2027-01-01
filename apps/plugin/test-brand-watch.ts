@@ -16,7 +16,10 @@
  *   · `busy` answering false → `#6739 own write in flight`;
  *   · `knows` dropped from `brand-taken` → `#6739 loaded`;
  *   · `said` not kept → `#6739 said once`;
- *   · a look that reads the variables → `#6739 cost`.
+ *   · a look that reads the variables → `#6739 cost`;
+ *   · `forget` dropped from `brand-taken` → `#6739 load, undone at once`, `#6739 third brand`;
+ *   · `close` not clearing the timer → `#6739 close`;
+ *   · `knows` dropped where a write saved its brand and threw → `#6739 threw after saving`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
@@ -64,6 +67,8 @@ Object.assign(file, {
 });
 const g = globalThis as Record<string, unknown>;
 g.PRISM3_DEV = false;
+const heard: Record<string, () => void> = {};
+(file as unknown as { on: (e: string, f: () => void) => void }).on = (e, f) => { heard[e] = f; };
 g.figma = file; g.__html__ = ''; g.PRISM3_BUILD = '2027-01-01T00:00:00Z tree-test0000';
 const log = console.log;
 console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
@@ -72,7 +77,10 @@ console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].starts
 const realInterval = globalThis.setInterval;
 let turn: (() => void) | null = null;
 let every = 0;
-g.setInterval = (f: () => void, ms: number) => { if (ms === 3000) { turn = f; every = ms; return 0; } return realInterval(f, ms); };
+g.setInterval = (f: () => void, ms: number) => { if (ms === 3000) { turn = f; every = ms; return 77; } return realInterval(f, ms); };
+const realClear = globalThis.clearInterval;
+const cleared: unknown[] = [];
+g.clearInterval = (t: unknown) => { cleared.push(t); if (t !== 77) realClear(t as never); };
 
 const teammate = async (b: BrandInput): Promise<void> => {
   const r = await runApplyTheme(b, file as any);
@@ -173,6 +181,36 @@ await teammate(withHue(80));
 await send({ type: 'ui-ready' }, 'restore-input');
 said('#6739 reopened: a panel opened on the new brand has nothing to say', []);
 
+// The panel drops the line itself as it shows a brand, so the host has to tell it again where the file still differs.
+const load = async (): Promise<number> => { const r = await send({ type: 'saved-input-request' }, 'saved-input'); toMain({ type: 'brand-taken', sent: r?.sent }); return r?.sent; };
+await teammate(withHue(100));
+said('premise: a teammate\'s brand is said', [[true, true]]);
+let sent = await load();
+toMain({ type: 'brand-taken', sent, undone: true });
+said('#6739 load, undone at once: the old brand is back on screen, and the line comes back', [[true, true]]);
+sent = await load();
+said('premise: loaded', [[false, false]]);
+toMain({ type: 'brand-taken', sent, undone: true });
+said('#6739 load, a look, then undone: the line comes back', [[true, true]]);
+const held = await send({ type: 'saved-input-request' }, 'saved-input');
+await teammate(withHue(110));
+said('premise: a third brand is said while the replace question is open', [[true, true]]);
+toMain({ type: 'brand-taken', sent: held?.sent });
+said('#6739 third brand: the second is loaded and the file holds the third, so the line comes back', [[true, true]]);
+await load();
+said('premise: the third is loaded', [[false, false]]);
+
+// A write that saved its brand and then threw is still this window's.
+onSaved = () => { throw new Error('the host stopped'); };
+const broke = await send({ type: 'apply-theme', input: withHue(120) }, 'apply-result');
+ok(onSaved === null && broke?.ok === false && broke?.headline === '✗ write failed', `premise: the write saved its brand, then threw (${broke?.headline})`);
+said('#6739 threw after saving: the brand it saved is this window\'s own', []);
+
+// Closing the panel stops the timer.
+cleared.length = 0;
+heard.close?.();
+ok(cleared.includes(77), `#6739 close: closing the plugin clears the look's timer (${J(cleared)})`);
+
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 21) { console.error(`expected 21 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 31) { console.error(`expected 31 arms, ran ${executed}`); process.exit(1); }
 process.exit(failed ? 1 : 0);

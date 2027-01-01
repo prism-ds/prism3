@@ -4649,6 +4649,8 @@ onUiMessage((msg: UiToMain) => {
       });
       return;
     case 'brand-taken':
+      // #6739: the panel dropped its line as it showed or undid the brand, whichever brand this answers for.
+      brandWatch.forget();
       // #6009: known from here, not from when it was sent: the panel's engine may have refused it.
       // An answer to an earlier one says nothing of the brand sent since.
       // Undone, the brand from before it is on screen again, so the file's is one it doesn't hold: the next write asks.

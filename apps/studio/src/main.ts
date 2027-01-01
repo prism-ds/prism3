@@ -241,7 +241,8 @@ const syncErrorBar = (): void => {
   // place: the same sentence and the same two buttons the brand menu draws, under the same hooks.
   else if (PRISM3_HOST === 'figma' && (heldRestore || fileBrandSent) && pendingLoad?.origin.kind === 'file') globalErr.show(overwriteConfirm(pendingLoad));
   // #6739: the file's brand changed while this panel was open. Not over a held boot read, whose card already offers the file's.
-  else if (PRISM3_HOST === 'figma' && fileBrandMoved && !heldRestore) globalErr.show(fileBrandMoved.loadable ? message('file-brand-moved', [], loadMovedBrand) : message('file-brand-moved-unread', []));
+  // With no brand chosen yet (Q6), none of theirs is on screen to speak of.
+  else if (PRISM3_HOST === 'figma' && fileBrandMoved && !heldRestore) globalErr.show(!fileBrandMoved.loadable ? message('file-brand-moved-unread', [firstRun()]) : message(firstRun() ? 'file-brand-first' : 'file-brand-moved', [], loadMovedBrand));
   else globalErr.show(null);
   syncChromeHeight();   // the bar lives in the chrome; showing it moves everything sticky below
 };
@@ -1520,6 +1521,7 @@ const replaceWorking = (put: () => void, loads = true): void => {
   if (loads) brandLoads++;
   if (PRISM3_HOST === 'figma') { book.replaced(); undoAside = null; }
   resetAsked = false; loadAsked = false;
+  fileBrandAsked = false;   // #6739: a brand chosen while Load's answer is out wins over it, as over a Reset's
   // #1994: a brand loading is what ends a `rejected` or `unreadable` restore failure (see `restoreFailure`).
   if (restoreFailure && restoreFailure.kind !== 'unresolved') restoreFailure = null;
   migratedNote = null;   // #4206: the note is about the brand this load replaces

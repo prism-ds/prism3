@@ -41118,6 +41118,21 @@ for (const w of [1280, 380]) {
       }
       const after = await page.evaluate(() => [window.__sent.filter((m) => m.type === 'brand-taken').map((m) => m.sent), document.querySelector('[data-p3="error-bar"]')?.hidden ?? null]);
       ok(/Theirs/.test((await shown()) ?? '') && JSON.stringify(after) === '[[9],true]', `${where}: #6739 taken: the file's brand is on screen, the host is told, and the line goes ([on screen, [brand-taken], line hidden]: ${JSON.stringify([await shown(), ...after])})`);
+      // Another brand chosen while Load's answer is out is the newer choice. Mutation: `fileBrandAsked` kept through a load
+      // (main.ts) → `#6739 newer choice`.
+      if (!edited) {
+        await postMsg(page, { type: 'file-brand', moved: true, loadable: true });
+        await hooks.click(page.locator('[data-p3="file-brand-load"]'), WAIT);
+        await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+        await showWays(hooks, page);
+        await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'Aurora' }), WAIT);
+        if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'), WAIT);
+        await settle(page);
+        const chosen = await shown();
+        await postMsg(page, { type: 'saved-input', input: theirs, sent: 10 });
+        await settle(page);
+        ok(/Aurora/.test(chosen ?? '') && (await shown()) === chosen, `${where}: #6739 newer choice: a brand chosen while Load's answer is out stays (${chosen}, then ${await shown()})`);
+      }
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: #6739 the case stopped at "${step}" — ${stopped(e)}`);

@@ -46,6 +46,8 @@ const TODAY: readonly (readonly [label: string, m: Message, level: string, line:
     [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
   ['file-brand-held', message('file-brand-held', [], noop, noop), 'banner info', 'This file has its own brand You chose another first, so yours is on screen.', null, [["Open the file's brand", 'error-fix']]],
   ['file-brand-moved', message('file-brand-moved', [], noop), 'banner warning', 'This file\'s brand changed. Yours is still on screen.', null, [['Load the file\'s brand', 'file-brand-load']]],
+  ['file-brand-first', message('file-brand-first', [], noop), 'banner warning', 'This file has a brand now.', null, [['Load the file\'s brand', 'file-brand-load']]],
+  ['file-brand-moved-unread, with no brand chosen', message('file-brand-moved-unread', [true]), 'banner info', 'This file has a brand now. This version of Prism3 can\'t read it, so it can\'t be loaded here.', null, []],
   ['file-brand-moved-unread', message('file-brand-moved-unread', []), 'banner info', 'This file\'s brand changed. This version of Prism3 can\'t read it, so it can\'t be loaded here.', null, []],
   ['agent-brand-set', message('agent-brand-set', ['Harbor']), 'banner info', 'Your agent set up this file with Harbor.', null, []],
   ['agent-brand-waits', message('agent-brand-waits', ['Harbor'], noop), 'banner info', 'Your agent set up this file with Harbor.', null, [['Open it', 'agent-brand-open']]],

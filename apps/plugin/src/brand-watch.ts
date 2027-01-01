@@ -21,6 +21,9 @@ export type BrandWatch = {
   readonly look: () => void;
   /** This window now knows the file's brand as `mark` (`brandMark`). */
   readonly knows: (mark: string) => void;
+  /** The panel has put a brand on screen, or taken one off, and drops its line by itself: the next look tells it either
+   *  way, whatever was last said. */
+  readonly forget: () => void;
   /** A panel opened: it knows nothing said before, and looks from now on. */
   readonly open: () => void;
   readonly close: () => void;
@@ -35,8 +38,8 @@ export const createBrandWatch = (o: {
   let known: string | null = null;
   let text: string | null = null;
   let seen: { mark: string; loadable: boolean } = { mark: '', loadable: false };
-  /** The mark the panel was last told of, or null when it was told nothing differs. */
-  let said: string | null = null;
+  /** The mark the panel was last told of, null when it was told nothing differs, undefined when what it shows isn't known. */
+  let said: string | null | undefined = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   const look = (): void => {
     if (known === null || o.busy()) return;
@@ -53,6 +56,7 @@ export const createBrandWatch = (o: {
   return {
     look,
     knows: (mark) => { known = mark; },
+    forget: () => { said = undefined; },
     open: () => {
       close();
       said = null;
