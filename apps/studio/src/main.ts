@@ -606,8 +606,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
   else if (m.kind === 'apply-result' && m.ok) {
     fileThemed = true; startLoaded = null;
-    // #7094: a write while Undo reset offers another brand leaves the file without that one.
-    if (undoBy === 'reset' && undoLoad && undoLoad.input.id !== brandState.id) unwritten = undoLoad;
+    // #7094: whatever Undo reset or Undo load still offers after a write isn't what was written. Not told by id: every
+    // brand started from a color is `untitled`.
+    if (undoLoad) unwritten = undoLoad;
   }
   if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) remapThemed();
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,

@@ -7,3 +7,7 @@ path does (#6940). Start says the file already has a theme.
 
 **Checked.** Reproduced on `main` first, in `test-start-screen.mjs` §4d, which fails by name without the fix. It needs the
 host to have said which components the file holds, as a real one has. Not run in Figma.
+
+Review fix: the mark compared brand ids, which every brand started from a color shares, and covered Undo reset alone. Any
+offer standing after a successful write is now marked. §4d holds two color picks, an edit the file never got, and Undo
+load.

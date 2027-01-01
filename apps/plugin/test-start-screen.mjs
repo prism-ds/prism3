@@ -1089,6 +1089,81 @@ console.log('\n4d, on Start. Your own write, then Undo reset to a picked brand (
   await page.close();
 }
 
+// The ids say nothing: every brand started from a color is `untitled`, an edit keeps its brand's, and Undo load is an
+// offer too. Each ends with the file holding something other than what is brought back.
+{
+  const open = async () => {
+    const p = await openPanel(), { page } = p;
+    await post(page, { type: 'restore-input-empty' });
+    await waitStart(page, true);
+    await page.evaluate(() => {
+      const back = (m) => window.postMessage({ pluginMessage: m }, '*');
+      let held = null;
+      window.addEventListener('message', (e) => { const m = e.data?.pluginMessage;
+        if (m?.type === 'apply-theme') { held = m.input; back({ type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'], added: { variables: 789, styles: 78 } }); }
+        if (m?.type === 'file-setup') back({ type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'Set up.', pages: 9 });
+        if (m?.type === 'saved-input-request') back({ type: 'saved-input', input: held }); });
+    });
+    return p;
+  };
+  const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
+  const show = async (page, sel) => { if (!(await page.locator(sel).first().isVisible())) await hooks.click(page.locator('[data-p3="start-another"]')); };
+  const start = async (page) => { await hooks.click(page.locator('[data-p3="rail-start"]')); await waitStart(page, true); };
+  const replace = async (page) => { await page.waitForTimeout(150); const yes = page.locator('[data-p3="start-guard-discard"]'); if (await yes.count()) await hooks.click(yes); await page.waitForTimeout(150); };
+  const color = async (page, hex) => { await show(page, '[data-p3="start-hex"]'); await hooks.fill(page.locator('[data-p3="start-hex"]'), hex); await hooks.click(page.locator('[data-p3="start-go"]')); await replace(page); };
+  const setUp = async (page) => {
+    await start(page);
+    await hooks.click(page.locator('[data-p3="start-setup"]'));
+    await page.waitForTimeout(150);
+    await post(page, { type: 'file-sets', present: [], setUp: true, due: {}, queued: [] });
+  };
+  const bar = async (page, role) => { await hooks.click(page.locator(`[data-p3="bar-main"] > [data-p3="${role}"]`)); await page.waitForTimeout(200); };
+  const write = async (page) => { await post(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'] }); await page.waitForTimeout(150); };
+  const check = async (p, name) => {
+    await start(p.page);
+    const text = await p.page.locator('[data-p3="review-page"]').textContent();
+    ok(!text.includes('The file has your brand') && text.includes('This file already has a Prism3 theme'), `#7094 ${name}: Start doesn't say the file has what came back (${JSON.stringify(text.slice(0, 140))})`);
+    ok(p.errors.length === 0, `#7094 ${name}: no console errors (${p.errors[0] ?? 'none'})`);
+    await p.page.close();
+  };
+  {
+    const p = await open(), { page } = p;
+    await color(page, '#c02020');
+    await setUp(page);
+    await color(page, '#0a7d55');
+    await bar(page, 'bar-reset');
+    await write(page);
+    await bar(page, 'undo-reset');
+    await check(p, 'two color picks, which share an id');
+  }
+  {
+    const p = await open(), { page } = p;
+    await hooks.click(page.locator('[data-p3="start-example"]').first());
+    await setUp(page);
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await hooks.click(page.locator('[data-p3="tab-shape"]'));
+    const range = page.locator(SLIDER).first();
+    await hooks.need(page, SLIDER);
+    await range.press(Number(await range.evaluate((el) => el.max)) <= Number(await range.inputValue()) ? 'ArrowLeft' : 'ArrowRight');
+    await page.waitForTimeout(300);
+    await bar(page, 'bar-reset');
+    await write(page);
+    await bar(page, 'undo-reset');
+    await check(p, 'an edit the file never got');
+  }
+  {
+    const p = await open(), { page } = p;
+    await hooks.click(page.locator('[data-p3="start-example"]').first());
+    await setUp(page);
+    await show(page, '[data-p3="start-example"]');
+    await hooks.click(page.locator('[data-p3="start-example"]').nth(1));
+    await replace(page);
+    await write(page);
+    await bar(page, 'undo-load');
+    await check(p, 'Undo load after a write');
+  }
+}
+
 // ── §4d, on Start — an agent sets up the file while Start shows (#6009, #6310) ───────────────────────────
 // The owner's answers: Q-ST1 A (2026-12-23), the agent's brand opens by itself on Theme and a card says so, unless the person
 // has typed on Start: then they stay, and the card has Open it. Q-ST2 A, while the agent's command runs Start says so and its
