@@ -324,6 +324,15 @@ export const kindOf = (ok: boolean, verdict: string | null, failed?: number): Ki
 const KIND_OF_ENDING: Readonly<Record<Ending, Kind>> = { done: 'ok', warned: 'warn', stopped: 'warn', asked: 'warn', refused: 'ok', failed: 'bad' };
 /** #6615: the mark of an operation's settled reading, by how it ended. */
 export const readingKind = (o: OpReading): Kind => KIND_OF_ENDING[endOf(o)];
+/** #6615: what History's result says of an operation's reading beyond its verdict, by how it ended. An agent's refused
+ *  command is "Refused", as a declined request is (#1957). A question is no failure (#6761). And a run of sets a Stop cut
+ *  short has no mark in its headline to say it isn't one (#6724). */
+export const endedAs = (o: OpReading): { ok?: true; kind?: Kind; verdict?: string; causes?: null; refused?: true } => {
+  const how = endOf(o);
+  return how === 'refused' ? { ok: true, verdict: ENDING_COPY.refused, causes: null, refused: true }
+    : how === 'asked' ? { kind: 'warn', verdict: ENDING_COPY.asked, causes: null }
+      : how === 'stopped' ? { kind: 'warn' } : {};
+};
 /** #6615: how an operation's settled reading ended. */
 const endOf = (o: OpReading): Ending => endingOf({ ok: o.state === 'ok', headline: o.verdict, failed: o.failed, warn: (o.verdict ?? '').startsWith('\u26a0'), asked: o.asked, declined: o.declined, agent: o.agent, cut: o.cut });
 /** A verdict's words without its leading mark (Q3113.2 A): the glyph says what the mark said. */
@@ -1028,12 +1037,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   const headOf = (): { readonly brand: string | null; readonly engine: string } => ({ brand: opts.lend.brand?.() ?? null, engine: ENGINE_VERSION });
   const resultOf = (o: OpReading, t: Date): Result => {
     const r: Result = { ok: o.state === 'ok', verdict: o.verdict ?? '', summary: o.summary, lines: o.lines ?? null, publish: o.publish ?? null, causes: o.causes ?? null, agent: o.agent, t, ref: o.ref, failed: o.failed ?? 0, by: keptHistory?.you || null, ...headOf() };
-    const how = endOf(o);
-    // #6615: an agent's refused command is History's "Refused", as a declined request is (#1957). #6761: a question is no failure.
-    return how === 'refused' ? { ...r, ok: true, verdict: ENDING_COPY.refused, causes: null, refused: true }
-      : how === 'asked' ? { ...r, kind: 'warn', verdict: ENDING_COPY.asked, causes: null }
-        // #6724: a run of sets a Stop cut short has no mark in its headline to say it isn't a failure.
-        : how === 'stopped' ? { ...r, kind: 'warn' } : r;
+    return { ...r, ...endedAs(o) };
   };
   /** Whether a landed result is reported only where it was asked for, so nothing else marks, counts or notes it; and what is
    *  still said aloud. #6615: an agent's refused command. #6761: a run that asked, whose dialog is on screen. #6729: a docs

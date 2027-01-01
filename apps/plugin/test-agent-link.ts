@@ -2957,7 +2957,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   // #6615: a Theme write that declines before writing (a mode, variable or size cap) declines the override, which the panel
   // reads as no failed update. EXPECTED, typed. Mutation: `declined` not carried to `override-result` → `#6615 set-override/declined`.
   {
-    const again = { mode: 'light', role: BORDER, palette: 'neutral', step: '300' };
+    const again = { mode: 'light', role: BORDER, palette: 'neutral', step: '550' };   // passes its floor, so the preview plans it
     const hashed = dataOf(await run({ changes: [again], confirm: false })).previewHash as string;
     const real = actions.applyTheme;
     actions.applyTheme = async (...a: unknown[]) => { (a[2] as { post(m: unknown): void }).post({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: 'Too many modes.', lines: ['Too many modes.'] }); };
@@ -2965,6 +2965,15 @@ section('set-override — color overrides: a preview that writes nothing, refusa
     const no = await run({ changes: [again], confirm: true, previewHash: hashed });
     actions.applyTheme = real;
     const panel = posted.find((m) => m.type === 'override-result');
+    // And one that failed part-way is no refusal: the file may be half written. Mutation: every failed override marked
+    // declined (main.ts) → `#6615 set-override/part-way`.
+    const h2 = dataOf(await run({ changes: [again], confirm: false })).previewHash as string;
+    actions.applyTheme = async (...a: unknown[]) => { (a[2] as { post(m: unknown): void }).post({ type: 'apply-result', ok: false, headline: '✗ write failed', summary: 'The host stopped.', lines: ['The host stopped.'] }); };
+    posted.length = 0;
+    await run({ changes: [again], confirm: true, previewHash: h2 });
+    actions.applyTheme = real;
+    const broke = posted.find((m) => m.type === 'override-result');
+    ok(broke?.ok === false && broke.declined === undefined, `#6615 set-override/part-way: an override whose write failed is not marked declined (${broke?.headline}, ${broke?.declined})`);
     ok(no.ok === false && panel?.declined === true && !('declined' in (verdictOf(no) ?? {})), `#6615 set-override/declined: the panel is told the override was declined, and the agent's verdict is as it was (${panel?.declined}, ${JSON.stringify(verdictOf(no))})`);
   }
 

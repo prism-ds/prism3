@@ -17,7 +17,7 @@
  *   · `cut` not read by `stripVerdict` → `run/stopped adding sets`.
  */
 import { endingOf, type Ending, type Judged } from './src/state/run-ending';
-import { kindOf, readingKind } from './src/shell/activity';
+import { endedAs, kindOf, readingKind } from './src/shell/activity';
 import { STRIP_COPY, startStripRun, stripVerdict } from './src/state/status-strip';
 import { startUpdate, stepDone, stepFailed, type StepKey, type UpdateRun } from './src/state/update-file';
 import { cutAfter, record, startRun, stopRun, runVerdict } from './src/state/build-queue';
@@ -61,6 +61,11 @@ ok(J([kindOf(true, '✓'), kindOf(false, '⚠ x'), kindOf(false, '✗ x'), kindO
 const row = (more: object) => readingKind({ state: 'bad', ref: 1, verdict: 'Stopped after 1 of 2 sets', summary: null, phase: null, progress: null, agent: false, ...more });
 ok(J([row({ cut: true }), row({})]) === J(['warn', 'bad']), `mark/stopped sets: a cut run of sets is marked as a stop, not a failure (${J([row({ cut: true }), row({})])})`);
 
+// And History's own result says the same, not only the mark the Updates button takes. Mutation: the stop's case dropped
+// from `endedAs` → `history/stopped sets`.
+const histories = [{ cut: true }, {}, { agent: true, declined: true }].map((m) => endedAs({ state: 'bad', ref: 1, verdict: 'Stopped after 1 of 2 sets', summary: null, phase: null, progress: null, agent: false, ...m }));
+ok(J(histories) === J([{ kind: 'warn' }, {}, { ok: true, verdict: 'Refused', causes: null, refused: true }]), `history/stopped sets: History records a cut run as a warning and an agent's refusal as Refused (${J(histories)})`);
+
 // ── Update file's run ──
 const T = 0;
 const nameOf = (id: string): string => ({ button: 'Button', tag: 'Tag' } as Record<string, string>)[id] ?? id;
@@ -95,5 +100,5 @@ ok(startEnded(NOTHING_DONE, asked.steps.length ? { ...asked, steps: ['setup', 't
 ok(startEnded(NOTHING_DONE, { ...broke, steps: ['setup', 'theme'] }, '0:01', 0).failed !== null, 'start/failed: a failure still does');
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 28) { console.error(`expected 28 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 29) { console.error(`expected 29 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);
