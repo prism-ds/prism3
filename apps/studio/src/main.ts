@@ -2412,6 +2412,7 @@ const noBrand = (): 'none' | 'reading' | null => (restoreFailure ? null : firstR
  *  collapses with the state. */
 const runApply = (choices?: Parameters<typeof commit.postTheme>[1], replace?: true): void => {
   if (applyBusy() || restoreFailure || noBrand()) return;
+  runWaits = false;   // #6615: Replace it, or a choice for the colliding names
   setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null, brandMoved: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), choices, earlierModeNames(), replace); modesLanded = modesPosted();
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
@@ -2429,7 +2430,7 @@ const collisionsLend: CollisionsLend = {
  *  Reset does, with its Undo; Replace runs the apply again for the brand the refusal was about; Cancel leaves both. */
 const brandMovedLend: BrandMovedLend = {
   read: () => host.brandMoved,
-  load: () => { runAsked = null; resetAsked = true; loadAsked = true; setHost({ brandMoved: null }); hostChanged(); commit.requestSavedInput(); },
+  load: () => { runAsked = null; runWaits = false; resetAsked = true; loadAsked = true; setHost({ brandMoved: null }); hostChanged(); commit.requestSavedInput(); },
   replace: () => { if (runAsked) goOnReplacing(); else runApply(undefined, true); },
   cancel: () => { runAsked = null; setHost({ brandMoved: null }); hostChanged(); },
 };
@@ -2635,6 +2636,9 @@ const docsRowsNow = (): DocsState | null => {
   const s = host.docsState?.state, c = host.styleGuideCatalog;
   return s && c && !c.error ? { ...s, guides: bySheet(s.guides, sheetsBy(c.catalog.tables)) } : s ?? null;
 };
+/** #6615: the run that ended on a question hasn't been answered. Load the file's brand, Replace it and a choice for the
+ *  colliding names answer it; Cancel doesn't, since the file is still as the run left it. */
+let runWaits = false;
 /** #6804: Update file's run as it was before its Theme step ended on the question of #6009, for "Replace it" to go on with. */
 let runAsked: { readonly run: UpdateRun; readonly activity: ActivityRun | null } | null = null;
 /** #6804: "Replace it" during Update file: the run again, at its Theme step, which writes over the file, and then the rest of what
@@ -2650,6 +2654,7 @@ const goOnReplacing = (): void => {
 /** Update file's run `r` starts, or goes on. */
 const beginRun = (r: UpdateRun): void => {
   runAsked = null;
+  runWaits = false;
   updateStopped = null;
   updateRun = r;
   docsLast = null;
@@ -2698,6 +2703,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
   // #3326 PR 2: the step as Activity draws it. `own`: it ended on its operation's own verdict, so that reading is the step's.
   const reading = own && step ? activityReading().ops[OP_OF_STEP[step]] : null;
   // #6761: a question asked before anything was written leaves nothing for a saved version to undo.
+  if (how.asked) runWaits = true;
   if (activityRun && how.asked && !activityRun.ended.length) activityRun = { ...activityRun, version: undefined };
   if (activityRun) activityRun = { ...activityRun, ended: [...activityRun.ended, { ok, warn: !ok && warn, headline, reading: reading && reading.state !== 'running' && reading.state !== 'idle' ? reading : null, ...(how.asked ? { asked: true as const } : {}), ...(how.cut ? { cut: true as const } : {}) }] };
   updateRun = stepDone(updateRun, ok, headline, warn, sets, usage, missed, failed, how);
@@ -3042,7 +3048,7 @@ let updatesOffTheme = false;
 const goToStart = (): void => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, asking: !!host.brandMoved || !!host.collisions || loadAsked, off: writeOff(), noBrand: noBrand(), brandLoads, savedBrand: lastApplied,
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, waits: runWaits || loadAsked, off: writeOff(), noBrand: noBrand(), brandLoads, savedBrand: lastApplied,
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     layersGone: host.layersGone, handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,

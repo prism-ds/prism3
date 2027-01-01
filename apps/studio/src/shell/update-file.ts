@@ -127,8 +127,8 @@ export type UpdateFileLend = {
     readonly run: UpdateRun | null;
     /** The last run that ended on a failed step, with the step and its words, until the next run; else null. */
     readonly stopped: { readonly step: StepKey; readonly headline: string; /** #6873: To add tried every set, and this many failed. */ readonly failed?: number } | null;
-    /** #6615: a question the last write asked is still on screen. */
-    readonly asking: boolean;
+    /** #6615: the run that ended on a question still waits for its answer. */
+    readonly waits: boolean;
     /** Why Update file cannot run now (the file's brand did not restore), or null. */
     readonly off: string | null;
     /** #6646: no brand is chosen (`none`), or the host hasn't said yet (`reading`): the Queue lists and runs nothing. */
@@ -324,7 +324,7 @@ type Receipt = { readonly groups: readonly { readonly title: string; readonly ro
   readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean;
   /** #5866 (Q5866.10 A): a toast says this run's end, so no card does; and whether the person stopped it. */
   readonly toast: boolean; readonly stopped: boolean; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean;
-  /** #6761: it stopped to ask; it goes once the question is answered or dismissed. */ readonly asked?: true };
+  /** #6761: it stopped to ask; it goes once the question is answered. */ readonly asked?: true };
 /** #6801: the tile and the output of each row of a Docs run. */
 const DOCS_TILE = { guides: 'style-guides', usage: 'usage-panels', specs: 'usage-panels', cover: 'setup' } as const;
 const outputOf = (key: string): keyof typeof DOCS_TILE | null => (key === 'panels' ? 'usage' : key === 'guides' || key === 'specs' || key === 'cover' ? key : null);
@@ -2596,8 +2596,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // while something still runs waits for its end.
     if (receipt && open && tab === 'queue') receipt.seen = true;
     const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null, look: null };
-    // #6615: answering or dismissing the question clears the stopped run: nothing waits any more.
-    if (receipt?.asked && !r.asking) receipt = null;
+    // #6615: answering the question clears the stopped run: nothing waits any more.
+    if (receipt?.asked && !r.waits) receipt = null;
     cardEnds(receipt && !receipt.seen && !receipt.toast && !receipt.asked ? receipt : null, jobOf(r) === null || hs.look?.at === onCards.write?.at ? hs.look : null);
     // #5866: the button's name says of History only what runs; the History tab marks the rest.
     const inName: HistoryState = { ...hs, unseen: null };
