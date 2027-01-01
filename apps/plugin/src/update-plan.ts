@@ -87,7 +87,7 @@ import { COVER_NAME, coverDue, holdsCover, coverDueLine, coverIsWork, coverPageO
 import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
 import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from './icon-retire';
-import { setByHand, setByHandOver, unsaidOn } from './by-hand';
+import { layerAt, marksOn, setByHand, setByHandOver, unsaidOn } from './by-hand';
 import { formerInks, settingInks } from './former-inks';
 import { WHY, type Reason } from './update-reasons';
 import { editList, type EditedVariant } from './edit-list';
@@ -767,6 +767,31 @@ const iconsRenamed = (m: HostMember, now: Baseline, plan: AnatomyPlan, layers: R
       ? [{ path, was: String((n.mainComponent as { name?: unknown }).name), to: part.swapTarget }] : [];
   });
 };
+/** #7100: the layers an update would take away, or build again as another, that hold a note, an export setting or a dev status, by their paths in
+ *  the file. No record holds those, and they go with the layer, so here each one is an edit: Keep then leaves the variant, as it does for any edit
+ *  on such a layer. Nothing is read from the file unless a layer goes. */
+const marksGoing = (m: HostMember, plan: AnatomyPlan, layers: ReadonlyMap<string, string>, edited: readonly string[]): string[] => {
+  const live = m.live?.();
+  if (!live) return [];
+  const moves: Parameters<typeof movesOf>[4] = [];
+  movesOf(plan.root, renamedSnap(m.snap, layers), '.', new Set(edited.map((p) => renamedPath(p.replace(/#\d+$/, ''), layers))), moves);
+  const moved = new Map(moves.map((x) => [x.from, x.plan] as const)), out: string[] = [];
+  // `part` is what the plan makes of `n`, and undefined where `n` goes. `at` is its path under the plan's names, which the moves go by.
+  const walk = (n: SnapNode, part: AnatomyPlan['root'] | undefined, at: string, file: string): void => {
+    if (!part) { const x = layerAt(live, file); if (x && marksOn(x).length) out.push(file); }
+    if (n.type === 'INSTANCE' || part?.type === 'GLYPH') return;
+    const seen = new Map<string, number>();
+    for (const c of n.children ?? []) {
+      const seg = c.name.replace(/^↳ /, ''), k = (seen.get(seg) ?? 0) + 1, name = layers.get(c.name) ?? c.name, to = at === '.' ? name : `${at}/${name}`;
+      seen.set(seg, k);
+      const its = moved.get(to) ?? part?.children?.find((x) => x.name === name);
+      walk(c, its && fits(its, c) && !(its.type === 'INSTANCE_SWAP' && c.type === 'FRAME') ? its : undefined, to, `${file === '.' ? '' : `${file}/`}${k === 1 ? seg : `${seg}#${k}`}`);
+    }
+  };
+  // The variant itself is never taken away.
+  walk(m.snap, plan.root, '.', '.');
+  return out;
+};
 export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, names?: Names): { changed: string[]; added: string[]; removed: string[] } | null => {
   if (!m.baseline) return null;
   const edit = baselineDiff(m.baseline, now);
@@ -821,9 +846,11 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   const offPlan = !!plan && KEEPS_SIZE.has(plan.component) && sizeMoved([plan.root.placementWidth ?? null, plan.root.placementHeight ?? null], now.size);
   const resized = offPlan && (!m.baseline.size || sizeMoved(m.baseline.size, now.size));
   if (resized && !edit.changed.includes('.')) edit.changed.push('.');
+  const marks = plan ? marksGoing(m, plan, layers, [...edit.changed, ...edit.added, ...edit.removed]).filter((p) => !edit.added.includes(p)) : [];
+  edit.changed.push(...marks.filter((p) => !edit.changed.includes(p)));
   if (!m.updating) return edit;
   const kept = new Set(m.updating);
-  const changed = edit.changed.filter((p) => kept.has(p));
+  const changed = edit.changed.filter((p) => kept.has(p) || marks.includes(p));
   if (m.left) {
     const since = baselineDiff(m.left, now);
     if (resized) since.changed.push('.');
@@ -990,13 +1017,15 @@ export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: 
  * WHAT A PATH HOLDS is every reading `baselineOf` takes of it, whichever those are: one kept by path is read there, and one of
  * the member as a whole (its `size`, #4392) at the member's own. `''` when nothing is counted.
  */
-export const editsPrintOf = (m: Pick<HostMember, 'id'>, now: Baseline, paths: Iterable<string>): unknown[] => {
+export const editsPrintOf = (m: Pick<HostMember, 'id' | 'live'>, now: Baseline, paths: Iterable<string>): unknown[] => {
   const at = [...new Set(paths)].sort();
   if (!at.length) return [];
   const { reactions, ...whole } = Object.fromEntries(Object.getOwnPropertyNames(now).map((k) => [k, now[k as keyof Baseline]])) as Record<string, unknown>;
   const byPath = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
   const held = (p: string): unknown => (p === REACTIONS_PATH ? reactions : Object.entries(whole).map(([k, v]) => [k, byPath(v) ? v[p] : p === '.' ? v : undefined]));
-  return [[m.id, at.map((p) => [p, held(p)])]];
+  // #7100: and the note, export setting or dev status on it, which no reading holds.
+  const live = m.live?.(), marks = (p: string): unknown[] => { const x = live && p !== REACTIONS_PATH ? layerAt(live, p) : null, l = x ? marksOn(x) : []; return l.length ? [l] : []; };
+  return [[m.id, at.map((p) => [p, held(p), ...marks(p)])]];
 };
 const pathsOf = (e: { changed: string[]; added: string[]; removed: string[] } | null | undefined): string[] => (e ? [...e.changed, ...e.added, ...e.removed] : []);
 const editsPrint = (l: readonly unknown[]): string => (l.length ? fnv(JSON.stringify(l)) : '');

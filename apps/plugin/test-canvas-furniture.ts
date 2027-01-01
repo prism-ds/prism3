@@ -2233,7 +2233,7 @@ section('templates — the three file components, against the Q171 spec and #260
 // a combined shape (#5636); chose another clear icon where the update moves the one it starts on (#6953); turned off the label's exposed properties (#7025); and turned off "Strokes included
 // in layout" on the field (#6921). One update then writes every variant and redraws the labels. #6825 changes a component's description and
 // protects no edit. What was set is typed here and read off the nodes. Mutation: any one of the five fixes undone → its own line.
-section('together — an edit each of five fixes protects, in one update (#7009, #5636, #6953, #7025, #6921)');
+section('together — an edit each of six fixes protects, in one file (#7009, #5636, #6953, #7025, #6921, #7100)');
 {
   type Any = any;
   const solid = (r: number): unknown[] => [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r, g: 0, b: 0 } }];
@@ -2276,6 +2276,14 @@ section('together — an edit each of five fixes protects, in one update (#7009,
     for (const [what, read, want] of edits) ok(!res.refusedAll && read() === want, `together/${what}: is still there after ${turn} (${String(read())}; ${res.refusedAll ?? 'applied'})`);
   }
   ok((set.children as Any[]).length === next.length && (set.children as Any[]).every((m) => spacing(m) === 'V:space/999'), `together/written: and every variant, those four included, took the update (${(set.children as Any[]).filter((m) => spacing(m) !== 'V:space/999').length} of ${next.length} didn't)`);
+  // #7100: then a version that drops the message, on a variant where somebody put a note on it, and on one of the others.
+  const noted = (set.children as Any[]).find((m) => /status=default, size=small, state=hover/.test(m.name)), msg = part(noted, 'message'), plain = (set.children as Any[]).find((m) => /status=error, size=small, state=hover/.test(m.name));
+  msg.annotations = [{ label: 'Ask first' }];
+  const fewer = next.map((p) => { const q = JSON.parse(JSON.stringify(p)) as Any; q.root.children = q.root.children.filter((c: Any) => c.name !== 'message'); return q as AnatomyPlan; }), last = [{ def: 'search-field', plans: fewer }];
+  const check = await previewUpdate(host, last), held = [...new Set(check.sets[0].handEdits.map((h) => h.member))].sort(), drop = await applyUpdate(host, api as never, last, previewHashOf(check), {});
+  ok(!drop.refusedAll && !msg.removed && part(noted, 'message') === msg && msg.annotations[0].label === 'Ask first' && held.join('; ') === [iconed, chosen, exposed, stroked, noted].map((m) => String(m.name)).sort().join('; ') && part(plain, 'message') === undefined,
+    `together/a note on a layer a version drops (#7100): the layer stays with it, the check names that variant beside the four, and an unmarked variant loses its message (${JSON.stringify(held)}; ${drop.refusedAll ?? 'applied'})`);
+  for (const [what, read, want] of edits) ok(read() === want, `together/${what}: is still there after the version that drops a layer (${String(read())})`);
 }
 
 console.log(`${failed ? `\n❌ ${failed} failed` : '\n✅ canvas furniture: all checks passed'} — ${executed} assertions executed`);
