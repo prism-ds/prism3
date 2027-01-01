@@ -2704,18 +2704,18 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   ok(stay.start && writes.length === 0, `a held area does not open, and nothing is written — ${JSON.stringify({ start: stay.start, writes })}`);
   await page.close();
 }
-// #4882 PR 11 (Q-DX11 A): Docs in a file that only uses the library: Specs and the strip for the selected component, alone. The
-// words and every state are typed here. Mutations: keep the watch on as the home goes → `strip/leaving`; follow the selection while
-// a sheet is drawn → `strip/busy`; drop the hand-over of focus → `strip/drawn`; leave the section its inherited color → `strip/dark`.
+// #4882 PR 11 (Q-DX11 A), #7131: Docs in a file that only uses the library: Specs' part for what is selected, alone. The words and every
+// state are typed here. Mutations: keep the watch on as the home goes → `using/leaving`; the file read as one with a list → `using/a placed copy`; leave
+// the section its inherited color → `using/dark`.
 {
   const { page, errors } = await openPanel({ width: 380, height: 760 });
   const read = () => page.evaluate(() => {
-    const q = (k) => document.querySelector(`[data-p3="${k}"]`), said = (k) => (q(k)?.checkVisibility() ? q(k).textContent : null), go = q('docs-strip-draw');
-    return { docs: [...document.querySelectorAll('[data-p3="home"] [data-p3^="docs-"]')].filter((n) => n.checkVisibility()).map((n) => n.dataset.p3), name: said('docs-strip-name'), about: said('docs-strip-about'), specs: said('library-docs-state'),
-      go: said('docs-strip-draw') && go.querySelector('[data-p3="label-idle"]').textContent, off: go?.getAttribute('aria-disabled') ?? null, result: said('docs-sheet-result'), focus: document.activeElement?.dataset?.p3 ?? null };
+    const q = (k) => document.querySelector(`[data-p3="${k}"]`), said = (k) => (q(k)?.checkVisibility() ? q(k).textContent : null);
+    return { docs: [...document.querySelectorAll('[data-p3="home"] button[data-p3^="docs-"]')].filter((n) => n.checkVisibility()).map((n) => n.dataset.p3), name: said('docs-pick-name'), line: said('docs-pick-line'), off: q('docs-pick-draw')?.getAttribute('aria-disabled') ?? null,
+      rows: [...document.querySelectorAll('[data-p3="draw-dialog"] dl > div')].filter((n) => n.checkVisibility()).map((n) => n.textContent), status: said('draw-status'), done: !!q('draw-done'), focus: document.activeElement?.dataset?.p3 ?? null };
   });
   const until = async (f) => { for (let i = 0; i < 40; i++) { const r = await read(); if (f(r)) return r; await page.waitForTimeout(50); } return read(); };
-  const pick = (picked, sheets) => post(page, { type: 'sheet-pick', pick: { picked, sheets } });
+  const pick = (x) => post(page, { type: 'sheet-pick', pick: x });
   await page.evaluate(() => { window.__said = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['sheet-watch', 'draw-sheet', 'doc-settings-save'].includes(m.type)) window.__said.push(m); }); });
   const asked = (type) => page.evaluate((t) => window.__said.filter((m) => m.type === t), type);
   // #7011: `postMessage` is delivered as a later task, so the panel can be drawn before what it sent is read. Wait for the
@@ -2724,42 +2724,39 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await post(page, { type: 'doc-settings', settings: { panels: false, cover: null, styleGuide: null } });
   await post(page, { type: 'restore-input-library', library: LIB });
   await hooks.need(page, '[data-p3="library-docs"]');
-  await pick(null, 0);
-  let r = await until((x) => (x.specs ?? '').startsWith('Select'));
-  ok(JSON.stringify(r.docs) === '["docs-sheet-unwritten"]' && r.specs === 'Select a component in Figma, or a copy of one placed from a library, and draw its specs on this page.', `#4882 strip/nothing selected: Docs is Specs alone, with no strip, and it says what to do — ${JSON.stringify(r)}`);
-  ok(JSON.stringify(await sent('sheet-watch', (all) => all.length > 0)) === '[{"type":"sheet-watch","on":true}]', '#4882 strip/the selection is followed while the home shows');
-  const card = { name: 'Button', ours: true, library: true, drawn: false };
-  await pick(card, 0);
-  r = await until((x) => !!x.name);
-  ok(r.name === 'Selected: Button' && r.go === 'Draw specs for Button' && r.about === 'From a Prism3 library. Specs not drawn on this page.' && r.specs === 'Not drawn', `#4882 strip/a placed copy: its name, where it is from, and one press — ${JSON.stringify(r)}`);
-  const overlap = await page.evaluate(() => { const a = document.querySelector('[data-p3="library-docs-state"]').getBoundingClientRect(), b = document.querySelector('[data-p3="docs-sheet-unwritten"]').previousSibling.getBoundingClientRect(), home = document.querySelector('[data-p3="home"]'); return { gap: b.top - a.bottom, over: home.scrollWidth - home.clientWidth }; });
-  ok(overlap.gap >= 0 && overlap.over <= 0, `#4882 strip/at 380 nothing overlaps or runs off the side — ${JSON.stringify(overlap)}`);
-  await hooks.click(page.locator('[data-p3="docs-strip-draw"]'));
-  await pick({ ...card, name: 'Dialog' }, 0);
-  r = await until((x) => x.off === 'true');
-  await page.waitForTimeout(100); r = await read();
-  await page.locator('[data-p3="docs-strip-draw"]').dispatchEvent('click');
-  ok((await asked('draw-sheet')).length === 1 && r.name === 'Selected: Button' && r.off === 'true', `#4882 strip/busy: one press draws once, and the strip keeps the name being drawn — ${JSON.stringify(r)}`);
-  await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 1 sheet', summary: 'Drew a sheet for the selected component.', lines: [], causes: [] });
-  await pick(null, 1);
-  r = await until((x) => !x.name && !!x.result);
-  ok(r.name === null && /drew 1 sheet/.test(r.result ?? '') && r.focus === 'docs-sheet-result' && r.specs.startsWith('1 component drawn on this page. Can’t tell from this file whether a library component matches its definition.'), `#4882 strip/drawn: the sheet is selected, the strip goes, and focus moves to the result — ${JSON.stringify(r)}`);
-  await pick({ name: 'Promo card', ours: false, library: false, drawn: true }, 1);
-  r = await until((x) => !!x.name);
-  ok(r.about === 'Not a Prism3 component. Its specs are drawn from its layers; sections nobody has written read “Needs an author”. Specs drawn on this page. Drawing again replaces them, and keeps what somebody changed.', `#4882 strip/a component that isn't Prism3's says so — ${r.about}`);
-  // (mutation: the strip's button not wrapping → this)
-  await pick({ name: 'Marketing/Hero banner with image and two actions', ours: false, library: false, drawn: true }, 1);
-  await until((x) => x.go === 'Draw specs for Marketing/Hero banner with image and two actions');
-  const wide = await page.evaluate(() => ['library-docs', 'docs-strip', 'docs-strip-draw', 'library-docs-specs'].map((k) => Math.round(document.querySelector(`[data-p3="${k}"]`).getBoundingClientRect().right)).filter((x) => x > innerWidth));
-  ok(!wide.length, `#4882 strip/a long name stays in a 380 panel — ${JSON.stringify(wide)}`);
+  await pick({ picked: null, none: 'nothing' });
+  let r = await until((x) => x.name === 'Nothing selected');
+  ok(JSON.stringify(r.docs) === '["docs-pick-draw","docs-sheet-unwritten"]' && r.line === 'Select a component in Figma.' && r.off === 'true', `#7131 using/nothing selected: Docs is the second part and the notes alone, and it says what to do — ${JSON.stringify(r)}`);
+  ok(JSON.stringify(await sent('sheet-watch', (all) => all.length > 0)) === '[{"type":"sheet-watch","on":true}]', '#7131 using/the selection is followed while the home shows');
+  const size = () => page.evaluate(() => { const b = document.querySelector('[data-p3="library-docs-specs"]').getBoundingClientRect(), g = document.querySelector('[data-p3="docs-pick-draw"]').getBoundingClientRect(), home = document.querySelector('[data-p3="home"]'); return JSON.stringify([b.height, g.top - b.top, g.width, home.scrollWidth - home.clientWidth]); });
+  const first = await size();
+  const card = { layer: '3:1', id: '3:2', name: 'Button', ours: true, library: true, copy: true, drawn: false };
+  await pick({ picked: card });
+  r = await until((x) => x.name === 'Button');
+  ok(r.line === 'Selected in Figma: a copy from a library. Nothing in this file redraws its sheet later.' && r.off === null, `#7131 using/a placed copy: its name, and that nothing here redraws its sheet — ${JSON.stringify(r)}`);
+  const sizes = [await size()];
+  for (const x of [{ picked: { ...card, library: false, ours: false, name: 'Marketing/Hero banner with image and two actions' } }, { picked: { ...card, library: false, lead: 'button', copy: undefined, page: 'Button' } }, { picked: null, none: 'detached' }]) { await pick(x); await page.waitForTimeout(80); sizes.push(await size()); }
+  ok(sizes.every((x) => x === first) && JSON.parse(first)[3] <= 0, `#7131 using/still: at 380 nothing moves as the selection does, and nothing runs off the side — ${JSON.stringify([first, sizes])}`);
+  await pick({ picked: card });
+  await until((x) => x.name === 'Button');
+  await hooks.click(page.locator('[data-p3="docs-pick-draw"]'));
+  r = await until((x) => x.rows.length > 0);
+  ok(JSON.stringify(r.rows) === JSON.stringify(['WhereOn this page, to the right of everything.', 'FirstSaves a version of this file.', 'AfterwardNothing in this file redraws it. Draw it again after a change.']), `#7131 using/the dialog has no list to ask about — ${JSON.stringify(r.rows)}`);
+  await hooks.click(page.locator('[data-p3="draw-go"]'));
+  await pick({ picked: { ...card, id: '4:2', layer: '4:1', name: 'Dialog' } });
+  r = await until((x) => x.status?.startsWith('Drawing the sheet…'));
+  ok(JSON.stringify(await sent('draw-sheet', (all) => all.length > 0)) === JSON.stringify([{ type: 'draw-sheet', of: { layer: '3:1', id: '3:2' } }]), `#7131 using/one press draws the one it opened for, once — ${JSON.stringify(await asked('draw-sheet'))}`);
+  await post(page, { type: 'component-update-result', ok: true, completed: true, sheet: '9:9', headline: '✓ drew 1 sheet', summary: 'Drew a sheet for the selected component.', lines: ['Drew a sheet for the selected component.'], causes: [] });
+  r = await until((x) => x.done);
+  ok(r.status === 'Drawn on this page, to the right of everything.' && r.focus === 'draw-done', `#7131 using/drawn: the dialog says where, and has the focus — ${JSON.stringify(r)}`);
+  await hooks.click(page.locator('[data-p3="draw-done"]'));
   await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'));
   const kept = (await sent('doc-settings-save', (all) => all.length > 0)).map((m) => m.settings.sheetLeaveOut);
-  r = await read();
-  ok(JSON.stringify(kept) === '[true]' && !r.about.includes('Needs an author'), `#4882 strip/the sections nobody has written can be left off, and the strip stops promising them — ${JSON.stringify({ kept, about: r.about })}`);
+  ok(JSON.stringify(kept) === '[true]', `#4882 using/the space for notes can be left off — ${JSON.stringify(kept)}`);
   await hooks.click(page.locator('[data-p3="home-start"]'));
   await waitStart(page, true);
-  ok((await sent('sheet-watch', (all) => all.at(-1)?.on === false)).at(-1)?.on === false && !(await page.locator('[data-p3="library-docs"]').count()), '#4882 strip/leaving the home stops following the selection');
-  ok(errors.length === 0, `#4882 strip/no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  ok((await sent('sheet-watch', (all) => all.at(-1)?.on === false)).at(-1)?.on === false && !(await page.locator('[data-p3="library-docs"]').count()), '#4882 using/leaving the home stops following the selection');
+  ok(errors.length === 0, `#7131 using/no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
 {
@@ -2767,10 +2764,9 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await page.goto(`${ORIGIN}/?figma=dark`);
   await page.waitForSelector('#app', { state: 'attached' });
   await post(page, { type: 'restore-input-library', library: LIB });
-  await post(page, { type: 'sheet-pick', pick: { picked: { name: 'Button', ours: true, library: true, drawn: false }, sheets: 0 } });
-  await page.waitForSelector('[data-p3="docs-strip-name"]', { state: 'visible', timeout: 4000 }).catch(() => {});
-  const inks = await page.evaluate(() => ['home-title', 'docs-strip-name'].map((k) => getComputedStyle(document.querySelector(`[data-p3="${k}"]`)).color));
-  ok(inks[0] === inks[1], `#4882 strip/dark: a heading in Docs has the home's own ink — ${JSON.stringify(inks)}`);
+  await page.waitForSelector('[data-p3="docs-pick-name"]', { state: 'visible', timeout: 4000 }).catch(() => {});
+  const inks = await page.evaluate(() => ['home-title', 'docs-pick-name'].map((k) => getComputedStyle(document.querySelector(`[data-p3="${k}"]`)).color));
+  ok(inks[0] === inks[1], `#4882 using/dark: a name in Docs has the home's own ink — ${JSON.stringify(inks)}`);
   await page.close();
 }
 {

@@ -5,7 +5,7 @@
  *
  * A ROW IS THE SAME THINGS, ALWAYS: its name; its state in this file, from the host (`docs-state`, worded in
  * `state/docs-page.ts`); and the choice None, All or Chosen (#5410). Chosen opens one list with a search, the same for sheets
- * and for components. Style guides and Specs keep theirs behind Options. Cover is one frame, so its choice is None or Cover
+ * and for components. Style guides keep theirs behind Options. Cover is one frame, so its choice is None or Cover
  * (Q-DX9 A); Clean up offers the drawn one while it is None.
  *
  * A FILE WITH NO DOCS is offered the recommended ones (Q-DX3 A): one press chooses All style guides, All usage and the cover,
@@ -13,9 +13,11 @@
  *
  * CHOOSING DRAWS NOTHING. The one button at the foot, Update file, draws what the rows say is to draw or out of date (Q-DX2 A):
  * it opens Updates on a run of the Docs rows alone (`openUpdateFile`), so there is still one write. The components, Theme and
- * the add queue are left to Updates. An option changed asks for the drawn sheets again (`withOption`). The strip at
- * the top is for the component selected in Figma (Q-DX5 A), whoever made it: how its usage and specs stand, and Draw specs, which
- * adds it to Chosen. It and the foot's button hold each other.
+ * the add queue are left to Updates. An option changed asks for the drawn sheets again (`withOption`).
+ *
+ * SPECS HAS TWO PARTS, BOTH ALWAYS IN VIEW (#7131, owner's pick 2027-01-01): "Prism3's components", the file's choice, in whole sentences
+ * (`choice-list.ts`), and "A component you select in Figma", whoever made it, with Draw specs now (`selection-sheet.ts`). Its one option is a
+ * line under both. That button and the foot's hold each other. The other rows keep None, All and Chosen until #7192.
  *
  * PEOPLE'S OWN WORK (build brief PR 9): under a row's state, how many of its drawings hold hand edits or notes, and Show on canvas
  * for each. The host reads them after the state, so the lines arrive a moment later. Showing one moves the view and the
@@ -30,11 +32,12 @@
 import { subscribe } from '../state/store';
 import type { DocSettingsView } from '../state/host-session';
 import type { DocsOutput, DocsState, StyleGuideCatalog } from '../../../plugin/src/messages';
-import { DOCS_EDIT_COPY, DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsEdits, docsFoot, docsLines, docsOf, offersRecommended, type DocsLast, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
+import { DOCS_EDIT_COPY, DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsEdits, docsFoot, docsLines, offersRecommended, type DocsLast, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
 import { changedOf, addOf, guidesChoiceOf, guidesRunOf, readSaved, type SavedStyleGuide } from '../state/style-guides';
 import { glyph, h, hook, pageHead, pendingLabel, setBusy, type Glyph } from './dom';
 import { guideOptions, segment } from './style-guides';
-import { selectionStrip, sheetResult, unwrittenSwitch, type SheetLend } from './selection-sheet';
+import { choiceList } from './choice-list';
+import { SHEET_COPY, fitSpecs, notesLine, pickedBlock, type SheetLend } from './selection-sheet';
 import { keeps, usageOf, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
 
 /** #4864: which Docs add a save is (`doc-settings-save`'s `add`): `new` changes what Update file has to draw, `again` re-adds what it holds. */
@@ -56,7 +59,7 @@ export type DocumentationLend = {
   readonly leads: () => readonly DocsItem[];
   /** The style guides' tables in this file, and the ask for them. */
   readonly guides: { readonly read: () => { readonly catalog: StyleGuideCatalog; readonly error: string | null } | null; readonly ask: () => void };
-  /** #4365 PR 3: the strip's Draw specs, one sheet for the component selected in Figma, whoever made it. Its own state and
+  /** #4365 PR 3, #7131: Draw specs now, one sheet for the component selected in Figma, whoever made it. Its own state and
    *  result, apart from Update file's: `busy`, a write holds the file, this one's or another's. */
   readonly sheet: SheetLend;
   /** Ask the host for `leads`. */
@@ -85,7 +88,7 @@ export const DOCS_COPY = {
   desc: {
     guides: 'The file’s colors, type, sizes and styles, drawn from its own tokens.',
     usage: 'Usage notes under each component.',
-    specs: 'Measured drawings of the components you choose.',
+    specs: 'A sheet that shows a component with its measurements.',
     cover: 'The brand’s name and Prism3 version, on the Cover page. Update file keeps it current, and makes it the thumbnail unless you set your own.',
   } as Record<DocsOutput, string>,
   /** The choice, for every output (#5410), and the line under All and Chosen. None's is in the row's state. */
@@ -124,6 +127,18 @@ export const DOCS_COPY = {
   manifestBusy: 'Exporting manifest',
   manifestEmpty: 'No manifest in this file yet. Building or updating a set writes it.',
   manifestError: 'Couldn’t read the manifest in this file.',
+} as const;
+
+/** Specs' own words (#7131). DRAFT for the owner. */
+export const SPECS_COPY = {
+  ours: 'Prism3’s components',
+  oursDesc: 'Press Update file to draw their sheets, and to redraw any that Prism3 or your theme changed. Each goes under its component.',
+  choice: 'Which of Prism3’s components have a specs sheet',
+  none: 'None, and drawn sheets stay',
+  /** `n`: how many the file has; 0 until it is read. */
+  all: (n: number): string => `All${n ? ` ${n}` : ''}, and Prism3 ones added later`,
+  some: (names: readonly string[]): string => (names.length ? `Only some: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}` : 'Only some'),
+  edit: 'Edit list',
 } as const;
 
 /** What each line's tone draws beside it. The words carry the meaning, so the mark is hidden from a screen reader. */
@@ -247,7 +262,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   };
 
   /** A row's card: its name, what it is, and its state in this file. */
-  const row = (o: DocsOutput): { readonly card: HTMLElement; readonly headRow: HTMLElement; readonly desc: HTMLElement } => {
+  const row = (o: DocsOutput): { readonly card: HTMLElement; readonly headRow: HTMLElement; readonly desc: HTMLElement; /** Its state's lines, and its people's own work's. */ readonly lines: readonly HTMLElement[] } => {
     const card = hook(h('section', 'p3-docs-card'), `docs-${o}`);
     const title = h('h2', 'p3-lsec-title', DOCS_ROW_COPY.name[o]);
     title.id = `p3-docs-${o}-h`;
@@ -292,49 +307,28 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
       off();
     });
     paints.push(edits(o, list));
-    return { card, headRow, desc };
+    return { card, headRow, desc, lines: [list, list.nextElementSibling as HTMLElement] };
   };
 
-  /** #5410: the file's choice for one output, and under Chosen the one list, with a search. Saved as it changes. */
-  const chooser = (o: DocsOutput, card: HTMLElement, items: () => readonly DocsItem[], get: () => OutputChoice | null, choose: (v: OutputChoice['choice']) => void, pick: (id: string, on: boolean) => void): void => {
+  /** The one list behind a choice: a search, and a box for each thing that can be kept. Drawn by each row that has one. */
+  const pickList = (o: DocsOutput, items: () => readonly DocsItem[], get: () => OutputChoice | null, pick: (id: string, on: boolean) => void, again: () => void): { readonly list: HTMLElement; readonly find: HTMLInputElement; readonly paint: (open: boolean) => void } => {
     const name = DOCS_ROW_COPY.name[o], one = DOCS_COPY.one[o];
-    let open = false, was: OutputChoice['choice'] | null = null;
-    const seg = segment(`docs-${o}-choice`, DOCS_COPY.choiceName(name), CHOICES, null, (v) => { if (v === 'chosen') open = true; choose(v); paint(); });
-    const line = hook(h('p', 'p3-sub', ''), `docs-${o}-choice-line`);
-    const picker = hook(h('div', 'p3-docs-pick'), `docs-${o}-picker`);
-    const sum = h('div', 'p3-docs-picksum');
-    const names = hook(h('span', 'p3-docs-picknames', ''), `docs-${o}-picked`);
-    const toggle = hook(h('button', 'p3-btn p3-btn-page'), `docs-${o}-change`);
-    toggle.type = 'button';
     const list = h('div', 'p3-docs-picklist');
     list.id = `p3-docs-${o}-list`;
-    toggle.setAttribute('aria-controls', list.id);
-    toggle.setAttribute('aria-label', DOCS_COPY.changeName(name));
-    toggle.onclick = () => { open = !open; paint(); if (open) find.focus(); };
-    sum.append(names, toggle);
     const find = hook(h('input', 'p3-text-input'), `docs-${o}-find`);
     find.type = 'search';
     find.placeholder = DOCS_COPY.find(one);
     find.setAttribute('aria-label', DOCS_COPY.find(one));
-    find.oninput = () => paint();
+    find.oninput = () => again();
     const boxes = hook(h('div', 'p3-docs-boxes'), `docs-${o}-picks`);
     boxes.setAttribute('role', 'group');
     boxes.setAttribute('aria-label', DOCS_COPY.choiceName(name));
     const none = hook(h('p', 'p3-sub', ''), `docs-${o}-nomatch`);
     none.setAttribute('aria-live', 'polite');
     list.append(find, boxes, none);
-    picker.append(sum, list);
-    card.append(seg.el, line, picker);
     let drawn = '';
-    const paint = (): void => {
+    return { list, find, paint: (open) => {
       const c = get(), off = lend.off(), all = items();
-      seg.paint(c?.choice ?? null, off ?? (c ? null : ''));
-      say(line, c?.choice === 'all' ? DOCS_COPY.all(one) : c?.choice === 'chosen' ? DOCS_COPY.chosenLine : '');
-      picker.hidden = c?.choice !== 'chosen';
-      if (c && c.choice !== was) { was = c.choice; if (c.choice !== 'chosen') { open = false; find.value = ''; } }
-      names.textContent = DOCS_COPY.picked(all.filter((x) => !!c && keeps(c, x.id)).map((x) => x.name));
-      toggle.textContent = open ? DOCS_COPY.done : DOCS_COPY.change;
-      toggle.setAttribute('aria-expanded', String(open));
       list.hidden = !open;
       const key = JSON.stringify(all);
       if (key !== drawn) {
@@ -348,7 +342,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
           bx.setAttribute('aria-hidden', 'true');
           bx.append(glyph('check'));
           b.append(bx, h('span', undefined, label));
-          b.onclick = () => { const k = get(); if (k) { pick(id, !keeps(k, id)); paint(); } };
+          b.onclick = () => { const k = get(); if (k) { pick(id, !keeps(k, id)); again(); } };
           return b;
         }));
       }
@@ -363,19 +357,40 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
         if (off) b.title = off; else b.removeAttribute('title');
       });
       say(none, open && q && !shown ? DOCS_COPY.noMatch(one, find.value.trim()) : '');
+    } };
+  };
+
+  /** #5410: the file's choice for one output, and under Chosen the one list, with a search. Saved as it changes. */
+  const chooser = (o: DocsOutput, card: HTMLElement, items: () => readonly DocsItem[], get: () => OutputChoice | null, choose: (v: OutputChoice['choice']) => void, pick: (id: string, on: boolean) => void): void => {
+    const name = DOCS_ROW_COPY.name[o], one = DOCS_COPY.one[o];
+    let open = false, was: OutputChoice['choice'] | null = null;
+    const seg = segment(`docs-${o}-choice`, DOCS_COPY.choiceName(name), CHOICES, null, (v) => { if (v === 'chosen') open = true; choose(v); paint(); });
+    const line = hook(h('p', 'p3-sub', ''), `docs-${o}-choice-line`);
+    const picker = hook(h('div', 'p3-docs-pick'), `docs-${o}-picker`);
+    const sum = h('div', 'p3-docs-picksum');
+    const names = hook(h('span', 'p3-docs-picknames', ''), `docs-${o}-picked`);
+    const toggle = hook(h('button', 'p3-btn p3-btn-page'), `docs-${o}-change`);
+    toggle.type = 'button';
+    const { list, find, paint: paintList } = pickList(o, items, get, pick, () => paint());
+    toggle.setAttribute('aria-controls', list.id);
+    toggle.setAttribute('aria-label', DOCS_COPY.changeName(name));
+    toggle.onclick = () => { open = !open; paint(); if (open) find.focus(); };
+    sum.append(names, toggle);
+    picker.append(sum, list);
+    card.append(seg.el, line, picker);
+    const paint = (): void => {
+      const c = get(), off = lend.off(), all = items();
+      seg.paint(c?.choice ?? null, off ?? (c ? null : ''));
+      say(line, c?.choice === 'all' ? DOCS_COPY.all(one) : c?.choice === 'chosen' ? DOCS_COPY.chosenLine : '');
+      picker.hidden = c?.choice !== 'chosen';
+      if (c && c.choice !== was) { was = c.choice; if (c.choice !== 'chosen') { open = false; find.value = ''; } }
+      names.textContent = DOCS_COPY.picked(all.filter((x) => !!c && keeps(c, x.id)).map((x) => x.name));
+      toggle.textContent = open ? DOCS_COPY.done : DOCS_COPY.change;
+      toggle.setAttribute('aria-expanded', String(open));
+      paintList(open);
     };
     paints.push(paint);
   };
-
-  // ── The selected component (#4882, Q-DX5 A) ── Any one, whoever made it. Update file can't draw it, since it draws what the file
-  // keeps, so the strip has its own button, busy state and result line.
-  {
-    const result = sheetResult(lend.sheet), heading = head.querySelector('h1')!;
-    const strip = selectionStrip(lend.sheet, () => !!known().sheetLeaveOut, () => (result.el.hidden ? heading : result.el), 'h2', (lead) => { const r = lend.state.read(); return r?.state ? docsOf(r.state, lead) : r ? DOCS_COPY.stateError : DOCS_COPY.reading; });
-    // In the page only while something is selected, as the offer's card is.
-    page.append(result.el);
-    paints.push(() => { result.paint(); strip.paint(); if (strip.el.hidden) strip.el.remove(); else if (!strip.el.isConnected) result.el.before(strip.el); });
-  }
 
   // ── The offer (#4882, Q-DX3 A): a file with no docs ──
   /** Set by the offer's press, which takes its own card away: focus goes on to Update file as soon as it can be pressed. */
@@ -448,15 +463,43 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     saveWith(o === 'usage' ? { usage: next, panels: next.choice !== 'none' } : { specs: next }, add);
   }
 
-  // ── Specs ──
+  // ── Specs ── (#7131, owner's pick 2027-01-01): two parts, each under what it is for, and the one line that covers both.
   {
-    const { card, headRow } = row('specs');
-    chooser('specs', card, lend.leads, () => (lend.read() ? known().specs ?? null : null),
-      (v) => saveComponents('specs', { choice: v, list: known().specs?.list ?? [] }),
-      (id, on) => { const c = known().specs; if (c) saveComponents('specs', withPicked(c, [id], on, lend.leads().map((x) => x.id))); });
-    const gaps = unwrittenSwitch(() => !!known().sheetLeaveOut, () => (lend.read() ? lend.off() : ''), (leaveOut) => { saveWith({ sheetLeaveOut: leaveOut }); paintAll(); });
-    // Q-DX10 A.
-    optionsOf('specs', card, headRow, (box) => { if (!box.children.length) box.append(gaps.el, gaps.desc); gaps.paint(); });
+    const { card, lines } = row('specs'), C = SPECS_COPY, { part: pickTitle, partDesc } = SHEET_COPY;
+    const get = (): OutputChoice | null => (lend.read() ? known().specs ?? null : null);
+    const choose = (next: OutputChoice): void => { saveComponents('specs', next); };
+    const part = (role: string, title: string, desc: string, ...kids: HTMLElement[]): HTMLElement => {
+      const el = hook(h('section', 'p3-specs-part'), role), t = h('h3', 'p3-specs-title', title);
+      t.id = `p3-${role}-h`;
+      el.setAttribute('aria-labelledby', t.id);
+      el.append(t, h('p', 'p3-sub', desc), ...kids);
+      return el;
+    };
+    let open = false, was: OutputChoice['choice'] | null = null;
+    const edit = hook(h('button', 'p3-btn p3-btn-page', C.edit), 'docs-specs-change');
+    edit.type = 'button';
+    const picks = pickList('specs', lend.leads, get, (id, on) => { const c = get(); if (c) choose(withPicked(c, [id], on, lend.leads().map((x) => x.id))); }, () => paint());
+    edit.setAttribute('aria-controls', picks.list.id);
+    edit.onclick = () => { open = !open; paint(); if (open) picks.find.focus(); };
+    const choice = choiceList('docs-specs-choice', C.choice, ['none', 'all', 'chosen'] as const, (v) => { if (v === 'chosen' && !get()?.list.length) open = true; choose({ choice: v, list: get()?.list ?? [] }); paint(); }, { at: 'chosen', el: edit });
+    const block = pickedBlock(lend.sheet, () => { const r = lend.state.read(); return { choice: get(), row: r?.state?.specs ?? null, unread: !!r && !r.state }; }, lend.canvas);
+    const notes = notesLine(() => !!known().sheetLeaveOut, () => (lend.read() ? lend.off() : ''), (leaveOut) => { saveWith({ sheetLeaveOut: leaveOut }); paintAll(); });
+    const parts = h('div', 'p3-specs-parts');
+    parts.append(part('docs-specs-ours', C.ours, C.oursDesc, choice.el, picks.list, ...lines), part('docs-specs-selected', pickTitle, partDesc, block.el));
+    card.classList.add('p3-specs');
+    card.append(parts, notes.el);
+    root.append(block.layer);
+    cleanups.push(fitSpecs(card), () => block.layer.remove());
+    const paint = (): void => {
+      const c = get(), all = lend.leads();
+      if (c && c.choice !== was) { was = c.choice; if (c.choice !== 'chosen') { open = false; picks.find.value = ''; } }
+      choice.paint(c?.choice ?? null, { none: C.none, all: C.all(lend.state.read()?.state?.specs.of ?? 0), chosen: C.some(all.filter((x) => c?.choice === 'chosen' && c.list.includes(x.id)).map((x) => x.name)) }, lend.off() ?? (c ? null : ''));
+      edit.hidden = c?.choice !== 'chosen';
+      edit.textContent = open ? DOCS_COPY.done : C.edit;
+      edit.setAttribute('aria-expanded', String(open));
+      picks.paint(open);
+    };
+    paints.push(paint, block.paint, notes.paint);
   }
 
   // ── Cover ── (Q-DX9 A: the same choice as the other rows, of one thing)
