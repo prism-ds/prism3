@@ -59478,6 +59478,8 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(at(got.move?.easing) === '{motion.easing-role.default}', `Q-MH6 reduced overlay: move, on a spring, takes the default curve role (${at(got.move?.easing) || 'unchanged'})`);
   ok(at(got.surface?.delay) === '{motion.duration-ms.0}' && at(got.surface?.exit?.delay) === '{motion.duration-ms.0}',
     `Q-MH6 reduced overlay: both halves of a delayed preset start at once (${at(got.surface?.delay) || 'unchanged'}, ${at(got.surface?.exit?.delay) || 'unchanged'})`);
+  const leaving = overlayOf(of({ surface: { exit: { easing: 'spring.gentle' } } }));
+  ok(at(leaving.surface?.exit?.easing) === '{motion.easing-role.exit}', `Q-MH6 reduced overlay: an exit half on a spring takes the exit curve role (${at(leaving.surface?.exit?.easing) || 'unchanged'})`);
   const plain = overlayOf(of({}));
   ok(Object.values(plain).every((p: any) => !p.delay && !p.easing && !p.exit?.delay && !p.exit?.easing),
     'Q-MH6 reduced overlay: a brand with no spring and no delay re-points durations alone');
@@ -59495,6 +59497,15 @@ import { resolveHexAnchors } from './hex-anchors';
   const media = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
   ok(/--ease-move: var\(--motion-ease-move\);/.test(css) && /--motion-ease-move: linear\(/.test(css) && /--motion-ease-move: cubic-bezier\(0\.2, 0, 0, 1\);/.test(media),
     `Q-MH6 Tailwind theme: a spring easing reads a variable the reduced rule sets to the default curve (${/--motion-ease-move: [^;]*;/.exec(media)?.[0] ?? 'not set under reduced motion'})`);
+}
+
+// #7066 — A design.md WITH A TYPED DISTANCE reads as the nearest space step, as a saved brand does; an edit is refused.
+{
+  const { parseDesignMd: parse } = await import('./design-md');
+  const input = { ...MINIMAL_BRAND, motionPersonality: { patterns: { 'toast/enter': { 'toast.transform': { distance: 25 } } } } };
+  const md = `---\n${Object.entries(input).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n`;
+  const got = (parse(md).input as any).motionPersonality.patterns['toast/enter']['toast.transform'].distance;
+  ok(got === 'space.300', `#7066: a design.md with a typed distance reads as the nearest step (${got})`);
 }
 
 // #4571 (PR 2) — THE PRESET ADVISORIES (Q-ME1 A: warn, never block). SUBJECT = `presetAdvisories`. ORACLE = brands

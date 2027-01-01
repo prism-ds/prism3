@@ -304,7 +304,7 @@ export const choicesHeld = (sets: Readonly<Record<string, HandEditChoice>> | und
   return { sets: kept, dropped };
 };
 /** A choice as the panel's words have it. */
-const choiceWord = (c: HandEditChoice): string => (c === 'keep' || c === 'overwrite' ? UPDATE_COPY.handChoice[c] : 'Stop listing');
+const choiceWord = (c: HandEditChoice): string => (typeof c === 'object' ? 'Stop listing' : UPDATE_COPY.handChoice[c]);
 /** The variants of a set whose edits stop being listed. */
 export const unlistOf = (c: HandEditChoice | undefined): readonly string[] => (typeof c === 'object' ? c.unlist : []);
 /** A choice dropped, and the hand edits (`CheckedSetView.edits`) the check that dropped it read. */
@@ -421,8 +421,22 @@ export const editsKeptIn = (rs: readonly SetResult[] | null | undefined): number
 /** #6823: the components moved out of a set that a run changed, each once. */
 export const looseIn = (rs: readonly SetResult[] | null | undefined): string[] => [...new Set((rs ?? []).flatMap((r) => r.loose ?? []))];
 /** #6823: a row's notes, less the sentence that says it waits once Overwrite is chosen for every set the wait is on. */
-export const notesAfter = (c: CheckedSetView, overwritten: (def: string) => boolean): string =>
-  c.overwriteEnds?.needs.every(overwritten) ? (c.rebuilds ?? '').replace(c.overwriteEnds.line, '').replace(/ {2,}/g, ' ').trim() : c.rebuilds ?? '';
+export const notesAfter = (c: CheckedSetView, overwritten: (def: string) => boolean, choice?: HandEditChoice): string => {
+  const e = c.overwriteEnds, ends = !!e && (e.needs.every(overwritten) || (choice === 'accept' && !!e.accept) || (choice === 'unrecorded' && (!!e.accept || !!e.stuck)));
+  return ends ? (c.rebuilds ?? '').replace(e.line, '').replace(/ {2,}/g, ' ').trim() : c.rebuilds ?? '';
+};
+/** The choices a set is offered, in the order its control shows them. #7098: a set that holds a variant Prism3 has no record of waits for one. There, keeping it is
+ *  recording it as it is (`accept`), since `keep` leaves the set as it is; and where it holds an edit Prism3 knows of too, one more choice replaces the variant and
+ *  keeps the edit, as Use Prism3's takes both. */
+export const choicesOf = (c: CheckedSetView | undefined): readonly Exclude<HandEditChoice, object>[] =>
+  (!c?.noBaseline || c.blocked ? ['keep', 'overwrite'] : c.handEdited > 0 ? ['accept', 'unrecorded', 'overwrite'] : ['accept', 'overwrite']);
+/** Which of them the control shows as chosen: Keep mine until somebody says otherwise, and none where the set waits. */
+export const chosenOf = (its: ReturnType<typeof choicesOf>, c: HandEditChoice | undefined): Exclude<HandEditChoice, object> | null => its.find((k) => k === c) ?? its.find((k) => k === 'keep') ?? null;
+/** #7098: what the one press for every set that waits chooses for one of them: never the edits Prism3 knows of. */
+export const replaceOnly = (c: CheckedSetView | undefined): HandEditChoice => (choicesOf(c).includes('unrecorded') ? 'unrecorded' : 'overwrite');
+/** #7098 (owner decision Q-HE5 A): a set with variants Prism3 has no record of waits, out of the run, until Overwrite or Accept as baseline is chosen for
+ *  it. Ticking it can't say what those variants are, so its choice is what puts it in. One the check blocks has another reason to wait. */
+export const waitsUnchecked = (c: CheckedSetView | undefined, choice: HandEditChoice | undefined): boolean => !!c && !c.blocked && c.noBaseline > 0 && (choice === undefined || choice === 'keep' || typeof choice === 'object');
 export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0, how: Pick<StepResult, 'asked' | 'cut'> = {}): UpdateRun => {
   const step = stepOf(r);
   if (!step) return r;
@@ -464,9 +478,11 @@ export const engineWhy = (m: MovedView): string => {
 export const goWhyOf = (o: { readonly off: string | null; readonly waiting: boolean; readonly steps: number; readonly blocked: readonly string[];
   /** #4992 S5 (board B10): the agent's write out now, by its operation words, or null. The queue waits behind it. */
   readonly agent?: string | null;
+  /** #7098: how many sets wait for a choice, where nothing else is in the run. */
+  readonly toChoose?: number;
   /** #6065: a count of the last change is on its way, so whether there is anything to write is not known yet. */
   readonly counting?: boolean }): string | null =>
-  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits : o.waiting || o.steps > 0 ? null : o.counting ? UPDATE_COPY.counting : UPDATE_COPY.nothing(o.blocked);
+  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits : o.waiting || o.steps > 0 ? null : o.counting ? UPDATE_COPY.counting : o.toChoose ? UPDATE_COPY.nothingChosen(o.toChoose) : UPDATE_COPY.nothing(o.blocked);
 
 /** #5198 slice 1: the plain status word on a Queue row's right (owner, 2026-12-09): a setting it follows, a Prism3 update
  *  to how it is drawn, its description, hand edits on it, or a set the check blocks. */
@@ -526,7 +542,7 @@ export const versionWords = (title: string): string => `Version saved in Figma: 
 const checkedLine = (c: CheckedSetView): string => {
   const parts = [c.update ? `${c.update} of ${c.members} variant${c.members === 1 ? ' changes' : 's change'}` : '', c.add ? `${c.add} added` : '', c.drop ? `${c.drop} kept and marked deprecated` : '', ...(c.beside ?? [])].filter(Boolean);
   const counted = (n: number, words: string): void => { if (n) parts.push(`${n}${parts.length ? '' : n === 1 ? ' variant' : ' variants'} ${words}`); };
-  counted(c.noBaseline, 'to update, with no as-built record');
+  counted(c.noBaseline, 'not checked');
   counted(c.handEdited, 'edited by hand');
   const line = parts.join(' · ') || 'No variant changes';
   return line[0].toUpperCase() + line.slice(1);
@@ -657,6 +673,23 @@ export const UPDATE_COPY = {
   // select went, the owner, 2026-12-10).
   /** #5484 (Q-HE3 A), DRAFT for the owner: a set's row opens its edits. `n` null: not read yet. Each value stands after whose it is. */
   editsShow: (n: number | null, open: boolean): string => `${open ? 'Hide' : 'Show'} ${n === null ? 'edits' : `${n} edit${n === 1 ? '' : 's'}`}`,
+  /** #7098, DRAFT: the same press where the list holds variants Prism3 has no record of; what each says there. */
+  uncheckedShow: (edits: number, variants: number, open: boolean): string => `${open ? 'Hide' : 'Show'} ${[edits ? `${edits} edit${edits === 1 ? '' : 's'}` : '', `${variants} variant${variants === 1 ? '' : 's'}`].filter(Boolean).join(' and ')}`,
+  /** On the row, in place of the check's whole sentence, which names each variant: here the list does. */
+  uncheckedWhy: (c: Pick<CheckedSetView, 'members' | 'noBaseline' | 'handEdited' | 'overwriteEnds'>): string => {
+    const n = c.noBaseline, one = n === 1, it = one ? 'it' : 'them', stuck = c.overwriteEnds?.stuck ?? 0;
+    return `Waits for you: Prism3 has no record of ${one ? '1 variant' : `${n} variants`}. `
+      + (c.handEdited ? `${UPDATE_COPY.handChoice.unrecorded} replaces ${it} and keeps the edits on the ${c.handEdited === 1 ? '1 variant' : `${c.handEdited} variants`} edited by hand. ${UPDATE_COPY.handChoice.overwrite} replaces those too. ` : `${UPDATE_COPY.handChoice.overwrite} replaces ${it}. `)
+      + (stuck ? `Keep mine can’t keep ${it} here: this update changes the layers of ${one ? 'it' : stuck === n ? 'all of them' : `${stuck} of them`}, so it would leave ${stuck === 1 ? 'that one' : 'those'} and turn this set’s updates off.`
+        : c.handEdited ? `Keep mine keeps them all as they are, in later updates too, stops listing those edits${n < c.members ? ', and updates the rest' : ''}.`
+        : `Keep mine keeps ${it} as ${one ? 'it is' : 'they are'}, in later updates too${n < c.members ? ', and updates the rest' : ''}.`);
+  },
+  editsUnchecked: 'Prism3 has no record of how it built this, so it can’t check it for edits.',
+  /** #7098, DRAFT: over the sets, where two or more wait: one choice for all of them. */
+  uncheckedAll: (n: number, edited: number, accept: number): string => `${n} sets wait: Prism3 has no record of some of their variants, so it can’t tell whether anybody edited them. Choose for each below, or here. Use Prism3’s for all replaces those variants${edited ? `, and keeps the edits on ${edited === 1 ? '1 variant' : `${edited} variants`} edited by hand` : ''}. `
+    + (accept ? 'Keep mine keeps them as they are, in later updates too.' : 'Keep mine can’t keep them: this update changes their layers.'),
+  overwriteAll: (n: number): string => `Use Prism3’s for all ${n}`,
+  acceptAll: (n: number, of: number): string => `Keep mine for ${n === of ? `all ${n}` : `${n} of ${of}`}`,
   editsReading: 'Reading the edits…',
   editsNone: 'Nothing here differs from what Prism3 wrote.',
   editsMine: 'Yours:',
@@ -667,7 +700,10 @@ export const UPDATE_COPY = {
   editShow: 'Show in Figma',
   /** Docs' own words for it. */
   editGone: 'No longer in this file',
-  handChoice: { keep: 'Keep mine', overwrite: 'Use Prism3’s' },
+  /** #7098, DRAFT: the badge on such a set's row, in the place of Hand-edited, and why its box can't be ticked. */
+  notCheckedBadge: 'Not checked',
+  /** #7098, DRAFT: in a set that waits, Keep mine is `accept`: with no record, keeping a variant is recording it as it is. */
+  handChoice: { keep: 'Keep mine', overwrite: 'Use Prism3’s', accept: 'Keep mine', unrecorded: 'Use Prism3’s where not checked' },
   /** #5484 (Q-HE2 A), DRAFT: what Use Prism3's does, on the row once it is chosen. `n`: the edits it replaces; `left`: the ones it can't. */
   useWhy: (n: number, left: number): string => (n ? `This update replaces ${n === 1 ? '1 edit' : `${n} edits`}${left ? ` and leaves ${left}` : ''}. The version it saves first is the way back.`
     : 'This update replaces none of these edits: each is in a variant with a layer added or removed.'),
@@ -738,6 +774,8 @@ export const UPDATE_COPY = {
   counting: 'Checking your last change…',
   /** #3713 (3 of 4, DRAFT): beside a disabled Update file, `goWhyOf`. */
   nothing: (blocked: readonly string[]): string => (blocked.length ? `Nothing to write: ${andList(blocked)} can’t be updated yet.` : 'Nothing to write: the queue is empty.'),
+  /** #7098, DRAFT: the same, where every set listed waits for a choice. */
+  nothingChosen: (n: number): string => `Nothing to write yet: choose Keep mine or Use Prism3’s for ${n === 1 ? 'the set' : 'a set'} above.`,
   goFresh: 'Set up and update',
   stop: 'Stop after this step',
   /** #3170 Q3170.2 A: a due set's state while the run updates it. DRAFT. */

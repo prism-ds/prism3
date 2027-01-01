@@ -77,7 +77,7 @@ const stale = (m: any): void => m.setSharedPluginData(NS, STAMP_KEY, m.getShared
 const target = async () => [{ def: 'tag', plans: project(componentDefs.find((d) => d.id === 'tag')!) }];
 const resolve = async (handEdits: string): Promise<void> => { await send({ type: 'update-sets', defs: T, previewHash: (await check(T)).previewHash, handEdits }, 'component-update-result'); w.arm(); };
 const accept = async (m: any): Promise<void> => { m.opacity = 0.5; stale(m); await resolve('accept'); if (m.opacity !== 0.5 || row(await check(T), 'tag').handEdited !== 0) throw new Error('premise: the edit is there and accepted'); };
-const unrecorded = async (m: any): Promise<void> => { m.setSharedPluginData(NS, BASELINE_KEY, ''); stale(m); await update(await check(T), null, T); if (!m.getSharedPluginData(NS, BASELINE_KEY)) throw new Error('premise: the update recorded it'); };
+const unrecorded = async (m: any): Promise<void> => { m.setSharedPluginData(NS, BASELINE_KEY, ''); stale(m); await resolve('overwrite'); if (!m.getSharedPluginData(NS, BASELINE_KEY)) throw new Error('premise: the update recorded it'); };
 const adopt = async (m: any): Promise<void> => {
   for (const k of [STAMP_KEY, BASELINE_KEY]) m.setSharedPluginData(NS, k, '');
   m.opacity = 0.5;

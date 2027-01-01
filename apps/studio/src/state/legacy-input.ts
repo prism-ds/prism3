@@ -42,9 +42,9 @@ const notesOf = (r: StoredRepair): string[] => {
     case 'radio-dot': return [`The radio dot size moved from ${String(r.from)}% to ${r.to}%, because ${String(r.from)}% is no longer a choice.`];
     // DRAFT wording for the owner (#1756). An empty group held nothing, so nothing is said.
     case 'brand-only': return r.names.length ? [`Stored motion values are gone: ${r.names.map((n) => `'${n}'`).join(', ')}. A brand holds no spring, distance or gesture numbers of its own, and no motion changes.`] : [];
-    // #4165: the same color on the same links, so nothing is said.
     // DRAFT wording for the owner (#7066).
     case 'distance': return [`A typed motion distance of ${r.typed}px is now ${r.step} (${r.px}px), because a distance is a space step.`];
+    // #4165: the same color on the same links, so nothing is said.
     case 'link-rest': return [];
     // DRAFT wording for the owner (#1756).
     case 'draw-exit': return ['A saved exit on draw now plays the closing half of draw, which is shorter.'];

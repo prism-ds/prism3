@@ -20,6 +20,8 @@
  *   · one accepted taken for renamed → `renamed/and accepted`; the layer looked up by its path, which the update renames → `switch/renamed layer`;
  *   · the last of two icons of a name taken → `twice/kept`; not said in the result → `twice/named`; one under another of Prism3's names taken for renamed →
  *     `renamed/not a rename`;
+ *   · a variant with no record not asked, kept or skipped (`ownSwaps`) → `no record/…`;
+ *   · one the plan no longer has asked too → `no record/retired, …`;
  *   · only the variants the run writes asked for an icon of somebody's → `chosen/a layer …`.
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
@@ -185,6 +187,34 @@ for (const how of ['the up to date', 'a layer added by hand'] as const) {
   else { const f = w.shim.createFrame() as Layer; f.name = 'my badge'; a.appendChild(f); search.plans = WAS; }
   const named = (await w.check()).handEdits.some((h) => h.path.endsWith('/leadingVisual')), r = await w.run();
   ok(held && !named && r.updated === (how === 'the up to date' ? 1 : 5) && w.icon(a).mainComponent!.name === MINE, `accepted/${how}: a variant the run doesn't write keeps the icon accepted on it (${w.icon(a).mainComponent!.name}; ${r.updated} updated; ${r.why})`);
+}
+
+// #6979, #7098: with no record, nothing can say whose the icon on a variant is, so one this run keeps or skips holds the default as a chosen one does.
+for (const [how, choices, one] of [['kept', { handEdits: 'accept' }, false], ['skipped', { noBaseline: 'skip' }, false], ['one kept', { handEdits: 'accept' }, true], ['one skipped', { noBaseline: 'skip' }, true]] as [string, UpdateChoices, boolean][]) {
+  const w = await world(), bare = (one ? w.set.children.slice(0, 1) : w.set.children) as unknown as { setSharedPluginData(n: string, k: string, v: string): void }[];
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(MINE).id });
+  await w.record();
+  for (const m of bare) m.setSharedPluginData('prism3', 'memberAsBuilt', '');
+  const r = await w.run(choices), shown = (l: readonly unknown[]): string => [...new Set(l.map((m) => w.icon(m as Layer).mainComponent!.name))].join(), rest = shown(w.set.children.filter((m) => !(bare as unknown[]).includes(m)));
+  ok(shown(bare) === MINE && rest === (one ? SEARCH : '') && r.updated === (choices.handEdits ? 6 : 6 - bare.length), `no record/${how} #6979: a variant with no record keeps the icon it shows, and the recorded ones take Prism3's (${shown(bare)}; ${rest || 'none recorded'}; ${r.updated} updated, ${r.skipped.length} left; ${r.why})`);
+}
+// One the plan no longer has is kept, marked deprecated, and never written, so no choice is made for it and none could let the default go.
+for (const [how, choices] of [['Keep', { handEdits: 'keep' }], ['accept', { handEdits: 'accept' }], ['skip', { noBaseline: 'skip' }], ['where not checked', { handEdits: 'keep', noBaseline: 'update' }], ['overwrite', { handEdits: 'overwrite' }]] as [string, UpdateChoices][]) {
+  const w = await world(), retired = w.set.children[0] as unknown as Layer & { setSharedPluginData(n: string, k: string, v: string): void };
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
+  await w.record();
+  retired.setSharedPluginData('prism3', 'memberAsBuilt', '');
+  const search = w.targets.find((t) => t.def === 'search-field')!;
+  search.plans = PLANS.filter((p) => planComponentName(p) !== retired.name);
+  const r = await w.run(choices), at = w.set.componentPropertyDefinitions[w.key].defaultValue;
+  ok(search.plans.length === 5 && w.set.children.length === 6 && r.updated === 5 && at === w.comp(SEARCH).id && w.set.children.slice(1).every((m) => w.icon(m).mainComponent!.name === SEARCH), `no record/retired, ${how} #6979: a variant the plan no longer has doesn't hold the default (${at === w.comp(SEARCH).id ? 'moved' : 'held'}; ${r.updated} updated; ${r.why})`);
+}
+{
+  const w = await world();
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
+  for (const m of w.set.children) (m as unknown as { setSharedPluginData(n: string, k: string, v: string): void }).setSharedPluginData('prism3', 'memberAsBuilt', '');
+  const r = await w.run({ handEdits: 'overwrite' });
+  ok(w.shows() === SEARCH && r.updated === 6, `no record/replaced: with Overwrite it takes Prism3's (${w.shows()}; ${r.updated} updated)`);
 }
 
 {

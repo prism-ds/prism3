@@ -367,3 +367,20 @@ export const motionProse = (names: readonly string[], notes: MotionNotes = {}, p
 /** What a def writes for its `motion` field: the pattern names, and its prose generated from them, each of the def's
  *  own `notes` appended after the generated sentences of its field. */
 export const motionOf = (names: readonly string[], notes?: MotionNotes): ComponentMotion => ({ patterns: [...names], ...motionProse(names, notes) });
+
+/** #7066: a track's typed distance, refused since #6777, becomes the nearest space step. A stored brand and a design.md
+ *  are both read through it (`stored-brand.ts`, `design-md.ts`); an edit is still refused. Changes `personality`, and
+ *  says what moved. */
+export const repairTypedDistances = (personality: unknown): Array<{ readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number }> => {
+  const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? v as Record<string, unknown> : {});
+  const out: Array<{ readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number }> = [];
+  for (const tracks of Object.values(obj(obj(personality).patterns))) {
+    for (const track of Object.values(obj(tracks)).map(obj)) {
+      const near = nearestSpaceStep(track.distance);
+      if (!near) continue;
+      track.distance = `space.${near.key}`;
+      out.push({ kind: 'distance', typed: near.typed, step: `space.${near.key}`, px: near.px });
+    }
+  }
+  return out;
+};

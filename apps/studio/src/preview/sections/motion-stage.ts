@@ -27,7 +27,7 @@
  *
  *  REDUCED MOTION (#4571 PR 4, §3.3). The Reduced motion switch plays the stage as it plays under
  *  `prefers-reduced-motion`, whatever the viewer's OS says: each track as its reduced kind (`reducedKindOf`) says, on its
- *  preset's `duration-reduced`, with the preset's own easing and delay, as phase 3's "… / reduced" Figma styles bind
+ *  preset's `duration-reduced`, with no delay and a curve in place of a spring (#1756), as the "… / reduced" styles play
  *  them. On the timeline an off track draws no bar and grays out, and a fade track says so.
  *
  *  COMPARE (§3.4; Q-MO5 A, #5484). The Compare choice splits the stage in two, a baseline then this brand, both playing from
@@ -48,7 +48,7 @@
  *
  *  WHAT IT IS HANDED. The style-guide context, each side's resolved motion axis and distance resolver, the mode in view, the view state and the block's copy. Nothing here reads the
  *  session. */
-import { SPIN_ROLE, SWEEP_ROLE, reducedKindOf, springLinearEasing, trackKey, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
+import { SPIN_ROLE, SWEEP_ROLE, reducedEasingRole, reducedKindOf, springLinearEasing, trackKey, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
 import { switchEl } from '../../shell/dom';
 import { caret, el, hook, specimen, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
@@ -62,8 +62,8 @@ export const MOTION_SLOWMO_OPTIONS = [1, 2, 4, 8];
 export type TrackTiming = { ms: number; delayMs: number; easing: string };
 
 /** The timing a preset path (`surface`, `surface.exit`) resolves to in `mode`. The one read of a timing in the stage.
- *  `reduced` (#4571 PR 4, §3.3): the preset's `duration-reduced` in place of its duration, with its own easing and delay,
- *  as phase 3's "…/reduced" Figma styles bind them (`figma-animation-styles.ts`). */
+ *  `reduced` (#4571 PR 4, §3.3): the preset's `duration-reduced` in place of its duration, no delay, and the preset's
+ *  default curve role in place of a spring (Q-MH6 A, #1756), the rule every reduced output follows. */
 export const trackTiming = (mo: Motion, mode: string, presetPath: string, reduced = false): TrackTiming => {
   const exit = presetPath.endsWith('.exit');
   const name = exit ? presetPath.slice(0, -'.exit'.length) : presetPath;
@@ -76,17 +76,17 @@ export const trackTiming = (mo: Motion, mode: string, presetPath: string, reduce
     : 'step' in half.duration ? steps[half.duration.step] : mo.springSettle[half.duration.spring];
   if (ms === undefined) throw new Error(`motion stage: preset '${presetPath}' has no duration in ${mode}`);
   let easing: string;
-  if ('spring' in half.easing) {
+  if ('spring' in half.easing && !reduced) {
     const s = mo.spring[half.easing.spring];
     if (!s) throw new Error(`motion stage: no spring '${half.easing.spring}'`);
     easing = springLinearEasing(s);
   } else {
-    const curve = 'role' in half.easing ? curveOfRole(mo, mode, half.easing.role) : half.easing.curve;
+    const curve = 'spring' in half.easing ? curveOfRole(mo, mode, reducedEasingRole(name, exit)) : 'role' in half.easing ? curveOfRole(mo, mode, half.easing.role) : half.easing.curve;
     const b = mo.easing[curve];
     if (!b) throw new Error(`motion stage: no curve '${curve}'`);
     easing = `cubic-bezier(${b.join(', ')})`;
   }
-  const delayMs = half.delay === null ? 0 : mo.delay[half.delay];
+  const delayMs = reduced || half.delay === null ? 0 : mo.delay[half.delay];
   if (delayMs === undefined) throw new Error(`motion stage: no delay '${half.delay}'`);
   return { ms, delayMs, easing };
 };

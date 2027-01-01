@@ -44,7 +44,7 @@
  */
 import { brandTheme, type BrandInput } from './theme';
 import { withoutBlanks } from './brand-shape';
-import { MOTION_PATTERNS, nearestSpaceStep } from './motion-patterns';
+import { MOTION_PATTERNS, repairTypedDistances } from './motion-patterns';
 import { migrateIconNames, type IconNameMigration } from './icon-map';
 import { raiseMinViewport } from './min-viewport';
 import { resolveAllModes } from './modes';
@@ -143,15 +143,7 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
   }
 
   const patterns = isObj(b.motionPersonality) ? b.motionPersonality.patterns : undefined;
-  for (const tracks of isObj(patterns) ? Object.values(patterns) : []) {
-    for (const track of isObj(tracks) ? Object.values(tracks) : []) {
-      if (!isObj(track)) continue;
-      const near = nearestSpaceStep(track.distance);
-      if (!near) continue;
-      track.distance = `space.${near.key}`;
-      repairs.push({ kind: 'distance', typed: near.typed, step: `space.${near.key}`, px: near.px });
-    }
-  }
+  repairs.push(...repairTypedDistances(b.motionPersonality));
   for (const [name, tracks] of isObj(patterns) ? Object.entries(patterns) : []) {
     if (MOTION_PATTERNS.find((p) => p.name === name)?.half !== 'exit' || !isObj(tracks)) continue;
     for (const track of Object.values(tracks)) {

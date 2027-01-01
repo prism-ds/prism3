@@ -236,7 +236,7 @@ export type FacetView = 'size' | 'color' | 'type' | 'effect' | 'layout' | 'conte
 export type SizesOfferView = { readonly offer: readonly { readonly def: string; readonly sizes: readonly string[]; readonly variants: number }[]; readonly kept: readonly string[] };
 export type IconOfferView = { readonly offer: readonly { readonly id: string; readonly name: string }[]; readonly kept: readonly { readonly name: string; readonly why: string }[] };
 /** #5484: one edited layer of one variant (`ListedEdit` in `apps/plugin/src/messages.ts`). */
-export type ListedEditView = { readonly id: string; readonly member?: string; readonly variant: string; readonly layer?: string; readonly did?: 'added' | 'removed'; readonly left?: true; readonly whole?: true;
+export type ListedEditView = { readonly id: string; readonly member?: string; readonly variant: string; readonly layer?: string; readonly did?: 'added' | 'removed'; readonly left?: true; readonly whole?: true; readonly unchecked?: true;
   readonly fields: readonly { readonly what: string; readonly yours?: string; readonly prism3?: string; readonly yoursColor?: string; readonly prism3Color?: string }[] };
 /** A set as the scoped check reads it (#2909, `CheckedSet` in `apps/plugin/src/messages.ts`). */
 export type CheckedSetView = {
@@ -258,7 +258,7 @@ export type CheckedSetView = {
   /** #5466 — the layers the update rebuilds with a new id, as one line. Absent when none. */
   readonly rebuilds?: string;
   /** #6823 — the sentence in `rebuilds` that Overwrite, chosen for each of `needs`, makes untrue. */
-  readonly overwriteEnds?: { readonly line: string; readonly needs: readonly string[] };
+  readonly overwriteEnds?: { readonly line: string; readonly needs: readonly string[]; readonly accept?: true; readonly stuck?: number };
   /** #3711 (Q-UF2 A) — those changes, each named, and how many in all, for the callout before the run. Absent otherwise. */
   readonly changes?: { readonly count: number; readonly lines: readonly string[]; readonly kinds?: ChangeKinds; /** #7086: each breaking change, hashed. */ readonly breaking?: readonly string[] };
 };
@@ -723,7 +723,7 @@ const listOf = (x: unknown): { list?: ListedEditView[] } => {
   const hexOf = (v: unknown): string | undefined => (str(v) && /^#[0-9A-F]{6}$/i.test(v) ? v : undefined);
   const list = (Array.isArray(x) ? x as unknown[] : []).map((i): ListedEditView => {
     const e = (i ?? {}) as Record<string, unknown>;
-    return { id: str(e.id) ? e.id : '', variant: str(e.variant) ? e.variant : '', ...(str(e.layer) ? { layer: e.layer } : {}), ...(e.did === 'added' || e.did === 'removed' ? { did: e.did } : {}), ...(e.left === true ? { left: true as const } : {}), ...(str(e.member) ? { member: e.member } : {}), ...(e.whole === true ? { whole: true as const } : {}),
+    return { id: str(e.id) ? e.id : '', variant: str(e.variant) ? e.variant : '', ...(str(e.layer) ? { layer: e.layer } : {}), ...(e.did === 'added' || e.did === 'removed' ? { did: e.did } : {}), ...(e.left === true ? { left: true as const } : {}), ...(str(e.member) ? { member: e.member } : {}), ...(e.whole === true ? { whole: true as const } : {}), ...(e.unchecked === true ? { unchecked: true as const } : {}),
       fields: (Array.isArray(e.fields) ? e.fields as Record<string, unknown>[] : []).filter((f) => str(f?.what)).map((f) => ({ what: f.what as string, ...(str(f.yours) ? { yours: f.yours } : {}), ...(str(f.prism3) ? { prism3: f.prism3 } : {}),
         ...(hexOf(f.yoursColor) ? { yoursColor: hexOf(f.yoursColor) } : {}), ...(hexOf(f.prism3Color) ? { prism3Color: hexOf(f.prism3Color) } : {}) })) };
   });
@@ -731,8 +731,8 @@ const listOf = (x: unknown): { list?: ListedEditView[] } => {
 };
 /** #6823: a sentence and at least one set, or none. */
 const endsOf = (x: unknown): { overwriteEnds?: CheckedSetView['overwriteEnds'] } => {
-  const e = x as { line?: unknown; needs?: unknown } | null | undefined;
-  return e && str(e.line) && Array.isArray(e.needs) && e.needs.length && e.needs.every(str) ? { overwriteEnds: { line: e.line, needs: e.needs as string[] } } : {};
+  const e = x as { line?: unknown; needs?: unknown; accept?: unknown; stuck?: unknown } | null | undefined;
+  return e && str(e.line) && Array.isArray(e.needs) && e.needs.length && e.needs.every(str) ? { overwriteEnds: { line: e.line, needs: e.needs as string[], ...(e.accept === true ? { accept: true as const } : {}), ...(typeof e.stuck === 'number' && e.stuck > 0 ? { stuck: e.stuck } : {}) } } : {};
 };
 /** #3711 (Q-UF2 A): a set's changes for files that use the library: a count above 0 and every line a string, or none. */
 const changesOf = (x: unknown): { changes?: CheckedSetView['changes'] } => {
