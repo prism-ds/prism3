@@ -120,7 +120,7 @@ Open **Updates** again to check afresh. <!-- src: apps/studio/src/state/update-f
 | A label you typed or recolored on a placed Nav item, in a file where its label was still a nested Link | The words, the color and a prototype link go to the new label, inside your own components too. Anything that can't, such as a text size, is named in the check and the result. |
 | A set that uses one the update leaves as it is, such as Page nav when Nav item waits | It waits too when it needs something the other doesn't have yet, and its line names that one. |
 | A hand edit on a variant, such as a recolor, when the update adds, removes or retypes a layer in that variant | Skipped whole, and the set's updates turn off. <!-- src: apps/plugin/src/update-apply.ts@"if (s.restructured &"#04ebeceb --> The **Use Prism3's** choice writes it instead. <!-- src: apps/studio/src/state/update-file.ts@"handChoice: { keep: " --> |
-| An annotation, an export setting or "Ready for dev" on a layer the update removes, or builds again as another kind of layer | Counted as a hand edit on that layer: the check names it, and the variant is skipped whole. <!-- src: apps/plugin/src/edit-list.ts@"const marksAt" --> On a layer that stays, it stays too, and isn't listed. |
+| An annotation, an export setting or "Ready for dev" on a layer the update removes, or builds again as another kind of layer, and a blend mode or rotation on an icon it removes | Counted as a hand edit on that layer: the check names it, and the variant is skipped whole. <!-- src: apps/plugin/src/edit-list.ts@"const marksAt" --> On a layer that stays, it stays too, and isn't listed. On a shape inside an icon Prism3 draws, the check can't tell whether the icon changes: if it does, that variant is left with its old icon, whichever choice you made, and the result names it. <!-- src: apps/plugin/src/run-edits.ts@"/** #7117: may Prism3 draw this glyph again?".."mayRedraw(glyph"#b9383241 --> |
 | A set that would collapse when an option is removed | Refused, because those variants could not stay in the set, and deleting them is never the default. <!-- src: apps/plugin/src/update-apply.ts@"*   structural edit ".."*   collapse        "#db53431a --> |
 
 ### Flush icon button: three components are now one
@@ -184,7 +184,7 @@ The update saves a version and writes the sets first. Then it reads each size ag
 
 Some changes leave no trace in that record. The row names the likeliest, and a variant with nothing but these is removed with its size, so look through the sizes before you check the row: <!-- src: apps/studio/src/state/update-file.ts@"dropSizesUnseen: 'Prism3 can"#93811321 -->
 
-- **Place and shape:** a layer moved or resized, or its scrolling. Prism3 now records where it puts focus rings, spinners, badges, and pinned icons and bars, so moving one of those far enough to see does count, but only in a variant built or updated since.
+- **Place and shape:** a layer moved or resized. Prism3 now records where it puts focus rings, spinners, badges, and pinned icons and bars, so moving one of those far enough to see does count, but only in a variant built or updated since.
 - **Color:** the opacity of a color bound to a variable, or a gradient's angle.
 - **Inside a nested component:** a change made on one of its layers, such as text typed there, rather than through its properties.
 - **Prototype and motion:** a timeline, or the timing or web address of the variant's own link.
