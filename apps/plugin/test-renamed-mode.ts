@@ -9,6 +9,7 @@
  * renames it`; another mode under the old name read as it is → `renamed/and another made`; `lostModesOf` giving none → `older/said`; `aPersons` always false
  * (`preflight.ts`) → `theirs/…`; the stamp not asked → `theirs/cleared`; the second one recorded (`second` false) → `renamed/a second one added since`.
  */
+import { readFigmaVariables } from './src/read-figma';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { ownedModeIds } from './src/write-figma';
@@ -57,6 +58,16 @@ console.log('A mode somebody renamed (#7104)');
   ok(staleModesOf(asWritten(c).modes, planned, ownedModeIds(c)).length === 0 && staleModesOf(c.modes, planned, ownedModeIds(c)).length === 1, 'renamed/Clean up: read as written it is offered for no removal, where by its name alone it would be');
   const u = await usageModes({ variables: f } as Any);
   ok(u.pin.get('dark')?.modeId === id && u.pin.get('dark')?.collection === c, `renamed/usage sheets: their dark is that mode, and the pin takes Figma's own collection (${[...u.pin.keys()].join()})`);
+}
+{
+  // THE READ-BACK, at open and after a Theme: each mode under the name Prism3 wrote it under, also where two have each other's names. It skips the record only where the names are the planned ones,
+  // in order. Mutations in `read-figma.ts`: the collections as Figma has them → both; a collection skipped where its names are the planned ones in any order → `read back/swapped`.
+  const f = await themed(), c = col(f), read = async (): Promise<string> => { const s = await readFigmaVariables(f as Any); return js([s.collections, s.color]); }, was = await read();
+  c.renameMode(modeId(c, 'dark'), 'Night');
+  ok(was.includes('"dark"') && await read() === was, 'read back/renamed: it reads as it did');
+  const light = modeId(c, 'light');
+  c.renameMode(light, 'aside'); c.renameMode(modeId(c, 'Night'), 'light'); c.renameMode(light, 'dark');
+  ok(await read() === was, `read back/swapped: so do two modes with each other's names (${js(names(c))})`);
 }
 {
   // Somebody renamed dark and made a dark of their own.
