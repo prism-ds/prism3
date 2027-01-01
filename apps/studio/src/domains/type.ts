@@ -63,7 +63,7 @@ import {
   CAPTION_SIZE_RUNGS, captionSizePin, captionFloorBlocked, setCaptionSize,
   spacingMenu, spacingRungs, setSpacing, type SpacingKind, type SpacingRun,
 } from '../state/type-input';
-import { foldBox, foldSection, forceFolds, searchFolds } from '../ui/section-fold';
+import { foldBox, foldSection, searchFolds } from '../ui/section-fold';
 import { CHANGED_SAID, RESET_AUTOMATIC } from '../ui/changed';
 import { faceLacks, knownWeightsOf, nearestWeight, REQUIRED_WEIGHT_ROLES, HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, CAPTION_SIZE_FLOOR, UNDERLINE_BOUNDS, type FacePin, type PerModeSizeGroup } from '@prism3/engine';
 import { faceStatus, FONT_MISSING, missingCutsNote, WEIGHT_NAME, type HostFonts } from '../ui/fonts';
@@ -1619,7 +1619,6 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const add = root.querySelector<HTMLInputElement>('#p3-face-add');
     if (add && typed && addError) add.value = typed;
     for (const it of items) it.block?.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
-    forceFolds(root);
     filter();
     const released = afterRelease;
     afterRelease = false;

@@ -14,13 +14,32 @@ export const FOLD_COPY = {
   below: (n: number): string => `${n} below contrast`,
   all: 'All colors',
   buttons: 'All button and link colors',
+  /** What a closed line over a lever block says is wrong inside it (#5484, Type). */
+  refused: 'Refused',
+  smallSize: '8px is below the contrast floors’ sizes',
 } as const;
 
 /** The sections open now, by key. A page's sections are keyed by its own prefix. */
 const opened = new Set<string>();
 export const openSection = (key: string): void => { opened.add(key); };
 
+/** What keeps a fold open whatever was pressed: a picker in it, or an edit it refused. */
+const HELD = '.p3-picker, [data-refused="true"], [data-p3="type-viewport-refused"]';
+
+/** A closed line over a lever block says what is wrong inside, since the block's own lines are hidden with it. */
+const markBox = (box: HTMLElement): void => {
+  const line = box.querySelector<HTMLElement>(':scope > .p3-boxfold');
+  if (!line) return;
+  const said = box.querySelector('[data-refused="true"], [data-p3="type-viewport-refused"]') ? FOLD_COPY.refused
+    : box.querySelector('[data-p3="size-floor-warn"]') ? FOLD_COPY.smallSize : '';
+  const mark = line.querySelector<HTMLElement>('.p3-secfold-bad')!;
+  mark.hidden = !said;
+  mark.replaceChildren(...(said ? [glyph('x'), said] : []));
+  line.setAttribute('aria-label', [line.dataset.name, said].filter(Boolean).join(', '));
+};
+
 const setOpen = (sec: HTMLElement, open: boolean): void => {
+  markBox(sec);
   sec.dataset.open = String(open);
   sec.querySelector('.p3-secfold')?.setAttribute('aria-expanded', String(open));
 };
@@ -55,8 +74,10 @@ export const foldBox = (box: HTMLElement, key: string, title: string, holds: str
   const b = hook(h('button', 'p3-btn p3-btn-ghost p3-secfold p3-boxfold'), 'box-fold');
   b.type = 'button';
   b.dataset.key = key;
-  b.setAttribute('aria-label', holds ? `${title}, ${holds}` : title);
-  b.append(h('span', 'p3-boxfold-title', title), h('span', 'p3-secfold-n', holds), glyph('chev'));
+  box.id = `p3-fold-${key}`;
+  b.setAttribute('aria-controls', box.id);
+  b.dataset.name = holds ? `${title}, ${holds}` : title;
+  b.append(h('span', 'p3-boxfold-title', title), h('span', 'p3-secfold-bad'), h('span', 'p3-secfold-n', holds), glyph('chev'));
   b.onclick = () => { const open = box.dataset.open !== 'true'; if (open) opened.add(key); else opened.delete(key); setOpen(box, open); };
   box.classList.add('p3-foldbox');
   box.dataset.fold = key;
@@ -64,20 +85,11 @@ export const foldBox = (box: HTMLElement, key: string, title: string, holds: str
   setOpen(box, opened.has(key));
 };
 
-/** Open what holds a picker or a refused edit, whatever was pressed. Run after a redraw. */
-export const forceFolds = (root: HTMLElement): void => {
-  for (const box of root.querySelectorAll<HTMLElement>('[data-fold]')) {
-    const force = !!box.querySelector('.p3-picker, [data-refused="true"]');
-    box.dataset.forced = String(force);
-    setOpen(box, force || opened.has(box.dataset.fold!));
-  }
-};
-
 /** A search shows what it matches: while a query is in, every group it leaves in view is open, and clearing it puts each
  *  back as it was. */
 export const searchFolds = (root: HTMLElement, query: string): void => {
   for (const sec of root.querySelectorAll<HTMLElement>('[data-fold]')) {
-    setOpen(sec, query ? !sec.hidden : sec.dataset.forced === 'true' || opened.has(sec.dataset.fold!));
+    setOpen(sec, query ? !sec.hidden : sec.dataset.forced === 'true' || !!sec.querySelector(HELD) || opened.has(sec.dataset.fold!));
   }
 };
 

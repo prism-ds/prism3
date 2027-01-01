@@ -27936,6 +27936,32 @@ console.log(`\nType around the text types (#3079)\n${'='.repeat(78)}`);
       await page.keyboard.press('Escape');
       const cleared = await read(page);
       ok(ceiling && found.open.includes('type-display') && cleared.open.length === 0, `${where}: (a) a search opens the line that holds what it matches, and clearing it closes it again (${JSON.stringify({ ceiling, found: found.open, cleared: cleared.open })})`);
+      // MUTATIONS → by name (section-fold.ts): `HELD` left out of `searchFolds` → `stays open`; the mark left out of
+      // `markBox` → `still says`.
+      step = 'a picker';
+      await hooks.click(page.locator('[data-p3="search-open"]'), BOUND);
+      await hooks.fill(page.locator('[data-p3="search-input"]'), 'title');
+      await hooks.click(page.locator('[data-p3="type-size-desktop"][data-group="title"][data-variant="xl"]'), BOUND);
+      await hooks.fill(page.locator('[data-p3="search-input"]'), '');
+      const held = await read(page);
+      ok(held.open.includes('type-title') && await page.locator('[data-p3="value-picker"]').isVisible(), `${where}: (a) a line with an open picker stays open when the search is cleared (${JSON.stringify(held.open)})`);
+      await hooks.click(page.locator('[data-p3="value-picker-close"]'), BOUND);
+      await page.keyboard.press('Escape');
+      step = 'the 8px caption';
+      const CAPTION = '[data-p3="box-fold"][data-key="type-caption"]';
+      const said = () => page.evaluate((x) => { const b = document.querySelector(x), m = b.querySelector('.p3-secfold-bad'); return { shown: !!m?.checkVisibility(), mark: m?.textContent ?? '', name: b.getAttribute('aria-label') }; }, CAPTION);
+      await hooks.click(page.locator(CAPTION), BOUND);
+      await hooks.click(page.locator(EXTRA('caption', 'xs')), BOUND);
+      await hooks.need(page, '[data-p3="size-floor-warn"]', BOUND);
+      const whileOpen = await said();
+      await hooks.click(page.locator(CAPTION), BOUND);
+      const whileClosed = await said();
+      ok(!whileOpen.shown && whileClosed.shown && whileClosed.mark === '8px is below the contrast floors’ sizes' && whileClosed.name.endsWith(whileClosed.mark),
+        `${where}: (a) a closed Caption line still says 8px is below the floors' sizes (${JSON.stringify({ whileOpen, whileClosed })})`);
+      await hooks.click(page.locator(CAPTION), BOUND);
+      await hooks.click(page.locator(EXTRA('caption', 'xs')), BOUND);
+      await page.waitForFunction(() => !document.querySelector('[data-p3="size-floor-warn"]'), null, BOUND).catch(() => {});
+      await hooks.click(page.locator(CAPTION), BOUND);
       step = 'open every group';
       await openTypeFolds(page);
       const on = await read(page);

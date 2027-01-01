@@ -1283,6 +1283,7 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-foldbox[data-open="false"] > .p3-boxfold::after { content: ""; position: absolute; inset: 0; }
 .p3-foldbox[data-open="true"] > .p3-boxfold { margin-block-end: var(--p3-space-050); }
 .p3-foldbox > .p3-lever > .p3-lever-ctl > .p3-sub:first-child { margin-block-start: 0; }
+.p3-boxfold > .p3-secfold-bad[hidden], .p3-foldbox[data-open="true"] > .p3-boxfold > .p3-secfold-bad { display: none; }
 .p3-allhead { margin-block-end: var(--p3-space-100); }
 .p3-allhead > small { color: var(--p3-text-2); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-default); }
 /* #5484 (Q-CT5 A): what is below contrast on Color › Contrast, each fixed in place, over the settings that measure it. */
