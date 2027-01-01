@@ -62,6 +62,7 @@ import { applyComponentPlan, partialWriteOf, type ComponentApplyResult } from '.
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { rereadAfter } from './run-read';
 import { onVersion, saveBeforeBuild, saveVersion, type Press } from './version-title';
+import { createBrandWatch } from './brand-watch';
 import { applyUpdate, applyVerdict, fallbackLine, updateLog, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type ApplyResult, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageFor, fileComponentsPageOf, removeFirstPageOnBuild } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
@@ -545,6 +546,12 @@ const plannedVariableNamesOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 
  *  `data`: what the last Theme left beside the brand (`themeData`). Never the brand on screen: an imported brand must still apply. */
 type FileSeen = { mark: string; values: FileValues | null; coming: string; data: string; sure: boolean; replace?: true };
 let fileSeen: FileSeen | null = null;
+/** #6739: the look for a brand another window, or an undo, saved (`brand-watch.ts`). */
+const brandWatch = createBrandWatch({
+  root: () => figma.root,
+  busy: () => guard.busy(),
+  say: (moved, loadable) => { postToUi({ type: 'file-brand', moved, loadable }); },
+});
 /** #6009: what it knew before the panel took the last brand it was sent, which Undo reset goes back to with the brand on screen. */
 let fileBefore: FileSeen | null = null;
 /** #6009: Undo reset was pressed since the running Theme write started, so what that write knows as it ends isn't the panel's. */
@@ -694,6 +701,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // the panel keeps that, and its next Update file asks, since the brand it knows is still the one before.
     markFileSeen();   // #5484: a brand this person wrote here is no news to them
     const seen = fileWritten = { mark: markOf(input), values: guarded.result.held, coming: '', data: themeData(figma.root), sure: !!guarded.result.held };
+    brandWatch.knows(seen.mark);   // #6739: this window's write, its panel's or an agent's
     if (sink === uiSink) { if (!undone) fileSeen = seen; }
     else if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
     const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
@@ -909,6 +917,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: e.line, lines: [e.line], ...(e.verdict ? { brandMoved: e.verdict } : {}) }, sink);
       return;
     }
+    if (began && holdsInput(figma.root, input)) brandWatch.knows(markOf(input));   // #6739: saved before it threw
     // #6009: a write that got part-way knows what it set so far. The saved brand may be either one by now.
     if (began && sink === uiSink && fileSeen && !undone) { const mark = brandMark(figma.root).mark === markOf(input) ? markOf(input) : fileSeen.mark; fileSeen = { mark, values: began.values(), coming: mark === markOf(input) ? '' : wordFor(markOf(input)), data: themeData(figma.root), sure: true }; }
     // #3697 H4 (D3703.1 B): the class, then the host's message; Report a problem keeps only the class.
@@ -3784,6 +3793,7 @@ const seedFromFile = async (sink: ActionSink): Promise<void> => {
 const restoreToUi = (): void => {
   try {
     const { mark } = brandMark(figma.root);   // #6009: the brand the panel opens on, read as it is sent
+    brandWatch.knows(mark);   // #6739
     openRead = readSeen().then((seen) => { fileSeen = { ...seen, mark, sure: seen.sure && seen.mark === mark }; });
     const input = storedInput(figma.root);   // as stored: the panel migrates it and says what changed (#4206, #5729)
     // #1197: absence is now REPORTED rather than left as silence. The UI's start moment has to tell
@@ -4453,13 +4463,14 @@ export const agentLink = createAgentLink({
 });
 // Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows
 // nobody is listening rather than waiting on a poll that will never come.
-figma.on('close', () => { try { agentLink.setOn(false); } catch { /* closing; nothing to report to */ } undo.flush(); });
+figma.on('close', () => { brandWatch.close(); try { agentLink.setOn(false); } catch { /* closing; nothing to report to */ } undo.flush(); });
 
 onUiMessage((msg: UiToMain) => {
   switch (msg.type) {
     case 'ui-ready':
       // UI's listener is attached — rehydrate the knobs, then run the boot read-back (seed summary).
       restoreToUi();
+      brandWatch.open();
       // The link is off on every launch of a release build; the panel's control starts from this. A development build
       // then switches it on if the owner left it on (#4994, `AGENT_LINK_KEY`), and says so in one notice (owner decision C,
       // 2026-12-06): the link now listens in every file a dev build opens, so it doesn't come on silently.
@@ -4622,6 +4633,8 @@ onUiMessage((msg: UiToMain) => {
       // Undone, the brand from before it is on screen again, so the file's is one it doesn't hold: the next write asks.
       if (msg.undone) { fileSeen = fileBefore; undone = true; }
       else if (msg.sent === brandSent.n) { fileBefore = fileSeen; fileSeen = brandSent.seen; }
+      else return;
+      if (fileSeen) brandWatch.knows(fileSeen.mark);   // #6739: the brand now on the panel's screen
       return;
     case 'draw-sheet':
       // #4365 PR 3: Docs › Specs, one sheet for the selected component, under the same hold as Draw specs.
