@@ -119,6 +119,8 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'brand-taken', 'agent-comma
   'docs-state-request', 'docs-leads-request',
   // #3309: the panel's summary of a run of several writes, kept for the agent's `activity`; no feature of its own.
   'activity-note', 'run-ended',
+  // #5484: which previews a person left on their full list, kept on this computer as the theme choice above is.
+  'set-preview-lists',
   // Q5976.4.5: the panel's unsaved work, kept on this computer as the person works; offered back, never pressed for.
   'keep-edits',
   // #4875: what the Activity drawer shows running, kept for the agent's `activity` the same way.

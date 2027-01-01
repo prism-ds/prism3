@@ -204,6 +204,9 @@ export type UiToMain =
    *  (`figma`), Light or Dark. The main thread keeps it in `clientStorage`, per person, and sends it back on
    *  `ui-ready` as `theme-pref`. */
   | { type: 'set-theme-pref'; pref: 'figma' | 'light' | 'dark' }
+  /** #5484: the Color and Type pages whose preview shows its full list rather than the sample. Kept in `clientStorage`, per
+   *  person, and sent back on `ui-ready` as `preview-lists`. */
+  | { type: 'set-preview-lists'; pages: string[] }
   /** Documentation's settings (#2909, owner decisions Q667 A and Q2909.23 A; the cover switch, #2977), kept in the
    *  file's root plugin data so they travel with it (`doc-settings.ts`). The main thread normalizes them, keeps them and
    *  answers `doc-settings` with what it kept. #4864: `add` marks a Docs add (Style guides' tables, Usage panels), which
@@ -925,6 +928,8 @@ export type MainToUi =
    *  when nothing was kept: the UI starts on Match Figma. Read by the plugin's UI entry (`ui/entry.ts`), never by the
    *  shared UI body's host messages. */
   | { type: 'theme-pref'; pref: 'figma' | 'light' | 'dark' }
+  /** #5484: what `set-preview-lists` kept, on `ui-ready`. Not sent when nothing was kept. Read by the plugin's UI entry. */
+  | { type: 'preview-lists'; pages: string[] }
   /** #4864: the add notice's View updates: open Update file. Read by the plugin's UI entry (`ui/entry.ts`), not the shared body. */
   | { type: 'open-update-file' }
   /** #5176: the file's kept History, newest first, and the name this session's runs are kept under, on `ui-ready`. Read by
