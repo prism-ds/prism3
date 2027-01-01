@@ -71,11 +71,20 @@ export interface SheetRead {
 }
 /** The component's set in the other direction, where the file has one: its name and its variants'. */
 export interface TurnedSet { name: string; members: string[] }
-/** What Docs' strip says of the selection (#4882, PR 11), read by `sheet-pick.ts`. */
-export type SheetPick = {
-  /** The one component selected, or a copy of it. Null: nothing, several things, or no component. */
-  picked: { name: string; /** A Prism3 build stamped it. */ ours: boolean; library: boolean; /** This page has its sheet. */ drawn: boolean;
-    /** One Prism3 built in this file: the component Docs lists it under. */ lead?: string } | null;
-  /** How many components have a sheet on this page. */
-  sheets: number;
+/** One component, as Docs › Specs says it while it is selected (#7131), read by `sheet-pick.ts`. */
+export type PickedComponent = {
+  /** The layer selected, and the component it stands for. A draw is asked for by both, so it never depends on the selection. */
+  layer: string; id: string;
+  name: string; /** A Prism3 build stamped it. */ ours: boolean; library: boolean;
+  /** A copy of it is what is selected. */ copy?: true;
+  /** The open page has its sheet. */ drawn: boolean;
+  /** One Prism3 built in this file: the component Docs lists it under. */ lead?: string;
+  /** Its sheet goes under it: the name of the page it is on. Absent, the sheet goes on the open page. */ page?: string;
+  /** A right-to-left set, which its component's sheet covers: `page` is that component's. */ turned?: true;
+  /** How many sets of its name the file has, where that is more than one. */ twins?: number;
+  /** Changed by hand since its sheet was drawn. Read after the rest, so it arrives a moment later. */ edited?: true;
 };
+/** What is selected in Figma. `none`: why no sheet can be drawn for it. */
+export type SheetPick = { picked: PickedComponent } | { picked: null; none: 'nothing' | 'several' | 'detached' | 'other' };
+/** What Draw now asks for (#7131): the component the dialog named. `join`: Docs keeps its specs up to date from then on. */
+export type SheetAsk = { layer: string; id: string; join: boolean };

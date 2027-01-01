@@ -238,7 +238,7 @@ console.log('\none page, a row for each output (#4882, Q-DX1 A)');
   await until(page, 'the set-up file: no warning', () => !document.querySelector('[data-p3="docs-setup"]')?.checkVisibility());
   await answer(page, { guides: N, usage: N, specs: N, cover: N });
   st = await read(page);
-  ok(['guides', 'usage', 'specs', 'cover'].every((k) => canon(st.rows[k].state) === canon(['none: Not drawn'])) && canon(st.rows.guides.choice) === canon(['None*', 'All', 'Chosen']) && canon(st.rows.specs.choice) === canon(['None*', 'All', 'Chosen']) && canon(st.rows.usage.choice) === canon(['None*', 'All', 'Chosen']),
+  ok(['guides', 'usage', 'cover'].every((k) => canon(st.rows[k].state) === canon(['none: Not drawn'])) && canon(st.rows.specs.state) === canon(['none: No sheets yet.']) && canon(st.rows.guides.choice) === canon(['None*', 'All', 'Chosen']) && canon(st.rows.specs.choice) === canon(['None, and drawn sheets stay*', 'All, and Prism3 ones added later', 'Only some']) && canon(st.rows.usage.choice) === canon(['None*', 'All', 'Chosen']),
     `Q-DX1 A: a new file: every row says Not drawn, on None (${JSON.stringify(st.rows)})`);
   // A later read that fails keeps what the rows said, and says why under it.
   await answer(page, null, { error: 'Prism3 could not read the file' });
@@ -254,7 +254,7 @@ console.log('\none page, a row for each output (#4882, Q-DX1 A)');
   st = await read(page);
   ok(canon(st.rows.guides.state) === canon(['due: 1 sheet out of date: token values changed', 'due: 1 sheet to draw', 'ok: 3 sheets up to date']), `Q-DX1 A: sheets, not tables: Palettes' two tables are one sheet, out of date (${JSON.stringify(st.rows.guides.state)})`);
   ok(canon(st.rows.usage.state) === canon(['due: 1 component out of date: their text changed', 'due: 1 component to draw', 'ok: 2 components up to date', 'none: 1 component not checked yet. Check them in Updates.', 'none: 1 component left as it is: updates are off'])
-    && canon(st.rows.specs.state) === canon(['none: 1 component drawn', 'none: None keeps what is drawn until you remove it in Updates › Clean up.']) && canon(st.rows.cover.state) === canon(['due: Out of date: it shows an earlier Prism3 version']),
+    && canon(st.rows.specs.state) === canon(['none: 1 sheet drawn', 'none: None keeps what is drawn until you remove it in Updates › Clean up.']) && canon(st.rows.cover.state) === canon(['due: Out of date: it shows an earlier Prism3 version']),
     `Q-DX1 A: each row says what is due and why, then what stands (${JSON.stringify([st.rows.usage.state, st.rows.specs.state, st.rows.cover.state])})`);
   // A run holds the file: the host reads nothing, and the last answer stays.
   await answer(page, null, { busy: true });
@@ -777,27 +777,17 @@ console.log('\nNone, All or Chosen, for specs and usage (#5410, #5411, #5416)');
   await post(page, { type: 'docs-leads', leads: ['badge', 'divider', 'avatar'] });
   await until(page, 'the components to choose drawn', () => document.querySelectorAll('[data-p3="docs-specs-pick"]').length === 3);
   let c = (await read(page)).rows.specs;
-  ok(canon(c.choice) === canon(['None', 'All', 'Chosen*']) && c.picked === '1 chosen: Badge' && c.picks === null && c.line === 'Others already drawn stay, and are kept up to date.', `#5410 specs: the row has the file's choice, its list closed (${JSON.stringify(c)})`);
-  // #4365 PR 3: and one sheet for any component, with whether it shows the sections nobody has written (Q4365.4 A). DRAFT.
-  const sheetWords = await page.evaluate(() => document.querySelector('[data-p3="docs-specs"]')?.textContent ?? '');
-  ok(sheetWords.startsWith('Specs') && !/sheet for|select any/i.test(sheetWords) && !await page.evaluate(() => !!document.querySelector('[data-p3="docs-strip"]')?.checkVisibility()),
-    `#4882 strip: the row no longer draws from the selection, and with nothing selected there is no strip (${JSON.stringify(sheetWords)})`);
-  // Q-DX10 A: the option for them is behind the row's Options. (mutation: the switch left on the row → this)
-  const unwritten = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-unwritten"]'), more = document.querySelector('[data-p3="docs-specs-options"]'); return { seen: b.checkVisibility(), on: b.getAttribute('aria-checked'), name: b.getAttribute('aria-label'), more: more.getAttribute('aria-label'), open: more.getAttribute('aria-expanded') }; });
-  const shut = await unwritten();
-  await press(page, 'docs-specs-options');
-  const open = await unwritten();
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/specs-options.png` });
-  await press(page, 'docs-specs-options');
-  ok(canon([shut, open]) === canon([{ seen: false, on: 'true', name: 'Sections that need an author', more: 'Options for Specs', open: 'false' }, { seen: true, on: 'true', name: 'Sections that need an author', more: 'Options for Specs', open: 'true' }]),
-    `Q-DX10 A: Specs' Options holds "Sections that need an author", on by default (${JSON.stringify([shut, open])})`);
+  ok(canon(c.choice) === canon(['None, and drawn sheets stay', 'All, and Prism3 ones added later', 'Only some: Badge*']) && c.picks === null, `#5410 specs: the row has the file's choice, its list closed (${JSON.stringify(c)})`);
+  // #7131: the one option is a line of its own, under both parts, and Specs has no Options. (mutation: the line left out of the card → this)
+  const unwritten = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-unwritten"]'); return { seen: b.checkVisibility(), on: b.getAttribute('aria-checked'), name: b.getAttribute('aria-label'), about: document.getElementById(b.getAttribute('aria-describedby'))?.textContent, more: [...document.querySelectorAll('[aria-label="Options for Specs"]')].length }; });
+  ok(canon(unwritten) === canon({ seen: true, on: 'true', name: 'Space for your notes on every sheet', about: 'Purpose, when to use it, accessibility and wording. Turned off, anything you wrote stays.', more: 0 }), `#7131 notes: the one option stands in view, on by default, and says what off keeps (${JSON.stringify(unwritten)})`);
   await press(page, 'docs-specs-change');
   await hooks.click(page.locator('[data-p3="docs-specs-pick"][data-id="divider"]'));
   let s1 = await saves(1);
   ok(canon(s1) === canon({ panels: true, cover: null, styleGuide: null, specs: { choice: 'chosen', list: ['badge', 'divider'] } }), `#5410 pick: choosing Divider saves the choice, Badge still chosen, and says nothing of the cover or the style guides (${JSON.stringify(s1)})`);
   await press(page, 'docs-specs-choice-all');
   s1 = await saves(2); c = (await read(page)).rows.specs;
-  ok(canon(s1?.specs) === canon({ choice: 'all', list: ['badge', 'divider'] }) && c.picked === null && c.line === 'Every component in this file, and each one added later.',
+  ok(canon(s1?.specs) === canon({ choice: 'all', list: ['badge', 'divider'] }) && canon(c.choice) === canon(['None, and drawn sheets stay', 'All, and Prism3 ones added later*', 'Only some']) && c.picks === null && !await page.locator('[data-p3="docs-specs-change"]').isVisible(),
     `#5410 all: All keeps the chosen list, and hides it (${JSON.stringify({ s: s1?.specs, c })})`);
   await press(page, 'docs-specs-choice-none');
   s1 = await saves(3);
@@ -806,7 +796,7 @@ console.log('\nNone, All or Chosen, for specs and usage (#5410, #5411, #5416)');
   await page.locator('[data-p3="docs-specs-choice-none"]').focus();
   await page.keyboard.press('ArrowLeft');
   s1 = await saves(4); c = (await read(page)).rows.specs;
-  ok(canon(s1?.specs) === canon({ choice: 'chosen', list: ['badge', 'divider'] }) && c.picked === '2 chosen: Badge, Divider', `#5410 back: Chosen again, by the keyboard, finds both (${JSON.stringify(s1?.specs)})`);
+  ok(canon(s1?.specs) === canon({ choice: 'chosen', list: ['badge', 'divider'] }) && c.choice[2] === 'Only some: Badge, Divider*', `#5410 back: Chosen again, by the keyboard, finds both (${JSON.stringify(s1?.specs)})`);
   ok(canon((await read(page)).rows.usage.choice) === canon(['None', 'All*', 'Chosen']), '#5410 usage: a file with usage added, from before the choice, reads as All');
   await press(page, 'docs-usage-choice-none');
   s1 = await saves(5);
@@ -909,11 +899,11 @@ console.log('\nhow far a run of Specs has got (#6891)');
   // The record's cover is None too, so its count is out: Remove waits for every count.
   await post(page, { type: 'panels-clean-result', of: 'cover', ok: true, applied: false, drawn: 0, removable: 0, removed: 0, kept: 0, sets: [] });
   await post(page, { type: 'panels-clean-result', of: 'specs', ok: true, applied: false, drawn: 3, removable: 2, removed: 0, kept: 0, sets: [{ set: '7:1', name: 'Badge', n: 1 }, { set: '7:2', name: 'Divider', n: 1 }] });
-  await until(page, 'the specs listed in Clean up', () => document.querySelectorAll('[data-p3="clean-row-specs"]').length === 2);
+  await until(page, 'the specs listed in Clean up', () => document.querySelectorAll('[data-p3="clean-group-specs"] .p3-upd-qrow').length === 2);
   st = await read(page);
   ok(sentOf(st, 'panels-clean').filter((m) => m.of === 'specs').length === 1 && sentOf(st, 'panels-clean').every((m) => m.confirm !== true), `#5411 clean: opening Clean up asks for the specs' count once, and removes nothing (${JSON.stringify(sentOf(st, 'panels-clean'))}; ${n} reads)`);
-  const list = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="clean-row-specs"]')].map((r) => [r.querySelector('.p3-upd-setname')?.textContent, r.querySelector('[data-p3="clean-row-line"]')?.textContent, r.querySelector('[data-p3="clean-row-word"]')?.textContent]), note: document.querySelector('[data-p3="clean-specs-keep"]')?.textContent ?? null }));
-  ok(canon(list) === canon({ rows: [['Badge', 'Specs sheet · set to None in Docs', 'Set to None'], ['Divider', 'Specs sheet · set to None in Docs', 'Set to None']], note: 'Sheets edited by hand stay, and so do ones Prism3 can’t tell about. Choosing components in Docs draws the rest back.' }), `#5411 clean: each unedited spec is a row, and the edited one is said to stay (${JSON.stringify(list)})`);
+  const list = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="clean-group-specs"] .p3-upd-qrow')].map((r) => [r.querySelector('[role="checkbox"]')?.getAttribute('aria-checked'), r.querySelector('.p3-upd-setname')?.textContent, r.querySelector('[data-p3="clean-row-line"]')?.textContent, r.querySelector('[data-p3="clean-row-word"]')?.textContent]), note: document.querySelector('[data-p3="clean-specs-keep"]')?.textContent ?? null }));
+  ok(canon(list) === canon({ rows: [['false', 'Badge', 'Specs sheet · set to None in Docs', 'Set to None'], ['false', 'Divider', 'Specs sheet · set to None in Docs', 'Set to None']], note: 'Sheets edited by hand stay, and so do ones Prism3 can’t tell about. Choosing components in Docs draws the rest back.' }), `#5411, #7131 clean: each unedited spec is a row, unticked, and the edited one is said to stay (${JSON.stringify(list)})`);
   // #4488 (Q4488.6 A): what somebody edited, in Earlier docs, is asked for once whatever Docs keeps, and each drawing starts
   // unticked. (mutation: the count not asked for as the tab opens → this arm)
   await post(page, { type: 'panels-clean-result', of: 'earlier', ok: true, applied: false, drawn: 1, removable: 1, removed: 0, kept: 0, sets: [{ set: '8:1', name: 'Badge usage (edited)', n: 1 }] });
@@ -921,7 +911,7 @@ console.log('\nhow far a run of Specs has got (#6891)');
   const early = await page.evaluate(() => { const r = document.querySelector('[data-p3="clean-group-earlier"] [data-id="earlier=8:1"]'); return { name: r.querySelector('.p3-upd-setname')?.textContent, line: r.querySelector('[data-p3="clean-row-line"]')?.textContent, why: r.querySelector('[data-p3="clean-row-why"]')?.textContent, on: r.querySelector('[data-p3="clean-pick"]')?.getAttribute('aria-checked') }; });
   ok(sentOf(st, 'panels-clean').filter((m) => m.of === 'earlier').length === 2 && early.name === 'Badge usage (edited)' && early.on === 'false', `#4488 clean: not asked for again in the same opening, and the edited drawing is listed, unticked (${JSON.stringify(early)})`);
   await hooks.click(page.locator('[data-p3="clean-group-earlier"] [data-p3="clean-pick"]'));
-  await hooks.click(page.locator('[data-p3="clean-row-specs"] [data-p3="clean-pick"]').nth(1));
+  await hooks.click(page.locator('[data-p3="clean-group-specs"] [data-p3="clean-pick"]').nth(0));
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
   await until(page, 'the removal posted', () => window.__sent.some((m) => m.type === 'panels-clean' && m.confirm === true));
   st = await read(page);
@@ -1094,66 +1084,170 @@ console.log('\nthe file\'s choice: None, All, Chosen (#5410, #5411, #5413)');
   await page.close();
 }
 
-// ── #4882 (Q-DX5 A): the component selected in Figma, at the top of Docs ────────────────────────────
-// MUTATIONS, each failing by name: the page not watching the selection → `strip/asked`; the strip under the rows → `strip/first`;
-// `docsOf` reading one output for both → `strip/status`; the status asked of a component this file didn't build → `strip/not Prism3's`.
-console.log('\nThe selected component, at the top of Docs (#4882, Q-DX5 A)');
-for (const width of [1280, 760, 380]) {
-  const { page, errors } = await openPage(width, 820, { panels: true, cover: true, styleGuide: null, specs: { choice: 'chosen', list: ['badge'] } });
+// ── #7131: Specs' two parts, and the block for what is selected in Figma ────────────────────────────
+// What the host posts is typed here (`test-spec-place.ts` holds it), and so is every line. MUTATIONS, each failing by name: the page not watching
+// the selection → `pick/asked`; the unseen lines left out of the block (`everyLine`) → `pick/still`; `behind` not read under None →
+// `pick/lines`; the button hidden or disabled where nothing can be drawn → `pick/off`; the live region dropped → `pick/heard`.
+console.log('\nSpecs in two parts, and the component selected in Figma (#7131)');
+const COMPONENTS = JSON.parse(await readFile(new URL('../../packages/engine/out/components/components.ai.json', import.meta.url), 'utf8'));
+const LONGEST = Object.values(COMPONENTS.components ?? COMPONENTS).map((c) => c?.name ?? '').reduce((a, n) => (n.length > a.length ? n : a), '');
+const OURS = { layer: '2:1', id: '2:2', name: 'Button', ours: true, library: false, drawn: false, lead: 'button', page: '↳ Button' };
+const MINE = { layer: '1:1', id: '1:2', name: 'Price tile', ours: false, library: false, drawn: false };
+/** [what it is, what is selected, the specs' row, the choice, the name said, the line said, whether it can be drawn] */
+const NONE_ON = { choice: 'none', list: [] }, SOME_ON = { choice: 'chosen', list: ['badge'] }, ALL_ON = { choice: 'all', list: [] };
+const SEL = [
+  ['nothing', { picked: null, none: 'nothing' }, {}, SOME_ON, 'Nothing selected', 'Select a component in Figma.', false],
+  ['several', { picked: null, none: 'several' }, {}, SOME_ON, 'Several layers selected', 'Select one component in Figma.', false],
+  ['detached', { picked: null, none: 'detached' }, {}, SOME_ON, 'Not a component', 'A detached copy is a plain frame. Select a component, or a copy that’s still attached.', false],
+  ['a plain layer', { picked: null, none: 'other' }, {}, SOME_ON, 'Not a component', 'Select a component, or a copy of one.', false],
+  ['my own', { picked: MINE }, {}, SOME_ON, 'Price tile', 'Selected in Figma. Not made by Prism3, so this is where to draw it.', true],
+  ['my own, drawn', { picked: { ...MINE, drawn: true } }, {}, SOME_ON, 'Price tile', 'Selected in Figma. Not made by Prism3. Its sheet is on this page.', true],
+  ['from a library', { picked: { ...OURS, lead: undefined, page: undefined, library: true, copy: true } }, {}, SOME_ON, 'Button', 'Selected in Figma: a copy from a library. Nothing in this file redraws its sheet later.', true],
+  ['a copy', { picked: { ...OURS, copy: true } }, { drawn: ['button'] }, SOME_ON, 'Button', 'Selected in Figma: a copy. The sheet goes under Button itself.', true],
+  ['a duplicate', { picked: { ...OURS, twins: 2 } }, { drawn: ['button'] }, SOME_ON, 'Button', 'Selected in Figma. This file has two sets named Button, so Update file draws neither. Rename one.', true],
+  ['up to date', { picked: OURS }, { drawn: ['button'] }, SOME_ON, 'Button', 'Selected in Figma. Made by Prism3. Its sheet is up to date.', true],
+  ['edited by hand', { picked: { ...OURS, edited: true } }, { drawn: ['button'] }, SOME_ON, 'Button', 'Selected in Figma. Made by Prism3, edited by hand. Draw it again to show the latest edits.', true],
+  ['out of date', { picked: OURS }, { stale: [{ id: 'button', why: ['component'] }] }, SOME_ON, 'Button', 'Selected in Figma. Made by Prism3. Its sheet is out of date. Update file redraws it too.', true],
+  ['not in the list', { picked: OURS }, {}, SOME_ON, 'Button', 'Selected in Figma. Made by Prism3. Drawing it adds it to the ones Update file redraws.', true],
+  ['under All', { picked: OURS }, { toDraw: ['button'] }, ALL_ON, 'Button', 'Selected in Figma. Made by Prism3. Update file draws its sheet too.', true],
+  ['None, no sheet', { picked: OURS }, {}, NONE_ON, 'Button', 'Selected in Figma. Made by Prism3. It has no sheet yet.', true],
+  ['None, out of date', { picked: OURS }, { drawn: ['button'], behind: ['button'] }, NONE_ON, 'Button', 'Selected in Figma. Made by Prism3. Its sheet is out of date. Draw it again to update it.', true],
+];
+await Promise.all([1280, 760, 380].map(async (width) => {
+  const { page, errors } = await openPage(width, 820, { panels: true, cover: true, styleGuide: null, specs: SOME_ON });
   await post(page, { type: 'docs-leads', leads: ['badge', 'button'] });
   await post(page, { type: 'style-guide-catalog', catalog: CAT });
   await ready(page);
-  const strip = () => page.evaluate(() => { const g = (r) => document.querySelector(`[data-p3="${r}"]`), el = g('docs-strip'); if (!el?.checkVisibility()) return null;
-    return { name: g('docs-strip-name').textContent, level: g('docs-strip-name').tagName, about: g('docs-strip-about').textContent, go: g('docs-strip-draw').querySelector('[data-p3="label-idle"]').textContent,
-      first: [...document.querySelectorAll('.p3-docs-card')].filter((n) => n.checkVisibility())[0] === el,
-      // Each card's own right edge: what runs past the window here can't be scrolled to, and the page's scroll width doesn't say so.
-      fits: [...document.querySelectorAll('.p3-docs-card')].every((n) => n.getBoundingClientRect().right <= innerWidth) && el.scrollWidth <= el.clientWidth && g('docs-strip-draw').scrollWidth <= g('docs-strip-draw').clientWidth }; });
-  const pick = async (picked) => { await post(page, { type: 'sheet-pick', pick: { picked, sheets: 0 } }); await settle(page); };
-  const OURS = { name: 'Button', ours: true, library: false, drawn: false, lead: 'button' };
-  if (process.env.SHOTS) { await page.locator('[data-p3="docs-specs"]').evaluate((n) => n.scrollIntoView({ block: 'center' })); await settle(page); await page.screenshot({ path: `${process.env.SHOTS}/specs-${width}.png` }); await page.locator('[data-p3="docs-guides"]').evaluate((n) => n.scrollIntoView({ block: 'end' })); }
-  ok(canon(sentOf(await read(page), 'sheet-watch')) === canon([{ type: 'sheet-watch', on: true }]) && await strip() === null, `#4882 strip/asked (${width}): Docs asks what is selected, and shows no strip for nothing`);
-  await pick(OURS);
-  ok((await strip()).about === 'Built by Prism3. Reading this file…', `#4882 strip/reading (${width}): until the file is read, it says so (${(await strip()).about})`);
-  const at = (usage, specs) => answer(page, { guides: N, usage: { ...N, choice: 'all', ...usage }, specs: { ...N, choice: 'chosen', ...specs }, cover: N });
-  await at({ drawn: ['button'] }, { toDraw: ['badge'] });
-  const s = await strip();
-  ok(canon(s) === canon({ name: 'Selected: Button', level: 'H2', about: 'Built by Prism3. Usage up to date. Specs not drawn.', go: 'Draw specs for Button', first: true, fits: true }), `#4882 strip/first (${width}): the component, how its usage and specs stand, and the one press, above every row (${JSON.stringify(s)})`);
-  if (process.env.SHOTS) for (const theme of ['light', 'dark']) { await page.emulateMedia({ colorScheme: theme }); await settle(page); await page.screenshot({ path: `${process.env.SHOTS}/strip-${width}-${theme}.png` }); }
-  // Somebody's own component can have a name of any length. (mutation: the strip's button not wrapping → `strip/long name`)
-  const clipped = [];
-  for (const name of ['Navigation/Product switcher', 'Marketing/Hero banner with image and two actions', 'MarketingHeroBannerWithImageAndTwoActionsAndNoSpaces']) { await pick({ name, ours: false, library: false, drawn: false }); const x = await strip(); if (!x.fits || x.go !== `Draw specs for ${name}`) clipped.push(name); }
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/strip-long-${width}.png` });
-  ok(!clipped.length, `#4882 strip/long name (${width}): every card stays in the window, and the button says the whole name (${JSON.stringify(clipped)})`);
-  await pick(OURS);
+  const said = () => page.evaluate(() => { const g = (r) => document.querySelector(`[data-p3="${r}"]`), go = g('docs-pick-draw'); return { name: g('docs-pick-name').textContent, line: g('docs-pick-line').textContent, can: go.getAttribute('aria-disabled') !== 'true', focusable: !go.disabled && go.checkVisibility() }; });
+  /** Where everything in the section and after it is, by the page's own top. */
+  const places = () => page.evaluate(() => { const top = document.querySelector('[data-p3="documentation"]').getBoundingClientRect(); return JSON.stringify(['docs-specs', 'docs-specs-ours', 'docs-specs-selected', 'docs-pick', 'docs-pick-draw', 'docs-sheet-unwritten', 'docs-cover', 'docs-manifest'].map((r) => { const b = document.querySelector(`[data-p3="${r}"]`).getBoundingClientRect(); return [r, b.x - top.x, b.y - top.y, b.width, b.height].map((x) => (typeof x === 'number' ? Math.round(x * 10) / 10 : x)); })); });
+  /** Nothing cut or past its box: the line shows whole, and the block holds it. */
+  const whole = () => page.evaluate(() => { const g = (r) => document.querySelector(`[data-p3="${r}"]`).getBoundingClientRect(), box = g('docs-pick'), line = g('docs-pick-line'), go = g('docs-pick-draw'), name = g('docs-pick-name'); return line.bottom <= box.bottom && line.right <= box.right && name.right <= box.right && go.right <= box.right && (line.bottom <= go.top + 0.5 || line.right <= go.left + 0.5) && box.right <= innerWidth; });
+  const pick = async (x) => { await post(page, { type: 'sheet-pick', pick: x }); await settle(page); };
+  ok(canon(sentOf(await read(page), 'sheet-watch')) === canon([{ type: 'sheet-watch', on: true }]) && await page.locator('[data-p3="docs-strip"]').count() === 0, `#7131 pick/asked (${width}): Docs asks what is selected, and there is no strip`);
+  await pick({ picked: OURS });
+  const early = await said();
+  ok(early.line === 'Selected in Figma. Made by Prism3. Reading this file…' && !early.can, `#7131 pick/reading (${width}): until the file is read it says so, and draws nothing (${JSON.stringify(early)})`);
+  const wrong = [], moved = [], cut = []; let at = null;
+  // The first part changes with the file's own state, so what is compared is every selection under one state, then each state's own line.
+  await answer(page, { guides: N, usage: N, specs: { ...N, choice: 'chosen', drawn: ['badge'], of: 7 }, cover: N });
+  const LONG = [{ picked: { ...MINE, name: 'MarketingHeroBannerWithImageAndTwoActionsAndNoSpacesAtAllInItsName' } }, { picked: { ...MINE, name: 'Marketing/Hero banner with image and two actions, and some more words' } }, { picked: { ...OURS, name: LONGEST, twins: 3 } }, { picked: { ...OURS, name: LONGEST, copy: true, edited: true } }];
+  for (const x of [...SEL.map((r) => r[1]), ...LONG]) { await pick(x); const now = await places(); at ??= now; if (now !== at) moved.push([x, now]); if (!await whole()) cut.push(x); }
+  ok(!moved.length && !cut.length && LONGEST.length > 12, `#7131 pick/still (${width}): through ${SEL.length + LONG.length} selections, the longest name and the longest line with them, nothing in the section or after it moves or is cut (${JSON.stringify([at, moved[0] ?? null, cut[0] ?? null, LONGEST])})`);
+  for (const [what, pick1, row, choice, name, line, can] of SEL) {
+    await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null, specs: choice } });
+    await answer(page, { guides: N, usage: N, specs: { ...N, choice: choice.choice, ...row }, cover: N });
+    await pick(pick1);
+    const s = await said();
+    if (canon(s) !== canon({ name, line, can, focusable: true })) wrong.push([what, s]);
+  }
+  ok(!wrong.length, `#7131 pick/lines (${width}): each thing that can be selected is named, with what it means for its sheet (${JSON.stringify(wrong)})`);
+  const fit = await page.evaluate(() => { const g = (r) => document.querySelector(`[data-p3="${r}"]`).getBoundingClientRect(); return { beside: Math.abs(g('docs-specs-ours').top - g('docs-specs-selected').top) < 1, row: g('docs-pick-draw').left > g('docs-pick-line').right }; });
+  ok(canon(fit) === canon({ beside: width === 1280, row: width === 760 }), `#7131 pick/fit (${width}): the two parts stand side by side where there is room, and the button beside its words in between (${JSON.stringify(fit)})`);
   if (width === 1280) {
-    const said = [];
-    for (const [usage, specs] of [
-      [{ stale: [{ id: 'button', why: ['words'] }] }, { drawn: ['button'] }], [{ toDraw: ['button'] }, { stale: [{ id: 'button', why: ['component'] }] }], [{ unknown: ['button'] }, { toDraw: ['button'], failed: [{ id: 'button', reason: 'Figma refused it.' }] }],
-      [{ off: ['button'] }, { choice: 'none', drawn: ['button'] }], [{ drawn: ['badge'] }, { stale: [{ id: 'badge', why: ['component'] }] }],
-    ]) { await at(usage, specs); said.push((await strip()).about.replace('Built by Prism3. ', '')); }
-    const want = ['Usage out of date: their text changed. Specs up to date.', 'Usage to draw. Specs out of date: the component or the brand’s settings changed.', 'Usage not checked yet. Specs couldn’t be drawn: Figma refused it.',
-      'Usage left alone: updates are off. Specs drawn.', 'Usage not drawn. Specs not drawn.'];
-    ok(canon(said) === canon(want), `#4882 strip/status: each way its usage and specs can stand, and never another component's (${JSON.stringify(said)})`);
-    await pick({ name: 'Price tile', ours: false, library: false, drawn: true });
-    const mine = (await strip()).about;
-    ok(mine === 'Not a Prism3 component. Its specs are drawn from its layers; sections nobody has written read “Needs an author”. Specs drawn on this page. Drawing again replaces them, and keeps what somebody changed.', `#4882 strip/not Prism3's: it says whose it is, and whether this page has its sheet (${mine})`);
-    // The press is the draw alone, and a strip that goes hands its focus on.
-    await pick(OURS);
-    await press(page, 'docs-strip-draw');
-    await posted(page, 'draw-sheet', 1);
-    await pick(null);
-    ok((await strip())?.name === 'Selected: Button', '#4882 strip/holds: it stays while its specs are drawn, though the selection moved');
-    await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 1 sheet', summary: 'Drew a sheet for the selected component.', lines: ['Drew a sheet for the selected component.'] });
-    await until(page, 'the strip gone', () => !document.querySelector('[data-p3="docs-strip"]')?.checkVisibility());
-    const on = await page.evaluate(() => document.activeElement?.dataset.p3);
-    ok(on === 'docs-sheet-result' && sentOf(await read(page), 'doc-settings-save').length === 0, `#4882 strip/ends: it goes, its result takes the focus, and the page saves nothing of its own (${on})`);
+    // What a screen reader is told, and the keyboard's order.
+    await pick({ picked: null, none: 'nothing' });
+    const heard = await page.evaluate(() => { const go = document.querySelector('[data-p3="docs-pick-draw"]'), live = document.querySelector('[data-p3="docs-pick-name"]').closest('[aria-live]'); const part = (r) => { const n = document.querySelector(`[data-p3="${r}"]`); return document.getElementById(n.getAttribute('aria-labelledby')).textContent; };
+      return { live: [live?.getAttribute('aria-live'), live?.getAttribute('aria-atomic'), [...(live?.querySelectorAll('p') ?? [])].filter((p) => p.getAttribute('aria-hidden') !== 'true').length], about: go.getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).textContent), parts: ['docs-specs-ours', 'docs-specs-selected'].map(part), role: document.querySelector('[data-p3="docs-specs-choice"]').getAttribute('role') }; });
+    ok(canon(heard) === canon({ live: ['polite', 'true', 2], about: ['Nothing selected', 'Select a component in Figma.'], parts: ['Prism3’s components', 'A component you select in Figma'], role: 'radiogroup' }), `#7131 pick/heard: each part has its name, the block is said as it changes, and the button says why it can't be pressed (${JSON.stringify(heard)})`);
+    await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null, specs: SOME_ON } });
+    await settle(page);
+    await page.locator('[data-p3="docs-specs-choice-chosen"]').focus();
+    const order = []; for (let i = 0; i < 4; i++) { order.push(await page.evaluate(() => document.activeElement?.dataset.p3)); await page.keyboard.press('Tab'); }
+    ok(canon(order) === canon(['docs-specs-choice-chosen', 'docs-specs-change', 'docs-pick-draw', 'docs-sheet-unwritten']), `#7131 pick/keyboard: the choice, Edit list, Draw specs now, the notes (${JSON.stringify(order)})`);
+    await page.locator('[data-p3="docs-pick-draw"]').focus(); await page.keyboard.press('Enter'); await settle(page);
+    ok(!await page.locator('[data-p3="draw-dialog"]').count() && await page.evaluate(() => document.activeElement?.dataset.p3) === 'docs-pick-draw', '#7131 pick/off: with nothing selected a press opens nothing, and the button keeps the focus');
     await hooks.click(page.locator('[data-p3="rail-theme"]'));
     await settle(page);
-    ok(sentOf(await read(page), 'sheet-watch').at(-1)?.on === false, '#4882 strip/left: off Docs, the selection is not followed');
+    ok(sentOf(await read(page), 'sheet-watch').at(-1)?.on === false && !await page.locator('[data-p3="draw-layer"]').count(), '#7131 pick/left: off Docs, the selection is not followed');
   }
-  ok(!errors.length, `#4882 strip (${width}): no console error (${errors.join(' | ')})`);
+  ok(!errors.length, `#7131 pick (${width}): no console error (${errors.join(' | ')})`);
   await page.close();
-}
+}));
+
+// ── #7131: the dialog ────────────────────────────────────────────────────────────────────────────────
+// MUTATIONS, each failing by name: the tick asked off None too → `dialog/asks`; the tick starting on → `dialog/its own`; the draw asked for by what is selected at
+// the press → `dialog/its own`; another run not read → `dialog/held`; closing while it draws → `dialog/drawing`; focus left where the dialog was → `dialog/back`.
+console.log('\nDraw specs now: the dialog (#7131)');
+await Promise.all([1280, 380].map(async (width) => {
+  const { page, errors } = await openPage(width, 760, { panels: true, cover: true, styleGuide: null, specs: SOME_ON });
+  await post(page, { type: 'docs-leads', leads: ['badge', 'button'] });
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await ready(page);
+  const dlg = () => page.evaluate(() => { const g = (r) => document.querySelector(`[data-p3="${r}"]`), d = g('draw-dialog'); if (!d) return null; const seen = (n) => !!n?.checkVisibility(), b = d.getBoundingClientRect();
+    return { title: document.getElementById(d.getAttribute('aria-labelledby')).textContent, rows: [...d.querySelectorAll('dl > div')].filter(seen).map((x) => `${x.children[0].textContent}: ${x.children[1].textContent}`), tick: seen(g('draw-keep')) ? g('draw-keep').getAttribute('aria-checked') : null, hint: seen(g('draw-keep')) ? document.getElementById(g('draw-keep').getAttribute('aria-describedby')).textContent : null,
+      status: g('draw-status').textContent, buttons: [...d.querySelectorAll('.p3-bardlg-foot button')].map((x) => `${(x.querySelector('[data-p3="label-idle"]') ?? x).textContent}${x.getAttribute('aria-disabled') === 'true' ? ' off' : ''}`), focus: document.activeElement?.dataset.p3, fits: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight && d.scrollWidth <= d.clientWidth }; });
+  const open = async (picked, choice, row, due = null) => {
+    await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null, specs: choice } });
+    await answer(page, { guides: N, usage: N, specs: { ...N, choice: choice.choice, ...row }, cover: N });
+    await post(page, { type: 'sheet-pick', pick: { picked } });
+    await settle(page);
+    await press(page, 'docs-pick-draw');
+    return dlg();
+  };
+  const close = async () => { await page.keyboard.press('Escape'); await settle(page); };
+  const V = 'First: Saves a version of this file.', got = {};
+  got.mine = await open(MINE, SOME_ON, {}); await close();
+  const back = await page.evaluate(() => [document.activeElement?.dataset.p3, !!document.querySelector('[data-p3="draw-dialog"]')]);
+  ok(canon(back) === canon(['docs-pick-draw', false]), `#7131 dialog/back (${width}): Escape closes it, draws nothing, and gives the focus back (${JSON.stringify(back)})`);
+  got.joins = await open(OURS, SOME_ON, {}); await close();
+  got.kept = await open(OURS, ALL_ON, {}); await close();
+  got.twin = await open({ ...OURS, twins: 2 }, SOME_ON, {}); await close();
+  got.library = await open({ ...MINE, library: true, copy: true }, SOME_ON, {}); await close();
+  got.none = await open(OURS, NONE_ON, { drawn: ['badge', 'tag', 'button'] });
+  const rows = Object.fromEntries(Object.entries(got).map(([k, d]) => [k, [d.rows, d.tick]]));
+  ok(canon(rows) === canon({
+    mine: [['Where: On this page, to the right of everything.', V, 'Afterward: Update file can’t update it. Draw it again after a change.'], null],
+    joins: [['Where: Under Button, on the page “↳ Button”.', V, 'Afterward: Button joins the list under Only some, and Update file keeps it up to date.'], null],
+    kept: [['Where: Under Button, on the page “↳ Button”.', V, 'Afterward: Update file keeps it up to date.'], null],
+    twin: [['Where: Under Button, on the page “↳ Button”.', V, 'Afterward: Update file won’t update it while two sets are named Button.'], null],
+    library: [['Where: On this page, to the right of everything.', V, 'Afterward: Nothing in this file redraws it. Draw it again after a change.'], null],
+    none: [['Where: Under Button, on the page “↳ Button”.', V], 'false'],
+  }), `#7131 dialog/asks (${width}): it says where the sheet lands and what follows, and asks on None alone (${JSON.stringify(rows)})`);
+  ok(Object.values(got).every((d) => d.fits && canon(d.buttons) === canon(['Cancel', 'Draw now'])) && got.none.title === 'Draw specs for Button' && got.none.focus === 'draw-keep' && got.mine.focus === 'draw-cancel', `#7131 dialog/opens (${width}): named for the component, in the window, with the focus in it (${JSON.stringify([got.none, got.mine.focus])})`);
+  ok(got.none.hint === 'Off, the sheet stays as drawn. On, Specs changes to Only some, and Update file keeps it up to date, with the 2 drawn before.', `#7131 dialog/None (${width}): the tick says what it changes before it is ticked (${got.none.hint})`);
+  // Off: the sheet alone. What is selected by now is another component.
+  await post(page, { type: 'sheet-pick', pick: { picked: { ...MINE, id: '7:7', layer: '7:7' } } });
+  await settle(page);
+  await press(page, 'draw-go');
+  await posted(page, 'draw-sheet', 1);
+  let d = await dlg();
+  ok(canon(sentOf(await read(page), 'draw-sheet')) === canon([{ type: 'draw-sheet', of: { layer: '2:1', id: '2:2', join: false } }]) && d.title === 'Draw specs for Button', `#7131 dialog/its own (${width}): it draws the component it opened for, though another is selected, and None isn't touched (${JSON.stringify(sentOf(await read(page), 'draw-sheet'))})`);
+  await close();
+  d = await dlg();
+  ok(canon([d?.status, d?.buttons, d?.rows, d?.focus]) === canon(['Drawing the sheet…', ['Cancel off', 'Draw now off'], [], 'draw-go']), `#7131 dialog/drawing (${width}): it says so, can't be closed, and keeps the focus (${JSON.stringify(d)})`);
+  await post(page, { type: 'component-update-result', ok: true, completed: true, sheet: '9:9', headline: '✓ drew 1 sheet', summary: 'x', lines: ['Drew a sheet for the selected component.', '1 section somebody wrote is on it as written.'] });
+  await until(page, 'the result', () => !!document.querySelector('[data-p3="draw-done"]'));
+  d = await dlg();
+  ok(canon([d.status, d.buttons, d.focus, d.fits]) === canon(['Drawn under Button, on the page “↳ Button”.1 section somebody wrote is on it as written.', ['Show on canvas', 'Done'], 'draw-done', true]) && !await page.locator('.p3-toast').first().isVisible(), `#7131 dialog/result (${width}): where it is, and what the run noted, said once (${JSON.stringify(d)})`);
+  await press(page, 'draw-show');
+  await posted(page, 'select-layers', 1);
+  await post(page, { type: 'layers-gone', ids: ['9:9'] });
+  await settle(page);
+  ok(canon(sentOf(await read(page), 'select-layers').at(-1)?.ids) === canon(['9:9']) && (await dlg()).status === 'The sheet is no longer in this file.', `#7131 dialog/shown (${width}): Show on canvas goes to the sheet, and one deleted since is said`);
+  await press(page, 'draw-done');
+  ok(await page.evaluate(() => document.activeElement?.dataset.p3) === 'docs-pick-draw' && sentOf(await read(page), 'doc-settings-save').length === 0, `#7131 dialog/done (${width}): the focus is back on the button, and the page saves no choice of its own`);
+  // On, then: the one way None changes. And joining the list on Only some.
+  await open(OURS, NONE_ON, {}); await press(page, 'draw-keep'); await press(page, 'draw-go'); await posted(page, 'draw-sheet', 2);
+  await post(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'That component is no longer in this file.', lines: ['That component is no longer in this file.'] });
+  await until(page, 'the refusal', () => !!document.querySelector('[data-p3="draw-done"]'));
+  d = await dlg();
+  ok(canon([d.status.trim(), d.buttons]) === canon(['no sheet drawn. That component is no longer in this file.', ['Done']]), `#7131 dialog/deleted (${width}): a component deleted since is said, with no sheet to show (${JSON.stringify(d)})`);
+  await press(page, 'draw-done');
+  await open(OURS, SOME_ON, {});
+  // Another run starts while it is open, and ends.
+  await post(page, { type: 'agent-started', id: 's1', cmd: 'style-guide', busy: true }); await settle(page);
+  const held = await dlg();
+  await page.evaluate(() => HTMLElement.prototype.click.call(document.querySelector('[data-p3="draw-go"]')));
+  const sent = sentOf(await read(page), 'draw-sheet').length;
+  await post(page, { type: 'agent-finished', id: 's1', cmd: 'style-guide' }); await settle(page);
+  const free = await dlg();
+  ok(canon([held.status, held.buttons, sent, free.status, free.buttons]) === canon(['Another run is writing to this file. You can draw when it ends.', ['Cancel', 'Draw now off'], 2, '', ['Cancel', 'Draw now']]), `#7131 dialog/held (${width}): another run holds it, with the reason, until that run ends (${JSON.stringify([held, sent, free])})`);
+  await press(page, 'draw-go'); await posted(page, 'draw-sheet', 3);
+  ok(canon(sentOf(await read(page), 'draw-sheet').map((m) => m.of.join)) === canon([false, true, true]), `#7131 dialog/joins (${width}): None stays unless ticked, and on Only some the component joins (${JSON.stringify(sentOf(await read(page), 'draw-sheet').map((m) => m.of.join))})`);
+  ok(!errors.length, `#7131 dialog (${width}): no console error (${errors.join(' | ')})`);
+  await page.close();
+}));
 
 // ── #4365: Draw sheet and the foot's Update file hold each other ──────────────────────────────────
 // Two buttons on one page, each a write. MUTATIONS, each failing by name: a sheet left out of `ownWriteView` → `sheet/holds
@@ -1167,35 +1261,39 @@ console.log('\nDraw specs for the selected component, beside Update file (#4365)
   await post(page, { type: 'style-guide-catalog', catalog: CAT });
   await ready(page);
   await answer(page, DUE);
-  await post(page, { type: 'sheet-pick', pick: { picked: { name: 'Badge', ours: true, library: false, drawn: false, lead: 'badge' }, sheets: 0 } });
-  await until(page, 'the strip', () => document.querySelector('[data-p3="docs-strip"]')?.checkVisibility() === true);
-  const at = () => page.evaluate(() => { const g = (r) => document.querySelector(`[data-p3="${r}"]`), b = g('docs-strip-draw'), go = g('docs-update'), res = g('docs-sheet-result');
-    return { sheet: b.getAttribute('aria-busy') === 'true' ? 'busy' : b.getAttribute('aria-disabled') === 'true' ? 'off' : 'on', go: go.checkVisibility() ? (go.disabled ? 'off' : 'on') : 'gone', line: g('docs-foot-line').textContent, result: res.checkVisibility() ? res.textContent.trim() : null }; });
+  await post(page, { type: 'sheet-pick', pick: { picked: { layer: '5:1', id: '5:2', name: 'Badge', ours: true, library: false, drawn: false, lead: 'badge', page: 'Badge' } } });
+  await settle(page);
+  await press(page, 'docs-pick-draw');
+  const at = () => page.evaluate(() => { const g = (r) => document.querySelector(`[data-p3="${r}"]`), b = g('draw-go'), go = g('docs-update'), res = g('draw-done') && g('draw-status');
+    return { sheet: !b ? 'gone' : b.getAttribute('aria-busy') === 'true' ? 'busy' : b.getAttribute('aria-disabled') === 'true' ? 'off' : 'on', go: go.checkVisibility() ? (go.disabled ? 'off' : 'on') : 'gone', line: g('docs-foot-line').textContent, result: res ? res.textContent.trim() : null }; });
   /** Pressed as a stale paint would leave them: whatever the attributes say, the press reaches the control's own guard. */
   const force = async (hook) => { await page.evaluate((r) => { const b = document.querySelector(`[data-p3="${r}"]`); b.removeAttribute('aria-disabled'); b.disabled = false; HTMLElement.prototype.click.call(b); }, hook); await settle(page); };
   const drew = async () => sentOf(await read(page), 'draw-sheet').length;
   let s = await at();
   ok(canon(s) === canon({ sheet: 'on', go: 'on', line: '1 to draw: Specs. Saves a version first.', result: null }), `#4365 sheet/idle: both buttons are on, with no result (${JSON.stringify(s)})`);
-  await press(page, 'docs-strip-draw');
+  await press(page, 'draw-go');
   await posted(page, 'draw-sheet', 1);
   await settle(page);
   s = await at();
   ok(canon(s) === canon({ sheet: 'busy', go: 'off', line: 'Another run is writing to this file.', result: null }), `#4365 sheet/holds Update file: while a sheet draws the foot's button is off and says why (${JSON.stringify(s)})`);
-  await force('docs-strip-draw');
+  await force('draw-go');
   ok(await drew() === 1, `#4365 sheet/once: a second press while it draws posts nothing (${await drew()})`);
-  await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 1 sheet', summary: 'Drew a sheet for the selected component.', lines: ['Drew a sheet for the selected component.'] });
-  await until(page, "the sheet's result", () => document.querySelector('[data-p3="docs-sheet-result"]')?.checkVisibility() === true);
+  await post(page, { type: 'component-update-result', ok: true, completed: true, sheet: '9:9', headline: '✓ drew 1 sheet', summary: 'Drew a sheet for the selected component.', lines: ['Drew a sheet for the selected component.'] });
+  await until(page, "the sheet's result", () => !!document.querySelector('[data-p3="draw-done"]'));
   s = await at();
-  const DREW = 'drew 1 sheet. Drew a sheet for the selected component.';
-  ok(s.sheet === 'on' && s.go === 'on' && s.result === DREW, `#4365 sheet/ends: its result is the row's line, and both buttons are back (${JSON.stringify(s)})`);
+  const DREW = 'Drawn under Badge, on the page “Badge”.';
+  ok(s.sheet === 'gone' && s.go === 'on' && s.result === DREW, `#4365 sheet/ends: its result is said in the dialog, and the foot's button is back (${JSON.stringify(s)})`);
+  await press(page, 'draw-done');
+  await press(page, 'docs-pick-draw');
   // Another write of the person's or an agent's holds it too, and so does every step of Update file.
   await post(page, { type: 'agent-started', id: 's1', cmd: 'style-guide', busy: true });
-  await until(page, 'the sheet held', () => document.querySelector('[data-p3="docs-strip-draw"]')?.getAttribute('aria-disabled') === 'true');
+  await until(page, 'the sheet held', () => document.querySelector('[data-p3="draw-go"]')?.getAttribute('aria-disabled') === 'true');
   s = await at();
-  await force('docs-strip-draw');
+  await force('draw-go');
   ok(s.sheet === 'off' && await drew() === 1, `#4365 sheet/held by an agent: while an agent draws style guides it is off, and a press posts nothing (${JSON.stringify(s)}, ${await drew()})`);
   await post(page, { type: 'agent-finished', id: 's1', cmd: 'style-guide' });
   await until(page, 'the button back', () => document.querySelector('[data-p3="docs-update"]')?.disabled === false);
+  await press(page, 'draw-cancel');
   await press(page, 'docs-update');
   await posted(page, 'file-sets-request', 1);
   await post(page, { type: 'style-guide-catalog', catalog: { ...CAT } });
@@ -1203,20 +1301,22 @@ console.log('\nDraw specs for the selected component, beside Update file (#4365)
   await posted(page, 'draw-specs', 1);
   await press(page, 'update-collapse');
   await settle(page);
+  await press(page, 'docs-pick-draw');
   s = await at();
-  await force('docs-strip-draw');
+  await force('draw-go');
   ok(s.sheet === 'off' && s.go === 'gone' && await drew() === 1, `#4365 sheet/held by a run: while Update file draws the specs, Draw sheet is off, not drawing, and a press posts nothing (${JSON.stringify(s)}, ${await drew()})`);
   await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 1 specs sheet', summary: 'Drew 1 of 1.', lines: ['Drew 1 of 1.'] });
   await until(page, 'the run over', () => !!document.querySelector('[data-p3="docs-update"]')?.checkVisibility());
   s = await at();
-  ok(s.sheet === 'on' && s.result === DREW, `#4365 sheet/a run's specs are not its result: the line still says what the sheet did (${JSON.stringify(s)})`);
+  ok(s.sheet === 'on' && s.result === null, `#4365 sheet/a run's specs are not its result: the dialog can draw again, and shows none (${JSON.stringify(s)})`);
   // Declined by the host, which sends no verdict: its words are the result, and the hold ends.
-  await press(page, 'docs-strip-draw');
+  await press(page, 'draw-go');
   await posted(page, 'draw-sheet', 2);
   await post(page, { type: 'refused', code: 'busy', cmd: 'build-components', agent: false, held: 'apply-theme', message: 'Apply Theme is running.' });
-  await until(page, 'the refusal said', () => document.querySelector('[data-p3="docs-sheet-result"]')?.textContent.includes('not drawn') === true);
+  await until(page, 'the refusal said', () => document.querySelector('[data-p3="draw-done"]') && document.querySelector('[data-p3="draw-status"]')?.textContent.includes('not drawn'));
   s = await at();
-  ok(s.sheet === 'on' && s.result === 'not drawn. Apply Theme is running.', `#4365 sheet/refused: a sheet the host declines ends with its words (${JSON.stringify(s)})`);
+  ok(s.sheet === 'gone' && s.result === 'not drawn. Apply Theme is running.', `#4365 sheet/refused: a sheet the host declines ends with its words (${JSON.stringify(s)})`);
+  await press(page, 'draw-done');
   // History's "Run again" on that result draws the sheet, not Update file's specs. (mutation: `sheetLast` left out → this)
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await hooks.click(page.locator('[data-p3="update-tab-history"]'));
@@ -1581,7 +1681,7 @@ const openOffer = async (record = NO_DOCS, state = EMPTY, cat = CAT, w = 1280, h
   ok(sent.length === 1 && sent[0].add === 'new' && canon(sent[0].settings) === canon({ panels: true, cover: true, usage: { choice: 'all', list: [] },
     styleGuide: { choice: 'all', list: [], added: [], opt: DEFAULT_OPT, tables: null, view: null } }), `Q-DX3 A press: one save, of All style guides, All usage and the cover, with specs left as the file has them (${JSON.stringify(sent)})`);
   ok(st.sent.filter((m) => WRITE.test(m.type)).length === 1, `Q-DX3 A press: it draws nothing and writes nothing else (${JSON.stringify(st.sent.map((m) => m.type))})`);
-  ok(await offered(page) === null && canon(st.rows.guides.choice) === canon(['None', 'All*', 'Chosen']) && canon(st.rows.usage.choice) === canon(['None', 'All*', 'Chosen']) && canon(st.rows.specs.choice) === canon(['None*', 'All', 'Chosen']),
+  ok(await offered(page) === null && canon(st.rows.guides.choice) === canon(['None', 'All*', 'Chosen']) && canon(st.rows.usage.choice) === canon(['None', 'All*', 'Chosen']) && canon(st.rows.specs.choice) === canon(['None, and drawn sheets stay*', 'All, and Prism3 ones added later', 'Only some']),
     `Q-DX3 A press: the offer goes, and the rows read All, All and None (${JSON.stringify([st.rows.guides.choice, st.rows.usage.choice, st.rows.specs.choice])})`);
   ok(await focused(page) === 'docs-foot-line', `Q-DX3 A focus: while the file is read again, focus waits on the foot's line (${await focused(page)})`);
   await answer(page, { guides: { ...N, choice: 'all', toDraw: ALL_KEYS }, usage: { ...N, choice: 'all', toDraw: ['tag'] }, specs: N, cover: { ...N, choice: 'all', toDraw: ['cover'] } });
@@ -1813,11 +1913,14 @@ console.log('\nat 380, and in forced colors');
     return { wide: [...document.querySelectorAll('[data-p3="documentation"] *')].filter((n) => n.checkVisibility() && n.getBoundingClientRect().right > p.right + 0.5).length, rows: ['docs-guides-choice', 'docs-usage-choice', 'docs-specs-choice'].map(tops),
       small: [...document.querySelectorAll('[data-p3="documentation"] button')].filter((b) => b.checkVisibility() && Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height) < 24).length };
   });
-  ok(canon(at) === canon({ wide: 0, rows: [1, 1, 1], small: 0 }), `at 380 nothing runs past the page, each choice is one row, and every button is at least 24px (${JSON.stringify(at)})`);
+  ok(canon(at) === canon({ wide: 0, rows: [1, 1, 3], small: 0 }), `at 380 nothing runs past the page, each choice is one row, specs' a line each, and every button is at least 24px (${JSON.stringify(at)})`);
+  await post(page, { type: 'doc-settings', settings: { ...RECORD, specs: { choice: 'none', list: [] } } });
+  await settle(page);
   await page.emulateMedia({ forcedColors: 'active' });
   const forced = await page.evaluate(() => { const on = document.querySelector('[data-p3="docs-usage-choice-all"]'), off = document.querySelector('[data-p3="docs-usage-choice-none"]'), look = (n) => { const c = getComputedStyle(n); return [c.backgroundColor, c.borderTopColor, c.color].join(); };
-    return { told: look(on) !== look(off), marks: [...document.querySelectorAll('.p3-docs-line svg')].every((s) => s.getBoundingClientRect().width > 0) }; });
-  ok(forced.told && forced.marks, `in forced colors the picked choice still differs from the others, and each line keeps its mark (${JSON.stringify(forced)})`);
+    const page = getComputedStyle(document.body).backgroundColor, picked = [...document.querySelectorAll('.p3-pickline-dot')].map((d) => getComputedStyle(d, '::after')).filter((d) => d.content !== 'none' && d.backgroundColor !== page).length;
+    return { told: look(on) !== look(off), picked, marks: [...document.querySelectorAll('.p3-docs-line svg')].every((s) => s.getBoundingClientRect().width > 0) }; });
+  ok(forced.told && forced.marks && forced.picked === 1, `in forced colors the picked choice still differs from the others, and each line keeps its mark (${JSON.stringify(forced)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }

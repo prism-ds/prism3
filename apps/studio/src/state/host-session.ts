@@ -39,7 +39,9 @@ export type Verdict = { ok: boolean; headline: string; summary: string; lines?: 
   publish?: string | null;
   /** #6761: the host wrote nothing and asked the person something. #6615: it declined before writing anything. #6724: the
    *  person's Stop left it short (`state/run-ending.ts`). */
-  asked?: true; declined?: true; cut?: true };
+  asked?: true; declined?: true; cut?: true;
+  /** #7131: the layer of the one sheet Draw specs now drew. */
+  sheet?: string };
 /** An action's slot: `null` = never run this session, `pending` = posted and not answered yet, else the
  *  host's verdict. */
 export type ActionState = Verdict | 'pending' | null;
@@ -157,7 +159,7 @@ export interface HostSession {
   readonly manifestExport: 'pending' | 'done' | 'empty' | 'error' | null;
   /** #5410: every component Docs can keep a spec or a usage panel for, as the host named them. */
   readonly specLeads: readonly string[];
-  /** #4882 (PR 11): the component selected in Figma, as Docs' strip says it; null until the host has answered. */
+  /** #4882 (PR 11): the component selected in Figma, as Docs › Specs says it; null until the host has answered. */
   readonly sheetPick: SheetPick | null;
   /** #5411: `panelsClean`'s, for the specs. */
   readonly specsClean: HostSession['panelsClean'];
@@ -554,7 +556,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'component-update-result':
       // Draw specs' verdict, the panel's or an agent's, is Specs' alone (Q713 A): the components row never shows it.
       if (s.specsState === 'pending' || (prev.agentRun?.op === 'specs' && !prev.agentRun.settled))
-        return { ...s, ...specsEnd(s, { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, causes: m.causes, ...declinedOf(m) }) };
+        return { ...s, ...specsEnd(s, { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, causes: m.causes, ...(m.sheet ? { sheet: m.sheet } : {}), ...declinedOf(m) }) };
       // The build's slot, its progress and its set record are left alone: a check is not a build.
       return { ...s, componentUpdate: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, publish: m.publish, causes: m.causes, ...declinedOf(m) }, componentLatest: 'update' };
     case 'override-result':

@@ -602,19 +602,19 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   }
   if (own) Object.defineProperty(root, 'children', own); else delete (root as { children?: unknown }).children;
   ok(Array.isArray((root as { children?: unknown }).children), '#3854 premise: the file reads its pages again after 14');
-  // #4365: Draw sheet is the panel's alone, so it is asked for as the panel asks; the host throws as it reads the selection.
+  // #4365: Draw sheet is the panel's alone, so it is asked for as the panel asks; the host throws as it reads the component.
   const ui = figmaShim.ui as { postMessage: (m: unknown) => void; onmessage: (m: unknown) => void }, was = ui.postMessage;
   for (const cls of ['TypeError', 'DOMException']) {
-    figmaShim.currentPage = { get selection() { throw Object.assign(new Error(HOST_SECRET), { name: cls }); } };
+    figmaShim.getNodeByIdAsync = async () => ({ type: 'COMPONENT', id: 'x', get parent() { return null; }, get removed() { throw Object.assign(new Error(HOST_SECRET), { name: cls }); } });
     const posted: any[] = [];
     ui.postMessage = (m) => { posted.push(m); };
-    ui.onmessage({ type: 'draw-sheet' });
+    ui.onmessage({ type: 'draw-sheet', of: { layer: 'x', id: 'x', join: false } });
     for (let i = 0; i < 500 && !posted.some((m) => m.type === 'component-update-result'); i++) await new Promise((r) => setTimeout(r, 2));
     await new Promise((r) => setTimeout(r, 20));   // the run lets go of the file after its result posts
     const said = posted.filter((m) => m.type === 'component-update-result');
     thrown(`#4365 Draw sheet, a ${cls}`, said, said[0]?.lines?.[0], `${cls}: ${HOST_SECRET}`, cls);
   }
-  ui.postMessage = was; delete figmaShim.currentPage;
+  ui.postMessage = was; figmaShim.getNodeByIdAsync = async () => null;
 }
 
 console.log = log;

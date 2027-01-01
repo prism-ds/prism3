@@ -565,7 +565,7 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   ok(same(done.topics, ['host']) && same(none.topics, ['host']), '#4469 component-manifest: only host is invalidated');
 }
 {
-  const pick = { picked: { name: 'Card', ours: true, library: true, drawn: false }, sheets: 2 };
+  const pick = { picked: { layer: '1:1', id: '1:2', name: 'Card', ours: true, library: true, drawn: false } };
   const got = step(init, { kind: 'sheet-pick', pick });
   ok(same(got.next.sheetPick, pick) && same(got.topics, ['host']), `#4882 sheet-pick: what is selected lands, and repaints the page (${JSON.stringify(got.topics)})`);
 }

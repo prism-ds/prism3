@@ -51,7 +51,7 @@ import { holds, shows, unsaid, visible, type Variant } from './rtl-visible';
 import { foreignChip } from './sheet-fixture';
 import { buildSet, plansFor } from './sheet-harness';
 import { SWAP_TARGET } from './src/build-deps';
-import { readFacts } from './src/component-facts';
+import { readFacts, targetOf } from './src/component-facts';
 import { readRecords } from './src/component-records';
 import { drawSheet } from './src/component-sheet';
 import type { SheetPlan } from './src/component-sheet-model';
@@ -308,7 +308,8 @@ console.log('\nfrom the selection, through main.ts\n');
     // A component of this file has its sheet under it, whichever page is open; any other's is drawn on the open page.
     const all = (): Any[] => [page, ...h.pages.filter((p) => p !== page && p.name !== '↳ File Components')].flatMap((p) => p.children), sheets = (): Any[] => all().filter((n: Any) => / specs/.test(n.name));
     for (const n of [...page.children, ...sheets()]) if (!n.removed) n.remove();
-    fig.ui.onmessage({ type: 'draw-sheet' });
+    const t = await targetOf(at); fig.getNodeByIdAsync = async (id: string) => [at, typeof t === 'string' ? null : t.target as Any].find((n) => n && String(n.id) === id) ?? null;
+    fig.ui.onmessage({ type: 'draw-sheet', of: { layer: String(at.id), id: typeof t === 'string' ? '' : String((t.target as Any).id), join: false } });
     for (let i = 0; i < 8000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x));
     const sheet = sheets()[0];
     return { v: posts.find((p) => p.type === 'component-update-result'), asked: posts.find((p) => p.type === 'sheet-facts'), sheet, said: sheet ? wordsIn(sheet).join('\n') : '' };

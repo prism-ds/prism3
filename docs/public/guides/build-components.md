@@ -77,7 +77,14 @@ Icons and provider logos build onto `↳ Icons & assets` under Foundations. <!--
 
 <!-- DRAFT copy for the owner (#2996, Q2996.1 hybrid A): the wording, where it sits and the file's path are the owner's to decide. -->
 
-**Docs** › **Specs** draws "Measured drawings of the components you choose." <!-- src: apps/studio/src/shell/documentation.ts@"specs: 'Measured drawings" --> Choose the components there, then **Update file** at the foot of the page draws their specs. <!-- src: apps/studio/src/state/docs-page.ts@"go: 'Update file'," --> Each component set gets a sheet of its own, under the set and beside its usage. Select a component in Figma, even one Prism3 didn't make, and the top of Docs names it. It says how the component's usage and specs stand, and its button, such as "Draw specs for Button", draws the same sheet. <!-- src: apps/studio/src/shell/selection-sheet.ts@"draw: (name: string)" --> One Prism3 built here joins the components you chose, so Update file keeps its specs up to date. <!-- src: apps/plugin/src/main.ts@"const pickDrawn"#909bd8b8 --> On the same page, **Export manifest** downloads the file's component sets and their properties as JSON, for agents to read. <!-- src: apps/studio/src/shell/documentation.ts@"manifestExport: 'Export manifest'" -->
+**Docs** › **Specs** draws "A sheet that shows a component with its measurements." <!-- src: apps/studio/src/shell/documentation.ts@"specs: 'A sheet that" --> It has two parts.
+
+- **Prism3's components.** Choose none, all, or only some of them. <!-- src: apps/studio/src/shell/documentation.ts@"export const SPECS_COPY".."} as const;"#dd46a2d1 --> **Update file**, at the foot of the page, then draws their sheets and redraws any that are out of date. <!-- src: apps/studio/src/state/docs-page.ts@"go: 'Update file'," --> Each component set gets a sheet of its own, under the set and beside its usage.
+- **A component you select in Figma.** Select any component, even one Prism3 didn't make, and **Draw specs now** draws its sheet at once. <!-- src: apps/studio/src/shell/selection-sheet.ts@"go: 'Draw specs now'" --> A small window first says where the sheet goes and what happens to it later. <!-- src: apps/studio/src/state/specs-pick.ts@"export const DRAW_COPY".."} as const;"#8f75cfae --> One Prism3 built here joins the list when Docs keeps only some. While Docs keeps none, the sheet stays as drawn, unless you tick **Keep these specs up to date**. <!-- src: apps/studio/src/state/specs-pick.ts@"keep: 'Keep these specs" -->
+
+**Space for your notes on every sheet** covers both. Turned off, it leaves out the sections nobody has written. <!-- src: apps/studio/src/shell/selection-sheet.ts@"notes: 'Space for your notes" -->
+
+On the same page, **Export manifest** downloads the file's component sets and their properties as JSON, for agents to read. <!-- src: apps/studio/src/shell/documentation.ts@"manifestExport: 'Export manifest'" -->
 
 For a written spec of any component, use Spectacular. It reads a component set in your Figma file and writes its anatomy, props and styles.
 

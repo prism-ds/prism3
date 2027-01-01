@@ -48,7 +48,7 @@ import { DocsHost, brandFile } from './docs-shim';
 import { hostOf } from './read-compare';
 import { boundPaint, foreignChip, foreignHost, node, solid, varOf, type N } from './sheet-fixture';
 import { buildSet, plansFor } from './sheet-harness';
-import { readFacts } from './src/component-facts';
+import { readFacts, targetOf } from './src/component-facts';
 import { readRecords } from './src/component-records';
 import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_KEY, SHEET_OPEN, SHEET_PIECE, UNFINISHED, breakName, drawSheet, sheetsOf, writtenOn, type SheetResult } from './src/component-sheet';
 import type { SheetPlan } from './src/component-sheet-model';
@@ -471,14 +471,15 @@ console.log('\nfrom the selection, through main.ts\n');
   const fig: Any = { ...api, currentPage: cur, viewport: { scrollAndZoomIntoView: () => undefined }, showUI: () => undefined, on: () => undefined, off: () => undefined, notify: () => undefined,
     root: { ...data, name: 'f', get children() { return h.pages; }, appendChild: () => undefined, insertChild: (i: number, p: Any) => { h.pages.splice(h.pages.indexOf(p), 1); h.pages.splice(i, 0, p); }, findAllWithCriteria: api.root.findAllWithCriteria },
     createPage: () => h.page('Page'), clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
-    saveVersionHistoryAsync: async (t: string) => { versions.push(t); return { id: 'v' }; }, getStyleByIdAsync: async () => null, getNodeByIdAsync: async () => null,
+    saveVersionHistoryAsync: async (t: string) => { versions.push(t); return { id: 'v' }; }, getStyleByIdAsync: async () => null, getNodeByIdAsync: async (id: string) => sel.find((n) => String(n.id) === id) ?? page.children.find((n: Any) => String(n.id) === id) ?? null,
     variables: { ...api.variables, getVariableByIdAsync: async () => null, getVariableCollectionByIdAsync: async () => null },
     ui: { postMessage: (m: Any) => { posts.push(m); if (m.type === 'sheet-facts') queueMicrotask(() => fig.ui.onmessage({ type: 'sheet-plan', id: m.id, plan: planFor(m) })); }, resize: () => undefined, on: () => undefined } };
   (globalThis as Any).figma = fig; (globalThis as Any).__html__ = ''; (globalThis as Any).PRISM3_BUILD = 'test'; (globalThis as Any).PRISM3_DEV = false; (globalThis as Any).PRISM3_NETWORK = false;
   await import('./src/main');
-  const run = async (): Promise<Any> => { posts.length = 0; fig.ui.onmessage({ type: 'draw-sheet' }); for (let i = 0; i < 4000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x)); return posts.find((p) => p.type === 'component-update-result'); };
+  const asks = async (): Promise<Any> => { const t = await targetOf(sel[0]); return { layer: String(sel[0]?.id), id: typeof t === 'string' ? '' : String((t.target as Any).id), join: false }; };
+  const run = async (): Promise<Any> => { const of = await asks(); posts.length = 0; fig.ui.onmessage({ type: 'draw-sheet', of }); for (let i = 0; i < 4000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x)); return posts.find((p) => p.type === 'component-update-result'); };
   const none = await run();
-  is([none?.ok, none?.summary, versions.length], [false, 'Select a component, or a copy of one, then draw its sheet.', 0], 'main/nothing selected: it says what to do, and writes nothing');
+  is([none?.ok, none?.summary, versions.length], [false, 'That component is no longer in this file.', 0], 'main/a component that isn\'t there: it says so, and writes nothing');
   sel = [set.children[0].createInstance()];
   const v = await run(), drawn = page.children.find((n: Any) => n.name === 'Card specs');
   ok(v?.completed === true && !!drawn && versions.length === 1, `main/a copy of a component selected: its sheet is drawn after a version is saved (${v?.headline}: ${String(v?.summary).slice(0, 160)})`);
@@ -541,16 +542,16 @@ console.log('\nfrom the selection, through main.ts\n');
     const before = page.children.length;
     posts.length = 0; sel = [copy()];
     fig.ui.onmessage({ type: 'sheet-watch', on: true }); await settle();
-    is(picks(), [{ picked: { name: 'Card', ours: true, library: true, drawn: false }, sheets: 1 }], 'using/the strip is told the component by its set, that Prism3 built it for a library, and that this page has no sheet of it');
+    is(picks(), [{ picked: { layer: 'copy', id: 'far:1', name: 'Card', ours: true, library: true, copy: true, drawn: false } }], 'using/Docs is told the component by its set, that Prism3 built it for a library, and that this page has no sheet of it');
     const u = await run(), sheet = page.children.at(-1), sent = posts.find((p) => p.type === 'sheet-facts'); await settle();
     ok(u?.completed === true && page.children.length === before + 1 && sent.facts.remote && sent.facts.members.length === set.children.length && text(sheet).includes('S · L'), `using/its sheet is drawn here from the whole set, published on an earlier engine (${u?.summary})`);
     is(wrote, [], 'using/nothing is written to the library, and nothing is imported');
     ok(text(sheet).join('\n').includes(STATUS_WORDS.unknown) && !text(sheet).join('\n').includes(STATUS_WORDS.edited), 'using/its status never says somebody edited it');
-    is(picks().at(-1), { picked: null, sheets: 2 }, 'using/the sheet counts once it is drawn, and it is what is selected then');
-    posts.length = 0; sel = [copy()]; heard.forEach((f) => f()); await settle();
+    is(picks().at(-1)?.picked?.drawn, true, 'using/the sheet counts once it is drawn, and the copy is still what is selected');
+    sel = []; heard.forEach((f) => f()); await settle(); posts.length = 0; sel = [copy()]; heard.forEach((f) => f()); await settle();
     is(picks().at(-1)?.picked?.drawn, true, 'using/the copy selected again: its sheet is on this page');
-    sheet.setSharedPluginData('prism3', 'componentSheetFrom', ''); sel = []; heard.forEach((f) => f()); await settle();
-    is(picks().at(-1), { picked: null, sheets: 1 }, 'using/a sheet left unfinished isn\'t counted as drawn');
+    sheet.setSharedPluginData('prism3', 'componentSheetFrom', ''); heard.forEach((f) => f()); await settle();
+    is(picks().at(-1)?.picked?.drawn, false, 'using/a sheet left unfinished isn\'t counted as drawn');
     let free = (): void => undefined; wait = new Promise((x) => { free = x; });
     posts.length = 0; sel = [copy()]; heard.forEach((f) => f()); await settle(); sel = [set]; heard.forEach((f) => f()); await settle(); free(); await settle();
     is(picks().map((p) => p.picked?.library), [false], 'using/a slow answer about an earlier selection is never the last word');
@@ -558,8 +559,6 @@ console.log('\nfrom the selection, through main.ts\n');
     is([heard.length, picks().length], [0, 0], 'using/off screen, the selection is not followed');
     sheet.remove();
   }
-  sel = [page.children[0], page.children[1]];
-  ok((await run())?.summary === 'Select one component, then draw its sheet.', 'main/two things selected is refused');
 }
 {
   // Somebody writes in the new sheet, and Figma then refuses a layer: through main.ts, the run says why and what it left.
@@ -572,7 +571,7 @@ console.log('\nfrom the selection, through main.ts\n');
   };
   h.ui.onmessage({ type: 'doc-settings-save', settings: { panels: false, cover: null, styleGuide: null, sheetLeaveOut: false } });
   page.selection = [page.children.find((n: Any) => n.type === 'COMPONENT_SET')];
-  h.ui.onmessage({ type: 'draw-sheet' });
+  h.ui.onmessage({ type: 'draw-sheet', of: { layer: String(page.selection[0].id), id: String(page.selection[0].id), join: false } });
   for (let i = 0; i < 4000 && !said.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x));
   h.createText = was; h.ui.postMessage = post;
   is([said.find((p) => p.type === 'component-update-result')?.lines, text(page).includes('Typed as it failed.')], [['TypeError: in createText: refused', 'Somebody changed the unfinished sheet, so it stays on the page.'], true], 'main/a draw that fails after somebody wrote in the sheet says it left it there');
@@ -589,7 +588,7 @@ for (const how of ['deleted', 'part'] as const) {
     return was();
   };
   page.selection = [page.children.find((n: Any) => n.type === 'COMPONENT_SET')];
-  h.ui.onmessage({ type: 'draw-sheet' });
+  h.ui.onmessage({ type: 'draw-sheet', of: { layer: String(page.selection[0].id), id: String(page.selection[0].id), join: false } });
   for (let i = 0; i < 4000 && !said.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x));
   h.createText = was; h.ui.postMessage = post;
   const v = said.find((p) => p.type === 'component-update-result');
