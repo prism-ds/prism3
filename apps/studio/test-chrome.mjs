@@ -44841,6 +44841,15 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     await endsEnd(page, 2, { ok: false, completed: true, headline: '⚠ Updated 2 sets · 1 to check', summary: 'tag: 1 to check.', lines: ['tag: 1 to check.'], sets: 2 });
     const p = await endsRead(page);
     ok(p.toast === null && p.button === rest.button && JSON.stringify(p.mark) === JSON.stringify(LOOK), `${where}: #5866 problems: a run with something to check is a card, with no toast (${JSON.stringify([p.toast, p.button, p.mark])})`);
+    // #7203 (owner, 2027-01-01): History's row of a run a person stopped reads Stopped, and the button never counts it a
+    // warning. MUTATION: `runStoppedClean` answering false → this arm.
+    step = 'its History row';
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="update-drawer"]').getByRole('tab', { name: /^History/ }), WAIT);
+    await settle(page);
+    const words = await page.evaluate(() => [...document.querySelectorAll('[data-p3="activity-op"]')].map((r) => [r.querySelector('[data-p3="op-verdict"]')?.textContent, r.querySelector('[data-p3="history-run-word"]')?.textContent]).filter(([v]) => /^Stopped after/.test(v ?? '')));
+    await updatesClosed(page);
+    ok(words.length >= 2 && words.every(([, w]) => w === 'Stopped'), `${where}: #7203 a run a person stopped reads Stopped in History (${JSON.stringify(words)})`);
     step = 'stopped, with something to look at';
     await endsStart(page, true);
     await endsEnd(page, 1, { ...END_STOP, look: true });

@@ -51,7 +51,7 @@ import { armEnter, enterMark, glyph, h, hook, isGlyph, marked, nameMark, tileGly
 import { dayLabel, runClock, runStamp } from './run-time';
 import { worstEnd } from './run-ended';
 import { toastLine } from '../state/messages';
-import { endingOf, type Ending } from '../state/run-ending';
+import { endingOf, runStoppedClean, stoppedClean, type Ending } from '../state/run-ending';
 import { copyText } from '../ui/copy-text';
 
 /** The agent link's status (#2213; the owner's N1 A and AS1 A, 2026-10-06), as the plugin words it
@@ -420,6 +420,8 @@ type Result = { readonly ok: boolean; readonly verdict: string; readonly summary
   readonly causes?: readonly Cause[] | null; readonly agent: boolean; readonly t: Date; readonly ref: unknown; readonly refused?: true;
   /** #3326 PR 2: Update file's run says its own kind, and holds its steps (`UpdateReading`). */
   readonly kind?: Kind; readonly steps?: readonly UpdateStepReading[];
+  /** #7203: a person stopped it and nothing else went wrong. */
+  readonly halted?: true;
   /** What the run reported as failed, as data (`OpReading.failed`), so a "⚠" result with a failed item is a failure. */
   readonly failed?: number;
   /** #4859: how long Update file's run took, m:ss, which the bar row draws after its time. */
@@ -458,6 +460,8 @@ export const CAUSE_COPY = { stays: 'What stays:', todo: 'What to do:', step: (s:
 export const ENDING_COPY = {
   /** #1957's word for a declined request, which an agent's refused command reads as too (#6615). */
   refused: 'Refused',
+  /** #7203 (owner, 2027-01-01): History's word for a run a person stopped, with nothing else wrong. */
+  stopped: 'Stopped',
   /** #6761, DRAFT: History's record of a run that stopped to ask. */
   asked: 'Stopped to ask you',
   /** DRAFT: what is said aloud of each. */
@@ -766,7 +770,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     return out.filter((e) => !e.res || ++finished <= RUNS_SHOWN);
   };
   /** A row's verdict word: the Queue's (Done, With problems, Failed, Running), or Refused for a declined request. */
-  const wordOf = (e: Entry): string => (!e.res ? HISTORY_COPY.word.run : e.res.refused ? HISTORY_COPY.word.refused : HISTORY_COPY.word[kindOfResult(e.res)]);
+  const wordOf = (e: Entry): string => (!e.res ? HISTORY_COPY.word.run : e.res.refused ? HISTORY_COPY.word.refused : e.res.halted ? ENDING_COPY.stopped : HISTORY_COPY.word[kindOfResult(e.res)]);
   /** What a row's second line says after its time and who ran it (#5867): how long Update file took, a failure's or a
    *  refusal's reason, or the verdict's words (the host's headline, its mark dropped); while it runs, its phase and how far
    *  it has got. */
@@ -1035,9 +1039,10 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   };
   /** #5198 slice 5: what a result's receipt heads with, read as it lands: the brand the panel writes for, and this engine. */
   const headOf = (): { readonly brand: string | null; readonly engine: string } => ({ brand: opts.lend.brand?.() ?? null, engine: ENGINE_VERSION });
+  const cleanStopOf = (o: OpReading): boolean => stoppedClean(isStop(o) || endOf(o) === 'stopped', o.failed, o.causes);
   const resultOf = (o: OpReading, t: Date): Result => {
     const r: Result = { ok: o.state === 'ok', verdict: o.verdict ?? '', summary: o.summary, lines: o.lines ?? null, publish: o.publish ?? null, causes: o.causes ?? null, agent: o.agent, t, ref: o.ref, failed: o.failed ?? 0, by: keptHistory?.you || null, ...headOf() };
-    return { ...r, ...endedAs(o) };
+    return { ...r, ...endedAs(o), ...(cleanStopOf(o) ? { halted: true as const } : {}) };
   };
   /** Whether a landed result is reported only where it was asked for, so nothing else marks, counts or notes it; and what is
    *  still said aloud. #6615: an agent's refused command. #6761: a run that asked, whose dialog is on screen. #6729: a docs
@@ -1053,7 +1058,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     try {
       keepSink({ op: k, kind: kindOfResult(r), verdict: r.verdict, at: r.t.toISOString(), took: r.took ?? null, agent: r.agent, summary: r.summary,
         lines: [...(r.lines ?? [])], causes: [...(r.causes ?? [])], steps: (r.steps ?? []).map((st) => ({ title: st.title, op: st.op, state: st.state, words: st.words, lines: [...st.lines], causes: [...st.causes], publish: st.publish })),
-        publish: r.publish ?? null, failed: r.failed ?? 0, brand: r.brand ?? null, rows: [...(r.rows ?? [])],
+        publish: r.publish ?? null, failed: r.failed ?? 0, ...(r.halted ? { halted: true as const } : {}), brand: r.brand ?? null, rows: [...(r.rows ?? [])],
         ...(r.version ? { version: r.version } : {}), ...(r.edits ? { edits: r.edits } : {}), ...(r.canvas ? { canvas: r.canvas } : {}) });
       keptHere.push({ at: r.t.toISOString(), by: keptHistory?.you ?? '', kind: kindOfResult(r) });
       keptHereHeard?.();
@@ -1061,7 +1066,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   };
   /** #5176: a kept run as a result History draws: its runner named, its steps (Update file's) with no verdict to match. */
   const keptResult = (run: KeptRun): Result => ({ ok: run.kind === 'ok', kind: run.kind, verdict: run.verdict, summary: run.summary, lines: run.lines, publish: run.publish,
-    causes: run.op === 'update' ? null : run.causes, agent: run.agent, t: new Date(run.at), ref: run, failed: run.failed, took: run.took, by: run.by,
+    causes: run.op === 'update' ? null : run.causes, agent: run.agent, t: new Date(run.at), ref: run, failed: run.failed, ...(run.halted ? { halted: true as const } : {}), took: run.took, by: run.by,
     brand: run.brand, engine: run.engine, rows: run.rows, edits: run.edits, canvas: run.canvas, version: run.version, ...(run.verdict === ENDING_COPY.refused ? { refused: true as const } : {}),
     // A step's operation is never Update file itself; one that reads as it is dropped.
     ...(run.op === 'update' ? { steps: run.steps.flatMap((st): UpdateStepReading[] => (st.op === 'update' ? [] : [{ ...st, op: st.op, ref: null }])) } : {}) });
@@ -1148,7 +1153,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         if (there !== null) { said.push(there); continue; }
         // #5198 slice 5: a result opens nothing, a failure neither (History is a read-only list; its row says it).
         // #5563: Remap's page shows its own result, so the Updates button says nothing of it.
-        if (k !== 'remap') landed.set(k, readingKind(n));
+        // #7203: a clean stop is a new result, never a new warning.
+        if (k !== 'remap') landed.set(k, cleanStopOf(n) ? 'ok' : readingKind(n));
         // #5866: a stop is not a warning: it did what was asked.
         const halted = isStop(n) || endOf(n) === 'stopped', say = n.agent || n.quiet ? null : halted ? toastLine('write-stopped', ROW_TITLE[k]) : n.state === 'ok' ? noticeLine(k, 'ok') : null;
         said.push(say ?? finishLine(k, n, readingKind(n)));
@@ -1186,7 +1192,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       if (u.done) {
         const kind = u.kind ?? 'ok';
         const causes = u.steps.flatMap((st) => st.causes);
-        rec.result = { ok: kind === 'ok', kind, verdict: (u.asked ? ENDING_COPY.asked : u.verdict) ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, agent: false, t: rec.t ?? now(), ref: u, took: u.took ?? null, edits: u.edits, canvas: u.canvas, version: u.version, by: keptHistory?.you || null,
+        rec.result = { ok: kind === 'ok', kind, verdict: (u.asked ? ENDING_COPY.asked : u.verdict) ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, ...(runStoppedClean(u) ? { halted: true as const } : {}), agent: false, t: rec.t ?? now(), ref: u, took: u.took ?? null, edits: u.edits, canvas: u.canvas, version: u.version, by: keptHistory?.you || null,
           ...headOf(), ...(rowsFor.has(u.n) ? { rows: rowsFor.get(u.n) } : {}) };
         // #5198 slice 5: kept once its receipt rows are in (the drawer hands them over as the run ends, `attachRows`).
         if (rowsFor.has(u.n)) keep('update', rec.result);

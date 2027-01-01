@@ -8,3 +8,6 @@ share one due rule: they differed because the drawer's catalog was read as it op
 version said "4 sets" because the first posted set saved it, knowing only what it nests. #7203 item 7 (words shown, then gone)
 was not pinned to a row and is not changed, and item 6 (a search carried to Theme) is the decided behavior of #3553 M1 A, so
 it is a question, not a change. #6596's History line was fixed in #7078; the stop toast's count is a question.
+Added on the owner's approval (2027-01-01): History's word for a run a person stopped is "Stopped", not "With problems",
+unless something else went wrong too; the button counts it a new result, not a new warning. A stop's own causes (a set left
+unbuilt or not updated) are told from a real problem's, and the word is kept with the run in the file.
