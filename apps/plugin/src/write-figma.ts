@@ -338,6 +338,18 @@ export const stampOwnedModes = (collection: VarCollection, written: Iterable<str
   return union;
 };
 
+/** The key each mode's name is kept under as Prism3 wrote it (#7104), on the collection: id, name, id, name. Written and explained in `written-modes.ts`. */
+export const MODES_NAMES_KEY = 'modes:names';
+export const modeNamesKept = (collection: VarCollection): string[] => modeIdsUnder(collection, MODES_NAMES_KEY);
+let pasting = false;
+/** Said once by each script of an agent's paste (`mcp-steps.ts`), which has no room for Theme's stand-ins (`hostAsWritten`): from here on a claim reads the kept names itself. Not in Theme, which
+ *  renames modes of its own as it runs, so what is kept there is behind until it ends. */
+export const claimByKeptNames = (): void => { pasting = true; };
+/** The collection's modes. In a paste, each one somebody renamed is under the name Prism3 wrote it under, and those are first, so a claim by name finds it before another by that name. */
+export const modesAsWritten = (collection: VarCollection): readonly VarMode[] => {
+  const kept = pasting ? modeNamesKept(collection) : [], at = (m: VarMode): number => kept.indexOf(m.modeId);
+  return kept.length ? [...collection.modes].sort((a, b) => +(at(a) < 0) - +(at(b) < 0)).map((m) => (at(m) < 0 ? m : { ...m, name: kept[at(m) + 1]! })) : collection.modes;
+};
 /** A mode under a name the plan writes, and the name it takes instead. A person's, or `presumed`: one from before the stamp, which
  *  may be Prism3's own (#6782), so nothing may say a person made it. */
 export type ModeAside = { modeId: string; from: string; to: string; presumed?: true };
@@ -350,7 +362,7 @@ export type ModeAside = { modeId: string; from: string; to: string; presumed?: t
  * refuses the next mode, so a run that stops part-way leaves none of Prism3's own unlisted. Read-only.
  */
 export const modesAsideOf = (collection: VarCollection, planned: readonly string[]): ModeAside[] => {
-  const modes = collection.modes;
+  const modes = modesAsWritten(collection);
   if (modes.length < 2) return [];   // its one mode is the default one
   const owned = new Set(provenModeIds(collection));
   if (!owned.size) return [];
@@ -442,7 +454,7 @@ export const reconcileModes = (collection: VarCollection, planned: readonly stri
   stampPlannedModes(collection, planned);
   // Step 1 — the claims, by identity. The same call the prune detector makes.
   const modeIds: Record<string, string> = {};
-  for (const [name, modeId] of claimModes(collection.modes, planned)) modeIds[name] = modeId;
+  for (const [name, modeId] of claimModes(modesAsWritten(collection), planned)) modeIds[name] = modeId;
   // Step 2 — the fresh-collection rename, under the one-mode/unplanned-name condition above.
   const unmatched = planned.filter((n) => !(n in modeIds));
   const only = collection.modes.length === 1 ? collection.modes[0] : undefined;

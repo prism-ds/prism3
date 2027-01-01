@@ -13180,6 +13180,11 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       `${where}: a slide offers its distance as a token only, the engine's marked, with no number to type and no start scale (${JSON.stringify(panel.distance.slice(0, 3))})`);
     ok(JSON.stringify(panel.reduced.map((o) => o.t)) === '["fade","keep","off (default)"]' && panel.reduced.find((o) => o.on)?.v === 'off',
       `${where}: the reduced kinds, the engine's own (off: the toast also fades) marked (${JSON.stringify(panel.reduced)})`);
+    // #6777: a scale's start size is picked from the short list, the engine's marked, never typed.
+    await openTrack(page, 'dialog/enter', 'panel.transform');
+    const sizes = await page.locator('[data-p3="motion-track-panel"][data-motion-track="panel.transform"] [data-p3="motion-track-scale"] option').allTextContents();
+    ok(JSON.stringify(sizes) === '["0.9","0.95","0.96 (default)","0.98"]', `#6777 ${host}: a dialog's start size is one of four, its own marked (${JSON.stringify(sizes)})`);
+    await openTrack(page);
     await hooks.selectOption(own('motion-track-preset'), 'pop');
     await hooks.need(page, '[data-p3="motion-track-everywhere"]');
     const ask = await asked();
