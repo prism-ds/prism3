@@ -21,18 +21,18 @@ const kids = (n: SgNode): SgNode[] => (n.children ?? []) as SgNode[];
 /** What a layer's texts say, found by Figma's own search: asking each of a row's twenty layers for its type costs a call each. */
 const says = (n: SgNode): string[] => (n.type === 'TEXT' ? [n] : ((n as { findAllWithCriteria?(c: { types: ['TEXT'] }): readonly SgNode[] }).findAllWithCriteria?.({ types: ['TEXT'] }) ?? n.findAll?.((t) => t.type === 'TEXT') ?? []) as SgNode[]).map((t) => String(t.characters));
 const whole = (words: readonly string[]): string => JSON.stringify(words);
-/** The rows of a block, and the shapes on its stage. */
-const rowsIn = (block: SgNode, part: (n: SgNode) => string): SgNode[] =>
-  kids(block).filter((k) => part(k) !== 'header').flatMap((k) => (part(k) === 'stage' ? kids(k) : [k]));
-
-/** How many layers a shape on the stage holds, which is a frame, so somebody can put one in it. An instance can take none. */
-const held = (n: SgNode): number => (n.type === 'INSTANCE' ? 0 : n.findAll?.(() => true).length ?? 0);
+/** The rows of a block, and the shapes on its stage, `shape` true. */
+const rowsIn = (block: SgNode, part: (n: SgNode) => string): { n: SgNode; shape: boolean }[] =>
+  kids(block).filter((k) => part(k) !== 'header').flatMap((k): { n: SgNode; shape: boolean }[] => (part(k) === 'stage' ? kids(k).map((n) => ({ n, shape: true })) : [{ n: k, shape: false }]));
+/** How many layers a shape on the stage holds: it is a frame, so somebody can put one in it. What is in an instance is its
+ *  component's, which an update can give another layer, and nobody can put one there. */
+const held = (n: SgNode): number => kids(n).reduce((sum, k) => sum + 1 + (k.type === 'INSTANCE' ? 0 : held(k)), 0);
 /** A shape's count is kept beside what it said, by its layer's id. One recorded before the counts were (#7050) has none. */
 const countOf = (id: string): string => `${id} holds`;
 
 export type Said = Readonly<Record<string, string>>;
 export const saidIn = (block: SgNode, part: (n: SgNode) => string, hash: (s: string) => string): Said =>
-  Object.fromEntries(rowsIn(block, part).flatMap((n) => { const id = String(n.id), k = held(n); return [[id, hash(whole(says(n)))], ...(k ? [[countOf(id), String(k)]] : [])]; }));
+  Object.fromEntries(rowsIn(block, part).flatMap(({ n, shape }) => { const id = String(n.id), k = shape ? held(n) : 0; return [[id, hash(whole(says(n)))], ...(k ? [[countOf(id), String(k)]] : [])]; }));
 export const recordSaid = (block: SgNode, said: Said): void => writeRecord(block, SAID_KEY, JSON.stringify(said));
 /** What a block's rows said when it was drawn; null on one an earlier build drew, or whose record doesn't read. */
 export const readSaid = (block: SgNode): Said | null => {
@@ -41,9 +41,9 @@ export const readSaid = (block: SgNode): Said | null => {
 /** Whether a row of `block` says something it didn't when `was` was read, or somebody put a layer among the rows or in a shape. */
 export const typedOn = (block: SgNode, was: Said, part: (n: SgNode) => string, hash: (s: string) => string): boolean => {
   const all = new Set(Object.values(was));
-  return rowsIn(block, part).some((n) => {
+  return rowsIn(block, part).some(({ n, shape }) => {
     const now = says(n), id = String(n.id);
-    if (id in was) return was[id] !== hash(whole(now)) || (countOf(id) in was && held(n) > Number(was[countOf(id)]));
+    if (id in was) return was[id] !== hash(whole(now)) || (shape && countOf(id) in was && held(n) > Number(was[countOf(id)]));
     return !now.some(Boolean) || !all.has(hash(whole(now)));
   });
 };

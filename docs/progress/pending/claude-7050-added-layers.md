@@ -4,7 +4,7 @@
 
 **The loss.** A run draws a section's rows again and removes the old block. What tells it that somebody was there read words alone (#6896), since a row's colors and sizes can move with nobody touching them. That reason doesn't reach a layer Prism3 never drew.
 
-**How a layer is told.** Each block already records its rows by layer id. A layer that isn't in that record and says nothing is somebody's; one that says what some row says is a copy of a row, as before. A sample is a frame, so the record now also counts what each holds. A block recorded before this has no counts, so a layer put inside one of its samples isn't told until the section is drawn again.
+**How a layer is told.** Each block already records its rows by layer id. A layer that isn't in that record and says nothing is somebody's; one that says what some row says is a copy of a row, as before. A sample is a frame, so the record now also counts what each holds, leaving out what is inside a placed component: an update can give that a layer, and nobody can put one there. A block recorded before this has no counts, so a layer put inside one of its samples isn't told until the section is drawn again.
 
 **A note on such a layer** stays on it. The run used to name it as one it couldn't keep.
 
