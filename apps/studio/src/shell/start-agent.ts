@@ -14,7 +14,13 @@ export type AgentLend = {
 let open = false;
 /** Q-AG3 B: this person took the message from this card, so Updates opens for their agent's first write, once. */
 let awaited = false;
-export const agentOpensUpdates = (): boolean => { const was = awaited; awaited = false; return was; };
+/** It has opened, or been passed up, since the link was switched on: a second copy doesn't start it again. */
+let used = false;
+export const agentOpensUpdates = (): boolean => { const was = awaited; awaited = false; used ||= was; return was; };
+/** The link went off, so the agent this card sent for is gone. */
+export const agentLinkOff = (): void => { awaited = false; used = false; };
+/** A brand was chosen by hand and the person went on with it: no agent is being waited for. */
+export const agentNotAwaited = (): void => { awaited = false; };
 /** Whether the last copy reached the clipboard; null before one. */
 let copied: boolean | null = null;
 export const agentSetupOpen = (): boolean => open;
@@ -62,7 +68,7 @@ const messageBox = (): HTMLTextAreaElement => {
   box.setAttribute('aria-label', AGENT_COPY.message);
   return box;
 };
-const copy = (redraw: () => void): void => { awaited = true; void copyText(AGENT_MESSAGE).then((done) => { copied = done; redraw(); }); };
+const copy = (redraw: () => void): void => { awaited = !used; void copyText(AGENT_MESSAGE).then((done) => { copied = done; redraw(); }); };
 
 /** The card on Start, under the brand color (Q-AG1 A). */
 export const agentCard = (lend: AgentLend, redraw: () => void): HTMLElement => {
@@ -126,7 +132,7 @@ export const agentPage = (lend: AgentLend, redraw: () => void, clock: (tick: () 
     step(2, got ? 'done' : 'now', got ? AGENT_COPY.copied : AGENT_COPY.on, [
       ...(got ? [] : [...(copied === false ? [h('p', 'p3-review-hint', AGENT_COPY.select)] : []), box]),
       button('start-agent-copy', got ? AGENT_COPY.copyAgain : AGENT_COPY.copyFirst, got ? 'p3-btn p3-btn-ghost' : 'p3-btn p3-btn-primary', () => copy(redraw))]);
-    const cancel = button('start-agent-cancel', AGENT_COPY.cancel, 'p3-btn', () => { copied = null; awaited = false; lend.connect(false); });
+    const cancel = button('start-agent-cancel', AGENT_COPY.cancel, 'p3-btn', () => { copied = null; lend.connect(false); });
     // On standby nothing an agent sends arrives here, so there is nothing to wait for (#4539).
     if (a!.standby) step(3, 'next', AGENT_COPY.paste, [hook(h('p', 'p3-review-hint', AGENT_COPY.standby), 'start-agent-standby'), cancel]);
     else {

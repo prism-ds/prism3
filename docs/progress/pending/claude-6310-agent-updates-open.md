@@ -7,3 +7,8 @@ agent's brand is on screen unedited (Q-AG7 A, DRAFT words).
 
 **Not built.** The agent's requests shown as one run, with every planned row, the count and Stop over the plan. #6310
 holds the sizing and the recommendation. Not run in Figma.
+
+Review fix: while somebody is typing, Updates waits and opens when they leave the field (the question is on the PR). It no
+longer opens for a later agent once the link has gone off, after a brand was picked by hand and taken off Start, or a
+second time from **Copy the setup message**. A person's own brand sent back after a color change names no agent, and one
+opened with **Open it** does.

@@ -817,7 +817,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     dot.setAttribute('aria-hidden', 'true');
     dot.style.background = b.color;
     const p = line('update-theme-agent', '');
-    p.append(dot, fromAgent(b.name));
+    p.classList.add('p3-upd-agentline');
+    // The name keeps its own writing direction.
+    const text = h('span'), name = h('bdi', undefined, b.name);
+    const [before, after] = fromAgent('\u0000').split('\u0000');
+    text.append(before, name, after);
+    p.append(dot, text);
     return [p];
   };
 

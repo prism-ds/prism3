@@ -43,7 +43,7 @@ import { badgeParts, badgeSum } from './state/update-file';
 import { activitySteps, fileHistory, onRunsKeptHere, runsKeptHere, kindOf, ENDING_COPY, OP_TITLE, ROW_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { startSaid, startEnded, startStepOf, NOTHING_DONE, stepsShown, type StartDone, type StartRead } from './state/start-steps';
 import { starterToAdd } from './state/starter-set';
-import { agentOpensUpdates } from './shell/start-agent';
+import { agentLinkOff, agentNotAwaited, agentOpensUpdates } from './shell/start-agent';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
@@ -601,7 +601,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   host = reduce(prev, m);
   if (PRISM3_HOST === 'figma') startAgentWorks(!!host.agentWrite && SETS_UP.has(host.agentWrite.cmd));   // #6310 (Q-ST2 A)
   // #6310 (Q-AG3 B): the one time Updates opens by itself, for a person who began from Start's card.
-  if (PRISM3_HOST === 'figma' && m.kind === 'agent-started' && m.writes && SETS_UP.has(m.cmd) && agentOpensUpdates()) openUpdateFile();
+  if (PRISM3_HOST === 'figma' && m.kind === 'agent-started' && m.writes && SETS_UP.has(m.cmd) && agentOpensUpdates()) openWhenNotTyping();
+  if (PRISM3_HOST === 'figma' && m.kind === 'agent-link-state' && !m.state.on) agentLinkOff();
   // #2879: any answer to the restore ends "Reading this file"; the library answer opens its home below.
   if (home?.kind === 'reading' && (m.kind === 'restore-input' || m.kind === 'restore-input-error' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-library')) home = null;
   // #4469: Export manifest's answer, downloaded as it lands. DRAFT file name, for owner approval.
@@ -713,8 +714,10 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
     // #6614 (owner B): the pick is kept for the way back, and stays kept while the agent's brands replace each other untouched.
     const carry = byAgent && agentNote?.keep && agentNote.keep === undoLoad ? agentNote.keep : null;
     const keep = pickedOnStart ? stashForLoad(shownName(brandState), true) : carry;
+    // The same brand sent again (an override, #3394) is still whoever's it was; a new one by number is the agent's.
+    const wasAgents = agentBrandAt === provenance;
     loadBrand(storedInput(m.input), { kind: 'file' }, !sameBrand);
-    if (byAgent && !lastError) agentBrandAt = provenance;
+    if (byAgent && !lastError && (!sameBrand || wasAgents)) agentBrandAt = provenance;
     if (!lastError && (offStart || keep)) {
       // Reset's Undo takes it back, so nothing an earlier reset left goes with it: not the right-to-left sets it took out of
       // the queue (#6776), nor a file brand that didn't open before this one arrived.
@@ -1600,6 +1603,8 @@ const keepThisTabs = (): void => {
  *  kept is offered on a card, never applied by itself. The main thread holds it (`apps/plugin/src/kept-edits.ts`). */
 let keptRead: { file: string; session: string; sets: readonly unknown[] } | null = null;
 subscribe('page', () => { if (page === 'start') recallOffers(); });
+// #6310: a brand chosen by hand and taken off Start is the person going on without an agent.
+if (PRISM3_HOST === 'figma') subscribe('page', () => { if (page !== 'start' && !firstRun() && provenance.origin.kind !== 'file') agentNotAwaited(); });
 /** Set once the kept work and the file's own brand have both been heard, and what is offered is known. */
 let keepReady = false;
 let notRead = false;
@@ -2406,6 +2411,15 @@ let heldMigrated: Message | null = null;
 /** #6009: the held brand's number, which the host is told once it loads; 0 for the boot read. */
 let heldSent = 0;
 let migratedNote: Message | null = null;
+/** A control somebody types in. */
+const typesIn = (n: Element | null): n is HTMLElement => !!n && n.matches('textarea, [contenteditable="true"], input:not([type]), input[type="text"], input[type="search"], input[type="number"]');
+/** #6310 (Q-AG3 B): Updates holds the page and takes the keyboard, so while somebody is typing it stays shut, the rail
+ *  showing the run, and opens when they leave the field. */
+const openWhenNotTyping = (): void => {
+  const field = document.activeElement;
+  if (!typesIn(field)) { openUpdateFile(); return; }
+  field.addEventListener('blur', () => setTimeout(() => { if (host.agentSeen?.on !== false) openWhenNotTyping(); }, 0), { once: true });
+};
 /** #6310 (Q-AG7 A): the load that put an agent's brand on screen; it names the brand in Updates until another load or an edit. */
 let agentBrandAt: typeof provenance | null = null;
 const agentBrand = (): { readonly name: string; readonly color: string } | null => (agentBrandAt === provenance && !isDirty(brandState, provenance)
@@ -2443,6 +2457,7 @@ const heldRestoreLoaded = (): void => {
     if (heldMigrated) noteUpdated(heldMigrated);
     // #6009: the host is told the panel shows the file's brand, and Undo load tells it that it is off again (#6141).
     if (heldSent) {
+      agentBrandAt = provenance;   // by number: an agent's, opened from the card that held it (#6310)
       commit.postBrandTaken(heldSent);
       if (undoLoad) undoLoad = { ...undoLoad, taken: heldSent };
     }

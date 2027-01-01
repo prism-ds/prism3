@@ -3374,4 +3374,5 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-start-checknumber { font-size: calc(2 * var(--p3-fs-14)); font-variant-numeric: tabular-nums; color: var(--p3-text); }
 
 /* #6310 (Q-AG7 A): the Theme row's line for an agent's brand. */
-.p3-upd-agentdot { margin-right: var(--p3-space-075); width: var(--p3-space-150); height: var(--p3-space-150); }
+.p3-upd-agentline { display: flex; align-items: center; gap: var(--p3-space-075); }
+.p3-upd-agentdot { width: var(--p3-space-150); height: var(--p3-space-150); }
