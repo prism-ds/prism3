@@ -1447,13 +1447,15 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     // And only where the build wires them, on the first layer of that name: the same one on another layer is a person's.
     const wired = added.size ? planSetLayout(t.plans, 'recordAgain').refs.flatMap((r) => (added.has(r.prop) ? [`${r.part}|${r.field}|${added.get(r.prop)}`] : [])) : [];
     for (const { c, was, now } of written) {
-      if (faceOf(c, new Set(wired)) !== now) continue;
+      const d = c as LiveNode & { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void };
+      // #6968: a record left as it was must go on differing, though a rename alone no longer makes it.
+      const holdNames = (raw: string): void => { if (raw) d.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...(JSON.parse(raw) as object), asNamed: 1 })); };
+      if (faceOf(c, new Set(wired)) !== now) { holdNames(d.getSharedPluginData?.(NS, BASELINE_KEY) ?? ''); continue; }
       const full = faceOf(c, NONE);
       if (full === was) continue;
-      const d = c as LiveNode & { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void };
       const old = d.getSharedPluginData?.(NS, BASELINE_KEY) ?? '';
       await writeBaseline(c);
-      if (faceOf(c, NONE) !== full) d.setSharedPluginData?.(NS, BASELINE_KEY, old);
+      if (faceOf(c, NONE) !== full) holdNames(old);
     }
   };
 

@@ -314,7 +314,7 @@ export type SetPreview = {
   partWay?: string[];
   /** #6921 — the variants where the update writes "Strokes included in layout" over a value that may be somebody's: named, not kept. Absent when none. */
   strokesUnsure?: string[];
-  /** #5984 — a record here misses links Prism3 added after it, so an update records them first. Absent when none does. */
+  /** #5984, #6968 — a record here misses links Prism3 added or renamed after it, so an update records them first. Absent when none does. */
   lateLinks?: true;
   blockers: Reason[];
   /** #3421 — every blocker is a variable or a text or effect style the plans name that the file lacks: what the brand's
@@ -864,7 +864,7 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   return { changed, added: edit.added.filter((p) => !known.has(p)), removed: [] };
 };
 
-/** A member's records, with the links Prism3 added after they were written (#5984, `withLateLinks`): a layer's link counts
+/** A member's records, with the links Prism3 added or renamed after they were written (#5984, #6968, `withLateLinks`): a layer's link counts
  *  only where its plan makes that same link, a renamed property read under its new name. */
 const linkedLate = (def: string, stored: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): HostMember => {
   // And with each nested component Prism3 renamed or merged since read under its name now (`withRenamedMains`), plan or none.
@@ -872,7 +872,7 @@ const linkedLate = (def: string, stored: HostMember, now: Baseline, plan: Anatom
   const m = under === stored.baseline && under0 === stored.left ? stored : { ...stored, baseline: under, ...(under0 ? { left: under0 } : {}) };
   if (!plan || !m.baseline) return m;
   let parts: Map<string, AnatomyPlan['root']> | undefined;
-  const linksOf = (p: string, n: SnapNode): { held: string[]; text?: string } => {
+  const linksOf = (p: string, n: SnapNode): { held: string[]; was?: Record<string, string[]>; text?: string } => {
     parts ??= nodesByPath(plan.root as unknown as SnapNode) as unknown as Map<string, AnatomyPlan['root']>;
     const part = parts.get(p.split('/').map((x) => layers.get(x) ?? x).join('/'));
     if (!part) return { held: [] };
@@ -880,8 +880,13 @@ const linkedLate = (def: string, stored: HostMember, now: Baseline, plan: Anatom
     const held = Object.entries((n.componentPropertyReferences ?? {}) as Record<string, string>).filter(([f, id]) => {
       const name = id.slice(0, id.lastIndexOf('#'));
       return want[f] !== undefined && (name === want[f] || renameProperty(def, name, ledger) === want[f]);
-    }).map(([f]) => f);
-    return { held, ...(part.characters !== undefined ? { text: part.characters } : {}) };
+    });
+    // #6968: the id each had under a name Prism3 renamed it from. Figma keeps the suffix over a rename.
+    const was = Object.fromEntries(held.map(([f, id]) => {
+      const at = id.lastIndexOf('#'), name = id.slice(0, at);
+      return [f, ledger.flatMap((r) => (r.kind === 'property-rename' && renameProperty(def, r.from, ledger) === name ? [`${r.from}${id.slice(at)}`] : []))];
+    }));
+    return { held: held.map(([f]) => f), was, ...(part.characters !== undefined ? { text: part.characters } : {}) };
   };
   const baseline = withLateLinks(m.baseline, now, m.snap, linksOf);
   const left = m.left && withLateLinks(m.left, now, m.snap, linksOf);
