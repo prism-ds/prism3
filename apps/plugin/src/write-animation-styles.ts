@@ -85,11 +85,14 @@ export const FIGMA_ENTRY_PROPS = {
  *  bottom_right`, and names the side the element slides from or to. `bottom` is the sheet's edge; `below` is the toast's
  *  nudge up from under its rest, which plays as a slide from the bottom. `end` is `right`, by owner decision A on #4768
  *  (2026-12-02, comment 7334551861, moving off Q-4707-1 C): the host has no logical end, and a Figma style holds one
- *  direction, so the end panel enters from and exits to the right, as in a left-to-right product. A right-to-left brand
- *  is a later follow-up. An edge mapped to `null` would stay a named not-carried miss. */
+ *  direction, so the end panel enters from and exits to the right, as in a left-to-right product. A brand with a
+ *  right-to-left script also gets a mirrored style, whose end is `left` (#4823, Q-MH11 A). An edge mapped to `null` would
+ *  stay a named not-carried miss. */
 export const FIGMA_SLIDE_DIRECTIONS: Record<NonNullable<AnimationEntryRow['from']>, string | null> = {
   bottom: 'bottom', below: 'bottom', end: 'right',
 };
+/** The edge a right-to-left twin writes in place of the one above. Only `end` has a side. */
+const RTL_SLIDE_DIRECTIONS: typeof FIGMA_SLIDE_DIRECTIONS = { ...FIGMA_SLIDE_DIRECTIONS, end: 'left' };
 /** How a scale is written on Figma's `Scale` animation (#4690). It has no `scale` property: the 2026-11-29 Mac check on
  *  #4694 (issue comment 7260597183) read its props as `type, axis, amount, wStartWithDivider, wEndWithoutDivider,
  *  hStartWithoutDivider, wEndWithDivider, hStartWithDivider, hEndWithoutDivider, delay, duration, easing`, and an entry
@@ -333,7 +336,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       if (entry.distance && 'self' in entry.distance) unwritten('distance', NOT_CARRIED.distance);
       // The edge, as Figma's `direction` (#4707). An edge with no mapping is a miss (none today: `end` is `right` since #4768).
       if (entry.from) {
-        const direction = FIGMA_SLIDE_DIRECTIONS[entry.from];
+        const direction = (row.rtl ? RTL_SLIDE_DIRECTIONS : FIGMA_SLIDE_DIRECTIONS)[entry.from];
         if (!direction) unwritten('edge', `${NOT_CARRIED.edge} (${entry.from})`);
         else if (takes(FIGMA_ENTRY_PROPS.from)) props[FIGMA_ENTRY_PROPS.from] = direction;
       }

@@ -39,6 +39,7 @@
 import type { Theme } from './theme';
 import { at, buildTree, deref } from './tree';
 import { nsName } from './emit-figma-color';
+import { RTL_SET_PREFIX } from './rtl-components';
 import { reducedEasingRole, reducedKeepsDelay } from './theme-motion';
 import { MOTION_PATTERNS, motionPlainWords, reducedKindOf, type MotionPattern, type MotionTrack, type PatternHalf, type SlideFrom } from './motion-patterns';
 
@@ -113,6 +114,8 @@ export type AnimationStyleRow = {
    *  Only the incoming side has one: the single style before the split played the host's default fade-in. */
   formerName?: string;
   reduced: boolean;
+  /** The right-to-left twin (#4823, Q-MH11 A): its slide from the end comes from the left. */
+  rtl?: true;
   entries: AnimationEntryRow[];
 };
 
@@ -264,6 +267,13 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     const unstyled = draws ? DRAW_GUIDE_ONLY_WHY : travels.length && p.tracks.every((tr) => entryKind(tr) === 'travel') ? TRAVEL_GUIDE_ONLY_WHY : undefined;
     if (!wrote && !travels.length && !draws) guideOnly.push({ pattern: p.name, reduced: false, why });
     if (!wroteReduced) guideOnly.push({ pattern: p.name, reduced: true, why: unstyled ?? (wrote || travels.length ? "under reduced motion its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)" : why) });
+  }
+  // A BRAND WITH A RIGHT-TO-LEFT SCRIPT (#4823, Q-MH11 A) also gets a mirrored style for each one that slides from the
+  // end, beside its own, since a Figma style holds one direction and the file holds both layouts. Every script the engine
+  // takes reads right to left. The name takes the right-to-left sets' prefix, and the words a second sentence (DRAFT).
+  if (theme.typography.scripts?.length) {
+    styles.push(...styles.filter((s) => s.entries.some((e) => e.from === 'end')).map(({ formerName: _f, ...s }): AnimationStyleRow =>
+      ({ ...s, name: `${RTL_SET_PREFIX}${s.name}`, description: `${s.description} For right-to-left layouts.`, rtl: true })));
   }
   return { styles, guideOnly };
 };

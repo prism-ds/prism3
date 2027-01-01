@@ -326,6 +326,23 @@ ok(toastDistance?.type === 'VARIABLE_ALIAS' && byId.get(toastDistance.id ?? '')?
   ok(baked === 8 && rn.misses.filter((m) => m.includes(NUDGE_VAR)).join() === `Toast/enter/default: ${NUDGE_VAR},Reveal/default: ${NUDGE_VAR}`,
     `#4589: without ${NUDGE_VAR} the toast slides by 8px and the miss names the variable (distance ${JSON.stringify(baked)}; misses ${JSON.stringify(rn.misses.filter((m) => m.includes('distance')))})`);
 }
+// #4823 (Q-MH11 A): a brand with a right-to-left script also gets a mirrored style for the end panel. Names and edges typed.
+// MUTATIONS: the twin not added → `#4823 a right-to-left brand`; the writer's `row.rtl` ignored → `#4823 … from the left`.
+{
+  const arabic = brandTheme({ ...input, typography: { scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as BrandInput);
+  const ha = shimOf(varsOf(arabic), HOST_KINDS, HOST_PROPS);
+  await apply('a brand with a right-to-left script', buildAnimationStylesPlan(arabic), ha);
+  const edgeOf = (h: ReturnType<typeof shimOf>, n: string) => h.styles.find((st) => st.name === n)?.animationEntries.find((e) => e.styleId === 'Position')?.props.direction;
+  const added = ha.styles.map((s) => s.name).filter((n) => !EXPECTED_STYLES.includes(n)).sort();
+  ok(JSON.stringify(added) === JSON.stringify(['rtl/Dialog/end/enter/panel/default', 'rtl/Dialog/end/exit/panel/default']),
+    `#4823 a right-to-left brand also gets the end panel's two mirrored styles, and no others (${JSON.stringify(added)})`);
+  for (const half of ['enter', 'exit']) {
+    const own = edgeOf(ha, `Dialog/end/${half}/panel/default`), twin = edgeOf(ha, `rtl/Dialog/end/${half}/panel/default`);
+    ok(own === 'right' && twin === 'left', `#4823 Dialog/end/${half}: its own style slides from the right and its mirrored one from the left (${own}, ${twin})`);
+  }
+  ok(host.styles.every((s) => !s.name.startsWith('rtl/')) && edgeOf(host, 'Dialog/end/enter/panel/default') === 'right',
+    '#4823 a brand with no right-to-left script gets no mirrored style, and its end panel still slides from the right');
+}
 const exitPanel = host.styles.find((s) => s.name === 'Dialog/exit/panel/default');
 ok(byId.get((exitPanel?.animationEntries[0]?.props.easing as { id: string })?.id)?.name === `${ROOT}/motion/preset/surface/exit/easing`,
   'an exit pattern binds its preset\'s exit half (Dialog/exit/panel on surface/exit/easing)');
