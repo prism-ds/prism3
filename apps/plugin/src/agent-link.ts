@@ -104,6 +104,8 @@ export type AgentLinkDeps = {
   onRan?(r: AgentResult): void;
   /** Called whenever the published state changes (the panel's control re-renders from it). */
   onState?(s: AgentLinkState): void;
+  /** #6310: the check number, for a suite that expects one; else random. */
+  check?: string;
   /** #4646 (Q2 A on #4677): the open file's name, read on each publish. Absent, or a throw, publishes null. */
   fileName?(): string | null;
   /** #4690: the commands this build answers (`AgentLinkState.commands`), read on each publish. Absent, or a throw (a suite
@@ -214,7 +216,13 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
   let state: AgentLinkState = {
     v: AGENT_PROTOCOL_VERSION, on: false, since: null, engineVersion: deps.engineVersion, build: deps.build,
     pollMs: MAILBOX.pollMs, transports: { mailbox: false, bridge: false }, lastCommand: null, inboxError: null, fileName: null, commands: [],
-    session: deps.session ?? newSession(), beat: null, standby: false,
+    session: deps.session ?? newSession(), beat: null, standby: false, check: deps.check ?? String(1000 + Math.floor(Math.random() * 9000)), heard: null,
+  };
+  /** #6310: the mailbox command `heard` names, until its answer is read. */
+  let heardId: string | null = null;
+  /** The read-ack, for the panel alone: `link` is not rewritten for it, since that is a document change. */
+  const noteRead = (ids: readonly string[]): void => {
+    if (heardId !== null && ids.includes(heardId) && state.heard) { heardId = null; publish({ heard: { ...state.heard, read: true } }, false); }
   };
   const commands = (): string[] => {
     try { const c = deps.commands?.(); return Array.isArray(c) ? c.filter((x): x is string => typeof x === 'string') : []; } catch { return []; }
@@ -358,7 +366,8 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
       const inboxError = q.error ?? (q.entries ? unanswerable(q.entries) : null);
       if (inboxError !== state.inboxError) publish({ inboxError });
       if (!q.entries) return null;
-      if (sweepRead(root, q.entries).length) q.claimed = readQueue().claimed;
+      const swept = sweepRead(root, q.entries);
+      if (swept.length) { q.claimed = readQueue().claimed; noteRead(swept); }
       const next = q.entries.find((e) => { const id = commandId(e); return id !== null && !q.claimed.includes(id); });
       if (next === undefined) return null;
       const id = commandId(next) as string;
@@ -368,7 +377,8 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
       // The dispatcher answers a bad envelope with the id it could read; the mailbox only takes entries
       // with a usable id, so the stored key and the envelope's id always agree.
       storeResult(root, stamped({ ...r, id }, next));
-      publish({ lastCommand: { id, cmd: r.cmd, ok: r.ok, finishedAt: r.finishedAt, headline: headlineOf(r) } });
+      heardId = id;
+      publish({ lastCommand: { id, cmd: r.cmd, ok: r.ok, finishedAt: r.finishedAt, headline: headlineOf(r) }, heard: { at: r.finishedAt, cmd: r.cmd, read: state.heard?.read === true } });
       deps.onStored?.();
       deps.onRan?.({ ...r, id });
       return r;
@@ -396,7 +406,8 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
       // #4747: what was read since the last poll is cleared before the holder lets go.
       if (held) { try { const q = readQueue(); if (q.entries) sweepRead(root, q.entries); } catch { /* closing, or a host that refuses */ } }
       seen = null;
-      publish({ on: false, since: null, standby: false, transports: { mailbox: false, bridge: false } });
+      heardId = null;
+      publish({ on: false, since: null, standby: false, transports: { mailbox: false, bridge: false }, heard: null });
       // Removed, not rewritten as off (#4735): clearing a key is a write too, so only one that holds a record, and only
       // this session's own (#4539): a standby session leaves the holder's record alone.
       try { if (held && holderOf(readLink()) === state.session) root.setSharedPluginData(MAILBOX.ns, MAILBOX.link, ''); } catch { /* closing, or a host that refuses; the record then says on */ }
@@ -427,7 +438,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
 
   /** Record a command transport B ran, so the link record and the panel show it like a mailbox one. */
   const noteCommand = (r: AgentResult): void => {
-    publish({ lastCommand: { id: r.id, cmd: r.cmd, ok: r.ok, finishedAt: r.finishedAt, headline: headlineOf(r) } });
+    publish({ lastCommand: { id: r.id, cmd: r.cmd, ok: r.ok, finishedAt: r.finishedAt, headline: headlineOf(r) }, ...(state.on ? { heard: { at: r.finishedAt, cmd: r.cmd, read: 'bridge' as const } } : {}) });
     deps.onRan?.(r);
   };
 

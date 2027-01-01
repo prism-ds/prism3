@@ -16,6 +16,7 @@
  *
  * PURE-adjacent: imports only TYPES (the plugin's wire contract) + DOM. No `node:*`.
  */
+import type { AgentSeen } from './state/agent-setup';
 import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choice';
 import type { SheetPick } from '../../plugin/src/component-sheet-model';
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold, SetResult, DocsRow, DocsState, DocsWhy } from '../../plugin/src/messages';
@@ -37,6 +38,7 @@ export type CollisionChoices = Readonly<Record<string, 'skip' | 'rename'>>;
  *  wire carries `messages.ts` `MainToUi` (tagged `type`); the adapter checks each field and hands the UI
  *  this `kind`-tagged shape, with defaults filled in (`headline`, `styles`). See `onHostMessage`. */
 export type HostMessage =
+  | { kind: 'agent-link-state'; state: AgentSeen }
   // `lines` (#2177): the summary's items, one per line in the Activity drawer; `null` from a host that sends none, or a
   // malformed list, and the drawer then shows `summary` as its one line.
   // `collisions` (#1909): a refused apply's collisions, each with the key a Skip or Rename is posted back under; `null`
@@ -365,6 +367,9 @@ export interface HostCommit {
   /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
    *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
   requestSavedInput(): void;
+  /** #6310: switch the agent link, from Start's own button; and open Figma's list of apps. Figma only; inert on the web. */
+  setAgentLink(on: boolean): void;
+  openAgentApps(): void;
   /** #6009: tell the host the panel shows the brand it sent under this number (`brand-taken`), or that Undo reset took it off again. Figma only; inert on the web. */
   postBrandTaken(sent: number, undone?: true): void;
   /** Q5976.4.5: keep this session's unsaved work on this computer for this file, and let the answered offers go. Inert on the
@@ -1022,7 +1027,15 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // relay in `agent-bridge-relay.ts`); the shared UI body reads only what the Activity drawer shows (S11):
   // a command's start, its build progress, and its end. The result envelope and the log lines stay the
   // relay's.
-  'agent-link-state': null,
+  // #6310: Start's agent card reads the switch, the check number and the last request; the rest is the link control's.
+  'agent-link-state': (m) => {
+    const s = m.state as Record<string, unknown> | null | undefined;
+    if (!s || typeof s !== 'object' || typeof s.on !== 'boolean') return null;
+    const h = s.heard as Record<string, unknown> | null | undefined;
+    const heard = h && typeof h.at === 'string' && typeof h.cmd === 'string' && (typeof h.read === 'boolean' || h.read === 'bridge') ? { at: h.at, cmd: h.cmd, read: h.read } : null;
+    const read = heard?.read as boolean | 'bridge' | undefined;
+    return { kind: 'agent-link-state', state: { on: s.on, since: typeof s.since === 'string' ? s.since : null, check: typeof s.check === 'string' ? s.check : '', heard: heard ? { ...heard, read: read! } : null } };
+  },
   // The desktop bridge's pairing token (#3204): read by the bridge relay alone, never by the shared UI.
   'agent-bridge-token': null,
   // The link strip's state (#2949): read by the agent-link control (`agent-link-ui.ts`), not here.
@@ -1277,6 +1290,12 @@ const figmaCommit = (): HostCommit => ({
   requestSavedInput() {
     post({ type: 'saved-input-request' });
   },
+  setAgentLink(on: boolean) {
+    post({ type: 'agent-link', on });
+  },
+  openAgentApps() {
+    post({ type: 'open-agent-apps' });
+  },
   postBrandTaken(sent, undone) {
     post({ type: 'brand-taken', sent, ...(undone ? { undone } : {}) });
   },
@@ -1327,6 +1346,8 @@ const webCommit = (): HostCommit => ({
   requestManifest() {/* no file on web (#4469) */},
   requestDocsLeads() {/* no Docs on web (#5410) */},
   requestSavedInput() {/* no file on web: Reset returns to the last load or import (#4808) */},
+  setAgentLink() {/* no agent link on web (#6310) */},
+  openAgentApps() {},
   postBrandTaken() {/* no file on web (#6009) */},
   keepEdits() {/* the browser keeps the brand (`saving.ts`) */},
   requestFileSets() {/* no file on web (#2909) */},

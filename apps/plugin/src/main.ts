@@ -212,6 +212,8 @@ let agentLinkSwitched = false;
  *  serves the repo's `docs/public/` at `/docs` (`apps/studio/docs-route.mjs`). Opened in the browser by
  *  `figma.openExternal`, which needs no network permission, so the release build opens it too. */
 const DOCS_URL = 'https://prism3-ds.vercel.app/docs/';
+/** Figma's page on the apps that connect to it (#6310, Q-AG6 A), as the approved drawing cites it. */
+const FIGMA_AGENT_APPS_URL = 'https://help.figma.com/hc/en-us/articles/39252411778583-Figma-MCP-server-FAQs';
 /** #5176 (owner decision A, 2026-12-14): who runs in this session, as History names a kept run. `figma.currentUser`
  *  needs the `currentuser` permission, and throws without it; `runnerName` reads that as nobody, "Someone". */
 const runner = (): string => runnerName(() => figma.currentUser);
@@ -4655,6 +4657,9 @@ onUiMessage((msg: UiToMain) => {
     case 'open-docs':
       // #2637 Q384 — the bar's Docs. A read of nothing and a write to nothing in the file: never guarded.
       figma.openExternal(DOCS_URL);
+      return;
+    case 'open-agent-apps':
+      figma.openExternal(FIGMA_AGENT_APPS_URL);
       return;
     case 'open-issue':
       // #2069 Q116 A — Report a problem's prefilled issue. Only the issue form on this repo opens; anything else is dropped.

@@ -1037,6 +1037,55 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   await page.close();
 }
 
+// ── Start's agent card, its steps, waiting and connected (#6310; Q-AG1, 2, 4, 5, 6 A) ─────────────────────
+// The link's state is the host's, so it is posted here. EXPECTED: typed words, and what the panel posts.
+console.log('\nStart: set up with an AI agent (#6310)');
+{
+  const { page, errors } = await openPanel();
+  await page.evaluate(() => { window.__sent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'agent-link' || m?.type === 'open-agent-apps') window.__sent.push(m.type === 'agent-link' ? `link ${m.on}` : 'apps'); }); });
+  const settle = () => page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 50)));
+  const sent = async () => { await settle(); return page.evaluate(() => window.__sent.splice(0).join()); };
+  const link = async (on, heard = null) => { await post(page, { type: 'agent-link-state', state: { v: 1, on, since: on ? new Date().toISOString() : null, engineVersion: '0', build: 'x', pollMs: 1000, transports: { mailbox: on, bridge: false }, lastCommand: null, inboxError: null, fileName: 'Untitled', commands: [], session: 's', beat: null, standby: false, check: '4827', heard } }); await settle(); };
+  const text = (k) => page.evaluate((k) => document.querySelector(`[data-p3="${k}"]`)?.textContent ?? null, k);
+  const heard = (read) => ({ at: new Date().toISOString(), cmd: 'status', read });
+  await post(page, { type: 'restore-input-empty' });
+  await link(false);
+  ok(await waitStart(page, true), '#6310 card premise: an empty file shows Start');
+  ok((await text('start-agent-card'))?.startsWith('Set up with an AI agent'), `#6310 card: an empty file offers an agent, under the brand color (${await text('start-agent-card')})`);
+  await hooks.click(page.locator('[data-p3="start-agent-connect"]'));
+  ok((await sent()) === '' && (await page.locator('[data-p3="start-agent-steps"] > li').count()) === 3, '#6310 steps: three, and nothing is switched on by opening them');
+  await hooks.click(page.locator('[data-p3="start-agent-steps"] summary'));
+  await hooks.click(page.locator('[data-p3="start-agent-list"]'));
+  ok((await sent()) === 'apps', '#6310 how to add it: opens Figma’s own list');
+  ok((await page.locator('[data-p3="start-agent-message"]').inputValue()).includes('check number'), '#6310 message: asks the agent for the check number');
+  await hooks.click(page.locator('[data-p3="start-agent-on"]'));
+  ok((await sent()) === 'link true', '#6310 Turn on and copy: one press switches the link on');
+  await link(true);
+  ok((await text('start-agent-steps'))?.includes('Waiting for your agent') && (await text('start-agent-check')) === null, '#6310 waiting: no number until an agent has asked');
+  await link(true, heard(false));
+  ok((await text('start-agent-check')) === null, '#6310 asked and not read: still waiting (Q-AG4 A)');
+  await link(true, heard(true));
+  ok((await text('start-agent-check')) === 'Check number4827' && (await text('start-agent-connected'))?.includes('It has read Prism3’s answer.'), `#6310 connected: the check number, and that its answer was read (${await text('start-agent-connected')})`);
+  await link(true, heard('bridge'));
+  ok((await text('start-agent-connected'))?.includes('Prism3 answered it.'), '#6310 connected over the bridge: says answered, which is what it knows');
+  await hooks.click(page.locator('[data-p3="start-agent-back"]'));
+  ok((await text('start-agent-card'))?.startsWith('Your agent is connected') && (await page.locator('[data-p3="start-others"]').count()) === 1, '#6310 other ways: still there, and the card says the agent is connected');
+  await hooks.click(page.locator('[data-p3="start-agent-connect"]'));
+  await link(false);
+  await sent();
+  await link(true);
+  await hooks.click(page.locator('[data-p3="start-agent-cancel"]'));
+  ok((await sent()) === 'link false', '#6310 Cancel: switches the link off');
+  await link(false);
+  await hooks.click(page.locator('[data-p3="start-agent-back"]'));
+  await hooks.click(page.locator('[data-p3="start-example"]').first());
+  await waitStart(page, false);
+  await hooks.click(page.locator('[data-p3="rail-start"]'));
+  ok((await page.locator('[data-p3="start-agent-card"]').count()) === 0, '#6310 a brand chosen: Start is its steps, with no agent card');
+  ok(errors.length === 0, `#6310 card: no console errors (${errors[0] ?? 'none'})`);
+  await page.close();
+}
+
 // ── §4d, on Start — an agent sets up the file while Start shows (#6009, #6310) ───────────────────────────
 // The owner's answers: Q-ST1 A (2026-12-23), the agent's brand opens by itself on Theme and a card says so, unless the person
 // has typed on Start: then they stay, and the card has Open it. Q-ST2 A, while the agent's command runs Start says so and its

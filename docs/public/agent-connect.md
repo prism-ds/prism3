@@ -6,7 +6,7 @@ You don't draw anything yourself. You leave a request in the file, Prism3 carrie
 
 ## Before you write anything
 
-1. Send `status`, and read its answer. Tell the person the file's name, `fileName`, so they can check it is theirs.
+1. Send `status`, and read its answer. Tell the person the file's name, `fileName`, and the check number, `link.check`. Prism3 shows the same number in its window.
 2. Ask about the brand: its name, its main color or a brief, light only or light and dark, and which components they need. Offer the starter set. Ask too whether the person has changed anything in Prism3 that they want to keep.
 3. Show your plan: the brand, the color, the modes and the list of components. Say that Prism3 has to stay open until you finish.
 4. Wait for a clear yes. Until then, send nothing but `status`.

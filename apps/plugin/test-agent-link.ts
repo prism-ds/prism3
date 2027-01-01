@@ -1842,17 +1842,26 @@ section('read-ack — a full read clears a result at the next poll; a result an 
   const listed = (key: string): string[] => { try { return JSON.parse(root.getSharedPluginData(MAILBOX.ns, key) || '[]'); } catch { return []; } };
   const inbox = () => listed(MAILBOX.inbox).map((e) => (e as unknown as { id: string }).id);
 
+  // Off and on, so what the link has heard starts empty (#6310): once an answer is read it stays connected.
+  main.agentLink.setOn(false);
+  main.agentLink.setOn(true);
+  ok(main.agentLink.state().heard === null, `ack/heard-none (#6310): switched on afresh, the link has heard no request (${JSON.stringify(main.agentLink.state().heard)})`);
   // Revision 2, read whole: the result says so, the read removes its entry, and the next poll clears the rest.
   const { id } = await send('status', {}, 'ack-1');
   ok(JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox))[0].mailbox === 2, 'ack/send (#4747): the send script stamps its entry mailbox: 2');
   await tick();
   ok(listed(MAILBOX.unread).join() === 'ack-1' && inbox().join() === 'ack-1', `ack/unread (#4747): a claimed revision-2 entry is listed in unread and stays in the inbox until it is read (unread ${listed(MAILBOX.unread).join()}, inbox ${inbox().join()})`);
+  const asked = main.agentLink.state();
+  ok(/^[1-9][0-9]{3}$/.test(asked.check) && asked.heard?.cmd === 'status' && asked.heard.read === false,
+    `ack/heard-unread (#6310, Q-AG4 A): the link says a request came in and its answer isn't read yet, with a four-digit check number (check ${asked.check}, heard ${JSON.stringify(asked.heard)})`);
   const r = (await read(id)) as AgentResult;
   ok(r.ok === true && r.mailbox === 2 && !root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox),
     `ack/read (#4747): the result carries mailbox: 2, and reading it whole removes its entry, and the inbox key once empty (mailbox ${r.mailbox}, inbox "${root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox)}")`);
   await tick();
   ok(mailboxKeys().sort().join() === 'link',
     `ack/cleared (#4747): at the next poll the read result, its id in results, claimed and unread, and each emptied key are gone (keys left: ${mailboxKeys().sort().join()})`);
+  ok(main.agentLink.state().heard?.read === true && (JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) as { check: string }).check === asked.check,
+    `ack/heard-read (#6310): once the answer is read the link says so, under the same check number the file's record carries (${JSON.stringify(main.agentLink.state().heard)})`);
 
   // An older send script: no `mailbox` stamp, and it drops claimed entries before anything reads them. Its result stays.
   agentSide = true;

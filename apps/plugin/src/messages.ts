@@ -101,6 +101,8 @@ export type UiToMain =
    *  main thread calls `figma.openExternal` on `DOCS_URL`, the studio's web `/docs/`. Carries no address, so the UI
    *  cannot point it anywhere else. Needs no network permission: `openExternal` hands the address to the browser. */
   | { type: 'open-docs' }
+  /** #6310 (Q-AG6 A): Start's "How to add it". Opens `FIGMA_AGENT_APPS_URL`, Figma's own list; carries no address. */
+  | { type: 'open-agent-apps' }
   /** #2069 (Q116 A): open a prefilled GitHub issue for Report a problem. The main thread opens `url` with
    *  `figma.openExternal` only when it is the issue form on this repo (`isIssueUrl`); anything else is dropped. The
    *  bundle rides in the address because the plugin sends nothing over the network itself. */

@@ -25,6 +25,7 @@ import { START_COPY, brandPreview, type BrandPreview, nameOfScanFile, scopeLine 
 import { loadReviewView, reviewView } from './start-review-slot';
 import { btn, row } from './start-kit';
 import { STARTER_COPY } from '../state/starter-set';
+import { agentCard, agentDrawn, agentPage, agentSetupOpen, type AgentLend } from './start-agent';
 import { STEPS_COPY, startSteps, type StartRead, type StepView } from '../state/start-steps';
 import { EXAMPLE_DESCRIPTIONS } from '@prism3/engine';
 import type { Origin } from '../provenance';
@@ -82,6 +83,8 @@ export type StartLend = {
     readonly openComponents: () => void;
     readonly openUpdates: () => void;
   };
+  /** #6310 (plugin only): Start's agent card and steps. */
+  readonly agent?: AgentLend;
   /** #5345 step 3: put a brand in as the working brand, an edit of the file (the add's result). */
   readonly put: (input: BrandInput) => void;
 };
@@ -182,6 +185,12 @@ let summaryLend: StartLend | null = null;
 /** The file or its History moved: Start draws again only where that changes what the summary says, so a color being typed
  *  under it stays. */
 export const startSummaryMoved = (): void => { if (summaryLend && JSON.stringify(summaryOf(summaryLend)) !== summaryDrawn) redraw(); };
+/** #6310: the agent card or its steps as last drawn. */
+let agentShown: string | null = null;
+let agentLend: AgentLend | null = null;
+let agentClock: ReturnType<typeof setInterval> | null = null;
+const stopClock = (): void => { if (agentClock !== null) { clearInterval(agentClock); agentClock = null; } };
+export const startAgentMoved = (): void => { if (agentLend && agentDrawn(agentLend) !== agentShown) redraw(); };
 /** Whether Start is on the page the steps are drawn on: not in a scan, its review, or "Add a brand to this file". */
 export const startHasSteps = (): boolean => state.phase === 'pick' && !adding;
 /** Whether Start draws the steps now (Q-FR1 A): in the plugin, with a brand open, in a file that isn't finished. */
@@ -365,13 +374,14 @@ const addedScreen = (lend: StartLend, a: Added): Node[] => {
 /** The ways to start, as cards: the brand color and the list, with a pending question under the row that asked. */
 const waysOf = (lend: StartLend): HTMLElement => {
   const color = colorCard(lend);
+  const agent = PRISM3_HOST === 'figma' && agentLend && !adding ? agentCard(agentLend, redraw) : null;
   const list = hook(h('div', 'p3-docs-card'), 'start-others');
   const ways = h('ul', 'p3-start-ways');
   const example = exampleWay(lend), md = importWay(lend), blank = blankWay(lend), read = scanWay(lend);
   ways.append(...(adding ? [read, md, example, blank] : [example, md, blank, read]).filter((w): w is HTMLElement => !!w));
   list.append(...(adding ? [] : [h('h2', 'p3-docs-cardtitle', START_COPY.others)]), ways);
   const main = h('div', 'p3-start-main');
-  main.append(...(adding ? [list, color] : [color, list]));
+  main.append(...(adding ? [list, color] : [color, ...(agent ? [agent] : []), list]));
   // Q5484.6 A: the question opens under the row of the button that was pressed, not at the top of the page.
   const back = waiting?.back, asked = waitingCard(lend);
   if (asked && back) main.querySelector(selectorOf(back))?.closest('.p3-start-chips, .p3-start-row, .p3-start-wayhead')?.after(asked);
@@ -380,6 +390,8 @@ const waysOf = (lend: StartLend): HTMLElement => {
 /** The ways to start (Q-FR2 A): the brand color, then the others as one quiet list, then what the color makes. "Add a brand to
  *  this file" puts the list first, since a scan and a design.md are what it adds. */
 const sources = (lend: StartLend): Node[] => {
+  stopClock();
+  agentLend = null; agentShown = null;
   stepsOn = showsSteps(lend);
   if (!stepsOn) endClock();
   // A file read or a run can finish the file, or show that it isn't: Start then draws the other page.
@@ -389,6 +401,12 @@ const sources = (lend: StartLend): Node[] => {
   summaryDrawn = JSON.stringify(summary);
   if (PRISM3_HOST === 'figma' && stepsOn) return stepsPage(lend);
   if (PRISM3_HOST === 'figma' && summary) return summaryPage(lend, summary);
+  // #6310: an empty file's Start offers an agent (Q-AG1 A), and its steps take the page until a brand is chosen.
+  if (PRISM3_HOST === 'figma') {
+    agentLend = !adding && !lend.open() && lend.themed() === false ? lend.agent ?? null : null;
+    agentShown = agentLend ? agentDrawn(agentLend) : null;
+    if (agentLend && agentSetupOpen()) return agentPage(agentLend, redraw, (tick) => { agentClock = setInterval(tick, 1000); });
+  }
   return waysPage(lend);
 };
 const waysPage = (lend: StartLend): Node[] => {
