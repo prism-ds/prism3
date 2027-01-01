@@ -20,7 +20,8 @@
  *   · a combined shape's fill still read as a layer's own (`takesInk(c)` in `shownInside`) → `icon recolored/nobody's`;
  *   · one in its component's color counted (`untouched`) → `mixed/nobody's`;
  *   · the combined shapes left out of the record, or not compared (`shapesDiffer`) → `mixed/put back`; one in its component's color both times compared (`shapesMoved`) →
- *     `icon recolored/followed`; not kept from the earlier record for a layer the update keeps (`finishUpdated`) → `mixed/put back, three updates on`, `mixed/undone`; nor for one
+ *     `icon recolored/followed`; not kept from the earlier record for a layer the update keeps (`finishUpdated`) → `mixed/put back, three updates on`, `mixed/undone`; this
+ *     version's put on a record with none (its `delete`) → `mixed/undone, a record from before`; nor for one
  *     edited in the run (`asEdited`) → `mixed/put back mid-run, then undone`; one put back not told during the run (`unlikeMoved`) → `mixed/put back during the run`; the value a record has held since #6900 changed → every `record as before/…`;
  *   · one with nothing set not noted (`here.length`) → `by hand/during the run`;
  *   · what an icon is colored left out of a look (`iconInk` in `stand`, `member-baseline.ts`) → every `during/…`; vectors or combined shapes alone read there → the other's `during/…`;
@@ -239,6 +240,15 @@ for (const shape of ['combined shape', 'vector'] as const) for (const when of ['
   union(s.inst).fills = ours;
   const undone = await f.check();
   ok(redKept === 'red' && !undone.handEdits.length, `mixed/undone #7096: a color kept, and then Prism3's put back, is no edit (${redKept}; ${undone.handEdits.length} listed)`);
+  // The same on a record from before #7096, which goes on saying nothing of the shapes once the update has kept the layer.
+  { const { shapes: _s, ...b } = JSON.parse(m.getSharedPluginData(NS, 'memberAsBuilt')); m.setSharedPluginData(NS, 'memberAsBuilt', JSON.stringify(b)); }
+  union(s.inst).fills = RED;
+  f.members.forEach(f.older);
+  await f.update();
+  const redToo = colorOf(union(s.inst));
+  union(s.inst).fills = ours;
+  const undoneToo = await f.check();
+  ok(redToo === 'red' && !undoneToo.handEdits.length, `mixed/undone, a record from before #7096: nor there (${redToo}; ${undoneToo.handEdits.length} listed)`);
   // Put back while the run goes on, on the variant it wrote first: the record it leaves still says so.
   f.members.forEach(f.older);
   const first = f.members[0], early = f.slots(first)[0]!, before = JSON.parse(JSON.stringify(union(early.inst).fills)), run = await f.update(undefined, 'keep', () => { union(early.inst).fills = BLACK; }), then = await f.check();
