@@ -24,6 +24,9 @@ export type Bezier = [number, number, number, number];
 export type MotionPresetSlotsInput = { duration?: string; easing?: string; delay?: string };
 /** An arriving preset also takes `exit`, its closing half (#2857, Q-PT3 A), written with the same slots. */
 export type MotionPresetInput = MotionPresetSlotsInput & { exit?: MotionPresetSlotsInput };
+/** What a preset plays on a phone (Q-MH7 A, #1756): another step, and another easing role or curve. */
+export type MotionPhoneSlotsInput = { duration?: string; easing?: string };
+export type MotionPhoneInput = MotionPhoneSlotsInput & { exit?: MotionPhoneSlotsInput };
 export type MotionPersonality = {
   tempo?: 'snappy' | 'standard' | 'relaxed';   // scales the base duration ramp
   // Which CURVE each motion role resolves to, brand-wide (#522 follow-up). The per-mode re-point in
@@ -41,6 +44,9 @@ export type MotionPersonality = {
   // Absent entries keep the engine's default (`MOTION_PRESET_DEFAULTS`). An unknown preset, slot or target is
   // refused by name.
   presets?: Partial<Record<string, MotionPresetInput>>;
+  // What a preset plays on a phone instead (Q-MH7 A, #1756), by preset name: another step or curve of the shared scale,
+  // never a number. It reaches CSS only, under the phone query the type sizes use. Figma has no phone mode for motion.
+  phonePresets?: Partial<Record<string, MotionPhoneInput>>;
   // A brand's overrides of the engine's motion patterns (#2857, Q-PT15 A), per track: its preset, distance, start
   // scale and reduced kind, never which tracks exist. Keyed by pattern name, then by track key (`<element>.<property>`).
   // Checked and applied in `motion-patterns.ts`.
@@ -88,6 +94,8 @@ export type MotionAxis = {
   // Every preset (the ten of Q-MP2 A), resolved through the brand's mapping (#2857). Emitted to the tree as the
   // `motion.preset.<name>.*` alias tier (Q-MS1 A, Q-MS8 A), to Figma as published variables, and named in the sidecar.
   presets: MotionPreset[];
+  // The presets that play differently on a phone (Q-MH7 A, #1756), resolved as they play there. Absent when none does.
+  phonePresets?: MotionPreset[];
   // The motion patterns (#2857 phase 2, Q-PT1 A): what each component's motion moves, as tracks naming presets, with
   // the brand's track overrides applied (`motion-patterns.ts`). Set by the theme builders, beside the presets.
   patterns?: MotionPattern[];
@@ -345,6 +353,52 @@ const resolvePreset = (d: { preset: string; step: string; role: string }, given:
   return { preset: d.preset, ...own, exit: resolveHalf(`${at}.exit`, { step: exitStep, role: 'exit' }, gx, easing, springs, roles) };
 };
 
+/** The slots a brand may set for a phone (Q-MH7 A, #1756). */
+export const PHONE_SLOTS = ['duration', 'easing'] as const;
+/** What each phone slot accepts: a step, and a role or a curve. No spring: a DTCG overlay can't hold one (#642). */
+export const phoneTargets = (easing: Record<string, unknown>, roles: readonly string[]): { duration: string[]; easing: string[] } => {
+  const all = presetTargets(easing, {}, roles);
+  return { duration: all.duration, easing: all.easing };
+};
+/**
+ * THE PRESETS AS A PHONE PLAYS THEM (Q-MH7 A, #1756): only those that end up different. The phone's slots are laid over
+ * the brand's own and the preset is resolved again, so what follows the opening on desktop follows it on a phone: the
+ * reduced twin, and a closing half the brand hasn't set. A spring and its settle time go together, so a phone slot that
+ * replaces one drops the other, and the preset's default takes its place.
+ */
+const resolvePhonePresets = (p: MotionPersonality, presets: readonly MotionPreset[], easing: Record<string, Bezier>,
+  springs: Record<string, { damping: number; stiffness: number }>, roles: readonly string[]): MotionPreset[] => {
+  const targets = phoneTargets(easing, roles);
+  const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+  const checked = (at: string, v: unknown, arriving: boolean): Record<string, unknown> => {
+    const slots = [...PHONE_SLOTS, ...(arriving ? ['exit'] : [])];
+    if (!isObj(v)) throw new Error(`${at}: what a preset plays on a phone is an object of slots, { ${slots.join(', ')} } (got ${JSON.stringify(v)})`);
+    for (const k of Object.keys(v)) if (!slots.includes(k)) throw new Error(`${at}: unknown slot '${k}' (have: ${slots.join(', ')})`);
+    for (const k of PHONE_SLOTS) if (v[k] !== undefined && !targets[k].includes(v[k] as string))
+      throw new Error(`${at}.${k}: a phone takes one of ${targets[k].join(', ')} (got ${JSON.stringify(v[k])})`);
+    return v;
+  };
+  const over = (own: Record<string, unknown>, phone: Record<string, unknown>): Record<string, unknown> => {
+    const out = { ...own };
+    const starts = (k: string, lead: string): boolean => typeof out[k] === 'string' && (out[k] as string).startsWith(lead);
+    if (phone.duration !== undefined && starts('easing', 'spring.')) delete out.easing;
+    if ((phone.easing !== undefined || phone.duration !== undefined) && starts('duration', 'spring-duration.')) delete out.duration;
+    for (const k of PHONE_SLOTS) if (phone[k] !== undefined) out[k] = phone[k];
+    return out;
+  };
+  return Object.entries(p.phonePresets ?? {}).flatMap(([name, given]) => {
+    const at = `motionPersonality.phonePresets.${name}`;
+    const d = MOTION_PRESET_DEFAULTS.find((x) => x.preset === name);
+    if (!d) throw new Error(`motionPersonality.phonePresets: unknown preset '${name}' (have: ${MOTION_PRESET_DEFAULTS.map((x) => x.preset).join(', ')})`);
+    const phone = checked(at, given, ARRIVING_PRESETS.includes(name));
+    const exit = phone.exit === undefined ? {} : checked(`${at}.exit`, phone.exit, false);
+    const own = (p.presets?.[name] ?? {}) as Record<string, unknown>;
+    const ownExit = (own.exit ?? {}) as Record<string, unknown>;
+    const onPhone = resolvePreset(d, { ...over(own, phone), ...(ARRIVING_PRESETS.includes(name) ? { exit: over(ownExit, exit) } : {}) }, easing, springs, roles);
+    return JSON.stringify(onPhone) === JSON.stringify(presets.find((x) => x.preset === name)) ? [] : [onPhone];
+  });
+};
+
 /** THE FILE'S DURATION STEPS (#4472, docs/47 §4.3, owner Q-BL3 A, 2026-12-11): every millisecond value a file's own
  *  motion emits as a `motion.duration-ms.<n>` primitive (its durations, reduced durations, stagger, delays, and what a
  *  preset aliases directly), ascending. An added brand's durations snap onto these, so adding a brand adds no step. */
@@ -399,10 +453,12 @@ export const buildMotion = (p: MotionPersonality = {}): MotionAxis => {
     return { role: r.role, curve: picked ?? r.curve };
   });
   const roles = EASING_ROLE_DEFAULTS.map((r) => r.role);
+  const presets = MOTION_PRESET_DEFAULTS.map((d) => resolvePreset(d, p.presets?.[d.preset], easing, spring, roles));
+  const phonePresets = resolvePhonePresets(p, presets, easing, spring, roles);
   return {
     tempo, duration, durationReduced, easing, brandCurves, spring,
     springSettle: Object.fromEntries(Object.entries(spring).map(([k, v]) => [k, springSettleMs(v)])), stagger: round5(40 * f), delay: { ...MOTION_DELAYS },
     easingRoles,
-    presets: MOTION_PRESET_DEFAULTS.map((d) => resolvePreset(d, p.presets?.[d.preset], easing, spring, roles)),
+    presets, ...(phonePresets.length ? { phonePresets } : {}),
   };
 };

@@ -1115,6 +1115,8 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     const refs = [...refsIn(node.$value)];
     const modeOv = node.$extensions?.prism3?.modes;
     if (modeOv && typeof modeOv === 'object' && !Array.isArray(modeOv)) for (const mv of Object.values(modeOv)) refs.push(...refsIn((mv as any)?.$value));
+    const phone = node.$extensions?.prism3?.phone?.aliasOf;   // what a preset's slot points at on a phone (#1756)
+    if (phone) refs.push(phone);
     const resp = node.$extensions?.prism3?.responsive;
     if (resp?.fluid) for (const e of [resp.min, resp.max]) { const m = String(e?.ref ?? '').match(/^\{(.+)\}$/); if (m) refs.push(m[1]); }
     return refs;
@@ -1265,6 +1267,9 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
       e.mode_overrides = { light: node.$value };
       for (const [m, v] of Object.entries<any>(modeOv)) if (v?.$value !== undefined) e.mode_overrides[m] = v.$value;
     }
+    // A preset that plays differently on a phone (Q-MH7 A, #1756), said on the slot it changes. DRAFT copy.
+    const phone = node.$extensions?.prism3?.phone?.aliasOf;
+    if (phone) e.when_to_use += ` Below 768px wide it follows \`${strip(phone)}\` instead, and the exported CSS switches by itself.`;
     (thin.tier === 'motion' ? motion : thin.tier === 'typography' ? typography : layout)[path] = e;
   }
 

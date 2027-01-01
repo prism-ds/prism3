@@ -23,6 +23,12 @@ shape or step behind it. The preset or role says why; the brand picks the value.
 | `motion.distance.*` | `nudge` | The small offset an element travels as it enters or leaves, such as a toast sliding in. |
 | `motion.stagger` | — | The interval between siblings that arrive in sequence. |
 
+**On a phone.** A brand can point a preset at another step or curve below 768px wide. The exported CSS switches the
+preset's own names there, in the token CSS, the Tailwind theme and the shadcn/ui theme, so bind the preset once and write
+no media query for its timing. A component that binds `motion.duration.*` itself doesn't switch. Reduced motion still wins. In the `.ai.json` sidecar, the entry of a
+preset that switches says what it follows on a phone. Figma doesn't show phone motion yet: its animations play the preset's
+timing for every width, so check a phone in the browser.
+
 The `.ai.json` sidecar has one entry per motion token, with what it's for. Its `motion_presets` block
 names each preset's tokens and, in `resolves_to`, what each slot points at for this brand, exit half
 included. Read it when the table above doesn't settle a choice.

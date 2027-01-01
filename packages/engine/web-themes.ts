@@ -20,6 +20,10 @@
  * differs between brands its row reads a variable instead, `--<key>-value`, as each shadow's does. With one brand none
  * of this is written, and the files are the bytes they were.
  *
+ * ON A PHONE (Q-MH7 A, #1756). A preset the brand points elsewhere on phones sets its `:root` variable again under the
+ * token CSS's phone query. Reduced motion comes after it, and where a phone step's reduced twin is a different length a
+ * last rule, under both queries, sets that. A brand with no such preset gets none of it.
+ *
  * COLOR FORMAT (Q2997.14 A). `oklch()`, converted from the emitted color (a DTCG 2025.10 object, #4123) with `color.ts`, as shadcn's stock themes are.
  * The precision is the smallest that keeps every corpus value on its own 8-bit hex; gate 2 (`lint-shadcn-roundtrip`,
  * #2997 PR 2) proves that through Chromium's own parser, which shares no code with this file. A value with alpha
@@ -34,10 +38,10 @@ import {
 } from './projections/shadcn';
 import {
   motionDurationVar, shadowModeVar, TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MAP_VERSION, TAILWIND_MOTION,
-  TAILWIND_MOTION_DURATION_VARS, TAILWIND_REDUCED_MOTION_MEDIA, TAILWIND_SHADOWS, TAILWIND_TEXT_COLORS,
+  TAILWIND_MOTION_DURATION_VARS, TAILWIND_PHONE_MEDIA, TAILWIND_PHONE_REDUCED_MEDIA, TAILWIND_REDUCED_MOTION_MEDIA, TAILWIND_SHADOWS, TAILWIND_TEXT_COLORS,
 } from './projections/tailwind';
 import { reducedEasingRole } from './theme-motion';
-import { buildCssOnly, buildOverlaySet, buildWebBase, treeBrands, type CodeBrand } from './emit-dtcg-overlay';
+import { buildCssOnly, buildMobileMedia, buildOverlaySet, buildWebBase, treeBrands, type CodeBrand } from './emit-dtcg-overlay';
 
 type Tree = Record<string, unknown>;
 type Token = { $type?: string; $value?: unknown };
@@ -51,8 +55,8 @@ export type ShadcnMode = keyof typeof SHADCN_MODES;
  *  (#4628); it never varies by mode (`buildCssOnly` refuses one that does). `webBase` is the brand's web base
  *  (`<brand>.web.base.tokens.json`, `buildWebBase`): the base with each typeface's full fallback list, the one the token
  *  CSS is built from, so a font row falls back exactly as that CSS does (#5998). `light` is an added brand's light, which
- *  the base doesn't hold; `brands` is each brand of a file with an added one, the file's own first, as a handoff of its own. */
-export type Handoff = { brand: string; root: string; base: Tree; light?: Tree; overlays: Partial<Record<string, Tree>>; cssOnly: Tree; webBase: Tree; brands: Array<{ name: string; handoff: Handoff }> };
+ *  the base doesn't hold; `phone` is the brand's phone overlay (`<brand>.mobile.media.tokens.json`), read here for motion alone; `brands` is each brand of a file with an added one, the file's own first, as a handoff of its own. */
+export type Handoff = { brand: string; root: string; base: Tree; light?: Tree; overlays: Partial<Record<string, Tree>>; cssOnly: Tree; webBase: Tree; phone: Tree; brands: Array<{ name: string; handoff: Handoff }> };
 
 /**
  * THE BRAND'S NAME IN ITS THEME FILES (#4609 review): the one rule every surface names a brand by, in the file names,
@@ -70,7 +74,7 @@ export const brandSlug = (id: unknown): string => String(id || 'brand').trim().r
  * alone (#5978). A reader of files on disk checks for a missing overlay itself (`emit-shadcn.ts` `readHandoff`).
  */
 export const handoffOf = (
-  brand: string, base: unknown, overlays: ReadonlyArray<{ mode: string; tree: unknown }>, cssOnly: unknown, webBase: unknown, brands: readonly CodeBrand[] = [],
+  brand: string, base: unknown, overlays: ReadonlyArray<{ mode: string; tree: unknown }>, cssOnly: unknown, webBase: unknown, brands: readonly CodeBrand[] = [], phone: unknown = {},
 ): Handoff => {
   const baseFile = (base ?? {}) as Tree;
   const roots = Object.keys(baseFile);
@@ -88,7 +92,7 @@ export const handoffOf = (
   if (cssRoots.some((r) => r !== root)) throw new Error(`${brand}.css-only.json: expected the root ${root}, found ${cssRoots.join(', ')}`);
   const web = (webBase ?? {}) as Tree;
   if (!web[root]) throw new Error(`${brand}: no ${brand}.web.base.tokens.json with the root ${root} in the handoff`);
-  const own: Handoff = { brand: brandSlug(brand), root, base: baseFile[root] as Tree, overlays: out, cssOnly: (css[root] ?? {}) as Tree, webBase: web[root] as Tree, brands: [] };
+  const own: Handoff = { brand: brandSlug(brand), root, base: baseFile[root] as Tree, overlays: out, cssOnly: (css[root] ?? {}) as Tree, webBase: web[root] as Tree, phone: ((phone as Tree)[root] ?? {}) as Tree, brands: [] };
   const treeOf = (mode: string): Tree => {
     const t = byMode.get(mode);
     if (!t) throw new Error(`${brand}: no ${brand}.${mode}.overlay.tokens.json in the handoff`);
@@ -112,7 +116,7 @@ export const lightOnlyNote = (h: Handoff): string | null => (hasDark(h) ? null :
  *  `buildOverlaySet` and `buildCssOnly`, no metadata: the same files the token export downloads and regen commits. */
 export const webThemeHandoff = (tree: unknown, brand: string): Handoff => {
   const set = buildOverlaySet(tree);
-  return handoffOf(brand, set.base, set.overlays, buildCssOnly(tree), buildWebBase(tree), treeBrands(tree));
+  return handoffOf(brand, set.base, set.overlays, buildCssOnly(tree), buildWebBase(tree), treeBrands(tree), buildMobileMedia(tree).base);
 };
 
 const at = (tree: Tree | undefined, path: string): Token | undefined => {
@@ -125,12 +129,12 @@ const at = (tree: Tree | undefined, path: string): Token | undefined => {
 };
 
 /** A role's resolved `$value` in one mode: the overlay's token first, then the base's, following brace aliases the same
- *  way at every hop. Throws naming the role when it does not resolve. */
-export const resolveRole = (h: Handoff, role: string, mode: ShadcnMode): { type: string; value: unknown } => {
+ *  way at every hop. `phone` reads the phone overlay ahead of both. Throws naming the role when it does not resolve. */
+export const resolveRole = (h: Handoff, role: string, mode: ShadcnMode, phone = false): { type: string; value: unknown } => {
   const overlay = SHADCN_MODES[mode] ? h.overlays[SHADCN_MODES[mode]!] : h.light;
   let path = role;
   for (let hop = 0; hop < 16; hop++) {
-    const tok = at(overlay, path) ?? at(h.base, path) ?? at(h.cssOnly, path);
+    const tok = (phone ? at(h.phone, path) : undefined) ?? at(overlay, path) ?? at(h.base, path) ?? at(h.cssOnly, path);
     if (!tok) throw new Error(`${h.brand} ${mode}: ${path} is not in the handoff${path === role ? '' : ` (aliased from ${role})`}`);
     const v = tok.$value;
     const alias = typeof v === 'string' ? /^\{([^}]+)\}$/.exec(v) : null;
@@ -241,8 +245,8 @@ export const cubicBezierCss = (value: unknown): string => {
 
 /** A motion role's value as CSS, read from light (motion does not vary by mode): a duration, a `cubicBezier`, or a
  *  spring's `linearEasing`, which the CSS-only source already holds as a CSS `linear()` string. */
-export const motionValue = (h: Handoff, role: string): string => {
-  const { type, value } = resolveRole(h, role, 'light');
+export const motionValue = (h: Handoff, role: string, phone = false): string => {
+  const { type, value } = resolveRole(h, role, 'light', phone);
   if (type === 'duration') return durationCss(value);
   if (type === 'cubicBezier') return cubicBezierCss(value);
   if (type === 'linearEasing' && typeof value === 'string' && /^linear\([^()]*\)$/.test(value.trim())) return value.trim();
@@ -253,7 +257,7 @@ export const motionValue = (h: Handoff, role: string): string => {
  *  which the reduced-motion rule retargets; an easing row is the literal curve. */
 export const motionThemeValue = (h: Handoff, key: string, role: string): string =>
   motionDurationVar(key) in TAILWIND_MOTION_DURATION_VARS ? `var(--${motionDurationVar(key)})`
-    : key.startsWith('ease-') && springKeys(h).includes(key) ? `var(--${motionEaseVar(key)})` : motionValue(h, role);
+    : key.startsWith('ease-') && easeVarKeys(h).includes(key) ? `var(--${motionEaseVar(key)})` : motionValue(h, role);
 
 /** Q-MH6 A (#1756): an easing row that plays a spring in any brand reads a `:root` variable too, so the reduced-motion
  *  rule can put a curve in its place. A row on a curve stays a literal. */
@@ -261,7 +265,11 @@ const motionEaseVar = (key: string): string => `motion-${key}`;
 const springKeys = (h: Handoff): string[] => Object.entries(TAILWIND_MOTION)
   .filter(([k, role]) => k.startsWith('ease-') && [h, ...h.brands.map((b) => b.handoff)].some((of) => resolveRole(of, role, 'light').type === 'linearEasing'))
   .map(([k]) => k);
-export const motionEaseVars = (h: Handoff, of: Handoff, reduced: boolean): Array<[string, string]> => springKeys(h).map((k): [string, string] => {
+/** The motion rows that play differently on a phone, and the easing rows a phone or a spring gives a `:root` variable. */
+const phoneKeys = (h: Handoff): string[] => Object.entries(TAILWIND_MOTION).filter(([, role]) => at(h.phone, role)).map(([k]) => k);
+const easeVarKeys = (h: Handoff): string[] => { const on = new Set([...springKeys(h), ...phoneKeys(h)]); return Object.keys(TAILWIND_MOTION).filter((k) => k.startsWith('ease-') && on.has(k)); };
+/** At reduced motion only a spring's row moves: a curve, a phone's own included, plays on over the short fade. */
+export const motionEaseVars = (h: Handoff, of: Handoff, reduced: boolean): Array<[string, string]> => (reduced ? springKeys(h) : easeVarKeys(h)).map((k): [string, string] => {
   const preset = k.slice('ease-'.length), exit = preset.endsWith('-exit');
   const role = `motion.easing-role.${reducedEasingRole(preset.replace(/-exit$/, ''), exit)}`;
   return [motionEaseVar(k), motionValue(of, reduced ? role : TAILWIND_MOTION[k]!)];
@@ -275,6 +283,13 @@ export const motionDurationVars = (h: Handoff, reduced: boolean): Array<[string,
 type Rows = Array<[string, string]>;
 /** The `:root` variables the motion rows read: every duration, and a spring row's easing. */
 const motionVars = (h: Handoff, of: Handoff, reduced: boolean): Rows => [...motionDurationVars(of, reduced), ...motionEaseVars(h, of, reduced)];
+/** What those variables are on a phone, for the presets that play differently there, and under reduced motion for a phone
+ *  step whose reduced twin isn't the one the preset has elsewhere, in any brand. */
+const phoneVars = (h: Handoff, of: Handoff): Rows => phoneKeys(h).map((k) => [motionVarOf(k), motionValue(of, TAILWIND_MOTION[k]!, true)]);
+const motionVarOf = (key: string): string => (key.startsWith('ease-') ? motionEaseVar(key) : motionDurationVar(key));
+const phoneReducedVars = (h: Handoff, of: Handoff): Rows => Object.entries(TAILWIND_MOTION_DURATION_VARS)
+  .filter(([, [, low]]) => at(h.phone, low) && [h, ...h.brands.map((b) => b.handoff)].some((x) => motionValue(x, low, true) !== motionValue(x, low)))
+  .map(([k, [, low]]) => [k, motionValue(of, low, true)]);
 /** The keys whose value isn't the same in every list. */
 const differing = (lists: readonly Rows[]): Set<string> =>
   new Set(lists[0]!.map(([k]) => k).filter((k) => new Set(lists.map((l) => l.find(([x]) => x === k)?.[1])).size > 1));
@@ -306,22 +321,34 @@ const brandRules = (h: Handoff, modeRows: (h: Handoff, mode: ShadcnMode) => Rows
   const perMode = differing(h.brands.flatMap((b) => modes.map((m) => modeRows(b.handoff, m))));
   const flat = differing(h.brands.map((b) => flatRows(b.handoff)));
   const short = (of: Handoff): Rows => motionVars(h, of, true);
-  const slow = motion ? new Set([...differing(h.brands.map((b) => short(b.handoff))), ...[...Object.keys(TAILWIND_MOTION_DURATION_VARS), ...springKeys(h).map(motionEaseVar)].filter((k) => flat.has(k))]) : new Set<string>();
+  // A brand rule beats a page rule of the same weight, so what one sets on a phone, its reduced rule has to set back.
+  const there = motion ? differing(h.brands.map((b) => phoneVars(h, b.handoff))) : new Set<string>();
+  if (motion) for (const [k] of phoneVars(h, h)) if (flat.has(k)) there.add(k);
+  const slow = motion ? new Set([...there, ...differing(h.brands.map((b) => short(b.handoff))), ...[...Object.keys(TAILWIND_MOTION_DURATION_VARS), ...springKeys(h).map(motionEaseVar)].filter((k) => flat.has(k))]) : new Set<string>();
   const only = (rows: Rows, keys: ReadonlySet<string>): Rows => rows.filter(([k]) => keys.has(k));
   const scope = (name: string): string => `@scope ([data-brand="${name}"])`;
   const block = (sel: string, rows: Rows): CssTree => (rows.length ? { [sel]: decls(rows) } : {});
+  const phoneSlow = motion ? new Set([...slow, ...differing(h.brands.map((b) => phoneReducedVars(h, b.handoff)))]) : slow;
+  /** One rule per brand under a media query, where any of `rows` is in `keys`. */
+  const under = (media: string, rows: (of: Handoff) => Rows, keys: ReadonlySet<string>): CssTree => (only(rows(h), keys).length
+    ? { [media]: Object.fromEntries(h.brands.map(({ name, handoff: of }) => [scope(name), block(':scope', only(rows(of), keys))])) } : {});
   return {
     ...Object.fromEntries(h.brands.map(({ name, handoff: of }) => [scope(name), {
       ...block(':scope', only(flatRows(of), flat)),
       ...block(':scope:not(.dark, .dark *)', only(modeRows(of, 'light'), perMode)),
       ...(modes.includes('dark') ? block(':scope:is(.dark, .dark *), .dark', only(modeRows(of, 'dark'), perMode)) : {}),
     }])),
-    ...(slow.size ? { [TAILWIND_REDUCED_MOTION_MEDIA]: Object.fromEntries(h.brands.map(({ name, handoff: of }) => [scope(name), block(':scope', only(short(of), slow))])) } : {}),
+    ...under(TAILWIND_PHONE_MEDIA, (of) => phoneVars(h, of), there),
+    ...under(TAILWIND_REDUCED_MOTION_MEDIA, short, slow),
+    ...under(TAILWIND_PHONE_REDUCED_MEDIA, (of) => phoneReducedVars(h, of), phoneSlow),
   };
 };
 /** A rule tree as CSS text, two spaces a level. */
 const cssText = (tree: CssTree, pad = ''): string => Object.entries(tree).map(([k, v]) =>
   (typeof v === 'string' ? `${pad}${k}: ${v};` : `${pad}${k} {\n${cssText(v, `${pad}  `)}\n${pad}}`)).join('\n');
+/** One media query's rule on the page, with any brand rules under the same query after it. None where it sets nothing. */
+const mediaRule = (media: string, rows: Rows, brands?: string | CssTree): CssTree =>
+  (rows.length || brands ? { [media]: { ...(rows.length ? { ':root': decls(rows) } : {}), ...(brands as CssTree | undefined) } } : {});
 /** Whether the brand's filled button keeps the brand color as entered (#5976): its primary set carries an edge. */
 const exactPrimary = (h: Handoff): boolean => at(h.base, `${SHADCN_EXACT_COLOR_VARS['primary-fill-edge']}`) !== undefined;
 /** The color rows of a brand's theme. With the brand color kept as entered, `primary` stays the dark step: shadcn also draws
@@ -539,7 +566,7 @@ export const SHADCN_DOCS = 'Focus rings draw at full strength. The theme names t
  *  variables (shadcn writes it to `:root`), and `css` the reduced-motion rule, which shadcn 4.23.0 writes into the
  *  consumer's stylesheet as an unlayered `@media` block after `:root`, so it wins there. */
 export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => {
-  const { [TAILWIND_REDUCED_MOTION_MEDIA]: slow, ...brands } = brandRules(h, (of, mode) => [...colorRows(of, mode), ...textColorVars(of, mode), ...hoverRows(h, of, mode)], (of) => [...radiusRows(of), ...motionVars(h, of, false), ...brandThemeVars(h, of)], true);
+  const { [TAILWIND_PHONE_MEDIA]: there, [TAILWIND_REDUCED_MOTION_MEDIA]: slow, [TAILWIND_PHONE_REDUCED_MEDIA]: both, ...brands } = brandRules(h, (of, mode) => [...colorRows(of, mode), ...textColorVars(of, mode), ...hoverRows(h, of, mode)], (of) => [...radiusRows(of), ...motionVars(h, of, false), ...brandThemeVars(h, of)], true);
   return {
   $schema: 'https://ui.shadcn.com/schema/registry-item.json',
   name: h.brand,
@@ -555,7 +582,9 @@ export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => {
   css: {
     ...shadcnBaseCss(h),
     ...brands,
-    [TAILWIND_REDUCED_MOTION_MEDIA]: { ':root': Object.fromEntries(motionVars(h, h, true).map(([k, v]) => [`--${k}`, v])), ...(slow as CssTree | undefined) },
+    ...mediaRule(TAILWIND_PHONE_MEDIA, phoneVars(h, h), there),
+    ...mediaRule(TAILWIND_REDUCED_MOTION_MEDIA, motionVars(h, h, true), slow),
+    ...mediaRule(TAILWIND_PHONE_REDUCED_MEDIA, phoneReducedVars(h, h), both),
   },
   docs: hasDark(h) ? SHADCN_DOCS : `${SHADCN_DOCS} ${LIGHT_ONLY_THEME}`,
   };
@@ -597,14 +626,19 @@ export const tailwindThemeCss = (h: Handoff): string => {
     ...Object.keys(TAILWIND_SHADOWS).map((k): [string, string] => [k, `var(--${shadowModeVar(k)})`]),
     ...Object.entries(TAILWIND_MOTION).map(([k, role]): [string, string] => [k, themeValue(h, k, role)]),
   ];
-  const reduced = `${TAILWIND_REDUCED_MOTION_MEDIA} {\n  :root {\n${motionVars(h, h, true).map(([k, v]) => `    --${k}: ${v};`).join('\n')}\n  }\n}\n`;
+  // In this order: a phone, then reduced motion, which wins over it, then both at once.
+  const media = brandCss({
+    ...mediaRule(TAILWIND_PHONE_MEDIA, phoneVars(h, h)),
+    ...mediaRule(TAILWIND_REDUCED_MOTION_MEDIA, motionVars(h, h, true)),
+    ...mediaRule(TAILWIND_PHONE_REDUCED_MEDIA, phoneReducedVars(h, h)),
+  });
   return [
     `/* ${h.brand} — a Tailwind v4 theme generated by the Prism3 engine ${ENGINE_VERSION}, tailwind map ${TAILWIND_MAP_VERSION}. Do not edit: regenerate. */\n`,
     ...(hasDark(h) ? [] : [`/* ${LIGHT_ONLY_THEME} */\n`]),
     `${TAILWIND_DARK_VARIANT}\n`,
     block(':root', [...shadcnModeVars(h, 'light'), ...textColorVars(h, 'light'), ...shadows('light'), ...motionVars(h, h, false), ...brandThemeVars(h, h)]),
     block('.dark', hasDark(h) ? [...shadcnModeVars(h, 'dark'), ...textColorVars(h, 'dark'), ...shadows('dark')] : [...LIGHT_ONLY_DARK]),
-    reduced,
+    ...media,
     block('@theme inline', theme),
     ...brandCss(brandRules(h, (of, mode) => [...colorRows(of, mode), ...textColorVars(of, mode), ...shadowRows(of, mode)],
       (of) => [...radiusRows(of), ...motionVars(h, of, false), ...brandThemeVars(h, of)], true)),

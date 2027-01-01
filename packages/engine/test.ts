@@ -58586,7 +58586,7 @@ import { resolveHexAnchors } from './hex-anchors';
   // An open-keyed map gets one key: a mode every brand has where the map is by mode, a preset or a pattern slot the engine
   // has where only those are taken (an unknown one is refused for its name, its value unread), else a made-up name.
   const KEYS: Record<string, string> = { modeLevers: 'dark', surfaces: 'dark', overrides: 'dark', 'overrides.dark': 'text.primary', modePalettes: 'dark', outlineHoverFill: 'dark', 'outlineHoverFill.dark.sets': 'neutral', 'motionPersonality.presets': 'fade', 'motionPersonality.patterns': 'dialog/enter',
-    'motionPersonality.patterns.dialog/enter': 'panel.transform' };
+    'motionPersonality.patterns.dialog/enter': 'panel.transform', 'motionPersonality.phonePresets': 'surface' };
   const walk = (raw: Node, path: Path): void => {
     const s = at$(raw);
     // Set, not added to: each branch of a field that takes several shapes fills in its own.
@@ -59539,6 +59539,63 @@ import { resolveHexAnchors } from './hex-anchors';
     '#4571 an exit eased by a spring is compared by its settle time');
 }
 
+// #1756 (Q-MH7 A) — A PRESET ON A PHONE. A brand points a preset at another step or curve below 768px. SUBJECT = the phone
+// overlay, the web themes and the agent file. ORACLE = literals typed here. What a browser computes from the built CSS, in
+// every theme, brand and reduced motion, is `lint-mobile-type.ts`'s and `lint-brand-css.ts`'s. BY-NAME MUTATION: the
+// `phone` extension left off `tree.ts`'s slots → `a phone step reaches the phone file with its reduced twin`.
+{
+  const { buildOverlaySet, mediaOverlayFiles } = await import('./emit-dtcg-overlay');
+  const { tailwindThemeCss } = await import('./web-themes');
+  const of = (mp: Record<string, unknown>): BrandInput => ({ ...MINIMAL_BRAND, motionPersonality: mp }) as BrandInput;
+  const built = (mp: Record<string, unknown>) => { const th = brandTheme(of(mp)); return { th, tree: buildTree(th).tree as Record<string, any> }; };
+  const phoneOf = (mp: Record<string, unknown>): any => {
+    const { th, tree } = built(mp), f = mediaOverlayFiles(tree, buildOverlaySet(tree).base, 'x').find((x) => x.name === 'x.mobile.media.tokens.json')!.tree as Record<string, any>;
+    return f[th.root]?.motion;
+  };
+  const flat = (n: any, p = ''): string[] => (n?.$value !== undefined ? [`${p} ${String(n.$value).replace(/^\{[a-z0-9-]+\.motion\.|\}$/g, '')}`] : Object.entries(n ?? {}).flatMap(([k, v]) => flat(v, p ? `${p}.${k}` : k))).sort();
+  const shows = (what: string, mp: Record<string, unknown>, want: string[]): void => { const got = flat(phoneOf(mp)); ok(JSON.stringify(got) === JSON.stringify([...want].sort()), `#1756 phone: ${what} (${got.join(', ') || 'nothing'})`); };
+  shows('a phone step reaches the phone file with its reduced twin', { phonePresets: { move: { duration: 'duration.fast' } } },
+    ['preset.move.duration duration.fast', 'preset.move.duration-reduced duration-reduced.fast']);
+  shows('a phone curve moves the easing alone', { phonePresets: { press: { easing: 'easing.calm' } } }, ['preset.press.easing easing.calm']);
+  shows('a closing half the brand has not set follows the phone opening', { phonePresets: { surface: { duration: 'duration.slow' } } },
+    ['preset.surface.duration duration.slow', 'preset.surface.duration-reduced duration-reduced.slow', 'preset.surface.exit.duration duration.moderate', 'preset.surface.exit.duration-reduced duration-reduced.moderate']);
+  shows('a closing half the brand set keeps its time', { presets: { surface: { exit: { duration: 'duration.fast' } } }, phonePresets: { surface: { duration: 'duration.slow' } } },
+    ['preset.surface.duration duration.slow', 'preset.surface.duration-reduced duration-reduced.slow']);
+  shows('a closing half can be set for phones alone', { phonePresets: { surface: { exit: { duration: 'duration.instant', easing: 'easing-role.default' } } } },
+    ['preset.surface.exit.duration duration.instant', 'preset.surface.exit.duration-reduced duration-reduced.instant', 'preset.surface.exit.easing easing-role.default']);
+  shows('a phone step on a spring preset leaves the spring for the preset\'s own role', { presets: { move: { easing: 'spring.bouncy' } }, phonePresets: { move: { duration: 'duration.fast' } } },
+    ['preset.move.duration duration.fast', 'preset.move.duration-reduced duration-reduced.fast', 'preset.move.easing easing-role.default']);
+  shows('a phone slot that says what the preset already plays adds nothing', { phonePresets: { move: { duration: 'duration.normal' } } }, []);
+  shows('a brand curve works on a phone', { curves: { landing: [0.3, 0, 0.1, 1] }, phonePresets: { move: { easing: 'easing.landing' } } }, ['preset.move.easing easing.landing']);
+
+  const refused = (mp: Record<string, unknown>): string => { try { brandTheme(of(mp)); return ''; } catch (e) { return (e as Error).message; } };
+  const at = 'motionPersonality.phonePresets';
+  for (const [what, given, says] of [
+    ['a number', { move: { duration: 120 } }, `${at}.move.duration: a phone takes one of duration.instant,`],
+    ['a step that does not exist', { move: { duration: 'duration.quick' } }, `${at}.move.duration: a phone takes one of duration.instant,`],
+    ['a spring', { move: { easing: 'spring.snappy' } }, `${at}.move.easing: a phone takes one of easing-role.default,`],
+    ['a delay', { move: { delay: 'delay.show' } }, `${at}.move: unknown slot 'delay' (have: duration, easing)`],
+    ['a closing half on a preset without one', { move: { exit: { duration: 'duration.fast' } } }, `${at}.move: unknown slot 'exit' (have: duration, easing)`],
+    ['a preset that does not exist', { zoom: { duration: 'duration.fast' } }, `${at}: unknown preset 'zoom' (have: state,`],
+  ] as const) ok(refused({ phonePresets: given }).startsWith(says), `#1756 phone: ${what} is refused by name (${refused({ phonePresets: given }).slice(0, 110) || 'accepted'})`);
+
+  // The whole consumer set, so a brand without the setting, or with an empty one, is the brand it was.
+  const everything = (mp: Record<string, unknown>): string => { const { th, tree } = built(mp), h = webThemeHandoff(tree, 'x'); return JSON.stringify([tree, mediaOverlayFiles(tree, buildOverlaySet(tree).base, 'x'), buildAiMetadata(th, tree as any), tailwindThemeCss(h), shadcnRegistryItem(h)]); };
+  ok(everything({}) === everything({ phonePresets: {} }) && !/phone|767\.98/.test(everything({})), '#1756 phone: a brand that sets none has the same files as before, with no phone rule in its themes');
+  const mp = { phonePresets: { move: { duration: 'duration.instant', easing: 'easing.calm' } } }, { th, tree } = built(mp), h = webThemeHandoff(tree, 'x');
+  const css = tailwindThemeCss(h), item = shadcnRegistryItem(h) as any, queries = [...css.matchAll(/^@media .*(?= \{$)/gm)].map((m) => m[0]);
+  const order = ['@media (max-width: 767.98px)', '@media (prefers-reduced-motion: reduce)', '@media (max-width: 767.98px) and (prefers-reduced-motion: reduce)'];
+  ok(JSON.stringify(queries) === JSON.stringify(order) && JSON.stringify(Object.keys(item.css).filter((k) => k.startsWith('@media'))) === JSON.stringify(order),
+    `#1756 phone: both web themes set a phone first and reduced motion after it (${queries.join(' · ')})`);
+  ok(JSON.stringify(item.css[order[0]!][':root']) === '{"--motion-duration-move":"50ms","--motion-ease-move":"cubic-bezier(0.4, 0, 0.6, 1)"}' && item.cssVars.theme['ease-move'] === 'var(--motion-ease-move)',
+    `#1756 phone: the shadcn theme's ease-move class reads the variable a phone sets (${JSON.stringify(item.css[order[0]!]?.[':root'])})`);
+  const entry = (buildAiMetadata(th, tree as any) as any).motion['motion.preset.move.duration'].when_to_use as string;
+  ok(entry.includes('Below 768px wide it follows `motion.duration.instant` instead'), `#1756 phone: the agent file says what the preset plays on a phone (${entry.slice(-110)})`);
+  const back = parseDesignMd(toDesignMd(of(mp))).input as any;
+  ok(JSON.stringify(back.motionPersonality) === JSON.stringify(mp), `#1756 phone: a design.md holds the setting and reads it back (${JSON.stringify(back.motionPersonality)})`);
+  ok(validateBrandInput(of(mp)).length === 0 && validateBrandInput(of({ phonePresets: { move: { easing: 'spring.snappy' } } })).length > 0, '#1756 phone: the published schema takes the setting and refuses a spring there');
+}
+
 // #4571 — THE MOTION-ISOLATION GATE (proposal §4.2's last row, §5 PR 1). A motion-only edit leaves every non-motion
 // part of the emission byte-identical. SUBJECT = the emission for a brand with motion edits. ORACLE = a second,
 // independent emission of the same brand without them: two engine runs, never one run compared with itself. What
@@ -59549,6 +59606,7 @@ import { resolveHexAnchors } from './hex-anchors';
 {
   type Json = Record<string, unknown>;
   const { webThemeHandoff, shadcnFiles, tailwindFiles } = await import('./web-themes') as typeof import('./web-themes');
+  const { mobileMediaFiles } = await import('./emit-dtcg-overlay');
   const stripTree = (tree: unknown): unknown => {
     const t = JSON.parse(JSON.stringify(tree)) as Json;
     for (const [k, v] of Object.entries(t)) if (!k.startsWith('$') && v && typeof v === 'object') delete (v as Json).motion;
@@ -59580,14 +59638,29 @@ import { resolveHexAnchors } from './hex-anchors';
       'ai.json': JSON.stringify(stripAi(ai)),
     };
     for (const o of set.overlays) parts[`${o.mode}.overlay.tokens.json`] = JSON.stringify(stripTree(o.tree));
+    for (const f of mobileMediaFiles(tree, 'x')) parts[f.name] = JSON.stringify(stripTree(f.tree));
     for (const a of figmaArtifacts(th).artifacts) if (!/^motion(\.[^/]+)?\.json$/.test(a.path)) parts[`figma/${a.path}`] = JSON.stringify(a.content);
     // #4628: the web themes carry each preset's duration and easing rows. Those lines are motion; the rest of each file
     // stays a non-motion part, held byte for byte. #4752: so are the duration variables the rows read, full and reduced.
     const MOTION_ROW = /^\s*"?(?:--)?(?:transition-duration|ease|motion-duration|motion-ease)-[a-z0-9-]+"?\s*:/;
+    // #1756: a rule under the phone query is motion too, and only while it holds nothing but those rows: once they are
+    // out it is braces alone. One line of anything else in it keeps the rule, and it reads as a leak.
+    const withoutEmptyPhone = (lines: string[]): string[] => {
+      const out: string[] = [];
+      for (let i = 0; i < lines.length; i++) {
+        let depth = 1, end = i + 1;
+        if (/^\s*"?@media \(max-width: 767\.98px\)/.test(lines[i]!)) while (depth > 0 && end < lines.length && /(\{|^\s*\},?)$/.test(lines[end]!)) depth += lines[end++]!.endsWith('{') ? 1 : -1;
+        if (depth !== 0) { out.push(lines[i]!); continue; }
+        // In JSON, the rule before the last one loses the comma it took for it.
+        if (/^\s*\}/.test(lines[end] ?? '')) out[out.length - 1] = out[out.length - 1]!.replace(/,$/, '');
+        i = end - 1;
+      }
+      return out;
+    };
     const themeMotion: string[] = [];
     for (const f of [...shadcnFiles(h), ...tailwindFiles(h)]) {
       const lines = f.text.split('\n');
-      parts[f.path] = lines.filter((l) => !MOTION_ROW.test(l)).join('\n');
+      parts[f.path] = withoutEmptyPhone(lines.filter((l) => !MOTION_ROW.test(l))).join('\n');
       themeMotion.push(...lines.filter((l) => MOTION_ROW.test(l)));
     }
     const motion = [themeMotion.join('\n'), motionOfTree(tree), ...set.overlays.map((o) => motionOfTree(o.tree)), JSON.stringify(ai.motion_patterns), JSON.stringify(ai.motion_presets),
@@ -59601,6 +59674,7 @@ import { resolveHexAnchors } from './hex-anchors';
   const EDITS: [string, (i: BrandInput) => BrandInput][] = [
     ['tempo', (i) => withMotion(i, { tempo: i.motionPersonality?.tempo === 'relaxed' ? 'snappy' : 'relaxed' })],
     ['easing roles', (i) => withMotion(i, { easingRoles: { enter: 'calm', exit: 'linear' } })],
+    ['phone presets', (i) => withMotion(i, { phonePresets: { surface: { duration: 'duration.fast', easing: 'easing.calm' } } })],
     ['preset slots', (i) => withMotion(i, { presets: { surface: { duration: 'duration.slow', easing: 'easing.calm', delay: 'delay.show', exit: { duration: 'duration.fast' } }, press: { easing: 'spring.snappy' } } })],
     ['track overrides', (i) => withMotion(i, { patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.200', reduced: 'off' } }, 'dialog/enter': { 'panel.transform': { scale: 0.9 } }, 'tooltip/show': { 'tooltip.opacity': { preset: 'preset.fade' } } } })],
     ['per-mode tempo and roles', (i) => withMotion(i, {}, { tempo: i.motionPersonality?.tempo === 'relaxed' ? 'snappy' : 'relaxed', easings: { enter: 'calm' } })],
