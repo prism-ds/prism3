@@ -153,7 +153,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
       throw new Error(`modeLevers: '${first.name}' and '${cm.name}' both belong to brand '${cm.brand}', so they must hold the same non-color settings, and they differ`);
     brandBases.set(cm.brand, [...seen, { base: cm.base, name: cm.name }]);
   }
-  const customModes = modesAsBrands(authoredModes, fileSlug);
+  const customModes = modesAsBrands(authoredModes.map(({ imported: _, ...c }) => c), fileSlug);   // the import's record builds nothing (#6876)
   // The full mode list: built-ins first, customs appended (canonical order). A fresh array so the
   // shared ALL_MODES constant is never mutated when `input.modes` was omitted.
   // Then each added brand's generated modes: high contrast (#4472 phase 3), and the light or dark it wasn't given

@@ -36,7 +36,7 @@ export type WallOpts = {
   /** Whether presets can be edited here (Light). */
   readonly editable: boolean;
   /** The words of an advisory, by its code (the page's own copy). */
-  readonly advisory: (half: PresetHalf, code: string) => string;
+  readonly advisory: (half: PresetHalf, code: string, preset: string) => string;
   /** Point one half's duration at `path`, or reset it with `undefined`. */
   readonly onStep: (preset: string, half: PresetHalf, path: string | undefined) => void;
   readonly onReset: (preset: string) => void;
@@ -118,7 +118,7 @@ const chosen = (mo: Theme['motion'], o: WallOpts, say: (t: string) => void): HTM
   all.setAttribute('aria-label', DETAILS_COPY.openAt(preset));
   all.append(h('span', 'p3-btn-label', DETAILS_COPY.open), glyph('chevr'));
   all.onclick = () => o.onDetails(preset);
-  for (const a of presetAdvisories(mo, currentMode).filter((x) => x.preset === preset)) box.append(hook(stateLine(o.advisory(a.half, a.code), 'warn'), 'preset-tweak-advisory'));
+  for (const a of presetAdvisories(mo, currentMode).filter((x) => x.preset === preset)) box.append(hook(stateLine(o.advisory(a.half, a.code, preset), 'warn'), 'preset-tweak-advisory'));
   box.append(all);
   return box;
 };

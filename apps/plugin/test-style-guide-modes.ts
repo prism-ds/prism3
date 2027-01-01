@@ -97,6 +97,16 @@ const wrongIn = (f: File, s: Any): string[] => {
   eq(modesText(g), 'The color sheets show Light and Dark. A color’s values in every other mode are on its variable.', '1: but not where the file has no Modes sheet');
 }
 
+{
+  // #7104: somebody renamed `dark`. The sheets still have it, under its own heading and with its values, and Figma is given its own collection to pin. Mutations in `style-guide.ts`: the collections as
+  // Figma has them → `renamed/…`; the stand-in pinned → the same, by the host's refusal.
+  const f = committed('harbor'), c = f.host.cols.find((x) => x.name === 'color') as Any, kept = JSON.stringify(c.modes.flatMap((m: Any) => [m.modeId, m.name]));
+  c.getSharedPluginData = (_: string, k: string) => (k === 'modes:names' ? kept : '');
+  c.modes[1].name = 'Night';
+  const r = await run(f, { types: ['color'] }), s = section(f, 'Colors in every mode');
+  eq([r.misses, r.unbound, shownText(blocks(s)[0].children[1]), cells(rowOf(s, 'color/text/brand')).map((x) => x.explicitVariableModes['VariableCollectionId:color']), wrongIn(f, s)], [[], 0, ['Light', 'Dark', 'HC light', 'HC dark'], ['color:0', 'color:1', 'color:2', 'color:3'], []], 'renamed/a mode somebody renamed: drawn as Dark, pinned to theirs');
+}
+
 // -- 2. two brands ---------------------------------------------------------------------------------------------------------
 const TWO = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
 {

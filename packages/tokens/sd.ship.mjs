@@ -60,7 +60,8 @@
  * lose them, so the engine writes `prism3.mobile.<mode>.media.tokens.json` for it, and that becomes a second rule, on
  * that mode's own selectors, after the shared one it ties with. In such a file the shared rule names the file's themes
  * rather than any `[data-theme]`, so an unknown name inside a brand keeps that brand's type (#5953). It is joined after every theme block, because it ties
- * with them too, and before reduced motion, with which it shares no name.
+ * with them too, and before reduced motion. A brand that points a motion preset elsewhere on phones (#1756) has that in
+ * the same file. Reduced motion still wins in either order: it re-points the steps themselves, which the phone's alias reads.
  *
  * A BRAND WITH A THEME OF THE SAME NAME. A theme called `mobile` or `reduced-motion` keeps `<mode>.css`, and the media
  * block ships beside it as `mobile.media.css` or `reduced-motion.media.css` (`mediaFile`). The joined file holds both.

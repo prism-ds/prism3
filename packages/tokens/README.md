@@ -120,6 +120,11 @@ h1 { font: var(--pds3-type-display-sm-max); }
 /* Nothing else to write: 48px from 768px up, 36px below. */
 ```
 
+**Motion on a phone (#1756).** A brand can point a motion preset at another duration step or curve on phones
+(`motionPersonality.phonePresets`). Its `mobile.css` then sets that preset's `-duration` and `-easing` under the same query,
+and `-transition` follows. Write the preset's name once. Reduced motion still wins. Prism3's own brand sets none, so this is
+for a file you build for your own brand.
+
 **Type in Arabic (#5510).** The CSS of a brand that sets Arabic type switches by the page's language. Prism3's own package has
 no Arabic, so this is for a file you build for your own brand with `cli.ts --css`.
 

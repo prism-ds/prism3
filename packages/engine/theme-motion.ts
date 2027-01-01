@@ -24,6 +24,9 @@ export type Bezier = [number, number, number, number];
 export type MotionPresetSlotsInput = { duration?: string; easing?: string; delay?: string };
 /** An arriving preset also takes `exit`, its closing half (#2857, Q-PT3 A), written with the same slots. */
 export type MotionPresetInput = MotionPresetSlotsInput & { exit?: MotionPresetSlotsInput };
+/** What a preset plays on a phone (Q-MH7 A, #1756): another step, and another easing role or curve. */
+export type MotionPhoneSlotsInput = { duration?: string; easing?: string };
+export type MotionPhoneInput = MotionPhoneSlotsInput & { exit?: MotionPhoneSlotsInput };
 export type MotionPersonality = {
   tempo?: 'snappy' | 'standard' | 'relaxed';   // scales the base duration ramp
   // Which CURVE each motion role resolves to, brand-wide (#522 follow-up). The per-mode re-point in
@@ -41,6 +44,9 @@ export type MotionPersonality = {
   // Absent entries keep the engine's default (`MOTION_PRESET_DEFAULTS`). An unknown preset, slot or target is
   // refused by name.
   presets?: Partial<Record<string, MotionPresetInput>>;
+  // What a preset plays on a phone instead (Q-MH7 A, #1756), by preset name: another step or curve of the shared scale,
+  // never a number. It reaches CSS only, under the phone query the type sizes use. Figma has no phone mode for motion.
+  phonePresets?: Partial<Record<string, MotionPhoneInput>>;
   // A brand's overrides of the engine's motion patterns (#2857, Q-PT15 A), per track: its preset, distance, start
   // scale and reduced kind, never which tracks exist. Keyed by pattern name, then by track key (`<element>.<property>`).
   // Checked and applied in `motion-patterns.ts`.
@@ -88,6 +94,8 @@ export type MotionAxis = {
   // Every preset (the ten of Q-MP2 A), resolved through the brand's mapping (#2857). Emitted to the tree as the
   // `motion.preset.<name>.*` alias tier (Q-MS1 A, Q-MS8 A), to Figma as published variables, and named in the sidecar.
   presets: MotionPreset[];
+  // The presets that play differently on a phone (Q-MH7 A, #1756), resolved as they play there. Absent when none does.
+  phonePresets?: MotionPreset[];
   // The motion patterns (#2857 phase 2, Q-PT1 A): what each component's motion moves, as tracks naming presets, with
   // the brand's track overrides applied (`motion-patterns.ts`). Set by the theme builders, beside the presets.
   patterns?: MotionPattern[];
@@ -103,8 +111,9 @@ export const EASING_ROLE_DEFAULTS = [
 ] as const;
 // The semantic duration scale, shortest to longest. `long`, `longer` and `longest` (#2857, Q-MP7 option 3) extend
 // it past `slower` for surface and choreographed moves, near where a reference brand's long motions cluster. Every
-// step scales with tempo, and each has a reduced twin at `min(full, 100ms)` (Q-MP17 A).
-const DURATION_BASE: Record<string, number> = { instant: 50, fast: 100, normal: 200, moderate: 300, slow: 500, slower: 800, long: 900, longer: 1100, longest: 1300 };
+// step scales with tempo, and each has a reduced twin at `min(full, 100ms)` (Q-MP17 A). `slowest` (Q-MH3 A, #1756)
+// is one step past `longest`, for the moves that are longer than it; no preset defaults to it.
+const DURATION_BASE: Record<string, number> = { instant: 50, fast: 100, normal: 200, moderate: 300, slow: 500, slower: 800, long: 900, longer: 1100, longest: 1300, slowest: 1500 };
 /** The steps of the semantic duration scale, shortest to longest: what a preset may map to. Loop periods are not steps. */
 export const DURATION_STEPS: readonly string[] = Object.keys(DURATION_BASE);
 /** Reduced motion (Q-MP17 A, closing #3484 and #3493): every step's reduced twin is `min(full, REDUCED_CAP_MS)`, a
@@ -135,9 +144,10 @@ export const SPRINGS: Readonly<Record<string, { damping: number; stiffness: numb
 };
 /** The delay steps (G6 B): how long a tooltip or a busy indicator waits before it shows, and the least time a shown
  *  one stays, so a fast result flashes nothing. Perception thresholds, not pace: the same at every tempo. */
-export const MOTION_DELAYS: Readonly<Record<string, number>> = { show: 400, 'min-show': 500, hide: 300, skip: 300 };
+export const MOTION_DELAYS: Readonly<Record<string, number>> = { show: 400, 'min-show': 500, hide: 300, skip: 300, hold: 2000 };
 // `hide` (Q-PT13 A): how long a tooltip stays after the pointer leaves, so the pointer can move onto it (WCAG 1.4.13).
 // `skip` (Q-PT14 A): after one tooltip closes, how long the next shows at once, with no delay and no animation.
+// `hold` (Q-MH10 A, #1756): how long a swapped label, such as a confirmation, stays before the first one returns.
 /** The eleventh preset's name (#2857, Q-PT4 A). The preset is approved; its NAME is still the owner's (the field
  *  offers the KB's "pop", `popup` and `contextual`), so it lives in this one constant: renaming it is mechanical. */
 export const QUICK_ARRIVAL_PRESET = 'pop';
@@ -158,7 +168,8 @@ export const MOTION_DISTANCE_NAMES: readonly string[] = ['nudge'];
  * - draw: a line drawn on → `slow`, in place; it has an exit half, the line leaving by its other end (Q-MH2 A). Under
  *   reduced motion it fades (owner decision, 2026-11-20).
  * - surface: a dialog, sheet or drawer arriving → `moderate`, arriving.
- * - expand: a height change → `normal`, in place (owner decision, 2026-11-20).
+ * - expand: a height change → `normal`, in place (owner decision, 2026-11-20). Its exit half is timed the same
+ *   until a brand sets it (Q-MH3 A).
  * - step: a carousel advancing one item → `moderate`, in place.
  * - settle: a moved thing coming to rest → `slow`, arriving.
  * - pop (the name is a placeholder, `QUICK_ARRIVAL_PRESET`; Q-PT4 A): a small surface or element arriving quickly, such
@@ -180,8 +191,11 @@ export const MOTION_PRESET_DEFAULTS: readonly { preset: string; step: string; ro
   { preset: 'press', step: 'instant', role: 'default' },
 ];
 /** The presets that bring something in, each with an exit half (#2857, Q-PT3 A). An in-place preset has none: it
- *  plays the same both ways (an accordion collapses on `expand`). */
-export const ARRIVING_PRESETS: readonly string[] = ['fade', 'reveal', 'draw', 'surface', 'settle', QUICK_ARRIVAL_PRESET];
+ *  plays the same both ways. `expand` has one since Q-MH3 A (#1756): an accordion collapses on it. */
+export const ARRIVING_PRESETS: readonly string[] = ['fade', 'reveal', 'draw', 'surface', 'settle', QUICK_ARRIVAL_PRESET, 'expand'];
+/** The presets whose exit half defaults to the opening's own step and role, not one step shorter on `exit`: a brand
+ *  can set the closing apart, and until it does the closing is timed as it was before it had a half of its own. */
+export const EVEN_EXIT_PRESETS: readonly string[] = ['expand'];
 /** An exit half's default step: one shorter than its entrance (rule R3), never below the first step. */
 export const exitStepOf = (step: string): string => DURATION_STEPS[Math.max(0, DURATION_STEPS.indexOf(step) - 1)]!;
 /** REDUCED OUTPUT DROPS SPRINGS (Q-MH6 A, #1756): the curve role a spring-eased half takes under reduced motion in
@@ -341,8 +355,65 @@ const resolvePreset = (d: { preset: string; step: string; role: string }, given:
   const gx = (ge ?? {}) as Record<string, unknown>;
   for (const k of Object.keys(gx)) if (!(PRESET_SLOTS as readonly string[]).includes(k))
     throw new Error(`${at}.exit: unknown slot '${k}' (have: ${PRESET_SLOTS.join(', ')}; the reduced duration follows the duration)`);
-  const exitStep = exitStepOf('step' in own.duration ? own.duration.step : d.step);
-  return { preset: d.preset, ...own, exit: resolveHalf(`${at}.exit`, { step: exitStep, role: 'exit' }, gx, easing, springs, roles) };
+  const opening = 'step' in own.duration ? own.duration.step : d.step;
+  if (!EVEN_EXIT_PRESETS.includes(d.preset))
+    return { preset: d.preset, ...own, exit: resolveHalf(`${at}.exit`, { step: exitStepOf(opening), role: 'exit' }, gx, easing, springs, roles) };
+  // An even exit starts as the opening resolved, a brand's re-points included, and the exit half's own slots win. A
+  // spring's settle time goes with its spring (the spring rule), so a re-pointed exit easing drops the opening's.
+  const inherited = { ...g, exit: undefined } as Record<string, unknown>;
+  delete inherited.exit;
+  // Both ways, so no pick the editor offers is refused: an exit easing set here brings its own duration (a spring's
+  // settle time, or a step in place of an inherited one), and an exit step set here drops an inherited spring.
+  const isSpring = (v: unknown, prefix: string): boolean => typeof v === 'string' && v.startsWith(prefix);
+  if (gx.easing !== undefined && (isSpring(gx.easing, 'spring.') || isSpring(inherited.duration, 'spring-duration.'))) delete inherited.duration;
+  if (gx.easing === undefined && isSpring(gx.duration, 'duration.') && isSpring(inherited.easing, 'spring.')) delete inherited.easing;
+  return { preset: d.preset, ...own, exit: resolveHalf(`${at}.exit`, { step: opening, role: d.role }, { ...inherited, ...gx }, easing, springs, roles) };
+};
+
+/** The slots a brand may set for a phone (Q-MH7 A, #1756). */
+export const PHONE_SLOTS = ['duration', 'easing'] as const;
+/** What each phone slot accepts: a step, and a role or a curve. No spring: a DTCG overlay can't hold one (#642). */
+export const phoneTargets = (easing: Record<string, unknown>, roles: readonly string[]): { duration: string[]; easing: string[] } => {
+  const all = presetTargets(easing, {}, roles);
+  return { duration: all.duration, easing: all.easing };
+};
+/**
+ * THE PRESETS AS A PHONE PLAYS THEM (Q-MH7 A, #1756): only those that end up different. The phone's slots are laid over
+ * the brand's own and the preset is resolved again, so what follows the opening on desktop follows it on a phone: the
+ * reduced twin, and a closing half the brand hasn't set. A spring and its settle time go together, so a phone slot that
+ * replaces one drops the other, and the preset's default takes its place.
+ */
+const resolvePhonePresets = (p: MotionPersonality, presets: readonly MotionPreset[], easing: Record<string, Bezier>,
+  springs: Record<string, { damping: number; stiffness: number }>, roles: readonly string[]): MotionPreset[] => {
+  const targets = phoneTargets(easing, roles);
+  const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+  const checked = (at: string, v: unknown, arriving: boolean): Record<string, unknown> => {
+    const slots = [...PHONE_SLOTS, ...(arriving ? ['exit'] : [])];
+    if (!isObj(v)) throw new Error(`${at}: what a preset plays on a phone is an object of slots, { ${slots.join(', ')} } (got ${JSON.stringify(v)})`);
+    for (const k of Object.keys(v)) if (!slots.includes(k)) throw new Error(`${at}: unknown slot '${k}' (have: ${slots.join(', ')})`);
+    for (const k of PHONE_SLOTS) if (v[k] !== undefined && !targets[k].includes(v[k] as string))
+      throw new Error(`${at}.${k}: a phone takes one of ${targets[k].join(', ')} (got ${JSON.stringify(v[k])})`);
+    return v;
+  };
+  const over = (own: Record<string, unknown>, phone: Record<string, unknown>): Record<string, unknown> => {
+    const out = { ...own };
+    const starts = (k: string, lead: string): boolean => typeof out[k] === 'string' && (out[k] as string).startsWith(lead);
+    if (phone.duration !== undefined && starts('easing', 'spring.')) delete out.easing;
+    if ((phone.easing !== undefined || phone.duration !== undefined) && starts('duration', 'spring-duration.')) delete out.duration;
+    for (const k of PHONE_SLOTS) if (phone[k] !== undefined) out[k] = phone[k];
+    return out;
+  };
+  return Object.entries(p.phonePresets ?? {}).flatMap(([name, given]) => {
+    const at = `motionPersonality.phonePresets.${name}`;
+    const d = MOTION_PRESET_DEFAULTS.find((x) => x.preset === name);
+    if (!d) throw new Error(`motionPersonality.phonePresets: unknown preset '${name}' (have: ${MOTION_PRESET_DEFAULTS.map((x) => x.preset).join(', ')})`);
+    const phone = checked(at, given, ARRIVING_PRESETS.includes(name));
+    const exit = phone.exit === undefined ? {} : checked(`${at}.exit`, phone.exit, false);
+    const own = (p.presets?.[name] ?? {}) as Record<string, unknown>;
+    const ownExit = (own.exit ?? {}) as Record<string, unknown>;
+    const onPhone = resolvePreset(d, { ...over(own, phone), ...(ARRIVING_PRESETS.includes(name) ? { exit: over(ownExit, exit) } : {}) }, easing, springs, roles);
+    return JSON.stringify(onPhone) === JSON.stringify(presets.find((x) => x.preset === name)) ? [] : [onPhone];
+  });
 };
 
 /** THE FILE'S DURATION STEPS (#4472, docs/47 §4.3, owner Q-BL3 A, 2026-12-11): every millisecond value a file's own
@@ -399,10 +470,12 @@ export const buildMotion = (p: MotionPersonality = {}): MotionAxis => {
     return { role: r.role, curve: picked ?? r.curve };
   });
   const roles = EASING_ROLE_DEFAULTS.map((r) => r.role);
+  const presets = MOTION_PRESET_DEFAULTS.map((d) => resolvePreset(d, p.presets?.[d.preset], easing, spring, roles));
+  const phonePresets = resolvePhonePresets(p, presets, easing, spring, roles);
   return {
     tempo, duration, durationReduced, easing, brandCurves, spring,
     springSettle: Object.fromEntries(Object.entries(spring).map(([k, v]) => [k, springSettleMs(v)])), stagger: round5(40 * f), delay: { ...MOTION_DELAYS },
     easingRoles,
-    presets: MOTION_PRESET_DEFAULTS.map((d) => resolvePreset(d, p.presets?.[d.preset], easing, spring, roles)),
+    presets, ...(phonePresets.length ? { phonePresets } : {}),
   };
 };

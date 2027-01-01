@@ -5,6 +5,7 @@
 import { sourceIdOf } from '@prism3/engine';
 import { componentDefs, componentSpec, rtlSpec, type ComponentDef } from '@prism3/engine/components';
 import { RTL_CHOICES_DATA } from '../../studio/src/state/rtl-choices-data';
+import { agentFacts } from './agent-facts';
 import type { ComponentFacts } from './component-facts-model';
 import { definitionOrder, specOfFacts } from './component-read';
 import type { RecordFacts } from './component-records-model';
@@ -29,5 +30,6 @@ export const sheetRead = (facts: ComponentFacts, records: RecordFacts, materiali
   // A part kept out of the published library (`_rtl/field-label`) is drawn, and is not one to use.
   const set = listed ? `rtl/${def!.id}` : turned && !turned.name.startsWith('_') ? turned.name : undefined;
   return { read, ...(facts.key ? { key: facts.key } : {}), status: statusOf(records, spec && (itself ? [] : compareToDefinition(spec, read, records.retained))), print: printText(fingerprintOf(read)), ours, spec: ours && spec ? { ...spec, ...(itself ? { name: `${spec.name} (right to left)` } : {}) } : null,
+    ...(ours && spec && !itself ? { agents: agentFacts(def!) } : {}),
     ...(changes ? { rtl: { spec: changes, ...(set ? { set } : {}), ...(turned ? { members: turned.members } : {}) } } : {}) };
 };

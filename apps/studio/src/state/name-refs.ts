@@ -85,6 +85,15 @@ const heldOverrides = (b: BrandInput, name: string): string[] => {
       .map(([role]) => role)))];
 };
 
+/** Run `write` on each added mode's import record (#6876) as if it were a brand with that one mode, so the rows below reach it too. */
+const inImported = (b: BrandInput, write: (one: BrandInput) => void): void => {
+  for (const { imported } of b.customModes ?? []) {
+    if (!isObj(imported)) continue;
+    const fields = ['modePalettes', 'surfaces', 'overrides', 'modeAnchors'].filter((k) => isObj(imported[k as keyof typeof imported]));
+    write(Object.fromEntries(fields.map((k) => [k, { mode: imported[k as keyof typeof imported] }])) as unknown as BrandInput);
+  }
+};
+
 export const PALETTE_REFS: readonly NameRef[] = [
   {
     field: 'actionPalette', kind: 'palette',
@@ -235,6 +244,13 @@ export const PALETTE_REFS: readonly NameRef[] = [
     effects: (b, x) => Object.entries(b.glassRoles ?? {}).filter(([, g]) => paletteOfStep(g.palette) === x)
       .map(([n]) => `The ${n} glass is drawn from it — the color can't be removed until the glass is re-picked.`),
   },
+  {
+    // What an added brand's design.md last gave its modes (#6876): a record, so it follows a rename and holds no color.
+    field: 'customModes[].imported', kind: 'palette',
+    rename: (b, p, n) => inImported(b, (one) => { for (const r of PALETTE_REFS) if (r.field !== 'customModes[].imported') r.rename(one, p, n); }),
+    remove: () => {},
+    effects: () => [],
+  },
 ];
 
 // ── column rows ─────────────────────────────────────────────────────────────────────────────────
@@ -347,6 +363,12 @@ export const COLUMN_REFS: readonly NameRef[] = [
     remove: () => {},
     effects: (b, x) => Object.entries(b.glassRoles ?? {}).filter(([, g]) => roleNamesColumn(g.role, x))
       .map(([n]) => `The ${n} glass is drawn from its button set — the color can't be removed until the glass is re-picked.`),
+  },
+  {
+    field: 'customModes[].imported', kind: 'column',
+    rename: (b, p, n) => inImported(b, (one) => { for (const r of COLUMN_REFS) if (r.field !== 'customModes[].imported') r.rename(one, p, n); }),
+    remove: () => {},
+    effects: () => [],
   },
 ];
 

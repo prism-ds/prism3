@@ -53,8 +53,9 @@ export const handoffBrands = (dir = OUT_DIR): string[] =>
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
 /** A committed brand's handoff, read from `dir`: its base file, the overlay of each mode shadcn needs, its CSS-only
- *  source (`<brand>.css-only.json`, #4628), which holds a spring-eased preset's curve, and its web base
- *  (`<brand>.web.base.tokens.json`), which holds each typeface's fallback list (#5998). */
+ *  source (`<brand>.css-only.json`, #4628), which holds a spring-eased preset's curve, its web base
+ *  (`<brand>.web.base.tokens.json`), which holds each typeface's fallback list (#5998), and its phone overlay
+ *  (`<brand>.mobile.media.tokens.json`), which holds the presets that play differently there (#1756). */
 export const readHandoff = (brand: string, dir = OUT_DIR): Handoff => {
   const read = (f: string): Tree => JSON.parse(readFileSync(join(dir, f), 'utf8')) as Tree;
   const overlays: Array<{ mode: string; tree: unknown }> = [];
@@ -70,7 +71,8 @@ export const readHandoff = (brand: string, dir = OUT_DIR): Handoff => {
   const cssOnly = `${brand}.css-only.json`;
   const web = `${brand}.web.base.tokens.json`;
   if (!existsSync(join(dir, web))) throw new Error(`${brand}: no ${web} in the handoff`);
-  return handoffOf(brand, read(`${brand}.base.tokens.json`), overlays, existsSync(join(dir, cssOnly)) ? read(cssOnly) : {}, read(web), brands);
+  const phone = `${brand}.mobile.media.tokens.json`;
+  return handoffOf(brand, read(`${brand}.base.tokens.json`), overlays, existsSync(join(dir, cssOnly)) ? read(cssOnly) : {}, read(web), brands, existsSync(join(dir, phone)) ? read(phone) : {});
 };
 
 /** Writes `<out>/shadcn/<brand>.css` and `<brand>.registry-item.json` for every brand in `handoffDir`. */

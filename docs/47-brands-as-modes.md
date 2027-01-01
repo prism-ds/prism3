@@ -148,6 +148,14 @@ named, and nothing is renamed. The refusal reads as the copy-B draft: "the file 
 'harbor-light', the name harbor's light mode takes, so harbor is not added. Rename or remove that mode, then add harbor
 again." The brand is recognized by its record (§2.16), not by its name.
 
+**What somebody changed on the brand's modes stays (#6876; the owner is asked on its PR).** Updating in place reads two ways where a
+page color, an override or a brand setting was changed in the file, and this decision settles neither, so the file's is kept. Each mode
+records what its design.md last gave it (`customModes[].imported`). A setting that differs from the record was changed in the file: it
+stays, and the add names it. Every other one takes the new design.md's value. A setting the engine refuses beside the new design.md
+takes its value and is named too (`addBrand`, `packages/engine/brand-mode.ts`). With no record, as for a brand made in Studio, nothing says who set a
+value, so each one the file has stays and is named, on that add and on every later one. Each one the design.md sets and the file's mode
+lacks is taken, and named too (`brought`): somebody may have turned it off. The brand's own colors still change to match the design.md, and the add names them (Q-PG.3 A, #6781).
+
 ### 2.16 Decided (2026-12-09, #4472): a `brand` layer under today's collections, with one mode per brand, named after the brand
 
 Owner, #4472 comments 7561990911 and 7562207972, settling the collection model left open on 2026-11-29 (§4 F, K).

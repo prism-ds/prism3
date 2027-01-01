@@ -32,7 +32,10 @@
  *     so a client's own `sm` is a collision to expect, and the executor skips that one size rather than
  *     this refusing the whole apply. It judges by the mark and the signature alone (`isPrism3GridStyle`).
  *   · VARIABLE — no marker of its own: it is judged by its collection, plus a `resolvedType` check against
- *     the type the plan writes, which is the conflict that throws. `provenance.ts` says why.
+ *     the type the plan writes, which is the conflict that throws. `provenance.ts` says why. AND ONE A PERSON MADE in a
+ *     collection of Prism3's, under a name Theme writes now (#7105): one the last Theme didn't leave (`heldIds`), with neither
+ *     a description nor a code name, which Theme gives each of its own. One a person described can't be told from one an
+ *     agent pasted, so it isn't claimed to be theirs; nor is any in a file with no stamp, from before #6009.
  *
  * **THE LEGACY PRESUMPTION, and it is a deliberate deviation worth reviewing** — the same one
  * `stampOwnedModes` makes, for the same reason. A file Prism3 themed BEFORE #1581 carries no stamp on any
@@ -59,9 +62,10 @@
  */
 import type { BrandSize } from './brand-size';
 import { type WritePlan, type FloatCollectionPlan, type VarCollectionPlan, type StylesPlan, type GridStylePlan, type TextStylePlan, renameMap, validateRenameMap, planCollectionRenames, isRefusal, type RenameMap, CORE_COLLECTION, BRAND_COLLECTION } from '@prism3/engine/figma';
-import { claimModes, modesAsideOf, ownedModeIds, replacesOnRetype, type VarCollection } from './write-figma';
+import { claimModes, modesAsWritten, modesAsideOf, ownedModeIds, replacesOnRetype, type VarCollection } from './write-figma';
 import { isEngineDescription, type StyleKind } from './prune-figma';
 import { isMarkedOwned, type Markable } from './provenance';
+import { heldIds } from './held-ids';
 
 export type VarType = 'COLOR' | 'FLOAT' | 'STRING' | 'BOOLEAN' | 'TIMING' | 'EASING';
 
@@ -79,7 +83,7 @@ export type PreflightStyle = { name: string; description: string } & Pick<Markab
 /** The read-only slice of `figma` the pre-flight needs. The real `figma` satisfies each piece. */
 export interface PreflightApi {
   getLocalVariableCollectionsAsync(): Promise<VarCollection[]>;
-  getLocalVariablesAsync(): Promise<{ name: string; variableCollectionId: string; resolvedType: VarType }[]>;
+  getLocalVariablesAsync(): Promise<{ id?: string; name: string; variableCollectionId: string; resolvedType: VarType; description?: string; codeSyntax?: object }[]>;
   getLocalEffectStylesAsync(): Promise<PreflightStyle[]>;
   getLocalPaintStylesAsync(): Promise<PreflightStyle[]>;
   getLocalGridStylesAsync(): Promise<PreflightStyle[]>;
@@ -191,6 +195,13 @@ export const preflightApply = async (
   // through the rename pre-pass, then first-by-name (`upsertCollection`'s `find`).
   const moves = collectionMoves(collections.map((c) => c.name), map);
   const vars = await api.getLocalVariablesAsync();
+  // #7105: asked only of one with neither a description nor a code name, which every variable Theme writes has.
+  let held: ReadonlySet<string> | null | undefined;
+  const aPersons = (v: { id?: string; description?: string; codeSyntax?: object }): boolean => {
+    if (v.id === undefined || v.description !== '' || Object.keys(v.codeSyntax ?? {}).length) return false;
+    if (held === undefined) held = heldIds(api.root);
+    return held !== null && !held.has(v.id);
+  };
   const seen = new Set<string>();
   for (const group of plan.variables) {
     const current = moves.get(group.collection) ?? group.collection;
@@ -208,7 +219,7 @@ export const preflightApply = async (
       // The one mismatch Apply resolves (#2412, Q293 A): a stamped `motion` collection's FLOAT, replaced as TIMING.
       if (v && v.resolvedType !== row.type && !replacesOnRetype(group.collection, stamped(col), v.resolvedType, row.type)) {
         conflicts.push({ kind: 'variable', name: row.name, detail: `is ${v.resolvedType} in "${current}"; Prism3 writes ${row.type}`, collection: group.collection });
-      }
+      } else if (v && aPersons(v)) conflicts.push({ kind: 'variable', name: row.name, detail: 'already in this file, not created by Prism3', collection: group.collection });
     }
   }
 
@@ -260,7 +271,7 @@ export const modesNeededBy = (plan: PreflightPlan, collections: readonly VarColl
     const names = [...set];
     const col = collections.find((c) => c.name === (moves.get(name) ?? name));
     if (!col) { if (names.length > 1) out.push({ collection: name, needed: names.length }); continue; }
-    const claimed = claimModes(col.modes, names);
+    const claimed = claimModes(modesAsWritten(col), names);
     for (const m of modesAsideOf(col, names)) claimed.delete(m.from);   // #5279: a person's mode keeps its place, and Prism3's is new
     let missing = names.filter((n) => !claimed.has(n)).length;
     if (missing && col.modes.length === 1 && !names.includes(col.modes[0].name)) missing--;

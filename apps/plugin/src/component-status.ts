@@ -42,10 +42,10 @@ export const STATUS_WORDS = {
   /** DRAFT. */
   why: {
     library: 'The brand settings it was built with are in the library file.',
-    unnamed: 'It comes from a library and carries no Prism3 record here.',
-    renamed: 'Prism3 built it, and no definition has this name.',
-    unrecorded: 'No full record of how Prism3 built it.',
-    nameOnly: "It has a Prism3 component's name, and no record of who built it.",
+    unnamed: 'It comes from a library and carries no record of its build here.',
+    renamed: 'It was built from a definition, and none has this name now.',
+    unrecorded: 'No full record of how it was built.',
+    nameOnly: 'It has the name of a component in this system, and no record of who built it.',
     damaged: 'Some variants draw differently from what they are set to, or link to one that is gone. An update repairs them.',
     partWay: 'An update stopped before it finished.',
     absent: 'Variants in the definition are missing here.',
