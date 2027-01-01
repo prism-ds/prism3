@@ -22,11 +22,13 @@ It is driven from the panel (the **Style guide** step) and from the agent link (
 
 **Options.** Every one is optional, so `{}` draws every table the built phases draw.
 
+**From the agent link, only the tables the file keeps** (#5410, owner decision 2026-12-31): Docs › Style guides' choice, None, All or Chosen. `{}` draws those, and on None it is refused. If a table asked for, by `tables`, `collections` or `types`, is one the file doesn't keep, the whole command is refused before anything is written, and the answer gives the `style-guide-select` request that adds it (`agentStyleGuide` in `main.ts`). The panel and Update file call the generator directly.
+
 | Option | What it does |
 |---|---|
 | `collections` | Collection names, in any case. Absent: every collection. |
 | `types` | Token types, in any case. Absent: every type phases 1–2 draw (`PHASE_TYPES`: `color`, `dimension`, `borderWidth`, `opacity`, `fontFamily`, `fontSize`, `fontWeight`, `lineHeight`, `letterSpacing`, `typography`, `shadow`, `gradient`; `borderWidth` and `opacity` since #2353 batch 1, `shadow` and `gradient` since batch 2a). A later-phase type is named in the report ("motion: not in this phase — this phase draws color, dimension, …"). |
-| `tables` | Table keys, `<type>\|<collection id>\|<group path>` (#1778). Absent: every table. A key that matches no table is reported by name and the run is not a pass. A filtered run covers only the tables it draws (§6). The panel sends the keys of the tables chosen in its list. The agent link takes keys only: it refuses a title, an empty list and an empty name as `bad-args`, and the refusal says how to list the keys. Choosing by typed title was removed from both (#5404, owner decision 2026-12-14); the run's own filter still matches a title, which neither caller sends. |
+| `tables` | Table keys, `<type>\|<collection id>\|<group path>` (#1778). Absent: every table; from the agent link, every table the file keeps. A key that matches no table is reported by name and the run is not a pass. A filtered run covers only the tables it draws (§6). The panel sends the keys of the tables chosen in its list. The agent link takes keys only: it refuses a title, an empty list and an empty name as `bad-args`, and the refusal says how to list the keys. Choosing by typed title was removed from both (#5404, owner decision 2026-12-14); the run's own filter still matches a title, which neither caller sends. |
 | `valueFormat` | `hex` (default), `rgba`, `hsl` or `hsb`. |
 | `display` | The color specimen: `auto` (default, from each token's role), or one swatch type for every row. |
 | `aliases` | The token each value comes from, on color, gradient, grid and font-variable sheets. Default on. |

@@ -26,7 +26,8 @@ import { isIssueUrl } from '../../studio/src/state/report';
 // #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
 import { blockedDueOf, checkScopeOf, defaultTicks, queueListOf, recheckFirst, updateDefsOf } from '../../studio/src/state/update-scope';
 // #4994 PR B: Docs › Style guides' own record rules, for the agent's `style-guide-select`.
-import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter, savedOf, selectionOf, addKindOf, withAdded, withChoice, type GuidesChoice, type SavedStyleGuide } from '../../studio/src/state/style-guides';
+import { guidesChoiceOf, guidesDrawOptions, guidesRunOf, readSaved, recordAfter, savedOf, selectionOf, addKindOf, withAdded, withChoice, type GuidesChoice, type SavedStyleGuide } from '../../studio/src/state/style-guides';
+import { planStyleGuide } from './style-guide';
 import { onUiMessage, postToUi } from './bridge-main';
 import { assertNever } from './messages';
 import { restorePlacement, stripPlacement } from './window-place';
@@ -3530,6 +3531,41 @@ const savedContract = (): { contract: SgContract | null; note: string; brand?: s
  *  when a run starts, so a cancel sent while nothing ran cannot stop the next run. */
 let styleGuideStop = false;
 
+/** #5410 (owner decision 2026-12-31, A): an agent's `style-guide` draws only the tables the file's choice keeps, as its
+ *  `draw-specs` does (`specsRefusal`). One left out, by key or through `collections` or `types`, refuses the whole command here,
+ *  before the version is saved or a layer written. With none of the three it draws the kept ones. The panel and Update file draw
+ *  through `styleGuide` itself: Docs holds its own button off, and Update file also redraws what is drawn outside Chosen (#5411). */
+const agentStyleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise<void> => {
+  if (sink === uiSink) return styleGuide(options, sink);
+  try {
+    const { catalog, cat } = await readGuides();
+    const { choice, list } = guidesChoiceOf(cat, guidesNow());
+    if (choice !== 'all') {
+      const kept = cat.tables.map((t) => t.key).filter((k) => choice === 'chosen' && list.includes(k));
+      const named = !!(options.tables || options.collections || options.types);
+      const asked = named ? planStyleGuide(catalog, savedContract().contract, options).tables.map((t) => t.key) : kept;
+      const refusal = guidesRefusal(cat, kept, asked, named);
+      if (refusal) return sink.post({ type: 'style-guide-result', ok: false, headline: '✗ no style guides drawn', summary: refusal.join(' '), lines: withBuildLine(refusal) });
+      // Every table kept is a run with no filter, as the panel sends it (`drawOptions`): only that one finds retired tables.
+      if (!named && kept.length < cat.tables.length) options = { ...options, tables: kept };
+    }
+  } catch (e) {
+    const failure = `style guide failed: ${failureDetail(e)}`;
+    return sink.post({ type: 'style-guide-result', ok: false, headline: '✗ style guide failed', summary: appendBuildNote(failure, BUILD_LABEL), lines: withBuildLine([failure]) });
+  }
+  return styleGuide(options, sink);
+};
+/** Why the file's choice keeps a draw of `asked` back, then how to add what is missing; null when it doesn't. The add keeps the
+ *  selected tables in view and drops the others in view, so the request names the kept ones too. DRAFT. */
+const guidesRefusal = (cat: Awaited<ReturnType<typeof readStyleGuideCatalog>>, kept: readonly string[], asked: readonly string[], named: boolean): string[] | null => {
+  const out = asked.filter((k) => !kept.includes(k));
+  if (named ? !out.length : kept.length) return null;
+  const why = kept.length ? `This file doesn't keep these style guide tables: ${out.join(', ')}.` : 'This file keeps no style guides.';
+  const tables = cat.tables.map((t) => t.key).filter((k) => kept.includes(k) || out.includes(k));
+  const [how, add] = named ? ['Add the tables you asked for', JSON.stringify({ tables, view: null, add: true })] : ['Keep every table', '{"choice":"all"}'];
+  return [`${why} Nothing was drawn.`, `${how} with style-guide-select ${add}, or choose sheets in Docs › Style guides, then draw again.`];
+};
+
 const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise<void> => {
   styleGuideStop = false;
   try {
@@ -3732,7 +3768,9 @@ const guidesNone = (): boolean => guidesNow()?.choice === 'none';
  *  #4882: the variables and styles are read in batches, the thread handed back between them (`readCatalog`). `check` throws to
  *  end that read. A caller without one needs its answer whatever happens, so a write starting between two batches ends the
  *  batches, and the whole is read again in one turn, as every read was before. */
-const readStyleGuideCatalog = async (known?: FileRead, check?: () => void) => {
+const readStyleGuideCatalog = async (known?: FileRead, check?: () => void) => (await readGuides(known, check)).cat;
+/** That catalog, with the variables and styles it was planned from. */
+const readGuides = async (known?: FileRead, check?: () => void) => {
   {
     // #3170: whether Set up file has run, from the file's read a page per turn (shared with one already going), never a
     // search of the whole file in one turn. #4882: Docs' state hands in the read it has.
@@ -3746,11 +3784,12 @@ const readStyleGuideCatalog = async (known?: FileRead, check?: () => void) => {
     const { catalog } = await readWith(pace).catch((e: unknown) => { if (check || e !== OVER) throw e; return readWith(); });
     await hand.every();
     check?.();
-    return catalogFor(catalog, savedContract().contract, isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]),
+    const cat = catalogFor(catalog, savedContract().contract, isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]),
       // #4762: the token pages too, every one loaded by the read above, so each table says whether the file holds it and
       // whether a run would redraw it (Update file offers Style guides from that).
       figma.root.children as unknown as Parameters<typeof catalogFor>[3],
       await behindSections(figma.root.children as unknown as Parameters<typeof behindSections>[0], handBack(), cardSetsIn(read)));
+    return { catalog, cat };
   }
 };
 
@@ -4265,7 +4304,7 @@ export const ACTIONS: AgentActions = {
   applyTheme: guarded('apply-theme', thenRestamp(applyTheme)),
   buildComponents: thenTellSet(guarded('build-components', buildComponents)),
   fileSetup: guarded('file-setup', fileSetup),
-  styleGuide: guarded('style-guide', styleGuide),
+  styleGuide: guarded('style-guide', agentStyleGuide),
   prune: guarded('prune', prune, (confirm) => confirm),
   seedFromFile,
   updateComponents: guarded('build-components', updateComponents),
