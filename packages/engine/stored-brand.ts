@@ -23,6 +23,8 @@
  *     anchors, because the build refuses an old icon name ahead of them.
  *   - #1756 (Q-MH13 A): `motionPersonality.brandOnly`, a brand's own stored motion numbers, is dropped. Nothing read
  *     them, so no motion changes. Before anything that builds the brand, which refuses the group.
+ *   - #1756 (Q-MH2 A): an exit track saved on `preset.draw` takes `preset.draw.exit`, its closing half now. The engine
+ *     refuses an exit on an arriving preset's opening, and Studio offered this pick before.
  *   - #4206 (owner decision A, 2026-11-19): `typography.links: []` (refused since #3707) is dropped, so the default applies.
  *   - #5068: a `typography.links` without bare `body` and `caption` (refused since #4040) gets both back, first, with every
  *     other entry kept in its stored order. A sized one (`body.lg`) goes, since the bare one covers its size.
@@ -41,6 +43,7 @@
  */
 import { brandTheme, type BrandInput } from './theme';
 import { withoutBlanks } from './brand-shape';
+import { MOTION_PATTERNS } from './motion-patterns';
 import { migrateIconNames, type IconNameMigration } from './icon-map';
 import { raiseMinViewport } from './min-viewport';
 import { resolveAllModes } from './modes';
@@ -56,6 +59,7 @@ export type StoredRepair =
   | { readonly kind: 'radio-dot'; readonly from: unknown; readonly to: number }
   | { readonly kind: 'brand-only'; readonly names: readonly string[] }
   | { readonly kind: 'link-rest' }
+  | { readonly kind: 'draw-exit' }
   | { readonly kind: 'links-empty' }
   | { readonly kind: 'links-required' }
   | { readonly kind: 'min-viewport'; readonly from: number; readonly to: number }
@@ -134,6 +138,16 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
     repairs.push({ kind: 'brand-only', names: isObj(mp.brandOnly) ? Object.keys(mp.brandOnly) : [] });
     delete mp.brandOnly;
     if (!Object.keys(mp).length) delete b.motionPersonality;
+  }
+
+  const patterns = isObj(b.motionPersonality) ? b.motionPersonality.patterns : undefined;
+  for (const [name, tracks] of isObj(patterns) ? Object.entries(patterns) : []) {
+    if (MOTION_PATTERNS.find((p) => p.name === name)?.half !== 'exit' || !isObj(tracks)) continue;
+    for (const track of Object.values(tracks)) {
+      if (!isObj(track) || track.preset !== 'preset.draw') continue;
+      track.preset = 'preset.draw.exit';
+      repairs.push({ kind: 'draw-exit' });
+    }
   }
 
   const t = b.typography;

@@ -12,3 +12,6 @@ counts as used (`PATTERNS_WITHOUT_COMPONENT`): without that, the four presets wo
 `prism3-ai-metadata/0.12` while this was open, so this one is 0.13.
 
 **The agent paste path.** With the new preset the one "motion presets" script came within 2,000 characters of its 45,000 ceiling (`test-mcp-paste.ts`, the headroom arms: 1,885 to 1,961 left). The pass is now sliced like the other packed passes, labeled `motion presets i/n`. Putting it back into one script fails those arms by name.
+
+**A saved exit on `draw` opens.** `draw` became an arriving preset, so an exit track saved on `preset.draw` is repaired
+to `preset.draw.exit` at load, and the load says so, since that half is shorter.
