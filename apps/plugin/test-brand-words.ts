@@ -18,6 +18,7 @@
  *   forget that a place was taken away                                → `taken away/…`
  *   take a place for empty by its words alone (`isBlank`)             → `not empty/…`
  *   load one font for a text in two, in the guide                     → `guide/…`
+ *   ask a new place for the definition's words, not what its part shows → `part/…`
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -171,6 +172,23 @@ console.log('\nthe guide\n');
     if (there(f).length !== 3) wrong.push(`${d.id}: ${there(f)}`);
   }
   is([wrong, two > 0], [[], true], `guide/its code fills About, When to use and When not to use on every component, ${two} of them in two fonts`);
+}
+
+console.log('\nparts that can’t show our words\n');
+for (const [what, when] of [['before the first draw', 0], ['after it', 1]] as const) for (const layers of [['Description'], ['Title'], ['Title', 'Description']]) {
+  // What a place says can be less than the definition's words, and it's still ours: counted over three redraws, here and in Earlier docs.
+  const f = await file(), spoil = (): void => { for (const c of f.host.pages.flatMap((p: Any) => p.findAll((n: Any) => n.type === 'COMPONENT' && n.name === '_Docs-text'))) for (const n of layers) c.findAll((x: Any) => x.name === n)[0]?.remove(); };
+  await f.draw(); if (!when) { f.sheets().remove(); spoil(); await f.draw(); } else spoil();
+  const seen: [number, number][] = []; for (let i = 0; i < 3; i++) { await f.draw(); seen.push([placesOn(f.sheets()).length, aside(f).length]); }
+  is(seen, [[4, 0], [4, 0], [4, 0]], `part/${layers.join(' and ')} deleted ${what}: three redraws, four places each time, and nothing in Earlier docs`);
+}
+
+{
+  const f = await file(); for (const c of f.host.pages.flatMap((p: Any) => p.findAll((n: Any) => n.type === 'COMPONENT' && n.name === '_Docs-text'))) c.remove();
+  await f.draw(); for (const c of f.host.pages.flatMap((p: Any) => p.findAll((n: Any) => n.type === 'COMPONENT' && n.name === '_Docs-text'))) c.findAll((x: Any) => x.name === 'Description')[0].remove();
+  await f.draw(); const t = f.place('about').findAll((n: Any) => n.type === 'TEXT')[0]; f.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = WORDS.about;
+  const seen: unknown[] = []; for (let i = 0; i < 3; i++) { await f.draw(); seen.push([there(f), placesOn(f.sheets()).length, aside(f).length]); }
+  is(seen, [[['about'], 4, 0], [['about'], 4, 0], [['about'], 4, 0]], 'part/and a brand’s words typed in one that shows only a heading are kept, each redraw');
 }
 
 console.log('\nkept wherever the sheet is\n');

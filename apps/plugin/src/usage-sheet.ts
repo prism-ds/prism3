@@ -148,6 +148,9 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
 
   const drop = (n: PartNode | undefined): void => { if (n) w.dropped(n); (n as unknown as PNode | undefined)?.remove?.(); };
   const add = (into: PartNode, n: PartNode): PartNode => { into.appendChild?.(n); return n; };
+  const saysIn = (n: PartNode, name: string): string => String(find(n as unknown as PNode, name)?.characters ?? '');
+  /** What a copy that isn't watched said the moment it was written, by its id. A part somebody took a text out of can't say all it's given. */
+  const wrote = new Map<string, readonly [string, string]>();
   /** An instance of a part in `into`, `width` wide, its words set by name; or the same words as plain texts. */
   const place = async (part: PartNode | undefined, into: PartNode, say: Record<string, string>, width: number, name: DocsPart, watched = true): Promise<PartNode> => {
     const i = part && ready.has(part) ? part.createInstance!() as Placed : undefined;
@@ -159,7 +162,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       const own = Object.keys(i.componentProperties ?? {}), props: Record<string, string> = {};
       for (const [word, text] of Object.entries(say)) { const key = own.find((x) => x.replace(/#[^#]*$/, '') === word); if (key) props[key] = text; else miss(`${part!.name} has no ${word}`); }
       i.setProperties?.(props);
-      if (watched) w.said(i);
+      if (watched) w.said(i); else wrote.set(String(i.id), [saysIn(i, 'Title'), saysIn(i, 'Description')]);
       return i;
     }
     const f = k.frame(name === 'row' ? 'Row' : 'Words', 'VERTICAL', { itemSpacing: 4, padding: { t: 12, r: 0, b: 12, l: 0 } });
@@ -322,10 +325,9 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       const at = add(into, k.frame(`Brand words: ${name}`, 'VERTICAL', { itemSpacing: 24 }));
       k.wide(at, width);
       markPlace(at as unknown as PNode, id, ours, ours && name);
-      const says = (t: string): string => String(textIn(at, t)?.characters ?? '');
       return { at, sealed: async () => {
-        const n = at as unknown as PNode, print = await panelPrint(n, false, w.mains);
-        if ((n.children ?? []).length === (ours ? 1 : 0) && says('Description') === ours && says('Title') === (ours && name)) n.setSharedPluginData?.('prism3', WORDS_PRINT, print);
+        const n = at as unknown as PNode, print = await panelPrint(n, false, w.mains), [title, text] = wrote.get(String(at.children?.[0]?.id)) ?? [ours && name, ours];
+        if ((n.children ?? []).length === (ours ? 1 : 0) && saysIn(at, 'Description') === text && saysIn(at, 'Title') === title) n.setSharedPluginData?.('prism3', WORDS_PRINT, print);
         await w.seal(at, true);
       } };
     };
