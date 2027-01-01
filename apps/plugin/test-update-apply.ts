@@ -1479,7 +1479,7 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   // #3421 (Q39 A): the kept dot holds back the plan's size and corner bindings on it, so the verdict names them and the
   // headline says a set kept edits over changes. Typed here.
   ok(v.lines[0] === 'radio-control: 60 updated in place, 1 hand edit kept (dot size).' && v.ok && v.headline === '✓ updated 60 in place · 1 set kept edits over changes'
-    && v.lines[1] === 'radio-control: hand edits kept on 1 variant keep out 2 of Prism3\'s values (dot: size → control/size/md/dot and dot: corner radius → radius/round). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.',
+    && v.lines[1] === 'radio-control: hand edits kept on 1 variant keep out 2 of Prism3\'s values (dot: size → control/size/md/dot and dot: corner radius → radius/round). Listed under Kept edits until Use Prism3\'s is chosen for it, or its edits stop being listed.',
     `kept report/named: the hand edit kept names the property it kept (${JSON.stringify(v)})`);
   // #5866: that is something to look at, though the run is ok. MUTATION: `held ||` dropped from `applyVerdict`'s `look`.
   ok(v.look === true, `#5866 kept report/look: a clean run that kept edits over changes says there is something to look at (${JSON.stringify(v.look)})`);
@@ -1488,7 +1488,7 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   // joined → `kept report/capped`.
   {
     const many = ['dot: size → a', 'dot: corner radius → b', 'label: font size → c', 'label: line height → d', 'track: fill → e'];
-    ok(heldLine('radio-control', { members: 2, changes: many }) === "radio-control: hand edits kept on 2 variants keep out 5 of Prism3's values (dot: size → a, dot: corner radius → b and 3 more). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.",
+    ok(heldLine('radio-control', { members: 2, changes: many }) === "radio-control: hand edits kept on 2 variants keep out 5 of Prism3's values (dot: size → a, dot: corner radius → b and 3 more). Listed under Kept edits until Use Prism3's is chosen for it, or its edits stop being listed.",
       `kept report/capped: five held changes name two and say 3 more, after the count of 5 (${heldLine('radio-control', { members: 2, changes: many })})`);
   }
 
@@ -1602,7 +1602,7 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   (m as Record<string, unknown>).opacity = 0.5;
   const { pre, res } = await confirm(w, [{ def: 'field-message', plans: next }]);
   const line = applyVerdict(res).lines.find((l) => l.startsWith('field-message: hand edits kept on')) ?? '';
-  ok(pre.sets[0].handEdits.some((h) => h.member === EDITED && h.conflict) && line === "field-message: hand edits kept on 1 variant keep out 1 of Prism3's values (height → hug contents). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.",
+  ok(pre.sets[0].handEdits.some((h) => h.member === EDITED && h.conflict) && line === "field-message: hand edits kept on 1 variant keep out 1 of Prism3's values (height → hug contents). Listed under Kept edits until Use Prism3's is chosen for it, or its edits stop being listed.",
     `kept report/sizing kept: the line says "height → hug contents", never the host's key (${line || JSON.stringify(pre.sets[0].handEdits)})`);
 }
 {
@@ -1621,7 +1621,7 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   control.primaryAxisSizingMode = 'AUTO';
   const { pre, res } = await confirm(w, [{ def: 'text-field', plans: next }]);
   const line = applyVerdict(res).lines.find((l) => l.startsWith('text-field: hand edits kept on')) ?? '';
-  ok(line === "text-field: hand edits kept on 1 variant keep out 2 of Prism3's values (control: width → fill container and control: vertical alignment → center). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.",
+  ok(line === "text-field: hand edits kept on 1 variant keep out 2 of Prism3's values (control: width → fill container and control: vertical alignment → center). Listed under Kept edits until Use Prism3's is chosen for it, or its edits stop being listed.",
     `kept report/one word a side: a side that fills its container is said once, and the count is 2 (${line || JSON.stringify(pre.sets[0].handEdits)})`);
   ok(control.layoutAlign === 'INHERIT' && control.primaryAxisSizingMode === 'AUTO', `kept report/one word a side kept: the hand edit is still in the file (${String(control.layoutAlign)}, ${String(control.primaryAxisSizingMode)})`);
 

@@ -298,7 +298,8 @@ export type UiToMain =
    *  the plans the check hashed. */
   | { type: 'update-sets'; defs: string[]; previewHash: string; handEdits: 'keep' | 'overwrite' | 'accept'; input?: BrandInput;
       /** #3421 (Q39 A): a set listed under Kept edits, by def, with the choice made for it there, over `handEdits`. */
-      sets?: Record<string, 'keep' | 'overwrite' | 'accept'>;
+      /** #5484: or Keep, with the variants whose edits stop being listed. */
+      sets?: Record<string, 'keep' | 'overwrite' | 'accept' | { readonly unlist: readonly string[] }>;
       /** #6824: each set as the person's check read it, by def: its `hash`, and the last check's `drawn`. One that isn't so any more waits
        *  by itself, named, and the rest are written. Absent, any change refuses the whole update. */
       seen?: Record<string, readonly [string, string]>;
@@ -336,8 +337,9 @@ export type UiToMain =
 
 /** #5484 (Q-HE3 A): one edited layer of one variant. `id`: the layer to show in Figma, the variant itself where the layer is gone. `variant`: its
  *  values, as a person says them. `layer`: absent for the variant's own box. `did`: a layer added or removed. `left`: an update leaves
- *  this variant as it is whatever is chosen, for such a layer. `fields`: each setting that differs, and, where they can be put in a word, both values, a color with its hex. */
-export type ListedEdit = { id: string; variant: string; layer?: string; did?: 'added' | 'removed'; left?: true;
+ *  this variant as it is whatever is chosen, for such a layer. `whole`: Keep leaves the variant out of this update,
+ *  which changes the layers in it, so its edits can't stop being listed. `member`: the variant's name. `fields`: each setting that differs, and, where they can be put in a word, both values, a color with its hex. */
+export type ListedEdit = { id: string; member: string; variant: string; layer?: string; did?: 'added' | 'removed'; left?: true; whole?: true;
   fields: { what: string; yours?: string; prism3?: string; yoursColor?: string; prism3Color?: string }[] };
 /** One set as the scoped check reads it (#2909): its members, what an update would do to them, and whether it is blocked. */
 export type CheckedSet = {
