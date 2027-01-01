@@ -7,7 +7,7 @@
  * file wrote the panel's old brand over it and answered "✓ applied". Now `main.ts` keeps the brand the FILE held when this
  * panel last read or wrote it, and the values its variables had. A Theme write from the panel stops when the file holds another one, before the version is
  * saved and again before the first write, and the panel offers to load the file's brand or replace it. An agent's
- * `apply-theme` is refused while the panel has unsaved edits, and sends the panel its brand once written.
+ * `apply-theme` is refused while the panel has unsaved edits, and, since #7097, in every case the panel's is. It sends the panel its brand once written.
  *
  * THE HOST is the shared file model (`file-shim.ts`). The teammate is `runApplyTheme` run straight on that model, which is
  * what a second person's copy of Prism3 does to the file, with nothing said to this panel. The agent goes through the
@@ -26,6 +26,9 @@
  *   · `replace` not reading the brand the panel was told about → `#6009 replace/moved again`;
  *   · the unsaved-edits check dropped → `#6009 agent/refused over unsaved edits`;
  *   · the `restore-input` after an agent's write dropped → `#6009 agent/panel is sent the brand`;
+ *   · an agent's `apply-theme` not asked about the file (`stopTheme` returning for it, as before #7097) → `#7097 agent/changed color kept`;
+ *   · an agent's `replace` covering whatever the file holds → `#7097 agent/replace covers what it was told`;
+ *   · `fileTold` set by an agent's refusal → `#7097 agent/told apart`; `fileWritten` not asked → `#7097 agent/its own write is known`;
  *   · the brand marked known when it is sent, not when the panel takes it → `#6009 load/not taken`, `#6009 agent/not taken`;
  *   · an answer to any number counted, not only the last brand sent → `#6009 load/late answer`;
  *   · the file's variables not compared (`valuesMoved` false) → `#6009 other window/stopped`;
@@ -251,11 +254,11 @@ ok(w10?.ok === true && w11?.ok === false, `#6009 other window/new variable: one 
 /* ── an agent ── */
 console.log('\nan agent applies a theme while the panel is open');
 let n = 0;
-const agent = async (input: BrandInput): Promise<any> => {
+const agent = async (input: BrandInput, more: object = {}): Promise<any> => {
   posted.length = 0;
   const id = `a${++n}`;
   const p = until(() => posted.find((m) => m?.type === 'agent-result' && m.result?.id === id)?.result);
-  toMain({ type: 'agent-command', command: { v: 1, id, cmd: 'apply-theme', issuedAt: new Date().toISOString(), args: { input } } });
+  toMain({ type: 'agent-command', command: { v: 1, id, cmd: 'apply-theme', issuedAt: new Date().toISOString(), args: { input, ...more } } });
   return p;
 };
 toMain({ type: 'agent-link', on: true });
@@ -279,11 +282,56 @@ ok(a2?.ok === false && hueIn(held()) === 51 && versions === 0 && !posted.some((m
 ok(v2?.headline === '✗ not applied' && String(v2?.summary).startsWith("Not saved — Theme has changes that aren't in the file yet. Run Update file or discard them, then send this again.") && a2?.result?.data?.refusals?.[0]?.reason === 'theme-unsaved',
   `#6009 agent/told why: the set-override refusal's words and reason (${JSON.stringify(v2?.summary)}, ${a2?.result?.data?.refusals?.[0]?.reason})`);
 
-// The panel's brand differs from the file's, but the panel holds no edits of its own: a teammate moved the file.
+// #7097: the agent is asked what the panel is asked. The panel holds no edits of its own here.
+const reasonOf = (r: any): string => r?.result?.data?.refusals?.[0]?.reason;
+/** One color somebody changed by hand, in its first mode. */
+const handColor = (): { now(): string; set: string } => {
+  const c = file.collections.find((x: any) => x.name === 'core');
+  const v = file.vars.find((x: any) => !x.removed && x.variableCollectionId === c.id && x.resolvedType === 'COLOR')!;
+  const mode = c.modes[0].modeId, now = () => JSON.stringify(v.valuesByMode[mode]);
+  v.setValueForMode(mode, { r: 0.123, g: 0.456, b: now().includes('0.789') ? 0.321 : 0.789, a: 1 });
+  return { now, set: now() };
+};
 await due(withHue(51), false);
+versions = 0;
+const color = handColor();
+const h1 = await agent(withHue(52));
+ok(h1?.ok === false && color.now() === color.set && hueIn(held()) === 51 && versions === 0 && reasonOf(h1) === 'theme-values-moved',
+  `#7097 agent/changed color kept: an agent's Theme run stops over a color somebody changed, before a version is saved (${h1?.ok}, ${reasonOf(h1)}, color ${color.now()}, ${versions} versions)`);
+ok(/Nothing was written/.test(String(h1?.result?.verdict?.summary)) && /replace: true/.test(String(h1?.result?.verdict?.summary)) && h1?.result?.verdict?.headline === '✗ not applied',
+  `#7097 agent/told what to do: the refusal says nothing was written and how to go ahead ("${h1?.result?.verdict?.summary}")`);
+const again7 = handColor();
+const h2 = await agent(withHue(52), { replace: true });
+ok(h2?.ok === false && again7.now() === again7.set, `#7097 agent/replace covers what it was told: a color changed since the refusal stops it again (${h2?.ok}, ${reasonOf(h2)})`);
+const h3 = await agent(withHue(52), { replace: true });
+ok(h3?.ok === true && again7.now() !== again7.set && hueIn(held()) === 52, `#7097 agent/replace writes: sent again, it goes ahead (${h3?.ok}, hue ${hueIn(held())})`);
+const h4 = await agent(withHue(53));
+ok(h4?.ok === true && hueIn(held()) === 53, `#7097 agent/its own write is known: a second run is not stopped over the first, with the panel yet to take it (${h4?.ok}, ${reasonOf(h4)})`);
+onVersion = () => { color.set = handColor().set; };
+const h5 = await agent(withHue(54));
+ok(h5?.ok === false && color.now() === color.set && hueIn(held()) === 53, `#7097 agent/during the version: a color changed while the version saves is kept (${h5?.ok}, ${reasonOf(h5)})`);
+const h6 = await agent(withHue(54), { replace: 'yes' });
+ok(h6?.ok === false && h6?.error?.code === 'bad-args', `#7097 agent/replace is true or nothing (${JSON.stringify(h6?.error)})`);
+
+// The panel's brand differs from the file's, but the panel holds no edits of its own: a teammate moved the file.
 await teammate(withHue(80));
-const a3 = await agent(withHue(90));
-ok(a3?.ok === true && hueIn(held()) === 90, `#6009 agent/no edits to lose: a file a teammate moved is not read as the panel's unsaved edits (${a3?.ok}, hue ${hueIn(held())})`);
+const a3a = await agent(withHue(90));
+ok(a3a?.ok === false && hueIn(held()) === 80 && reasonOf(a3a) === 'theme-brand-moved', `#7097 agent/a teammate's brand kept: refused as the file's change, not as the panel's unsaved edits (${a3a?.ok}, ${reasonOf(a3a)}, hue ${hueIn(held())})`);
+// The refusal was the agent's: a Replace pressed in the panel covers only what the panel was told.
+const p3 = await send({ type: 'apply-theme', input: withHue(51), replace: true }, 'apply-result');
+ok(p3?.ok === false && hueIn(held()) === 80, `#7097 agent/told apart: what an agent was told does not count as told to the panel (${p3?.ok}, hue ${hueIn(held())})`);
+const a3 = await agent(withHue(90), { replace: true });
+ok(a3?.ok === true && hueIn(held()) === 90, `#6009 agent/no edits to lose: replaced on purpose, a teammate's brand is written over (${a3?.ok}, hue ${hueIn(held())})`);
+
+// A write that fails part-way leaves only the agent's own values, so its next try goes ahead.
+const text = (file as any).getLocalTextStylesAsync;
+let broke = false;
+(file as any).getLocalTextStylesAsync = async (...a: unknown[]) => { if (!broke && file.root.getSharedPluginData(NS, EMISSION_KEY) === '') { broke = true; throw new Error('the host stopped'); } return text(...a); };
+const t1 = await agent(withHue(95));
+(file as any).getLocalTextStylesAsync = text;
+const t2 = await agent(withHue(95));
+ok(broke && t1?.ok === false && t2?.ok === true && hueIn(held()) === 95, `#7097 agent/its own half-written Theme is known: the next try finishes it (broke ${broke}, ${t1?.ok} "${t1?.result?.verdict?.summary}", ${t2?.ok}, ${reasonOf(t2)})`);
+await agent(withHue(90));
 
 // An edit made while the agent writes, past its check: the write lands, the panel keeps the edit, and its next Update file asks.
 await due(withHue(90), false);
