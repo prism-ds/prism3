@@ -50,6 +50,7 @@ import { SECTION_HEADER_SET, isTemplateSet } from './file-components';
 import type { PageLike } from './file-setup';
 import { pageMovesDue, stayingOn } from './page-moves';
 import { NS } from './persist-figma';
+import { marksOn } from './by-hand';
 import { componentDefs, isStandaloneComponentOf } from '@prism3/engine/components';
 import { formerDefIds } from '@prism3/engine';
 
@@ -157,6 +158,11 @@ const isText = (name: string) => (n: HNode): boolean => n.type === 'TEXT' && n.n
 const isHeaderMain = (main: HNode | null, set: HNode): boolean =>
   !!main?.parent && (main.parent.id === set.id || isTemplateSet(main.parent.name, SECTION_HEADER_SET));
 
+/** #7103: what Prism3 wrote on a header, by text, kept on the header, so words somebody typed since are told apart. */
+const WROTE_KEY = 'headerWrote';
+const wroteOn = (n: HNode): Record<string, unknown> => { try { const got: unknown = JSON.parse(n.getSharedPluginData?.(NS, WROTE_KEY) || '{}'); return got && typeof got === 'object' ? got as Record<string, unknown> : {}; } catch { return {}; } };
+const noteWrote = (n: HNode, name: string, value: string): void => { try { n.setSharedPluginData?.(NS, WROTE_KEY, JSON.stringify({ ...wroteOn(n), [name]: value })); } catch { /* read as one from before the note */ } };
+
 /**
  * Write `value` into the instance's `name` text node only while it still reads its main component's text —
  * the placeholder. Returns what happened, so the caller can report it.
@@ -188,6 +194,7 @@ const writeIfPlaceholder = async (
     return 'kept';
   }
   t.characters = value;
+  noteWrote(inst, name, value);
   return 'written';
 };
 
@@ -265,6 +272,29 @@ const isHeaderNode = (n: HNode): boolean => (n.type === 'INSTANCE' || n.type ===
 /** A PAGE'S OWN HEADER, the untagged one a build placed (#5391): what is left on a former page once its sets have moved
  *  off, which `relocateSets` reads as empty. A block's tagged header is not one: it heads a block and moves with it. */
 export const isOwnPageHeader = (n: HNode): boolean => isHeaderNode(n) && !tagOf(n);
+
+/** A title as it is compared: an earlier version wrote some in other capitals, or in the plural. */
+const plainTitle = (s: string): string => s.trim().toLowerCase().replace(/[-\s]+/g, ' ').replace(/s$/, '');
+/** The titles Prism3 can have written over a former page: the page's own name, its components' then and now, and the one a new header starts with. */
+const titlesOf = (page: string): Set<string> => {
+  const f = FORMER_PAGES.find((x) => NEST_PREFIX + x.page === page), defs = f?.defs ?? [];
+  return new Set(['Section header', ...(f ? [f.page] : []), ...defs.flatMap((d) => [d, ...formerDefIds(d)]), ...componentDefs.filter((d) => defs.includes(d.id)).map((d) => displayName(d.name))].map(plainTitle));
+};
+/**
+ * DOES A FORMER PAGE'S HEADER READ AS PRISM3 LEFT IT (#7103)? Clean up offers a page that holds its header alone, and deletes the header with it. So one
+ * somebody typed in, detached, or left a note, an export setting or a dev status on is their work, and the page isn't empty.
+ *
+ * A header placed since this keeps what was written on it (`headerWrote`), and each text is compared with that. One from before is known by its title
+ * alone: its description is a component's summary, which each version may reword. So where only that differs the page is still offered, as Clean
+ * up offers every such page: unticked, saying that Prism3 can't tell whether it was edited.
+ */
+export const headerAsLeft = (n: HNode, page: string): boolean => {
+  if (!isOwnPageHeader(n) || n.type !== 'INSTANCE' || marksOn(n).length) return false;
+  const wrote = wroteOn(n), says = (name: string): string | undefined => { const t = n.findOne?.(isText(name)); return typeof t?.characters === 'string' ? t.characters : undefined; };
+  for (const name of ['Title', 'Description']) if (typeof wrote[name] === 'string' && says(name) !== undefined && says(name) !== wrote[name]) return false;
+  const title = says('Title');
+  return title === undefined || typeof wrote.Title === 'string' || titlesOf(page).has(plainTitle(title));
+};
 
 /** A block def's components at the top level of a page, under its id or an earlier one (they are renamed after a move). */
 const blockOf = (top: readonly HNode[], def: string): HNode[] => {

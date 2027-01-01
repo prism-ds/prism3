@@ -38,7 +38,7 @@ import { NS } from './persist-figma';
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { formerDefIds } from '@prism3/engine';
 import { isStandaloneComponentOf } from '@prism3/engine/components';
-import { isOwnPageHeader } from './page-header';
+import { headerAsLeft } from './page-header';
 import { moveOwn, type XNode } from './canvas-furniture';
 
 /** One set to move: by its set name (the def id), from and to full page names. */
@@ -128,8 +128,8 @@ export const relocateSets = async (api: PagesApi, t: Taxonomy = TAXONOMY): Promi
     moved.push(m);
     left.add(from);
   }
-  // Empty, or holding only its own page header (#5391): the header is kept, and the page named for the owner.
-  return { moved, emptied: [...left].filter((p) => (p.children ?? []).every((n) => isOwnPageHeader(n as never))).map((p) => p.name) };
+  // Empty, or holding only its own page header (#5391), as Prism3 left it (#7103): the header is kept, and the page named for the owner.
+  return { moved, emptied: [...left].filter((p) => trulyEmpty(p as FormerPage)).map((p) => p.name) };
 };
 
 /** Owner-approved wording (#2989, Q3 A, 2026-10-24): the moves, as the dry run lists them and as the apply reports them done.
@@ -147,9 +147,9 @@ export const emptiedLine = (pages: readonly string[] | undefined): string =>
 type FormerPage = PageLike & { readonly id?: string; readonly children?: readonly PNode[]; remove?(): void; readonly removed?: boolean };
 
 /** Truly empty, as the owner put it (#5392, owner decision 2026-12-17): nothing on the page, or only its own page header
- *  (#5391), the one the build placed and `relocateSets` already reads as empty. Anything else on it, of Prism3's or a
+ *  (#5391), the one the build placed and `relocateSets` already reads as empty, as it was left (#7103). Anything else on it, of Prism3's or a
  *  designer's, keeps the page off the list. */
-const trulyEmpty = (p: FormerPage): boolean => (p.children ?? []).every((n) => isOwnPageHeader(n as never));
+const trulyEmpty = (p: Pick<FormerPage, 'name' | 'children'>): boolean => (p.children ?? []).every((n) => headerAsLeft(n as never, p.name));
 
 const FORMER_NAMES = new Set(FORMER_PAGES.map((f) => NEST_PREFIX + f.page));
 /** One page, tested itself: a former page's name, not a divider, truly empty. */

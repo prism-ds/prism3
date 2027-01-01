@@ -891,6 +891,13 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
     ok(JSON.stringify(out2.failed) === JSON.stringify([boom.name]) && out2.removed.includes(bare.name) && !w.children.includes(bare),
       `#5392 pages/each on its own: a page whose removal throws is reported, and the others still go (${JSON.stringify(out2)})`);
   }
+  {
+    // #7103: with the header detached by hand, the page a move leaves isn't called empty, nor offered. Mutation: `trulyEmpty` by `isOwnPageHeader` again.
+    const w = await world(), header = w.old.children.find((n) => (n as { name?: string }).name === '_Section-header') as unknown as { type: string };
+    header.type = 'FRAME';
+    const r = await relocateSets(w.api, TAXONOMY);
+    ok(r.moved.length > 0 && r.emptied.length === 0 && emptyFormerPages(w.children).length === 0, `#7103 pages/rewritten header: a page left with a header somebody changed isn't called empty, and isn't offered (${JSON.stringify(r.emptied)}; ${JSON.stringify(emptyFormerPages(w.children))})`);
+  }
   // Two pages may share a name in Figma (#5546 review, must-fix 1), on a fresh file after the move. An empty Brand marks
   // page, one holding a designer's frame, and a divider by the same name: the name is offered once, and only the empty
   // page goes. Mutation: the removal trusting the offered name (each page not tested itself) → `#5392 pages/same name`.
